@@ -10,6 +10,7 @@ class TitleAnalyzer {
   async init() {
     this.setupToastContainer();
     this.setupTheme();
+    this.setupTips();
     this.setupTabs();
     this.setupControls();
     this.setupKeyboardShortcuts();
@@ -17,6 +18,42 @@ class TitleAnalyzer {
     await this.loadRegions();
     await this.loadCategories();
     await this.loadTrending();
+  }
+
+  // Tips
+  setupTips() {
+    this.tips = [
+      "Titles between 40-60 characters tend to perform best in search results.",
+      "Numbers in titles (like '7 Ways' or '2024') increase click-through rates.",
+      "Questions create curiosity and encourage clicks. Try starting with 'Why' or 'How'.",
+      "Power words like 'Ultimate', 'Secret', or 'Amazing' trigger emotional responses.",
+      "Avoid clickbait that doesn't deliver — it hurts watch time and algorithm ranking.",
+      "Front-load important keywords — they get cut off on mobile and in search.",
+      "One emoji can add personality, but too many look spammy.",
+      "Use brackets [Tutorial] or (2024) to add context without cluttering the title.",
+      "ALL CAPS words create emphasis, but use sparingly — one per title max.",
+      "Test variations! The best YouTubers A/B test their titles constantly.",
+      "Study your competitors' top-performing titles for patterns in your niche.",
+      "Colons and pipes help structure titles: 'Topic: Specific Angle'",
+      "Trending titles often use present tense and active voice.",
+      "Specificity beats vagueness: '5 Minutes' is better than 'Quick'."
+    ];
+    this.currentTip = Math.floor(Math.random() * this.tips.length);
+    this.showTip();
+    
+    document.getElementById('next-tip').addEventListener('click', () => {
+      this.currentTip = (this.currentTip + 1) % this.tips.length;
+      this.showTip();
+    });
+  }
+
+  showTip() {
+    const tipText = document.getElementById('tip-text');
+    tipText.style.opacity = '0';
+    setTimeout(() => {
+      tipText.textContent = this.tips[this.currentTip];
+      tipText.style.opacity = '1';
+    }, 150);
   }
 
   // Theme toggle
@@ -401,13 +438,22 @@ class TitleAnalyzer {
       return;
     }
 
+    // Find best-structured title (quick heuristic score)
+    const scored = videos.map(v => ({
+      ...v,
+      structureScore: this.quickStructureScore(v.title)
+    }));
+    const bestScore = Math.max(...scored.map(v => v.structureScore));
+    const bestId = scored.find(v => v.structureScore === bestScore)?.id;
+
     videoList.innerHTML = videos.map((video, i) => {
+      const isBest = video.id === bestId && bestScore >= 4;
       const badges = this.getTitleBadges(video.title);
       const viewCount = this.formatNumber(video.viewCount);
       const likeCount = this.formatNumber(video.likeCount);
 
       return `
-        <div class="video-card fade-in" style="animation-delay: ${i * 0.05}s">
+        <div class="video-card fade-in ${isBest ? 'best-title' : ''}" style="animation-delay: ${i * 0.05}s">
           <img class="video-thumbnail" 
                src="${video.thumbnail}" 
                alt="${this.escapeHtml(video.title)}"
@@ -462,6 +508,38 @@ class TitleAnalyzer {
     document.getElementById('char-count').textContent = title.length;
     await this.scoreTitle();
     this.toast('Title scored!', 'success');
+  }
+
+  // Quick structure score for identifying best titles (client-side)
+  quickStructureScore(title) {
+    let score = 0;
+    const len = title.length;
+    
+    // Length (optimal 40-60)
+    if (len >= 40 && len <= 60) score += 2;
+    else if (len >= 30 && len <= 70) score += 1;
+    
+    // Has number
+    if (/\d/.test(title)) score += 1;
+    
+    // Has power word
+    const powerWords = /\b(amazing|best|ultimate|secret|how|why|top|new|first|must|real)\b/i;
+    if (powerWords.test(title)) score += 1;
+    
+    // Has question or hook
+    if (title.includes('?')) score += 1;
+    
+    // Has brackets for context
+    if (/[\[\(]/.test(title)) score += 1;
+    
+    // Moderate emoji (1-2)
+    const emojiCount = (title.match(/[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]/gu) || []).length;
+    if (emojiCount === 1 || emojiCount === 2) score += 1;
+    
+    // Not all caps
+    if (title !== title.toUpperCase()) score += 1;
+    
+    return score;
   }
 
   getTitleBadges(title) {

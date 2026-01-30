@@ -1622,6 +1622,64 @@ select:focus {
   gap: 12px;
 }
 
+/* Tip Bar */
+.tip-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px 20px;
+  background: linear-gradient(135deg, rgba(255, 193, 7, 0.1), rgba(255, 152, 0, 0.1));
+  border: 1px solid rgba(255, 193, 7, 0.3);
+  border-radius: 12px;
+  margin-top: 40px;
+}
+
+.tip-icon {
+  font-size: 1.5rem;
+}
+
+.tip-text {
+  flex: 1;
+  color: var(--text-primary);
+  font-size: 0.95rem;
+  transition: opacity 0.15s ease;
+}
+
+.tip-next {
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  padding: 6px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.85rem;
+  transition: all 0.2s ease;
+}
+
+.tip-next:hover {
+  border-color: var(--warning);
+  color: var(--warning);
+}
+
+/* Best title highlight */
+.video-card.best-title {
+  border: 2px solid var(--success);
+  position: relative;
+}
+
+.video-card.best-title::before {
+  content: '⭐ Best Structure';
+  position: absolute;
+  top: -10px;
+  right: 12px;
+  background: var(--success);
+  color: white;
+  font-size: 0.75rem;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-weight: 600;
+}
+
 /* Footer */
 .footer {
   text-align: center;
