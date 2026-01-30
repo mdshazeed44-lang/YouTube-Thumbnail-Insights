@@ -23,6 +23,7 @@
 - ✅ PWA support (installable, offline mode)
 
 ## Completed Recently
+- ✅ What If Score Simulator (clickable suggestions showing exact point gains - "Add emoji → +3 pts")
 - ✅ Hooks Library (50+ searchable opening hooks with categories, topic auto-fill, power ratings)
 - ✅ Readability Analysis (Flesch score, grade level, scanability, word complexity metrics in scorer)
 - ✅ YouTube Title Preview (WYSIWYG preview showing how titles appear in search, mobile, suggested, notifications)

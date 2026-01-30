@@ -109,3 +109,4 @@
 - 2026-01-30: Scorer: WYSIWYG YouTube Title Preview (visual mockups for Search, Suggested, Mobile, Notifications)
 - 2026-01-30: Scorer: Readability Analysis (Flesch score, grade level, scanability rating, word complexity metrics)
 - 2026-01-30: Scorer: Hooks Library (50+ searchable hooks by category with topic auto-fill, power ratings, explanations)
+- 2026-01-30: Scorer: What If Score Simulator (clickable suggestions showing exact point gains for improvements)
