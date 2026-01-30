@@ -1724,6 +1724,9 @@ class TitleAnalyzer {
       
       // Fetch and display Originality analysis
       this.fetchOriginality(title);
+      
+      // Fetch and display Thumbnail Synergy advice
+      this.fetchThumbnailSynergy(title);
 
     } catch (e) {
       console.error('Scoring failed:', e);
@@ -2374,6 +2377,125 @@ class TitleAnalyzer {
   
   truncate(str, len) {
     return str.length > len ? str.substring(0, len) + '...' : str;
+  }
+
+  // Thumbnail Synergy Advisor
+  async fetchThumbnailSynergy(title) {
+    const section = document.getElementById('thumbnail-synergy-section');
+    if (!section || !title) return;
+    
+    try {
+      const res = await fetch('/api/thumbnail-synergy', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title })
+      });
+      
+      const data = await res.json();
+      
+      if (data.error) {
+        section.classList.add('hidden');
+        return;
+      }
+      
+      this.renderThumbnailSynergy(data);
+      section.classList.remove('hidden');
+      
+    } catch (e) {
+      console.error('Thumbnail synergy fetch failed:', e);
+      section.classList.add('hidden');
+    }
+  }
+  
+  renderThumbnailSynergy(data) {
+    const section = document.getElementById('thumbnail-synergy-section');
+    if (!section || !data) return;
+    
+    // Update mood badge
+    const moodEl = document.getElementById('synergy-mood');
+    if (moodEl && data.summary) {
+      moodEl.textContent = data.summary.mood || 'neutral';
+      moodEl.className = `mood-badge ${data.summary.mood || 'neutral'}`;
+    }
+    
+    // Update face recommendation
+    const faceTextEl = document.getElementById('synergy-face-text');
+    if (faceTextEl && data.faceExpression && data.faceExpression.length > 0) {
+      faceTextEl.textContent = data.faceExpression[0].suggestion;
+    } else if (faceTextEl) {
+      faceTextEl.textContent = 'Include your face for +30-40% CTR';
+    }
+    
+    // Render text elements
+    const textEl = document.getElementById('synergy-text-elements');
+    if (textEl) {
+      if (data.textElements && data.textElements.length > 0) {
+        textEl.innerHTML = data.textElements.map(item => `
+          <div class="synergy-item priority-${item.priority || 'normal'}">
+            <div class="item-element">${this.escapeHtml(item.element)}</div>
+            <div class="item-suggestion">${this.escapeHtml(item.suggestion)}</div>
+            <div class="item-reason">${this.escapeHtml(item.reason)}</div>
+          </div>
+        `).join('');
+      } else {
+        textEl.innerHTML = '<div class="synergy-empty">No specific text overlays suggested</div>';
+      }
+    }
+    
+    // Render visual elements
+    const visualEl = document.getElementById('synergy-visual-elements');
+    if (visualEl) {
+      if (data.visualElements && data.visualElements.length > 0) {
+        visualEl.innerHTML = data.visualElements.map(item => `
+          <div class="synergy-item">
+            <div class="item-element">${this.escapeHtml(item.element)}</div>
+            <div class="item-suggestion">${this.escapeHtml(item.suggestion)}</div>
+            <div class="item-reason">${this.escapeHtml(item.reason)}</div>
+          </div>
+        `).join('');
+      } else {
+        visualEl.innerHTML = '<div class="synergy-empty">Show the main subject clearly</div>';
+      }
+    }
+    
+    // Render face expressions
+    const faceEl = document.getElementById('synergy-face-elements');
+    if (faceEl) {
+      if (data.faceExpression && data.faceExpression.length > 0) {
+        faceEl.innerHTML = data.faceExpression.map(item => `
+          <div class="synergy-item">
+            <div class="item-element">${this.escapeHtml(item.expression)}</div>
+            <div class="item-suggestion">${this.escapeHtml(item.suggestion)}</div>
+            <div class="item-reason">${this.escapeHtml(item.reason)}</div>
+          </div>
+        `).join('');
+      } else {
+        faceEl.innerHTML = '<div class="synergy-empty">Direct eye contact works well</div>';
+      }
+    }
+    
+    // Render color suggestions
+    const colorListEl = document.getElementById('synergy-color-list');
+    if (colorListEl && data.colorSuggestions) {
+      colorListEl.innerHTML = data.colorSuggestions.map(c => {
+        let colorClass = '';
+        if (c.color.toLowerCase().includes('green') || c.color.toLowerCase().includes('money')) colorClass = 'green';
+        else if (c.color.toLowerCase().includes('red') || c.color.toLowerCase().includes('warning')) colorClass = 'red';
+        else if (c.color.toLowerCase().includes('yellow') || c.color.toLowerCase().includes('orange')) colorClass = 'yellow';
+        return `<span class="color-tag ${colorClass}" title="${this.escapeHtml(c.reason)}">${this.escapeHtml(c.color)}</span>`;
+      }).join('');
+    }
+    
+    // Render synergy tips
+    const tipsListEl = document.getElementById('synergy-tips-list');
+    if (tipsListEl && data.synergyTips) {
+      tipsListEl.innerHTML = data.synergyTips.map(tip => `
+        <div class="tip-item importance-${tip.importance || 'normal'}">
+          <div class="tip-main">${this.escapeHtml(tip.tip)}</div>
+          <div class="tip-detail">${this.escapeHtml(tip.detail)}</div>
+        </div>
+      `).join('');
+    }
   }
 
   async generateVariations() {

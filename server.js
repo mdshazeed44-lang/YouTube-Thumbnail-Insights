@@ -257,6 +257,289 @@ function calculateReadability(title) {
 }
 
 // ============================================
+// THUMBNAIL SYNERGY ADVISOR
+// ============================================
+function analyzeThumbnailSynergy(title) {
+  const cleanTitle = title.replace(/[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/gu, '').trim();
+  const lowerTitle = cleanTitle.toLowerCase();
+  const words = cleanTitle.split(/\s+/);
+  
+  const recommendations = [];
+  const textElements = [];
+  const visualElements = [];
+  const faceExpression = [];
+  const colorSuggestions = [];
+  
+  // 1. Detect numbers - suggest showing them prominently
+  const numbers = cleanTitle.match(/\b\d+\b/g);
+  if (numbers && numbers.length > 0) {
+    const mainNumber = numbers[0];
+    textElements.push({
+      element: mainNumber,
+      suggestion: `Display "${mainNumber}" prominently in large, bold text`,
+      reason: 'Numbers catch the eye and set expectations',
+      priority: 'high'
+    });
+    if (parseInt(mainNumber) <= 10) {
+      visualElements.push({
+        element: `${mainNumber} items`,
+        suggestion: `Show ${mainNumber} distinct items/icons visually arranged`,
+        reason: 'Visual reinforcement of the number increases click-through'
+      });
+    }
+  }
+  
+  // 2. Detect question marks - suggest curiosity-inducing visuals
+  if (cleanTitle.includes('?')) {
+    visualElements.push({
+      element: 'Question visual',
+      suggestion: 'Use an intriguing image that partially answers but creates more curiosity',
+      reason: 'Questions in titles pair well with "answer tease" thumbnails'
+    });
+    faceExpression.push({
+      expression: 'Curious/puzzled',
+      suggestion: 'Raised eyebrow, slight head tilt, thoughtful expression',
+      reason: 'Mirrors the viewer\'s reaction to the question'
+    });
+  }
+  
+  // 3. Detect emotional/reaction words
+  const shockWords = ['shocking', 'insane', 'crazy', 'unbelievable', 'mind-blowing', 'incredible', 'jaw-dropping'];
+  const happyWords = ['amazing', 'awesome', 'best', 'perfect', 'beautiful', 'love', 'great'];
+  const negativeWords = ['worst', 'terrible', 'failed', 'disaster', 'mistake', 'wrong', 'never', 'ruined'];
+  const angryWords = ['angry', 'furious', 'rage', 'rant', 'annoyed', 'frustrated', 'hate'];
+  
+  const foundShock = shockWords.filter(w => lowerTitle.includes(w));
+  const foundHappy = happyWords.filter(w => lowerTitle.includes(w));
+  const foundNegative = negativeWords.filter(w => lowerTitle.includes(w));
+  const foundAngry = angryWords.filter(w => lowerTitle.includes(w));
+  
+  if (foundShock.length > 0) {
+    faceExpression.push({
+      expression: 'Shocked/surprised',
+      suggestion: 'Wide eyes, open mouth, hands on face',
+      reason: `Title uses "${foundShock[0]}" - match with shocked expression`
+    });
+    colorSuggestions.push({ color: 'Red/Orange accents', reason: 'High-energy colors match shocking content' });
+  }
+  
+  if (foundHappy.length > 0) {
+    faceExpression.push({
+      expression: 'Excited/happy',
+      suggestion: 'Big smile, bright eyes, enthusiastic pose',
+      reason: `Title uses "${foundHappy[0]}" - match with positive expression`
+    });
+    colorSuggestions.push({ color: 'Yellow/Green tones', reason: 'Positive, uplifting colors' });
+  }
+  
+  if (foundNegative.length > 0 || foundAngry.length > 0) {
+    faceExpression.push({
+      expression: 'Concerned/frustrated',
+      suggestion: 'Furrowed brow, slight frown, crossed arms',
+      reason: 'Matches the negative tone of the title'
+    });
+    colorSuggestions.push({ color: 'Red warning tones', reason: 'Signals caution/warning content' });
+  }
+  
+  // 4. Detect comparison patterns
+  if (/ vs\.? /i.test(cleanTitle) || lowerTitle.includes('versus') || lowerTitle.includes('compared')) {
+    visualElements.push({
+      element: 'Split comparison',
+      suggestion: 'Use split-screen or side-by-side layout showing both subjects',
+      reason: 'Visual comparison reinforces the title\'s promise'
+    });
+    textElements.push({
+      element: 'VS',
+      suggestion: 'Add bold "VS" or "⚡" between the two subjects',
+      reason: 'Creates visual tension and clear comparison expectation',
+      priority: 'high'
+    });
+  }
+  
+  // 5. Detect tutorial/how-to patterns
+  if (/^how to|tutorial|guide|learn|beginner|step.by.step/i.test(lowerTitle)) {
+    visualElements.push({
+      element: 'Process preview',
+      suggestion: 'Show the end result or a key step from the process',
+      reason: 'People want to see what they\'ll achieve before clicking'
+    });
+    textElements.push({
+      element: 'Outcome text',
+      suggestion: 'Add text like "EASY" or "BEGINNER" to reduce intimidation',
+      reason: 'Reassures viewers the content is accessible',
+      priority: 'medium'
+    });
+  }
+  
+  // 6. Detect transformation/results patterns
+  if (/before.?and.?after|transformation|results|changed|became/i.test(lowerTitle) || 
+      /lost \d+|gained \d+|made \$|earned \$/i.test(lowerTitle)) {
+    visualElements.push({
+      element: 'Before/After split',
+      suggestion: 'Use dramatic before/after comparison in the thumbnail',
+      reason: 'Visual proof of transformation drives high CTR'
+    });
+    if (/\$[\d,]+|\d+k|\d+ (dollars|pounds)/i.test(cleanTitle)) {
+      textElements.push({
+        element: 'Money amount',
+        suggestion: 'Display the dollar/money amount in bold green text',
+        reason: 'Money visuals instantly communicate value',
+        priority: 'high'
+      });
+      colorSuggestions.push({ color: 'Green (money)', reason: 'Universal association with money/success' });
+    }
+  }
+  
+  // 7. Detect time-based content
+  if (/\d+\s*(hours?|days?|weeks?|months?|years?|minutes?)/i.test(cleanTitle)) {
+    const timeMatch = cleanTitle.match(/(\d+)\s*(hours?|days?|weeks?|months?|years?|minutes?)/i);
+    if (timeMatch) {
+      textElements.push({
+        element: `${timeMatch[1]} ${timeMatch[2]}`,
+        suggestion: `Show "${timeMatch[1]} ${timeMatch[2].toUpperCase()}" with a clock/calendar icon`,
+        reason: 'Time commitment is key info for viewers',
+        priority: 'medium'
+      });
+    }
+  }
+  
+  // 8. Detect secret/exclusive content
+  if (/secret|hidden|nobody knows|they don.?t want you|exposed|revealed|truth about/i.test(lowerTitle)) {
+    visualElements.push({
+      element: 'Mystery/intrigue',
+      suggestion: 'Use partial blur, censored areas, or "classified" styling',
+      reason: 'Visual secrets amplify curiosity from the title'
+    });
+    faceExpression.push({
+      expression: 'Secretive/knowing',
+      suggestion: 'Finger over lips "shh" gesture, or knowing smirk',
+      reason: 'Suggests insider knowledge being shared'
+    });
+  }
+  
+  // 9. Detect product/review content
+  if (/review|unboxing|tested|worth it|honest opinion|bought/i.test(lowerTitle)) {
+    visualElements.push({
+      element: 'Product showcase',
+      suggestion: 'Show the product clearly, ideally being held or in use',
+      reason: 'Viewers want to see what\'s being reviewed'
+    });
+    textElements.push({
+      element: 'Verdict hint',
+      suggestion: 'Add "WORTH IT?" or star rating to create engagement',
+      reason: 'Teases the opinion without spoiling it',
+      priority: 'medium'
+    });
+  }
+  
+  // 10. Detect list/ranking content
+  if (/top \d+|best \d+|worst \d+|\d+ (best|worst|things|ways|tips|tricks)/i.test(lowerTitle)) {
+    visualElements.push({
+      element: 'Grid/collage',
+      suggestion: 'Show a collage of 3-4 items from the list',
+      reason: 'Previews the content and creates curiosity about what else is included'
+    });
+  }
+  
+  // 11. Detect challenge/experiment content
+  if (/challenge|experiment|tried|tested|for \d+ (days?|hours?|weeks?)/i.test(lowerTitle)) {
+    visualElements.push({
+      element: 'Action shot',
+      suggestion: 'Show yourself mid-challenge or a dramatic moment',
+      reason: 'Action thumbnails outperform static poses'
+    });
+    faceExpression.push({
+      expression: 'Determined/struggling',
+      suggestion: 'Show effort, determination, or exaggerated difficulty',
+      reason: 'Creates empathy and investment in your journey'
+    });
+  }
+  
+  // 12. ALL CAPS words - suggest text overlay
+  const capsWords = cleanTitle.match(/\b[A-Z]{2,}\b/g);
+  if (capsWords && capsWords.length > 0) {
+    textElements.push({
+      element: capsWords[0],
+      suggestion: `Include "${capsWords[0]}" as bold text overlay (avoid duplicating all title text)`,
+      reason: 'Reinforces the emphasis you\'ve placed in the title',
+      priority: 'medium'
+    });
+  }
+  
+  // General recommendations based on title length
+  if (cleanTitle.length > 60) {
+    recommendations.push({
+      type: 'text',
+      advice: 'Long title - keep thumbnail text minimal (1-3 words max)',
+      reason: 'Avoid visual overload; let the title do heavy lifting'
+    });
+  } else if (cleanTitle.length < 30) {
+    recommendations.push({
+      type: 'text',
+      advice: 'Short title - thumbnail can include supporting text',
+      reason: 'Room for thumbnail to add context'
+    });
+  }
+  
+  // Face recommendation if no specific expression suggested
+  if (faceExpression.length === 0) {
+    faceExpression.push({
+      expression: 'Engaging eye contact',
+      suggestion: 'Direct eye contact with camera, slight emotion matching content',
+      reason: 'Human faces increase CTR by 30-40% on average'
+    });
+  }
+  
+  // Color suggestions if none specific
+  if (colorSuggestions.length === 0) {
+    colorSuggestions.push({ color: 'High contrast', reason: 'Stand out in YouTube\'s white interface' });
+    colorSuggestions.push({ color: 'Brand colors', reason: 'Build recognition with consistent palette' });
+  }
+  
+  // Build overall synergy score and tips
+  const synergyTips = [];
+  
+  // Key principle: Don't repeat title in thumbnail
+  synergyTips.push({
+    tip: 'Don\'t repeat the full title in thumbnail',
+    detail: 'Use 1-3 complementary words that ADD info, not duplicate',
+    importance: 'critical'
+  });
+  
+  // Title-thumbnail relationship
+  synergyTips.push({
+    tip: 'Title = WHAT, Thumbnail = WHY click',
+    detail: 'Title explains the content; thumbnail creates emotional pull',
+    importance: 'high'
+  });
+  
+  // Curiosity gap
+  if (cleanTitle.includes('?') || /secret|truth|real reason|nobody/i.test(lowerTitle)) {
+    synergyTips.push({
+      tip: 'Maximize the curiosity gap',
+      detail: 'Show just enough to intrigue but not enough to answer the question',
+      importance: 'high'
+    });
+  }
+  
+  return {
+    title: cleanTitle,
+    textElements: textElements.slice(0, 4),
+    visualElements: visualElements.slice(0, 4),
+    faceExpression: faceExpression.slice(0, 2),
+    colorSuggestions: colorSuggestions.slice(0, 3),
+    generalRecommendations: recommendations,
+    synergyTips,
+    summary: {
+      shouldIncludeFace: faceExpression.length > 0,
+      suggestedTextOverlay: textElements.length > 0 ? textElements.find(t => t.priority === 'high')?.element || textElements[0]?.element : null,
+      primaryVisual: visualElements.length > 0 ? visualElements[0].element : 'Product/subject of video',
+      mood: foundShock.length > 0 ? 'high-energy' : foundNegative.length > 0 ? 'cautionary' : foundHappy.length > 0 ? 'positive' : 'neutral'
+    }
+  };
+}
+
+// ============================================
 // FRESHNESS & LONGEVITY ANALYSIS
 // ============================================
 function calculateFreshness(title) {
@@ -1958,6 +2241,23 @@ app.post('/api/originality', express.json(), async (req, res) => {
   } catch (error) {
     console.error('Originality analysis error:', error);
     res.status(500).json({ error: 'Originality analysis failed' });
+  }
+});
+
+// Thumbnail Synergy Advisor
+app.post('/api/thumbnail-synergy', express.json(), (req, res) => {
+  try {
+    const { title } = req.body;
+    
+    if (!title || typeof title !== 'string') {
+      return res.status(400).json({ error: 'title string is required' });
+    }
+    
+    const result = analyzeThumbnailSynergy(title);
+    res.json(result);
+  } catch (error) {
+    console.error('Thumbnail synergy error:', error);
+    res.status(500).json({ error: 'Thumbnail synergy analysis failed' });
   }
 });
 
