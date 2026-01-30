@@ -1055,7 +1055,8 @@ function scoreTitle(title, niche = null) {
   ];
 
   viralPatterns.forEach(p => {
-    if (p.regex.test(cleanTitle)) {
+    // Test against original title (preserves case and punctuation)
+    if (p.regex.test(title)) {
       patternBonus += p.bonus;
       matchedPatterns.push(p.name);
     }
