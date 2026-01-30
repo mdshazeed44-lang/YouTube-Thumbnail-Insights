@@ -883,6 +883,9 @@ class TitleAnalyzer {
       
       // Show power word suggestions
       this.showPowerWordSuggestions(titleInput);
+      
+      // Update real-time health indicator
+      this.updateTitleHealth(titleInput.value);
     });
     
     // Enter to score
@@ -3135,6 +3138,100 @@ Scored with YouTube Title Analyzer`;
     });
     
     container.classList.remove('hidden');
+  }
+
+  // Real-time Title Health Indicator
+  updateTitleHealth(title) {
+    const healthFill = document.getElementById('health-fill');
+    const healthBadges = document.getElementById('health-badges');
+    
+    if (!healthFill || !healthBadges) return;
+    
+    if (!title || title.length < 3) {
+      healthFill.style.width = '0%';
+      healthFill.className = 'health-fill';
+      healthBadges.innerHTML = '';
+      return;
+    }
+    
+    // Quick scoring factors
+    const len = title.length;
+    const badges = [];
+    let score = 0;
+    
+    // Length (25 pts)
+    if (len >= 40 && len <= 60) {
+      score += 25;
+      badges.push({ text: '📏 Perfect length', type: 'positive' });
+    } else if (len >= 30 && len <= 70) {
+      score += 15;
+    } else if (len < 20) {
+      score += 5;
+      badges.push({ text: '📏 Too short', type: 'negative' });
+    } else {
+      score += 10;
+      badges.push({ text: '📏 May truncate', type: 'negative' });
+    }
+    
+    // Numbers (15 pts)
+    if (/\d/.test(title)) {
+      score += 15;
+      badges.push({ text: '🔢 Has numbers', type: 'positive' });
+    }
+    
+    // Questions (15 pts)
+    if (title.includes('?')) {
+      score += 15;
+      badges.push({ text: '❓ Question hook', type: 'positive' });
+    }
+    
+    // Power words (15 pts)
+    const powerWords = ['amazing', 'incredible', 'secret', 'ultimate', 'best', 'worst', 'insane', 'shocking', 'finally', 'truth'];
+    const lowerTitle = title.toLowerCase();
+    const hasPower = powerWords.some(w => lowerTitle.includes(w));
+    if (hasPower) {
+      score += 15;
+      badges.push({ text: '⚡ Power word', type: 'positive' });
+    }
+    
+    // Emoji (10 pts)
+    const emojiMatch = title.match(/[\u{1F300}-\u{1F9FF}]/gu);
+    if (emojiMatch && emojiMatch.length <= 2) {
+      score += 10;
+      badges.push({ text: '😀 Emoji', type: 'positive' });
+    } else if (emojiMatch && emojiMatch.length > 2) {
+      score += 3;
+      badges.push({ text: '😀 Too many emoji', type: 'negative' });
+    }
+    
+    // Brackets (10 pts)
+    if (/[\[\(]/.test(title)) {
+      score += 10;
+      badges.push({ text: '📎 Context tag', type: 'positive' });
+    }
+    
+    // Caps (10 pts but penalize excess)
+    const capsWords = (title.match(/\b[A-Z]{2,}\b/g) || []).length;
+    if (capsWords === 1) {
+      score += 10;
+      badges.push({ text: '🔠 Emphasis', type: 'positive' });
+    } else if (capsWords > 2) {
+      score -= 5;
+      badges.push({ text: '🔠 Too much CAPS', type: 'negative' });
+    }
+    
+    // Normalize to 100
+    score = Math.max(0, Math.min(100, score));
+    
+    // Update UI
+    healthFill.style.width = `${score}%`;
+    healthFill.className = 'health-fill ' + 
+      (score >= 70 ? 'great' : score >= 50 ? 'good' : score >= 30 ? 'fair' : 'poor');
+    
+    // Show top badges (max 4)
+    healthBadges.innerHTML = badges.slice(0, 4).map(b => 
+      `<span class="health-badge ${b.type}">${b.text}</span>`
+    ).join('');
   }
 
   // Tracker methods

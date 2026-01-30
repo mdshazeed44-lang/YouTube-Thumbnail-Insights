@@ -3947,3 +3947,60 @@ select:focus {
   }
 }
 
+
+/* Real-time Title Health Indicator */
+.title-health {
+  margin-bottom: 16px;
+}
+
+.health-bar {
+  height: 6px;
+  background: var(--bg-tertiary);
+  border-radius: 3px;
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+
+.health-fill {
+  height: 100%;
+  width: 0;
+  border-radius: 3px;
+  transition: width 0.3s ease, background 0.3s ease;
+}
+
+.health-fill.poor { background: var(--accent); }
+.health-fill.fair { background: var(--warning); }
+.health-fill.good { background: #82ca9d; }
+.health-fill.great { background: var(--success); }
+
+.health-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 24px;
+}
+
+.health-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 12px;
+  font-size: 0.7rem;
+  font-weight: 500;
+}
+
+.health-badge.positive {
+  background: rgba(46, 204, 113, 0.15);
+  color: var(--success);
+}
+
+.health-badge.negative {
+  background: rgba(255, 0, 0, 0.1);
+  color: var(--accent);
+}
+
+.health-badge.neutral {
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+}

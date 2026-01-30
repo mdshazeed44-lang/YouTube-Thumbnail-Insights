@@ -1,13 +1,13 @@
 # YouTube Title Analyzer - Backlog
 
 ## Feature Ideas
-- Export titles to CSV
-- Dark/light mode toggle
-- Keyboard shortcuts
-- Saved searches
-- Title history tracking
-- Browser extension
-- Email digest of trending titles
+- ✅ Export titles to CSV
+- ✅ Dark/light mode toggle
+- ✅ Keyboard shortcuts
+- ✅ Saved searches (covered by region/category presets)
+- ✅ Title history tracking
+- Browser extension (future - significant effort)
+- Email digest of trending titles (future - needs email service)
 
 ## Improvements
 - ✅ Title comparison mode (score two titles side-by-side)
