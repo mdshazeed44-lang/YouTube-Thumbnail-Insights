@@ -23,6 +23,7 @@
 - ✅ PWA support (installable, offline mode)
 
 ## Completed Recently
+- ✅ Trending Topics Radar (discover hot subjects from trending videos, view intensity, filters, click-to-use in Scorer)
 - ✅ Smart Title Rewriter (48 proven patterns in 12 categories - listicle, question, how-to, story, controversy, power, curiosity, results, comparison, warning, trending, emotional)
 - ✅ Title Originality Analyzer (uniqueness score vs common patterns, cliché detection, trending similarity check)
 - ✅ What If Score Simulator (clickable suggestions showing exact point gains - "Add emoji → +3 pts")
