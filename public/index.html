@@ -38,6 +38,7 @@
       <button class="tab" data-tab="crossniche">🌐 Cross-Niche</button>
       <button class="tab" data-tab="analysis">📈 Analysis</button>
       <button class="tab" data-tab="scorer">✨ Score Title</button>
+      <button class="tab" data-tab="generator">🎬 Generator</button>
       <button class="tab" data-tab="swipefile">📚 Swipe File</button>
       <button class="tab" data-tab="tracker">👀 Tracker</button>
     </nav>
@@ -2152,6 +2153,158 @@
         </div>
       </section>
 
+      <!-- Generator Tab -->
+      <section id="generator" class="tab-content">
+        <div class="generator-container">
+          <div class="generator-header">
+            <h2>🎬 Video Title Generator</h2>
+            <p class="section-desc">Paste any YouTube video URL to generate optimized titles based on the actual content</p>
+          </div>
+
+          <!-- URL Input -->
+          <div class="generator-input-section">
+            <div class="url-input-wrapper">
+              <input type="text" id="video-url-input" placeholder="Paste YouTube URL (e.g., https://youtube.com/watch?v=...)" class="url-input">
+              <button id="analyze-video-btn" class="btn primary">
+                <span class="btn-text">🔍 Analyze Video</span>
+                <span class="spinner hidden"></span>
+              </button>
+            </div>
+            <p class="input-hint">Works with any YouTube video that has captions/subtitles (auto-generated or manual)</p>
+          </div>
+
+          <!-- Video Info Card (shows after URL analysis) -->
+          <div id="video-info-card" class="video-info-card hidden">
+            <div class="video-thumbnail-container">
+              <img id="video-thumbnail" src="" alt="Video thumbnail" class="video-thumbnail">
+              <span class="video-duration">--:--</span>
+            </div>
+            <div class="video-details">
+              <h3 id="video-current-title" class="video-current-title">Current Title</h3>
+              <div class="video-meta">
+                <span id="video-channel" class="video-channel">Channel Name</span>
+                <span class="meta-sep">•</span>
+                <span id="video-views" class="video-views">0 views</span>
+                <span class="meta-sep">•</span>
+                <span id="video-date" class="video-date">Date</span>
+              </div>
+              <div class="current-title-score">
+                <span class="score-label">Current Title Score:</span>
+                <span id="current-title-score" class="score-value">--</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Content Analysis Panel -->
+          <div id="content-analysis-panel" class="content-analysis-panel hidden">
+            <div class="analysis-panel-header">
+              <h3>📊 Content Analysis</h3>
+              <button id="toggle-analysis-details" class="btn-small secondary">Show Details</button>
+            </div>
+
+            <div class="analysis-summary">
+              <div class="summary-stat">
+                <span class="summary-value" id="transcript-words">0</span>
+                <span class="summary-label">Words</span>
+              </div>
+              <div class="summary-stat">
+                <span class="summary-value" id="transcript-duration">0 min</span>
+                <span class="summary-label">Est. Duration</span>
+              </div>
+              <div class="summary-stat">
+                <span class="summary-value" id="detected-topics-count">0</span>
+                <span class="summary-label">Topics Detected</span>
+              </div>
+              <div class="summary-stat">
+                <span class="summary-value" id="keywords-found">0</span>
+                <span class="summary-label">Key Terms</span>
+              </div>
+            </div>
+
+            <!-- Detailed Analysis (collapsible) -->
+            <div id="analysis-details" class="analysis-details hidden">
+              <div class="detail-section">
+                <h4>🎯 Detected Content Types</h4>
+                <div id="detected-topics-list" class="topic-tags"></div>
+              </div>
+
+              <div class="detail-section">
+                <h4>🔑 Top Keywords</h4>
+                <div id="top-keywords-list" class="keyword-cloud"></div>
+              </div>
+
+              <div class="detail-section">
+                <h4>💬 Key Phrases</h4>
+                <div id="top-phrases-list" class="phrase-list"></div>
+              </div>
+
+              <div class="detail-section" id="hooks-section">
+                <h4>🎣 Potential Hooks Found</h4>
+                <div id="potential-hooks-list" class="hooks-list"></div>
+              </div>
+
+              <div class="detail-section" id="emotional-section">
+                <h4>💫 Emotional Peaks</h4>
+                <div id="emotional-moments-list" class="moments-list"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Generated Titles Section -->
+          <div id="generated-titles-section" class="generated-titles-section hidden">
+            <div class="titles-header">
+              <h3>✨ Generated Title Suggestions</h3>
+              <div class="titles-actions">
+                <select id="filter-pattern" class="pattern-filter">
+                  <option value="">All Patterns</option>
+                  <option value="How-To">How-To</option>
+                  <option value="List">List</option>
+                  <option value="Question">Question</option>
+                  <option value="Curiosity">Curiosity</option>
+                  <option value="Review">Review</option>
+                  <option value="Challenge">Challenge</option>
+                  <option value="Warning">Warning</option>
+                  <option value="Comprehensive">Comprehensive</option>
+                </select>
+                <button id="regenerate-titles" class="btn secondary">🔄 Regenerate</button>
+                <button id="copy-top-titles" class="btn secondary">📋 Copy Top 5</button>
+              </div>
+            </div>
+
+            <div id="generated-titles-list" class="generated-titles-list">
+              <!-- Generated titles will be inserted here -->
+            </div>
+
+            <div class="generator-tip">
+              <span class="tip-icon">💡</span>
+              <span>Click any title to use it in the Scorer, or ⭐ to save to your Swipe File</span>
+            </div>
+          </div>
+
+          <!-- Empty State -->
+          <div id="generator-empty" class="generator-empty">
+            <div class="empty-icon">🎬</div>
+            <h3>Generate Titles from Any Video</h3>
+            <p>Enter a YouTube URL above to analyze the video's content and get AI-powered title suggestions based on:</p>
+            <ul class="feature-list">
+              <li>📝 Video transcript analysis</li>
+              <li>🎯 Content theme detection</li>
+              <li>🔑 Key phrase extraction</li>
+              <li>💫 Emotional moment identification</li>
+              <li>✨ Proven title patterns</li>
+            </ul>
+          </div>
+
+          <!-- Error State -->
+          <div id="generator-error" class="generator-error hidden">
+            <div class="error-icon">⚠️</div>
+            <h3 id="error-title">Unable to analyze video</h3>
+            <p id="error-message">This video may not have captions available.</p>
+            <button id="retry-analysis" class="btn primary">Try Again</button>
+          </div>
+        </div>
+      </section>
+
       <!-- Swipe File Tab -->
       <section id="swipefile" class="tab-content">
         <div class="swipefile-header">
@@ -2334,9 +2487,9 @@
         <span class="nav-icon">✨</span>
         <span class="nav-label">Score</span>
       </button>
-      <button class="mobile-nav-item" data-tab="swipefile">
-        <span class="nav-icon">📚</span>
-        <span class="nav-label">Swipe</span>
+      <button class="mobile-nav-item" data-tab="generator">
+        <span class="nav-icon">🎬</span>
+        <span class="nav-label">Generate</span>
       </button>
       <button class="mobile-nav-item" data-tab="tracker">
         <span class="nav-icon">👀</span>

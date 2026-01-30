@@ -50,13 +50,13 @@
 ## Bugs
 - (Add as discovered)
 
-## Video Transcript Title Generator
-- Paste any YouTube video URL (including unlisted)
-- Fetch transcript via YouTube API or fallback
-- Analyze content themes, key moments, emotional peaks
-- Generate 10-20 title options based on actual video content
-- Score each suggestion
-- Priority: HIGH
+## ✅ Video Transcript Title Generator (COMPLETED)
+- ✅ Paste any YouTube video URL (including unlisted)
+- ✅ Fetch transcript via YouTube API or fallback
+- ✅ Analyze content themes, key moments, emotional peaks
+- ✅ Generate 10-20 title options based on actual video content
+- ✅ Score each suggestion
+- Priority: HIGH — **DONE 2026-01-30**
 
 ## AI Style-Aware Title Advisor
 - Two modes: "Objectively Best" vs "Best for This Creator"
@@ -74,3 +74,29 @@ Finding videos that outperform their channel's average (3x, 5x, 10x) is the most
 - Add outlier badges/filters everywhere (Trending, Tracker, Cross-niche)
 - "This title got 8x the channel's average views" is gold
 - Don't bury this — make it front and center
+
+## 🌟 NORTH STAR
+Build the perfect tool for anyone trying to make unbelievable YouTube titles + help them operationally.
+
+## Old Video Title Optimizer (Resurrection Engine)
+Pain point: Creators have back catalogs of videos that could perform better with updated titles
+- Connect YouTube channel (OAuth or paste channel URL)
+- Scan entire video library with current stats
+- Identify "underperformers with potential" — good content, weak titles
+- Score existing titles, show what's wrong
+- Generate optimized title alternatives for each
+- Predict view lift: "This change could increase CTR by ~15%"
+- Prioritized list: "Fix these 10 titles first for max impact"
+- Track before/after when creator updates (if they reconnect later)
+- "Title Audit Report" — exportable PDF/doc for the whole channel
+- Bulk suggestions mode
+- Filter by: upload date, view count, CTR (if available via API)
+- Priority: HIGH
+
+## Title A/B Test Tracker
+- Log when creator changes a title
+- Track view velocity before/after change
+- Build dataset of what changes actually worked
+- "Your A/B test results: Question format +23% CTR vs statement"
+- Learnings feed back into recommendations
+- Priority: MEDIUM

@@ -6814,6 +6814,456 @@ app.get('/api/channels/:channelId/videos', async (req, res) => {
   }
 });
 
+// ============================================
+// VIDEO TRANSCRIPT TITLE GENERATOR
+// ============================================
+
+// Extract video ID from various YouTube URL formats
+function extractVideoId(url) {
+  const patterns = [
+    /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/v\/|youtube\.com\/shorts\/)([a-zA-Z0-9_-]{11})/,
+    /^([a-zA-Z0-9_-]{11})$/  // Just the ID
+  ];
+  
+  for (const pattern of patterns) {
+    const match = url.match(pattern);
+    if (match) return match[1];
+  }
+  return null;
+}
+
+// Fetch transcript from YouTube
+async function fetchTranscript(videoId) {
+  try {
+    // First, get the video page to find caption tracks
+    const videoPageUrl = `https://www.youtube.com/watch?v=${videoId}`;
+    const response = await fetch(videoPageUrl, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+        'Accept-Language': 'en-US,en;q=0.9'
+      }
+    });
+    
+    if (!response.ok) {
+      throw new Error('Failed to fetch video page');
+    }
+    
+    const html = await response.text();
+    
+    // Extract captions data from the page
+    const captionMatch = html.match(/"captions":\s*({[^}]+playerCaptionsTracklistRenderer[^}]+})/);
+    if (!captionMatch) {
+      // Try alternative pattern
+      const altMatch = html.match(/playerCaptionsTracklistRenderer":\s*({[\s\S]*?"captionTracks":\s*\[[\s\S]*?\])/);
+      if (!altMatch) {
+        throw new Error('No captions available for this video');
+      }
+    }
+    
+    // Find the caption URL in the page source
+    const captionUrlMatch = html.match(/"baseUrl":"(https:\/\/www\.youtube\.com\/api\/timedtext[^"]+)"/);
+    if (!captionUrlMatch) {
+      throw new Error('Could not find caption URL');
+    }
+    
+    // Decode the URL
+    let captionUrl = captionUrlMatch[1].replace(/\\u0026/g, '&');
+    
+    // Fetch the captions
+    const captionResponse = await fetch(captionUrl, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+      }
+    });
+    
+    if (!captionResponse.ok) {
+      throw new Error('Failed to fetch captions');
+    }
+    
+    const captionText = await captionResponse.text();
+    
+    // Parse XML captions
+    const textMatches = captionText.matchAll(/<text[^>]*>([^<]*)<\/text>/g);
+    const segments = [];
+    
+    for (const match of textMatches) {
+      const text = match[1]
+        .replace(/&amp;/g, '&')
+        .replace(/&lt;/g, '<')
+        .replace(/&gt;/g, '>')
+        .replace(/&quot;/g, '"')
+        .replace(/&#39;/g, "'")
+        .replace(/\n/g, ' ')
+        .trim();
+      
+      if (text) {
+        segments.push(text);
+      }
+    }
+    
+    return segments.join(' ');
+  } catch (error) {
+    console.error('Transcript fetch error:', error.message);
+    throw error;
+  }
+}
+
+// Analyze transcript content for themes and key moments
+function analyzeTranscriptContent(transcript) {
+  const words = transcript.toLowerCase().split(/\s+/);
+  const sentences = transcript.split(/[.!?]+/).filter(s => s.trim().length > 10);
+  
+  // Frequency analysis (excluding stop words)
+  const stopWords = new Set(['the', 'a', 'an', 'is', 'are', 'was', 'were', 'be', 'been', 'being', 
+    'have', 'has', 'had', 'do', 'does', 'did', 'will', 'would', 'could', 'should', 'may', 'might',
+    'must', 'shall', 'can', 'need', 'dare', 'ought', 'used', 'to', 'of', 'in', 'for', 'on', 'with',
+    'at', 'by', 'from', 'as', 'into', 'through', 'during', 'before', 'after', 'above', 'below',
+    'between', 'under', 'again', 'further', 'then', 'once', 'here', 'there', 'when', 'where',
+    'why', 'how', 'all', 'each', 'few', 'more', 'most', 'other', 'some', 'such', 'no', 'nor',
+    'not', 'only', 'own', 'same', 'so', 'than', 'too', 'very', 'just', 'and', 'but', 'if', 'or',
+    'because', 'until', 'while', 'this', 'that', 'these', 'those', 'i', 'you', 'he', 'she', 'it',
+    'we', 'they', 'what', 'which', 'who', 'whom', 'its', 'his', 'her', 'their', 'our', 'your',
+    'my', 'me', 'him', 'us', 'them', 'get', 'got', 'going', 'go', 'like', 'know', 'think', 'thing',
+    'things', 'really', 'actually', 'basically', 'literally', 'um', 'uh', 'yeah', 'okay', 'right']);
+  
+  const wordFreq = {};
+  const meaningfulWords = words.filter(w => w.length > 3 && !stopWords.has(w) && /^[a-z]+$/.test(w));
+  
+  for (const word of meaningfulWords) {
+    wordFreq[word] = (wordFreq[word] || 0) + 1;
+  }
+  
+  // Get top keywords
+  const topKeywords = Object.entries(wordFreq)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 20)
+    .map(([word, count]) => ({ word, count }));
+  
+  // Extract potential topics/themes
+  const topicIndicators = {
+    howTo: ['how', 'tutorial', 'guide', 'step', 'learn', 'teach', 'tips', 'tricks', 'hack', 'method'],
+    story: ['story', 'happened', 'experience', 'journey', 'adventure', 'time', 'day', 'week', 'month', 'year'],
+    review: ['review', 'best', 'worst', 'rating', 'recommend', 'pros', 'cons', 'compare', 'versus', 'vs'],
+    list: ['first', 'second', 'third', 'number', 'top', 'list', 'reasons', 'ways', 'things'],
+    reaction: ['react', 'reaction', 'watching', 'reacting', 'response', 'thoughts'],
+    challenge: ['challenge', 'tried', 'attempt', 'test', 'experiment', 'hours', 'days'],
+    news: ['news', 'breaking', 'update', 'announced', 'released', 'new', 'latest'],
+    personal: ['my', 'life', 'personal', 'honest', 'truth', 'real', 'confession']
+  };
+  
+  const detectedTopics = [];
+  const lowerTranscript = transcript.toLowerCase();
+  
+  for (const [topic, indicators] of Object.entries(topicIndicators)) {
+    const matches = indicators.filter(ind => lowerTranscript.includes(ind));
+    if (matches.length >= 2) {
+      detectedTopics.push({ topic, confidence: Math.min(matches.length / 3, 1), indicators: matches });
+    }
+  }
+  
+  // Find potential hooks (interesting phrases)
+  const hookPatterns = [
+    /(?:the\s+)?(?:secret|truth|reason|problem|answer|solution|key|trick|hack)\s+(?:is|to|about|behind|for)/gi,
+    /(?:why|how|what)\s+(?:you|we|i|they)\s+(?:should|need|must|can|could)/gi,
+    /(?:never|always|everything|nothing)\s+(?:do|did|does|have|has|will)/gi,
+    /(?:\d+)\s+(?:things|ways|reasons|tips|tricks|steps|secrets|mistakes)/gi,
+    /(?:this|that)\s+(?:changed|ruined|saved|destroyed|transformed)/gi
+  ];
+  
+  const hooks = [];
+  for (const pattern of hookPatterns) {
+    const matches = transcript.match(pattern);
+    if (matches) {
+      hooks.push(...matches.slice(0, 3));
+    }
+  }
+  
+  // Find numbers mentioned (potential list content)
+  const numbers = transcript.match(/\b(\d+)\s+(?:things|ways|reasons|tips|steps|methods|mistakes|secrets|hacks|ideas|examples)/gi) || [];
+  
+  // Detect emotional peaks (sentences with emotional words)
+  const emotionalWords = ['amazing', 'incredible', 'shocking', 'surprised', 'crazy', 'insane', 'unbelievable',
+    'worst', 'best', 'favorite', 'hate', 'love', 'awesome', 'terrible', 'perfect', 'disaster', 'brilliant'];
+  
+  const emotionalMoments = sentences.filter(s => 
+    emotionalWords.some(w => s.toLowerCase().includes(w))
+  ).slice(0, 5);
+  
+  // Extract key phrases (2-3 word combinations that appear frequently)
+  const phrases = {};
+  for (let i = 0; i < meaningfulWords.length - 1; i++) {
+    const phrase = meaningfulWords[i] + ' ' + meaningfulWords[i + 1];
+    phrases[phrase] = (phrases[phrase] || 0) + 1;
+  }
+  
+  const topPhrases = Object.entries(phrases)
+    .filter(([_, count]) => count >= 2)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 10)
+    .map(([phrase, count]) => ({ phrase, count }));
+  
+  return {
+    topKeywords,
+    topPhrases,
+    detectedTopics: detectedTopics.sort((a, b) => b.confidence - a.confidence),
+    hooks: [...new Set(hooks)].slice(0, 5),
+    numbers: [...new Set(numbers)].slice(0, 3),
+    emotionalMoments,
+    wordCount: words.length,
+    duration: Math.round(words.length / 150) // Rough estimate: 150 words per minute
+  };
+}
+
+// Generate title suggestions based on content analysis
+function generateTitlesFromContent(analysis, videoTitle = '', channelName = '') {
+  const { topKeywords, topPhrases, detectedTopics, hooks, numbers, emotionalMoments } = analysis;
+  
+  const mainKeywords = topKeywords.slice(0, 5).map(k => k.word);
+  const mainTopic = mainKeywords[0] || 'topic';
+  const secondaryTopic = mainKeywords[1] || '';
+  
+  const templates = [];
+  
+  // How-To / Tutorial patterns
+  if (detectedTopics.some(t => t.topic === 'howTo')) {
+    templates.push(
+      `How to ${capitalize(mainTopic)} (The Complete Guide)`,
+      `${capitalize(mainTopic)} Tutorial: Everything You Need to Know`,
+      `Master ${capitalize(mainTopic)} in Just [X] Minutes`,
+      `The Ultimate ${capitalize(mainTopic)} Guide for Beginners`,
+      `${capitalize(mainTopic)} 101: From Zero to Pro`
+    );
+  }
+  
+  // List patterns
+  if (numbers.length > 0 || detectedTopics.some(t => t.topic === 'list')) {
+    const num = numbers[0]?.match(/\d+/)?.[0] || '7';
+    templates.push(
+      `${num} ${capitalize(mainTopic)} Tips That Actually Work`,
+      `${num} Things I Wish I Knew About ${capitalize(mainTopic)}`,
+      `${num} ${capitalize(mainTopic)} Mistakes You're Making Right Now`,
+      `Top ${num} ${capitalize(mainTopic)} Secrets Nobody Tells You`,
+      `${num} Ways to Master ${capitalize(mainTopic)} (Fast)`
+    );
+  }
+  
+  // Story patterns
+  if (detectedTopics.some(t => t.topic === 'story' || t.topic === 'personal')) {
+    templates.push(
+      `My ${capitalize(mainTopic)} Journey: What Really Happened`,
+      `The Truth About ${capitalize(mainTopic)} (My Honest Experience)`,
+      `I Tried ${capitalize(mainTopic)} for 30 Days. Here's What Happened.`,
+      `Why I Quit ${capitalize(mainTopic)} (And What I Do Now)`,
+      `My ${capitalize(mainTopic)} Story Will Shock You`
+    );
+  }
+  
+  // Challenge patterns
+  if (detectedTopics.some(t => t.topic === 'challenge')) {
+    templates.push(
+      `I Tried ${capitalize(mainTopic)} for 24 Hours`,
+      `${capitalize(mainTopic)} Challenge: Can I Do It?`,
+      `Testing ${capitalize(mainTopic)}: Was It Worth It?`,
+      `${capitalize(mainTopic)} Experiment Gone Wrong`,
+      `I Did ${capitalize(mainTopic)} Every Day for a Week`
+    );
+  }
+  
+  // Review patterns
+  if (detectedTopics.some(t => t.topic === 'review')) {
+    templates.push(
+      `${capitalize(mainTopic)} Review: Is It Worth It?`,
+      `The Truth About ${capitalize(mainTopic)} (Honest Review)`,
+      `${capitalize(mainTopic)} vs ${capitalize(secondaryTopic || 'The Competition')}`,
+      `Why ${capitalize(mainTopic)} Changed Everything`,
+      `${capitalize(mainTopic)}: The Good, The Bad, The Truth`
+    );
+  }
+  
+  // Curiosity gap patterns (always useful)
+  templates.push(
+    `Why ${capitalize(mainTopic)} is a Game Changer`,
+    `The ${capitalize(mainTopic)} Secret Nobody's Talking About`,
+    `${capitalize(mainTopic)}: What They Don't Want You to Know`,
+    `Stop Making This ${capitalize(mainTopic)} Mistake`,
+    `The Real Reason ${capitalize(mainTopic)} Works (And Why Most Fail)`
+  );
+  
+  // Emotional patterns
+  if (emotionalMoments.length > 0) {
+    templates.push(
+      `This ${capitalize(mainTopic)} Changed My Life`,
+      `The Most ${getEmotionalAdjective(emotionalMoments)} ${capitalize(mainTopic)} Ever`,
+      `I Can't Believe What Happened with ${capitalize(mainTopic)}`,
+      `${capitalize(mainTopic)} Left Me Speechless`,
+      `Why ${capitalize(mainTopic)} Hit Different This Time`
+    );
+  }
+  
+  // Power word patterns
+  templates.push(
+    `The Ultimate ${capitalize(mainTopic)} Breakdown`,
+    `${capitalize(mainTopic)} Explained in [X] Minutes`,
+    `Everything Wrong with ${capitalize(mainTopic)}`,
+    `${capitalize(mainTopic)} is NOT What You Think`,
+    `WATCH THIS Before You Try ${capitalize(mainTopic)}`
+  );
+  
+  // Add hooks if found
+  for (const hook of hooks.slice(0, 3)) {
+    const cleaned = hook.trim().replace(/^(the\s+)?/i, '');
+    if (cleaned.length > 10 && cleaned.length < 50) {
+      templates.push(capitalize(cleaned));
+    }
+  }
+  
+  // Deduplicate and return unique titles
+  const uniqueTitles = [...new Set(templates)];
+  
+  return uniqueTitles.map(title => ({
+    title: title.replace(/\[X\]/g, analysis.duration < 10 ? '5' : '10'),
+    pattern: detectPattern(title),
+    keywords: mainKeywords.filter(k => title.toLowerCase().includes(k))
+  }));
+}
+
+function capitalize(str) {
+  return str.charAt(0).toUpperCase() + str.slice(1);
+}
+
+function getEmotionalAdjective(moments) {
+  const text = moments.join(' ').toLowerCase();
+  if (text.includes('amazing') || text.includes('incredible')) return 'Amazing';
+  if (text.includes('shocking') || text.includes('surprised')) return 'Shocking';
+  if (text.includes('worst') || text.includes('terrible')) return 'Brutal';
+  if (text.includes('best') || text.includes('favorite')) return 'Incredible';
+  return 'Unexpected';
+}
+
+function detectPattern(title) {
+  const lower = title.toLowerCase();
+  if (/^\d+\s/.test(title)) return 'List';
+  if (lower.startsWith('how to')) return 'How-To';
+  if (lower.includes('review')) return 'Review';
+  if (/^(why|what|when|where|who)\s/i.test(title)) return 'Question';
+  if (lower.includes('vs') || lower.includes('versus')) return 'Comparison';
+  if (lower.includes('secret') || lower.includes('truth')) return 'Curiosity';
+  if (lower.includes('mistake') || lower.includes('wrong')) return 'Warning';
+  if (lower.includes('ultimate') || lower.includes('complete')) return 'Comprehensive';
+  if (lower.includes('i tried') || lower.includes('i did')) return 'Challenge';
+  return 'General';
+}
+
+// API endpoint: Get video info
+app.get('/api/video/:videoId', async (req, res) => {
+  const { videoId } = req.params;
+  
+  if (!YOUTUBE_API_KEY) {
+    return res.status(400).json({ error: 'YouTube API key not configured' });
+  }
+  
+  try {
+    trackQuota('videos.list');
+    
+    const response = await fetch(
+      `${YOUTUBE_API_BASE}/videos?part=snippet,statistics&id=${videoId}&key=${YOUTUBE_API_KEY}`
+    );
+    
+    if (!response.ok) {
+      throw new Error('YouTube API error');
+    }
+    
+    const data = await response.json();
+    
+    if (!data.items || data.items.length === 0) {
+      return res.status(404).json({ error: 'Video not found' });
+    }
+    
+    const video = data.items[0];
+    
+    res.json({
+      id: video.id,
+      title: video.snippet.title,
+      description: video.snippet.description,
+      channelTitle: video.snippet.channelTitle,
+      channelId: video.snippet.channelId,
+      publishedAt: video.snippet.publishedAt,
+      thumbnail: video.snippet.thumbnails?.high?.url || video.snippet.thumbnails?.default?.url,
+      viewCount: parseInt(video.statistics.viewCount || 0),
+      likeCount: parseInt(video.statistics.likeCount || 0),
+      commentCount: parseInt(video.statistics.commentCount || 0)
+    });
+  } catch (error) {
+    console.error('Video fetch error:', error);
+    res.status(500).json({ error: 'Failed to fetch video info' });
+  }
+});
+
+// API endpoint: Fetch transcript
+app.get('/api/transcript/:videoId', async (req, res) => {
+  const { videoId } = req.params;
+  
+  try {
+    const transcript = await fetchTranscript(videoId);
+    
+    if (!transcript || transcript.length < 50) {
+      return res.status(404).json({ error: 'No transcript available for this video' });
+    }
+    
+    const analysis = analyzeTranscriptContent(transcript);
+    
+    res.json({
+      videoId,
+      transcript: transcript.slice(0, 10000), // Limit for response size
+      analysis,
+      transcriptLength: transcript.length
+    });
+  } catch (error) {
+    console.error('Transcript error:', error);
+    res.status(500).json({ error: error.message || 'Failed to fetch transcript' });
+  }
+});
+
+// API endpoint: Generate titles from transcript
+app.post('/api/generate-titles', express.json(), async (req, res) => {
+  const { videoId, transcript, analysis, videoTitle, channelName } = req.body;
+  
+  if (!analysis && !transcript) {
+    return res.status(400).json({ error: 'Transcript or analysis required' });
+  }
+  
+  try {
+    // Use provided analysis or generate from transcript
+    const contentAnalysis = analysis || analyzeTranscriptContent(transcript);
+    
+    // Generate title suggestions
+    const suggestions = generateTitlesFromContent(contentAnalysis, videoTitle, channelName);
+    
+    // Score each suggestion (reuse existing scoring logic)
+    const scoredSuggestions = suggestions.map(s => {
+      const scoreResult = scoreTitle(s.title);
+      return {
+        ...s,
+        score: scoreResult.score,
+        breakdown: scoreResult.breakdown
+      };
+    });
+    
+    // Sort by score
+    scoredSuggestions.sort((a, b) => b.score - a.score);
+    
+    res.json({
+      suggestions: scoredSuggestions.slice(0, 20),
+      analysis: contentAnalysis,
+      topKeywords: contentAnalysis.topKeywords.slice(0, 10),
+      detectedTopics: contentAnalysis.detectedTopics
+    });
+  } catch (error) {
+    console.error('Title generation error:', error);
+    res.status(500).json({ error: 'Failed to generate titles' });
+  }
+});
+
 // Serve the dashboard
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));

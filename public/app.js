@@ -8641,6 +8641,454 @@ function initOnboarding() {
   modal.classList.remove('hidden');
 }
 
+// ============================================
+// VIDEO TITLE GENERATOR
+// ============================================
+
+(function() {
+  const urlInput = document.getElementById('video-url-input');
+  const analyzeBtn = document.getElementById('analyze-video-btn');
+  const videoInfoCard = document.getElementById('video-info-card');
+  const analysisPanel = document.getElementById('content-analysis-panel');
+  const titlesSection = document.getElementById('generated-titles-section');
+  const emptyState = document.getElementById('generator-empty');
+  const errorState = document.getElementById('generator-error');
+  const toggleDetailsBtn = document.getElementById('toggle-analysis-details');
+  const analysisDetails = document.getElementById('analysis-details');
+  const filterPattern = document.getElementById('filter-pattern');
+  const regenerateBtn = document.getElementById('regenerate-titles');
+  const copyTopBtn = document.getElementById('copy-top-titles');
+  const retryBtn = document.getElementById('retry-analysis');
+
+  if (!urlInput || !analyzeBtn) return;
+
+  let currentVideoId = null;
+  let currentTranscriptData = null;
+  let generatedTitles = [];
+
+  // Extract video ID from URL
+  function extractVideoId(url) {
+    const patterns = [
+      /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/v\/|youtube\.com\/shorts\/)([a-zA-Z0-9_-]{11})/,
+      /^([a-zA-Z0-9_-]{11})$/
+    ];
+    
+    for (const pattern of patterns) {
+      const match = url.match(pattern);
+      if (match) return match[1];
+    }
+    return null;
+  }
+
+  // Format view count
+  function formatViews(num) {
+    if (num >= 1000000) return (num / 1000000).toFixed(1) + 'M';
+    if (num >= 1000) return (num / 1000).toFixed(1) + 'K';
+    return num.toString();
+  }
+
+  // Format date
+  function formatDate(dateStr) {
+    const date = new Date(dateStr);
+    const now = new Date();
+    const diff = now - date;
+    const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+    
+    if (days === 0) return 'Today';
+    if (days === 1) return 'Yesterday';
+    if (days < 7) return `${days} days ago`;
+    if (days < 30) return `${Math.floor(days / 7)} weeks ago`;
+    if (days < 365) return `${Math.floor(days / 30)} months ago`;
+    return `${Math.floor(days / 365)} years ago`;
+  }
+
+  // Show loading state
+  function setLoading(loading) {
+    analyzeBtn.disabled = loading;
+    const btnText = analyzeBtn.querySelector('.btn-text');
+    const spinner = analyzeBtn.querySelector('.spinner');
+    
+    if (loading) {
+      btnText.style.opacity = '0';
+      spinner.classList.remove('hidden');
+    } else {
+      btnText.style.opacity = '1';
+      spinner.classList.add('hidden');
+    }
+  }
+
+  // Show error
+  function showError(title, message) {
+    emptyState.classList.add('hidden');
+    videoInfoCard.classList.add('hidden');
+    analysisPanel.classList.add('hidden');
+    titlesSection.classList.add('hidden');
+    
+    document.getElementById('error-title').textContent = title;
+    document.getElementById('error-message').textContent = message;
+    errorState.classList.remove('hidden');
+  }
+
+  // Hide error
+  function hideError() {
+    errorState.classList.add('hidden');
+  }
+
+  // Score a title locally (simple version)
+  async function scoreTitle(title) {
+    try {
+      const response = await fetch('/api/score', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title })
+      });
+      
+      if (!response.ok) throw new Error('Score failed');
+      return await response.json();
+    } catch (e) {
+      return { score: 50 };
+    }
+  }
+
+  // Analyze video
+  async function analyzeVideo() {
+    const url = urlInput.value.trim();
+    if (!url) {
+      if (window.analyzer) window.analyzer.toast('Please enter a YouTube URL', 'error');
+      return;
+    }
+
+    const videoId = extractVideoId(url);
+    if (!videoId) {
+      if (window.analyzer) window.analyzer.toast('Invalid YouTube URL', 'error');
+      return;
+    }
+
+    currentVideoId = videoId;
+    setLoading(true);
+    hideError();
+    emptyState.classList.add('hidden');
+
+    try {
+      // Fetch video info first
+      const videoResponse = await fetch(`/api/video/${videoId}`);
+      
+      if (!videoResponse.ok) {
+        throw new Error('Video not found');
+      }
+      
+      const videoData = await videoResponse.json();
+      
+      // Display video info
+      document.getElementById('video-thumbnail').src = videoData.thumbnail;
+      document.getElementById('video-current-title').textContent = videoData.title;
+      document.getElementById('video-channel').textContent = videoData.channelTitle;
+      document.getElementById('video-views').textContent = formatViews(videoData.viewCount) + ' views';
+      document.getElementById('video-date').textContent = formatDate(videoData.publishedAt);
+      
+      // Score current title
+      const currentScore = await scoreTitle(videoData.title);
+      const scoreEl = document.getElementById('current-title-score');
+      scoreEl.textContent = currentScore.score;
+      scoreEl.className = 'score-value ' + (currentScore.score >= 70 ? 'good' : currentScore.score >= 50 ? 'ok' : 'bad');
+      
+      videoInfoCard.classList.remove('hidden');
+
+      // Fetch transcript
+      const transcriptResponse = await fetch(`/api/transcript/${videoId}`);
+      
+      if (!transcriptResponse.ok) {
+        const errorData = await transcriptResponse.json();
+        throw new Error(errorData.error || 'Failed to fetch transcript');
+      }
+      
+      currentTranscriptData = await transcriptResponse.json();
+      const { analysis } = currentTranscriptData;
+
+      // Display analysis summary
+      document.getElementById('transcript-words').textContent = analysis.wordCount.toLocaleString();
+      document.getElementById('transcript-duration').textContent = analysis.duration + ' min';
+      document.getElementById('detected-topics-count').textContent = analysis.detectedTopics.length;
+      document.getElementById('keywords-found').textContent = analysis.topKeywords.length;
+
+      // Display detailed analysis
+      displayAnalysisDetails(analysis);
+      
+      analysisPanel.classList.remove('hidden');
+
+      // Generate titles
+      await generateTitles(videoData.title, videoData.channelTitle);
+
+    } catch (error) {
+      console.error('Analysis error:', error);
+      showError('Unable to analyze video', error.message || 'Please check the URL and try again.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  // Display analysis details
+  function displayAnalysisDetails(analysis) {
+    // Topics
+    const topicsContainer = document.getElementById('detected-topics-list');
+    if (analysis.detectedTopics.length > 0) {
+      topicsContainer.innerHTML = analysis.detectedTopics.map(t => `
+        <span class="topic-tag ${t.confidence > 0.6 ? 'high-confidence' : ''}">
+          ${getTopicEmoji(t.topic)} ${t.topic}
+          <span class="confidence">${Math.round(t.confidence * 100)}%</span>
+        </span>
+      `).join('');
+    } else {
+      topicsContainer.innerHTML = '<span class="topic-tag">General Content</span>';
+    }
+
+    // Keywords
+    const keywordsContainer = document.getElementById('top-keywords-list');
+    keywordsContainer.innerHTML = analysis.topKeywords.slice(0, 15).map(k => `
+      <span class="keyword-tag">
+        ${k.word}
+        <span class="count">×${k.count}</span>
+      </span>
+    `).join('');
+
+    // Phrases
+    const phrasesContainer = document.getElementById('top-phrases-list');
+    if (analysis.topPhrases.length > 0) {
+      phrasesContainer.innerHTML = analysis.topPhrases.slice(0, 8).map(p => `
+        <div class="phrase-item">"${p.phrase}" <span class="count">(×${p.count})</span></div>
+      `).join('');
+    } else {
+      phrasesContainer.innerHTML = '<div class="phrase-item">No recurring phrases found</div>';
+    }
+
+    // Hooks
+    const hooksSection = document.getElementById('hooks-section');
+    const hooksContainer = document.getElementById('potential-hooks-list');
+    if (analysis.hooks.length > 0) {
+      hooksContainer.innerHTML = analysis.hooks.map(h => `
+        <div class="hook-item">"${h}"</div>
+      `).join('');
+      hooksSection.style.display = 'block';
+    } else {
+      hooksSection.style.display = 'none';
+    }
+
+    // Emotional moments
+    const emotionalSection = document.getElementById('emotional-section');
+    const momentsContainer = document.getElementById('emotional-moments-list');
+    if (analysis.emotionalMoments.length > 0) {
+      momentsContainer.innerHTML = analysis.emotionalMoments.slice(0, 5).map(m => `
+        <div class="moment-item">${m.trim().substring(0, 150)}${m.length > 150 ? '...' : ''}</div>
+      `).join('');
+      emotionalSection.style.display = 'block';
+    } else {
+      emotionalSection.style.display = 'none';
+    }
+  }
+
+  // Get emoji for topic type
+  function getTopicEmoji(topic) {
+    const emojis = {
+      howTo: '📚',
+      story: '📖',
+      review: '⭐',
+      list: '📝',
+      reaction: '😮',
+      challenge: '💪',
+      news: '📰',
+      personal: '💭'
+    };
+    return emojis[topic] || '🎯';
+  }
+
+  // Generate titles from transcript
+  async function generateTitles(videoTitle, channelName) {
+    if (!currentTranscriptData) return;
+
+    try {
+      const response = await fetch('/api/generate-titles', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          videoId: currentVideoId,
+          analysis: currentTranscriptData.analysis,
+          videoTitle,
+          channelName
+        })
+      });
+
+      if (!response.ok) throw new Error('Generation failed');
+
+      const data = await response.json();
+      generatedTitles = data.suggestions;
+      
+      displayGeneratedTitles(generatedTitles);
+      titlesSection.classList.remove('hidden');
+
+    } catch (error) {
+      console.error('Title generation error:', error);
+      if (window.analyzer) window.analyzer.toast('Failed to generate titles', 'error');
+    }
+  }
+
+  // Display generated titles
+  function displayGeneratedTitles(titles, filterBy = '') {
+    const container = document.getElementById('generated-titles-list');
+    
+    let filtered = titles;
+    if (filterBy) {
+      filtered = titles.filter(t => t.pattern === filterBy);
+    }
+
+    if (filtered.length === 0) {
+      container.innerHTML = '<div class="empty-state">No titles match this filter</div>';
+      return;
+    }
+
+    container.innerHTML = filtered.map((title, idx) => {
+      const isTopPick = idx < 3;
+      const scoreClass = title.score >= 70 ? 'good' : title.score >= 50 ? 'ok' : 'bad';
+      
+      return `
+        <div class="generated-title-card ${isTopPick ? 'top-pick' : ''}" data-idx="${idx}">
+          <div class="title-rank">${idx + 1}</div>
+          <div class="title-content">
+            <p class="title-text" title="Click to use in Scorer">${escapeHtml(title.title)}</p>
+            <div class="title-meta">
+              <span class="title-pattern">${title.pattern}</span>
+              <div class="title-keywords">
+                ${title.keywords.slice(0, 3).map(k => `<span class="title-keyword">${k}</span>`).join('')}
+              </div>
+            </div>
+          </div>
+          <div class="title-score">
+            <span class="score-number ${scoreClass}">${title.score}</span>
+            <span class="score-label-small">score</span>
+          </div>
+          <div class="title-actions">
+            <button class="title-action-btn save-title-btn" title="Save to Swipe File" data-title="${escapeHtml(title.title)}">⭐</button>
+            <button class="title-action-btn copy-title-btn" title="Copy" data-title="${escapeHtml(title.title)}">📋</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    // Add click handlers
+    container.querySelectorAll('.title-text').forEach(el => {
+      el.addEventListener('click', () => {
+        const title = el.textContent;
+        // Switch to scorer tab and fill in the title
+        const titleInput = document.getElementById('title-input');
+        if (titleInput) {
+          titleInput.value = title;
+          titleInput.dispatchEvent(new Event('input'));
+        }
+        // Switch tab
+        document.querySelector('[data-tab="scorer"]').click();
+        if (window.analyzer) window.analyzer.toast('Title added to Scorer!', 'success');
+      });
+    });
+
+    container.querySelectorAll('.copy-title-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const title = btn.dataset.title;
+        navigator.clipboard.writeText(title).then(() => {
+          if (window.analyzer) window.analyzer.toast('Copied!', 'success');
+        });
+      });
+    });
+
+    container.querySelectorAll('.save-title-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const title = btn.dataset.title;
+        // Save to swipe file (reuse existing function if available)
+        if (window.analyzer && window.analyzer.addToSwipeFile) {
+          window.analyzer.addToSwipeFile({
+            title,
+            source: 'Generator',
+            timestamp: new Date().toISOString()
+          });
+          btn.classList.add('saved');
+          if (window.analyzer) window.analyzer.toast('Saved to Swipe File!', 'success');
+        } else {
+          // Fallback: save to localStorage directly
+          const swipeFile = JSON.parse(localStorage.getItem('yta_swipefile') || '[]');
+          swipeFile.unshift({
+            title,
+            source: 'Generator',
+            timestamp: new Date().toISOString()
+          });
+          localStorage.setItem('yta_swipefile', JSON.stringify(swipeFile));
+          btn.classList.add('saved');
+          if (window.analyzer) window.analyzer.toast('Saved to Swipe File!', 'success');
+        }
+      });
+    });
+  }
+
+  // Escape HTML
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+
+  // Event listeners
+  analyzeBtn.addEventListener('click', analyzeVideo);
+
+  urlInput.addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') {
+      analyzeVideo();
+    }
+  });
+
+  if (toggleDetailsBtn) {
+    toggleDetailsBtn.addEventListener('click', () => {
+      const isHidden = analysisDetails.classList.contains('hidden');
+      analysisDetails.classList.toggle('hidden');
+      toggleDetailsBtn.textContent = isHidden ? 'Hide Details' : 'Show Details';
+    });
+  }
+
+  if (filterPattern) {
+    filterPattern.addEventListener('change', () => {
+      displayGeneratedTitles(generatedTitles, filterPattern.value);
+    });
+  }
+
+  if (regenerateBtn) {
+    regenerateBtn.addEventListener('click', async () => {
+      if (currentTranscriptData) {
+        regenerateBtn.disabled = true;
+        regenerateBtn.textContent = '⏳ Generating...';
+        await generateTitles(
+          document.getElementById('video-current-title').textContent,
+          document.getElementById('video-channel').textContent
+        );
+        regenerateBtn.disabled = false;
+        regenerateBtn.textContent = '🔄 Regenerate';
+      }
+    });
+  }
+
+  if (copyTopBtn) {
+    copyTopBtn.addEventListener('click', () => {
+      const topTitles = generatedTitles.slice(0, 5).map(t => t.title).join('\n');
+      navigator.clipboard.writeText(topTitles).then(() => {
+        if (window.analyzer) window.analyzer.toast('Top 5 titles copied!', 'success');
+      });
+    });
+  }
+
+  if (retryBtn) {
+    retryBtn.addEventListener('click', () => {
+      hideError();
+      emptyState.classList.remove('hidden');
+      urlInput.focus();
+    });
+  }
+})();
+
 // Register Service Worker for PWA
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
