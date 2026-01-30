@@ -202,6 +202,236 @@ app.get('/api/search', async (req, res) => {
   }
 });
 
+// ============================================
+// CROSS-NICHE TITLE MINING
+// ============================================
+
+// Scan multiple categories/niches at once
+app.get('/api/cross-niche', async (req, res) => {
+  try {
+    if (!YOUTUBE_API_KEY) {
+      return res.status(500).json({ error: 'YouTube API key not configured' });
+    }
+
+    const regionCode = req.query.region || 'US';
+    const categories = (req.query.categories || '').split(',').filter(Boolean);
+    
+    if (categories.length === 0) {
+      // Default to diverse niches
+      categories.push('10', '20', '22', '24', '25', '26', '27', '28'); // Music, Gaming, People, Entertainment, News, Howto, Education, Science
+    }
+
+    const results = [];
+    
+    // Fetch trending from each category
+    for (const catId of categories.slice(0, 8)) { // Max 8 to stay within quota
+      try {
+        const url = `${YOUTUBE_API_BASE}/videos?part=snippet,statistics&chart=mostPopular&regionCode=${regionCode}&videoCategoryId=${catId}&maxResults=15&key=${YOUTUBE_API_KEY}`;
+        const response = await fetch(url);
+        const data = await response.json();
+        
+        if (data.items) {
+          data.items.forEach(item => {
+            results.push({
+              id: item.id,
+              title: item.snippet.title,
+              channelTitle: item.snippet.channelTitle,
+              categoryId: catId,
+              publishedAt: item.snippet.publishedAt,
+              viewCount: parseInt(item.statistics.viewCount) || 0,
+              likeCount: parseInt(item.statistics.likeCount) || 0
+            });
+          });
+        }
+      } catch (e) {
+        console.error(`Failed to fetch category ${catId}:`, e.message);
+      }
+    }
+
+    // Extract transferable patterns
+    const patterns = extractTransferablePatterns(results);
+
+    res.json({
+      videos: results,
+      patterns,
+      categoriesScanned: categories,
+      region: regionCode,
+      fetchedAt: new Date().toISOString()
+    });
+  } catch (error) {
+    console.error('Cross-niche error:', error);
+    res.status(500).json({ error: 'Failed to scan niches' });
+  }
+});
+
+// Extract patterns that appear across multiple niches
+function extractTransferablePatterns(videos) {
+  const patternsByCategory = {};
+  const allPatterns = {};
+  
+  // Common viral title formats (regex patterns)
+  const formatPatterns = [
+    { name: 'X left Y speechless', regex: /\b\w+\s+left\s+\w+\s+speechless\b/i },
+    { name: 'I tried X for Y days', regex: /\bi\s+tried\s+.+\s+for\s+\d+\s+days?\b/i },
+    { name: 'What happens when', regex: /\bwhat\s+happens\s+when\b/i },
+    { name: 'The truth about X', regex: /\bthe\s+(real\s+)?truth\s+about\b/i },
+    { name: 'X reacts to Y', regex: /\b\w+\s+reacts?\s+to\b/i },
+    { name: 'Why X is Y', regex: /\bwhy\s+.+\s+is\s+/i },
+    { name: 'How I made/got X', regex: /\bhow\s+i\s+(made|got|earned|built)\b/i },
+    { name: 'X vs Y', regex: /\b\w+\s+vs\.?\s+\w+\b/i },
+    { name: 'Number + superlative', regex: /\b\d+\s+(best|worst|most|top|biggest|craziest)\b/i },
+    { name: 'This X changed Y', regex: /\bthis\s+\w+\s+(changed|broke|ruined|saved)\b/i },
+    { name: 'I found/discovered', regex: /\bi\s+(found|discovered|finally)\b/i },
+    { name: 'Nobody talks about', regex: /\b(nobody|no\s+one)\s+(talks|knows)\s+about\b/i },
+    { name: 'CAPS emphasis', regex: /\b[A-Z]{4,}\b/ },
+    { name: 'Question hook', regex: /\?$/ },
+    { name: 'Parenthetical hook', regex: /\([^)]+\)\s*$/ },
+    { name: 'Year tag', regex: /\b20\d{2}\b/ },
+    { name: 'Emotional opener', regex: /^(i|we|my|our)\s/i },
+    { name: 'Challenge format', regex: /\b(challenge|experiment|test)\b/i }
+  ];
+
+  // Analyze each video
+  videos.forEach(v => {
+    const cat = v.categoryId;
+    if (!patternsByCategory[cat]) patternsByCategory[cat] = {};
+
+    formatPatterns.forEach(p => {
+      if (p.regex.test(v.title)) {
+        // Track by category
+        if (!patternsByCategory[cat][p.name]) {
+          patternsByCategory[cat][p.name] = { count: 0, examples: [], totalViews: 0 };
+        }
+        patternsByCategory[cat][p.name].count++;
+        patternsByCategory[cat][p.name].totalViews += v.viewCount;
+        if (patternsByCategory[cat][p.name].examples.length < 2) {
+          patternsByCategory[cat][p.name].examples.push(v.title);
+        }
+
+        // Track globally
+        if (!allPatterns[p.name]) {
+          allPatterns[p.name] = { count: 0, categories: new Set(), examples: [], totalViews: 0 };
+        }
+        allPatterns[p.name].count++;
+        allPatterns[p.name].categories.add(cat);
+        allPatterns[p.name].totalViews += v.viewCount;
+        if (allPatterns[p.name].examples.length < 3) {
+          allPatterns[p.name].examples.push({ title: v.title, category: cat, views: v.viewCount });
+        }
+      }
+    });
+  });
+
+  // Find transferable patterns (appear in 2+ categories)
+  const transferable = Object.entries(allPatterns)
+    .filter(([_, data]) => data.categories.size >= 2)
+    .map(([name, data]) => ({
+      pattern: name,
+      count: data.count,
+      categoriesCount: data.categories.size,
+      categories: Array.from(data.categories),
+      avgViews: Math.round(data.totalViews / data.count),
+      examples: data.examples
+    }))
+    .sort((a, b) => b.categoriesCount - a.categoriesCount || b.count - a.count);
+
+  return transferable;
+}
+
+// ============================================
+// OUTLIER DETECTION
+// ============================================
+
+// Get channel videos with outlier detection
+app.get('/api/channels/:channelId/outliers', async (req, res) => {
+  try {
+    if (!YOUTUBE_API_KEY) {
+      return res.status(500).json({ error: 'YouTube API key not configured' });
+    }
+
+    const { channelId } = req.params;
+    const threshold = parseFloat(req.query.threshold) || 3; // 3x above average = outlier
+
+    // Get channel's uploads playlist
+    const channelUrl = `${YOUTUBE_API_BASE}/channels?part=contentDetails,statistics&id=${channelId}&key=${YOUTUBE_API_KEY}`;
+    const channelRes = await fetch(channelUrl);
+    const channelData = await channelRes.json();
+
+    if (!channelData.items || channelData.items.length === 0) {
+      return res.status(404).json({ error: 'Channel not found' });
+    }
+
+    const uploadsPlaylistId = channelData.items[0].contentDetails.relatedPlaylists.uploads;
+    const channelStats = channelData.items[0].statistics;
+
+    // Get recent videos
+    const videosUrl = `${YOUTUBE_API_BASE}/playlistItems?part=snippet&playlistId=${uploadsPlaylistId}&maxResults=50&key=${YOUTUBE_API_KEY}`;
+    const videosRes = await fetch(videosUrl);
+    const videosData = await videosRes.json();
+
+    if (!videosData.items) {
+      return res.json({ outliers: [], videos: [] });
+    }
+
+    // Get video statistics
+    const videoIds = videosData.items.map(v => v.snippet.resourceId.videoId).join(',');
+    const statsUrl = `${YOUTUBE_API_BASE}/videos?part=statistics&id=${videoIds}&key=${YOUTUBE_API_KEY}`;
+    const statsRes = await fetch(statsUrl);
+    const statsData = await statsRes.json();
+
+    const statsMap = {};
+    (statsData.items || []).forEach(v => {
+      statsMap[v.id] = v.statistics;
+    });
+
+    // Build video list with stats
+    const videos = videosData.items.map(item => {
+      const videoId = item.snippet.resourceId.videoId;
+      const stats = statsMap[videoId] || {};
+      return {
+        id: videoId,
+        title: item.snippet.title,
+        publishedAt: item.snippet.publishedAt,
+        viewCount: parseInt(stats.viewCount) || 0,
+        likeCount: parseInt(stats.likeCount) || 0
+      };
+    });
+
+    // Calculate average views (excluding outliers for fair average)
+    const views = videos.map(v => v.viewCount).sort((a, b) => a - b);
+    const trimmedViews = views.slice(Math.floor(views.length * 0.1), Math.floor(views.length * 0.9)); // Remove top/bottom 10%
+    const avgViews = trimmedViews.length > 0 
+      ? trimmedViews.reduce((a, b) => a + b, 0) / trimmedViews.length 
+      : views.reduce((a, b) => a + b, 0) / views.length;
+
+    // Detect outliers
+    const outliers = videos
+      .filter(v => v.viewCount >= avgViews * threshold)
+      .map(v => ({
+        ...v,
+        multiplier: Math.round((v.viewCount / avgViews) * 10) / 10,
+        isOutlier: true
+      }))
+      .sort((a, b) => b.multiplier - a.multiplier);
+
+    res.json({
+      channelId,
+      avgViews: Math.round(avgViews),
+      threshold,
+      outliers,
+      videos: videos.map(v => ({
+        ...v,
+        multiplier: Math.round((v.viewCount / avgViews) * 10) / 10,
+        isOutlier: v.viewCount >= avgViews * threshold
+      })),
+      totalVideos: videos.length
+    });
+  } catch (error) {
+    console.error('Outlier detection error:', error);
+    res.status(500).json({ error: 'Failed to detect outliers' });
+  }
+});
+
 // Available regions
 app.get('/api/regions', (req, res) => {
   res.json([
@@ -223,22 +453,138 @@ app.get('/api/regions', (req, res) => {
   ]);
 });
 
-// Analyze titles for patterns
+// Analyze titles for patterns (with optional recency weighting)
 app.post('/api/analyze', express.json(), (req, res) => {
   try {
-    const { titles } = req.body;
+    const { titles, videosWithDates } = req.body;
     
-    if (!titles || !Array.isArray(titles) || titles.length === 0) {
-      return res.status(400).json({ error: 'titles array is required' });
+    // Support both simple titles array and full video objects with dates
+    if (videosWithDates && Array.isArray(videosWithDates)) {
+      const analysis = analyzePatternsWithRecency(videosWithDates);
+      res.json(analysis);
+    } else if (titles && Array.isArray(titles) && titles.length > 0) {
+      const analysis = analyzePatterns(titles);
+      res.json(analysis);
+    } else {
+      return res.status(400).json({ error: 'titles array or videosWithDates required' });
     }
-
-    const analysis = analyzePatterns(titles);
-    res.json(analysis);
   } catch (error) {
     console.error('Analysis error:', error);
     res.status(500).json({ error: 'Analysis failed' });
   }
 });
+
+// ============================================
+// RECENCY WEIGHTING
+// ============================================
+
+// Calculate recency weight (1.0 for today, decays over time)
+function getRecencyWeight(publishedAt) {
+  if (!publishedAt) return 0.5;
+  
+  const now = Date.now();
+  const published = new Date(publishedAt).getTime();
+  const ageMs = now - published;
+  const ageDays = ageMs / (1000 * 60 * 60 * 24);
+  
+  // Weights: last 7 days = 1.0-0.8, 7-30 days = 0.8-0.5, 30+ days = 0.5-0.2
+  if (ageDays <= 7) return 1.0 - (ageDays / 7) * 0.2;
+  if (ageDays <= 30) return 0.8 - ((ageDays - 7) / 23) * 0.3;
+  if (ageDays <= 90) return 0.5 - ((ageDays - 30) / 60) * 0.3;
+  return 0.2;
+}
+
+// Analyze patterns with recency weighting
+function analyzePatternsWithRecency(videos) {
+  // Filter to valid videos with titles
+  const validVideos = videos.filter(v => v.title);
+  
+  // Apply recency weights
+  const weightedVideos = validVideos.map(v => ({
+    ...v,
+    recencyWeight: getRecencyWeight(v.publishedAt)
+  }));
+
+  // Separate into time buckets for trend analysis
+  const now = Date.now();
+  const buckets = {
+    last7Days: weightedVideos.filter(v => {
+      const age = (now - new Date(v.publishedAt).getTime()) / (1000 * 60 * 60 * 24);
+      return age <= 7;
+    }),
+    last30Days: weightedVideos.filter(v => {
+      const age = (now - new Date(v.publishedAt).getTime()) / (1000 * 60 * 60 * 24);
+      return age <= 30;
+    }),
+    older: weightedVideos.filter(v => {
+      const age = (now - new Date(v.publishedAt).getTime()) / (1000 * 60 * 60 * 24);
+      return age > 30;
+    })
+  };
+
+  // Run standard analysis
+  const titles = validVideos.map(v => v.title);
+  const baseAnalysis = analyzePatterns(titles);
+
+  // Analyze recent trends (last 7 days vs older)
+  const recentPatterns = analyzePatternFrequency(buckets.last7Days.map(v => v.title));
+  const olderPatterns = analyzePatternFrequency(buckets.older.map(v => v.title));
+
+  // Identify emerging vs fading patterns
+  const trendingPatterns = [];
+  const fadingPatterns = [];
+
+  Object.keys(recentPatterns).forEach(pattern => {
+    const recentPct = buckets.last7Days.length > 0 
+      ? (recentPatterns[pattern] / buckets.last7Days.length) * 100 
+      : 0;
+    const olderPct = buckets.older.length > 0 
+      ? ((olderPatterns[pattern] || 0) / buckets.older.length) * 100 
+      : 0;
+
+    if (recentPct > olderPct + 10) {
+      trendingPatterns.push({ pattern, recentPct: Math.round(recentPct), olderPct: Math.round(olderPct), change: '+' });
+    } else if (olderPct > recentPct + 10) {
+      fadingPatterns.push({ pattern, recentPct: Math.round(recentPct), olderPct: Math.round(olderPct), change: '-' });
+    }
+  });
+
+  return {
+    ...baseAnalysis,
+    recencyAnalysis: {
+      last7Days: buckets.last7Days.length,
+      last30Days: buckets.last30Days.length,
+      older: buckets.older.length,
+      trendingPatterns: trendingPatterns.slice(0, 5),
+      fadingPatterns: fadingPatterns.slice(0, 5)
+    }
+  };
+}
+
+// Helper: analyze pattern frequency in a set of titles
+function analyzePatternFrequency(titles) {
+  const patterns = {
+    'emoji': 0,
+    'numbers': 0,
+    'questions': 0,
+    'caps': 0,
+    'brackets': 0,
+    'year': 0
+  };
+
+  const emojiRegex = /[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/u;
+
+  titles.forEach(title => {
+    if (emojiRegex.test(title)) patterns.emoji++;
+    if (/\d/.test(title)) patterns.numbers++;
+    if (title.includes('?')) patterns.questions++;
+    if (/\b[A-Z]{2,}\b/.test(title)) patterns.caps++;
+    if (/[\[\(]/.test(title)) patterns.brackets++;
+    if (/20\d{2}/.test(title)) patterns.year++;
+  });
+
+  return patterns;
+}
 
 // Pattern analysis functions
 function analyzePatterns(titles) {
@@ -446,16 +792,16 @@ function analyzePatterns(titles) {
   };
 }
 
-// Score a single title
+// Score a single title (with optional niche context)
 app.post('/api/score', express.json(), (req, res) => {
   try {
-    const { title } = req.body;
+    const { title, niche } = req.body;
     
     if (!title || typeof title !== 'string') {
       return res.status(400).json({ error: 'title string is required' });
     }
 
-    const result = scoreTitle(title);
+    const result = scoreTitle(title, niche);
     res.json(result);
   } catch (error) {
     console.error('Scoring error:', error);

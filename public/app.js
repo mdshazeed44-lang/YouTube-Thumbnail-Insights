@@ -163,6 +163,142 @@ class TitleAnalyzer {
     this.toast(`Copied ${this.videos.length} titles!`, 'success');
   }
 
+  // ============================================
+  // CROSS-NICHE TITLE MINING
+  // ============================================
+
+  async scanNiches() {
+    const checkboxes = document.querySelectorAll('#niche-checkboxes input:checked');
+    const categories = Array.from(checkboxes).map(cb => cb.value);
+
+    if (categories.length === 0) {
+      this.toast('Select at least one niche', 'error');
+      return;
+    }
+
+    const btn = document.getElementById('scan-niches');
+    btn.disabled = true;
+    btn.textContent = 'Scanning...';
+
+    try {
+      const res = await fetch(`/api/cross-niche?categories=${categories.join(',')}`);
+      const data = await res.json();
+
+      if (data.error) {
+        this.toast('Scan failed: ' + data.error, 'error');
+        return;
+      }
+
+      this.crossNicheData = data;
+      this.renderCrossNicheResults(data);
+      document.getElementById('crossniche-results').classList.remove('hidden');
+      this.toast(`Scanned ${data.videos.length} titles across ${categories.length} niches`, 'success');
+
+    } catch (e) {
+      console.error('Cross-niche scan failed:', e);
+      this.toast('Scan failed', 'error');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '🔍 Scan Niches';
+    }
+  }
+
+  renderCrossNicheResults(data) {
+    // Render transferable patterns
+    const patternsContainer = document.getElementById('transferable-patterns');
+    
+    if (data.patterns.length === 0) {
+      patternsContainer.innerHTML = '<p style="color: var(--text-secondary)">No transferable patterns found. Try scanning more niches.</p>';
+    } else {
+      patternsContainer.innerHTML = data.patterns.map(p => `
+        <div class="pattern-card">
+          <div class="pattern-header">
+            <span class="pattern-name">"${p.pattern}"</span>
+            <div class="pattern-stats">
+              <span class="pattern-stat hot">${p.categoriesCount} niches</span>
+              <span class="pattern-stat">${p.count} uses</span>
+              <span class="pattern-stat">${this.formatNumber(p.avgViews)} avg views</span>
+            </div>
+          </div>
+          <div class="pattern-examples">
+            ${p.examples.map(ex => `
+              <div class="pattern-example">
+                <span class="niche-tag">${this.getCategoryName(ex.category)}</span>
+                <span class="title-text">${this.escapeHtml(ex.title)}</span>
+                <span class="views">${this.formatNumber(ex.views)}</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // Populate niche filter
+    const filterSelect = document.getElementById('filter-niche');
+    const uniqueCategories = [...new Set(data.videos.map(v => v.categoryId))];
+    filterSelect.innerHTML = '<option value="">All Niches</option>' +
+      uniqueCategories.map(cat => `<option value="${cat}">${this.getCategoryName(cat)}</option>`).join('');
+
+    // Render scanned titles
+    document.getElementById('scanned-count').textContent = data.videos.length;
+    this.renderScannedTitles(data.videos);
+  }
+
+  renderScannedTitles(videos) {
+    const container = document.getElementById('scanned-titles');
+    
+    container.innerHTML = videos.slice(0, 100).map(v => `
+      <div class="scanned-title-item" data-title="${this.escapeHtml(v.title)}">
+        <span class="niche-tag">${this.getCategoryName(v.categoryId)}</span>
+        <span class="title-text">${this.escapeHtml(v.title)}</span>
+        <span class="views">${this.formatNumber(v.viewCount)}</span>
+        <button class="btn-copy" data-title="${this.escapeHtml(v.title)}">📋</button>
+      </div>
+    `).join('');
+
+    // Wire up copy buttons
+    container.querySelectorAll('.btn-copy').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.copyToClipboard(btn.dataset.title, btn);
+      });
+    });
+
+    // Wire up click to score
+    container.querySelectorAll('.scanned-title-item').forEach(item => {
+      item.addEventListener('click', () => this.quickScore(item.dataset.title));
+    });
+  }
+
+  filterScannedTitles() {
+    if (!this.crossNicheData) return;
+
+    const nicheFilter = document.getElementById('filter-niche').value;
+    const textFilter = document.getElementById('crossniche-filter').value.toLowerCase();
+
+    let filtered = this.crossNicheData.videos;
+
+    if (nicheFilter) {
+      filtered = filtered.filter(v => v.categoryId === nicheFilter);
+    }
+
+    if (textFilter) {
+      filtered = filtered.filter(v => v.title.toLowerCase().includes(textFilter));
+    }
+
+    document.getElementById('scanned-count').textContent = filtered.length;
+    this.renderScannedTitles(filtered);
+  }
+
+  getCategoryName(catId) {
+    const names = {
+      '10': 'Music', '17': 'Sports', '20': 'Gaming', '22': 'People',
+      '23': 'Comedy', '24': 'Entertainment', '25': 'News', '26': 'Howto',
+      '27': 'Education', '28': 'Science'
+    };
+    return names[catId] || catId;
+  }
+
   analyzeTrending() {
     if (this.videos.length === 0) {
       this.toast('No videos loaded to analyze', 'error');
@@ -289,6 +425,11 @@ class TitleAnalyzer {
     document.getElementById('sort-by').addEventListener('change', () => this.sortAndRenderVideos());
     document.getElementById('run-analysis').addEventListener('click', () => this.runAnalysis());
     document.getElementById('batch-score').addEventListener('click', () => this.batchScoreTitles());
+
+    // Cross-niche
+    document.getElementById('scan-niches').addEventListener('click', () => this.scanNiches());
+    document.getElementById('filter-niche').addEventListener('change', () => this.filterScannedTitles());
+    document.getElementById('crossniche-filter').addEventListener('input', () => this.filterScannedTitles());
     
     // Scorer controls
     document.getElementById('score-btn').addEventListener('click', () => this.scoreTitle());
@@ -350,6 +491,7 @@ class TitleAnalyzer {
       document.getElementById('channel-analysis').classList.add('hidden');
     });
     document.getElementById('analyze-channel').addEventListener('click', () => this.analyzeChannelTitles());
+    document.getElementById('find-outliers').addEventListener('click', () => this.findOutliers());
     
     // Favorites + Score history
     this.loadFavorites();
@@ -744,12 +886,17 @@ class TitleAnalyzer {
     btn.textContent = 'Analyzing...';
 
     try {
-      const titles = this.videos.map(v => v.title);
+      // Send full video data for recency analysis
+      const videosWithDates = this.videos.map(v => ({
+        title: v.title,
+        publishedAt: v.publishedAt,
+        viewCount: v.viewCount
+      }));
       
       const res = await fetch('/api/analyze', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ titles })
+        body: JSON.stringify({ videosWithDates })
       });
       
       const data = await res.json();
@@ -1445,6 +1592,39 @@ Scored with YouTube Title Analyzer`;
         wordsEnd.innerHTML = '<p style="color: var(--text-secondary)">Not enough data</p>';
       }
     }
+
+    // Recency/trend analysis
+    const recencyCard = document.getElementById('recency-card');
+    if (data.recencyAnalysis) {
+      recencyCard.style.display = 'block';
+      
+      const rising = document.getElementById('rising-patterns');
+      const fading = document.getElementById('fading-patterns');
+
+      if (data.recencyAnalysis.trendingPatterns.length > 0) {
+        rising.innerHTML = data.recencyAnalysis.trendingPatterns.map(t => `
+          <div class="trend-item">
+            <span class="trend-name">${t.pattern}</span>
+            <span class="trend-change up">${t.recentPct}% now vs ${t.olderPct}% before</span>
+          </div>
+        `).join('');
+      } else {
+        rising.innerHTML = '<p style="color: var(--text-secondary)">No rising patterns detected</p>';
+      }
+
+      if (data.recencyAnalysis.fadingPatterns.length > 0) {
+        fading.innerHTML = data.recencyAnalysis.fadingPatterns.map(t => `
+          <div class="trend-item">
+            <span class="trend-name">${t.pattern}</span>
+            <span class="trend-change down">${t.recentPct}% now vs ${t.olderPct}% before</span>
+          </div>
+        `).join('');
+      } else {
+        fading.innerHTML = '<p style="color: var(--text-secondary)">No fading patterns detected</p>';
+      }
+    } else {
+      recencyCard.style.display = 'none';
+    }
   }
 
   formatNumber(num) {
@@ -1649,6 +1829,84 @@ Scored with YouTube Title Analyzer`;
     });
   }
 
+  // ============================================
+  // OUTLIER DETECTION
+  // ============================================
+
+  async findOutliers() {
+    if (!this.currentViewingChannel) {
+      this.toast('No channel loaded', 'error');
+      return;
+    }
+
+    const btn = document.getElementById('find-outliers');
+    btn.disabled = true;
+    btn.textContent = 'Finding...';
+
+    try {
+      const res = await fetch(`/api/channels/${this.currentViewingChannel}/outliers?threshold=3`);
+      const data = await res.json();
+
+      if (data.error) {
+        this.toast('Failed: ' + data.error, 'error');
+        return;
+      }
+
+      this.renderOutliers(data);
+
+    } catch (e) {
+      console.error('Outlier detection failed:', e);
+      this.toast('Failed to find outliers', 'error');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '🎯 Find Outliers';
+    }
+  }
+
+  renderOutliers(data) {
+    const panel = document.getElementById('outliers-panel');
+    const list = document.getElementById('outliers-list');
+
+    if (data.outliers.length === 0) {
+      list.innerHTML = `<p style="color: var(--text-secondary)">No outliers found (nothing 3x+ above ${this.formatNumber(data.avgViews)} avg views). Try tracking a channel with more varied performance.</p>`;
+    } else {
+      list.innerHTML = data.outliers.map(o => `
+        <div class="outlier-item" data-title="${this.escapeHtml(o.title)}">
+          <div class="outlier-multiplier">${o.multiplier}x</div>
+          <div class="outlier-info">
+            <div class="outlier-title">${this.escapeHtml(o.title)}</div>
+            <div class="outlier-stats">
+              <strong>${this.formatNumber(o.viewCount)}</strong> views vs 
+              ${this.formatNumber(data.avgViews)} channel avg
+            </div>
+          </div>
+          <button class="btn-copy" data-title="${this.escapeHtml(o.title)}">📋</button>
+          <button class="btn-quick-score" data-title="${this.escapeHtml(o.title)}">✨</button>
+        </div>
+      `).join('');
+
+      // Wire up buttons
+      list.querySelectorAll('.btn-copy').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          this.copyToClipboard(btn.dataset.title, btn);
+        });
+      });
+      list.querySelectorAll('.btn-quick-score').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          this.quickScore(btn.dataset.title);
+        });
+      });
+      list.querySelectorAll('.outlier-item').forEach(item => {
+        item.addEventListener('click', () => this.quickScore(item.dataset.title));
+      });
+    }
+
+    panel.classList.remove('hidden');
+    this.toast(`Found ${data.outliers.length} outlier titles`, 'success');
+  }
+
   async analyzeChannelTitles() {
     const container = document.getElementById('channel-videos');
     const analysisDiv = document.getElementById('channel-analysis');
@@ -1721,6 +1979,13 @@ Scored with YouTube Title Analyzer`;
     const section = document.getElementById('channel-videos-section');
     const container = document.getElementById('channel-videos');
     const channelName = document.getElementById('viewing-channel');
+    
+    // Track current channel for outlier detection
+    this.currentViewingChannel = channelId;
+    
+    // Hide outliers panel when switching channels
+    document.getElementById('outliers-panel').classList.add('hidden');
+    document.getElementById('channel-analysis').classList.add('hidden');
     
     const channel = this.trackedChannels.find(c => c.id === channelId);
     if (channel) {
