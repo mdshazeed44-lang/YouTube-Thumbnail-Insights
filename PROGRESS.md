@@ -70,3 +70,5 @@
 - 2026-01-30: CORE: Cross-niche title mining (scan 10 categories, find transferable patterns)
 - 2026-01-30: CORE: Outlier detection (find 3x+ outperformers)
 - 2026-01-30: CORE: Recency weighting (rising vs fading patterns)
+- 2026-01-30: Cross-niche: 40+ viral patterns, formulas, sorting
+- 2026-01-30: Scorer: Viral pattern matching bonus (+5 pts max)

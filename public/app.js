@@ -986,7 +986,7 @@ class TitleAnalyzer {
     const title = input.value.trim();
     
     if (!title) {
-      alert('Enter a title first!');
+      this.toast('Enter a title first!', 'error');
       return;
     }
 
@@ -995,10 +995,12 @@ class TitleAnalyzer {
     btn.textContent = 'Scoring...';
 
     try {
+      const niche = document.getElementById('target-niche')?.value || '';
+      
       const res = await fetch('/api/score', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title })
+        body: JSON.stringify({ title, niche })
       });
       
       const data = await res.json();

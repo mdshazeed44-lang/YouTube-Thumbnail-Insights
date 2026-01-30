@@ -1309,6 +1309,22 @@ select:focus {
   margin-bottom: 20px;
 }
 
+.niche-select-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.niche-select-row label {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+
+.niche-select-row select {
+  min-width: 180px;
+}
+
 .title-input-wrapper {
   position: relative;
   margin-bottom: 16px;

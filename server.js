@@ -1082,6 +1082,9 @@ function scoreTitle(title, niche = null) {
   else if (total >= 35) grade = 'C';
   else grade = 'D';
 
+  // Niche-specific recommendations
+  const nicheRecs = getNicheRecommendations(niche, cleanTitle);
+
   return {
     title: cleanTitle,
     score: Math.min(total, 100), // Cap at 100
@@ -1089,9 +1092,10 @@ function scoreTitle(title, niche = null) {
     grade,
     scores,
     breakdown,
-    suggestions: suggestions.slice(0, 5),
+    suggestions: [...suggestions.slice(0, 3), ...nicheRecs.slice(0, 2)],
     warnings: warnings.slice(0, 3),
     matchedPatterns,
+    nicheRecommendations: nicheRecs,
     meta: {
       charCount: cleanTitle.length,
       wordCount,
@@ -1101,6 +1105,72 @@ function scoreTitle(title, niche = null) {
       hasBrackets: /[\[\(]/.test(cleanTitle)
     }
   };
+}
+
+// Niche-specific title recommendations
+function getNicheRecommendations(niche, title) {
+  if (!niche) return [];
+  
+  const recommendations = [];
+  const lowerTitle = title.toLowerCase();
+  
+  const nichePatterns = {
+    gaming: {
+      good: ['gameplay', 'lets play', 'walkthrough', 'reaction', 'tips', 'guide', 'review'],
+      formats: ['Try: "[Game] - [Hook] | [Context]"', 'Gaming titles work well with challenge formats'],
+      warnings: []
+    },
+    tech: {
+      good: ['review', 'vs', 'comparison', 'guide', 'setup', 'unboxing', 'best'],
+      formats: ['Try: "[Product] Review - [Opinion] After [Time]"', 'Tech loves "X vs Y" comparisons'],
+      warnings: ['Avoid overly technical jargon in titles']
+    },
+    education: {
+      good: ['how to', 'explained', 'learn', 'tutorial', 'guide', 'why', 'what'],
+      formats: ['Try: "[Topic] Explained in [Time]"', 'Education thrives on "Why [X]?" hooks'],
+      warnings: []
+    },
+    entertainment: {
+      good: ['reaction', 'challenge', 'prank', 'funny', 'crazy', 'insane'],
+      formats: ['Try: "I [Did X] For [Time] - Here\'s What Happened"', 'Entertainment needs strong emotional hooks'],
+      warnings: []
+    },
+    howto: {
+      good: ['how to', 'diy', 'tutorial', 'tips', 'hacks', 'mistakes', 'beginner'],
+      formats: ['Try: "How To [X] (Complete Guide [Year])"', 'How-to titles should promise clear outcomes'],
+      warnings: ['Be specific about what viewers will learn']
+    },
+    fitness: {
+      good: ['workout', 'diet', 'transformation', 'results', 'challenge', 'day', 'week'],
+      formats: ['Try: "[X] Day [Challenge] - My Results"', 'Fitness loves transformation stories'],
+      warnings: []
+    },
+    finance: {
+      good: ['money', 'invest', 'passive income', 'rich', 'millionaire', 'budget', 'save'],
+      formats: ['Try: "How I [Made/Saved] $[Amount] [Timeframe]"', 'Finance needs specific numbers'],
+      warnings: ['Avoid unrealistic claims']
+    }
+  };
+
+  const nicheData = nichePatterns[niche];
+  if (!nicheData) return [];
+
+  // Check if title uses niche-relevant words
+  const usesNicheWords = nicheData.good.some(word => lowerTitle.includes(word));
+  
+  if (!usesNicheWords && nicheData.good.length > 0) {
+    recommendations.push(`For ${niche}: consider using words like "${nicheData.good.slice(0, 3).join('", "')}"`);
+  }
+
+  // Add format suggestions
+  if (nicheData.formats.length > 0) {
+    recommendations.push(nicheData.formats[Math.floor(Math.random() * nicheData.formats.length)]);
+  }
+
+  // Add warnings
+  recommendations.push(...nicheData.warnings);
+
+  return recommendations;
 }
 
 // Generate title variations
