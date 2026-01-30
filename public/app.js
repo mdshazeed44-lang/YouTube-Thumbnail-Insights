@@ -657,6 +657,24 @@ class TitleAnalyzer {
 
     // Update insights panel
     this.updateInsights(count, avgLength, emojiPct, numberPct);
+
+    // Update top title banner
+    this.updateTopTitle();
+  }
+
+  updateTopTitle() {
+    const banner = document.getElementById('top-title-banner');
+    if (this.videos.length === 0) {
+      banner.classList.add('hidden');
+      return;
+    }
+
+    // Find video with most views
+    const top = this.videos.reduce((a, b) => a.viewCount > b.viewCount ? a : b);
+    
+    document.getElementById('top-title-text').textContent = top.title;
+    document.getElementById('top-title-views').textContent = this.formatNumber(top.viewCount) + ' views';
+    banner.classList.remove('hidden');
   }
 
   updateInsights(count, avgLength, emojiPct, numberPct) {
