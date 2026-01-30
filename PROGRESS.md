@@ -114,3 +114,4 @@
 - 2026-01-30: Scorer: Title Originality Analyzer (uniqueness score vs clichés and trending, pattern detection, similarity check)
 - 2026-01-30: Scorer: Smart Title Rewriter (48 proven patterns in 12 categories, topic extraction, one-click apply)
 - 2026-01-30: Analysis: Trending Topics Radar (discover hot subjects from trending videos, view intensity, click-to-use)
+- 2026-01-30: Scorer: Freshness & Longevity Analyzer (measures title shelf-life, detects time-sensitive elements, suggests evergreen alternatives)
