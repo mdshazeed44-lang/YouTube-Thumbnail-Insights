@@ -468,6 +468,10 @@ class TitleAnalyzer {
       switch (sortBy) {
         case 'title-length': return b.title.length - a.title.length;
         case 'title-short': return a.title.length - b.title.length;
+        case 'engagement': 
+          const engA = a.viewCount ? (a.likeCount / a.viewCount) : 0;
+          const engB = b.viewCount ? (b.likeCount / b.viewCount) : 0;
+          return engB - engA;
         default: return b.viewCount - a.viewCount;
       }
     });
