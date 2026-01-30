@@ -7826,6 +7826,463 @@ function getGrade(score) {
   return 'F';
 }
 
+// ============================================
+// VIDEO TITLE OPTIMIZER (RESURRECTION ENGINE)
+// ============================================
+
+// Extract channel ID from various URL formats
+function extractChannelId(input) {
+  input = input.trim();
+  
+  // Already a channel ID
+  if (/^UC[a-zA-Z0-9_-]{22}$/.test(input)) {
+    return { type: 'id', value: input };
+  }
+  
+  // @handle format
+  const handleMatch = input.match(/@([a-zA-Z0-9_-]+)/);
+  if (handleMatch) {
+    return { type: 'handle', value: handleMatch[1] };
+  }
+  
+  // Full URL with channel ID
+  const channelIdMatch = input.match(/youtube\.com\/channel\/(UC[a-zA-Z0-9_-]{22})/);
+  if (channelIdMatch) {
+    return { type: 'id', value: channelIdMatch[1] };
+  }
+  
+  // URL with handle
+  const urlHandleMatch = input.match(/youtube\.com\/@([a-zA-Z0-9_-]+)/);
+  if (urlHandleMatch) {
+    return { type: 'handle', value: urlHandleMatch[1] };
+  }
+  
+  // URL with custom username
+  const customMatch = input.match(/youtube\.com\/c\/([a-zA-Z0-9_-]+)/);
+  if (customMatch) {
+    return { type: 'custom', value: customMatch[1] };
+  }
+  
+  // URL with user
+  const userMatch = input.match(/youtube\.com\/user\/([a-zA-Z0-9_-]+)/);
+  if (userMatch) {
+    return { type: 'user', value: userMatch[1] };
+  }
+  
+  // Assume it's a search term
+  return { type: 'search', value: input };
+}
+
+// Resolve handle/username to channel ID
+async function resolveToChannelId(parsed) {
+  if (parsed.type === 'id') {
+    return parsed.value;
+  }
+  
+  if (parsed.type === 'handle') {
+    // Use search to find the channel by handle
+    const searchUrl = `${YOUTUBE_API_BASE}/search?part=snippet&type=channel&q=${encodeURIComponent('@' + parsed.value)}&maxResults=1&key=${YOUTUBE_API_KEY}`;
+    trackQuota('search.list');
+    const res = await fetch(searchUrl);
+    const data = await res.json();
+    
+    if (data.items && data.items.length > 0) {
+      return data.items[0].snippet.channelId;
+    }
+    return null;
+  }
+  
+  if (parsed.type === 'custom' || parsed.type === 'user' || parsed.type === 'search') {
+    // Search for the channel
+    const searchUrl = `${YOUTUBE_API_BASE}/search?part=snippet&type=channel&q=${encodeURIComponent(parsed.value)}&maxResults=1&key=${YOUTUBE_API_KEY}`;
+    trackQuota('search.list');
+    const res = await fetch(searchUrl);
+    const data = await res.json();
+    
+    if (data.items && data.items.length > 0) {
+      return data.items[0].snippet.channelId;
+    }
+    return null;
+  }
+  
+  return null;
+}
+
+// Fetch all videos from a channel (up to specified limit with pagination)
+async function fetchAllChannelVideos(channelId, maxVideos = 200) {
+  const videos = [];
+  
+  // Get channel info and uploads playlist
+  const channelUrl = `${YOUTUBE_API_BASE}/channels?part=snippet,contentDetails,statistics&id=${channelId}&key=${YOUTUBE_API_KEY}`;
+  trackQuota('channels.list');
+  const channelRes = await fetch(channelUrl);
+  const channelData = await channelRes.json();
+  
+  if (!channelData.items || channelData.items.length === 0) {
+    throw new Error('Channel not found');
+  }
+  
+  const channel = channelData.items[0];
+  const uploadsPlaylistId = channel.contentDetails.relatedPlaylists.uploads;
+  
+  // Paginate through the uploads playlist
+  let nextPageToken = null;
+  let fetchedCount = 0;
+  
+  while (fetchedCount < maxVideos) {
+    const remaining = maxVideos - fetchedCount;
+    const batchSize = Math.min(remaining, 50);
+    
+    let videosUrl = `${YOUTUBE_API_BASE}/playlistItems?part=snippet&playlistId=${uploadsPlaylistId}&maxResults=${batchSize}&key=${YOUTUBE_API_KEY}`;
+    if (nextPageToken) {
+      videosUrl += `&pageToken=${nextPageToken}`;
+    }
+    
+    trackQuota('playlistItems.list');
+    const videosRes = await fetch(videosUrl);
+    const videosData = await videosRes.json();
+    
+    if (videosData.error || !videosData.items || videosData.items.length === 0) {
+      break;
+    }
+    
+    // Get video statistics
+    const videoIds = videosData.items.map(v => v.snippet.resourceId.videoId).join(',');
+    const statsUrl = `${YOUTUBE_API_BASE}/videos?part=statistics&id=${videoIds}&key=${YOUTUBE_API_KEY}`;
+    trackQuota('videos.list');
+    const statsRes = await fetch(statsUrl);
+    const statsData = await statsRes.json();
+    
+    const statsMap = {};
+    (statsData.items || []).forEach(v => {
+      statsMap[v.id] = v.statistics;
+    });
+    
+    // Process videos
+    for (const item of videosData.items) {
+      const videoId = item.snippet.resourceId.videoId;
+      const stats = statsMap[videoId] || {};
+      
+      videos.push({
+        id: videoId,
+        title: item.snippet.title,
+        publishedAt: item.snippet.publishedAt,
+        thumbnail: item.snippet.thumbnails.medium?.url || item.snippet.thumbnails.default?.url,
+        viewCount: parseInt(stats.viewCount) || 0,
+        likeCount: parseInt(stats.likeCount) || 0,
+        commentCount: parseInt(stats.commentCount) || 0
+      });
+    }
+    
+    fetchedCount += videosData.items.length;
+    nextPageToken = videosData.nextPageToken;
+    
+    if (!nextPageToken) break;
+  }
+  
+  return {
+    channel: {
+      id: channelId,
+      title: channel.snippet.title,
+      description: channel.snippet.description,
+      thumbnail: channel.snippet.thumbnails.medium?.url || channel.snippet.thumbnails.default?.url,
+      subscriberCount: parseInt(channel.statistics.subscriberCount) || 0,
+      totalVideos: parseInt(channel.statistics.videoCount) || 0,
+      totalViews: parseInt(channel.statistics.viewCount) || 0
+    },
+    videos
+  };
+}
+
+// Generate title suggestions for optimization
+function generateOptimizedTitles(originalTitle, issues, niche = '') {
+  const suggestions = [];
+  const lowerTitle = originalTitle.toLowerCase();
+  
+  // Extract topic/subject from original title
+  const topic = originalTitle
+    .replace(/[\[\(].*?[\]\)]/g, '') // Remove brackets
+    .replace(/[|:-].*/g, '') // Remove after separators
+    .replace(/[!?.,]+$/g, '') // Remove trailing punctuation
+    .trim();
+  
+  // Pattern templates
+  const patterns = [
+    { template: (t) => `How I ${t} (And You Can Too)`, reason: 'Personal story' },
+    { template: (t) => `The Truth About ${t}`, reason: 'Curiosity hook' },
+    { template: (t) => `${t} - What Nobody Tells You`, reason: 'Hidden info' },
+    { template: (t) => `I Tried ${t} For 30 Days`, reason: 'Challenge format' },
+    { template: (t) => `Why ${t} Is Actually Amazing`, reason: 'Contrarian angle' },
+    { template: (t) => `${t} Explained in 5 Minutes`, reason: 'Time promise' },
+    { template: (t) => `Stop Making This ${t} Mistake`, reason: 'Loss aversion' },
+    { template: (t) => `The Ultimate Guide to ${t}`, reason: 'Authority signal' },
+    { template: (t) => `${t}: Everything You Need to Know`, reason: 'Comprehensive' },
+    { template: (t) => `This ${t} Trick Changed Everything`, reason: 'Transformation' }
+  ];
+  
+  // Add emoji if missing
+  const hasEmoji = /[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/u.test(originalTitle);
+  const relevantEmojis = ['🔥', '💡', '⚡', '🎯', '✨', '🚀', '💪', '🤯'];
+  
+  // Generate pattern-based suggestions
+  for (const pattern of patterns.slice(0, 5)) {
+    let newTitle = pattern.template(topic);
+    if (newTitle.length <= 100) {
+      if (!hasEmoji && Math.random() > 0.5) {
+        const emoji = relevantEmojis[Math.floor(Math.random() * relevantEmojis.length)];
+        newTitle = `${emoji} ${newTitle}`;
+      }
+      suggestions.push({
+        title: newTitle,
+        reason: pattern.reason
+      });
+    }
+  }
+  
+  // Add number if missing
+  if (!/\d/.test(originalTitle)) {
+    const numVariations = [
+      `7 ${topic} Tips You Need to Know`,
+      `5 Ways to Master ${topic}`,
+      `3 ${topic} Secrets Revealed`
+    ];
+    const pick = numVariations[Math.floor(Math.random() * numVariations.length)];
+    if (pick.length <= 100) {
+      suggestions.push({ title: pick, reason: 'Added specificity with numbers' });
+    }
+  }
+  
+  // Add question format if not present
+  if (!originalTitle.includes('?')) {
+    const questionVariations = [
+      `Is ${topic} Worth It?`,
+      `Can ${topic} Really Work?`,
+      `What Makes ${topic} So Special?`
+    ];
+    const pick = questionVariations[Math.floor(Math.random() * questionVariations.length)];
+    if (pick.length <= 100) {
+      suggestions.push({ title: pick, reason: 'Question creates curiosity' });
+    }
+  }
+  
+  return suggestions.slice(0, 5);
+}
+
+// API: Scan channel for optimization
+app.get('/api/optimizer/scan', async (req, res) => {
+  try {
+    if (!YOUTUBE_API_KEY) {
+      return res.status(500).json({ error: 'YouTube API key not configured' });
+    }
+    
+    const { channel, maxVideos = 100 } = req.query;
+    
+    if (!channel) {
+      return res.status(400).json({ error: 'Channel URL or ID required' });
+    }
+    
+    // Parse and resolve channel
+    const parsed = extractChannelId(channel);
+    const channelId = await resolveToChannelId(parsed);
+    
+    if (!channelId) {
+      return res.status(404).json({ error: 'Channel not found' });
+    }
+    
+    // Fetch videos
+    const limit = Math.min(parseInt(maxVideos) || 100, 200);
+    const result = await fetchAllChannelVideos(channelId, limit);
+    
+    // Score each video title
+    const scoredVideos = [];
+    const avgViewCount = result.videos.reduce((sum, v) => sum + v.viewCount, 0) / (result.videos.length || 1);
+    
+    for (const video of result.videos) {
+      // Use the existing score endpoint logic
+      const scoreResult = scoreTitleInternal(video.title);
+      
+      // Calculate potential - lower scores with higher views = good content, bad title
+      const viewRatio = video.viewCount / (avgViewCount || 1);
+      const underperformanceScore = scoreResult.score < 60 ? (100 - scoreResult.score) * (viewRatio > 0.5 ? 1.5 : 1) : 0;
+      
+      // Generate issues
+      const issues = [];
+      if (scoreResult.score < 40) {
+        if (!scoreResult.hasNumber) issues.push({ type: 'warning', text: 'No numbers - add specificity' });
+        if (!scoreResult.hasEmoji) issues.push({ type: 'info', text: 'Consider adding an emoji' });
+        if (scoreResult.charCount > 70) issues.push({ type: 'warning', text: 'Title too long - may be truncated' });
+        if (scoreResult.charCount < 30) issues.push({ type: 'info', text: 'Title might be too short' });
+        if (!scoreResult.hasQuestion && !scoreResult.hasCuriosity) issues.push({ type: 'warning', text: 'No curiosity hook' });
+      } else if (scoreResult.score < 60) {
+        if (!scoreResult.hasNumber) issues.push({ type: 'info', text: 'Numbers could improve CTR' });
+        if (!scoreResult.hasPowerWord) issues.push({ type: 'info', text: 'Add power words for impact' });
+      }
+      
+      // Generate optimized suggestions
+      const suggestions = scoreResult.score < 75 
+        ? generateOptimizedTitles(video.title, issues)
+        : [];
+      
+      // Score suggestions
+      for (const suggestion of suggestions) {
+        const suggestionScore = scoreTitleInternal(suggestion.title);
+        suggestion.score = suggestionScore.score;
+        suggestion.improvement = suggestionScore.score - scoreResult.score;
+      }
+      
+      // Sort suggestions by improvement
+      suggestions.sort((a, b) => b.improvement - a.improvement);
+      
+      scoredVideos.push({
+        ...video,
+        score: scoreResult.score,
+        grade: getGrade(scoreResult.score),
+        breakdown: scoreResult.breakdown,
+        issues,
+        suggestions: suggestions.slice(0, 3),
+        potential: Math.round(underperformanceScore),
+        viewRatio: Math.round(viewRatio * 100) / 100
+      });
+    }
+    
+    // Sort by potential (highest first)
+    scoredVideos.sort((a, b) => b.potential - a.potential);
+    
+    // Calculate summary stats
+    const totalScore = scoredVideos.reduce((sum, v) => sum + v.score, 0);
+    const avgScore = Math.round(totalScore / (scoredVideos.length || 1));
+    const underperformers = scoredVideos.filter(v => v.score < 60).length;
+    
+    // Estimate potential CTR lift
+    const potentialLift = underperformers > 0 
+      ? Math.round((underperformers / scoredVideos.length) * 15 + 5)
+      : 0;
+    
+    res.json({
+      channel: result.channel,
+      videos: scoredVideos,
+      summary: {
+        totalVideos: scoredVideos.length,
+        avgScore,
+        underperformers,
+        potentialLift,
+        scoreDistribution: {
+          critical: scoredVideos.filter(v => v.score < 40).length,
+          needsWork: scoredVideos.filter(v => v.score >= 40 && v.score < 60).length,
+          okay: scoredVideos.filter(v => v.score >= 60 && v.score < 75).length,
+          good: scoredVideos.filter(v => v.score >= 75).length
+        }
+      }
+    });
+    
+  } catch (error) {
+    console.error('Optimizer scan error:', error);
+    res.status(500).json({ error: error.message || 'Failed to scan channel' });
+  }
+});
+
+// Internal title scoring function (used by both /api/score and optimizer)
+function scoreTitleInternal(title) {
+  let score = 50;
+  const breakdown = [];
+  
+  const charCount = title.length;
+  const words = title.split(/\s+/).filter(w => w);
+  const wordCount = words.length;
+  const lowerTitle = title.toLowerCase();
+  
+  // Check patterns
+  const hasEmoji = /[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/u.test(title);
+  const hasNumber = /\d/.test(title);
+  const hasQuestion = title.includes('?');
+  const hasBrackets = /[\[\(].*[\]\)]/.test(title);
+  const hasColon = title.includes(':') || title.includes('|');
+  const hasAllCaps = /\b[A-Z]{2,}\b/.test(title);
+  
+  // Power words check
+  const powerWords = ['ultimate', 'secret', 'amazing', 'incredible', 'shocking', 'revealed', 'proven', 
+    'best', 'worst', 'top', 'first', 'last', 'only', 'new', 'free', 'easy', 'simple', 
+    'fast', 'quick', 'complete', 'essential', 'powerful', 'insane', 'crazy', 'epic'];
+  const hasPowerWord = powerWords.some(w => lowerTitle.includes(w));
+  
+  // Curiosity patterns
+  const curiosityPatterns = [/why\s/i, /how\s/i, /what\s/i, /secret/i, /truth/i, /reveal/i, /hidden/i];
+  const hasCuriosity = curiosityPatterns.some(p => p.test(title));
+  
+  // Length scoring
+  if (charCount >= 40 && charCount <= 60) {
+    score += 15;
+    breakdown.push({ factor: 'Optimal length', score: 15 });
+  } else if (charCount >= 30 && charCount <= 70) {
+    score += 10;
+    breakdown.push({ factor: 'Good length', score: 10 });
+  } else if (charCount < 20) {
+    score -= 10;
+    breakdown.push({ factor: 'Too short', score: -10 });
+  } else if (charCount > 80) {
+    score -= 10;
+    breakdown.push({ factor: 'Too long', score: -10 });
+  }
+  
+  // Pattern bonuses
+  if (hasNumber) {
+    score += 10;
+    breakdown.push({ factor: 'Contains number', score: 10 });
+  }
+  
+  if (hasEmoji) {
+    score += 5;
+    breakdown.push({ factor: 'Has emoji', score: 5 });
+  }
+  
+  if (hasQuestion) {
+    score += 8;
+    breakdown.push({ factor: 'Question format', score: 8 });
+  }
+  
+  if (hasBrackets) {
+    score += 5;
+    breakdown.push({ factor: 'Uses brackets', score: 5 });
+  }
+  
+  if (hasPowerWord) {
+    score += 10;
+    breakdown.push({ factor: 'Power word', score: 10 });
+  }
+  
+  if (hasCuriosity) {
+    score += 10;
+    breakdown.push({ factor: 'Curiosity hook', score: 10 });
+  }
+  
+  if (hasColon) {
+    score += 3;
+    breakdown.push({ factor: 'Structured format', score: 3 });
+  }
+  
+  // Penalties
+  if (hasAllCaps && title.match(/\b[A-Z]{2,}\b/g)?.length > 2) {
+    score -= 10;
+    breakdown.push({ factor: 'Too many CAPS', score: -10 });
+  }
+  
+  // Cap score
+  score = Math.min(Math.max(score, 0), 100);
+  
+  return {
+    score,
+    breakdown,
+    charCount,
+    wordCount,
+    hasEmoji,
+    hasNumber,
+    hasQuestion,
+    hasBrackets,
+    hasPowerWord,
+    hasCuriosity
+  };
+}
+
 // Serve the dashboard
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));

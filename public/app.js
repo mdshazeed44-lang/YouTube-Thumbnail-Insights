@@ -9423,3 +9423,492 @@ window.addEventListener('appinstalled', () => {
   }
   deferredPrompt = null;
 });
+
+// ============================================
+// VIDEO TITLE OPTIMIZER (RESURRECTION ENGINE)
+// ============================================
+
+(function() {
+  // DOM Elements
+  const channelInput = document.getElementById('optimizer-channel-input');
+  const searchBtn = document.getElementById('optimizer-search-btn');
+  const progressSection = document.getElementById('optimizer-progress');
+  const progressFill = document.getElementById('opt-progress-fill');
+  const progressStatus = document.getElementById('opt-progress-status');
+  const progressDetail = document.getElementById('opt-progress-detail');
+  const resultsSection = document.getElementById('optimizer-results');
+  const emptyState = document.getElementById('optimizer-empty');
+  
+  // Summary elements
+  const channelThumb = document.getElementById('opt-channel-thumb');
+  const channelName = document.getElementById('opt-channel-name');
+  const channelStats = document.getElementById('opt-channel-stats');
+  const videosScanned = document.getElementById('opt-videos-scanned');
+  const underperformersCount = document.getElementById('opt-underperformers');
+  const avgScore = document.getElementById('opt-avg-score');
+  const potentialLift = document.getElementById('opt-potential-lift');
+  
+  // List elements
+  const priorityList = document.getElementById('opt-priority-list');
+  const videoList = document.getElementById('opt-video-list');
+  const filteredCount = document.getElementById('opt-filtered-count');
+  
+  // Filter elements
+  const filterScore = document.getElementById('opt-filter-score');
+  const sortSelect = document.getElementById('opt-sort');
+  const dateRange = document.getElementById('opt-date-range');
+  const searchInput = document.getElementById('opt-search');
+  
+  // State
+  let currentData = null;
+  let displayedVideos = [];
+  let expandedItems = new Set();
+  
+  // Initialize
+  if (!searchBtn) return;
+  
+  searchBtn.addEventListener('click', scanChannel);
+  channelInput.addEventListener('keypress', (e) => {
+    if (e.key === 'Enter') scanChannel();
+  });
+  
+  // Filter/sort listeners
+  if (filterScore) filterScore.addEventListener('change', applyFilters);
+  if (sortSelect) sortSelect.addEventListener('change', applyFilters);
+  if (dateRange) dateRange.addEventListener('change', applyFilters);
+  if (searchInput) searchInput.addEventListener('input', debounce(applyFilters, 300));
+  
+  // Expand all button
+  const expandAllBtn = document.getElementById('opt-expand-all');
+  if (expandAllBtn) {
+    expandAllBtn.addEventListener('click', () => {
+      const items = document.querySelectorAll('.opt-priority-item');
+      const allExpanded = expandedItems.size === items.length;
+      
+      if (allExpanded) {
+        // Collapse all
+        items.forEach(item => item.classList.remove('expanded'));
+        expandedItems.clear();
+        expandAllBtn.textContent = 'Expand All';
+      } else {
+        // Expand all
+        items.forEach((item, i) => {
+          item.classList.add('expanded');
+          expandedItems.add(i);
+        });
+        expandAllBtn.textContent = 'Collapse All';
+      }
+    });
+  }
+  
+  // Export report button
+  const exportBtn = document.getElementById('opt-export-report');
+  if (exportBtn) {
+    exportBtn.addEventListener('click', exportReport);
+  }
+  
+  // Scan channel function
+  async function scanChannel() {
+    const input = channelInput.value.trim();
+    if (!input) {
+      if (window.analyzer) window.analyzer.toast('Please enter a channel URL or name', 'error');
+      return;
+    }
+    
+    // Show progress
+    emptyState.classList.add('hidden');
+    resultsSection.classList.add('hidden');
+    progressSection.classList.remove('hidden');
+    progressFill.style.width = '0%';
+    progressStatus.textContent = 'Resolving channel...';
+    progressDetail.textContent = 'Finding channel information';
+    
+    try {
+      // Animate progress
+      let progress = 0;
+      const progressInterval = setInterval(() => {
+        progress = Math.min(progress + Math.random() * 15, 90);
+        progressFill.style.width = progress + '%';
+        
+        if (progress > 30 && progress < 60) {
+          progressStatus.textContent = 'Fetching videos...';
+          progressDetail.textContent = 'Scanning video library';
+        } else if (progress >= 60) {
+          progressStatus.textContent = 'Analyzing titles...';
+          progressDetail.textContent = 'Scoring and generating suggestions';
+        }
+      }, 500);
+      
+      // Fetch data
+      const response = await fetch(`/api/optimizer/scan?channel=${encodeURIComponent(input)}&maxVideos=100`);
+      
+      clearInterval(progressInterval);
+      
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.error || 'Failed to scan channel');
+      }
+      
+      currentData = await response.json();
+      
+      // Complete progress
+      progressFill.style.width = '100%';
+      progressStatus.textContent = 'Complete!';
+      progressDetail.textContent = `Found ${currentData.videos.length} videos`;
+      
+      // Display results after a brief delay
+      setTimeout(() => {
+        progressSection.classList.add('hidden');
+        displayResults();
+      }, 500);
+      
+    } catch (error) {
+      progressSection.classList.add('hidden');
+      emptyState.classList.remove('hidden');
+      if (window.analyzer) window.analyzer.toast(error.message, 'error');
+    }
+  }
+  
+  // Display results
+  function displayResults() {
+    if (!currentData) return;
+    
+    const { channel, videos, summary } = currentData;
+    
+    // Update summary cards
+    channelThumb.src = channel.thumbnail;
+    channelThumb.alt = channel.title;
+    channelName.textContent = channel.title;
+    channelStats.textContent = `${formatNumber(channel.subscriberCount)} subscribers • ${formatNumber(channel.totalVideos)} videos`;
+    videosScanned.textContent = summary.totalVideos;
+    underperformersCount.textContent = summary.underperformers;
+    avgScore.textContent = summary.avgScore;
+    potentialLift.textContent = `+${summary.potentialLift}%`;
+    
+    // Show results
+    resultsSection.classList.remove('hidden');
+    
+    // Display priority list (top 10 by potential)
+    displayPriorityList(videos.slice(0, 10));
+    
+    // Apply filters and display full list
+    applyFilters();
+  }
+  
+  // Display priority list
+  function displayPriorityList(videos) {
+    if (!videos.length) {
+      priorityList.innerHTML = '<div class="empty-state">All titles are performing well!</div>';
+      return;
+    }
+    
+    priorityList.innerHTML = videos.map((video, index) => {
+      const scoreClass = getScoreClass(video.score);
+      const isExpanded = expandedItems.has(index);
+      
+      return `
+        <div class="opt-priority-item ${isExpanded ? 'expanded' : ''}" data-index="${index}">
+          <div class="opt-priority-header">
+            <div class="opt-rank ${index < 3 ? 'top-3' : ''}">${index + 1}</div>
+            <div class="opt-title-section">
+              <h4 class="opt-current-title">${escapeHtml(video.title)}</h4>
+              <div class="opt-video-meta">
+                <span>${formatNumber(video.viewCount)} views</span>
+                <span>${formatDate(video.publishedAt)}</span>
+              </div>
+            </div>
+            <div class="opt-score-badge ${scoreClass}">${video.score}</div>
+            <div class="opt-potential">
+              <span class="opt-potential-value">+${Math.min(video.suggestions[0]?.improvement || 0, 40)}pts</span>
+              <span class="opt-potential-label">potential</span>
+            </div>
+            <button class="opt-expand-btn">▼</button>
+          </div>
+          <div class="opt-priority-details">
+            <div class="opt-details-grid">
+              <div class="opt-detail-section">
+                <h4>⚠️ Issues Found</h4>
+                <div class="opt-issues-list">
+                  ${video.issues.length ? video.issues.map(issue => `
+                    <div class="opt-issue">
+                      <span class="opt-issue-icon">${issue.type === 'warning' ? '⚠️' : 'ℹ️'}</span>
+                      <span>${issue.text}</span>
+                    </div>
+                  `).join('') : '<div class="opt-issue"><span>No critical issues found</span></div>'}
+                </div>
+              </div>
+              <div class="opt-detail-section">
+                <h4>✨ Suggested Improvements</h4>
+                <div class="opt-suggestions-list">
+                  ${video.suggestions.length ? video.suggestions.map(suggestion => `
+                    <div class="opt-suggestion" data-title="${escapeHtml(suggestion.title)}">
+                      <span class="opt-suggestion-title">${escapeHtml(suggestion.title)}</span>
+                      <span class="opt-suggestion-score">+${suggestion.improvement}pts</span>
+                      <div class="opt-suggestion-actions">
+                        <button class="copy-suggestion" data-title="${escapeHtml(suggestion.title)}">📋</button>
+                        <button class="score-suggestion" data-title="${escapeHtml(suggestion.title)}">✨</button>
+                      </div>
+                    </div>
+                  `).join('') : '<div class="opt-suggestion"><span>Title is already well-optimized</span></div>'}
+                </div>
+              </div>
+            </div>
+            <div class="opt-video-actions">
+              <a href="https://youtube.com/watch?v=${video.id}" target="_blank" class="btn secondary">▶️ Watch Video</a>
+              <button class="btn secondary score-original" data-title="${escapeHtml(video.title)}">✨ Score in Scorer</button>
+              <button class="btn secondary copy-original" data-title="${escapeHtml(video.title)}">📋 Copy Title</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+    
+    // Add event listeners
+    priorityList.querySelectorAll('.opt-priority-header').forEach((header, index) => {
+      header.addEventListener('click', (e) => {
+        if (e.target.closest('.opt-expand-btn') || e.target.closest('button')) {
+          const item = header.closest('.opt-priority-item');
+          item.classList.toggle('expanded');
+          if (item.classList.contains('expanded')) {
+            expandedItems.add(index);
+          } else {
+            expandedItems.delete(index);
+          }
+        } else {
+          const item = header.closest('.opt-priority-item');
+          item.classList.toggle('expanded');
+          if (item.classList.contains('expanded')) {
+            expandedItems.add(index);
+          } else {
+            expandedItems.delete(index);
+          }
+        }
+      });
+    });
+    
+    // Copy buttons
+    priorityList.querySelectorAll('.copy-suggestion, .copy-original').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const title = btn.dataset.title;
+        navigator.clipboard.writeText(title).then(() => {
+          if (window.analyzer) window.analyzer.toast('Copied!', 'success');
+        });
+      });
+    });
+    
+    // Score buttons
+    priorityList.querySelectorAll('.score-suggestion, .score-original').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const title = btn.dataset.title;
+        const titleInput = document.getElementById('title-input');
+        if (titleInput) {
+          titleInput.value = title;
+          titleInput.dispatchEvent(new Event('input'));
+        }
+        document.querySelector('[data-tab="scorer"]').click();
+        if (window.analyzer) window.analyzer.toast('Title loaded in Scorer!', 'success');
+      });
+    });
+  }
+  
+  // Apply filters and display video list
+  function applyFilters() {
+    if (!currentData) return;
+    
+    let videos = [...currentData.videos];
+    
+    // Filter by score
+    const scoreFilter = filterScore?.value;
+    if (scoreFilter) {
+      const [min, max] = scoreFilter.split('-').map(Number);
+      videos = videos.filter(v => v.score >= min && v.score <= max);
+    }
+    
+    // Filter by date
+    const days = parseInt(dateRange?.value);
+    if (days) {
+      const cutoff = new Date();
+      cutoff.setDate(cutoff.getDate() - days);
+      videos = videos.filter(v => new Date(v.publishedAt) >= cutoff);
+    }
+    
+    // Filter by search
+    const search = searchInput?.value.toLowerCase();
+    if (search) {
+      videos = videos.filter(v => v.title.toLowerCase().includes(search));
+    }
+    
+    // Sort
+    const sort = sortSelect?.value || 'potential';
+    switch (sort) {
+      case 'potential':
+        videos.sort((a, b) => b.potential - a.potential);
+        break;
+      case 'score-asc':
+        videos.sort((a, b) => a.score - b.score);
+        break;
+      case 'views':
+        videos.sort((a, b) => b.viewCount - a.viewCount);
+        break;
+      case 'views-asc':
+        videos.sort((a, b) => a.viewCount - b.viewCount);
+        break;
+      case 'date':
+        videos.sort((a, b) => new Date(b.publishedAt) - new Date(a.publishedAt));
+        break;
+      case 'date-asc':
+        videos.sort((a, b) => new Date(a.publishedAt) - new Date(b.publishedAt));
+        break;
+    }
+    
+    displayedVideos = videos;
+    filteredCount.textContent = videos.length;
+    displayVideoList(videos.slice(0, 50));
+  }
+  
+  // Display video list
+  function displayVideoList(videos) {
+    if (!videos.length) {
+      videoList.innerHTML = '<div class="empty-state">No videos match your filters</div>';
+      return;
+    }
+    
+    videoList.innerHTML = videos.map(video => {
+      const scoreClass = getScoreClass(video.score);
+      
+      return `
+        <div class="opt-video-item">
+          <img src="${video.thumbnail}" alt="" class="opt-video-thumb">
+          <div class="opt-video-info">
+            <h4>${escapeHtml(video.title)}</h4>
+            <div class="meta">${formatNumber(video.viewCount)} views • ${formatDate(video.publishedAt)}</div>
+          </div>
+          <div class="opt-video-score">
+            <span class="score-value ${scoreClass}">${video.score}</span>
+            <span class="score-label">${video.grade}</span>
+          </div>
+          <div class="opt-video-actions-mini">
+            <button class="btn-small secondary score-video" data-title="${escapeHtml(video.title)}">✨</button>
+            <button class="btn-small secondary copy-video" data-title="${escapeHtml(video.title)}">📋</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+    
+    // Add event listeners
+    videoList.querySelectorAll('.score-video').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const title = btn.dataset.title;
+        const titleInput = document.getElementById('title-input');
+        if (titleInput) {
+          titleInput.value = title;
+          titleInput.dispatchEvent(new Event('input'));
+        }
+        document.querySelector('[data-tab="scorer"]').click();
+      });
+    });
+    
+    videoList.querySelectorAll('.copy-video').forEach(btn => {
+      btn.addEventListener('click', () => {
+        navigator.clipboard.writeText(btn.dataset.title).then(() => {
+          if (window.analyzer) window.analyzer.toast('Copied!', 'success');
+        });
+      });
+    });
+  }
+  
+  // Export report
+  function exportReport() {
+    if (!currentData) return;
+    
+    const { channel, videos, summary } = currentData;
+    
+    let report = `# Title Audit Report: ${channel.title}\n\n`;
+    report += `Generated: ${new Date().toLocaleString()}\n\n`;
+    report += `## Channel Summary\n`;
+    report += `- Subscribers: ${formatNumber(channel.subscriberCount)}\n`;
+    report += `- Total Videos: ${formatNumber(channel.totalVideos)}\n`;
+    report += `- Videos Scanned: ${summary.totalVideos}\n\n`;
+    report += `## Title Analysis\n`;
+    report += `- Average Score: ${summary.avgScore}/100\n`;
+    report += `- Titles Needing Optimization: ${summary.underperformers}\n`;
+    report += `- Estimated CTR Lift Potential: +${summary.potentialLift}%\n\n`;
+    report += `### Score Distribution\n`;
+    report += `- Critical (0-40): ${summary.scoreDistribution.critical}\n`;
+    report += `- Needs Work (41-60): ${summary.scoreDistribution.needsWork}\n`;
+    report += `- Okay (61-75): ${summary.scoreDistribution.okay}\n`;
+    report += `- Good (76+): ${summary.scoreDistribution.good}\n\n`;
+    report += `## Priority Fixes\n\n`;
+    
+    videos.slice(0, 20).forEach((video, i) => {
+      report += `### ${i + 1}. ${video.title}\n`;
+      report += `- Score: ${video.score}/100 (${video.grade})\n`;
+      report += `- Views: ${formatNumber(video.viewCount)}\n`;
+      report += `- Published: ${formatDate(video.publishedAt)}\n`;
+      if (video.issues.length) {
+        report += `- Issues: ${video.issues.map(i => i.text).join('; ')}\n`;
+      }
+      if (video.suggestions.length) {
+        report += `- Suggested Titles:\n`;
+        video.suggestions.forEach(s => {
+          report += `  - "${s.title}" (+${s.improvement}pts)\n`;
+        });
+      }
+      report += `\n`;
+    });
+    
+    // Download
+    const blob = new Blob([report], { type: 'text/markdown' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `title-audit-${channel.title.replace(/[^a-z0-9]/gi, '-')}.md`;
+    a.click();
+    URL.revokeObjectURL(url);
+    
+    if (window.analyzer) window.analyzer.toast('Report exported!', 'success');
+  }
+  
+  // Helper functions
+  function getScoreClass(score) {
+    if (score < 40) return 'critical';
+    if (score < 60) return 'warning';
+    if (score < 75) return 'okay';
+    return 'good';
+  }
+  
+  function formatNumber(num) {
+    if (num >= 1000000) return (num / 1000000).toFixed(1) + 'M';
+    if (num >= 1000) return (num / 1000).toFixed(1) + 'K';
+    return num.toString();
+  }
+  
+  function formatDate(dateStr) {
+    const date = new Date(dateStr);
+    const now = new Date();
+    const diffDays = Math.floor((now - date) / (1000 * 60 * 60 * 24));
+    
+    if (diffDays === 0) return 'Today';
+    if (diffDays === 1) return 'Yesterday';
+    if (diffDays < 7) return `${diffDays} days ago`;
+    if (diffDays < 30) return `${Math.floor(diffDays / 7)} weeks ago`;
+    if (diffDays < 365) return `${Math.floor(diffDays / 30)} months ago`;
+    return `${Math.floor(diffDays / 365)} years ago`;
+  }
+  
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+  
+  function debounce(fn, delay) {
+    let timeout;
+    return (...args) => {
+      clearTimeout(timeout);
+      timeout = setTimeout(() => fn(...args), delay);
+    };
+  }
+})();

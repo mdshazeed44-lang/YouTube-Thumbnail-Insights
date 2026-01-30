@@ -41,6 +41,7 @@
       <button class="tab" data-tab="generator">🎬 Generator</button>
       <button class="tab" data-tab="swipefile">📚 Swipe File</button>
       <button class="tab" data-tab="tracker">👀 Tracker</button>
+      <button class="tab" data-tab="optimizer">🔧 Optimizer</button>
     </nav>
 
     <main class="content">
@@ -2625,6 +2626,158 @@
           </div>
         </div>
       </section>
+
+      <!-- Optimizer Tab (Resurrection Engine) -->
+      <section id="optimizer" class="tab-content">
+        <div class="optimizer-container">
+          <!-- Header -->
+          <div class="optimizer-header">
+            <div>
+              <h2>🔧 Old Video Title Optimizer</h2>
+              <p class="section-desc">Resurrect underperforming videos with better titles — find hidden gems in your back catalog</p>
+            </div>
+          </div>
+
+          <!-- Channel Input -->
+          <div class="optimizer-input-section">
+            <div class="optimizer-search-bar">
+              <input type="text" id="optimizer-channel-input" placeholder="Paste channel URL or search for a channel...">
+              <button id="optimizer-search-btn" class="btn primary">🔍 Scan Channel</button>
+            </div>
+            <p class="input-hint">Supports: youtube.com/@handle, youtube.com/channel/ID, or channel name search</p>
+          </div>
+
+          <!-- Scan Progress -->
+          <div id="optimizer-progress" class="optimizer-progress hidden">
+            <div class="progress-header">
+              <span class="progress-emoji">📡</span>
+              <span class="progress-status" id="opt-progress-status">Scanning channel...</span>
+            </div>
+            <div class="progress-bar-container">
+              <div class="progress-bar-fill" id="opt-progress-fill"></div>
+            </div>
+            <span class="progress-detail" id="opt-progress-detail">Fetching video library...</span>
+          </div>
+
+          <!-- Results Section -->
+          <div id="optimizer-results" class="optimizer-results hidden">
+            <!-- Summary Cards -->
+            <div class="optimizer-summary">
+              <div class="opt-summary-card channel-card">
+                <img id="opt-channel-thumb" src="" alt="" class="opt-channel-avatar">
+                <div class="opt-channel-info">
+                  <h3 id="opt-channel-name">Channel Name</h3>
+                  <p id="opt-channel-stats">Loading...</p>
+                </div>
+              </div>
+              <div class="opt-summary-card stat-card">
+                <span class="stat-number" id="opt-videos-scanned">0</span>
+                <span class="stat-label">Videos Scanned</span>
+              </div>
+              <div class="opt-summary-card stat-card highlight">
+                <span class="stat-number" id="opt-underperformers">0</span>
+                <span class="stat-label">Need Optimization</span>
+              </div>
+              <div class="opt-summary-card stat-card">
+                <span class="stat-number" id="opt-avg-score">0</span>
+                <span class="stat-label">Avg Title Score</span>
+              </div>
+              <div class="opt-summary-card stat-card potential">
+                <span class="stat-number" id="opt-potential-lift">+0%</span>
+                <span class="stat-label">Est. CTR Lift</span>
+              </div>
+            </div>
+
+            <!-- Priority Actions -->
+            <div class="optimizer-priority-section">
+              <div class="section-header-flex">
+                <h3>🎯 Priority Fixes (Highest Impact First)</h3>
+                <div class="priority-actions">
+                  <button id="opt-expand-all" class="btn-small secondary">Expand All</button>
+                  <button id="opt-export-report" class="btn secondary">📄 Export Report</button>
+                </div>
+              </div>
+              <p class="section-desc">These titles have the most to gain from optimization. Fix these first for maximum impact.</p>
+              
+              <div id="opt-priority-list" class="opt-priority-list">
+                <div class="empty-state">Scan a channel to see priority fixes</div>
+              </div>
+            </div>
+
+            <!-- Filter Controls -->
+            <div class="optimizer-filters">
+              <div class="filter-group">
+                <label>Filter by:</label>
+                <select id="opt-filter-score">
+                  <option value="">All Scores</option>
+                  <option value="0-40">Critical (0-40)</option>
+                  <option value="41-60">Needs Work (41-60)</option>
+                  <option value="61-75">Okay (61-75)</option>
+                  <option value="76-100">Good (76+)</option>
+                </select>
+              </div>
+              <div class="filter-group">
+                <label>Sort by:</label>
+                <select id="opt-sort">
+                  <option value="potential">Highest Potential</option>
+                  <option value="score-asc">Lowest Score First</option>
+                  <option value="views">Most Views</option>
+                  <option value="views-asc">Least Views</option>
+                  <option value="date">Most Recent</option>
+                  <option value="date-asc">Oldest First</option>
+                </select>
+              </div>
+              <div class="filter-group">
+                <label>Date range:</label>
+                <select id="opt-date-range">
+                  <option value="">All Time</option>
+                  <option value="365">Past Year</option>
+                  <option value="180">Past 6 Months</option>
+                  <option value="90">Past 3 Months</option>
+                  <option value="30">Past Month</option>
+                </select>
+              </div>
+              <input type="text" id="opt-search" placeholder="🔍 Search titles..." class="filter-input">
+            </div>
+
+            <!-- Full Video List -->
+            <div class="optimizer-full-list">
+              <h3>📋 All Videos (<span id="opt-filtered-count">0</span>)</h3>
+              <div id="opt-video-list" class="opt-video-list">
+                <div class="empty-state">No videos to display</div>
+              </div>
+              <div id="opt-load-more" class="opt-load-more hidden">
+                <button id="opt-load-more-btn" class="btn secondary">Load More Videos</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Empty State -->
+          <div id="optimizer-empty" class="optimizer-empty">
+            <div class="empty-icon">🔧</div>
+            <h3>Optimize Your Back Catalog</h3>
+            <p>Paste a YouTube channel URL above to scan their video library and find titles that need improvement.</p>
+            <div class="empty-features">
+              <div class="feature">
+                <span class="feature-icon">📊</span>
+                <span>Score every title in the library</span>
+              </div>
+              <div class="feature">
+                <span class="feature-icon">🎯</span>
+                <span>Identify underperformers</span>
+              </div>
+              <div class="feature">
+                <span class="feature-icon">✨</span>
+                <span>Get AI-powered suggestions</span>
+              </div>
+              <div class="feature">
+                <span class="feature-icon">📈</span>
+                <span>Prioritize by potential impact</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
     </main>
 
     <div class="tip-bar" id="tip-bar">
@@ -2658,6 +2811,10 @@
       <button class="mobile-nav-item" data-tab="tracker">
         <span class="nav-icon">👀</span>
         <span class="nav-label">Track</span>
+      </button>
+      <button class="mobile-nav-item" data-tab="optimizer">
+        <span class="nav-icon">🔧</span>
+        <span class="nav-label">Optimize</span>
       </button>
     </nav>
   </div>
