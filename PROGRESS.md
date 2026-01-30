@@ -112,3 +112,4 @@
 - 2026-01-30: Scorer: What If Score Simulator (clickable suggestions showing exact point gains for improvements)
 - 2026-01-30: Scorer: Title Evolution Tracker (live edit history with scores, trend indicator, version restore)
 - 2026-01-30: Scorer: Title Originality Analyzer (uniqueness score vs clichés and trending, pattern detection, similarity check)
+- 2026-01-30: Scorer: Smart Title Rewriter (48 proven patterns in 12 categories, topic extraction, one-click apply)
