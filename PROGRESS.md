@@ -125,3 +125,4 @@
 - 2026-01-30: Scorer: Title Grade Report Card (unified summary view with letter grade A+ to F, animated score ring, dimension bars for 6 metrics, auto-detected strengths/weaknesses, quick stats row, smart verdict, copy to clipboard, export as image)
 - 2026-01-30: Scorer: Title Energy Meter (visual gauge 1-10 from Zen to Explosive, content type matching for 13 types, energy factors breakdown, combo bonus detection, adjustment suggestions with one-click apply)
 - 2026-01-30: Scorer: Title Memorability Analyzer (measures how likely viewers will remember titles - chunking analysis, distinctive words, concrete imagery, rhythm patterns, emotional encoding, story elements, recall simulation with highlighted words)
+- 2026-01-30: Scorer: Voice & Tone Analyzer (understand title personality across 6 dimensions - Formality/Energy/Warmth/Confidence/Edge/Creativity, voice archetype detection, content-type fit recommendations, voice signals breakdown, consistency tips)
