@@ -894,6 +894,52 @@ class TitleAnalyzer {
     } else {
       openings.innerHTML = '<p style="color: var(--text-secondary)">No repeated openings</p>';
     }
+
+    // Length distribution chart
+    if (data.lengthDistribution) {
+      const chart = document.getElementById('length-chart');
+      const buckets = data.lengthDistribution;
+      const maxVal = Math.max(...Object.values(buckets), 1);
+      
+      chart.innerHTML = Object.entries(buckets).map(([label, count]) => {
+        const height = (count / maxVal) * 80;
+        return `
+          <div class="length-bar">
+            <div class="length-bar-value">${count}</div>
+            <div class="length-bar-fill" style="height: ${height}px"></div>
+            <div class="length-bar-label">${label}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Word positions
+    const wordsStart = document.getElementById('words-start');
+    const wordsEnd = document.getElementById('words-end');
+    
+    if (data.wordPositions) {
+      if (data.wordPositions.start.length > 0) {
+        wordsStart.innerHTML = data.wordPositions.start.slice(0, 6).map(w => `
+          <div class="list-item">
+            <span class="list-item-text">${w.word}</span>
+            <span class="list-item-count">${w.count}x</span>
+          </div>
+        `).join('');
+      } else {
+        wordsStart.innerHTML = '<p style="color: var(--text-secondary)">Not enough data</p>';
+      }
+
+      if (data.wordPositions.end.length > 0) {
+        wordsEnd.innerHTML = data.wordPositions.end.slice(0, 6).map(w => `
+          <div class="list-item">
+            <span class="list-item-text">${w.word}</span>
+            <span class="list-item-count">${w.count}x</span>
+          </div>
+        `).join('');
+      } else {
+        wordsEnd.innerHTML = '<p style="color: var(--text-secondary)">Not enough data</p>';
+      }
+    }
   }
 
   formatNumber(num) {

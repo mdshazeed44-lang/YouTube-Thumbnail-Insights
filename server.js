@@ -346,8 +346,34 @@ function analyzePatterns(titles) {
     .slice(0, 30)
     .map(([word, count]) => ({ word, count, percentage: Math.round((count / total) * 100) }));
 
+  // Length distribution buckets
+  const lengthBuckets = { '0-30': 0, '31-40': 0, '41-50': 0, '51-60': 0, '61-70': 0, '71+': 0 };
+  lengths.forEach(len => {
+    if (len <= 30) lengthBuckets['0-30']++;
+    else if (len <= 40) lengthBuckets['31-40']++;
+    else if (len <= 50) lengthBuckets['41-50']++;
+    else if (len <= 60) lengthBuckets['51-60']++;
+    else if (len <= 70) lengthBuckets['61-70']++;
+    else lengthBuckets['71+']++;
+  });
+
+  // Word position analysis (where do common words appear?)
+  const positionWords = { start: {}, middle: {}, end: {} };
+  titles.forEach(title => {
+    const clean = title.toLowerCase().replace(/[^\w\s]/g, ' ').trim();
+    const words = clean.split(/\s+/).filter(w => w.length > 2 && !stopWords.has(w));
+    if (words.length >= 3) {
+      words.slice(0, 2).forEach(w => positionWords.start[w] = (positionWords.start[w] || 0) + 1);
+      words.slice(2, -2).forEach(w => positionWords.middle[w] = (positionWords.middle[w] || 0) + 1);
+      words.slice(-2).forEach(w => positionWords.end[w] = (positionWords.end[w] || 0) + 1);
+    }
+  });
+
   return {
     totalTitles: total,
+
+    // Length distribution
+    lengthDistribution: lengthBuckets,
     
     // Length analysis
     lengthStats: {
@@ -388,7 +414,13 @@ function analyzePatterns(titles) {
     topEmojis: sortByValue(emojiUsage),
     
     // Opening patterns
-    openingPatterns: sortByValue(openingPatterns).filter(p => p.count > 1)
+    openingPatterns: sortByValue(openingPatterns).filter(p => p.count > 1),
+
+    // Word positions
+    wordPositions: {
+      start: sortByValue(positionWords.start).slice(0, 10),
+      end: sortByValue(positionWords.end).slice(0, 10)
+    }
   };
 }
 
