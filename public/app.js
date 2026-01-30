@@ -3339,6 +3339,297 @@ Scored with YouTube Title Analyzer`;
     container.classList.remove('hidden');
   }
 
+  // Smart Title Rewriter - Transform titles using proven patterns
+  rewriteTitle() {
+    const input = document.getElementById('title-input');
+    const title = input.value.trim();
+    
+    if (!title) {
+      this.toast('Enter a title first!', 'error');
+      return;
+    }
+    
+    // Extract topic from title (remove common patterns, brackets, etc.)
+    const topic = this.extractTopic(title);
+    
+    // Generate rewrites using different patterns
+    const rewrites = this.generateRewrites(topic, title);
+    
+    // Show modal with rewrites
+    this.showRewriteModal(title, topic, rewrites);
+  }
+  
+  extractTopic(title) {
+    let topic = title;
+    
+    // Remove common prefixes
+    const prefixes = [
+      /^(how to|why|what|when|where|the|a|an|my|i|we)\s+/i,
+      /^\d+\s*(ways?|tips?|tricks?|reasons?|things?|steps?|secrets?|hacks?|mistakes?|facts?|ideas?)\s*(to|for|about|that|you|why|how)?\s*/i,
+      /^(ultimate|complete|best|top|amazing|incredible|insane|crazy|shocking)\s+/i,
+      /^(guide|tutorial|review|explained|breakdown|analysis)\s*(to|of|for|:|-|–)?\s*/i,
+    ];
+    
+    for (const prefix of prefixes) {
+      topic = topic.replace(prefix, '');
+    }
+    
+    // Remove common suffixes
+    const suffixes = [
+      /\s*[\[\(].+[\]\)]\s*$/,  // Remove [2024], (Tutorial), etc.
+      /\s*[-–|:].+$/,          // Remove "- Here's Why", ": Complete Guide"
+      /\s*\?+$/,               // Remove question marks
+      /\s*!+$/,                // Remove exclamation marks
+      /\s*(explained|tutorial|guide|review|reaction|challenge|\d{4})$/i,
+    ];
+    
+    for (const suffix of suffixes) {
+      topic = topic.replace(suffix, '');
+    }
+    
+    // Remove emojis
+    topic = topic.replace(/[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/gu, '').trim();
+    
+    // Clean up ALL CAPS words (convert to title case)
+    topic = topic.replace(/\b[A-Z]{2,}\b/g, match => 
+      match.charAt(0) + match.slice(1).toLowerCase()
+    );
+    
+    return topic.trim() || title;
+  }
+  
+  generateRewrites(topic, originalTitle) {
+    const year = new Date().getFullYear();
+    const numbers = [3, 5, 7, 10, 12, 15];
+    const randomNum = numbers[Math.floor(Math.random() * numbers.length)];
+    const topicCaps = topic.toUpperCase();
+    
+    // Pattern categories with multiple variations each
+    const patterns = [
+      // Listicle patterns
+      {
+        category: '📋 Listicle',
+        variants: [
+          `${randomNum} Ways to ${topic} That Actually Work`,
+          `${randomNum} ${topic} Tips You Need to Know`,
+          `${randomNum} Secrets About ${topic} Nobody Tells You`,
+          `${randomNum} ${topic} Mistakes to Avoid`,
+        ]
+      },
+      // Question patterns  
+      {
+        category: '❓ Question',
+        variants: [
+          `Why Is ${topic} So Popular Right Now?`,
+          `Is ${topic} Worth It? The HONEST Truth`,
+          `What Happens When You Try ${topic}?`,
+          `Does ${topic} Actually Work?`,
+        ]
+      },
+      // How-to patterns
+      {
+        category: '📖 How-To',
+        variants: [
+          `How to ${topic} (Complete Beginner Guide)`,
+          `How to ${topic} in ${year} [Step by Step]`,
+          `The Right Way to ${topic}`,
+          `How I ${topic} (And You Can Too)`,
+        ]
+      },
+      // Story/Personal patterns
+      {
+        category: '📝 Story',
+        variants: [
+          `I Tried ${topic} for 30 Days - Here's What Happened`,
+          `My ${topic} Journey Changed Everything`,
+          `I Finally Figured Out ${topic}`,
+          `What ${topic} Taught Me About Life`,
+        ]
+      },
+      // Controversy/Opinion patterns
+      {
+        category: '🔥 Controversy',
+        variants: [
+          `Why ${topic} Is OVERRATED (Hot Take)`,
+          `The TRUTH About ${topic} No One Wants to Hear`,
+          `Why Everyone Is WRONG About ${topic}`,
+          `${topic}: The Uncomfortable Truth`,
+        ]
+      },
+      // Power/Ultimate patterns
+      {
+        category: '💪 Power',
+        variants: [
+          `The ULTIMATE ${topic} Guide [${year}]`,
+          `EVERYTHING You Need to Know About ${topic}`,
+          `The Only ${topic} Video You'll Ever Need`,
+          `Master ${topic} in Just 10 Minutes`,
+        ]
+      },
+      // Curiosity gap patterns
+      {
+        category: '🤔 Curiosity',
+        variants: [
+          `The Secret Behind ${topic} They Don't Want You to Know`,
+          `What They Don't Tell You About ${topic}`,
+          `The Hidden Side of ${topic}`,
+          `${topic}: What Nobody Talks About`,
+        ]
+      },
+      // Results/Transformation patterns
+      {
+        category: '📈 Results',
+        variants: [
+          `I Did ${topic} Every Day for a Month (RESULTS)`,
+          `${topic} Before and After - Real Results`,
+          `How ${topic} Changed My Life in 30 Days`,
+          `${topic}: My 90 Day Transformation`,
+        ]
+      },
+      // Comparison patterns
+      {
+        category: '⚖️ Comparison',
+        variants: [
+          `${topic}: Beginner vs Pro (The Difference)`,
+          `${topic} - What $10 vs $1000 Gets You`,
+          `${topic} Then vs Now: What Changed`,
+          `Testing Every Type of ${topic}`,
+        ]
+      },
+      // Warning/Mistake patterns
+      {
+        category: '⚠️ Warning',
+        variants: [
+          `STOP Doing ${topic} Wrong!`,
+          `${topic}: The Biggest Mistake Beginners Make`,
+          `Why Your ${topic} Isn't Working (Fix This NOW)`,
+          `${randomNum} ${topic} Myths That Are Holding You Back`,
+        ]
+      },
+      // News/Trending patterns
+      {
+        category: '📰 Trending',
+        variants: [
+          `${topic} in ${year}: Everything You Need to Know`,
+          `${topic} Just Changed Forever`,
+          `The Future of ${topic} (${year} Update)`,
+          `${topic}: Why This Matters Now`,
+        ]
+      },
+      // Emotional patterns
+      {
+        category: '💫 Emotional',
+        variants: [
+          `This ${topic} Video Will Change How You Think`,
+          `The Most Inspiring ${topic} Story Ever`,
+          `Why ${topic} Hits Different`,
+          `${topic}: This One's Personal`,
+        ]
+      },
+    ];
+    
+    return patterns;
+  }
+  
+  showRewriteModal(original, topic, patterns) {
+    const modal = document.createElement('div');
+    modal.className = 'modal';
+    
+    modal.innerHTML = `
+      <div class="rewrite-modal">
+        <div class="rewrite-header">
+          <h3>✏️ Smart Title Rewriter</h3>
+          <button class="modal-close" onclick="this.closest('.modal').remove()">×</button>
+        </div>
+        
+        <div class="rewrite-original">
+          <span class="rewrite-label">Original:</span>
+          <span class="rewrite-title">"${this.escapeHtml(original)}"</span>
+        </div>
+        
+        <div class="rewrite-topic">
+          <span class="rewrite-label">Extracted Topic:</span>
+          <input type="text" class="topic-input" id="rewrite-topic-input" value="${this.escapeHtml(topic)}">
+          <button class="btn-small primary" id="regenerate-rewrites">🔄 Regenerate</button>
+        </div>
+        
+        <p class="rewrite-desc">Click any rewrite to use it, or edit the topic above and regenerate.</p>
+        
+        <div class="rewrite-patterns" id="rewrite-patterns">
+          ${patterns.map(cat => `
+            <div class="pattern-category">
+              <h4>${cat.category}</h4>
+              <div class="pattern-variants">
+                ${cat.variants.map(v => `
+                  <div class="pattern-variant" data-title="${this.escapeHtml(v)}">
+                    <span class="variant-text">${this.escapeHtml(v)}</span>
+                    <span class="variant-len">${v.length}c</span>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+        
+        <div class="rewrite-actions">
+          <button class="btn secondary" onclick="this.closest('.modal').remove()">Close</button>
+        </div>
+      </div>
+    `;
+    
+    document.body.appendChild(modal);
+    modal.addEventListener('click', (e) => { if (e.target === modal) modal.remove(); });
+    
+    // Wire up pattern clicks
+    modal.querySelectorAll('.pattern-variant').forEach(variant => {
+      variant.addEventListener('click', () => {
+        const newTitle = variant.dataset.title;
+        document.getElementById('title-input').value = newTitle;
+        document.getElementById('title-input').dispatchEvent(new Event('input'));
+        this.toast('Rewritten title applied!', 'success');
+        modal.remove();
+      });
+    });
+    
+    // Regenerate button
+    modal.querySelector('#regenerate-rewrites').addEventListener('click', () => {
+      const newTopic = modal.querySelector('#rewrite-topic-input').value.trim();
+      if (!newTopic) {
+        this.toast('Enter a topic', 'error');
+        return;
+      }
+      const newPatterns = this.generateRewrites(newTopic, original);
+      const patternsContainer = modal.querySelector('#rewrite-patterns');
+      
+      patternsContainer.innerHTML = newPatterns.map(cat => `
+        <div class="pattern-category">
+          <h4>${cat.category}</h4>
+          <div class="pattern-variants">
+            ${cat.variants.map(v => `
+              <div class="pattern-variant" data-title="${this.escapeHtml(v)}">
+                <span class="variant-text">${this.escapeHtml(v)}</span>
+                <span class="variant-len">${v.length}c</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `).join('');
+      
+      // Re-wire clicks
+      patternsContainer.querySelectorAll('.pattern-variant').forEach(variant => {
+        variant.addEventListener('click', () => {
+          const newTitle = variant.dataset.title;
+          document.getElementById('title-input').value = newTitle;
+          document.getElementById('title-input').dispatchEvent(new Event('input'));
+          this.toast('Rewritten title applied!', 'success');
+          modal.remove();
+        });
+      });
+      
+      this.toast('Regenerated with new topic!', 'success');
+    });
+  }
+
   insertRandomTitle() {
     const examples = [
       "I Tried This For 30 Days - Here's What Happened",
