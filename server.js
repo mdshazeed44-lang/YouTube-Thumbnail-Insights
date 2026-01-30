@@ -3604,6 +3604,257 @@ app.post('/api/psychology', express.json(), (req, res) => {
   }
 });
 
+// Title Energy Meter Analysis
+app.post('/api/energy', express.json(), (req, res) => {
+  try {
+    const { title, contentType } = req.body;
+    
+    if (!title || typeof title !== 'string') {
+      return res.status(400).json({ error: 'title string is required' });
+    }
+    
+    const result = analyzeEnergy(title, contentType || 'general');
+    res.json(result);
+  } catch (error) {
+    console.error('Energy analysis error:', error);
+    res.status(500).json({ error: 'Energy analysis failed' });
+  }
+});
+
+function analyzeEnergy(title, contentType = 'general') {
+  let energyScore = 0;
+  const factors = [];
+  const lowerTitle = title.toLowerCase();
+  
+  // === PUNCTUATION ENERGY ===
+  const exclamationCount = (title.match(/!/g) || []).length;
+  const questionCount = (title.match(/\?/g) || []).length;
+  
+  if (exclamationCount >= 3) {
+    energyScore += 22;
+    factors.push({ factor: 'Multiple exclamations', impact: +22, icon: '❗' });
+  } else if (exclamationCount >= 1) {
+    energyScore += 12;
+    factors.push({ factor: 'Exclamation mark', impact: +12, icon: '❗' });
+  }
+  
+  if (questionCount >= 2) {
+    energyScore += 8;
+    factors.push({ factor: 'Multiple questions', impact: +8, icon: '❓' });
+  } else if (questionCount === 1) {
+    energyScore += 5;
+    factors.push({ factor: 'Question mark', impact: +5, icon: '❓' });
+  }
+  
+  // === CAPS ENERGY ===
+  const capsWords = title.match(/\b[A-Z]{2,}\b/g) || [];
+  const capsRatio = capsWords.join('').length / title.replace(/\s/g, '').length;
+  
+  if (capsRatio > 0.5) {
+    energyScore += 25;
+    factors.push({ factor: 'Heavy CAPS usage', impact: +25, icon: '🔠' });
+  } else if (capsRatio > 0.2) {
+    energyScore += 15;
+    factors.push({ factor: 'Some CAPS emphasis', impact: +15, icon: '🔠' });
+  } else if (capsWords.length > 0) {
+    energyScore += 8;
+    factors.push({ factor: 'Strategic CAPS', impact: +8, icon: '🔠' });
+  }
+  
+  // === HIGH-ENERGY WORDS ===
+  const extremeWords = ['insane', 'crazy', 'unbelievable', 'mind-blowing', 'shocking', 'jaw-dropping', 'explosive', 'wild', 'extreme', 'intense', 'massive', 'epic'];
+  const foundExtreme = extremeWords.filter(w => lowerTitle.includes(w));
+  if (foundExtreme.length > 0) {
+    const impact = Math.min(foundExtreme.length * 12, 24);
+    energyScore += impact;
+    factors.push({ factor: `High-energy words (${foundExtreme.join(', ')})`, impact: +impact, icon: '🔥' });
+  }
+  
+  const urgentWords = ['now', 'today', 'urgent', 'hurry', 'fast', 'quick', 'breaking', 'finally', 'immediately', 'rush'];
+  const foundUrgent = urgentWords.filter(w => lowerTitle.includes(w));
+  if (foundUrgent.length > 0) {
+    const impact = Math.min(foundUrgent.length * 5, 10);
+    energyScore += impact;
+    factors.push({ factor: `Urgency words (${foundUrgent.join(', ')})`, impact: +impact, icon: '⚡' });
+  }
+  
+  const calmWords = ['calm', 'peaceful', 'relaxing', 'gentle', 'quiet', 'serene', 'soothing', 'meditation', 'mindful', 'ambient', 'soft', 'slow'];
+  const foundCalm = calmWords.filter(w => lowerTitle.includes(w));
+  if (foundCalm.length > 0) {
+    const impact = Math.min(foundCalm.length * -8, -16);
+    energyScore += impact;
+    factors.push({ factor: `Calming words (${foundCalm.join(', ')})`, impact: impact, icon: '🧘' });
+  }
+  
+  // === EMOJI ENERGY ===
+  const emojiRegex = /[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/gu;
+  const emojis = title.match(emojiRegex) || [];
+  const highEnergyEmojis = ['🔥', '💥', '⚡', '🚀', '💪', '😱', '🤯', '😤', '💀', '⚠️', '🎉', '🙀'];
+  const lowEnergyEmojis = ['😴', '💤', '☮️', '🌸', '🌿', '☁️', '🧘', '😌', '💆'];
+  
+  const foundHighEmoji = emojis.filter(e => highEnergyEmojis.includes(e));
+  const foundLowEmoji = emojis.filter(e => lowEnergyEmojis.includes(e));
+  
+  if (foundHighEmoji.length > 0) {
+    const impact = Math.min(foundHighEmoji.length * 6, 12);
+    energyScore += impact;
+    factors.push({ factor: `High-energy emojis`, impact: +impact, icon: foundHighEmoji[0] || '🔥' });
+  }
+  if (foundLowEmoji.length > 0) {
+    const impact = Math.min(foundLowEmoji.length * -6, -12);
+    energyScore += impact;
+    factors.push({ factor: `Calming emojis`, impact: impact, icon: foundLowEmoji[0] || '😌' });
+  }
+  
+  // === SENTENCE STRUCTURE ===
+  const wordCount = title.split(/\s+/).length;
+  if (wordCount <= 4) {
+    energyScore += 5;
+    factors.push({ factor: 'Short punchy title', impact: +5, icon: '📏' });
+  }
+  
+  // All caps sentence detection
+  if (title === title.toUpperCase() && title.length > 10) {
+    energyScore += 10;
+    factors.push({ factor: 'ALL CAPS TITLE', impact: +10, icon: '📣' });
+  }
+  
+  // Ellipsis (...)
+  if (/\.{3,}/.test(title)) {
+    energyScore -= 5;
+    factors.push({ factor: 'Ellipsis (slower pacing)', impact: -5, icon: '⏸️' });
+  }
+  
+  // === NUMERICAL INTENSITY ===
+  const numbers = title.match(/\d+/g) || [];
+  const largeNumbers = numbers.filter(n => parseInt(n) >= 1000);
+  if (largeNumbers.length > 0) {
+    energyScore += 5;
+    factors.push({ factor: 'Big numbers', impact: +5, icon: '📊' });
+  }
+  
+  // === SUPERLATIVES ===
+  const superlatives = ['best', 'worst', 'most', 'least', 'biggest', 'smallest', 'fastest', 'craziest', 'ultimate', 'extreme'];
+  const foundSuperlatives = superlatives.filter(w => lowerTitle.includes(w));
+  if (foundSuperlatives.length > 0) {
+    energyScore += 7;
+    factors.push({ factor: `Superlatives (${foundSuperlatives.join(', ')})`, impact: +7, icon: '🏆' });
+  }
+  
+  // === COMBO BONUS ===
+  const positiveFactors = factors.filter(f => f.impact > 0).length;
+  if (positiveFactors >= 4) {
+    const comboBonus = Math.min((positiveFactors - 3) * 8, 20);
+    energyScore += comboBonus;
+    factors.push({ factor: `Energy combo (${positiveFactors} factors)`, impact: +comboBonus, icon: '⚡' });
+  }
+  
+  // Normalize to 1-10 scale
+  energyScore = Math.max(0, Math.min(100, energyScore));
+  const energyLevel = Math.max(1, Math.min(10, Math.round(energyScore / 10)));
+  
+  // Energy level labels and descriptions
+  const energyLabels = {
+    1: { label: 'Zen', icon: '🧘', color: '#4ade80', desc: 'Calm and contemplative' },
+    2: { label: 'Mellow', icon: '😌', color: '#86efac', desc: 'Relaxed and easygoing' },
+    3: { label: 'Chill', icon: '🌊', color: '#a7f3d0', desc: 'Laid-back vibe' },
+    4: { label: 'Casual', icon: '👋', color: '#fef08a', desc: 'Friendly and approachable' },
+    5: { label: 'Engaging', icon: '💬', color: '#fde047', desc: 'Conversational energy' },
+    6: { label: 'Upbeat', icon: '🎵', color: '#fdba74', desc: 'Positive momentum' },
+    7: { label: 'Excited', icon: '✨', color: '#fb923c', desc: 'Building enthusiasm' },
+    8: { label: 'Intense', icon: '🔥', color: '#f87171', desc: 'Strong emotional pull' },
+    9: { label: 'Hype', icon: '🚀', color: '#ef4444', desc: 'Maximum excitement' },
+    10: { label: 'EXPLOSIVE', icon: '💥', color: '#dc2626', desc: 'Over-the-top energy' }
+  };
+  
+  const currentEnergy = energyLabels[energyLevel];
+  
+  // Content type recommendations
+  const contentRecommendations = {
+    'tutorial': { ideal: [4, 5, 6], desc: 'Tutorials work best with engaging but not overwhelming energy' },
+    'entertainment': { ideal: [6, 7, 8], desc: 'Entertainment content benefits from upbeat to intense energy' },
+    'gaming': { ideal: [7, 8, 9], desc: 'Gaming content thrives on excitement and hype' },
+    'vlog': { ideal: [4, 5, 6], desc: 'Vlogs feel authentic with casual to engaging energy' },
+    'news': { ideal: [5, 6, 7], desc: 'News needs urgency without feeling spammy' },
+    'asmr': { ideal: [1, 2, 3], desc: 'ASMR content should be zen to chill' },
+    'meditation': { ideal: [1, 2], desc: 'Meditation needs minimal, calming energy' },
+    'reaction': { ideal: [7, 8, 9], desc: 'Reaction videos thrive on hype and intensity' },
+    'review': { ideal: [4, 5, 6], desc: 'Reviews work best with balanced, trustworthy energy' },
+    'music': { ideal: [5, 6, 7, 8], desc: 'Music varies - match the genre energy' },
+    'educational': { ideal: [4, 5, 6], desc: 'Educational content needs engaged but focused energy' },
+    'comedy': { ideal: [6, 7, 8], desc: 'Comedy benefits from upbeat, playful energy' },
+    'general': { ideal: [5, 6, 7], desc: 'Most content works well in the engaging-excited range' }
+  };
+  
+  const recommendation = contentRecommendations[contentType] || contentRecommendations['general'];
+  const isIdeal = recommendation.ideal.includes(energyLevel);
+  
+  let matchStatus, matchAdvice;
+  if (isIdeal) {
+    matchStatus = 'perfect';
+    matchAdvice = `Great! This energy level is ideal for ${contentType} content.`;
+  } else if (energyLevel < Math.min(...recommendation.ideal)) {
+    matchStatus = 'low';
+    const diff = Math.min(...recommendation.ideal) - energyLevel;
+    matchAdvice = `Consider adding ${diff > 2 ? 'more' : 'some'} energy for ${contentType} content. Try power words, emojis, or emphasis.`;
+  } else {
+    matchStatus = 'high';
+    const diff = energyLevel - Math.max(...recommendation.ideal);
+    matchAdvice = `Energy might be ${diff > 2 ? 'too intense' : 'slightly high'} for ${contentType}. Consider toning down caps or extreme words.`;
+  }
+  
+  // Suggestions
+  const suggestions = [];
+  
+  if (energyLevel <= 3 && contentType !== 'asmr' && contentType !== 'meditation') {
+    suggestions.push({ action: 'Add an exclamation mark', effect: '+8 energy', example: title.replace(/\.$/, '') + '!' });
+    suggestions.push({ action: 'Add a high-energy emoji', effect: '+6 energy', example: '🔥 ' + title });
+    suggestions.push({ action: 'Use CAPS for key word', effect: '+6-12 energy', example: title.replace(/\b(\w{4,})\b/i, (m) => m.toUpperCase()) });
+  }
+  
+  if (energyLevel >= 8 && contentType !== 'gaming' && contentType !== 'reaction') {
+    suggestions.push({ action: 'Reduce CAPS words', effect: '-6 to -20 energy', example: title.replace(/\b([A-Z]{2,})\b/g, m => m.charAt(0) + m.slice(1).toLowerCase()) });
+    suggestions.push({ action: 'Remove extra exclamations', effect: '-8 energy', example: title.replace(/!+/g, '') });
+  }
+  
+  // Energy comparison data for visualization
+  const barSegments = [];
+  for (let i = 1; i <= 10; i++) {
+    barSegments.push({
+      level: i,
+      label: energyLabels[i].label,
+      icon: energyLabels[i].icon,
+      color: energyLabels[i].color,
+      isIdeal: recommendation.ideal.includes(i),
+      isCurrent: i === energyLevel
+    });
+  }
+  
+  return {
+    level: energyLevel,
+    label: currentEnergy.label,
+    icon: currentEnergy.icon,
+    color: currentEnergy.color,
+    description: currentEnergy.desc,
+    rawScore: energyScore,
+    factors: factors.sort((a, b) => Math.abs(b.impact) - Math.abs(a.impact)),
+    contentType,
+    recommendation: {
+      idealRange: recommendation.ideal,
+      idealMin: energyLabels[Math.min(...recommendation.ideal)],
+      idealMax: energyLabels[Math.max(...recommendation.ideal)],
+      desc: recommendation.desc
+    },
+    match: {
+      status: matchStatus,
+      isIdeal,
+      advice: matchAdvice
+    },
+    suggestions,
+    barSegments
+  };
+}
+
 // Target Audience Analysis
 app.post('/api/audience', express.json(), (req, res) => {
   try {

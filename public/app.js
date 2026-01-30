@@ -1746,6 +1746,9 @@ class TitleAnalyzer {
       // Fetch and display Viral Shareability analysis
       this.fetchShareability(title);
       
+      // Fetch and display Energy Meter
+      this.fetchEnergy(title);
+      
       // Fetch and display Psychology Deep Dive
       this.fetchPsychology(title);
 
@@ -2997,6 +3000,132 @@ class TitleAnalyzer {
         `).join('');
       } else {
         suggestionsEl.innerHTML = '<p class="all-good">🎉 Your title is highly shareable!</p>';
+      }
+    }
+  }
+
+  // Energy Meter
+  async fetchEnergy(title, contentType = null) {
+    const section = document.getElementById('energy-section');
+    if (!section || !title) return;
+    
+    const ct = contentType || document.getElementById('energy-content-type')?.value || 'general';
+    
+    try {
+      const res = await fetch('/api/energy', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, contentType: ct })
+      });
+      
+      const data = await res.json();
+      
+      if (data.error) {
+        section.classList.add('hidden');
+        return;
+      }
+      
+      this.renderEnergy(data);
+      this.storeAnalysisResult('energy', data);
+      section.classList.remove('hidden');
+      
+      // Re-fetch on content type change
+      const select = document.getElementById('energy-content-type');
+      if (select && !select._energyBound) {
+        select._energyBound = true;
+        select.addEventListener('change', () => {
+          const currentTitle = document.getElementById('scoreInput')?.value;
+          if (currentTitle) {
+            this.fetchEnergy(currentTitle, select.value);
+          }
+        });
+      }
+      
+    } catch (e) {
+      console.error('Energy fetch failed:', e);
+      section.classList.add('hidden');
+    }
+  }
+  
+  renderEnergy(data) {
+    const section = document.getElementById('energy-section');
+    if (!section || !data) return;
+    
+    // Update level display
+    document.getElementById('energy-level').textContent = data.level;
+    document.getElementById('energy-icon').textContent = data.icon;
+    document.getElementById('energy-label').textContent = data.label;
+    document.getElementById('energy-label').style.color = data.color;
+    document.getElementById('energy-desc').textContent = data.description;
+    
+    // Update energy bar
+    const bar = document.getElementById('energy-bar');
+    if (bar && data.barSegments) {
+      bar.innerHTML = data.barSegments.map(seg => `
+        <div class="energy-bar-segment ${seg.isCurrent ? 'is-current' : ''} ${seg.isIdeal ? 'is-ideal' : ''}" 
+             data-level="${seg.level}" 
+             style="background: ${seg.color};"
+             title="${seg.label}">
+          ${seg.isCurrent ? seg.icon : ''}
+          <span class="segment-tooltip">${seg.level}: ${seg.label}</span>
+        </div>
+      `).join('');
+    }
+    
+    // Update match result
+    const matchResult = document.getElementById('energy-match-result');
+    const matchIcon = document.getElementById('energy-match-icon');
+    const matchAdvice = document.getElementById('energy-match-advice');
+    
+    if (matchResult && data.match) {
+      matchResult.className = 'energy-match-result ' + data.match.status;
+      matchIcon.textContent = data.match.status === 'perfect' ? '✅' : 
+                              data.match.status === 'low' ? '📈' : '📉';
+      matchAdvice.textContent = data.match.advice;
+    }
+    
+    // Update factors
+    const factorsList = document.getElementById('energy-factors-list');
+    if (factorsList && data.factors) {
+      if (data.factors.length > 0) {
+        factorsList.innerHTML = data.factors.map(f => `
+          <div class="energy-factor-item">
+            <span class="energy-factor-icon">${f.icon}</span>
+            <span class="energy-factor-name">${this.escapeHtml(f.factor)}</span>
+            <span class="energy-factor-impact ${f.impact >= 0 ? 'positive' : 'negative'}">
+              ${f.impact >= 0 ? '+' : ''}${f.impact}
+            </span>
+          </div>
+        `).join('');
+      } else {
+        factorsList.innerHTML = `
+          <div class="energy-factor-item">
+            <span class="energy-factor-icon">📝</span>
+            <span class="energy-factor-name">Neutral baseline energy (no special modifiers detected)</span>
+            <span class="energy-factor-impact">0</span>
+          </div>
+        `;
+      }
+    }
+    
+    // Update suggestions
+    const suggestionsSection = document.getElementById('energy-suggestions');
+    const suggestionsList = document.getElementById('energy-suggestions-list');
+    
+    if (suggestionsSection && suggestionsList && data.suggestions) {
+      if (data.suggestions.length > 0) {
+        suggestionsSection.classList.remove('hidden');
+        suggestionsList.innerHTML = data.suggestions.map(s => `
+          <div class="energy-suggestion-item" onclick="document.getElementById('scoreInput').value = '${this.escapeHtml(s.example).replace(/'/g, "\\'")}'; window.app.scoreTitle();">
+            <div class="energy-suggestion-action">
+              <span class="energy-suggestion-text">${this.escapeHtml(s.action)}</span>
+              <span class="energy-suggestion-effect">${this.escapeHtml(s.effect)}</span>
+            </div>
+            <div class="energy-suggestion-example">"${this.escapeHtml(s.example)}"</div>
+          </div>
+        `).join('');
+      } else {
+        suggestionsSection.classList.add('hidden');
       }
     }
   }
