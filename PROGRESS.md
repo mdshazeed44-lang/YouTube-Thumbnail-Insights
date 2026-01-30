@@ -99,3 +99,4 @@
 - 2026-01-30: Mobile: Bottom navigation (hides desktop tabs on small screens) + tab deep-linking (?tab=) + last-tab persistence
 - 2026-01-30: Scorer: Real-time title health indicator (live progress bar + badges as you type)
 - 2026-01-30: Scorer: Similar titles finder (find trending titles matching your draft's keywords/patterns)
+- 2026-01-30: Tracker: Channel title strategy report export (markdown with scores, patterns, recommendations)

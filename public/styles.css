@@ -4086,3 +4086,114 @@ select:focus {
 .btn-use:hover {
   background: var(--accent-hover);
 }
+
+/* Steal Format Modal */
+.steal-format-modal {
+  background: var(--bg-primary);
+  padding: 24px;
+  border-radius: 12px;
+  max-width: 500px;
+  width: 95%;
+}
+
+.steal-format-modal h3 {
+  margin-bottom: 20px;
+}
+
+.original-title {
+  padding: 12px;
+  background: var(--bg-tertiary);
+  border-radius: 8px;
+  margin-bottom: 16px;
+  font-size: 0.9rem;
+}
+
+.format-template {
+  margin-bottom: 16px;
+}
+
+.format-template code {
+  display: block;
+  padding: 10px;
+  background: var(--bg-secondary);
+  border-radius: 6px;
+  margin-top: 6px;
+  word-break: break-word;
+  color: var(--accent);
+}
+
+.format-parts {
+  margin-bottom: 16px;
+}
+
+.parts-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.part-badge {
+  padding: 4px 10px;
+  background: var(--bg-tertiary);
+  border-radius: 12px;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.fill-form {
+  margin-bottom: 16px;
+}
+
+.placeholder-input {
+  margin-top: 10px;
+}
+
+.placeholder-input label {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  margin-bottom: 4px;
+}
+
+.placeholder-input input {
+  width: 100%;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font-size: 0.9rem;
+}
+
+.preview-area {
+  margin-bottom: 20px;
+}
+
+.preview-title {
+  padding: 12px;
+  background: var(--bg-secondary);
+  border: 2px dashed var(--accent);
+  border-radius: 8px;
+  margin-top: 6px;
+  font-weight: 500;
+}
+
+.modal-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+}
+
+.btn-steal-format {
+  padding: 2px 6px;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  opacity: 0.6;
+  transition: opacity 0.2s;
+}
+
+.btn-steal-format:hover {
+  opacity: 1;
+}

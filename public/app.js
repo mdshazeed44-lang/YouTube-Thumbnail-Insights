@@ -1193,6 +1193,7 @@ class TitleAnalyzer {
                 <button class="btn-copy" data-title="${this.escapeHtml(video.title)}" title="Copy title">📋</button>
                 <button class="btn-copy-variations" data-title="${this.escapeHtml(video.title)}" title="Copy with A/B variations">📋+</button>
                 <button class="btn-quick-score" data-title="${this.escapeHtml(video.title)}" title="Score this title">✨</button>
+                <button class="btn-steal-format" data-title="${this.escapeHtml(video.title)}" title="Steal this format">🔄</button>
                 <button class="btn-favorite ${isFavorite ? 'active' : ''}" data-title="${this.escapeHtml(video.title)}" title="${isFavorite ? 'Remove from favorites' : 'Add to favorites'}">${isFavorite ? '⭐' : '☆'}</button>
               </h3>
               <p class="video-channel">${this.escapeHtml(video.channelTitle)}</p>
@@ -1246,6 +1247,15 @@ class TitleAnalyzer {
         this.toggleFavorite(btn.dataset.title, btn);
       });
     });
+    
+    // Add steal format handlers
+    videoList.querySelectorAll('.btn-steal-format').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        this.stealTitleFormat(btn.dataset.title);
+      });
+    });
   }
 
   async quickScore(title) {
@@ -1255,6 +1265,144 @@ class TitleAnalyzer {
     document.getElementById('char-count').textContent = title.length;
     await this.scoreTitle();
     this.toast('Title scored!', 'success');
+  }
+
+  stealTitleFormat(title) {
+    // Extract the format/structure of a title for reuse
+    const format = this.extractTitleFormat(title);
+    
+    // Create modal
+    const modal = document.createElement('div');
+    modal.className = 'modal';
+    modal.innerHTML = `
+      <div class="steal-format-modal">
+        <h3>🔄 Steal This Format</h3>
+        
+        <div class="original-title">
+          <strong>Original:</strong> "${this.escapeHtml(title)}"
+        </div>
+        
+        <div class="format-template">
+          <strong>Format template:</strong>
+          <code>${format.template}</code>
+        </div>
+        
+        <div class="format-parts">
+          <strong>Structure:</strong>
+          <div class="parts-list">
+            ${format.parts.map(p => `<span class="part-badge">${p}</span>`).join('')}
+          </div>
+        </div>
+        
+        <div class="fill-form">
+          <strong>Fill in your version:</strong>
+          ${format.placeholders.map((p, i) => `
+            <div class="placeholder-input">
+              <label>${p.label}</label>
+              <input type="text" id="fill-${i}" placeholder="${p.hint}">
+            </div>
+          `).join('')}
+        </div>
+        
+        <div class="preview-area">
+          <strong>Your title:</strong>
+          <div class="preview-title" id="steal-preview">${format.template}</div>
+        </div>
+        
+        <div class="modal-actions">
+          <button id="use-stolen" class="btn primary">Use This Title</button>
+          <button class="btn secondary" onclick="this.closest('.modal').remove()">Cancel</button>
+        </div>
+      </div>
+    `;
+    
+    document.body.appendChild(modal);
+    modal.addEventListener('click', (e) => { if (e.target === modal) modal.remove(); });
+    
+    // Live preview as user types
+    const updatePreview = () => {
+      let result = format.template;
+      format.placeholders.forEach((p, i) => {
+        const input = modal.querySelector(`#fill-${i}`);
+        const value = input?.value || p.label;
+        result = result.replace(`[${p.label}]`, value);
+      });
+      modal.querySelector('#steal-preview').textContent = result;
+    };
+    
+    modal.querySelectorAll('.placeholder-input input').forEach(input => {
+      input.addEventListener('input', updatePreview);
+    });
+    
+    // Use this title button
+    modal.querySelector('#use-stolen').addEventListener('click', () => {
+      const preview = modal.querySelector('#steal-preview').textContent;
+      document.getElementById('title-input').value = preview;
+      document.getElementById('title-input').dispatchEvent(new Event('input'));
+      document.querySelectorAll('.tab')[2].click(); // Go to Scorer tab
+      modal.remove();
+      this.toast('Format stolen! Now score your title.', 'success');
+    });
+  }
+  
+  extractTitleFormat(title) {
+    // Identify and extract the structural format of a title
+    let template = title;
+    const parts = [];
+    const placeholders = [];
+    
+    // Identify numbers
+    const numberMatch = title.match(/\d+/);
+    if (numberMatch) {
+      template = template.replace(/\d+/, '[NUMBER]');
+      parts.push('Number');
+      placeholders.push({ label: 'NUMBER', hint: 'e.g., 7, 100, 2024' });
+    }
+    
+    // Identify bracketed content
+    const bracketMatch = title.match(/\(([^)]+)\)/);
+    if (bracketMatch) {
+      template = template.replace(/\([^)]+\)/, '([CONTEXT])');
+      parts.push('Bracket context');
+      placeholders.push({ label: 'CONTEXT', hint: bracketMatch[1] });
+    }
+    
+    const squareBracketMatch = title.match(/\[([^\]]+)\]/);
+    if (squareBracketMatch) {
+      template = template.replace(/\[[^\]]+\]/, '[[TAG]]');
+      parts.push('Tag');
+      placeholders.push({ label: 'TAG', hint: squareBracketMatch[1] });
+    }
+    
+    // Identify capitalized emphasis words
+    const capsMatch = title.match(/\b[A-Z]{3,}\b/);
+    if (capsMatch) {
+      parts.push('CAPS emphasis');
+    }
+    
+    // Find key nouns/topics (simplified: first long word that's not a common word)
+    const words = title.split(/\s+/);
+    const commonWords = new Set(['the', 'a', 'an', 'is', 'are', 'was', 'were', 'this', 'that', 'for', 'with', 'and', 'or', 'but', 'how', 'why', 'what', 'when', 'where', 'who', 'which', 'can', 'will', 'should', 'could', 'would', 'did', 'does', 'have', 'has', 'had', 'been', 'being', 'its', 'your', 'you', 'my', 'their']);
+    
+    const topicWord = words.find(w => w.length > 4 && !commonWords.has(w.toLowerCase()) && !/\d/.test(w));
+    if (topicWord) {
+      // Replace topic word with placeholder
+      template = template.replace(topicWord, '[TOPIC]');
+      parts.push('Topic');
+      placeholders.push({ label: 'TOPIC', hint: `e.g., ${topicWord}` });
+    }
+    
+    // Identify patterns
+    if (title.includes('?')) parts.push('Question');
+    if (title.includes('|')) parts.push('Pipe separator');
+    if (title.includes(':')) parts.push('Colon separator');
+    if (/[\u{1F300}-\u{1F9FF}]/u.test(title)) parts.push('Emoji');
+    
+    return {
+      template,
+      parts,
+      placeholders
+    };
   }
 
   // Quick structure score for identifying best titles (client-side)
