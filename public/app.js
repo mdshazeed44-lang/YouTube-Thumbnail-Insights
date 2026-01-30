@@ -31,6 +31,7 @@ class TitleAnalyzer {
     document.getElementById('refresh-btn').addEventListener('click', () => this.loadTrending());
     document.getElementById('region').addEventListener('change', () => this.loadTrending());
     document.getElementById('category').addEventListener('change', () => this.loadTrending());
+    document.getElementById('run-analysis').addEventListener('click', () => this.runAnalysis());
   }
 
   async checkApiStatus() {
@@ -210,6 +211,140 @@ class TitleAnalyzer {
     const numberCount = this.videos.filter(v => /\d/.test(v.title)).length;
     const numberPct = Math.round((numberCount / count) * 100);
     document.getElementById('number-count').textContent = numberPct + '%';
+  }
+
+  async runAnalysis() {
+    if (this.videos.length === 0) {
+      alert('Load trending videos first!');
+      return;
+    }
+
+    const btn = document.getElementById('run-analysis');
+    btn.disabled = true;
+    btn.textContent = 'Analyzing...';
+
+    try {
+      const titles = this.videos.map(v => v.title);
+      
+      const res = await fetch('/api/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ titles })
+      });
+      
+      const data = await res.json();
+      
+      if (data.error) {
+        alert('Analysis failed: ' + data.error);
+        return;
+      }
+
+      this.renderAnalysis(data);
+      
+      document.getElementById('analysis-empty').classList.add('hidden');
+      document.getElementById('analysis-results').classList.remove('hidden');
+
+    } catch (e) {
+      console.error('Analysis failed:', e);
+      alert('Analysis failed. Check console.');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Run Analysis';
+    }
+  }
+
+  renderAnalysis(data) {
+    // Update count
+    document.getElementById('analysis-count').textContent = data.totalTitles;
+
+    // Length stats
+    document.getElementById('len-avg').textContent = data.lengthStats.avg;
+    document.getElementById('len-min').textContent = data.lengthStats.min;
+    document.getElementById('len-max').textContent = data.lengthStats.max;
+    document.getElementById('word-avg').textContent = data.wordCountStats.avg;
+
+    // Pattern bars
+    const patternBars = document.getElementById('pattern-bars');
+    const patterns = [
+      { key: 'numbers', label: 'Numbers', icon: '#' },
+      { key: 'emoji', label: 'Emojis', icon: '😀' },
+      { key: 'questions', label: 'Questions', icon: '?' },
+      { key: 'capsWords', label: 'ALL CAPS', icon: 'AA' },
+      { key: 'colons', label: 'Colons', icon: ':' },
+      { key: 'brackets', label: 'Brackets', icon: '[]' }
+    ];
+    
+    patternBars.innerHTML = patterns.map(p => {
+      const pct = data.patterns[p.key]?.percentage || 0;
+      return `
+        <div class="pattern-bar">
+          <span class="pattern-label">${p.icon} ${p.label}</span>
+          <div class="pattern-track">
+            <div class="pattern-fill" style="width: ${pct}%"></div>
+          </div>
+          <span class="pattern-value">${pct}%</span>
+        </div>
+      `;
+    }).join('');
+
+    // Word cloud
+    const wordCloud = document.getElementById('word-cloud');
+    const maxCount = data.topWords[0]?.count || 1;
+    wordCloud.innerHTML = data.topWords.slice(0, 25).map(w => {
+      const size = Math.ceil((w.count / maxCount) * 6);
+      return `<span class="word-tag size-${size}" title="${w.count} times">${w.word}</span>`;
+    }).join('');
+
+    // Power words
+    const powerWords = document.getElementById('power-words');
+    if (data.powerWords.length > 0) {
+      powerWords.innerHTML = data.powerWords.slice(0, 8).map(w => `
+        <div class="list-item">
+          <span class="list-item-text">${w.word}</span>
+          <span class="list-item-count">${w.count}x (${w.percentage}%)</span>
+        </div>
+      `).join('');
+    } else {
+      powerWords.innerHTML = '<p style="color: var(--text-secondary)">No power words found</p>';
+    }
+
+    // Top phrases (bigrams)
+    const phrases = document.getElementById('top-phrases');
+    if (data.topBigrams.length > 0) {
+      phrases.innerHTML = data.topBigrams.slice(0, 8).map(p => `
+        <div class="list-item">
+          <span class="list-item-text">"${p.word}"</span>
+          <span class="list-item-count">${p.count}x</span>
+        </div>
+      `).join('');
+    } else {
+      phrases.innerHTML = '<p style="color: var(--text-secondary)">No repeated phrases</p>';
+    }
+
+    // Top emojis
+    const emojis = document.getElementById('top-emojis');
+    if (data.topEmojis.length > 0) {
+      emojis.innerHTML = data.topEmojis.slice(0, 10).map(e => `
+        <div class="emoji-item">
+          <span class="emoji">${e.word}</span>
+          <span>${e.count}</span>
+        </div>
+      `).join('');
+    } else {
+      emojis.innerHTML = '<p style="color: var(--text-secondary)">No emojis used</p>';
+    }
+
+    // Opening patterns
+    const openings = document.getElementById('opening-patterns');
+    if (data.openingPatterns.length > 0) {
+      openings.innerHTML = data.openingPatterns.slice(0, 12).map(p => `
+        <div class="opening-item">
+          "${p.word}..."<span class="count">×${p.count}</span>
+        </div>
+      `).join('');
+    } else {
+      openings.innerHTML = '<p style="color: var(--text-secondary)">No repeated openings</p>';
+    }
   }
 
   formatNumber(num) {

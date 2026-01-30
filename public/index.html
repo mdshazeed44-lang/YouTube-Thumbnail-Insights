@@ -72,15 +72,75 @@
 
       <!-- Analysis Tab -->
       <section id="analysis" class="tab-content">
-        <div class="analysis-placeholder">
+        <div class="analysis-header">
+          <p class="analysis-info">Analyzing <span id="analysis-count">0</span> trending titles</p>
+          <button id="run-analysis" class="btn primary">Run Analysis</button>
+        </div>
+
+        <div id="analysis-results" class="analysis-results hidden">
+          <!-- Length Stats -->
+          <div class="analysis-card">
+            <h3>📏 Title Length</h3>
+            <div class="stat-grid">
+              <div class="mini-stat">
+                <span class="mini-value" id="len-avg">0</span>
+                <span class="mini-label">Average</span>
+              </div>
+              <div class="mini-stat">
+                <span class="mini-value" id="len-min">0</span>
+                <span class="mini-label">Min</span>
+              </div>
+              <div class="mini-stat">
+                <span class="mini-value" id="len-max">0</span>
+                <span class="mini-label">Max</span>
+              </div>
+              <div class="mini-stat">
+                <span class="mini-value" id="word-avg">0</span>
+                <span class="mini-label">Avg Words</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Pattern Usage -->
+          <div class="analysis-card">
+            <h3>🎯 Pattern Usage</h3>
+            <div class="pattern-bars" id="pattern-bars"></div>
+          </div>
+
+          <!-- Word Cloud / Heatmap -->
+          <div class="analysis-card wide">
+            <h3>🔥 Top Words</h3>
+            <div class="word-cloud" id="word-cloud"></div>
+          </div>
+
+          <!-- Power Words -->
+          <div class="analysis-card">
+            <h3>⚡ Power Words Used</h3>
+            <div class="word-list" id="power-words"></div>
+          </div>
+
+          <!-- Top Phrases -->
+          <div class="analysis-card">
+            <h3>💬 Common Phrases</h3>
+            <div class="phrase-list" id="top-phrases"></div>
+          </div>
+
+          <!-- Top Emojis -->
+          <div class="analysis-card">
+            <h3>😀 Top Emojis</h3>
+            <div class="emoji-list" id="top-emojis"></div>
+          </div>
+
+          <!-- Opening Patterns -->
+          <div class="analysis-card wide">
+            <h3>🚀 Opening Patterns</h3>
+            <div class="opening-list" id="opening-patterns"></div>
+          </div>
+        </div>
+
+        <div id="analysis-empty" class="analysis-placeholder">
           <h2>📈 Pattern Analysis</h2>
-          <p>Coming in Phase 2</p>
-          <ul>
-            <li>Word frequency heatmaps</li>
-            <li>Common phrase patterns</li>
-            <li>Title structure analysis</li>
-            <li>Emoji usage trends</li>
-          </ul>
+          <p>Load trending videos first, then run analysis</p>
         </div>
       </section>
 
