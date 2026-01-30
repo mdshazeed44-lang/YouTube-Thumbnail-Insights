@@ -118,3 +118,4 @@
 - 2026-01-30: Scorer: Thumbnail Synergy Advisor (text overlay suggestions, visual elements, face expressions, color palette, synergy principles)
 - 2026-01-30: Scorer: SEO & Searchability Analyzer (keyword analysis, front-loading score, search previews, truncation warnings, actionable suggestions)
 - 2026-01-30: Scorer: Viral Shareability Analyzer (social platform fit scores, quotability analysis, viral trigger detection, share previews for Twitter/Facebook/LinkedIn/Reddit, shareability suggestions)
+- 2026-01-30: Scorer: CTR Predictor (estimates click-through rate 1-15%, 6 psychology triggers: curiosity gap/emotional hook/social proof/specificity/urgency/clarity, context-specific CTR for Search/Suggested/Homepage/Notifications, benchmark scale, penalties, suggestions)

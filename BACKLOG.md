@@ -23,6 +23,7 @@
 - ✅ PWA support (installable, offline mode)
 
 ## Completed Recently
+- ✅ CTR Predictor (estimates click-through rate 1-15% based on YouTube click psychology, 6 triggers: curiosity gap, emotional hook, social proof, specificity, urgency/FOMO, clarity; context-specific CTR for Search/Suggested/Homepage/Notifications; benchmark scale; penalties; actionable suggestions with potential gain)
 - ✅ Viral Shareability Analyzer (social platform fit, quotability scoring, viral trigger detection, share previews for Twitter/Facebook/LinkedIn/Reddit, actionable shareability suggestions)
 - ✅ SEO & Searchability Analyzer (keyword extraction, front-loading analysis, high-value search terms, natural language balance, search previews with truncation warnings)
 - ✅ Thumbnail Synergy Advisor (analyzes titles to recommend complementary thumbnail elements: text overlays, visuals, face expressions, colors, synergy tips)
