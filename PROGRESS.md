@@ -61,3 +61,7 @@
 - 2026-01-30: UX: Real-time character count feedback
 - 2026-01-30: Favorites: Save titles for later (localStorage)
 - 2026-01-30: Analysis: Batch score all titles
+- 2026-01-30: UX: Engagement rate + cache status
+- 2026-01-30: Trending: Sort by engagement rate
+- 2026-01-30: Trending: Top performer banner
+- 2026-01-30: Scorer: Title templates library (16 proven templates)

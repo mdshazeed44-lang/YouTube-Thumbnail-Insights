@@ -153,6 +153,16 @@ class TitleAnalyzer {
     document.getElementById('shortcuts-modal').classList.add('hidden');
   }
 
+  copyAllTitles() {
+    if (this.videos.length === 0) {
+      this.toast('No videos loaded', 'error');
+      return;
+    }
+    const titles = this.videos.map(v => v.title).join('\n');
+    this.copyToClipboard(titles);
+    this.toast(`Copied ${this.videos.length} titles!`, 'success');
+  }
+
   analyzeTrending() {
     if (this.videos.length === 0) {
       this.toast('No videos loaded to analyze', 'error');
@@ -319,6 +329,9 @@ class TitleAnalyzer {
 
     // Analyze trending (quick jump to analysis)
     document.getElementById('analyze-trending').addEventListener('click', () => this.analyzeTrending());
+
+    // Copy all titles
+    document.getElementById('copy-all-titles').addEventListener('click', () => this.copyAllTitles());
 
     // Shortcuts modal
     document.getElementById('show-shortcuts').addEventListener('click', () => this.showShortcuts());
