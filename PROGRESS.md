@@ -116,3 +116,4 @@
 - 2026-01-30: Analysis: Trending Topics Radar (discover hot subjects from trending videos, view intensity, click-to-use)
 - 2026-01-30: Scorer: Freshness & Longevity Analyzer (measures title shelf-life, detects time-sensitive elements, suggests evergreen alternatives)
 - 2026-01-30: Scorer: Thumbnail Synergy Advisor (text overlay suggestions, visual elements, face expressions, color palette, synergy principles)
+- 2026-01-30: Scorer: SEO & Searchability Analyzer (keyword analysis, front-loading score, search previews, truncation warnings, actionable suggestions)

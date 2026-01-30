@@ -23,6 +23,7 @@
 - ✅ PWA support (installable, offline mode)
 
 ## Completed Recently
+- ✅ SEO & Searchability Analyzer (keyword extraction, front-loading analysis, high-value search terms, natural language balance, search previews with truncation warnings)
 - ✅ Thumbnail Synergy Advisor (analyzes titles to recommend complementary thumbnail elements: text overlays, visuals, face expressions, colors, synergy tips)
 - ✅ Freshness & Longevity Analyzer (measures title shelf-life 0-100, detects time-sensitive words, year refs, events, suggests evergreen alternatives with one-click apply)
 - ✅ Trending Topics Radar (discover hot subjects from trending videos, view intensity, filters, click-to-use in Scorer)
