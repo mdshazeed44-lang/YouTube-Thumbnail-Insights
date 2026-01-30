@@ -190,6 +190,7 @@ class TitleAnalyzer {
     document.getElementById('refresh-btn').addEventListener('click', () => this.loadTrending());
     document.getElementById('region').addEventListener('change', () => this.loadTrending());
     document.getElementById('category').addEventListener('change', () => this.loadTrending());
+    document.getElementById('sort-by').addEventListener('change', () => this.sortAndRenderVideos());
     document.getElementById('run-analysis').addEventListener('click', () => this.runAnalysis());
     
     // Scorer controls
@@ -313,7 +314,7 @@ class TitleAnalyzer {
       }
 
       this.videos = data.videos || [];
-      this.renderVideos();
+      this.sortAndRenderVideos();
       this.updateStats();
       
       document.getElementById('last-updated').textContent = 
@@ -329,15 +330,29 @@ class TitleAnalyzer {
     }
   }
 
-  renderVideos() {
+  sortAndRenderVideos() {
+    const sortBy = document.getElementById('sort-by')?.value || 'views';
+    
+    const sorted = [...this.videos].sort((a, b) => {
+      switch (sortBy) {
+        case 'title-length': return b.title.length - a.title.length;
+        case 'title-short': return a.title.length - b.title.length;
+        default: return b.viewCount - a.viewCount;
+      }
+    });
+
+    this.renderVideos(sorted);
+  }
+
+  renderVideos(videos = this.videos) {
     const videoList = document.getElementById('video-list');
     
-    if (this.videos.length === 0) {
+    if (videos.length === 0) {
       videoList.innerHTML = '<div class="loading">No videos found</div>';
       return;
     }
 
-    videoList.innerHTML = this.videos.map((video, i) => {
+    videoList.innerHTML = videos.map((video, i) => {
       const badges = this.getTitleBadges(video.title);
       const viewCount = this.formatNumber(video.viewCount);
       const likeCount = this.formatNumber(video.likeCount);
@@ -355,6 +370,7 @@ class TitleAnalyzer {
                   ${this.escapeHtml(video.title)}
                 </a>
                 <button class="btn-copy" data-title="${this.escapeHtml(video.title)}" title="Copy title">📋</button>
+                <button class="btn-quick-score" data-title="${this.escapeHtml(video.title)}" title="Score this title">✨</button>
               </h3>
               <p class="video-channel">${this.escapeHtml(video.channelTitle)}</p>
               <div class="title-meta">
@@ -379,6 +395,24 @@ class TitleAnalyzer {
         this.copyToClipboard(btn.dataset.title, btn);
       });
     });
+
+    // Add quick-score handlers
+    videoList.querySelectorAll('.btn-quick-score').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        this.quickScore(btn.dataset.title);
+      });
+    });
+  }
+
+  async quickScore(title) {
+    // Switch to scorer tab and score the title
+    document.querySelectorAll('.tab')[2].click(); // Scorer tab
+    document.getElementById('title-input').value = title;
+    document.getElementById('char-count').textContent = title.length;
+    await this.scoreTitle();
+    this.toast('Title scored!', 'success');
   }
 
   getTitleBadges(title) {

@@ -430,7 +430,8 @@ select:focus {
   transition: all 0.2s ease;
 }
 
-.btn-copy:hover {
+.btn-copy:hover,
+.btn-quick-score:hover {
   border-color: var(--accent);
   color: var(--accent);
 }
@@ -438,6 +439,18 @@ select:focus {
 .btn-copy.copied {
   border-color: var(--success);
   color: var(--success);
+}
+
+.btn-quick-score {
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  padding: 4px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.8rem;
+  transition: all 0.2s ease;
+  margin-left: 4px;
 }
 
 /* Keyboard shortcut hints */
