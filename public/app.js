@@ -204,6 +204,9 @@ class TitleAnalyzer {
   }
 
   renderCrossNicheResults(data) {
+    // Render "What's Working Now" leaderboard
+    this.renderWorkingNow(data.patterns);
+
     // Render transferable patterns
     this.renderCrossNichePatterns(data.patterns);
 
@@ -259,6 +262,41 @@ class TitleAnalyzer {
     // Re-render with sorted patterns
     const tempData = { ...this.crossNicheData, patterns: sorted };
     this.renderCrossNichePatterns(tempData.patterns);
+  }
+
+  renderWorkingNow(patterns) {
+    const container = document.getElementById('working-now-list');
+    
+    // Sort by total views (count * avgViews)
+    const ranked = [...patterns]
+      .map(p => ({ ...p, totalViews: p.count * p.avgViews }))
+      .sort((a, b) => b.totalViews - a.totalViews)
+      .slice(0, 5);
+
+    const medals = ['🥇', '🥈', '🥉', '4️⃣', '5️⃣'];
+
+    container.innerHTML = ranked.map((p, i) => `
+      <div class="working-now-item" data-pattern="${this.escapeHtml(p.pattern)}">
+        <div class="rank">${medals[i]}</div>
+        <div class="pattern-name">${p.pattern}</div>
+        <div class="total-views">${this.formatNumber(p.totalViews)}</div>
+        <div class="uses">${p.count} uses · ${p.categoriesCount} niches</div>
+      </div>
+    `).join('');
+
+    // Click to jump to pattern
+    container.querySelectorAll('.working-now-item').forEach(item => {
+      item.addEventListener('click', () => {
+        // Scroll to that pattern in the list
+        const patternCards = document.querySelectorAll('.pattern-card .pattern-name');
+        patternCards.forEach(card => {
+          if (card.textContent.includes(item.dataset.pattern)) {
+            card.closest('.pattern-card').scrollIntoView({ behavior: 'smooth', block: 'center' });
+            card.closest('.pattern-card').style.animation = 'pulse 0.5s ease';
+          }
+        });
+      });
+    });
   }
 
   renderCrossNichePatterns(patterns) {
