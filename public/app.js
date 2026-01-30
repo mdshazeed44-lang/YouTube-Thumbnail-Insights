@@ -153,6 +153,16 @@ class TitleAnalyzer {
     document.getElementById('shortcuts-modal').classList.add('hidden');
   }
 
+  analyzeTrending() {
+    if (this.videos.length === 0) {
+      this.toast('No videos loaded to analyze', 'error');
+      return;
+    }
+    // Switch to analysis tab and run analysis
+    document.querySelectorAll('.tab')[1].click();
+    this.runAnalysis();
+  }
+
   filterVideos(query) {
     if (!query.trim()) {
       this.sortAndRenderVideos();
@@ -293,6 +303,9 @@ class TitleAnalyzer {
 
     // Filter
     document.getElementById('title-filter').addEventListener('input', (e) => this.filterVideos(e.target.value));
+
+    // Analyze trending (quick jump to analysis)
+    document.getElementById('analyze-trending').addEventListener('click', () => this.analyzeTrending());
 
     // Shortcuts modal
     document.getElementById('show-shortcuts').addEventListener('click', () => this.showShortcuts());
