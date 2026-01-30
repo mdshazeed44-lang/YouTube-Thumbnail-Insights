@@ -942,6 +942,9 @@ class TitleAnalyzer {
     // Load templates
     this.loadTemplates();
 
+    // Load hooks library
+    this.setupHooksLibrary();
+
     // Compare mode
     document.getElementById('compare-btn').addEventListener('click', () => this.showCompareMode());
     document.getElementById('close-compare').addEventListener('click', () => this.hideCompareMode());
@@ -2374,6 +2377,302 @@ class TitleAnalyzer {
         input.select();
         this.toast('Template loaded! Fill in the [brackets]', 'success');
       });
+    });
+  }
+
+  // Hooks Library
+  setupHooksLibrary() {
+    const hooks = this.getHooksData();
+    this.allHooks = hooks;
+    this.renderHooks(hooks);
+    
+    // Toggle collapse
+    const toggle = document.getElementById('hooks-library-toggle');
+    const content = document.getElementById('hooks-library-content');
+    const icon = toggle?.querySelector('.hooks-toggle-icon');
+    
+    if (toggle && content) {
+      toggle.addEventListener('click', () => {
+        content.classList.toggle('collapsed');
+        if (icon) {
+          icon.textContent = content.classList.contains('collapsed') ? '▶' : '▼';
+        }
+      });
+    }
+    
+    // Search filter
+    const searchInput = document.getElementById('hooks-search');
+    const categorySelect = document.getElementById('hooks-category-filter');
+    
+    const filterHooks = () => {
+      const search = (searchInput?.value || '').toLowerCase();
+      const category = categorySelect?.value || 'all';
+      
+      const filtered = this.allHooks.filter(h => {
+        const matchesSearch = !search || 
+          h.template.toLowerCase().includes(search) || 
+          h.example.toLowerCase().includes(search) ||
+          h.category.toLowerCase().includes(search) ||
+          h.explanation.toLowerCase().includes(search);
+        const matchesCat = category === 'all' || h.category === category;
+        return matchesSearch && matchesCat;
+      });
+      
+      this.renderHooks(filtered);
+    };
+    
+    searchInput?.addEventListener('input', filterHooks);
+    categorySelect?.addEventListener('change', filterHooks);
+    
+    // Topic input for auto-fill
+    const topicInput = document.getElementById('hook-topic');
+    topicInput?.addEventListener('input', () => this.updateHookPreviews());
+  }
+
+  getHooksData() {
+    return [
+      // Questions (trigger curiosity)
+      { category: 'question', template: 'Why [X] Is Actually [Surprising Fact]?', example: 'Why Coffee Is Actually Making You More Tired?', explanation: 'Challenges assumptions, creates curiosity gap', power: 85 },
+      { category: 'question', template: 'What Happens When You [Action] For [Time]?', example: 'What Happens When You Stop Eating Sugar For 30 Days?', explanation: 'Promise of transformation or discovery', power: 90 },
+      { category: 'question', template: 'Is [Popular Thing] Actually Worth It?', example: 'Is The New iPhone Actually Worth $1000?', explanation: 'Validates viewer doubts, promises honest answer', power: 82 },
+      { category: 'question', template: 'Can [Person] Really [Impressive Feat]?', example: 'Can A Beginner Really Learn Piano In 30 Days?', explanation: 'Challenge format builds anticipation', power: 78 },
+      { category: 'question', template: 'What If [Hypothetical Scenario]?', example: 'What If You Only Ate Fast Food For A Year?', explanation: 'Thought experiment that demands watching', power: 84 },
+      { category: 'question', template: 'Why Do [People] [Behavior]?', example: 'Why Do Successful People Wake Up at 5AM?', explanation: 'Promises to explain mystery behavior', power: 80 },
+      
+      // Numbers (specificity + credibility)
+      { category: 'number', template: '[N] [X] That Actually Work', example: '7 Productivity Hacks That Actually Work', explanation: 'Promise of curated, proven solutions', power: 88 },
+      { category: 'number', template: 'I Tested [N] [X] - Here\'s The Best', example: 'I Tested 15 Budget Laptops - Here\'s The Best', explanation: 'Research done for viewer, comparison value', power: 91 },
+      { category: 'number', template: '[N] Mistakes [People] Make With [X]', example: '5 Mistakes Beginners Make With Investing', explanation: 'Help avoid common pitfalls', power: 86 },
+      { category: 'number', template: 'How I [Achieved X] in [N] Days', example: 'How I Lost 20 Pounds in 60 Days', explanation: 'Specific timeframe adds credibility', power: 89 },
+      { category: 'number', template: '[N] Things I Learned From [Experience]', example: '10 Things I Learned From Living In Japan', explanation: 'Personal insights, curated wisdom', power: 83 },
+      { category: 'number', template: '[N] Signs You\'re [State/Condition]', example: '8 Signs You\'re Actually An Introvert', explanation: 'Self-identification hook is powerful', power: 85 },
+      
+      // Curiosity Gap (open loop)
+      { category: 'curiosity', template: 'The [X] Nobody Talks About', example: 'The Side Effects Nobody Talks About', explanation: 'Implies hidden knowledge', power: 92 },
+      { category: 'curiosity', template: 'I Found Out Why [Mysterious Thing]', example: 'I Found Out Why This Video Has 500M Views', explanation: 'Promises to reveal discovered secret', power: 88 },
+      { category: 'curiosity', template: '[X] Changed Everything (Here\'s Why)', example: 'One Conversation Changed Everything (Here\'s Why)', explanation: 'Transformation hook with explanation promise', power: 87 },
+      { category: 'curiosity', template: 'The Truth About [Popular Topic]', example: 'The Truth About Intermittent Fasting', explanation: 'Implies correcting misconceptions', power: 86 },
+      { category: 'curiosity', template: 'What [Experts] Won\'t Tell You About [X]', example: 'What Doctors Won\'t Tell You About Sleep', explanation: 'Insider knowledge, challenges authority', power: 90 },
+      { category: 'curiosity', template: 'This [X] Trick Changed My Life', example: 'This Simple Morning Trick Changed My Life', explanation: 'Big promise from small action', power: 84 },
+      
+      // Controversy/Bold Claims
+      { category: 'controversy', template: 'Stop [Common Advice]! (Do This Instead)', example: 'Stop Waking Up at 5AM! (Do This Instead)', explanation: 'Challenges popular belief, offers alternative', power: 93 },
+      { category: 'controversy', template: 'Why [Popular Thing] Is A Scam', example: 'Why College Is A Scam In 2024', explanation: 'Strong stance generates engagement', power: 89 },
+      { category: 'controversy', template: '[X] Is Ruining [Y] (And No One Cares)', example: 'Social Media Is Ruining Your Brain (And No One Cares)', explanation: 'Alarming + accusatory hook', power: 87 },
+      { category: 'controversy', template: 'I Was Wrong About [X]', example: 'I Was Wrong About Apple - Here\'s The Truth', explanation: 'Admission + correction builds trust', power: 85 },
+      { category: 'controversy', template: 'Why I Quit [Popular Thing]', example: 'Why I Quit My $200K Job', explanation: 'Going against the grain sparks curiosity', power: 88 },
+      
+      // How-To/Tutorial
+      { category: 'howto', template: 'How To [Goal] (Step By Step)', example: 'How To Start A YouTube Channel (Step By Step)', explanation: 'Clear promise of complete guide', power: 86 },
+      { category: 'howto', template: 'The Complete Guide To [X] For [Audience]', example: 'The Complete Guide To Investing For Beginners', explanation: 'Comprehensive resource promise', power: 84 },
+      { category: 'howto', template: '[X] Tutorial For Absolute Beginners', example: 'Python Tutorial For Absolute Beginners', explanation: 'Low barrier, welcoming to newbies', power: 82 },
+      { category: 'howto', template: 'Master [X] In [Time] (Full Course)', example: 'Master Excel In 60 Minutes (Full Course)', explanation: 'Time-bounded mastery promise', power: 88 },
+      { category: 'howto', template: 'How To [X] Like A Pro', example: 'How To Edit Videos Like A Pro', explanation: 'Aspirational skill level promise', power: 80 },
+      { category: 'howto', template: '[X] Explained In [Short Time]', example: 'Blockchain Explained In 5 Minutes', explanation: 'Complex topic made accessible', power: 85 },
+      
+      // Story/Personal
+      { category: 'story', template: 'I Tried [X] For [Time] - Here\'s What Happened', example: 'I Tried Cold Showers For 30 Days - Here\'s What Happened', explanation: 'Personal experiment, transformation narrative', power: 91 },
+      { category: 'story', template: 'How [X] Changed My Life', example: 'How Meditation Changed My Life', explanation: 'Personal transformation story', power: 83 },
+      { category: 'story', template: 'My [X] Journey: From [A] to [B]', example: 'My Weight Loss Journey: From 250 to 180 Pounds', explanation: 'Transformation arc with specifics', power: 86 },
+      { category: 'story', template: 'I Spent [Time/Money] On [X] - Was It Worth It?', example: 'I Spent $10,000 On Courses - Was It Worth It?', explanation: 'Investment + honest review promise', power: 88 },
+      { category: 'story', template: 'A Day In My Life As [Role/Situation]', example: 'A Day In My Life As A Software Engineer', explanation: 'Voyeuristic, relatable content', power: 79 },
+      
+      // Reveal/Secret
+      { category: 'reveal', template: 'The Secret To [Desirable Outcome]', example: 'The Secret To Building Muscle Fast', explanation: 'Implies exclusive knowledge', power: 87 },
+      { category: 'reveal', template: '[X] Exposed: What They Don\'t Want You To Know', example: 'The Fitness Industry Exposed: What They Don\'t Want You To Know', explanation: 'Conspiracy angle drives clicks', power: 85 },
+      { category: 'reveal', template: 'The Hidden [X] In [Common Thing]', example: 'The Hidden Fees In Your Phone Bill', explanation: 'Reveals what viewer missed', power: 84 },
+      { category: 'reveal', template: '[Expert\'s] Secret [X] Method', example: 'Navy SEAL\'s Secret Morning Routine', explanation: 'Authority figure + secret combo', power: 89 },
+      { category: 'reveal', template: 'How [Successful People] Actually [Do X]', example: 'How Billionaires Actually Spend Their Money', explanation: 'Behind-the-scenes of success', power: 86 },
+      
+      // Comparison
+      { category: 'comparison', template: '[X] vs [Y]: Which Is Better?', example: 'iPhone vs Android: Which Is Better in 2024?', explanation: 'Comparison for decision-making', power: 85 },
+      { category: 'comparison', template: 'I Compared [N] [X] So You Don\'t Have To', example: 'I Compared 10 Standing Desks So You Don\'t Have To', explanation: 'Viewer service + research done', power: 88 },
+      { category: 'comparison', template: '[Cheap X] vs [Expensive X]: Can You Tell?', example: '$20 vs $200 Headphones: Can You Tell The Difference?', explanation: 'Value curiosity + blind test', power: 90 },
+      { category: 'comparison', template: '[Amateur] vs [Pro]: Who Wins?', example: 'Beginner vs Professional Chef: Who Makes Better Pasta?', explanation: 'Underdog narrative + competition', power: 87 },
+      
+      // Urgency/Timely
+      { category: 'urgency', template: 'Don\'t [Action] Until You Watch This', example: 'Don\'t Buy A Car Until You Watch This', explanation: 'Warning creates urgency', power: 86 },
+      { category: 'urgency', template: '[X] In [Year]: Everything Changed', example: 'SEO In 2024: Everything Changed', explanation: 'Timely update, FOMO', power: 84 },
+      { category: 'urgency', template: 'Last Chance To [Opportunity]', example: 'Last Chance To Buy Bitcoin Under $50K', explanation: 'Scarcity and FOMO combined', power: 82 },
+      { category: 'urgency', template: 'Why You Need To [Action] NOW', example: 'Why You Need To Learn AI NOW', explanation: 'Urgent call to action', power: 81 },
+      { category: 'urgency', template: 'The [X] Era Is Over - Here\'s What\'s Next', example: 'The Smartphone Era Is Over - Here\'s What\'s Next', explanation: 'Paradigm shift narrative', power: 88 },
+      
+      // Social Proof
+      { category: 'proof', template: 'How [N] People [Achieved X]', example: 'How 1000 People Became Millionaires', explanation: 'Mass proof = credibility', power: 84 },
+      { category: 'proof', template: 'Why [Millions/Experts] Are [Doing X]', example: 'Why Millions Are Switching To Electric Cars', explanation: 'Trend/movement framing', power: 83 },
+      { category: 'proof', template: 'The [X] That [Famous Person] Uses', example: 'The Routine That Elon Musk Uses Every Morning', explanation: 'Celebrity association', power: 86 },
+      { category: 'proof', template: '[X] That Got Me [Impressive Result]', example: 'The Strategy That Got Me 100K Subscribers', explanation: 'Proven personal success', power: 88 },
+      { category: 'proof', template: 'Rated #1 [X] By [Authority]', example: 'Rated #1 Productivity App By Tech Experts', explanation: 'Third-party validation', power: 80 }
+    ];
+  }
+
+  renderHooks(hooks) {
+    const container = document.getElementById('hooks-list');
+    const countSpan = document.getElementById('hooks-visible-count');
+    if (!container) return;
+
+    const topic = document.getElementById('hook-topic')?.value.trim() || '';
+    
+    const categoryEmojis = {
+      question: '❓',
+      number: '🔢',
+      curiosity: '🔮',
+      controversy: '💥',
+      howto: '📚',
+      story: '📖',
+      reveal: '🔓',
+      comparison: '⚖️',
+      urgency: '⏰',
+      proof: '✅'
+    };
+
+    const categoryNames = {
+      question: 'Question',
+      number: 'Numbers',
+      curiosity: 'Curiosity',
+      controversy: 'Controversy',
+      howto: 'How-To',
+      story: 'Story',
+      reveal: 'Reveal',
+      comparison: 'Comparison',
+      urgency: 'Urgency',
+      proof: 'Social Proof'
+    };
+
+    if (hooks.length === 0) {
+      container.innerHTML = '<div class="empty-state">No hooks match your filter</div>';
+      if (countSpan) countSpan.textContent = '0';
+      return;
+    }
+
+    container.innerHTML = hooks.map(h => {
+      const preview = topic ? this.applyTopicToHook(h.template, topic) : h.example;
+      const powerClass = h.power >= 90 ? 'power-high' : h.power >= 85 ? 'power-medium' : 'power-low';
+      
+      return `
+        <div class="hook-item" data-template="${this.escapeHtml(h.template)}" data-example="${this.escapeHtml(h.example)}">
+          <div class="hook-header">
+            <span class="hook-category">${categoryEmojis[h.category] || '📌'} ${categoryNames[h.category] || h.category}</span>
+            <span class="hook-power ${powerClass}" title="Estimated viral power">${h.power}% power</span>
+          </div>
+          <div class="hook-template">${this.escapeHtml(h.template)}</div>
+          <div class="hook-preview" title="Click to use this title">${this.escapeHtml(preview)}</div>
+          <div class="hook-explanation">${this.escapeHtml(h.explanation)}</div>
+          <div class="hook-actions">
+            <button class="hook-use-btn" title="Use this hook">Use Hook</button>
+            <button class="hook-score-btn" title="Score example">Score</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    if (countSpan) countSpan.textContent = hooks.length;
+
+    // Event listeners
+    container.querySelectorAll('.hook-item').forEach(item => {
+      const useBtn = item.querySelector('.hook-use-btn');
+      const scoreBtn = item.querySelector('.hook-score-btn');
+      const preview = item.querySelector('.hook-preview');
+      
+      const loadHook = () => {
+        const topic = document.getElementById('hook-topic')?.value.trim() || '';
+        const template = item.dataset.template;
+        const titleToUse = topic ? this.applyTopicToHook(template, topic) : template;
+        
+        const input = document.getElementById('title-input');
+        input.value = titleToUse;
+        document.getElementById('char-count').textContent = titleToUse.length;
+        input.focus();
+        this.updateTitleHealth(titleToUse);
+        this.toast('Hook loaded! ' + (topic ? 'Customize as needed' : 'Fill in the [brackets]'), 'success');
+        
+        // Scroll to input
+        input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      };
+      
+      useBtn?.addEventListener('click', loadHook);
+      preview?.addEventListener('click', loadHook);
+      
+      scoreBtn?.addEventListener('click', async () => {
+        const topic = document.getElementById('hook-topic')?.value.trim() || '';
+        const template = item.dataset.template;
+        const example = item.dataset.example;
+        const titleToScore = topic ? this.applyTopicToHook(template, topic) : example;
+        
+        const input = document.getElementById('title-input');
+        input.value = titleToScore;
+        document.getElementById('char-count').textContent = titleToScore.length;
+        this.updateTitleHealth(titleToScore);
+        await this.scoreTitle();
+        
+        // Scroll to results
+        document.getElementById('score-results')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    });
+  }
+
+  applyTopicToHook(template, topic) {
+    // Replace common placeholders with the topic
+    let result = template;
+    
+    // Replace [X] with the topic (capitalized properly)
+    const capTopic = topic.charAt(0).toUpperCase() + topic.slice(1);
+    result = result.replace(/\[X\]/g, capTopic);
+    
+    // Replace other common placeholders with sensible defaults
+    result = result.replace(/\[N\]/g, '7');
+    result = result.replace(/\[Time\]/g, '30 Days');
+    result = result.replace(/\[Year\]/g, '2024');
+    result = result.replace(/\[Y\]/g, 'Wrong');
+    result = result.replace(/\[A\]/g, 'Zero');
+    result = result.replace(/\[B\]/g, 'Success');
+    result = result.replace(/\[Action\]/g, `Use ${capTopic}`);
+    result = result.replace(/\[Person\]/g, 'Anyone');
+    result = result.replace(/\[People\]/g, 'People');
+    result = result.replace(/\[Audience\]/g, 'Beginners');
+    result = result.replace(/\[Popular Thing\]/g, capTopic);
+    result = result.replace(/\[Common Thing\]/g, capTopic);
+    result = result.replace(/\[Desirable Outcome\]/g, `Mastering ${capTopic}`);
+    result = result.replace(/\[Impressive Feat\]/g, `Master ${capTopic}`);
+    result = result.replace(/\[Goal\]/g, `Learn ${capTopic}`);
+    result = result.replace(/\[Experience\]/g, `Working With ${capTopic}`);
+    result = result.replace(/\[State\/Condition\]/g, `A ${capTopic} Expert`);
+    result = result.replace(/\[Popular Topic\]/g, capTopic);
+    result = result.replace(/\[Surprising Fact\]/g, 'A Waste Of Time');
+    result = result.replace(/\[Hypothetical Scenario\]/g, `${capTopic} Disappeared Tomorrow`);
+    result = result.replace(/\[Behavior\]/g, `Obsess Over ${capTopic}`);
+    result = result.replace(/\[Mysterious Thing\]/g, `${capTopic} Went Viral`);
+    result = result.replace(/\[Common Advice\]/g, `Focusing On ${capTopic}`);
+    result = result.replace(/\[Role\/Situation\]/g, `${capTopic} Expert`);
+    result = result.replace(/\[Expert\'s\]/g, "World's Top");
+    result = result.replace(/\[Famous Person\]/g, 'Experts');
+    result = result.replace(/\[Successful People\]/g, 'Top Performers');
+    result = result.replace(/\[Authority\]/g, 'Experts');
+    result = result.replace(/\[Impressive Result\]/g, `Success With ${capTopic}`);
+    result = result.replace(/\[Time\/Money\]/g, '1000 Hours');
+    result = result.replace(/\[Short Time\]/g, '5 Minutes');
+    result = result.replace(/\[Cheap X\]/g, `$10 ${capTopic}`);
+    result = result.replace(/\[Expensive X\]/g, `$500 ${capTopic}`);
+    result = result.replace(/\[Amateur\]/g, 'Beginner');
+    result = result.replace(/\[Pro\]/g, 'Expert');
+    result = result.replace(/\[Millions\/Experts\]/g, 'Millions');
+    result = result.replace(/\[Opportunity\]/g, `Get Into ${capTopic}`);
+
+    return result;
+  }
+
+  updateHookPreviews() {
+    const topic = document.getElementById('hook-topic')?.value.trim() || '';
+    const container = document.getElementById('hooks-list');
+    if (!container) return;
+
+    container.querySelectorAll('.hook-item').forEach(item => {
+      const template = item.dataset.template;
+      const example = item.dataset.example;
+      const preview = item.querySelector('.hook-preview');
+      if (preview) {
+        preview.textContent = topic ? this.applyTopicToHook(template, topic) : example;
+      }
     });
   }
 

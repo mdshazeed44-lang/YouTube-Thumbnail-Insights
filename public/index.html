@@ -769,6 +769,48 @@
             <div class="templates-grid" id="templates-grid"></div>
           </div>
 
+          <!-- Hooks Library -->
+          <div class="hooks-library-section">
+            <div class="hooks-library-header" id="hooks-library-toggle">
+              <h3>🎣 Hooks Library</h3>
+              <span class="hooks-toggle-icon">▼</span>
+            </div>
+            <p class="section-desc">Browse 50+ proven opening hooks by category. Click to apply any hook.</p>
+            
+            <div class="hooks-library-content" id="hooks-library-content">
+              <div class="hooks-controls">
+                <input type="text" id="hooks-search" placeholder="🔍 Search hooks..." class="filter-input-small">
+                <select id="hooks-category-filter">
+                  <option value="all">All Categories</option>
+                  <option value="question">❓ Questions</option>
+                  <option value="number">🔢 Numbers</option>
+                  <option value="curiosity">🔮 Curiosity Gap</option>
+                  <option value="controversy">💥 Controversy</option>
+                  <option value="howto">📚 How-To</option>
+                  <option value="story">📖 Story</option>
+                  <option value="reveal">🔓 Reveal/Secret</option>
+                  <option value="comparison">⚖️ Comparison</option>
+                  <option value="urgency">⏰ Urgency</option>
+                  <option value="proof">✅ Social Proof</option>
+                </select>
+              </div>
+
+              <div class="hooks-topic-input">
+                <label for="hook-topic">Your topic:</label>
+                <input type="text" id="hook-topic" placeholder="e.g., 'productivity', 'weight loss', 'iPhone'">
+                <span class="topic-hint">Enter your topic to auto-fill hooks</span>
+              </div>
+
+              <div class="hooks-list" id="hooks-list">
+                <!-- Hooks will be rendered here -->
+              </div>
+
+              <div class="hooks-stats">
+                <span id="hooks-visible-count">0</span> hooks shown
+              </div>
+            </div>
+          </div>
+
           <!-- Score History -->
           <div id="history" class="history-section">
             <div class="section-header">
