@@ -10,13 +10,17 @@
 - Email digest of trending titles
 
 ## Improvements
-- Title comparison mode (score two titles side-by-side)
-- Save/load score history (localStorage)
+- ✅ Title comparison mode (score two titles side-by-side)
+- ✅ Save/load score history (localStorage)
 - Customizable scoring weights
-- Light mode toggle
+- ✅ Light mode toggle
 - Better phrase heatmap (real heatmap grid, not just word cloud)
 - Region/category presets
 - Competitor title pattern comparison vs trending
+- Add API usage meter (show remaining quota)
+- Auto-save favorite titles
+- Batch scoring (score multiple titles at once)
+- PWA support (installable, offline mode)
 
 ## Bugs
 - (Add as discovered)

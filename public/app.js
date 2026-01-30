@@ -335,6 +335,9 @@ class TitleAnalyzer {
     // Random title
     document.getElementById('random-btn').addEventListener('click', () => this.insertRandomTitle());
 
+    // Share score
+    document.getElementById('share-score').addEventListener('click', () => this.shareScore());
+
     // Load tracked channels on init
     this.loadTrackedChannels();
   }
@@ -721,6 +724,7 @@ class TitleAnalyzer {
         return;
       }
 
+      this.lastScoreResult = data;
       this.renderScoreResults(data);
       document.getElementById('score-results').classList.remove('hidden');
       this.addToScoreHistory(data);
@@ -885,6 +889,30 @@ class TitleAnalyzer {
   }
 
   // Compare mode
+  shareScore() {
+    if (!this.lastScoreResult) {
+      this.toast('Score a title first!', 'error');
+      return;
+    }
+    
+    const r = this.lastScoreResult;
+    const text = `📊 YouTube Title Score
+
+"${r.title}"
+
+Score: ${r.score}/100 (${r.grade})
+
+📏 Length: ${r.scores.length}/20
+✨ Clarity: ${r.scores.clarity}/20
+❤️ Emotion: ${r.scores.emotion}/20
+🎯 Curiosity: ${r.scores.curiosity}/20
+📍 Specificity: ${r.scores.specificity}/20
+
+Scored with YouTube Title Analyzer`;
+
+    this.copyToClipboard(text);
+  }
+
   insertRandomTitle() {
     const examples = [
       "I Tried This For 30 Days - Here's What Happened",

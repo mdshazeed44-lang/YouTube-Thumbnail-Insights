@@ -54,3 +54,6 @@
 - 2026-01-30: UX: Title filter + keyboard shortcuts modal
 - 2026-01-30: UX: Title tips + best title highlighting
 - 2026-01-30: Demo mode: Sample data when no API key
+- 2026-01-30: Scorer: Random example title button
+- 2026-01-30: Mobile: Improved responsive design
+- 2026-01-30: Trending: Quick analyze button
