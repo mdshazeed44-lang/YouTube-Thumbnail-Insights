@@ -22,10 +22,25 @@ const CACHE_DURATION = 15 * 60 * 1000; // 15 minutes
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
+// Demo data for when no API key
+const demoVideos = [
+  { id: 'demo1', title: 'I Tried Living on $1 for 24 Hours - Here\'s What Happened', channelTitle: 'MrBeast', viewCount: 45000000, likeCount: 2100000, thumbnail: 'https://i.ytimg.com/vi/demo/mqdefault.jpg', publishedAt: new Date().toISOString(), categoryId: '24', tags: [], description: '' },
+  { id: 'demo2', title: '7 iPhone Settings You Need To Turn Off NOW (2024)', channelTitle: 'Tech Tips', viewCount: 12000000, likeCount: 450000, thumbnail: 'https://i.ytimg.com/vi/demo/mqdefault.jpg', publishedAt: new Date().toISOString(), categoryId: '28', tags: [], description: '' },
+  { id: 'demo3', title: 'Why This Changes EVERYTHING About Gaming 🎮', channelTitle: 'GameSpot', viewCount: 8500000, likeCount: 320000, thumbnail: 'https://i.ytimg.com/vi/demo/mqdefault.jpg', publishedAt: new Date().toISOString(), categoryId: '20', tags: [], description: '' },
+  { id: 'demo4', title: 'The REAL Reason Nobody Talks About This Anymore', channelTitle: 'Veritasium', viewCount: 15000000, likeCount: 680000, thumbnail: 'https://i.ytimg.com/vi/demo/mqdefault.jpg', publishedAt: new Date().toISOString(), categoryId: '27', tags: [], description: '' },
+  { id: 'demo5', title: 'How I Make $10,000/Month With This Simple Side Hustle', channelTitle: 'Ali Abdaal', viewCount: 3200000, likeCount: 145000, thumbnail: 'https://i.ytimg.com/vi/demo/mqdefault.jpg', publishedAt: new Date().toISOString(), categoryId: '22', tags: [], description: '' },
+  { id: 'demo6', title: 'I Built a SECRET Underground Bunker! (Must See)', channelTitle: 'Colin Furze', viewCount: 22000000, likeCount: 890000, thumbnail: 'https://i.ytimg.com/vi/demo/mqdefault.jpg', publishedAt: new Date().toISOString(), categoryId: '24', tags: [], description: '' },
+  { id: 'demo7', title: 'What Happens When You Mix ALL The Sodas Together?', channelTitle: 'Mark Rober', viewCount: 18000000, likeCount: 720000, thumbnail: 'https://i.ytimg.com/vi/demo/mqdefault.jpg', publishedAt: new Date().toISOString(), categoryId: '28', tags: [], description: '' },
+  { id: 'demo8', title: '5 Cooking Mistakes You\'re Making (And How To Fix Them)', channelTitle: 'Joshua Weissman', viewCount: 4500000, likeCount: 210000, thumbnail: 'https://i.ytimg.com/vi/demo/mqdefault.jpg', publishedAt: new Date().toISOString(), categoryId: '26', tags: [], description: '' },
+  { id: 'demo9', title: 'The Ultimate Guide To Building Your First PC [2024]', channelTitle: 'Linus Tech Tips', viewCount: 9800000, likeCount: 420000, thumbnail: 'https://i.ytimg.com/vi/demo/mqdefault.jpg', publishedAt: new Date().toISOString(), categoryId: '28', tags: [], description: '' },
+  { id: 'demo10', title: 'Why Top Athletes Are Doing THIS Every Morning ☀️', channelTitle: 'Thomas DeLauer', viewCount: 2800000, likeCount: 130000, thumbnail: 'https://i.ytimg.com/vi/demo/mqdefault.jpg', publishedAt: new Date().toISOString(), categoryId: '17', tags: [], description: '' }
+];
+
 // Check API key
 app.get('/api/status', (req, res) => {
   res.json({
     apiKeyConfigured: !!YOUTUBE_API_KEY,
+    demoMode: !YOUTUBE_API_KEY,
     cacheStats: {
       trendingRegions: Object.keys(cache.trending).length,
       categoriesCached: !!cache.categories
@@ -77,8 +92,15 @@ app.get('/api/categories', async (req, res) => {
 // Get trending videos
 app.get('/api/trending', async (req, res) => {
   try {
+    // Demo mode when no API key
     if (!YOUTUBE_API_KEY) {
-      return res.status(500).json({ error: 'YouTube API key not configured' });
+      return res.json({
+        videos: demoVideos,
+        region: 'DEMO',
+        category: '',
+        fetchedAt: new Date().toISOString(),
+        demoMode: true
+      });
     }
 
     const regionCode = req.query.region || 'US';

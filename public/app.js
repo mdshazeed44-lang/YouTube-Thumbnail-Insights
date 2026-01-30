@@ -328,7 +328,9 @@ class TitleAnalyzer {
       const res = await fetch('/api/status');
       const data = await res.json();
       
-      if (!data.apiKeyConfigured) {
+      if (data.demoMode) {
+        document.getElementById('demo-notice').classList.remove('hidden');
+      } else if (!data.apiKeyConfigured) {
         document.getElementById('api-warning').classList.remove('hidden');
       }
     } catch (e) {
