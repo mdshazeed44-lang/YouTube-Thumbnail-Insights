@@ -1077,6 +1077,19 @@ class TitleAnalyzer {
       suggestions.innerHTML = '<li>Great job! Your title looks solid.</li>';
     }
 
+    // Matched patterns
+    const patternsSection = document.getElementById('matched-patterns');
+    const patternsList = document.getElementById('patterns-list');
+    
+    if (data.matchedPatterns && data.matchedPatterns.length > 0) {
+      patternsList.innerHTML = data.matchedPatterns.map(p => 
+        `<span class="pattern-badge">${p}</span>`
+      ).join('');
+      patternsSection.classList.remove('hidden');
+    } else {
+      patternsSection.classList.add('hidden');
+    }
+
     // Meta tags
     if (data.meta) {
       document.getElementById('meta-chars').textContent = `${data.meta.charCount} chars`;

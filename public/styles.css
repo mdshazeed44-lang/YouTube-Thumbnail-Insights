@@ -1630,6 +1630,35 @@ select:focus {
   border-top: 1px solid var(--border);
 }
 
+.matched-patterns {
+  margin-top: 20px;
+  padding: 16px;
+  background: linear-gradient(135deg, rgba(46, 204, 113, 0.1), rgba(39, 174, 96, 0.15));
+  border: 1px solid rgba(46, 204, 113, 0.3);
+  border-radius: 10px;
+}
+
+.matched-patterns h4 {
+  margin-bottom: 12px;
+  color: var(--success);
+}
+
+.patterns-badge-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pattern-badge {
+  padding: 6px 12px;
+  background: rgba(46, 204, 113, 0.2);
+  border: 1px solid var(--success);
+  border-radius: 16px;
+  font-size: 0.85rem;
+  color: var(--success);
+  font-weight: 500;
+}
+
 .score-actions {
   margin-top: 20px;
   padding-top: 20px;

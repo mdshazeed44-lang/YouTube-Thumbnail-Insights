@@ -868,8 +868,8 @@ app.post('/api/generate', express.json(), (req, res) => {
   }
 });
 
-// Title scoring function
-function scoreTitle(title) {
+// Title scoring function (with optional trend context)
+function scoreTitle(title, niche = null) {
   const scores = {
     length: 0,
     clarity: 0,
@@ -1038,11 +1038,41 @@ function scoreTitle(title) {
   
   scores.specificity = Math.min(20, specificityScore);
   
-  // Calculate total
-  const total = Object.values(scores).reduce((a, b) => a + b, 0);
+  // Pattern matching bonus
+  let patternBonus = 0;
+  const matchedPatterns = [];
   
-  // Grade
-  let grade;
+  // Check for high-performing patterns
+  const viralPatterns = [
+    { name: 'I tried X for Y days', regex: /\bi\s+tried\s+.+\s+for\s+\d+\s+days?\b/i, bonus: 3 },
+    { name: 'What happens when', regex: /\bwhat\s+happens\s+(when|if)\b/i, bonus: 2 },
+    { name: 'The truth about', regex: /\bthe\s+(real\s+)?truth\s+about\b/i, bonus: 2 },
+    { name: 'X vs Y', regex: /\b\w+\s+vs\.?\s+\w+\b/i, bonus: 2 },
+    { name: 'Number + list', regex: /\b\d+\s+(things?|ways?|tips?|tricks?|reasons?)\b/i, bonus: 2 },
+    { name: 'How I made/got', regex: /\bhow\s+i\s+(made|got|earned|built|grew)\b/i, bonus: 2 },
+    { name: 'Nobody talks about', regex: /\b(nobody|no\s+one)\s+(talks|knows)\s+about\b/i, bonus: 3 },
+    { name: 'Challenge format', regex: /\b(challenge|experiment|test)\b/i, bonus: 1 }
+  ];
+
+  viralPatterns.forEach(p => {
+    if (p.regex.test(cleanTitle)) {
+      patternBonus += p.bonus;
+      matchedPatterns.push(p.name);
+    }
+  });
+
+  if (matchedPatterns.length > 0) {
+    breakdown.push({ 
+      factor: 'Viral Pattern', 
+      score: Math.min(5, patternBonus), 
+      note: `Matches: ${matchedPatterns.join(', ')}` 
+    });
+  }
+
+  // Calculate total (cap pattern bonus at 5)
+  const total = Object.values(scores).reduce((a, b) => a + b, 0) + Math.min(5, patternBonus);
+  
+  // Grade (adjusted for higher ceiling)
   if (total >= 85) grade = 'A+';
   else if (total >= 75) grade = 'A';
   else if (total >= 65) grade = 'B+';
@@ -1053,13 +1083,14 @@ function scoreTitle(title) {
 
   return {
     title: cleanTitle,
-    score: total,
+    score: Math.min(total, 100), // Cap at 100
     maxScore: 100,
     grade,
     scores,
     breakdown,
     suggestions: suggestions.slice(0, 5),
     warnings: warnings.slice(0, 3),
+    matchedPatterns,
     meta: {
       charCount: cleanTitle.length,
       wordCount,
