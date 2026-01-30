@@ -7264,6 +7264,568 @@ app.post('/api/generate-titles', express.json(), async (req, res) => {
   }
 });
 
+// ============================================
+// AI STYLE-AWARE TITLE ADVISOR
+// ============================================
+
+// Analyze a creator's title style from their tracked channel
+function analyzeCreatorStyle(titles) {
+  if (!titles || titles.length === 0) {
+    return null;
+  }
+
+  const styleProfile = {
+    totalTitles: titles.length,
+    avgLength: 0,
+    avgWordCount: 0,
+    
+    // Pattern usage percentages
+    patterns: {
+      questions: 0,
+      numbers: 0,
+      howTo: 0,
+      listicles: 0,
+      emotional: 0,
+      brackets: 0,
+      colons: 0,
+      allCaps: 0,
+      emojis: 0,
+      ellipsis: 0,
+      years: 0,
+      comparisons: 0,
+      challenges: 0,
+      reviews: 0,
+      tutorials: 0,
+      secrets: 0,
+      stories: 0
+    },
+    
+    // Common opening words
+    openingWords: {},
+    
+    // Tone indicators
+    tone: {
+      energy: 0,      // 0-100: calm to energetic
+      formality: 0,   // 0-100: casual to formal
+      clickbait: 0,   // 0-100: authentic to clickbaity
+      curiosity: 0,   // 0-100: direct to curiosity-driven
+    },
+    
+    // Favorite words (excluding common words)
+    favoriteWords: [],
+    
+    // Punctuation style
+    punctuation: {
+      questionMarks: 0,
+      exclamationMarks: 0,
+      ellipsis: 0,
+      colons: 0,
+      dashes: 0,
+      parentheses: 0
+    },
+    
+    // Length distribution
+    lengthDistribution: {
+      short: 0,   // < 40 chars
+      medium: 0,  // 40-60 chars
+      long: 0     // > 60 chars
+    }
+  };
+
+  const wordFrequency = {};
+  const openingWordsCount = {};
+  const commonWords = new Set(['the', 'a', 'an', 'is', 'are', 'was', 'were', 'in', 'on', 'at', 'to', 'for', 'of', 'and', 'or', 'but', 'with', 'this', 'that', 'it', 'my', 'your', 'i', 'you', 'we', 'they', 'he', 'she', 'be', 'have', 'has', 'had', 'do', 'does', 'did', 'will', 'would', 'could', 'should', 'can', 'what', 'how', 'why', 'when', 'where', 'who', 'which']);
+  
+  let totalLength = 0;
+  let totalWords = 0;
+  let energySignals = 0;
+  let formalitySignals = 0;
+  let clickbaitSignals = 0;
+  let curiositySignals = 0;
+
+  titles.forEach(title => {
+    const cleanTitle = title.replace(/[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/gu, '').trim();
+    const lowerTitle = cleanTitle.toLowerCase();
+    const words = cleanTitle.split(/\s+/).filter(w => w.length > 0);
+    
+    totalLength += cleanTitle.length;
+    totalWords += words.length;
+    
+    // Length distribution
+    if (cleanTitle.length < 40) styleProfile.lengthDistribution.short++;
+    else if (cleanTitle.length <= 60) styleProfile.lengthDistribution.medium++;
+    else styleProfile.lengthDistribution.long++;
+    
+    // Pattern detection
+    if (title.includes('?')) styleProfile.patterns.questions++;
+    if (/\d+/.test(title)) styleProfile.patterns.numbers++;
+    if (/^how\s+to\b/i.test(title) || /\bhow\s+to\b/i.test(title)) styleProfile.patterns.howTo++;
+    if (/^\d+\s+(ways|tips|tricks|reasons|things|steps|mistakes|facts|secrets|hacks)/i.test(title)) styleProfile.patterns.listicles++;
+    if (/[\[\(].+[\]\)]/.test(title)) styleProfile.patterns.brackets++;
+    if (title.includes(':')) styleProfile.patterns.colons++;
+    if (/[A-Z]{3,}/.test(title)) styleProfile.patterns.allCaps++;
+    if (/[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/gu.test(title)) styleProfile.patterns.emojis++;
+    if (/\.{3}|…/.test(title)) styleProfile.patterns.ellipsis++;
+    if (/\b20\d{2}\b/.test(title)) styleProfile.patterns.years++;
+    if (/\bvs\.?\b|\bversus\b|\bcompar/i.test(title)) styleProfile.patterns.comparisons++;
+    if (/challenge|tried|attempt|experiment/i.test(title)) styleProfile.patterns.challenges++;
+    if (/review|honest|opinion|thoughts|worth/i.test(title)) styleProfile.patterns.reviews++;
+    if (/tutorial|guide|learn|course|beginner/i.test(title)) styleProfile.patterns.tutorials++;
+    if (/secret|hidden|nobody|don't\s+tell/i.test(title)) styleProfile.patterns.secrets++;
+    if (/story|journey|how\s+i|my\s+\w+|experience/i.test(title)) styleProfile.patterns.stories++;
+    if (/shocking|insane|incredible|unbelievable|mind[\s-]?blow|can't\s+believe/i.test(title)) styleProfile.patterns.emotional++;
+    
+    // Punctuation
+    styleProfile.punctuation.questionMarks += (title.match(/\?/g) || []).length;
+    styleProfile.punctuation.exclamationMarks += (title.match(/!/g) || []).length;
+    styleProfile.punctuation.ellipsis += (title.match(/\.{3}|…/g) || []).length;
+    styleProfile.punctuation.colons += (title.match(/:/g) || []).length;
+    styleProfile.punctuation.dashes += (title.match(/[-–—]/g) || []).length;
+    styleProfile.punctuation.parentheses += (title.match(/[\(\)\[\]]/g) || []).length;
+    
+    // Opening word tracking
+    if (words.length > 0) {
+      const opener = words[0].toLowerCase().replace(/[^\w]/g, '');
+      if (opener) {
+        openingWordsCount[opener] = (openingWordsCount[opener] || 0) + 1;
+      }
+    }
+    
+    // Word frequency (excluding common words)
+    words.forEach(word => {
+      const cleanWord = word.toLowerCase().replace(/[^\w]/g, '');
+      if (cleanWord.length >= 3 && !commonWords.has(cleanWord)) {
+        wordFrequency[cleanWord] = (wordFrequency[cleanWord] || 0) + 1;
+      }
+    });
+    
+    // Tone signals
+    // Energy
+    if (/!/.test(title)) energySignals += 2;
+    if (/[A-Z]{3,}/.test(title)) energySignals += 3;
+    if (/🔥|💥|⚡|🚀|😱|🤯|💀/u.test(title)) energySignals += 2;
+    if (/insane|crazy|wild|epic|amazing|incredible|shocking/i.test(title)) energySignals += 2;
+    
+    // Formality (negative = casual, positive = formal)
+    if (/\bi\b|\bmy\b/i.test(title)) formalitySignals -= 1;
+    if (/gonna|wanna|gotta|ain't|y'all/i.test(title)) formalitySignals -= 2;
+    if (/comprehensive|analysis|guide|introduction|overview/i.test(title)) formalitySignals += 2;
+    if (/\d{4}|\bupdate\b|\bversion\b/i.test(title)) formalitySignals += 1;
+    
+    // Clickbait signals
+    if (/you won't believe|shocking|this happened|gone wrong|not what you think/i.test(title)) clickbaitSignals += 3;
+    if (/[A-Z]{4,}/.test(title)) clickbaitSignals += 2;
+    if (/\?.*!|!.*\?/.test(title)) clickbaitSignals += 1;
+    if (/\.{3}$|…$/.test(title)) clickbaitSignals += 1;
+    if (/\(not clickbait\)|\(real\)|\(honest\)/i.test(title)) clickbaitSignals += 2; // Ironic
+    
+    // Curiosity signals
+    if (/\?/.test(title)) curiositySignals += 2;
+    if (/secret|hidden|truth|revealed|finally|actually/i.test(title)) curiositySignals += 2;
+    if (/why|what|how|who|when/i.test(title)) curiositySignals += 1;
+    if (/\.{3}$|…$/.test(title)) curiositySignals += 1;
+  });
+
+  // Calculate averages
+  styleProfile.avgLength = Math.round(totalLength / titles.length);
+  styleProfile.avgWordCount = Math.round(totalWords / titles.length);
+  
+  // Convert pattern counts to percentages
+  Object.keys(styleProfile.patterns).forEach(key => {
+    styleProfile.patterns[key] = Math.round((styleProfile.patterns[key] / titles.length) * 100);
+  });
+  
+  // Convert punctuation to average per title
+  Object.keys(styleProfile.punctuation).forEach(key => {
+    styleProfile.punctuation[key] = Math.round((styleProfile.punctuation[key] / titles.length) * 10) / 10;
+  });
+  
+  // Convert length distribution to percentages
+  Object.keys(styleProfile.lengthDistribution).forEach(key => {
+    styleProfile.lengthDistribution[key] = Math.round((styleProfile.lengthDistribution[key] / titles.length) * 100);
+  });
+  
+  // Calculate tone scores (0-100)
+  const maxEnergy = titles.length * 9;
+  styleProfile.tone.energy = Math.min(100, Math.round((energySignals / maxEnergy) * 100));
+  
+  const maxFormality = titles.length * 4;
+  styleProfile.tone.formality = Math.min(100, Math.max(0, Math.round(50 + (formalitySignals / maxFormality) * 50)));
+  
+  const maxClickbait = titles.length * 9;
+  styleProfile.tone.clickbait = Math.min(100, Math.round((clickbaitSignals / maxClickbait) * 100));
+  
+  const maxCuriosity = titles.length * 6;
+  styleProfile.tone.curiosity = Math.min(100, Math.round((curiositySignals / maxCuriosity) * 100));
+  
+  // Get top opening words
+  styleProfile.openingWords = Object.entries(openingWordsCount)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 10)
+    .reduce((obj, [word, count]) => {
+      obj[word] = Math.round((count / titles.length) * 100);
+      return obj;
+    }, {});
+  
+  // Get favorite words
+  styleProfile.favoriteWords = Object.entries(wordFrequency)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 15)
+    .map(([word, count]) => ({
+      word,
+      count,
+      percentage: Math.round((count / titles.length) * 100)
+    }));
+
+  return styleProfile;
+}
+
+// Calculate how well a title matches a creator's style
+function calculateStyleMatch(title, styleProfile) {
+  if (!styleProfile) return null;
+  
+  const cleanTitle = title.replace(/[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/gu, '').trim();
+  const lowerTitle = cleanTitle.toLowerCase();
+  const words = cleanTitle.split(/\s+/).filter(w => w.length > 0);
+  
+  let matchScore = 50; // Start at baseline
+  const matchDetails = [];
+  const mismatchDetails = [];
+  
+  // Length match (±15 chars from avg is good)
+  const lengthDiff = Math.abs(cleanTitle.length - styleProfile.avgLength);
+  if (lengthDiff <= 10) {
+    matchScore += 8;
+    matchDetails.push({ factor: 'Length matches your style', impact: '+8' });
+  } else if (lengthDiff <= 20) {
+    matchScore += 4;
+    matchDetails.push({ factor: 'Length similar to your style', impact: '+4' });
+  } else if (lengthDiff > 30) {
+    matchScore -= 5;
+    mismatchDetails.push({ factor: `Title length (${cleanTitle.length}) differs from your avg (${styleProfile.avgLength})`, impact: '-5' });
+  }
+  
+  // Pattern matching
+  const hasQuestion = title.includes('?');
+  const hasNumber = /\d+/.test(title);
+  const hasEmoji = /[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/gu.test(title);
+  const hasBrackets = /[\[\(].+[\]\)]/.test(title);
+  const hasHowTo = /\bhow\s+to\b/i.test(title);
+  const hasListicle = /^\d+\s+(ways|tips|tricks|reasons|things|steps|mistakes|facts|secrets|hacks)/i.test(title);
+  
+  // Match patterns the creator uses frequently (>30%)
+  if (hasQuestion && styleProfile.patterns.questions >= 30) {
+    matchScore += 6;
+    matchDetails.push({ factor: `Questions match your style (${styleProfile.patterns.questions}% usage)`, impact: '+6' });
+  } else if (hasQuestion && styleProfile.patterns.questions < 15) {
+    matchScore -= 3;
+    mismatchDetails.push({ factor: `You rarely use questions (${styleProfile.patterns.questions}%)`, impact: '-3' });
+  }
+  
+  if (hasNumber && styleProfile.patterns.numbers >= 40) {
+    matchScore += 6;
+    matchDetails.push({ factor: `Numbers match your style (${styleProfile.patterns.numbers}% usage)`, impact: '+6' });
+  } else if (hasNumber && styleProfile.patterns.numbers < 15) {
+    matchScore -= 2;
+    mismatchDetails.push({ factor: `You rarely use numbers (${styleProfile.patterns.numbers}%)`, impact: '-2' });
+  }
+  
+  if (hasEmoji && styleProfile.patterns.emojis >= 25) {
+    matchScore += 5;
+    matchDetails.push({ factor: `Emojis match your style (${styleProfile.patterns.emojis}% usage)`, impact: '+5' });
+  } else if (hasEmoji && styleProfile.patterns.emojis < 10) {
+    matchScore -= 4;
+    mismatchDetails.push({ factor: `You rarely use emojis (${styleProfile.patterns.emojis}%)`, impact: '-4' });
+  } else if (!hasEmoji && styleProfile.patterns.emojis >= 40) {
+    matchScore -= 3;
+    mismatchDetails.push({ factor: `You usually use emojis (${styleProfile.patterns.emojis}%)`, impact: '-3' });
+  }
+  
+  if (hasBrackets && styleProfile.patterns.brackets >= 30) {
+    matchScore += 5;
+    matchDetails.push({ factor: `Brackets match your style (${styleProfile.patterns.brackets}% usage)`, impact: '+5' });
+  }
+  
+  if (hasHowTo && styleProfile.patterns.howTo >= 20) {
+    matchScore += 7;
+    matchDetails.push({ factor: `How-to format matches your style (${styleProfile.patterns.howTo}% usage)`, impact: '+7' });
+  }
+  
+  if (hasListicle && styleProfile.patterns.listicles >= 20) {
+    matchScore += 7;
+    matchDetails.push({ factor: `Listicle format matches your style (${styleProfile.patterns.listicles}% usage)`, impact: '+7' });
+  }
+  
+  // Opening word match
+  if (words.length > 0) {
+    const opener = words[0].toLowerCase().replace(/[^\w]/g, '');
+    if (styleProfile.openingWords[opener] && styleProfile.openingWords[opener] >= 15) {
+      matchScore += 6;
+      matchDetails.push({ factor: `Opening word "${opener}" is your signature (${styleProfile.openingWords[opener]}% usage)`, impact: '+6' });
+    }
+  }
+  
+  // Favorite words match
+  const usedFavorites = styleProfile.favoriteWords.filter(fw => 
+    lowerTitle.includes(fw.word.toLowerCase())
+  );
+  if (usedFavorites.length >= 2) {
+    matchScore += 5;
+    matchDetails.push({ factor: `Uses your signature words: ${usedFavorites.map(f => f.word).join(', ')}`, impact: '+5' });
+  } else if (usedFavorites.length === 1) {
+    matchScore += 2;
+    matchDetails.push({ factor: `Uses your word: "${usedFavorites[0].word}"`, impact: '+2' });
+  }
+  
+  // Tone match
+  // Energy level check
+  let titleEnergy = 0;
+  if (/!/.test(title)) titleEnergy += 25;
+  if (/[A-Z]{3,}/.test(title)) titleEnergy += 30;
+  if (/🔥|💥|⚡|🚀|😱|🤯|💀/u.test(title)) titleEnergy += 25;
+  if (/insane|crazy|wild|epic|amazing|incredible|shocking/i.test(title)) titleEnergy += 20;
+  titleEnergy = Math.min(100, titleEnergy);
+  
+  const energyDiff = Math.abs(titleEnergy - styleProfile.tone.energy);
+  if (energyDiff <= 20) {
+    matchScore += 5;
+    matchDetails.push({ factor: 'Energy level matches your style', impact: '+5' });
+  } else if (energyDiff > 40) {
+    matchScore -= 4;
+    mismatchDetails.push({ factor: `Energy differs from your usual (yours: ${styleProfile.tone.energy}, title: ${titleEnergy})`, impact: '-4' });
+  }
+  
+  // Cap the score
+  matchScore = Math.max(0, Math.min(100, matchScore));
+  
+  // Determine match level
+  let matchLevel, matchEmoji;
+  if (matchScore >= 80) {
+    matchLevel = 'Perfect Match';
+    matchEmoji = '💯';
+  } else if (matchScore >= 65) {
+    matchLevel = 'Strong Match';
+    matchEmoji = '✅';
+  } else if (matchScore >= 50) {
+    matchLevel = 'Moderate Match';
+    matchEmoji = '🔶';
+  } else if (matchScore >= 35) {
+    matchLevel = 'Weak Match';
+    matchEmoji = '⚠️';
+  } else {
+    matchLevel = 'Style Mismatch';
+    matchEmoji = '❌';
+  }
+  
+  return {
+    score: matchScore,
+    level: matchLevel,
+    emoji: matchEmoji,
+    matches: matchDetails,
+    mismatches: mismatchDetails
+  };
+}
+
+// Generate style-adapted variations
+function generateStyledVariations(title, styleProfile) {
+  const variations = [];
+  const cleanTitle = title.replace(/[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/gu, '').trim();
+  
+  // If creator uses questions frequently, create a question version
+  if (styleProfile.patterns.questions >= 30 && !title.includes('?')) {
+    const questionVersion = `Why ${cleanTitle}?`.replace(/Why The /i, 'Why ');
+    variations.push({
+      title: questionVersion,
+      reason: `You use questions ${styleProfile.patterns.questions}% of the time`
+    });
+  }
+  
+  // If creator uses emojis frequently
+  if (styleProfile.patterns.emojis >= 30 && !/[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/gu.test(title)) {
+    const emojiVersion = `${cleanTitle} 🔥`;
+    variations.push({
+      title: emojiVersion,
+      reason: `You use emojis ${styleProfile.patterns.emojis}% of the time`
+    });
+  }
+  
+  // If creator uses brackets frequently
+  if (styleProfile.patterns.brackets >= 25 && !/[\[\(].+[\]\)]/.test(title)) {
+    const bracketVersion = `${cleanTitle} (Must Watch)`;
+    variations.push({
+      title: bracketVersion,
+      reason: `You use brackets ${styleProfile.patterns.brackets}% of the time`
+    });
+  }
+  
+  // If creator uses numbers frequently
+  if (styleProfile.patterns.numbers >= 35 && !/\d+/.test(title)) {
+    const numberVersion = `3 Ways to ${cleanTitle.replace(/^(How|Why|What)\s+(To\s+)?/i, '')}`;
+    variations.push({
+      title: numberVersion,
+      reason: `You use numbers ${styleProfile.patterns.numbers}% of the time`
+    });
+  }
+  
+  // Adapt to creator's preferred length
+  if (cleanTitle.length > styleProfile.avgLength + 15 && cleanTitle.length > 50) {
+    const words = cleanTitle.split(/\s+/);
+    const shorterVersion = words.slice(0, Math.ceil(words.length * 0.7)).join(' ');
+    if (shorterVersion.length >= 25) {
+      variations.push({
+        title: shorterVersion,
+        reason: `Your titles average ${styleProfile.avgLength} chars (this is ${cleanTitle.length})`
+      });
+    }
+  }
+  
+  // If creator frequently starts with specific words
+  const topOpeners = Object.entries(styleProfile.openingWords)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 3);
+  
+  if (topOpeners.length > 0 && topOpeners[0][1] >= 20) {
+    const [opener, pct] = topOpeners[0];
+    const firstWord = cleanTitle.split(/\s+/)[0].toLowerCase();
+    if (firstWord !== opener) {
+      let openerVersion = cleanTitle;
+      if (opener === 'how') {
+        openerVersion = `How ${cleanTitle.replace(/^(The|A|An)\s+/i, '')}`;
+      } else if (opener === 'why') {
+        openerVersion = `Why ${cleanTitle.replace(/^(The|A|An)\s+/i, '')}`;
+      } else if (opener === 'the') {
+        openerVersion = `The ${cleanTitle.replace(/^(A|An)\s+/i, '')}`;
+      } else if (opener === 'i') {
+        openerVersion = `I ${cleanTitle.replace(/^(How|Why|The|A|An)\s+(To\s+)?/i, '')}`;
+      }
+      if (openerVersion !== cleanTitle) {
+        variations.push({
+          title: openerVersion,
+          reason: `You start with "${opener}" ${pct}% of the time`
+        });
+      }
+    }
+  }
+  
+  return variations.slice(0, 5);
+}
+
+// API: Get creator style profile
+app.get('/api/style/:channelId', (req, res) => {
+  const { channelId } = req.params;
+  
+  // Find the tracked channel
+  const channel = trackedChannels.find(c => c.id === channelId);
+  
+  if (!channel) {
+    return res.status(404).json({ error: 'Channel not tracked. Track a channel first to analyze their style.' });
+  }
+  
+  // Get titles from channel videos
+  const titles = (channel.videos || []).map(v => v.title);
+  
+  if (titles.length < 5) {
+    return res.status(400).json({ 
+      error: 'Need at least 5 videos to analyze style. View the channel to load more videos.',
+      titlesFound: titles.length
+    });
+  }
+  
+  const styleProfile = analyzeCreatorStyle(titles);
+  
+  res.json({
+    channelId,
+    channelName: channel.title,
+    titlesAnalyzed: titles.length,
+    profile: styleProfile
+  });
+});
+
+// API: Check title against creator style
+app.post('/api/style/check', express.json(), (req, res) => {
+  const { title, channelId } = req.body;
+  
+  if (!title) {
+    return res.status(400).json({ error: 'Title required' });
+  }
+  
+  // Find channel and get style
+  const channel = trackedChannels.find(c => c.id === channelId);
+  
+  if (!channel) {
+    return res.json({ 
+      available: false,
+      message: 'No channel selected for style matching'
+    });
+  }
+  
+  const titles = (channel.videos || []).map(v => v.title);
+  
+  if (titles.length < 5) {
+    return res.json({
+      available: false,
+      message: `Need more videos from ${channel.title} (only ${titles.length} loaded)`
+    });
+  }
+  
+  const styleProfile = analyzeCreatorStyle(titles);
+  const styleMatch = calculateStyleMatch(title, styleProfile);
+  const styleVariations = generateStyledVariations(title, styleProfile);
+  
+  // Also get the "objectively best" score
+  const objectiveScore = scoreTitle(title);
+  
+  res.json({
+    available: true,
+    channelName: channel.title,
+    channelId,
+    styleMatch,
+    styleProfile,
+    styledVariations: styleVariations,
+    objectiveScore: objectiveScore.score,
+    objectiveGrade: getGrade(objectiveScore.score),
+    comparison: {
+      styleScore: styleMatch.score,
+      objectiveScore: objectiveScore.score,
+      recommendation: styleMatch.score > objectiveScore.score 
+        ? 'This title fits your brand but may underperform objectively'
+        : objectiveScore.score > styleMatch.score + 15
+          ? 'Strong performer but different from your usual style'
+          : 'Good balance of performance and brand fit'
+    }
+  });
+});
+
+// API: Get list of tracked channels for style dropdown
+app.get('/api/style/channels', (req, res) => {
+  const channelsForStyle = trackedChannels.map(c => ({
+    id: c.id,
+    name: c.title,
+    thumbnail: c.thumbnail,
+    videoCount: (c.videos || []).length,
+    hasEnoughData: (c.videos || []).length >= 5
+  }));
+  
+  res.json({ channels: channelsForStyle });
+});
+
+// Helper to get grade from score
+function getGrade(score) {
+  if (score >= 95) return 'A+';
+  if (score >= 90) return 'A';
+  if (score >= 85) return 'A-';
+  if (score >= 80) return 'B+';
+  if (score >= 75) return 'B';
+  if (score >= 70) return 'B-';
+  if (score >= 65) return 'C+';
+  if (score >= 60) return 'C';
+  if (score >= 55) return 'C-';
+  if (score >= 50) return 'D+';
+  if (score >= 45) return 'D';
+  if (score >= 40) return 'D-';
+  return 'F';
+}
+
 // Serve the dashboard
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));

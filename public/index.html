@@ -764,6 +764,170 @@
               <span class="meta-tag" id="meta-number">No number</span>
             </div>
 
+            <!-- Style-Aware Title Advisor -->
+            <div id="style-advisor-section" class="style-advisor-section hidden">
+              <div class="style-advisor-header">
+                <h4>🎨 Style-Aware Advisor</h4>
+                <p class="section-desc">Compare your title against a creator's signature style</p>
+              </div>
+              
+              <div class="style-channel-selector">
+                <label for="style-channel-select">Analyze style of:</label>
+                <select id="style-channel-select">
+                  <option value="">Select a tracked channel...</option>
+                </select>
+                <button id="load-style-btn" class="btn-small secondary" title="Load channel style">Load Style</button>
+              </div>
+              
+              <div id="style-advisor-content" class="style-advisor-content hidden">
+                <div class="style-comparison-grid">
+                  <!-- Left: Objective Score -->
+                  <div class="style-card objective-card">
+                    <div class="style-card-header">
+                      <span class="style-card-icon">📊</span>
+                      <span class="style-card-title">Objectively Best</span>
+                    </div>
+                    <div class="style-score-display">
+                      <span class="style-score-value" id="style-objective-score">0</span>
+                      <span class="style-score-grade" id="style-objective-grade">-</span>
+                    </div>
+                    <p class="style-card-desc">Predicted performance based on universal engagement principles</p>
+                  </div>
+                  
+                  <!-- Right: Creator Style Match -->
+                  <div class="style-card creator-card">
+                    <div class="style-card-header">
+                      <span class="style-card-icon">🎯</span>
+                      <span class="style-card-title">Creator Style Match</span>
+                    </div>
+                    <div class="style-score-display">
+                      <span class="style-match-emoji" id="style-match-emoji">-</span>
+                      <span class="style-score-value" id="style-match-score">0</span>
+                    </div>
+                    <div class="style-match-level" id="style-match-level">-</div>
+                    <p class="style-card-desc">How well this title matches <span id="style-channel-name">the channel's</span> established voice</p>
+                  </div>
+                </div>
+                
+                <div class="style-recommendation" id="style-recommendation">
+                  <span class="recommendation-icon">💡</span>
+                  <span class="recommendation-text" id="style-recommendation-text">Score a title to see recommendations</span>
+                </div>
+                
+                <!-- Style Fingerprint -->
+                <div class="style-fingerprint" id="style-fingerprint">
+                  <h5>📋 Channel Style Fingerprint</h5>
+                  <div class="fingerprint-grid">
+                    <div class="fingerprint-stat">
+                      <span class="fingerprint-value" id="fp-avg-length">0</span>
+                      <span class="fingerprint-label">Avg Length</span>
+                    </div>
+                    <div class="fingerprint-stat">
+                      <span class="fingerprint-value" id="fp-questions">0%</span>
+                      <span class="fingerprint-label">Questions</span>
+                    </div>
+                    <div class="fingerprint-stat">
+                      <span class="fingerprint-value" id="fp-numbers">0%</span>
+                      <span class="fingerprint-label">Numbers</span>
+                    </div>
+                    <div class="fingerprint-stat">
+                      <span class="fingerprint-value" id="fp-emojis">0%</span>
+                      <span class="fingerprint-label">Emojis</span>
+                    </div>
+                    <div class="fingerprint-stat">
+                      <span class="fingerprint-value" id="fp-brackets">0%</span>
+                      <span class="fingerprint-label">Brackets</span>
+                    </div>
+                    <div class="fingerprint-stat">
+                      <span class="fingerprint-value" id="fp-howto">0%</span>
+                      <span class="fingerprint-label">How-To</span>
+                    </div>
+                  </div>
+                  
+                  <div class="fingerprint-details">
+                    <div class="fingerprint-detail-row">
+                      <h6>🎯 Top Opening Words</h6>
+                      <div class="opener-tags" id="fp-openers">-</div>
+                    </div>
+                    <div class="fingerprint-detail-row">
+                      <h6>⭐ Signature Words</h6>
+                      <div class="word-tags" id="fp-favorite-words">-</div>
+                    </div>
+                  </div>
+                  
+                  <div class="tone-dimensions">
+                    <h6>🎭 Tone Profile</h6>
+                    <div class="tone-bars">
+                      <div class="tone-bar-row">
+                        <span class="tone-label-left">Calm</span>
+                        <div class="tone-track">
+                          <div class="tone-fill" id="tone-energy-fill" style="width: 0%"></div>
+                        </div>
+                        <span class="tone-label-right">Energetic</span>
+                      </div>
+                      <div class="tone-bar-row">
+                        <span class="tone-label-left">Casual</span>
+                        <div class="tone-track">
+                          <div class="tone-fill" id="tone-formality-fill" style="width: 50%"></div>
+                        </div>
+                        <span class="tone-label-right">Formal</span>
+                      </div>
+                      <div class="tone-bar-row">
+                        <span class="tone-label-left">Authentic</span>
+                        <div class="tone-track">
+                          <div class="tone-fill" id="tone-clickbait-fill" style="width: 0%"></div>
+                        </div>
+                        <span class="tone-label-right">Clickbaity</span>
+                      </div>
+                      <div class="tone-bar-row">
+                        <span class="tone-label-left">Direct</span>
+                        <div class="tone-track">
+                          <div class="tone-fill" id="tone-curiosity-fill" style="width: 0%"></div>
+                        </div>
+                        <span class="tone-label-right">Curious</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                
+                <!-- Style Match Details -->
+                <div class="style-match-details" id="style-match-details">
+                  <div class="match-column matches-column">
+                    <h6>✅ Style Matches</h6>
+                    <div class="match-list" id="style-matches-list">
+                      <div class="match-empty">No matches detected</div>
+                    </div>
+                  </div>
+                  <div class="match-column mismatches-column">
+                    <h6>⚠️ Style Differences</h6>
+                    <div class="match-list" id="style-mismatches-list">
+                      <div class="match-empty">No differences detected</div>
+                    </div>
+                  </div>
+                </div>
+                
+                <!-- Styled Variations -->
+                <div class="styled-variations" id="styled-variations">
+                  <h5>✨ Adapted for This Creator's Style</h5>
+                  <p class="section-hint">Click to use in scorer</p>
+                  <div class="variations-list" id="styled-variations-list">
+                    <div class="variation-empty">Generate style-adapted versions after scoring</div>
+                  </div>
+                </div>
+              </div>
+              
+              <div id="style-advisor-empty" class="style-advisor-empty">
+                <div class="empty-icon">🎨</div>
+                <p>Track a channel in the Tracker tab, then select it here to compare your titles against their signature style.</p>
+                <p class="empty-hint">This helps you either match your own brand voice or study what makes top creators' titles work.</p>
+              </div>
+              
+              <div class="style-advisor-tip">
+                <span class="tip-icon">💡</span>
+                <span class="tip-text">Use "Objectively Best" for maximum reach, or "Creator Style" to maintain brand consistency. Top creators balance both!</span>
+              </div>
+            </div>
+
             <!-- Readability Analysis -->
             <div id="readability-section" class="readability-section hidden">
               <h4>📖 Readability Analysis</h4>

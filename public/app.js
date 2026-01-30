@@ -959,6 +959,9 @@ class TitleAnalyzer {
     
     // Title Brainstormer
     this.setupBrainstormer();
+    
+    // Style-Aware Title Advisor
+    this.setupStyleAdvisor();
 
     // Compare mode
     document.getElementById('compare-btn').addEventListener('click', () => this.showCompareMode());
@@ -1729,6 +1732,7 @@ class TitleAnalyzer {
       this.lastScoreResult = data;
       this.renderScoreResults(data);
       document.getElementById('score-results').classList.remove('hidden');
+      document.getElementById('style-advisor-section').classList.remove('hidden');
       this.addToScoreHistory(data);
       
       // Fetch and display What If suggestions
@@ -1769,6 +1773,9 @@ class TitleAnalyzer {
 
       // Fetch and display Clickbait/Authenticity Analysis
       this.fetchClickbait(title);
+      
+      // Fetch and display Style-Aware analysis (if channel selected)
+      this.fetchStyleMatch(title);
 
     } catch (e) {
       console.error('Scoring failed:', e);
@@ -4063,6 +4070,264 @@ class TitleAnalyzer {
       } else {
         suggestionsSection.classList.add('hidden');
       }
+    }
+  }
+
+  // ============================================
+  // STYLE-AWARE TITLE ADVISOR
+  // ============================================
+  
+  setupStyleAdvisor() {
+    // Load channels when section becomes visible
+    const loadBtn = document.getElementById('load-style-btn');
+    const channelSelect = document.getElementById('style-channel-select');
+    
+    if (loadBtn) {
+      loadBtn.addEventListener('click', () => this.loadSelectedChannelStyle());
+    }
+    
+    // Auto-load style when channel changes
+    if (channelSelect) {
+      channelSelect.addEventListener('change', () => {
+        const channelId = channelSelect.value;
+        if (channelId) {
+          this.loadSelectedChannelStyle();
+        }
+      });
+    }
+    
+    // Load available channels
+    this.loadStyleChannels();
+  }
+  
+  async loadStyleChannels() {
+    try {
+      const res = await fetch('/api/style/channels');
+      const data = await res.json();
+      
+      const select = document.getElementById('style-channel-select');
+      if (!select) return;
+      
+      // Clear existing options except first
+      select.innerHTML = '<option value="">Select a tracked channel...</option>';
+      
+      if (!data.channels || data.channels.length === 0) {
+        const option = document.createElement('option');
+        option.value = '';
+        option.textContent = 'No channels tracked yet';
+        option.disabled = true;
+        select.appendChild(option);
+        return;
+      }
+      
+      data.channels.forEach(ch => {
+        const option = document.createElement('option');
+        option.value = ch.id;
+        option.textContent = `${ch.name} (${ch.videoCount} videos)`;
+        if (!ch.hasEnoughData) {
+          option.textContent += ' - Need more videos';
+          option.style.color = 'var(--text-secondary)';
+        }
+        select.appendChild(option);
+      });
+      
+      // Store channels for later
+      this.styleChannels = data.channels;
+      
+    } catch (e) {
+      console.error('Failed to load style channels:', e);
+    }
+  }
+  
+  async loadSelectedChannelStyle() {
+    const select = document.getElementById('style-channel-select');
+    const channelId = select?.value;
+    
+    if (!channelId) {
+      this.showToast('Please select a channel', 'error');
+      return;
+    }
+    
+    const btn = document.getElementById('load-style-btn');
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = 'Loading...';
+    }
+    
+    try {
+      const res = await fetch(`/api/style/${channelId}`);
+      const data = await res.json();
+      
+      if (data.error) {
+        throw new Error(data.error);
+      }
+      
+      // Store the style profile
+      this.currentStyleProfile = data.profile;
+      this.currentStyleChannelId = channelId;
+      this.currentStyleChannelName = data.channelName;
+      
+      // Show the content and hide empty state
+      document.getElementById('style-advisor-content')?.classList.remove('hidden');
+      document.getElementById('style-advisor-empty')?.classList.add('hidden');
+      
+      // Render the fingerprint
+      this.renderStyleFingerprint(data.profile, data.channelName);
+      
+      // Update channel name in UI
+      const nameEl = document.getElementById('style-channel-name');
+      if (nameEl) nameEl.textContent = data.channelName + "'s";
+      
+      // If there's a title in the input, score it
+      const titleInput = document.getElementById('title-input');
+      const title = titleInput?.value?.trim();
+      if (title) {
+        this.fetchStyleMatch(title);
+      }
+      
+      this.showToast(`Loaded style for ${data.channelName}`, 'success');
+      
+    } catch (e) {
+      console.error('Failed to load style:', e);
+      this.showToast(e.message || 'Failed to load style', 'error');
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = 'Load Style';
+      }
+    }
+  }
+  
+  renderStyleFingerprint(profile, channelName) {
+    // Update fingerprint stats
+    document.getElementById('fp-avg-length').textContent = profile.avgLength + ' chars';
+    document.getElementById('fp-questions').textContent = profile.patterns.questions + '%';
+    document.getElementById('fp-numbers').textContent = profile.patterns.numbers + '%';
+    document.getElementById('fp-emojis').textContent = profile.patterns.emojis + '%';
+    document.getElementById('fp-brackets').textContent = profile.patterns.brackets + '%';
+    document.getElementById('fp-howto').textContent = profile.patterns.howTo + '%';
+    
+    // Opening words
+    const openerTags = Object.entries(profile.openingWords)
+      .slice(0, 5)
+      .map(([word, pct]) => `<span class="opener-tag">"${word}" <span class="tag-pct">${pct}%</span></span>`)
+      .join('');
+    document.getElementById('fp-openers').innerHTML = openerTags || '<span class="opener-tag">No clear pattern</span>';
+    
+    // Favorite words
+    const wordTags = profile.favoriteWords
+      .slice(0, 8)
+      .map(fw => `<span class="word-tag">${fw.word} <span class="tag-pct">${fw.percentage}%</span></span>`)
+      .join('');
+    document.getElementById('fp-favorite-words').innerHTML = wordTags || '<span class="word-tag">No signature words</span>';
+    
+    // Tone bars
+    document.getElementById('tone-energy-fill').style.width = profile.tone.energy + '%';
+    document.getElementById('tone-formality-fill').style.width = profile.tone.formality + '%';
+    document.getElementById('tone-clickbait-fill').style.width = profile.tone.clickbait + '%';
+    document.getElementById('tone-curiosity-fill').style.width = profile.tone.curiosity + '%';
+    
+    // Show fingerprint
+    document.getElementById('style-fingerprint')?.classList.remove('hidden');
+  }
+  
+  async fetchStyleMatch(title) {
+    if (!this.currentStyleChannelId || !title) {
+      return;
+    }
+    
+    try {
+      const res = await fetch('/api/style/check', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title,
+          channelId: this.currentStyleChannelId
+        })
+      });
+      
+      const data = await res.json();
+      
+      if (!data.available) {
+        return;
+      }
+      
+      this.renderStyleMatch(data);
+      
+    } catch (e) {
+      console.error('Style match failed:', e);
+    }
+  }
+  
+  renderStyleMatch(data) {
+    // Update objective score
+    document.getElementById('style-objective-score').textContent = data.objectiveScore;
+    document.getElementById('style-objective-grade').textContent = data.objectiveGrade;
+    
+    // Update style match
+    document.getElementById('style-match-emoji').textContent = data.styleMatch.emoji;
+    document.getElementById('style-match-score').textContent = data.styleMatch.score;
+    document.getElementById('style-match-level').textContent = data.styleMatch.level;
+    
+    // Update recommendation
+    document.getElementById('style-recommendation-text').textContent = data.comparison.recommendation;
+    
+    // Render matches
+    const matchesList = document.getElementById('style-matches-list');
+    if (matchesList && data.styleMatch.matches) {
+      if (data.styleMatch.matches.length > 0) {
+        matchesList.innerHTML = data.styleMatch.matches.map(m => `
+          <div class="match-item">
+            <span class="match-factor">${this.escapeHtml(m.factor)}</span>
+            <span class="match-impact">${m.impact}</span>
+          </div>
+        `).join('');
+      } else {
+        matchesList.innerHTML = '<div class="match-empty">No style matches detected</div>';
+      }
+    }
+    
+    // Render mismatches
+    const mismatchesList = document.getElementById('style-mismatches-list');
+    if (mismatchesList && data.styleMatch.mismatches) {
+      if (data.styleMatch.mismatches.length > 0) {
+        mismatchesList.innerHTML = data.styleMatch.mismatches.map(m => `
+          <div class="match-item">
+            <span class="match-factor">${this.escapeHtml(m.factor)}</span>
+            <span class="match-impact">${m.impact}</span>
+          </div>
+        `).join('');
+      } else {
+        mismatchesList.innerHTML = '<div class="match-empty">No style differences</div>';
+      }
+    }
+    
+    // Render styled variations
+    const variationsList = document.getElementById('styled-variations-list');
+    if (variationsList && data.styledVariations) {
+      if (data.styledVariations.length > 0) {
+        variationsList.innerHTML = data.styledVariations.map(v => `
+          <div class="styled-variation" onclick="app.useTitleInScorer('${this.escapeHtml(v.title)}')">
+            <span class="variation-title">${this.escapeHtml(v.title)}</span>
+            <span class="variation-reason">${this.escapeHtml(v.reason)}</span>
+          </div>
+        `).join('');
+      } else {
+        variationsList.innerHTML = '<div class="variation-empty">Title already matches creator style well</div>';
+      }
+    }
+    
+    // Show the details sections
+    document.getElementById('style-match-details')?.classList.remove('hidden');
+    document.getElementById('styled-variations')?.classList.remove('hidden');
+  }
+  
+  useTitleInScorer(title) {
+    const input = document.getElementById('title-input');
+    if (input) {
+      input.value = title;
+      input.dispatchEvent(new Event('input'));
+      this.scoreTitle();
     }
   }
 
@@ -7709,6 +7974,9 @@ Scored with YouTube Title Analyzer`;
       
       this.trackedChannels = data.channels || [];
       this.renderTrackedChannels();
+      
+      // Also refresh style channels for the Style Advisor
+      this.loadStyleChannels();
 
     } catch (e) {
       console.error('Failed to load tracked channels:', e);
