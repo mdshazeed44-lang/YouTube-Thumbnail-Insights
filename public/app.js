@@ -886,6 +886,9 @@ class TitleAnalyzer {
       
       // Update real-time health indicator
       this.updateTitleHealth(titleInput.value);
+      
+      // Update truncation preview
+      this.updateTruncationPreview(titleInput.value);
     });
     
     // Enter to score
@@ -3587,6 +3590,34 @@ Scored with YouTube Title Analyzer`;
     healthBadges.innerHTML = badges.slice(0, 4).map(b => 
       `<span class="health-badge ${b.type}">${b.text}</span>`
     ).join('');
+  }
+  
+  updateTruncationPreview(title) {
+    const limits = {
+      mobile: 45,
+      search: 55,
+      suggested: 65
+    };
+    
+    const truncate = (text, limit) => {
+      if (text.length <= limit) return { text, truncated: false };
+      return { text: text.substring(0, limit) + '...', truncated: true };
+    };
+    
+    Object.entries(limits).forEach(([surface, limit]) => {
+      const el = document.getElementById(`truncate-${surface}`);
+      if (!el) return;
+      
+      if (!title || title.length < 3) {
+        el.textContent = '-';
+        el.classList.remove('truncated');
+        return;
+      }
+      
+      const result = truncate(title, limit);
+      el.textContent = result.text;
+      el.classList.toggle('truncated', result.truncated);
+    });
   }
 
   // Tracker methods
