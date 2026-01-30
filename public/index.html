@@ -695,6 +695,57 @@
               <span class="meta-tag" id="meta-emoji">No emoji</span>
               <span class="meta-tag" id="meta-number">No number</span>
             </div>
+
+            <!-- Readability Analysis -->
+            <div id="readability-section" class="readability-section hidden">
+              <h4>📖 Readability Analysis</h4>
+              <p class="section-desc">How easy is your title to scan at a glance?</p>
+              
+              <div class="readability-main">
+                <div class="readability-score-display">
+                  <div class="readability-score-circle">
+                    <span id="readability-score" class="readability-score-value">0</span>
+                    <span class="readability-score-label">Flesch Score</span>
+                  </div>
+                  <span id="readability-grade" class="readability-grade">Grade 0</span>
+                </div>
+                
+                <div class="readability-details">
+                  <div class="scanability-row">
+                    <span class="scanability-label">Scanability:</span>
+                    <span id="scanability-indicator" class="scanability-badge">-</span>
+                  </div>
+                  
+                  <div class="readability-bar-container">
+                    <div class="readability-bar">
+                      <div id="readability-bar-fill" class="readability-bar-fill"></div>
+                    </div>
+                    <div class="readability-scale">
+                      <span>Hard</span>
+                      <span>Easy</span>
+                    </div>
+                  </div>
+                  
+                  <div class="readability-metrics">
+                    <div class="readability-metric">
+                      <span class="metric-value" id="avg-word-length">0</span>
+                      <span class="metric-label">Avg word</span>
+                    </div>
+                    <div class="readability-metric">
+                      <span class="metric-value" id="avg-syllables">0</span>
+                      <span class="metric-label">Avg syllables</span>
+                    </div>
+                    <div class="readability-metric">
+                      <span class="metric-value" id="complex-words">0</span>
+                      <span class="metric-label">Complex words</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              
+              <div id="readability-advice" class="readability-advice"></div>
+              <div id="long-words-list" class="long-words-list hidden"></div>
+            </div>
           </div>
 
           <!-- Generated Variations -->

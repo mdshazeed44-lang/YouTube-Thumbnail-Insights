@@ -5081,3 +5081,243 @@ select:focus {
     max-width: 100%;
   }
 }
+
+/* ============================================
+   READABILITY ANALYSIS SECTION
+   ============================================ */
+
+.readability-section {
+  margin-top: 20px;
+  padding: 16px;
+  background: var(--bg-secondary);
+  border-radius: 8px;
+  border: 1px solid var(--border);
+}
+
+.readability-section h4 {
+  margin: 0 0 4px;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.readability-section .section-desc {
+  margin: 0 0 16px;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.readability-main {
+  display: flex;
+  gap: 24px;
+  align-items: flex-start;
+}
+
+@media (max-width: 600px) {
+  .readability-main {
+    flex-direction: column;
+    gap: 16px;
+  }
+}
+
+/* Score Circle */
+.readability-score-display {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 100px;
+}
+
+.readability-score-circle {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--bg-tertiary) 0%, var(--bg-secondary) 100%);
+  border: 3px solid var(--accent);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+}
+
+.readability-score-value {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1;
+}
+
+.readability-score-label {
+  font-size: 0.6rem;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.readability-grade {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: var(--bg-tertiary);
+  padding: 4px 10px;
+  border-radius: 12px;
+}
+
+/* Details Panel */
+.readability-details {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.scanability-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.scanability-label {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.scanability-badge {
+  padding: 4px 12px;
+  border-radius: 12px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: white;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.scanability-badge.excellent {
+  background: #22c55e;
+}
+
+.scanability-badge.good {
+  background: #84cc16;
+}
+
+.scanability-badge.fair {
+  background: #eab308;
+  color: #1a1a1a;
+}
+
+.scanability-badge.poor {
+  background: #f97316;
+}
+
+.scanability-badge.very-poor {
+  background: #ef4444;
+}
+
+/* Readability Bar */
+.readability-bar-container {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.readability-bar {
+  height: 8px;
+  background: var(--bg-tertiary);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.readability-bar-fill {
+  height: 100%;
+  width: 0;
+  background: linear-gradient(90deg, #22c55e, #84cc16);
+  border-radius: 4px;
+  transition: width 0.5s ease, background 0.3s ease;
+}
+
+.readability-scale {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.65rem;
+  color: var(--text-secondary);
+}
+
+/* Metrics Row */
+.readability-metrics {
+  display: flex;
+  gap: 16px;
+}
+
+.readability-metric {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 12px;
+  background: var(--bg-tertiary);
+  border-radius: 6px;
+  min-width: 70px;
+}
+
+.readability-metric .metric-value {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.readability-metric .metric-label {
+  font-size: 0.65rem;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+/* Advice */
+.readability-advice {
+  margin-top: 12px;
+  padding: 10px 14px;
+  background: var(--bg-tertiary);
+  border-radius: 6px;
+  font-size: 0.85rem;
+  color: var(--text-primary);
+  border-left: 3px solid var(--accent);
+}
+
+/* Long Words Warning */
+.long-words-list {
+  margin-top: 10px;
+  padding: 8px 12px;
+  background: rgba(249, 115, 22, 0.1);
+  border-radius: 6px;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.long-words-list .long-words-label {
+  color: #f97316;
+  font-weight: 600;
+  margin-right: 6px;
+}
+
+.long-words-list code {
+  background: var(--bg-tertiary);
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-family: monospace;
+  font-size: 0.75rem;
+  color: #f97316;
+  margin: 0 2px;
+}
+
+/* Light theme adjustments */
+[data-theme="light"] .readability-score-circle {
+  border-color: #dc2626;
+}
+
+[data-theme="light"] .scanability-badge.fair {
+  color: #fff;
+}
+
+[data-theme="light"] .long-words-list {
+  background: rgba(249, 115, 22, 0.15);
+}

@@ -1966,6 +1966,74 @@ class TitleAnalyzer {
       numberTag.textContent = data.meta.hasNumber ? '✓ Has number' : 'No number';
       numberTag.classList.toggle('active', data.meta.hasNumber);
     }
+
+    // Readability analysis
+    this.renderReadability(data.readability);
+  }
+
+  renderReadability(readability) {
+    const section = document.getElementById('readability-section');
+    if (!readability || !section) return;
+    
+    section.classList.remove('hidden');
+    
+    // Score indicator
+    const scoreEl = document.getElementById('readability-score');
+    const gradeEl = document.getElementById('readability-grade');
+    const scanEl = document.getElementById('scanability-indicator');
+    const adviceEl = document.getElementById('readability-advice');
+    
+    // Update score (0-100 Flesch scale)
+    scoreEl.textContent = readability.fleschScore;
+    
+    // Grade level
+    gradeEl.textContent = `Grade ${readability.gradeLevel}`;
+    
+    // Scanability indicator with color
+    const scanColors = {
+      'excellent': { bg: '#22c55e', text: 'Excellent' },
+      'good': { bg: '#84cc16', text: 'Good' },
+      'fair': { bg: '#eab308', text: 'Fair' },
+      'poor': { bg: '#f97316', text: 'Poor' },
+      'very-poor': { bg: '#ef4444', text: 'Very Poor' }
+    };
+    const scanData = scanColors[readability.scanability] || scanColors['fair'];
+    scanEl.textContent = scanData.text;
+    scanEl.style.background = scanData.bg;
+    scanEl.className = `scanability-badge ${readability.scanability}`;
+    
+    // Advice
+    adviceEl.textContent = readability.advice;
+    
+    // Metrics
+    document.getElementById('avg-word-length').textContent = `${readability.avgWordLength} chars`;
+    document.getElementById('avg-syllables').textContent = readability.avgSyllables.toFixed(1);
+    document.getElementById('complex-words').textContent = readability.complexWordCount || 0;
+    
+    // Long words warning
+    const longWordsEl = document.getElementById('long-words-list');
+    if (readability.longWords && readability.longWords.length > 0) {
+      longWordsEl.innerHTML = `<span class="long-words-label">Long words:</span> ${readability.longWords.map(w => `<code>${w}</code>`).join(', ')}`;
+      longWordsEl.classList.remove('hidden');
+    } else {
+      longWordsEl.classList.add('hidden');
+    }
+    
+    // Update the readability bar
+    const barFill = document.getElementById('readability-bar-fill');
+    if (barFill) {
+      const pct = Math.min(100, readability.fleschScore);
+      barFill.style.width = `${pct}%`;
+      
+      // Color based on score
+      if (pct >= 60) {
+        barFill.style.background = 'linear-gradient(90deg, #22c55e, #84cc16)';
+      } else if (pct >= 40) {
+        barFill.style.background = 'linear-gradient(90deg, #eab308, #f59e0b)';
+      } else {
+        barFill.style.background = 'linear-gradient(90deg, #f97316, #ef4444)';
+      }
+    }
   }
 
   async generateVariations() {

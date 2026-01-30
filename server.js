@@ -139,6 +139,123 @@ function getQuotaStatus() {
 // Initialize quota tracking
 loadQuotaData();
 
+// ============================================
+// READABILITY ANALYSIS
+// ============================================
+
+// Count syllables in a word (approximation)
+function countSyllables(word) {
+  word = word.toLowerCase().replace(/[^a-z]/g, '');
+  if (word.length <= 2) return 1;
+  
+  // Special cases
+  const specialWords = {
+    'the': 1, 'every': 2, 'different': 3, 'interesting': 4,
+    'beautiful': 3, 'everything': 3, 'something': 2, 'anyone': 3,
+    'really': 2, 'actually': 4, 'basically': 4, 'literally': 4
+  };
+  if (specialWords[word]) return specialWords[word];
+  
+  // Count vowel groups
+  word = word.replace(/(?:[^laeiouy]|ed|[^laeiouy]e)$/, '');
+  word = word.replace(/^y/, '');
+  const matches = word.match(/[aeiouy]{1,2}/g);
+  return matches ? matches.length : 1;
+}
+
+// Calculate Flesch Reading Ease score (adapted for short titles)
+function calculateReadability(title) {
+  const cleanTitle = title.replace(/[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/gu, '')
+    .replace(/[^\w\s'-]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  
+  const words = cleanTitle.split(' ').filter(w => w.length > 0);
+  const wordCount = words.length;
+  
+  if (wordCount === 0) {
+    return {
+      fleschScore: 100,
+      gradeLevel: 0,
+      avgWordLength: 0,
+      avgSyllables: 0,
+      totalSyllables: 0,
+      complexity: 'simple',
+      scanability: 'excellent',
+      advice: 'Add some words to your title'
+    };
+  }
+  
+  // Calculate metrics
+  const totalSyllables = words.reduce((sum, word) => sum + countSyllables(word), 0);
+  const avgSyllables = totalSyllables / wordCount;
+  const avgWordLength = words.reduce((sum, w) => sum + w.length, 0) / wordCount;
+  
+  // Count complex words (3+ syllables)
+  const complexWords = words.filter(w => countSyllables(w) >= 3);
+  const complexPct = (complexWords.length / wordCount) * 100;
+  
+  // Simplified Flesch for short text (titles don't have sentences)
+  // Standard: 206.835 - 1.015*(words/sentences) - 84.6*(syllables/words)
+  // For titles, we treat the whole title as one "sentence"
+  const fleschScore = Math.round(206.835 - 1.015 * wordCount - 84.6 * avgSyllables);
+  const normalizedFlesch = Math.max(0, Math.min(100, fleschScore));
+  
+  // Approximate grade level (Flesch-Kincaid Grade Level formula adapted)
+  const gradeLevel = Math.round(0.39 * wordCount + 11.8 * avgSyllables - 15.59);
+  const normalizedGrade = Math.max(1, Math.min(16, gradeLevel));
+  
+  // Determine complexity category
+  let complexity, scanability, advice;
+  
+  if (normalizedFlesch >= 80) {
+    complexity = 'very-easy';
+    scanability = 'excellent';
+    advice = 'Very easy to scan — great for broad audiences';
+  } else if (normalizedFlesch >= 60) {
+    complexity = 'easy';
+    scanability = 'good';
+    advice = 'Easy to understand at a glance';
+  } else if (normalizedFlesch >= 40) {
+    complexity = 'moderate';
+    scanability = 'fair';
+    advice = 'Consider simplifying for faster comprehension';
+  } else if (normalizedFlesch >= 20) {
+    complexity = 'difficult';
+    scanability = 'poor';
+    advice = 'May lose viewers — use simpler words';
+  } else {
+    complexity = 'very-difficult';
+    scanability = 'very-poor';
+    advice = 'Too complex — simplify significantly';
+  }
+  
+  // Check for specific issues
+  const longWords = words.filter(w => w.length >= 10);
+  const veryLongWords = words.filter(w => w.length >= 12);
+  
+  if (veryLongWords.length > 0) {
+    advice = `"${veryLongWords[0]}" is very long — consider a shorter synonym`;
+  } else if (avgWordLength > 7) {
+    advice = 'Words are long on average — shorter words scan faster';
+  } else if (complexPct > 40) {
+    advice = 'Many complex words — simplify for faster scanning';
+  }
+  
+  return {
+    fleschScore: normalizedFlesch,
+    gradeLevel: normalizedGrade,
+    avgWordLength: Math.round(avgWordLength * 10) / 10,
+    avgSyllables: Math.round(avgSyllables * 10) / 10,
+    totalSyllables,
+    complexWordCount: complexWords.length,
+    complexity,
+    scanability,
+    advice,
+    longWords: longWords.map(w => w.toLowerCase())
+  };
+}
+
 // Middleware
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
@@ -1651,7 +1768,8 @@ function scoreTitle(title, niche = null, weights = DEFAULT_WEIGHTS) {
       hasNumber: /\d/.test(cleanTitle),
       hasQuestion: cleanTitle.includes('?'),
       hasBrackets: /[\[\(]/.test(cleanTitle)
-    }
+    },
+    readability: calculateReadability(cleanTitle)
   };
 }
 

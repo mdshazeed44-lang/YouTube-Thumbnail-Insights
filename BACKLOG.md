@@ -23,6 +23,7 @@
 - ✅ PWA support (installable, offline mode)
 
 ## Completed Recently
+- ✅ Readability Analysis (Flesch score, grade level, scanability, word complexity metrics in scorer)
 - ✅ YouTube Title Preview (WYSIWYG preview showing how titles appear in search, mobile, suggested, notifications)
 - ✅ Emotion analysis (identify emotional triggers in trending titles)
 

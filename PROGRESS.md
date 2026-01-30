@@ -107,3 +107,4 @@
 - 2026-01-30: DX: Added .env.example (safe template for .env.local)
 - 2026-01-30: Analysis: Emotional Triggers grid (8 emotion categories with examples)
 - 2026-01-30: Scorer: WYSIWYG YouTube Title Preview (visual mockups for Search, Suggested, Mobile, Notifications)
+- 2026-01-30: Scorer: Readability Analysis (Flesch score, grade level, scanability rating, word complexity metrics)
