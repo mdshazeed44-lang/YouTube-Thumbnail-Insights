@@ -466,6 +466,47 @@ class TitleAnalyzer {
     const numberCount = this.videos.filter(v => /\d/.test(v.title)).length;
     const numberPct = Math.round((numberCount / count) * 100);
     document.getElementById('number-count').textContent = numberPct + '%';
+
+    // Update insights panel
+    this.updateInsights(count, avgLength, emojiPct, numberPct);
+  }
+
+  updateInsights(count, avgLength, emojiPct, numberPct) {
+    const insightsCard = document.getElementById('trending-insights');
+    if (count === 0) {
+      insightsCard.classList.add('hidden');
+      return;
+    }
+    insightsCard.classList.remove('hidden');
+
+    // Basic stats
+    document.getElementById('insight-avg-length').textContent = avgLength;
+    document.getElementById('insight-emoji-pct').textContent = emojiPct + '%';
+    document.getElementById('insight-number-pct').textContent = numberPct + '%';
+
+    // Question percentage
+    const questionCount = this.videos.filter(v => v.title.includes('?')).length;
+    const questionPct = Math.round((questionCount / count) * 100);
+    document.getElementById('insight-question-pct').textContent = questionPct + '%';
+
+    // CAPS percentage
+    const capsCount = this.videos.filter(v => /\b[A-Z]{2,}\b/.test(v.title)).length;
+    const capsPct = Math.round((capsCount / count) * 100);
+    document.getElementById('insight-caps-pct').textContent = capsPct + '%';
+
+    // Top word (quick analysis)
+    const stopWords = new Set(['the', 'a', 'an', 'and', 'or', 'but', 'in', 'on', 'at', 'to', 'for', 'of', 'with', 'is', 'it', 'this', 'that', 'i', 'you', 'my', 'new', 'how', 'why', 'what']);
+    const wordFreq = {};
+    this.videos.forEach(v => {
+      const words = v.title.toLowerCase().replace(/[^\w\s]/g, ' ').split(/\s+/);
+      words.forEach(w => {
+        if (w.length > 2 && !stopWords.has(w)) {
+          wordFreq[w] = (wordFreq[w] || 0) + 1;
+        }
+      });
+    });
+    const topWord = Object.entries(wordFreq).sort((a, b) => b[1] - a[1])[0];
+    document.getElementById('insight-top-word').textContent = topWord ? `"${topWord[0]}"` : '-';
   }
 
   async runAnalysis() {

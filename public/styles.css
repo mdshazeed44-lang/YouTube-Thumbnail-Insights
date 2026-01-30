@@ -207,6 +207,46 @@ select:focus {
   color: var(--text-secondary);
 }
 
+/* Insights Card */
+.insights-card {
+  background: linear-gradient(135deg, var(--bg-secondary), var(--bg-tertiary));
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 24px;
+}
+
+.insights-card h3 {
+  margin-bottom: 16px;
+  font-size: 1rem;
+}
+
+.insights-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+  gap: 12px;
+}
+
+.insight {
+  text-align: center;
+  padding: 12px 8px;
+  background: var(--bg-primary);
+  border-radius: 8px;
+}
+
+.insight-value {
+  display: block;
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--accent);
+  margin-bottom: 4px;
+}
+
+.insight-label {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
 /* Warning */
 .warning {
   background: rgba(243, 156, 18, 0.1);
