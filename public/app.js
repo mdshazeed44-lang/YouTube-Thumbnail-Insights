@@ -791,15 +791,40 @@ class TitleAnalyzer {
   }
 
   setupTabs() {
+    const activateTab = (tabId) => {
+      document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+      document.querySelectorAll('.mobile-nav-item').forEach(i => i.classList.remove('active'));
+
+      // Top tabs (desktop)
+      const desktopTab = document.querySelector(`.tab[data-tab="${tabId}"]`);
+      if (desktopTab) desktopTab.classList.add('active');
+
+      // Mobile nav
+      const mobileTab = document.querySelector(`.mobile-nav-item[data-tab="${tabId}"]`);
+      if (mobileTab) mobileTab.classList.add('active');
+
+      const section = document.getElementById(tabId);
+      if (section) section.classList.add('active');
+
+      // Persist last tab
+      try { localStorage.setItem('yta_last_tab', tabId); } catch {}
+    };
+
+    // Desktop tab clicks
     document.querySelectorAll('.tab').forEach(tab => {
-      tab.addEventListener('click', () => {
-        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
-        
-        tab.classList.add('active');
-        document.getElementById(tab.dataset.tab).classList.add('active');
-      });
+      tab.addEventListener('click', () => activateTab(tab.dataset.tab));
     });
+
+    // Mobile nav clicks
+    document.querySelectorAll('.mobile-nav-item').forEach(item => {
+      item.addEventListener('click', () => activateTab(item.dataset.tab));
+    });
+
+    // Deep-link support: /?tab=scorer
+    const params = new URLSearchParams(window.location.search);
+    const initialTab = params.get('tab') || localStorage.getItem('yta_last_tab') || 'trending';
+    activateTab(initialTab);
   }
 
   setupControls() {
