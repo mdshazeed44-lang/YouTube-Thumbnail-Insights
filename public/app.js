@@ -2355,6 +2355,10 @@ Scored with YouTube Title Analyzer`;
         </p>
       `;
       analysisDiv.classList.remove('hidden');
+
+      // Generate strategic insights
+      this.generateCompetitorInsights(data);
+
       this.toast('Channel analysis complete', 'success');
 
     } catch (e) {
@@ -2364,6 +2368,61 @@ Scored with YouTube Title Analyzer`;
       btn.disabled = false;
       btn.textContent = '📊 Analyze Titles';
     }
+  }
+
+  generateCompetitorInsights(analysisData) {
+    const insightsDiv = document.getElementById('competitor-insights');
+    const contentDiv = document.getElementById('competitor-insights-content');
+    
+    const insights = [];
+    const p = analysisData.patterns;
+
+    // Compare to trending averages (rough estimates based on general data)
+    const trendingAvg = { emoji: 15, numbers: 40, questions: 20, caps: 30, length: 50 };
+
+    // Length insight
+    if (analysisData.lengthStats.avg < 35) {
+      insights.push({ type: 'negative', icon: '📏', text: `Titles are short (avg ${analysisData.lengthStats.avg} chars). Consider longer, more descriptive titles.` });
+    } else if (analysisData.lengthStats.avg > 65) {
+      insights.push({ type: 'negative', icon: '📏', text: `Titles may be too long (avg ${analysisData.lengthStats.avg} chars). Risk of truncation in search.` });
+    } else {
+      insights.push({ type: 'positive', icon: '📏', text: `Good title length (avg ${analysisData.lengthStats.avg} chars).` });
+    }
+
+    // Number usage
+    if (p.numbers.percentage < 20) {
+      insights.push({ type: 'neutral', icon: '🔢', text: `Low number usage (${p.numbers.percentage}%). Numbers boost CTR — consider "5 ways", "2024", etc.` });
+    } else if (p.numbers.percentage > 50) {
+      insights.push({ type: 'positive', icon: '🔢', text: `Strong number usage (${p.numbers.percentage}%). Numbers are proven CTR boosters.` });
+    }
+
+    // Question usage
+    if (p.questions.percentage < 10) {
+      insights.push({ type: 'neutral', icon: '❓', text: `Few question titles (${p.questions.percentage}%). Questions create curiosity.` });
+    } else if (p.questions.percentage > 25) {
+      insights.push({ type: 'positive', icon: '❓', text: `Good use of questions (${p.questions.percentage}%). Creates curiosity loops.` });
+    }
+
+    // CAPS usage
+    if (p.capsWords.percentage > 50) {
+      insights.push({ type: 'negative', icon: '🔠', text: `Heavy CAPS usage (${p.capsWords.percentage}%). Trending shows this pattern is fading.` });
+    }
+
+    // Emoji usage
+    if (p.emoji.percentage === 0) {
+      insights.push({ type: 'neutral', icon: '😀', text: `No emojis used. 1-2 emojis can increase visibility in browse.` });
+    } else if (p.emoji.percentage > 40) {
+      insights.push({ type: 'negative', icon: '😀', text: `Heavy emoji usage (${p.emoji.percentage}%). May look spammy.` });
+    }
+
+    contentDiv.innerHTML = insights.map(i => `
+      <div class="insight-item ${i.type}">
+        <span class="insight-icon">${i.icon}</span>
+        <span>${i.text}</span>
+      </div>
+    `).join('');
+
+    insightsDiv.classList.remove('hidden');
   }
 
   async viewChannelVideos(channelId) {

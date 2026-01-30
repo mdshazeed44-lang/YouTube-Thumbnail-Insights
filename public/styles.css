@@ -2528,6 +2528,45 @@ select:focus {
   color: #ffd700;
 }
 
+/* Competitor Insights */
+.competitor-insights {
+  background: var(--bg-tertiary);
+  border-radius: 10px;
+  padding: 16px;
+  margin-bottom: 16px;
+}
+
+.competitor-insights h4 {
+  margin-bottom: 12px;
+}
+
+.insight-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--bg-secondary);
+  border-radius: 6px;
+  margin-bottom: 8px;
+  font-size: 0.9rem;
+}
+
+.insight-item .insight-icon {
+  font-size: 1.2rem;
+}
+
+.insight-item.positive {
+  border-left: 3px solid var(--success);
+}
+
+.insight-item.negative {
+  border-left: 3px solid var(--accent);
+}
+
+.insight-item.neutral {
+  border-left: 3px solid var(--warning);
+}
+
 .channel-analysis-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
