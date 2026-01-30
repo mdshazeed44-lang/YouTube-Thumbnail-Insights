@@ -96,10 +96,13 @@ Pain point: Creators have back catalogs of videos that could perform better with
 - ✅ Filter by: upload date, view count, score range
 - Priority: HIGH — **DONE**
 
-## Title A/B Test Tracker
-- Log when creator changes a title
-- Track view velocity before/after change
-- Build dataset of what changes actually worked
-- "Your A/B test results: Question format +23% CTR vs statement"
-- Learnings feed back into recommendations
-- Priority: MEDIUM
+## ✅ Title A/B Test Tracker (COMPLETED 2026-01-30)
+- ✅ Log when creator changes a title (with view count at time of change)
+- ✅ Track view velocity before/after change (views gained since change)
+- ✅ Build dataset of what changes actually worked (aggregated learnings)
+- ✅ Insights on what patterns work: "Added emoji correlates with +X views"
+- ✅ Learnings panel showing performance by change type
+- ✅ Detects reverted titles (failed A/B tests)
+- ✅ Format transition analysis (statement → question, etc.)
+- ✅ Top performers showcase
+- Priority: MEDIUM — **DONE**
