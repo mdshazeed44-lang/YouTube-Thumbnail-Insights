@@ -786,9 +786,13 @@ class TitleAnalyzer {
 
     // Load tracked channels on init
     this.loadTrackedChannels();
+    this.loadTitleChanges();
     
     // Render swipe file when tab is clicked
     document.querySelector('[data-tab="swipefile"]').addEventListener('click', () => this.renderSwipeFile());
+
+    // Refresh title changes
+    document.getElementById('refresh-changes').addEventListener('click', () => this.loadTitleChanges());
   }
 
   async checkApiStatus() {
@@ -2205,6 +2209,35 @@ Scored with YouTube Title Analyzer`;
 
     } catch (e) {
       console.error('Untrack channel failed:', e);
+    }
+  }
+
+  async loadTitleChanges() {
+    try {
+      const res = await fetch('/api/channels/title-changes');
+      const data = await res.json();
+      
+      const countEl = document.getElementById('changes-count');
+      const listEl = document.getElementById('title-changes-list');
+      
+      if (!data.changes || data.changes.length === 0) {
+        countEl.textContent = '0';
+        listEl.innerHTML = '<div class="empty-state">No title changes detected yet. Check channels regularly.</div>';
+        return;
+      }
+
+      countEl.textContent = data.changes.length;
+      listEl.innerHTML = data.changes.map(c => `
+        <div class="title-change-item">
+          <div class="channel-name">${this.escapeHtml(c.channelTitle || 'Unknown')}</div>
+          <div class="old-title">❌ ${this.escapeHtml(c.oldTitle)}</div>
+          <div class="new-title">✅ ${this.escapeHtml(c.newTitle)}</div>
+          <div class="change-date">Detected: ${new Date(c.detectedAt).toLocaleDateString()}</div>
+        </div>
+      `).join('');
+
+    } catch (e) {
+      console.error('Failed to load title changes:', e);
     }
   }
 

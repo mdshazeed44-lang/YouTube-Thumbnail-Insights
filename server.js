@@ -1470,6 +1470,20 @@ app.get('/api/channels/tracked', (req, res) => {
   res.json({ channels: trackedChannels });
 });
 
+// Get all title changes (A/B tests detected)
+app.get('/api/channels/title-changes', (req, res) => {
+  const allChanges = trackedChannels
+    .filter(c => c.titleChanges && c.titleChanges.length > 0)
+    .flatMap(c => c.titleChanges.map(tc => ({
+      ...tc,
+      channelId: c.id,
+      channelTitle: c.title
+    })));
+  res.json({ 
+    changes: allChanges.sort((a, b) => new Date(b.detectedAt) - new Date(a.detectedAt)).slice(0, 50) 
+  });
+});
+
 // Track a channel
 app.post('/api/channels/track', express.json(), async (req, res) => {
   try {
@@ -1589,9 +1603,33 @@ app.get('/api/channels/:channelId/videos', async (req, res) => {
       };
     });
 
-    // Update tracked channel's videos
+    // Update tracked channel's videos and detect title changes
     const trackedIndex = trackedChannels.findIndex(c => c.id === channelId);
     if (trackedIndex !== -1) {
+      const oldVideos = trackedChannels[trackedIndex].videos || [];
+      const titleChanges = [];
+      
+      // Detect title changes (A/B testing)
+      videos.forEach(newV => {
+        const oldV = oldVideos.find(o => o.id === newV.id);
+        if (oldV && oldV.title !== newV.title) {
+          titleChanges.push({
+            videoId: newV.id,
+            oldTitle: oldV.title,
+            newTitle: newV.title,
+            detectedAt: new Date().toISOString()
+          });
+        }
+      });
+
+      // Store title change history (max 20)
+      if (titleChanges.length > 0) {
+        trackedChannels[trackedIndex].titleChanges = [
+          ...titleChanges,
+          ...(trackedChannels[trackedIndex].titleChanges || [])
+        ].slice(0, 20);
+      }
+
       trackedChannels[trackedIndex].lastChecked = new Date().toISOString();
       trackedChannels[trackedIndex].videos = videos.slice(0, 5);
       saveTrackedChannels();
