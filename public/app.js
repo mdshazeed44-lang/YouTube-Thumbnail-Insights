@@ -4,6 +4,10 @@ class TitleAnalyzer {
   constructor() {
     this.videos = [];
     this.trackedChannels = [];
+    // Title evolution tracker
+    this.titleEvolution = [];
+    this.evolutionDebounceTimer = null;
+    this.lastTrackedTitle = '';
     this.init();
   }
 
@@ -890,6 +894,9 @@ class TitleAnalyzer {
       
       // Update truncation preview
       this.updateTruncationPreview(titleInput.value);
+      
+      // Track title evolution (debounced)
+      this.trackTitleEvolution(titleInput.value);
     });
     
     // Enter to score
@@ -975,6 +982,10 @@ class TitleAnalyzer {
     document.getElementById('export-swipefile').addEventListener('click', () => this.exportSwipeFile());
     document.getElementById('clear-swipefile').addEventListener('click', () => this.clearSwipeFile());
     this.setupSwipeFile();
+
+    // Title evolution tracker
+    document.getElementById('clear-evolution').addEventListener('click', () => this.clearTitleEvolution());
+    this.loadTitleEvolution();
 
     // Load tracked channels on init
     this.loadTrackedChannels();
@@ -4330,6 +4341,310 @@ Scored with YouTube Title Analyzer`;
     healthBadges.innerHTML = badges.slice(0, 4).map(b => 
       `<span class="health-badge ${b.type}">${b.text}</span>`
     ).join('');
+  }
+  
+  // Title Evolution Tracker
+  trackTitleEvolution(title) {
+    // Clear any pending debounce
+    if (this.evolutionDebounceTimer) {
+      clearTimeout(this.evolutionDebounceTimer);
+    }
+    
+    // Debounce to avoid tracking every keystroke
+    this.evolutionDebounceTimer = setTimeout(() => {
+      this.addTitleVersion(title);
+    }, 800);
+  }
+  
+  addTitleVersion(title) {
+    // Skip if title is too short or unchanged
+    if (!title || title.length < 5) return;
+    if (title === this.lastTrackedTitle) return;
+    
+    // Skip if very similar to last version (less than 3 character difference)
+    if (this.titleEvolution.length > 0) {
+      const lastTitle = this.titleEvolution[this.titleEvolution.length - 1].title;
+      if (this.levenshteinDistance(title, lastTitle) < 3) return;
+    }
+    
+    this.lastTrackedTitle = title;
+    
+    // Calculate quick score
+    const score = this.calculateQuickScore(title);
+    
+    // Determine what changed
+    let changeType = 'edit';
+    if (this.titleEvolution.length > 0) {
+      const prev = this.titleEvolution[this.titleEvolution.length - 1];
+      changeType = this.detectChangeType(prev.title, title);
+    }
+    
+    // Add to evolution
+    this.titleEvolution.push({
+      title,
+      score,
+      time: Date.now(),
+      changeType
+    });
+    
+    // Keep only last 10 versions
+    if (this.titleEvolution.length > 10) {
+      this.titleEvolution.shift();
+    }
+    
+    // Save to storage
+    this.saveTitleEvolution();
+    
+    // Update UI
+    this.renderTitleEvolution();
+  }
+  
+  calculateQuickScore(title) {
+    if (!title || title.length < 3) return 0;
+    
+    const len = title.length;
+    let score = 0;
+    
+    // Length (25 pts)
+    if (len >= 40 && len <= 60) score += 25;
+    else if (len >= 30 && len <= 70) score += 15;
+    else if (len < 20) score += 5;
+    else score += 10;
+    
+    // Numbers (15 pts)
+    if (/\d/.test(title)) score += 15;
+    
+    // Questions (15 pts)
+    if (title.includes('?')) score += 15;
+    
+    // Power words (15 pts)
+    const powerWords = ['amazing', 'incredible', 'secret', 'ultimate', 'best', 'worst', 'insane', 'shocking', 'finally', 'truth'];
+    const lowerTitle = title.toLowerCase();
+    if (powerWords.some(w => lowerTitle.includes(w))) score += 15;
+    
+    // Emoji (10 pts)
+    const emojiMatch = title.match(/[\u{1F300}-\u{1F9FF}]/gu);
+    if (emojiMatch && emojiMatch.length <= 2) score += 10;
+    else if (emojiMatch && emojiMatch.length > 2) score += 3;
+    
+    // Brackets (10 pts)
+    if (/[\[\(]/.test(title)) score += 10;
+    
+    // Caps (10 pts)
+    const capsWords = (title.match(/\b[A-Z]{2,}\b/g) || []).length;
+    if (capsWords === 1) score += 10;
+    else if (capsWords > 2) score -= 5;
+    
+    return Math.max(0, Math.min(100, score));
+  }
+  
+  levenshteinDistance(a, b) {
+    if (!a || !b) return Math.max((a || '').length, (b || '').length);
+    const matrix = [];
+    for (let i = 0; i <= b.length; i++) matrix[i] = [i];
+    for (let j = 0; j <= a.length; j++) matrix[0][j] = j;
+    for (let i = 1; i <= b.length; i++) {
+      for (let j = 1; j <= a.length; j++) {
+        if (b.charAt(i-1) === a.charAt(j-1)) {
+          matrix[i][j] = matrix[i-1][j-1];
+        } else {
+          matrix[i][j] = Math.min(matrix[i-1][j-1]+1, matrix[i][j-1]+1, matrix[i-1][j]+1);
+        }
+      }
+    }
+    return matrix[b.length][a.length];
+  }
+  
+  detectChangeType(oldTitle, newTitle) {
+    const oldLower = oldTitle.toLowerCase();
+    const newLower = newTitle.toLowerCase();
+    
+    // Check for specific change types
+    if (newTitle.length > oldTitle.length + 5) return '+words';
+    if (newTitle.length < oldTitle.length - 5) return '-words';
+    if (/\d/.test(newTitle) && !/\d/.test(oldTitle)) return '+number';
+    if (newTitle.includes('?') && !oldTitle.includes('?')) return '+question';
+    if (/[\[\(]/.test(newTitle) && !/[\[\(]/.test(oldTitle)) return '+bracket';
+    if (/[\u{1F300}-\u{1F9FF}]/gu.test(newTitle) && !/[\u{1F300}-\u{1F9FF}]/gu.test(oldTitle)) return '+emoji';
+    
+    const powerWords = ['amazing', 'incredible', 'secret', 'ultimate', 'best', 'worst', 'insane', 'shocking', 'finally', 'truth'];
+    const oldHasPower = powerWords.some(w => oldLower.includes(w));
+    const newHasPower = powerWords.some(w => newLower.includes(w));
+    if (newHasPower && !oldHasPower) return '+power';
+    
+    return 'edit';
+  }
+  
+  renderTitleEvolution() {
+    const timeline = document.getElementById('evolution-timeline');
+    const trendEl = document.getElementById('evolution-trend');
+    
+    if (!timeline || !trendEl) return;
+    
+    if (this.titleEvolution.length === 0) {
+      timeline.innerHTML = '<div class="evolution-empty">Start typing to track your title evolution</div>';
+      trendEl.textContent = '';
+      trendEl.className = 'evolution-trend';
+      return;
+    }
+    
+    // Calculate trend
+    const trend = this.calculateEvolutionTrend();
+    trendEl.textContent = trend.text;
+    trendEl.className = `evolution-trend ${trend.type}`;
+    
+    // Render items (most recent first)
+    const items = [...this.titleEvolution].reverse();
+    timeline.innerHTML = items.map((item, idx) => {
+      const versionNum = this.titleEvolution.length - idx;
+      const isCurrent = idx === 0;
+      const prevScore = idx < items.length - 1 ? items[idx + 1].score : null;
+      const scoreDiff = prevScore !== null ? item.score - prevScore : 0;
+      
+      const scoreClass = item.score >= 70 ? 'great' : item.score >= 50 ? 'good' : item.score >= 30 ? 'fair' : 'poor';
+      const diffClass = scoreDiff > 0 ? 'positive' : scoreDiff < 0 ? 'negative' : 'neutral';
+      const diffText = scoreDiff > 0 ? `+${scoreDiff}` : scoreDiff < 0 ? `${scoreDiff}` : '±0';
+      
+      const timeAgo = this.formatTimeAgo(item.time);
+      const changeLabel = this.getChangeLabel(item.changeType);
+      
+      return `
+        <div class="evolution-item ${isCurrent ? 'current' : ''}" data-index="${this.titleEvolution.length - idx - 1}">
+          <div class="evolution-version">
+            <span class="evolution-number">v${versionNum}</span>
+            ${prevScore !== null ? `<span class="evolution-diff ${diffClass}">${diffText}</span>` : ''}
+          </div>
+          <div class="evolution-content">
+            <div class="evolution-text" title="${this.escapeHtml(item.title)}">${this.escapeHtml(item.title)}</div>
+            <div class="evolution-meta">
+              <span class="evolution-time">${timeAgo}</span>
+              ${changeLabel ? `<span class="evolution-change">${changeLabel}</span>` : ''}
+            </div>
+          </div>
+          <div class="evolution-score">
+            <span class="evolution-score-value ${scoreClass}">${item.score}</span>
+            <span class="evolution-score-label">score</span>
+          </div>
+          ${!isCurrent ? '<span class="evolution-restore">restore</span>' : ''}
+        </div>
+      `;
+    }).join('');
+    
+    // Add click handlers
+    timeline.querySelectorAll('.evolution-item:not(.current)').forEach(item => {
+      item.addEventListener('click', () => {
+        const idx = parseInt(item.dataset.index);
+        this.restoreTitleVersion(idx);
+      });
+    });
+  }
+  
+  calculateEvolutionTrend() {
+    if (this.titleEvolution.length < 2) {
+      return { text: '', type: '' };
+    }
+    
+    // Compare first and last scores
+    const first = this.titleEvolution[0].score;
+    const last = this.titleEvolution[this.titleEvolution.length - 1].score;
+    const diff = last - first;
+    
+    // Also check recent trend (last 3)
+    let recentTrend = 0;
+    if (this.titleEvolution.length >= 3) {
+      const recent = this.titleEvolution.slice(-3);
+      recentTrend = recent[2].score - recent[0].score;
+    }
+    
+    if (diff > 10 || recentTrend > 5) {
+      return { text: '📈 Improving', type: 'improving' };
+    } else if (diff < -10 || recentTrend < -5) {
+      return { text: '📉 Declining', type: 'declining' };
+    } else {
+      return { text: '→ Stable', type: 'stable' };
+    }
+  }
+  
+  getChangeLabel(changeType) {
+    const labels = {
+      '+words': '+ words',
+      '-words': '- words',
+      '+number': '+ number',
+      '+question': '+ question',
+      '+bracket': '+ bracket',
+      '+emoji': '+ emoji',
+      '+power': '+ power word',
+      'edit': null
+    };
+    return labels[changeType] || null;
+  }
+  
+  formatTimeAgo(timestamp) {
+    const seconds = Math.floor((Date.now() - timestamp) / 1000);
+    if (seconds < 60) return 'just now';
+    const minutes = Math.floor(seconds / 60);
+    if (minutes < 60) return `${minutes}m ago`;
+    const hours = Math.floor(minutes / 60);
+    return `${hours}h ago`;
+  }
+  
+  escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+  
+  restoreTitleVersion(index) {
+    if (index < 0 || index >= this.titleEvolution.length) return;
+    
+    const version = this.titleEvolution[index];
+    const input = document.getElementById('title-input');
+    
+    if (input && version) {
+      input.value = version.title;
+      input.dispatchEvent(new Event('input'));
+      this.showToast(`Restored v${index + 1}`, 'success');
+    }
+  }
+  
+  loadTitleEvolution() {
+    try {
+      const saved = localStorage.getItem('yta_title_evolution');
+      if (saved) {
+        const data = JSON.parse(saved);
+        // Only load if from today (session-based)
+        const today = new Date().toDateString();
+        if (data.date === today) {
+          this.titleEvolution = data.versions || [];
+          this.lastTrackedTitle = this.titleEvolution.length > 0 
+            ? this.titleEvolution[this.titleEvolution.length - 1].title 
+            : '';
+          this.renderTitleEvolution();
+        }
+      }
+    } catch (e) {
+      console.error('Failed to load title evolution:', e);
+    }
+  }
+  
+  saveTitleEvolution() {
+    try {
+      const data = {
+        date: new Date().toDateString(),
+        versions: this.titleEvolution
+      };
+      localStorage.setItem('yta_title_evolution', JSON.stringify(data));
+    } catch (e) {
+      console.error('Failed to save title evolution:', e);
+    }
+  }
+  
+  clearTitleEvolution() {
+    this.titleEvolution = [];
+    this.lastTrackedTitle = '';
+    localStorage.removeItem('yta_title_evolution');
+    this.renderTitleEvolution();
+    this.showToast('Edit history cleared', 'success');
   }
   
   updateTruncationPreview(title) {
