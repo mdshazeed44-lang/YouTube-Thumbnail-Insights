@@ -1301,6 +1301,150 @@
             </div>
           </div>
 
+          <!-- Target Audience Analyzer -->
+          <div id="audience-section" class="audience-section hidden">
+            <h4>🎯 Target Audience Analyzer</h4>
+            <p class="section-desc">Who will this title attract? Understand your likely viewers based on language and content signals</p>
+            
+            <div class="audience-main">
+              <div class="audience-score-display">
+                <div class="audience-match-circle">
+                  <span id="audience-match-score" class="audience-match-value">0</span>
+                  <span class="audience-match-label">Audience Match</span>
+                </div>
+                <div class="audience-verdict-box">
+                  <span id="audience-verdict" class="audience-verdict">-</span>
+                  <span id="audience-niche-fit" class="audience-niche-fit">Select a niche above</span>
+                </div>
+              </div>
+              
+              <div class="audience-grid">
+                <!-- Demographics -->
+                <div class="audience-card">
+                  <h5>👥 Likely Demographics</h5>
+                  <div class="demographics-bars" id="demographics-bars">
+                    <div class="demo-row">
+                      <span class="demo-label">13-17</span>
+                      <div class="demo-bar"><div class="demo-fill" data-age="teen"></div></div>
+                      <span class="demo-pct" data-age="teen">0%</span>
+                    </div>
+                    <div class="demo-row">
+                      <span class="demo-label">18-24</span>
+                      <div class="demo-bar"><div class="demo-fill" data-age="young"></div></div>
+                      <span class="demo-pct" data-age="young">0%</span>
+                    </div>
+                    <div class="demo-row">
+                      <span class="demo-label">25-34</span>
+                      <div class="demo-bar"><div class="demo-fill" data-age="adult"></div></div>
+                      <span class="demo-pct" data-age="adult">0%</span>
+                    </div>
+                    <div class="demo-row">
+                      <span class="demo-label">35-44</span>
+                      <div class="demo-bar"><div class="demo-fill" data-age="mid"></div></div>
+                      <span class="demo-pct" data-age="mid">0%</span>
+                    </div>
+                    <div class="demo-row">
+                      <span class="demo-label">45+</span>
+                      <div class="demo-bar"><div class="demo-fill" data-age="mature"></div></div>
+                      <span class="demo-pct" data-age="mature">0%</span>
+                    </div>
+                  </div>
+                  <div class="primary-demo" id="primary-demo">
+                    <span class="demo-icon">👤</span>
+                    <span class="demo-text">Score a title to see demographics</span>
+                  </div>
+                </div>
+                
+                <!-- Viewer Intent -->
+                <div class="audience-card">
+                  <h5>🎬 Viewer Intent</h5>
+                  <div class="intent-grid" id="intent-grid">
+                    <div class="intent-item" data-intent="entertainment">
+                      <span class="intent-icon">🎭</span>
+                      <span class="intent-label">Entertainment</span>
+                      <span class="intent-score">0%</span>
+                    </div>
+                    <div class="intent-item" data-intent="learning">
+                      <span class="intent-icon">📚</span>
+                      <span class="intent-label">Learning</span>
+                      <span class="intent-score">0%</span>
+                    </div>
+                    <div class="intent-item" data-intent="problem">
+                      <span class="intent-icon">🔧</span>
+                      <span class="intent-label">Problem Solving</span>
+                      <span class="intent-score">0%</span>
+                    </div>
+                    <div class="intent-item" data-intent="inspiration">
+                      <span class="intent-icon">✨</span>
+                      <span class="intent-label">Inspiration</span>
+                      <span class="intent-score">0%</span>
+                    </div>
+                    <div class="intent-item" data-intent="news">
+                      <span class="intent-icon">📰</span>
+                      <span class="intent-label">Staying Informed</span>
+                      <span class="intent-score">0%</span>
+                    </div>
+                    <div class="intent-item" data-intent="purchase">
+                      <span class="intent-icon">🛒</span>
+                      <span class="intent-label">Purchase Decision</span>
+                      <span class="intent-score">0%</span>
+                    </div>
+                  </div>
+                  <div class="primary-intent" id="primary-intent">
+                    <span class="intent-dominant-icon">🎯</span>
+                    <span class="intent-dominant-text">Score a title to see viewer intent</span>
+                  </div>
+                </div>
+                
+                <!-- Content Expectations -->
+                <div class="audience-card wide">
+                  <h5>📋 Content Expectations</h5>
+                  <p class="card-hint">What viewers expect to see after reading this title</p>
+                  <div class="expectations-list" id="expectations-list">
+                    <div class="expectation-empty">Score a title to see content expectations</div>
+                  </div>
+                </div>
+                
+                <!-- Audience Interests -->
+                <div class="audience-card">
+                  <h5>💡 Likely Interests</h5>
+                  <div class="interests-cloud" id="interests-cloud">
+                    <span class="interest-empty">Score a title to see interests</span>
+                  </div>
+                </div>
+                
+                <!-- Niche Match Analysis -->
+                <div class="audience-card">
+                  <h5>📊 Niche Alignment</h5>
+                  <div class="niche-analysis" id="niche-analysis">
+                    <div class="niche-match-meter">
+                      <div class="niche-bar">
+                        <div class="niche-fill" id="niche-fill"></div>
+                      </div>
+                      <div class="niche-scale">
+                        <span>Misaligned</span>
+                        <span>Perfect Fit</span>
+                      </div>
+                    </div>
+                    <div class="niche-signals" id="niche-signals">
+                      <span class="signals-empty">Select a niche to see alignment</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              
+              <div class="audience-insights" id="audience-insights">
+                <h5>💡 Targeting Insights</h5>
+                <div class="insights-list" id="audience-insights-list"></div>
+              </div>
+            </div>
+            
+            <div class="audience-tip">
+              <span class="tip-icon">🎓</span>
+              <span class="tip-text">Titles that clearly signal their target audience tend to have higher engagement — viewers self-select when they know the content is for them.</span>
+            </div>
+          </div>
+
           <!-- Generated Variations -->
           <div id="variations-results" class="variations-results hidden">
             <h3>🎨 Title Variations</h3>

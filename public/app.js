@@ -1740,6 +1740,9 @@ class TitleAnalyzer {
       // Fetch and display Psychology Deep Dive
       this.fetchPsychology(title);
 
+      // Fetch and display Target Audience Analysis
+      this.fetchAudience(title);
+
     } catch (e) {
       console.error('Scoring failed:', e);
       alert('Scoring failed. Check console.');
@@ -3183,6 +3186,173 @@ class TitleAnalyzer {
         document.getElementById('psychology-insights').classList.remove('hidden');
       } else {
         document.getElementById('psychology-insights').classList.add('hidden');
+      }
+    }
+  }
+
+  // Target Audience Analysis
+  async fetchAudience(title) {
+    const section = document.getElementById('audience-section');
+    if (!section || !title) return;
+    
+    const niche = document.getElementById('target-niche')?.value || '';
+    
+    try {
+      const res = await fetch('/api/audience', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, niche })
+      });
+      
+      const data = await res.json();
+      
+      if (data.error) {
+        section.classList.add('hidden');
+        return;
+      }
+      
+      this.renderAudience(data);
+      section.classList.remove('hidden');
+      
+    } catch (e) {
+      console.error('Audience fetch failed:', e);
+      section.classList.add('hidden');
+    }
+  }
+  
+  renderAudience(data) {
+    const section = document.getElementById('audience-section');
+    if (!section || !data) return;
+    
+    // Update score display
+    document.getElementById('audience-match-score').textContent = data.matchScore;
+    document.getElementById('audience-verdict').textContent = data.verdict;
+    document.getElementById('audience-niche-fit').textContent = data.nicheFit;
+    
+    // Update demographics bars
+    if (data.demographics) {
+      const ages = ['teen', 'young', 'adult', 'mid', 'mature'];
+      ages.forEach(age => {
+        const pct = data.demographics[age] || 0;
+        const fill = document.querySelector(`.demo-fill[data-age="${age}"]`);
+        const pctEl = document.querySelector(`.demo-pct[data-age="${age}"]`);
+        if (fill) fill.style.width = `${pct}%`;
+        if (pctEl) pctEl.textContent = `${pct}%`;
+      });
+      
+      // Update primary demographic
+      const primaryDemoEl = document.getElementById('primary-demo');
+      if (primaryDemoEl && data.primaryDemo) {
+        primaryDemoEl.innerHTML = `
+          <span class="demo-icon">${data.primaryDemo.icon}</span>
+          <span class="demo-text">${this.escapeHtml(data.primaryDemo.text)}</span>
+        `;
+      }
+    }
+    
+    // Update viewer intent
+    if (data.intent) {
+      const intents = ['entertainment', 'learning', 'problem', 'inspiration', 'news', 'purchase'];
+      let maxIntent = { name: '', score: 0 };
+      
+      intents.forEach(intent => {
+        const score = data.intent[intent] || 0;
+        const item = document.querySelector(`.intent-item[data-intent="${intent}"]`);
+        const scoreEl = item?.querySelector('.intent-score');
+        
+        if (scoreEl) scoreEl.textContent = `${score}%`;
+        if (item) {
+          item.classList.toggle('active', score > 30);
+          item.classList.remove('dominant');
+        }
+        
+        if (score > maxIntent.score) {
+          maxIntent = { name: intent, score };
+        }
+      });
+      
+      // Mark dominant intent
+      const dominantItem = document.querySelector(`.intent-item[data-intent="${maxIntent.name}"]`);
+      if (dominantItem && maxIntent.score > 40) {
+        dominantItem.classList.add('dominant');
+      }
+      
+      // Update primary intent
+      const primaryIntentEl = document.getElementById('primary-intent');
+      if (primaryIntentEl && data.primaryIntent) {
+        primaryIntentEl.innerHTML = `
+          <span class="intent-dominant-icon">${data.primaryIntent.icon}</span>
+          <span class="intent-dominant-text">${this.escapeHtml(data.primaryIntent.text)}</span>
+        `;
+      }
+    }
+    
+    // Update content expectations
+    const expectationsEl = document.getElementById('expectations-list');
+    if (expectationsEl && data.expectations) {
+      if (data.expectations.length > 0) {
+        expectationsEl.innerHTML = data.expectations.map(e => `
+          <div class="expectation-item">
+            <span class="expectation-icon">${e.icon}</span>
+            <div class="expectation-content">
+              <p class="expectation-text">${this.escapeHtml(e.text)}</p>
+              <span class="expectation-strength">${this.escapeHtml(e.strength)}</span>
+            </div>
+          </div>
+        `).join('');
+      } else {
+        expectationsEl.innerHTML = '<div class="expectation-empty">Score a title to see content expectations</div>';
+      }
+    }
+    
+    // Update interests cloud
+    const interestsEl = document.getElementById('interests-cloud');
+    if (interestsEl && data.interests) {
+      if (data.interests.length > 0) {
+        interestsEl.innerHTML = data.interests.map(i => `
+          <span class="interest-tag${i.strong ? ' strong' : ''}">
+            <span class="interest-icon">${i.icon}</span>
+            ${this.escapeHtml(i.name)}
+          </span>
+        `).join('');
+      } else {
+        interestsEl.innerHTML = '<span class="interest-empty">Score a title to see interests</span>';
+      }
+    }
+    
+    // Update niche analysis
+    const nicheFillEl = document.getElementById('niche-fill');
+    if (nicheFillEl) {
+      nicheFillEl.style.width = `${data.nicheAlignment || 0}%`;
+    }
+    
+    const nicheSignalsEl = document.getElementById('niche-signals');
+    if (nicheSignalsEl && data.nicheSignals) {
+      if (data.nicheSignals.length > 0) {
+        nicheSignalsEl.innerHTML = data.nicheSignals.map(s => `
+          <div class="niche-signal ${s.type}">
+            <span>${s.icon}</span>
+            <span>${this.escapeHtml(s.text)}</span>
+          </div>
+        `).join('');
+      } else {
+        nicheSignalsEl.innerHTML = '<span class="signals-empty">Select a niche to see alignment</span>';
+      }
+    }
+    
+    // Update insights
+    const insightsEl = document.getElementById('audience-insights-list');
+    if (insightsEl && data.insights) {
+      if (data.insights.length > 0) {
+        insightsEl.innerHTML = data.insights.map(i => `
+          <div class="audience-insight ${i.type}">
+            <span class="insight-icon">${i.icon}</span>
+            <span class="insight-text">${this.escapeHtml(i.text)}</span>
+          </div>
+        `).join('');
+        document.getElementById('audience-insights').classList.remove('hidden');
+      } else {
+        document.getElementById('audience-insights').classList.add('hidden');
       }
     }
   }

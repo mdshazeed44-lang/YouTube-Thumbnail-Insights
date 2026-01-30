@@ -9124,3 +9124,488 @@ select:focus {
     text-align: center;
   }
 }
+
+/* ===========================================
+   Target Audience Analyzer
+   =========================================== */
+
+.audience-section {
+  background: var(--surface);
+  border-radius: 16px;
+  padding: 24px;
+  margin-top: 24px;
+}
+
+.audience-section h4 {
+  margin: 0 0 4px 0;
+  font-size: 1.3rem;
+  color: var(--text);
+}
+
+.audience-section .section-desc {
+  color: var(--text-secondary);
+  margin: 0 0 20px 0;
+}
+
+.audience-main {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.audience-score-display {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 20px;
+  background: var(--bg);
+  border-radius: 12px;
+  border: 1px solid var(--border);
+}
+
+.audience-match-circle {
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark, #4361ee) 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.audience-match-value {
+  font-size: 2rem;
+  font-weight: bold;
+  color: white;
+}
+
+.audience-match-label {
+  font-size: 0.7rem;
+  color: rgba(255,255,255,0.8);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.audience-verdict-box {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.audience-verdict {
+  font-size: 1.3rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.audience-niche-fit {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+
+.audience-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+}
+
+.audience-card {
+  background: var(--bg);
+  border-radius: 12px;
+  padding: 16px;
+  border: 1px solid var(--border);
+}
+
+.audience-card.wide {
+  grid-column: span 2;
+}
+
+.audience-card h5 {
+  margin: 0 0 12px 0;
+  font-size: 1rem;
+  color: var(--text);
+}
+
+.audience-card .card-hint {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  margin: -8px 0 12px 0;
+}
+
+/* Demographics Bars */
+.demographics-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.demo-row {
+  display: grid;
+  grid-template-columns: 50px 1fr 40px;
+  align-items: center;
+  gap: 8px;
+}
+
+.demo-label {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.demo-bar {
+  height: 8px;
+  background: var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.demo-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--primary), var(--success, #10b981));
+  border-radius: 4px;
+  width: 0%;
+  transition: width 0.5s ease;
+}
+
+.demo-pct {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  text-align: right;
+}
+
+.primary-demo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--surface);
+  border-radius: 8px;
+  font-size: 0.85rem;
+}
+
+.demo-icon {
+  font-size: 1.2rem;
+}
+
+.demo-text {
+  color: var(--text);
+}
+
+/* Viewer Intent Grid */
+.intent-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.intent-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 10px 8px;
+  background: var(--surface);
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  transition: all 0.3s ease;
+}
+
+.intent-item.active {
+  border-color: var(--primary);
+  background: rgba(67, 97, 238, 0.1);
+}
+
+.intent-item.dominant {
+  border-color: var(--success, #10b981);
+  background: rgba(16, 185, 129, 0.1);
+  box-shadow: 0 0 10px rgba(16, 185, 129, 0.2);
+}
+
+.intent-icon {
+  font-size: 1.3rem;
+  margin-bottom: 4px;
+}
+
+.intent-label {
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.intent-score {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text);
+  margin-top: 4px;
+}
+
+.primary-intent {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--surface);
+  border-radius: 8px;
+  font-size: 0.85rem;
+}
+
+.intent-dominant-icon {
+  font-size: 1.1rem;
+}
+
+.intent-dominant-text {
+  color: var(--text);
+}
+
+/* Content Expectations */
+.expectations-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.expectation-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--surface);
+  border-radius: 8px;
+  border-left: 3px solid var(--primary);
+}
+
+.expectation-icon {
+  font-size: 1.1rem;
+  flex-shrink: 0;
+}
+
+.expectation-content {
+  flex: 1;
+}
+
+.expectation-text {
+  font-size: 0.9rem;
+  color: var(--text);
+  margin: 0;
+}
+
+.expectation-strength {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.expectation-empty {
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  font-style: italic;
+  padding: 12px;
+  text-align: center;
+}
+
+/* Interests Cloud */
+.interests-cloud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 60px;
+}
+
+.interest-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 12px;
+  background: var(--surface);
+  border-radius: 20px;
+  font-size: 0.85rem;
+  color: var(--text);
+  border: 1px solid var(--border);
+  transition: all 0.3s ease;
+}
+
+.interest-tag.strong {
+  background: rgba(67, 97, 238, 0.15);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.interest-tag .interest-icon {
+  font-size: 0.9rem;
+}
+
+.interest-empty {
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  font-style: italic;
+}
+
+/* Niche Analysis */
+.niche-analysis {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.niche-match-meter {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.niche-bar {
+  height: 10px;
+  background: var(--border);
+  border-radius: 5px;
+  overflow: hidden;
+}
+
+.niche-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #ef4444, #f59e0b, #10b981);
+  border-radius: 5px;
+  width: 0%;
+  transition: width 0.5s ease;
+}
+
+.niche-scale {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+}
+
+.niche-signals {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.niche-signal {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background: var(--surface);
+  border-radius: 6px;
+  font-size: 0.8rem;
+}
+
+.niche-signal.positive {
+  border-left: 3px solid var(--success, #10b981);
+}
+
+.niche-signal.negative {
+  border-left: 3px solid var(--error, #ef4444);
+}
+
+.niche-signal.neutral {
+  border-left: 3px solid var(--warning, #f59e0b);
+}
+
+.signals-empty {
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  font-style: italic;
+  text-align: center;
+  padding: 8px;
+}
+
+/* Audience Insights */
+.audience-insights {
+  background: var(--bg);
+  border-radius: 12px;
+  padding: 16px;
+  border: 1px solid var(--border);
+}
+
+.audience-insights h5 {
+  margin: 0 0 12px 0;
+  font-size: 1rem;
+  color: var(--text);
+}
+
+.audience-insights .insights-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.audience-insight {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--surface);
+  border-radius: 8px;
+}
+
+.audience-insight.positive {
+  border-left: 3px solid var(--success, #10b981);
+}
+
+.audience-insight.warning {
+  border-left: 3px solid var(--warning, #f59e0b);
+}
+
+.audience-insight.tip {
+  border-left: 3px solid var(--primary);
+}
+
+.insight-icon {
+  font-size: 1.1rem;
+  flex-shrink: 0;
+}
+
+.insight-text {
+  font-size: 0.9rem;
+  color: var(--text);
+  line-height: 1.4;
+}
+
+/* Audience Tip */
+.audience-tip {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 16px;
+  background: rgba(67, 97, 238, 0.1);
+  border-radius: 10px;
+  margin-top: 16px;
+}
+
+.audience-tip .tip-icon {
+  font-size: 1.2rem;
+}
+
+.audience-tip .tip-text {
+  font-size: 0.9rem;
+  color: var(--text);
+  line-height: 1.5;
+}
+
+/* Mobile adjustments for Audience */
+@media (max-width: 768px) {
+  .audience-section {
+    padding: 16px;
+  }
+  
+  .audience-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .audience-card.wide {
+    grid-column: span 1;
+  }
+  
+  .audience-score-display {
+    flex-direction: column;
+    text-align: center;
+  }
+  
+  .intent-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}

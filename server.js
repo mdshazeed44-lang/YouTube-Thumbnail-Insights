@@ -3604,6 +3604,423 @@ app.post('/api/psychology', express.json(), (req, res) => {
   }
 });
 
+// Target Audience Analysis
+app.post('/api/audience', express.json(), (req, res) => {
+  try {
+    const { title, niche } = req.body;
+    
+    if (!title || typeof title !== 'string') {
+      return res.status(400).json({ error: 'title string is required' });
+    }
+    
+    const result = analyzeAudience(title, niche || '');
+    res.json(result);
+  } catch (error) {
+    console.error('Audience analysis error:', error);
+    res.status(500).json({ error: 'Audience analysis failed' });
+  }
+});
+
+function analyzeAudience(title, niche) {
+  const lower = title.toLowerCase();
+  const words = lower.split(/\s+/);
+  
+  // Demographics signals
+  const demoSignals = {
+    teen: {
+      words: ['tiktok', 'roblox', 'fortnite', 'minecraft', 'trending', 'viral', 'challenge', 'prank', 'meme', 'gen z', 'no cap', 'fr fr', 'slay', 'bussin', 'bestie', 'school', 'homework', 'high school'],
+      emoji: ['😂', '💀', '🔥', '😭', '✨', '🙌'],
+      weight: 0
+    },
+    young: {
+      words: ['startup', 'side hustle', 'passive income', 'investing', 'crypto', 'nft', 'gym', 'fitness', 'aesthetic', 'grind', 'productivity', 'morning routine', 'college', 'university', 'career', 'job', 'dating', 'relationship', 'apartment'],
+      emoji: ['💪', '📈', '🚀', '💰'],
+      weight: 0
+    },
+    adult: {
+      words: ['professional', 'business', 'leadership', 'management', 'salary', 'negotiate', 'mortgage', 'wedding', 'marriage', 'baby', 'parenting', 'kids', 'career', 'promotion', 'home', 'house'],
+      emoji: ['👔', '🏠', '👶'],
+      weight: 0
+    },
+    mid: {
+      words: ['retirement', 'investment', 'portfolio', '401k', 'college fund', 'teenager', 'empty nest', 'midlife', 'health', 'cholesterol', 'blood pressure', 'doctor', 'aging'],
+      emoji: ['📊', '🏡'],
+      weight: 0
+    },
+    mature: {
+      words: ['retirement', 'grandchildren', 'medicare', 'social security', 'pension', 'estate', 'legacy', 'wisdom', 'tradition', 'classic', 'vintage', 'memory', 'history'],
+      emoji: ['🌅', '📚'],
+      weight: 0
+    }
+  };
+  
+  // Intent signals
+  const intentSignals = {
+    entertainment: {
+      words: ['funny', 'hilarious', 'prank', 'challenge', 'react', 'watch', 'reaction', 'try', 'taste', 'epic', 'fail', 'compilation', 'best', 'worst', 'crazy', 'insane', 'unbelievable', 'unexpected', 'satisfying', 'asmr'],
+      patterns: [/\breact(ing|ion)?\b/, /\bwatch(ing)?\b/, /\btry(ing)?\b/, /\bepic\b/, /\bfail\b/],
+      weight: 0
+    },
+    learning: {
+      words: ['learn', 'tutorial', 'guide', 'course', 'explained', 'understand', 'basics', 'beginner', 'advanced', 'masterclass', 'lesson', 'education', 'how to', 'what is', 'why', 'history of'],
+      patterns: [/\bhow to\b/, /\bwhat is\b/, /\bwhy (do|does|is|are)\b/, /\blearn(ing)?\b/, /\bguide\b/],
+      weight: 0
+    },
+    problem: {
+      words: ['fix', 'solve', 'solution', 'problem', 'issue', 'error', 'troubleshoot', 'repair', 'broken', 'not working', 'help', 'stuck', 'mistake', 'wrong', 'avoid'],
+      patterns: [/\bfix(ing|ed)?\b/, /\bsolv(e|ing)\b/, /\bnot working\b/, /\bwon't\b/, /\bcan't\b/],
+      weight: 0
+    },
+    inspiration: {
+      words: ['motivation', 'inspire', 'success', 'story', 'journey', 'transformation', 'changed', 'dream', 'achieve', 'goal', 'life', 'mindset', 'believe', 'possible', 'impossible'],
+      patterns: [/\bmy (journey|story)\b/, /\bchanged my life\b/, /\bhow i\b/, /\bi (achieved|made|built)\b/],
+      weight: 0
+    },
+    news: {
+      words: ['breaking', 'update', 'news', 'happening', 'just', 'new', 'announced', 'leaked', 'confirmed', 'official', 'latest', '2024', '2025', 'today', 'now', 'live'],
+      patterns: [/\bbreaking\b/, /\bjust (in|announced|leaked|happened)\b/, /\bnew(s)?\b/, /\b202[4-9]\b/],
+      weight: 0
+    },
+    purchase: {
+      words: ['review', 'unboxing', 'worth it', 'vs', 'versus', 'comparison', 'best', 'buy', 'buying guide', 'should you', 'honest', 'truth about', 'before you buy', 'months later', 'year later'],
+      patterns: [/\breview\b/, /\bvs\.?\b/, /\bworth (it|the)\b/, /\bshould (you|i)\b/, /\bbefore you buy\b/],
+      weight: 0
+    }
+  };
+  
+  // Interest areas mapping
+  const interestMap = {
+    tech: { icon: '💻', words: ['tech', 'computer', 'software', 'app', 'phone', 'iphone', 'android', 'gadget', 'ai', 'coding', 'programming'] },
+    gaming: { icon: '🎮', words: ['game', 'gaming', 'playstation', 'xbox', 'nintendo', 'pc', 'stream', 'gameplay', 'walkthrough', 'speedrun'] },
+    fitness: { icon: '💪', words: ['workout', 'fitness', 'gym', 'exercise', 'muscle', 'weight', 'training', 'cardio', 'yoga', 'diet', 'nutrition'] },
+    finance: { icon: '💰', words: ['money', 'invest', 'stock', 'crypto', 'wealth', 'budget', 'save', 'income', 'finance', 'business'] },
+    beauty: { icon: '💄', words: ['makeup', 'beauty', 'skincare', 'hair', 'fashion', 'style', 'outfit', 'glow', 'aesthetic', 'look'] },
+    food: { icon: '🍳', words: ['recipe', 'cook', 'food', 'eat', 'restaurant', 'meal', 'taste', 'chef', 'kitchen', 'bake'] },
+    travel: { icon: '✈️', words: ['travel', 'trip', 'vacation', 'destination', 'hotel', 'flight', 'explore', 'adventure', 'country', 'city'] },
+    music: { icon: '🎵', words: ['music', 'song', 'album', 'artist', 'band', 'concert', 'sing', 'guitar', 'piano', 'beat'] },
+    entertainment: { icon: '🎬', words: ['movie', 'film', 'tv', 'show', 'series', 'netflix', 'celebrity', 'drama', 'comedy', 'actor'] },
+    education: { icon: '📚', words: ['learn', 'study', 'school', 'science', 'history', 'math', 'language', 'skill', 'course', 'knowledge'] },
+    diy: { icon: '🔨', words: ['diy', 'craft', 'make', 'build', 'project', 'home improvement', 'renovation', 'design', 'create', 'handmade'] },
+    lifestyle: { icon: '🌿', words: ['routine', 'life', 'day in', 'vlog', 'morning', 'night', 'productive', 'minimalist', 'organize', 'self care'] }
+  };
+  
+  // Calculate demographic weights
+  Object.keys(demoSignals).forEach(age => {
+    const signals = demoSignals[age];
+    signals.words.forEach(word => {
+      if (lower.includes(word)) signals.weight += 15;
+    });
+    signals.emoji.forEach(e => {
+      if (title.includes(e)) signals.weight += 10;
+    });
+  });
+  
+  // Default distribution if no signals
+  let totalDemoWeight = Object.values(demoSignals).reduce((sum, s) => sum + s.weight, 0);
+  if (totalDemoWeight === 0) {
+    // Default: young adult skew for YouTube
+    demoSignals.teen.weight = 15;
+    demoSignals.young.weight = 30;
+    demoSignals.adult.weight = 30;
+    demoSignals.mid.weight = 15;
+    demoSignals.mature.weight = 10;
+    totalDemoWeight = 100;
+  }
+  
+  // Normalize demographics
+  const demographics = {};
+  let primaryAge = { name: '', pct: 0 };
+  Object.keys(demoSignals).forEach(age => {
+    const pct = Math.round((demoSignals[age].weight / totalDemoWeight) * 100);
+    demographics[age] = pct;
+    if (pct > primaryAge.pct) {
+      primaryAge = { name: age, pct };
+    }
+  });
+  
+  // Calculate intent weights
+  Object.keys(intentSignals).forEach(intent => {
+    const signals = intentSignals[intent];
+    signals.words.forEach(word => {
+      if (lower.includes(word)) signals.weight += 12;
+    });
+    signals.patterns.forEach(pattern => {
+      if (pattern.test(lower)) signals.weight += 15;
+    });
+  });
+  
+  // Default intent distribution
+  let totalIntentWeight = Object.values(intentSignals).reduce((sum, s) => sum + s.weight, 0);
+  if (totalIntentWeight === 0) {
+    intentSignals.entertainment.weight = 40;
+    intentSignals.learning.weight = 30;
+    totalIntentWeight = 70;
+  }
+  
+  // Normalize intents
+  const intent = {};
+  let primaryIntent = { name: '', pct: 0 };
+  Object.keys(intentSignals).forEach(i => {
+    const pct = Math.round((intentSignals[i].weight / totalIntentWeight) * 100);
+    intent[i] = Math.min(100, pct);
+    if (pct > primaryIntent.pct) {
+      primaryIntent = { name: i, pct };
+    }
+  });
+  
+  // Generate content expectations
+  const expectations = [];
+  
+  if (lower.includes('how to') || lower.includes('tutorial') || lower.includes('guide')) {
+    expectations.push({ icon: '📋', text: 'Step-by-step instructions or demonstration', strength: 'Strong expectation' });
+  }
+  if (lower.includes('review') || lower.includes('honest')) {
+    expectations.push({ icon: '⚖️', text: 'Balanced pros and cons assessment', strength: 'Strong expectation' });
+  }
+  if (lower.includes('vs') || lower.includes('versus') || lower.includes('comparison')) {
+    expectations.push({ icon: '🔄', text: 'Side-by-side feature comparison', strength: 'Strong expectation' });
+  }
+  if (/\d+\s*(tips?|ways?|secrets?|tricks?|hacks?)/.test(lower)) {
+    expectations.push({ icon: '📝', text: `List format with specific number of items`, strength: 'Strong expectation' });
+  }
+  if (lower.includes('story') || lower.includes('journey') || /\bi (tried|did|made|went)\b/.test(lower)) {
+    expectations.push({ icon: '📖', text: 'Personal narrative with beginning, middle, and outcome', strength: 'Moderate expectation' });
+  }
+  if (lower.includes('unboxing') || lower.includes('first look')) {
+    expectations.push({ icon: '📦', text: 'Reveal and initial impressions of a product', strength: 'Strong expectation' });
+  }
+  if (lower.includes('explained') || lower.includes('what is')) {
+    expectations.push({ icon: '💡', text: 'Clear explanation of concept or topic', strength: 'Strong expectation' });
+  }
+  if (lower.includes('truth') || lower.includes('secret') || lower.includes('nobody')) {
+    expectations.push({ icon: '🔓', text: 'Insider information or hidden details', strength: 'Moderate expectation' });
+  }
+  if (lower.includes('reaction') || lower.includes('react to')) {
+    expectations.push({ icon: '😲', text: 'Genuine emotional response to content', strength: 'Strong expectation' });
+  }
+  
+  // Default expectation if none found
+  if (expectations.length === 0) {
+    if (intentSignals.entertainment.weight > intentSignals.learning.weight) {
+      expectations.push({ icon: '🎭', text: 'Entertaining and engaging content', strength: 'General expectation' });
+    } else {
+      expectations.push({ icon: '📚', text: 'Informative and useful content', strength: 'General expectation' });
+    }
+  }
+  
+  // Identify interests from title
+  const interests = [];
+  Object.entries(interestMap).forEach(([category, data]) => {
+    const matches = data.words.filter(w => lower.includes(w));
+    if (matches.length > 0) {
+      interests.push({
+        icon: data.icon,
+        name: category.charAt(0).toUpperCase() + category.slice(1),
+        strong: matches.length >= 2
+      });
+    }
+  });
+  
+  // Default interests based on detected intent
+  if (interests.length === 0) {
+    if (intentSignals.entertainment.weight > 0) {
+      interests.push({ icon: '🎬', name: 'Entertainment', strong: false });
+    }
+    if (intentSignals.learning.weight > 0) {
+      interests.push({ icon: '📚', name: 'Learning', strong: false });
+    }
+  }
+  
+  // Niche alignment analysis
+  let nicheAlignment = 50;
+  const nicheSignals = [];
+  
+  const nicheKeywords = {
+    gaming: ['game', 'gaming', 'play', 'stream', 'gameplay', 'controller', 'console', 'pc', 'mobile', 'multiplayer', 'battle', 'quest', 'level', 'boss', 'gamer'],
+    tech: ['tech', 'device', 'gadget', 'app', 'software', 'review', 'specs', 'feature', 'update', 'release', 'iphone', 'android', 'laptop'],
+    education: ['learn', 'teach', 'explain', 'understand', 'study', 'course', 'lesson', 'tutorial', 'guide', 'beginner', 'advanced', 'tips', 'basics'],
+    entertainment: ['funny', 'comedy', 'react', 'prank', 'challenge', 'vlog', 'story', 'drama', 'celebrity', 'show'],
+    howto: ['how to', 'diy', 'tutorial', 'step by step', 'guide', 'tips', 'tricks', 'hack', 'easy', 'simple'],
+    music: ['song', 'music', 'cover', 'remix', 'beat', 'lyrics', 'album', 'artist', 'concert', 'playlist'],
+    news: ['breaking', 'update', 'news', 'latest', 'announce', 'reveal', 'confirm', 'report', '2024', '2025'],
+    fitness: ['workout', 'exercise', 'fitness', 'gym', 'muscle', 'weight', 'diet', 'nutrition', 'health', 'body'],
+    finance: ['money', 'invest', 'stock', 'crypto', 'income', 'wealth', 'budget', 'business', 'profit', 'financial']
+  };
+  
+  if (niche && nicheKeywords[niche]) {
+    const keywords = nicheKeywords[niche];
+    let matchCount = 0;
+    
+    keywords.forEach(keyword => {
+      if (lower.includes(keyword)) {
+        matchCount++;
+        nicheSignals.push({ icon: '✓', text: `Contains "${keyword}"`, type: 'positive' });
+      }
+    });
+    
+    nicheAlignment = Math.min(100, 30 + (matchCount * 15));
+    
+    if (matchCount === 0) {
+      nicheSignals.push({ icon: '⚠️', text: `No ${niche} keywords detected`, type: 'negative' });
+    }
+    
+    if (nicheAlignment >= 70) {
+      nicheSignals.push({ icon: '🎯', text: 'Strong niche alignment', type: 'positive' });
+    }
+  } else if (!niche) {
+    nicheSignals.push({ icon: 'ℹ️', text: 'Select a niche for alignment analysis', type: 'neutral' });
+  }
+  
+  // Generate insights
+  const insights = [];
+  
+  // Age-based insights
+  const ageLabels = {
+    teen: '13-17 (Gen Z/Alpha)',
+    young: '18-24 (Young Adults)',
+    adult: '25-34 (Millennials)',
+    mid: '35-44 (Mid-career)',
+    mature: '45+ (Gen X/Boomers)'
+  };
+  
+  if (primaryAge.pct > 40) {
+    insights.push({
+      icon: '👥',
+      text: `This title strongly targets ${ageLabels[primaryAge.name]} viewers.`,
+      type: 'positive'
+    });
+  } else {
+    insights.push({
+      icon: 'ℹ️',
+      text: `Title appeals broadly across age groups. Consider adding specific generational references to target more precisely.`,
+      type: 'tip'
+    });
+  }
+  
+  // Intent insights
+  const intentLabels = {
+    entertainment: 'entertainment seekers',
+    learning: 'learners seeking knowledge',
+    problem: 'problem solvers needing solutions',
+    inspiration: 'viewers seeking motivation',
+    news: 'people wanting updates',
+    purchase: 'buyers researching decisions'
+  };
+  
+  if (primaryIntent.pct > 50) {
+    insights.push({
+      icon: '🎯',
+      text: `Clear intent signal: primarily attracts ${intentLabels[primaryIntent.name]}.`,
+      type: 'positive'
+    });
+  }
+  
+  // Mixed intent warning
+  const strongIntents = Object.entries(intent).filter(([_, pct]) => pct > 30);
+  if (strongIntents.length > 2) {
+    insights.push({
+      icon: '⚠️',
+      text: `Mixed signals: title suggests multiple viewer intents. Consider focusing on one primary purpose.`,
+      type: 'warning'
+    });
+  }
+  
+  // Niche mismatch warning
+  if (niche && nicheAlignment < 50) {
+    insights.push({
+      icon: '⚠️',
+      text: `Low ${niche} alignment. Add niche-specific keywords to attract the right audience.`,
+      type: 'warning'
+    });
+  }
+  
+  // Expectation clarity
+  if (expectations.length >= 2) {
+    insights.push({
+      icon: '✅',
+      text: `Title sets clear content expectations — viewers will know what to expect.`,
+      type: 'positive'
+    });
+  }
+  
+  // Calculate overall match score
+  let matchScore = 50;
+  if (primaryAge.pct > 35) matchScore += 10;
+  if (primaryIntent.pct > 45) matchScore += 15;
+  if (expectations.length >= 2) matchScore += 10;
+  if (niche && nicheAlignment > 60) matchScore += 15;
+  if (interests.length >= 2) matchScore += 5;
+  matchScore = Math.min(100, matchScore);
+  
+  // Generate verdict
+  let verdict = 'Needs Clarity';
+  if (matchScore >= 85) verdict = 'Laser Targeted';
+  else if (matchScore >= 70) verdict = 'Well Targeted';
+  else if (matchScore >= 55) verdict = 'Moderately Targeted';
+  
+  // Generate niche fit text
+  let nicheFit = niche 
+    ? `${nicheAlignment}% aligned with ${niche.charAt(0).toUpperCase() + niche.slice(1)}` 
+    : 'Select a niche above for alignment analysis';
+  
+  // Primary demographic text
+  const primaryDemoText = {
+    teen: 'Primarily attracts 13-17 year olds (Gen Z/Alpha)',
+    young: 'Primarily attracts 18-24 year olds (Young Adults)',
+    adult: 'Primarily attracts 25-34 year olds (Millennials)',
+    mid: 'Primarily attracts 35-44 year olds (Mid-career)',
+    mature: 'Primarily attracts 45+ year olds (Gen X/Boomers)'
+  };
+  
+  const primaryDemoIcons = {
+    teen: '🧒',
+    young: '🧑',
+    adult: '👨',
+    mid: '🧑‍💼',
+    mature: '👴'
+  };
+  
+  // Primary intent text
+  const primaryIntentText = {
+    entertainment: '🎭 Viewers primarily want to be entertained',
+    learning: '📚 Viewers primarily want to learn something',
+    problem: '🔧 Viewers primarily want to solve a problem',
+    inspiration: '✨ Viewers primarily want inspiration or motivation',
+    news: '📰 Viewers primarily want to stay informed',
+    purchase: '🛒 Viewers primarily want to make a buying decision'
+  };
+  
+  const primaryIntentIcons = {
+    entertainment: '🎭',
+    learning: '📚',
+    problem: '🔧',
+    inspiration: '✨',
+    news: '📰',
+    purchase: '🛒'
+  };
+  
+  return {
+    matchScore,
+    verdict,
+    nicheFit,
+    demographics,
+    primaryDemo: {
+      icon: primaryDemoIcons[primaryAge.name] || '👤',
+      text: primaryDemoText[primaryAge.name] || 'Balanced age appeal'
+    },
+    intent,
+    primaryIntent: {
+      icon: primaryIntentIcons[primaryIntent.name] || '🎯',
+      text: primaryIntentText[primaryIntent.name] || 'Mixed viewer intent'
+    },
+    expectations,
+    interests,
+    nicheAlignment,
+    nicheSignals,
+    insights
+  };
+}
+
 // Generate title variations
 app.post('/api/generate', express.json(), (req, res) => {
   try {
