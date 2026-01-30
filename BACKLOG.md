@@ -23,6 +23,7 @@
 - ✅ PWA support (installable, offline mode)
 
 ## Completed Recently
+- ✅ Title Brainstormer (topic → 37 title ideas across 15 patterns, auto-scored, filtered by category, one-click use)
 - ✅ Voice & Tone Analyzer (understand title personality across 6 dimensions: Formality/Energy/Warmth/Confidence/Edge/Creativity, voice archetype detection with 8 archetypes, content-type fit recommendations, voice signals breakdown, brand consistency tips)
 - ✅ Title Memorability Analyzer (measures how likely viewers will remember and recall titles - chunking analysis based on Miller's Law, distinctive word detection, concrete imagery recognition, rhythm patterns (alliteration/comparisons), emotional word encoding, story elements, named entity detection, recall simulation showing what viewers will likely remember, improvement suggestions)
 - ✅ Title Energy Meter (visual gauge 1-10 from Zen to Explosive, measures title intensity through punctuation/CAPS/power words/emojis, content type matching for 13 content types with ideal energy ranges, energy factors breakdown with combo bonus, adjustment suggestions with one-click apply)
