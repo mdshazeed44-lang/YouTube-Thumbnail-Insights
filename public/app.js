@@ -341,6 +341,9 @@ class TitleAnalyzer {
     document.getElementById('clear-history').addEventListener('click', () => this.clearScoreHistory());
     this.loadScoreHistory();
 
+    // Load templates
+    this.loadTemplates();
+
     // Compare mode
     document.getElementById('compare-btn').addEventListener('click', () => this.showCompareMode());
     document.getElementById('close-compare').addEventListener('click', () => this.hideCompareMode());
@@ -944,6 +947,48 @@ class TitleAnalyzer {
   }
 
   // Score history (localStorage)
+  loadTemplates() {
+    const templates = [
+      { cat: 'Hook', text: 'I Tried [X] For 30 Days - Here\'s What Happened' },
+      { cat: 'Hook', text: 'The REAL Reason Why [X] Is [Y]' },
+      { cat: 'Hook', text: 'What Happens When You [X]?' },
+      { cat: 'List', text: '[N] [X] That Will Change Your Life' },
+      { cat: 'List', text: 'Top [N] [X] Mistakes (And How To Fix Them)' },
+      { cat: 'List', text: '[N] Things I Wish I Knew Before [X]' },
+      { cat: 'How-To', text: 'How To [X] In [Time] (Complete Guide)' },
+      { cat: 'How-To', text: 'The Ultimate Guide To [X] [Year]' },
+      { cat: 'How-To', text: '[X] Tutorial For Beginners' },
+      { cat: 'Story', text: 'I [Did X] And This Is What I Learned' },
+      { cat: 'Story', text: 'Why I Quit [X] (The Truth)' },
+      { cat: 'Story', text: 'My [X] Journey: From [A] to [B]' },
+      { cat: 'Reveal', text: 'The Secret To [X] Nobody Tells You' },
+      { cat: 'Reveal', text: '[X] Exposed: What They Don\'t Want You To Know' },
+      { cat: 'Compare', text: '[X] vs [Y]: Which Is Better?' },
+      { cat: 'Review', text: '[X] Review: Honest Opinion After [Time]' }
+    ];
+
+    const grid = document.getElementById('templates-grid');
+    if (!grid) return;
+
+    grid.innerHTML = templates.map(t => `
+      <div class="template-item" data-template="${this.escapeHtml(t.text)}">
+        <span class="template-cat">${t.cat}</span>
+        ${this.escapeHtml(t.text)}
+      </div>
+    `).join('');
+
+    grid.querySelectorAll('.template-item').forEach(item => {
+      item.addEventListener('click', () => {
+        const input = document.getElementById('title-input');
+        input.value = item.dataset.template;
+        document.getElementById('char-count').textContent = item.dataset.template.length;
+        input.focus();
+        input.select();
+        this.toast('Template loaded! Fill in the [brackets]', 'success');
+      });
+    });
+  }
+
   loadScoreHistory() {
     try {
       const raw = localStorage.getItem('yta_score_history');
