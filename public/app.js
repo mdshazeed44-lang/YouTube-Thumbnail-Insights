@@ -366,9 +366,19 @@ class TitleAnalyzer {
       } else if (!data.apiKeyConfigured) {
         document.getElementById('api-warning').classList.remove('hidden');
       }
+      
+      // Update cache status
+      this.updateCacheStatus(data.cacheStats);
     } catch (e) {
       console.error('Status check failed:', e);
     }
+  }
+
+  updateCacheStatus(stats) {
+    const el = document.getElementById('cache-status');
+    if (!el || !stats) return;
+    const regions = stats.trendingRegions || 0;
+    el.textContent = regions > 0 ? `${regions} region(s) cached` : 'empty';
   }
 
   async loadRegions() {
@@ -513,6 +523,7 @@ class TitleAnalyzer {
               <span class="video-stat"><strong>${viewCount}</strong> views</span>
               <span class="video-stat"><strong>${likeCount}</strong> likes</span>
               <span class="video-stat"><strong>${video.title.length}</strong> chars</span>
+              <span class="video-stat" title="Like-to-view ratio"><strong>${this.calcEngagement(video.viewCount, video.likeCount)}</strong> engagement</span>
             </div>
           </div>
         </div>
@@ -1362,6 +1373,12 @@ Scored with YouTube Title Analyzer`;
       return (num / 1000).toFixed(1) + 'K';
     }
     return num.toString();
+  }
+
+  calcEngagement(views, likes) {
+    if (!views || views === 0) return '0%';
+    const rate = (likes / views) * 100;
+    return rate.toFixed(1) + '%';
   }
 
   escapeHtml(text) {
