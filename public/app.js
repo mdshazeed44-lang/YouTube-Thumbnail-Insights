@@ -1494,6 +1494,75 @@ class TitleAnalyzer {
 
     // Update top title banner
     this.updateTopTitle();
+    
+    // Update hot tip
+    this.updateHotTip(count, avgLength, emojiPct, numberPct);
+  }
+  
+  updateHotTip(count, avgLength, emojiPct, numberPct) {
+    const banner = document.getElementById('hot-tip-banner');
+    const textEl = document.getElementById('hot-tip-text');
+    
+    // Check if dismissed this session
+    if (sessionStorage.getItem('yta_hot_tip_dismissed')) {
+      banner.classList.add('hidden');
+      return;
+    }
+    
+    if (count < 5) {
+      banner.classList.add('hidden');
+      return;
+    }
+    
+    // Generate a contextual hot tip based on current trending data
+    const tips = [];
+    
+    // Question percentage
+    const questionCount = this.videos.filter(v => v.title.includes('?')).length;
+    const questionPct = Math.round((questionCount / count) * 100);
+    
+    // CAPS percentage
+    const capsCount = this.videos.filter(v => /\b[A-Z]{2,}\b/.test(v.title)).length;
+    const capsPct = Math.round((capsCount / count) * 100);
+    
+    // Bracket usage
+    const bracketCount = this.videos.filter(v => /[\[\(]/.test(v.title)).length;
+    const bracketPct = Math.round((bracketCount / count) * 100);
+    
+    // Generate tips based on data
+    if (numberPct >= 40) {
+      tips.push(`<strong>${numberPct}%</strong> of trending titles use numbers. Try "5 Ways to...", "2024", or specific metrics.`);
+    }
+    if (questionPct >= 20) {
+      tips.push(`<strong>${questionPct}%</strong> of trending titles are questions. Question hooks create curiosity.`);
+    }
+    if (emojiPct >= 15 && emojiPct <= 40) {
+      tips.push(`<strong>${emojiPct}%</strong> use emoji strategically. 1-2 relevant emojis can boost visibility.`);
+    }
+    if (capsPct >= 30) {
+      tips.push(`<strong>${capsPct}%</strong> use CAPS for emphasis. One strategic ALL CAPS word stands out.`);
+    }
+    if (bracketPct >= 25) {
+      tips.push(`<strong>${bracketPct}%</strong> use brackets for context like (Official) or [Tutorial]. Great for clarity.`);
+    }
+    if (avgLength >= 40 && avgLength <= 55) {
+      tips.push(`Average title length is <strong>${avgLength} chars</strong> — right in the sweet spot. Aim for similar.`);
+    }
+    
+    if (tips.length === 0) {
+      tips.push(`Today's trending shows diverse patterns. Experiment with numbers, questions, and brackets.`);
+    }
+    
+    // Pick a random tip
+    const tip = tips[Math.floor(Math.random() * tips.length)];
+    textEl.innerHTML = `<strong>Hot Tip:</strong> ${tip}`;
+    banner.classList.remove('hidden');
+    
+    // Wire up dismiss button
+    document.getElementById('dismiss-hot-tip').onclick = () => {
+      banner.classList.add('hidden');
+      sessionStorage.setItem('yta_hot_tip_dismissed', 'true');
+    };
   }
 
   updateTopTitle() {

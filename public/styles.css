@@ -4197,3 +4197,49 @@ select:focus {
 .btn-steal-format:hover {
   opacity: 1;
 }
+
+/* Hot Tip Banner */
+.hot-tip-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  background: linear-gradient(135deg, rgba(255, 119, 0, 0.15) 0%, rgba(255, 0, 0, 0.1) 100%);
+  border: 1px solid rgba(255, 119, 0, 0.3);
+  border-radius: 10px;
+  margin-bottom: 16px;
+}
+
+.hot-tip-icon {
+  font-size: 1.2rem;
+  animation: pulse 2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.15); }
+}
+
+.hot-tip-text {
+  flex: 1;
+  font-size: 0.9rem;
+  color: var(--text-primary);
+}
+
+.hot-tip-text strong {
+  color: var(--accent);
+}
+
+.hot-tip-dismiss {
+  background: transparent;
+  border: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+  padding: 4px 8px;
+  opacity: 0.6;
+  transition: opacity 0.2s;
+}
+
+.hot-tip-dismiss:hover {
+  opacity: 1;
+}
