@@ -127,3 +127,4 @@
 - 2026-01-30: Scorer: Title Memorability Analyzer (measures how likely viewers will remember titles - chunking analysis, distinctive words, concrete imagery, rhythm patterns, emotional encoding, story elements, recall simulation with highlighted words)
 - 2026-01-30: Scorer: Voice & Tone Analyzer (understand title personality across 6 dimensions - Formality/Energy/Warmth/Confidence/Edge/Creativity, voice archetype detection, content-type fit recommendations, voice signals breakdown, consistency tips)
 - 2026-01-30: Scorer: Title Brainstormer (enter topic → generate 37 ready-to-use title ideas across 15 proven patterns, auto-scored, filter by category, sort options, one-click use/copy, top picks highlighted)
+- 2026-01-30: Scorer: Speakability Analyzer (how easy is the title to say aloud - syllable count, rhythm analysis, tricky sounds detection, speaking guide with time/words/rhythm, clean version for speech, A+-F grading, improvement suggestions)

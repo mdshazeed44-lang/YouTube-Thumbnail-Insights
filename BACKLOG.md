@@ -23,6 +23,7 @@
 - ✅ PWA support (installable, offline mode)
 
 ## Completed Recently
+- ✅ Speakability Analyzer (how easy is the title to say aloud - syllable count, rhythm analysis, tricky sounds detection, speaking guide with time/words/rhythm, clean version for speech, A+-F grading, improvement suggestions)
 - ✅ Title Brainstormer (topic → 37 title ideas across 15 patterns, auto-scored, filtered by category, one-click use)
 - ✅ Voice & Tone Analyzer (understand title personality across 6 dimensions: Formality/Energy/Warmth/Confidence/Edge/Creativity, voice archetype detection with 8 archetypes, content-type fit recommendations, voice signals breakdown, brand consistency tips)
 - ✅ Title Memorability Analyzer (measures how likely viewers will remember and recall titles - chunking analysis based on Miller's Law, distinctive word detection, concrete imagery recognition, rhythm patterns (alliteration/comparisons), emotional word encoding, story elements, named entity detection, recall simulation showing what viewers will likely remember, improvement suggestions)
