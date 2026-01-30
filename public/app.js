@@ -14,6 +14,7 @@ class TitleAnalyzer {
     this.setupTabs();
     this.setupControls();
     this.setupKeyboardShortcuts();
+    this.setupYouTubePreview();
     await this.checkApiStatus();
     await this.loadRegions();
     await this.loadCategories();
@@ -3861,27 +3862,126 @@ Scored with YouTube Title Analyzer`;
     const limits = {
       mobile: 45,
       search: 55,
-      suggested: 65
+      suggested: 65,
+      notification: 40
     };
     
     const truncate = (text, limit) => {
+      if (!text || text.length === 0) return { text: '', truncated: false };
       if (text.length <= limit) return { text, truncated: false };
       return { text: text.substring(0, limit) + '...', truncated: true };
     };
     
-    Object.entries(limits).forEach(([surface, limit]) => {
-      const el = document.getElementById(`truncate-${surface}`);
-      if (!el) return;
-      
-      if (!title || title.length < 3) {
-        el.textContent = '-';
-        el.classList.remove('truncated');
-        return;
+    const displayTitle = title || 'Your title appears here...';
+    const isEmpty = !title || title.length < 3;
+    
+    // Update visual previews
+    const searchTitle = document.getElementById('preview-search-title');
+    const suggestedTitle = document.getElementById('preview-suggested-title');
+    const mobileTitle = document.getElementById('preview-mobile-title');
+    const notifTitle = document.getElementById('preview-notif-title');
+    
+    if (searchTitle) {
+      const result = isEmpty ? { text: 'Your title appears here...', truncated: false } : truncate(title, limits.search);
+      searchTitle.textContent = result.text;
+      searchTitle.classList.toggle('truncated', result.truncated);
+    }
+    
+    if (suggestedTitle) {
+      const result = isEmpty ? { text: 'Your title appears here...', truncated: false } : truncate(title, limits.suggested);
+      suggestedTitle.textContent = result.text;
+      suggestedTitle.classList.toggle('truncated', result.truncated);
+    }
+    
+    if (mobileTitle) {
+      const result = isEmpty ? { text: 'Your title appears here...', truncated: false } : truncate(title, limits.mobile);
+      mobileTitle.textContent = result.text;
+      mobileTitle.classList.toggle('truncated', result.truncated);
+    }
+    
+    if (notifTitle) {
+      const result = isEmpty ? { text: 'Your title...', truncated: false } : truncate(title, limits.notification);
+      notifTitle.textContent = result.text;
+    }
+    
+    // Update truncation summary status
+    if (!isEmpty) {
+      this.updateTruncationStatus('search', title, limits.search);
+      this.updateTruncationStatus('suggested', title, limits.suggested);
+      this.updateTruncationStatus('mobile', title, limits.mobile);
+      this.updateTruncationStatus('notif', title, limits.notification);
+    } else {
+      // Reset status when empty
+      ['search', 'suggested', 'mobile', 'notif'].forEach(surface => {
+        const statusEl = document.getElementById(`trunc-${surface}-status`);
+        if (statusEl) {
+          const statusSpan = statusEl.querySelector('.trunc-status');
+          if (statusSpan) {
+            statusSpan.textContent = '— Enter a title';
+            statusSpan.className = 'trunc-status';
+          }
+        }
+      });
+    }
+  }
+  
+  updateTruncationStatus(surface, title, limit) {
+    const statusEl = document.getElementById(`trunc-${surface}-status`);
+    if (!statusEl) return;
+    
+    const statusSpan = statusEl.querySelector('.trunc-status');
+    if (!statusSpan) return;
+    
+    const len = title.length;
+    const remaining = limit - len;
+    
+    if (remaining >= 10) {
+      statusSpan.textContent = `✓ Full (${remaining} chars left)`;
+      statusSpan.className = 'trunc-status good';
+    } else if (remaining >= 0) {
+      statusSpan.textContent = `✓ Full (${remaining} chars left)`;
+      statusSpan.className = 'trunc-status warn';
+    } else {
+      statusSpan.textContent = `✗ Cut by ${Math.abs(remaining)} chars`;
+      statusSpan.className = 'trunc-status bad';
+    }
+  }
+  
+  setupYouTubePreview() {
+    // Toggle button
+    const toggleBtn = document.getElementById('toggle-yt-preview');
+    const panel = document.getElementById('yt-preview-panel');
+    
+    if (toggleBtn && panel) {
+      // Check saved preference
+      const savedState = localStorage.getItem('yta_preview_open');
+      if (savedState === 'true') {
+        toggleBtn.classList.add('active');
+        panel.classList.add('visible');
       }
       
-      const result = truncate(title, limit);
-      el.textContent = result.text;
-      el.classList.toggle('truncated', result.truncated);
+      toggleBtn.addEventListener('click', () => {
+        toggleBtn.classList.toggle('active');
+        panel.classList.toggle('visible');
+        localStorage.setItem('yta_preview_open', panel.classList.contains('visible'));
+      });
+    }
+    
+    // Preview tabs
+    const tabs = document.querySelectorAll('.yt-preview-tab');
+    const contents = document.querySelectorAll('.yt-preview-content');
+    
+    tabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        const target = tab.dataset.preview;
+        
+        tabs.forEach(t => t.classList.remove('active'));
+        contents.forEach(c => c.classList.remove('active'));
+        
+        tab.classList.add('active');
+        const content = document.querySelector(`.yt-preview-content[data-preview="${target}"]`);
+        if (content) content.classList.add('active');
+      });
     });
   }
 

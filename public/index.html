@@ -485,24 +485,137 @@
               <div class="health-badges" id="health-badges"></div>
             </div>
             
-            <!-- Truncation Preview -->
-            <div class="truncation-preview" id="truncation-preview">
-              <div class="truncation-label">📱 Preview how your title appears:</div>
-              <div class="truncation-items">
-                <div class="truncation-item">
-                  <span class="surface-name">Mobile</span>
-                  <span class="truncated-title" id="truncate-mobile">-</span>
-                  <span class="trunc-limit">(~45 chars)</span>
+            <!-- Visual YouTube Preview -->
+            <div class="yt-preview-section">
+              <button id="toggle-yt-preview" class="yt-preview-toggle">
+                <span class="toggle-icon">👁️</span>
+                <span>YouTube Preview</span>
+                <span class="toggle-arrow">▼</span>
+              </button>
+              
+              <div id="yt-preview-panel" class="yt-preview-panel">
+                <div class="yt-preview-tabs">
+                  <button class="yt-preview-tab active" data-preview="search">🔍 Search</button>
+                  <button class="yt-preview-tab" data-preview="suggested">📺 Suggested</button>
+                  <button class="yt-preview-tab" data-preview="mobile">📱 Mobile</button>
+                  <button class="yt-preview-tab" data-preview="notification">🔔 Notification</button>
                 </div>
-                <div class="truncation-item">
-                  <span class="surface-name">Search</span>
-                  <span class="truncated-title" id="truncate-search">-</span>
-                  <span class="trunc-limit">(~55 chars)</span>
+                
+                <!-- Search Result Preview -->
+                <div class="yt-preview-content active" data-preview="search">
+                  <div class="yt-search-result">
+                    <div class="yt-thumbnail">
+                      <div class="yt-thumbnail-placeholder">16:9</div>
+                      <span class="yt-duration">12:34</span>
+                    </div>
+                    <div class="yt-search-info">
+                      <h3 class="yt-search-title" id="preview-search-title">Your title appears here...</h3>
+                      <div class="yt-search-meta">
+                        <span class="yt-views">1.2M views</span>
+                        <span class="yt-dot">•</span>
+                        <span class="yt-time">2 days ago</span>
+                      </div>
+                      <div class="yt-channel-row">
+                        <div class="yt-channel-avatar"></div>
+                        <span class="yt-channel-name">Your Channel</span>
+                      </div>
+                      <p class="yt-description">Video description preview text goes here. This shows the first couple lines of your description...</p>
+                    </div>
+                  </div>
+                  <div class="preview-note">
+                    <span class="note-icon">ℹ️</span>
+                    <span>Search results show ~55 characters before truncating</span>
+                  </div>
                 </div>
-                <div class="truncation-item">
-                  <span class="surface-name">Suggested</span>
-                  <span class="truncated-title" id="truncate-suggested">-</span>
-                  <span class="trunc-limit">(~65 chars)</span>
+                
+                <!-- Suggested Video Preview -->
+                <div class="yt-preview-content" data-preview="suggested">
+                  <div class="yt-suggested-result">
+                    <div class="yt-suggested-thumb">
+                      <div class="yt-thumbnail-placeholder small">16:9</div>
+                      <span class="yt-duration small">12:34</span>
+                    </div>
+                    <div class="yt-suggested-info">
+                      <h3 class="yt-suggested-title" id="preview-suggested-title">Your title appears here...</h3>
+                      <span class="yt-suggested-channel">Your Channel</span>
+                      <span class="yt-suggested-meta">1.2M views • 2 days ago</span>
+                    </div>
+                  </div>
+                  <div class="preview-note">
+                    <span class="note-icon">ℹ️</span>
+                    <span>Suggested sidebar shows ~65 characters (2-3 lines)</span>
+                  </div>
+                </div>
+                
+                <!-- Mobile Preview -->
+                <div class="yt-preview-content" data-preview="mobile">
+                  <div class="yt-mobile-frame">
+                    <div class="yt-mobile-header">
+                      <span>◀</span>
+                      <span class="yt-mobile-search-icon">🔍</span>
+                    </div>
+                    <div class="yt-mobile-video">
+                      <div class="yt-mobile-thumb">
+                        <div class="yt-thumbnail-placeholder mobile">16:9</div>
+                        <span class="yt-duration small">12:34</span>
+                      </div>
+                      <div class="yt-mobile-details">
+                        <div class="yt-mobile-avatar"></div>
+                        <div class="yt-mobile-text">
+                          <h3 class="yt-mobile-title" id="preview-mobile-title">Your title appears here...</h3>
+                          <span class="yt-mobile-meta">Your Channel • 1.2M views • 2d</span>
+                        </div>
+                        <span class="yt-mobile-menu">⋮</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="preview-note">
+                    <span class="note-icon">ℹ️</span>
+                    <span>Mobile app shows ~45 characters (2 lines max)</span>
+                  </div>
+                </div>
+                
+                <!-- Notification Preview -->
+                <div class="yt-preview-content" data-preview="notification">
+                  <div class="yt-notification">
+                    <div class="yt-notif-icon">
+                      <span class="yt-notif-yt-logo">▶</span>
+                    </div>
+                    <div class="yt-notif-content">
+                      <div class="yt-notif-header">
+                        <span class="yt-notif-app">YouTube</span>
+                        <span class="yt-notif-time">now</span>
+                      </div>
+                      <div class="yt-notif-body">
+                        <strong>Your Channel</strong> uploaded: <span id="preview-notif-title">Your title...</span>
+                      </div>
+                    </div>
+                    <div class="yt-notif-thumb-small"></div>
+                  </div>
+                  <div class="preview-note">
+                    <span class="note-icon">ℹ️</span>
+                    <span>Push notifications show ~40 characters before "..."</span>
+                  </div>
+                </div>
+                
+                <!-- Truncation Summary -->
+                <div class="truncation-summary">
+                  <div class="trunc-item" id="trunc-search-status">
+                    <span class="trunc-surface">Search:</span>
+                    <span class="trunc-status good">✓ Full title shown</span>
+                  </div>
+                  <div class="trunc-item" id="trunc-suggested-status">
+                    <span class="trunc-surface">Suggested:</span>
+                    <span class="trunc-status good">✓ Full title shown</span>
+                  </div>
+                  <div class="trunc-item" id="trunc-mobile-status">
+                    <span class="trunc-surface">Mobile:</span>
+                    <span class="trunc-status good">✓ Full title shown</span>
+                  </div>
+                  <div class="trunc-item" id="trunc-notif-status">
+                    <span class="trunc-surface">Notification:</span>
+                    <span class="trunc-status good">✓ Full title shown</span>
+                  </div>
                 </div>
               </div>
             </div>
