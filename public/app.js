@@ -1001,6 +1001,9 @@ class TitleAnalyzer {
 
     // Refresh title changes
     document.getElementById('refresh-changes').addEventListener('click', () => this.loadTitleChanges());
+
+    // Grade Report Card
+    this.setupGradeReport();
   }
 
   async checkApiStatus() {
@@ -1695,6 +1698,10 @@ class TitleAnalyzer {
       return;
     }
 
+    // Reset analysis results for fresh scoring
+    this.analysisResults = { ctr: null, seo: null, shareability: null, originality: null, freshness: null, readability: null, psychology: null, audience: null };
+    document.getElementById('grade-report-section')?.classList.add('hidden');
+
     const btn = document.getElementById('score-btn');
     btn.disabled = true;
     btn.textContent = 'Scoring...';
@@ -2303,6 +2310,7 @@ class TitleAnalyzer {
       }
       
       this.renderOriginality(data);
+      this.storeAnalysisResult('originality', data);
       section.classList.remove('hidden');
       
     } catch (e) {
@@ -2535,6 +2543,7 @@ class TitleAnalyzer {
       }
       
       this.renderSEO(data);
+      this.storeAnalysisResult('seo', data);
       section.classList.remove('hidden');
       
     } catch (e) {
@@ -2675,6 +2684,7 @@ class TitleAnalyzer {
       }
       
       this.renderCTR(data);
+      this.storeAnalysisResult('ctr', data);
       section.classList.remove('hidden');
       
     } catch (e) {
@@ -2829,6 +2839,7 @@ class TitleAnalyzer {
       }
       
       this.renderShareability(data);
+      this.storeAnalysisResult('shareability', data);
       section.classList.remove('hidden');
       
     } catch (e) {
@@ -3010,6 +3021,7 @@ class TitleAnalyzer {
       }
       
       this.renderPsychology(data);
+      this.storeAnalysisResult('psychology', data);
       section.classList.remove('hidden');
       
     } catch (e) {
@@ -3214,6 +3226,7 @@ class TitleAnalyzer {
       }
       
       this.renderAudience(data);
+      this.storeAnalysisResult('audience', data);
       section.classList.remove('hidden');
       
     } catch (e) {
@@ -7378,6 +7391,260 @@ ${scores.map(s => `| ${s.title.substring(0, 50)}${s.title.length > 50 ? '...' : 
 `;
 
     return report;
+  }
+
+  // Grade Report Card
+  setupGradeReport() {
+    document.getElementById('copy-grade-report')?.addEventListener('click', () => this.copyGradeReport());
+    document.getElementById('export-grade-image')?.addEventListener('click', () => this.exportGradeImage());
+    
+    // Store analysis results for Grade Report
+    this.analysisResults = {
+      ctr: null,
+      seo: null,
+      shareability: null,
+      originality: null,
+      freshness: null,
+      readability: null,
+      psychology: null,
+      audience: null
+    };
+  }
+
+  // Store analysis result when each analyzer completes
+  storeAnalysisResult(type, data) {
+    if (this.analysisResults) {
+      this.analysisResults[type] = data;
+    }
+    // Check if we have enough data to show Grade Report
+    this.maybeShowGradeReport();
+  }
+
+  maybeShowGradeReport() {
+    // Show Grade Report once we have main score + at least CTR
+    if (this.lastScoreResult && this.analysisResults?.ctr) {
+      this.renderGradeReport();
+    }
+  }
+
+  renderGradeReport() {
+    const section = document.getElementById('grade-report-section');
+    if (!section || !this.lastScoreResult) return;
+
+    const score = this.lastScoreResult;
+    const r = this.analysisResults;
+    const title = document.getElementById('title-input')?.value || '—';
+
+    // Show the section
+    section.classList.remove('hidden');
+
+    // Title
+    document.getElementById('report-title').textContent = title;
+
+    // Letter grade and score
+    const letterGrade = this.getLetterGrade(score.score);
+    const letterEl = document.getElementById('report-letter-grade');
+    letterEl.textContent = letterGrade;
+    letterEl.className = 'letter-grade grade-' + letterGrade.charAt(0).toLowerCase();
+
+    // Score ring animation
+    const ringFill = document.getElementById('ring-fill');
+    const circumference = 2 * Math.PI * 45;
+    const offset = circumference - (score.score / 100) * circumference;
+    setTimeout(() => {
+      ringFill.style.strokeDashoffset = offset;
+    }, 100);
+    document.getElementById('report-ring-score').textContent = score.score;
+
+    // Dimension bars
+    const dimensions = [
+      { label: 'Core Score', value: score.score, max: 100 },
+      { label: 'CTR Potential', value: r.ctr ? parseFloat(r.ctr.estimatedCTR) * 7 : 0, max: 100 },
+      { label: 'Shareability', value: r.shareability?.score || 0, max: 100 },
+      { label: 'SEO', value: r.seo?.score || 0, max: 100 },
+      { label: 'Originality', value: r.originality?.score || 0, max: 100 },
+      { label: 'Shelf Life', value: score.freshness?.longevityScore || 50, max: 100 }
+    ];
+
+    const barsEl = document.getElementById('dimension-bars');
+    barsEl.innerHTML = dimensions.map(d => {
+      const pct = Math.min(100, Math.round((d.value / d.max) * 100));
+      const level = pct >= 70 ? 'high' : pct >= 40 ? 'medium' : 'low';
+      return `
+        <div class="dimension-row">
+          <span class="dimension-label">${d.label}</span>
+          <div class="dimension-bar">
+            <div class="dimension-fill ${level}" style="width: ${pct}%"></div>
+          </div>
+          <span class="dimension-value">${pct}%</span>
+        </div>
+      `;
+    }).join('');
+
+    // Collect strengths and weaknesses
+    const strengths = [];
+    const weaknesses = [];
+
+    // From main score
+    if (score.score >= 70) strengths.push('Strong overall title score');
+    if (score.scores?.emotion >= 15) strengths.push('Good emotional appeal');
+    if (score.scores?.curiosity >= 15) strengths.push('Creates curiosity');
+    if (score.scores?.clarity >= 15) strengths.push('Clear messaging');
+    if (score.meta?.hasNumber) strengths.push('Uses numbers effectively');
+    if (score.meta?.hasEmoji) strengths.push('Emoji increases visibility');
+
+    if (score.score < 50) weaknesses.push('Score needs improvement');
+    if (score.scores?.emotion < 10) weaknesses.push('Add emotional triggers');
+    if (score.scores?.curiosity < 10) weaknesses.push('Increase curiosity gap');
+    if (score.meta?.charCount > 70) weaknesses.push('Title may truncate');
+
+    // From CTR
+    if (r.ctr) {
+      const ctr = parseFloat(r.ctr.estimatedCTR);
+      if (ctr >= 8) strengths.push(`High CTR potential (${ctr}%)`);
+      if (ctr < 4) weaknesses.push('Low CTR estimate');
+    }
+
+    // From Shareability
+    if (r.shareability) {
+      if (r.shareability.score >= 70) strengths.push('Highly shareable');
+      if (r.shareability.score < 40) weaknesses.push('Low shareability');
+    }
+
+    // From SEO
+    if (r.seo) {
+      if (r.seo.score >= 70) strengths.push('SEO optimized');
+      if (r.seo.score < 40) weaknesses.push('Improve SEO/searchability');
+    }
+
+    // From Originality
+    if (r.originality) {
+      if (r.originality.score >= 70) strengths.push('Unique and original');
+      if (r.originality.score < 40) weaknesses.push('Too similar to common patterns');
+    }
+
+    // From Freshness
+    if (score.freshness) {
+      if (score.freshness.longevityScore >= 70) strengths.push('Evergreen content');
+      if (score.freshness.longevityScore < 30) weaknesses.push('Time-sensitive (short shelf life)');
+    }
+
+    // Render strengths/weaknesses (top 3 each)
+    const strengthsEl = document.getElementById('report-strengths');
+    const weaknessesEl = document.getElementById('report-weaknesses');
+
+    strengthsEl.innerHTML = strengths.length > 0
+      ? strengths.slice(0, 3).map(s => `<li>${s}</li>`).join('')
+      : '<li>Analyze more for insights</li>';
+
+    weaknessesEl.innerHTML = weaknesses.length > 0
+      ? weaknesses.slice(0, 3).map(w => `<li>${w}</li>`).join('')
+      : '<li>Looking good!</li>';
+
+    // Quick stats
+    document.getElementById('report-ctr').textContent = r.ctr ? `${r.ctr.estimatedCTR}%` : '—';
+    document.getElementById('report-shelf').textContent = score.freshness?.category || '—';
+    document.getElementById('report-share').textContent = r.shareability ? `${r.shareability.score}%` : '—';
+    document.getElementById('report-seo').textContent = r.seo ? `${r.seo.score}%` : '—';
+
+    // Verdict
+    const overallAvg = Math.round((
+      score.score +
+      (r.ctr ? parseFloat(r.ctr.estimatedCTR) * 7 : score.score) +
+      (r.shareability?.score || score.score) +
+      (r.seo?.score || score.score)
+    ) / 4);
+
+    let verdict, verdictIcon;
+    if (overallAvg >= 80) { verdict = 'Excellent title! Ready to publish.'; verdictIcon = '🚀'; }
+    else if (overallAvg >= 65) { verdict = 'Good title with room for optimization.'; verdictIcon = '👍'; }
+    else if (overallAvg >= 50) { verdict = 'Decent title. Consider the suggestions.'; verdictIcon = '🎯'; }
+    else { verdict = 'Needs work. Apply improvements above.'; verdictIcon = '🔧'; }
+
+    document.getElementById('report-verdict-icon').textContent = verdictIcon;
+    document.getElementById('report-verdict').textContent = verdict;
+
+    // Timestamp
+    document.getElementById('report-timestamp').textContent = new Date().toLocaleString();
+  }
+
+  getLetterGrade(score) {
+    if (score >= 90) return 'A+';
+    if (score >= 85) return 'A';
+    if (score >= 80) return 'A-';
+    if (score >= 75) return 'B+';
+    if (score >= 70) return 'B';
+    if (score >= 65) return 'B-';
+    if (score >= 60) return 'C+';
+    if (score >= 55) return 'C';
+    if (score >= 50) return 'C-';
+    if (score >= 45) return 'D+';
+    if (score >= 40) return 'D';
+    if (score >= 35) return 'D-';
+    return 'F';
+  }
+
+  copyGradeReport() {
+    const title = document.getElementById('title-input')?.value || '—';
+    const score = this.lastScoreResult;
+    const r = this.analysisResults;
+
+    if (!score) {
+      this.toast('Score a title first!', 'error');
+      return;
+    }
+
+    const report = `📋 TITLE GRADE REPORT
+━━━━━━━━━━━━━━━━━━━━━
+📝 "${title}"
+
+📊 Overall: ${score.score}/100 (${this.getLetterGrade(score.score)})
+
+📈 Dimensions:
+• Core Score: ${score.score}%
+• CTR Potential: ${r.ctr ? r.ctr.estimatedCTR + '%' : '—'}
+• Shareability: ${r.shareability?.score || '—'}%
+• SEO Score: ${r.seo?.score || '—'}%
+• Originality: ${r.originality?.score || '—'}%
+• Shelf Life: ${score.freshness?.category || '—'}
+
+🔗 youtube-title-analyzer
+📅 ${new Date().toLocaleDateString()}`;
+
+    navigator.clipboard.writeText(report).then(() => {
+      this.toast('Report copied to clipboard!', 'success');
+    }).catch(() => {
+      this.toast('Failed to copy', 'error');
+    });
+  }
+
+  async exportGradeImage() {
+    const card = document.getElementById('grade-report-card');
+    if (!card) return;
+
+    this.toast('Preparing image...', 'info');
+
+    // Use html2canvas if available, otherwise fallback to basic screenshot
+    if (typeof html2canvas !== 'undefined') {
+      try {
+        const canvas = await html2canvas(card, {
+          backgroundColor: getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#1a1a2e',
+          scale: 2
+        });
+        const link = document.createElement('a');
+        link.download = `title-report-${Date.now()}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+        this.toast('Image saved!', 'success');
+      } catch (e) {
+        console.error('Export failed:', e);
+        this.toast('Export failed', 'error');
+      }
+    } else {
+      // Fallback: copy report text
+      this.copyGradeReport();
+      this.toast('Image export requires html2canvas. Copied text instead.', 'info');
+    }
   }
 }
 

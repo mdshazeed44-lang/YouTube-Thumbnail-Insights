@@ -9854,3 +9854,341 @@ select:focus {
     grid-template-columns: repeat(3, 1fr);
   }
 }
+
+/* ===========================================
+   GRADE REPORT CARD
+   =========================================== */
+
+.grade-report-section {
+  background: var(--surface);
+  border-radius: 16px;
+  padding: 24px;
+  margin-top: 24px;
+  border: 2px solid var(--primary);
+  box-shadow: 0 4px 24px rgba(67, 97, 238, 0.15);
+}
+
+.grade-report-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.grade-report-header h3 {
+  margin: 0;
+  font-size: 1.3rem;
+  color: var(--text);
+}
+
+.grade-report-header .section-desc {
+  flex: 1 1 100%;
+  margin: 4px 0 0 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.grade-report-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.grade-report-actions .btn-sm {
+  padding: 6px 12px;
+  font-size: 0.85rem;
+}
+
+.grade-report-card {
+  background: var(--bg);
+  border-radius: 12px;
+  padding: 24px;
+  border: 1px solid var(--border);
+}
+
+.report-title-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.report-label {
+  font-weight: 600;
+  color: var(--muted);
+  flex-shrink: 0;
+}
+
+.report-title {
+  font-weight: 700;
+  color: var(--text);
+  word-break: break-word;
+}
+
+.report-grade-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 40px;
+  margin-bottom: 24px;
+}
+
+.report-letter-grade {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.letter-grade {
+  font-size: 4rem;
+  font-weight: 900;
+  line-height: 1;
+  background: linear-gradient(135deg, var(--primary), #8b5cf6);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.letter-grade.grade-a { background: linear-gradient(135deg, #10b981, #059669); -webkit-background-clip: text; background-clip: text; }
+.letter-grade.grade-b { background: linear-gradient(135deg, #3b82f6, #2563eb); -webkit-background-clip: text; background-clip: text; }
+.letter-grade.grade-c { background: linear-gradient(135deg, #f59e0b, #d97706); -webkit-background-clip: text; background-clip: text; }
+.letter-grade.grade-d { background: linear-gradient(135deg, #f97316, #ea580c); -webkit-background-clip: text; background-clip: text; }
+.letter-grade.grade-f { background: linear-gradient(135deg, #ef4444, #dc2626); -webkit-background-clip: text; background-clip: text; }
+
+.letter-label {
+  font-size: 0.85rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.report-score-ring {
+  position: relative;
+  width: 100px;
+  height: 100px;
+}
+
+.score-ring-svg {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.score-ring-svg .ring-bg {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 8;
+}
+
+.score-ring-svg .ring-fill {
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 8;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.8s ease-out;
+}
+
+.ring-score {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 1.8rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.report-dimensions {
+  margin-bottom: 24px;
+}
+
+.report-dimensions h4 {
+  margin: 0 0 16px 0;
+  font-size: 1rem;
+  color: var(--text);
+}
+
+.dimension-bars {
+  display: grid;
+  gap: 12px;
+}
+
+.dimension-row {
+  display: grid;
+  grid-template-columns: 100px 1fr 50px;
+  align-items: center;
+  gap: 12px;
+}
+
+.dimension-label {
+  font-size: 0.85rem;
+  color: var(--text);
+  white-space: nowrap;
+}
+
+.dimension-bar {
+  height: 10px;
+  background: var(--border);
+  border-radius: 5px;
+  overflow: hidden;
+}
+
+.dimension-fill {
+  height: 100%;
+  border-radius: 5px;
+  transition: width 0.6s ease-out;
+}
+
+.dimension-fill.high { background: linear-gradient(90deg, #10b981, #34d399); }
+.dimension-fill.medium { background: linear-gradient(90deg, #f59e0b, #fbbf24); }
+.dimension-fill.low { background: linear-gradient(90deg, #ef4444, #f87171); }
+
+.dimension-value {
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-align: right;
+  color: var(--text);
+}
+
+.report-highlights {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.highlights-col {
+  background: var(--surface);
+  border-radius: 10px;
+  padding: 16px;
+}
+
+.highlights-col h5 {
+  margin: 0 0 12px 0;
+  font-size: 0.95rem;
+  color: var(--text);
+}
+
+.highlights-col.strengths {
+  border-left: 3px solid #10b981;
+}
+
+.highlights-col.weaknesses {
+  border-left: 3px solid #f59e0b;
+}
+
+.highlights-col ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.highlights-col li {
+  font-size: 0.9rem;
+  color: var(--text);
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.highlights-col li:last-child {
+  border-bottom: none;
+}
+
+.report-quick-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.quick-stat {
+  text-align: center;
+  padding: 12px 8px;
+  background: var(--surface);
+  border-radius: 10px;
+}
+
+.qs-value {
+  display: block;
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.qs-label {
+  font-size: 0.75rem;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+
+.report-verdict {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 16px;
+  background: linear-gradient(135deg, rgba(67, 97, 238, 0.1), rgba(139, 92, 246, 0.1));
+  border-radius: 10px;
+  margin-bottom: 16px;
+}
+
+.verdict-icon {
+  font-size: 1.5rem;
+}
+
+.verdict-text {
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.report-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.report-timestamp {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.report-branding {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+/* Mobile responsive */
+@media (max-width: 768px) {
+  .grade-report-section {
+    padding: 16px;
+  }
+  
+  .report-grade-row {
+    flex-direction: column;
+    gap: 20px;
+  }
+  
+  .letter-grade {
+    font-size: 3rem;
+  }
+  
+  .report-highlights {
+    grid-template-columns: 1fr;
+  }
+  
+  .report-quick-stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  
+  .dimension-row {
+    grid-template-columns: 80px 1fr 40px;
+  }
+}

@@ -1445,6 +1445,90 @@
             </div>
           </div>
 
+          <!-- Grade Report Card -->
+          <div id="grade-report-section" class="grade-report-section hidden">
+            <div class="grade-report-header">
+              <h3>📋 Title Grade Report</h3>
+              <p class="section-desc">Complete analysis summary — shareable at a glance</p>
+              <div class="grade-report-actions">
+                <button id="copy-grade-report" class="btn secondary btn-sm">📋 Copy Report</button>
+                <button id="export-grade-image" class="btn secondary btn-sm">🖼️ Save Image</button>
+              </div>
+            </div>
+            
+            <div class="grade-report-card" id="grade-report-card">
+              <div class="report-title-row">
+                <span class="report-label">Title:</span>
+                <span class="report-title" id="report-title">—</span>
+              </div>
+              
+              <div class="report-grade-row">
+                <div class="report-letter-grade">
+                  <span class="letter-grade" id="report-letter-grade">—</span>
+                  <span class="letter-label">Overall Grade</span>
+                </div>
+                <div class="report-score-ring">
+                  <svg viewBox="0 0 100 100" class="score-ring-svg">
+                    <circle class="ring-bg" cx="50" cy="50" r="45"/>
+                    <circle class="ring-fill" id="ring-fill" cx="50" cy="50" r="45" stroke-dasharray="283" stroke-dashoffset="283"/>
+                  </svg>
+                  <span class="ring-score" id="report-ring-score">0</span>
+                </div>
+              </div>
+              
+              <div class="report-dimensions">
+                <h4>📊 Dimension Scores</h4>
+                <div class="dimension-bars" id="dimension-bars">
+                  <!-- Populated by JS -->
+                </div>
+              </div>
+              
+              <div class="report-highlights">
+                <div class="highlights-col strengths">
+                  <h5>✅ Strengths</h5>
+                  <ul id="report-strengths">
+                    <li>—</li>
+                  </ul>
+                </div>
+                <div class="highlights-col weaknesses">
+                  <h5>⚠️ Improve</h5>
+                  <ul id="report-weaknesses">
+                    <li>—</li>
+                  </ul>
+                </div>
+              </div>
+              
+              <div class="report-quick-stats">
+                <div class="quick-stat">
+                  <span class="qs-value" id="report-ctr">—%</span>
+                  <span class="qs-label">Est. CTR</span>
+                </div>
+                <div class="quick-stat">
+                  <span class="qs-value" id="report-shelf">—</span>
+                  <span class="qs-label">Shelf Life</span>
+                </div>
+                <div class="quick-stat">
+                  <span class="qs-value" id="report-share">—%</span>
+                  <span class="qs-label">Shareability</span>
+                </div>
+                <div class="quick-stat">
+                  <span class="qs-value" id="report-seo">—%</span>
+                  <span class="qs-label">SEO Score</span>
+                </div>
+              </div>
+              
+              <div class="report-verdict">
+                <span class="verdict-icon" id="report-verdict-icon">🎯</span>
+                <span class="verdict-text" id="report-verdict">Analysis pending...</span>
+              </div>
+              
+              <div class="report-footer">
+                <span class="report-timestamp" id="report-timestamp">—</span>
+                <span class="report-branding">YouTube Title Analyzer</span>
+              </div>
+            </div>
+          </div>
+
           <!-- Generated Variations -->
           <div id="variations-results" class="variations-results hidden">
             <h3>🎨 Title Variations</h3>
@@ -1855,6 +1939,7 @@
     </div>
   </div>
 
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
