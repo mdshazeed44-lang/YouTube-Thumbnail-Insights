@@ -420,6 +420,7 @@ class TitleAnalyzer {
     if (!this.crossNicheData) return;
 
     const nicheFilter = document.getElementById('filter-niche').value;
+    const viewsFilter = document.getElementById('filter-views').value;
     const textFilter = document.getElementById('crossniche-filter').value.toLowerCase();
 
     let filtered = this.crossNicheData.videos;
@@ -428,9 +429,17 @@ class TitleAnalyzer {
       filtered = filtered.filter(v => v.categoryId === nicheFilter);
     }
 
+    if (viewsFilter) {
+      const minViews = viewsFilter === '1m' ? 1000000 : viewsFilter === '5m' ? 5000000 : viewsFilter === '10m' ? 10000000 : 0;
+      filtered = filtered.filter(v => v.viewCount >= minViews);
+    }
+
     if (textFilter) {
       filtered = filtered.filter(v => v.title.toLowerCase().includes(textFilter));
     }
+
+    // Sort by views descending
+    filtered.sort((a, b) => b.viewCount - a.viewCount);
 
     document.getElementById('scanned-count').textContent = filtered.length;
     this.renderScannedTitles(filtered);
@@ -601,6 +610,7 @@ class TitleAnalyzer {
     document.getElementById('filter-niche').addEventListener('change', () => this.filterScannedTitles());
     document.getElementById('crossniche-filter').addEventListener('input', () => this.filterScannedTitles());
     document.getElementById('pattern-sort').addEventListener('change', () => this.sortPatterns());
+    document.getElementById('filter-views').addEventListener('change', () => this.filterScannedTitles());
     
     // Scorer controls
     document.getElementById('score-btn').addEventListener('click', () => this.scoreTitle());

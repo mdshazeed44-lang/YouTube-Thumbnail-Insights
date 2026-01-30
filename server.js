@@ -1192,6 +1192,22 @@ function scoreTitle(title, niche = null) {
     });
   }
 
+  // Boost for currently trending patterns (emerging formats)
+  const emergingPatterns = ['Question hook', 'What happens when', 'I tried X for Y days'];
+  const fadingPatterns = ['CAPS emphasis']; // Overused, less effective now
+  
+  const usesEmerging = matchedPatterns.some(p => emergingPatterns.includes(p));
+  const usesFading = matchedPatterns.some(p => fadingPatterns.includes(p));
+  
+  if (usesEmerging) {
+    patternBonus += 2;
+    breakdown.push({ factor: 'Trending Format', score: 2, note: 'Uses currently hot pattern' });
+  }
+  
+  if (usesFading) {
+    suggestions.push('Consider: ALL CAPS is overused — try subtler emphasis');
+  }
+
   // Calculate total (cap pattern bonus at 5)
   const total = Object.values(scores).reduce((a, b) => a + b, 0) + Math.min(5, patternBonus);
   
