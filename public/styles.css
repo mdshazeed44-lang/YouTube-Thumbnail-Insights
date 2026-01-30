@@ -2034,6 +2034,141 @@ select:focus {
   margin-left: 8px;
 }
 
+/* Emotion Analysis */
+.emotion-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.emotion-placeholder {
+  padding: 40px;
+  text-align: center;
+  color: var(--text-secondary);
+  background: var(--bg-tertiary);
+  border-radius: 8px;
+  grid-column: 1 / -1;
+}
+
+.emotion-card {
+  background: var(--bg-tertiary);
+  border-radius: 10px;
+  padding: 16px;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border: 2px solid transparent;
+}
+
+.emotion-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent);
+}
+
+.emotion-card.active {
+  border-color: var(--accent);
+  background: rgba(255, 0, 0, 0.1);
+}
+
+.emotion-icon {
+  font-size: 2rem;
+  margin-bottom: 8px;
+}
+
+.emotion-name {
+  font-weight: 600;
+  font-size: 0.9rem;
+  margin-bottom: 4px;
+}
+
+.emotion-count {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.emotion-percent {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.emotion-examples {
+  background: var(--bg-tertiary);
+  border-radius: 10px;
+  padding: 16px;
+  margin-top: 12px;
+}
+
+.emotion-examples.hidden {
+  display: none;
+}
+
+.emotion-examples-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.emotion-examples-header h4 {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.emotion-examples-close {
+  background: none;
+  border: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+  font-size: 1.2rem;
+}
+
+.emotion-examples-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.emotion-example-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  background: var(--bg-secondary);
+  border-radius: 8px;
+  font-size: 0.9rem;
+}
+
+.emotion-example-title {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.emotion-example-views {
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+
+.emotion-example-trigger {
+  font-size: 0.75rem;
+  padding: 2px 8px;
+  background: rgba(255, 0, 0, 0.15);
+  color: var(--accent);
+  border-radius: 4px;
+}
+
+@media (max-width: 768px) {
+  .emotion-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
 /* Placeholder */
 .analysis-placeholder {
   text-align: center;

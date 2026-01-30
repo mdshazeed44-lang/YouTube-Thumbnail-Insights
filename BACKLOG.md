@@ -22,5 +22,8 @@
 - ✅ Batch scoring (score multiple titles at once)
 - ✅ PWA support (installable, offline mode)
 
+## Completed Recently
+- ✅ Emotion analysis (identify emotional triggers in trending titles)
+
 ## Bugs
 - (Add as discovered)

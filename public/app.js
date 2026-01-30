@@ -3247,6 +3247,200 @@ Scored with YouTube Title Analyzer`;
     } else {
       recencyCard.style.display = 'none';
     }
+
+    // Emotion analysis
+    this.analyzeEmotions();
+  }
+
+  analyzeEmotions() {
+    if (!this.videos || this.videos.length === 0) return;
+
+    // Emotion trigger patterns
+    const emotionPatterns = {
+      curiosity: {
+        icon: '🔮',
+        name: 'Curiosity',
+        patterns: [
+          /\bwhy\b/i, /\bhow\b/i, /\bwhat\b/i, /\bsecret/i, /\btruth/i,
+          /\bhidden\b/i, /\bmystery/i, /\brevealed?\b/i, /\bunknown/i,
+          /\bexplain/i, /nobody\s+(knows?|told)/i, /\bfinally\b/i,
+          /\?/, /\bstrange/i, /\bweird/i, /this\s+is\s+why/i
+        ]
+      },
+      urgency: {
+        icon: '⏰',
+        name: 'Urgency',
+        patterns: [
+          /\bnow\b/i, /\btoday\b/i, /\bimmediately/i, /\basap\b/i,
+          /\bhurry/i, /\bquick/i, /\bfast\b/i, /before\s+it/i,
+          /\blimited/i, /\blast\s+chance/i, /don'?t\s+(miss|wait)/i,
+          /\bbreaking\b/i, /\bjust\s+(in|happened)/i, /\b202[4-6]\b/
+        ]
+      },
+      fomo: {
+        icon: '😱',
+        name: 'FOMO',
+        patterns: [
+          /\beveryone/i, /\beverybody/i, /you'?re\s+missing/i,
+          /need\s+to\s+(know|see|watch)/i, /\bmust\s+(see|watch|know)/i,
+          /\bcan'?t\s+miss/i, /\bwent\s+viral/i, /\btrending/i,
+          /\bmillion/i, /\beveryone'?s?\s+(talking|watching)/i,
+          /you\s+won'?t\s+believe/i, /\binsane\b/i, /\bcrazy\b/i
+        ]
+      },
+      excitement: {
+        icon: '🔥',
+        name: 'Excitement',
+        patterns: [
+          /\bamazing/i, /\bincredible/i, /\bawesome/i, /\bepic\b/i,
+          /\binsane/i, /\bunbelievable/i, /\bmind[\s-]?blow/i,
+          /\bwow\b/i, /\!{2,}/, /[\u{1F525}\u{1F389}\u{1F4A5}\u{1F60D}\u{1F929}]/u,
+          /\bhuge\b/i, /\bmassive/i, /\bgame[\s-]?chang/i
+        ]
+      },
+      fear: {
+        icon: '😨',
+        name: 'Fear/Warning',
+        patterns: [
+          /\bdanger/i, /\bwarning/i, /\bscary/i, /\bterrif/i,
+          /\bmistake/i, /\bavoid/i, /\bnever\s+do/i, /\bstop\s+doing/i,
+          /\bwrong\b/i, /\bfail/i, /\bhorri/i, /\bshocking/i,
+          /\bdead(ly)?\b/i, /\brisk/i, /\bwatch\s+out/i, /don'?t/i
+        ]
+      },
+      value: {
+        icon: '💎',
+        name: 'Value/Benefit',
+        patterns: [
+          /\bfree\b/i, /\bsave\b/i, /\blearn/i, /\bguide\b/i,
+          /\btutorial/i, /\bhow\s+to\b/i, /\btips?\b/i, /\btricks?\b/i,
+          /\bhacks?\b/i, /\bsecrets?\s+to/i, /\beasy\b/i, /\bsimple/i,
+          /\bstep[\s-]?by[\s-]?step/i, /\bultimate/i, /\bbest\b/i,
+          /\btop\s+\d+/i, /\d+\s+(ways?|things?|tips?|reasons?)/i
+        ]
+      },
+      controversy: {
+        icon: '💥',
+        name: 'Controversy',
+        patterns: [
+          /\btruth\s+about/i, /\bexposed/i, /\blie[sd]?\b/i, /\bscam/i,
+          /\bfake\b/i, /\bfraud/i, /\bcontroversy/i, /\bscandal/i,
+          /\boverrated/i, /\bdebunked/i, /no\s+one\s+(talks?|mentions?)/i,
+          /\breal\s+reason/i, /\bwhat\s+they\b/i, /\bthey\s+don'?t/i
+        ]
+      },
+      surprise: {
+        icon: '😲',
+        name: 'Surprise',
+        patterns: [
+          /\bshock/i, /\bunexpected/i, /\bplot\s+twist/i, /\bsurpris/i,
+          /never\s+(expected|thought|imagined)/i, /\bturns?\s+out/i,
+          /\btwist\b/i, /\bomg\b/i, /\bwtf\b/i, /\bwait\b/i,
+          /you'?ll\s+never\s+guess/i, /i\s+(didn'?t|never)\s+(expect|think)/i
+        ]
+      }
+    };
+
+    // Analyze each video
+    const results = {};
+    const videosByEmotion = {};
+    
+    Object.keys(emotionPatterns).forEach(emotion => {
+      results[emotion] = { count: 0, videos: [] };
+      videosByEmotion[emotion] = [];
+    });
+
+    this.videos.forEach(video => {
+      const title = video.title;
+      const matchedEmotions = [];
+
+      Object.entries(emotionPatterns).forEach(([emotion, config]) => {
+        for (const pattern of config.patterns) {
+          if (pattern.test(title)) {
+            if (!matchedEmotions.includes(emotion)) {
+              matchedEmotions.push(emotion);
+              results[emotion].count++;
+              results[emotion].videos.push({
+                title: video.title,
+                views: video.viewCount,
+                trigger: pattern.source.slice(0, 20)
+              });
+            }
+            break;
+          }
+        }
+      });
+    });
+
+    // Store for later use
+    this.emotionAnalysis = { results, patterns: emotionPatterns };
+
+    // Render emotion grid
+    const grid = document.getElementById('emotion-grid');
+    const totalVideos = this.videos.length;
+    
+    const sortedEmotions = Object.entries(results)
+      .sort((a, b) => b[1].count - a[1].count);
+
+    grid.innerHTML = sortedEmotions.map(([emotion, data]) => {
+      const config = emotionPatterns[emotion];
+      const pct = totalVideos > 0 ? Math.round((data.count / totalVideos) * 100) : 0;
+      return `
+        <div class="emotion-card" data-emotion="${emotion}">
+          <div class="emotion-icon">${config.icon}</div>
+          <div class="emotion-name">${config.name}</div>
+          <div class="emotion-count">${data.count}</div>
+          <div class="emotion-percent">${pct}% of titles</div>
+        </div>
+      `;
+    }).join('');
+
+    // Add click handlers
+    grid.querySelectorAll('.emotion-card').forEach(card => {
+      card.addEventListener('click', () => {
+        const emotion = card.dataset.emotion;
+        this.showEmotionExamples(emotion);
+        
+        // Toggle active state
+        grid.querySelectorAll('.emotion-card').forEach(c => c.classList.remove('active'));
+        card.classList.add('active');
+      });
+    });
+  }
+
+  showEmotionExamples(emotion) {
+    if (!this.emotionAnalysis) return;
+    
+    const data = this.emotionAnalysis.results[emotion];
+    const config = this.emotionAnalysis.patterns[emotion];
+    const container = document.getElementById('emotion-examples');
+    
+    if (!data || data.videos.length === 0) {
+      container.classList.add('hidden');
+      return;
+    }
+
+    // Sort by views and take top examples
+    const examples = data.videos
+      .sort((a, b) => b.views - a.views)
+      .slice(0, 5);
+
+    container.innerHTML = `
+      <div class="emotion-examples-header">
+        <h4>${config.icon} ${config.name} Examples</h4>
+        <button class="emotion-examples-close" onclick="document.getElementById('emotion-examples').classList.add('hidden'); document.querySelectorAll('.emotion-card').forEach(c => c.classList.remove('active'));">✕</button>
+      </div>
+      <div class="emotion-examples-list">
+        ${examples.map(v => `
+          <div class="emotion-example-item">
+            <span class="emotion-example-title">${this.escapeHtml(v.title)}</span>
+            <span class="emotion-example-views">${this.formatNumber(v.views)} views</span>
+          </div>
+        `).join('')}
+      </div>
+    `;
+    
+    container.classList.remove('hidden');
   }
 
   formatNumber(num) {
