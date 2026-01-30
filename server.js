@@ -1290,6 +1290,322 @@ app.get('/api/score/presets', (req, res) => {
   });
 });
 
+// ============================================
+// TITLE ORIGINALITY ANALYZER
+// ============================================
+
+// Common YouTube title patterns/clichés
+const COMMON_PATTERNS = [
+  { regex: /\bi tried\b.+\bfor\b.+\bdays?\b/i, name: 'I tried X for Y days', weight: 3 },
+  { regex: /\bhere'?s?\s+what\s+happened\b/i, name: "Here's what happened", weight: 2 },
+  { regex: /\byou\s+won'?t\s+believe\b/i, name: "You won't believe", weight: 4 },
+  { regex: /\bthe\s+truth\s+about\b/i, name: 'The truth about', weight: 3 },
+  { regex: /\bno\s*one\s+talks?\s+about\b/i, name: 'No one talks about', weight: 3 },
+  { regex: /\bchanges?\s+everything\b/i, name: 'Changes everything', weight: 3 },
+  { regex: /\bnot\s+clickbait\b/i, name: 'Not clickbait', weight: 4 },
+  { regex: /\bmust\s+see\b|\bmust\s+watch\b/i, name: 'Must see/watch', weight: 3 },
+  { regex: /\b\d+\s+(things?|ways?|tips?|tricks?|reasons?|mistakes?)\b/i, name: 'Number list', weight: 2 },
+  { regex: /\bgone\s+(wrong|sexual|too\s+far)\b/i, name: 'Gone wrong/too far', weight: 4 },
+  { regex: /\(you\s+(need|have)\s+to\b/i, name: 'You need to see this', weight: 3 },
+  { regex: /\bultimate\s+guide\b/i, name: 'Ultimate guide', weight: 2 },
+  { regex: /\bvs\.?\s+\w+\b/i, name: 'X vs Y', weight: 1 },
+  { regex: /\bhow\s+i\s+(made|got|earned)\b/i, name: 'How I made/got', weight: 2 },
+  { regex: /\bin\s+\d+\s+(minutes?|hours?|seconds?)\b/i, name: 'In X minutes', weight: 2 },
+  { regex: /^\w+\s+reacts?\s+to\b/i, name: 'X reacts to', weight: 2 },
+  { regex: /\bfinally\s+revealed\b|\brevealing\b/i, name: 'Finally revealed', weight: 3 },
+  { regex: /\bi\s+was\s+wrong\b/i, name: 'I was wrong', weight: 2 },
+  { regex: /\bstop\s+(doing|making)\b/i, name: 'Stop doing this', weight: 2 },
+  { regex: /\bwhy\s+you\s+(should|shouldn'?t)\b/i, name: 'Why you should/shouldn\'t', weight: 2 }
+];
+
+// Overused words that reduce originality
+const OVERUSED_WORDS = [
+  'insane', 'crazy', 'epic', 'legendary', 'ultimate', 'amazing', 'incredible',
+  'shocking', 'unbelievable', 'mind-blowing', 'game-changer', 'life-changing',
+  'emotional', 'impossible', 'brutal', 'savage'
+];
+
+// Analyze title originality
+function analyzeOriginality(title, trendingTitles = []) {
+  const cleanTitle = title.trim();
+  const lowerTitle = cleanTitle.toLowerCase();
+  const titleWords = lowerTitle.replace(/[^\w\s]/g, ' ').split(/\s+/).filter(w => w.length > 2);
+  
+  let originalityScore = 100;
+  const deductions = [];
+  const matches = [];
+  const suggestions = [];
+  
+  // 1. Check for common patterns/clichés (0-30 points deduction)
+  let patternDeduction = 0;
+  COMMON_PATTERNS.forEach(pattern => {
+    if (pattern.regex.test(lowerTitle)) {
+      patternDeduction += pattern.weight * 5;
+      matches.push({ type: 'pattern', name: pattern.name, impact: -pattern.weight * 5 });
+    }
+  });
+  patternDeduction = Math.min(30, patternDeduction);
+  if (patternDeduction > 0) {
+    deductions.push({ reason: 'Uses common patterns', amount: patternDeduction });
+    originalityScore -= patternDeduction;
+  }
+  
+  // 2. Check for overused words (0-20 points deduction)
+  let overusedCount = 0;
+  const foundOverused = [];
+  OVERUSED_WORDS.forEach(word => {
+    if (lowerTitle.includes(word)) {
+      overusedCount++;
+      foundOverused.push(word);
+    }
+  });
+  const overusedDeduction = Math.min(20, overusedCount * 6);
+  if (overusedDeduction > 0) {
+    deductions.push({ reason: `Overused words: ${foundOverused.join(', ')}`, amount: overusedDeduction });
+    originalityScore -= overusedDeduction;
+    suggestions.push(`Replace overused words like "${foundOverused[0]}" with more specific adjectives`);
+  }
+  
+  // 3. Compare against trending titles if provided (0-25 points deduction)
+  let similarityDeduction = 0;
+  const similarTitles = [];
+  
+  if (trendingTitles.length > 0) {
+    // Extract words from trending titles
+    const trendingWords = {};
+    const trendingPhrases = {};
+    
+    trendingTitles.forEach(t => {
+      const tWords = t.toLowerCase().replace(/[^\w\s]/g, ' ').split(/\s+/).filter(w => w.length > 2);
+      tWords.forEach(w => {
+        trendingWords[w] = (trendingWords[w] || 0) + 1;
+      });
+      
+      // Extract 2-word phrases
+      for (let i = 0; i < tWords.length - 1; i++) {
+        const phrase = `${tWords[i]} ${tWords[i+1]}`;
+        trendingPhrases[phrase] = (trendingPhrases[phrase] || 0) + 1;
+      }
+    });
+    
+    // Calculate word overlap
+    let overlapCount = 0;
+    let totalWeight = 0;
+    titleWords.forEach(word => {
+      if (trendingWords[word]) {
+        const freq = trendingWords[word];
+        // More common words = higher penalty
+        if (freq >= 5) { overlapCount += 3; totalWeight += 3; }
+        else if (freq >= 3) { overlapCount += 2; totalWeight += 2; }
+        else { overlapCount += 1; totalWeight += 1; }
+      }
+    });
+    
+    // Check phrase overlap (stronger signal)
+    for (let i = 0; i < titleWords.length - 1; i++) {
+      const phrase = `${titleWords[i]} ${titleWords[i+1]}`;
+      if (trendingPhrases[phrase] && trendingPhrases[phrase] >= 2) {
+        overlapCount += 4;
+        matches.push({ type: 'phrase', name: phrase, impact: -4 });
+      }
+    }
+    
+    // Find similar titles (Jaccard similarity)
+    trendingTitles.forEach(t => {
+      const tWords = new Set(t.toLowerCase().replace(/[^\w\s]/g, ' ').split(/\s+/).filter(w => w.length > 2));
+      const titleWordSet = new Set(titleWords);
+      
+      const intersection = [...titleWordSet].filter(w => tWords.has(w)).length;
+      const union = new Set([...titleWordSet, ...tWords]).size;
+      const similarity = intersection / union;
+      
+      if (similarity > 0.4) {
+        similarTitles.push({ title: t, similarity: Math.round(similarity * 100) });
+      }
+    });
+    
+    similarTitles.sort((a, b) => b.similarity - a.similarity);
+    
+    // Calculate deduction based on overlap ratio
+    const overlapRatio = titleWords.length > 0 ? overlapCount / (titleWords.length * 2) : 0;
+    similarityDeduction = Math.min(25, Math.round(overlapRatio * 30));
+    
+    if (similarityDeduction > 0) {
+      deductions.push({ reason: 'High similarity to trending titles', amount: similarityDeduction });
+      originalityScore -= similarityDeduction;
+    }
+  }
+  
+  // 4. Structural uniqueness check (0-15 points deduction)
+  let structureDeduction = 0;
+  
+  // ALL CAPS words (very common)
+  const capsWords = (cleanTitle.match(/\b[A-Z]{2,}\b/g) || []).length;
+  if (capsWords >= 2) {
+    structureDeduction += 5;
+    matches.push({ type: 'structure', name: 'Multiple ALL CAPS words', impact: -5 });
+  }
+  
+  // Parentheses/brackets (common)
+  if (/\([^)]+\)/.test(cleanTitle) || /\[[^\]]+\]/.test(cleanTitle)) {
+    structureDeduction += 3;
+  }
+  
+  // Emoji at start or end (very common)
+  const emojiRegex = /[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/gu;
+  const emojis = cleanTitle.match(emojiRegex) || [];
+  if (emojis.length >= 2) {
+    structureDeduction += 4;
+  }
+  
+  // Pipe or dash separator (common)
+  if (/ [|\-–—] /.test(cleanTitle)) {
+    structureDeduction += 3;
+  }
+  
+  structureDeduction = Math.min(15, structureDeduction);
+  if (structureDeduction > 0) {
+    deductions.push({ reason: 'Common structural elements', amount: structureDeduction });
+    originalityScore -= structureDeduction;
+  }
+  
+  // 5. Bonus for unique elements (+up to 15 points)
+  let bonusPoints = 0;
+  const bonuses = [];
+  
+  // Specific/unique words (not in common word lists)
+  const commonWords = new Set(['the', 'a', 'an', 'this', 'that', 'how', 'why', 'what', 'when', 'where', 
+    'for', 'with', 'about', 'your', 'you', 'my', 'i', 'is', 'are', 'was', 'were', 'be', 'to', 'of', 
+    'and', 'or', 'but', 'in', 'on', 'at', 'by', 'from', 'new', 'best', 'top', 'first', 'last', 'most']);
+  
+  const uniqueWords = titleWords.filter(w => !commonWords.has(w) && !OVERUSED_WORDS.includes(w));
+  if (uniqueWords.length >= 4) {
+    bonusPoints += 5;
+    bonuses.push({ reason: 'Specific/unique vocabulary', amount: 5 });
+  }
+  
+  // Proper nouns (names, brands) add specificity
+  const properNouns = (cleanTitle.match(/\b[A-Z][a-z]+\b/g) || []).filter(w => !commonWords.has(w.toLowerCase()));
+  if (properNouns.length >= 1) {
+    bonusPoints += 4;
+    bonuses.push({ reason: 'Specific names/brands', amount: 4 });
+  }
+  
+  // Numbers that aren't round (7 instead of 10)
+  const specificNumbers = (cleanTitle.match(/\b\d+\b/g) || []).filter(n => parseInt(n) % 5 !== 0 && parseInt(n) > 1);
+  if (specificNumbers.length > 0) {
+    bonusPoints += 3;
+    bonuses.push({ reason: 'Specific (non-round) numbers', amount: 3 });
+  }
+  
+  // Question that starts uniquely
+  if (/^(do|can|should|could|would|will|did|has|have|is|are)\s+/i.test(cleanTitle)) {
+    bonusPoints += 3;
+    bonuses.push({ reason: 'Engaging question format', amount: 3 });
+  }
+  
+  bonusPoints = Math.min(15, bonusPoints);
+  originalityScore += bonusPoints;
+  
+  // Clamp score to 0-100
+  originalityScore = Math.max(0, Math.min(100, originalityScore));
+  
+  // Generate grade
+  let grade, verdict;
+  if (originalityScore >= 85) {
+    grade = 'A+';
+    verdict = 'Highly Original';
+  } else if (originalityScore >= 75) {
+    grade = 'A';
+    verdict = 'Original';
+  } else if (originalityScore >= 65) {
+    grade = 'B+';
+    verdict = 'Fairly Original';
+  } else if (originalityScore >= 55) {
+    grade = 'B';
+    verdict = 'Balanced';
+  } else if (originalityScore >= 45) {
+    grade = 'C+';
+    verdict = 'Common Patterns';
+  } else if (originalityScore >= 35) {
+    grade = 'C';
+    verdict = 'Generic';
+  } else {
+    grade = 'D';
+    verdict = 'Very Generic';
+  }
+  
+  // Generate suggestions
+  if (originalityScore < 50 && suggestions.length < 3) {
+    suggestions.push('Try combining patterns in unexpected ways');
+  }
+  if (patternDeduction > 15 && suggestions.length < 3) {
+    suggestions.push('Consider subverting expectations: "I Tried X... And Quit On Day 1"');
+  }
+  if (similarTitles.length > 3 && suggestions.length < 3) {
+    suggestions.push('Your title is very similar to current trending - add a unique angle');
+  }
+  if (originalityScore > 85 && suggestions.length < 3) {
+    suggestions.push('Great originality! Make sure your title still follows proven CTR principles');
+  }
+  
+  return {
+    title: cleanTitle,
+    score: originalityScore,
+    grade,
+    verdict,
+    deductions,
+    bonuses,
+    matchedPatterns: matches,
+    similarTitles: similarTitles.slice(0, 5),
+    suggestions: suggestions.slice(0, 3),
+    breakdown: {
+      patternPenalty: patternDeduction,
+      overusedWordsPenalty: overusedDeduction,
+      similarityPenalty: similarityDeduction,
+      structurePenalty: structureDeduction,
+      uniquenessBonus: bonusPoints
+    }
+  };
+}
+
+// Originality analysis endpoint
+app.post('/api/originality', express.json(), async (req, res) => {
+  try {
+    const { title, includeTrending } = req.body;
+    
+    if (!title || typeof title !== 'string') {
+      return res.status(400).json({ error: 'title string is required' });
+    }
+    
+    // Get trending titles for comparison if requested and available
+    let trendingTitles = [];
+    if (includeTrending !== false) {
+      // Use cached trending data if available
+      const cacheKeys = Object.keys(cache.trending);
+      if (cacheKeys.length > 0) {
+        const recentCache = cache.trending[cacheKeys[0]];
+        if (recentCache && recentCache.data && recentCache.data.videos) {
+          trendingTitles = recentCache.data.videos.map(v => v.title);
+        }
+      }
+      
+      // Also add demo videos if no cache
+      if (trendingTitles.length === 0) {
+        trendingTitles = demoVideos.map(v => v.title);
+      }
+    }
+    
+    const result = analyzeOriginality(title, trendingTitles);
+    result.comparedAgainst = trendingTitles.length;
+    
+    res.json(result);
+  } catch (error) {
+    console.error('Originality analysis error:', error);
+    res.status(500).json({ error: 'Originality analysis failed' });
+  }
+});
+
 // Generate title variations
 app.post('/api/generate', express.json(), (req, res) => {
   try {

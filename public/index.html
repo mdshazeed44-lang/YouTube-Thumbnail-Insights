@@ -778,6 +778,77 @@
             </div>
           </div>
 
+          <!-- Originality Analysis -->
+          <div id="originality-section" class="originality-section hidden">
+            <h4>🎨 Originality Analysis</h4>
+            <p class="section-desc">How unique is your title vs common patterns and trending titles?</p>
+            
+            <div class="originality-main">
+              <div class="originality-score-display">
+                <div class="originality-score-circle">
+                  <span id="originality-score" class="originality-score-value">0</span>
+                  <span class="originality-score-label">Originality</span>
+                </div>
+                <div class="originality-verdict-box">
+                  <span id="originality-grade" class="originality-grade">-</span>
+                  <span id="originality-verdict" class="originality-verdict">-</span>
+                </div>
+              </div>
+              
+              <div class="originality-details">
+                <div class="originality-bar-container">
+                  <div class="originality-bar">
+                    <div id="originality-bar-fill" class="originality-bar-fill"></div>
+                  </div>
+                  <div class="originality-scale">
+                    <span>Generic</span>
+                    <span>Unique</span>
+                  </div>
+                </div>
+                
+                <div class="originality-breakdown">
+                  <div class="originality-factor">
+                    <span class="factor-label">Pattern Clichés</span>
+                    <span class="factor-value penalty" id="orig-pattern-penalty">-0</span>
+                  </div>
+                  <div class="originality-factor">
+                    <span class="factor-label">Overused Words</span>
+                    <span class="factor-value penalty" id="orig-overused-penalty">-0</span>
+                  </div>
+                  <div class="originality-factor">
+                    <span class="factor-label">Trending Similarity</span>
+                    <span class="factor-value penalty" id="orig-similarity-penalty">-0</span>
+                  </div>
+                  <div class="originality-factor">
+                    <span class="factor-label">Structure</span>
+                    <span class="factor-value penalty" id="orig-structure-penalty">-0</span>
+                  </div>
+                  <div class="originality-factor">
+                    <span class="factor-label">Uniqueness Bonus</span>
+                    <span class="factor-value bonus" id="orig-uniqueness-bonus">+0</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            
+            <div id="originality-patterns" class="originality-patterns hidden">
+              <h5>📋 Detected Common Patterns</h5>
+              <div id="orig-patterns-list" class="patterns-badge-list"></div>
+            </div>
+            
+            <div id="similar-trending" class="similar-trending hidden">
+              <h5>🔗 Similar to Trending</h5>
+              <div id="similar-trending-list" class="similar-trending-list"></div>
+            </div>
+            
+            <div id="originality-suggestions" class="originality-suggestions"></div>
+            
+            <div class="originality-tip">
+              <span class="tip-icon">💡</span>
+              <span class="tip-text">Balance is key: Too generic gets lost, too unique may seem unfamiliar. Aim for 50-75 for optimal results.</span>
+            </div>
+          </div>
+
           <!-- Generated Variations -->
           <div id="variations-results" class="variations-results hidden">
             <h3>🎨 Title Variations</h3>

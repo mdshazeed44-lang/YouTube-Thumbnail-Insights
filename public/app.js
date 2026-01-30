@@ -1718,6 +1718,9 @@ class TitleAnalyzer {
       
       // Fetch and display What If suggestions
       this.fetchWhatIf(title);
+      
+      // Fetch and display Originality analysis
+      this.fetchOriginality(title);
 
     } catch (e) {
       console.error('Scoring failed:', e);
@@ -2145,6 +2148,109 @@ class TitleAnalyzer {
       item.classList.remove('applying');
       this.toast('Title updated! Re-scored.', 'success');
     }, 300);
+  }
+
+  // Originality Analysis
+  async fetchOriginality(title) {
+    const section = document.getElementById('originality-section');
+    if (!section || !title) return;
+    
+    try {
+      const res = await fetch('/api/originality', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, includeTrending: true })
+      });
+      
+      const data = await res.json();
+      
+      if (data.error) {
+        section.classList.add('hidden');
+        return;
+      }
+      
+      this.renderOriginality(data);
+      section.classList.remove('hidden');
+      
+    } catch (e) {
+      console.error('Originality fetch failed:', e);
+      section.classList.add('hidden');
+    }
+  }
+  
+  renderOriginality(data) {
+    const section = document.getElementById('originality-section');
+    if (!section || !data) return;
+    
+    // Set score-based styling
+    let scoreLevel = 'medium';
+    if (data.score >= 70) scoreLevel = 'high';
+    else if (data.score < 45) scoreLevel = 'low';
+    section.setAttribute('data-score', scoreLevel);
+    
+    // Update score circle
+    document.getElementById('originality-score').textContent = data.score;
+    document.getElementById('originality-grade').textContent = data.grade;
+    document.getElementById('originality-verdict').textContent = data.verdict;
+    
+    // Update bar
+    const barFill = document.getElementById('originality-bar-fill');
+    if (barFill) {
+      barFill.style.width = `${data.score}%`;
+    }
+    
+    // Update breakdown factors
+    const breakdown = data.breakdown || {};
+    document.getElementById('orig-pattern-penalty').textContent = breakdown.patternPenalty ? `-${breakdown.patternPenalty}` : '-0';
+    document.getElementById('orig-overused-penalty').textContent = breakdown.overusedWordsPenalty ? `-${breakdown.overusedWordsPenalty}` : '-0';
+    document.getElementById('orig-similarity-penalty').textContent = breakdown.similarityPenalty ? `-${breakdown.similarityPenalty}` : '-0';
+    document.getElementById('orig-structure-penalty').textContent = breakdown.structurePenalty ? `-${breakdown.structurePenalty}` : '-0';
+    document.getElementById('orig-uniqueness-bonus').textContent = breakdown.uniquenessBonus ? `+${breakdown.uniquenessBonus}` : '+0';
+    
+    // Update penalty/bonus styling
+    document.querySelectorAll('.factor-value.penalty').forEach(el => {
+      const val = parseInt(el.textContent.replace('-', '')) || 0;
+      el.style.opacity = val > 0 ? '1' : '0.5';
+    });
+    document.querySelectorAll('.factor-value.bonus').forEach(el => {
+      const val = parseInt(el.textContent.replace('+', '')) || 0;
+      el.style.opacity = val > 0 ? '1' : '0.5';
+    });
+    
+    // Matched patterns
+    const patternsSection = document.getElementById('originality-patterns');
+    const patternsList = document.getElementById('orig-patterns-list');
+    if (data.matchedPatterns && data.matchedPatterns.length > 0) {
+      patternsList.innerHTML = data.matchedPatterns.map(p => 
+        `<span class="pattern-badge cliche">${p.name || p}</span>`
+      ).join('');
+      patternsSection.classList.remove('hidden');
+    } else {
+      patternsSection.classList.add('hidden');
+    }
+    
+    // Similar trending titles
+    const similarSection = document.getElementById('similar-trending');
+    const similarList = document.getElementById('similar-trending-list');
+    if (data.similarTitles && data.similarTitles.length > 0) {
+      similarList.innerHTML = data.similarTitles.map(t => `
+        <div class="similar-trending-item">
+          <span class="title">${this.escapeHtml(t.title)}</span>
+          <span class="similarity">${t.similarity}% similar</span>
+        </div>
+      `).join('');
+      similarSection.classList.remove('hidden');
+    } else {
+      similarSection.classList.add('hidden');
+    }
+    
+    // Suggestions
+    const suggestionsEl = document.getElementById('originality-suggestions');
+    if (data.suggestions && data.suggestions.length > 0) {
+      suggestionsEl.innerHTML = '<ul>' + data.suggestions.map(s => `<li>${s}</li>`).join('') + '</ul>';
+    } else {
+      suggestionsEl.innerHTML = '';
+    }
   }
   
   escapeHtml(str) {
