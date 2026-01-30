@@ -22,10 +22,8 @@
 - ✅ Batch scoring (score multiple titles at once)
 - ✅ PWA support (installable, offline mode)
 
-## In Progress
-- 🚧 YouTube Title Preview (WYSIWYG preview showing how titles appear in search, mobile, suggested, notifications)
-
 ## Completed Recently
+- ✅ YouTube Title Preview (WYSIWYG preview showing how titles appear in search, mobile, suggested, notifications)
 - ✅ Emotion analysis (identify emotional triggers in trending titles)
 
 ## Bugs
