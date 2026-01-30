@@ -220,6 +220,11 @@ class TitleAnalyzer {
               <span class="pattern-stat">${this.formatNumber(p.avgViews)} avg views</span>
             </div>
           </div>
+          <div class="pattern-formula">
+            <span class="formula-label">Formula:</span>
+            <code>${this.getPatternFormula(p.pattern)}</code>
+            <button class="btn-use-pattern" data-formula="${this.escapeHtml(this.getPatternFormula(p.pattern))}">Use This →</button>
+          </div>
           <div class="pattern-examples">
             ${p.examples.map(ex => `
               <div class="pattern-example">
@@ -231,6 +236,17 @@ class TitleAnalyzer {
           </div>
         </div>
       `).join('');
+
+      // Wire up "Use This" buttons
+      patternsContainer.querySelectorAll('.btn-use-pattern').forEach(btn => {
+        btn.addEventListener('click', () => {
+          // Jump to scorer with this formula
+          document.querySelectorAll('.tab')[3].click(); // Scorer tab
+          document.getElementById('title-input').value = btn.dataset.formula;
+          document.getElementById('char-count').textContent = btn.dataset.formula.length;
+          this.toast('Pattern loaded! Fill in the [brackets]', 'success');
+        });
+      });
     }
 
     // Populate niche filter
@@ -297,6 +313,30 @@ class TitleAnalyzer {
       '27': 'Education', '28': 'Science'
     };
     return names[catId] || catId;
+  }
+
+  // Get template formula for a pattern
+  getPatternFormula(patternName) {
+    const formulas = {
+      'X left Y speechless': '[Person] left [audience] speechless',
+      'X reacts to Y': '[Creator] reacts to [thing]',
+      'I tried X for Y days': 'I tried [thing] for [number] days',
+      'What happens when': 'What happens when [scenario]?',
+      'The truth about X': 'The truth about [topic]',
+      'X vs Y': '[Option A] vs [Option B]',
+      'Number + superlative': '[Number] [superlative] [things]',
+      'How I made/got X': 'How I [achieved] [result]',
+      'This X changed Y': 'This [thing] changed [outcome]',
+      'Question hook': '[Statement that creates curiosity]?',
+      'CAPS emphasis': '[words] [EMPHASIS] [words]',
+      'Nobody talks about': 'Nobody talks about [hidden topic]',
+      'I found/discovered': 'I finally discovered [revelation]',
+      'Challenge format': 'The [X] challenge',
+      'Parenthetical hook': '[Title] (outcome/hook)',
+      'Year tag': '[Topic] [2024/2025]',
+      'Emotional opener': 'I/We/My [personal story]'
+    };
+    return formulas[patternName] || `Use the "${patternName}" format`;
   }
 
   analyzeTrending() {

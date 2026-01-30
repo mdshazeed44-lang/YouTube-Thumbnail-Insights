@@ -777,6 +777,47 @@ select:focus {
   color: var(--accent);
 }
 
+.pattern-formula {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  background: rgba(255, 215, 0, 0.1);
+  border: 1px dashed rgba(255, 215, 0, 0.3);
+  border-radius: 8px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+.formula-label {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.pattern-formula code {
+  flex: 1;
+  font-family: monospace;
+  font-size: 0.9rem;
+  color: #ffd700;
+  min-width: 200px;
+}
+
+.btn-use-pattern {
+  padding: 6px 12px;
+  background: linear-gradient(135deg, #ffd700, #ffa500);
+  color: #000;
+  border: none;
+  border-radius: 6px;
+  font-weight: 600;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-use-pattern:hover {
+  transform: scale(1.05);
+}
+
 .pattern-examples {
   display: flex;
   flex-direction: column;
