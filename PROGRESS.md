@@ -103,3 +103,5 @@
 - 2026-01-30: Trending: Steal Format button (🔄) - extract title structure and fill in your own topic
 - 2026-01-30: Trending: Hot Tip banner - dynamic contextual tips based on current trending patterns
 - 2026-01-30: UX: Onboarding tour for first-time users (5-step walkthrough)
+- 2026-01-30: Analysis: Heatmap grid now supports true phrase (bigram) bucketing + real recency mode counts
+- 2026-01-30: DX: Added .env.example (safe template for .env.local)

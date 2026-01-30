@@ -3272,98 +3272,169 @@ Scored with YouTube Title Analyzer`;
   }
 
   // Heatmap Grid
+  // Renders either a word-position heatmap or a recency heatmap.
+  // Supports phrases (bigrams) as well as single words.
   renderHeatmapGrid(data) {
     const grid = document.getElementById('heatmap-grid');
     const mode = document.getElementById('heatmap-mode')?.value || 'position';
     const showPhrases = document.getElementById('heatmap-phrases')?.checked || false;
-    
-    if (!data || !data.wordPositions) {
+
+    if (!data || (!data.topWords && !data.topBigrams)) {
       grid.innerHTML = '<div class="heatmap-placeholder">Not enough data for heatmap</div>';
       return;
     }
 
-    // Get words to display (either single words or bigrams)
+    // Choose row labels from server analysis (keeps it stable), but compute the grid values client-side
+    // so phrases can be bucketed correctly.
     let items;
-    if (showPhrases && data.topBigrams && data.topBigrams.length > 0) {
-      items = data.topBigrams.slice(0, 15).map(b => ({ word: b.word, count: b.count }));
+    if (showPhrases && Array.isArray(data.topBigrams) && data.topBigrams.length > 0) {
+      items = data.topBigrams.slice(0, 15).map(b => ({ text: b.word, count: b.count }));
+    } else if (Array.isArray(data.topWords) && data.topWords.length > 0) {
+      items = data.topWords.slice(0, 15).map(w => ({ text: w.word, count: w.count }));
     } else {
-      items = data.topWords.slice(0, 15);
+      items = [];
     }
 
-    if (items.length === 0) {
+    if (items.length === 0 || !Array.isArray(this.videos) || this.videos.length === 0) {
       grid.innerHTML = '<div class="heatmap-placeholder">Not enough data for heatmap</div>';
       return;
     }
 
-    // Column headers based on mode
-    let columns;
-    if (mode === 'position') {
-      columns = ['Start', 'Middle', 'End'];
-    } else {
-      columns = ['Last 7d', 'Last 30d', 'Older'];
-    }
+    const columns = mode === 'position' ? ['Start', 'Middle', 'End'] : ['Last 7d', 'Last 30d', 'Older'];
 
-    // Calculate values for each cell
-    const maxCount = Math.max(...items.map(i => i.count), 1);
-    const rows = [];
+    // Build heatmap rows
+    const rows = items.map(item => {
+      const values = mode === 'position'
+        ? this.computeHeatmapPositionCounts(item.text, { phrase: showPhrases })
+        : this.computeHeatmapRecencyCounts(item.text, { phrase: showPhrases });
 
-    items.forEach(item => {
-      const row = { word: item.word, values: [] };
-      
-      if (mode === 'position') {
-        // Position-based values
-        const startCount = data.wordPositions?.start?.find(w => w.word === item.word)?.count || 0;
-        const middleCount = data.wordPositions?.middle?.find(w => w.word === item.word)?.count || 0;
-        const endCount = data.wordPositions?.end?.find(w => w.word === item.word)?.count || 0;
-        row.values = [startCount, middleCount, endCount];
-      } else {
-        // Recency-based values (simulate distribution if not available)
-        if (data.recencyAnalysis) {
-          const recentPct = 0.4; // Approximate distribution
-          const midPct = 0.35;
-          const oldPct = 0.25;
-          row.values = [
-            Math.round(item.count * recentPct),
-            Math.round(item.count * midPct),
-            Math.round(item.count * oldPct)
-          ];
-        } else {
-          row.values = [item.count, 0, 0];
-        }
-      }
-      
-      rows.push(row);
+      return { label: item.text, values };
     });
 
-    // Find max value for heat scaling
+    // Heat scaling
     const allValues = rows.flatMap(r => r.values);
     const heatMax = Math.max(...allValues, 1);
 
-    // Build grid HTML
-    const numCols = columns.length + 1; // +1 for label column
-    grid.style.gridTemplateColumns = `minmax(100px, 150px) repeat(${columns.length}, 1fr)`;
-    
+    // Build grid
+    grid.style.gridTemplateColumns = `minmax(120px, 170px) repeat(${columns.length}, 1fr)`;
+
     let html = '<div class="heatmap-header-row">';
-    html += '<div class="heatmap-cell header"></div>'; // Empty corner
-    columns.forEach(col => {
-      html += `<div class="heatmap-cell header">${col}</div>`;
-    });
+    html += '<div class="heatmap-cell header"></div>';
+    columns.forEach(col => (html += `<div class="heatmap-cell header">${col}</div>`));
     html += '</div>';
 
     rows.forEach(row => {
       html += '<div class="heatmap-row">';
-      html += `<div class="heatmap-cell label" title="${row.word}">${row.word}</div>`;
-      
+      html += `<div class="heatmap-cell label" title="${this.escapeHtml(row.label)}">${this.escapeHtml(row.label)}</div>`;
+
       row.values.forEach((val, idx) => {
         const heatLevel = Math.min(9, Math.floor((val / heatMax) * 10));
-        const tooltip = `"${row.word}" in ${columns[idx]}: ${val} occurrences`;
-        html += `<div class="heatmap-cell value heat-${heatLevel}" title="${tooltip}">${val}</div>`;
+        const tooltip = `${row.label} · ${columns[idx]}: ${val}`;
+        html += `<div class="heatmap-cell value heat-${heatLevel}" title="${this.escapeHtml(tooltip)}">${val}</div>`;
       });
-      
+
       html += '</div>';
     });
 
     grid.innerHTML = html;
+  }
+
+  tokenizeForHeatmap(title) {
+    // Very lightweight tokenization aligned with server-side analysis:
+    // - lowercase
+    // - strip emojis and punctuation
+    // - remove short tokens and stop-words
+    const stopWords = new Set([
+      'the', 'a', 'an', 'and', 'or', 'but', 'in', 'on', 'at', 'to', 'for',
+      'of', 'with', 'by', 'from', 'is', 'it', 'as', 'be', 'this', 'that',
+      'are', 'was', 'were', 'been', 'being', 'have', 'has', 'had', 'do',
+      'does', 'did', 'will', 'would', 'could', 'should', 'may', 'might',
+      'must', 'shall', 'can', 'need', 'i', 'you', 'he', 'she', 'we', 'they',
+      'me', 'him', 'her', 'us', 'them', 'my', 'your', 'his', 'its', 'our',
+      'their', 'what', 'which', 'who', 'whom', 'when', 'where', 'why', 'how',
+      'all', 'each', 'every', 'both', 'few', 'more', 'most', 'other', 'some',
+      'such', 'no', 'nor', 'not', 'only', 'own', 'same', 'so', 'than', 'too',
+      'very', 'just', 'also', 'now', 'here', 'there', 'then', 'once', 'if',
+      'about', 'into', 'through', 'during', 'before', 'after', 'above', 'below',
+      'between', 'under', 'again', 'further', 'while', 'get', 'got', 'new', 'one',
+      'out', 'up'
+    ]);
+
+    const emojiRegex = /[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/gu;
+
+    const clean = (title || '')
+      .toLowerCase()
+      .replace(emojiRegex, ' ')
+      .replace(/[^\w\s'-]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+    return clean
+      .split(' ')
+      .map(t => t.trim())
+      .filter(t => t.length > 2 && !stopWords.has(t));
+  }
+
+  computeHeatmapPositionCounts(target, { phrase }) {
+    const counts = [0, 0, 0]; // Start, Middle, End
+
+    for (const v of this.videos) {
+      const tokens = this.tokenizeForHeatmap(v.title);
+      if (tokens.length < (phrase ? 2 : 1)) continue;
+
+      if (phrase) {
+        // Bigram positional bucketing: start (index 0), end (index len-2), else middle
+        for (let i = 0; i < tokens.length - 1; i++) {
+          const bigram = `${tokens[i]} ${tokens[i + 1]}`;
+          if (bigram !== target) continue;
+          if (i === 0) counts[0]++;
+          else if (i === tokens.length - 2) counts[2]++;
+          else counts[1]++;
+        }
+      } else {
+        for (let i = 0; i < tokens.length; i++) {
+          const word = tokens[i];
+          if (word !== target) continue;
+          if (i <= 1) counts[0]++; // first 2 words
+          else if (i >= tokens.length - 2) counts[2]++; // last 2 words
+          else counts[1]++;
+        }
+      }
+    }
+
+    return counts;
+  }
+
+  computeHeatmapRecencyCounts(target, { phrase }) {
+    const counts = [0, 0, 0]; // Last 7d, Last 30d, Older
+    const now = Date.now();
+
+    const bucketFor = (publishedAt) => {
+      const t = publishedAt ? new Date(publishedAt).getTime() : 0;
+      const ageDays = t ? (now - t) / (1000 * 60 * 60 * 24) : 999;
+      if (ageDays <= 7) return 0;
+      if (ageDays <= 30) return 1;
+      return 2;
+    };
+
+    for (const v of this.videos) {
+      const b = bucketFor(v.publishedAt);
+      const tokens = this.tokenizeForHeatmap(v.title);
+      if (tokens.length < (phrase ? 2 : 1)) continue;
+
+      if (phrase) {
+        for (let i = 0; i < tokens.length - 1; i++) {
+          const bigram = `${tokens[i]} ${tokens[i + 1]}`;
+          if (bigram === target) counts[b]++;
+        }
+      } else {
+        for (const word of tokens) {
+          if (word === target) counts[b]++;
+        }
+      }
+    }
+
+    return counts;
   }
 
   setupHeatmapControls() {
