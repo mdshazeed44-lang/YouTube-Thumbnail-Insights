@@ -743,6 +743,230 @@ function calculateFreshness(title) {
   };
 }
 
+// ============================================
+// SEO & SEARCHABILITY ANALYSIS
+// ============================================
+function analyzeSEO(title) {
+  const cleanTitle = title.trim();
+  const lowerTitle = cleanTitle.toLowerCase();
+  const words = cleanTitle.replace(/[^\w\s'-]/g, ' ').split(/\s+/).filter(w => w.length > 0);
+  
+  // Common YouTube stop words (not valuable for SEO)
+  const stopWords = new Set([
+    'the', 'a', 'an', 'and', 'or', 'but', 'in', 'on', 'at', 'to', 'for',
+    'of', 'with', 'by', 'from', 'up', 'about', 'into', 'over', 'after',
+    'is', 'are', 'was', 'were', 'be', 'been', 'being', 'have', 'has', 'had',
+    'do', 'does', 'did', 'will', 'would', 'could', 'should', 'may', 'might',
+    'must', 'shall', 'can', 'need', 'dare', 'ought', 'used', 'this', 'that',
+    'these', 'those', 'i', 'you', 'he', 'she', 'it', 'we', 'they', 'what',
+    'which', 'who', 'whom', 'when', 'where', 'why', 'how', 'all', 'each',
+    'every', 'both', 'few', 'more', 'most', 'other', 'some', 'such', 'no',
+    'nor', 'not', 'only', 'own', 'same', 'so', 'than', 'too', 'very', 'just',
+    'here', 'there', 'now', 'then', 'heres', 'theres', "here's", "there's",
+    'my', 'your', 'his', 'her', 'its', 'our', 'their', 'me', 'him', 'us', 'them'
+  ]);
+  
+  // High-value search keywords by niche
+  const highValueKeywords = {
+    general: ['tutorial', 'guide', 'review', 'how', 'best', 'top', 'vs', 'versus', 'tips', 'tricks', 'explained', 'what', 'why', 'ultimate', 'complete', 'full', 'free', 'easy', 'beginner', 'advanced', 'pro'],
+    gaming: ['gameplay', 'walkthrough', 'playthrough', 'speedrun', 'guide', 'tips', 'tricks', 'build', 'strategy', 'reaction', 'update', 'patch', 'dlc', 'mod', 'multiplayer', 'coop', 'pvp'],
+    tech: ['review', 'unboxing', 'comparison', 'setup', 'settings', 'features', 'specs', 'benchmark', 'test', 'vs', 'best', 'upgrade', 'fix', 'issue', 'problem', 'solution'],
+    howto: ['how', 'tutorial', 'guide', 'diy', 'step', 'easy', 'simple', 'quick', 'fast', 'beginner', 'learn', 'teach', 'make', 'create', 'build'],
+    entertainment: ['reaction', 'challenge', 'prank', 'vlog', 'storytime', 'drama', 'exposed', 'truth', 'rant', 'opinion', 'thoughts']
+  };
+  
+  // Extract potential keywords (non-stop words with 3+ chars)
+  const potentialKeywords = words.filter(w => 
+    w.length >= 3 && !stopWords.has(w.toLowerCase())
+  );
+  
+  // Analyze keyword positioning
+  const keywordPositions = [];
+  let frontLoadScore = 0;
+  
+  potentialKeywords.forEach((keyword, idx) => {
+    const originalIdx = words.indexOf(keyword);
+    const positionPct = (originalIdx / words.length) * 100;
+    let position = 'middle';
+    let positionBonus = 0;
+    
+    if (originalIdx < 3) {
+      position = 'front';
+      positionBonus = 3 - originalIdx; // 3, 2, 1 bonus for first 3 positions
+      frontLoadScore += positionBonus;
+    } else if (originalIdx >= words.length - 2) {
+      position = 'end';
+    }
+    
+    // Check if it's a high-value keyword
+    const isHighValue = Object.values(highValueKeywords).flat().includes(keyword.toLowerCase());
+    
+    keywordPositions.push({
+      keyword,
+      position: originalIdx + 1,
+      placement: position,
+      isHighValue,
+      positionBonus
+    });
+  });
+  
+  // Calculate searchability metrics
+  let searchScore = 50; // Base score
+  const factors = [];
+  const suggestions = [];
+  
+  // 1. Keyword density (ideal: 2-4 keywords per title)
+  const keywordCount = potentialKeywords.length;
+  if (keywordCount >= 2 && keywordCount <= 5) {
+    searchScore += 10;
+    factors.push({ factor: 'Keyword Count', value: keywordCount, impact: '+10', good: true });
+  } else if (keywordCount < 2) {
+    searchScore -= 10;
+    factors.push({ factor: 'Keyword Count', value: keywordCount, impact: '-10', good: false });
+    suggestions.push('Add more descriptive keywords to improve discoverability');
+  } else if (keywordCount > 5) {
+    searchScore += 5; // Still okay, just less ideal
+    factors.push({ factor: 'Keyword Count', value: keywordCount, impact: '+5', good: true });
+  }
+  
+  // 2. Front-loading (important keywords first)
+  if (frontLoadScore >= 3) {
+    searchScore += 15;
+    factors.push({ factor: 'Front-loading', value: 'Excellent', impact: '+15', good: true });
+  } else if (frontLoadScore >= 1) {
+    searchScore += 8;
+    factors.push({ factor: 'Front-loading', value: 'Good', impact: '+8', good: true });
+  } else {
+    factors.push({ factor: 'Front-loading', value: 'Weak', impact: '0', good: false });
+    suggestions.push('Move your main keyword closer to the start of the title');
+  }
+  
+  // 3. High-value keyword presence
+  const highValueFound = keywordPositions.filter(k => k.isHighValue);
+  if (highValueFound.length >= 2) {
+    searchScore += 15;
+    factors.push({ factor: 'Search Terms', value: `${highValueFound.length} found`, impact: '+15', good: true });
+  } else if (highValueFound.length === 1) {
+    searchScore += 8;
+    factors.push({ factor: 'Search Terms', value: '1 found', impact: '+8', good: true });
+  } else {
+    factors.push({ factor: 'Search Terms', value: 'None', impact: '0', good: false });
+    suggestions.push('Include searchable terms like "tutorial", "review", "guide", or "how to"');
+  }
+  
+  // 4. Title length for search (45-60 chars optimal for full display)
+  const charCount = cleanTitle.length;
+  if (charCount >= 40 && charCount <= 60) {
+    searchScore += 10;
+    factors.push({ factor: 'Length', value: `${charCount} chars`, impact: '+10', good: true });
+  } else if (charCount >= 30 && charCount <= 70) {
+    searchScore += 5;
+    factors.push({ factor: 'Length', value: `${charCount} chars`, impact: '+5', good: true });
+  } else if (charCount < 30) {
+    searchScore -= 5;
+    factors.push({ factor: 'Length', value: `${charCount} chars`, impact: '-5', good: false });
+    suggestions.push('Title is short - add more context to help search matching');
+  } else {
+    factors.push({ factor: 'Length', value: `${charCount} chars`, impact: '0', good: false });
+    suggestions.push('Title may be truncated in search results (60+ chars)');
+  }
+  
+  // 5. Natural language vs keyword stuffing
+  const stopWordRatio = words.filter(w => stopWords.has(w.toLowerCase())).length / words.length;
+  if (stopWordRatio >= 0.2 && stopWordRatio <= 0.5) {
+    searchScore += 10;
+    factors.push({ factor: 'Natural Language', value: 'Balanced', impact: '+10', good: true });
+  } else if (stopWordRatio < 0.2) {
+    searchScore -= 5;
+    factors.push({ factor: 'Natural Language', value: 'Keyword-heavy', impact: '-5', good: false });
+    suggestions.push('Title reads unnaturally - add connecting words for readability');
+  } else {
+    searchScore += 3;
+    factors.push({ factor: 'Natural Language', value: 'Readable', impact: '+3', good: true });
+  }
+  
+  // 6. Question format (good for voice search & featured snippets)
+  if (cleanTitle.includes('?') || /^(how|what|why|when|where|who|which|can|does|is|are|do|will)\s/i.test(lowerTitle)) {
+    searchScore += 5;
+    factors.push({ factor: 'Question Format', value: 'Yes', impact: '+5', good: true });
+  }
+  
+  // 7. Year/freshness indicator
+  const currentYear = new Date().getFullYear();
+  if (cleanTitle.includes(String(currentYear))) {
+    searchScore += 5;
+    factors.push({ factor: 'Year Tag', value: currentYear, impact: '+5', good: true });
+  }
+  
+  // 8. Brackets/parentheses (good for additional keywords)
+  if (/[\[\(]/.test(cleanTitle)) {
+    searchScore += 3;
+    factors.push({ factor: 'Bracket Tags', value: 'Used', impact: '+3', good: true });
+  }
+  
+  // Normalize score
+  searchScore = Math.max(0, Math.min(100, searchScore));
+  
+  // Grade
+  let grade, verdict;
+  if (searchScore >= 85) { grade = 'A+'; verdict = 'Excellent searchability'; }
+  else if (searchScore >= 75) { grade = 'A'; verdict = 'Very searchable'; }
+  else if (searchScore >= 65) { grade = 'B+'; verdict = 'Good discoverability'; }
+  else if (searchScore >= 55) { grade = 'B'; verdict = 'Decent searchability'; }
+  else if (searchScore >= 45) { grade = 'C+'; verdict = 'Average discoverability'; }
+  else if (searchScore >= 35) { grade = 'C'; verdict = 'Below average'; }
+  else { grade = 'D'; verdict = 'Poor searchability'; }
+  
+  // Search preview (how it might appear in YouTube search)
+  const truncationPoints = {
+    desktop: 70,
+    mobile: 50,
+    suggested: 45
+  };
+  
+  const searchPreviews = {
+    desktop: cleanTitle.length > truncationPoints.desktop 
+      ? cleanTitle.substring(0, truncationPoints.desktop - 3) + '...'
+      : cleanTitle,
+    mobile: cleanTitle.length > truncationPoints.mobile
+      ? cleanTitle.substring(0, truncationPoints.mobile - 3) + '...'
+      : cleanTitle,
+    suggested: cleanTitle.length > truncationPoints.suggested
+      ? cleanTitle.substring(0, truncationPoints.suggested - 3) + '...'
+      : cleanTitle
+  };
+  
+  // Keyword highlighting (which words would match searches)
+  const searchableWords = words.map(word => ({
+    word,
+    isKeyword: !stopWords.has(word.toLowerCase()) && word.length >= 3,
+    isHighValue: Object.values(highValueKeywords).flat().includes(word.toLowerCase())
+  }));
+  
+  return {
+    score: searchScore,
+    grade,
+    verdict,
+    factors,
+    suggestions: suggestions.slice(0, 4),
+    keywords: {
+      total: words.length,
+      searchable: keywordCount,
+      highValue: highValueFound.length,
+      positions: keywordPositions.slice(0, 6)
+    },
+    searchPreviews,
+    searchableWords,
+    frontLoadScore,
+    charCount,
+    truncated: {
+      desktop: charCount > truncationPoints.desktop,
+      mobile: charCount > truncationPoints.mobile,
+      suggested: charCount > truncationPoints.suggested
+    }
+  };
+}
+
 // Middleware
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
@@ -2258,6 +2482,23 @@ app.post('/api/thumbnail-synergy', express.json(), (req, res) => {
   } catch (error) {
     console.error('Thumbnail synergy error:', error);
     res.status(500).json({ error: 'Thumbnail synergy analysis failed' });
+  }
+});
+
+// SEO & Searchability Analysis
+app.post('/api/seo', express.json(), (req, res) => {
+  try {
+    const { title } = req.body;
+    
+    if (!title || typeof title !== 'string') {
+      return res.status(400).json({ error: 'title string is required' });
+    }
+    
+    const result = analyzeSEO(title);
+    res.json(result);
+  } catch (error) {
+    console.error('SEO analysis error:', error);
+    res.status(500).json({ error: 'SEO analysis failed' });
   }
 });
 

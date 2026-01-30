@@ -1727,6 +1727,9 @@ class TitleAnalyzer {
       
       // Fetch and display Thumbnail Synergy advice
       this.fetchThumbnailSynergy(title);
+      
+      // Fetch and display SEO analysis
+      this.fetchSEO(title);
 
     } catch (e) {
       console.error('Scoring failed:', e);
@@ -2495,6 +2498,144 @@ class TitleAnalyzer {
           <div class="tip-detail">${this.escapeHtml(tip.detail)}</div>
         </div>
       `).join('');
+    }
+  }
+
+  // SEO & Searchability Analysis
+  async fetchSEO(title) {
+    const section = document.getElementById('seo-section');
+    if (!section || !title) return;
+    
+    try {
+      const res = await fetch('/api/seo', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title })
+      });
+      
+      const data = await res.json();
+      
+      if (data.error) {
+        section.classList.add('hidden');
+        return;
+      }
+      
+      this.renderSEO(data);
+      section.classList.remove('hidden');
+      
+    } catch (e) {
+      console.error('SEO fetch failed:', e);
+      section.classList.add('hidden');
+    }
+  }
+  
+  renderSEO(data) {
+    const section = document.getElementById('seo-section');
+    if (!section || !data) return;
+    
+    // Set score-based styling
+    let scoreLevel = 'medium';
+    if (data.score >= 70) scoreLevel = 'high';
+    else if (data.score < 45) scoreLevel = 'low';
+    section.setAttribute('data-score', scoreLevel);
+    
+    // Update score display
+    document.getElementById('seo-score').textContent = data.score;
+    document.getElementById('seo-grade').textContent = data.grade;
+    document.getElementById('seo-verdict').textContent = data.verdict;
+    
+    // Update bar
+    const barFill = document.getElementById('seo-bar-fill');
+    if (barFill) {
+      barFill.style.width = `${data.score}%`;
+    }
+    
+    // Render factors breakdown
+    const factorsEl = document.getElementById('seo-factors');
+    if (factorsEl && data.factors) {
+      factorsEl.innerHTML = data.factors.map(f => `
+        <div class="seo-factor ${f.good ? 'good' : 'bad'}">
+          <span class="factor-name">${this.escapeHtml(f.factor)}</span>
+          <span class="factor-value">${this.escapeHtml(String(f.value))}</span>
+          <span class="factor-impact ${f.good ? 'positive' : 'negative'}">${f.impact}</span>
+        </div>
+      `).join('');
+    }
+    
+    // Render keyword analysis with highlighting
+    const keywordsEl = document.getElementById('seo-keywords');
+    if (keywordsEl && data.searchableWords) {
+      keywordsEl.innerHTML = data.searchableWords.map(w => {
+        let classes = 'keyword-word';
+        if (w.isHighValue) classes += ' high-value';
+        else if (w.isKeyword) classes += ' searchable';
+        return `<span class="${classes}">${this.escapeHtml(w.word)}</span>`;
+      }).join(' ');
+    }
+    
+    // Render keyword positions
+    const positionsEl = document.getElementById('seo-positions');
+    if (positionsEl && data.keywords && data.keywords.positions) {
+      positionsEl.innerHTML = data.keywords.positions.map(k => `
+        <div class="keyword-position ${k.isHighValue ? 'high-value' : ''} ${k.placement === 'front' ? 'front-loaded' : ''}">
+          <span class="kw-word">${this.escapeHtml(k.keyword)}</span>
+          <span class="kw-pos">Position ${k.position}</span>
+          ${k.isHighValue ? '<span class="kw-badge">🔥 High Value</span>' : ''}
+          ${k.placement === 'front' ? '<span class="kw-badge">⬆️ Front-loaded</span>' : ''}
+        </div>
+      `).join('');
+    }
+    
+    // Render search previews
+    const previewsEl = document.getElementById('seo-previews');
+    if (previewsEl && data.searchPreviews) {
+      previewsEl.innerHTML = `
+        <div class="search-preview">
+          <span class="preview-label">Desktop:</span>
+          <span class="preview-text ${data.truncated?.desktop ? 'truncated' : ''}">${this.escapeHtml(data.searchPreviews.desktop)}</span>
+        </div>
+        <div class="search-preview">
+          <span class="preview-label">Mobile:</span>
+          <span class="preview-text ${data.truncated?.mobile ? 'truncated' : ''}">${this.escapeHtml(data.searchPreviews.mobile)}</span>
+        </div>
+        <div class="search-preview">
+          <span class="preview-label">Suggested:</span>
+          <span class="preview-text ${data.truncated?.suggested ? 'truncated' : ''}">${this.escapeHtml(data.searchPreviews.suggested)}</span>
+        </div>
+      `;
+    }
+    
+    // Render keyword stats
+    const statsEl = document.getElementById('seo-stats');
+    if (statsEl && data.keywords) {
+      statsEl.innerHTML = `
+        <div class="stat-item">
+          <span class="stat-value">${data.keywords.searchable}</span>
+          <span class="stat-label">Searchable Keywords</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-value">${data.keywords.highValue}</span>
+          <span class="stat-label">High-Value Terms</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-value">${data.charCount}</span>
+          <span class="stat-label">Characters</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-value">${data.frontLoadScore}</span>
+          <span class="stat-label">Front-load Score</span>
+        </div>
+      `;
+    }
+    
+    // Render suggestions
+    const suggestionsEl = document.getElementById('seo-suggestions');
+    if (suggestionsEl) {
+      if (data.suggestions && data.suggestions.length > 0) {
+        suggestionsEl.innerHTML = '<ul>' + data.suggestions.map(s => `<li>💡 ${this.escapeHtml(s)}</li>`).join('') + '</ul>';
+      } else {
+        suggestionsEl.innerHTML = '<p class="all-good">✅ Your title is well-optimized for search!</p>';
+      }
     }
   }
 
