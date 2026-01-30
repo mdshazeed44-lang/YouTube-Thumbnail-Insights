@@ -146,15 +146,51 @@
 
       <!-- Scorer Tab -->
       <section id="scorer" class="tab-content">
-        <div class="analysis-placeholder">
-          <h2>✨ Title Scorer</h2>
-          <p>Coming in Phase 3</p>
-          <ul>
-            <li>Score your title ideas</li>
-            <li>Get improvement suggestions</li>
-            <li>Generate title variations</li>
-            <li>A/B test recommendations</li>
-          </ul>
+        <div class="scorer-container">
+          <div class="scorer-input-section">
+            <h2>✨ Title Scorer</h2>
+            <p class="section-desc">Enter your title idea to get instant feedback</p>
+            
+            <div class="title-input-wrapper">
+              <textarea id="title-input" placeholder="Enter your YouTube title idea..." maxlength="100"></textarea>
+              <span class="char-count"><span id="char-count">0</span>/100</span>
+            </div>
+            
+            <div class="scorer-actions">
+              <button id="score-btn" class="btn primary">Score Title</button>
+              <button id="generate-btn" class="btn secondary">Generate Variations</button>
+            </div>
+          </div>
+
+          <!-- Score Results -->
+          <div id="score-results" class="score-results hidden">
+            <div class="score-header">
+              <div class="score-circle">
+                <span class="score-value" id="total-score">0</span>
+                <span class="score-max">/100</span>
+              </div>
+              <div class="score-grade" id="score-grade">-</div>
+            </div>
+
+            <div class="score-breakdown">
+              <h3>Score Breakdown</h3>
+              <div class="score-bars" id="score-bars"></div>
+            </div>
+
+            <div class="score-factors" id="score-factors"></div>
+
+            <div class="suggestions-section">
+              <h3>💡 Suggestions</h3>
+              <ul id="suggestions-list" class="suggestions-list"></ul>
+            </div>
+          </div>
+
+          <!-- Generated Variations -->
+          <div id="variations-results" class="variations-results hidden">
+            <h3>🎨 Title Variations</h3>
+            <p class="section-desc">Click any variation to score it</p>
+            <div class="variations-list" id="variations-list"></div>
+          </div>
         </div>
       </section>
 

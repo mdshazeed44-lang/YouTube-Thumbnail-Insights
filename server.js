@@ -392,6 +392,309 @@ function analyzePatterns(titles) {
   };
 }
 
+// Score a single title
+app.post('/api/score', express.json(), (req, res) => {
+  try {
+    const { title } = req.body;
+    
+    if (!title || typeof title !== 'string') {
+      return res.status(400).json({ error: 'title string is required' });
+    }
+
+    const result = scoreTitle(title);
+    res.json(result);
+  } catch (error) {
+    console.error('Scoring error:', error);
+    res.status(500).json({ error: 'Scoring failed' });
+  }
+});
+
+// Generate title variations
+app.post('/api/generate', express.json(), (req, res) => {
+  try {
+    const { title, topic } = req.body;
+    
+    if (!title && !topic) {
+      return res.status(400).json({ error: 'title or topic is required' });
+    }
+
+    const variations = generateVariations(title || topic);
+    res.json({ variations });
+  } catch (error) {
+    console.error('Generation error:', error);
+    res.status(500).json({ error: 'Generation failed' });
+  }
+});
+
+// Title scoring function
+function scoreTitle(title) {
+  const scores = {
+    length: 0,
+    clarity: 0,
+    emotion: 0,
+    curiosity: 0,
+    specificity: 0
+  };
+  
+  const suggestions = [];
+  const breakdown = [];
+  
+  // Clean title
+  const cleanTitle = title.trim();
+  const words = cleanTitle.split(/\s+/);
+  const wordCount = words.length;
+  
+  // 1. Length Score (optimal: 40-60 chars)
+  const len = cleanTitle.length;
+  if (len >= 40 && len <= 60) {
+    scores.length = 20;
+    breakdown.push({ factor: 'Length', score: 20, note: `Perfect length (${len} chars)` });
+  } else if (len >= 30 && len <= 70) {
+    scores.length = 15;
+    breakdown.push({ factor: 'Length', score: 15, note: `Good length (${len} chars)` });
+  } else if (len < 30) {
+    scores.length = 8;
+    breakdown.push({ factor: 'Length', score: 8, note: `Too short (${len} chars)` });
+    suggestions.push('Consider making your title longer (40-60 chars is optimal)');
+  } else {
+    scores.length = 10;
+    breakdown.push({ factor: 'Length', score: 10, note: `Slightly long (${len} chars)` });
+    suggestions.push('Title may get truncated in search results');
+  }
+  
+  // 2. Clarity Score (readable, not clickbait overload)
+  let clarityScore = 15;
+  
+  // Deduct for excessive caps
+  const capsWords = (cleanTitle.match(/\b[A-Z]{3,}\b/g) || []).length;
+  if (capsWords > 2) {
+    clarityScore -= 5;
+    suggestions.push('Reduce ALL CAPS usage - it can look spammy');
+  }
+  
+  // Deduct for too many special chars
+  const specialChars = (cleanTitle.match(/[!?]{2,}/g) || []).length;
+  if (specialChars > 0) {
+    clarityScore -= 3;
+    suggestions.push('Avoid multiple punctuation marks (!! or ??)');
+  }
+  
+  // Bonus for proper capitalization
+  if (/^[A-Z]/.test(cleanTitle)) {
+    clarityScore += 2;
+  }
+  
+  scores.clarity = Math.max(0, Math.min(20, clarityScore));
+  breakdown.push({ factor: 'Clarity', score: scores.clarity, note: 'Readability and professionalism' });
+  
+  // 3. Emotion Score (power words, sentiment)
+  let emotionScore = 0;
+  const powerWords = [
+    'amazing', 'incredible', 'unbelievable', 'shocking', 'insane', 'epic',
+    'ultimate', 'best', 'worst', 'perfect', 'crazy', 'mind-blowing',
+    'secret', 'hidden', 'revealed', 'exposed', 'truth', 'real',
+    'finally', 'breaking', 'exclusive', 'first', 'last', 'only'
+  ];
+  
+  const lowerTitle = cleanTitle.toLowerCase();
+  const foundPowerWords = powerWords.filter(w => lowerTitle.includes(w));
+  
+  emotionScore += Math.min(10, foundPowerWords.length * 5);
+  
+  // Emoji bonus
+  const emojiRegex = /[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/gu;
+  const emojis = cleanTitle.match(emojiRegex) || [];
+  if (emojis.length === 1 || emojis.length === 2) {
+    emotionScore += 5;
+    breakdown.push({ factor: 'Emojis', score: 5, note: 'Good emoji usage' });
+  } else if (emojis.length > 2) {
+    emotionScore += 2;
+    suggestions.push('Consider using fewer emojis (1-2 is optimal)');
+  }
+  
+  scores.emotion = Math.min(20, emotionScore);
+  if (foundPowerWords.length > 0) {
+    breakdown.push({ factor: 'Power Words', score: Math.min(10, foundPowerWords.length * 5), note: `Found: ${foundPowerWords.join(', ')}` });
+  } else {
+    suggestions.push('Add a power word (amazing, secret, ultimate, etc.)');
+  }
+  
+  // 4. Curiosity Score (questions, hooks, open loops)
+  let curiosityScore = 0;
+  
+  // Question bonus
+  if (cleanTitle.includes('?')) {
+    curiosityScore += 8;
+    breakdown.push({ factor: 'Question', score: 8, note: 'Creates curiosity' });
+  }
+  
+  // "How to" / "Why" / "What" bonus
+  if (/^(how|why|what|when|where|who)\b/i.test(cleanTitle)) {
+    curiosityScore += 7;
+    breakdown.push({ factor: 'Curiosity Hook', score: 7, note: 'Strong opening' });
+  }
+  
+  // Number bonus (listicles perform well)
+  if (/\b\d+\b/.test(cleanTitle)) {
+    curiosityScore += 5;
+    breakdown.push({ factor: 'Number', score: 5, note: 'Numbers attract attention' });
+  } else {
+    suggestions.push('Consider adding a number (e.g., "5 Ways to..." or "in 2024")');
+  }
+  
+  // Bracket bonus [Tutorial] (Official) etc
+  if (/[\[\(]/.test(cleanTitle)) {
+    curiosityScore += 3;
+    breakdown.push({ factor: 'Brackets', score: 3, note: 'Adds context' });
+  }
+  
+  scores.curiosity = Math.min(20, curiosityScore);
+  
+  // 5. Specificity Score (concrete details)
+  let specificityScore = 0;
+  
+  // Year mention
+  if (/20\d{2}/.test(cleanTitle)) {
+    specificityScore += 5;
+    breakdown.push({ factor: 'Year', score: 5, note: 'Shows freshness' });
+  }
+  
+  // Specific numbers (not just "many" or "some")
+  const specificNumbers = cleanTitle.match(/\b\d+\b/g) || [];
+  if (specificNumbers.length > 0) {
+    specificityScore += 3;
+  }
+  
+  // Time references
+  if (/\b(minutes?|hours?|days?|weeks?|seconds?)\b/i.test(cleanTitle)) {
+    specificityScore += 4;
+    breakdown.push({ factor: 'Time Reference', score: 4, note: 'Sets expectations' });
+  }
+  
+  // Colon (usually indicates specificity)
+  if (cleanTitle.includes(':')) {
+    specificityScore += 3;
+    breakdown.push({ factor: 'Colon', score: 3, note: 'Topic + detail structure' });
+  }
+  
+  // Word count bonus (5-10 words is optimal)
+  if (wordCount >= 5 && wordCount <= 10) {
+    specificityScore += 5;
+  }
+  
+  scores.specificity = Math.min(20, specificityScore);
+  
+  // Calculate total
+  const total = Object.values(scores).reduce((a, b) => a + b, 0);
+  
+  // Grade
+  let grade;
+  if (total >= 85) grade = 'A+';
+  else if (total >= 75) grade = 'A';
+  else if (total >= 65) grade = 'B+';
+  else if (total >= 55) grade = 'B';
+  else if (total >= 45) grade = 'C+';
+  else if (total >= 35) grade = 'C';
+  else grade = 'D';
+
+  return {
+    title: cleanTitle,
+    score: total,
+    maxScore: 100,
+    grade,
+    scores,
+    breakdown,
+    suggestions: suggestions.slice(0, 5)
+  };
+}
+
+// Generate title variations
+function generateVariations(input) {
+  const variations = [];
+  const words = input.split(/\s+/);
+  
+  // Templates based on successful YouTube patterns
+  const templates = [
+    // Question formats
+    `Why ${input} Changes Everything`,
+    `What Happens When ${input}?`,
+    `Is ${input} Worth It in 2024?`,
+    
+    // Number formats
+    `7 ${input} Secrets Nobody Tells You`,
+    `${input}: 5 Things I Wish I Knew Sooner`,
+    `Top 10 ${input} Mistakes to Avoid`,
+    
+    // Hook formats
+    `I Tried ${input} for 30 Days - Here's What Happened`,
+    `The Truth About ${input} (Nobody's Talking About This)`,
+    `${input} - Everything You Need to Know`,
+    
+    // Emotional formats
+    `The ULTIMATE Guide to ${input}`,
+    `${input} Changed My Life (Not Clickbait)`,
+    `Why Everyone's WRONG About ${input}`,
+    
+    // Tutorial formats
+    `${input} Tutorial for Beginners (2024)`,
+    `How to Master ${input} in 10 Minutes`,
+    `${input} Explained Simply`,
+    
+    // Comparison/review
+    `${input} Review: Honest Opinion After 1 Year`,
+    `${input} vs The Competition - Which Is Better?`
+  ];
+  
+  // Add power word variations of the original
+  const powerPrefixes = ['The REAL', 'The SECRET', 'The ULTIMATE', 'Why'];
+  const powerSuffixes = ['(You NEED to See This)', '- This Changes Everything', '[2024 Guide]', '🔥'];
+  
+  // Original with enhancements
+  variations.push({
+    title: input,
+    type: 'Original',
+    note: 'Your input'
+  });
+  
+  // Add a power prefix
+  const randomPrefix = powerPrefixes[Math.floor(Math.random() * powerPrefixes.length)];
+  variations.push({
+    title: `${randomPrefix} ${input}`,
+    type: 'Power Prefix',
+    note: 'Added emotional hook'
+  });
+  
+  // Add a suffix
+  const randomSuffix = powerSuffixes[Math.floor(Math.random() * powerSuffixes.length)];
+  variations.push({
+    title: `${input} ${randomSuffix}`,
+    type: 'Power Suffix',
+    note: 'Added curiosity element'
+  });
+  
+  // Template variations
+  templates.slice(0, 8).forEach((template, i) => {
+    variations.push({
+      title: template,
+      type: 'Template',
+      note: ['Question hook', 'Number hook', 'Curiosity hook', 'Emotional hook'][Math.floor(i / 2) % 4]
+    });
+  });
+  
+  // Return unique variations, scored
+  const seen = new Set();
+  const unique = variations.filter(v => {
+    if (seen.has(v.title.toLowerCase())) return false;
+    seen.add(v.title.toLowerCase());
+    return true;
+  });
+  
+  return unique.map(v => ({
+    ...v,
+    score: scoreTitle(v.title).score
+  })).sort((a, b) => b.score - a.score);
+}
+
 // Serve the dashboard
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));

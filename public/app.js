@@ -32,6 +32,24 @@ class TitleAnalyzer {
     document.getElementById('region').addEventListener('change', () => this.loadTrending());
     document.getElementById('category').addEventListener('change', () => this.loadTrending());
     document.getElementById('run-analysis').addEventListener('click', () => this.runAnalysis());
+    
+    // Scorer controls
+    document.getElementById('score-btn').addEventListener('click', () => this.scoreTitle());
+    document.getElementById('generate-btn').addEventListener('click', () => this.generateVariations());
+    
+    // Character count
+    const titleInput = document.getElementById('title-input');
+    titleInput.addEventListener('input', () => {
+      document.getElementById('char-count').textContent = titleInput.value.length;
+    });
+    
+    // Enter to score
+    titleInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        this.scoreTitle();
+      }
+    });
   }
 
   async checkApiStatus() {
@@ -251,6 +269,154 @@ class TitleAnalyzer {
       btn.disabled = false;
       btn.textContent = 'Run Analysis';
     }
+  }
+
+  async scoreTitle() {
+    const input = document.getElementById('title-input');
+    const title = input.value.trim();
+    
+    if (!title) {
+      alert('Enter a title first!');
+      return;
+    }
+
+    const btn = document.getElementById('score-btn');
+    btn.disabled = true;
+    btn.textContent = 'Scoring...';
+
+    try {
+      const res = await fetch('/api/score', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title })
+      });
+      
+      const data = await res.json();
+      
+      if (data.error) {
+        alert('Scoring failed: ' + data.error);
+        return;
+      }
+
+      this.renderScoreResults(data);
+      document.getElementById('score-results').classList.remove('hidden');
+
+    } catch (e) {
+      console.error('Scoring failed:', e);
+      alert('Scoring failed. Check console.');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Score Title';
+    }
+  }
+
+  renderScoreResults(data) {
+    // Total score and grade
+    document.getElementById('total-score').textContent = data.score;
+    document.getElementById('score-grade').textContent = data.grade;
+    
+    // Score bars
+    const scoreBars = document.getElementById('score-bars');
+    const categories = [
+      { key: 'length', label: 'Length', max: 20 },
+      { key: 'clarity', label: 'Clarity', max: 20 },
+      { key: 'emotion', label: 'Emotion', max: 20 },
+      { key: 'curiosity', label: 'Curiosity', max: 20 },
+      { key: 'specificity', label: 'Specificity', max: 20 }
+    ];
+    
+    scoreBars.innerHTML = categories.map(c => {
+      const score = data.scores[c.key] || 0;
+      const pct = (score / c.max) * 100;
+      return `
+        <div class="score-bar">
+          <span class="score-bar-label">${c.label}</span>
+          <div class="score-bar-track">
+            <div class="score-bar-fill ${c.key}" style="width: ${pct}%"></div>
+          </div>
+          <span class="score-bar-value">${score}/${c.max}</span>
+        </div>
+      `;
+    }).join('');
+    
+    // Breakdown factors
+    const factors = document.getElementById('score-factors');
+    factors.innerHTML = data.breakdown.map(b => `
+      <div class="score-factor">
+        ${b.factor}: ${b.note} <span class="factor-score">+${b.score}</span>
+      </div>
+    `).join('');
+    
+    // Suggestions
+    const suggestions = document.getElementById('suggestions-list');
+    if (data.suggestions.length > 0) {
+      suggestions.innerHTML = data.suggestions.map(s => `<li>${s}</li>`).join('');
+    } else {
+      suggestions.innerHTML = '<li>Great job! Your title looks solid.</li>';
+    }
+  }
+
+  async generateVariations() {
+    const input = document.getElementById('title-input');
+    const title = input.value.trim();
+    
+    if (!title) {
+      alert('Enter a title or topic first!');
+      return;
+    }
+
+    const btn = document.getElementById('generate-btn');
+    btn.disabled = true;
+    btn.textContent = 'Generating...';
+
+    try {
+      const res = await fetch('/api/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title })
+      });
+      
+      const data = await res.json();
+      
+      if (data.error) {
+        alert('Generation failed: ' + data.error);
+        return;
+      }
+
+      this.renderVariations(data.variations);
+      document.getElementById('variations-results').classList.remove('hidden');
+
+    } catch (e) {
+      console.error('Generation failed:', e);
+      alert('Generation failed. Check console.');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Generate Variations';
+    }
+  }
+
+  renderVariations(variations) {
+    const list = document.getElementById('variations-list');
+    
+    list.innerHTML = variations.map(v => `
+      <div class="variation-item" data-title="${this.escapeHtml(v.title)}">
+        <span class="variation-title">${this.escapeHtml(v.title)}</span>
+        <div class="variation-meta">
+          <span class="variation-type">${v.type}</span>
+          <span class="variation-score">${v.score}</span>
+        </div>
+      </div>
+    `).join('');
+    
+    // Click to use variation
+    list.querySelectorAll('.variation-item').forEach(item => {
+      item.addEventListener('click', () => {
+        const title = item.dataset.title;
+        document.getElementById('title-input').value = title;
+        document.getElementById('char-count').textContent = title.length;
+        this.scoreTitle();
+      });
+    });
   }
 
   renderAnalysis(data) {

@@ -1,6 +1,6 @@
 # YouTube Title Analyzer - Progress
 
-## Current Phase: 2 - Pattern Analysis Engine
+## Current Phase: 3 - Title Scoring Tool
 **Status:** 🚧 In Progress
 
 ---
@@ -15,11 +15,14 @@
 - [x] Title badges (emoji, numbers, questions, caps)
 - [x] Stats bar (count, avg length, emoji %, number %)
 
-## Phase 2: Pattern Analysis Engine
-- [ ] Word frequency analysis
-- [ ] Phrase extraction
-- [ ] Heatmap visualization
-- [ ] Trend detection
+## Phase 2: Pattern Analysis Engine ✅
+- [x] Word frequency analysis
+- [x] Phrase extraction (bigrams, trigrams)
+- [x] Word cloud visualization
+- [x] Pattern bar charts
+- [x] Power word tracking
+- [x] Opening pattern detection
+- [x] Emoji usage analysis
 
 ## Phase 3: Title Scoring Tool
 - [ ] Scoring algorithm
