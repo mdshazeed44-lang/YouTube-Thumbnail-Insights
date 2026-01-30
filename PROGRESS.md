@@ -65,3 +65,5 @@
 - 2026-01-30: Trending: Sort by engagement rate
 - 2026-01-30: Trending: Top performer banner
 - 2026-01-30: Scorer: Title templates library (16 proven templates)
+- 2026-01-30: Trending: Copy all titles to clipboard
+- 2026-01-30: Tracker: Analyze channel title patterns
