@@ -46,3 +46,8 @@
 - 2026-01-30: UX polish (toasts, skeleton loading, copy-to-clipboard, CSV/JSON export, keyboard shortcuts)
 - 2026-01-30: Scorer improvements (warnings + meta tags in score results)
 - 2026-01-30: Scorer: local score history (persisted in browser)
+- 2026-01-30: UX: Light/dark mode toggle
+- 2026-01-30: Scorer: side-by-side title comparison
+- 2026-01-30: Analysis: length distribution chart + word positions
+- 2026-01-30: Trending: sorting + quick-score button
+- 2026-01-30: Trending: Quick Insights panel

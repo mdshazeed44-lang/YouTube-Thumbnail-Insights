@@ -67,6 +67,9 @@ class TitleAnalyzer {
   // Keyboard shortcuts
   setupKeyboardShortcuts() {
     document.addEventListener('keydown', (e) => {
+      // Don't trigger shortcuts when typing in inputs
+      const isInput = ['INPUT', 'TEXTAREA'].includes(e.target.tagName);
+      
       // Ctrl/Cmd + number to switch tabs
       if ((e.ctrlKey || e.metaKey) && e.key >= '1' && e.key <= '4') {
         e.preventDefault();
@@ -84,11 +87,47 @@ class TitleAnalyzer {
         }
       }
       
+      // / to focus filter
+      if (e.key === '/' && !isInput) {
+        e.preventDefault();
+        document.getElementById('title-filter')?.focus();
+      }
+      
+      // ? to show shortcuts
+      if (e.key === '?' && !isInput) {
+        e.preventDefault();
+        this.showShortcuts();
+      }
+      
       // Escape to close modals/panels
       if (e.key === 'Escape') {
         document.getElementById('channel-videos-section')?.classList.add('hidden');
+        this.hideShortcuts();
+        this.hideCompareMode();
       }
     });
+  }
+
+  showShortcuts() {
+    document.getElementById('shortcuts-modal').classList.remove('hidden');
+  }
+
+  hideShortcuts() {
+    document.getElementById('shortcuts-modal').classList.add('hidden');
+  }
+
+  filterVideos(query) {
+    if (!query.trim()) {
+      this.sortAndRenderVideos();
+      return;
+    }
+    
+    const q = query.toLowerCase();
+    const filtered = this.videos.filter(v => 
+      v.title.toLowerCase().includes(q) || 
+      v.channelTitle.toLowerCase().includes(q)
+    );
+    this.renderVideos(filtered);
   }
 
   // Export functions
@@ -214,6 +253,16 @@ class TitleAnalyzer {
     // Export controls
     document.getElementById('export-csv').addEventListener('click', () => this.exportCSV());
     document.getElementById('export-json').addEventListener('click', () => this.exportJSON());
+
+    // Filter
+    document.getElementById('title-filter').addEventListener('input', (e) => this.filterVideos(e.target.value));
+
+    // Shortcuts modal
+    document.getElementById('show-shortcuts').addEventListener('click', () => this.showShortcuts());
+    document.getElementById('close-shortcuts').addEventListener('click', () => this.hideShortcuts());
+    document.getElementById('shortcuts-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'shortcuts-modal') this.hideShortcuts();
+    });
     
     // Tracker controls
     document.getElementById('search-channels-btn').addEventListener('click', () => this.searchChannels());
