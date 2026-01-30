@@ -205,49 +205,7 @@ class TitleAnalyzer {
 
   renderCrossNicheResults(data) {
     // Render transferable patterns
-    const patternsContainer = document.getElementById('transferable-patterns');
-    
-    if (data.patterns.length === 0) {
-      patternsContainer.innerHTML = '<p style="color: var(--text-secondary)">No transferable patterns found. Try scanning more niches.</p>';
-    } else {
-      patternsContainer.innerHTML = data.patterns.map(p => `
-        <div class="pattern-card">
-          <div class="pattern-header">
-            <span class="pattern-name">"${p.pattern}"</span>
-            <div class="pattern-stats">
-              <span class="pattern-stat hot">${p.categoriesCount} niches</span>
-              <span class="pattern-stat">${p.count} uses</span>
-              <span class="pattern-stat">${this.formatNumber(p.avgViews)} avg views</span>
-            </div>
-          </div>
-          <div class="pattern-formula">
-            <span class="formula-label">Formula:</span>
-            <code>${this.getPatternFormula(p.pattern)}</code>
-            <button class="btn-use-pattern" data-formula="${this.escapeHtml(this.getPatternFormula(p.pattern))}">Use This →</button>
-          </div>
-          <div class="pattern-examples">
-            ${p.examples.map(ex => `
-              <div class="pattern-example">
-                <span class="niche-tag">${this.getCategoryName(ex.category)}</span>
-                <span class="title-text">${this.escapeHtml(ex.title)}</span>
-                <span class="views">${this.formatNumber(ex.views)}</span>
-              </div>
-            `).join('')}
-          </div>
-        </div>
-      `).join('');
-
-      // Wire up "Use This" buttons
-      patternsContainer.querySelectorAll('.btn-use-pattern').forEach(btn => {
-        btn.addEventListener('click', () => {
-          // Jump to scorer with this formula
-          document.querySelectorAll('.tab')[3].click(); // Scorer tab
-          document.getElementById('title-input').value = btn.dataset.formula;
-          document.getElementById('char-count').textContent = btn.dataset.formula.length;
-          this.toast('Pattern loaded! Fill in the [brackets]', 'success');
-        });
-      });
-    }
+    this.renderCrossNichePatterns(data.patterns);
 
     // Populate niche filter
     const filterSelect = document.getElementById('filter-niche');
@@ -284,6 +242,68 @@ class TitleAnalyzer {
     container.querySelectorAll('.scanned-title-item').forEach(item => {
       item.addEventListener('click', () => this.quickScore(item.dataset.title));
     });
+  }
+
+  sortPatterns() {
+    if (!this.crossNicheData || !this.crossNicheData.patterns) return;
+    
+    const sortBy = document.getElementById('pattern-sort').value;
+    const sorted = [...this.crossNicheData.patterns].sort((a, b) => {
+      switch (sortBy) {
+        case 'views': return b.avgViews - a.avgViews;
+        case 'uses': return b.count - a.count;
+        default: return b.categoriesCount - a.categoriesCount || b.count - a.count;
+      }
+    });
+    
+    // Re-render with sorted patterns
+    const tempData = { ...this.crossNicheData, patterns: sorted };
+    this.renderCrossNichePatterns(tempData.patterns);
+  }
+
+  renderCrossNichePatterns(patterns) {
+    const patternsContainer = document.getElementById('transferable-patterns');
+    
+    if (patterns.length === 0) {
+      patternsContainer.innerHTML = '<p style="color: var(--text-secondary)">No transferable patterns found. Try scanning more niches.</p>';
+    } else {
+      patternsContainer.innerHTML = patterns.map(p => `
+        <div class="pattern-card">
+          <div class="pattern-header">
+            <span class="pattern-name">"${p.pattern}"</span>
+            <div class="pattern-stats">
+              <span class="pattern-stat hot">${p.categoriesCount} niches</span>
+              <span class="pattern-stat">${p.count} uses</span>
+              <span class="pattern-stat">${this.formatNumber(p.avgViews)} avg views</span>
+            </div>
+          </div>
+          <div class="pattern-formula">
+            <span class="formula-label">Formula:</span>
+            <code>${this.getPatternFormula(p.pattern)}</code>
+            <button class="btn-use-pattern" data-formula="${this.escapeHtml(this.getPatternFormula(p.pattern))}">Use This →</button>
+          </div>
+          <div class="pattern-examples">
+            ${p.examples.map(ex => `
+              <div class="pattern-example">
+                <span class="niche-tag">${this.getCategoryName(ex.category)}</span>
+                <span class="title-text">${this.escapeHtml(ex.title)}</span>
+                <span class="views">${this.formatNumber(ex.views)}</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `).join('');
+
+      // Wire up "Use This" buttons
+      patternsContainer.querySelectorAll('.btn-use-pattern').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.tab')[3].click();
+          document.getElementById('title-input').value = btn.dataset.formula;
+          document.getElementById('char-count').textContent = btn.dataset.formula.length;
+          this.toast('Pattern loaded! Fill in the [brackets]', 'success');
+        });
+      });
+    }
   }
 
   filterScannedTitles() {
@@ -470,6 +490,7 @@ class TitleAnalyzer {
     document.getElementById('scan-niches').addEventListener('click', () => this.scanNiches());
     document.getElementById('filter-niche').addEventListener('change', () => this.filterScannedTitles());
     document.getElementById('crossniche-filter').addEventListener('input', () => this.filterScannedTitles());
+    document.getElementById('pattern-sort').addEventListener('change', () => this.sortPatterns());
     
     // Scorer controls
     document.getElementById('score-btn').addEventListener('click', () => this.scoreTitle());

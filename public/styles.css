@@ -728,11 +728,26 @@ select:focus {
   margin-bottom: 8px;
 }
 
+.pattern-sort {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.pattern-sort label {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+
+.pattern-sort select {
+  min-width: 150px;
+}
+
 .transferable-patterns {
   display: flex;
   flex-direction: column;
   gap: 16px;
-  margin-top: 16px;
 }
 
 .pattern-card {
