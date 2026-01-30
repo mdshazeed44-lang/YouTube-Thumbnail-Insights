@@ -815,6 +815,71 @@
             </div>
           </div>
 
+          <!-- Freshness & Longevity Analysis -->
+          <div id="freshness-section" class="freshness-section hidden">
+            <h4>⏳ Freshness & Longevity</h4>
+            <p class="section-desc">How long will this title stay relevant?</p>
+            
+            <div class="freshness-main">
+              <div class="freshness-score-display">
+                <div class="freshness-score-circle">
+                  <span id="freshness-icon" class="freshness-icon">🌲</span>
+                  <span id="freshness-score" class="freshness-score-value">0</span>
+                  <span class="freshness-score-label">Longevity</span>
+                </div>
+                <div class="freshness-verdict-box">
+                  <span id="freshness-category" class="freshness-category">-</span>
+                  <span id="freshness-shelf" class="freshness-shelf">Shelf life: --</span>
+                </div>
+              </div>
+              
+              <div class="freshness-details">
+                <div class="freshness-bar-container">
+                  <div class="freshness-bar">
+                    <div id="freshness-bar-fill" class="freshness-bar-fill"></div>
+                  </div>
+                  <div class="freshness-scale">
+                    <span>🔥 Breaking</span>
+                    <span>🌲 Evergreen</span>
+                  </div>
+                </div>
+                
+                <div class="freshness-urgency" id="freshness-urgency">
+                  <span class="urgency-icon">📅</span>
+                  <span class="urgency-text">Post anytime</span>
+                </div>
+                
+                <div class="freshness-breakdown">
+                  <div class="freshness-factor">
+                    <span class="factor-label">Time Sensitivity</span>
+                    <span class="factor-value penalty" id="fresh-time-penalty">-0</span>
+                  </div>
+                  <div class="freshness-factor">
+                    <span class="factor-label">Evergreen Signals</span>
+                    <span class="factor-value bonus" id="fresh-evergreen-bonus">+0</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            
+            <div id="freshness-elements" class="freshness-elements hidden">
+              <h5>📋 Detected Time Elements</h5>
+              <div id="fresh-elements-list" class="elements-badge-list"></div>
+            </div>
+            
+            <div id="freshness-alternatives" class="freshness-alternatives hidden">
+              <h5>🌿 Evergreen Alternatives</h5>
+              <div id="fresh-alternatives-list" class="alternatives-list"></div>
+            </div>
+            
+            <div id="freshness-advice" class="freshness-advice"></div>
+            
+            <div class="freshness-tip">
+              <span class="tip-icon">💡</span>
+              <span class="tip-text">Evergreen titles get consistent long-term views; time-sensitive titles need quick publishing but can ride trend waves.</span>
+            </div>
+          </div>
+
           <!-- Originality Analysis -->
           <div id="originality-section" class="originality-section hidden">
             <h4>🎨 Originality Analysis</h4>

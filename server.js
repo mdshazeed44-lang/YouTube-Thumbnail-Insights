@@ -256,6 +256,210 @@ function calculateReadability(title) {
   };
 }
 
+// ============================================
+// FRESHNESS & LONGEVITY ANALYSIS
+// ============================================
+function calculateFreshness(title) {
+  const currentYear = new Date().getFullYear();
+  const lowerTitle = title.toLowerCase();
+  const cleanTitle = title.trim();
+  
+  // Time-sensitive indicators (high decay rate)
+  // NOTE: Years are handled separately in yearRefs to avoid double-counting
+  const timeSensitiveWords = {
+    immediate: ['breaking', 'just now', 'live now', 'happening now', 'right now', 'leaked', 'first look', 'just announced', 'just dropped', 'just released'],
+    veryShort: ['today', 'tonight', 'this morning', 'last night', 'yesterday', 'tomorrow', 'this week', 'next week', 'this weekend'],
+    short: ['this month', 'this year', 'latest', 'new', 'finally', 'update', 'news', 'announcement', 'reaction', 'response'],
+    medium: ['recent', 'current', 'modern']
+  };
+  
+  // Evergreen indicators (long shelf life)
+  const evergreenWords = {
+    strong: ['timeless', 'forever', 'always', 'never', 'fundamental', 'basics', 'beginner', 'complete guide', 'full guide', 'ultimate guide', 'everything you need'],
+    moderate: ['how to', 'tutorial', 'guide', 'explained', 'for beginners', 'step by step', 'tips', 'tricks', 'hacks', 'mistakes', 'principles', 'rules']
+  };
+  
+  // Event/seasonal references (will become stale)
+  const eventWords = ['election', 'super bowl', 'superbowl', 'oscars', 'grammy', 'world cup', 'olympics', 'christmas', 'halloween', 'thanksgiving', 'black friday', 'cyber monday', 'new year', 'valentine', 'easter', 'summer', 'winter', 'spring', 'fall'];
+  
+  // Analyze
+  let freshnessPenalty = 0;
+  let evergreenBonus = 0;
+  const detectedElements = {
+    timeSensitive: [],
+    evergreen: [],
+    events: [],
+    yearRefs: []
+  };
+  
+  // Check time-sensitive words (use word boundaries to avoid false positives)
+  for (const [urgency, words] of Object.entries(timeSensitiveWords)) {
+    for (const word of words) {
+      // Create regex with word boundaries for multi-word phrases
+      const escapedWord = word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const wordRegex = new RegExp(`\\b${escapedWord}\\b`, 'i');
+      if (wordRegex.test(lowerTitle)) {
+        const penalty = urgency === 'immediate' ? 40 : urgency === 'veryShort' ? 30 : urgency === 'short' ? 15 : 10;
+        freshnessPenalty += penalty;
+        detectedElements.timeSensitive.push({ word, urgency, penalty });
+      }
+    }
+  }
+  
+  // Check for year references
+  const yearMatch = cleanTitle.match(/\b(20\d{2})\b/g);
+  if (yearMatch) {
+    yearMatch.forEach(year => {
+      const yearNum = parseInt(year);
+      if (yearNum === currentYear) {
+        freshnessPenalty += 15;
+        detectedElements.yearRefs.push({ year, type: 'current', penalty: 15 });
+      } else if (yearNum === currentYear - 1) {
+        freshnessPenalty += 25;
+        detectedElements.yearRefs.push({ year, type: 'lastYear', penalty: 25 });
+      } else if (yearNum < currentYear - 1) {
+        freshnessPenalty += 40;
+        detectedElements.yearRefs.push({ year, type: 'outdated', penalty: 40 });
+      } else if (yearNum === currentYear + 1) {
+        freshnessPenalty += 10;
+        detectedElements.yearRefs.push({ year, type: 'nextYear', penalty: 10 });
+      }
+    });
+  }
+  
+  // Check event words
+  for (const event of eventWords) {
+    if (lowerTitle.includes(event)) {
+      freshnessPenalty += 20;
+      detectedElements.events.push(event);
+    }
+  }
+  
+  // Check evergreen words
+  for (const [strength, words] of Object.entries(evergreenWords)) {
+    for (const word of words) {
+      if (lowerTitle.includes(word)) {
+        const bonus = strength === 'strong' ? 15 : 8;
+        evergreenBonus += bonus;
+        detectedElements.evergreen.push({ word, bonus });
+      }
+    }
+  }
+  
+  // Cap penalties and bonuses
+  freshnessPenalty = Math.min(freshnessPenalty, 80);
+  evergreenBonus = Math.min(evergreenBonus, 30);
+  
+  // Calculate longevity score (0-100, higher = more evergreen)
+  const longevityScore = Math.max(0, Math.min(100, 70 - freshnessPenalty + evergreenBonus));
+  
+  // Determine category and shelf life
+  let category, shelfLife, icon, advice, postingUrgency;
+  
+  if (longevityScore >= 80) {
+    category = 'evergreen';
+    shelfLife = '2+ years';
+    icon = '🌲';
+    advice = 'Timeless content — will perform well for years';
+    postingUrgency = 'Post anytime';
+  } else if (longevityScore >= 60) {
+    category = 'long-lasting';
+    shelfLife = '6-12 months';
+    icon = '🌿';
+    advice = 'Good longevity — may need a refresh in a year';
+    postingUrgency = 'Post anytime';
+  } else if (longevityScore >= 40) {
+    category = 'seasonal';
+    shelfLife = '1-6 months';
+    icon = '🍂';
+    advice = 'Time-sensitive elements may date this content';
+    postingUrgency = 'Consider timing carefully';
+  } else if (longevityScore >= 20) {
+    category = 'time-sensitive';
+    shelfLife = '1-4 weeks';
+    icon = '⏰';
+    advice = 'Will lose relevance quickly — post soon';
+    postingUrgency = 'Post within days';
+  } else {
+    category = 'breaking';
+    shelfLife = '1-7 days';
+    icon = '🔥';
+    advice = 'Highly time-sensitive — publish immediately';
+    postingUrgency = 'Post NOW';
+  }
+  
+  // Generate evergreen alternatives
+  const alternatives = [];
+  
+  // If has year, suggest removing or keeping generic
+  if (detectedElements.yearRefs.length > 0) {
+    const yearlessTitle = cleanTitle.replace(/\s*[\[\(]?\s*20\d{2}\s*[\]\)]?\s*/g, ' ').replace(/\s+/g, ' ').trim();
+    if (yearlessTitle !== cleanTitle) {
+      alternatives.push({
+        type: 'Remove year',
+        title: yearlessTitle,
+        benefit: 'Won\'t need yearly updates'
+      });
+    }
+    alternatives.push({
+      type: 'Use "Updated" instead',
+      title: cleanTitle.replace(/20\d{2}/g, '[Updated]'),
+      benefit: 'Implies freshness without dating'
+    });
+  }
+  
+  // If has time-sensitive words
+  if (detectedElements.timeSensitive.some(t => ['today', 'yesterday', 'this week', 'now'].some(w => t.word.includes(w)))) {
+    alternatives.push({
+      type: 'Make timeless',
+      title: cleanTitle
+        .replace(/\b(today|yesterday|tomorrow|tonight)\b/gi, '')
+        .replace(/\b(this week|next week|last week)\b/gi, '')
+        .replace(/\b(right now|just now|happening now)\b/gi, '')
+        .replace(/\s+/g, ' ').trim(),
+      benefit: 'Removes time-specific language'
+    });
+  }
+  
+  // If breaking/news style
+  if (detectedElements.timeSensitive.some(t => t.urgency === 'immediate')) {
+    // Extract the core topic from the breaking news title
+    let analysisTitle = cleanTitle
+      .replace(/\b(breaking|leaked|just announced|first look|just dropped|just released|happening now|live now|just now|right now)\b/gi, '')
+      .replace(/\bjust\b/gi, '')  // Remove standalone "just"
+      .replace(/20\d{2}/g, '')    // Remove years
+      .replace(/[:\-–—]/g, ' ')   // Replace separators with spaces
+      .replace(/\s+/g, ' ')       // Normalize spaces
+      .trim();
+    
+    // Only add if we have something meaningful left (at least 5 chars)
+    if (analysisTitle.length >= 5) {
+      // Capitalize first letter if needed
+      analysisTitle = analysisTitle.charAt(0).toUpperCase() + analysisTitle.slice(1);
+      alternatives.push({
+        type: 'Analysis angle',
+        title: `Why ${analysisTitle} Matters`,
+        benefit: 'Analysis content stays relevant longer'
+      });
+    }
+  }
+  
+  return {
+    score: longevityScore,
+    category,
+    shelfLife,
+    icon,
+    advice,
+    postingUrgency,
+    detectedElements,
+    freshnessPenalty,
+    evergreenBonus,
+    alternatives: alternatives.slice(0, 3),
+    hasTimeElements: freshnessPenalty > 0,
+    isEvergreen: longevityScore >= 60
+  };
+}
+
 // Middleware
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
@@ -2396,7 +2600,8 @@ function scoreTitle(title, niche = null, weights = DEFAULT_WEIGHTS) {
       hasQuestion: cleanTitle.includes('?'),
       hasBrackets: /[\[\(]/.test(cleanTitle)
     },
-    readability: calculateReadability(cleanTitle)
+    readability: calculateReadability(cleanTitle),
+    freshness: calculateFreshness(cleanTitle)
   };
 }
 

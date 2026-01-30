@@ -1992,6 +1992,116 @@ class TitleAnalyzer {
 
     // Readability analysis
     this.renderReadability(data.readability);
+    
+    // Freshness & Longevity analysis
+    this.renderFreshness(data.freshness);
+  }
+
+  renderFreshness(freshness) {
+    const section = document.getElementById('freshness-section');
+    if (!freshness || !section) return;
+    
+    section.classList.remove('hidden');
+    section.setAttribute('data-category', freshness.category);
+    
+    // Score and icon
+    const iconEl = document.getElementById('freshness-icon');
+    const scoreEl = document.getElementById('freshness-score');
+    const categoryEl = document.getElementById('freshness-category');
+    const shelfEl = document.getElementById('freshness-shelf');
+    
+    iconEl.textContent = freshness.icon;
+    scoreEl.textContent = freshness.score;
+    categoryEl.textContent = freshness.category.replace('-', ' ');
+    shelfEl.textContent = `Shelf life: ${freshness.shelfLife}`;
+    
+    // Urgency
+    const urgencyEl = document.getElementById('freshness-urgency');
+    const urgencyIcon = freshness.category === 'breaking' || freshness.category === 'time-sensitive' ? '⚡' : '📅';
+    urgencyEl.innerHTML = `
+      <span class="urgency-icon">${urgencyIcon}</span>
+      <span class="urgency-text">${freshness.postingUrgency}</span>
+    `;
+    
+    // Breakdown
+    document.getElementById('fresh-time-penalty').textContent = freshness.freshnessPenalty > 0 ? `-${freshness.freshnessPenalty}` : '0';
+    document.getElementById('fresh-evergreen-bonus').textContent = freshness.evergreenBonus > 0 ? `+${freshness.evergreenBonus}` : '0';
+    
+    // Bar fill
+    const barFill = document.getElementById('freshness-bar-fill');
+    if (barFill) {
+      barFill.style.width = `${freshness.score}%`;
+    }
+    
+    // Detected elements
+    const elementsSection = document.getElementById('freshness-elements');
+    const elementsList = document.getElementById('fresh-elements-list');
+    
+    const hasElements = 
+      freshness.detectedElements.timeSensitive.length > 0 ||
+      freshness.detectedElements.yearRefs.length > 0 ||
+      freshness.detectedElements.events.length > 0 ||
+      freshness.detectedElements.evergreen.length > 0;
+    
+    if (hasElements) {
+      elementsSection.classList.remove('hidden');
+      
+      let badges = '';
+      
+      freshness.detectedElements.timeSensitive.forEach(t => {
+        badges += `<span class="element-badge time-sensitive">⏰ "${t.word}"</span>`;
+      });
+      
+      freshness.detectedElements.yearRefs.forEach(y => {
+        const label = y.type === 'current' ? 'Current year' : y.type === 'lastYear' ? 'Last year' : y.type === 'outdated' ? 'Outdated' : 'Future';
+        badges += `<span class="element-badge year-ref">📅 ${y.year} (${label})</span>`;
+      });
+      
+      freshness.detectedElements.events.forEach(e => {
+        badges += `<span class="element-badge event">🎉 ${e}</span>`;
+      });
+      
+      freshness.detectedElements.evergreen.forEach(e => {
+        badges += `<span class="element-badge evergreen">🌲 "${e.word}"</span>`;
+      });
+      
+      elementsList.innerHTML = badges;
+    } else {
+      elementsSection.classList.add('hidden');
+    }
+    
+    // Alternatives
+    const altSection = document.getElementById('freshness-alternatives');
+    const altList = document.getElementById('fresh-alternatives-list');
+    
+    if (freshness.alternatives && freshness.alternatives.length > 0) {
+      altSection.classList.remove('hidden');
+      altList.innerHTML = freshness.alternatives.map(alt => `
+        <div class="alternative-item" data-title="${this.escapeHtml(alt.title)}">
+          <span class="alt-type">${alt.type}</span>
+          <span class="alt-title">${this.escapeHtml(alt.title)}</span>
+          <span class="alt-benefit">✓ ${alt.benefit}</span>
+        </div>
+      `).join('');
+      
+      // Click to use alternative
+      altList.querySelectorAll('.alternative-item').forEach(item => {
+        item.addEventListener('click', () => {
+          const titleInput = document.getElementById('title-input');
+          titleInput.value = item.dataset.title;
+          this.updateCharCount();
+          this.updateYouTubePreview();
+          this.scoreTitle();
+          this.toast('Applied evergreen alternative!', 'success');
+        });
+      });
+    } else {
+      altSection.classList.add('hidden');
+    }
+    
+    // Advice
+    const adviceEl = document.getElementById('freshness-advice');
+    adviceEl.textContent = freshness.advice;
   }
 
   renderReadability(readability) {
