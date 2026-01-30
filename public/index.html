@@ -1512,8 +1512,85 @@
           <div id="history" class="history-section">
             <div class="section-header">
               <h3>🕘 Score History</h3>
-              <button id="clear-history" class="btn secondary" title="Clear history">Clear</button>
+              <div class="history-header-btns">
+                <button id="toggle-history-stats" class="btn secondary" title="View statistics">📊 Stats</button>
+                <button id="clear-history" class="btn secondary" title="Clear history">Clear</button>
+              </div>
             </div>
+            
+            <!-- History Statistics Panel -->
+            <div id="history-stats-panel" class="history-stats-panel hidden">
+              <div class="stats-overview">
+                <div class="stat-card">
+                  <div class="stat-value" id="hist-avg-score">-</div>
+                  <div class="stat-label">Average Score</div>
+                </div>
+                <div class="stat-card">
+                  <div class="stat-value" id="hist-best-score">-</div>
+                  <div class="stat-label">Best Score</div>
+                </div>
+                <div class="stat-card">
+                  <div class="stat-value" id="hist-total-scored">-</div>
+                  <div class="stat-label">Titles Scored</div>
+                </div>
+                <div class="stat-card trend-card">
+                  <div class="stat-value" id="hist-trend">-</div>
+                  <div class="stat-label">Recent Trend</div>
+                </div>
+              </div>
+              
+              <div class="stats-details">
+                <div class="grade-distribution">
+                  <h4>Grade Distribution</h4>
+                  <div class="grade-bars">
+                    <div class="grade-bar-row">
+                      <span class="grade-label grade-a">A</span>
+                      <div class="grade-bar-track"><div class="grade-bar-fill grade-a" id="grade-a-bar"></div></div>
+                      <span class="grade-count" id="grade-a-count">0</span>
+                    </div>
+                    <div class="grade-bar-row">
+                      <span class="grade-label grade-b">B</span>
+                      <div class="grade-bar-track"><div class="grade-bar-fill grade-b" id="grade-b-bar"></div></div>
+                      <span class="grade-count" id="grade-b-count">0</span>
+                    </div>
+                    <div class="grade-bar-row">
+                      <span class="grade-label grade-c">C</span>
+                      <div class="grade-bar-track"><div class="grade-bar-fill grade-c" id="grade-c-bar"></div></div>
+                      <span class="grade-count" id="grade-c-count">0</span>
+                    </div>
+                    <div class="grade-bar-row">
+                      <span class="grade-label grade-d">D</span>
+                      <div class="grade-bar-track"><div class="grade-bar-fill grade-d" id="grade-d-bar"></div></div>
+                      <span class="grade-count" id="grade-d-count">0</span>
+                    </div>
+                  </div>
+                </div>
+                
+                <div class="pattern-insights">
+                  <h4>Your Title Patterns</h4>
+                  <div id="hist-pattern-tags" class="pattern-tags">
+                    <span class="empty-hint">Score more titles to see patterns</span>
+                  </div>
+                </div>
+              </div>
+              
+              <div class="best-title-section">
+                <h4>🏆 Your Best Title</h4>
+                <div id="hist-best-title" class="best-title-display">-</div>
+                <button id="use-best-title" class="btn secondary btn-small">Use This Title</button>
+              </div>
+              
+              <div class="score-progress-chart">
+                <h4>📈 Score Progress (Last 10)</h4>
+                <div id="score-sparkline" class="sparkline-container">
+                  <svg viewBox="0 0 200 50" preserveAspectRatio="none" class="sparkline-svg">
+                    <polyline id="sparkline-path" fill="none" stroke="var(--primary)" stroke-width="2" points=""></polyline>
+                    <g id="sparkline-dots"></g>
+                  </svg>
+                </div>
+              </div>
+            </div>
+            
             <div id="history-list" class="history-list">
               <div class="empty-state">No scores yet. Score a title to start building history.</div>
             </div>

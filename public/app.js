@@ -944,6 +944,8 @@ class TitleAnalyzer {
     // Favorites + Score history
     this.loadFavorites();
     document.getElementById('clear-history').addEventListener('click', () => this.clearScoreHistory());
+    document.getElementById('toggle-history-stats').addEventListener('click', () => this.toggleHistoryStats());
+    document.getElementById('use-best-title')?.addEventListener('click', () => this.useBestTitle());
     this.loadScoreHistory();
 
     // Load templates
@@ -4947,6 +4949,219 @@ Scored with YouTube Title Analyzer`;
         this.scoreTitle();
       });
     });
+    
+    // Update stats panel if visible
+    this.updateHistoryStats();
+  }
+
+  toggleHistoryStats() {
+    const panel = document.getElementById('history-stats-panel');
+    const btn = document.getElementById('toggle-history-stats');
+    
+    if (panel.classList.contains('hidden')) {
+      panel.classList.remove('hidden');
+      btn.textContent = '📊 Hide Stats';
+      this.updateHistoryStats();
+    } else {
+      panel.classList.add('hidden');
+      btn.textContent = '📊 Stats';
+    }
+  }
+
+  updateHistoryStats() {
+    const panel = document.getElementById('history-stats-panel');
+    if (!panel || panel.classList.contains('hidden')) return;
+    
+    const history = this.scoreHistory || [];
+    
+    if (history.length === 0) {
+      document.getElementById('hist-avg-score').textContent = '-';
+      document.getElementById('hist-best-score').textContent = '-';
+      document.getElementById('hist-total-scored').textContent = '0';
+      document.getElementById('hist-trend').textContent = '-';
+      document.getElementById('hist-best-title').textContent = 'Score some titles first!';
+      this.clearGradeBars();
+      this.clearSparkline();
+      return;
+    }
+
+    // Calculate statistics
+    const scores = history.map(h => h.score);
+    const avgScore = Math.round(scores.reduce((a, b) => a + b, 0) / scores.length);
+    const bestEntry = history.reduce((best, h) => h.score > best.score ? h : best, history[0]);
+    
+    // Trend: compare first half vs second half average
+    let trendText = '-';
+    let trendClass = '';
+    if (history.length >= 4) {
+      const mid = Math.floor(history.length / 2);
+      const recentScores = history.slice(0, mid).map(h => h.score);
+      const olderScores = history.slice(mid).map(h => h.score);
+      const recentAvg = recentScores.reduce((a, b) => a + b, 0) / recentScores.length;
+      const olderAvg = olderScores.reduce((a, b) => a + b, 0) / olderScores.length;
+      const diff = recentAvg - olderAvg;
+      
+      if (diff > 3) {
+        trendText = `↑ +${Math.round(diff)}`;
+        trendClass = 'trend-up';
+      } else if (diff < -3) {
+        trendText = `↓ ${Math.round(diff)}`;
+        trendClass = 'trend-down';
+      } else {
+        trendText = '→ Steady';
+        trendClass = '';
+      }
+    }
+
+    // Update overview cards
+    document.getElementById('hist-avg-score').textContent = avgScore;
+    document.getElementById('hist-best-score').textContent = bestEntry.score;
+    document.getElementById('hist-total-scored').textContent = history.length;
+    
+    const trendEl = document.getElementById('hist-trend');
+    trendEl.textContent = trendText;
+    trendEl.className = `stat-value ${trendClass}`;
+    
+    // Update best title
+    document.getElementById('hist-best-title').textContent = bestEntry.title;
+    this.bestTitleFromHistory = bestEntry.title;
+
+    // Grade distribution
+    this.renderGradeDistribution(history);
+    
+    // Pattern analysis
+    this.renderPatternInsights(history);
+    
+    // Sparkline
+    this.renderScoreSparkline(history);
+  }
+
+  clearGradeBars() {
+    ['a', 'b', 'c', 'd'].forEach(g => {
+      document.getElementById(`grade-${g}-bar`).style.width = '0%';
+      document.getElementById(`grade-${g}-count`).textContent = '0';
+    });
+  }
+
+  clearSparkline() {
+    document.getElementById('sparkline-path').setAttribute('points', '');
+    document.getElementById('sparkline-dots').innerHTML = '';
+  }
+
+  renderGradeDistribution(history) {
+    const grades = { a: 0, b: 0, c: 0, d: 0 };
+    
+    history.forEach(h => {
+      const g = (h.grade || 'D').toLowerCase().charAt(0);
+      if (grades.hasOwnProperty(g)) grades[g]++;
+    });
+    
+    const total = history.length;
+    const maxCount = Math.max(...Object.values(grades), 1);
+    
+    ['a', 'b', 'c', 'd'].forEach(g => {
+      const pct = (grades[g] / maxCount) * 100;
+      document.getElementById(`grade-${g}-bar`).style.width = `${pct}%`;
+      document.getElementById(`grade-${g}-count`).textContent = grades[g];
+    });
+  }
+
+  renderPatternInsights(history) {
+    const container = document.getElementById('hist-pattern-tags');
+    
+    // Analyze patterns in titles
+    const patterns = {
+      emoji: 0,
+      numbers: 0,
+      questions: 0,
+      caps: 0,
+      howTo: 0,
+      listicle: 0,
+      short: 0,
+      long: 0
+    };
+    
+    history.forEach(h => {
+      const title = h.title;
+      if (/[\u{1F300}-\u{1F9FF}]/u.test(title)) patterns.emoji++;
+      if (/\d/.test(title)) patterns.numbers++;
+      if (/\?/.test(title)) patterns.questions++;
+      if (/[A-Z]{3,}/.test(title)) patterns.caps++;
+      if (/^(how to|how i)/i.test(title)) patterns.howTo++;
+      if (/^\d+\s/i.test(title)) patterns.listicle++;
+      if (title.length < 40) patterns.short++;
+      if (title.length > 70) patterns.long++;
+    });
+    
+    const total = history.length;
+    const tags = [];
+    
+    // Show patterns that appear in at least 20% of titles
+    const threshold = total * 0.2;
+    
+    if (patterns.emoji >= threshold) tags.push({ label: '😊 Emoji User', count: patterns.emoji, highlight: patterns.emoji >= total * 0.5 });
+    if (patterns.numbers >= threshold) tags.push({ label: '🔢 Numbers Fan', count: patterns.numbers, highlight: patterns.numbers >= total * 0.5 });
+    if (patterns.questions >= threshold) tags.push({ label: '❓ Question Asker', count: patterns.questions, highlight: patterns.questions >= total * 0.5 });
+    if (patterns.caps >= threshold) tags.push({ label: '🔠 CAPS Lover', count: patterns.caps, highlight: patterns.caps >= total * 0.5 });
+    if (patterns.howTo >= threshold) tags.push({ label: '📚 How-To Expert', count: patterns.howTo, highlight: patterns.howTo >= total * 0.5 });
+    if (patterns.listicle >= threshold) tags.push({ label: '📋 Listicle Maker', count: patterns.listicle, highlight: patterns.listicle >= total * 0.5 });
+    if (patterns.short >= threshold) tags.push({ label: '📐 Keeps It Short', count: patterns.short, highlight: patterns.short >= total * 0.5 });
+    if (patterns.long >= threshold) tags.push({ label: '📏 Goes Long', count: patterns.long, highlight: patterns.long >= total * 0.5 });
+    
+    if (tags.length === 0) {
+      container.innerHTML = '<span class="empty-hint">Score more titles to reveal your patterns</span>';
+    } else {
+      container.innerHTML = tags.map(t => 
+        `<span class="pattern-tag ${t.highlight ? 'highlight' : ''}" title="${t.count} titles">${t.label}</span>`
+      ).join('');
+    }
+  }
+
+  renderScoreSparkline(history) {
+    const pathEl = document.getElementById('sparkline-path');
+    const dotsEl = document.getElementById('sparkline-dots');
+    
+    // Take last 10 scores (reversed so oldest first for charting)
+    const recent = history.slice(0, 10).reverse();
+    
+    if (recent.length < 2) {
+      pathEl.setAttribute('points', '');
+      dotsEl.innerHTML = '';
+      return;
+    }
+    
+    const width = 200;
+    const height = 50;
+    const padding = 5;
+    
+    const scores = recent.map(h => h.score);
+    const minScore = Math.min(...scores) - 5;
+    const maxScore = Math.max(...scores) + 5;
+    const range = maxScore - minScore || 1;
+    
+    const points = recent.map((h, i) => {
+      const x = padding + (i / (recent.length - 1)) * (width - 2 * padding);
+      const y = height - padding - ((h.score - minScore) / range) * (height - 2 * padding);
+      return `${x},${y}`;
+    });
+    
+    pathEl.setAttribute('points', points.join(' '));
+    
+    // Add dots
+    dotsEl.innerHTML = recent.map((h, i) => {
+      const x = padding + (i / (recent.length - 1)) * (width - 2 * padding);
+      const y = height - padding - ((h.score - minScore) / range) * (height - 2 * padding);
+      return `<circle class="sparkline-dot" cx="${x}" cy="${y}" r="3"><title>${h.score} pts</title></circle>`;
+    }).join('');
+  }
+
+  useBestTitle() {
+    if (this.bestTitleFromHistory) {
+      document.getElementById('title-input').value = this.bestTitleFromHistory;
+      document.getElementById('char-count').textContent = this.bestTitleFromHistory.length;
+      this.scoreTitle();
+      this.toast('Best title loaded!', 'success');
+    }
   }
 
   renderVariations(variations) {

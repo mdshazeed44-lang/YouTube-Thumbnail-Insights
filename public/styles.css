@@ -3083,6 +3083,251 @@ select:focus {
   flex-shrink: 0;
 }
 
+/* History Header Buttons */
+.history-header-btns {
+  display: flex;
+  gap: 8px;
+}
+
+/* History Statistics Panel */
+.history-stats-panel {
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 20px;
+  animation: slideDown 0.3s ease;
+}
+
+.history-stats-panel.hidden {
+  display: none;
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.stats-overview {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.stat-card {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px;
+  text-align: center;
+}
+
+.stat-card .stat-value {
+  font-size: 1.8rem;
+  font-weight: 800;
+  color: var(--accent);
+  line-height: 1.2;
+}
+
+.stat-card .stat-label {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  margin-top: 4px;
+}
+
+.stat-card.trend-card .stat-value.trend-up {
+  color: var(--success);
+}
+
+.stat-card.trend-card .stat-value.trend-down {
+  color: var(--warning);
+}
+
+.stats-details {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  margin-bottom: 20px;
+}
+
+.grade-distribution h4,
+.pattern-insights h4 {
+  font-size: 0.9rem;
+  margin-bottom: 12px;
+  color: var(--text-secondary);
+}
+
+.grade-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.grade-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.grade-bar-row .grade-label {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: white;
+}
+
+.grade-label.grade-a { background: #2ecc71; }
+.grade-label.grade-b { background: #3498db; }
+.grade-label.grade-c { background: #f39c12; }
+.grade-label.grade-d { background: #e74c3c; }
+
+.grade-bar-track {
+  flex: 1;
+  height: 12px;
+  background: var(--bg-primary);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.grade-bar-fill {
+  height: 100%;
+  border-radius: 6px;
+  transition: width 0.5s ease;
+}
+
+.grade-bar-fill.grade-a { background: #2ecc71; }
+.grade-bar-fill.grade-b { background: #3498db; }
+.grade-bar-fill.grade-c { background: #f39c12; }
+.grade-bar-fill.grade-d { background: #e74c3c; }
+
+.grade-count {
+  min-width: 24px;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  text-align: right;
+}
+
+.pattern-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.pattern-tags .pattern-tag {
+  background: var(--bg-primary);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 4px 12px;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.pattern-tags .pattern-tag.highlight {
+  background: var(--accent);
+  color: white;
+  border-color: var(--accent);
+}
+
+.pattern-tags .empty-hint {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  font-style: italic;
+}
+
+.best-title-section {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px;
+  margin-bottom: 16px;
+}
+
+.best-title-section h4 {
+  font-size: 0.9rem;
+  margin-bottom: 10px;
+  color: var(--text-secondary);
+}
+
+.best-title-display {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  padding: 10px;
+  background: var(--bg-tertiary);
+  border-radius: 8px;
+  margin-bottom: 10px;
+  word-break: break-word;
+}
+
+#use-best-title {
+  font-size: 0.8rem;
+}
+
+.score-progress-chart {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px;
+}
+
+.score-progress-chart h4 {
+  font-size: 0.9rem;
+  margin-bottom: 12px;
+  color: var(--text-secondary);
+}
+
+.sparkline-container {
+  height: 60px;
+  position: relative;
+}
+
+.sparkline-svg {
+  width: 100%;
+  height: 100%;
+}
+
+.sparkline-svg polyline {
+  stroke: var(--accent);
+  stroke-width: 2;
+  fill: none;
+}
+
+.sparkline-dot {
+  fill: var(--accent);
+  transition: r 0.2s ease;
+}
+
+.sparkline-dot:hover {
+  r: 5;
+}
+
+/* Responsive for stats panel */
+@media (max-width: 768px) {
+  .stats-overview {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  
+  .stats-details {
+    grid-template-columns: 1fr;
+  }
+  
+  .stat-card .stat-value {
+    font-size: 1.4rem;
+  }
+}
+
 /* Variations Results */
 .variations-results {
   background: var(--bg-secondary);

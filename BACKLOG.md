@@ -23,6 +23,7 @@
 - ✅ PWA support (installable, offline mode)
 
 ## Completed Recently
+- ✅ History Statistics Dashboard (toggle stats panel showing average score, best score, total titles scored, trend analysis comparing recent vs older scores, grade distribution visualization, pattern insights detecting your title style, best title display with one-click use, score progress sparkline chart)
 - ✅ Target Audience Analyzer (WHO will this title attract - demographics prediction for 5 age groups, viewer intent classification, content expectations detection, interest cloud, niche alignment scoring, targeting insights)
 - ✅ Psychology Deep Dive (explains WHY titles work psychologically - detects 10 cognitive biases with detailed explanations, questions planted in viewer's mind, emotional responses triggered, implicit promises made, psychological hooks used, educational insights and suggestions)
 - ✅ CTR Predictor (estimates click-through rate 1-15% based on YouTube click psychology, 6 triggers: curiosity gap, emotional hook, social proof, specificity, urgency/FOMO, clarity; context-specific CTR for Search/Suggested/Homepage/Notifications; benchmark scale; penalties; actionable suggestions with potential gain)
