@@ -1767,6 +1767,9 @@ class TitleAnalyzer {
       // Fetch and display Speakability Analysis
       this.fetchSpeakability(title);
 
+      // Fetch and display Clickbait/Authenticity Analysis
+      this.fetchClickbait(title);
+
     } catch (e) {
       console.error('Scoring failed:', e);
       alert('Scoring failed. Check console.');
@@ -3922,6 +3925,143 @@ class TitleAnalyzer {
         alternativesSection.classList.remove('hidden');
       } else {
         alternativesSection.classList.add('hidden');
+      }
+    }
+  }
+
+  // ========================================
+  // CLICKBAIT / AUTHENTICITY ANALYZER
+  // ========================================
+
+  async fetchClickbait(title) {
+    const section = document.getElementById('clickbait-section');
+    if (!section) return;
+
+    try {
+      const res = await fetch('/api/clickbait', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title })
+      });
+
+      const data = await res.json();
+
+      if (data.error) {
+        section.classList.add('hidden');
+        return;
+      }
+
+      this.renderClickbait(data);
+      this.storeAnalysisResult('clickbait', data);
+      section.classList.remove('hidden');
+
+    } catch (e) {
+      console.error('Clickbait fetch failed:', e);
+      section.classList.add('hidden');
+    }
+  }
+
+  renderClickbait(data) {
+    const section = document.getElementById('clickbait-section');
+    if (!section || !data) return;
+
+    // Update score display
+    const scoreEl = document.getElementById('clickbait-score');
+    const emojiEl = document.getElementById('clickbait-emoji');
+    const positionEl = document.getElementById('clickbait-position');
+    const verdictEl = document.getElementById('clickbait-verdict');
+    
+    if (scoreEl) scoreEl.textContent = data.score;
+    if (emojiEl) emojiEl.textContent = data.emoji;
+    if (positionEl) {
+      positionEl.textContent = data.position;
+      positionEl.style.color = data.color;
+    }
+    if (verdictEl) verdictEl.textContent = data.verdict;
+
+    // Update spectrum marker
+    const marker = document.getElementById('clickbait-marker');
+    if (marker) {
+      marker.style.left = `${data.score}%`;
+    }
+
+    // Render clickbait indicators
+    const clickbaitListEl = document.getElementById('clickbait-indicators-list');
+    if (clickbaitListEl && data.clickbaitIndicators) {
+      if (data.clickbaitIndicators.length > 0) {
+        clickbaitListEl.innerHTML = data.clickbaitIndicators.map(ind => `
+          <div class="indicator-item">
+            <span class="indicator-icon">${ind.icon}</span>
+            <div class="indicator-content">
+              <span class="indicator-name">${this.escapeHtml(ind.indicator)}</span>
+              <span class="indicator-examples">${ind.examples.slice(0, 3).map(e => this.escapeHtml(e)).join(', ')}</span>
+            </div>
+            <span class="indicator-weight">+${ind.weight}</span>
+          </div>
+        `).join('');
+      } else {
+        clickbaitListEl.innerHTML = '<div class="indicator-empty">No clickbait indicators detected ✅</div>';
+      }
+    }
+
+    // Render authenticity indicators
+    const authListEl = document.getElementById('authenticity-indicators-list');
+    if (authListEl && data.authenticityIndicators) {
+      if (data.authenticityIndicators.length > 0) {
+        authListEl.innerHTML = data.authenticityIndicators.map(ind => `
+          <div class="indicator-item">
+            <span class="indicator-icon">${ind.icon}</span>
+            <div class="indicator-content">
+              <span class="indicator-name">${this.escapeHtml(ind.indicator)}</span>
+              <span class="indicator-examples">${ind.examples.slice(0, 3).map(e => this.escapeHtml(e)).join(', ')}</span>
+            </div>
+            <span class="indicator-weight">-${ind.weight}</span>
+          </div>
+        `).join('');
+      } else {
+        authListEl.innerHTML = '<div class="indicator-empty">No authenticity indicators detected</div>';
+      }
+    }
+
+    // Render audience fit
+    const audienceFitEl = document.getElementById('clickbait-audience-fit');
+    if (audienceFitEl && data.audienceFit) {
+      audienceFitEl.innerHTML = data.audienceFit.map(fit => `
+        <div class="fit-item">
+          <span class="fit-icon">${fit.icon}</span>
+          <span class="fit-text">${this.escapeHtml(fit.audience)}</span>
+          <span class="fit-badge ${fit.fit}">${fit.fit}</span>
+        </div>
+      `).join('');
+    }
+
+    // Render content recommendations
+    const contentRecsEl = document.getElementById('clickbait-content-recs');
+    if (contentRecsEl && data.contentRecs) {
+      contentRecsEl.innerHTML = data.contentRecs.map(rec => `
+        <div class="rec-item">
+          <span class="rec-icon">${rec.icon}</span>
+          <span class="rec-text">${this.escapeHtml(rec.type)}</span>
+          <span class="rec-badge ${rec.match.toLowerCase().replace(/\s+/g, '-')}">${rec.match}</span>
+        </div>
+      `).join('');
+    }
+
+    // Render suggestions
+    const suggestionsSection = document.getElementById('clickbait-suggestions');
+    const suggestionsListEl = document.getElementById('clickbait-suggestions-list');
+    if (suggestionsSection && suggestionsListEl && data.suggestions) {
+      if (data.suggestions.length > 0) {
+        suggestionsListEl.innerHTML = data.suggestions.map(s => `
+          <li class="suggestion-item">
+            <span class="suggestion-icon">${s.icon}</span>
+            <span class="suggestion-text">${this.escapeHtml(s.action)}</span>
+            <span class="suggestion-effect">${this.escapeHtml(s.effect)}</span>
+          </li>
+        `).join('');
+        suggestionsSection.classList.remove('hidden');
+      } else {
+        suggestionsSection.classList.add('hidden');
       }
     }
   }

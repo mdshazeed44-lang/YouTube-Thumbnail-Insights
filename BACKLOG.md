@@ -23,6 +23,7 @@
 - ✅ PWA support (installable, offline mode)
 
 ## Completed Recently
+- ✅ Clickbait/Authenticity Meter (measures clickbait level 0-100 with visual spectrum, detects clickbait vs authenticity indicators, audience fit analysis, content type recommendations)
 - ✅ Speakability Analyzer (how easy is the title to say aloud - syllable count, rhythm analysis, tricky sounds detection, speaking guide with time/words/rhythm, clean version for speech, A+-F grading, improvement suggestions)
 - ✅ Title Brainstormer (topic → 37 title ideas across 15 patterns, auto-scored, filtered by category, one-click use)
 - ✅ Voice & Tone Analyzer (understand title personality across 6 dimensions: Formality/Energy/Warmth/Confidence/Edge/Creativity, voice archetype detection with 8 archetypes, content-type fit recommendations, voice signals breakdown, brand consistency tips)
@@ -48,3 +49,28 @@
 
 ## Bugs
 - (Add as discovered)
+
+## Video Transcript Title Generator
+- Paste any YouTube video URL (including unlisted)
+- Fetch transcript via YouTube API or fallback
+- Analyze content themes, key moments, emotional peaks
+- Generate 10-20 title options based on actual video content
+- Score each suggestion
+- Priority: HIGH
+
+## AI Style-Aware Title Advisor
+- Two modes: "Objectively Best" vs "Best for This Creator"
+- Learn creator's style from their tracked channel titles (patterns, tone, length preferences, emoji usage)
+- "Objectively Best" = highest predicted CTR/engagement regardless of style
+- "Creator Style" = matches their established voice while optimizing performance
+- Show style fingerprint: "You typically use questions (60%), numbers (40%), avg 52 chars"
+- Priority: HIGH
+
+## ⚠️ PRIORITY NOTE: Outlier Detection is Core
+Finding videos that outperform their channel's average (3x, 5x, 10x) is the most valuable signal.
+- These reveal what's ACTUALLY working, not just what's common
+- Outliers = proven experiments that won
+- Every analysis feature should surface outliers prominently
+- Add outlier badges/filters everywhere (Trending, Tracker, Cross-niche)
+- "This title got 8x the channel's average views" is gold
+- Don't bury this — make it front and center

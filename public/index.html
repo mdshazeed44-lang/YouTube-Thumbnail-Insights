@@ -1768,6 +1768,78 @@
             </div>
           </div>
 
+          <!-- Clickbait / Authenticity Analyzer -->
+          <div id="clickbait-section" class="clickbait-section hidden">
+            <h4>🎭 Clickbait / Authenticity Meter</h4>
+            <p class="section-desc">Measure where your title falls on the clickbait spectrum — find the right balance for your audience</p>
+            
+            <div class="clickbait-main">
+              <div class="clickbait-score-card">
+                <div class="clickbait-emoji" id="clickbait-emoji">⚖️</div>
+                <div class="clickbait-score-display">
+                  <span class="clickbait-score" id="clickbait-score">50</span>
+                  <span class="clickbait-max">/100</span>
+                </div>
+                <div class="clickbait-position" id="clickbait-position">Balanced</div>
+                <div class="clickbait-verdict" id="clickbait-verdict">Score a title to analyze</div>
+              </div>
+              
+              <div class="clickbait-spectrum">
+                <div class="spectrum-bar">
+                  <div class="spectrum-fill" id="clickbait-spectrum-fill"></div>
+                  <div class="spectrum-marker" id="clickbait-marker"></div>
+                </div>
+                <div class="spectrum-labels">
+                  <span class="spectrum-label authentic">🎓 Pure Authentic</span>
+                  <span class="spectrum-label balanced">⚖️ Balanced</span>
+                  <span class="spectrum-label clickbait">🎪 Max Bait</span>
+                </div>
+              </div>
+            </div>
+            
+            <div class="clickbait-indicators-grid">
+              <div class="indicators-column clickbait-indicators">
+                <h5>🎪 Clickbait Indicators</h5>
+                <div id="clickbait-indicators-list" class="indicators-list">
+                  <div class="indicator-empty">Score a title to see indicators</div>
+                </div>
+              </div>
+              
+              <div class="indicators-column authenticity-indicators">
+                <h5>✅ Authenticity Indicators</h5>
+                <div id="authenticity-indicators-list" class="indicators-list">
+                  <div class="indicator-empty">Score a title to see indicators</div>
+                </div>
+              </div>
+            </div>
+            
+            <div class="clickbait-audience-fit">
+              <h5>👥 Audience Fit</h5>
+              <p class="section-hint">How well your title matches different audience expectations</p>
+              <div id="clickbait-audience-fit" class="audience-fit-grid">
+                <!-- Populated by JS -->
+              </div>
+            </div>
+            
+            <div class="clickbait-content-recs">
+              <h5>📺 Content Type Match</h5>
+              <p class="section-hint">How appropriate this clickbait level is for different content types</p>
+              <div id="clickbait-content-recs" class="content-recs-grid">
+                <!-- Populated by JS -->
+              </div>
+            </div>
+            
+            <div id="clickbait-suggestions" class="clickbait-suggestions hidden">
+              <h5>💡 Adjust Your Balance</h5>
+              <div id="clickbait-suggestions-list" class="suggestions-list"></div>
+            </div>
+            
+            <div class="clickbait-tip">
+              <span class="tip-icon">💡</span>
+              <span class="tip-text">There's no "right" answer — entertainment audiences often expect and enjoy some clickbait, while educational/professional audiences prefer authenticity. Know your viewers!</span>
+            </div>
+          </div>
+
           <!-- Grade Report Card -->
           <div id="grade-report-section" class="grade-report-section hidden">
             <div class="grade-report-header">

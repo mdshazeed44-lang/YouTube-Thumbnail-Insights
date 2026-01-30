@@ -5128,6 +5128,310 @@ function analyzeSpeakability(title) {
   };
 }
 
+// ============================================
+// CLICKBAIT / AUTHENTICITY ANALYZER
+// ============================================
+app.post('/api/clickbait', express.json(), (req, res) => {
+  try {
+    const { title } = req.body;
+    
+    if (!title || typeof title !== 'string') {
+      return res.status(400).json({ error: 'title string is required' });
+    }
+    
+    const result = analyzeClickbait(title);
+    res.json(result);
+  } catch (error) {
+    console.error('Clickbait analysis error:', error);
+    res.status(500).json({ error: 'Clickbait analysis failed' });
+  }
+});
+
+function analyzeClickbait(title) {
+  const lower = title.toLowerCase();
+  const words = title.split(/\s+/).filter(w => w.length > 0);
+  const wordCount = words.length;
+  
+  // Initialize scores
+  let clickbaitScore = 50; // Start neutral
+  const clickbaitIndicators = [];
+  const authenticityIndicators = [];
+  
+  // ===== CLICKBAIT INDICATORS =====
+  
+  // Sensational/exaggerated words
+  const sensationalWords = [
+    { words: ['insane', 'crazy', 'mind-blowing', 'mind blowing', 'unbelievable', 'shocking', 'jaw-dropping', 'jaw dropping'], weight: 8, desc: 'Extreme reaction words' },
+    { words: ['you won\'t believe', 'wait until you see', 'i can\'t believe'], weight: 12, desc: 'Disbelief hook' },
+    { words: ['gone wrong', 'gone sexual', 'gone viral', 'not clickbait'], weight: 15, desc: 'Classic clickbait phrase' },
+    { words: ['destroys', 'obliterates', 'annihilates', 'demolishes'], weight: 6, desc: 'Violent hyperbole' },
+    { words: ['secret', 'secrets', 'they don\'t want you to know', 'nobody knows'], weight: 8, desc: 'Conspiracy framing' },
+    { words: ['literally', 'actually'], weight: 3, desc: 'Overemphasis words' },
+    { words: ['best ever', 'worst ever', 'of all time', 'in history'], weight: 5, desc: 'Superlative claims' },
+    { words: ['changed my life', 'will change your life', 'life-changing'], weight: 7, desc: 'Life change promise' },
+    { words: ['exposed', 'caught', 'busted', 'exposed the truth'], weight: 9, desc: 'Exposé framing' },
+    { words: ['what happened next', 'you\'ll never guess', 'the results will shock you'], weight: 12, desc: 'Teaser withholding' },
+  ];
+  
+  sensationalWords.forEach(({ words: wordList, weight, desc }) => {
+    const found = wordList.filter(w => lower.includes(w));
+    if (found.length > 0) {
+      clickbaitScore += weight;
+      clickbaitIndicators.push({ indicator: desc, examples: found, weight, icon: '🎪' });
+    }
+  });
+  
+  // ALL CAPS words (excluding common acronyms)
+  const capsWords = title.match(/\b[A-Z]{2,}\b/g) || [];
+  const realCaps = capsWords.filter(w => !['DIY', 'USA', 'UK', 'PC', 'TV', 'AI', 'VS', 'CEO', 'FAQ', 'VR', 'AR', 'NFT', 'CEO', 'USB', 'LED', 'HD', 'NBA', 'NFL', 'WWE', 'UFC'].includes(w));
+  if (realCaps.length > 0) {
+    const capsWeight = Math.min(realCaps.length * 4, 12);
+    clickbaitScore += capsWeight;
+    clickbaitIndicators.push({ indicator: 'CAPS for emphasis', examples: realCaps, weight: capsWeight, icon: '📢' });
+  }
+  
+  // Excessive punctuation
+  const exclamationCount = (title.match(/!/g) || []).length;
+  if (exclamationCount >= 2) {
+    const weight = Math.min(exclamationCount * 3, 10);
+    clickbaitScore += weight;
+    clickbaitIndicators.push({ indicator: 'Multiple exclamation marks', examples: [`${exclamationCount}x !`], weight, icon: '❗' });
+  }
+  
+  // Ellipsis teasing
+  if (/\.{3}|…/.test(title)) {
+    clickbaitScore += 6;
+    clickbaitIndicators.push({ indicator: 'Ellipsis teasing', examples: ['...'], weight: 6, icon: '⏸️' });
+  }
+  
+  // Vague promises / withholding info
+  const vaguePatterns = [
+    { pattern: /\bthis\b(?!\s+(is|was|will|has|had|should|could|would|might|must|video|channel|game|app))/i, weight: 4, desc: 'Vague "this" reference' },
+    { pattern: /\bit\b\s+(changed|works|happened|finally)/i, weight: 5, desc: 'Undefined "it"' },
+    { pattern: /\bthe reason\b/i, weight: 4, desc: 'Withheld reason' },
+    { pattern: /\bwhat\s+(really|actually)\s+(happened|works)/i, weight: 6, desc: 'Reality teaser' },
+  ];
+  
+  vaguePatterns.forEach(({ pattern, weight, desc }) => {
+    if (pattern.test(title)) {
+      clickbaitScore += weight;
+      clickbaitIndicators.push({ indicator: desc, examples: [title.match(pattern)?.[0] || ''], weight, icon: '🎭' });
+    }
+  });
+  
+  // Emojis (mild clickbait signal)
+  const emojiMatches = title.match(/[\p{Emoji_Presentation}\p{Extended_Pictographic}]/gu) || [];
+  if (emojiMatches.length >= 2) {
+    const weight = Math.min(emojiMatches.length * 2, 8);
+    clickbaitScore += weight;
+    clickbaitIndicators.push({ indicator: 'Multiple emojis', examples: emojiMatches.slice(0, 5), weight, icon: '🎨' });
+  }
+  
+  // Numbers used for hype (not specific stats)
+  if (/\b(1000|10000|million|billion|100%)\b/i.test(title) && !/\$|€|£|subscribers|views/.test(title)) {
+    clickbaitScore += 5;
+    clickbaitIndicators.push({ indicator: 'Big round numbers (not specific)', examples: [title.match(/\b(1000|10000|million|billion|100%)\b/i)?.[0] || ''], weight: 5, icon: '💯' });
+  }
+  
+  // ===== AUTHENTICITY INDICATORS =====
+  
+  // Specific numbers (not round)
+  const specificNumbers = title.match(/\b\d+(\.\d+)?\b/g) || [];
+  const hasSpecificNumber = specificNumbers.some(n => {
+    const num = parseFloat(n);
+    return num > 0 && num !== 10 && num !== 100 && num !== 1000 && num % 10 !== 0 && num < 10000;
+  });
+  if (hasSpecificNumber) {
+    clickbaitScore -= 8;
+    authenticityIndicators.push({ indicator: 'Specific numbers', examples: specificNumbers.slice(0, 3), weight: 8, icon: '📊' });
+  }
+  
+  // Technical/educational language
+  const technicalPatterns = [
+    { words: ['how to', 'tutorial', 'guide', 'explained', 'step by step', 'walkthrough'], weight: 10, desc: 'Educational framing' },
+    { words: ['review', 'comparison', 'versus', 'vs'], weight: 6, desc: 'Objective format' },
+    { words: ['analysis', 'breakdown', 'deep dive', 'in-depth'], weight: 8, desc: 'Analytical approach' },
+  ];
+  
+  technicalPatterns.forEach(({ words: wordList, weight, desc }) => {
+    const found = wordList.filter(w => lower.includes(w));
+    if (found.length > 0) {
+      clickbaitScore -= weight;
+      authenticityIndicators.push({ indicator: desc, examples: found, weight, icon: '📚' });
+    }
+  });
+  
+  // Year references (often indicate updates/relevance)
+  const currentYear = new Date().getFullYear();
+  if (new RegExp(`\\b(${currentYear}|${currentYear + 1})\\b`).test(title)) {
+    clickbaitScore -= 4;
+    authenticityIndicators.push({ indicator: 'Current year reference', examples: [title.match(new RegExp(`\\b(${currentYear}|${currentYear + 1})\\b`))?.[0] || ''], weight: 4, icon: '📅' });
+  }
+  
+  // Brackets with context (often professional)
+  if (/\[(full|complete|updated|official|[0-9]{4})\]/i.test(title)) {
+    clickbaitScore -= 6;
+    authenticityIndicators.push({ indicator: 'Informative brackets', examples: [title.match(/\[([^\]]+)\]/)?.[1] || ''], weight: 6, icon: '🏷️' });
+  }
+  
+  // Honest/humble language
+  const honestPatterns = [
+    { words: ['honest', 'my experience', 'my opinion', 'i think', 'in my view'], weight: 6, desc: 'Personal perspective' },
+    { words: ['pros and cons', 'the good and bad', 'worth it?', 'should you'], weight: 7, desc: 'Balanced framing' },
+    { words: ['update', 'follow-up', 'one year later', 'months later'], weight: 5, desc: 'Follow-up content' },
+    { words: ['beginner', 'basics', 'fundamentals', 'introduction', 'intro to'], weight: 6, desc: 'Accessible framing' },
+  ];
+  
+  honestPatterns.forEach(({ words: wordList, weight, desc }) => {
+    const found = wordList.filter(w => lower.includes(w));
+    if (found.length > 0) {
+      clickbaitScore -= weight;
+      authenticityIndicators.push({ indicator: desc, examples: found, weight, icon: '✅' });
+    }
+  });
+  
+  // Question format (often educational)
+  if (/\?$/.test(title.trim()) && !/\bwhat\s+(happens|happened)\b/i.test(lower)) {
+    clickbaitScore -= 4;
+    authenticityIndicators.push({ indicator: 'Genuine question format', examples: ['?'], weight: 4, icon: '❓' });
+  }
+  
+  // Specific product/tool names (not vague)
+  const hasProperNouns = title.match(/\b[A-Z][a-z]+(?:\s+[A-Z][a-z]+)*\b/g)?.filter(w => 
+    !['I', 'The', 'This', 'What', 'Why', 'How', 'When', 'Where', 'My', 'You', 'Your'].includes(w)
+  ) || [];
+  if (hasProperNouns.length >= 1) {
+    clickbaitScore -= 5;
+    authenticityIndicators.push({ indicator: 'Named subjects/products', examples: hasProperNouns.slice(0, 3), weight: 5, icon: '🎯' });
+  }
+  
+  // ===== CALCULATE FINAL SCORE =====
+  clickbaitScore = Math.max(0, Math.min(100, clickbaitScore));
+  
+  // Determine position on spectrum
+  let position, verdict, color, emoji;
+  if (clickbaitScore >= 80) {
+    position = 'Maximum Bait';
+    verdict = 'Heavy clickbait — may feel deceptive to many viewers';
+    color = '#ef4444';
+    emoji = '🎪';
+  } else if (clickbaitScore >= 65) {
+    position = 'High Bait';
+    verdict = 'Strong clickbait elements — works for entertainment niches';
+    color = '#f97316';
+    emoji = '🎭';
+  } else if (clickbaitScore >= 50) {
+    position = 'Moderate Bait';
+    verdict = 'Balanced approach — attention-grabbing but not excessive';
+    color = '#eab308';
+    emoji = '⚖️';
+  } else if (clickbaitScore >= 35) {
+    position = 'Subtle Bait';
+    verdict = 'Mild clickbait — professional yet engaging';
+    color = '#22c55e';
+    emoji = '✨';
+  } else if (clickbaitScore >= 20) {
+    position = 'Authentic';
+    verdict = 'Honest and direct — builds trust with audience';
+    color = '#3b82f6';
+    emoji = '✅';
+  } else {
+    position = 'Pure Authentic';
+    verdict = 'Very straightforward — great for educational/professional content';
+    color = '#8b5cf6';
+    emoji = '🎓';
+  }
+  
+  // Audience fit analysis
+  const audienceFit = [];
+  if (clickbaitScore >= 60) {
+    audienceFit.push({ audience: 'Entertainment viewers', fit: 'excellent', icon: '🎬' });
+    audienceFit.push({ audience: 'Younger demographics', fit: 'good', icon: '🧑' });
+    audienceFit.push({ audience: 'Professional audience', fit: 'poor', icon: '👔' });
+    audienceFit.push({ audience: 'Educational seekers', fit: 'poor', icon: '📖' });
+  } else if (clickbaitScore >= 40) {
+    audienceFit.push({ audience: 'General audience', fit: 'excellent', icon: '👥' });
+    audienceFit.push({ audience: 'Entertainment viewers', fit: 'good', icon: '🎬' });
+    audienceFit.push({ audience: 'Professional audience', fit: 'good', icon: '👔' });
+    audienceFit.push({ audience: 'Educational seekers', fit: 'good', icon: '📖' });
+  } else {
+    audienceFit.push({ audience: 'Professional audience', fit: 'excellent', icon: '👔' });
+    audienceFit.push({ audience: 'Educational seekers', fit: 'excellent', icon: '📖' });
+    audienceFit.push({ audience: 'General audience', fit: 'good', icon: '👥' });
+    audienceFit.push({ audience: 'Entertainment viewers', fit: 'moderate', icon: '🎬' });
+  }
+  
+  // Generate suggestions based on score
+  const suggestions = [];
+  if (clickbaitScore >= 70) {
+    suggestions.push({ action: 'Remove extreme words', effect: 'More trustworthy', icon: '🎯' });
+    suggestions.push({ action: 'Add specific details/numbers', effect: 'Builds credibility', icon: '📊' });
+    suggestions.push({ action: 'Use educational framing', effect: 'Appeals to broader audience', icon: '📚' });
+    if (realCaps.length > 0) {
+      suggestions.push({ action: 'Reduce ALL CAPS', effect: 'Less aggressive feel', icon: '📝' });
+    }
+  } else if (clickbaitScore <= 30) {
+    suggestions.push({ action: 'Add curiosity hook', effect: 'Increases click appeal', icon: '🎪' });
+    suggestions.push({ action: 'Use power words', effect: 'More emotional impact', icon: '⚡' });
+    suggestions.push({ action: 'Add emoji', effect: 'Visual attention', icon: '🎨' });
+    suggestions.push({ action: 'Create information gap', effect: 'Drives clicks', icon: '🔮' });
+  }
+  
+  // Spectrum visualization data
+  const spectrum = {
+    score: clickbaitScore,
+    labels: [
+      { pos: 0, label: '🎓 Pure Authentic' },
+      { pos: 25, label: '✅ Authentic' },
+      { pos: 50, label: '⚖️ Balanced' },
+      { pos: 75, label: '🎭 High Bait' },
+      { pos: 100, label: '🎪 Max Bait' }
+    ]
+  };
+  
+  // Content type recommendations
+  const contentRecs = [];
+  if (clickbaitScore >= 60) {
+    contentRecs.push({ type: 'Entertainment', match: 'Excellent', icon: '🎬' });
+    contentRecs.push({ type: 'Reaction Videos', match: 'Excellent', icon: '😱' });
+    contentRecs.push({ type: 'Challenges', match: 'Good', icon: '🏆' });
+    contentRecs.push({ type: 'Tutorials', match: 'Avoid', icon: '❌' });
+    contentRecs.push({ type: 'Reviews', match: 'Risky', icon: '⚠️' });
+  } else if (clickbaitScore >= 35) {
+    contentRecs.push({ type: 'Most Content', match: 'Good', icon: '✅' });
+    contentRecs.push({ type: 'Reviews', match: 'Good', icon: '📝' });
+    contentRecs.push({ type: 'Vlogs', match: 'Excellent', icon: '📹' });
+    contentRecs.push({ type: 'Entertainment', match: 'Good', icon: '🎬' });
+    contentRecs.push({ type: 'Educational', match: 'Moderate', icon: '📚' });
+  } else {
+    contentRecs.push({ type: 'Tutorials', match: 'Excellent', icon: '📚' });
+    contentRecs.push({ type: 'Educational', match: 'Excellent', icon: '🎓' });
+    contentRecs.push({ type: 'Reviews', match: 'Excellent', icon: '📝' });
+    contentRecs.push({ type: 'Professional', match: 'Excellent', icon: '👔' });
+    contentRecs.push({ type: 'Entertainment', match: 'Too dry', icon: '⚠️' });
+  }
+  
+  return {
+    score: clickbaitScore,
+    position,
+    verdict,
+    color,
+    emoji,
+    spectrum,
+    clickbaitIndicators: clickbaitIndicators.sort((a, b) => b.weight - a.weight),
+    authenticityIndicators: authenticityIndicators.sort((a, b) => b.weight - a.weight),
+    audienceFit,
+    contentRecs,
+    suggestions: suggestions.slice(0, 4),
+    summary: {
+      clickbaitCount: clickbaitIndicators.length,
+      authenticityCount: authenticityIndicators.length,
+      dominant: clickbaitIndicators.length > authenticityIndicators.length ? 'clickbait' : 
+                clickbaitIndicators.length < authenticityIndicators.length ? 'authentic' : 'balanced'
+    }
+  };
+}
+
 // Generate title variations
 app.post('/api/generate', express.json(), (req, res) => {
   try {
