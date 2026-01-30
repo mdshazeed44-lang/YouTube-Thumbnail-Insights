@@ -111,3 +111,4 @@
 - 2026-01-30: Scorer: Hooks Library (50+ searchable hooks by category with topic auto-fill, power ratings, explanations)
 - 2026-01-30: Scorer: What If Score Simulator (clickable suggestions showing exact point gains for improvements)
 - 2026-01-30: Scorer: Title Evolution Tracker (live edit history with scores, trend indicator, version restore)
+- 2026-01-30: Scorer: Title Originality Analyzer (uniqueness score vs clichés and trending, pattern detection, similarity check)
