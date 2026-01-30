@@ -1708,22 +1708,35 @@ select:focus {
 
 /* Responsive */
 @media (max-width: 768px) {
+  .app {
+    padding: 12px;
+  }
+
   .header h1 {
-    font-size: 1.8rem;
+    font-size: 1.5rem;
+  }
+
+  .header-top .btn-icon {
+    position: relative;
+    right: auto;
   }
 
   .tabs {
     flex-wrap: wrap;
+    gap: 4px;
   }
 
   .tab {
-    flex: 1;
-    min-width: 100px;
+    flex: 1 1 45%;
+    min-width: 80px;
     text-align: center;
+    padding: 8px 12px;
+    font-size: 0.9rem;
   }
 
   .video-card {
     grid-template-columns: 1fr;
+    padding: 12px;
   }
 
   .video-thumbnail {
@@ -1735,9 +1748,92 @@ select:focus {
   .controls {
     flex-direction: column;
     align-items: stretch;
+    gap: 8px;
+  }
+
+  .control-group {
+    width: 100%;
   }
 
   select, .btn {
     width: 100%;
+  }
+
+  .filter-bar {
+    flex-direction: column;
+  }
+
+  .filter-input {
+    min-width: auto;
+  }
+
+  .stats-bar {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .insights-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .score-header {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .stat-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .scorer-actions {
+    flex-wrap: wrap;
+  }
+
+  .scorer-actions .btn {
+    flex: 1 1 45%;
+  }
+
+  .compare-inputs {
+    grid-template-columns: 1fr;
+  }
+
+  .compare-results {
+    grid-template-columns: 1fr;
+  }
+
+  .tip-bar {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .tip-bar .tip-icon {
+    font-size: 2rem;
+  }
+
+  .shortcuts-list .shortcut {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .tracked-channels {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  .header h1 {
+    font-size: 1.3rem;
+  }
+
+  .tab {
+    font-size: 0.8rem;
+    padding: 6px 8px;
+  }
+
+  .insights-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .video-title {
+    font-size: 1rem;
   }
 }
