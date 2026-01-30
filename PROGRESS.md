@@ -60,3 +60,4 @@
 - 2026-01-30: Scorer: Share score feature
 - 2026-01-30: UX: Real-time character count feedback
 - 2026-01-30: Favorites: Save titles for later (localStorage)
+- 2026-01-30: Analysis: Batch score all titles
