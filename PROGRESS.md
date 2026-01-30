@@ -101,3 +101,4 @@
 - 2026-01-30: Scorer: Similar titles finder (find trending titles matching your draft's keywords/patterns)
 - 2026-01-30: Tracker: Channel title strategy report export (markdown with scores, patterns, recommendations)
 - 2026-01-30: Trending: Steal Format button (🔄) - extract title structure and fill in your own topic
+- 2026-01-30: Trending: Hot Tip banner - dynamic contextual tips based on current trending patterns

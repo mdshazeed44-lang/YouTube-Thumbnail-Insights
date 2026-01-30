@@ -4366,7 +4366,64 @@ ${scores.map(s => `| ${s.title.substring(0, 50)}${s.title.length > 50 ? '...' : 
 // Initialize when DOM is ready
 document.addEventListener('DOMContentLoaded', () => {
   window.analyzer = new TitleAnalyzer();
+  
+  // Check for first-time user and show onboarding
+  if (!localStorage.getItem('yta_onboarded')) {
+    initOnboarding();
+  }
 });
+
+// Onboarding
+function initOnboarding() {
+  const modal = document.getElementById('onboarding-modal');
+  const slides = modal.querySelectorAll('.onboarding-slide');
+  const dots = modal.querySelectorAll('.dot');
+  const nextBtn = document.getElementById('next-onboarding');
+  const skipBtn = document.getElementById('skip-onboarding');
+  
+  let currentStep = 1;
+  const totalSteps = slides.length;
+  
+  const showStep = (step) => {
+    slides.forEach(s => s.classList.remove('active'));
+    dots.forEach(d => d.classList.remove('active'));
+    
+    const currentSlide = modal.querySelector(`[data-step="${step}"]`);
+    const currentDot = modal.querySelector(`.dot[data-step="${step}"]`);
+    
+    if (currentSlide) currentSlide.classList.add('active');
+    if (currentDot) currentDot.classList.add('active');
+    
+    // Update button text
+    nextBtn.textContent = step === totalSteps ? 'Get Started' : 'Next';
+  };
+  
+  const closeOnboarding = () => {
+    modal.classList.add('hidden');
+    localStorage.setItem('yta_onboarded', 'true');
+  };
+  
+  nextBtn.addEventListener('click', () => {
+    if (currentStep === totalSteps) {
+      closeOnboarding();
+    } else {
+      currentStep++;
+      showStep(currentStep);
+    }
+  });
+  
+  skipBtn.addEventListener('click', closeOnboarding);
+  
+  dots.forEach(dot => {
+    dot.addEventListener('click', () => {
+      currentStep = parseInt(dot.dataset.step);
+      showStep(currentStep);
+    });
+  });
+  
+  // Show modal
+  modal.classList.remove('hidden');
+}
 
 // Register Service Worker for PWA
 if ('serviceWorker' in navigator) {
