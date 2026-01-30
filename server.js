@@ -2502,6 +2502,252 @@ app.post('/api/seo', express.json(), (req, res) => {
   }
 });
 
+// ============================================
+// VIRAL SHAREABILITY ANALYSIS
+// ============================================
+app.post('/api/shareability', express.json(), (req, res) => {
+  try {
+    const { title } = req.body;
+    
+    if (!title || typeof title !== 'string') {
+      return res.status(400).json({ error: 'title string is required' });
+    }
+    
+    const result = analyzeShareability(title);
+    res.json(result);
+  } catch (error) {
+    console.error('Shareability analysis error:', error);
+    res.status(500).json({ error: 'Shareability analysis failed' });
+  }
+});
+
+function analyzeShareability(title) {
+  const charCount = title.length;
+  const wordCount = title.split(/\s+/).filter(w => w).length;
+  const words = title.toLowerCase().split(/\s+/).filter(w => w);
+  
+  // Platform character limits
+  const platforms = {
+    twitter: { limit: 280, ideal: 100 },
+    facebook: { limit: 63206, ideal: 80 },
+    linkedin: { limit: 700, ideal: 70 },
+    reddit: { limit: 300, ideal: 100 }
+  };
+  
+  // Viral trigger patterns
+  const viralTriggers = {
+    controversy: /\b(unpopular|controversial|hot take|debate|vs|versus|wrong|actually|truth)\b/i,
+    curiosity: /\b(secret|hidden|revealed|never|nobody|surprising|unexpected|shocking)\b/i,
+    emotion: /\b(amazing|incredible|insane|mind.?blow|unbelievable|life.?chang|transform)\b/i,
+    urgency: /\b(now|today|must|need|stop|before|hurry|last chance|limited)\b/i,
+    relatability: /\b(we all|everyone|you|your|my|i tried|i spent|my experience)\b/i,
+    numbers: /\b(\d+|one|two|three|five|seven|ten)\b/i,
+    question: /\?/,
+    brackets: /[\[\]()]/
+  };
+  
+  // Quotability factors
+  const quotabilityChecks = {
+    shortEnough: charCount <= 120,
+    memorable: /\b(never|always|the only|best|worst|first|last)\b/i.test(title),
+    standalone: !title.includes('Part ') && !title.includes('#'),
+    noFiller: !/(click here|watch this|subscribe|link in)/i.test(title),
+    clear: wordCount >= 3 && wordCount <= 12
+  };
+  
+  // Emotion words for shareability
+  const emotionWords = {
+    positive: ['amazing', 'incredible', 'beautiful', 'love', 'perfect', 'best', 'awesome', 'brilliant', 'genius'],
+    negative: ['worst', 'terrible', 'horrible', 'hate', 'fail', 'disaster', 'wrong', 'mistake', 'avoid'],
+    surprise: ['shocking', 'unexpected', 'surprising', 'unbelievable', 'crazy', 'insane', 'wild', 'mindblowing'],
+    anger: ['outrage', 'angry', 'furious', 'unacceptable', 'disgusting', 'shameful']
+  };
+  
+  // Calculate scores
+  let score = 50; // Base score
+  const foundTriggers = [];
+  const missingTriggers = [];
+  const suggestions = [];
+  
+  // Check viral triggers
+  Object.entries(viralTriggers).forEach(([trigger, pattern]) => {
+    if (pattern.test(title)) {
+      foundTriggers.push(trigger);
+      score += 8;
+    } else {
+      missingTriggers.push(trigger);
+    }
+  });
+  
+  // Quotability scoring
+  let quotabilityScore = 0;
+  const quotabilityResults = [];
+  
+  Object.entries(quotabilityChecks).forEach(([check, passed]) => {
+    const labels = {
+      shortEnough: 'Under 120 characters (tweetable)',
+      memorable: 'Contains memorable phrasing',
+      standalone: 'Works as standalone (no part numbers)',
+      noFiller: 'No call-to-action filler',
+      clear: 'Optimal word count (3-12 words)'
+    };
+    quotabilityResults.push({
+      check: labels[check],
+      passed
+    });
+    if (passed) quotabilityScore += 20;
+  });
+  
+  score += Math.round(quotabilityScore * 0.3);
+  
+  // Emotion detection
+  let emotionScore = 0;
+  const detectedEmotions = [];
+  Object.entries(emotionWords).forEach(([emotion, wordList]) => {
+    const found = wordList.filter(w => title.toLowerCase().includes(w));
+    if (found.length > 0) {
+      detectedEmotions.push({ emotion, words: found });
+      emotionScore += 10;
+    }
+  });
+  score += Math.min(emotionScore, 25);
+  
+  // Length penalties/bonuses
+  if (charCount > 100) {
+    score -= Math.min((charCount - 100) * 0.3, 15);
+    suggestions.push({ text: 'Shorten title for better shareability on Twitter/X', impact: 'high' });
+  } else if (charCount >= 50 && charCount <= 80) {
+    score += 5;
+  }
+  
+  // Discussion potential
+  const discussionTriggers = [
+    { pattern: /\?$/, name: 'Ends with question', bonus: 5 },
+    { pattern: /\b(debate|vs|versus|or|opinion|thoughts)\b/i, name: 'Invites debate', bonus: 8 },
+    { pattern: /\b(agree|disagree|controversial|unpopular)\b/i, name: 'Controversial', bonus: 10 },
+    { pattern: /\b(you|your|we|our)\b/i, name: 'Direct address', bonus: 5 }
+  ];
+  
+  let discussionScore = 0;
+  discussionTriggers.forEach(t => {
+    if (t.pattern.test(title)) discussionScore += t.bonus;
+  });
+  score += Math.min(discussionScore, 20);
+  
+  // Platform-specific analysis
+  const platformAnalysis = [];
+  Object.entries(platforms).forEach(([platform, { limit, ideal }]) => {
+    let fit = 'excellent';
+    let fitScore = 100;
+    
+    if (charCount > limit) {
+      fit = 'poor';
+      fitScore = 30;
+    } else if (charCount > ideal * 1.5) {
+      fit = 'okay';
+      fitScore = 60;
+    } else if (charCount <= ideal) {
+      fit = 'excellent';
+      fitScore = 100;
+    } else {
+      fit = 'good';
+      fitScore = 80;
+    }
+    
+    platformAnalysis.push({
+      platform: platform.charAt(0).toUpperCase() + platform.slice(1),
+      fit,
+      score: fitScore,
+      charCount,
+      limit,
+      ideal
+    });
+  });
+  
+  // Generate suggestions
+  if (!viralTriggers.question.test(title)) {
+    suggestions.push({ text: 'Add a question to spark discussion', impact: 'high' });
+  }
+  if (!viralTriggers.emotion.test(title) && detectedEmotions.length === 0) {
+    suggestions.push({ text: 'Add emotional trigger words (amazing, insane, shocking)', impact: 'high' });
+  }
+  if (!viralTriggers.controversy.test(title)) {
+    suggestions.push({ text: 'Consider a "hot take" angle to drive engagement', impact: 'medium' });
+  }
+  if (!quotabilityChecks.memorable) {
+    suggestions.push({ text: 'Add memorable phrasing (the only, never, best, first)', impact: 'medium' });
+  }
+  if (charCount > 120 && !suggestions.some(s => s.text.includes('Shorten'))) {
+    suggestions.push({ text: 'Keep under 120 chars for easy quoting', impact: 'medium' });
+  }
+  
+  // Cap score at 100
+  score = Math.min(Math.max(Math.round(score), 0), 100);
+  
+  // Generate verdict
+  let verdict = 'Average shareability';
+  if (score >= 85) verdict = '🔥 Highly viral potential!';
+  else if (score >= 70) verdict = '✨ Strong share potential';
+  else if (score >= 55) verdict = '👍 Good shareability';
+  else if (score >= 40) verdict = '🤔 Could be more shareable';
+  else verdict = '⚠️ Low share potential';
+  
+  // Social share previews
+  const sharePreviews = {
+    twitter: {
+      platform: 'Twitter/X',
+      icon: '🐦',
+      limit: 280,
+      text: charCount <= 250 ? title : title.substring(0, 247) + '...',
+      truncated: charCount > 250
+    },
+    facebook: {
+      platform: 'Facebook',
+      icon: '📘',
+      limit: 80,
+      text: charCount <= 80 ? title : title.substring(0, 77) + '...',
+      truncated: charCount > 80,
+      note: 'Title shown in link preview'
+    },
+    linkedin: {
+      platform: 'LinkedIn',
+      icon: '💼',
+      limit: 70,
+      text: charCount <= 70 ? title : title.substring(0, 67) + '...',
+      truncated: charCount > 70
+    },
+    reddit: {
+      platform: 'Reddit',
+      icon: '🔶',
+      limit: 300,
+      text: title,
+      truncated: charCount > 300
+    }
+  };
+  
+  return {
+    score,
+    verdict,
+    charCount,
+    wordCount,
+    metrics: {
+      quotability: quotabilityScore,
+      emotional: emotionScore,
+      discussion: discussionScore,
+      viralTriggers: foundTriggers.length
+    },
+    viralTriggers: {
+      found: foundTriggers,
+      missing: missingTriggers.slice(0, 4)
+    },
+    quotability: quotabilityResults,
+    emotions: detectedEmotions,
+    platforms: platformAnalysis,
+    sharePreviews,
+    suggestions: suggestions.slice(0, 5)
+  };
+}
+
 // Generate title variations
 app.post('/api/generate', express.json(), (req, res) => {
   try {

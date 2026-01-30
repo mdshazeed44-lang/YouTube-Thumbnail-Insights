@@ -1730,6 +1730,9 @@ class TitleAnalyzer {
       
       // Fetch and display SEO analysis
       this.fetchSEO(title);
+      
+      // Fetch and display Viral Shareability analysis
+      this.fetchShareability(title);
 
     } catch (e) {
       console.error('Scoring failed:', e);
@@ -2635,6 +2638,189 @@ class TitleAnalyzer {
         suggestionsEl.innerHTML = '<ul>' + data.suggestions.map(s => `<li>💡 ${this.escapeHtml(s)}</li>`).join('') + '</ul>';
       } else {
         suggestionsEl.innerHTML = '<p class="all-good">✅ Your title is well-optimized for search!</p>';
+      }
+    }
+  }
+
+  // ============================================
+  // VIRAL SHAREABILITY ANALYSIS
+  // ============================================
+  async fetchShareability(title) {
+    const section = document.getElementById('shareability-section');
+    if (!section || !title) return;
+    
+    try {
+      const res = await fetch('/api/shareability', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title })
+      });
+      
+      const data = await res.json();
+      
+      if (data.error) {
+        section.classList.add('hidden');
+        return;
+      }
+      
+      this.renderShareability(data);
+      section.classList.remove('hidden');
+      
+    } catch (e) {
+      console.error('Shareability fetch failed:', e);
+      section.classList.add('hidden');
+    }
+  }
+  
+  renderShareability(data) {
+    const section = document.getElementById('shareability-section');
+    if (!section || !data) return;
+    
+    // Set score-based styling
+    let scoreLevel = 'medium';
+    if (data.score >= 70) scoreLevel = 'high';
+    else if (data.score < 45) scoreLevel = 'low';
+    section.setAttribute('data-score', scoreLevel);
+    
+    // Update score display
+    document.getElementById('shareability-score').textContent = data.score;
+    document.getElementById('shareability-verdict').textContent = data.verdict;
+    
+    // Update bar
+    const barFill = document.getElementById('shareability-bar-fill');
+    if (barFill) {
+      barFill.style.width = `${data.score}%`;
+    }
+    
+    // Render metrics
+    const metricsEl = document.getElementById('shareability-metrics');
+    if (metricsEl && data.metrics) {
+      const metricIcons = {
+        quotability: '💬',
+        emotional: '❤️',
+        discussion: '🗣️',
+        viralTriggers: '🔥'
+      };
+      const metricLabels = {
+        quotability: 'Quotability',
+        emotional: 'Emotion',
+        discussion: 'Discussion',
+        viralTriggers: 'Viral Triggers'
+      };
+      const metricMax = {
+        quotability: 100,
+        emotional: 25,
+        discussion: 20,
+        viralTriggers: 8
+      };
+      
+      metricsEl.innerHTML = Object.entries(data.metrics).map(([key, value]) => {
+        const max = metricMax[key] || 100;
+        const pct = Math.round((value / max) * 100);
+        let status = 'good';
+        if (pct < 40) status = 'bad';
+        else if (pct < 70) status = 'warning';
+        
+        return `
+          <div class="shareability-metric ${status}">
+            <span class="metric-icon">${metricIcons[key] || '📊'}</span>
+            <span class="metric-value">${value}</span>
+            <span class="metric-label">${metricLabels[key] || key}</span>
+          </div>
+        `;
+      }).join('');
+    }
+    
+    // Render platform analysis
+    const platformEl = document.getElementById('platform-analysis');
+    if (platformEl && data.platforms) {
+      const platformIcons = {
+        'Twitter': '🐦',
+        'Facebook': '📘',
+        'Linkedin': '💼',
+        'Reddit': '🔶'
+      };
+      
+      platformEl.innerHTML = data.platforms.map(p => `
+        <div class="platform-item ${p.fit}">
+          <span class="platform-icon">${platformIcons[p.platform] || '📱'}</span>
+          <div class="platform-info">
+            <span class="platform-name">${p.platform}</span>
+            <span class="platform-fit">${p.fit === 'excellent' ? 'Perfect fit!' : p.fit === 'good' ? 'Good fit' : p.fit === 'okay' ? 'Slightly long' : 'Too long'}</span>
+          </div>
+          <span class="platform-score">${p.score}%</span>
+        </div>
+      `).join('');
+    }
+    
+    // Render quotability analysis
+    const quotabilityEl = document.getElementById('quotability-analysis');
+    if (quotabilityEl && data.quotability) {
+      quotabilityEl.innerHTML = data.quotability.map(q => `
+        <div class="quotability-item ${q.passed ? 'pass' : 'fail'}">
+          <span class="quote-check"></span>
+          <span class="quote-text">${this.escapeHtml(q.check)}</span>
+        </div>
+      `).join('');
+    }
+    
+    // Render viral triggers
+    const triggersEl = document.getElementById('viral-triggers');
+    if (triggersEl && data.viralTriggers) {
+      const triggerLabels = {
+        controversy: '💥 Controversy',
+        curiosity: '🔮 Curiosity',
+        emotion: '❤️ Emotion',
+        urgency: '⏰ Urgency',
+        relatability: '🤝 Relatable',
+        numbers: '🔢 Numbers',
+        question: '❓ Question',
+        brackets: '📦 Brackets'
+      };
+      
+      const found = data.viralTriggers.found || [];
+      const missing = data.viralTriggers.missing || [];
+      
+      triggersEl.innerHTML = 
+        found.map(t => `<span class="viral-trigger active">${triggerLabels[t] || t}</span>`).join('') +
+        missing.map(t => `<span class="viral-trigger missing">${triggerLabels[t] || t}</span>`).join('');
+    }
+    
+    // Render share previews
+    const previewsEl = document.getElementById('share-previews');
+    if (previewsEl && data.sharePreviews) {
+      previewsEl.innerHTML = Object.entries(data.sharePreviews).map(([key, preview]) => {
+        const isOver = preview.charCount > preview.limit;
+        return `
+          <div class="share-preview-card">
+            <div class="preview-header">
+              <span class="preview-icon">${preview.icon}</span>
+              <span class="preview-platform">${preview.platform}</span>
+              <span class="preview-char-count ${isOver ? 'over' : ''}">${preview.charCount}/${preview.limit}</span>
+            </div>
+            <div class="preview-text">
+              ${preview.truncated 
+                ? this.escapeHtml(preview.text.slice(0, -3)) + '<span class="ellipsis">...</span>'
+                : this.escapeHtml(preview.text)}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+    
+    // Render suggestions
+    const suggestionsEl = document.getElementById('shareability-suggestions');
+    if (suggestionsEl) {
+      if (data.suggestions && data.suggestions.length > 0) {
+        suggestionsEl.innerHTML = data.suggestions.map(s => `
+          <div class="shareability-suggestion">
+            <span class="suggestion-icon">💡</span>
+            <span class="suggestion-text">${this.escapeHtml(s.text)}</span>
+            <span class="suggestion-impact ${s.impact}">${s.impact === 'high' ? '+High' : '+Med'}</span>
+          </div>
+        `).join('');
+      } else {
+        suggestionsEl.innerHTML = '<p class="all-good">🎉 Your title is highly shareable!</p>';
       }
     }
   }

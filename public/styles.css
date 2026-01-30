@@ -7718,3 +7718,436 @@ select:focus {
     padding: 12px;
   }
 }
+
+/* ============================================
+   VIRAL SHAREABILITY ANALYZER
+   ============================================ */
+
+.shareability-section {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px;
+  margin-top: 20px;
+}
+
+.shareability-section h4 {
+  margin: 0 0 8px 0;
+  font-size: 1.1rem;
+}
+
+.shareability-section .section-desc {
+  color: var(--text-secondary);
+  margin-bottom: 20px;
+  font-size: 0.9rem;
+}
+
+.shareability-main {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.shareability-score-display {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 20px;
+  background: var(--bg-primary);
+  border-radius: 12px;
+  border: 1px solid var(--border);
+}
+
+.shareability-score-circle {
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+}
+
+.shareability-score-circle .score-value {
+  font-size: 3rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.shareability-score-circle .score-max {
+  font-size: 1.2rem;
+  color: var(--text-secondary);
+}
+
+.shareability-verdict-container {
+  margin-top: 4px;
+}
+
+.shareability-verdict {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.shareability-bar {
+  width: 100%;
+  max-width: 300px;
+  height: 8px;
+  background: var(--bg-secondary);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.shareability-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #ff6b6b, #ffd93d, #6bcb77);
+  border-radius: 4px;
+  transition: width 0.5s ease;
+}
+
+.shareability-section[data-score="high"] .shareability-score-circle .score-value {
+  color: var(--success);
+}
+
+.shareability-section[data-score="low"] .shareability-score-circle .score-value {
+  color: #e74c3c;
+}
+
+.shareability-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 12px;
+}
+
+.shareability-metric {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 14px;
+  background: var(--bg-primary);
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  text-align: center;
+}
+
+.shareability-metric .metric-icon {
+  font-size: 1.5rem;
+}
+
+.shareability-metric .metric-value {
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.shareability-metric .metric-label {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+}
+
+.shareability-metric.good .metric-value {
+  color: var(--success);
+}
+
+.shareability-metric.warning .metric-value {
+  color: var(--warning);
+}
+
+.shareability-metric.bad .metric-value {
+  color: #e74c3c;
+}
+
+.shareability-content-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+.shareability-column {
+  background: var(--bg-primary);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px;
+}
+
+.shareability-column h5 {
+  margin: 0 0 12px 0;
+  font-size: 0.95rem;
+  color: var(--text-primary);
+}
+
+.platform-analysis {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.platform-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--bg-secondary);
+  border-radius: 8px;
+}
+
+.platform-item .platform-icon {
+  font-size: 1.3rem;
+  width: 30px;
+  text-align: center;
+}
+
+.platform-item .platform-info {
+  flex: 1;
+}
+
+.platform-item .platform-name {
+  font-weight: 500;
+  font-size: 0.9rem;
+  color: var(--text-primary);
+}
+
+.platform-item .platform-fit {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.platform-item .platform-score {
+  font-weight: 700;
+  font-size: 1rem;
+  min-width: 45px;
+  text-align: right;
+}
+
+.platform-item.excellent .platform-score { color: var(--success); }
+.platform-item.good .platform-score { color: #6bcb77; }
+.platform-item.okay .platform-score { color: var(--warning); }
+.platform-item.poor .platform-score { color: #e74c3c; }
+
+.quotability-analysis {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.quotability-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  background: var(--bg-secondary);
+  border-radius: 6px;
+}
+
+.quotability-item .quote-check {
+  font-size: 1.1rem;
+  width: 24px;
+}
+
+.quotability-item.pass .quote-check::after { content: "✅"; }
+.quotability-item.fail .quote-check::after { content: "❌"; }
+.quotability-item.warn .quote-check::after { content: "⚠️"; }
+
+.quotability-item .quote-text {
+  flex: 1;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.viral-triggers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.viral-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 12px;
+  background: rgba(255, 0, 0, 0.08);
+  border: 1px solid rgba(255, 0, 0, 0.2);
+  border-radius: 20px;
+  font-size: 0.8rem;
+  color: var(--text-primary);
+}
+
+.viral-trigger.active {
+  background: rgba(107, 203, 119, 0.15);
+  border-color: var(--success);
+  color: var(--success);
+}
+
+.viral-trigger.missing {
+  background: var(--bg-secondary);
+  border-color: var(--border);
+  color: var(--text-secondary);
+  opacity: 0.7;
+}
+
+.shareability-previews {
+  background: var(--bg-primary);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px;
+}
+
+.shareability-previews h5 {
+  margin: 0 0 14px 0;
+  font-size: 0.95rem;
+}
+
+.share-previews {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 14px;
+}
+
+.share-preview-card {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.share-preview-card .preview-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.share-preview-card .preview-icon {
+  font-size: 1.2rem;
+}
+
+.share-preview-card .preview-platform {
+  font-weight: 500;
+  font-size: 0.9rem;
+  color: var(--text-primary);
+}
+
+.share-preview-card .preview-char-count {
+  margin-left: auto;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  padding: 2px 8px;
+  background: var(--bg-primary);
+  border-radius: 10px;
+}
+
+.share-preview-card .preview-char-count.over {
+  color: #e74c3c;
+  background: rgba(231, 76, 60, 0.1);
+}
+
+.share-preview-card .preview-text {
+  font-size: 0.9rem;
+  color: var(--text-primary);
+  line-height: 1.4;
+  word-break: break-word;
+}
+
+.share-preview-card .preview-text .truncated {
+  color: var(--text-secondary);
+  opacity: 0.5;
+}
+
+.share-preview-card .preview-text .ellipsis {
+  color: #e74c3c;
+}
+
+.shareability-suggestions-area {
+  background: var(--bg-primary);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 16px;
+}
+
+.shareability-suggestions-area h5 {
+  margin: 0 0 12px 0;
+  font-size: 0.95rem;
+}
+
+.shareability-suggestions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.shareability-suggestion {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 14px;
+  background: var(--bg-secondary);
+  border-radius: 8px;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+
+.shareability-suggestion .suggestion-icon {
+  flex-shrink: 0;
+}
+
+.shareability-suggestion .suggestion-impact {
+  margin-left: auto;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.shareability-suggestion .suggestion-impact.high {
+  background: rgba(107, 203, 119, 0.15);
+  color: var(--success);
+}
+
+.shareability-suggestion .suggestion-impact.medium {
+  background: rgba(255, 217, 61, 0.15);
+  color: var(--warning);
+}
+
+.shareability-suggestions .all-good {
+  text-align: center;
+  padding: 16px;
+  color: var(--success);
+  font-weight: 500;
+}
+
+.shareability-tip {
+  margin-top: 16px;
+  padding: 12px 16px;
+  background: rgba(255, 0, 0, 0.05);
+  border: 1px solid rgba(255, 0, 0, 0.1);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.shareability-tip .tip-icon {
+  font-size: 1.2rem;
+}
+
+/* Mobile adjustments for Shareability */
+@media (max-width: 600px) {
+  .shareability-section {
+    padding: 16px;
+  }
+  
+  .shareability-content-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .shareability-metrics {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  
+  .share-previews {
+    grid-template-columns: 1fr;
+  }
+}
