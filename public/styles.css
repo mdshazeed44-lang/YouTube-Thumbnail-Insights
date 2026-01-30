@@ -6438,3 +6438,241 @@ select:focus {
     max-height: 300px;
   }
 }
+
+/* ============================================
+   TRENDING TOPICS RADAR
+   ============================================ */
+
+.topics-radar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+
+.topics-badge {
+  background: var(--accent);
+  color: white;
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.topics-radar-controls {
+  display: flex;
+  gap: 24px;
+  margin: 16px 0;
+  flex-wrap: wrap;
+}
+
+.topics-filter-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.topics-filter-group label {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.topics-filter-group select {
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.topics-radar-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 12px;
+  max-height: 400px;
+  overflow-y: auto;
+  padding-right: 8px;
+}
+
+.topics-placeholder {
+  grid-column: 1 / -1;
+  text-align: center;
+  padding: 40px;
+  color: var(--text-secondary);
+}
+
+.topic-card {
+  background: var(--bg-primary);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  position: relative;
+  overflow: hidden;
+}
+
+.topic-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 16px rgba(255, 0, 0, 0.15);
+}
+
+.topic-card::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--accent), var(--accent-light, #ff6666));
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.topic-card:hover::before {
+  opacity: 1;
+}
+
+.topic-card.hot {
+  border-color: rgba(255, 107, 0, 0.5);
+}
+
+.topic-card.hot::before {
+  opacity: 1;
+  background: linear-gradient(90deg, #ff6b00, #ffb800);
+}
+
+.topic-name {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.topic-name .hot-badge {
+  font-size: 0.7rem;
+  background: linear-gradient(90deg, #ff6b00, #ffb800);
+  color: white;
+  padding: 2px 6px;
+  border-radius: 4px;
+  text-transform: uppercase;
+  font-weight: 700;
+}
+
+.topic-stats {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.topic-stat {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.8rem;
+}
+
+.topic-stat-label {
+  color: var(--text-secondary);
+}
+
+.topic-stat-value {
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+.topic-stat-value.high {
+  color: var(--success);
+}
+
+.topic-bar {
+  height: 4px;
+  background: var(--bg-secondary);
+  border-radius: 2px;
+  margin-top: 10px;
+  overflow: hidden;
+}
+
+.topic-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), #ff6666);
+  border-radius: 2px;
+  transition: width 0.5s ease;
+}
+
+.topic-examples {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.topic-example-title {
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+
+.topic-example-item {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 4px 0;
+}
+
+.topics-tip {
+  margin-top: 16px;
+  padding: 12px 16px;
+  background: rgba(255, 0, 0, 0.05);
+  border: 1px solid rgba(255, 0, 0, 0.1);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+/* Scrollbar for topics grid */
+.topics-radar-grid::-webkit-scrollbar {
+  width: 6px;
+}
+
+.topics-radar-grid::-webkit-scrollbar-track {
+  background: var(--bg-primary);
+  border-radius: 3px;
+}
+
+.topics-radar-grid::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 3px;
+}
+
+.topics-radar-grid::-webkit-scrollbar-thumb:hover {
+  background: var(--text-secondary);
+}
+
+/* Mobile adjustments for Topics Radar */
+@media (max-width: 600px) {
+  .topics-radar-controls {
+    flex-direction: column;
+    gap: 12px;
+  }
+  
+  .topics-radar-grid {
+    grid-template-columns: 1fr;
+    max-height: 350px;
+  }
+  
+  .topic-card {
+    padding: 12px;
+  }
+}

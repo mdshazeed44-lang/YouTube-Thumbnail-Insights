@@ -295,6 +295,43 @@
             <div class="pattern-bars" id="pattern-bars"></div>
           </div>
 
+          <!-- Trending Topics Radar -->
+          <div class="analysis-card wide">
+            <div class="topics-radar-header">
+              <h3>📡 Trending Topics Radar</h3>
+              <span class="topics-badge" id="topics-count-badge">0 topics</span>
+            </div>
+            <p class="card-desc">What subjects are hot right now? Topics appearing in multiple high-performing videos.</p>
+            
+            <div class="topics-radar-controls">
+              <div class="topics-filter-group">
+                <label>Min appearances:</label>
+                <select id="topic-min-count">
+                  <option value="2">2+ videos</option>
+                  <option value="3" selected>3+ videos</option>
+                  <option value="5">5+ videos</option>
+                </select>
+              </div>
+              <div class="topics-filter-group">
+                <label>Sort by:</label>
+                <select id="topic-sort">
+                  <option value="views">Total Views</option>
+                  <option value="count">Frequency</option>
+                  <option value="avgViews">Avg Views/Video</option>
+                </select>
+              </div>
+            </div>
+            
+            <div class="topics-radar-grid" id="topics-radar-grid">
+              <div class="topics-placeholder">Run analysis to discover trending topics</div>
+            </div>
+            
+            <div class="topics-tip hidden" id="topics-tip">
+              <span class="tip-icon">💡</span>
+              <span class="tip-text">Click any topic to use it in your title</span>
+            </div>
+          </div>
+
           <!-- Word Cloud / Heatmap -->
           <div class="analysis-card wide">
             <h3>🔥 Top Words</h3>

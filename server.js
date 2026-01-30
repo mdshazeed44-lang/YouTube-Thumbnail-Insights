@@ -842,6 +842,9 @@ function analyzePatternsWithRecency(videos) {
     }
   });
 
+  // Extract trending topics from videos with view data
+  const trendingTopics = extractTrendingTopics(validVideos);
+
   return {
     ...baseAnalysis,
     recencyAnalysis: {
@@ -850,7 +853,8 @@ function analyzePatternsWithRecency(videos) {
       older: buckets.older.length,
       trendingPatterns: trendingPatterns.slice(0, 5),
       fadingPatterns: fadingPatterns.slice(0, 5)
-    }
+    },
+    trendingTopics
   };
 }
 
@@ -1084,6 +1088,153 @@ function analyzePatterns(titles) {
       end: sortByValue(positionWords.end).slice(0, 10)
     }
   };
+}
+
+// ============================================
+// TRENDING TOPICS EXTRACTION
+// ============================================
+
+// Extract meaningful topics from titles with view data
+function extractTrendingTopics(videos) {
+  const stopWords = new Set([
+    'the', 'a', 'an', 'and', 'or', 'but', 'in', 'on', 'at', 'to', 'for',
+    'of', 'with', 'by', 'from', 'is', 'it', 'as', 'be', 'this', 'that',
+    'are', 'was', 'were', 'been', 'being', 'have', 'has', 'had', 'do',
+    'does', 'did', 'will', 'would', 'could', 'should', 'may', 'might',
+    'must', 'shall', 'can', 'need', 'i', 'you', 'he', 'she', 'we', 'they',
+    'me', 'him', 'her', 'us', 'them', 'my', 'your', 'his', 'its', 'our',
+    'their', 'what', 'which', 'who', 'whom', 'when', 'where', 'why', 'how',
+    'all', 'each', 'every', 'both', 'few', 'more', 'most', 'other', 'some',
+    'no', 'nor', 'not', 'only', 'own', 'same', 'so', 'than', 'too', 'very',
+    'just', 'also', 'now', 'here', 'there', 'then', 'once', 'if', 'about',
+    'into', 'through', 'during', 'before', 'after', 'above', 'below',
+    'between', 'under', 'again', 'further', 'while', 'get', 'got', 'new',
+    'one', 'out', 'up', 'first', 'last', 'best', 'worst', 'top', 'ever',
+    'why', 'how', 'what', 'who', 'when', 'where', 'watch', 'video', 'vs'
+  ]);
+
+  // Generic YouTube words to filter
+  const genericWords = new Set([
+    'official', 'trailer', 'teaser', 'clip', 'scene', 'episode', 'part',
+    'season', 'full', 'hd', '4k', 'reaction', 'review', 'explained',
+    'tutorial', 'guide', 'tips', 'tricks', 'highlights', 'compilation',
+    'challenge', 'try', 'test', 'unboxing', 'haul', 'vlog', 'day', 'life',
+    'morning', 'night', 'routine', 'hour', 'minute', 'second', 'time',
+    'year', 'month', 'week', 'real', 'fake', 'true', 'live', 'stream'
+  ]);
+
+  const topicData = {};  // topic -> { count, totalViews, videos: [] }
+  const emojiRegex = /[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/gu;
+
+  videos.forEach(video => {
+    if (!video.title) return;
+    
+    const views = parseInt(video.viewCount) || 0;
+    const title = video.title;
+    
+    // Extract potential topics (capitalized words, proper nouns, key terms)
+    const cleanTitle = title
+      .replace(emojiRegex, ' ')
+      .replace(/[^\w\s'-]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+    // Get words preserving case for proper noun detection
+    const rawWords = cleanTitle.split(' ').filter(w => w.length > 2);
+    
+    // Identify topics: proper nouns (capitalized) or important lowercase words
+    const extractedTopics = new Set();
+    
+    // Check for multi-word proper nouns (e.g., "Taylor Swift", "Grand Theft Auto")
+    for (let i = 0; i < rawWords.length; i++) {
+      const word = rawWords[i];
+      const lowerWord = word.toLowerCase();
+      
+      // Skip stop words and generic words
+      if (stopWords.has(lowerWord) || genericWords.has(lowerWord)) continue;
+      if (word.length < 3) continue;
+      
+      // Check for capitalized word (proper noun candidate)
+      const isCapitalized = word[0] === word[0].toUpperCase() && word[0] !== word[0].toLowerCase();
+      
+      // Multi-word proper nouns (consecutive capitalized words)
+      if (isCapitalized && i < rawWords.length - 1) {
+        const nextWord = rawWords[i + 1];
+        const nextLower = nextWord.toLowerCase();
+        const nextIsCapitalized = nextWord[0] === nextWord[0].toUpperCase() && nextWord[0] !== nextWord[0].toLowerCase();
+        
+        if (nextIsCapitalized && !stopWords.has(nextLower) && nextWord.length > 2) {
+          // Found a multi-word proper noun
+          const compound = `${word} ${nextWord}`;
+          extractedTopics.add(compound);
+          i++; // Skip next word
+          continue;
+        }
+      }
+      
+      // Single capitalized words (likely proper nouns/brands/names)
+      if (isCapitalized && word.length >= 3) {
+        extractedTopics.add(word);
+      }
+      
+      // Also include important lowercase words that aren't too generic
+      if (!isCapitalized && lowerWord.length >= 4 && !stopWords.has(lowerWord) && !genericWords.has(lowerWord)) {
+        // Check if it's a meaningful content word
+        const contentIndicators = ['game', 'phone', 'car', 'movie', 'show', 'song', 'album', 'series', 'brand', 'app'];
+        const isContent = contentIndicators.some(ind => lowerWord.includes(ind)) || lowerWord.length >= 5;
+        if (isContent) {
+          extractedTopics.add(word.toLowerCase());
+        }
+      }
+    }
+    
+    // Add to topic data
+    extractedTopics.forEach(topic => {
+      // Normalize: use title case for proper nouns, lowercase for others
+      const normalizedTopic = topic.includes(' ') || topic[0] === topic[0].toUpperCase()
+        ? topic
+        : topic.toLowerCase();
+      
+      if (!topicData[normalizedTopic]) {
+        topicData[normalizedTopic] = { count: 0, totalViews: 0, videos: [] };
+      }
+      topicData[normalizedTopic].count++;
+      topicData[normalizedTopic].totalViews += views;
+      if (topicData[normalizedTopic].videos.length < 3) {
+        topicData[normalizedTopic].videos.push({
+          title: title.slice(0, 60) + (title.length > 60 ? '...' : ''),
+          views
+        });
+      }
+    });
+  });
+
+  // Convert to array and calculate stats
+  const topics = Object.entries(topicData)
+    .filter(([_, data]) => data.count >= 2)  // At least 2 appearances
+    .map(([topic, data]) => ({
+      topic,
+      count: data.count,
+      totalViews: data.totalViews,
+      avgViews: Math.round(data.totalViews / data.count),
+      examples: data.videos.sort((a, b) => b.views - a.views).slice(0, 2)
+    }));
+
+  // Sort by total views (default)
+  topics.sort((a, b) => b.totalViews - a.totalViews);
+
+  // Mark "hot" topics (top 20% by views + count combo)
+  const maxViews = topics[0]?.totalViews || 1;
+  const maxCount = Math.max(...topics.map(t => t.count), 1);
+  
+  topics.forEach(t => {
+    const viewScore = t.totalViews / maxViews;
+    const countScore = t.count / maxCount;
+    t.hotScore = (viewScore * 0.7 + countScore * 0.3);
+    t.isHot = t.hotScore > 0.6;
+  });
+
+  return topics.slice(0, 30);  // Return top 30 topics
 }
 
 // Score a single title (with optional niche context)

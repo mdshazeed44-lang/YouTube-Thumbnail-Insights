@@ -951,6 +951,9 @@ class TitleAnalyzer {
 
     // Load hooks library
     this.setupHooksLibrary();
+    
+    // Trending Topics Radar filters
+    this.setupTopicsRadarFilters();
 
     // Compare mode
     document.getElementById('compare-btn').addEventListener('click', () => this.showCompareMode());
@@ -4133,6 +4136,133 @@ Scored with YouTube Title Analyzer`;
 
     // Emotion analysis
     this.analyzeEmotions();
+    
+    // Trending Topics Radar
+    this.renderTopicsRadar(data.trendingTopics);
+  }
+
+  renderTopicsRadar(topics) {
+    const grid = document.getElementById('topics-radar-grid');
+    const badge = document.getElementById('topics-count-badge');
+    const tip = document.getElementById('topics-tip');
+    
+    if (!topics || topics.length === 0) {
+      grid.innerHTML = '<div class="topics-placeholder">No trending topics found. Try loading more videos.</div>';
+      badge.textContent = '0 topics';
+      tip.classList.add('hidden');
+      return;
+    }
+    
+    badge.textContent = `${topics.length} topics`;
+    tip.classList.remove('hidden');
+    
+    // Store topics for filtering
+    this.trendingTopics = topics;
+    
+    // Get filter values
+    const minCount = parseInt(document.getElementById('topic-min-count').value) || 3;
+    const sortBy = document.getElementById('topic-sort').value;
+    
+    // Filter and sort
+    let filteredTopics = topics.filter(t => t.count >= minCount);
+    
+    if (sortBy === 'count') {
+      filteredTopics.sort((a, b) => b.count - a.count);
+    } else if (sortBy === 'avgViews') {
+      filteredTopics.sort((a, b) => b.avgViews - a.avgViews);
+    } else {
+      // Default: total views
+      filteredTopics.sort((a, b) => b.totalViews - a.totalViews);
+    }
+    
+    const maxViews = filteredTopics[0]?.totalViews || 1;
+    
+    grid.innerHTML = filteredTopics.map(topic => {
+      const barWidth = (topic.totalViews / maxViews) * 100;
+      const formattedViews = this.formatNumber(topic.totalViews);
+      const formattedAvg = this.formatNumber(topic.avgViews);
+      
+      const examplesHtml = topic.examples && topic.examples.length > 0 ? `
+        <div class="topic-examples">
+          <div class="topic-example-title">Top videos</div>
+          ${topic.examples.map(ex => `
+            <div class="topic-example-item" title="${ex.title}">${ex.title}</div>
+          `).join('')}
+        </div>
+      ` : '';
+      
+      return `
+        <div class="topic-card ${topic.isHot ? 'hot' : ''}" data-topic="${topic.topic}">
+          <div class="topic-name">
+            ${topic.topic}
+            ${topic.isHot ? '<span class="hot-badge">HOT</span>' : ''}
+          </div>
+          <div class="topic-stats">
+            <div class="topic-stat">
+              <span class="topic-stat-label">Videos</span>
+              <span class="topic-stat-value">${topic.count}</span>
+            </div>
+            <div class="topic-stat">
+              <span class="topic-stat-label">Total Views</span>
+              <span class="topic-stat-value ${topic.isHot ? 'high' : ''}">${formattedViews}</span>
+            </div>
+            <div class="topic-stat">
+              <span class="topic-stat-label">Avg Views</span>
+              <span class="topic-stat-value">${formattedAvg}</span>
+            </div>
+          </div>
+          <div class="topic-bar">
+            <div class="topic-bar-fill" style="width: ${barWidth}%"></div>
+          </div>
+          ${examplesHtml}
+        </div>
+      `;
+    }).join('');
+    
+    // Add click handlers to use topic in scorer
+    grid.querySelectorAll('.topic-card').forEach(card => {
+      card.addEventListener('click', () => {
+        const topic = card.dataset.topic;
+        const input = document.getElementById('title-input');
+        
+        // If input is empty, add topic; otherwise append
+        if (input.value.trim() === '') {
+          input.value = topic;
+        } else {
+          input.value = input.value + ' ' + topic;
+        }
+        
+        // Update char count
+        document.getElementById('char-count').textContent = input.value.length;
+        
+        // Switch to scorer tab
+        this.switchTab('scorer');
+        input.focus();
+        
+        this.toast(`Added "${topic}" to your title`, 'success');
+      });
+    });
+  }
+  
+  setupTopicsRadarFilters() {
+    const minCountSelect = document.getElementById('topic-min-count');
+    const sortSelect = document.getElementById('topic-sort');
+    
+    if (minCountSelect) {
+      minCountSelect.addEventListener('change', () => {
+        if (this.trendingTopics) {
+          this.renderTopicsRadar(this.trendingTopics);
+        }
+      });
+    }
+    
+    if (sortSelect) {
+      sortSelect.addEventListener('change', () => {
+        if (this.trendingTopics) {
+          this.renderTopicsRadar(this.trendingTopics);
+        }
+      });
+    }
   }
 
   analyzeEmotions() {
