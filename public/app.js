@@ -201,6 +201,10 @@ class TitleAnalyzer {
       document.getElementById('channel-videos-section').classList.add('hidden');
     });
     
+    // Score history
+    document.getElementById('clear-history').addEventListener('click', () => this.clearScoreHistory());
+    this.loadScoreHistory();
+
     // Load tracked channels on init
     this.loadTrackedChannels();
   }
@@ -472,6 +476,7 @@ class TitleAnalyzer {
 
       this.renderScoreResults(data);
       document.getElementById('score-results').classList.remove('hidden');
+      this.addToScoreHistory(data);
 
     } catch (e) {
       console.error('Scoring failed:', e);
@@ -589,6 +594,83 @@ class TitleAnalyzer {
       btn.disabled = false;
       btn.textContent = 'Generate Variations';
     }
+  }
+
+  // Score history (localStorage)
+  loadScoreHistory() {
+    try {
+      const raw = localStorage.getItem('yta_score_history');
+      this.scoreHistory = raw ? JSON.parse(raw) : [];
+    } catch {
+      this.scoreHistory = [];
+    }
+    this.renderScoreHistory();
+  }
+
+  saveScoreHistory() {
+    localStorage.setItem('yta_score_history', JSON.stringify(this.scoreHistory.slice(0, 30)));
+  }
+
+  addToScoreHistory(scoreResult) {
+    const entry = {
+      title: scoreResult.title,
+      score: scoreResult.score,
+      grade: scoreResult.grade,
+      at: new Date().toISOString()
+    };
+
+    // Dedupe by exact title
+    this.scoreHistory = [
+      entry,
+      ...(this.scoreHistory || []).filter(e => e.title.toLowerCase() !== entry.title.toLowerCase())
+    ].slice(0, 30);
+
+    this.saveScoreHistory();
+    this.renderScoreHistory();
+  }
+
+  clearScoreHistory() {
+    if (!confirm('Clear score history?')) return;
+    this.scoreHistory = [];
+    this.saveScoreHistory();
+    this.renderScoreHistory();
+    this.toast('History cleared', 'success');
+  }
+
+  renderScoreHistory() {
+    const list = document.getElementById('history-list');
+    if (!list) return;
+
+    const history = this.scoreHistory || [];
+    if (history.length === 0) {
+      list.innerHTML = '<div class="empty-state">No scores yet. Score a title to start building history.</div>';
+      return;
+    }
+
+    list.innerHTML = history.map(h => {
+      const when = new Date(h.at);
+      const time = when.toLocaleString(undefined, { month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+      return `
+        <div class="history-item" data-title="${this.escapeHtml(h.title)}">
+          <div class="history-score">
+            <div class="num">${h.score}</div>
+            <div class="grade">${h.grade}</div>
+          </div>
+          <div class="history-title" title="${this.escapeHtml(h.title)}">${this.escapeHtml(h.title)}</div>
+          <div class="history-meta">${time}</div>
+        </div>
+      `;
+    }).join('');
+
+    list.querySelectorAll('.history-item').forEach(item => {
+      item.addEventListener('click', () => {
+        const title = item.dataset.title;
+        const input = document.getElementById('title-input');
+        input.value = title;
+        document.getElementById('char-count').textContent = title.length;
+        this.scoreTitle();
+      });
+    });
   }
 
   renderVariations(variations) {
