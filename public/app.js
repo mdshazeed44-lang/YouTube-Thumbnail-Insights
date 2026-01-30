@@ -194,6 +194,9 @@ class TitleAnalyzer {
       document.getElementById('crossniche-results').classList.remove('hidden');
       document.getElementById('export-crossniche').disabled = false;
       this.toast(`Scanned ${data.videos.length} titles across ${categories.length} niches`, 'success');
+      
+      // Refresh quota after API call
+      this.refreshQuota();
 
     } catch (e) {
       console.error('Cross-niche scan failed:', e);
@@ -758,6 +761,9 @@ class TitleAnalyzer {
     document.getElementById('region').addEventListener('change', () => this.loadTrending());
     document.getElementById('category').addEventListener('change', () => this.loadTrending());
     document.getElementById('sort-by').addEventListener('change', () => this.sortAndRenderVideos());
+    
+    // Region/category presets
+    this.setupPresets();
 
     // Quick actions
     document.getElementById('qa-best-titles').addEventListener('click', () => this.quickFilter('best'));
@@ -767,6 +773,7 @@ class TitleAnalyzer {
     document.getElementById('qa-clear-filter').addEventListener('click', () => this.quickFilter('clear'));
     document.getElementById('qa-toggle-heatmap').addEventListener('click', () => this.toggleLengthHeatmap());
     document.getElementById('run-analysis').addEventListener('click', () => this.runAnalysis());
+    this.setupHeatmapControls();
     document.getElementById('batch-score').addEventListener('click', () => this.batchScoreTitles());
 
     // Cross-niche
@@ -781,8 +788,13 @@ class TitleAnalyzer {
     document.getElementById('score-btn').addEventListener('click', () => this.scoreTitle());
     document.getElementById('generate-btn').addEventListener('click', () => this.generateVariations());
     
-    // Character count with visual feedback
+    // Weights panel
+    this.setupWeightsPanel();
+    
+    // Character count with visual feedback + power word suggestions
     const titleInput = document.getElementById('title-input');
+    this.setupPowerWordSuggestions(titleInput);
+    
     titleInput.addEventListener('input', () => {
       const len = titleInput.value.length;
       const countEl = document.querySelector('.char-count');
@@ -797,6 +809,9 @@ class TitleAnalyzer {
       } else if (len > 70) {
         countEl.classList.add('danger');
       }
+      
+      // Show power word suggestions
+      this.showPowerWordSuggestions(titleInput);
     });
     
     // Enter to score
@@ -838,6 +853,7 @@ class TitleAnalyzer {
     });
     document.getElementById('analyze-channel').addEventListener('click', () => this.analyzeChannelTitles());
     document.getElementById('find-outliers').addEventListener('click', () => this.findOutliers());
+    document.getElementById('compare-to-trending').addEventListener('click', () => this.compareToTrending());
     
     // Favorites + Score history
     this.loadFavorites();
@@ -864,12 +880,16 @@ class TitleAnalyzer {
     // Decode title
     document.getElementById('decode-btn').addEventListener('click', () => this.decodeTitle());
 
+    // Rewrite title
+    document.getElementById('rewrite-btn').addEventListener('click', () => this.rewriteTitle());
+
     // Share score
     document.getElementById('share-score').addEventListener('click', () => this.shareScore());
 
     // Swipe file
     document.getElementById('export-swipefile').addEventListener('click', () => this.exportSwipeFile());
     document.getElementById('clear-swipefile').addEventListener('click', () => this.clearSwipeFile());
+    this.setupSwipeFile();
 
     // Load tracked channels on init
     this.loadTrackedChannels();
@@ -895,8 +915,57 @@ class TitleAnalyzer {
       
       // Update cache status
       this.updateCacheStatus(data.cacheStats);
+      
+      // Update quota meter
+      if (data.quota) {
+        this.updateQuotaMeter(data.quota);
+      }
     } catch (e) {
       console.error('Status check failed:', e);
+    }
+  }
+
+  updateQuotaMeter(quota) {
+    const meter = document.getElementById('quota-meter');
+    const fill = document.getElementById('quota-fill');
+    const text = document.getElementById('quota-text');
+    
+    if (!meter || !fill || !text) return;
+    
+    meter.classList.remove('hidden');
+    
+    const percent = quota.percentUsed || 0;
+    const used = quota.used || 0;
+    const limit = quota.limit || 10000;
+    
+    fill.style.width = `${Math.min(percent, 100)}%`;
+    fill.classList.remove('warning', 'danger');
+    
+    if (percent >= 90) {
+      fill.classList.add('danger');
+    } else if (percent >= 70) {
+      fill.classList.add('warning');
+    }
+    
+    text.textContent = `${used.toLocaleString()} / ${limit.toLocaleString()}`;
+    
+    // Update tooltip with details
+    const details = [];
+    if (quota.calls) {
+      Object.entries(quota.calls).forEach(([op, count]) => {
+        details.push(`${op}: ${count}`);
+      });
+    }
+    meter.title = `API Quota: ${used.toLocaleString()} of ${limit.toLocaleString()} units used today\n${details.join(', ')}`;
+  }
+
+  async refreshQuota() {
+    try {
+      const res = await fetch('/api/quota');
+      const quota = await res.json();
+      this.updateQuotaMeter(quota);
+    } catch (e) {
+      console.error('Failed to refresh quota:', e);
     }
   }
 
@@ -976,6 +1045,9 @@ class TitleAnalyzer {
       
       document.getElementById('last-updated').textContent = 
         new Date().toLocaleTimeString();
+      
+      // Refresh quota after API call
+      this.refreshQuota();
 
     } catch (e) {
       console.error('Failed to load trending:', e);
@@ -1301,11 +1373,12 @@ class TitleAnalyzer {
 
     try {
       const niche = document.getElementById('target-niche')?.value || '';
+      const weights = this.getCustomWeights();
       
       const res = await fetch('/api/score', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title, niche })
+        body: JSON.stringify({ title, niche, weights })
       });
       
       const data = await res.json();
@@ -1329,6 +1402,177 @@ class TitleAnalyzer {
     }
   }
 
+  // Weights panel setup
+  setupWeightsPanel() {
+    // Toggle panel
+    document.getElementById('toggle-weights').addEventListener('click', () => {
+      const panel = document.getElementById('weights-panel');
+      panel.classList.toggle('hidden');
+    });
+    
+    // Weight presets
+    this.weightPresets = {
+      default: { length: 1, clarity: 1, emotion: 1, curiosity: 1, specificity: 1 },
+      tutorial: { length: 1, clarity: 1.5, emotion: 0.5, curiosity: 1, specificity: 1.5 },
+      entertainment: { length: 0.8, clarity: 0.8, emotion: 1.5, curiosity: 1.5, specificity: 0.5 },
+      news: { length: 1, clarity: 1.2, emotion: 1, curiosity: 1, specificity: 1.5 },
+      gaming: { length: 0.8, clarity: 1, emotion: 1.5, curiosity: 1, specificity: 0.8 },
+      tech: { length: 1, clarity: 1.2, emotion: 0.8, curiosity: 1, specificity: 1.5 },
+      vlog: { length: 0.8, clarity: 1, emotion: 1.5, curiosity: 1.2, specificity: 0.5 }
+    };
+    
+    // Preset selector
+    document.getElementById('weight-preset').addEventListener('change', (e) => {
+      const preset = e.target.value;
+      if (preset !== 'custom' && this.weightPresets[preset]) {
+        this.applyWeightPreset(this.weightPresets[preset]);
+      }
+    });
+    
+    // Individual sliders
+    const categories = ['length', 'clarity', 'emotion', 'curiosity', 'specificity'];
+    categories.forEach(cat => {
+      const slider = document.getElementById(`weight-${cat}`);
+      const valueEl = document.getElementById(`weight-${cat}-value`);
+      
+      slider.addEventListener('input', () => {
+        valueEl.textContent = `${parseFloat(slider.value).toFixed(1)}x`;
+        document.getElementById('weight-preset').value = 'custom';
+      });
+    });
+    
+    // Load saved weights
+    const savedWeights = localStorage.getItem('yta_weights');
+    if (savedWeights) {
+      try {
+        const weights = JSON.parse(savedWeights);
+        this.applyWeightPreset(weights, false);
+        document.getElementById('weight-preset').value = 'custom';
+      } catch (e) {}
+    }
+  }
+  
+  applyWeightPreset(weights, save = true) {
+    const categories = ['length', 'clarity', 'emotion', 'curiosity', 'specificity'];
+    categories.forEach(cat => {
+      const slider = document.getElementById(`weight-${cat}`);
+      const valueEl = document.getElementById(`weight-${cat}-value`);
+      const val = weights[cat] || 1;
+      slider.value = val;
+      valueEl.textContent = `${parseFloat(val).toFixed(1)}x`;
+    });
+    
+    if (save) {
+      localStorage.setItem('yta_weights', JSON.stringify(weights));
+    }
+  }
+  
+  getCustomWeights() {
+    const categories = ['length', 'clarity', 'emotion', 'curiosity', 'specificity'];
+    const weights = {};
+    categories.forEach(cat => {
+      const slider = document.getElementById(`weight-${cat}`);
+      weights[cat] = parseFloat(slider?.value || 1);
+    });
+    
+    // Save weights
+    localStorage.setItem('yta_weights', JSON.stringify(weights));
+    
+    return weights;
+  }
+
+  // Region/Category presets
+  setupPresets() {
+    // Load saved presets
+    this.regionPresets = JSON.parse(localStorage.getItem('yta_region_presets') || '[]');
+    this.renderPresetOptions();
+    
+    // Preset selector
+    document.getElementById('region-presets').addEventListener('change', (e) => {
+      const idx = parseInt(e.target.value);
+      if (!isNaN(idx) && this.regionPresets[idx]) {
+        const preset = this.regionPresets[idx];
+        document.getElementById('region').value = preset.region;
+        document.getElementById('category').value = preset.category || '';
+        this.loadTrending();
+        this.toast(`Loaded preset: ${preset.name}`, 'success');
+      }
+      e.target.value = ''; // Reset to placeholder
+    });
+    
+    // Save preset button
+    document.getElementById('save-preset').addEventListener('click', () => this.saveCurrentAsPreset());
+  }
+  
+  renderPresetOptions() {
+    const select = document.getElementById('region-presets');
+    const options = ['<option value="">📌 Presets</option>'];
+    
+    this.regionPresets.forEach((preset, idx) => {
+      const label = preset.name || `${preset.region} - ${preset.categoryName || 'All'}`;
+      options.push(`<option value="${idx}">${label}</option>`);
+    });
+    
+    // Add delete option if presets exist
+    if (this.regionPresets.length > 0) {
+      options.push('<option value="manage">⚙️ Manage presets...</option>');
+    }
+    
+    select.innerHTML = options.join('');
+    
+    // Handle manage option
+    select.addEventListener('change', (e) => {
+      if (e.target.value === 'manage') {
+        this.showPresetManager();
+        e.target.value = '';
+      }
+    });
+  }
+  
+  async saveCurrentAsPreset() {
+    const region = document.getElementById('region').value;
+    const category = document.getElementById('category').value;
+    const regionName = document.getElementById('region').selectedOptions[0]?.text || region;
+    const categoryName = document.getElementById('category').selectedOptions[0]?.text || 'All';
+    
+    const name = prompt(`Save preset as:`, `${regionName} - ${categoryName}`);
+    if (!name) return;
+    
+    this.regionPresets.push({
+      name,
+      region,
+      category,
+      regionName,
+      categoryName,
+      createdAt: new Date().toISOString()
+    });
+    
+    localStorage.setItem('yta_region_presets', JSON.stringify(this.regionPresets));
+    this.renderPresetOptions();
+    this.toast(`Preset "${name}" saved!`, 'success');
+  }
+  
+  showPresetManager() {
+    const presets = this.regionPresets;
+    if (presets.length === 0) {
+      this.toast('No presets to manage', 'info');
+      return;
+    }
+    
+    const list = presets.map((p, i) => `${i + 1}. ${p.name}`).join('\n');
+    const choice = prompt(`Current presets:\n${list}\n\nEnter number to delete (or cancel):`);
+    
+    if (choice) {
+      const idx = parseInt(choice) - 1;
+      if (idx >= 0 && idx < presets.length) {
+        const removed = presets.splice(idx, 1)[0];
+        localStorage.setItem('yta_region_presets', JSON.stringify(presets));
+        this.renderPresetOptions();
+        this.toast(`Deleted preset: ${removed.name}`, 'success');
+      }
+    }
+  }
+
   renderScoreResults(data) {
     // Total score and grade
     document.getElementById('total-score').textContent = data.score;
@@ -1346,10 +1590,13 @@ class TitleAnalyzer {
     
     scoreBars.innerHTML = categories.map(c => {
       const score = data.scores[c.key] || 0;
+      const weight = data.weights?.[c.key] || 1;
+      const weighted = data.weightedScores?.[c.key] || score;
       const pct = (score / c.max) * 100;
+      const weightLabel = weight !== 1 ? ` (${weight.toFixed(1)}x)` : '';
       return `
         <div class="score-bar">
-          <span class="score-bar-label">${c.label}</span>
+          <span class="score-bar-label">${c.label}${weightLabel}</span>
           <div class="score-bar-track">
             <div class="score-bar-fill ${c.key}" style="width: ${pct}%"></div>
           </div>
@@ -1451,40 +1698,176 @@ class TitleAnalyzer {
     }
   }
 
-  // Favorites (localStorage)
+  // Favorites with Folders (localStorage)
   loadFavorites() {
     try {
-      const raw = localStorage.getItem('yta_favorites');
-      this.favorites = raw ? JSON.parse(raw) : [];
+      const raw = localStorage.getItem('yta_favorites_v2');
+      if (raw) {
+        const data = JSON.parse(raw);
+        this.favorites = data.titles || [];
+        this.folders = data.folders || ['Uncategorized'];
+      } else {
+        // Migrate from old format
+        const oldRaw = localStorage.getItem('yta_favorites');
+        if (oldRaw) {
+          const oldFavs = JSON.parse(oldRaw);
+          this.favorites = oldFavs.map(title => ({
+            title,
+            folder: 'Uncategorized',
+            addedAt: new Date().toISOString()
+          }));
+        } else {
+          this.favorites = [];
+        }
+        this.folders = ['Uncategorized'];
+      }
     } catch {
       this.favorites = [];
+      this.folders = ['Uncategorized'];
     }
+    this.currentSwipeFolder = 'all';
   }
 
   saveFavorites() {
-    localStorage.setItem('yta_favorites', JSON.stringify(this.favorites.slice(0, 50)));
+    const data = {
+      titles: this.favorites.slice(0, 100),
+      folders: this.folders
+    };
+    localStorage.setItem('yta_favorites_v2', JSON.stringify(data));
   }
 
-  // Swipe File (uses favorites as data source)
+  // Swipe File with Folders
+  setupSwipeFile() {
+    document.getElementById('add-folder-btn')?.addEventListener('click', () => this.addFolder());
+    document.getElementById('swipefile-folder-filter')?.addEventListener('change', (e) => {
+      this.currentSwipeFolder = e.target.value;
+      this.renderSwipeFile();
+    });
+    document.getElementById('swipefile-search')?.addEventListener('input', () => this.renderSwipeFile());
+  }
+
+  addFolder() {
+    const name = prompt('New folder name:');
+    if (!name || name.trim() === '') return;
+    
+    const folderName = name.trim();
+    if (this.folders.includes(folderName)) {
+      this.toast('Folder already exists', 'error');
+      return;
+    }
+    
+    this.folders.push(folderName);
+    this.saveFavorites();
+    this.renderSwipeFile();
+    this.updateFolderDropdown();
+    this.toast(`Folder "${folderName}" created`, 'success');
+  }
+
+  updateFolderDropdown() {
+    const select = document.getElementById('swipefile-folder-filter');
+    if (!select) return;
+    
+    select.innerHTML = `
+      <option value="all">All Folders</option>
+      ${this.folders.map(f => `<option value="${f}">${f}</option>`).join('')}
+    `;
+  }
+
   renderSwipeFile() {
     this.loadFavorites();
     const list = document.getElementById('swipefile-list');
+    const foldersDiv = document.getElementById('swipefile-folders');
+    const statsDiv = document.getElementById('swipefile-stats');
+    const searchQuery = document.getElementById('swipefile-search')?.value.toLowerCase() || '';
     
-    if (!this.favorites || this.favorites.length === 0) {
-      list.innerHTML = '<div class="empty-state">No titles saved yet. Star (⭐) titles from Trending or Outliers to add them here.</div>';
+    // Update folder dropdown
+    this.updateFolderDropdown();
+    
+    // Render folder pills
+    if (foldersDiv) {
+      const folderCounts = {};
+      this.favorites.forEach(f => {
+        const folder = f.folder || 'Uncategorized';
+        folderCounts[folder] = (folderCounts[folder] || 0) + 1;
+      });
+      
+      foldersDiv.innerHTML = this.folders.map(folder => {
+        const count = folderCounts[folder] || 0;
+        const isActive = this.currentSwipeFolder === folder;
+        return `
+          <div class="folder-pill ${isActive ? 'active' : ''}" data-folder="${folder}">
+            📁 ${folder}
+            <span class="folder-count">${count}</span>
+            ${folder !== 'Uncategorized' ? `<span class="delete-folder" data-folder="${folder}">×</span>` : ''}
+          </div>
+        `;
+      }).join('');
+      
+      // Wire up folder clicks
+      foldersDiv.querySelectorAll('.folder-pill').forEach(pill => {
+        pill.addEventListener('click', (e) => {
+          if (e.target.classList.contains('delete-folder')) return;
+          this.currentSwipeFolder = pill.dataset.folder;
+          this.renderSwipeFile();
+        });
+      });
+      
+      foldersDiv.querySelectorAll('.delete-folder').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const folder = btn.dataset.folder;
+          if (!confirm(`Delete folder "${folder}"? Titles will move to Uncategorized.`)) return;
+          
+          // Move titles to Uncategorized
+          this.favorites.forEach(f => {
+            if (f.folder === folder) f.folder = 'Uncategorized';
+          });
+          this.folders = this.folders.filter(f => f !== folder);
+          this.currentSwipeFolder = 'all';
+          this.saveFavorites();
+          this.renderSwipeFile();
+          this.toast(`Folder deleted`, 'info');
+        });
+      });
+    }
+    
+    // Filter titles
+    let filtered = this.favorites;
+    if (this.currentSwipeFolder !== 'all') {
+      filtered = filtered.filter(f => (f.folder || 'Uncategorized') === this.currentSwipeFolder);
+    }
+    if (searchQuery) {
+      filtered = filtered.filter(f => f.title.toLowerCase().includes(searchQuery));
+    }
+    
+    // Update stats
+    if (statsDiv) {
+      statsDiv.innerHTML = `<span id="swipefile-count">${this.favorites.length}</span> titles saved across ${this.folders.length} folders`;
+    }
+    
+    if (filtered.length === 0) {
+      list.innerHTML = '<div class="empty-state">No titles found. Star (⭐) titles from Trending or Outliers to add them here.</div>';
       return;
     }
 
-    list.innerHTML = this.favorites.map((title, i) => `
-      <div class="swipefile-item">
-        <span class="title-text">${this.escapeHtml(title)}</span>
-        <div class="swipe-actions">
-          <button class="btn-copy" data-title="${this.escapeHtml(title)}">📋</button>
-          <button class="btn-quick-score" data-title="${this.escapeHtml(title)}">✨</button>
-          <button class="btn-remove" data-index="${i}">🗑️</button>
+    list.innerHTML = filtered.map((item, i) => {
+      const actualIndex = this.favorites.indexOf(item);
+      return `
+        <div class="swipefile-item">
+          <span class="title-text">${this.escapeHtml(item.title)}</span>
+          <div class="swipe-meta">
+            <select class="folder-select" data-index="${actualIndex}">
+              ${this.folders.map(f => `<option value="${f}" ${f === (item.folder || 'Uncategorized') ? 'selected' : ''}>${f}</option>`).join('')}
+            </select>
+          </div>
+          <div class="swipe-actions">
+            <button class="btn-copy" data-title="${this.escapeHtml(item.title)}">📋</button>
+            <button class="btn-quick-score" data-title="${this.escapeHtml(item.title)}">✨</button>
+            <button class="btn-remove" data-index="${actualIndex}">🗑️</button>
+          </div>
         </div>
-      </div>
-    `).join('');
+      `;
+    }).join('');
 
     // Wire up actions
     list.querySelectorAll('.btn-copy').forEach(btn => {
@@ -1501,6 +1884,14 @@ class TitleAnalyzer {
         this.toast('Removed from swipe file', 'info');
       });
     });
+    list.querySelectorAll('.folder-select').forEach(select => {
+      select.addEventListener('change', (e) => {
+        const idx = parseInt(e.target.dataset.index);
+        this.favorites[idx].folder = e.target.value;
+        this.saveFavorites();
+        this.toast('Moved to ' + e.target.value, 'success');
+      });
+    });
   }
 
   exportSwipeFile() {
@@ -1509,34 +1900,54 @@ class TitleAnalyzer {
       this.toast('No titles to export', 'error');
       return;
     }
-    const text = this.favorites.join('\n');
-    this.downloadFile(text, 'swipe-file.txt', 'text/plain');
+    
+    // Group by folder
+    const byFolder = {};
+    this.favorites.forEach(f => {
+      const folder = f.folder || 'Uncategorized';
+      if (!byFolder[folder]) byFolder[folder] = [];
+      byFolder[folder].push(f.title);
+    });
+    
+    let text = '# YouTube Title Swipe File\n\n';
+    Object.entries(byFolder).forEach(([folder, titles]) => {
+      text += `## ${folder}\n`;
+      titles.forEach(t => text += `- ${t}\n`);
+      text += '\n';
+    });
+    
+    this.downloadFile(text, 'swipe-file.md', 'text/markdown');
     this.toast('Swipe file exported!', 'success');
   }
 
   clearSwipeFile() {
     if (!confirm('Clear entire swipe file?')) return;
     this.favorites = [];
+    this.folders = ['Uncategorized'];
     this.saveFavorites();
     this.renderSwipeFile();
     this.toast('Swipe file cleared', 'info');
   }
 
   isFavorite(title) {
-    return (this.favorites || []).includes(title);
+    return (this.favorites || []).some(f => f.title === title);
   }
 
   toggleFavorite(title, btn) {
     this.loadFavorites();
     
     if (this.isFavorite(title)) {
-      this.favorites = this.favorites.filter(t => t !== title);
+      this.favorites = this.favorites.filter(f => f.title !== title);
       btn.textContent = '☆';
       btn.classList.remove('active');
       btn.title = 'Add to favorites';
       this.toast('Removed from favorites', 'info');
     } else {
-      this.favorites.unshift(title);
+      this.favorites.unshift({
+        title,
+        folder: 'Uncategorized',
+        addedAt: new Date().toISOString()
+      });
       btn.textContent = '⭐';
       btn.classList.add('active');
       btn.title = 'Remove from favorites';
@@ -1976,22 +2387,109 @@ Scored with YouTube Title Analyzer`;
     const winnerIsA = a.score > b.score;
     const winnerIsB = b.score > a.score;
     const tie = a.score === b.score;
+    
+    // Calculate detailed analysis
+    const scoreDiff = Math.abs(a.score - b.score);
+    const categories = ['length', 'clarity', 'emotion', 'curiosity', 'specificity'];
+    
+    // Determine advantages
+    const aAdvantages = [];
+    const bAdvantages = [];
+    
+    categories.forEach(cat => {
+      const diff = (a.scores?.[cat] || 0) - (b.scores?.[cat] || 0);
+      if (diff > 2) aAdvantages.push(cat);
+      else if (diff < -2) bAdvantages.push(cat);
+    });
+    
+    // Pattern matching comparison
+    const aPatternsCount = (a.matchedPatterns || []).length;
+    const bPatternsCount = (b.matchedPatterns || []).length;
+    
+    // Generate prediction confidence
+    let confidence, prediction;
+    if (tie) {
+      confidence = 'Even match';
+      prediction = 'Could go either way';
+    } else if (scoreDiff >= 15) {
+      confidence = 'High confidence';
+      prediction = `${winnerIsA ? 'Title A' : 'Title B'} should significantly outperform`;
+    } else if (scoreDiff >= 8) {
+      confidence = 'Moderate confidence';
+      prediction = `${winnerIsA ? 'Title A' : 'Title B'} has the edge`;
+    } else {
+      confidence = 'Low confidence';
+      prediction = 'Very close — consider A/B testing';
+    }
+    
+    // Generate recommendation
+    let recommendation = '';
+    if (winnerIsA && aAdvantages.length > 0) {
+      recommendation = `Title A wins on: ${aAdvantages.join(', ')}`;
+    } else if (winnerIsB && bAdvantages.length > 0) {
+      recommendation = `Title B wins on: ${bAdvantages.join(', ')}`;
+    }
 
     container.innerHTML = `
-      <div class="compare-card ${winnerIsA ? 'winner' : ''}">
-        <div class="label">Title A</div>
-        <div class="title-text">${this.escapeHtml(a.title)}</div>
-        <div class="big-score">${a.score}</div>
-        <div class="grade-label">${a.grade}</div>
-        ${winnerIsA ? '<div class="winner-badge">🏆 Winner</div>' : ''}
-        ${tie ? '<div class="winner-badge" style="background: var(--warning);">🤝 Tie</div>' : ''}
+      <div class="battle-prediction">
+        <div class="prediction-header">
+          <span class="prediction-icon">${tie ? '🤝' : '⚔️'}</span>
+          <span class="prediction-text">${prediction}</span>
+          <span class="confidence-badge ${confidence.toLowerCase().replace(' ', '-')}">${confidence}</span>
+        </div>
+        ${recommendation ? `<p class="prediction-detail">${recommendation}</p>` : ''}
       </div>
-      <div class="compare-card ${winnerIsB ? 'winner' : ''}">
-        <div class="label">Title B</div>
-        <div class="title-text">${this.escapeHtml(b.title)}</div>
-        <div class="big-score">${b.score}</div>
-        <div class="grade-label">${b.grade}</div>
-        ${winnerIsB ? '<div class="winner-badge">🏆 Winner</div>' : ''}
+      
+      <div class="compare-cards">
+        <div class="compare-card ${winnerIsA ? 'winner' : ''}">
+          <div class="label">Title A</div>
+          <div class="title-text">${this.escapeHtml(a.title)}</div>
+          <div class="big-score">${a.score}</div>
+          <div class="grade-label">${a.grade}</div>
+          ${winnerIsA && !tie ? '<div class="winner-badge">🏆 Winner</div>' : ''}
+          ${tie ? '<div class="winner-badge tie">🤝 Tie</div>' : ''}
+          <div class="card-details">
+            ${aPatternsCount > 0 ? `<span class="detail-badge">🎯 ${aPatternsCount} patterns</span>` : ''}
+            ${a.meta?.hasEmoji ? '<span class="detail-badge">😀 Emoji</span>' : ''}
+            ${a.meta?.hasNumber ? '<span class="detail-badge">#️⃣ Number</span>' : ''}
+            ${a.meta?.hasQuestion ? '<span class="detail-badge">❓ Question</span>' : ''}
+          </div>
+        </div>
+        
+        <div class="vs-divider">VS</div>
+        
+        <div class="compare-card ${winnerIsB ? 'winner' : ''}">
+          <div class="label">Title B</div>
+          <div class="title-text">${this.escapeHtml(b.title)}</div>
+          <div class="big-score">${b.score}</div>
+          <div class="grade-label">${b.grade}</div>
+          ${winnerIsB && !tie ? '<div class="winner-badge">🏆 Winner</div>' : ''}
+          <div class="card-details">
+            ${bPatternsCount > 0 ? `<span class="detail-badge">🎯 ${bPatternsCount} patterns</span>` : ''}
+            ${b.meta?.hasEmoji ? '<span class="detail-badge">😀 Emoji</span>' : ''}
+            ${b.meta?.hasNumber ? '<span class="detail-badge">#️⃣ Number</span>' : ''}
+            ${b.meta?.hasQuestion ? '<span class="detail-badge">❓ Question</span>' : ''}
+          </div>
+        </div>
+      </div>
+      
+      <div class="battle-breakdown">
+        <h4>Category Breakdown</h4>
+        <div class="breakdown-grid">
+          ${categories.map(cat => {
+            const aVal = a.scores?.[cat] || 0;
+            const bVal = b.scores?.[cat] || 0;
+            const winner = aVal > bVal ? 'a' : bVal > aVal ? 'b' : 'tie';
+            return `
+              <div class="breakdown-row">
+                <span class="breakdown-label">${cat.charAt(0).toUpperCase() + cat.slice(1)}</span>
+                <span class="breakdown-value ${winner === 'a' ? 'winner' : ''}">${aVal}</span>
+                <span class="breakdown-vs">vs</span>
+                <span class="breakdown-value ${winner === 'b' ? 'winner' : ''}">${bVal}</span>
+              </div>
+            `;
+          }).join('')}
+        </div>
       </div>
     `;
   }
@@ -2271,6 +2769,10 @@ Scored with YouTube Title Analyzer`;
       }
     }
 
+    // Generate position heatmap
+    this.lastAnalysisData = data;
+    this.renderHeatmapGrid(data);
+
     // Recency/trend analysis
     const recencyCard = document.getElementById('recency-card');
     if (data.recencyAnalysis) {
@@ -2325,6 +2827,233 @@ Scored with YouTube Title Analyzer`;
     const div = document.createElement('div');
     div.textContent = text;
     return div.innerHTML;
+  }
+
+  // Heatmap Grid
+  renderHeatmapGrid(data) {
+    const grid = document.getElementById('heatmap-grid');
+    const mode = document.getElementById('heatmap-mode')?.value || 'position';
+    const showPhrases = document.getElementById('heatmap-phrases')?.checked || false;
+    
+    if (!data || !data.wordPositions) {
+      grid.innerHTML = '<div class="heatmap-placeholder">Not enough data for heatmap</div>';
+      return;
+    }
+
+    // Get words to display (either single words or bigrams)
+    let items;
+    if (showPhrases && data.topBigrams && data.topBigrams.length > 0) {
+      items = data.topBigrams.slice(0, 15).map(b => ({ word: b.word, count: b.count }));
+    } else {
+      items = data.topWords.slice(0, 15);
+    }
+
+    if (items.length === 0) {
+      grid.innerHTML = '<div class="heatmap-placeholder">Not enough data for heatmap</div>';
+      return;
+    }
+
+    // Column headers based on mode
+    let columns;
+    if (mode === 'position') {
+      columns = ['Start', 'Middle', 'End'];
+    } else {
+      columns = ['Last 7d', 'Last 30d', 'Older'];
+    }
+
+    // Calculate values for each cell
+    const maxCount = Math.max(...items.map(i => i.count), 1);
+    const rows = [];
+
+    items.forEach(item => {
+      const row = { word: item.word, values: [] };
+      
+      if (mode === 'position') {
+        // Position-based values
+        const startCount = data.wordPositions?.start?.find(w => w.word === item.word)?.count || 0;
+        const middleCount = data.wordPositions?.middle?.find(w => w.word === item.word)?.count || 0;
+        const endCount = data.wordPositions?.end?.find(w => w.word === item.word)?.count || 0;
+        row.values = [startCount, middleCount, endCount];
+      } else {
+        // Recency-based values (simulate distribution if not available)
+        if (data.recencyAnalysis) {
+          const recentPct = 0.4; // Approximate distribution
+          const midPct = 0.35;
+          const oldPct = 0.25;
+          row.values = [
+            Math.round(item.count * recentPct),
+            Math.round(item.count * midPct),
+            Math.round(item.count * oldPct)
+          ];
+        } else {
+          row.values = [item.count, 0, 0];
+        }
+      }
+      
+      rows.push(row);
+    });
+
+    // Find max value for heat scaling
+    const allValues = rows.flatMap(r => r.values);
+    const heatMax = Math.max(...allValues, 1);
+
+    // Build grid HTML
+    const numCols = columns.length + 1; // +1 for label column
+    grid.style.gridTemplateColumns = `minmax(100px, 150px) repeat(${columns.length}, 1fr)`;
+    
+    let html = '<div class="heatmap-header-row">';
+    html += '<div class="heatmap-cell header"></div>'; // Empty corner
+    columns.forEach(col => {
+      html += `<div class="heatmap-cell header">${col}</div>`;
+    });
+    html += '</div>';
+
+    rows.forEach(row => {
+      html += '<div class="heatmap-row">';
+      html += `<div class="heatmap-cell label" title="${row.word}">${row.word}</div>`;
+      
+      row.values.forEach((val, idx) => {
+        const heatLevel = Math.min(9, Math.floor((val / heatMax) * 10));
+        const tooltip = `"${row.word}" in ${columns[idx]}: ${val} occurrences`;
+        html += `<div class="heatmap-cell value heat-${heatLevel}" title="${tooltip}">${val}</div>`;
+      });
+      
+      html += '</div>';
+    });
+
+    grid.innerHTML = html;
+  }
+
+  setupHeatmapControls() {
+    const modeSelect = document.getElementById('heatmap-mode');
+    const phrasesToggle = document.getElementById('heatmap-phrases');
+    
+    if (modeSelect) {
+      modeSelect.addEventListener('change', () => {
+        if (this.lastAnalysisData) {
+          this.renderHeatmapGrid(this.lastAnalysisData);
+        }
+      });
+    }
+    
+    if (phrasesToggle) {
+      phrasesToggle.addEventListener('change', () => {
+        if (this.lastAnalysisData) {
+          this.renderHeatmapGrid(this.lastAnalysisData);
+        }
+      });
+    }
+  }
+
+  // Power Word Suggestions
+  setupPowerWordSuggestions(input) {
+    // Create suggestions container
+    const container = document.createElement('div');
+    container.className = 'power-suggestions hidden';
+    container.id = 'power-suggestions';
+    input.parentElement.appendChild(container);
+    
+    // Power words database
+    this.powerWords = {
+      hooks: ['SHOCKING', 'INSANE', 'CRAZY', 'EPIC', 'ULTIMATE', 'SECRET', 'HIDDEN', 'REVEALED'],
+      emotions: ['Amazing', 'Incredible', 'Unbelievable', 'Mind-Blowing', 'Heartbreaking', 'Hilarious'],
+      urgency: ['NOW', 'TODAY', 'FINALLY', 'Breaking', 'Just Released', 'Limited'],
+      numbers: ['2024', '2025', '7 Ways', '10 Tips', '5 Secrets', '3 Mistakes'],
+      questions: ['Why?', 'How?', 'What If?', 'Did You Know?'],
+      brackets: ['[Full Guide]', '[Must Watch]', '[Not Clickbait]', '(Official)', '(Reaction)']
+    };
+    
+    // Close on outside click
+    document.addEventListener('click', (e) => {
+      if (!input.contains(e.target) && !container.contains(e.target)) {
+        container.classList.add('hidden');
+      }
+    });
+  }
+
+  showPowerWordSuggestions(input) {
+    const container = document.getElementById('power-suggestions');
+    if (!container) return;
+    
+    const text = input.value.toLowerCase();
+    const suggestions = [];
+    
+    // Check what's missing from the title
+    const hasEmoji = /[\u{1F300}-\u{1F9FF}]/u.test(text);
+    const hasNumber = /\d/.test(text);
+    const hasQuestion = text.includes('?');
+    const hasBracket = /[\[\(]/.test(text);
+    const hasCaps = /[A-Z]{2,}/.test(input.value);
+    
+    // Only show if title has some content
+    if (text.length < 5) {
+      container.classList.add('hidden');
+      return;
+    }
+    
+    // Suggest based on what's missing
+    if (!hasCaps && text.length > 15) {
+      suggestions.push({ type: 'hook', items: this.powerWords.hooks.slice(0, 4), label: '💥 Add emphasis' });
+    }
+    if (!hasNumber) {
+      suggestions.push({ type: 'number', items: this.powerWords.numbers.slice(0, 4), label: '🔢 Add number' });
+    }
+    if (!hasBracket && text.length > 20) {
+      suggestions.push({ type: 'bracket', items: this.powerWords.brackets.slice(0, 4), label: '📎 Add context' });
+    }
+    if (!hasQuestion && text.length > 10) {
+      suggestions.push({ type: 'question', items: ['Add "?"', 'Start with "Why"', 'Start with "How"'], label: '❓ Make it a question' });
+    }
+    
+    if (suggestions.length === 0) {
+      container.classList.add('hidden');
+      return;
+    }
+    
+    container.innerHTML = `
+      <div class="suggestions-header">💡 Boost your title:</div>
+      ${suggestions.slice(0, 2).map(s => `
+        <div class="suggestion-group">
+          <span class="suggestion-label">${s.label}</span>
+          <div class="suggestion-items">
+            ${s.items.map(item => `<button class="suggestion-btn" data-word="${item}">${item}</button>`).join('')}
+          </div>
+        </div>
+      `).join('')}
+    `;
+    
+    // Wire up clicks
+    container.querySelectorAll('.suggestion-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const word = btn.dataset.word;
+        const currentVal = input.value;
+        
+        // Smart insertion based on type
+        if (word.startsWith('[') || word.startsWith('(')) {
+          input.value = currentVal + ' ' + word;
+        } else if (word.includes('?')) {
+          if (!currentVal.endsWith('?')) {
+            input.value = currentVal.replace(/[.!]?$/, '?');
+          }
+        } else if (word.startsWith('Start with')) {
+          // Don't modify, just hint
+          this.toast(word, 'info');
+          container.classList.add('hidden');
+          return;
+        } else {
+          // Add to title (replace a word or add)
+          input.value = currentVal + ' ' + word;
+        }
+        
+        input.focus();
+        container.classList.add('hidden');
+        
+        // Trigger input event to update char count
+        input.dispatchEvent(new Event('input'));
+      });
+    });
+    
+    container.classList.remove('hidden');
   }
 
   // Tracker methods
@@ -2806,9 +3535,226 @@ Scored with YouTube Title Analyzer`;
       container.innerHTML = '<div class="warning">Failed to load videos</div>';
     }
   }
+
+  async compareToTrending() {
+    const container = document.getElementById('channel-videos');
+    const comparisonDiv = document.getElementById('trending-comparison');
+    
+    // Get channel titles
+    const channelTitles = [];
+    container.querySelectorAll('.video-title a').forEach(a => {
+      channelTitles.push(a.textContent.trim());
+    });
+
+    if (channelTitles.length === 0) {
+      this.toast('No channel videos to compare', 'error');
+      return;
+    }
+
+    // Check if we have trending data
+    if (!this.videos || this.videos.length === 0) {
+      this.toast('Load trending videos first (go to Trending tab)', 'error');
+      return;
+    }
+
+    const btn = document.getElementById('compare-to-trending');
+    btn.disabled = true;
+    btn.textContent = 'Comparing...';
+
+    try {
+      // Analyze channel titles
+      const channelRes = await fetch('/api/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ titles: channelTitles })
+      });
+      const channelAnalysis = await channelRes.json();
+
+      // Analyze trending titles
+      const trendingTitles = this.videos.map(v => v.title);
+      const trendingRes = await fetch('/api/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ titles: trendingTitles })
+      });
+      const trendingAnalysis = await trendingRes.json();
+
+      // Display comparison
+      this.renderTrendingComparison(channelAnalysis, trendingAnalysis);
+      comparisonDiv.classList.remove('hidden');
+
+      this.toast('Comparison complete!', 'success');
+
+    } catch (e) {
+      console.error('Comparison failed:', e);
+      this.toast('Comparison failed', 'error');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '⚡ vs Trending';
+    }
+  }
+
+  renderTrendingComparison(channel, trending) {
+    // Length
+    document.getElementById('cmp-channel-length').textContent = `${channel.lengthStats.avg} chars`;
+    document.getElementById('cmp-trending-length').textContent = `${trending.lengthStats.avg} chars`;
+    this.setComparisonVerdict('cmp-length-verdict', channel.lengthStats.avg, trending.lengthStats.avg, 
+      (c, t) => Math.abs(c - t) <= 5 ? 'match' : c >= 40 && c <= 60 ? 'ahead' : 'behind',
+      (c, t) => Math.abs(c - t) <= 5 ? '✓ Similar' : c >= 40 && c <= 60 ? '✓ Optimal range' : '↑ Adjust length'
+    );
+
+    // Emojis
+    document.getElementById('cmp-channel-emoji').textContent = `${channel.patterns.emoji.percentage}%`;
+    document.getElementById('cmp-trending-emoji').textContent = `${trending.patterns.emoji.percentage}%`;
+    this.setComparisonVerdict('cmp-emoji-verdict', channel.patterns.emoji.percentage, trending.patterns.emoji.percentage,
+      (c, t) => Math.abs(c - t) <= 10 ? 'match' : c > t ? 'ahead' : 'behind',
+      (c, t) => Math.abs(c - t) <= 10 ? '✓ Aligned' : c > t ? '↑ More than trending' : '↓ Less than trending'
+    );
+
+    // Numbers
+    document.getElementById('cmp-channel-numbers').textContent = `${channel.patterns.numbers.percentage}%`;
+    document.getElementById('cmp-trending-numbers').textContent = `${trending.patterns.numbers.percentage}%`;
+    this.setComparisonVerdict('cmp-numbers-verdict', channel.patterns.numbers.percentage, trending.patterns.numbers.percentage,
+      (c, t) => Math.abs(c - t) <= 10 ? 'match' : c > t ? 'ahead' : 'behind',
+      (c, t) => Math.abs(c - t) <= 10 ? '✓ Aligned' : c > t ? '↑ Strong number use' : '↓ Try more numbers'
+    );
+
+    // Questions
+    document.getElementById('cmp-channel-questions').textContent = `${channel.patterns.questions.percentage}%`;
+    document.getElementById('cmp-trending-questions').textContent = `${trending.patterns.questions.percentage}%`;
+    this.setComparisonVerdict('cmp-questions-verdict', channel.patterns.questions.percentage, trending.patterns.questions.percentage,
+      (c, t) => Math.abs(c - t) <= 10 ? 'match' : c > t ? 'ahead' : 'behind',
+      (c, t) => Math.abs(c - t) <= 10 ? '✓ Aligned' : c > t ? '↑ Good curiosity' : '↓ Try more questions'
+    );
+
+    // Generate recommendations
+    this.generateComparisonRecommendations(channel, trending);
+  }
+
+  setComparisonVerdict(elementId, channelVal, trendingVal, statusFn, textFn) {
+    const el = document.getElementById(elementId);
+    const status = statusFn(channelVal, trendingVal);
+    const text = textFn(channelVal, trendingVal);
+    el.className = `comparison-verdict ${status}`;
+    el.textContent = text;
+  }
+
+  generateComparisonRecommendations(channel, trending) {
+    const div = document.getElementById('comparison-recommendations');
+    const recs = [];
+
+    // Length recommendations
+    const lenDiff = channel.lengthStats.avg - trending.lengthStats.avg;
+    if (lenDiff < -10) {
+      recs.push({ icon: '📏', text: `Titles are ${Math.abs(Math.round(lenDiff))} chars shorter than trending. Consider more descriptive titles.` });
+    } else if (lenDiff > 15) {
+      recs.push({ icon: '📏', text: `Titles are ${Math.round(lenDiff)} chars longer than trending. Risk of truncation.` });
+    }
+
+    // Number recommendations
+    const numDiff = channel.patterns.numbers.percentage - trending.patterns.numbers.percentage;
+    if (numDiff < -15) {
+      recs.push({ icon: '🔢', text: `Trending uses numbers ${Math.abs(Math.round(numDiff))}% more. Try "5 Ways to...", "2024", or specific stats.` });
+    }
+
+    // Question recommendations
+    const quesDiff = channel.patterns.questions.percentage - trending.patterns.questions.percentage;
+    if (quesDiff < -10 && trending.patterns.questions.percentage > 15) {
+      recs.push({ icon: '❓', text: `Questions are hot in trending (${trending.patterns.questions.percentage}%). Consider "Why/What/How" hooks.` });
+    }
+
+    // Emoji recommendations
+    const emojiDiff = channel.patterns.emoji.percentage - trending.patterns.emoji.percentage;
+    if (channel.patterns.emoji.percentage === 0 && trending.patterns.emoji.percentage > 10) {
+      recs.push({ icon: '😀', text: `Trending uses emojis ${trending.patterns.emoji.percentage}% of the time. 1-2 relevant emojis can boost visibility.` });
+    }
+
+    // Power words from trending
+    if (trending.powerWords && trending.powerWords.length > 0) {
+      const topPowerWords = trending.powerWords.slice(0, 3).map(w => w.word).join(', ');
+      recs.push({ icon: '💪', text: `Trending power words: ${topPowerWords}. Consider using these.` });
+    }
+
+    // If channel is doing well
+    if (recs.length === 0) {
+      recs.push({ icon: '🎯', text: 'Your titles align well with current trending patterns. Keep it up!' });
+    }
+
+    div.innerHTML = `
+      <h5>💡 Recommendations</h5>
+      ${recs.map(r => `<div class="comparison-rec"><span>${r.icon}</span><span>${r.text}</span></div>`).join('')}
+    `;
+  }
 }
 
 // Initialize when DOM is ready
 document.addEventListener('DOMContentLoaded', () => {
   window.analyzer = new TitleAnalyzer();
+});
+
+// Register Service Worker for PWA
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js')
+      .then((registration) => {
+        console.log('SW registered:', registration.scope);
+        
+        // Check for updates
+        registration.addEventListener('updatefound', () => {
+          const newWorker = registration.installing;
+          newWorker.addEventListener('statechange', () => {
+            if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+              // New version available
+              if (window.analyzer) {
+                window.analyzer.toast('App update available! Refresh to update.', 'info');
+              }
+            }
+          });
+        });
+      })
+      .catch((error) => {
+        console.log('SW registration failed:', error);
+      });
+  });
+}
+
+// PWA Install Prompt
+let deferredPrompt;
+const installBtn = document.getElementById('install-btn');
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  
+  // Show install button
+  if (installBtn) {
+    installBtn.classList.remove('hidden');
+  }
+});
+
+if (installBtn) {
+  installBtn.addEventListener('click', async () => {
+    if (!deferredPrompt) return;
+    
+    deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    
+    if (outcome === 'accepted') {
+      console.log('PWA installed');
+      if (window.analyzer) {
+        window.analyzer.toast('App installed! 🎉', 'success');
+      }
+    }
+    
+    deferredPrompt = null;
+    installBtn.classList.add('hidden');
+  });
+}
+
+// Hide install button if already installed
+window.addEventListener('appinstalled', () => {
+  if (installBtn) {
+    installBtn.classList.add('hidden');
+  }
+  deferredPrompt = null;
 });

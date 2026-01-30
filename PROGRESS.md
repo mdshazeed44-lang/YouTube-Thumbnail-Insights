@@ -79,3 +79,19 @@
 - 2026-01-30: Cross-niche: View filters (1M+, 5M+, 10M+)
 - 2026-01-30: Cross-niche: What's Working Now leaderboard
 - 2026-01-30: Scorer: Emerging pattern boost (+2), fading pattern warnings
+- 2026-01-30: Tracker: Competitor strategy insights
+- 2026-01-30: Trending: Quick action filters
+- 2026-01-30: Tracker: Title change detection (A/B tests)
+- 2026-01-30: Scorer: Batch scoring (up to 10 at once)
+- 2026-01-30: Trending: Length distribution heatmap
+- 2026-01-30: Cross-niche: Export data as JSON
+- 2026-01-30: Scorer: Title decoder (component breakdown)
+- 2026-01-30: CORE: API usage meter (quota tracking with visual bar, daily reset, history)
+- 2026-01-30: Scorer: Customizable scoring weights (presets for tutorial/entertainment/news/gaming/tech/vlog)
+- 2026-01-30: Trending: Region/category presets (save & quick-switch favorite combinations)
+- 2026-01-30: Tracker: Competitor vs Trending comparison (side-by-side analysis with recommendations)
+- 2026-01-30: Analysis: Real word position heatmap grid (words × position with heat intensity)
+- 2026-01-30: PWA: Full Progressive Web App support (manifest, service worker, offline, installable)
+- 2026-01-30: Swipe File: Folder organization with create/delete/move, search filter, markdown export
+- 2026-01-30: Scorer: Enhanced A/B battle predictor with confidence levels, category breakdown, pattern badges
+- 2026-01-30: Scorer: Smart power word suggestions as you type (context-aware based on what's missing)

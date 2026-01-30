@@ -18,6 +18,125 @@ const cache = {
 };
 const CACHE_DURATION = 15 * 60 * 1000; // 15 minutes
 
+// ============================================
+// API QUOTA TRACKING
+// ============================================
+const QUOTA_FILE = path.join(__dirname, 'data', 'api-quota.json');
+const DAILY_QUOTA_LIMIT = 10000;
+
+// YouTube Data API v3 quota costs
+const QUOTA_COSTS = {
+  'videos.list': 1,
+  'search.list': 100,
+  'channels.list': 1,
+  'playlistItems.list': 1,
+  'videoCategories.list': 1
+};
+
+let quotaData = {
+  date: new Date().toISOString().split('T')[0],
+  used: 0,
+  calls: {},
+  history: []
+};
+
+function loadQuotaData() {
+  try {
+    if (fs.existsSync(QUOTA_FILE)) {
+      const data = JSON.parse(fs.readFileSync(QUOTA_FILE, 'utf8'));
+      const today = new Date().toISOString().split('T')[0];
+      
+      // Reset if new day
+      if (data.date !== today) {
+        // Save yesterday's usage to history
+        if (data.date && data.used > 0) {
+          data.history = data.history || [];
+          data.history.unshift({ date: data.date, used: data.used });
+          data.history = data.history.slice(0, 30); // Keep 30 days
+        }
+        data.date = today;
+        data.used = 0;
+        data.calls = {};
+      }
+      quotaData = data;
+    }
+  } catch (e) {
+    console.error('Failed to load quota data:', e);
+  }
+}
+
+function saveQuotaData() {
+  try {
+    const dir = path.dirname(QUOTA_FILE);
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
+    fs.writeFileSync(QUOTA_FILE, JSON.stringify(quotaData, null, 2));
+  } catch (e) {
+    console.error('Failed to save quota data:', e);
+  }
+}
+
+function trackQuota(operation) {
+  const today = new Date().toISOString().split('T')[0];
+  
+  // Reset if new day
+  if (quotaData.date !== today) {
+    if (quotaData.date && quotaData.used > 0) {
+      quotaData.history = quotaData.history || [];
+      quotaData.history.unshift({ date: quotaData.date, used: quotaData.used });
+      quotaData.history = quotaData.history.slice(0, 30);
+    }
+    quotaData.date = today;
+    quotaData.used = 0;
+    quotaData.calls = {};
+  }
+  
+  const cost = QUOTA_COSTS[operation] || 1;
+  quotaData.used += cost;
+  quotaData.calls[operation] = (quotaData.calls[operation] || 0) + 1;
+  quotaData.lastCall = new Date().toISOString();
+  
+  saveQuotaData();
+  
+  return {
+    operation,
+    cost,
+    totalUsed: quotaData.used,
+    remaining: DAILY_QUOTA_LIMIT - quotaData.used
+  };
+}
+
+function getQuotaStatus() {
+  const today = new Date().toISOString().split('T')[0];
+  if (quotaData.date !== today) {
+    // New day, reset
+    if (quotaData.date && quotaData.used > 0) {
+      quotaData.history = quotaData.history || [];
+      quotaData.history.unshift({ date: quotaData.date, used: quotaData.used });
+      quotaData.history = quotaData.history.slice(0, 30);
+    }
+    quotaData.date = today;
+    quotaData.used = 0;
+    quotaData.calls = {};
+    saveQuotaData();
+  }
+  
+  return {
+    date: quotaData.date,
+    used: quotaData.used,
+    limit: DAILY_QUOTA_LIMIT,
+    remaining: DAILY_QUOTA_LIMIT - quotaData.used,
+    percentUsed: Math.round((quotaData.used / DAILY_QUOTA_LIMIT) * 100),
+    calls: quotaData.calls,
+    lastCall: quotaData.lastCall,
+    history: (quotaData.history || []).slice(0, 7)
+  };
+}
+
+// Initialize quota tracking
+loadQuotaData();
+
 // Middleware
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
@@ -36,7 +155,7 @@ const demoVideos = [
   { id: 'demo10', title: 'Why Top Athletes Are Doing THIS Every Morning ☀️', channelTitle: 'Thomas DeLauer', viewCount: 2800000, likeCount: 130000, thumbnail: 'https://i.ytimg.com/vi/demo/mqdefault.jpg', publishedAt: new Date().toISOString(), categoryId: '17', tags: [], description: '' }
 ];
 
-// Check API key
+// Check API key and quota status
 app.get('/api/status', (req, res) => {
   res.json({
     apiKeyConfigured: !!YOUTUBE_API_KEY,
@@ -44,8 +163,14 @@ app.get('/api/status', (req, res) => {
     cacheStats: {
       trendingRegions: Object.keys(cache.trending).length,
       categoriesCached: !!cache.categories
-    }
+    },
+    quota: getQuotaStatus()
   });
+});
+
+// Get detailed quota information
+app.get('/api/quota', (req, res) => {
+  res.json(getQuotaStatus());
 });
 
 // Get video categories
@@ -64,6 +189,7 @@ app.get('/api/categories', async (req, res) => {
     }
 
     const url = `${YOUTUBE_API_BASE}/videoCategories?part=snippet&regionCode=${regionCode}&key=${YOUTUBE_API_KEY}`;
+    trackQuota('videoCategories.list');
     const response = await fetch(url);
     const data = await response.json();
 
@@ -121,6 +247,7 @@ app.get('/api/trending', async (req, res) => {
       url += `&videoCategoryId=${categoryId}`;
     }
 
+    trackQuota('videos.list');
     const response = await fetch(url);
     const data = await response.json();
 
@@ -178,6 +305,7 @@ app.get('/api/search', async (req, res) => {
 
     const url = `${YOUTUBE_API_BASE}/search?part=snippet&type=video&q=${encodeURIComponent(query)}&maxResults=${maxResults}&order=${order}&key=${YOUTUBE_API_KEY}`;
 
+    trackQuota('search.list');
     const response = await fetch(url);
     const data = await response.json();
 
@@ -227,6 +355,7 @@ app.get('/api/cross-niche', async (req, res) => {
     for (const catId of categories.slice(0, 8)) { // Max 8 to stay within quota
       try {
         const url = `${YOUTUBE_API_BASE}/videos?part=snippet,statistics&chart=mostPopular&regionCode=${regionCode}&videoCategoryId=${catId}&maxResults=15&key=${YOUTUBE_API_KEY}`;
+        trackQuota('videos.list');
         const response = await fetch(url);
         const data = await response.json();
         
@@ -396,6 +525,7 @@ app.get('/api/channels/:channelId/outliers', async (req, res) => {
 
     // Get channel's uploads playlist
     const channelUrl = `${YOUTUBE_API_BASE}/channels?part=contentDetails,statistics&id=${channelId}&key=${YOUTUBE_API_KEY}`;
+    trackQuota('channels.list');
     const channelRes = await fetch(channelUrl);
     const channelData = await channelRes.json();
 
@@ -407,6 +537,7 @@ app.get('/api/channels/:channelId/outliers', async (req, res) => {
     const channelStats = channelData.items[0].statistics;
 
     // Get recent videos
+    trackQuota('playlistItems.list');
     const videosUrl = `${YOUTUBE_API_BASE}/playlistItems?part=snippet&playlistId=${uploadsPlaylistId}&maxResults=50&key=${YOUTUBE_API_KEY}`;
     const videosRes = await fetch(videosUrl);
     const videosData = await videosRes.json();
@@ -418,6 +549,7 @@ app.get('/api/channels/:channelId/outliers', async (req, res) => {
     // Get video statistics
     const videoIds = videosData.items.map(v => v.snippet.resourceId.videoId).join(',');
     const statsUrl = `${YOUTUBE_API_BASE}/videos?part=statistics&id=${videoIds}&key=${YOUTUBE_API_KEY}`;
+    trackQuota('videos.list');
     const statsRes = await fetch(statsUrl);
     const statsData = await statsRes.json();
 
@@ -829,26 +961,54 @@ function analyzePatterns(titles) {
     // Word positions
     wordPositions: {
       start: sortByValue(positionWords.start).slice(0, 10),
+      middle: sortByValue(positionWords.middle).slice(0, 10),
       end: sortByValue(positionWords.end).slice(0, 10)
     }
   };
 }
 
 // Score a single title (with optional niche context)
+// Default scoring weights (each out of 20)
+const DEFAULT_WEIGHTS = {
+  length: 1.0,
+  clarity: 1.0,
+  emotion: 1.0,
+  curiosity: 1.0,
+  specificity: 1.0
+};
+
 app.post('/api/score', express.json(), (req, res) => {
   try {
-    const { title, niche } = req.body;
+    const { title, niche, weights } = req.body;
     
     if (!title || typeof title !== 'string') {
       return res.status(400).json({ error: 'title string is required' });
     }
 
-    const result = scoreTitle(title, niche);
+    // Merge custom weights with defaults
+    const customWeights = weights ? { ...DEFAULT_WEIGHTS, ...weights } : DEFAULT_WEIGHTS;
+    
+    const result = scoreTitle(title, niche, customWeights);
     res.json(result);
   } catch (error) {
     console.error('Scoring error:', error);
     res.status(500).json({ error: 'Scoring failed' });
   }
+});
+
+// Get weight presets for different niches
+app.get('/api/score/presets', (req, res) => {
+  res.json({
+    default: { ...DEFAULT_WEIGHTS },
+    presets: {
+      tutorial: { length: 1.0, clarity: 1.5, emotion: 0.5, curiosity: 1.0, specificity: 1.5 },
+      entertainment: { length: 0.8, clarity: 0.8, emotion: 1.5, curiosity: 1.5, specificity: 0.5 },
+      news: { length: 1.0, clarity: 1.2, emotion: 1.0, curiosity: 1.0, specificity: 1.5 },
+      gaming: { length: 0.8, clarity: 1.0, emotion: 1.5, curiosity: 1.0, specificity: 0.8 },
+      tech: { length: 1.0, clarity: 1.2, emotion: 0.8, curiosity: 1.0, specificity: 1.5 },
+      vlog: { length: 0.8, clarity: 1.0, emotion: 1.5, curiosity: 1.2, specificity: 0.5 }
+    }
+  });
 });
 
 // Generate title variations
@@ -867,6 +1027,116 @@ app.post('/api/generate', express.json(), (req, res) => {
     res.status(500).json({ error: 'Generation failed' });
   }
 });
+
+// Rewrite a title using popular patterns
+app.post('/api/rewrite', express.json(), (req, res) => {
+  try {
+    const { title, style } = req.body;
+    if (!title) {
+      return res.status(400).json({ error: 'title is required' });
+    }
+    
+    const rewrites = rewriteTitle(title, style);
+    res.json({ original: title, rewrites });
+  } catch (error) {
+    console.error('Rewrite error:', error);
+    res.status(500).json({ error: 'Rewrite failed' });
+  }
+});
+
+function rewriteTitle(original, style = 'all') {
+  const rewrites = [];
+  
+  // Extract the core topic (rough extraction)
+  const topic = original
+    .replace(/[[\](){}]/g, '')
+    .replace(/\d+/g, '')
+    .replace(/[!?.,]/g, '')
+    .replace(/\b(the|a|an|is|are|was|were|this|that|how|why|what)\b/gi, '')
+    .trim()
+    .substring(0, 50);
+
+  // Question rewrites
+  if (style === 'all' || style === 'question') {
+    rewrites.push({
+      style: 'Question',
+      title: `Why ${topic} Changes Everything?`,
+      reasoning: 'Questions create curiosity gaps'
+    });
+    rewrites.push({
+      style: 'Question',
+      title: `Is ${topic} Worth It in 2024?`,
+      reasoning: 'Direct viewer question + year = relevance'
+    });
+  }
+
+  // Challenge/story rewrites
+  if (style === 'all' || style === 'story') {
+    rewrites.push({
+      style: 'Challenge',
+      title: `I Tried ${topic} for 30 Days - Here's What Happened`,
+      reasoning: 'Personal journey + cliffhanger'
+    });
+    rewrites.push({
+      style: 'Story',
+      title: `How ${topic} Changed My Life`,
+      reasoning: 'Transformation story arc'
+    });
+  }
+
+  // List/number rewrites
+  if (style === 'all' || style === 'list') {
+    rewrites.push({
+      style: 'List',
+      title: `7 ${topic} Secrets Nobody Tells You`,
+      reasoning: 'Specific number + exclusivity'
+    });
+    rewrites.push({
+      style: 'List',
+      title: `5 ${topic} Mistakes You're Making`,
+      reasoning: 'Number + negative frame (avoidance)'
+    });
+  }
+
+  // Shock/reaction rewrites
+  if (style === 'all' || style === 'shock') {
+    rewrites.push({
+      style: 'Reaction',
+      title: `${topic} Left Everyone Speechless`,
+      reasoning: 'Promise of amazement'
+    });
+    rewrites.push({
+      style: 'Shock',
+      title: `The Truth About ${topic} (Nobody Talks About This)`,
+      reasoning: 'Revelation + exclusivity'
+    });
+  }
+
+  // Comparison rewrites
+  if (style === 'all' || style === 'compare') {
+    rewrites.push({
+      style: 'Comparison',
+      title: `${topic} vs The Alternative - Which Wins?`,
+      reasoning: 'Comparison + question hook'
+    });
+  }
+
+  // Bracket/context rewrites
+  if (style === 'all' || style === 'bracket') {
+    rewrites.push({
+      style: 'Context',
+      title: `${topic} [Full Guide 2024]`,
+      reasoning: 'Bracketed context signals depth'
+    });
+    rewrites.push({
+      style: 'Context',
+      title: `${topic} (You Won't Believe #3)`,
+      reasoning: 'Parenthetical tease'
+    });
+  }
+
+  return rewrites.slice(0, 8);
+}
 
 // Steal This Structure - generate niche-specific variations from a pattern
 app.post('/api/steal-structure', express.json(), (req, res) => {
@@ -1112,8 +1382,8 @@ function generateStructureVariations(pattern, niche = 'general', topic = '') {
   return variations;
 }
 
-// Title scoring function (with optional trend context)
-function scoreTitle(title, niche = null) {
+// Title scoring function (with optional trend context and custom weights)
+function scoreTitle(title, niche = null, weights = DEFAULT_WEIGHTS) {
   const scores = {
     length: 0,
     clarity: 0,
@@ -1330,10 +1600,24 @@ function scoreTitle(title, niche = null) {
     suggestions.push('Consider: ALL CAPS is overused — try subtler emphasis');
   }
 
-  // Calculate total (cap pattern bonus at 5)
-  const total = Object.values(scores).reduce((a, b) => a + b, 0) + Math.min(5, patternBonus);
+  // Calculate weighted total
+  const weightedScores = {
+    length: scores.length * (weights.length || 1),
+    clarity: scores.clarity * (weights.clarity || 1),
+    emotion: scores.emotion * (weights.emotion || 1),
+    curiosity: scores.curiosity * (weights.curiosity || 1),
+    specificity: scores.specificity * (weights.specificity || 1)
+  };
   
-  // Grade (adjusted for higher ceiling)
+  const rawTotal = Object.values(weightedScores).reduce((a, b) => a + b, 0) + Math.min(5, patternBonus);
+  
+  // Normalize to 100 scale based on weight sum
+  const weightSum = Object.values(weights).reduce((a, b) => a + (b || 1), 0);
+  const maxPossible = (weightSum * 20) + 5; // 20 per category (weighted) + 5 pattern bonus
+  const total = Math.round((rawTotal / maxPossible) * 100);
+  
+  // Grade (based on normalized score)
+  let grade;
   if (total >= 85) grade = 'A+';
   else if (total >= 75) grade = 'A';
   else if (total >= 65) grade = 'B+';
@@ -1351,6 +1635,8 @@ function scoreTitle(title, niche = null) {
     maxScore: 100,
     grade,
     scores,
+    weightedScores,
+    weights,
     breakdown,
     suggestions: [...suggestions.slice(0, 3), ...nicheRecs.slice(0, 2)],
     warnings: warnings.slice(0, 3),
@@ -1565,6 +1851,7 @@ app.get('/api/channels/search', async (req, res) => {
     }
 
     const url = `${YOUTUBE_API_BASE}/search?part=snippet&type=channel&q=${encodeURIComponent(query)}&maxResults=10&key=${YOUTUBE_API_KEY}`;
+    trackQuota('search.list');
     const response = await fetch(url);
     const data = await response.json();
 
@@ -1626,6 +1913,7 @@ app.post('/api/channels/track', express.json(), async (req, res) => {
     }
 
     const url = `${YOUTUBE_API_BASE}/channels?part=snippet,statistics&id=${channelId}&key=${YOUTUBE_API_KEY}`;
+    trackQuota('channels.list');
     const response = await fetch(url);
     const data = await response.json();
 
@@ -1682,6 +1970,7 @@ app.get('/api/channels/:channelId/videos', async (req, res) => {
 
     // Get channel's uploads playlist
     const channelUrl = `${YOUTUBE_API_BASE}/channels?part=contentDetails&id=${channelId}&key=${YOUTUBE_API_KEY}`;
+    trackQuota('channels.list');
     const channelRes = await fetch(channelUrl);
     const channelData = await channelRes.json();
 
@@ -1693,6 +1982,7 @@ app.get('/api/channels/:channelId/videos', async (req, res) => {
 
     // Get videos from uploads playlist
     const videosUrl = `${YOUTUBE_API_BASE}/playlistItems?part=snippet&playlistId=${uploadsPlaylistId}&maxResults=${maxResults}&key=${YOUTUBE_API_KEY}`;
+    trackQuota('playlistItems.list');
     const videosRes = await fetch(videosUrl);
     const videosData = await videosRes.json();
 
@@ -1703,6 +1993,7 @@ app.get('/api/channels/:channelId/videos', async (req, res) => {
     // Get video statistics
     const videoIds = videosData.items.map(v => v.snippet.resourceId.videoId).join(',');
     const statsUrl = `${YOUTUBE_API_BASE}/videos?part=statistics&id=${videoIds}&key=${YOUTUBE_API_KEY}`;
+    trackQuota('videos.list');
     const statsRes = await fetch(statsUrl);
     const statsData = await statsRes.json();
 

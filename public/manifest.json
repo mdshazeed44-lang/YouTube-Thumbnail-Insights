@@ -1,0 +1,37 @@
+{
+  "name": "YouTube Title Analyzer",
+  "short_name": "Title Analyzer",
+  "description": "Analyze trending YouTube titles, discover patterns, and optimize your own titles",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0f0f0f",
+  "theme_color": "#ff0000",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "/icon-192.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["productivity", "utilities"],
+  "shortcuts": [
+    {
+      "name": "Score a Title",
+      "url": "/?tab=scorer",
+      "description": "Jump to the title scorer"
+    },
+    {
+      "name": "View Trending",
+      "url": "/?tab=trending",
+      "description": "See trending titles"
+    }
+  ]
+}
