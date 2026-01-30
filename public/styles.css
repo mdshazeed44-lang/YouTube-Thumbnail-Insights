@@ -940,6 +940,19 @@ select:focus {
   right: 12px;
   font-size: 0.85rem;
   color: var(--text-secondary);
+  transition: color 0.2s ease;
+}
+
+.char-count.optimal {
+  color: var(--success);
+}
+
+.char-count.warning {
+  color: var(--warning);
+}
+
+.char-count.danger {
+  color: var(--accent);
 }
 
 .scorer-actions {

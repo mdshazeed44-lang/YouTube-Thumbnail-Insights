@@ -283,10 +283,22 @@ class TitleAnalyzer {
     document.getElementById('score-btn').addEventListener('click', () => this.scoreTitle());
     document.getElementById('generate-btn').addEventListener('click', () => this.generateVariations());
     
-    // Character count
+    // Character count with visual feedback
     const titleInput = document.getElementById('title-input');
     titleInput.addEventListener('input', () => {
-      document.getElementById('char-count').textContent = titleInput.value.length;
+      const len = titleInput.value.length;
+      const countEl = document.querySelector('.char-count');
+      document.getElementById('char-count').textContent = len;
+      
+      // Update color based on length
+      countEl.classList.remove('optimal', 'warning', 'danger');
+      if (len >= 40 && len <= 60) {
+        countEl.classList.add('optimal');
+      } else if ((len >= 30 && len < 40) || (len > 60 && len <= 70)) {
+        countEl.classList.add('warning');
+      } else if (len > 70) {
+        countEl.classList.add('danger');
+      }
     });
     
     // Enter to score
