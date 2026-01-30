@@ -347,7 +347,9 @@ class TitleAnalyzer {
     });
     document.getElementById('close-videos').addEventListener('click', () => {
       document.getElementById('channel-videos-section').classList.add('hidden');
+      document.getElementById('channel-analysis').classList.add('hidden');
     });
+    document.getElementById('analyze-channel').addEventListener('click', () => this.analyzeChannelTitles());
     
     // Favorites + Score history
     this.loadFavorites();
@@ -1645,6 +1647,74 @@ Scored with YouTube Title Analyzer`;
         this.untrackChannel(btn.dataset.channelId);
       });
     });
+  }
+
+  async analyzeChannelTitles() {
+    const container = document.getElementById('channel-videos');
+    const analysisDiv = document.getElementById('channel-analysis');
+    
+    // Get titles from currently displayed channel videos
+    const titles = [];
+    container.querySelectorAll('.video-title a').forEach(a => {
+      titles.push(a.textContent.trim());
+    });
+
+    if (titles.length === 0) {
+      this.toast('No videos to analyze', 'error');
+      return;
+    }
+
+    const btn = document.getElementById('analyze-channel');
+    btn.disabled = true;
+    btn.textContent = 'Analyzing...';
+
+    try {
+      const res = await fetch('/api/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ titles })
+      });
+      const data = await res.json();
+
+      // Quick summary
+      analysisDiv.innerHTML = `
+        <h4 style="margin-bottom: 12px;">📊 Channel Title Patterns</h4>
+        <div class="channel-analysis-grid">
+          <div class="insight">
+            <span class="insight-value">${data.lengthStats.avg}</span>
+            <span class="insight-label">Avg Length</span>
+          </div>
+          <div class="insight">
+            <span class="insight-value">${data.patterns.emoji.percentage}%</span>
+            <span class="insight-label">Emojis</span>
+          </div>
+          <div class="insight">
+            <span class="insight-value">${data.patterns.numbers.percentage}%</span>
+            <span class="insight-label">Numbers</span>
+          </div>
+          <div class="insight">
+            <span class="insight-value">${data.patterns.questions.percentage}%</span>
+            <span class="insight-label">Questions</span>
+          </div>
+          <div class="insight">
+            <span class="insight-value">${data.patterns.capsWords.percentage}%</span>
+            <span class="insight-label">CAPS</span>
+          </div>
+        </div>
+        <p style="margin-top: 12px; font-size: 0.85rem; color: var(--text-secondary);">
+          Top words: ${data.topWords.slice(0, 5).map(w => w.word).join(', ') || 'N/A'}
+        </p>
+      `;
+      analysisDiv.classList.remove('hidden');
+      this.toast('Channel analysis complete', 'success');
+
+    } catch (e) {
+      console.error('Channel analysis failed:', e);
+      this.toast('Analysis failed', 'error');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '📊 Analyze Titles';
+    }
   }
 
   async viewChannelVideos(channelId) {

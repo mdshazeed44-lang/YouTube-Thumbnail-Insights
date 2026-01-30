@@ -360,8 +360,12 @@
           <div id="channel-videos-section" class="channel-videos-section hidden">
             <div class="section-header">
               <h3>📺 Recent Videos from <span id="viewing-channel">Channel</span></h3>
-              <button id="close-videos" class="btn-icon">✕</button>
+              <div class="section-actions">
+                <button id="analyze-channel" class="btn secondary">📊 Analyze Titles</button>
+                <button id="close-videos" class="btn-icon">✕</button>
+              </div>
             </div>
+            <div id="channel-analysis" class="channel-analysis hidden"></div>
             <div id="channel-videos" class="channel-videos"></div>
           </div>
         </div>
