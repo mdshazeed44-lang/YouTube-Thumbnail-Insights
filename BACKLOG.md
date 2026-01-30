@@ -23,6 +23,7 @@
 - ✅ PWA support (installable, offline mode)
 
 ## Completed Recently
+- ✅ Title Memorability Analyzer (measures how likely viewers will remember and recall titles - chunking analysis based on Miller's Law, distinctive word detection, concrete imagery recognition, rhythm patterns (alliteration/comparisons), emotional word encoding, story elements, named entity detection, recall simulation showing what viewers will likely remember, improvement suggestions)
 - ✅ Title Energy Meter (visual gauge 1-10 from Zen to Explosive, measures title intensity through punctuation/CAPS/power words/emojis, content type matching for 13 content types with ideal energy ranges, energy factors breakdown with combo bonus, adjustment suggestions with one-click apply)
 - ✅ Title Grade Report Card (unified summary view combining all scores - letter grade A+ to F, animated score ring, dimension bars for Core/CTR/Shareability/SEO/Originality/Shelf Life, auto-detected strengths & weaknesses, quick stats row, smart verdict with emoji, copy to clipboard, export as PNG image)
 - ✅ History Statistics Dashboard (toggle stats panel showing average score, best score, total titles scored, trend analysis comparing recent vs older scores, grade distribution visualization, pattern insights detecting your title style, best title display with one-click use, score progress sparkline chart)
