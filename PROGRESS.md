@@ -51,3 +51,6 @@
 - 2026-01-30: Analysis: length distribution chart + word positions
 - 2026-01-30: Trending: sorting + quick-score button
 - 2026-01-30: Trending: Quick Insights panel
+- 2026-01-30: UX: Title filter + keyboard shortcuts modal
+- 2026-01-30: UX: Title tips + best title highlighting
+- 2026-01-30: Demo mode: Sample data when no API key

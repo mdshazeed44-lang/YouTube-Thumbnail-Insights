@@ -319,6 +319,9 @@ class TitleAnalyzer {
     document.getElementById('close-compare').addEventListener('click', () => this.hideCompareMode());
     document.getElementById('run-compare').addEventListener('click', () => this.runComparison());
 
+    // Random title
+    document.getElementById('random-btn').addEventListener('click', () => this.insertRandomTitle());
+
     // Load tracked channels on init
     this.loadTrackedChannels();
   }
@@ -869,6 +872,31 @@ class TitleAnalyzer {
   }
 
   // Compare mode
+  insertRandomTitle() {
+    const examples = [
+      "I Tried This For 30 Days - Here's What Happened",
+      "Why Nobody Talks About This Anymore",
+      "7 Mistakes You're Making Every Day (And How To Fix Them)",
+      "The REAL Reason Behind This Viral Trend",
+      "I Built Something INSANE In My Backyard",
+      "What Happens When You Do THIS For A Week?",
+      "The Ultimate Guide To Mastering Anything [2024]",
+      "5 Things I Wish I Knew Before Starting",
+      "This Changed My Life (Not Clickbait)",
+      "How I Make $5,000/Month With This Simple Method",
+      "The Secret Nobody Wants You To Know 🤫",
+      "Why This Works Better Than You Think",
+      "I Finally Discovered The Truth About This",
+      "Stop Doing THIS Right Now (Seriously)"
+    ];
+    const title = examples[Math.floor(Math.random() * examples.length)];
+    const input = document.getElementById('title-input');
+    input.value = title;
+    document.getElementById('char-count').textContent = title.length;
+    input.focus();
+    this.toast('Random example loaded!', 'info');
+  }
+
   showCompareMode() {
     document.getElementById('compare-mode').classList.remove('hidden');
     document.getElementById('scorer-input-section')?.classList.add('hidden');
