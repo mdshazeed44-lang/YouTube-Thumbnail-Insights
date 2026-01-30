@@ -109,8 +109,41 @@ class TitleAnalyzer {
   // Keyboard shortcuts
   setupKeyboardShortcuts() {
     document.addEventListener('keydown', (e) => {
-      // Don't trigger shortcuts when typing in inputs
+      // Don't trigger shortcuts when typing in inputs (except command palette which captures everything)
       const isInput = ['INPUT', 'TEXTAREA'].includes(e.target.tagName);
+      const isCommandPaletteInput = e.target.id === 'command-palette-input';
+      
+      // Cmd/Ctrl + K to open command palette (works everywhere)
+      if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+        e.preventDefault();
+        this.toggleCommandPalette();
+        return;
+      }
+      
+      // Handle command palette specific shortcuts when it's open
+      if (this.isCommandPaletteOpen) {
+        if (e.key === 'Escape') {
+          e.preventDefault();
+          this.hideCommandPalette();
+          return;
+        }
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          this.selectNextCommand();
+          return;
+        }
+        if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          this.selectPrevCommand();
+          return;
+        }
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          this.executeSelectedCommand();
+          return;
+        }
+        return; // Don't process other shortcuts when palette is open
+      }
       
       // Ctrl/Cmd + number to switch tabs
       if ((e.ctrlKey || e.metaKey) && e.key >= '1' && e.key <= '4') {
@@ -146,8 +179,12 @@ class TitleAnalyzer {
         document.getElementById('channel-videos-section')?.classList.add('hidden');
         this.hideShortcuts();
         this.hideCompareMode();
+        this.hideCommandPalette();
       }
     });
+    
+    // Setup command palette
+    this.setupCommandPalette();
   }
 
   showShortcuts() {
@@ -156,6 +193,235 @@ class TitleAnalyzer {
 
   hideShortcuts() {
     document.getElementById('shortcuts-modal').classList.add('hidden');
+  }
+
+  // ============================================
+  // COMMAND PALETTE (Cmd+K / Ctrl+K)
+  // ============================================
+  
+  setupCommandPalette() {
+    this.isCommandPaletteOpen = false;
+    this.selectedCommandIndex = 0;
+    this.filteredCommands = [];
+    
+    // Define all available commands
+    this.commands = [
+      // Navigation
+      { id: 'nav-trending', name: 'Go to Trending', desc: 'View trending YouTube titles', icon: '🔥', category: 'Navigation', shortcut: ['⌘', '1'], action: () => this.switchTab('trending') },
+      { id: 'nav-crossniche', name: 'Go to Cross-Niche', desc: 'Discover patterns across categories', icon: '🌐', category: 'Navigation', action: () => this.switchTab('crossniche') },
+      { id: 'nav-analysis', name: 'Go to Analysis', desc: 'Deep-dive into title patterns', icon: '📈', category: 'Navigation', shortcut: ['⌘', '2'], action: () => this.switchTab('analysis') },
+      { id: 'nav-scorer', name: 'Go to Score Title', desc: 'Score and optimize your titles', icon: '✨', category: 'Navigation', shortcut: ['⌘', '3'], action: () => this.switchTab('scorer') },
+      { id: 'nav-generator', name: 'Go to Generator', desc: 'Generate titles from video content', icon: '🎬', category: 'Navigation', action: () => this.switchTab('generator') },
+      { id: 'nav-swipefile', name: 'Go to Swipe File', desc: 'Your saved title collection', icon: '📚', category: 'Navigation', action: () => this.switchTab('swipefile') },
+      { id: 'nav-tracker', name: 'Go to Tracker', desc: 'Track competitor channels', icon: '👀', category: 'Navigation', shortcut: ['⌘', '4'], action: () => this.switchTab('tracker') },
+      { id: 'nav-optimizer', name: 'Go to Optimizer', desc: 'Resurrect old video titles', icon: '🔧', category: 'Navigation', action: () => this.switchTab('optimizer') },
+      
+      // Actions - Trending
+      { id: 'action-refresh', name: 'Refresh Trending', desc: 'Fetch latest trending videos', icon: '🔄', category: 'Actions', shortcut: ['⌘', 'R'], action: () => { this.switchTab('trending'); this.loadTrending(); } },
+      { id: 'action-copy-all', name: 'Copy All Titles', desc: 'Copy all trending titles to clipboard', icon: '📋', category: 'Actions', action: () => { this.switchTab('trending'); this.copyAllTitles(); } },
+      { id: 'action-export-csv', name: 'Export to CSV', desc: 'Download titles as CSV file', icon: '📥', category: 'Actions', action: () => { this.switchTab('trending'); document.getElementById('export-csv')?.click(); } },
+      { id: 'action-export-json', name: 'Export to JSON', desc: 'Download data as JSON file', icon: '📦', category: 'Actions', action: () => { this.switchTab('trending'); document.getElementById('export-json')?.click(); } },
+      
+      // Actions - Scorer
+      { id: 'action-score', name: 'Score a Title', desc: 'Analyze and score your title idea', icon: '💯', category: 'Actions', action: () => { this.switchTab('scorer'); document.getElementById('title-input')?.focus(); } },
+      { id: 'action-compare', name: 'Compare Two Titles', desc: 'A/B test two title variations', icon: '⚖️', category: 'Actions', action: () => { this.switchTab('scorer'); this.showCompareMode?.(); } },
+      { id: 'action-brainstorm', name: 'Brainstorm Titles', desc: 'Generate title ideas for a topic', icon: '💡', category: 'Actions', action: () => { this.switchTab('scorer'); this.scrollToSection('brainstormer-section'); } },
+      { id: 'action-templates', name: 'Browse Templates', desc: 'View proven title templates', icon: '📝', category: 'Actions', action: () => { this.switchTab('scorer'); this.scrollToSection('templates-section'); } },
+      { id: 'action-hooks', name: 'Browse Hooks', desc: 'Find powerful opening hooks', icon: '🪝', category: 'Actions', action: () => { this.switchTab('scorer'); this.scrollToSection('hooks-library-section'); } },
+      
+      // Actions - Cross-Niche
+      { id: 'action-scan-niches', name: 'Scan All Niches', desc: 'Discover viral patterns across categories', icon: '🔍', category: 'Actions', action: () => { this.switchTab('crossniche'); document.getElementById('scan-cross-niche')?.click(); } },
+      
+      // Quick Tools
+      { id: 'tool-dark-mode', name: 'Toggle Dark/Light Mode', desc: 'Switch color theme', icon: '🌙', category: 'Quick Tools', action: () => document.getElementById('theme-toggle')?.click() },
+      { id: 'tool-shortcuts', name: 'Keyboard Shortcuts', desc: 'View all keyboard shortcuts', icon: '⌨️', category: 'Quick Tools', shortcut: ['?'], action: () => this.showShortcuts() },
+      { id: 'tool-filter', name: 'Focus Filter', desc: 'Focus the title filter input', icon: '🔎', category: 'Quick Tools', shortcut: ['/'], action: () => { this.switchTab('trending'); document.getElementById('title-filter')?.focus(); } },
+      { id: 'tool-quota', name: 'Check API Quota', desc: 'View YouTube API usage', icon: '📊', category: 'Quick Tools', action: () => this.showQuotaDetails?.() || this.toast('Quota info in header', 'info') },
+      
+      // Swipe File
+      { id: 'swipe-new-folder', name: 'Create Swipe Folder', desc: 'Create a new folder in Swipe File', icon: '📁', category: 'Swipe File', action: () => { this.switchTab('swipefile'); document.getElementById('create-folder-btn')?.click(); } },
+      { id: 'swipe-export', name: 'Export Swipe File', desc: 'Export saved titles as markdown', icon: '📤', category: 'Swipe File', action: () => { this.switchTab('swipefile'); document.getElementById('export-swipefile')?.click(); } },
+    ];
+    
+    // Setup event listeners
+    const backdrop = document.querySelector('.command-palette-backdrop');
+    if (backdrop) {
+      backdrop.addEventListener('click', () => this.hideCommandPalette());
+    }
+    
+    const input = document.getElementById('command-palette-input');
+    if (input) {
+      input.addEventListener('input', (e) => this.filterCommands(e.target.value));
+    }
+    
+    // Initialize filtered commands
+    this.filteredCommands = [...this.commands];
+  }
+  
+  toggleCommandPalette() {
+    if (this.isCommandPaletteOpen) {
+      this.hideCommandPalette();
+    } else {
+      this.showCommandPalette();
+    }
+  }
+  
+  showCommandPalette() {
+    const palette = document.getElementById('command-palette');
+    const input = document.getElementById('command-palette-input');
+    
+    if (!palette) return;
+    
+    palette.classList.remove('hidden');
+    this.isCommandPaletteOpen = true;
+    this.selectedCommandIndex = 0;
+    this.filteredCommands = [...this.commands];
+    
+    // Clear and focus input
+    if (input) {
+      input.value = '';
+      setTimeout(() => input.focus(), 50);
+    }
+    
+    this.renderCommandResults();
+  }
+  
+  hideCommandPalette() {
+    const palette = document.getElementById('command-palette');
+    if (palette) {
+      palette.classList.add('hidden');
+    }
+    this.isCommandPaletteOpen = false;
+  }
+  
+  filterCommands(query) {
+    const q = query.toLowerCase().trim();
+    
+    if (!q) {
+      this.filteredCommands = [...this.commands];
+    } else {
+      this.filteredCommands = this.commands.filter(cmd => {
+        const nameMatch = cmd.name.toLowerCase().includes(q);
+        const descMatch = cmd.desc.toLowerCase().includes(q);
+        const categoryMatch = cmd.category.toLowerCase().includes(q);
+        return nameMatch || descMatch || categoryMatch;
+      });
+      
+      // Sort by relevance (name match first)
+      this.filteredCommands.sort((a, b) => {
+        const aName = a.name.toLowerCase().includes(q) ? 0 : 1;
+        const bName = b.name.toLowerCase().includes(q) ? 0 : 1;
+        return aName - bName;
+      });
+    }
+    
+    this.selectedCommandIndex = 0;
+    this.renderCommandResults();
+  }
+  
+  renderCommandResults() {
+    const resultsContainer = document.getElementById('command-palette-results');
+    if (!resultsContainer) return;
+    
+    if (this.filteredCommands.length === 0) {
+      resultsContainer.innerHTML = `
+        <div class="command-palette-empty">
+          <div class="command-palette-empty-icon">🔍</div>
+          <div>No commands found</div>
+        </div>
+      `;
+      return;
+    }
+    
+    // Group commands by category
+    const grouped = {};
+    this.filteredCommands.forEach((cmd, index) => {
+      if (!grouped[cmd.category]) {
+        grouped[cmd.category] = [];
+      }
+      grouped[cmd.category].push({ ...cmd, globalIndex: index });
+    });
+    
+    let html = '';
+    for (const [category, commands] of Object.entries(grouped)) {
+      html += `<div class="command-palette-group">`;
+      html += `<div class="command-palette-group-title">${category}</div>`;
+      
+      for (const cmd of commands) {
+        const isSelected = cmd.globalIndex === this.selectedCommandIndex;
+        const shortcutHtml = cmd.shortcut 
+          ? `<div class="command-item-shortcut">${cmd.shortcut.map(k => `<kbd>${k}</kbd>`).join('')}</div>`
+          : '';
+        
+        html += `
+          <div class="command-palette-item ${isSelected ? 'selected' : ''}" 
+               data-index="${cmd.globalIndex}" 
+               onclick="window.analyzer.executeCommand(${cmd.globalIndex})">
+            <div class="command-item-icon">${cmd.icon}</div>
+            <div class="command-item-text">
+              <div class="command-item-name">${cmd.name}</div>
+              <div class="command-item-desc">${cmd.desc}</div>
+            </div>
+            ${shortcutHtml}
+          </div>
+        `;
+      }
+      
+      html += `</div>`;
+    }
+    
+    resultsContainer.innerHTML = html;
+    
+    // Scroll selected into view
+    const selected = resultsContainer.querySelector('.command-palette-item.selected');
+    if (selected) {
+      selected.scrollIntoView({ block: 'nearest' });
+    }
+  }
+  
+  selectNextCommand() {
+    if (this.filteredCommands.length === 0) return;
+    this.selectedCommandIndex = (this.selectedCommandIndex + 1) % this.filteredCommands.length;
+    this.renderCommandResults();
+  }
+  
+  selectPrevCommand() {
+    if (this.filteredCommands.length === 0) return;
+    this.selectedCommandIndex = (this.selectedCommandIndex - 1 + this.filteredCommands.length) % this.filteredCommands.length;
+    this.renderCommandResults();
+  }
+  
+  executeSelectedCommand() {
+    if (this.filteredCommands.length === 0) return;
+    this.executeCommand(this.selectedCommandIndex);
+  }
+  
+  executeCommand(index) {
+    const cmd = this.filteredCommands[index];
+    if (!cmd) return;
+    
+    this.hideCommandPalette();
+    
+    // Small delay to let palette close animation finish
+    setTimeout(() => {
+      if (cmd.action) {
+        cmd.action();
+      }
+    }, 50);
+  }
+  
+  switchTab(tabId) {
+    const tab = document.querySelector(`.tab[data-tab="${tabId}"]`);
+    if (tab) {
+      tab.click();
+    }
+  }
+  
+  scrollToSection(sectionId) {
+    const section = document.getElementById(sectionId);
+    if (section) {
+      section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
   }
 
   copyAllTitles() {
