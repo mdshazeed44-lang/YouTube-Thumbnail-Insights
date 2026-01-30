@@ -23,6 +23,7 @@
 - ✅ PWA support (installable, offline mode)
 
 ## Completed Recently
+- ✅ Title Grade Report Card (unified summary view combining all scores - letter grade A+ to F, animated score ring, dimension bars for Core/CTR/Shareability/SEO/Originality/Shelf Life, auto-detected strengths & weaknesses, quick stats row, smart verdict with emoji, copy to clipboard, export as PNG image)
 - ✅ History Statistics Dashboard (toggle stats panel showing average score, best score, total titles scored, trend analysis comparing recent vs older scores, grade distribution visualization, pattern insights detecting your title style, best title display with one-click use, score progress sparkline chart)
 - ✅ Target Audience Analyzer (WHO will this title attract - demographics prediction for 5 age groups, viewer intent classification, content expectations detection, interest cloud, niche alignment scoring, targeting insights)
 - ✅ Psychology Deep Dive (explains WHY titles work psychologically - detects 10 cognitive biases with detailed explanations, questions planted in viewer's mind, emotional responses triggered, implicit promises made, psychological hooks used, educational insights and suggestions)
