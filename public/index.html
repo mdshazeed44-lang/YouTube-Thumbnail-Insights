@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>YouTube Title Analyzer</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <h1>📊 YouTube Title Analyzer</h1>
+      <p class="subtitle">Discover what makes trending titles work</p>
+    </header>
+
+    <nav class="tabs">
+      <button class="tab active" data-tab="trending">🔥 Trending</button>
+      <button class="tab" data-tab="analysis">📈 Analysis</button>
+      <button class="tab" data-tab="scorer">✨ Score Title</button>
+      <button class="tab" data-tab="tracker">👀 Tracker</button>
+    </nav>
+
+    <main class="content">
+      <!-- Trending Tab -->
+      <section id="trending" class="tab-content active">
+        <div class="controls">
+          <div class="control-group">
+            <label for="region">Region</label>
+            <select id="region">
+              <option value="US">United States</option>
+            </select>
+          </div>
+          <div class="control-group">
+            <label for="category">Category</label>
+            <select id="category">
+              <option value="">All Categories</option>
+            </select>
+          </div>
+          <button id="refresh-btn" class="btn primary">
+            <span class="btn-text">Refresh</span>
+            <span class="spinner hidden"></span>
+          </button>
+        </div>
+
+        <div class="stats-bar">
+          <div class="stat">
+            <span class="stat-value" id="video-count">0</span>
+            <span class="stat-label">Videos</span>
+          </div>
+          <div class="stat">
+            <span class="stat-value" id="avg-title-length">0</span>
+            <span class="stat-label">Avg Title Length</span>
+          </div>
+          <div class="stat">
+            <span class="stat-value" id="emoji-count">0%</span>
+            <span class="stat-label">Use Emojis</span>
+          </div>
+          <div class="stat">
+            <span class="stat-value" id="number-count">0%</span>
+            <span class="stat-label">Have Numbers</span>
+          </div>
+        </div>
+
+        <div id="api-warning" class="warning hidden">
+          ⚠️ YouTube API key not configured. Set YOUTUBE_API_KEY environment variable.
+        </div>
+
+        <div id="video-list" class="video-list">
+          <div class="loading">Loading trending videos...</div>
+        </div>
+      </section>
+
+      <!-- Analysis Tab -->
+      <section id="analysis" class="tab-content">
+        <div class="analysis-placeholder">
+          <h2>📈 Pattern Analysis</h2>
+          <p>Coming in Phase 2</p>
+          <ul>
+            <li>Word frequency heatmaps</li>
+            <li>Common phrase patterns</li>
+            <li>Title structure analysis</li>
+            <li>Emoji usage trends</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- Scorer Tab -->
+      <section id="scorer" class="tab-content">
+        <div class="analysis-placeholder">
+          <h2>✨ Title Scorer</h2>
+          <p>Coming in Phase 3</p>
+          <ul>
+            <li>Score your title ideas</li>
+            <li>Get improvement suggestions</li>
+            <li>Generate title variations</li>
+            <li>A/B test recommendations</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- Tracker Tab -->
+      <section id="tracker" class="tab-content">
+        <div class="analysis-placeholder">
+          <h2>👀 Competitor Tracker</h2>
+          <p>Coming in Phase 4</p>
+          <ul>
+            <li>Track competitor channels</li>
+            <li>Title change history</li>
+            <li>Performance correlation</li>
+            <li>New video alerts</li>
+          </ul>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p>Last updated: <span id="last-updated">Never</span></p>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
