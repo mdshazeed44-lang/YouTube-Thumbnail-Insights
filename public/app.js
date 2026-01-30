@@ -1704,6 +1704,9 @@ class TitleAnalyzer {
       this.renderScoreResults(data);
       document.getElementById('score-results').classList.remove('hidden');
       this.addToScoreHistory(data);
+      
+      // Fetch and display What If suggestions
+      this.fetchWhatIf(title);
 
     } catch (e) {
       console.error('Scoring failed:', e);
@@ -2037,6 +2040,110 @@ class TitleAnalyzer {
         barFill.style.background = 'linear-gradient(90deg, #f97316, #ef4444)';
       }
     }
+  }
+
+  // What If Score Simulator
+  async fetchWhatIf(title) {
+    const section = document.getElementById('whatif-section');
+    const list = document.getElementById('whatif-list');
+    const potentialEl = document.getElementById('whatif-potential');
+    const gainEl = document.getElementById('whatif-gain');
+    
+    if (!section || !title) return;
+    
+    try {
+      const niche = document.getElementById('target-niche')?.value || '';
+      const weights = this.getCustomWeights();
+      
+      const res = await fetch('/api/whatif', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, niche, weights })
+      });
+      
+      const data = await res.json();
+      
+      if (data.error) {
+        section.classList.add('hidden');
+        return;
+      }
+      
+      // Only show if there are improvements
+      if (!data.improvements || data.improvements.length === 0) {
+        list.innerHTML = `
+          <div class="whatif-empty">
+            <div class="whatif-empty-icon">🎉</div>
+            Your title is already well-optimized!
+          </div>
+        `;
+        potentialEl.textContent = data.currentScore;
+        gainEl.textContent = '';
+        section.classList.remove('hidden');
+        return;
+      }
+      
+      // Update potential score
+      potentialEl.textContent = data.maxPotentialScore;
+      gainEl.textContent = data.potentialGain > 0 ? `(+${data.potentialGain})` : '';
+      gainEl.style.display = data.potentialGain > 0 ? 'inline' : 'none';
+      
+      // Render improvements
+      list.innerHTML = data.improvements.map((imp, idx) => `
+        <div class="whatif-item" data-index="${idx}" data-title="${this.escapeHtml(imp.newTitle)}">
+          <div class="whatif-item-left">
+            <span class="whatif-icon">${imp.icon}</span>
+            <div>
+              <span class="whatif-label">${imp.label}</span>
+              <div class="whatif-preview">"${this.truncate(imp.newTitle, 50)}"</div>
+            </div>
+          </div>
+          <span class="whatif-gain-badge">${imp.gain}</span>
+        </div>
+      `).join('');
+      
+      // Add click handlers
+      list.querySelectorAll('.whatif-item').forEach(item => {
+        item.addEventListener('click', () => this.applyWhatIfImprovement(item));
+      });
+      
+      section.classList.remove('hidden');
+      
+    } catch (e) {
+      console.error('What-if fetch failed:', e);
+      section.classList.add('hidden');
+    }
+  }
+  
+  async applyWhatIfImprovement(item) {
+    const newTitle = item.dataset.title;
+    if (!newTitle) return;
+    
+    // Add animation
+    item.classList.add('applying');
+    
+    // Update input field
+    const input = document.getElementById('title-input');
+    input.value = newTitle;
+    
+    // Update char count
+    document.getElementById('char-count').textContent = newTitle.length;
+    
+    // Re-score the title
+    setTimeout(async () => {
+      await this.scoreTitle();
+      item.classList.remove('applying');
+      this.toast('Title updated! Re-scored.', 'success');
+    }, 300);
+  }
+  
+  escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML.replace(/"/g, '&quot;');
+  }
+  
+  truncate(str, len) {
+    return str.length > len ? str.substring(0, len) + '...' : str;
   }
 
   async generateVariations() {

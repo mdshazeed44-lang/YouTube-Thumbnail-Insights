@@ -1115,6 +1115,166 @@ app.post('/api/score', express.json(), (req, res) => {
   }
 });
 
+// "What If" Score Simulator - show potential improvements
+app.post('/api/whatif', express.json(), (req, res) => {
+  try {
+    const { title, niche, weights } = req.body;
+    
+    if (!title || typeof title !== 'string') {
+      return res.status(400).json({ error: 'title string is required' });
+    }
+
+    const customWeights = weights ? { ...DEFAULT_WEIGHTS, ...weights } : DEFAULT_WEIGHTS;
+    const currentScore = scoreTitle(title, niche, customWeights);
+    const improvements = [];
+    
+    const cleanTitle = title.trim();
+    const lowerTitle = cleanTitle.toLowerCase();
+    
+    // Helper to test improvement
+    const testImprovement = (newTitle, label, icon) => {
+      const newScore = scoreTitle(newTitle, niche, customWeights);
+      const gain = newScore.score - currentScore.score;
+      if (gain > 0) {
+        return { label, icon, gain, newTitle, newScore: newScore.score };
+      }
+      return null;
+    };
+    
+    // Check for emoji
+    const hasEmoji = /[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/u.test(cleanTitle);
+    if (!hasEmoji) {
+      const testEmojis = ['🔥', '💡', '✨', '🚀', '⚡'];
+      for (const emoji of testEmojis) {
+        const result = testImprovement(`${cleanTitle} ${emoji}`, `Add ${emoji} emoji`, '😀');
+        if (result) {
+          improvements.push(result);
+          break;
+        }
+      }
+    }
+    
+    // Check for number
+    const hasNumber = /\d/.test(cleanTitle);
+    if (!hasNumber) {
+      const result = testImprovement(`5 ${cleanTitle}`, 'Add a number (e.g., "5 Ways...")', '🔢');
+      if (result) improvements.push(result);
+    }
+    
+    // Check for question
+    const hasQuestion = cleanTitle.includes('?');
+    if (!hasQuestion) {
+      const result = testImprovement(`${cleanTitle}?`, 'Make it a question', '❓');
+      if (result) improvements.push(result);
+    }
+    
+    // Check for year
+    const hasYear = /20\d{2}/.test(cleanTitle);
+    if (!hasYear) {
+      const result = testImprovement(`${cleanTitle} (2026)`, 'Add current year', '📅');
+      if (result) improvements.push(result);
+    }
+    
+    // Check for brackets
+    const hasBrackets = /[\[\(]/.test(cleanTitle);
+    if (!hasBrackets) {
+      const result = testImprovement(`${cleanTitle} [Must See]`, 'Add brackets (e.g., [Guide])', '📎');
+      if (result) improvements.push(result);
+    }
+    
+    // Check length optimization
+    const len = cleanTitle.length;
+    if (len < 35) {
+      const result = testImprovement(`${cleanTitle} - Here's What Happened`, 'Make it longer (40-60 chars optimal)', '📏');
+      if (result) improvements.push(result);
+    } else if (len > 70) {
+      const shortened = cleanTitle.substring(0, 55) + '...';
+      const words = cleanTitle.split(' ').slice(0, -2).join(' ');
+      if (words.length >= 40 && words.length <= 60) {
+        const result = testImprovement(words, `Shorten to ~${words.length} chars`, '✂️');
+        if (result) improvements.push(result);
+      }
+    }
+    
+    // Check for power words
+    const powerWords = ['amazing', 'incredible', 'secret', 'ultimate', 'revealed', 'truth', 'shocking'];
+    const hasPowerWord = powerWords.some(w => lowerTitle.includes(w));
+    if (!hasPowerWord) {
+      const testWords = [
+        { word: 'SECRET', prefix: 'The ' },
+        { word: 'ULTIMATE', prefix: 'The ' },
+        { word: 'Amazing', suffix: ' Results' }
+      ];
+      for (const test of testWords) {
+        const newTitle = test.prefix 
+          ? `${test.prefix}${test.word} ${cleanTitle}` 
+          : `${cleanTitle}: ${test.word}${test.suffix || ''}`;
+        const result = testImprovement(newTitle, `Add power word "${test.word}"`, '⚡');
+        if (result) {
+          improvements.push(result);
+          break;
+        }
+      }
+    }
+    
+    // Check for "How to" pattern
+    const hasHowTo = /^(how|why|what)/i.test(cleanTitle);
+    if (!hasHowTo && !hasQuestion) {
+      const result = testImprovement(`How To ${cleanTitle}`, 'Start with "How To"', '🎯');
+      if (result) improvements.push(result);
+    }
+    
+    // Check for colon (topic: detail structure)
+    const hasColon = cleanTitle.includes(':');
+    if (!hasColon && cleanTitle.length > 30) {
+      const midPoint = Math.floor(cleanTitle.length / 2);
+      const spaceIndex = cleanTitle.indexOf(' ', midPoint);
+      if (spaceIndex > 0) {
+        const withColon = cleanTitle.substring(0, spaceIndex) + ':' + cleanTitle.substring(spaceIndex);
+        const result = testImprovement(withColon, 'Add colon structure', '📝');
+        if (result) improvements.push(result);
+      }
+    }
+    
+    // Check for capitalization improvement
+    if (cleanTitle === cleanTitle.toLowerCase()) {
+      const properCase = cleanTitle.split(' ')
+        .map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+        .join(' ');
+      const result = testImprovement(properCase, 'Use proper capitalization', '🔤');
+      if (result) improvements.push(result);
+    }
+    
+    // Sort by gain (highest first) and limit to top 5
+    improvements.sort((a, b) => b.gain - a.gain);
+    const topImprovements = improvements.slice(0, 6);
+    
+    // Calculate max potential score
+    let maxPotentialTitle = cleanTitle;
+    let maxPotentialScore = currentScore.score;
+    for (const imp of topImprovements.slice(0, 3)) {
+      const test = scoreTitle(imp.newTitle, niche, customWeights);
+      if (test.score > maxPotentialScore) {
+        maxPotentialScore = test.score;
+        maxPotentialTitle = imp.newTitle;
+      }
+    }
+    
+    res.json({
+      currentTitle: cleanTitle,
+      currentScore: currentScore.score,
+      currentGrade: currentScore.grade,
+      improvements: topImprovements,
+      maxPotentialScore,
+      maxPotentialTitle,
+      potentialGain: maxPotentialScore - currentScore.score
+    });
+  } catch (error) {
+    console.error('What-if error:', error);
+    res.status(500).json({ error: 'What-if analysis failed' });
+  }
+});
+
 // Get weight presets for different niches
 app.get('/api/score/presets', (req, res) => {
   res.json({

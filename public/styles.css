@@ -5574,3 +5574,159 @@ select:focus {
     width: 100%;
   }
 }
+
+/* ============================================
+   WHAT IF SCORE SIMULATOR
+   ============================================ */
+
+.whatif-section {
+  margin-top: 20px;
+  padding: 16px;
+  background: linear-gradient(135deg, var(--bg-secondary), var(--bg-tertiary));
+  border-radius: 12px;
+  border: 1px solid var(--border);
+}
+
+.whatif-section h4 {
+  margin: 0 0 4px 0;
+  font-size: 1rem;
+  color: var(--text-primary);
+}
+
+.whatif-section .section-desc {
+  margin: 0 0 16px 0;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.whatif-summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 16px;
+  padding: 12px;
+  background: var(--bg-primary);
+  border-radius: 8px;
+}
+
+.whatif-potential {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.potential-label {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+
+.potential-value {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--success);
+}
+
+.potential-gain {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--success);
+  opacity: 0.9;
+}
+
+.whatif-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.whatif-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 14px;
+  background: var(--bg-primary);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.whatif-item:hover {
+  border-color: var(--accent);
+  transform: translateX(4px);
+  box-shadow: 0 2px 8px rgba(255, 0, 0, 0.1);
+}
+
+.whatif-item-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+}
+
+.whatif-icon {
+  font-size: 1.2rem;
+  flex-shrink: 0;
+}
+
+.whatif-label {
+  font-size: 0.9rem;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.whatif-gain-badge {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  background: linear-gradient(135deg, var(--success), #27ae60);
+  color: white;
+  font-size: 0.85rem;
+  font-weight: 600;
+  border-radius: 20px;
+  flex-shrink: 0;
+}
+
+.whatif-gain-badge::before {
+  content: '+';
+}
+
+.whatif-preview {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  margin-top: 4px;
+  font-style: italic;
+  display: none;
+}
+
+.whatif-item:hover .whatif-preview {
+  display: block;
+}
+
+.whatif-empty {
+  text-align: center;
+  padding: 20px;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
+.whatif-empty-icon {
+  font-size: 2rem;
+  margin-bottom: 8px;
+  opacity: 0.5;
+}
+
+/* Animation for applying improvements */
+@keyframes whatifApply {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.05); background: rgba(46, 204, 113, 0.2); }
+  100% { transform: scale(1); }
+}
+
+.whatif-item.applying {
+  animation: whatifApply 0.3s ease;
+}
