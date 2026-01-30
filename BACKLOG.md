@@ -23,6 +23,7 @@
 - ✅ PWA support (installable, offline mode)
 
 ## Completed Recently
+- ✅ Enhanced Status Bar - Persistent footer showing live stats: API quota usage (mini progress bar + detailed modal), titles scored today, tracked channels count, swipe file items; auto-refresh, responsive mobile design
 - ✅ Command Palette (⌘/Ctrl+K) - Modern quick-access interface with fuzzy search, keyboard navigation, categorized commands (Navigation, Actions, Quick Tools, Swipe File), shortcut hints
 - ✅ Clickbait/Authenticity Meter (measures clickbait level 0-100 with visual spectrum, detects clickbait vs authenticity indicators, audience fit analysis, content type recommendations)
 - ✅ Speakability Analyzer (how easy is the title to say aloud - syllable count, rhythm analysis, tricky sounds detection, speaking guide with time/words/rhythm, clean version for speech, A+-F grading, improvement suggestions)

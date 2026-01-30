@@ -134,3 +134,4 @@
 - 2026-01-30: Optimizer: Old Video Title Optimizer (Resurrection Engine) - scan any channel's back catalog (up to 200 videos), score every title, identify underperformers with potential, generate AI-powered title suggestions, prioritize fixes by impact, export full Title Audit Report as markdown
 - 2026-01-30: Tracker: A/B Test Tracker with performance tracking (stores views at change, tracks views gained, detects reverts, analyzes change types, aggregates learnings on what patterns work best)
 - 2026-01-30: UX: Command Palette (⌘/Ctrl+K) - quick access to all actions, navigation, and tools with fuzzy search, keyboard nav, categorized commands
+- 2026-01-30: UX: Enhanced Status Bar - persistent footer with live stats (API quota with mini progress bar, titles scored today, tracked channels count, swipe file items), clickable quota section opens detailed modal with usage breakdown and 7-day history, auto-refreshes every 60 seconds, responsive mobile design
