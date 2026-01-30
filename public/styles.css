@@ -1099,6 +1099,24 @@ select:focus {
   color: var(--success);
 }
 
+.btn-copy-variations {
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  padding: 4px 6px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 0.7rem;
+  transition: all 0.2s ease;
+  margin-left: 2px;
+}
+
+.btn-copy-variations:hover {
+  border-color: var(--success);
+  color: var(--success);
+  background: rgba(46, 204, 113, 0.1);
+}
+
 .btn-quick-score,
 .btn-favorite {
   background: none;

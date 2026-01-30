@@ -744,6 +744,52 @@ class TitleAnalyzer {
     }
   }
 
+  // Copy with A/B variations
+  async copyWithVariations(title) {
+    const variations = this.generateQuickVariations(title);
+    const text = `Original: ${title}\n\nA/B Test Variations:\n${variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}`;
+    
+    try {
+      await navigator.clipboard.writeText(text);
+      this.toast(`Copied title + ${variations.length} variations!`, 'success');
+    } catch (e) {
+      this.toast('Failed to copy', 'error');
+    }
+  }
+
+  generateQuickVariations(title) {
+    const variations = [];
+    
+    // Add number if missing
+    if (!/\d/.test(title)) {
+      variations.push(title.replace(/^(\w+)/, '7 $1'));
+    }
+    
+    // Add emoji if missing
+    if (!/[\u{1F300}-\u{1F9FF}]/u.test(title)) {
+      variations.push(title + ' 🔥');
+    }
+    
+    // Make it a question if not already
+    if (!title.includes('?')) {
+      variations.push('Why ' + title.charAt(0).toLowerCase() + title.slice(1) + '?');
+    }
+    
+    // Add bracket context if missing
+    if (!/[\[\(]/.test(title)) {
+      variations.push(title + ' [2024]');
+    }
+    
+    // Capitalize first word
+    if (!/^[A-Z]{2,}/.test(title)) {
+      const words = title.split(' ');
+      words[0] = words[0].toUpperCase();
+      variations.push(words.join(' '));
+    }
+    
+    return variations.slice(0, 4);
+  }
+
   setupTabs() {
     document.querySelectorAll('.tab').forEach(tab => {
       tab.addEventListener('click', () => {
@@ -1113,6 +1159,7 @@ class TitleAnalyzer {
                   ${this.escapeHtml(video.title)}
                 </a>
                 <button class="btn-copy" data-title="${this.escapeHtml(video.title)}" title="Copy title">📋</button>
+                <button class="btn-copy-variations" data-title="${this.escapeHtml(video.title)}" title="Copy with A/B variations">📋+</button>
                 <button class="btn-quick-score" data-title="${this.escapeHtml(video.title)}" title="Score this title">✨</button>
                 <button class="btn-favorite ${isFavorite ? 'active' : ''}" data-title="${this.escapeHtml(video.title)}" title="${isFavorite ? 'Remove from favorites' : 'Add to favorites'}">${isFavorite ? '⭐' : '☆'}</button>
               </h3>
@@ -1138,6 +1185,15 @@ class TitleAnalyzer {
         e.preventDefault();
         e.stopPropagation();
         this.copyToClipboard(btn.dataset.title, btn);
+      });
+    });
+    
+    // Add copy with variations handlers
+    videoList.querySelectorAll('.btn-copy-variations').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        this.copyWithVariations(btn.dataset.title);
       });
     });
 
