@@ -695,6 +695,212 @@ function generateVariations(input) {
   })).sort((a, b) => b.score - a.score);
 }
 
+// Tracked channels storage (in-memory, persisted to file)
+const TRACKED_FILE = path.join(__dirname, 'data', 'tracked-channels.json');
+let trackedChannels = [];
+
+// Load tracked channels
+function loadTrackedChannels() {
+  try {
+    if (fs.existsSync(TRACKED_FILE)) {
+      trackedChannels = JSON.parse(fs.readFileSync(TRACKED_FILE, 'utf8'));
+    }
+  } catch (e) {
+    console.error('Failed to load tracked channels:', e);
+    trackedChannels = [];
+  }
+}
+
+// Save tracked channels
+function saveTrackedChannels() {
+  try {
+    const dir = path.dirname(TRACKED_FILE);
+    if (!fs.existsSync(dir)) {
+      fs.mkdirSync(dir, { recursive: true });
+    }
+    fs.writeFileSync(TRACKED_FILE, JSON.stringify(trackedChannels, null, 2));
+  } catch (e) {
+    console.error('Failed to save tracked channels:', e);
+  }
+}
+
+// Initialize tracked channels
+loadTrackedChannels();
+
+// Search for channels
+app.get('/api/channels/search', async (req, res) => {
+  try {
+    if (!YOUTUBE_API_KEY) {
+      return res.status(500).json({ error: 'YouTube API key not configured' });
+    }
+
+    const query = req.query.q;
+    if (!query) {
+      return res.status(400).json({ error: 'Query parameter q is required' });
+    }
+
+    const url = `${YOUTUBE_API_BASE}/search?part=snippet&type=channel&q=${encodeURIComponent(query)}&maxResults=10&key=${YOUTUBE_API_KEY}`;
+    const response = await fetch(url);
+    const data = await response.json();
+
+    if (data.error) {
+      return res.status(400).json({ error: data.error.message });
+    }
+
+    const channels = data.items.map(item => ({
+      id: item.id.channelId,
+      title: item.snippet.title,
+      description: item.snippet.description?.substring(0, 150) || '',
+      thumbnail: item.snippet.thumbnails.default?.url || '',
+      isTracked: trackedChannels.some(c => c.id === item.id.channelId)
+    }));
+
+    res.json({ channels });
+  } catch (error) {
+    console.error('Channel search error:', error);
+    res.status(500).json({ error: 'Failed to search channels' });
+  }
+});
+
+// Get tracked channels
+app.get('/api/channels/tracked', (req, res) => {
+  res.json({ channels: trackedChannels });
+});
+
+// Track a channel
+app.post('/api/channels/track', express.json(), async (req, res) => {
+  try {
+    const { channelId } = req.body;
+    
+    if (!channelId) {
+      return res.status(400).json({ error: 'channelId is required' });
+    }
+
+    // Check if already tracked
+    if (trackedChannels.some(c => c.id === channelId)) {
+      return res.status(400).json({ error: 'Channel already tracked' });
+    }
+
+    // Get channel details
+    if (!YOUTUBE_API_KEY) {
+      return res.status(500).json({ error: 'YouTube API key not configured' });
+    }
+
+    const url = `${YOUTUBE_API_BASE}/channels?part=snippet,statistics&id=${channelId}&key=${YOUTUBE_API_KEY}`;
+    const response = await fetch(url);
+    const data = await response.json();
+
+    if (data.error || !data.items || data.items.length === 0) {
+      return res.status(400).json({ error: 'Channel not found' });
+    }
+
+    const channel = data.items[0];
+    const tracked = {
+      id: channelId,
+      title: channel.snippet.title,
+      thumbnail: channel.snippet.thumbnails.default?.url || '',
+      subscriberCount: parseInt(channel.statistics.subscriberCount) || 0,
+      videoCount: parseInt(channel.statistics.videoCount) || 0,
+      addedAt: new Date().toISOString(),
+      lastChecked: null,
+      videos: []
+    };
+
+    trackedChannels.push(tracked);
+    saveTrackedChannels();
+
+    res.json({ success: true, channel: tracked });
+  } catch (error) {
+    console.error('Track channel error:', error);
+    res.status(500).json({ error: 'Failed to track channel' });
+  }
+});
+
+// Untrack a channel
+app.delete('/api/channels/track/:channelId', (req, res) => {
+  const { channelId } = req.params;
+  const index = trackedChannels.findIndex(c => c.id === channelId);
+  
+  if (index === -1) {
+    return res.status(404).json({ error: 'Channel not tracked' });
+  }
+
+  trackedChannels.splice(index, 1);
+  saveTrackedChannels();
+  
+  res.json({ success: true });
+});
+
+// Get recent videos from a channel
+app.get('/api/channels/:channelId/videos', async (req, res) => {
+  try {
+    if (!YOUTUBE_API_KEY) {
+      return res.status(500).json({ error: 'YouTube API key not configured' });
+    }
+
+    const { channelId } = req.params;
+    const maxResults = Math.min(parseInt(req.query.limit) || 15, 50);
+
+    // Get channel's uploads playlist
+    const channelUrl = `${YOUTUBE_API_BASE}/channels?part=contentDetails&id=${channelId}&key=${YOUTUBE_API_KEY}`;
+    const channelRes = await fetch(channelUrl);
+    const channelData = await channelRes.json();
+
+    if (!channelData.items || channelData.items.length === 0) {
+      return res.status(404).json({ error: 'Channel not found' });
+    }
+
+    const uploadsPlaylistId = channelData.items[0].contentDetails.relatedPlaylists.uploads;
+
+    // Get videos from uploads playlist
+    const videosUrl = `${YOUTUBE_API_BASE}/playlistItems?part=snippet&playlistId=${uploadsPlaylistId}&maxResults=${maxResults}&key=${YOUTUBE_API_KEY}`;
+    const videosRes = await fetch(videosUrl);
+    const videosData = await videosRes.json();
+
+    if (videosData.error) {
+      return res.status(400).json({ error: videosData.error.message });
+    }
+
+    // Get video statistics
+    const videoIds = videosData.items.map(v => v.snippet.resourceId.videoId).join(',');
+    const statsUrl = `${YOUTUBE_API_BASE}/videos?part=statistics&id=${videoIds}&key=${YOUTUBE_API_KEY}`;
+    const statsRes = await fetch(statsUrl);
+    const statsData = await statsRes.json();
+
+    const statsMap = {};
+    (statsData.items || []).forEach(v => {
+      statsMap[v.id] = v.statistics;
+    });
+
+    const videos = videosData.items.map(item => {
+      const videoId = item.snippet.resourceId.videoId;
+      const stats = statsMap[videoId] || {};
+      return {
+        id: videoId,
+        title: item.snippet.title,
+        publishedAt: item.snippet.publishedAt,
+        thumbnail: item.snippet.thumbnails.medium?.url || item.snippet.thumbnails.default?.url,
+        viewCount: parseInt(stats.viewCount) || 0,
+        likeCount: parseInt(stats.likeCount) || 0,
+        commentCount: parseInt(stats.commentCount) || 0
+      };
+    });
+
+    // Update tracked channel's videos
+    const trackedIndex = trackedChannels.findIndex(c => c.id === channelId);
+    if (trackedIndex !== -1) {
+      trackedChannels[trackedIndex].lastChecked = new Date().toISOString();
+      trackedChannels[trackedIndex].videos = videos.slice(0, 5);
+      saveTrackedChannels();
+    }
+
+    res.json({ videos, channelId });
+  } catch (error) {
+    console.error('Channel videos error:', error);
+    res.status(500).json({ error: 'Failed to fetch channel videos' });
+  }
+});
+
 // Serve the dashboard
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));

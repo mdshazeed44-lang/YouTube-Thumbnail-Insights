@@ -196,15 +196,36 @@
 
       <!-- Tracker Tab -->
       <section id="tracker" class="tab-content">
-        <div class="analysis-placeholder">
-          <h2>👀 Competitor Tracker</h2>
-          <p>Coming in Phase 4</p>
-          <ul>
-            <li>Track competitor channels</li>
-            <li>Title change history</li>
-            <li>Performance correlation</li>
-            <li>New video alerts</li>
-          </ul>
+        <div class="tracker-container">
+          <!-- Search Section -->
+          <div class="tracker-search">
+            <h2>👀 Competitor Tracker</h2>
+            <p class="section-desc">Track channels and analyze their title strategies</p>
+            
+            <div class="search-bar">
+              <input type="text" id="channel-search" placeholder="Search for a channel...">
+              <button id="search-channels-btn" class="btn primary">Search</button>
+            </div>
+            
+            <div id="channel-search-results" class="channel-search-results hidden"></div>
+          </div>
+
+          <!-- Tracked Channels -->
+          <div class="tracked-section">
+            <h3>📌 Tracked Channels (<span id="tracked-count">0</span>)</h3>
+            <div id="tracked-channels" class="tracked-channels">
+              <div class="empty-state">No channels tracked yet. Search and add channels above.</div>
+            </div>
+          </div>
+
+          <!-- Channel Videos -->
+          <div id="channel-videos-section" class="channel-videos-section hidden">
+            <div class="section-header">
+              <h3>📺 Recent Videos from <span id="viewing-channel">Channel</span></h3>
+              <button id="close-videos" class="btn-icon">✕</button>
+            </div>
+            <div id="channel-videos" class="channel-videos"></div>
+          </div>
         </div>
       </section>
     </main>

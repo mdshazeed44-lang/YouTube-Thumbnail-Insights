@@ -50,6 +50,18 @@ class TitleAnalyzer {
         this.scoreTitle();
       }
     });
+    
+    // Tracker controls
+    document.getElementById('search-channels-btn').addEventListener('click', () => this.searchChannels());
+    document.getElementById('channel-search').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') this.searchChannels();
+    });
+    document.getElementById('close-videos').addEventListener('click', () => {
+      document.getElementById('channel-videos-section').classList.add('hidden');
+    });
+    
+    // Load tracked channels on init
+    this.loadTrackedChannels();
   }
 
   async checkApiStatus() {
@@ -527,6 +539,245 @@ class TitleAnalyzer {
     const div = document.createElement('div');
     div.textContent = text;
     return div.innerHTML;
+  }
+
+  // Tracker methods
+  async searchChannels() {
+    const input = document.getElementById('channel-search');
+    const query = input.value.trim();
+    
+    if (!query) return;
+
+    const btn = document.getElementById('search-channels-btn');
+    btn.disabled = true;
+    btn.textContent = 'Searching...';
+
+    try {
+      const res = await fetch(`/api/channels/search?q=${encodeURIComponent(query)}`);
+      const data = await res.json();
+      
+      if (data.error) {
+        alert('Search failed: ' + data.error);
+        return;
+      }
+
+      this.renderChannelSearchResults(data.channels);
+      document.getElementById('channel-search-results').classList.remove('hidden');
+
+    } catch (e) {
+      console.error('Channel search failed:', e);
+      alert('Search failed. Check console.');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Search';
+    }
+  }
+
+  renderChannelSearchResults(channels) {
+    const container = document.getElementById('channel-search-results');
+    
+    if (channels.length === 0) {
+      container.innerHTML = '<div class="empty-state">No channels found</div>';
+      return;
+    }
+
+    container.innerHTML = channels.map(ch => `
+      <div class="channel-result">
+        <img class="channel-thumb" src="${ch.thumbnail}" alt="${this.escapeHtml(ch.title)}">
+        <div class="channel-info">
+          <div class="channel-name">${this.escapeHtml(ch.title)}</div>
+          <div class="channel-desc">${this.escapeHtml(ch.description)}</div>
+        </div>
+        <button class="btn-track ${ch.isTracked ? 'tracked' : ''}" 
+                data-channel-id="${ch.id}"
+                ${ch.isTracked ? 'disabled' : ''}>
+          ${ch.isTracked ? '✓ Tracked' : '+ Track'}
+        </button>
+      </div>
+    `).join('');
+
+    // Track button handlers
+    container.querySelectorAll('.btn-track:not(.tracked)').forEach(btn => {
+      btn.addEventListener('click', () => this.trackChannel(btn.dataset.channelId, btn));
+    });
+  }
+
+  async trackChannel(channelId, btn) {
+    btn.disabled = true;
+    btn.textContent = 'Adding...';
+
+    try {
+      const res = await fetch('/api/channels/track', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ channelId })
+      });
+      
+      const data = await res.json();
+      
+      if (data.error) {
+        alert('Failed to track: ' + data.error);
+        btn.disabled = false;
+        btn.textContent = '+ Track';
+        return;
+      }
+
+      btn.textContent = '✓ Tracked';
+      btn.classList.add('tracked');
+      this.loadTrackedChannels();
+
+    } catch (e) {
+      console.error('Track channel failed:', e);
+      btn.disabled = false;
+      btn.textContent = '+ Track';
+    }
+  }
+
+  async untrackChannel(channelId) {
+    if (!confirm('Untrack this channel?')) return;
+
+    try {
+      const res = await fetch(`/api/channels/track/${channelId}`, {
+        method: 'DELETE'
+      });
+      
+      const data = await res.json();
+      
+      if (data.error) {
+        alert('Failed to untrack: ' + data.error);
+        return;
+      }
+
+      this.loadTrackedChannels();
+      
+      // Update search results if visible
+      const searchBtn = document.querySelector(`.btn-track[data-channel-id="${channelId}"]`);
+      if (searchBtn) {
+        searchBtn.classList.remove('tracked');
+        searchBtn.disabled = false;
+        searchBtn.textContent = '+ Track';
+      }
+
+    } catch (e) {
+      console.error('Untrack channel failed:', e);
+    }
+  }
+
+  async loadTrackedChannels() {
+    try {
+      const res = await fetch('/api/channels/tracked');
+      const data = await res.json();
+      
+      this.trackedChannels = data.channels || [];
+      this.renderTrackedChannels();
+
+    } catch (e) {
+      console.error('Failed to load tracked channels:', e);
+    }
+  }
+
+  renderTrackedChannels() {
+    const container = document.getElementById('tracked-channels');
+    document.getElementById('tracked-count').textContent = this.trackedChannels.length;
+    
+    if (this.trackedChannels.length === 0) {
+      container.innerHTML = '<div class="empty-state">No channels tracked yet. Search and add channels above.</div>';
+      return;
+    }
+
+    container.innerHTML = this.trackedChannels.map(ch => `
+      <div class="tracked-channel" data-channel-id="${ch.id}">
+        <div class="tracked-channel-header">
+          <img class="channel-thumb" src="${ch.thumbnail}" alt="${this.escapeHtml(ch.title)}">
+          <div class="channel-name">${this.escapeHtml(ch.title)}</div>
+          <button class="btn-untrack" data-channel-id="${ch.id}" title="Untrack">×</button>
+        </div>
+        <div class="tracked-channel-stats">
+          <span>${this.formatNumber(ch.subscriberCount)} subs</span>
+          <span>${ch.videoCount} videos</span>
+        </div>
+        <div class="tracked-channel-videos">
+          ${(ch.videos || []).slice(0, 3).map(v => `
+            <div class="mini-video" title="${this.escapeHtml(v.title)}">${this.escapeHtml(v.title)}</div>
+          `).join('') || '<div class="mini-video">Click to load videos</div>'}
+        </div>
+      </div>
+    `).join('');
+
+    // Click handlers
+    container.querySelectorAll('.tracked-channel').forEach(el => {
+      el.addEventListener('click', (e) => {
+        if (!e.target.classList.contains('btn-untrack')) {
+          this.viewChannelVideos(el.dataset.channelId);
+        }
+      });
+    });
+
+    container.querySelectorAll('.btn-untrack').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.untrackChannel(btn.dataset.channelId);
+      });
+    });
+  }
+
+  async viewChannelVideos(channelId) {
+    const section = document.getElementById('channel-videos-section');
+    const container = document.getElementById('channel-videos');
+    const channelName = document.getElementById('viewing-channel');
+    
+    const channel = this.trackedChannels.find(c => c.id === channelId);
+    if (channel) {
+      channelName.textContent = channel.title;
+    }
+
+    section.classList.remove('hidden');
+    container.innerHTML = '<div class="loading">Loading videos...</div>';
+
+    try {
+      const res = await fetch(`/api/channels/${channelId}/videos?limit=15`);
+      const data = await res.json();
+      
+      if (data.error) {
+        container.innerHTML = `<div class="warning">${data.error}</div>`;
+        return;
+      }
+
+      container.innerHTML = data.videos.map(video => {
+        const viewCount = this.formatNumber(video.viewCount);
+        const badges = this.getTitleBadges(video.title);
+        
+        return `
+          <div class="video-card">
+            <img class="video-thumbnail" src="${video.thumbnail}" alt="${this.escapeHtml(video.title)}" loading="lazy">
+            <div class="video-info">
+              <div>
+                <h3 class="video-title">
+                  <a href="https://youtube.com/watch?v=${video.id}" target="_blank" rel="noopener">
+                    ${this.escapeHtml(video.title)}
+                  </a>
+                </h3>
+                <div class="title-meta">
+                  ${badges.map(b => `<span class="title-badge ${b.type}">${b.label}</span>`).join('')}
+                </div>
+              </div>
+              <div class="video-stats">
+                <span class="video-stat"><strong>${viewCount}</strong> views</span>
+                <span class="video-stat"><strong>${video.title.length}</strong> chars</span>
+                <span class="video-stat">${new Date(video.publishedAt).toLocaleDateString()}</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      // Refresh tracked channels to show latest videos
+      this.loadTrackedChannels();
+
+    } catch (e) {
+      console.error('Failed to load channel videos:', e);
+      container.innerHTML = '<div class="warning">Failed to load videos</div>';
+    }
   }
 }
 
