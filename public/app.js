@@ -278,6 +278,7 @@ class TitleAnalyzer {
     document.getElementById('category').addEventListener('change', () => this.loadTrending());
     document.getElementById('sort-by').addEventListener('change', () => this.sortAndRenderVideos());
     document.getElementById('run-analysis').addEventListener('click', () => this.runAnalysis());
+    document.getElementById('batch-score').addEventListener('click', () => this.batchScoreTitles());
     
     // Scorer controls
     document.getElementById('score-btn').addEventListener('click', () => this.scoreTitle());
@@ -683,7 +684,7 @@ class TitleAnalyzer {
 
   async runAnalysis() {
     if (this.videos.length === 0) {
-      alert('Load trending videos first!');
+      this.toast('Load trending videos first!', 'error');
       return;
     }
 
@@ -1135,6 +1136,82 @@ Scored with YouTube Title Analyzer`;
         this.scoreTitle();
       });
     });
+  }
+
+  async batchScoreTitles() {
+    if (this.videos.length === 0) {
+      this.toast('Load trending videos first!', 'error');
+      return;
+    }
+
+    const btn = document.getElementById('batch-score');
+    const container = document.getElementById('batch-scores');
+    btn.disabled = true;
+    const prev = btn.textContent;
+    btn.textContent = 'Scoring...';
+    container.innerHTML = '<div class="loading">Scoring titles...</div>';
+
+    try {
+      // Score sequentially to avoid hammering server
+      const results = [];
+      for (const v of this.videos) {
+        const res = await fetch('/api/score', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ title: v.title })
+        });
+        const data = await res.json();
+        results.push({
+          title: v.title,
+          score: data.score,
+          grade: data.grade
+        });
+      }
+
+      results.sort((a, b) => b.score - a.score);
+
+      container.innerHTML = results.map(r => {
+        const g = (r.grade || 'D').toLowerCase();
+        const className = g.startsWith('a') ? 'grade-a' : g.startsWith('b') ? 'grade-b' : g.startsWith('c') ? 'grade-c' : 'grade-d';
+        return `
+          <div class="batch-score-item" data-title="${this.escapeHtml(r.title)}">
+            <div class="batch-score-badge ${className}">${r.score}</div>
+            <div class="batch-score-title" title="${this.escapeHtml(r.title)}">${this.escapeHtml(r.title)}</div>
+            <button class="btn-copy" data-title="${this.escapeHtml(r.title)}" title="Copy title">📋</button>
+            <button class="btn-quick-score" data-title="${this.escapeHtml(r.title)}" title="Score this title">✨</button>
+          </div>
+        `;
+      }).join('');
+
+      // Wire actions
+      container.querySelectorAll('.btn-copy').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          this.copyToClipboard(btn.dataset.title, btn);
+        });
+      });
+      container.querySelectorAll('.btn-quick-score').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          this.quickScore(btn.dataset.title);
+        });
+      });
+      container.querySelectorAll('.batch-score-item').forEach(item => {
+        item.addEventListener('click', () => this.quickScore(item.dataset.title));
+      });
+
+      this.toast('Batch scoring complete', 'success');
+
+    } catch (e) {
+      console.error('Batch scoring failed:', e);
+      container.innerHTML = '<div class="warning">Batch scoring failed</div>';
+      this.toast('Batch scoring failed', 'error');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = prev;
+    }
   }
 
   renderAnalysis(data) {
