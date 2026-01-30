@@ -928,6 +928,7 @@ class TitleAnalyzer {
     document.getElementById('analyze-channel').addEventListener('click', () => this.analyzeChannelTitles());
     document.getElementById('find-outliers').addEventListener('click', () => this.findOutliers());
     document.getElementById('compare-to-trending').addEventListener('click', () => this.compareToTrending());
+    document.getElementById('export-channel-report').addEventListener('click', () => this.exportChannelReport());
     
     // Favorites + Score history
     this.loadFavorites();
@@ -3999,6 +4000,149 @@ Scored with YouTube Title Analyzer`;
       <h5>💡 Recommendations</h5>
       ${recs.map(r => `<div class="comparison-rec"><span>${r.icon}</span><span>${r.text}</span></div>`).join('')}
     `;
+  }
+
+  async exportChannelReport() {
+    const container = document.getElementById('channel-videos');
+    const channelName = document.getElementById('viewing-channel').textContent;
+    
+    // Get titles from currently displayed videos
+    const videos = [];
+    container.querySelectorAll('.video-card').forEach(card => {
+      const title = card.querySelector('.video-title a')?.textContent?.trim();
+      const viewsText = card.querySelector('.video-stat strong')?.textContent;
+      if (title) {
+        videos.push({ title, views: viewsText });
+      }
+    });
+
+    if (videos.length === 0) {
+      this.toast('No videos to analyze', 'error');
+      return;
+    }
+
+    const btn = document.getElementById('export-channel-report');
+    btn.disabled = true;
+    btn.textContent = 'Generating...';
+
+    try {
+      // Get analysis data
+      const titles = videos.map(v => v.title);
+      const res = await fetch('/api/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ titles })
+      });
+      const analysis = await res.json();
+
+      // Score all titles
+      const scores = await Promise.all(titles.slice(0, 10).map(async title => {
+        const scoreRes = await fetch('/api/score', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ title })
+        });
+        return scoreRes.json();
+      }));
+
+      // Generate report
+      const report = this.generateChannelReport(channelName, videos, analysis, scores);
+      
+      // Download as markdown
+      this.downloadFile(report, `${channelName.replace(/[^a-z0-9]/gi, '-')}-title-report.md`, 'text/markdown');
+      this.toast('Report exported!', 'success');
+      
+    } catch (e) {
+      console.error('Export failed:', e);
+      this.toast('Export failed', 'error');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '📄 Export';
+    }
+  }
+
+  generateChannelReport(channelName, videos, analysis, scores) {
+    const avgScore = Math.round(scores.reduce((sum, s) => sum + s.score, 0) / scores.length);
+    const topScore = Math.max(...scores.map(s => s.score));
+    const lowScore = Math.min(...scores.map(s => s.score));
+    
+    const now = new Date().toLocaleDateString('en-US', { 
+      year: 'numeric', month: 'long', day: 'numeric' 
+    });
+
+    let report = `# Title Strategy Report: ${channelName}
+
+**Generated:** ${now}
+**Videos Analyzed:** ${videos.length}
+
+---
+
+## 📊 Overview
+
+| Metric | Value |
+|--------|-------|
+| Average Title Score | ${avgScore}/100 |
+| Best Title Score | ${topScore}/100 |
+| Lowest Title Score | ${lowScore}/100 |
+| Average Title Length | ${analysis.lengthStats.avg} chars |
+| Average Word Count | ${analysis.wordCountStats.avg} words |
+
+---
+
+## 🎯 Pattern Usage
+
+| Pattern | Usage |
+|---------|-------|
+| Numbers | ${analysis.patterns.numbers.percentage}% |
+| Questions | ${analysis.patterns.questions.percentage}% |
+| Emojis | ${analysis.patterns.emoji.percentage}% |
+| ALL CAPS | ${analysis.patterns.capsWords.percentage}% |
+| Brackets | ${analysis.patterns.brackets.percentage}% |
+
+---
+
+## ⚡ Top Words Used
+
+${analysis.topWords.slice(0, 10).map((w, i) => `${i + 1}. **${w.word}** (${w.count}x)`).join('\n')}
+
+---
+
+## 📝 Title Scores
+
+| Title | Score | Grade |
+|-------|-------|-------|
+${scores.map(s => `| ${s.title.substring(0, 50)}${s.title.length > 50 ? '...' : ''} | ${s.score} | ${s.grade} |`).join('\n')}
+
+---
+
+## 💡 Recommendations
+
+`;
+
+    // Add recommendations based on analysis
+    if (analysis.patterns.numbers.percentage < 30) {
+      report += `- **Use more numbers:** Only ${analysis.patterns.numbers.percentage}% of titles have numbers. Try "7 Ways", "2024", or specific stats.\n`;
+    }
+    if (analysis.patterns.questions.percentage < 15) {
+      report += `- **Try question hooks:** Only ${analysis.patterns.questions.percentage}% use questions. Questions create curiosity.\n`;
+    }
+    if (analysis.lengthStats.avg < 35) {
+      report += `- **Longer titles:** Average ${analysis.lengthStats.avg} chars is short. Aim for 40-60 chars.\n`;
+    }
+    if (analysis.lengthStats.avg > 65) {
+      report += `- **Shorter titles:** Average ${analysis.lengthStats.avg} chars may truncate. Aim for 40-60 chars.\n`;
+    }
+    if (avgScore < 50) {
+      report += `- **Improve overall score:** Average score is ${avgScore}/100. Focus on power words, numbers, and questions.\n`;
+    }
+
+    report += `
+---
+
+*Report generated by YouTube Title Analyzer*
+`;
+
+    return report;
   }
 }
 
