@@ -726,6 +726,62 @@ select:focus {
   color: white;
 }
 
+/* Length Heatmap */
+.length-heatmap {
+  margin-top: 20px;
+  padding: 16px 20px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.length-heatmap h4 {
+  margin-bottom: 14px;
+  font-size: 0.95rem;
+}
+
+.heatmap-bars {
+  display: flex;
+  height: 100px;
+  gap: 4px;
+  align-items: flex-end;
+}
+
+.heatmap-bar {
+  flex: 1;
+  background: linear-gradient(to top, var(--accent), #ff8c8c);
+  border-radius: 4px 4px 0 0;
+  position: relative;
+  transition: all 0.3s ease;
+  cursor: pointer;
+}
+
+.heatmap-bar:hover {
+  opacity: 0.8;
+}
+
+.heatmap-bar .bar-count {
+  position: absolute;
+  top: -20px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.heatmap-bar.optimal {
+  background: linear-gradient(to top, var(--success), #7dcea0);
+}
+
+.heatmap-legend {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
 /* Loading */
 .loading {
   text-align: center;

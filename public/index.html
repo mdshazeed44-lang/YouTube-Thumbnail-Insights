@@ -138,7 +138,21 @@
           <button id="qa-short-titles" class="qa-btn">📐 Short Titles</button>
           <button id="qa-questions" class="qa-btn">❓ Questions Only</button>
           <button id="qa-with-numbers" class="qa-btn">🔢 With Numbers</button>
+          <button id="qa-toggle-heatmap" class="qa-btn">🌡️ Length Map</button>
           <button id="qa-clear-filter" class="qa-btn">✖ Clear</button>
+        </div>
+
+        <!-- Length Heatmap -->
+        <div id="length-heatmap" class="length-heatmap hidden">
+          <h4>📊 Title Length Distribution</h4>
+          <div id="heatmap-bars" class="heatmap-bars"></div>
+          <div class="heatmap-legend">
+            <span>0-30 chars</span>
+            <span>31-45</span>
+            <span>46-60</span>
+            <span>61-80</span>
+            <span>80+</span>
+          </div>
         </div>
       </section>
 

@@ -526,6 +526,53 @@ class TitleAnalyzer {
     this.runAnalysis();
   }
 
+  toggleLengthHeatmap() {
+    const heatmapDiv = document.getElementById('length-heatmap');
+    const btn = document.getElementById('qa-toggle-heatmap');
+    
+    if (heatmapDiv.classList.contains('hidden')) {
+      this.renderLengthHeatmap();
+      heatmapDiv.classList.remove('hidden');
+      btn.classList.add('active');
+    } else {
+      heatmapDiv.classList.add('hidden');
+      btn.classList.remove('active');
+    }
+  }
+
+  renderLengthHeatmap() {
+    if (!this.videos.length) return;
+
+    const buckets = [
+      { min: 0, max: 30, count: 0, label: '0-30' },
+      { min: 31, max: 45, count: 0, label: '31-45', optimal: true },
+      { min: 46, max: 60, count: 0, label: '46-60', optimal: true },
+      { min: 61, max: 80, count: 0, label: '61-80' },
+      { min: 81, max: 200, count: 0, label: '80+' }
+    ];
+
+    // Count titles in each bucket
+    this.videos.forEach(v => {
+      const len = v.title.length;
+      const bucket = buckets.find(b => len >= b.min && len <= b.max);
+      if (bucket) bucket.count++;
+    });
+
+    const maxCount = Math.max(...buckets.map(b => b.count), 1);
+    const barsDiv = document.getElementById('heatmap-bars');
+
+    barsDiv.innerHTML = buckets.map(b => {
+      const height = Math.max(10, (b.count / maxCount) * 100);
+      return `
+        <div class="heatmap-bar ${b.optimal ? 'optimal' : ''}" 
+             style="height: ${height}%" 
+             title="${b.label} chars: ${b.count} titles">
+          <span class="bar-count">${b.count}</span>
+        </div>
+      `;
+    }).join('');
+  }
+
   quickFilter(filterType) {
     // Clear active state from all buttons
     document.querySelectorAll('.qa-btn').forEach(btn => btn.classList.remove('active'));
@@ -686,6 +733,7 @@ class TitleAnalyzer {
     document.getElementById('qa-questions').addEventListener('click', () => this.quickFilter('questions'));
     document.getElementById('qa-with-numbers').addEventListener('click', () => this.quickFilter('numbers'));
     document.getElementById('qa-clear-filter').addEventListener('click', () => this.quickFilter('clear'));
+    document.getElementById('qa-toggle-heatmap').addEventListener('click', () => this.toggleLengthHeatmap());
     document.getElementById('run-analysis').addEventListener('click', () => this.runAnalysis());
     document.getElementById('batch-score').addEventListener('click', () => this.batchScoreTitles());
 
