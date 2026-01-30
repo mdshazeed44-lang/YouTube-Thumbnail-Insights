@@ -23,6 +23,9 @@ class TitleAnalyzer {
     await this.loadRegions();
     await this.loadCategories();
     await this.loadTrending();
+    this.updateStatusBar();
+    // Refresh status bar periodically
+    setInterval(() => this.updateStatusBar(), 60000);
   }
 
   // Tips
@@ -104,6 +107,141 @@ class TitleAnalyzer {
       toast.style.opacity = '0';
       setTimeout(() => toast.remove(), 300);
     }, 3000);
+  }
+
+  // Enhanced Status Bar - Updates the footer with quick stats
+  async updateStatusBar() {
+    try {
+      // Update API quota
+      const quotaRes = await fetch('/api/quota');
+      if (quotaRes.ok) {
+        const quota = await quotaRes.json();
+        const percentUsed = quota.percentUsed || 0;
+        const fill = document.getElementById('status-quota-fill');
+        const text = document.getElementById('status-quota-text');
+        
+        if (fill && text) {
+          fill.style.width = `${percentUsed}%`;
+          fill.classList.remove('warning', 'danger');
+          if (percentUsed >= 80) {
+            fill.classList.add('danger');
+          } else if (percentUsed >= 50) {
+            fill.classList.add('warning');
+          }
+          text.textContent = `${quota.used}/${quota.limit}`;
+        }
+      }
+    } catch (e) {
+      // Silently fail for quota
+    }
+    
+    // Update titles scored today (from localStorage history)
+    const history = JSON.parse(localStorage.getItem('yta_score_history') || '[]');
+    const today = new Date().toDateString();
+    const scoredToday = history.filter(h => {
+      const ts = h.at || h.timestamp;
+      if (!ts) return false;
+      return new Date(ts).toDateString() === today;
+    }).length;
+    const scoredEl = document.getElementById('status-scored-count');
+    if (scoredEl) scoredEl.textContent = scoredToday;
+    
+    // Update tracked channels count
+    const trackedEl = document.getElementById('status-tracked-count');
+    if (trackedEl) {
+      trackedEl.textContent = this.trackedChannels?.length || 0;
+    }
+    
+    // Update swipe file count (check both old and new storage keys)
+    let swipeCount = 0;
+    const swipeDataV2 = localStorage.getItem('yta_favorites_v2');
+    if (swipeDataV2) {
+      const parsed = JSON.parse(swipeDataV2);
+      swipeCount = parsed.titles?.length || 0;
+    } else {
+      const oldSwipe = JSON.parse(localStorage.getItem('yta_swipefile') || '[]');
+      swipeCount = oldSwipe.length;
+    }
+    const swipeEl = document.getElementById('status-swipe-count');
+    if (swipeEl) swipeEl.textContent = swipeCount;
+    
+    // Make quota section clickable to show details
+    const quotaSection = document.getElementById('status-quota-section');
+    if (quotaSection && !quotaSection.dataset.bound) {
+      quotaSection.dataset.bound = 'true';
+      quotaSection.addEventListener('click', () => {
+        this.showQuotaDetails();
+      });
+    }
+  }
+  
+  async showQuotaDetails() {
+    try {
+      const res = await fetch('/api/quota');
+      if (!res.ok) throw new Error('Failed to fetch quota');
+      const quota = await res.json();
+      
+      const modal = document.createElement('div');
+      modal.className = 'modal-overlay quota-modal';
+      modal.innerHTML = `
+        <div class="modal-content quota-details-modal">
+          <div class="modal-header">
+            <h3>📊 API Quota Details</h3>
+            <button class="modal-close">×</button>
+          </div>
+          <div class="modal-body">
+            <div class="quota-summary">
+              <div class="quota-big-number">${quota.used}<span class="quota-limit">/ ${quota.limit}</span></div>
+              <div class="quota-percent">${quota.percentUsed}% used today</div>
+              <div class="quota-remaining">${quota.remaining} calls remaining</div>
+            </div>
+            
+            <div class="quota-bar-large">
+              <div class="quota-bar-fill ${quota.percentUsed >= 80 ? 'danger' : quota.percentUsed >= 50 ? 'warning' : ''}" 
+                   style="width: ${quota.percentUsed}%"></div>
+            </div>
+            
+            <div class="quota-breakdown">
+              <h4>Calls by Type</h4>
+              ${Object.entries(quota.calls || {}).map(([op, count]) => `
+                <div class="quota-row">
+                  <span class="quota-op">${op}</span>
+                  <span class="quota-count">${count}</span>
+                </div>
+              `).join('') || '<p class="empty-text">No API calls today</p>'}
+            </div>
+            
+            ${quota.history && quota.history.length > 0 ? `
+              <div class="quota-history">
+                <h4>Recent History</h4>
+                ${quota.history.slice(0, 5).map(h => `
+                  <div class="quota-row">
+                    <span class="quota-date">${h.date}</span>
+                    <span class="quota-count">${h.used} used</span>
+                  </div>
+                `).join('')}
+              </div>
+            ` : ''}
+            
+            <p class="quota-note">Quota resets daily at midnight Pacific Time (YouTube API)</p>
+          </div>
+        </div>
+      `;
+      
+      document.body.appendChild(modal);
+      
+      // Close handlers
+      modal.querySelector('.modal-close').addEventListener('click', () => modal.remove());
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) modal.remove();
+      });
+      
+      // Animate in
+      requestAnimationFrame(() => modal.classList.add('active'));
+      
+    } catch (e) {
+      this.toast('Failed to load quota details', 'error');
+    }
   }
 
   // Keyboard shortcuts
@@ -4677,6 +4815,7 @@ class TitleAnalyzer {
       folders: this.folders
     };
     localStorage.setItem('yta_favorites_v2', JSON.stringify(data));
+    this.updateStatusBar();
   }
 
   // Swipe File with Folders
@@ -5251,6 +5390,7 @@ class TitleAnalyzer {
 
   saveScoreHistory() {
     localStorage.setItem('yta_score_history', JSON.stringify(this.scoreHistory.slice(0, 30)));
+    this.updateStatusBar();
   }
 
   addToScoreHistory(scoreResult) {
@@ -8470,6 +8610,9 @@ Scored with YouTube Title Analyzer`;
       
       // Also refresh style channels for the Style Advisor
       this.loadStyleChannels();
+      
+      // Update status bar
+      this.updateStatusBar();
 
     } catch (e) {
       console.error('Failed to load tracked channels:', e);

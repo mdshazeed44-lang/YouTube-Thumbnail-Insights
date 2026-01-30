@@ -2814,8 +2814,51 @@
       <button class="tip-next" id="next-tip">Next →</button>
     </div>
 
-    <footer class="footer">
-      <p>Last updated: <span id="last-updated">Never</span> · Cache: <span id="cache-status">-</span></p>
+    <footer class="footer enhanced-status-bar">
+      <!-- Quick Stats Section -->
+      <div class="status-bar-content">
+        <div class="status-section status-quota" id="status-quota-section" title="API Quota Usage">
+          <span class="status-icon">📊</span>
+          <div class="quota-mini">
+            <div class="quota-mini-bar">
+              <div class="quota-mini-fill" id="status-quota-fill"></div>
+            </div>
+            <span class="quota-mini-text" id="status-quota-text">--</span>
+          </div>
+        </div>
+        
+        <div class="status-divider"></div>
+        
+        <div class="status-section" id="status-scored" title="Titles scored today">
+          <span class="status-icon">📝</span>
+          <span class="status-value" id="status-scored-count">0</span>
+          <span class="status-label">scored</span>
+        </div>
+        
+        <div class="status-divider"></div>
+        
+        <div class="status-section" id="status-tracked" title="Channels tracked">
+          <span class="status-icon">👀</span>
+          <span class="status-value" id="status-tracked-count">0</span>
+          <span class="status-label">tracked</span>
+        </div>
+        
+        <div class="status-divider"></div>
+        
+        <div class="status-section" id="status-swipe" title="Items in Swipe File">
+          <span class="status-icon">⭐</span>
+          <span class="status-value" id="status-swipe-count">0</span>
+          <span class="status-label">saved</span>
+        </div>
+        
+        <div class="status-spacer"></div>
+        
+        <div class="status-section status-meta">
+          <span class="status-text">Updated: <span id="last-updated">Never</span></span>
+          <span class="status-sep">·</span>
+          <span class="status-text">Cache: <span id="cache-status">-</span></span>
+        </div>
+      </div>
     </footer>
 
     <!-- Mobile Bottom Navigation -->

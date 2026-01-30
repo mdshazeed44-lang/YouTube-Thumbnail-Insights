@@ -14817,3 +14817,351 @@ select:focus {
     max-height: 50vh;
   }
 }
+
+/* ============================================
+   ENHANCED STATUS BAR
+   ============================================ */
+
+.enhanced-status-bar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  background: var(--card-bg);
+  border-top: 1px solid var(--border);
+  padding: 0.5rem 1rem;
+  z-index: 100;
+  box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.1);
+}
+
+.status-bar-content {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  max-width: 1400px;
+  margin: 0 auto;
+  font-size: 0.8rem;
+}
+
+.status-section {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  cursor: default;
+  padding: 0.25rem 0.5rem;
+  border-radius: 6px;
+  transition: background 0.2s ease;
+}
+
+.status-section:hover {
+  background: var(--bg);
+}
+
+.status-quota {
+  cursor: pointer;
+}
+
+.status-icon {
+  font-size: 0.9rem;
+}
+
+.status-value {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.status-label {
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+}
+
+.status-divider {
+  width: 1px;
+  height: 1.2rem;
+  background: var(--border);
+}
+
+.status-spacer {
+  flex: 1;
+}
+
+.status-meta {
+  display: flex;
+  gap: 0.5rem;
+  color: var(--text-secondary);
+  font-size: 0.7rem;
+}
+
+.status-sep {
+  opacity: 0.5;
+}
+
+.status-text {
+  opacity: 0.8;
+}
+
+/* Mini Quota Bar */
+.quota-mini {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.quota-mini-bar {
+  width: 60px;
+  height: 6px;
+  background: var(--bg);
+  border-radius: 3px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+
+.quota-mini-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #22c55e, #22c55e);
+  border-radius: 2px;
+  transition: width 0.3s ease, background 0.3s ease;
+  width: 0%;
+}
+
+.quota-mini-fill.warning {
+  background: linear-gradient(90deg, #f59e0b, #f59e0b);
+}
+
+.quota-mini-fill.danger {
+  background: linear-gradient(90deg, #ef4444, #ef4444);
+}
+
+.quota-mini-text {
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+  min-width: 45px;
+}
+
+/* Status Bar Tooltip on hover for quota section */
+.status-quota:hover .quota-mini-text {
+  color: var(--text-primary);
+}
+
+/* Add padding to main content to account for fixed footer */
+.container {
+  padding-bottom: 3.5rem;
+}
+
+/* Mobile adjustments for status bar */
+@media (max-width: 768px) {
+  .enhanced-status-bar {
+    bottom: 60px; /* Above mobile nav */
+    padding: 0.4rem 0.75rem;
+  }
+  
+  .status-bar-content {
+    gap: 0.5rem;
+    font-size: 0.7rem;
+  }
+  
+  .status-label {
+    display: none;
+  }
+  
+  .status-meta {
+    display: none;
+  }
+  
+  .status-divider {
+    height: 1rem;
+  }
+  
+  .quota-mini-bar {
+    width: 40px;
+  }
+  
+  .status-section {
+    padding: 0.2rem 0.35rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .status-spacer {
+    display: none;
+  }
+  
+  .status-bar-content {
+    justify-content: center;
+  }
+}
+
+/* Quota Details Modal */
+.quota-modal .modal-content {
+  max-width: 400px;
+}
+
+.quota-details-modal {
+  background: var(--card-bg);
+  border-radius: 12px;
+  overflow: hidden;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+}
+
+.quota-details-modal .modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.quota-details-modal .modal-header h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.quota-details-modal .modal-close {
+  background: none;
+  border: none;
+  font-size: 1.5rem;
+  cursor: pointer;
+  color: var(--text-secondary);
+  padding: 0;
+  line-height: 1;
+}
+
+.quota-details-modal .modal-close:hover {
+  color: var(--text-primary);
+}
+
+.quota-details-modal .modal-body {
+  padding: 1.25rem;
+}
+
+.quota-summary {
+  text-align: center;
+  margin-bottom: 1.25rem;
+}
+
+.quota-big-number {
+  font-size: 2.5rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.quota-big-number .quota-limit {
+  font-size: 1.2rem;
+  font-weight: 400;
+  color: var(--text-secondary);
+}
+
+.quota-percent {
+  font-size: 1rem;
+  color: var(--accent);
+  margin-top: 0.25rem;
+}
+
+.quota-remaining {
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+}
+
+.quota-bar-large {
+  height: 12px;
+  background: var(--bg);
+  border-radius: 6px;
+  overflow: hidden;
+  margin-bottom: 1.25rem;
+  border: 1px solid var(--border);
+}
+
+.quota-bar-large .quota-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #22c55e, #22c55e);
+  border-radius: 5px;
+  transition: width 0.3s ease;
+}
+
+.quota-bar-large .quota-bar-fill.warning {
+  background: linear-gradient(90deg, #f59e0b, #eab308);
+}
+
+.quota-bar-large .quota-bar-fill.danger {
+  background: linear-gradient(90deg, #ef4444, #dc2626);
+}
+
+.quota-breakdown,
+.quota-history {
+  margin-bottom: 1rem;
+}
+
+.quota-breakdown h4,
+.quota-history h4 {
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-secondary);
+  margin: 0 0 0.5rem;
+}
+
+.quota-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 0.875rem;
+}
+
+.quota-row:last-child {
+  border-bottom: none;
+}
+
+.quota-op {
+  color: var(--text-secondary);
+}
+
+.quota-count {
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.quota-date {
+  color: var(--text-secondary);
+}
+
+.quota-note {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  text-align: center;
+  margin: 0;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--border);
+}
+
+.empty-text {
+  color: var(--text-secondary);
+  font-style: italic;
+  font-size: 0.875rem;
+}
+
+/* Modal overlay base (if not already defined) */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.modal-overlay.active {
+  opacity: 1;
+}
+
+.modal-overlay .modal-content {
+  transform: scale(0.95);
+  transition: transform 0.2s ease;
+}
+
+.modal-overlay.active .modal-content {
+  transform: scale(1);
+}
