@@ -868,6 +868,128 @@ app.post('/api/generate', express.json(), (req, res) => {
   }
 });
 
+// Steal This Structure - generate niche-specific variations from a pattern
+app.post('/api/steal-structure', express.json(), (req, res) => {
+  try {
+    const { pattern, niche, topic } = req.body;
+    
+    if (!pattern) {
+      return res.status(400).json({ error: 'pattern is required' });
+    }
+
+    const variations = generateStructureVariations(pattern, niche, topic);
+    res.json({ variations, pattern, niche });
+  } catch (error) {
+    console.error('Steal structure error:', error);
+    res.status(500).json({ error: 'Generation failed' });
+  }
+});
+
+// Generate variations based on a viral structure
+function generateStructureVariations(pattern, niche = 'general', topic = '') {
+  const nicheExamples = {
+    gaming: ['this game', 'speedrun', 'gameplay', 'boss fight', 'strategy', 'build'],
+    tech: ['this phone', 'AI tool', 'app', 'gadget', 'setup', 'software'],
+    education: ['learning', 'study method', 'concept', 'skill', 'technique'],
+    entertainment: ['challenge', 'experiment', 'prank', 'reaction', 'storytime'],
+    fitness: ['workout', 'diet', 'transformation', 'routine', 'exercise'],
+    finance: ['investment', 'side hustle', 'savings hack', 'money strategy'],
+    howto: ['DIY project', 'recipe', 'technique', 'hack', 'method'],
+    general: ['this', 'method', 'approach', 'discovery', 'thing']
+  };
+
+  const subjects = nicheExamples[niche] || nicheExamples.general;
+  const userTopic = topic || subjects[Math.floor(Math.random() * subjects.length)];
+  
+  const variations = [];
+  
+  // Pattern-specific templates
+  const patternTemplates = {
+    'I tried X for Y days': [
+      `I tried ${userTopic} for 30 days - here's what happened`,
+      `I tried ${userTopic} for a week and it changed everything`,
+      `30 days of ${userTopic} - my honest results`,
+      `I did ${userTopic} every day for a month`,
+      `${userTopic} for 7 days straight - was it worth it?`
+    ],
+    'What happens when': [
+      `What happens when you ${userTopic}?`,
+      `What happens if you try ${userTopic}?`,
+      `We tested ${userTopic} - what happens next will surprise you`,
+      `What really happens when you ${userTopic}`,
+      `I wanted to know what happens when ${userTopic}`
+    ],
+    'X left Y speechless': [
+      `This ${userTopic} left experts speechless`,
+      `${userTopic} left everyone speechless`,
+      `My ${userTopic} results left doctors speechless`,
+      `This ${userTopic} discovery left scientists speechless`,
+      `${userTopic} left my audience speechless`
+    ],
+    'The truth about': [
+      `The truth about ${userTopic} nobody tells you`,
+      `The real truth about ${userTopic}`,
+      `What they don't tell you about ${userTopic}`,
+      `The truth about ${userTopic} (finally revealed)`,
+      `${userTopic}: the truth they're hiding`
+    ],
+    'X vs Y': [
+      `${userTopic} vs the competition - which wins?`,
+      `Old ${userTopic} vs new ${userTopic}`,
+      `${userTopic}: cheap vs expensive`,
+      `${userTopic} vs ${userTopic} 2.0 - full comparison`,
+      `Budget ${userTopic} vs premium - worth it?`
+    ],
+    'Number + list': [
+      `7 ${userTopic} mistakes you're making`,
+      `5 ${userTopic} hacks that actually work`,
+      `10 ${userTopic} tips I wish I knew sooner`,
+      `3 ${userTopic} secrets pros don't share`,
+      `${userTopic}: 5 things beginners always get wrong`
+    ],
+    'Nobody talks about': [
+      `Nobody talks about this ${userTopic} problem`,
+      `Why nobody talks about ${userTopic}`,
+      `The ${userTopic} issue nobody addresses`,
+      `${userTopic}: what nobody is saying`,
+      `Nobody wants to talk about this ${userTopic} truth`
+    ],
+    'CAPS emphasis': [
+      `This ${userTopic} is INSANE`,
+      `${userTopic} is BROKEN and nobody knows`,
+      `I found the BEST ${userTopic}`,
+      `${userTopic} - this changes EVERYTHING`,
+      `The REAL reason ${userTopic} works`
+    ],
+    'Question hook': [
+      `Is ${userTopic} worth it?`,
+      `Should you try ${userTopic}?`,
+      `Why does ${userTopic} work so well?`,
+      `Can ${userTopic} really do this?`,
+      `What makes ${userTopic} different?`
+    ]
+  };
+
+  // Get templates for this pattern or use generic
+  const templates = patternTemplates[pattern] || [
+    `${userTopic} - ${pattern}`,
+    `My ${userTopic} using ${pattern}`,
+    `${pattern} with ${userTopic}`,
+    `How ${userTopic} proves ${pattern}`,
+    `${pattern}: the ${userTopic} edition`
+  ];
+
+  templates.forEach(t => {
+    variations.push({
+      title: t,
+      pattern,
+      score: null // Will be scored client-side if needed
+    });
+  });
+
+  return variations;
+}
+
 // Title scoring function (with optional trend context)
 function scoreTitle(title, niche = null) {
   const scores = {

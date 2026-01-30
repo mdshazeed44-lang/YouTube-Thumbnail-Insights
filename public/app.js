@@ -281,6 +281,7 @@ class TitleAnalyzer {
             <span class="formula-label">Formula:</span>
             <code>${this.getPatternFormula(p.pattern)}</code>
             <button class="btn-use-pattern" data-formula="${this.escapeHtml(this.getPatternFormula(p.pattern))}">Use This →</button>
+            <button class="btn-steal-structure" data-pattern="${this.escapeHtml(p.pattern)}">🎯 Steal Structure</button>
           </div>
           <div class="pattern-examples">
             ${p.examples.map(ex => `
@@ -297,13 +298,122 @@ class TitleAnalyzer {
       // Wire up "Use This" buttons
       patternsContainer.querySelectorAll('.btn-use-pattern').forEach(btn => {
         btn.addEventListener('click', () => {
-          document.querySelectorAll('.tab')[3].click();
+          document.querySelectorAll('.tab')[4].click(); // Scorer tab (index shifted)
           document.getElementById('title-input').value = btn.dataset.formula;
           document.getElementById('char-count').textContent = btn.dataset.formula.length;
           this.toast('Pattern loaded! Fill in the [brackets]', 'success');
         });
       });
+
+      // Wire up "Steal Structure" buttons
+      patternsContainer.querySelectorAll('.btn-steal-structure').forEach(btn => {
+        btn.addEventListener('click', () => this.showStealStructureModal(btn.dataset.pattern));
+      });
     }
+  }
+
+  async showStealStructureModal(pattern) {
+    const niche = document.getElementById('target-niche')?.value || 'general';
+    
+    // Create modal
+    const modal = document.createElement('div');
+    modal.className = 'modal';
+    modal.innerHTML = `
+      <div class="steal-structure-modal">
+        <h3>🎯 Steal This Structure</h3>
+        <p class="section-desc">Pattern: "${pattern}"</p>
+        
+        <div class="steal-inputs">
+          <div class="input-group">
+            <label>Your topic/subject:</label>
+            <input type="text" id="steal-topic" placeholder="e.g., morning routine, gaming setup, investing">
+          </div>
+          <div class="input-group">
+            <label>Your niche:</label>
+            <select id="steal-niche">
+              <option value="general">General</option>
+              <option value="gaming">Gaming</option>
+              <option value="tech">Tech</option>
+              <option value="education">Education</option>
+              <option value="entertainment">Entertainment</option>
+              <option value="fitness">Fitness</option>
+              <option value="finance">Finance</option>
+              <option value="howto">How-to</option>
+            </select>
+          </div>
+        </div>
+        
+        <button id="generate-stolen" class="btn primary">Generate Variations</button>
+        
+        <div id="stolen-results" class="stolen-results"></div>
+        
+        <button class="btn secondary" onclick="this.closest('.modal').remove()">Close</button>
+      </div>
+    `;
+
+    document.body.appendChild(modal);
+    
+    // Set niche if known
+    if (niche) {
+      modal.querySelector('#steal-niche').value = niche;
+    }
+
+    // Wire up generate button
+    modal.querySelector('#generate-stolen').addEventListener('click', async () => {
+      const topic = modal.querySelector('#steal-topic').value.trim();
+      const selectedNiche = modal.querySelector('#steal-niche').value;
+      const resultsDiv = modal.querySelector('#stolen-results');
+      
+      resultsDiv.innerHTML = '<div class="loading">Generating...</div>';
+      
+      try {
+        const res = await fetch('/api/steal-structure', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ pattern, niche: selectedNiche, topic })
+        });
+        const data = await res.json();
+        
+        resultsDiv.innerHTML = data.variations.map(v => `
+          <div class="stolen-item" data-title="${this.escapeHtml(v.title)}">
+            <span class="stolen-title">${this.escapeHtml(v.title)}</span>
+            <div class="stolen-actions">
+              <button class="btn-copy" data-title="${this.escapeHtml(v.title)}">📋</button>
+              <button class="btn-quick-score" data-title="${this.escapeHtml(v.title)}">✨</button>
+            </div>
+          </div>
+        `).join('');
+
+        // Wire up actions
+        resultsDiv.querySelectorAll('.btn-copy').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            this.copyToClipboard(btn.dataset.title, btn);
+          });
+        });
+        resultsDiv.querySelectorAll('.btn-quick-score').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            modal.remove();
+            this.quickScore(btn.dataset.title);
+          });
+        });
+        resultsDiv.querySelectorAll('.stolen-item').forEach(item => {
+          item.addEventListener('click', () => {
+            modal.remove();
+            this.quickScore(item.dataset.title);
+          });
+        });
+        
+      } catch (e) {
+        resultsDiv.innerHTML = '<div class="warning">Generation failed</div>';
+      }
+    });
+
+    // Close on overlay click
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) modal.remove();
+    });
   }
 
   filterScannedTitles() {
