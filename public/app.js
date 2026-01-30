@@ -1764,6 +1764,9 @@ class TitleAnalyzer {
       // Fetch and display Voice & Tone Analysis
       this.fetchVoiceTone(title);
 
+      // Fetch and display Speakability Analysis
+      this.fetchSpeakability(title);
+
     } catch (e) {
       console.error('Scoring failed:', e);
       alert('Scoring failed. Check console.');
@@ -3771,6 +3774,159 @@ class TitleAnalyzer {
       }
     }
   }
+
+  // ========================================
+  // SPEAKABILITY ANALYZER
+  // ========================================
+
+  async fetchSpeakability(title) {
+    const section = document.getElementById('speakability-section');
+    if (!section) return;
+
+    try {
+      const res = await fetch('/api/speakability', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title })
+      });
+
+      const data = await res.json();
+
+      if (data.error) {
+        section.classList.add('hidden');
+        return;
+      }
+
+      this.renderSpeakability(data);
+      this.storeAnalysisResult('speakability', data);
+      section.classList.remove('hidden');
+
+    } catch (e) {
+      console.error('Speakability fetch failed:', e);
+      section.classList.add('hidden');
+    }
+  }
+
+  renderSpeakability(data) {
+    const section = document.getElementById('speakability-section');
+    if (!section || !data) return;
+
+    // Update score ring
+    const scoreEl = document.getElementById('speakability-score');
+    const gradeEl = document.getElementById('speakability-grade');
+    const verdictEl = document.getElementById('speakability-verdict');
+    const ringFill = document.getElementById('speak-ring-fill');
+
+    if (scoreEl) scoreEl.textContent = data.score;
+    if (gradeEl) gradeEl.textContent = data.grade;
+    if (verdictEl) verdictEl.textContent = data.verdict;
+    
+    // Animate ring
+    if (ringFill) {
+      const circumference = 283; // 2 * PI * 45
+      const offset = circumference - (data.score / 100) * circumference;
+      ringFill.style.strokeDashoffset = offset;
+      ringFill.style.stroke = data.color;
+    }
+
+    // Update speaking guide stats
+    const speakGuide = data.speakingGuide || {};
+    const timeEl = document.getElementById('speak-time');
+    const syllablesEl = document.getElementById('speak-syllables');
+    const wordsEl = document.getElementById('speak-words');
+    const rhythmEl = document.getElementById('speak-rhythm');
+
+    if (timeEl) timeEl.textContent = speakGuide.speakingTime || '~0s';
+    if (syllablesEl) syllablesEl.textContent = speakGuide.syllables || 0;
+    if (wordsEl) wordsEl.textContent = speakGuide.words || 0;
+    if (rhythmEl) rhythmEl.textContent = speakGuide.rhythm || '—';
+
+    // Update clean version
+    const cleanTextEl = document.getElementById('speak-clean-text');
+    if (cleanTextEl) {
+      cleanTextEl.textContent = data.cleanVersion || '—';
+    }
+
+    // Setup copy button for clean version
+    const copyCleanBtn = document.getElementById('copy-speak-clean');
+    if (copyCleanBtn && data.cleanVersion) {
+      copyCleanBtn.onclick = () => {
+        navigator.clipboard.writeText(data.cleanVersion);
+        this.showToast('Clean version copied!');
+      };
+    }
+
+    // Render factors
+    const factorsEl = document.getElementById('speakability-factors');
+    if (factorsEl && data.factors) {
+      if (data.factors.length > 0) {
+        factorsEl.innerHTML = data.factors.map(factor => {
+          const impactClass = factor.impact > 0 ? 'positive' : factor.impact < 0 ? 'negative' : 'neutral';
+          const impactSign = factor.impact > 0 ? '+' : '';
+          return `
+            <div class="speak-factor-item">
+              <span class="speak-factor-icon">${factor.icon}</span>
+              <div class="speak-factor-info">
+                <span class="speak-factor-name">${this.escapeHtml(factor.factor)}</span>
+                <span class="speak-factor-desc">${this.escapeHtml(factor.desc)}</span>
+              </div>
+              <span class="speak-factor-impact ${impactClass}">${impactSign}${factor.impact}</span>
+            </div>
+          `;
+        }).join('');
+      } else {
+        factorsEl.innerHTML = '<div class="factor-placeholder">No specific factors detected</div>';
+      }
+    }
+
+    // Render suggestions
+    const suggestionsSection = document.getElementById('speakability-suggestions');
+    const suggestionsListEl = document.getElementById('speak-suggestions-list');
+    if (suggestionsSection && suggestionsListEl && data.suggestions) {
+      if (data.suggestions.length > 0) {
+        suggestionsListEl.innerHTML = data.suggestions.map(s => `
+          <div class="speak-suggestion-item ${s.type}">
+            <span>${s.type === 'warning' ? '⚠️' : s.type === 'tip' ? '💡' : 'ℹ️'}</span>
+            <span>${this.escapeHtml(s.text)}</span>
+          </div>
+        `).join('');
+        suggestionsSection.classList.remove('hidden');
+      } else {
+        suggestionsSection.classList.add('hidden');
+      }
+    }
+
+    // Render alternatives
+    const alternativesSection = document.getElementById('speakability-alternatives');
+    const alternativesListEl = document.getElementById('speak-alternatives-list');
+    if (alternativesSection && alternativesListEl && data.alternatives) {
+      if (data.alternatives.length > 0) {
+        alternativesListEl.innerHTML = data.alternatives.map(alt => `
+          <div class="speak-alt-item" data-title="${this.escapeHtml(alt.title)}">
+            <span class="speak-alt-title">${this.escapeHtml(alt.title)}</span>
+            <span class="speak-alt-reason">${this.escapeHtml(alt.reason)}</span>
+          </div>
+        `).join('');
+        
+        // Add click handlers to alternatives
+        alternativesListEl.querySelectorAll('.speak-alt-item').forEach(item => {
+          item.addEventListener('click', () => {
+            const title = item.getAttribute('data-title');
+            if (title) {
+              document.getElementById('title-input').value = title;
+              this.scoreTitle();
+            }
+          });
+        });
+        
+        alternativesSection.classList.remove('hidden');
+      } else {
+        alternativesSection.classList.add('hidden');
+      }
+    }
+  }
+
+  // ========================================
 
   async generateVariations() {
     const input = document.getElementById('title-input');

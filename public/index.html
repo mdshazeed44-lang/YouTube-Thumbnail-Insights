@@ -1689,6 +1689,85 @@
             </div>
           </div>
 
+          <!-- Speakability Analyzer -->
+          <div id="speakability-section" class="speakability-section hidden">
+            <h4>🗣️ Speakability Analyzer</h4>
+            <p class="section-desc">How easy is your title to say out loud? Essential for video intros, podcasts, and word-of-mouth sharing.</p>
+            
+            <div class="speakability-main">
+              <div class="speakability-score-card">
+                <div class="speak-score-ring">
+                  <svg viewBox="0 0 100 100" class="speak-ring-svg">
+                    <circle class="speak-ring-bg" cx="50" cy="50" r="45"/>
+                    <circle class="speak-ring-fill" id="speak-ring-fill" cx="50" cy="50" r="45" stroke-dasharray="283" stroke-dashoffset="283"/>
+                  </svg>
+                  <div class="speak-score-center">
+                    <span class="speak-score-num" id="speakability-score">0</span>
+                    <span class="speak-grade" id="speakability-grade">—</span>
+                  </div>
+                </div>
+                <div class="speak-verdict" id="speakability-verdict">Score a title to analyze</div>
+              </div>
+              
+              <div class="speak-guide-card">
+                <h5>📊 Speaking Guide</h5>
+                <div class="speak-stats">
+                  <div class="speak-stat">
+                    <span class="speak-stat-icon">⏱️</span>
+                    <span class="speak-stat-value" id="speak-time">~0s</span>
+                    <span class="speak-stat-label">Speaking Time</span>
+                  </div>
+                  <div class="speak-stat">
+                    <span class="speak-stat-icon">📝</span>
+                    <span class="speak-stat-value" id="speak-syllables">0</span>
+                    <span class="speak-stat-label">Syllables</span>
+                  </div>
+                  <div class="speak-stat">
+                    <span class="speak-stat-icon">🔤</span>
+                    <span class="speak-stat-value" id="speak-words">0</span>
+                    <span class="speak-stat-label">Words</span>
+                  </div>
+                  <div class="speak-stat">
+                    <span class="speak-stat-icon">🎵</span>
+                    <span class="speak-stat-value" id="speak-rhythm">—</span>
+                    <span class="speak-stat-label">Rhythm</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            
+            <div class="speak-clean-version">
+              <h5>🎤 Clean Version (for Speaking)</h5>
+              <p class="section-hint">Use this version in video intros — emojis and special characters removed</p>
+              <div class="speak-clean-box">
+                <span id="speak-clean-text" class="speak-clean-text">—</span>
+                <button class="btn-icon copy-clean" id="copy-speak-clean" title="Copy clean version">📋</button>
+              </div>
+            </div>
+            
+            <div class="speak-factors-grid">
+              <h5>📈 Speakability Factors</h5>
+              <div id="speakability-factors" class="speakability-factors">
+                <div class="factor-placeholder">Score a title to see pronunciation analysis</div>
+              </div>
+            </div>
+            
+            <div id="speakability-suggestions" class="speakability-suggestions hidden">
+              <h5>💡 Suggestions</h5>
+              <div id="speak-suggestions-list" class="speak-suggestions-list"></div>
+            </div>
+            
+            <div id="speakability-alternatives" class="speakability-alternatives hidden">
+              <h5>🔄 Easier Alternatives</h5>
+              <div id="speak-alternatives-list" class="speak-alternatives-list"></div>
+            </div>
+            
+            <div class="speakability-tip">
+              <span class="tip-icon">🎓</span>
+              <span class="tip-text">Many viewers discover videos through word-of-mouth — friends saying "You gotta watch this video about X." Speakable titles spread faster!</span>
+            </div>
+          </div>
+
           <!-- Grade Report Card -->
           <div id="grade-report-section" class="grade-report-section hidden">
             <div class="grade-report-header">

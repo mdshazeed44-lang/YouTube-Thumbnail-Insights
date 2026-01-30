@@ -11643,3 +11643,406 @@ select:focus {
     font-size: 1.1rem;
   }
 }
+
+/* ============================================ */
+/* SPEAKABILITY ANALYZER STYLES */
+/* ============================================ */
+
+.speakability-section {
+  margin-top: 1.5rem;
+  padding: 1.5rem;
+  background: var(--bg-secondary);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+}
+
+.speakability-section h4 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0.5rem 0;
+  font-size: 1.1rem;
+  color: var(--text);
+}
+
+.speakability-main {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 1.5rem;
+  margin: 1rem 0;
+}
+
+.speakability-score-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.speak-score-ring {
+  position: relative;
+  width: 120px;
+  height: 120px;
+}
+
+.speak-ring-svg {
+  transform: rotate(-90deg);
+  width: 100%;
+  height: 100%;
+}
+
+.speak-ring-bg {
+  fill: none;
+  stroke: var(--border);
+  stroke-width: 8;
+}
+
+.speak-ring-fill {
+  fill: none;
+  stroke: #22c55e;
+  stroke-width: 8;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.8s ease-out, stroke 0.3s;
+}
+
+.speak-score-center {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.speak-score-num {
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--text);
+  line-height: 1;
+}
+
+.speak-grade {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-top: 0.25rem;
+}
+
+.speak-verdict {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  text-align: center;
+  font-weight: 500;
+}
+
+.speak-guide-card {
+  background: var(--bg);
+  border-radius: var(--radius-md);
+  padding: 1rem;
+  border: 1px solid var(--border);
+}
+
+.speak-guide-card h5 {
+  margin: 0 0 0.75rem 0;
+  font-size: 0.9rem;
+  color: var(--text);
+}
+
+.speak-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.75rem;
+}
+
+.speak-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.75rem 0.5rem;
+  background: var(--bg-secondary);
+  border-radius: var(--radius-sm);
+}
+
+.speak-stat-icon {
+  font-size: 1.25rem;
+}
+
+.speak-stat-value {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.speak-stat-label {
+  font-size: 0.65rem;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.speak-clean-version {
+  margin-top: 1rem;
+  padding: 1rem;
+  background: var(--bg);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+}
+
+.speak-clean-version h5 {
+  margin: 0 0 0.25rem 0;
+  font-size: 0.9rem;
+}
+
+.section-hint {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  margin: 0 0 0.75rem 0;
+}
+
+.speak-clean-box {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  background: var(--bg-secondary);
+  border-radius: var(--radius-sm);
+  border: 1px dashed var(--border);
+}
+
+.speak-clean-text {
+  flex: 1;
+  font-size: 1rem;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.copy-clean {
+  flex-shrink: 0;
+  padding: 0.25rem;
+  border-radius: var(--radius-sm);
+}
+
+.speak-factors-grid {
+  margin-top: 1rem;
+}
+
+.speak-factors-grid h5 {
+  margin: 0 0 0.75rem 0;
+  font-size: 0.9rem;
+}
+
+.speakability-factors {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.speak-factor-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  background: var(--bg);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+}
+
+.speak-factor-icon {
+  font-size: 1.25rem;
+  flex-shrink: 0;
+}
+
+.speak-factor-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.speak-factor-name {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.speak-factor-desc {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.speak-factor-impact {
+  padding: 0.25rem 0.5rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.75rem;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.speak-factor-impact.positive {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.speak-factor-impact.negative {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.speak-factor-impact.neutral {
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+}
+
+.factor-placeholder {
+  text-align: center;
+  padding: 2rem;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}
+
+.speakability-suggestions {
+  margin-top: 1rem;
+}
+
+.speakability-suggestions h5 {
+  margin: 0 0 0.75rem 0;
+  font-size: 0.9rem;
+}
+
+.speak-suggestions-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.speak-suggestion-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  background: var(--bg);
+  border-radius: var(--radius-sm);
+  border-left: 3px solid var(--primary);
+}
+
+.speak-suggestion-item.warning {
+  border-left-color: #f59e0b;
+}
+
+.speak-suggestion-item.tip {
+  border-left-color: #22c55e;
+}
+
+.speak-suggestion-item.info {
+  border-left-color: #3b82f6;
+}
+
+.speakability-alternatives {
+  margin-top: 1rem;
+}
+
+.speakability-alternatives h5 {
+  margin: 0 0 0.75rem 0;
+  font-size: 0.9rem;
+}
+
+.speak-alternatives-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.speak-alt-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  background: var(--bg);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  cursor: pointer;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.speak-alt-item:hover {
+  background: var(--bg-secondary);
+  border-color: var(--primary);
+}
+
+.speak-alt-title {
+  flex: 1;
+  font-size: 0.9rem;
+  color: var(--text);
+}
+
+.speak-alt-reason {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  padding: 0.25rem 0.5rem;
+  background: var(--bg-secondary);
+  border-radius: var(--radius-sm);
+}
+
+.speakability-tip {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin-top: 1rem;
+  padding: 1rem;
+  background: var(--bg);
+  border-radius: var(--radius-md);
+  border-left: 3px solid var(--primary);
+}
+
+.speakability-tip .tip-icon {
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.speakability-tip .tip-text {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+/* Dark mode adjustments for speakability */
+[data-theme="dark"] .speak-factor-impact.positive {
+  background: #166534;
+  color: #dcfce7;
+}
+
+[data-theme="dark"] .speak-factor-impact.negative {
+  background: #92400e;
+  color: #fef3c7;
+}
+
+/* Mobile responsive for speakability */
+@media (max-width: 768px) {
+  .speakability-main {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+  
+  .speakability-score-card {
+    flex-direction: row;
+    justify-content: center;
+    gap: 1rem;
+  }
+  
+  .speak-score-ring {
+    width: 100px;
+    height: 100px;
+  }
+  
+  .speak-score-num {
+    font-size: 1.75rem;
+  }
+  
+  .speak-stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  
+  .speakability-section {
+    padding: 1rem;
+  }
+}

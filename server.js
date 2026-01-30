@@ -4865,6 +4865,269 @@ function analyzeVoiceTone(title) {
   };
 }
 
+// ============================================
+// TITLE SPEAKABILITY ANALYZER
+// ============================================
+// Analyzes how easy a title is to pronounce and say out loud
+// Important for video intros, podcasts, and word-of-mouth sharing
+
+app.post('/api/speakability', express.json(), (req, res) => {
+  try {
+    const { title } = req.body;
+    if (!title || typeof title !== 'string') {
+      return res.status(400).json({ error: 'title string is required' });
+    }
+    const result = analyzeSpeakability(title);
+    res.json(result);
+  } catch (error) {
+    console.error('Speakability analysis error:', error);
+    res.status(500).json({ error: 'Speakability analysis failed' });
+  }
+});
+
+function countSyllables(word) {
+  word = word.toLowerCase().replace(/[^a-z]/g, '');
+  if (word.length <= 2) return 1;
+  
+  // Basic syllable counting heuristics
+  word = word.replace(/(?:[^laeiouy]es|ed|[^laeiouy]e)$/, '');
+  word = word.replace(/^y/, '');
+  const matches = word.match(/[aeiouy]{1,2}/g);
+  return matches ? matches.length : 1;
+}
+
+function analyzeSpeakability(title) {
+  let speakScore = 70; // Start at baseline
+  const factors = [];
+  const suggestions = [];
+  const words = title.split(/\s+/).filter(w => w.length > 0);
+  const cleanWords = words.map(w => w.replace(/[^a-zA-Z']/g, '')).filter(w => w.length > 0);
+  
+  // ===== SYLLABLE ANALYSIS =====
+  const syllableCounts = cleanWords.map(w => countSyllables(w));
+  const totalSyllables = syllableCounts.reduce((a, b) => a + b, 0);
+  const avgSyllablesPerWord = cleanWords.length > 0 ? totalSyllables / cleanWords.length : 0;
+  
+  // Optimal: 1.5-2.0 syllables per word average
+  if (avgSyllablesPerWord <= 1.8) {
+    speakScore += 12;
+    factors.push({ factor: `Smooth rhythm (${avgSyllablesPerWord.toFixed(1)} syllables/word avg)`, impact: +12, icon: '🎵', desc: 'Easy flowing speech pattern' });
+  } else if (avgSyllablesPerWord <= 2.3) {
+    speakScore += 5;
+    factors.push({ factor: `Moderate rhythm (${avgSyllablesPerWord.toFixed(1)} syllables/word avg)`, impact: +5, icon: '🎵', desc: 'Acceptable speech flow' });
+  } else {
+    speakScore -= 10;
+    factors.push({ factor: `Complex rhythm (${avgSyllablesPerWord.toFixed(1)} syllables/word avg)`, impact: -10, icon: '🎵', desc: 'Heavy syllable load slows speech' });
+    suggestions.push({ text: 'Replace multi-syllable words with simpler alternatives', type: 'warning' });
+  }
+  
+  // ===== LONG WORDS =====
+  const longWords = cleanWords.filter(w => w.length >= 10);
+  if (longWords.length === 0) {
+    speakScore += 8;
+    factors.push({ factor: 'No tongue-twisters', impact: +8, icon: '✅', desc: 'All words are easy to pronounce' });
+  } else if (longWords.length === 1) {
+    speakScore -= 3;
+    factors.push({ factor: `Long word: "${longWords[0]}"`, impact: -3, icon: '📏', desc: 'One complex word — manageable' });
+  } else {
+    speakScore -= longWords.length * 5;
+    factors.push({ factor: `${longWords.length} long words`, impact: -(longWords.length * 5), icon: '📏', desc: 'Multiple complex words slow delivery' });
+    suggestions.push({ text: `Simplify: "${longWords[0]}" → shorter synonym`, type: 'tip' });
+  }
+  
+  // ===== AWKWARD CONSONANT CLUSTERS =====
+  const awkwardClusters = /[bcdfghjklmnpqrstvwxz]{4,}/gi;
+  const clusterMatches = title.match(awkwardClusters) || [];
+  if (clusterMatches.length > 0) {
+    speakScore -= clusterMatches.length * 6;
+    factors.push({ factor: `Consonant cluster: "${clusterMatches[0]}"`, impact: -(clusterMatches.length * 6), icon: '🗣️', desc: 'Hard to articulate quickly' });
+    suggestions.push({ text: 'Avoid words with many consonants in a row', type: 'warning' });
+  }
+  
+  // ===== DIFFICULT SOUNDS =====
+  const difficultPatterns = [
+    { pattern: /\b\w*thr\w*\b/gi, name: 'th-r combo', penalty: 3 },
+    { pattern: /\b\w*sts\b/gi, name: '-sts ending', penalty: 4 },
+    { pattern: /\b\w*sks\b/gi, name: '-sks ending', penalty: 4 },
+    { pattern: /\b\w*xth\w*\b/gi, name: 'xth combo', penalty: 5 },
+    { pattern: /\b\w*schm\w*\b/gi, name: 'schm sound', penalty: 3 },
+    { pattern: /\b\w*ghth\w*\b/gi, name: 'ghth combo', penalty: 5 },
+  ];
+  
+  let difficultCount = 0;
+  difficultPatterns.forEach(({ pattern, name, penalty }) => {
+    const matches = title.match(pattern);
+    if (matches) {
+      difficultCount++;
+      speakScore -= penalty;
+      factors.push({ factor: `Tricky sound: ${name}`, impact: -penalty, icon: '👅', desc: `"${matches[0]}" requires careful pronunciation` });
+    }
+  });
+  
+  if (difficultCount === 0) {
+    speakScore += 5;
+    factors.push({ factor: 'No tricky sound combos', impact: +5, icon: '👍', desc: 'Clean articulation throughout' });
+  }
+  
+  // ===== REPEATED SOUNDS (Alliteration - good for speakability) =====
+  const firstSounds = cleanWords.map(w => w.substring(0, 2).toLowerCase());
+  const soundCounts = {};
+  firstSounds.forEach(s => soundCounts[s] = (soundCounts[s] || 0) + 1);
+  const hasAlliteration = Object.values(soundCounts).some(c => c >= 2);
+  
+  if (hasAlliteration) {
+    speakScore += 8;
+    const allitSound = Object.entries(soundCounts).find(([s, c]) => c >= 2)?.[0];
+    factors.push({ factor: `Alliteration: "${allitSound}..."`, impact: +8, icon: '🔁', desc: 'Repeated sounds flow naturally' });
+  }
+  
+  // ===== TITLE LENGTH =====
+  // Speaking time: ~150 words/minute = 2.5 words/second
+  const speakingTime = (words.length / 2.5).toFixed(1);
+  
+  if (words.length <= 8) {
+    speakScore += 10;
+    factors.push({ factor: `Quick to say (~${speakingTime}s)`, impact: +10, icon: '⚡', desc: 'Fits easily in video intro' });
+  } else if (words.length <= 12) {
+    speakScore += 3;
+    factors.push({ factor: `Moderate length (~${speakingTime}s)`, impact: +3, icon: '⏱️', desc: 'Takes a breath to say' });
+  } else {
+    speakScore -= 8;
+    factors.push({ factor: `Long to speak (~${speakingTime}s)`, impact: -8, icon: '⏱️', desc: 'May need to be shortened in speech' });
+    suggestions.push({ text: 'Consider a shorter version for video intros', type: 'tip' });
+  }
+  
+  // ===== PUNCTUATION PAUSES =====
+  const pauses = (title.match(/[,\-:;—]/g) || []).length;
+  if (pauses >= 1 && pauses <= 2) {
+    speakScore += 6;
+    factors.push({ factor: 'Natural pause points', impact: +6, icon: '⏸️', desc: 'Punctuation creates breathing room' });
+  } else if (pauses > 3) {
+    speakScore -= 5;
+    factors.push({ factor: `Too many pauses (${pauses})`, impact: -5, icon: '⏸️', desc: 'Choppy when spoken aloud' });
+  }
+  
+  // ===== QUESTION INTONATION =====
+  if (title.endsWith('?')) {
+    speakScore += 4;
+    factors.push({ factor: 'Question intonation', impact: +4, icon: '❓', desc: 'Natural rising tone at end' });
+  }
+  
+  // ===== NUMBERS =====
+  const numbers = title.match(/\d+/g) || [];
+  if (numbers.length > 0) {
+    const bigNumbers = numbers.filter(n => parseInt(n) >= 1000);
+    if (bigNumbers.length > 0) {
+      speakScore -= 5;
+      factors.push({ factor: `Large number: ${bigNumbers[0]}`, impact: -5, icon: '🔢', desc: 'Big numbers take longer to say' });
+      suggestions.push({ text: 'Consider "1K" instead of "1000" for easier speech', type: 'tip' });
+    } else {
+      speakScore += 3;
+      factors.push({ factor: 'Simple numbers', impact: +3, icon: '🔢', desc: 'Short numbers flow well in speech' });
+    }
+  }
+  
+  // ===== ACRONYMS =====
+  const acronyms = title.match(/\b[A-Z]{2,}\b/g) || [];
+  if (acronyms.length > 0) {
+    if (acronyms.length === 1 && acronyms[0].length <= 3) {
+      factors.push({ factor: `Acronym: ${acronyms[0]}`, impact: 0, icon: '🔤', desc: 'Short acronym is fine' });
+    } else {
+      speakScore -= acronyms.length * 3;
+      factors.push({ factor: `${acronyms.length} acronym(s)`, impact: -(acronyms.length * 3), icon: '🔤', desc: 'Acronyms can break speech flow' });
+    }
+  }
+  
+  // ===== EMOJI (can't be spoken) =====
+  const emojis = title.match(/[\p{Emoji_Presentation}\p{Extended_Pictographic}]/gu) || [];
+  if (emojis.length > 0) {
+    factors.push({ factor: `${emojis.length} emoji (skip when speaking)`, impact: 0, icon: '😊', desc: 'Emojis are visual-only' });
+    suggestions.push({ text: 'Remember: emojis are skipped in speech — title still works without them', type: 'info' });
+  }
+  
+  // ===== NATURAL WORD ORDER =====
+  // Check for awkward constructions
+  const awkwardPatterns = [
+    { pattern: /\b(very|really|extremely|incredibly)\s+(very|really|extremely|incredibly)\b/i, penalty: 5, desc: 'Redundant intensifiers' },
+    { pattern: /\b(the|a|an)\s+(the|a|an)\b/i, penalty: 8, desc: 'Double articles' },
+    { pattern: /\b\w+ly\s+\w+ly\b/i, penalty: 4, desc: 'Adjacent adverbs' },
+  ];
+  
+  awkwardPatterns.forEach(({ pattern, penalty, desc }) => {
+    if (pattern.test(title)) {
+      speakScore -= penalty;
+      factors.push({ factor: desc, impact: -penalty, icon: '⚠️', desc: 'Awkward when spoken' });
+    }
+  });
+  
+  // ===== FINAL SCORE =====
+  speakScore = Math.max(0, Math.min(100, speakScore));
+  
+  // Grade and verdict
+  let grade, verdict, color;
+  if (speakScore >= 85) {
+    grade = 'A+';
+    verdict = 'Rolls Off the Tongue';
+    color = '#22c55e';
+  } else if (speakScore >= 75) {
+    grade = 'A';
+    verdict = 'Very Speakable';
+    color = '#4ade80';
+  } else if (speakScore >= 65) {
+    grade = 'B';
+    verdict = 'Easy to Say';
+    color = '#84cc16';
+  } else if (speakScore >= 55) {
+    grade = 'C';
+    verdict = 'Moderate Flow';
+    color = '#facc15';
+  } else if (speakScore >= 45) {
+    grade = 'D';
+    verdict = 'A Bit Awkward';
+    color = '#fb923c';
+  } else {
+    grade = 'F';
+    verdict = 'Tongue Twister';
+    color = '#ef4444';
+  }
+  
+  // Speaking guide
+  const speakingGuide = {
+    syllables: totalSyllables,
+    words: words.length,
+    speakingTime: `~${speakingTime}s`,
+    rhythm: avgSyllablesPerWord <= 1.8 ? 'Quick & punchy' : avgSyllablesPerWord <= 2.3 ? 'Measured' : 'Deliberate',
+  };
+  
+  // Clean version (for speaking)
+  const cleanVersion = title.replace(/[\p{Emoji_Presentation}\p{Extended_Pictographic}]/gu, '').replace(/\s+/g, ' ').trim();
+  
+  // Generate speakable alternatives if score is low
+  const alternatives = [];
+  if (speakScore < 60) {
+    // Suggest simplified versions
+    if (longWords.length > 0) {
+      const simplified = title.replace(new RegExp(`\\b${longWords[0]}\\b`, 'i'), '[simpler word]');
+      alternatives.push({ title: simplified, reason: 'Replace long word' });
+    }
+    if (words.length > 10) {
+      alternatives.push({ title: words.slice(0, 8).join(' ') + '...', reason: 'Shortened version' });
+    }
+  }
+  
+  return {
+    score: speakScore,
+    grade,
+    verdict,
+    color,
+    factors: factors.sort((a, b) => Math.abs(b.impact) - Math.abs(a.impact)),
+    suggestions,
+    speakingGuide,
+    cleanVersion,
+    alternatives
+  };
+}
+
 // Generate title variations
 app.post('/api/generate', express.json(), (req, res) => {
   try {
