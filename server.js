@@ -2503,6 +2503,417 @@ app.post('/api/seo', express.json(), (req, res) => {
 });
 
 // ============================================
+// CTR (CLICK-THROUGH RATE) PREDICTOR
+// ============================================
+function analyzeCTR(title) {
+  const charCount = title.length;
+  const wordCount = title.split(/\s+/).filter(w => w).length;
+  const words = title.toLowerCase().split(/\s+/).filter(w => w);
+  const lowerTitle = title.toLowerCase();
+  
+  // Base CTR range (industry average is 4-5%, good is 8-10%+)
+  let baseCTR = 5.0; // Starting point (average)
+  
+  // ===== PSYCHOLOGICAL CLICK TRIGGERS =====
+  const triggers = {
+    curiosityGap: { score: 0, max: 25, found: [], description: 'Creates information gap that viewers want to close' },
+    emotionalHook: { score: 0, max: 20, found: [], description: 'Triggers emotional response (excitement, fear, surprise)' },
+    socialProof: { score: 0, max: 15, found: [], description: 'Demonstrates credibility or popular validation' },
+    specificity: { score: 0, max: 15, found: [], description: 'Concrete details that build trust' },
+    urgency: { score: 0, max: 10, found: [], description: 'Creates time pressure or fear of missing out' },
+    clarity: { score: 0, max: 15, found: [], description: 'Instantly communicates the value proposition' }
+  };
+  
+  // Curiosity Gap triggers
+  const curiosityPatterns = [
+    { pattern: /\b(secret|hidden|revealed|truth|real reason|actually)\b/i, weight: 5, name: 'Secret/Reveal' },
+    { pattern: /\b(nobody|no one|everyone).*(knows?|talks?|tells?)/i, weight: 5, name: 'Hidden knowledge' },
+    { pattern: /\b(shocking|surprising|unexpected|unbelievable)\b/i, weight: 4, name: 'Surprise element' },
+    { pattern: /\.{3}|…/, weight: 3, name: 'Ellipsis (incomplete thought)' },
+    { pattern: /^(why|what|how|when|who)\b/i, weight: 3, name: 'Question opener' },
+    { pattern: /\?$/, weight: 3, name: 'Ends with question' },
+    { pattern: /\b(you won't believe|wait until you see|this is why)\b/i, weight: 4, name: 'Tease phrase' },
+    { pattern: /\b(finally|at last|the wait is over)\b/i, weight: 3, name: 'Anticipation builder' },
+    { pattern: /\[.*\]|\(.*\)/i, weight: 2, name: 'Brackets (extra info tease)' }
+  ];
+  
+  // Emotional triggers
+  const emotionPatterns = [
+    { pattern: /\b(amazing|incredible|insane|mind.?blow|unbelievable)\b/i, weight: 4, name: 'High-arousal positive' },
+    { pattern: /\b(scary|terrifying|creepy|nightmare|horrifying)\b/i, weight: 4, name: 'Fear trigger' },
+    { pattern: /\b(hilarious|funny|laugh|epic fail)\b/i, weight: 4, name: 'Humor trigger' },
+    { pattern: /\b(beautiful|stunning|gorgeous|breathtaking)\b/i, weight: 3, name: 'Aesthetic appeal' },
+    { pattern: /\b(angry|furious|outrage|disgusting|unacceptable)\b/i, weight: 4, name: 'Anger trigger' },
+    { pattern: /\b(life.?chang|transform|changed my life|game.?chang)\b/i, weight: 4, name: 'Transformation' },
+    { pattern: /\b(emotional|moved|tears|crying|heartwarming)\b/i, weight: 3, name: 'Emotional response' },
+    { pattern: /[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/u, weight: 2, name: 'Emoji visual appeal' },
+    { pattern: /!{2,}|!$/, weight: 2, name: 'Exclamation emphasis' }
+  ];
+  
+  // Social proof patterns
+  const socialProofPatterns = [
+    { pattern: /\b(\d+[kmb]?\+?\s*(views?|subscribers?|followers?|watched))/i, weight: 4, name: 'View/subscriber count' },
+    { pattern: /\b(viral|trending|everyone|world)\b/i, weight: 3, name: 'Viral indicator' },
+    { pattern: /\b(celebrity|famous|star|professional)\b/i, weight: 3, name: 'Celebrity/authority' },
+    { pattern: /\b(expert|doctor|scientist|engineer|pro)\b/i, weight: 4, name: 'Expert credibility' },
+    { pattern: /\b(award|winner|best-?selling|#1|number one)\b/i, weight: 4, name: 'Achievement proof' },
+    { pattern: /\b(tried|tested|experiment|results?|worked)\b/i, weight: 3, name: 'Personal validation' },
+    { pattern: /\b(official|exclusive|premiere|first look)\b/i, weight: 3, name: 'Exclusive access' }
+  ];
+  
+  // Specificity patterns
+  const specificityPatterns = [
+    { pattern: /\b\d+\b/, weight: 4, name: 'Contains numbers' },
+    { pattern: /\$[\d,]+|\d+%/, weight: 4, name: 'Money/percentage' },
+    { pattern: /\b\d+\s*(hours?|days?|weeks?|months?|years?|minutes?|seconds?)\b/i, weight: 4, name: 'Time duration' },
+    { pattern: /\b(step.by.step|complete|full|detailed)\b/i, weight: 3, name: 'Comprehensiveness' },
+    { pattern: /\b(beginner|advanced|intermediate|pro)\b/i, weight: 2, name: 'Skill level' },
+    { pattern: /\b(tutorial|guide|review|comparison|explained)\b/i, weight: 3, name: 'Content format' },
+    { pattern: /\b20\d{2}\b/, weight: 3, name: 'Current year (freshness)' }
+  ];
+  
+  // Urgency patterns
+  const urgencyPatterns = [
+    { pattern: /\b(now|today|immediately|hurry|quick|fast)\b/i, weight: 4, name: 'Immediate action' },
+    { pattern: /\b(limited|last chance|before it's gone|ending soon)\b/i, weight: 4, name: 'Scarcity' },
+    { pattern: /\b(don't miss|must see|need to|have to)\b/i, weight: 3, name: 'FOMO language' },
+    { pattern: /\b(urgent|breaking|just happened|right now)\b/i, weight: 4, name: 'Time sensitivity' },
+    { pattern: /\b(before|after|while)\b/i, weight: 2, name: 'Time framing' }
+  ];
+  
+  // Clarity indicators
+  const clarityPatterns = [
+    { pattern: /^(how to|what is|why|the best|top \d+|ultimate)/i, weight: 4, name: 'Clear format' },
+    { pattern: /\b(vs\.?|versus|or|compared?)\b/i, weight: 3, name: 'Comparison clarity' },
+    { pattern: /:.+$/, weight: 2, name: 'Colon structure (topic: detail)' },
+    { pattern: /\|/, weight: 2, name: 'Pipe separator (multi-info)' }
+  ];
+  
+  // Check all patterns
+  const checkPatterns = (patterns, trigger) => {
+    patterns.forEach(p => {
+      if (p.pattern.test(title)) {
+        triggers[trigger].score += p.weight;
+        triggers[trigger].found.push(p.name);
+      }
+    });
+    // Normalize to max
+    triggers[trigger].score = Math.min(triggers[trigger].score, triggers[trigger].max);
+  };
+  
+  checkPatterns(curiosityPatterns, 'curiosityGap');
+  checkPatterns(emotionPatterns, 'emotionalHook');
+  checkPatterns(socialProofPatterns, 'socialProof');
+  checkPatterns(specificityPatterns, 'specificity');
+  checkPatterns(urgencyPatterns, 'urgency');
+  checkPatterns(clarityPatterns, 'clarity');
+  
+  // Clarity bonus for length optimization (50-60 chars is ideal)
+  if (charCount >= 45 && charCount <= 65) {
+    triggers.clarity.score = Math.min(triggers.clarity.score + 5, triggers.clarity.max);
+    triggers.clarity.found.push('Optimal length (45-65 chars)');
+  } else if (charCount < 30) {
+    triggers.clarity.score = Math.max(0, triggers.clarity.score - 3);
+  } else if (charCount > 80) {
+    triggers.clarity.score = Math.max(0, triggers.clarity.score - 5);
+  }
+  
+  // Word count clarity (8-12 words optimal)
+  if (wordCount >= 7 && wordCount <= 12) {
+    triggers.clarity.score = Math.min(triggers.clarity.score + 3, triggers.clarity.max);
+    triggers.clarity.found.push('Optimal word count (7-12 words)');
+  }
+  
+  // Calculate total trigger score (0-100)
+  const totalTriggerScore = Object.values(triggers).reduce((sum, t) => sum + t.score, 0);
+  const maxTriggerScore = Object.values(triggers).reduce((sum, t) => sum + t.max, 0);
+  const triggerPct = (totalTriggerScore / maxTriggerScore) * 100;
+  
+  // ===== CTR CALCULATION =====
+  // Map trigger score to CTR boost (0-100 -> 0-8 percentage points)
+  const ctrBoost = (triggerPct / 100) * 8;
+  
+  // Penalties
+  let ctrPenalty = 0;
+  const penalties = [];
+  
+  // Too long (truncation in search)
+  if (charCount > 70) {
+    ctrPenalty += 1.5;
+    penalties.push({ reason: 'Title may truncate in search results', impact: -1.5 });
+  }
+  
+  // Too short (lacks information)
+  if (charCount < 25) {
+    ctrPenalty += 1.0;
+    penalties.push({ reason: 'Title too short - lacks context', impact: -1.0 });
+  }
+  
+  // ALL CAPS (spammy)
+  const capsRatio = (title.match(/[A-Z]/g) || []).length / (title.match(/[a-zA-Z]/g) || []).length;
+  if (capsRatio > 0.6 && charCount > 10) {
+    ctrPenalty += 1.0;
+    penalties.push({ reason: 'Excessive caps looks spammy', impact: -1.0 });
+  }
+  
+  // Clickbait warning words
+  if (/\b(click here|subscribe|like and subscribe|watch till end)\b/i.test(title)) {
+    ctrPenalty += 0.8;
+    penalties.push({ reason: 'CTA in title reduces trust', impact: -0.8 });
+  }
+  
+  // Calculate final CTR estimate
+  const estimatedCTR = Math.max(1.5, Math.min(15, baseCTR + ctrBoost - ctrPenalty));
+  
+  // CTR range (±1.5%)
+  const ctrLow = Math.max(1, estimatedCTR - 1.5).toFixed(1);
+  const ctrHigh = Math.min(18, estimatedCTR + 1.5).toFixed(1);
+  
+  // ===== CONTEXT-SPECIFIC CTR =====
+  // Different contexts have different CTR behaviors
+  const contexts = {
+    search: {
+      name: 'Search Results',
+      icon: '🔍',
+      base: estimatedCTR,
+      modifier: 0,
+      notes: []
+    },
+    suggested: {
+      name: 'Suggested Videos',
+      icon: '▶️',
+      base: estimatedCTR,
+      modifier: 0,
+      notes: []
+    },
+    homepage: {
+      name: 'Homepage/Browse',
+      icon: '🏠',
+      base: estimatedCTR,
+      modifier: 0,
+      notes: []
+    },
+    notifications: {
+      name: 'Notifications',
+      icon: '🔔',
+      base: estimatedCTR,
+      modifier: 0,
+      notes: []
+    }
+  };
+  
+  // Search-specific adjustments
+  if (triggers.clarity.score >= 10) {
+    contexts.search.modifier += 1.5;
+    contexts.search.notes.push('Clear format boosts search CTR');
+  }
+  if (charCount <= 55) {
+    contexts.search.modifier += 0.5;
+    contexts.search.notes.push('Title fits without truncation');
+  } else if (charCount > 60) {
+    contexts.search.modifier -= 1.0;
+    contexts.search.notes.push('May truncate in search');
+  }
+  
+  // Suggested-specific adjustments (emotion and curiosity matter more)
+  if (triggers.emotionalHook.score >= 10) {
+    contexts.suggested.modifier += 1.5;
+    contexts.suggested.notes.push('Emotional hook works well for suggested');
+  }
+  if (triggers.curiosityGap.score >= 12) {
+    contexts.suggested.modifier += 1.0;
+    contexts.suggested.notes.push('Curiosity gap drives suggested clicks');
+  }
+  
+  // Homepage-specific (visual appeal, broad interest)
+  if (/[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/u.test(title)) {
+    contexts.homepage.modifier += 0.5;
+    contexts.homepage.notes.push('Emoji adds visual pop on homepage');
+  }
+  if (triggers.socialProof.score >= 8) {
+    contexts.homepage.modifier += 1.0;
+    contexts.homepage.notes.push('Social proof helps browsing decisions');
+  }
+  
+  // Notification-specific (urgency and FOMO)
+  if (triggers.urgency.score >= 5) {
+    contexts.notifications.modifier += 2.0;
+    contexts.notifications.notes.push('Urgency drives notification clicks');
+  }
+  if (charCount <= 45) {
+    contexts.notifications.modifier += 0.5;
+    contexts.notifications.notes.push('Short titles work better in notifications');
+  } else if (charCount > 60) {
+    contexts.notifications.modifier -= 1.5;
+    contexts.notifications.notes.push('Long titles get cut off in notifications');
+  }
+  
+  // Calculate context CTRs
+  Object.keys(contexts).forEach(key => {
+    const ctx = contexts[key];
+    ctx.ctr = Math.max(1.5, Math.min(18, ctx.base + ctx.modifier)).toFixed(1);
+  });
+  
+  // ===== BENCHMARK COMPARISON =====
+  const benchmark = {
+    poor: { label: 'Below Average', threshold: 4, color: 'red' },
+    average: { label: 'Average', threshold: 6, color: 'yellow' },
+    good: { label: 'Good', threshold: 8, color: 'green' },
+    excellent: { label: 'Excellent', threshold: 10, color: 'blue' },
+    viral: { label: 'Viral Potential', threshold: 100, color: 'purple' }
+  };
+  
+  let rating = 'poor';
+  if (estimatedCTR >= 10) rating = 'viral';
+  else if (estimatedCTR >= 8) rating = 'excellent';
+  else if (estimatedCTR >= 6) rating = 'good';
+  else if (estimatedCTR >= 4) rating = 'average';
+  
+  // ===== SUGGESTIONS =====
+  const suggestions = [];
+  
+  // Curiosity gap suggestions
+  if (triggers.curiosityGap.score < 8) {
+    suggestions.push({
+      category: 'curiosityGap',
+      text: 'Add a curiosity gap (e.g., "The truth about...", "What nobody tells you...")',
+      impact: 'high',
+      potentialGain: '+1-2%'
+    });
+  }
+  
+  // Emotion suggestions
+  if (triggers.emotionalHook.score < 8) {
+    suggestions.push({
+      category: 'emotionalHook',
+      text: 'Add emotional trigger words (amazing, shocking, hilarious, scary)',
+      impact: 'high',
+      potentialGain: '+1-2%'
+    });
+  }
+  
+  // Specificity suggestions
+  if (triggers.specificity.score < 8) {
+    suggestions.push({
+      category: 'specificity',
+      text: 'Add specific numbers or timeframes (e.g., "in 5 minutes", "7 tips")',
+      impact: 'medium',
+      potentialGain: '+0.5-1%'
+    });
+  }
+  
+  // Social proof suggestions
+  if (triggers.socialProof.score < 5) {
+    suggestions.push({
+      category: 'socialProof',
+      text: 'Add social proof (expert, tested, results, professional)',
+      impact: 'medium',
+      potentialGain: '+0.5-1%'
+    });
+  }
+  
+  // Clarity suggestions
+  if (triggers.clarity.score < 8) {
+    suggestions.push({
+      category: 'clarity',
+      text: 'Use a clearer format (How to..., Top 10..., X vs Y)',
+      impact: 'medium',
+      potentialGain: '+0.5-1%'
+    });
+  }
+  
+  // Length suggestions
+  if (charCount > 70) {
+    suggestions.push({
+      category: 'length',
+      text: 'Shorten to under 60 characters to prevent truncation',
+      impact: 'medium',
+      potentialGain: '+0.5-1.5%'
+    });
+  } else if (charCount < 30) {
+    suggestions.push({
+      category: 'length',
+      text: 'Expand title to 45-60 characters for optimal CTR',
+      impact: 'low',
+      potentialGain: '+0.5%'
+    });
+  }
+  
+  // Urgency suggestions (only if other triggers are present)
+  if (triggers.urgency.score < 3 && triggerPct > 30) {
+    suggestions.push({
+      category: 'urgency',
+      text: 'Consider adding urgency for notifications (now, today, must see)',
+      impact: 'low',
+      potentialGain: '+0.3-0.5%'
+    });
+  }
+  
+  // Generate verdict
+  let verdict = '';
+  if (estimatedCTR >= 10) verdict = '🔥 Viral-level CTR potential!';
+  else if (estimatedCTR >= 8) verdict = '✨ Excellent click-through rate expected';
+  else if (estimatedCTR >= 6) verdict = '👍 Good CTR - room for optimization';
+  else if (estimatedCTR >= 4) verdict = '📊 Average CTR - needs stronger hooks';
+  else verdict = '⚠️ Below average - major improvements needed';
+  
+  return {
+    estimatedCTR: estimatedCTR.toFixed(1),
+    ctrRange: { low: ctrLow, high: ctrHigh },
+    rating,
+    ratingLabel: benchmark[rating].label,
+    verdict,
+    triggers: Object.entries(triggers).map(([key, data]) => ({
+      name: key,
+      label: {
+        curiosityGap: 'Curiosity Gap',
+        emotionalHook: 'Emotional Hook',
+        socialProof: 'Social Proof',
+        specificity: 'Specificity',
+        urgency: 'Urgency/FOMO',
+        clarity: 'Clarity'
+      }[key],
+      score: data.score,
+      max: data.max,
+      percentage: Math.round((data.score / data.max) * 100),
+      found: data.found,
+      description: data.description
+    })),
+    contexts: Object.values(contexts),
+    penalties,
+    suggestions: suggestions.slice(0, 5),
+    meta: {
+      charCount,
+      wordCount,
+      triggerScore: Math.round(triggerPct)
+    },
+    benchmark: {
+      current: estimatedCTR.toFixed(1),
+      average: '4-5%',
+      good: '6-8%',
+      excellent: '8-10%',
+      viral: '10%+'
+    }
+  };
+}
+
+app.post('/api/ctr', express.json(), (req, res) => {
+  try {
+    const { title } = req.body;
+    
+    if (!title || typeof title !== 'string') {
+      return res.status(400).json({ error: 'title string is required' });
+    }
+    
+    const result = analyzeCTR(title);
+    res.json(result);
+  } catch (error) {
+    console.error('CTR analysis error:', error);
+    res.status(500).json({ error: 'CTR analysis failed' });
+  }
+});
+
+// ============================================
 // VIRAL SHAREABILITY ANALYSIS
 // ============================================
 app.post('/api/shareability', express.json(), (req, res) => {

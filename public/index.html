@@ -1068,6 +1068,87 @@
             </div>
           </div>
 
+          <!-- CTR (Click-Through Rate) Predictor -->
+          <div id="ctr-section" class="ctr-section hidden">
+            <h4>🎯 CTR Predictor</h4>
+            <p class="section-desc">Estimated click-through rate based on YouTube click psychology</p>
+            
+            <div class="ctr-main">
+              <div class="ctr-score-display">
+                <div class="ctr-estimate-circle">
+                  <span id="ctr-estimate" class="ctr-value">0%</span>
+                  <span class="ctr-label">Est. CTR</span>
+                </div>
+                <div class="ctr-range-display">
+                  <span class="ctr-range-label">Range:</span>
+                  <span id="ctr-range" class="ctr-range">0% - 0%</span>
+                </div>
+                <div class="ctr-rating-badge" id="ctr-rating-badge">
+                  <span id="ctr-rating-label">Analyzing...</span>
+                </div>
+                <div id="ctr-verdict" class="ctr-verdict">Score a title to see prediction</div>
+              </div>
+              
+              <div class="ctr-benchmark">
+                <h5>📊 Industry Benchmarks</h5>
+                <div class="benchmark-scale">
+                  <div class="benchmark-marker poor">
+                    <span class="marker-label">Below Avg</span>
+                    <span class="marker-value">&lt;4%</span>
+                  </div>
+                  <div class="benchmark-marker average">
+                    <span class="marker-label">Average</span>
+                    <span class="marker-value">4-6%</span>
+                  </div>
+                  <div class="benchmark-marker good">
+                    <span class="marker-label">Good</span>
+                    <span class="marker-value">6-8%</span>
+                  </div>
+                  <div class="benchmark-marker excellent">
+                    <span class="marker-label">Excellent</span>
+                    <span class="marker-value">8-10%</span>
+                  </div>
+                  <div class="benchmark-marker viral">
+                    <span class="marker-label">Viral</span>
+                    <span class="marker-value">10%+</span>
+                  </div>
+                  <div class="benchmark-indicator" id="ctr-indicator"></div>
+                </div>
+              </div>
+              
+              <div class="ctr-triggers">
+                <h5>🧠 Click Psychology Triggers</h5>
+                <p class="column-hint">Psychological factors that drive clicks on YouTube</p>
+                <div class="triggers-grid" id="ctr-triggers-grid">
+                  <!-- Triggers populated by JS -->
+                </div>
+              </div>
+              
+              <div class="ctr-contexts">
+                <h5>📍 Context-Specific CTR</h5>
+                <p class="column-hint">Predicted CTR varies by where viewers discover your video</p>
+                <div class="contexts-grid" id="ctr-contexts-grid">
+                  <!-- Contexts populated by JS -->
+                </div>
+              </div>
+              
+              <div id="ctr-penalties" class="ctr-penalties hidden">
+                <h5>⚠️ CTR Penalties</h5>
+                <div id="ctr-penalties-list" class="penalties-list"></div>
+              </div>
+              
+              <div class="ctr-suggestions-area">
+                <h5>🚀 Boost Your CTR</h5>
+                <div id="ctr-suggestions" class="ctr-suggestions"></div>
+              </div>
+            </div>
+            
+            <div class="ctr-tip">
+              <span class="tip-icon">💡</span>
+              <span class="tip-text">CTR is the #1 factor YouTube uses to decide if your video gets recommended. Even a 1% improvement can dramatically increase views.</span>
+            </div>
+          </div>
+
           <!-- Viral Shareability Analyzer -->
           <div id="shareability-section" class="shareability-section hidden">
             <h4>📣 Viral Shareability</h4>

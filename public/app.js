@@ -1731,6 +1731,9 @@ class TitleAnalyzer {
       // Fetch and display SEO analysis
       this.fetchSEO(title);
       
+      // Fetch and display CTR Predictor
+      this.fetchCTR(title);
+      
       // Fetch and display Viral Shareability analysis
       this.fetchShareability(title);
 
@@ -2638,6 +2641,160 @@ class TitleAnalyzer {
         suggestionsEl.innerHTML = '<ul>' + data.suggestions.map(s => `<li>💡 ${this.escapeHtml(s)}</li>`).join('') + '</ul>';
       } else {
         suggestionsEl.innerHTML = '<p class="all-good">✅ Your title is well-optimized for search!</p>';
+      }
+    }
+  }
+
+  // ============================================
+  // CTR (CLICK-THROUGH RATE) PREDICTOR
+  // ============================================
+  async fetchCTR(title) {
+    const section = document.getElementById('ctr-section');
+    if (!section || !title) return;
+    
+    try {
+      const res = await fetch('/api/ctr', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title })
+      });
+      
+      const data = await res.json();
+      
+      if (data.error) {
+        section.classList.add('hidden');
+        return;
+      }
+      
+      this.renderCTR(data);
+      section.classList.remove('hidden');
+      
+    } catch (e) {
+      console.error('CTR fetch failed:', e);
+      section.classList.add('hidden');
+    }
+  }
+  
+  renderCTR(data) {
+    const section = document.getElementById('ctr-section');
+    if (!section || !data) return;
+    
+    // Set rating attribute for styling
+    section.setAttribute('data-rating', data.rating);
+    
+    // Update main CTR display
+    document.getElementById('ctr-estimate').textContent = `${data.estimatedCTR}%`;
+    document.getElementById('ctr-range').textContent = `${data.ctrRange.low}% - ${data.ctrRange.high}%`;
+    document.getElementById('ctr-rating-label').textContent = data.ratingLabel;
+    document.getElementById('ctr-verdict').textContent = data.verdict;
+    
+    // Position benchmark indicator (0-15% CTR maps to 0-100% position)
+    const indicator = document.getElementById('ctr-indicator');
+    if (indicator) {
+      const ctr = parseFloat(data.estimatedCTR);
+      // Map CTR to position: 0% = 0%, 4% = 20%, 6% = 40%, 8% = 60%, 10% = 80%, 12%+ = 100%
+      let position;
+      if (ctr < 4) position = (ctr / 4) * 20;
+      else if (ctr < 6) position = 20 + ((ctr - 4) / 2) * 20;
+      else if (ctr < 8) position = 40 + ((ctr - 6) / 2) * 20;
+      else if (ctr < 10) position = 60 + ((ctr - 8) / 2) * 20;
+      else position = Math.min(100, 80 + ((ctr - 10) / 4) * 20);
+      indicator.style.left = `${position}%`;
+    }
+    
+    // Render triggers
+    const triggersGrid = document.getElementById('ctr-triggers-grid');
+    if (triggersGrid && data.triggers) {
+      triggersGrid.innerHTML = data.triggers.map(t => {
+        let level = 'low';
+        if (t.percentage >= 60) level = 'high';
+        else if (t.percentage >= 30) level = 'medium';
+        
+        const icons = {
+          'Curiosity Gap': '🔮',
+          'Emotional Hook': '❤️',
+          'Social Proof': '👥',
+          'Specificity': '🎯',
+          'Urgency/FOMO': '⏰',
+          'Clarity': '💡'
+        };
+        
+        return `
+          <div class="trigger-item ${level}">
+            <div class="trigger-header">
+              <span class="trigger-label">${icons[t.label] || '📊'} ${t.label}</span>
+              <span class="trigger-score">${t.score}/${t.max}</span>
+            </div>
+            <div class="trigger-bar">
+              <div class="trigger-bar-fill" style="width: ${t.percentage}%"></div>
+            </div>
+            ${t.found.length > 0 ? `
+              <div class="trigger-found">
+                ${t.found.slice(0, 3).map(f => `<span class="trigger-tag">${f}</span>`).join('')}
+              </div>
+            ` : `
+              <div class="trigger-desc">${t.description}</div>
+            `}
+          </div>
+        `;
+      }).join('');
+    }
+    
+    // Render contexts
+    const contextsGrid = document.getElementById('ctr-contexts-grid');
+    if (contextsGrid && data.contexts) {
+      contextsGrid.innerHTML = data.contexts.map(ctx => `
+        <div class="context-item">
+          <span class="context-icon">${ctx.icon}</span>
+          <span class="context-name">${ctx.name}</span>
+          <span class="context-ctr">${ctx.ctr}%</span>
+          ${ctx.notes.length > 0 ? `
+            <div class="context-notes">
+              ${ctx.notes.map(note => `
+                <span class="context-note ${ctx.modifier >= 0 ? 'positive' : 'negative'}">${note}</span>
+              `).join('')}
+            </div>
+          ` : ''}
+        </div>
+      `).join('');
+    }
+    
+    // Render penalties
+    const penaltiesSection = document.getElementById('ctr-penalties');
+    const penaltiesList = document.getElementById('ctr-penalties-list');
+    if (penaltiesSection && penaltiesList) {
+      if (data.penalties && data.penalties.length > 0) {
+        penaltiesList.innerHTML = data.penalties.map(p => `
+          <div class="penalty-item">
+            <span class="penalty-reason">${p.reason}</span>
+            <span class="penalty-impact">${p.impact}%</span>
+          </div>
+        `).join('');
+        penaltiesSection.classList.remove('hidden');
+      } else {
+        penaltiesSection.classList.add('hidden');
+      }
+    }
+    
+    // Render suggestions
+    const suggestionsEl = document.getElementById('ctr-suggestions');
+    if (suggestionsEl && data.suggestions) {
+      if (data.suggestions.length > 0) {
+        suggestionsEl.innerHTML = data.suggestions.map(s => {
+          const impactClass = s.impact === 'high' ? 'high-impact' : 
+                              s.impact === 'medium' ? 'medium-impact' : 'low-impact';
+          return `
+            <div class="ctr-suggestion ${impactClass}">
+              <div class="suggestion-content">
+                <div class="suggestion-text">${s.text}</div>
+                <div class="suggestion-category">${s.category.replace(/([A-Z])/g, ' $1').trim()}</div>
+              </div>
+              <span class="suggestion-gain">${s.potentialGain}</span>
+            </div>
+          `;
+        }).join('');
+      } else {
+        suggestionsEl.innerHTML = '<p class="all-good">✅ Your title has excellent CTR potential!</p>';
       }
     }
   }
