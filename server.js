@@ -3159,6 +3159,451 @@ function analyzeShareability(title) {
   };
 }
 
+// ============================================
+// TITLE PSYCHOLOGY DEEP DIVE
+// ============================================
+function analyzePsychology(title) {
+  const lowerTitle = title.toLowerCase();
+  const words = title.split(/\s+/).filter(w => w);
+  const wordCount = words.length;
+  
+  // ===== COGNITIVE BIASES =====
+  const biases = [];
+  
+  // Curiosity Gap (Loewenstein's Information Gap Theory)
+  const curiosityPatterns = [
+    { pattern: /\b(secret|hidden|revealed|truth|what|why|how)\b/i, strength: 'strong' },
+    { pattern: /\.{3}|…|\?$/, strength: 'medium' },
+    { pattern: /\b(nobody knows|you won't believe|wait until)\b/i, strength: 'strong' }
+  ];
+  const curiosityMatch = curiosityPatterns.find(p => p.pattern.test(title));
+  if (curiosityMatch) {
+    biases.push({
+      name: 'Curiosity Gap',
+      icon: '🔮',
+      strength: curiosityMatch.strength,
+      explanation: 'Creates an information gap that the brain desperately wants to close. When we sense missing information, dopamine is released in anticipation of the reward.',
+      howItWorks: 'The viewer\'s brain detects incomplete information and triggers a "need to know" response that drives clicks.',
+      example: 'Words like "secret," "truth," "why" signal hidden knowledge worth discovering.'
+    });
+  }
+  
+  // Loss Aversion (Kahneman & Tversky)
+  const lossPatterns = [
+    { pattern: /\b(mistake|avoid|don't|stop|wrong|fail|miss|lose)\b/i, strength: 'strong' },
+    { pattern: /\b(before it's too late|last chance|running out)\b/i, strength: 'strong' },
+    { pattern: /\b(warning|careful|watch out|danger)\b/i, strength: 'medium' }
+  ];
+  const lossMatch = lossPatterns.find(p => p.pattern.test(title));
+  if (lossMatch) {
+    biases.push({
+      name: 'Loss Aversion',
+      icon: '⚠️',
+      strength: lossMatch.strength,
+      explanation: 'People feel the pain of losing something 2x more intensely than the pleasure of gaining the same thing. Negative framing triggers protective instincts.',
+      howItWorks: 'By highlighting what viewers might lose or miss, you tap into a primal fear response that demands attention.',
+      example: '"Mistakes," "avoid," "don\'t miss" trigger fear of negative outcomes.'
+    });
+  }
+  
+  // Social Proof (Cialdini)
+  const socialPatterns = [
+    { pattern: /\b(\d+[kmb]?\s*(views?|people|subscribers?|watched))\b/i, strength: 'strong' },
+    { pattern: /\b(everyone|viral|trending|world|popular)\b/i, strength: 'medium' },
+    { pattern: /\b(expert|pro|celebrity|famous|doctor)\b/i, strength: 'medium' }
+  ];
+  const socialMatch = socialPatterns.find(p => p.pattern.test(title));
+  if (socialMatch) {
+    biases.push({
+      name: 'Social Proof',
+      icon: '👥',
+      strength: socialMatch.strength,
+      explanation: 'We look to others\' behavior to determine our own, especially under uncertainty. If many people watched it, it must be worth watching.',
+      howItWorks: 'Numbers and popularity signals shortcut the decision process—"if it worked for them, it\'ll work for me."',
+      example: 'View counts, "everyone is talking about," expert endorsements signal validation.'
+    });
+  }
+  
+  // Authority Bias
+  const authorityPatterns = [
+    { pattern: /\b(expert|doctor|scientist|professional|certified|official)\b/i, strength: 'strong' },
+    { pattern: /\b(research|study|proven|tested|science)\b/i, strength: 'medium' },
+    { pattern: /\b(years? of experience|veteran|master)\b/i, strength: 'medium' }
+  ];
+  const authorityMatch = authorityPatterns.find(p => p.pattern.test(title));
+  if (authorityMatch) {
+    biases.push({
+      name: 'Authority Bias',
+      icon: '🎓',
+      strength: authorityMatch.strength,
+      explanation: 'We trust and follow the lead of credible, knowledgeable experts. Authority signals bypass our skepticism filters.',
+      howItWorks: 'Credentials and expertise indicators make viewers trust the content before watching.',
+      example: '"Doctor reveals," "expert explains," "scientifically proven" establish credibility.'
+    });
+  }
+  
+  // Scarcity (Cialdini)
+  const scarcityPatterns = [
+    { pattern: /\b(limited|exclusive|only|rare|one.?time)\b/i, strength: 'strong' },
+    { pattern: /\b(last chance|ending soon|hurry|before it's gone)\b/i, strength: 'strong' },
+    { pattern: /\b(few|remaining|left)\b/i, strength: 'medium' }
+  ];
+  const scarcityMatch = scarcityPatterns.find(p => p.pattern.test(title));
+  if (scarcityMatch) {
+    biases.push({
+      name: 'Scarcity Effect',
+      icon: '⏰',
+      strength: scarcityMatch.strength,
+      explanation: 'We value things more when they\'re rare or about to become unavailable. Scarcity creates urgency and FOMO.',
+      howItWorks: 'Limited availability triggers fear of missing out, pushing immediate action over postponement.',
+      example: '"Limited time," "exclusive," "only chance" create artificial time pressure.'
+    });
+  }
+  
+  // Anchoring Bias
+  const anchorPatterns = [
+    { pattern: /\b\$[\d,]+|\d+%|\d+x\b/i, strength: 'strong' },
+    { pattern: /\b(from \$?\d+ to|was \d+ now)\b/i, strength: 'strong' },
+    { pattern: /\b\d+\s*(times?|more|less|faster|better)\b/i, strength: 'medium' }
+  ];
+  const anchorMatch = anchorPatterns.find(p => p.pattern.test(title));
+  if (anchorMatch) {
+    biases.push({
+      name: 'Anchoring',
+      icon: '⚓',
+      strength: anchorMatch.strength,
+      explanation: 'The first number we see becomes a reference point for all subsequent judgments. It shapes perception of value.',
+      howItWorks: 'Specific numbers give viewers a concrete frame of reference and make claims feel more credible.',
+      example: '"$10,000 in 30 days" or "200% faster" anchors expectations around those figures.'
+    });
+  }
+  
+  // Bandwagon Effect
+  const bandwagonPatterns = [
+    { pattern: /\b(everyone|we all|you too|join)\b/i, strength: 'medium' },
+    { pattern: /\b(trend|craze|movement|revolution)\b/i, strength: 'medium' },
+    { pattern: /\b(finally|it's here|the wait is over)\b/i, strength: 'weak' }
+  ];
+  const bandwagonMatch = bandwagonPatterns.find(p => p.pattern.test(title));
+  if (bandwagonMatch) {
+    biases.push({
+      name: 'Bandwagon Effect',
+      icon: '🎪',
+      strength: bandwagonMatch.strength,
+      explanation: 'We want to be part of the group. The more people doing something, the more right it feels to join in.',
+      howItWorks: 'Suggesting everyone else is already on board makes viewers feel they\'re missing out on a shared experience.',
+      example: '"Everyone is doing this," "join the movement" leverage tribal belonging.'
+    });
+  }
+  
+  // Negativity Bias
+  const negativityPatterns = [
+    { pattern: /\b(worst|terrible|horrible|disaster|fail|wrong|bad)\b/i, strength: 'strong' },
+    { pattern: /\b(exposed|scam|lie|fake|fraud|warning)\b/i, strength: 'strong' },
+    { pattern: /\b(ruined|destroyed|broken|dead)\b/i, strength: 'medium' }
+  ];
+  const negativityMatch = negativityPatterns.find(p => p.pattern.test(title));
+  if (negativityMatch) {
+    biases.push({
+      name: 'Negativity Bias',
+      icon: '💀',
+      strength: negativityMatch.strength,
+      explanation: 'Negative events have a greater impact on our brain than positive ones. We\'re wired to pay attention to threats.',
+      howItWorks: 'Negative words trigger the amygdala\'s threat detection, making the title impossible to ignore.',
+      example: '"Worst mistakes," "exposed," "scam" demand protective attention.'
+    });
+  }
+  
+  // Self-Serving Bias (Personal Relevance)
+  const selfPatterns = [
+    { pattern: /\b(you|your|you're|yourself)\b/i, strength: 'strong' },
+    { pattern: /\b(my|i|me|i'm|i've)\b/i, strength: 'medium' },
+    { pattern: /\b(personal|custom|for you)\b/i, strength: 'medium' }
+  ];
+  const selfMatch = selfPatterns.find(p => p.pattern.test(title));
+  if (selfMatch) {
+    biases.push({
+      name: 'Self-Relevance Effect',
+      icon: '🪞',
+      strength: selfMatch.strength,
+      explanation: 'We pay more attention to information that relates directly to us. Personal pronouns create instant connection.',
+      howItWorks: '"You" and "your" make the title feel like a personal message rather than broadcast content.',
+      example: '"What you\'re doing wrong," "your biggest mistake" speak directly to the viewer.'
+    });
+  }
+  
+  // ===== QUESTIONS PLANTED =====
+  const questionsPlanted = [];
+  
+  // Analyze what questions the title raises
+  if (/\bwhy\b/i.test(title)) {
+    questionsPlanted.push({ question: 'What\'s the reason behind this?', trigger: 'Why' });
+  }
+  if (/\bhow\b/i.test(title)) {
+    questionsPlanted.push({ question: 'What\'s the method or process?', trigger: 'How' });
+  }
+  if (/\bwhat\b/i.test(title)) {
+    questionsPlanted.push({ question: 'What exactly is being referred to?', trigger: 'What' });
+  }
+  if (/\bsecret|hidden|truth\b/i.test(title)) {
+    questionsPlanted.push({ question: 'What don\'t I know that I should?', trigger: 'Secret/Hidden' });
+  }
+  if (/\?$/.test(title)) {
+    questionsPlanted.push({ question: 'I need to find out the answer', trigger: 'Question mark' });
+  }
+  if (/\.{3}|…/.test(title)) {
+    questionsPlanted.push({ question: 'What comes after the ellipsis?', trigger: 'Ellipsis' });
+  }
+  if (/\bnobody|no one\b/i.test(title)) {
+    questionsPlanted.push({ question: 'Why doesn\'t anyone know/talk about this?', trigger: 'Nobody' });
+  }
+  if (/\bthis\b/i.test(title) && !/this is/i.test(title)) {
+    questionsPlanted.push({ question: 'What is "this" referring to?', trigger: 'Vague "this"' });
+  }
+  if (/\bhappened|results?\b/i.test(title)) {
+    questionsPlanted.push({ question: 'What was the outcome?', trigger: 'Results tease' });
+  }
+  if (/\bfinally\b/i.test(title)) {
+    questionsPlanted.push({ question: 'What was everyone waiting for?', trigger: 'Finally' });
+  }
+  if (/\bactually\b/i.test(title)) {
+    questionsPlanted.push({ question: 'What\'s the real truth vs what I thought?', trigger: 'Actually' });
+  }
+  if (/\bvs\.?|versus\b/i.test(title)) {
+    questionsPlanted.push({ question: 'Which one wins the comparison?', trigger: 'VS' });
+  }
+  
+  // ===== EMOTIONAL JOURNEY =====
+  const emotions = [];
+  
+  const emotionDetectors = [
+    { pattern: /\b(amazing|incredible|awesome|fantastic|brilliant)\b/i, emotion: 'Wonder', icon: '✨', intensity: 'high' },
+    { pattern: /\b(shocked|shocking|jaw.?drop|mind.?blow|unbelievable)\b/i, emotion: 'Surprise', icon: '😱', intensity: 'high' },
+    { pattern: /\b(scary|terrifying|creepy|horror|nightmare)\b/i, emotion: 'Fear', icon: '😨', intensity: 'high' },
+    { pattern: /\b(angry|furious|outrage|unacceptable|disgusting)\b/i, emotion: 'Anger', icon: '😤', intensity: 'high' },
+    { pattern: /\b(sad|emotional|heartbreak|devastating|tragic)\b/i, emotion: 'Sadness', icon: '😢', intensity: 'high' },
+    { pattern: /\b(hilarious|funny|laugh|comedy|joke)\b/i, emotion: 'Amusement', icon: '😂', intensity: 'high' },
+    { pattern: /\b(satisfying|relaxing|calming|soothing|peaceful)\b/i, emotion: 'Calm', icon: '😌', intensity: 'medium' },
+    { pattern: /\b(exciting|thrilling|epic|adventure|intense)\b/i, emotion: 'Excitement', icon: '🔥', intensity: 'high' },
+    { pattern: /\b(curious|wondering|mystery|puzzle|discover)\b/i, emotion: 'Curiosity', icon: '🤔', intensity: 'medium' },
+    { pattern: /\b(inspiring|motivated|pumped|ready)\b/i, emotion: 'Inspiration', icon: '💪', intensity: 'medium' },
+    { pattern: /\b(nostalgic|remember|throwback|classic|old.?school)\b/i, emotion: 'Nostalgia', icon: '🥹', intensity: 'medium' },
+    { pattern: /\b(love|beautiful|gorgeous|stunning|perfect)\b/i, emotion: 'Admiration', icon: '😍', intensity: 'medium' }
+  ];
+  
+  emotionDetectors.forEach(e => {
+    if (e.pattern.test(title)) {
+      emotions.push({
+        emotion: e.emotion,
+        icon: e.icon,
+        intensity: e.intensity
+      });
+    }
+  });
+  
+  // If no explicit emotions, infer from structure
+  if (emotions.length === 0) {
+    if (/\?$/.test(title)) {
+      emotions.push({ emotion: 'Curiosity', icon: '🤔', intensity: 'medium', inferred: true });
+    }
+    if (/!$/.test(title)) {
+      emotions.push({ emotion: 'Excitement', icon: '🔥', intensity: 'low', inferred: true });
+    }
+    if (/\b(how to|guide|tutorial)\b/i.test(title)) {
+      emotions.push({ emotion: 'Anticipation', icon: '📚', intensity: 'low', inferred: true });
+    }
+  }
+  
+  // ===== IMPLICIT PROMISES =====
+  const promises = [];
+  
+  const promiseDetectors = [
+    { pattern: /\bhow to\b/i, promise: 'You will learn a skill or method', category: 'Education' },
+    { pattern: /\b\d+\s*(things?|tips?|ways?|tricks?|hacks?)\b/i, promise: 'You will get a structured, digestible list', category: 'Organization' },
+    { pattern: /\bi tried|i tested|experiment\b/i, promise: 'You will see real results from someone who did it', category: 'Validation' },
+    { pattern: /\breview|honest|truth\b/i, promise: 'You will get an unbiased opinion', category: 'Trust' },
+    { pattern: /\bvs\.?|versus|comparison\b/i, promise: 'You will be able to make a decision', category: 'Decision' },
+    { pattern: /\b(complete|full|ultimate|everything)\b/i, promise: 'You won\'t need to look elsewhere', category: 'Completeness' },
+    { pattern: /\bfor beginners?\b/i, promise: 'You won\'t be overwhelmed or lost', category: 'Accessibility' },
+    { pattern: /\bin \d+ minutes?\b/i, promise: 'This won\'t take long', category: 'Time' },
+    { pattern: /\bfree\b/i, promise: 'No money required', category: 'Value' },
+    { pattern: /\bstep.by.step\b/i, promise: 'Easy to follow along', category: 'Clarity' },
+    { pattern: /\bresults?\b/i, promise: 'You will see tangible outcomes', category: 'Proof' },
+    { pattern: /\bsecret|hidden|revealed\b/i, promise: 'You will gain exclusive knowledge', category: 'Exclusivity' },
+    { pattern: /\bchanged my life|transform\b/i, promise: 'This could significantly impact you too', category: 'Impact' },
+    { pattern: /\b20\d{2}\b/, promise: 'This information is current', category: 'Freshness' },
+    { pattern: /\bmistakes?|avoid|don't\b/i, promise: 'You will prevent problems', category: 'Protection' }
+  ];
+  
+  promiseDetectors.forEach(p => {
+    if (p.pattern.test(title)) {
+      promises.push({
+        promise: p.promise,
+        category: p.category
+      });
+    }
+  });
+  
+  // ===== PSYCHOLOGICAL HOOKS =====
+  const hooks = [];
+  
+  const hookDetectors = [
+    { pattern: /^(why|what|how|when|who|which)\b/i, hook: 'Question Lead', description: 'Opens with a question to immediately engage analytical thinking', power: 8 },
+    { pattern: /\bi\s+(tried|tested|spent|made|built|did)\b/i, hook: 'Personal Story', description: 'First-person narrative creates relatability and authenticity', power: 9 },
+    { pattern: /\bnobody|no one|everyone\b/i, hook: 'Exclusivity Claim', description: 'Suggests insider knowledge that sets viewer apart', power: 7 },
+    { pattern: /\btruth|real|actually|really\b/i, hook: 'Revelation Frame', description: 'Implies misconceptions will be corrected', power: 8 },
+    { pattern: /\b\d+\s*(days?|hours?|weeks?|months?)\b/i, hook: 'Time Investment', description: 'Specific duration adds credibility and sets expectations', power: 7 },
+    { pattern: /\$[\d,]+|\d+%/i, hook: 'Concrete Numbers', description: 'Specific figures bypass skepticism and create anchor points', power: 8 },
+    { pattern: /\b(never|always|only|best|worst|first|last)\b/i, hook: 'Absolute Language', description: 'Superlatives create strong claims that demand attention', power: 6 },
+    { pattern: /\[\w+\]|\(\w+\)/i, hook: 'Bracket Tease', description: 'Brackets signal bonus information or context', power: 5 },
+    { pattern: /\bvs\.?\b|versus/i, hook: 'Conflict Frame', description: 'Competition triggers desire to see who wins', power: 7 },
+    { pattern: /\bfinally|at last\b/i, hook: 'Relief Promise', description: 'Suggests a long wait is over, triggering satisfaction anticipation', power: 6 }
+  ];
+  
+  hookDetectors.forEach(h => {
+    if (h.pattern.test(title)) {
+      hooks.push({
+        name: h.hook,
+        description: h.description,
+        power: h.power
+      });
+    }
+  });
+  
+  // ===== PSYCHOLOGY SCORE =====
+  let psychScore = 30; // Base
+  
+  // Add for biases found
+  psychScore += biases.length * 10;
+  biases.forEach(b => {
+    if (b.strength === 'strong') psychScore += 5;
+  });
+  
+  // Add for questions planted
+  psychScore += Math.min(questionsPlanted.length * 5, 20);
+  
+  // Add for emotions
+  psychScore += emotions.length * 8;
+  emotions.forEach(e => {
+    if (e.intensity === 'high') psychScore += 3;
+  });
+  
+  // Add for promises
+  psychScore += Math.min(promises.length * 5, 15);
+  
+  // Add for hooks
+  psychScore += hooks.reduce((sum, h) => sum + h.power, 0) / 2;
+  
+  // Cap at 100
+  psychScore = Math.min(Math.round(psychScore), 100);
+  
+  // Grade
+  let grade, verdict;
+  if (psychScore >= 85) {
+    grade = 'A+';
+    verdict = 'Psychologically compelling';
+  } else if (psychScore >= 75) {
+    grade = 'A';
+    verdict = 'Strong psychological appeal';
+  } else if (psychScore >= 65) {
+    grade = 'B+';
+    verdict = 'Good psychological triggers';
+  } else if (psychScore >= 55) {
+    grade = 'B';
+    verdict = 'Decent engagement potential';
+  } else if (psychScore >= 45) {
+    grade = 'C+';
+    verdict = 'Some psychological elements';
+  } else if (psychScore >= 35) {
+    grade = 'C';
+    verdict = 'Weak psychological appeal';
+  } else {
+    grade = 'D';
+    verdict = 'Needs psychological hooks';
+  }
+  
+  // Generate insights
+  const insights = [];
+  
+  if (biases.length === 0) {
+    insights.push({
+      type: 'suggestion',
+      text: 'Add cognitive bias triggers (curiosity gap, social proof, or scarcity) to increase psychological pull'
+    });
+  }
+  
+  if (questionsPlanted.length === 0) {
+    insights.push({
+      type: 'suggestion',
+      text: 'Plant a question in the viewer\'s mind using words like "why," "how," or by ending with "?"'
+    });
+  }
+  
+  if (emotions.length === 0 || emotions.every(e => e.inferred)) {
+    insights.push({
+      type: 'suggestion',
+      text: 'Add emotional trigger words (amazing, shocking, hilarious) to create stronger reactions'
+    });
+  }
+  
+  if (promises.length === 0) {
+    insights.push({
+      type: 'suggestion', 
+      text: 'Make an implicit promise about what the viewer will gain (knowledge, entertainment, solutions)'
+    });
+  }
+  
+  if (biases.length >= 2 && hooks.length >= 2) {
+    insights.push({
+      type: 'strength',
+      text: 'Great balance of multiple psychological triggers working together'
+    });
+  }
+  
+  if (biases.some(b => b.name === 'Curiosity Gap') && questionsPlanted.length >= 2) {
+    insights.push({
+      type: 'strength',
+      text: 'Strong curiosity-driven title that will nag viewers until they click'
+    });
+  }
+  
+  return {
+    score: psychScore,
+    grade,
+    verdict,
+    biases: biases.slice(0, 5),
+    biasCount: biases.length,
+    questionsPlanted: questionsPlanted.slice(0, 5),
+    emotions,
+    promises: promises.slice(0, 5),
+    hooks: hooks.sort((a, b) => b.power - a.power).slice(0, 5),
+    insights: insights.slice(0, 4),
+    summary: {
+      biasesTriggered: biases.length,
+      questionsRaised: questionsPlanted.length,
+      emotionsEvoked: emotions.length,
+      promisesMade: promises.length,
+      hooksUsed: hooks.length
+    }
+  };
+}
+
+app.post('/api/psychology', express.json(), (req, res) => {
+  try {
+    const { title } = req.body;
+    
+    if (!title || typeof title !== 'string') {
+      return res.status(400).json({ error: 'title string is required' });
+    }
+    
+    const result = analyzePsychology(title);
+    res.json(result);
+  } catch (error) {
+    console.error('Psychology analysis error:', error);
+    res.status(500).json({ error: 'Psychology analysis failed' });
+  }
+});
+
 // Generate title variations
 app.post('/api/generate', express.json(), (req, res) => {
   try {

@@ -8653,3 +8653,474 @@ select:focus {
     grid-template-columns: 1fr;
   }
 }
+
+/* ============================================
+   PSYCHOLOGY DEEP DIVE SECTION
+   ============================================ */
+.psychology-section {
+  background: var(--bg-secondary);
+  border-radius: 16px;
+  padding: 24px;
+  margin-top: 16px;
+}
+
+.psychology-section h4 {
+  margin: 0 0 4px 0;
+  font-size: 1.1rem;
+}
+
+.psychology-section .section-desc {
+  margin: 0 0 20px 0;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.psychology-main {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.psychology-score-display {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.psychology-score-circle {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #9b59b6, #8e44ad);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  box-shadow: 0 4px 15px rgba(155, 89, 182, 0.3);
+}
+
+.psychology-score-circle .score-value {
+  font-size: 1.8rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.psychology-score-circle .score-max {
+  font-size: 0.75rem;
+  opacity: 0.8;
+}
+
+.psychology-grade-badge .grade {
+  font-size: 1.5rem;
+  font-weight: 700;
+  padding: 8px 16px;
+  border-radius: 8px;
+  background: rgba(155, 89, 182, 0.1);
+  color: #9b59b6;
+}
+
+.psychology-verdict {
+  flex: 1;
+  font-size: 1.1rem;
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.psychology-summary {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  padding: 16px;
+  background: var(--bg-primary);
+  border-radius: 12px;
+  border: 1px solid var(--border);
+}
+
+.psych-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 4px;
+}
+
+.psych-stat-value {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #9b59b6;
+}
+
+.psych-stat-label {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.psychology-content-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+}
+
+.psychology-column {
+  background: var(--bg-primary);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+}
+
+.psychology-column.wide {
+  grid-column: span 2;
+}
+
+.psychology-column h5 {
+  margin: 0 0 4px 0;
+  font-size: 0.95rem;
+}
+
+.psychology-column .column-hint {
+  margin: 0 0 12px 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.psych-empty {
+  padding: 20px;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+/* Cognitive Biases */
+.biases-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.bias-card {
+  padding: 16px;
+  background: var(--bg-secondary);
+  border-radius: 10px;
+  border-left: 4px solid #9b59b6;
+}
+
+.bias-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.bias-icon {
+  font-size: 1.3rem;
+}
+
+.bias-name {
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: var(--text-primary);
+}
+
+.bias-strength {
+  margin-left: auto;
+  padding: 2px 10px;
+  border-radius: 10px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.bias-strength.strong {
+  background: rgba(155, 89, 182, 0.2);
+  color: #9b59b6;
+}
+
+.bias-strength.medium {
+  background: rgba(243, 156, 18, 0.2);
+  color: #f39c12;
+}
+
+.bias-strength.weak {
+  background: rgba(149, 165, 166, 0.2);
+  color: #95a5a6;
+}
+
+.bias-explanation {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  line-height: 1.5;
+  margin-bottom: 8px;
+}
+
+.bias-how {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  font-style: italic;
+  padding-left: 12px;
+  border-left: 2px solid var(--border);
+}
+
+/* Questions Planted */
+.questions-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.question-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px;
+  background: var(--bg-secondary);
+  border-radius: 8px;
+}
+
+.question-icon {
+  font-size: 1.1rem;
+  flex-shrink: 0;
+}
+
+.question-content {
+  flex: 1;
+}
+
+.question-text {
+  font-size: 0.9rem;
+  color: var(--text-primary);
+  margin-bottom: 4px;
+}
+
+.question-trigger {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.question-trigger span {
+  background: rgba(155, 89, 182, 0.15);
+  color: #9b59b6;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-weight: 500;
+}
+
+/* Emotions */
+.emotions-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.emotion-badge {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  background: var(--bg-secondary);
+  border-radius: 20px;
+  font-size: 0.9rem;
+}
+
+.emotion-badge .emotion-icon {
+  font-size: 1.1rem;
+}
+
+.emotion-badge .emotion-name {
+  font-weight: 500;
+}
+
+.emotion-badge .emotion-intensity {
+  font-size: 0.7rem;
+  padding: 2px 6px;
+  border-radius: 8px;
+  background: rgba(155, 89, 182, 0.15);
+  color: #9b59b6;
+  text-transform: uppercase;
+}
+
+.emotion-badge.inferred {
+  opacity: 0.7;
+  border: 1px dashed var(--border);
+}
+
+/* Promises */
+.promises-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.promise-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--bg-secondary);
+  border-radius: 8px;
+}
+
+.promise-icon {
+  font-size: 1rem;
+  width: 24px;
+  text-align: center;
+  flex-shrink: 0;
+}
+
+.promise-text {
+  flex: 1;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.promise-category {
+  padding: 2px 8px;
+  border-radius: 8px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  background: rgba(46, 204, 113, 0.15);
+  color: var(--success);
+  text-transform: uppercase;
+}
+
+/* Psychological Hooks */
+.hooks-detected-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.hook-detected {
+  padding: 12px;
+  background: var(--bg-secondary);
+  border-radius: 8px;
+}
+
+.hook-detected-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.hook-detected-name {
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--text-primary);
+}
+
+.hook-power {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.hook-power-bar {
+  display: flex;
+  gap: 2px;
+}
+
+.hook-power-pip {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--border);
+}
+
+.hook-power-pip.filled {
+  background: #9b59b6;
+}
+
+.hook-detected-desc {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+/* Insights */
+.psychology-insights {
+  background: var(--bg-primary);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+}
+
+.psychology-insights h5 {
+  margin: 0 0 12px 0;
+  font-size: 0.95rem;
+}
+
+.insights-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.insight-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  font-size: 0.85rem;
+}
+
+.insight-item.suggestion {
+  background: rgba(155, 89, 182, 0.1);
+  color: #9b59b6;
+}
+
+.insight-item.strength {
+  background: rgba(46, 204, 113, 0.1);
+  color: var(--success);
+}
+
+.insight-icon {
+  flex-shrink: 0;
+  font-size: 1rem;
+}
+
+.psychology-tip {
+  margin-top: 16px;
+  padding: 12px 16px;
+  background: rgba(155, 89, 182, 0.05);
+  border: 1px solid rgba(155, 89, 182, 0.15);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.psychology-tip .tip-icon {
+  font-size: 1.2rem;
+}
+
+/* Mobile adjustments for Psychology */
+@media (max-width: 768px) {
+  .psychology-section {
+    padding: 16px;
+  }
+  
+  .psychology-summary {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  
+  .psychology-content-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .psychology-column.wide {
+    grid-column: span 1;
+  }
+  
+  .psychology-score-display {
+    flex-direction: column;
+    text-align: center;
+  }
+}

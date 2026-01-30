@@ -1736,6 +1736,9 @@ class TitleAnalyzer {
       
       // Fetch and display Viral Shareability analysis
       this.fetchShareability(title);
+      
+      // Fetch and display Psychology Deep Dive
+      this.fetchPsychology(title);
 
     } catch (e) {
       console.error('Scoring failed:', e);
@@ -2978,6 +2981,208 @@ class TitleAnalyzer {
         `).join('');
       } else {
         suggestionsEl.innerHTML = '<p class="all-good">🎉 Your title is highly shareable!</p>';
+      }
+    }
+  }
+
+  // Psychology Deep Dive
+  async fetchPsychology(title) {
+    const section = document.getElementById('psychology-section');
+    if (!section || !title) return;
+    
+    try {
+      const res = await fetch('/api/psychology', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title })
+      });
+      
+      const data = await res.json();
+      
+      if (data.error) {
+        section.classList.add('hidden');
+        return;
+      }
+      
+      this.renderPsychology(data);
+      section.classList.remove('hidden');
+      
+    } catch (e) {
+      console.error('Psychology fetch failed:', e);
+      section.classList.add('hidden');
+    }
+  }
+  
+  renderPsychology(data) {
+    const section = document.getElementById('psychology-section');
+    if (!section || !data) return;
+    
+    // Update score display
+    document.getElementById('psychology-score').textContent = data.score;
+    document.getElementById('psychology-grade').textContent = data.grade;
+    document.getElementById('psychology-verdict').textContent = data.verdict;
+    
+    // Update summary stats
+    if (data.summary) {
+      document.getElementById('psych-biases-count').textContent = data.summary.biasesTriggered;
+      document.getElementById('psych-questions-count').textContent = data.summary.questionsRaised;
+      document.getElementById('psych-emotions-count').textContent = data.summary.emotionsEvoked;
+      document.getElementById('psych-promises-count').textContent = data.summary.promisesMade;
+    }
+    
+    // Render cognitive biases
+    const biasesEl = document.getElementById('psychology-biases');
+    if (biasesEl && data.biases) {
+      if (data.biases.length > 0) {
+        biasesEl.innerHTML = data.biases.map(b => `
+          <div class="bias-card">
+            <div class="bias-header">
+              <span class="bias-icon">${b.icon}</span>
+              <span class="bias-name">${this.escapeHtml(b.name)}</span>
+              <span class="bias-strength ${b.strength}">${b.strength}</span>
+            </div>
+            <div class="bias-explanation">${this.escapeHtml(b.explanation)}</div>
+            <div class="bias-how">${this.escapeHtml(b.howItWorks)}</div>
+          </div>
+        `).join('');
+      } else {
+        biasesEl.innerHTML = `
+          <div class="psych-empty">
+            <p>No strong cognitive biases detected.</p>
+            <p style="font-size: 0.8rem; margin-top: 8px;">Try adding elements like curiosity gaps (secrets, questions), social proof (numbers, experts), or urgency (limited time, scarcity).</p>
+          </div>
+        `;
+      }
+    }
+    
+    // Render questions planted
+    const questionsEl = document.getElementById('psychology-questions');
+    if (questionsEl && data.questionsPlanted) {
+      if (data.questionsPlanted.length > 0) {
+        questionsEl.innerHTML = data.questionsPlanted.map(q => `
+          <div class="question-item">
+            <span class="question-icon">🤔</span>
+            <div class="question-content">
+              <div class="question-text">"${this.escapeHtml(q.question)}"</div>
+              <div class="question-trigger">Triggered by: <span>${this.escapeHtml(q.trigger)}</span></div>
+            </div>
+          </div>
+        `).join('');
+      } else {
+        questionsEl.innerHTML = `
+          <div class="psych-empty">
+            <p>No questions planted.</p>
+            <p style="font-size: 0.8rem; margin-top: 8px;">Add "why," "how," or "what" to spark curiosity.</p>
+          </div>
+        `;
+      }
+    }
+    
+    // Render emotions
+    const emotionsEl = document.getElementById('psychology-emotions');
+    if (emotionsEl && data.emotions) {
+      if (data.emotions.length > 0) {
+        emotionsEl.innerHTML = data.emotions.map(e => `
+          <div class="emotion-badge${e.inferred ? ' inferred' : ''}">
+            <span class="emotion-icon">${e.icon}</span>
+            <span class="emotion-name">${this.escapeHtml(e.emotion)}</span>
+            <span class="emotion-intensity">${e.intensity}</span>
+          </div>
+        `).join('');
+      } else {
+        emotionsEl.innerHTML = `
+          <div class="psych-empty">
+            <p>No strong emotions detected.</p>
+            <p style="font-size: 0.8rem; margin-top: 8px;">Add emotional words like "amazing," "shocking," or "hilarious."</p>
+          </div>
+        `;
+      }
+    }
+    
+    // Render promises
+    const promisesEl = document.getElementById('psychology-promises');
+    if (promisesEl && data.promises) {
+      if (data.promises.length > 0) {
+        const promiseIcons = {
+          'Education': '📚',
+          'Organization': '📋',
+          'Validation': '✅',
+          'Trust': '🤝',
+          'Decision': '⚖️',
+          'Completeness': '📦',
+          'Accessibility': '🎯',
+          'Time': '⏱️',
+          'Value': '💰',
+          'Clarity': '✨',
+          'Proof': '📊',
+          'Exclusivity': '🔐',
+          'Impact': '💫',
+          'Freshness': '🆕',
+          'Protection': '🛡️'
+        };
+        
+        promisesEl.innerHTML = data.promises.map(p => `
+          <div class="promise-item">
+            <span class="promise-icon">${promiseIcons[p.category] || '📌'}</span>
+            <span class="promise-text">${this.escapeHtml(p.promise)}</span>
+            <span class="promise-category">${this.escapeHtml(p.category)}</span>
+          </div>
+        `).join('');
+      } else {
+        promisesEl.innerHTML = `
+          <div class="psych-empty">
+            <p>No implicit promises detected.</p>
+            <p style="font-size: 0.8rem; margin-top: 8px;">Try "how to," "guide," or "results" to promise value.</p>
+          </div>
+        `;
+      }
+    }
+    
+    // Render psychological hooks
+    const hooksEl = document.getElementById('psychology-hooks');
+    if (hooksEl && data.hooks) {
+      if (data.hooks.length > 0) {
+        hooksEl.innerHTML = data.hooks.map(h => {
+          const pips = Array(10).fill(0).map((_, i) => 
+            `<span class="hook-power-pip${i < h.power ? ' filled' : ''}"></span>`
+          ).join('');
+          
+          return `
+            <div class="hook-detected">
+              <div class="hook-detected-header">
+                <span class="hook-detected-name">${this.escapeHtml(h.name)}</span>
+                <div class="hook-power">
+                  <span class="hook-power-bar">${pips}</span>
+                  <span>${h.power}/10</span>
+                </div>
+              </div>
+              <div class="hook-detected-desc">${this.escapeHtml(h.description)}</div>
+            </div>
+          `;
+        }).join('');
+      } else {
+        hooksEl.innerHTML = `
+          <div class="psych-empty">
+            <p>No psychological hooks detected.</p>
+            <p style="font-size: 0.8rem; margin-top: 8px;">Try question openers, personal stories, or specific numbers.</p>
+          </div>
+        `;
+      }
+    }
+    
+    // Render insights
+    const insightsEl = document.getElementById('psychology-insights-list');
+    if (insightsEl && data.insights) {
+      if (data.insights.length > 0) {
+        insightsEl.innerHTML = data.insights.map(i => `
+          <div class="insight-item ${i.type}">
+            <span class="insight-icon">${i.type === 'strength' ? '✅' : '💡'}</span>
+            <span>${this.escapeHtml(i.text)}</span>
+          </div>
+        `).join('');
+        document.getElementById('psychology-insights').classList.remove('hidden');
+      } else {
+        document.getElementById('psychology-insights').classList.add('hidden');
       }
     }
   }
