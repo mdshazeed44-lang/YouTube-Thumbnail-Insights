@@ -3,16 +3,153 @@
 class TitleAnalyzer {
   constructor() {
     this.videos = [];
+    this.trackedChannels = [];
     this.init();
   }
 
   async init() {
+    this.setupToastContainer();
     this.setupTabs();
     this.setupControls();
+    this.setupKeyboardShortcuts();
     await this.checkApiStatus();
     await this.loadRegions();
     await this.loadCategories();
     await this.loadTrending();
+  }
+
+  // Toast notification system
+  setupToastContainer() {
+    const container = document.createElement('div');
+    container.className = 'toast-container';
+    container.id = 'toast-container';
+    document.body.appendChild(container);
+  }
+
+  toast(message, type = 'info') {
+    const container = document.getElementById('toast-container');
+    const toast = document.createElement('div');
+    toast.className = `toast ${type}`;
+    toast.innerHTML = `
+      <span>${type === 'success' ? '✓' : type === 'error' ? '✗' : 'ℹ'}</span>
+      <span>${message}</span>
+    `;
+    container.appendChild(toast);
+    
+    setTimeout(() => {
+      toast.style.opacity = '0';
+      setTimeout(() => toast.remove(), 300);
+    }, 3000);
+  }
+
+  // Keyboard shortcuts
+  setupKeyboardShortcuts() {
+    document.addEventListener('keydown', (e) => {
+      // Ctrl/Cmd + number to switch tabs
+      if ((e.ctrlKey || e.metaKey) && e.key >= '1' && e.key <= '4') {
+        e.preventDefault();
+        const tabs = document.querySelectorAll('.tab');
+        const index = parseInt(e.key) - 1;
+        if (tabs[index]) tabs[index].click();
+      }
+      
+      // Ctrl/Cmd + R to refresh (in Trending tab)
+      if ((e.ctrlKey || e.metaKey) && e.key === 'r') {
+        const trendingTab = document.getElementById('trending');
+        if (trendingTab.classList.contains('active')) {
+          e.preventDefault();
+          this.loadTrending();
+        }
+      }
+      
+      // Escape to close modals/panels
+      if (e.key === 'Escape') {
+        document.getElementById('channel-videos-section')?.classList.add('hidden');
+      }
+    });
+  }
+
+  // Export functions
+  exportCSV() {
+    if (this.videos.length === 0) {
+      this.toast('No videos to export', 'error');
+      return;
+    }
+
+    const headers = ['Title', 'Channel', 'Views', 'Likes', 'Length', 'Has Emoji', 'Has Number', 'Has Question', 'URL'];
+    const rows = this.videos.map(v => {
+      const emojiRegex = /[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/u;
+      return [
+        `"${v.title.replace(/"/g, '""')}"`,
+        `"${v.channelTitle.replace(/"/g, '""')}"`,
+        v.viewCount,
+        v.likeCount,
+        v.title.length,
+        emojiRegex.test(v.title) ? 'Yes' : 'No',
+        /\d/.test(v.title) ? 'Yes' : 'No',
+        v.title.includes('?') ? 'Yes' : 'No',
+        `https://youtube.com/watch?v=${v.id}`
+      ].join(',');
+    });
+
+    const csv = [headers.join(','), ...rows].join('\n');
+    this.downloadFile(csv, 'youtube-titles.csv', 'text/csv');
+    this.toast('Exported to CSV!', 'success');
+  }
+
+  exportJSON() {
+    if (this.videos.length === 0) {
+      this.toast('No videos to export', 'error');
+      return;
+    }
+
+    const data = {
+      exportedAt: new Date().toISOString(),
+      count: this.videos.length,
+      videos: this.videos.map(v => ({
+        title: v.title,
+        channel: v.channelTitle,
+        views: v.viewCount,
+        likes: v.likeCount,
+        titleLength: v.title.length,
+        url: `https://youtube.com/watch?v=${v.id}`
+      }))
+    };
+
+    const json = JSON.stringify(data, null, 2);
+    this.downloadFile(json, 'youtube-titles.json', 'application/json');
+    this.toast('Exported to JSON!', 'success');
+  }
+
+  downloadFile(content, filename, type) {
+    const blob = new Blob([content], { type });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
+  // Copy to clipboard
+  async copyToClipboard(text, btn) {
+    try {
+      await navigator.clipboard.writeText(text);
+      if (btn) {
+        const original = btn.textContent;
+        btn.textContent = '✓ Copied';
+        btn.classList.add('copied');
+        setTimeout(() => {
+          btn.textContent = original;
+          btn.classList.remove('copied');
+        }, 2000);
+      }
+      this.toast('Copied to clipboard!', 'success');
+    } catch (e) {
+      this.toast('Failed to copy', 'error');
+    }
   }
 
   setupTabs() {
@@ -50,6 +187,10 @@ class TitleAnalyzer {
         this.scoreTitle();
       }
     });
+    
+    // Export controls
+    document.getElementById('export-csv').addEventListener('click', () => this.exportCSV());
+    document.getElementById('export-json').addEventListener('click', () => this.exportJSON());
     
     // Tracker controls
     document.getElementById('search-channels-btn').addEventListener('click', () => this.searchChannels());
@@ -112,11 +253,20 @@ class TitleAnalyzer {
     const spinner = btn.querySelector('.spinner');
     const videoList = document.getElementById('video-list');
 
-    // Show loading state
+    // Show loading state with skeleton
     btn.disabled = true;
     btnText.textContent = 'Loading...';
     spinner.classList.remove('hidden');
-    videoList.innerHTML = '<div class="loading">Fetching trending videos...</div>';
+    videoList.innerHTML = Array(5).fill().map(() => `
+      <div class="video-card">
+        <div class="skeleton" style="width: 160px; height: 90px; border-radius: 8px;"></div>
+        <div class="video-info" style="flex: 1;">
+          <div class="skeleton" style="width: 80%; height: 20px; margin-bottom: 8px;"></div>
+          <div class="skeleton" style="width: 40%; height: 14px; margin-bottom: 8px;"></div>
+          <div class="skeleton" style="width: 60%; height: 14px;"></div>
+        </div>
+      </div>
+    `).join('');
 
     try {
       const region = document.getElementById('region').value;
@@ -156,13 +306,13 @@ class TitleAnalyzer {
       return;
     }
 
-    videoList.innerHTML = this.videos.map(video => {
+    videoList.innerHTML = this.videos.map((video, i) => {
       const badges = this.getTitleBadges(video.title);
       const viewCount = this.formatNumber(video.viewCount);
       const likeCount = this.formatNumber(video.likeCount);
 
       return `
-        <div class="video-card">
+        <div class="video-card fade-in" style="animation-delay: ${i * 0.05}s">
           <img class="video-thumbnail" 
                src="${video.thumbnail}" 
                alt="${this.escapeHtml(video.title)}"
@@ -173,6 +323,7 @@ class TitleAnalyzer {
                 <a href="https://youtube.com/watch?v=${video.id}" target="_blank" rel="noopener">
                   ${this.escapeHtml(video.title)}
                 </a>
+                <button class="btn-copy" data-title="${this.escapeHtml(video.title)}" title="Copy title">📋</button>
               </h3>
               <p class="video-channel">${this.escapeHtml(video.channelTitle)}</p>
               <div class="title-meta">
@@ -188,6 +339,15 @@ class TitleAnalyzer {
         </div>
       `;
     }).join('');
+
+    // Add copy button handlers
+    videoList.querySelectorAll('.btn-copy').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        this.copyToClipboard(btn.dataset.title, btn);
+      });
+    });
   }
 
   getTitleBadges(title) {
