@@ -956,6 +956,9 @@ class TitleAnalyzer {
 
     // Rewrite title
     document.getElementById('rewrite-btn').addEventListener('click', () => this.rewriteTitle());
+    
+    // Find similar titles
+    document.getElementById('find-similar-btn').addEventListener('click', () => this.findSimilarTitles());
 
     // Share score
     document.getElementById('share-score').addEventListener('click', () => this.shareScore());
@@ -2387,6 +2390,140 @@ Score: ${r.score}/100 (${r.grade})
 Scored with YouTube Title Analyzer`;
 
     this.copyToClipboard(text);
+  }
+
+  async findSimilarTitles() {
+    const input = document.getElementById('title-input');
+    const userTitle = input.value.trim();
+    
+    if (!userTitle) {
+      this.toast('Enter a title first!', 'error');
+      return;
+    }
+    
+    if (!this.videos || this.videos.length === 0) {
+      this.toast('Load trending videos first (go to Trending tab)', 'error');
+      return;
+    }
+    
+    const btn = document.getElementById('find-similar-btn');
+    btn.disabled = true;
+    btn.textContent = 'Finding...';
+    
+    try {
+      // Extract keywords from user title
+      const userWords = userTitle.toLowerCase()
+        .replace(/[^\w\s]/g, '')
+        .split(/\s+/)
+        .filter(w => w.length > 3);
+      
+      // Check patterns in user title
+      const userHasEmoji = /[\u{1F300}-\u{1F9FF}]/u.test(userTitle);
+      const userHasNumber = /\d/.test(userTitle);
+      const userHasQuestion = userTitle.includes('?');
+      const userHasCaps = /\b[A-Z]{2,}\b/.test(userTitle);
+      const userHasBracket = /[\[\(]/.test(userTitle);
+      
+      // Score each trending title for similarity
+      const scored = this.videos.map(video => {
+        let matchScore = 0;
+        const reasons = [];
+        
+        const title = video.title.toLowerCase();
+        
+        // Keyword matches
+        const keywordMatches = userWords.filter(w => title.includes(w));
+        if (keywordMatches.length > 0) {
+          matchScore += keywordMatches.length * 15;
+          reasons.push(`Keywords: ${keywordMatches.slice(0, 2).join(', ')}`);
+        }
+        
+        // Pattern matches
+        if (userHasNumber && /\d/.test(video.title)) {
+          matchScore += 10;
+          reasons.push('Numbers');
+        }
+        if (userHasQuestion && video.title.includes('?')) {
+          matchScore += 10;
+          reasons.push('Question');
+        }
+        if (userHasCaps && /\b[A-Z]{2,}\b/.test(video.title)) {
+          matchScore += 5;
+          reasons.push('CAPS');
+        }
+        if (userHasBracket && /[\[\(]/.test(video.title)) {
+          matchScore += 5;
+          reasons.push('Brackets');
+        }
+        
+        // Length similarity (within 15 chars)
+        if (Math.abs(video.title.length - userTitle.length) <= 15) {
+          matchScore += 5;
+        }
+        
+        return {
+          ...video,
+          matchScore,
+          reasons
+        };
+      });
+      
+      // Sort by match score and take top results
+      const similar = scored
+        .filter(v => v.matchScore > 10)
+        .sort((a, b) => b.matchScore - a.matchScore)
+        .slice(0, 8);
+      
+      this.renderSimilarTitles(similar);
+      
+    } catch (e) {
+      console.error('Find similar failed:', e);
+      this.toast('Failed to find similar titles', 'error');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = '🔍 Similar';
+    }
+  }
+  
+  renderSimilarTitles(titles) {
+    const container = document.getElementById('similar-titles');
+    const list = document.getElementById('similar-list');
+    
+    if (titles.length === 0) {
+      list.innerHTML = '<div class="empty-state">No similar titles found. Try different keywords or patterns.</div>';
+      container.classList.remove('hidden');
+      return;
+    }
+    
+    list.innerHTML = titles.map(t => `
+      <div class="similar-item">
+        <div class="similar-title">${this.escapeHtml(t.title)}</div>
+        <div class="similar-meta">
+          <span class="match-badge">${t.matchScore}% match</span>
+          <span>${t.reasons.slice(0, 2).join(', ')}</span>
+          <span>${this.formatNumber(t.viewCount)} views</span>
+        </div>
+        <div class="similar-actions">
+          <button class="btn-copy" data-title="${this.escapeHtml(t.title)}">📋</button>
+          <button class="btn-use" data-title="${this.escapeHtml(t.title)}">Use</button>
+        </div>
+      </div>
+    `).join('');
+    
+    // Wire up buttons
+    list.querySelectorAll('.btn-copy').forEach(btn => {
+      btn.addEventListener('click', () => this.copyToClipboard(btn.dataset.title, btn));
+    });
+    list.querySelectorAll('.btn-use').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.getElementById('title-input').value = btn.dataset.title;
+        document.getElementById('title-input').dispatchEvent(new Event('input'));
+        container.classList.add('hidden');
+        this.toast('Title copied to input!', 'success');
+      });
+    });
+    
+    container.classList.remove('hidden');
   }
 
   insertRandomTitle() {

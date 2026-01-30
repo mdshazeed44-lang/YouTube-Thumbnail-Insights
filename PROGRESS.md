@@ -97,3 +97,4 @@
 - 2026-01-30: Scorer: Smart power word suggestions as you type (context-aware based on what's missing)
 - 2026-01-30: Trending: Copy with A/B variations button (generates 4 quick test variations)
 - 2026-01-30: Mobile: Bottom navigation (hides desktop tabs on small screens) + tab deep-linking (?tab=) + last-tab persistence
+- 2026-01-30: Scorer: Real-time title health indicator (live progress bar + badges as you type)
