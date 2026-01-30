@@ -1758,6 +1758,9 @@ class TitleAnalyzer {
       // Fetch and display Memorability Analysis
       this.fetchMemorability(title);
 
+      // Fetch and display Voice & Tone Analysis
+      this.fetchVoiceTone(title);
+
     } catch (e) {
       console.error('Scoring failed:', e);
       alert('Scoring failed. Check console.');
@@ -3634,6 +3637,134 @@ class TitleAnalyzer {
         suggestionsSection.classList.remove('hidden');
       } else {
         suggestionsSection.classList.add('hidden');
+      }
+    }
+  }
+
+  // ========================================
+  // VOICE & TONE ANALYZER
+  // ========================================
+
+  async fetchVoiceTone(title) {
+    const section = document.getElementById('voice-tone-section');
+    if (!section) return;
+
+    try {
+      const res = await fetch('/api/voice-tone', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title })
+      });
+
+      const data = await res.json();
+
+      if (data.error) {
+        section.classList.add('hidden');
+        return;
+      }
+
+      this.renderVoiceTone(data);
+      this.storeAnalysisResult('voiceTone', data);
+      section.classList.remove('hidden');
+
+    } catch (e) {
+      console.error('Voice tone fetch failed:', e);
+      section.classList.add('hidden');
+    }
+  }
+
+  renderVoiceTone(data) {
+    const section = document.getElementById('voice-tone-section');
+    if (!section || !data) return;
+
+    // Render archetype
+    const archetypeEmoji = document.getElementById('archetype-emoji');
+    const archetypeName = document.getElementById('archetype-name');
+    const archetypeDesc = document.getElementById('archetype-desc');
+    
+    if (data.archetype) {
+      archetypeEmoji.textContent = data.archetype.emoji || '⚖️';
+      archetypeName.textContent = data.archetype.name || 'Balanced';
+      archetypeDesc.textContent = data.archetype.desc || '';
+    }
+
+    // Render traits
+    const traitsEl = document.getElementById('voice-traits');
+    if (traitsEl && data.traits) {
+      if (data.traits.length > 0) {
+        traitsEl.innerHTML = data.traits.map(t => `
+          <span class="voice-trait-badge" title="${this.escapeHtml(t.desc)}">
+            ${t.icon} ${this.escapeHtml(t.trait)}
+          </span>
+        `).join('');
+      } else {
+        traitsEl.innerHTML = '<span class="traits-placeholder">Neutral voice profile</span>';
+      }
+    }
+
+    // Render dimension sliders
+    if (data.dimensions) {
+      const dims = ['formality', 'energy', 'warmth', 'confidence', 'edge', 'creativity'];
+      dims.forEach(dim => {
+        const d = data.dimensions[dim];
+        if (!d) return;
+        
+        const fill = document.getElementById(`dim-${dim}-fill`);
+        const marker = document.getElementById(`dim-${dim}-marker`);
+        
+        if (fill) fill.style.width = `${d.score}%`;
+        if (marker) marker.style.left = `${d.score}%`;
+      });
+    }
+
+    // Render voice signals
+    const signalsEl = document.getElementById('voice-signals-list');
+    if (signalsEl && data.signals) {
+      if (data.signals.length > 0) {
+        signalsEl.innerHTML = data.signals.map(s => {
+          const impactClass = s.impact.includes('high') || s.impact.includes('formal') || s.impact.includes('authoritative') || s.impact.includes('edgy') || s.impact.includes('creative') ? 'impact-high' : 
+                             s.impact.includes('low') || s.impact.includes('casual') || s.impact.includes('tentative') || s.impact.includes('safe') || s.impact.includes('conventional') ? 'impact-low' : 'impact-neutral';
+          const wordsStr = s.words ? `: ${s.words.slice(0, 3).map(w => this.escapeHtml(w)).join(', ')}` : '';
+          return `
+            <div class="voice-signal-item">
+              <span class="signal-text">${this.escapeHtml(s.signal)}${wordsStr}</span>
+              <span class="signal-impact ${impactClass}">${this.escapeHtml(s.impact)}</span>
+            </div>
+          `;
+        }).join('');
+      } else {
+        signalsEl.innerHTML = '<div class="signal-empty">No strong voice signals detected</div>';
+      }
+    }
+
+    // Render recommendations
+    const recsEl = document.getElementById('voice-recommendations');
+    if (recsEl && data.recommendations) {
+      recsEl.innerHTML = data.recommendations.map(r => {
+        const fitClass = r.fit === 'Excellent' ? 'fit-excellent' : r.fit === 'Good' ? 'fit-good' : 'fit-mismatch';
+        return `
+          <div class="voice-rec-item ${fitClass}">
+            <span class="rec-type">${r.icon} ${this.escapeHtml(r.type)}</span>
+            <span class="rec-fit">${r.fit}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Render tips
+    const tipsSection = document.getElementById('voice-tips');
+    const tipsListEl = document.getElementById('voice-tips-list');
+    if (tipsSection && tipsListEl && data.tips) {
+      if (data.tips.length > 0) {
+        tipsListEl.innerHTML = data.tips.map(t => `
+          <div class="voice-tip-item">
+            <span class="tip-icon">${t.icon}</span>
+            <span>${this.escapeHtml(t.tip)}</span>
+          </div>
+        `).join('');
+        tipsSection.classList.remove('hidden');
+      } else {
+        tipsSection.classList.add('hidden');
       }
     }
   }

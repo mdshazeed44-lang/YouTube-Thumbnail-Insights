@@ -4560,6 +4560,311 @@ function analyzeAudience(title, niche) {
   };
 }
 
+// ============================================
+// VOICE & TONE ANALYZER
+// ============================================
+
+app.post('/api/voice-tone', express.json(), (req, res) => {
+  try {
+    const { title } = req.body;
+    if (!title || typeof title !== 'string') {
+      return res.status(400).json({ error: 'title string is required' });
+    }
+    const result = analyzeVoiceTone(title);
+    res.json(result);
+  } catch (error) {
+    console.error('Voice tone analysis error:', error);
+    res.status(500).json({ error: 'Voice tone analysis failed' });
+  }
+});
+
+function analyzeVoiceTone(title) {
+  const lower = title.toLowerCase();
+  const words = lower.split(/\s+/);
+  const cleanTitle = title.replace(/[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/gu, '').trim();
+
+  // Voice dimensions (0-100, 50 = neutral)
+  const dimensions = {
+    formality: { score: 50, label: 'Formality', left: 'Casual', right: 'Formal' },
+    energy: { score: 50, label: 'Energy', left: 'Calm', right: 'Intense' },
+    warmth: { score: 50, label: 'Warmth', left: 'Distant', right: 'Friendly' },
+    confidence: { score: 50, label: 'Confidence', left: 'Tentative', right: 'Authoritative' },
+    edge: { score: 50, label: 'Edge', left: 'Safe', right: 'Provocative' },
+    creativity: { score: 50, label: 'Creativity', left: 'Conventional', right: 'Original' }
+  };
+
+  const detectedTraits = [];
+  const voiceSignals = [];
+
+  // ===== FORMALITY ANALYSIS =====
+  const casualWords = ['hey', 'yo', 'lol', 'omg', 'idk', 'tbh', 'ngl', 'bruh', 'bro', 'dude', 'gonna', 'wanna', 'gotta', 'kinda', 'sorta', 'like', 'stuff', 'thing', 'super', 'totally', 'literally', 'basically', 'honestly', 'actually', 'anyways'];
+  const formalWords = ['comprehensive', 'analysis', 'professional', 'essential', 'fundamental', 'introduction', 'guide', 'tutorial', 'explained', 'understanding', 'strategies', 'techniques', 'methodology', 'overview', 'examination', 'definitive', 'complete', 'ultimate'];
+  const slangWords = ['sus', 'slay', 'bussin', 'cap', 'no cap', 'fire', 'lit', 'vibe', 'lowkey', 'highkey', 'fam', 'goat', 'fr', 'ong', 'bet', 'facts', 'based', 'mid'];
+  
+  const foundCasual = casualWords.filter(w => lower.includes(w));
+  const foundFormal = formalWords.filter(w => lower.includes(w));
+  const foundSlang = slangWords.filter(w => lower.includes(w));
+  
+  if (foundSlang.length > 0) {
+    dimensions.formality.score -= 25;
+    voiceSignals.push({ signal: 'Slang terms', impact: 'casual', words: foundSlang });
+  }
+  if (foundCasual.length > 0) {
+    dimensions.formality.score -= 10 * Math.min(foundCasual.length, 3);
+    voiceSignals.push({ signal: 'Casual language', impact: 'casual', words: foundCasual });
+  }
+  if (foundFormal.length > 0) {
+    dimensions.formality.score += 12 * Math.min(foundFormal.length, 3);
+    voiceSignals.push({ signal: 'Formal vocabulary', impact: 'formal', words: foundFormal });
+  }
+
+  // Contractions = casual
+  const hasContractions = /(n't|'s|'re|'ve|'ll|'d|i'm|you're|they're)/i.test(title);
+  if (hasContractions) {
+    dimensions.formality.score -= 8;
+    voiceSignals.push({ signal: 'Contractions', impact: 'casual' });
+  }
+
+  // ===== ENERGY ANALYSIS =====
+  const capsCount = (title.match(/[A-Z]{2,}/g) || []).length;
+  const exclamationCount = (title.match(/!/g) || []).length;
+  const emojiCount = (title.match(/[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/gu) || []).length;
+  const intensifiers = ['insane', 'crazy', 'incredible', 'unbelievable', 'mind-blowing', 'epic', 'massive', 'extreme', 'wild', 'shocking', 'explosive', 'ultimate', 'absolute'];
+  const calmWords = ['simple', 'easy', 'gentle', 'quiet', 'peaceful', 'calm', 'relaxed', 'soft', 'subtle', 'minimalist'];
+
+  const foundIntensifiers = intensifiers.filter(w => lower.includes(w));
+  const foundCalm = calmWords.filter(w => lower.includes(w));
+
+  if (capsCount > 0) {
+    dimensions.energy.score += 8 * Math.min(capsCount, 3);
+    voiceSignals.push({ signal: 'CAPS emphasis', impact: 'high-energy', count: capsCount });
+  }
+  if (exclamationCount > 0) {
+    dimensions.energy.score += 10 * Math.min(exclamationCount, 2);
+    voiceSignals.push({ signal: 'Exclamations', impact: 'high-energy', count: exclamationCount });
+  }
+  if (emojiCount > 0) {
+    dimensions.energy.score += 5 * Math.min(emojiCount, 3);
+  }
+  if (foundIntensifiers.length > 0) {
+    dimensions.energy.score += 12 * Math.min(foundIntensifiers.length, 2);
+    voiceSignals.push({ signal: 'Intensifier words', impact: 'high-energy', words: foundIntensifiers });
+  }
+  if (foundCalm.length > 0) {
+    dimensions.energy.score -= 15 * foundCalm.length;
+    voiceSignals.push({ signal: 'Calming words', impact: 'low-energy', words: foundCalm });
+  }
+
+  // ===== WARMTH ANALYSIS =====
+  const friendlyWords = ['you', 'your', "you're", 'we', 'our', 'us', 'friend', 'everyone', 'together', 'help', 'share', 'love', 'amazing', 'awesome', 'wonderful', 'beautiful', 'fun', 'enjoy', 'welcome'];
+  const distantWords = ['one', 'people', 'users', 'consumers', 'individuals', 'analysis', 'data', 'report', 'study', 'examination'];
+  const personalPronouns = lower.match(/\b(i|my|me|we|our|us)\b/g) || [];
+  const directAddress = lower.match(/\b(you|your|you're)\b/g) || [];
+
+  const foundFriendly = friendlyWords.filter(w => lower.includes(w));
+  const foundDistant = distantWords.filter(w => lower.includes(w));
+
+  if (directAddress.length > 0) {
+    dimensions.warmth.score += 15;
+    voiceSignals.push({ signal: 'Direct address (you/your)', impact: 'warm' });
+  }
+  if (personalPronouns.length > 0) {
+    dimensions.warmth.score += 10;
+    voiceSignals.push({ signal: 'Personal pronouns (I/we)', impact: 'personal' });
+  }
+  if (foundFriendly.length > 0) {
+    dimensions.warmth.score += 8 * Math.min(foundFriendly.length, 2);
+  }
+  if (foundDistant.length > 0) {
+    dimensions.warmth.score -= 10 * foundDistant.length;
+    voiceSignals.push({ signal: 'Impersonal language', impact: 'distant', words: foundDistant });
+  }
+
+  // Questions increase warmth (conversational)
+  if (title.includes('?')) {
+    dimensions.warmth.score += 10;
+    voiceSignals.push({ signal: 'Question format', impact: 'conversational' });
+  }
+
+  // ===== CONFIDENCE ANALYSIS =====
+  const confidenceWords = ['proven', 'guaranteed', 'definitive', 'the', 'ultimate', 'best', 'only', 'truth', 'fact', 'exactly', 'always', 'never', 'must', 'will'];
+  const tentativeWords = ['maybe', 'might', 'could', 'possibly', 'perhaps', 'probably', 'think', 'believe', 'seems', 'appears', 'trying', 'attempt'];
+  const numbersInTitle = cleanTitle.match(/\d+/g);
+
+  const foundConfident = confidenceWords.filter(w => lower.includes(w));
+  const foundTentative = tentativeWords.filter(w => lower.includes(w));
+
+  if (foundConfident.length > 0) {
+    dimensions.confidence.score += 12 * Math.min(foundConfident.length, 3);
+    voiceSignals.push({ signal: 'Confident claims', impact: 'authoritative', words: foundConfident });
+  }
+  if (foundTentative.length > 0) {
+    dimensions.confidence.score -= 15 * foundTentative.length;
+    voiceSignals.push({ signal: 'Hedging language', impact: 'tentative', words: foundTentative });
+  }
+  if (numbersInTitle && numbersInTitle.length > 0) {
+    dimensions.confidence.score += 8;
+    voiceSignals.push({ signal: 'Specific numbers', impact: 'credible' });
+  }
+
+  // ===== EDGE/PROVOCATIVENESS ANALYSIS =====
+  const provocativeWords = ['controversial', 'truth', 'secret', 'exposed', 'scam', 'lie', 'wrong', 'hate', 'worst', 'destroy', 'ruin', 'fail', 'disaster', 'brutal', 'honest', 'unpopular', 'rant', 'triggered', 'cancel', 'toxic'];
+  const safeWords = ['helpful', 'useful', 'tips', 'beginner', 'introduction', 'basics', 'overview', 'getting started', 'friendly', 'family', 'wholesome', 'cozy'];
+  const negativeFrame = /\b(don't|stop|never|avoid|quit|worst|terrible|bad|wrong|hate)\b/i.test(title);
+
+  const foundProvocative = provocativeWords.filter(w => lower.includes(w));
+  const foundSafe = safeWords.filter(w => lower.includes(w));
+
+  if (foundProvocative.length > 0) {
+    dimensions.edge.score += 18 * Math.min(foundProvocative.length, 2);
+    voiceSignals.push({ signal: 'Provocative language', impact: 'edgy', words: foundProvocative });
+  }
+  if (negativeFrame) {
+    dimensions.edge.score += 10;
+    voiceSignals.push({ signal: 'Negative framing', impact: 'edgy' });
+  }
+  if (foundSafe.length > 0) {
+    dimensions.edge.score -= 12 * foundSafe.length;
+    voiceSignals.push({ signal: 'Safe/approachable terms', impact: 'safe', words: foundSafe });
+  }
+
+  // ===== CREATIVITY ANALYSIS =====
+  const clichePhrases = ['you won\'t believe', 'what happens next', 'changed my life', 'game changer', 'went wrong', 'this is why', 'here\'s why', 'top 10', 'top 5', 'number 1', 'blew my mind', 'shocking truth'];
+  const uncommonWords = ['bizarre', 'peculiar', 'absurd', 'whimsical', 'surreal', 'paradox', 'enigma', 'odyssey', 'renaissance', 'metamorphosis'];
+  const hasMetaphor = /like a|as if|became|turned into/i.test(title);
+  const hasAlliteration = /\b(\w)\w*\s+\1\w*/i.test(title);
+  const hasRhyme = /\b(\w+)ing\b.*\b\w+ing\b|\b(\w+)tion\b.*\b\w+tion\b/i.test(title);
+
+  const foundCliches = clichePhrases.filter(p => lower.includes(p));
+  const foundUncommon = uncommonWords.filter(w => lower.includes(w));
+
+  if (foundCliches.length > 0) {
+    dimensions.creativity.score -= 15 * foundCliches.length;
+    voiceSignals.push({ signal: 'Cliché phrases', impact: 'conventional', words: foundCliches });
+  }
+  if (foundUncommon.length > 0) {
+    dimensions.creativity.score += 15 * foundUncommon.length;
+    voiceSignals.push({ signal: 'Unusual vocabulary', impact: 'creative', words: foundUncommon });
+  }
+  if (hasAlliteration) {
+    dimensions.creativity.score += 10;
+    voiceSignals.push({ signal: 'Alliteration', impact: 'creative' });
+  }
+  if (hasMetaphor) {
+    dimensions.creativity.score += 12;
+    voiceSignals.push({ signal: 'Metaphorical language', impact: 'creative' });
+  }
+  if (emojiCount >= 2) {
+    dimensions.creativity.score += 8;
+  }
+
+  // Clamp all scores to 0-100
+  for (const key of Object.keys(dimensions)) {
+    dimensions[key].score = Math.max(0, Math.min(100, dimensions[key].score));
+  }
+
+  // Determine dominant voice traits
+  const traits = [];
+  
+  if (dimensions.formality.score < 35) traits.push({ trait: 'Casual', icon: '😎', desc: 'Relaxed, conversational tone' });
+  else if (dimensions.formality.score > 65) traits.push({ trait: 'Professional', icon: '👔', desc: 'Polished, business-appropriate' });
+  
+  if (dimensions.energy.score > 70) traits.push({ trait: 'High-Energy', icon: '⚡', desc: 'Exciting, attention-grabbing' });
+  else if (dimensions.energy.score < 30) traits.push({ trait: 'Calm', icon: '🧘', desc: 'Measured, relaxed pace' });
+  
+  if (dimensions.warmth.score > 65) traits.push({ trait: 'Warm & Friendly', icon: '🤗', desc: 'Approachable, personal' });
+  else if (dimensions.warmth.score < 35) traits.push({ trait: 'Detached', icon: '🔬', desc: 'Objective, impersonal' });
+  
+  if (dimensions.confidence.score > 70) traits.push({ trait: 'Authoritative', icon: '🎯', desc: 'Confident, definitive claims' });
+  else if (dimensions.confidence.score < 30) traits.push({ trait: 'Exploratory', icon: '🔍', desc: 'Open-ended, questioning' });
+  
+  if (dimensions.edge.score > 65) traits.push({ trait: 'Provocative', icon: '🔥', desc: 'Bold, challenges conventions' });
+  else if (dimensions.edge.score < 35) traits.push({ trait: 'Safe', icon: '🌿', desc: 'Non-controversial, approachable' });
+  
+  if (dimensions.creativity.score > 65) traits.push({ trait: 'Creative', icon: '🎨', desc: 'Original, distinctive phrasing' });
+  else if (dimensions.creativity.score < 35) traits.push({ trait: 'Conventional', icon: '📋', desc: 'Familiar, expected format' });
+
+  // Calculate overall voice profile
+  const avgScore = Object.values(dimensions).reduce((sum, d) => sum + d.score, 0) / 6;
+  
+  // Determine primary voice archetype
+  let archetype = { name: 'Balanced', emoji: '⚖️', desc: 'A neutral, versatile voice that can work across contexts' };
+  
+  if (dimensions.energy.score > 70 && dimensions.edge.score > 60) {
+    archetype = { name: 'Hype Creator', emoji: '🚀', desc: 'High energy, provocative — great for entertainment and viral content' };
+  } else if (dimensions.formality.score > 60 && dimensions.confidence.score > 60) {
+    archetype = { name: 'Expert Authority', emoji: '🎓', desc: 'Professional and confident — ideal for educational content' };
+  } else if (dimensions.warmth.score > 65 && dimensions.formality.score < 45) {
+    archetype = { name: 'Best Friend', emoji: '💬', desc: 'Casual and approachable — connects well with younger audiences' };
+  } else if (dimensions.creativity.score > 65 && dimensions.edge.score > 50) {
+    archetype = { name: 'Bold Creator', emoji: '🎪', desc: 'Creative and daring — stands out with unique angles' };
+  } else if (dimensions.confidence.score > 60 && dimensions.energy.score < 40) {
+    archetype = { name: 'Calm Expert', emoji: '📚', desc: 'Measured authority — builds trust through steady confidence' };
+  } else if (dimensions.warmth.score > 60 && dimensions.edge.score < 40) {
+    archetype = { name: 'Supportive Guide', emoji: '🌟', desc: 'Friendly and safe — great for tutorials and how-tos' };
+  } else if (dimensions.edge.score > 60 && dimensions.formality.score < 40) {
+    archetype = { name: 'Rebel', emoji: '⚡', desc: 'Edgy and casual — appeals to audiences who like bold takes' };
+  }
+
+  // Content type recommendations based on voice
+  const recommendations = [];
+  
+  if (dimensions.formality.score > 60 && dimensions.confidence.score > 55) {
+    recommendations.push({ type: 'Tutorial/Educational', fit: 'Excellent', icon: '📚' });
+  } else {
+    recommendations.push({ type: 'Tutorial/Educational', fit: dimensions.formality.score > 45 ? 'Good' : 'Mismatch', icon: '📚' });
+  }
+  
+  if (dimensions.energy.score > 55 && dimensions.warmth.score > 45) {
+    recommendations.push({ type: 'Entertainment/Vlogs', fit: 'Excellent', icon: '🎬' });
+  } else {
+    recommendations.push({ type: 'Entertainment/Vlogs', fit: dimensions.energy.score > 40 ? 'Good' : 'Mismatch', icon: '🎬' });
+  }
+  
+  if (dimensions.edge.score > 55 && dimensions.confidence.score > 50) {
+    recommendations.push({ type: 'Commentary/Opinion', fit: 'Excellent', icon: '💭' });
+  } else {
+    recommendations.push({ type: 'Commentary/Opinion', fit: dimensions.edge.score > 40 ? 'Good' : 'Mismatch', icon: '💭' });
+  }
+  
+  if (dimensions.creativity.score > 55 && dimensions.warmth.score > 50) {
+    recommendations.push({ type: 'Storytelling', fit: 'Excellent', icon: '📖' });
+  } else {
+    recommendations.push({ type: 'Storytelling', fit: dimensions.creativity.score > 40 ? 'Good' : 'Mismatch', icon: '📖' });
+  }
+
+  // Consistency tips
+  const tips = [];
+  
+  const extremes = Object.entries(dimensions).filter(([k, v]) => v.score < 25 || v.score > 75);
+  if (extremes.length >= 3) {
+    tips.push({ tip: 'Strong, distinctive voice — stay consistent across your titles', icon: '✨' });
+  } else if (extremes.length === 0) {
+    tips.push({ tip: 'Neutral voice — consider amplifying one dimension to stand out', icon: '💡' });
+  }
+  
+  if (dimensions.formality.score < 40 && dimensions.confidence.score > 60) {
+    tips.push({ tip: 'Casual yet confident — engaging combo for building authority while staying relatable', icon: '👍' });
+  }
+  
+  if (dimensions.energy.score > 70 && dimensions.warmth.score < 40) {
+    tips.push({ tip: 'High energy but distant — consider adding "you/your" to connect with viewers', icon: '🤝' });
+  }
+  
+  if (dimensions.edge.score > 65 && dimensions.warmth.score > 60) {
+    tips.push({ tip: 'Provocative yet friendly — rare combo that can build loyal audiences', icon: '🌟' });
+  }
+
+  return {
+    dimensions,
+    traits,
+    archetype,
+    recommendations,
+    tips,
+    signals: voiceSignals.slice(0, 10)
+  };
+}
+
 // Generate title variations
 app.post('/api/generate', express.json(), (req, res) => {
   try {

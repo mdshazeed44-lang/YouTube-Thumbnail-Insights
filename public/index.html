@@ -1590,6 +1590,105 @@
             </div>
           </div>
 
+          <!-- Voice & Tone Analyzer -->
+          <div id="voice-tone-section" class="voice-tone-section hidden">
+            <h4>🎤 Voice & Tone Analyzer</h4>
+            <p class="section-desc">Understand your title's personality — maintain brand consistency and match audience expectations</p>
+            
+            <div class="voice-tone-main">
+              <div class="voice-archetype" id="voice-archetype">
+                <span class="archetype-emoji" id="archetype-emoji">⚖️</span>
+                <div class="archetype-info">
+                  <span class="archetype-name" id="archetype-name">Balanced</span>
+                  <span class="archetype-desc" id="archetype-desc">Score a title to analyze voice</span>
+                </div>
+              </div>
+              
+              <div class="voice-traits" id="voice-traits">
+                <span class="traits-placeholder">Detected traits will appear here</span>
+              </div>
+              
+              <div class="voice-dimensions">
+                <div class="dimension-row">
+                  <span class="dimension-left" id="dim-formality-left">Casual</span>
+                  <div class="dimension-track">
+                    <div class="dimension-fill" id="dim-formality-fill" style="width: 50%"></div>
+                    <div class="dimension-marker" id="dim-formality-marker" style="left: 50%"></div>
+                  </div>
+                  <span class="dimension-right" id="dim-formality-right">Formal</span>
+                </div>
+                <div class="dimension-row">
+                  <span class="dimension-left" id="dim-energy-left">Calm</span>
+                  <div class="dimension-track">
+                    <div class="dimension-fill" id="dim-energy-fill" style="width: 50%"></div>
+                    <div class="dimension-marker" id="dim-energy-marker" style="left: 50%"></div>
+                  </div>
+                  <span class="dimension-right" id="dim-energy-right">Intense</span>
+                </div>
+                <div class="dimension-row">
+                  <span class="dimension-left" id="dim-warmth-left">Distant</span>
+                  <div class="dimension-track">
+                    <div class="dimension-fill" id="dim-warmth-fill" style="width: 50%"></div>
+                    <div class="dimension-marker" id="dim-warmth-marker" style="left: 50%"></div>
+                  </div>
+                  <span class="dimension-right" id="dim-warmth-right">Friendly</span>
+                </div>
+                <div class="dimension-row">
+                  <span class="dimension-left" id="dim-confidence-left">Tentative</span>
+                  <div class="dimension-track">
+                    <div class="dimension-fill" id="dim-confidence-fill" style="width: 50%"></div>
+                    <div class="dimension-marker" id="dim-confidence-marker" style="left: 50%"></div>
+                  </div>
+                  <span class="dimension-right" id="dim-confidence-right">Authoritative</span>
+                </div>
+                <div class="dimension-row">
+                  <span class="dimension-left" id="dim-edge-left">Safe</span>
+                  <div class="dimension-track">
+                    <div class="dimension-fill" id="dim-edge-fill" style="width: 50%"></div>
+                    <div class="dimension-marker" id="dim-edge-marker" style="left: 50%"></div>
+                  </div>
+                  <span class="dimension-right" id="dim-edge-right">Provocative</span>
+                </div>
+                <div class="dimension-row">
+                  <span class="dimension-left" id="dim-creativity-left">Conventional</span>
+                  <div class="dimension-track">
+                    <div class="dimension-fill" id="dim-creativity-fill" style="width: 50%"></div>
+                    <div class="dimension-marker" id="dim-creativity-marker" style="left: 50%"></div>
+                  </div>
+                  <span class="dimension-right" id="dim-creativity-right">Original</span>
+                </div>
+              </div>
+              
+              <div class="voice-content-grid">
+                <div class="voice-column">
+                  <h5>📡 Voice Signals</h5>
+                  <p class="column-hint">What shapes your title's tone</p>
+                  <div id="voice-signals-list" class="voice-signals-list">
+                    <div class="signal-empty">Score a title to see signals</div>
+                  </div>
+                </div>
+                
+                <div class="voice-column">
+                  <h5>🎯 Content Type Fit</h5>
+                  <p class="column-hint">How well this voice matches content types</p>
+                  <div id="voice-recommendations" class="voice-recommendations">
+                    <div class="rec-empty">Score a title to see recommendations</div>
+                  </div>
+                </div>
+              </div>
+              
+              <div id="voice-tips" class="voice-tips hidden">
+                <h5>💡 Voice Tips</h5>
+                <div id="voice-tips-list" class="voice-tips-list"></div>
+              </div>
+            </div>
+            
+            <div class="voice-tone-tip">
+              <span class="tip-icon">🎓</span>
+              <span class="tip-text">Consistent voice builds recognition. Top creators maintain a signature tone that audiences learn to expect — whether that's MrBeast's excitement or Veritasium's curious authority.</span>
+            </div>
+          </div>
+
           <!-- Grade Report Card -->
           <div id="grade-report-section" class="grade-report-section hidden">
             <div class="grade-report-header">
