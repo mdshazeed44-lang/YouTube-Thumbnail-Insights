@@ -271,24 +271,66 @@ function extractTransferablePatterns(videos) {
   
   // Common viral title formats (regex patterns)
   const formatPatterns = [
+    // Reaction/response patterns
     { name: 'X left Y speechless', regex: /\b\w+\s+left\s+\w+\s+speechless\b/i },
-    { name: 'I tried X for Y days', regex: /\bi\s+tried\s+.+\s+for\s+\d+\s+days?\b/i },
-    { name: 'What happens when', regex: /\bwhat\s+happens\s+when\b/i },
-    { name: 'The truth about X', regex: /\bthe\s+(real\s+)?truth\s+about\b/i },
     { name: 'X reacts to Y', regex: /\b\w+\s+reacts?\s+to\b/i },
-    { name: 'Why X is Y', regex: /\bwhy\s+.+\s+is\s+/i },
-    { name: 'How I made/got X', regex: /\bhow\s+i\s+(made|got|earned|built)\b/i },
-    { name: 'X vs Y', regex: /\b\w+\s+vs\.?\s+\w+\b/i },
-    { name: 'Number + superlative', regex: /\b\d+\s+(best|worst|most|top|biggest|craziest)\b/i },
-    { name: 'This X changed Y', regex: /\bthis\s+\w+\s+(changed|broke|ruined|saved)\b/i },
-    { name: 'I found/discovered', regex: /\bi\s+(found|discovered|finally)\b/i },
+    { name: 'X responds to Y', regex: /\b\w+\s+responds?\s+to\b/i },
+    { name: 'X breaks down Y', regex: /\b\w+\s+breaks?\s+down\b/i },
+    
+    // Personal experiment patterns
+    { name: 'I tried X for Y days', regex: /\bi\s+tried\s+.+\s+for\s+\d+\s+days?\b/i },
+    { name: 'I spent X hours/days', regex: /\bi\s+spent\s+\d+\s+(hours?|days?|weeks?|months?)\b/i },
+    { name: 'I ate/used only X', regex: /\bi\s+(ate|used|lived|survived)\s+only\b/i },
+    
+    // Revelation patterns
+    { name: 'What happens when', regex: /\bwhat\s+happens\s+(when|if)\b/i },
+    { name: 'The truth about X', regex: /\bthe\s+(real\s+)?truth\s+about\b/i },
     { name: 'Nobody talks about', regex: /\b(nobody|no\s+one)\s+(talks|knows)\s+about\b/i },
+    { name: 'What they dont tell you', regex: /\bwhat\s+(they|nobody)\s+(don.?t|won.?t)\s+tell\b/i },
+    { name: 'The secret to', regex: /\bthe\s+secret\s+to\b/i },
+    { name: 'Finally revealed', regex: /\b(finally|just)\s+(revealed|exposed|discovered)\b/i },
+    
+    // Comparison patterns
+    { name: 'X vs Y', regex: /\b\w+\s+vs\.?\s+\w+\b/i },
+    { name: 'X or Y', regex: /\b\w+\s+or\s+\w+\?/i },
+    { name: 'Better than X', regex: /\bbetter\s+than\s+\w+\b/i },
+    
+    // Achievement patterns  
+    { name: 'How I made/got X', regex: /\bhow\s+i\s+(made|got|earned|built|grew)\b/i },
+    { name: 'From X to Y', regex: /\bfrom\s+\w+\s+to\s+\w+\b/i },
+    { name: 'In just X time', regex: /\bin\s+(just\s+)?\d+\s+(minutes?|hours?|days?)\b/i },
+    
+    // List patterns
+    { name: 'Number + superlative', regex: /\b\d+\s+(best|worst|most|top|biggest|craziest|insane|amazing)\b/i },
+    { name: 'X things/ways/tips', regex: /\b\d+\s+(things?|ways?|tips?|tricks?|hacks?|reasons?|mistakes?)\b/i },
+    
+    // Transformation patterns
+    { name: 'This X changed Y', regex: /\bthis\s+\w+\s+(changed|broke|ruined|saved|fixed)\b/i },
+    { name: 'Before and after', regex: /\b(before|after)\s+(and|&)\s+(after|before)\b/i },
+    
+    // Discovery patterns
+    { name: 'I found/discovered', regex: /\bi\s+(found|discovered|finally|just)\b/i },
+    { name: 'You wont believe', regex: /\byou\s+(won.?t|will\s+never)\s+believe\b/i },
+    
+    // Structure patterns
     { name: 'CAPS emphasis', regex: /\b[A-Z]{4,}\b/ },
     { name: 'Question hook', regex: /\?$/ },
     { name: 'Parenthetical hook', regex: /\([^)]+\)\s*$/ },
+    { name: 'Bracket context', regex: /\[[^\]]+\]/ },
     { name: 'Year tag', regex: /\b20\d{2}\b/ },
     { name: 'Emotional opener', regex: /^(i|we|my|our)\s/i },
-    { name: 'Challenge format', regex: /\b(challenge|experiment|test)\b/i }
+    
+    // Action patterns
+    { name: 'Challenge format', regex: /\b(challenge|experiment|test)\b/i },
+    { name: 'Watch/see what happens', regex: /\b(watch|see)\s+what\s+happens\b/i },
+    { name: 'Wait until/for', regex: /\bwait\s+(until|for|till)\b/i },
+    { name: 'Dont do this', regex: /\bdon.?t\s+(do|try|make|buy)\s+this\b/i },
+    { name: 'Stop doing X', regex: /\bstop\s+(doing|using|buying|watching)\b/i },
+    
+    // Superlative patterns
+    { name: 'Best/worst ever', regex: /\b(best|worst|biggest|craziest|most\s+\w+)\s+(ever|of\s+all\s+time)\b/i },
+    { name: 'First/last time', regex: /\b(first|last)\s+time\b/i },
+    { name: 'Only way to', regex: /\b(only|best)\s+way\s+to\b/i }
   ];
 
   // Analyze each video

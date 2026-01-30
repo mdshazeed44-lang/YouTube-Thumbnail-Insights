@@ -67,3 +67,6 @@
 - 2026-01-30: Scorer: Title templates library (16 proven templates)
 - 2026-01-30: Trending: Copy all titles to clipboard
 - 2026-01-30: Tracker: Analyze channel title patterns
+- 2026-01-30: CORE: Cross-niche title mining (scan 10 categories, find transferable patterns)
+- 2026-01-30: CORE: Outlier detection (find 3x+ outperformers)
+- 2026-01-30: CORE: Recency weighting (rising vs fading patterns)
