@@ -4040,6 +4040,349 @@ select:focus {
   margin-top: 8px;
 }
 
+/* ============================================
+   A/B TEST TRACKER ENHANCEMENTS
+   ============================================ */
+
+.ab-test-tracker .section-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.ab-learnings-panel {
+  background: linear-gradient(135deg, var(--bg-tertiary), var(--bg-secondary));
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 20px;
+}
+
+.learnings-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 16px;
+}
+
+.learnings-header h4 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.learnings-tests-count {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.learnings-insights {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.learning-insight {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  background: var(--bg-primary);
+  border-radius: 8px;
+  font-size: 0.9rem;
+}
+
+.learning-insight.winner {
+  border-left: 3px solid var(--success);
+}
+
+.learning-insight.warning {
+  border-left: 3px solid var(--warning);
+}
+
+.learning-insight.info {
+  border-left: 3px solid var(--accent);
+}
+
+.learning-insight-icon {
+  font-size: 1.2rem;
+}
+
+.learnings-breakdown h5 {
+  margin-bottom: 12px;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+
+.change-types-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 12px;
+}
+
+.change-type-card {
+  background: var(--bg-primary);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.change-type-card.positive {
+  border-left: 3px solid var(--success);
+}
+
+.change-type-card.negative {
+  border-left: 3px solid #e74c3c;
+}
+
+.change-type-card.neutral {
+  border-left: 3px solid var(--text-secondary);
+}
+
+.change-type-label {
+  font-size: 0.85rem;
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.change-type-label .emoji {
+  font-size: 1rem;
+}
+
+.change-type-stats {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.change-type-views {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.change-type-views.positive {
+  color: var(--success);
+}
+
+.change-type-views.negative {
+  color: #e74c3c;
+}
+
+.change-type-count {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.top-performers-section {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.top-performers-section h5 {
+  margin-bottom: 12px;
+  font-size: 0.9rem;
+}
+
+.top-performers-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.top-performer-item {
+  background: var(--bg-primary);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.top-performer-titles {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+.top-performer-old {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  text-decoration: line-through;
+}
+
+.top-performer-new {
+  font-size: 0.9rem;
+  color: var(--success);
+  font-weight: 500;
+}
+
+.top-performer-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.top-performer-views {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--success);
+}
+
+.top-performer-channel {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.top-performer-changes {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+.change-tag {
+  font-size: 0.7rem;
+  padding: 2px 8px;
+  background: var(--bg-tertiary);
+  border-radius: 10px;
+  color: var(--text-secondary);
+}
+
+/* Enhanced title change item */
+.title-change-item.ab-enhanced {
+  position: relative;
+}
+
+.title-change-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 10px;
+}
+
+.title-change-channel {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.title-change-status {
+  font-size: 0.7rem;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-weight: 500;
+}
+
+.title-change-status.active {
+  background: rgba(46, 204, 113, 0.15);
+  color: var(--success);
+}
+
+.title-change-status.reverted {
+  background: rgba(231, 76, 60, 0.15);
+  color: #e74c3c;
+}
+
+.title-change-status.changed-again {
+  background: rgba(243, 156, 18, 0.15);
+  color: var(--warning);
+}
+
+.title-change-titles {
+  margin-bottom: 12px;
+}
+
+.title-change-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  padding: 12px;
+  background: var(--bg-secondary);
+  border-radius: 8px;
+  margin-bottom: 10px;
+}
+
+.ab-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.ab-stat-value {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.ab-stat-value.positive {
+  color: var(--success);
+}
+
+.ab-stat-value.negative {
+  color: #e74c3c;
+}
+
+.ab-stat-label {
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+  margin-top: 2px;
+}
+
+.title-change-analysis {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.analysis-change-tag {
+  font-size: 0.7rem;
+  padding: 3px 10px;
+  background: var(--bg-tertiary);
+  border-radius: 12px;
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.analysis-change-tag.added {
+  background: rgba(46, 204, 113, 0.12);
+  color: var(--success);
+}
+
+.analysis-change-tag.removed {
+  background: rgba(231, 76, 60, 0.12);
+  color: #e74c3c;
+}
+
+.title-change-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.title-change-date {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.title-change-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.title-change-actions .btn-small {
+  font-size: 0.7rem;
+  padding: 4px 10px;
+}
+
 .channel-analysis-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));

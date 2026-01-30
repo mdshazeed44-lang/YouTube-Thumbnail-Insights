@@ -1007,6 +1007,9 @@ class TitleAnalyzer {
 
     // Refresh title changes
     document.getElementById('refresh-changes').addEventListener('click', () => this.loadTitleChanges());
+    
+    // A/B Test Tracker - refresh stats
+    document.getElementById('refresh-ab-stats')?.addEventListener('click', () => this.refreshAbTestStats());
 
     // Grade Report Card
     this.setupGradeReport();
@@ -7945,25 +7948,249 @@ Scored with YouTube Title Analyzer`;
       
       const countEl = document.getElementById('changes-count');
       const listEl = document.getElementById('title-changes-list');
+      const learningsPanel = document.getElementById('ab-learnings-panel');
       
       if (!data.changes || data.changes.length === 0) {
         countEl.textContent = '0';
-        listEl.innerHTML = '<div class="empty-state">No title changes detected yet. Check channels regularly.</div>';
+        listEl.innerHTML = '<div class="empty-state">No title changes detected yet. Track channels and check regularly.</div>';
+        learningsPanel?.classList.add('hidden');
         return;
       }
 
       countEl.textContent = data.changes.length;
-      listEl.innerHTML = data.changes.map(c => `
-        <div class="title-change-item">
-          <div class="channel-name">${this.escapeHtml(c.channelTitle || 'Unknown')}</div>
-          <div class="old-title">❌ ${this.escapeHtml(c.oldTitle)}</div>
-          <div class="new-title">✅ ${this.escapeHtml(c.newTitle)}</div>
-          <div class="change-date">Detected: ${new Date(c.detectedAt).toLocaleDateString()}</div>
-        </div>
-      `).join('');
+      
+      // Render enhanced title change items
+      listEl.innerHTML = data.changes.map(c => this.renderAbTestItem(c)).join('');
+      
+      // Load learnings if we have changes with stats
+      const changesWithStats = data.changes.filter(c => c.viewsGainedSinceChange !== undefined);
+      if (changesWithStats.length > 0) {
+        this.loadAbTestLearnings();
+      }
 
     } catch (e) {
       console.error('Failed to load title changes:', e);
+    }
+  }
+  
+  renderAbTestItem(c) {
+    const hasStats = c.viewsAtChange !== undefined || c.currentViews !== undefined;
+    const viewsGained = c.viewsGainedSinceChange || 0;
+    const viewsGainedFormatted = viewsGained >= 0 ? `+${this.formatNumber(viewsGained)}` : this.formatNumber(viewsGained);
+    const viewsClass = viewsGained >= 0 ? 'positive' : 'negative';
+    
+    // Status badge
+    const statusMap = {
+      'active': { label: 'Active', class: 'active' },
+      'reverted': { label: 'Reverted', class: 'reverted' },
+      'changed-again': { label: 'Changed Again', class: 'changed-again' }
+    };
+    const status = statusMap[c.status] || { label: 'Unknown', class: '' };
+    
+    // Analysis tags
+    let analysisTags = '';
+    if (c.analysis && c.analysis.changes && c.analysis.changes.length > 0) {
+      analysisTags = c.analysis.changes.map(change => {
+        const tagClass = change.detail === 'added' ? 'added' : change.detail === 'removed' ? 'removed' : '';
+        const emoji = this.getChangeEmoji(change.type);
+        const label = change.type === 'format' ? change.detail : `${change.detail} ${change.type}`;
+        return `<span class="analysis-change-tag ${tagClass}">${emoji} ${label}</span>`;
+      }).join('');
+    }
+    
+    // Calculate hours since detection
+    const hoursSinceChange = c.detectedAt 
+      ? Math.round((new Date() - new Date(c.detectedAt)) / (1000 * 60 * 60))
+      : 0;
+    const timeLabel = hoursSinceChange < 24 
+      ? `${hoursSinceChange}h ago` 
+      : `${Math.round(hoursSinceChange / 24)}d ago`;
+    
+    return `
+      <div class="title-change-item ab-enhanced">
+        <div class="title-change-header">
+          <div class="title-change-channel">${this.escapeHtml(c.channelTitle || 'Unknown')}</div>
+          ${c.status ? `<span class="title-change-status ${status.class}">${status.label}</span>` : ''}
+        </div>
+        
+        <div class="title-change-titles">
+          <div class="old-title">❌ ${this.escapeHtml(c.oldTitle)}</div>
+          <div class="new-title">✅ ${this.escapeHtml(c.newTitle)}</div>
+        </div>
+        
+        ${hasStats ? `
+          <div class="title-change-stats">
+            <div class="ab-stat">
+              <span class="ab-stat-value">${this.formatNumber(c.viewsAtChange || 0)}</span>
+              <span class="ab-stat-label">Views at Change</span>
+            </div>
+            <div class="ab-stat">
+              <span class="ab-stat-value">${this.formatNumber(c.currentViews || 0)}</span>
+              <span class="ab-stat-label">Current Views</span>
+            </div>
+            <div class="ab-stat">
+              <span class="ab-stat-value ${viewsClass}">${viewsGainedFormatted}</span>
+              <span class="ab-stat-label">Views Gained</span>
+            </div>
+          </div>
+        ` : ''}
+        
+        ${analysisTags ? `
+          <div class="title-change-analysis">
+            ${analysisTags}
+          </div>
+        ` : ''}
+        
+        <div class="title-change-footer">
+          <span class="title-change-date">Detected ${timeLabel}</span>
+          <a href="https://youtube.com/watch?v=${c.videoId}" target="_blank" class="btn-small secondary">Watch ↗</a>
+        </div>
+      </div>
+    `;
+  }
+  
+  getChangeEmoji(type) {
+    const emojiMap = {
+      'emoji': '😀',
+      'number': '🔢',
+      'question': '❓',
+      'brackets': '[ ]',
+      'caps': '🔠',
+      'powerWord': '💥',
+      'curiosity': '🔮',
+      'format': '📝',
+      'length': '📏',
+      'urgency': '⚡'
+    };
+    return emojiMap[type] || '•';
+  }
+  
+  async refreshAbTestStats() {
+    const btn = document.getElementById('refresh-ab-stats');
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner"></span> Updating...';
+    }
+    
+    try {
+      const res = await fetch('/api/ab-tests/refresh', { method: 'POST' });
+      const data = await res.json();
+      
+      if (data.error) {
+        this.showToast(`Error: ${data.error}`, 'error');
+        return;
+      }
+      
+      this.showToast(`Updated stats for ${data.updated} A/B tests`, 'success');
+      
+      // Reload the list with new data
+      const countEl = document.getElementById('changes-count');
+      const listEl = document.getElementById('title-changes-list');
+      
+      if (data.changes && data.changes.length > 0) {
+        countEl.textContent = data.changes.length;
+        listEl.innerHTML = data.changes.map(c => this.renderAbTestItem(c)).join('');
+        
+        // Load learnings
+        this.loadAbTestLearnings();
+      }
+      
+    } catch (e) {
+      console.error('Failed to refresh A/B test stats:', e);
+      this.showToast('Failed to update stats', 'error');
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = '📊 Update Stats';
+      }
+    }
+  }
+  
+  async loadAbTestLearnings() {
+    try {
+      const res = await fetch('/api/ab-tests/learnings');
+      const data = await res.json();
+      
+      const panel = document.getElementById('ab-learnings-panel');
+      if (!panel) return;
+      
+      if (data.totalTests === 0 || data.performanceByChange.length === 0) {
+        panel.classList.add('hidden');
+        return;
+      }
+      
+      panel.classList.remove('hidden');
+      document.getElementById('learnings-test-count').textContent = data.totalTests;
+      
+      // Render insights
+      const insightsEl = document.getElementById('learnings-insights');
+      if (data.insights && data.insights.length > 0) {
+        insightsEl.innerHTML = data.insights.map(insight => {
+          const icon = insight.type === 'winner' ? '🏆' : insight.type === 'warning' ? '⚠️' : 'ℹ️';
+          return `
+            <div class="learning-insight ${insight.type}">
+              <span class="learning-insight-icon">${icon}</span>
+              <span>${insight.text}</span>
+            </div>
+          `;
+        }).join('');
+      } else {
+        insightsEl.innerHTML = '<div class="learning-insight info"><span class="learning-insight-icon">ℹ️</span><span>Keep tracking to discover patterns</span></div>';
+      }
+      
+      // Render change type performance
+      const changeTypesEl = document.getElementById('learnings-change-types');
+      if (data.performanceByChange.length > 0) {
+        changeTypesEl.innerHTML = data.performanceByChange.slice(0, 8).map(ct => {
+          const emoji = this.getChangeEmoji(ct.type);
+          const viewsFormatted = ct.avgViewsGained >= 0 ? `+${this.formatNumber(ct.avgViewsGained)}` : this.formatNumber(ct.avgViewsGained);
+          const cardClass = ct.avgViewsGained > 0 ? 'positive' : ct.avgViewsGained < 0 ? 'negative' : 'neutral';
+          const viewsClass = ct.avgViewsGained >= 0 ? 'positive' : 'negative';
+          
+          return `
+            <div class="change-type-card ${cardClass}">
+              <div class="change-type-label">
+                <span class="emoji">${emoji}</span>
+                ${ct.detail} ${ct.type}
+              </div>
+              <div class="change-type-stats">
+                <span class="change-type-views ${viewsClass}">${viewsFormatted}</span>
+                <span class="change-type-count">${ct.count} test${ct.count > 1 ? 's' : ''}</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+      
+      // Render top performers
+      const topPerformersEl = document.getElementById('top-performers-list');
+      const topPerformersSection = document.getElementById('learnings-top-performers');
+      
+      if (data.topPerformers && data.topPerformers.length > 0) {
+        topPerformersSection.classList.remove('hidden');
+        topPerformersEl.innerHTML = data.topPerformers.map(tp => `
+          <div class="top-performer-item">
+            <div class="top-performer-titles">
+              <div class="top-performer-old">${this.escapeHtml(tp.oldTitle)}</div>
+              <div class="top-performer-new">${this.escapeHtml(tp.newTitle)}</div>
+            </div>
+            <div class="top-performer-meta">
+              <span class="top-performer-views">+${this.formatNumber(tp.viewsGained)} views</span>
+              <span class="top-performer-channel">${this.escapeHtml(tp.channelTitle)}</span>
+            </div>
+            ${tp.changes && tp.changes.length > 0 ? `
+              <div class="top-performer-changes">
+                ${tp.changes.map(ch => `<span class="change-tag">${this.getChangeEmoji(ch.type)} ${ch.detail}</span>`).join('')}
+              </div>
+            ` : ''}
+          </div>
+        `).join('');
+      } else {
+        topPerformersSection.classList.add('hidden');
+      }
+      
+    } catch (e) {
+      console.error('Failed to load A/B test learnings:', e);
     }
   }
 

@@ -2531,15 +2531,43 @@
             </div>
           </div>
 
-          <!-- Title Changes Detection -->
-          <div id="title-changes-section" class="title-changes-section">
+          <!-- A/B Test Tracker -->
+          <div id="title-changes-section" class="title-changes-section ab-test-tracker">
             <div class="section-header">
-              <h3>🔄 Title Changes Detected (<span id="changes-count">0</span>)</h3>
-              <button id="refresh-changes" class="btn secondary small">Refresh</button>
+              <h3>🧪 A/B Test Tracker (<span id="changes-count">0</span>)</h3>
+              <div class="section-actions">
+                <button id="refresh-ab-stats" class="btn secondary small" title="Fetch latest view counts">📊 Update Stats</button>
+                <button id="refresh-changes" class="btn secondary small">🔄 Refresh</button>
+              </div>
             </div>
-            <p class="section-desc">When creators A/B test titles, we catch it here</p>
+            <p class="section-desc">Track title changes and measure what actually works. Stats update with latest views.</p>
+            
+            <!-- A/B Test Learnings Panel -->
+            <div id="ab-learnings-panel" class="ab-learnings-panel hidden">
+              <div class="learnings-header">
+                <h4>📈 What's Working</h4>
+                <span class="learnings-tests-count">Based on <span id="learnings-test-count">0</span> tracked changes</span>
+              </div>
+              
+              <div id="learnings-insights" class="learnings-insights">
+                <!-- Insights will be rendered here -->
+              </div>
+              
+              <div class="learnings-breakdown">
+                <h5>Performance by Change Type</h5>
+                <div id="learnings-change-types" class="change-types-grid">
+                  <!-- Change type performance cards -->
+                </div>
+              </div>
+              
+              <div id="learnings-top-performers" class="top-performers-section hidden">
+                <h5>🏆 Top Performing Changes</h5>
+                <div id="top-performers-list" class="top-performers-list"></div>
+              </div>
+            </div>
+            
             <div id="title-changes-list" class="title-changes-list">
-              <div class="empty-state">No title changes detected yet. Check channels regularly.</div>
+              <div class="empty-state">No title changes detected yet. Track channels and check regularly.</div>
             </div>
           </div>
 

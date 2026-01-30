@@ -6652,6 +6652,350 @@ app.get('/api/channels/title-changes', (req, res) => {
   });
 });
 
+// ============================================
+// A/B TEST TRACKING ENHANCEMENTS
+// ============================================
+
+// Analyze title changes to understand what patterns work
+function analyzeAbTestChange(oldTitle, newTitle) {
+  const analysis = {
+    changes: [],
+    oldFeatures: {},
+    newFeatures: {}
+  };
+  
+  // Analyze both titles
+  function getFeatures(title) {
+    const lower = title.toLowerCase();
+    return {
+      length: title.length,
+      wordCount: title.split(/\s+/).filter(w => w).length,
+      hasEmoji: /[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/u.test(title),
+      hasNumber: /\d/.test(title),
+      hasQuestion: title.includes('?'),
+      hasBrackets: /[\[\(].*[\]\)]/.test(title),
+      hasCaps: /\b[A-Z]{2,}\b/.test(title),
+      hasColon: title.includes(':') || title.includes('|'),
+      hasPowerWord: ['ultimate', 'secret', 'amazing', 'incredible', 'shocking', 'revealed', 'proven', 
+        'best', 'worst', 'top', 'insane', 'crazy', 'epic', 'hidden', 'truth'].some(w => lower.includes(w)),
+      hasCuriosity: [/why\s/i, /how\s/i, /what\s/i, /secret/i, /truth/i, /reveal/i].some(p => p.test(title)),
+      hasUrgency: ['now', 'today', 'finally', 'just', 'breaking', 'new'].some(w => lower.includes(w)),
+      format: detectFormat(title)
+    };
+  }
+  
+  function detectFormat(title) {
+    const lower = title.toLowerCase();
+    if (/^\d+\s/.test(title) || /\stop\s?\d+/i.test(title)) return 'listicle';
+    if (title.includes('?')) return 'question';
+    if (/^how\s(to|i)/i.test(title)) return 'how-to';
+    if (/^why\s/i.test(title)) return 'why';
+    if (/^what\s/i.test(title)) return 'what';
+    if (/:/.test(title)) return 'structured';
+    if (/[\[\(].*[\]\)]/.test(title)) return 'bracketed';
+    if (/vs\.?|versus/i.test(title)) return 'comparison';
+    if (/review|rating/i.test(title)) return 'review';
+    return 'statement';
+  }
+  
+  const oldF = getFeatures(oldTitle);
+  const newF = getFeatures(newTitle);
+  analysis.oldFeatures = oldF;
+  analysis.newFeatures = newF;
+  
+  // Detect specific changes
+  if (newF.length !== oldF.length) {
+    analysis.changes.push({
+      type: 'length',
+      detail: newF.length < oldF.length ? 'shortened' : 'lengthened',
+      delta: newF.length - oldF.length
+    });
+  }
+  if (!oldF.hasEmoji && newF.hasEmoji) analysis.changes.push({ type: 'emoji', detail: 'added' });
+  if (oldF.hasEmoji && !newF.hasEmoji) analysis.changes.push({ type: 'emoji', detail: 'removed' });
+  if (!oldF.hasNumber && newF.hasNumber) analysis.changes.push({ type: 'number', detail: 'added' });
+  if (oldF.hasNumber && !newF.hasNumber) analysis.changes.push({ type: 'number', detail: 'removed' });
+  if (!oldF.hasQuestion && newF.hasQuestion) analysis.changes.push({ type: 'question', detail: 'added' });
+  if (oldF.hasQuestion && !newF.hasQuestion) analysis.changes.push({ type: 'question', detail: 'removed' });
+  if (!oldF.hasBrackets && newF.hasBrackets) analysis.changes.push({ type: 'brackets', detail: 'added' });
+  if (oldF.hasBrackets && !newF.hasBrackets) analysis.changes.push({ type: 'brackets', detail: 'removed' });
+  if (!oldF.hasPowerWord && newF.hasPowerWord) analysis.changes.push({ type: 'powerWord', detail: 'added' });
+  if (oldF.hasPowerWord && !newF.hasPowerWord) analysis.changes.push({ type: 'powerWord', detail: 'removed' });
+  if (!oldF.hasCuriosity && newF.hasCuriosity) analysis.changes.push({ type: 'curiosity', detail: 'added' });
+  if (oldF.hasCuriosity && !newF.hasCuriosity) analysis.changes.push({ type: 'curiosity', detail: 'removed' });
+  if (!oldF.hasCaps && newF.hasCaps) analysis.changes.push({ type: 'caps', detail: 'added' });
+  if (oldF.hasCaps && !newF.hasCaps) analysis.changes.push({ type: 'caps', detail: 'removed' });
+  if (oldF.format !== newF.format) {
+    analysis.changes.push({ type: 'format', detail: `${oldF.format} → ${newF.format}` });
+  }
+  
+  return analysis;
+}
+
+// Refresh A/B test stats - fetch current views for tracked title changes
+app.post('/api/ab-tests/refresh', express.json(), async (req, res) => {
+  try {
+    if (!YOUTUBE_API_KEY) {
+      return res.status(500).json({ error: 'YouTube API key not configured' });
+    }
+    
+    // Collect all video IDs from title changes
+    const videoIds = [];
+    trackedChannels.forEach(channel => {
+      if (channel.titleChanges) {
+        channel.titleChanges.forEach(tc => {
+          if (!videoIds.includes(tc.videoId)) {
+            videoIds.push(tc.videoId);
+          }
+        });
+      }
+    });
+    
+    if (videoIds.length === 0) {
+      return res.json({ updated: 0, changes: [] });
+    }
+    
+    // Fetch current stats in batches of 50
+    const statsMap = {};
+    for (let i = 0; i < videoIds.length; i += 50) {
+      const batch = videoIds.slice(i, i + 50);
+      const statsUrl = `${YOUTUBE_API_BASE}/videos?part=statistics,snippet&id=${batch.join(',')}&key=${YOUTUBE_API_KEY}`;
+      trackQuota('videos.list');
+      const statsRes = await fetch(statsUrl);
+      const statsData = await statsRes.json();
+      
+      (statsData.items || []).forEach(v => {
+        statsMap[v.id] = {
+          viewCount: parseInt(v.statistics.viewCount) || 0,
+          likeCount: parseInt(v.statistics.likeCount) || 0,
+          currentTitle: v.snippet.title,
+          publishedAt: v.snippet.publishedAt
+        };
+      });
+    }
+    
+    // Update title changes with current stats
+    let updatedCount = 0;
+    const now = new Date().toISOString();
+    
+    trackedChannels.forEach(channel => {
+      if (channel.titleChanges) {
+        channel.titleChanges.forEach(tc => {
+          const stats = statsMap[tc.videoId];
+          if (stats) {
+            // Calculate time since change for velocity
+            const hoursElapsed = tc.detectedAt 
+              ? (new Date() - new Date(tc.detectedAt)) / (1000 * 60 * 60)
+              : 24;
+            
+            // Store initial views if not set
+            if (tc.viewsAtChange === undefined && tc.detectedAt) {
+              // First refresh - estimate views at change time
+              tc.viewsAtChange = tc.currentViews || stats.viewCount * 0.9; // Rough estimate
+            }
+            
+            const previousViews = tc.currentViews || tc.viewsAtChange || 0;
+            tc.currentViews = stats.viewCount;
+            tc.currentLikes = stats.likeCount;
+            tc.publishedAt = stats.publishedAt;
+            tc.lastUpdated = now;
+            
+            // Track views gained since title change
+            if (tc.viewsAtChange) {
+              tc.viewsGainedSinceChange = stats.viewCount - tc.viewsAtChange;
+            }
+            
+            // Calculate hourly velocity
+            if (previousViews > 0 && tc.lastUpdated) {
+              const hoursSinceUpdate = Math.max(1, hoursElapsed);
+              tc.viewVelocity = Math.round((stats.viewCount - previousViews) / hoursSinceUpdate);
+            }
+            
+            // Add analysis if not present
+            if (!tc.analysis) {
+              tc.analysis = analyzeAbTestChange(tc.oldTitle, tc.newTitle);
+            }
+            
+            // Check if title reverted or changed again
+            if (stats.currentTitle !== tc.newTitle && stats.currentTitle !== tc.oldTitle) {
+              tc.status = 'changed-again';
+              tc.latestTitle = stats.currentTitle;
+            } else if (stats.currentTitle === tc.oldTitle) {
+              tc.status = 'reverted';
+            } else {
+              tc.status = 'active';
+            }
+            
+            updatedCount++;
+          }
+        });
+      }
+    });
+    
+    saveTrackedChannels();
+    
+    // Return all changes with updated stats
+    const allChanges = trackedChannels
+      .filter(c => c.titleChanges && c.titleChanges.length > 0)
+      .flatMap(c => c.titleChanges.map(tc => ({
+        ...tc,
+        channelId: c.id,
+        channelTitle: c.title
+      })));
+    
+    res.json({
+      updated: updatedCount,
+      changes: allChanges.sort((a, b) => new Date(b.detectedAt) - new Date(a.detectedAt))
+    });
+  } catch (error) {
+    console.error('A/B test refresh error:', error);
+    res.status(500).json({ error: 'Failed to refresh A/B test stats' });
+  }
+});
+
+// Get A/B test learnings - aggregate insights from all title changes
+app.get('/api/ab-tests/learnings', (req, res) => {
+  const learnings = {
+    totalTests: 0,
+    changeTypes: {},
+    formatChanges: {},
+    performanceByChange: [],
+    insights: [],
+    topPerformers: []
+  };
+  
+  // Collect all title changes with stats
+  const allChanges = [];
+  trackedChannels.forEach(channel => {
+    if (channel.titleChanges) {
+      channel.titleChanges.forEach(tc => {
+        if (tc.analysis && tc.viewsGainedSinceChange !== undefined) {
+          allChanges.push({
+            ...tc,
+            channelTitle: channel.title
+          });
+        }
+      });
+    }
+  });
+  
+  learnings.totalTests = allChanges.length;
+  
+  if (allChanges.length === 0) {
+    return res.json(learnings);
+  }
+  
+  // Aggregate by change type
+  const changeTypeStats = {};
+  
+  allChanges.forEach(tc => {
+    if (!tc.analysis || !tc.analysis.changes) return;
+    
+    tc.analysis.changes.forEach(change => {
+      const key = `${change.type}_${change.detail}`;
+      if (!changeTypeStats[key]) {
+        changeTypeStats[key] = {
+          type: change.type,
+          detail: change.detail,
+          count: 0,
+          totalViewsGained: 0,
+          avgViewsGained: 0,
+          examples: []
+        };
+      }
+      changeTypeStats[key].count++;
+      changeTypeStats[key].totalViewsGained += tc.viewsGainedSinceChange || 0;
+      if (changeTypeStats[key].examples.length < 3) {
+        changeTypeStats[key].examples.push({
+          old: tc.oldTitle,
+          new: tc.newTitle,
+          views: tc.viewsGainedSinceChange
+        });
+      }
+    });
+  });
+  
+  // Calculate averages and sort by effectiveness
+  learnings.performanceByChange = Object.values(changeTypeStats)
+    .map(stat => ({
+      ...stat,
+      avgViewsGained: Math.round(stat.totalViewsGained / stat.count)
+    }))
+    .sort((a, b) => b.avgViewsGained - a.avgViewsGained);
+  
+  // Track format transitions
+  allChanges.forEach(tc => {
+    if (tc.analysis && tc.analysis.oldFeatures && tc.analysis.newFeatures) {
+      const oldFormat = tc.analysis.oldFeatures.format;
+      const newFormat = tc.analysis.newFeatures.format;
+      if (oldFormat !== newFormat) {
+        const key = `${oldFormat} → ${newFormat}`;
+        if (!learnings.formatChanges[key]) {
+          learnings.formatChanges[key] = { count: 0, avgViewsGained: 0, totalViews: 0 };
+        }
+        learnings.formatChanges[key].count++;
+        learnings.formatChanges[key].totalViews += tc.viewsGainedSinceChange || 0;
+      }
+    }
+  });
+  
+  // Calculate format change averages
+  Object.keys(learnings.formatChanges).forEach(key => {
+    const fc = learnings.formatChanges[key];
+    fc.avgViewsGained = Math.round(fc.totalViews / fc.count);
+  });
+  
+  // Generate insights
+  const topChange = learnings.performanceByChange[0];
+  if (topChange && topChange.avgViewsGained > 0) {
+    learnings.insights.push({
+      type: 'winner',
+      text: `${topChange.type === 'format' ? 'Changing format' : topChange.detail.charAt(0).toUpperCase() + topChange.detail.slice(1) + ' ' + topChange.type} correlates with +${formatNumber(topChange.avgViewsGained)} avg views`,
+      change: topChange
+    });
+  }
+  
+  // Find underperformers
+  const worstChange = learnings.performanceByChange[learnings.performanceByChange.length - 1];
+  if (worstChange && worstChange.avgViewsGained < 0) {
+    learnings.insights.push({
+      type: 'warning',
+      text: `${worstChange.detail.charAt(0).toUpperCase() + worstChange.detail.slice(1)} ${worstChange.type} tends to underperform (${formatNumber(worstChange.avgViewsGained)} views)`,
+      change: worstChange
+    });
+  }
+  
+  // Find reverted titles (failed A/B tests)
+  const reverted = allChanges.filter(tc => tc.status === 'reverted');
+  if (reverted.length > 0) {
+    learnings.insights.push({
+      type: 'info',
+      text: `${reverted.length} title change${reverted.length > 1 ? 's' : ''} reverted — creators undid these changes`
+    });
+  }
+  
+  // Top performers
+  learnings.topPerformers = allChanges
+    .filter(tc => tc.viewsGainedSinceChange > 0)
+    .sort((a, b) => b.viewsGainedSinceChange - a.viewsGainedSinceChange)
+    .slice(0, 5)
+    .map(tc => ({
+      oldTitle: tc.oldTitle,
+      newTitle: tc.newTitle,
+      viewsGained: tc.viewsGainedSinceChange,
+      channelTitle: tc.channelTitle,
+      changes: tc.analysis?.changes || []
+    }));
+  
+  res.json(learnings);
+});
+
+function formatNumber(num) {
+  if (num >= 1000000) return (num / 1000000).toFixed(1) + 'M';
+  if (num >= 1000) return (num / 1000).toFixed(1) + 'K';
+  return num.toString();
+}
+
 // Track a channel
 app.post('/api/channels/track', express.json(), async (req, res) => {
   try {
@@ -6781,15 +7125,23 @@ app.get('/api/channels/:channelId/videos', async (req, res) => {
       const oldVideos = trackedChannels[trackedIndex].videos || [];
       const titleChanges = [];
       
-      // Detect title changes (A/B testing)
+      // Detect title changes (A/B testing) with enhanced tracking
       videos.forEach(newV => {
         const oldV = oldVideos.find(o => o.id === newV.id);
         if (oldV && oldV.title !== newV.title) {
+          const analysis = analyzeAbTestChange(oldV.title, newV.title);
           titleChanges.push({
             videoId: newV.id,
             oldTitle: oldV.title,
             newTitle: newV.title,
-            detectedAt: new Date().toISOString()
+            detectedAt: new Date().toISOString(),
+            viewsAtChange: newV.viewCount,
+            likesAtChange: newV.likeCount,
+            currentViews: newV.viewCount,
+            currentLikes: newV.likeCount,
+            publishedAt: newV.publishedAt,
+            status: 'active',
+            analysis: analysis
           });
         }
       });
