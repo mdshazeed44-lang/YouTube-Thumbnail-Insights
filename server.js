@@ -885,6 +885,128 @@ app.post('/api/steal-structure', express.json(), (req, res) => {
   }
 });
 
+// Decode a title - break it down into components
+app.post('/api/decode', express.json(), (req, res) => {
+  try {
+    const { title } = req.body;
+    if (!title) {
+      return res.status(400).json({ error: 'title is required' });
+    }
+    
+    const decoded = decodeTitle(title);
+    res.json(decoded);
+  } catch (error) {
+    console.error('Decode error:', error);
+    res.status(500).json({ error: 'Decode failed' });
+  }
+});
+
+function decodeTitle(title) {
+  const components = [];
+  const lowerTitle = title.toLowerCase();
+  
+  // Detect hook type
+  if (title.includes('?')) {
+    components.push({ type: 'hook', value: 'Question', desc: 'Creates curiosity' });
+  } else if (/^(how|why|what|when|where|who)/i.test(title)) {
+    components.push({ type: 'hook', value: 'How/Why Opener', desc: 'Educational intent' });
+  } else if (/^(i |my |we )/i.test(title)) {
+    components.push({ type: 'hook', value: 'Personal', desc: 'First-person story' });
+  } else if (/^(this|the |a )/i.test(title)) {
+    components.push({ type: 'hook', value: 'Statement', desc: 'Direct claim' });
+  }
+
+  // Detect numbers
+  const numberMatch = title.match(/\d+/g);
+  if (numberMatch) {
+    const num = parseInt(numberMatch[0]);
+    if (num <= 10) {
+      components.push({ type: 'number', value: `List (${num})`, desc: 'Listicle format' });
+    } else if (num > 1000) {
+      components.push({ type: 'number', value: 'Large Number', desc: 'Impressive stat/result' });
+    } else if (/days?|weeks?|months?|hours?|years?/i.test(title)) {
+      components.push({ type: 'number', value: 'Timeframe', desc: 'Challenge/journey format' });
+    } else {
+      components.push({ type: 'number', value: 'Specific Number', desc: 'Adds credibility' });
+    }
+  }
+
+  // Detect brackets
+  if (/\[.*\]/.test(title)) {
+    const bracketContent = title.match(/\[(.*?)\]/)?.[1] || '';
+    components.push({ type: 'bracket', value: `[${bracketContent.substring(0, 20)}]`, desc: 'Context/tag' });
+  }
+  if (/\(.*\)/.test(title)) {
+    const parenContent = title.match(/\((.*?)\)/)?.[1] || '';
+    components.push({ type: 'bracket', value: `(${parenContent.substring(0, 20)})`, desc: 'Clarification' });
+  }
+
+  // Detect emotional words
+  const emotionalWords = ['insane', 'crazy', 'amazing', 'incredible', 'shocking', 'unbelievable', 'secret', 'finally', 'never', 'always'];
+  const foundEmotional = emotionalWords.filter(w => lowerTitle.includes(w));
+  if (foundEmotional.length > 0) {
+    components.push({ type: 'emotion', value: foundEmotional[0].toUpperCase(), desc: 'Emotional trigger' });
+  }
+
+  // Detect CAPS
+  const capsWords = title.match(/\b[A-Z]{2,}\b/g);
+  if (capsWords && capsWords.length > 0) {
+    components.push({ type: 'emphasis', value: capsWords.join(', '), desc: 'Visual emphasis' });
+  }
+
+  // Detect separators
+  if (title.includes(' - ')) {
+    components.push({ type: 'structure', value: 'Dash separator', desc: 'Two-part title' });
+  }
+  if (title.includes(' | ')) {
+    components.push({ type: 'structure', value: 'Pipe separator', desc: 'Segment/brand tag' });
+  }
+  if (title.includes(':')) {
+    components.push({ type: 'structure', value: 'Colon', desc: 'Topic: detail format' });
+  }
+
+  // Detect emoji
+  const emojiMatch = title.match(/[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/gu);
+  if (emojiMatch) {
+    components.push({ type: 'visual', value: emojiMatch.join(''), desc: 'Emoji attention' });
+  }
+
+  // Detect common patterns
+  if (/left.*speechless|blew.*mind|shocked/i.test(title)) {
+    components.push({ type: 'pattern', value: 'Reaction hook', desc: 'Promise of amazement' });
+  }
+  if (/tried.*for.*days?/i.test(title)) {
+    components.push({ type: 'pattern', value: 'Challenge format', desc: 'Journey/experiment' });
+  }
+  if (/vs\.?|versus/i.test(title)) {
+    components.push({ type: 'pattern', value: 'Comparison', desc: 'X vs Y format' });
+  }
+  if (/don't|stop|never|avoid/i.test(title)) {
+    components.push({ type: 'pattern', value: 'Negative frame', desc: 'Warning/avoidance' });
+  }
+
+  return {
+    title,
+    length: title.length,
+    wordCount: title.split(/\s+/).length,
+    components,
+    structure: analyzeStructure(title)
+  };
+}
+
+function analyzeStructure(title) {
+  // Break title into segments
+  const segments = title.split(/\s*[-|:]\s*/).filter(s => s.trim());
+  
+  if (segments.length === 1) {
+    return { type: 'Single block', segments };
+  } else if (segments.length === 2) {
+    return { type: 'Two-part', segments, hint: 'Hook + Context' };
+  } else {
+    return { type: 'Multi-segment', segments };
+  }
+}
+
 // Generate variations based on a viral structure
 function generateStructureVariations(pattern, niche = 'general', topic = '') {
   const nicheExamples = {

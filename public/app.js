@@ -861,6 +861,9 @@ class TitleAnalyzer {
     // Batch scoring
     document.getElementById('batch-score-btn').addEventListener('click', () => this.showBatchScoreModal());
 
+    // Decode title
+    document.getElementById('decode-btn').addEventListener('click', () => this.decodeTitle());
+
     // Share score
     document.getElementById('share-score').addEventListener('click', () => this.shareScore());
 
@@ -1668,6 +1671,87 @@ class TitleAnalyzer {
 
     // Show comparison
     this.showTrendingComparison(userData, trendingScores, avgTrendingScore);
+  }
+
+  async decodeTitle() {
+    const input = document.getElementById('title-input');
+    const title = input.value.trim();
+    
+    if (!title) {
+      this.toast('Enter a title first!', 'error');
+      return;
+    }
+
+    try {
+      const res = await fetch('/api/decode', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title })
+      });
+      const data = await res.json();
+      this.showDecodeModal(data);
+    } catch (e) {
+      this.toast('Decode failed', 'error');
+    }
+  }
+
+  showDecodeModal(data) {
+    const modal = document.createElement('div');
+    modal.className = 'modal';
+    
+    const componentColors = {
+      hook: '#3498db',
+      number: '#9b59b6',
+      bracket: '#e67e22',
+      emotion: '#e74c3c',
+      emphasis: '#f39c12',
+      structure: '#1abc9c',
+      visual: '#fd79a8',
+      pattern: '#00cec9'
+    };
+
+    modal.innerHTML = `
+      <div class="decode-modal">
+        <h3>🔬 Title Decoded</h3>
+        
+        <div class="decoded-title">"${this.escapeHtml(data.title)}"</div>
+        
+        <div class="decode-stats">
+          <span>${data.length} chars</span>
+          <span>${data.wordCount} words</span>
+          <span>${data.structure.type}</span>
+        </div>
+
+        <div class="components-list">
+          <h4>Components Found:</h4>
+          ${data.components.length === 0 ? '<p class="empty">No specific components detected</p>' : 
+            data.components.map(c => `
+              <div class="component-item" style="border-left-color: ${componentColors[c.type] || '#666'}">
+                <span class="comp-type">${c.type.toUpperCase()}</span>
+                <span class="comp-value">${c.value}</span>
+                <span class="comp-desc">${c.desc}</span>
+              </div>
+            `).join('')}
+        </div>
+
+        ${data.structure.segments && data.structure.segments.length > 1 ? `
+          <div class="structure-breakdown">
+            <h4>Structure:</h4>
+            <div class="segments">
+              ${data.structure.segments.map((s, i) => `
+                <span class="segment">${i + 1}. ${this.escapeHtml(s)}</span>
+              `).join('<span class="seg-arrow">→</span>')}
+            </div>
+            ${data.structure.hint ? `<p class="structure-hint">${data.structure.hint}</p>` : ''}
+          </div>
+        ` : ''}
+
+        <button class="btn secondary" onclick="this.closest('.modal').remove()">Close</button>
+      </div>
+    `;
+
+    document.body.appendChild(modal);
+    modal.addEventListener('click', (e) => { if (e.target === modal) modal.remove(); });
   }
 
   showBatchScoreModal() {
