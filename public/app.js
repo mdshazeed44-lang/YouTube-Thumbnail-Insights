@@ -1755,6 +1755,9 @@ class TitleAnalyzer {
       // Fetch and display Target Audience Analysis
       this.fetchAudience(title);
 
+      // Fetch and display Memorability Analysis
+      this.fetchMemorability(title);
+
     } catch (e) {
       console.error('Scoring failed:', e);
       alert('Scoring failed. Check console.');
@@ -3497,6 +3500,140 @@ class TitleAnalyzer {
         document.getElementById('audience-insights').classList.remove('hidden');
       } else {
         document.getElementById('audience-insights').classList.add('hidden');
+      }
+    }
+  }
+
+  // ========================================
+  // MEMORABILITY ANALYZER
+  // ========================================
+
+  async fetchMemorability(title) {
+    const section = document.getElementById('memorability-section');
+    if (!section) return;
+
+    try {
+      const res = await fetch('/api/memorability', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title })
+      });
+
+      const data = await res.json();
+
+      if (data.error) {
+        section.classList.add('hidden');
+        return;
+      }
+
+      this.renderMemorability(data);
+      this.storeAnalysisResult('memorability', data);
+      section.classList.remove('hidden');
+
+    } catch (e) {
+      console.error('Memorability fetch failed:', e);
+      section.classList.add('hidden');
+    }
+  }
+
+  renderMemorability(data) {
+    const section = document.getElementById('memorability-section');
+    if (!section || !data) return;
+
+    // Update score display
+    document.getElementById('memorability-score').textContent = data.score;
+    document.getElementById('memorability-grade').textContent = data.grade;
+    document.getElementById('memorability-grade').style.background = data.color;
+    document.getElementById('memorability-verdict').textContent = data.verdict;
+    document.getElementById('memorability-bar-fill').style.width = `${data.score}%`;
+
+    // Update summary stats
+    document.getElementById('mem-chunk-count').textContent = data.analysis?.chunkCount || '-';
+    document.getElementById('mem-hooks-count').textContent = data.hooks?.length || 0;
+    document.getElementById('mem-recall-rate').textContent = `${data.recallSimulation?.recallRate || 0}%`;
+
+    // Render memory hooks
+    const hooksListEl = document.getElementById('memory-hooks-list');
+    if (hooksListEl && data.hooks) {
+      if (data.hooks.length > 0) {
+        hooksListEl.innerHTML = data.hooks.map(hook => `
+          <div class="memory-hook-item">
+            <span class="hook-icon">${hook.icon}</span>
+            <div>
+              <span class="hook-label">${this.escapeHtml(hook.hook)}</span>
+              <span class="hook-words">${hook.words?.slice(0, 3).map(w => this.escapeHtml(w)).join(', ')}</span>
+            </div>
+          </div>
+        `).join('');
+      } else {
+        hooksListEl.innerHTML = '<div class="hook-empty">No strong memory hooks detected</div>';
+      }
+    }
+
+    // Render memory factors
+    const factorsListEl = document.getElementById('memory-factors-list');
+    if (factorsListEl && data.factors) {
+      factorsListEl.innerHTML = data.factors.slice(0, 8).map(factor => {
+        const isPositive = factor.impact > 0;
+        return `
+          <div class="memory-factor-item">
+            <span class="factor-text">
+              <span>${factor.icon}</span>
+              <span>${this.escapeHtml(factor.factor)}</span>
+            </span>
+            <span class="factor-impact ${isPositive ? 'positive' : 'negative'}">
+              ${isPositive ? '+' : ''}${factor.impact}
+            </span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Render recall simulation
+    const recallTitleEl = document.getElementById('recall-title-preview');
+    const recallExplainEl = document.getElementById('recall-explanation');
+    if (recallTitleEl && data.recallSimulation) {
+      const likelyRecalled = data.recallSimulation.likelyRecalled || [];
+      const currentTitle = document.getElementById('title-input')?.value || '';
+      const words = currentTitle.split(/\s+/);
+      
+      const highlightedWords = words.map(word => {
+        const cleanWord = word.toLowerCase().replace(/[^a-z0-9]/g, '');
+        const isRecalled = likelyRecalled.some(r => 
+          r.toLowerCase().replace(/[^a-z0-9]/g, '') === cleanWord ||
+          word.toLowerCase().includes(r.toLowerCase())
+        );
+        return isRecalled 
+          ? `<span class="recalled-word">${this.escapeHtml(word)}</span>`
+          : `<span class="faded-word">${this.escapeHtml(word)}</span>`;
+      });
+      
+      recallTitleEl.innerHTML = `<span class="recalled-text">${highlightedWords.join(' ')}</span>`;
+      
+      const rate = data.recallSimulation.recallRate || 0;
+      let explanation = '';
+      if (rate >= 70) explanation = 'Strong recall — viewers will likely remember most of this title';
+      else if (rate >= 50) explanation = 'Good recall — key elements will stick with viewers';
+      else if (rate >= 30) explanation = 'Average recall — some elements may be forgotten';
+      else explanation = 'Weak recall — viewers may forget this title quickly';
+      
+      recallExplainEl.textContent = explanation;
+    }
+
+    // Render suggestions
+    const suggestionsSection = document.getElementById('memorability-suggestions');
+    const suggestionsListEl = document.getElementById('mem-suggestions-list');
+    if (suggestionsSection && suggestionsListEl && data.suggestions) {
+      if (data.suggestions.length > 0) {
+        suggestionsListEl.innerHTML = data.suggestions.map(s => `
+          <div class="mem-suggestion-item ${s.type}">
+            <span class="suggestion-icon">${s.type === 'warning' ? '⚠️' : '💡'}</span>
+            <span>${this.escapeHtml(s.text)}</span>
+          </div>
+        `).join('');
+        suggestionsSection.classList.remove('hidden');
+      } else {
+        suggestionsSection.classList.add('hidden');
       }
     }
   }

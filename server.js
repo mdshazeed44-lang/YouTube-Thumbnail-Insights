@@ -3855,6 +3855,294 @@ function analyzeEnergy(title, contentType = 'general') {
   };
 }
 
+// ============================================
+// TITLE MEMORABILITY ANALYZER
+// ============================================
+
+// Memorability Analysis API
+app.post('/api/memorability', express.json(), (req, res) => {
+  try {
+    const { title } = req.body;
+    
+    if (!title || typeof title !== 'string') {
+      return res.status(400).json({ error: 'title string is required' });
+    }
+    
+    const result = analyzeMemorability(title);
+    res.json(result);
+  } catch (error) {
+    console.error('Memorability analysis error:', error);
+    res.status(500).json({ error: 'Memorability analysis failed' });
+  }
+});
+
+function analyzeMemorability(title) {
+  let memoryScore = 50; // Start at baseline
+  const factors = [];
+  const suggestions = [];
+  const lowerTitle = title.toLowerCase();
+  const words = title.split(/\s+/).filter(w => w.length > 0);
+  const wordCount = words.length;
+  
+  // ===== CHUNKING ANALYSIS =====
+  // Optimal memory chunks: 3-5 items (Miller's Law suggests 7±2, but for titles shorter is better)
+  let chunkScore = 0;
+  const significantWords = words.filter(w => w.length > 3 && !/^(the|and|for|with|from|that|this|what|when|where|which|your|have|will|been|were|are|was|can|all|but|not|you|they|its|had)$/i.test(w));
+  const chunkCount = significantWords.length;
+  
+  if (chunkCount >= 2 && chunkCount <= 4) {
+    chunkScore = 15;
+    factors.push({ factor: `Optimal chunk count (${chunkCount} key words)`, impact: +15, icon: '🧩', desc: 'Easy to hold in working memory' });
+  } else if (chunkCount >= 5 && chunkCount <= 6) {
+    chunkScore = 8;
+    factors.push({ factor: `Good chunk count (${chunkCount} key words)`, impact: +8, icon: '🧩', desc: 'Manageable memory load' });
+  } else if (chunkCount === 1) {
+    chunkScore = 5;
+    factors.push({ factor: 'Single key concept', impact: +5, icon: '🧩', desc: 'Very simple, but may lack distinctiveness' });
+  } else if (chunkCount > 6) {
+    chunkScore = -10;
+    factors.push({ factor: `Too many chunks (${chunkCount} key words)`, impact: -10, icon: '🧩', desc: 'Exceeds working memory capacity' });
+    suggestions.push({ text: 'Simplify: keep 3-5 key concepts maximum', type: 'warning' });
+  }
+  memoryScore += chunkScore;
+  
+  // ===== DISTINCTIVENESS =====
+  // Unique/unusual words stand out and are remembered
+  const unusualWords = ['impossible', 'secret', 'shocking', 'crazy', 'insane', 'unbelievable', 'nobody', 'everyone', 'never', 'always', 'worst', 'best', 'only', 'first', 'last', 'ultimate', 'forbidden', 'hidden', 'ancient', 'strange', 'weird', 'bizarre', 'epic', 'legendary', 'deadly', 'genius', 'brutal', 'ruthless', 'savage', 'mind-blowing', 'jaw-dropping'];
+  const foundUnusual = unusualWords.filter(w => lowerTitle.includes(w));
+  
+  if (foundUnusual.length >= 2) {
+    memoryScore += 12;
+    factors.push({ factor: `Multiple distinctive words: ${foundUnusual.join(', ')}`, impact: +12, icon: '✨', desc: 'Stands out from typical titles' });
+  } else if (foundUnusual.length === 1) {
+    memoryScore += 8;
+    factors.push({ factor: `Distinctive word: ${foundUnusual[0]}`, impact: +8, icon: '✨', desc: 'Creates mental highlight' });
+  } else {
+    suggestions.push({ text: 'Add a distinctive word to make the title stand out', type: 'tip' });
+  }
+  
+  // ===== CONCRETE VS ABSTRACT =====
+  // Concrete nouns create mental images and are easier to remember
+  const concreteNouns = ['money', 'car', 'house', 'phone', 'face', 'hand', 'door', 'food', 'water', 'fire', 'tree', 'dog', 'cat', 'child', 'man', 'woman', 'person', 'body', 'heart', 'eyes', 'gold', 'diamond', 'castle', 'mountain', 'ocean', 'sky', 'gun', 'knife', 'camera', 'computer', 'book', 'ball', 'pizza', 'coffee', 'cake', 'burger', 'billion', 'million', 'dollar'];
+  const foundConcrete = concreteNouns.filter(w => lowerTitle.includes(w));
+  
+  if (foundConcrete.length >= 2) {
+    memoryScore += 10;
+    factors.push({ factor: `Multiple concrete images: ${foundConcrete.join(', ')}`, impact: +10, icon: '🖼️', desc: 'Creates vivid mental pictures' });
+  } else if (foundConcrete.length === 1) {
+    memoryScore += 6;
+    factors.push({ factor: `Concrete imagery: ${foundConcrete[0]}`, impact: +6, icon: '🖼️', desc: 'Anchors memory with visual' });
+  }
+  
+  // ===== NUMBERS =====
+  // Specific numbers are memorable and concrete
+  const numbers = title.match(/\d+/g);
+  if (numbers && numbers.length > 0) {
+    const specificNumber = numbers.find(n => parseInt(n) > 2 && parseInt(n) < 100);
+    if (specificNumber) {
+      memoryScore += 10;
+      factors.push({ factor: `Specific number: ${specificNumber}`, impact: +10, icon: '🔢', desc: 'Numbers create concrete anchors' });
+    } else {
+      memoryScore += 5;
+      factors.push({ factor: 'Contains number', impact: +5, icon: '🔢', desc: 'Numbers aid recall' });
+    }
+  }
+  
+  // ===== RHYTHM & PATTERN =====
+  // Alliteration, rhyme, and rhythm make titles more memorable
+  let rhythmScore = 0;
+  
+  // Check for alliteration (words starting with same letter)
+  const firstLetters = significantWords.map(w => w[0].toLowerCase());
+  const letterCounts = {};
+  firstLetters.forEach(l => letterCounts[l] = (letterCounts[l] || 0) + 1);
+  const hasAlliteration = Object.values(letterCounts).some(count => count >= 2);
+  
+  if (hasAlliteration) {
+    rhythmScore += 8;
+    const allitLetter = Object.entries(letterCounts).find(([l, c]) => c >= 2)?.[0];
+    const allitWords = significantWords.filter(w => w[0].toLowerCase() === allitLetter);
+    factors.push({ factor: `Alliteration: "${allitWords.join(', ')}"`, impact: +8, icon: '🎵', desc: 'Sound patterns stick in memory' });
+  }
+  
+  // Check for word patterns (repeated structures)
+  if (/\b(\w+)\s+(vs\.?|versus|or|and)\s+(\w+)\b/i.test(title)) {
+    rhythmScore += 6;
+    factors.push({ factor: 'Comparative structure (X vs Y)', impact: +6, icon: '⚖️', desc: 'Binary contrast is easy to recall' });
+  }
+  
+  // Check for parallel structure (X, Y, and Z)
+  if (/\b\w+,\s+\w+,?\s+(and|&)\s+\w+\b/i.test(title)) {
+    rhythmScore += 5;
+    factors.push({ factor: 'List pattern (X, Y, and Z)', impact: +5, icon: '📋', desc: 'Grouped items reinforce each other' });
+  }
+  
+  memoryScore += rhythmScore;
+  
+  // ===== EMOTIONAL CHARGE =====
+  // Emotionally charged words are remembered better
+  const emotionalWords = ['love', 'hate', 'fear', 'angry', 'happy', 'sad', 'crying', 'laughing', 'amazing', 'terrible', 'beautiful', 'ugly', 'terrifying', 'exciting', 'disgusting', 'heartbreaking', 'hilarious', 'furious', 'devastated', 'thrilled', 'shocked', 'hurt', 'die', 'dead', 'kill', 'destroy', 'save', 'rescue', 'revenge', 'betray', 'cheat'];
+  const foundEmotional = emotionalWords.filter(w => lowerTitle.includes(w));
+  
+  if (foundEmotional.length > 0) {
+    const emotionBonus = Math.min(foundEmotional.length * 7, 14);
+    memoryScore += emotionBonus;
+    factors.push({ factor: `Emotional words: ${foundEmotional.join(', ')}`, impact: +emotionBonus, icon: '❤️', desc: 'Emotions strengthen memory encoding' });
+  }
+  
+  // ===== STORY ELEMENTS =====
+  // Titles that hint at a story are more memorable
+  const storyWords = ['story', 'journey', 'adventure', 'battle', 'fight', 'quest', 'mission', 'escape', 'discovery', 'transformation', 'rise', 'fall', 'revenge', 'mystery', 'truth', 'lies', 'betrayal', 'sacrifice'];
+  const foundStory = storyWords.filter(w => lowerTitle.includes(w));
+  
+  if (foundStory.length > 0) {
+    memoryScore += 8;
+    factors.push({ factor: `Story element: ${foundStory.join(', ')}`, impact: +8, icon: '📖', desc: 'Narrative hooks engage memory' });
+  }
+  
+  // Personal pronouns suggest personal stories
+  if (/\b(i|my|me|we|our)\b/i.test(title)) {
+    memoryScore += 5;
+    factors.push({ factor: 'Personal narrative framing', impact: +5, icon: '👤', desc: 'Personal stories are more engaging' });
+  }
+  
+  // ===== EMOJI MEMORABILITY =====
+  const emojis = title.match(/[\p{Emoji_Presentation}\p{Extended_Pictographic}]/gu) || [];
+  if (emojis.length === 1 || emojis.length === 2) {
+    memoryScore += 7;
+    factors.push({ factor: `Memorable emoji: ${emojis.join(' ')}`, impact: +7, icon: '😀', desc: 'Visual icons create memory anchors' });
+  } else if (emojis.length > 3) {
+    memoryScore -= 5;
+    factors.push({ factor: `Too many emojis (${emojis.length})`, impact: -5, icon: '😵', desc: 'Emoji overload dilutes impact' });
+  }
+  
+  // ===== LENGTH PENALTY =====
+  // Very long titles are harder to remember
+  if (title.length > 70) {
+    const penalty = Math.min(Math.floor((title.length - 70) / 10) * 5, 15);
+    memoryScore -= penalty;
+    factors.push({ factor: `Long title (${title.length} chars)`, impact: -penalty, icon: '📏', desc: 'Longer titles are harder to recall' });
+    suggestions.push({ text: `Shorten to under 70 characters (currently ${title.length})`, type: 'warning' });
+  } else if (title.length < 25 && title.length > 0) {
+    memoryScore += 5;
+    factors.push({ factor: 'Concise length', impact: +5, icon: '📏', desc: 'Short titles are easy to remember' });
+  }
+  
+  // ===== UNIQUENESS CHECK =====
+  // Generic/cliché openings are forgettable
+  const genericOpenings = ['how to', 'top 10', 'best of', 'what is', 'why you', 'things you', 'the truth', 'you won\'t believe', 'this is why'];
+  const hasGenericOpening = genericOpenings.some(g => lowerTitle.startsWith(g));
+  
+  if (hasGenericOpening) {
+    memoryScore -= 8;
+    factors.push({ factor: 'Generic opening pattern', impact: -8, icon: '📋', desc: 'Common formats blend together in memory' });
+    suggestions.push({ text: 'Start with something more unique than common phrases', type: 'tip' });
+  }
+  
+  // ===== PROPER NOUNS =====
+  // Named entities (people, brands, places) are highly memorable
+  const capsWords = words.filter(w => /^[A-Z][a-z]+$/.test(w) && w.length > 2);
+  if (capsWords.length > 0) {
+    memoryScore += 6;
+    factors.push({ factor: `Named entity: ${capsWords.join(', ')}`, impact: +6, icon: '🏷️', desc: 'Names create strong memory anchors' });
+  }
+  
+  // ===== QUESTION FORMAT =====
+  // Questions engage active thinking and are memorable
+  if (title.includes('?')) {
+    memoryScore += 5;
+    factors.push({ factor: 'Question format', impact: +5, icon: '❓', desc: 'Questions prompt mental engagement' });
+  }
+  
+  // ===== FINAL SCORE CALCULATION =====
+  memoryScore = Math.max(0, Math.min(100, memoryScore));
+  
+  // Determine grade
+  let grade, verdict, color;
+  if (memoryScore >= 85) {
+    grade = 'A+';
+    verdict = 'Highly Memorable';
+    color = '#22c55e';
+  } else if (memoryScore >= 75) {
+    grade = 'A';
+    verdict = 'Very Memorable';
+    color = '#4ade80';
+  } else if (memoryScore >= 65) {
+    grade = 'B+';
+    verdict = 'Memorable';
+    color = '#84cc16';
+  } else if (memoryScore >= 55) {
+    grade = 'B';
+    verdict = 'Fairly Memorable';
+    color = '#eab308';
+  } else if (memoryScore >= 45) {
+    grade = 'C';
+    verdict = 'Average Memorability';
+    color = '#f59e0b';
+  } else if (memoryScore >= 35) {
+    grade = 'D';
+    verdict = 'Somewhat Forgettable';
+    color = '#f97316';
+  } else {
+    grade = 'F';
+    verdict = 'Easily Forgotten';
+    color = '#ef4444';
+  }
+  
+  // Add contextual suggestions if score is low
+  if (memoryScore < 60) {
+    if (!hasAlliteration && !foundEmotional.length) {
+      suggestions.push({ text: 'Try alliteration or emotional words to make it stick', type: 'tip' });
+    }
+    if (!numbers && !foundConcrete.length) {
+      suggestions.push({ text: 'Add a specific number or concrete noun for mental imagery', type: 'tip' });
+    }
+  }
+  
+  // Identify the "memory hooks" - what makes this title stick
+  const hooks = [];
+  if (foundUnusual.length) hooks.push({ hook: 'Distinctive Words', words: foundUnusual, icon: '✨' });
+  if (foundConcrete.length) hooks.push({ hook: 'Visual Imagery', words: foundConcrete, icon: '🖼️' });
+  if (foundEmotional.length) hooks.push({ hook: 'Emotional Charge', words: foundEmotional, icon: '❤️' });
+  if (numbers) hooks.push({ hook: 'Concrete Numbers', words: numbers, icon: '🔢' });
+  if (foundStory.length) hooks.push({ hook: 'Story Element', words: foundStory, icon: '📖' });
+  if (hasAlliteration) hooks.push({ hook: 'Sound Pattern', words: ['alliteration'], icon: '🎵' });
+  
+  // Recall test simulation - what parts would someone remember?
+  const recallWords = [];
+  words.forEach(word => {
+    const lw = word.toLowerCase().replace(/[^a-z]/g, '');
+    if (foundUnusual.includes(lw) || foundConcrete.includes(lw) || foundEmotional.includes(lw) || 
+        foundStory.includes(lw) || /^\d+$/.test(word) || /^[A-Z][a-z]+$/.test(word)) {
+      recallWords.push(word);
+    }
+  });
+  
+  return {
+    score: Math.round(memoryScore),
+    grade,
+    verdict,
+    color,
+    factors: factors.sort((a, b) => Math.abs(b.impact) - Math.abs(a.impact)),
+    suggestions,
+    hooks,
+    analysis: {
+      chunkCount,
+      totalWords: wordCount,
+      significantWords: significantWords.length,
+      hasAlliteration,
+      hasNumbers: !!numbers,
+      hasEmotionalWords: foundEmotional.length > 0,
+      hasStoryElement: foundStory.length > 0,
+      emojiCount: emojis.length
+    },
+    recallSimulation: {
+      likelyRecalled: recallWords,
+      recallRate: wordCount > 0 ? Math.round((recallWords.length / wordCount) * 100) : 0
+    }
+  };
+}
+
 // Target Audience Analysis
 app.post('/api/audience', express.json(), (req, res) => {
   try {

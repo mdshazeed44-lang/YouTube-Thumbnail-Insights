@@ -1511,6 +1511,85 @@
             </div>
           </div>
 
+          <!-- Memorability Analyzer -->
+          <div id="memorability-section" class="memorability-section hidden">
+            <h4>🧠 Memorability Analyzer</h4>
+            <p class="section-desc">How likely viewers will remember and recall your title — crucial for word-of-mouth sharing</p>
+            
+            <div class="memorability-main">
+              <div class="memorability-score-display">
+                <div class="memorability-score-circle">
+                  <span id="memorability-score" class="score-value">0</span>
+                  <span class="score-max">/100</span>
+                </div>
+                <div class="memorability-grade-badge">
+                  <span id="memorability-grade" class="grade">-</span>
+                </div>
+                <div id="memorability-verdict" class="memorability-verdict">Score a title to analyze</div>
+                <div class="memorability-bar">
+                  <div id="memorability-bar-fill" class="memorability-bar-fill" style="width: 0%"></div>
+                </div>
+              </div>
+              
+              <div class="memorability-summary" id="memorability-summary">
+                <div class="mem-stat">
+                  <span class="mem-stat-value" id="mem-chunk-count">-</span>
+                  <span class="mem-stat-label">Key Chunks</span>
+                </div>
+                <div class="mem-stat">
+                  <span class="mem-stat-value" id="mem-hooks-count">-</span>
+                  <span class="mem-stat-label">Memory Hooks</span>
+                </div>
+                <div class="mem-stat">
+                  <span class="mem-stat-value" id="mem-recall-rate">-</span>
+                  <span class="mem-stat-label">Recall Rate</span>
+                </div>
+              </div>
+              
+              <div class="memorability-content-grid">
+                <div class="memorability-column">
+                  <h5>🪝 Memory Hooks</h5>
+                  <p class="column-hint">What makes this title stick in memory</p>
+                  <div id="memory-hooks-list" class="memory-hooks-list">
+                    <div class="hook-empty">Score a title to see hooks</div>
+                  </div>
+                </div>
+                
+                <div class="memorability-column">
+                  <h5>📊 Memory Factors</h5>
+                  <p class="column-hint">What helps or hurts recall</p>
+                  <div id="memory-factors-list" class="memory-factors-list">
+                    <div class="factor-empty">Score a title to see factors</div>
+                  </div>
+                </div>
+                
+                <div class="memorability-column">
+                  <h5>🧪 Recall Simulation</h5>
+                  <p class="column-hint">What viewers will likely remember</p>
+                  <div id="recall-simulation" class="recall-simulation">
+                    <div class="recall-title" id="recall-title-preview">
+                      <span class="recalled-text">-</span>
+                    </div>
+                    <div class="recall-note">
+                      <span class="recall-icon">💭</span>
+                      <span id="recall-explanation">Score a title to simulate recall</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              
+              <div id="memorability-suggestions" class="memorability-suggestions hidden">
+                <h5>💡 Make It Stick</h5>
+                <div id="mem-suggestions-list" class="mem-suggestions-list"></div>
+              </div>
+            </div>
+            
+            <div class="memorability-tip">
+              <span class="tip-icon">🎓</span>
+              <span class="tip-text">Memorable titles get recommended by viewers to friends. They're more likely to be recalled when someone thinks "I saw a video about that..."</span>
+            </div>
+          </div>
+
           <!-- Grade Report Card -->
           <div id="grade-report-section" class="grade-report-section hidden">
             <div class="grade-report-header">
