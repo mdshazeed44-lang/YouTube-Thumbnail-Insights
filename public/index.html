@@ -21,6 +21,7 @@
       <button class="tab" data-tab="crossniche">🌐 Cross-Niche</button>
       <button class="tab" data-tab="analysis">📈 Analysis</button>
       <button class="tab" data-tab="scorer">✨ Score Title</button>
+      <button class="tab" data-tab="swipefile">📚 Swipe File</button>
       <button class="tab" data-tab="tracker">👀 Tracker</button>
     </nav>
 
@@ -423,6 +424,25 @@
             <div id="history-list" class="history-list">
               <div class="empty-state">No scores yet. Score a title to start building history.</div>
             </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Swipe File Tab -->
+      <section id="swipefile" class="tab-content">
+        <div class="swipefile-header">
+          <h2>📚 Title Swipe File</h2>
+          <p class="section-desc">Your collection of high-performing titles for inspiration</p>
+        </div>
+
+        <div class="swipefile-controls">
+          <button id="export-swipefile" class="btn secondary">📥 Export</button>
+          <button id="clear-swipefile" class="btn secondary">🗑️ Clear All</button>
+        </div>
+
+        <div id="swipefile-list" class="swipefile-list">
+          <div class="empty-state">
+            No titles saved yet. Star (⭐) titles from Trending or Outliers to add them here.
           </div>
         </div>
       </section>

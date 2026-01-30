@@ -576,8 +576,15 @@ class TitleAnalyzer {
     // Share score
     document.getElementById('share-score').addEventListener('click', () => this.shareScore());
 
+    // Swipe file
+    document.getElementById('export-swipefile').addEventListener('click', () => this.exportSwipeFile());
+    document.getElementById('clear-swipefile').addEventListener('click', () => this.clearSwipeFile());
+
     // Load tracked channels on init
     this.loadTrackedChannels();
+    
+    // Render swipe file when tab is clicked
+    document.querySelector('[data-tab="swipefile"]').addEventListener('click', () => this.renderSwipeFile());
   }
 
   async checkApiStatus() {
@@ -1161,6 +1168,63 @@ class TitleAnalyzer {
 
   saveFavorites() {
     localStorage.setItem('yta_favorites', JSON.stringify(this.favorites.slice(0, 50)));
+  }
+
+  // Swipe File (uses favorites as data source)
+  renderSwipeFile() {
+    this.loadFavorites();
+    const list = document.getElementById('swipefile-list');
+    
+    if (!this.favorites || this.favorites.length === 0) {
+      list.innerHTML = '<div class="empty-state">No titles saved yet. Star (⭐) titles from Trending or Outliers to add them here.</div>';
+      return;
+    }
+
+    list.innerHTML = this.favorites.map((title, i) => `
+      <div class="swipefile-item">
+        <span class="title-text">${this.escapeHtml(title)}</span>
+        <div class="swipe-actions">
+          <button class="btn-copy" data-title="${this.escapeHtml(title)}">📋</button>
+          <button class="btn-quick-score" data-title="${this.escapeHtml(title)}">✨</button>
+          <button class="btn-remove" data-index="${i}">🗑️</button>
+        </div>
+      </div>
+    `).join('');
+
+    // Wire up actions
+    list.querySelectorAll('.btn-copy').forEach(btn => {
+      btn.addEventListener('click', () => this.copyToClipboard(btn.dataset.title, btn));
+    });
+    list.querySelectorAll('.btn-quick-score').forEach(btn => {
+      btn.addEventListener('click', () => this.quickScore(btn.dataset.title));
+    });
+    list.querySelectorAll('.btn-remove').forEach(btn => {
+      btn.addEventListener('click', () => {
+        this.favorites.splice(parseInt(btn.dataset.index), 1);
+        this.saveFavorites();
+        this.renderSwipeFile();
+        this.toast('Removed from swipe file', 'info');
+      });
+    });
+  }
+
+  exportSwipeFile() {
+    this.loadFavorites();
+    if (!this.favorites || this.favorites.length === 0) {
+      this.toast('No titles to export', 'error');
+      return;
+    }
+    const text = this.favorites.join('\n');
+    this.downloadFile(text, 'swipe-file.txt', 'text/plain');
+    this.toast('Swipe file exported!', 'success');
+  }
+
+  clearSwipeFile() {
+    if (!confirm('Clear entire swipe file?')) return;
+    this.favorites = [];
+    this.saveFavorites();
+    this.renderSwipeFile();
+    this.toast('Swipe file cleared', 'info');
   }
 
   isFavorite(title) {

@@ -2005,6 +2005,72 @@ select:focus {
   text-align: right;
 }
 
+/* Swipe File Section */
+.swipefile-header {
+  margin-bottom: 20px;
+}
+
+.swipefile-header h2 {
+  margin-bottom: 8px;
+}
+
+.swipefile-controls {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.swipefile-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.swipefile-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  transition: all 0.2s ease;
+}
+
+.swipefile-item:hover {
+  border-color: var(--accent);
+}
+
+.swipefile-item .title-text {
+  flex: 1;
+  font-weight: 500;
+}
+
+.swipefile-item .swipe-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.swipefile-item .swipe-meta {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.btn-remove {
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  padding: 4px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.btn-remove:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
 /* Tracker Section */
 .tracker-container {
   display: flex;
