@@ -526,6 +526,45 @@ class TitleAnalyzer {
     this.runAnalysis();
   }
 
+  quickFilter(filterType) {
+    // Clear active state from all buttons
+    document.querySelectorAll('.qa-btn').forEach(btn => btn.classList.remove('active'));
+    
+    if (filterType === 'clear' || !this.videos.length) {
+      this.sortAndRenderVideos();
+      return;
+    }
+
+    // Set active state
+    const btnMap = { best: 'qa-best-titles', short: 'qa-short-titles', questions: 'qa-questions', numbers: 'qa-with-numbers' };
+    document.getElementById(btnMap[filterType])?.classList.add('active');
+
+    let filtered;
+    switch (filterType) {
+      case 'best':
+        // Sort by structure score and show top 10
+        filtered = [...this.videos]
+          .map(v => ({ ...v, structureScore: this.quickStructureScore(v.title) }))
+          .sort((a, b) => b.structureScore - a.structureScore)
+          .slice(0, 10);
+        break;
+      case 'short':
+        filtered = this.videos.filter(v => v.title.length <= 45).sort((a, b) => a.title.length - b.title.length);
+        break;
+      case 'questions':
+        filtered = this.videos.filter(v => v.title.includes('?'));
+        break;
+      case 'numbers':
+        filtered = this.videos.filter(v => /\d/.test(v.title));
+        break;
+      default:
+        filtered = this.videos;
+    }
+
+    this.renderVideos(filtered);
+    this.toast(`Showing ${filtered.length} ${filterType} titles`, 'info');
+  }
+
   filterVideos(query) {
     if (!query.trim()) {
       this.sortAndRenderVideos();
@@ -640,6 +679,13 @@ class TitleAnalyzer {
     document.getElementById('region').addEventListener('change', () => this.loadTrending());
     document.getElementById('category').addEventListener('change', () => this.loadTrending());
     document.getElementById('sort-by').addEventListener('change', () => this.sortAndRenderVideos());
+
+    // Quick actions
+    document.getElementById('qa-best-titles').addEventListener('click', () => this.quickFilter('best'));
+    document.getElementById('qa-short-titles').addEventListener('click', () => this.quickFilter('short'));
+    document.getElementById('qa-questions').addEventListener('click', () => this.quickFilter('questions'));
+    document.getElementById('qa-with-numbers').addEventListener('click', () => this.quickFilter('numbers'));
+    document.getElementById('qa-clear-filter').addEventListener('click', () => this.quickFilter('clear'));
     document.getElementById('run-analysis').addEventListener('click', () => this.runAnalysis());
     document.getElementById('batch-score').addEventListener('click', () => this.batchScoreTitles());
 
