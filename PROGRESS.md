@@ -74,3 +74,8 @@
 - 2026-01-30: Scorer: Viral pattern matching bonus (+5 pts max)
 - 2026-01-30: Scorer: Niche-specific recommendations
 - 2026-01-30: Scorer: Compare vs trending average
+- 2026-01-30: Swipe File: Dedicated tab for saved titles
+- 2026-01-30: Cross-niche: Steal Structure generator (5 variations per pattern)
+- 2026-01-30: Cross-niche: View filters (1M+, 5M+, 10M+)
+- 2026-01-30: Cross-niche: What's Working Now leaderboard
+- 2026-01-30: Scorer: Emerging pattern boost (+2), fading pattern warnings
