@@ -1836,6 +1836,81 @@
             </div>
           </div>
 
+          <!-- Title Brainstormer -->
+          <div class="brainstormer-section">
+            <div class="brainstormer-header" id="brainstormer-toggle">
+              <h3>💡 Title Brainstormer</h3>
+              <span class="brainstormer-toggle-icon">▼</span>
+            </div>
+            <p class="section-desc">Enter a topic to generate 30+ ready-to-use title ideas across proven patterns</p>
+            
+            <div class="brainstormer-content" id="brainstormer-content">
+              <div class="brainstormer-input-row">
+                <div class="brainstormer-field">
+                  <label for="brainstorm-topic">Your topic/subject:</label>
+                  <input type="text" id="brainstorm-topic" placeholder="e.g., meal prep, iPhone tricks, productivity tips">
+                </div>
+                <div class="brainstormer-field">
+                  <label for="brainstorm-niche">Content niche:</label>
+                  <select id="brainstorm-niche">
+                    <option value="general">General</option>
+                    <option value="gaming">Gaming</option>
+                    <option value="tech">Tech / Science</option>
+                    <option value="education">Education</option>
+                    <option value="entertainment">Entertainment</option>
+                    <option value="howto">How-to / Lifestyle</option>
+                    <option value="fitness">Fitness / Health</option>
+                    <option value="finance">Finance / Business</option>
+                    <option value="cooking">Cooking / Food</option>
+                    <option value="beauty">Beauty / Fashion</option>
+                    <option value="travel">Travel</option>
+                  </select>
+                </div>
+                <button id="brainstorm-btn" class="btn primary">🚀 Generate Ideas</button>
+              </div>
+              
+              <div id="brainstormer-results" class="brainstormer-results hidden">
+                <div class="brainstormer-summary">
+                  <div class="brainstorm-stat">
+                    <span class="stat-number" id="brainstorm-count">0</span>
+                    <span class="stat-label">Ideas Generated</span>
+                  </div>
+                  <div class="brainstorm-stat">
+                    <span class="stat-number" id="brainstorm-avg">0</span>
+                    <span class="stat-label">Average Score</span>
+                  </div>
+                  <div class="brainstorm-stat highlight">
+                    <span class="stat-number" id="brainstorm-top-score">0</span>
+                    <span class="stat-label">Top Score</span>
+                  </div>
+                </div>
+                
+                <div class="brainstormer-filters">
+                  <button class="filter-btn active" data-filter="all">All</button>
+                  <button class="filter-btn" data-filter="Story">📖 Story</button>
+                  <button class="filter-btn" data-filter="Curiosity">🔮 Curiosity</button>
+                  <button class="filter-btn" data-filter="Value">💎 Value</button>
+                  <button class="filter-btn" data-filter="Educational">🎓 Educational</button>
+                  <button class="filter-btn" data-filter="Trending">⚡ Trending</button>
+                  <button class="filter-btn" data-filter="Opinion">🔥 Opinion</button>
+                </div>
+                
+                <div class="brainstormer-sort">
+                  <label>Sort by:</label>
+                  <select id="brainstorm-sort">
+                    <option value="score">Highest Score</option>
+                    <option value="pattern">Pattern Type</option>
+                    <option value="length">Title Length</option>
+                  </select>
+                </div>
+                
+                <div class="brainstormer-ideas" id="brainstormer-ideas">
+                  <!-- Ideas will be rendered here -->
+                </div>
+              </div>
+            </div>
+          </div>
+
           <!-- Score History -->
           <div id="history" class="history-section">
             <div class="section-header">

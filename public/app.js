@@ -956,6 +956,9 @@ class TitleAnalyzer {
     
     // Trending Topics Radar filters
     this.setupTopicsRadarFilters();
+    
+    // Title Brainstormer
+    this.setupBrainstormer();
 
     // Compare mode
     document.getElementById('compare-btn').addEventListener('click', () => this.showCompareMode());
@@ -5979,6 +5982,241 @@ Scored with YouTube Title Analyzer`;
         }
       });
     }
+  }
+
+  // ============================================
+  // TITLE BRAINSTORMER
+  // ============================================
+  
+  setupBrainstormer() {
+    // Toggle collapse
+    const toggle = document.getElementById('brainstormer-toggle');
+    const content = document.getElementById('brainstormer-content');
+    const icon = toggle?.querySelector('.brainstormer-toggle-icon');
+    
+    if (toggle && content) {
+      toggle.addEventListener('click', () => {
+        content.classList.toggle('collapsed');
+        if (icon) {
+          icon.textContent = content.classList.contains('collapsed') ? '▶' : '▼';
+        }
+      });
+    }
+    
+    // Generate button
+    const brainstormBtn = document.getElementById('brainstorm-btn');
+    brainstormBtn?.addEventListener('click', () => this.runBrainstorm());
+    
+    // Enter key on topic input
+    const topicInput = document.getElementById('brainstorm-topic');
+    topicInput?.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') {
+        this.runBrainstorm();
+      }
+    });
+    
+    // Filter buttons
+    const filterBtns = document.querySelectorAll('.brainstormer-filters .filter-btn');
+    filterBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        filterBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        this.filterBrainstormIdeas(btn.dataset.filter);
+      });
+    });
+    
+    // Sort select
+    const sortSelect = document.getElementById('brainstorm-sort');
+    sortSelect?.addEventListener('change', () => {
+      this.sortBrainstormIdeas(sortSelect.value);
+    });
+  }
+  
+  async runBrainstorm() {
+    const topicInput = document.getElementById('brainstorm-topic');
+    const nicheSelect = document.getElementById('brainstorm-niche');
+    const resultsDiv = document.getElementById('brainstormer-results');
+    const ideasDiv = document.getElementById('brainstormer-ideas');
+    const btn = document.getElementById('brainstorm-btn');
+    
+    const topic = topicInput?.value?.trim();
+    const niche = nicheSelect?.value || 'general';
+    
+    if (!topic) {
+      this.showToast('Please enter a topic', 'error');
+      topicInput?.focus();
+      return;
+    }
+    
+    // Show loading
+    btn.disabled = true;
+    btn.innerHTML = '⏳ Generating...';
+    
+    try {
+      const response = await fetch('/api/brainstorm', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ topic, niche })
+      });
+      
+      const data = await response.json();
+      
+      if (data.error) {
+        throw new Error(data.error);
+      }
+      
+      this.brainstormIdeas = data.ideas;
+      this.brainstormTopic = topic;
+      
+      // Update summary stats
+      document.getElementById('brainstorm-count').textContent = data.count;
+      document.getElementById('brainstorm-avg').textContent = data.avgScore;
+      document.getElementById('brainstorm-top-score').textContent = data.topIdea?.score || 0;
+      
+      // Reset filters
+      document.querySelectorAll('.brainstormer-filters .filter-btn').forEach(btn => {
+        btn.classList.remove('active');
+        if (btn.dataset.filter === 'all') btn.classList.add('active');
+      });
+      document.getElementById('brainstorm-sort').value = 'score';
+      
+      // Render ideas
+      this.renderBrainstormIdeas(data.ideas);
+      
+      // Show results
+      resultsDiv?.classList.remove('hidden');
+      
+      this.showToast(`Generated ${data.count} title ideas for "${topic}"`, 'success');
+      
+    } catch (error) {
+      console.error('Brainstorm error:', error);
+      this.showToast('Failed to generate ideas. Please try again.', 'error');
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '🚀 Generate Ideas';
+    }
+  }
+  
+  renderBrainstormIdeas(ideas) {
+    const container = document.getElementById('brainstormer-ideas');
+    if (!container) return;
+    
+    if (!ideas || ideas.length === 0) {
+      container.innerHTML = '<div class="no-ideas">No ideas generated. Try a different topic.</div>';
+      return;
+    }
+    
+    const topScore = ideas[0]?.score || 0;
+    
+    container.innerHTML = ideas.map((idea, index) => {
+      const isTopPick = index < 3 && idea.score >= topScore - 5;
+      const gradeClass = idea.grade.startsWith('A') ? 'grade-a' : 
+                         idea.grade.startsWith('B') ? 'grade-b' : 
+                         idea.grade.startsWith('C') ? 'grade-c' : 'grade-d';
+      
+      return `
+        <div class="brainstorm-idea ${isTopPick ? 'top-pick' : ''}" data-category="${idea.category}" data-score="${idea.score}" data-pattern="${idea.pattern}">
+          <div class="idea-header">
+            <div class="idea-pattern">
+              <span class="pattern-emoji">${idea.emoji}</span>
+              <span class="pattern-name">${idea.pattern}</span>
+            </div>
+            <span class="idea-category">${idea.category}</span>
+          </div>
+          <div class="idea-title" onclick="app.useBrainstormIdea('${this.escapeHtml(idea.title)}')" title="Click to use this title">
+            ${this.escapeHtml(idea.title)}
+          </div>
+          <div class="idea-footer">
+            <div class="idea-score">
+              <span class="score-value">${idea.score}</span>
+              <span class="score-grade ${gradeClass}">${idea.grade}</span>
+            </div>
+            <div class="idea-actions">
+              <button class="idea-use-btn" onclick="app.useBrainstormIdea('${this.escapeHtml(idea.title)}')">Use</button>
+              <button class="idea-copy-btn" onclick="app.copyBrainstormIdea('${this.escapeHtml(idea.title)}')" title="Copy to clipboard">📋</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+  
+  filterBrainstormIdeas(category) {
+    if (!this.brainstormIdeas) return;
+    
+    let filtered = this.brainstormIdeas;
+    
+    if (category && category !== 'all') {
+      filtered = this.brainstormIdeas.filter(idea => idea.category === category);
+    }
+    
+    // Maintain current sort
+    const sortSelect = document.getElementById('brainstorm-sort');
+    const sortBy = sortSelect?.value || 'score';
+    filtered = this.sortIdeasArray(filtered, sortBy);
+    
+    this.renderBrainstormIdeas(filtered);
+  }
+  
+  sortBrainstormIdeas(sortBy) {
+    if (!this.brainstormIdeas) return;
+    
+    // Get current filter
+    const activeFilter = document.querySelector('.brainstormer-filters .filter-btn.active');
+    const category = activeFilter?.dataset?.filter || 'all';
+    
+    let ideas = category === 'all' ? 
+      [...this.brainstormIdeas] : 
+      this.brainstormIdeas.filter(idea => idea.category === category);
+    
+    ideas = this.sortIdeasArray(ideas, sortBy);
+    this.renderBrainstormIdeas(ideas);
+  }
+  
+  sortIdeasArray(ideas, sortBy) {
+    const sorted = [...ideas];
+    
+    switch (sortBy) {
+      case 'score':
+        sorted.sort((a, b) => b.score - a.score);
+        break;
+      case 'pattern':
+        sorted.sort((a, b) => a.pattern.localeCompare(b.pattern));
+        break;
+      case 'length':
+        sorted.sort((a, b) => a.title.length - b.title.length);
+        break;
+    }
+    
+    return sorted;
+  }
+  
+  useBrainstormIdea(title) {
+    const input = document.getElementById('title-input');
+    if (input) {
+      input.value = title;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      
+      // Scroll to scorer input
+      input.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      input.focus();
+      
+      this.showToast('Title applied! Click "Score Title" to analyze.', 'success');
+    }
+  }
+  
+  copyBrainstormIdea(title) {
+    navigator.clipboard.writeText(title).then(() => {
+      this.showToast('Title copied to clipboard!', 'success');
+    }).catch(() => {
+      this.showToast('Failed to copy', 'error');
+    });
+  }
+  
+  escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML.replace(/'/g, "\\'").replace(/"/g, '\\"');
   }
 
   analyzeEmotions() {

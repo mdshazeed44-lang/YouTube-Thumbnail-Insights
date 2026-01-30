@@ -4992,6 +4992,342 @@ function rewriteTitle(original, style = 'all') {
   return rewrites.slice(0, 8);
 }
 
+// ============================================
+// TITLE BRAINSTORMER - Topic to Complete Titles
+// ============================================
+
+// Generate comprehensive title ideas from a topic across all patterns
+function brainstormTitles(topic, niche = 'general') {
+  const ideas = [];
+  const cleanTopic = topic.trim();
+  
+  if (!cleanTopic) return ideas;
+  
+  // Capitalize first letter of topic for proper title case
+  const Topic = cleanTopic.charAt(0).toUpperCase() + cleanTopic.slice(1);
+  const topicLower = cleanTopic.toLowerCase();
+  
+  // Niche-specific power words
+  const nichePowerWords = {
+    gaming: ['INSANE', 'BROKEN', 'OP', 'META', 'PRO'],
+    tech: ['NEW', 'BEST', 'ULTIMATE', 'GAME-CHANGING'],
+    education: ['COMPLETE', 'ESSENTIAL', 'MASTER', 'FINALLY'],
+    entertainment: ['CRAZY', 'HILARIOUS', 'EPIC', 'WILD'],
+    fitness: ['TRANSFORM', 'SHRED', 'GAINS', 'RESULTS'],
+    finance: ['PROVEN', 'PASSIVE', 'WEALTH', 'SECRET'],
+    howto: ['EASY', 'SIMPLE', 'COMPLETE', 'BEGINNER'],
+    cooking: ['PERFECT', 'EASY', 'DELICIOUS', 'SECRET'],
+    beauty: ['STUNNING', 'FLAWLESS', 'PERFECT', 'SECRETS'],
+    travel: ['HIDDEN', 'ULTIMATE', 'MUST-SEE', 'BUDGET'],
+    general: ['AMAZING', 'ULTIMATE', 'MUST-KNOW', 'REAL']
+  };
+  
+  const powerWords = nichePowerWords[niche] || nichePowerWords.general;
+  const power = powerWords[Math.floor(Math.random() * powerWords.length)];
+  
+  // Pattern: Challenge/Experiment
+  ideas.push({
+    title: `I Tried ${Topic} for 30 Days - Here's What Happened`,
+    pattern: 'Challenge',
+    category: 'Story',
+    emoji: '🧪'
+  });
+  ideas.push({
+    title: `I Did ${Topic} Every Day for a Week (Honest Results)`,
+    pattern: 'Challenge',
+    category: 'Story',
+    emoji: '🧪'
+  });
+  ideas.push({
+    title: `${Topic} for 7 Days Straight - Was It Worth It?`,
+    pattern: 'Challenge',
+    category: 'Story',
+    emoji: '🧪'
+  });
+  
+  // Pattern: Question Hook
+  ideas.push({
+    title: `Why Does ${Topic} Actually Work?`,
+    pattern: 'Question',
+    category: 'Curiosity',
+    emoji: '❓'
+  });
+  ideas.push({
+    title: `Is ${Topic} Really Worth It in 2024?`,
+    pattern: 'Question',
+    category: 'Curiosity',
+    emoji: '❓'
+  });
+  ideas.push({
+    title: `What Happens When You Try ${Topic}?`,
+    pattern: 'Question',
+    category: 'Curiosity',
+    emoji: '❓'
+  });
+  
+  // Pattern: Listicle/Number
+  ideas.push({
+    title: `7 ${Topic} Secrets Nobody Tells You`,
+    pattern: 'Listicle',
+    category: 'Value',
+    emoji: '📝'
+  });
+  ideas.push({
+    title: `5 ${Topic} Mistakes You're Probably Making`,
+    pattern: 'Listicle',
+    category: 'Value',
+    emoji: '📝'
+  });
+  ideas.push({
+    title: `10 ${Topic} Tips I Wish I Knew Sooner`,
+    pattern: 'Listicle',
+    category: 'Value',
+    emoji: '📝'
+  });
+  ideas.push({
+    title: `3 ${Topic} Hacks That Actually Work`,
+    pattern: 'Listicle',
+    category: 'Value',
+    emoji: '📝'
+  });
+  
+  // Pattern: How-To
+  ideas.push({
+    title: `How To Master ${Topic} (Complete Guide)`,
+    pattern: 'How-To',
+    category: 'Educational',
+    emoji: '🎓'
+  });
+  ideas.push({
+    title: `${Topic} for Beginners: Everything You Need to Know`,
+    pattern: 'How-To',
+    category: 'Educational',
+    emoji: '🎓'
+  });
+  ideas.push({
+    title: `The Ultimate ${Topic} Tutorial [2024]`,
+    pattern: 'How-To',
+    category: 'Educational',
+    emoji: '🎓'
+  });
+  
+  // Pattern: Revelation/Truth
+  ideas.push({
+    title: `The Truth About ${Topic} Nobody Talks About`,
+    pattern: 'Revelation',
+    category: 'Curiosity',
+    emoji: '💡'
+  });
+  ideas.push({
+    title: `What They Don't Tell You About ${Topic}`,
+    pattern: 'Revelation',
+    category: 'Curiosity',
+    emoji: '💡'
+  });
+  ideas.push({
+    title: `${Topic}: The Hidden Truth Finally Revealed`,
+    pattern: 'Revelation',
+    category: 'Curiosity',
+    emoji: '💡'
+  });
+  
+  // Pattern: Comparison
+  ideas.push({
+    title: `${Topic}: Cheap vs Expensive - Is It Worth It?`,
+    pattern: 'Comparison',
+    category: 'Value',
+    emoji: '⚔️'
+  });
+  ideas.push({
+    title: `${Topic} vs The Alternative - Which Wins?`,
+    pattern: 'Comparison',
+    category: 'Value',
+    emoji: '⚔️'
+  });
+  
+  // Pattern: Results/Transformation
+  ideas.push({
+    title: `How ${Topic} Changed My Life (Real Results)`,
+    pattern: 'Results',
+    category: 'Story',
+    emoji: '📈'
+  });
+  ideas.push({
+    title: `My ${Topic} Journey - Before and After`,
+    pattern: 'Results',
+    category: 'Story',
+    emoji: '📈'
+  });
+  
+  // Pattern: Warning/Mistakes
+  ideas.push({
+    title: `STOP Making These ${Topic} Mistakes`,
+    pattern: 'Warning',
+    category: 'Value',
+    emoji: '⚠️'
+  });
+  ideas.push({
+    title: `${Topic}: Why Most People Fail (And How to Succeed)`,
+    pattern: 'Warning',
+    category: 'Value',
+    emoji: '⚠️'
+  });
+  ideas.push({
+    title: `The #1 ${Topic} Mistake Beginners Make`,
+    pattern: 'Warning',
+    category: 'Value',
+    emoji: '⚠️'
+  });
+  
+  // Pattern: Superlative/Best
+  ideas.push({
+    title: `The ${power} ${Topic} Guide You'll Ever Need`,
+    pattern: 'Superlative',
+    category: 'Value',
+    emoji: '🏆'
+  });
+  ideas.push({
+    title: `The Best ${Topic} Strategy for 2024`,
+    pattern: 'Superlative',
+    category: 'Value',
+    emoji: '🏆'
+  });
+  
+  // Pattern: Controversy/Opinion
+  ideas.push({
+    title: `Unpopular Opinion: ${Topic} Is Overrated`,
+    pattern: 'Controversy',
+    category: 'Opinion',
+    emoji: '🔥'
+  });
+  ideas.push({
+    title: `Why I Stopped ${Topic} (And What I Do Instead)`,
+    pattern: 'Controversy',
+    category: 'Opinion',
+    emoji: '🔥'
+  });
+  
+  // Pattern: Urgency/Trending
+  ideas.push({
+    title: `${Topic} Is Changing - Here's What You Need to Know`,
+    pattern: 'Urgency',
+    category: 'Trending',
+    emoji: '⚡'
+  });
+  ideas.push({
+    title: `Why Everyone's Talking About ${Topic} Right Now`,
+    pattern: 'Urgency',
+    category: 'Trending',
+    emoji: '⚡'
+  });
+  
+  // Pattern: Authority/Expert
+  ideas.push({
+    title: `A Pro Explains: ${Topic} in Under 10 Minutes`,
+    pattern: 'Authority',
+    category: 'Educational',
+    emoji: '👨‍🏫'
+  });
+  ideas.push({
+    title: `Expert Reveals: The Right Way to Do ${Topic}`,
+    pattern: 'Authority',
+    category: 'Educational',
+    emoji: '👨‍🏫'
+  });
+  
+  // Pattern: Story/Personal
+  ideas.push({
+    title: `How I Finally Figured Out ${Topic}`,
+    pattern: 'Personal',
+    category: 'Story',
+    emoji: '📖'
+  });
+  ideas.push({
+    title: `My Honest ${Topic} Experience After 1 Year`,
+    pattern: 'Personal',
+    category: 'Story',
+    emoji: '📖'
+  });
+  
+  // Pattern: Curiosity Gap
+  ideas.push({
+    title: `${Topic}: You're Doing It Wrong (Here's Why)`,
+    pattern: 'Curiosity Gap',
+    category: 'Curiosity',
+    emoji: '🤔'
+  });
+  ideas.push({
+    title: `The ${Topic} Trick That Changes Everything`,
+    pattern: 'Curiosity Gap',
+    category: 'Curiosity',
+    emoji: '🤔'
+  });
+  
+  // Pattern: Social Proof
+  ideas.push({
+    title: `Why Millions Are Switching to ${Topic}`,
+    pattern: 'Social Proof',
+    category: 'Trending',
+    emoji: '👥'
+  });
+  ideas.push({
+    title: `${Topic}: What Everyone Gets Wrong`,
+    pattern: 'Social Proof',
+    category: 'Value',
+    emoji: '👥'
+  });
+  
+  // Score each title
+  const scoredIdeas = ideas.map(idea => {
+    const scoreResult = scoreTitle(idea.title, niche);
+    return {
+      ...idea,
+      score: scoreResult.score,
+      grade: scoreResult.grade
+    };
+  });
+  
+  // Sort by score descending
+  scoredIdeas.sort((a, b) => b.score - a.score);
+  
+  return scoredIdeas;
+}
+
+// Brainstorm API endpoint
+app.post('/api/brainstorm', express.json(), (req, res) => {
+  try {
+    const { topic, niche = 'general' } = req.body;
+    
+    if (!topic) {
+      return res.status(400).json({ error: 'topic is required' });
+    }
+    
+    const ideas = brainstormTitles(topic, niche);
+    
+    // Group by category for UI
+    const byCategory = {};
+    ideas.forEach(idea => {
+      if (!byCategory[idea.category]) {
+        byCategory[idea.category] = [];
+      }
+      byCategory[idea.category].push(idea);
+    });
+    
+    res.json({
+      topic,
+      niche,
+      ideas,
+      byCategory,
+      count: ideas.length,
+      topIdea: ideas[0] || null,
+      avgScore: ideas.length > 0 ? Math.round(ideas.reduce((a, b) => a + b.score, 0) / ideas.length) : 0
+    });
+  } catch (error) {
+    console.error('Brainstorm error:', error);
+    res.status(500).json({ error: 'Brainstorm failed' });
+  }
+});
+
 // Steal This Structure - generate niche-specific variations from a pattern
 app.post('/api/steal-structure', express.json(), (req, res) => {
   try {
