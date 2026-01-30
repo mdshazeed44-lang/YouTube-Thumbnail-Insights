@@ -192,6 +192,7 @@ class TitleAnalyzer {
       this.crossNicheData = data;
       this.renderCrossNicheResults(data);
       document.getElementById('crossniche-results').classList.remove('hidden');
+      document.getElementById('export-crossniche').disabled = false;
       this.toast(`Scanned ${data.videos.length} titles across ${categories.length} niches`, 'success');
 
     } catch (e) {
@@ -201,6 +202,37 @@ class TitleAnalyzer {
       btn.disabled = false;
       btn.textContent = '🔍 Scan Niches';
     }
+  }
+
+  exportCrossNicheData() {
+    if (!this.crossNicheData) {
+      this.toast('No data to export', 'error');
+      return;
+    }
+
+    const exportData = {
+      exportedAt: new Date().toISOString(),
+      patterns: this.crossNicheData.patterns.map(p => ({
+        pattern: p.pattern,
+        count: p.count,
+        avgViews: p.avgViews,
+        nicheCount: p.categoriesCount,
+        examples: p.examples.slice(0, 3)
+      })),
+      videos: this.crossNicheData.videos.map(v => ({
+        title: v.title,
+        views: v.viewCount,
+        category: v.categoryName || v.categoryId,
+        channelTitle: v.channelTitle
+      }))
+    };
+
+    this.downloadFile(
+      JSON.stringify(exportData, null, 2),
+      `cross-niche-data-${new Date().toISOString().split('T')[0]}.json`,
+      'application/json'
+    );
+    this.toast('Data exported!', 'success');
   }
 
   renderCrossNicheResults(data) {
@@ -743,6 +775,7 @@ class TitleAnalyzer {
     document.getElementById('crossniche-filter').addEventListener('input', () => this.filterScannedTitles());
     document.getElementById('pattern-sort').addEventListener('change', () => this.sortPatterns());
     document.getElementById('filter-views').addEventListener('change', () => this.filterScannedTitles());
+    document.getElementById('export-crossniche').addEventListener('click', () => this.exportCrossNicheData());
     
     // Scorer controls
     document.getElementById('score-btn').addEventListener('click', () => this.scoreTitle());
