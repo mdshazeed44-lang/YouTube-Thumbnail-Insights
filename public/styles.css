@@ -376,6 +376,84 @@ select:focus {
   font-size: 0.8rem;
 }
 
+/* Batch Score Modal */
+.batch-score-modal {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 24px;
+  max-width: 550px;
+  width: 90%;
+}
+
+.batch-score-modal h3 {
+  margin-bottom: 8px;
+}
+
+.batch-score-modal textarea {
+  width: 100%;
+  margin: 16px 0;
+  padding: 12px;
+  background: var(--bg-primary);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 0.95rem;
+  resize: vertical;
+}
+
+.batch-results {
+  margin: 16px 0;
+}
+
+.batch-ranked {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.batch-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
+  background: var(--bg-primary);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.batch-item.winner {
+  border-color: var(--success);
+  background: rgba(46, 204, 113, 0.1);
+}
+
+.batch-rank {
+  font-weight: 700;
+  min-width: 32px;
+}
+
+.batch-title {
+  flex: 1;
+  font-size: 0.9rem;
+}
+
+.batch-score {
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 4px;
+  font-size: 0.9rem;
+}
+
+.batch-summary {
+  margin-top: 16px;
+  padding: 12px;
+  background: rgba(46, 204, 113, 0.15);
+  border-radius: 8px;
+  font-weight: 500;
+  text-align: center;
+}
+
 /* Stats Bar */
 .stats-bar {
   display: grid;

@@ -777,6 +777,9 @@ class TitleAnalyzer {
     // vs Trending comparison
     document.getElementById('vs-trending').addEventListener('click', () => this.compareTitleVsTrending());
 
+    // Batch scoring
+    document.getElementById('batch-score-btn').addEventListener('click', () => this.showBatchScoreModal());
+
     // Share score
     document.getElementById('share-score').addEventListener('click', () => this.shareScore());
 
@@ -1584,6 +1587,75 @@ class TitleAnalyzer {
 
     // Show comparison
     this.showTrendingComparison(userData, trendingScores, avgTrendingScore);
+  }
+
+  showBatchScoreModal() {
+    const modal = document.createElement('div');
+    modal.className = 'modal';
+    modal.innerHTML = `
+      <div class="batch-score-modal">
+        <h3>📋 Batch Score Titles</h3>
+        <p class="section-desc">Enter one title per line (max 10)</p>
+        
+        <textarea id="batch-titles" placeholder="Title 1
+Title 2
+Title 3
+..." rows="8"></textarea>
+        
+        <button id="run-batch" class="btn primary">Score All</button>
+        
+        <div id="batch-results" class="batch-results"></div>
+        
+        <button class="btn secondary" onclick="this.closest('.modal').remove()">Close</button>
+      </div>
+    `;
+
+    document.body.appendChild(modal);
+    modal.addEventListener('click', (e) => { if (e.target === modal) modal.remove(); });
+
+    modal.querySelector('#run-batch').addEventListener('click', async () => {
+      const textarea = modal.querySelector('#batch-titles');
+      const titles = textarea.value.split('\n').map(t => t.trim()).filter(t => t).slice(0, 10);
+      
+      if (titles.length === 0) {
+        this.toast('Enter at least one title', 'error');
+        return;
+      }
+
+      const resultsDiv = modal.querySelector('#batch-results');
+      resultsDiv.innerHTML = '<div class="loading">Scoring...</div>';
+
+      try {
+        const scores = await Promise.all(titles.map(async title => {
+          const res = await fetch('/api/score', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ title })
+          });
+          return res.json();
+        }));
+
+        // Sort by score descending
+        const ranked = scores.sort((a, b) => b.score - a.score);
+
+        resultsDiv.innerHTML = `
+          <div class="batch-ranked">
+            ${ranked.map((s, i) => `
+              <div class="batch-item ${i === 0 ? 'winner' : ''}">
+                <span class="batch-rank">${i === 0 ? '🏆' : '#' + (i + 1)}</span>
+                <span class="batch-title">${this.escapeHtml(s.title.substring(0, 50))}${s.title.length > 50 ? '...' : ''}</span>
+                <span class="batch-score score-${s.grade.toLowerCase()}">${s.score}</span>
+              </div>
+            `).join('')}
+          </div>
+          <div class="batch-summary">
+            Winner: "${ranked[0].title.substring(0, 40)}..." with ${ranked[0].score}/100
+          </div>
+        `;
+      } catch (e) {
+        resultsDiv.innerHTML = '<div class="warning">Scoring failed</div>';
+      }
+    });
   }
 
   showTrendingComparison(userScore, trendingScores, avgScore) {
