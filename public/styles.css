@@ -585,7 +585,8 @@ select:focus {
   color: var(--success);
 }
 
-.btn-quick-score {
+.btn-quick-score,
+.btn-favorite {
   background: none;
   border: 1px solid var(--border);
   color: var(--text-secondary);
@@ -595,6 +596,11 @@ select:focus {
   font-size: 0.8rem;
   transition: all 0.2s ease;
   margin-left: 4px;
+}
+
+.btn-favorite.active {
+  border-color: #ffd700;
+  color: #ffd700;
 }
 
 /* Keyboard shortcut hints */

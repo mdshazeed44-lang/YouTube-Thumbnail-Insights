@@ -335,7 +335,8 @@ class TitleAnalyzer {
       document.getElementById('channel-videos-section').classList.add('hidden');
     });
     
-    // Score history
+    // Favorites + Score history
+    this.loadFavorites();
     document.getElementById('clear-history').addEventListener('click', () => this.clearScoreHistory());
     this.loadScoreHistory();
 
@@ -485,6 +486,7 @@ class TitleAnalyzer {
       const viewCount = this.formatNumber(video.viewCount);
       const likeCount = this.formatNumber(video.likeCount);
 
+      const isFavorite = this.isFavorite(video.title);
       return `
         <div class="video-card fade-in ${isBest ? 'best-title' : ''}" style="animation-delay: ${i * 0.05}s">
           <img class="video-thumbnail" 
@@ -499,6 +501,7 @@ class TitleAnalyzer {
                 </a>
                 <button class="btn-copy" data-title="${this.escapeHtml(video.title)}" title="Copy title">📋</button>
                 <button class="btn-quick-score" data-title="${this.escapeHtml(video.title)}" title="Score this title">✨</button>
+                <button class="btn-favorite ${isFavorite ? 'active' : ''}" data-title="${this.escapeHtml(video.title)}" title="${isFavorite ? 'Remove from favorites' : 'Add to favorites'}">${isFavorite ? '⭐' : '☆'}</button>
               </h3>
               <p class="video-channel">${this.escapeHtml(video.channelTitle)}</p>
               <div class="title-meta">
@@ -530,6 +533,15 @@ class TitleAnalyzer {
         e.preventDefault();
         e.stopPropagation();
         this.quickScore(btn.dataset.title);
+      });
+    });
+
+    // Add favorite handlers
+    videoList.querySelectorAll('.btn-favorite').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        this.toggleFavorite(btn.dataset.title, btn);
       });
     });
   }
@@ -857,6 +869,44 @@ class TitleAnalyzer {
       btn.disabled = false;
       btn.textContent = 'Generate Variations';
     }
+  }
+
+  // Favorites (localStorage)
+  loadFavorites() {
+    try {
+      const raw = localStorage.getItem('yta_favorites');
+      this.favorites = raw ? JSON.parse(raw) : [];
+    } catch {
+      this.favorites = [];
+    }
+  }
+
+  saveFavorites() {
+    localStorage.setItem('yta_favorites', JSON.stringify(this.favorites.slice(0, 50)));
+  }
+
+  isFavorite(title) {
+    return (this.favorites || []).includes(title);
+  }
+
+  toggleFavorite(title, btn) {
+    this.loadFavorites();
+    
+    if (this.isFavorite(title)) {
+      this.favorites = this.favorites.filter(t => t !== title);
+      btn.textContent = '☆';
+      btn.classList.remove('active');
+      btn.title = 'Add to favorites';
+      this.toast('Removed from favorites', 'info');
+    } else {
+      this.favorites.unshift(title);
+      btn.textContent = '⭐';
+      btn.classList.add('active');
+      btn.title = 'Remove from favorites';
+      this.toast('Added to favorites!', 'success');
+    }
+    
+    this.saveFavorites();
   }
 
   // Score history (localStorage)
