@@ -570,6 +570,9 @@ class TitleAnalyzer {
     // Random title
     document.getElementById('random-btn').addEventListener('click', () => this.insertRandomTitle());
 
+    // vs Trending comparison
+    document.getElementById('vs-trending').addEventListener('click', () => this.compareTitleVsTrending());
+
     // Share score
     document.getElementById('share-score').addEventListener('click', () => this.shareScore());
 
@@ -1268,6 +1271,96 @@ class TitleAnalyzer {
   }
 
   // Compare mode
+  async compareTitleVsTrending() {
+    const input = document.getElementById('title-input');
+    const title = input.value.trim();
+    
+    if (!title) {
+      this.toast('Enter a title first!', 'error');
+      return;
+    }
+
+    if (this.videos.length === 0) {
+      this.toast('Load trending videos first (Trending tab)', 'error');
+      return;
+    }
+
+    // Score user's title
+    const userRes = await fetch('/api/score', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title })
+    });
+    const userData = await userRes.json();
+
+    // Get top 5 trending titles and their scores
+    const topTrending = this.videos.slice(0, 5);
+    const trendingScores = await Promise.all(
+      topTrending.map(async v => {
+        const res = await fetch('/api/score', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ title: v.title })
+        });
+        const data = await res.json();
+        return { title: v.title, score: data.score, grade: data.grade, views: v.viewCount };
+      })
+    );
+
+    // Calculate average trending score
+    const avgTrendingScore = Math.round(trendingScores.reduce((sum, t) => sum + t.score, 0) / trendingScores.length);
+
+    // Show comparison
+    this.showTrendingComparison(userData, trendingScores, avgTrendingScore);
+  }
+
+  showTrendingComparison(userScore, trendingScores, avgScore) {
+    const diff = userScore.score - avgScore;
+    const isAbove = diff > 0;
+    
+    const html = `
+      <div class="trending-comparison-modal">
+        <h3>📊 Your Title vs Trending</h3>
+        
+        <div class="comparison-summary">
+          <div class="your-score">
+            <div class="big-num">${userScore.score}</div>
+            <div class="label">Your Score</div>
+          </div>
+          <div class="vs-indicator ${isAbove ? 'above' : 'below'}">
+            ${isAbove ? '↑' : '↓'} ${Math.abs(diff)} pts ${isAbove ? 'above' : 'below'} average
+          </div>
+          <div class="avg-score">
+            <div class="big-num">${avgScore}</div>
+            <div class="label">Trending Avg</div>
+          </div>
+        </div>
+
+        <div class="trending-titles-list">
+          <h4>Top 5 Trending Titles</h4>
+          ${trendingScores.map(t => `
+            <div class="trending-compare-item">
+              <span class="score-badge">${t.score}</span>
+              <span class="title">${this.escapeHtml(t.title.substring(0, 50))}${t.title.length > 50 ? '...' : ''}</span>
+              <span class="views">${this.formatNumber(t.views)}</span>
+            </div>
+          `).join('')}
+        </div>
+
+        <button class="btn secondary" onclick="this.parentElement.remove()">Close</button>
+      </div>
+    `;
+
+    // Create modal overlay
+    const overlay = document.createElement('div');
+    overlay.className = 'modal';
+    overlay.innerHTML = html;
+    overlay.addEventListener('click', (e) => {
+      if (e.target === overlay) overlay.remove();
+    });
+    document.body.appendChild(overlay);
+  }
+
   shareScore() {
     if (!this.lastScoreResult) {
       this.toast('Score a title first!', 'error');
