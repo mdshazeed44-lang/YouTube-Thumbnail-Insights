@@ -438,11 +438,23 @@ function scoreTitle(title) {
   
   const suggestions = [];
   const breakdown = [];
+  const warnings = [];
   
   // Clean title
   const cleanTitle = title.trim();
   const words = cleanTitle.split(/\s+/);
   const wordCount = words.length;
+  
+  // Check for common mistakes
+  if (cleanTitle.toLowerCase() === cleanTitle) {
+    warnings.push('Title is all lowercase - consider proper capitalization');
+  }
+  if (cleanTitle.toUpperCase() === cleanTitle && cleanTitle.length > 10) {
+    warnings.push('All caps titles can seem spammy');
+  }
+  if (/\.{3,}/.test(cleanTitle)) {
+    warnings.push('Multiple periods (...) can seem unprofessional');
+  }
   
   // 1. Length Score (optimal: 40-60 chars)
   const len = cleanTitle.length;
@@ -604,7 +616,16 @@ function scoreTitle(title) {
     grade,
     scores,
     breakdown,
-    suggestions: suggestions.slice(0, 5)
+    suggestions: suggestions.slice(0, 5),
+    warnings: warnings.slice(0, 3),
+    meta: {
+      charCount: cleanTitle.length,
+      wordCount,
+      hasEmoji: /[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/u.test(cleanTitle),
+      hasNumber: /\d/.test(cleanTitle),
+      hasQuestion: cleanTitle.includes('?'),
+      hasBrackets: /[\[\(]/.test(cleanTitle)
+    }
   };
 }
 

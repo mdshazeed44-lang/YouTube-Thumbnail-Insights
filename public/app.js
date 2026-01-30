@@ -519,12 +519,36 @@ class TitleAnalyzer {
       </div>
     `).join('');
     
+    // Warnings
+    const warningsSection = document.getElementById('warnings-section');
+    const warningsList = document.getElementById('warnings-list');
+    if (data.warnings && data.warnings.length > 0) {
+      warningsList.innerHTML = data.warnings.map(w => `<li>⚠️ ${w}</li>`).join('');
+      warningsSection.classList.remove('hidden');
+    } else {
+      warningsSection.classList.add('hidden');
+    }
+
     // Suggestions
     const suggestions = document.getElementById('suggestions-list');
     if (data.suggestions.length > 0) {
       suggestions.innerHTML = data.suggestions.map(s => `<li>${s}</li>`).join('');
     } else {
       suggestions.innerHTML = '<li>Great job! Your title looks solid.</li>';
+    }
+
+    // Meta tags
+    if (data.meta) {
+      document.getElementById('meta-chars').textContent = `${data.meta.charCount} chars`;
+      document.getElementById('meta-words').textContent = `${data.meta.wordCount} words`;
+      
+      const emojiTag = document.getElementById('meta-emoji');
+      emojiTag.textContent = data.meta.hasEmoji ? '✓ Has emoji' : 'No emoji';
+      emojiTag.classList.toggle('active', data.meta.hasEmoji);
+      
+      const numberTag = document.getElementById('meta-number');
+      numberTag.textContent = data.meta.hasNumber ? '✓ Has number' : 'No number';
+      numberTag.classList.toggle('active', data.meta.hasNumber);
     }
   }
 

@@ -43,3 +43,5 @@
 
 ## Changelog
 - 2026-01-30: Project initialized
+- 2026-01-30: UX polish (toasts, skeleton loading, copy-to-clipboard, CSV/JSON export, keyboard shortcuts)
+- 2026-01-30: Scorer improvements (warnings + meta tags in score results)

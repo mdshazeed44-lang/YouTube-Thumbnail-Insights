@@ -10,7 +10,13 @@
 - Email digest of trending titles
 
 ## Improvements
-- (Add as discovered)
+- Title comparison mode (score two titles side-by-side)
+- Save/load score history (localStorage)
+- Customizable scoring weights
+- Light mode toggle
+- Better phrase heatmap (real heatmap grid, not just word cloud)
+- Region/category presets
+- Competitor title pattern comparison vs trending
 
 ## Bugs
 - (Add as discovered)
