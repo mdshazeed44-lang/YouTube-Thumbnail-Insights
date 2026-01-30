@@ -9,7 +9,10 @@
 <body>
   <div class="app">
     <header class="header">
-      <h1>📊 YouTube Title Analyzer</h1>
+      <div class="header-top">
+        <h1>📊 YouTube Title Analyzer</h1>
+        <button id="theme-toggle" class="btn-icon" title="Toggle light/dark mode">🌙</button>
+      </div>
       <p class="subtitle">Discover what makes trending titles work</p>
     </header>
 
@@ -164,7 +167,28 @@
             <div class="scorer-actions">
               <button id="score-btn" class="btn primary">Score Title</button>
               <button id="generate-btn" class="btn secondary">Generate Variations</button>
+              <button id="compare-btn" class="btn secondary">Compare Two</button>
             </div>
+          </div>
+
+          <!-- Compare Mode -->
+          <div id="compare-mode" class="compare-mode hidden">
+            <h3>⚖️ Compare Titles</h3>
+            <p class="section-desc">See which title scores better</p>
+            <div class="compare-inputs">
+              <div class="compare-input">
+                <label>Title A</label>
+                <input type="text" id="compare-a" placeholder="First title option...">
+              </div>
+              <div class="compare-input">
+                <label>Title B</label>
+                <input type="text" id="compare-b" placeholder="Second title option...">
+              </div>
+            </div>
+            <button id="run-compare" class="btn primary">Compare</button>
+            <button id="close-compare" class="btn secondary">Cancel</button>
+            
+            <div id="compare-results" class="compare-results hidden"></div>
           </div>
 
           <!-- Score Results -->

@@ -9,6 +9,7 @@ class TitleAnalyzer {
 
   async init() {
     this.setupToastContainer();
+    this.setupTheme();
     this.setupTabs();
     this.setupControls();
     this.setupKeyboardShortcuts();
@@ -16,6 +17,27 @@ class TitleAnalyzer {
     await this.loadRegions();
     await this.loadCategories();
     await this.loadTrending();
+  }
+
+  // Theme toggle
+  setupTheme() {
+    const saved = localStorage.getItem('yta_theme') || 'dark';
+    document.documentElement.setAttribute('data-theme', saved);
+    this.updateThemeIcon(saved);
+
+    document.getElementById('theme-toggle').addEventListener('click', () => {
+      const current = document.documentElement.getAttribute('data-theme') || 'dark';
+      const next = current === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('yta_theme', next);
+      this.updateThemeIcon(next);
+    });
+  }
+
+  updateThemeIcon(theme) {
+    const btn = document.getElementById('theme-toggle');
+    btn.textContent = theme === 'dark' ? '☀️' : '🌙';
+    btn.title = theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
   }
 
   // Toast notification system
@@ -204,6 +226,11 @@ class TitleAnalyzer {
     // Score history
     document.getElementById('clear-history').addEventListener('click', () => this.clearScoreHistory());
     this.loadScoreHistory();
+
+    // Compare mode
+    document.getElementById('compare-btn').addEventListener('click', () => this.showCompareMode());
+    document.getElementById('close-compare').addEventListener('click', () => this.hideCompareMode());
+    document.getElementById('run-compare').addEventListener('click', () => this.runComparison());
 
     // Load tracked channels on init
     this.loadTrackedChannels();
@@ -635,6 +662,84 @@ class TitleAnalyzer {
     this.saveScoreHistory();
     this.renderScoreHistory();
     this.toast('History cleared', 'success');
+  }
+
+  // Compare mode
+  showCompareMode() {
+    document.getElementById('compare-mode').classList.remove('hidden');
+    document.getElementById('scorer-input-section')?.classList.add('hidden');
+    document.getElementById('score-results').classList.add('hidden');
+    document.getElementById('variations-results').classList.add('hidden');
+    document.getElementById('compare-a').focus();
+  }
+
+  hideCompareMode() {
+    document.getElementById('compare-mode').classList.add('hidden');
+    document.querySelector('.scorer-input-section')?.classList.remove('hidden');
+  }
+
+  async runComparison() {
+    const titleA = document.getElementById('compare-a').value.trim();
+    const titleB = document.getElementById('compare-b').value.trim();
+
+    if (!titleA || !titleB) {
+      this.toast('Enter both titles to compare', 'error');
+      return;
+    }
+
+    const btn = document.getElementById('run-compare');
+    btn.disabled = true;
+    btn.textContent = 'Comparing...';
+
+    try {
+      const [resA, resB] = await Promise.all([
+        fetch('/api/score', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ title: titleA })
+        }).then(r => r.json()),
+        fetch('/api/score', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ title: titleB })
+        }).then(r => r.json())
+      ]);
+
+      this.renderComparison(resA, resB);
+      document.getElementById('compare-results').classList.remove('hidden');
+
+    } catch (e) {
+      console.error('Comparison failed:', e);
+      this.toast('Comparison failed', 'error');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Compare';
+    }
+  }
+
+  renderComparison(a, b) {
+    const container = document.getElementById('compare-results');
+    const winnerIsA = a.score > b.score;
+    const winnerIsB = b.score > a.score;
+    const tie = a.score === b.score;
+
+    container.innerHTML = `
+      <div class="compare-card ${winnerIsA ? 'winner' : ''}">
+        <div class="label">Title A</div>
+        <div class="title-text">${this.escapeHtml(a.title)}</div>
+        <div class="big-score">${a.score}</div>
+        <div class="grade-label">${a.grade}</div>
+        ${winnerIsA ? '<div class="winner-badge">🏆 Winner</div>' : ''}
+        ${tie ? '<div class="winner-badge" style="background: var(--warning);">🤝 Tie</div>' : ''}
+      </div>
+      <div class="compare-card ${winnerIsB ? 'winner' : ''}">
+        <div class="label">Title B</div>
+        <div class="title-text">${this.escapeHtml(b.title)}</div>
+        <div class="big-score">${b.score}</div>
+        <div class="grade-label">${b.grade}</div>
+        ${winnerIsB ? '<div class="winner-badge">🏆 Winner</div>' : ''}
+      </div>
+    `;
   }
 
   renderScoreHistory() {
