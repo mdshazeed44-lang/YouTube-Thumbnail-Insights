@@ -5109,6 +5109,7 @@
               <option value="unscheduled">📝 Unscheduled</option>
               <option value="upcoming">⏰ Upcoming (7 days)</option>
               <option value="overdue">⚠️ Overdue</option>
+              <option value="needs-update">🩺 Needs Update</option>
             </select>
             <button id="add-folder-btn" class="btn-small secondary" title="Add new folder">+ Folder</button>
             <button id="score-all-swipe-btn" class="btn-small primary" title="Score all unscored titles">⭐ Score All</button>
@@ -5116,6 +5117,7 @@
           <div class="swipefile-right-controls">
             <input type="text" id="swipefile-search" placeholder="🔍 Search titles & notes..." class="filter-input-small">
             <button id="inspire-me-btn" class="btn primary inspire-btn" title="Random title for inspiration">🎲 Inspire Me</button>
+            <button id="swipe-health-check-btn" class="btn secondary health-check-btn" title="Check for stale/outdated titles">🩺 Health Check</button>
             <button id="toggle-calendar-view" class="btn secondary calendar-view-btn" title="Toggle content calendar view">📆 Calendar</button>
             <button id="toggle-bulk-select" class="btn secondary" title="Select multiple titles">☑️ Select</button>
             <button id="export-swipefile" class="btn secondary">📥 Export</button>
@@ -6899,6 +6901,22 @@
     </div>
     <div class="notifications-footer">
       <span class="notifications-count" id="notifications-count">0 notifications</span>
+    </div>
+  </div>
+
+  <!-- Swipe File Health Check Modal -->
+  <div id="swipe-health-modal" class="modal swipe-health-modal hidden">
+    <div class="modal-content swipe-health-modal-content">
+      <div class="modal-header">
+        <h2>🩺 Swipe File Health Check</h2>
+        <button class="modal-close" id="close-swipe-health-modal">✕</button>
+      </div>
+      <div class="swipe-health-body" id="swipe-health-body">
+        <div class="health-loading">
+          <div class="loading-spinner"></div>
+          <p>Scanning your saved titles...</p>
+        </div>
+      </div>
     </div>
   </div>
 

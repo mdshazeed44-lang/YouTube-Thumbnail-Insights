@@ -16260,6 +16260,179 @@ app.post('/api/test-audience', express.json(), (req, res) => {
   }
 });
 
+// Swipe File Health Check - analyze titles for staleness
+app.post('/api/swipe-health', express.json(), (req, res) => {
+  try {
+    const { titles, patternTrends } = req.body;
+    
+    if (!titles || !Array.isArray(titles)) {
+      return res.status(400).json({ error: 'titles array required' });
+    }
+    
+    const currentYear = new Date().getFullYear();
+    const currentMonth = new Date().getMonth(); // 0-11
+    
+    // Seasonal content mapping (month ranges when content is relevant)
+    const seasonalContent = {
+      // Winter holidays (Nov-Jan)
+      christmas: { months: [10, 11, 0], keywords: ['christmas', 'xmas', 'holiday', 'santa', 'gift guide'] },
+      newyear: { months: [11, 0], keywords: ['new year', 'nye', 'resolution', '2026 goals'] },
+      // Valentine's (Jan-Feb)
+      valentine: { months: [0, 1], keywords: ['valentine', 'romantic', 'date night', 'love'] },
+      // Spring (Mar-May)
+      easter: { months: [2, 3], keywords: ['easter', 'spring', 'bunny'] },
+      mothersday: { months: [3, 4], keywords: ['mother\'s day', 'mom', 'mothers day'] },
+      // Summer (May-Aug)
+      summer: { months: [4, 5, 6, 7], keywords: ['summer', 'beach', 'vacation', 'pool'] },
+      fathersday: { months: [5], keywords: ['father\'s day', 'dad', 'fathers day'] },
+      backtoschool: { months: [6, 7, 8], keywords: ['back to school', 'school supplies', 'college'] },
+      // Fall (Sep-Nov)
+      halloween: { months: [8, 9], keywords: ['halloween', 'spooky', 'costume', 'scary'] },
+      thanksgiving: { months: [10], keywords: ['thanksgiving', 'turkey', 'grateful'] },
+      blackfriday: { months: [10], keywords: ['black friday', 'deals', 'cyber monday'] },
+    };
+    
+    // Fading patterns from trend data (if available)
+    const fadingPatterns = [];
+    if (patternTrends && typeof patternTrends === 'object') {
+      Object.entries(patternTrends).forEach(([pattern, data]) => {
+        if (data && data.trend === 'fading') {
+          fadingPatterns.push(pattern.toLowerCase());
+        }
+      });
+    }
+    
+    const results = [];
+    let healthyCount = 0;
+    let staleCount = 0;
+    const issueBreakdown = {
+      outdatedYear: 0,
+      offSeason: 0,
+      fadingPattern: 0
+    };
+    
+    titles.forEach(item => {
+      const title = item.title || '';
+      const titleLower = title.toLowerCase();
+      const issues = [];
+      const suggestions = [];
+      
+      // 1. Check for outdated year references
+      const yearMatches = title.match(/\b(20\d{2})\b/g);
+      if (yearMatches) {
+        yearMatches.forEach(year => {
+          const yearNum = parseInt(year);
+          if (yearNum < currentYear) {
+            issues.push({
+              type: 'outdatedYear',
+              message: `Contains "${year}" (it's now ${currentYear})`,
+              severity: currentYear - yearNum > 1 ? 'high' : 'medium'
+            });
+            suggestions.push(`Update "${year}" → "${currentYear}"`);
+            issueBreakdown.outdatedYear++;
+          }
+        });
+      }
+      
+      // 2. Check for seasonal content outside its season
+      Object.entries(seasonalContent).forEach(([season, config]) => {
+        const hasSeasonalKeyword = config.keywords.some(kw => titleLower.includes(kw));
+        if (hasSeasonalKeyword && !config.months.includes(currentMonth)) {
+          // Find when this content IS relevant
+          const relevantMonths = config.months.map(m => {
+            const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 
+                              'July', 'August', 'September', 'October', 'November', 'December'];
+            return monthNames[m];
+          });
+          issues.push({
+            type: 'offSeason',
+            message: `Seasonal content (${season}) - best for ${relevantMonths.join('/')}`,
+            severity: 'medium'
+          });
+          suggestions.push(`Save for ${relevantMonths[0]} or update for current season`);
+          issueBreakdown.offSeason++;
+        }
+      });
+      
+      // 3. Check for fading patterns (if trend data available)
+      if (fadingPatterns.length > 0) {
+        // Simple pattern detection
+        const hasEmoji = /[\u{1F300}-\u{1F9FF}]/u.test(title);
+        const hasNumber = /\d/.test(title);
+        const hasQuestion = /\?/.test(title);
+        const hasCaps = title === title.toUpperCase() && title.length > 3;
+        const hasBrackets = /[\[\(\{]/.test(title);
+        
+        if (hasEmoji && fadingPatterns.includes('emoji')) {
+          issues.push({ type: 'fadingPattern', message: 'Emoji usage is declining in trending', severity: 'low' });
+          suggestions.push('Consider removing emoji - this pattern is fading');
+          issueBreakdown.fadingPattern++;
+        }
+        if (hasNumber && fadingPatterns.includes('numbers')) {
+          issues.push({ type: 'fadingPattern', message: 'Number usage is declining in trending', severity: 'low' });
+          issueBreakdown.fadingPattern++;
+        }
+        if (hasQuestion && fadingPatterns.includes('questions')) {
+          issues.push({ type: 'fadingPattern', message: 'Question format is declining in trending', severity: 'low' });
+          issueBreakdown.fadingPattern++;
+        }
+        if (hasCaps && fadingPatterns.includes('caps')) {
+          issues.push({ type: 'fadingPattern', message: 'ALL CAPS is declining in trending', severity: 'low' });
+          suggestions.push('Consider mixed case instead of ALL CAPS');
+          issueBreakdown.fadingPattern++;
+        }
+        if (hasBrackets && fadingPatterns.includes('brackets')) {
+          issues.push({ type: 'fadingPattern', message: 'Bracket usage is declining in trending', severity: 'low' });
+          issueBreakdown.fadingPattern++;
+        }
+      }
+      
+      // Determine overall health
+      const hasHighSeverity = issues.some(i => i.severity === 'high');
+      const hasMediumSeverity = issues.some(i => i.severity === 'medium');
+      
+      let health = 'healthy';
+      if (hasHighSeverity) {
+        health = 'stale';
+        staleCount++;
+      } else if (hasMediumSeverity) {
+        health = 'attention';
+        staleCount++;
+      } else if (issues.length > 0) {
+        health = 'minor';
+      } else {
+        healthyCount++;
+      }
+      
+      results.push({
+        id: item.id,
+        title: item.title,
+        health,
+        issues: issues.slice(0, 3), // Max 3 issues per title
+        suggestions: [...new Set(suggestions)].slice(0, 2), // Dedupe, max 2 suggestions
+        savedAt: item.savedAt
+      });
+    });
+    
+    // Sort by severity (stale first, then attention, then minor, then healthy)
+    const severityOrder = { stale: 0, attention: 1, minor: 2, healthy: 3 };
+    results.sort((a, b) => severityOrder[a.health] - severityOrder[b.health]);
+    
+    res.json({
+      totalScanned: titles.length,
+      healthyCount,
+      needsAttention: staleCount,
+      breakdown: issueBreakdown,
+      results,
+      scanTime: new Date().toISOString()
+    });
+    
+  } catch (error) {
+    console.error('Swipe health check error:', error);
+    res.status(500).json({ error: 'Failed to check swipe file health' });
+  }
+});
+
 // Serve the dashboard
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));

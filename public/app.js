@@ -1423,6 +1423,8 @@ ${tips}
       { id: 'swipe-sort-score', name: 'Sort by Score (High→Low)', desc: 'Sort Swipe File by title score, highest first', icon: '📊', category: 'Swipe File', action: () => { this.switchTab('swipefile'); this.swipefileSort = 'score-desc'; localStorage.setItem('yta_swipe_sort', 'score-desc'); document.getElementById('swipefile-sort').value = 'score-desc'; this.renderSwipeFile(); } },
       { id: 'swipe-sort-date', name: 'Sort by Date (Newest)', desc: 'Sort Swipe File by date added, newest first', icon: '📅', category: 'Swipe File', action: () => { this.switchTab('swipefile'); this.swipefileSort = 'date-desc'; localStorage.setItem('yta_swipe_sort', 'date-desc'); document.getElementById('swipefile-sort').value = 'date-desc'; this.renderSwipeFile(); } },
       { id: 'swipe-reset-review', name: 'Reset Review Progress', desc: 'Clear all review progress and start fresh', icon: '🔄', category: 'Swipe File', action: () => { this.resetInspirationProgress(); this.toast('Review progress reset!', 'success'); } },
+      { id: 'swipe-health-check', name: 'Swipe File Health Check', desc: 'Scan for stale/outdated titles that need updating', icon: '🩺', category: 'Swipe File', action: () => { this.switchTab('swipefile'); this.openSwipeHealthCheck(); } },
+      { id: 'swipe-filter-needs-update', name: 'Show Stale Titles', desc: 'Filter to titles that need updating', icon: '⚠️', category: 'Swipe File', action: () => { this.switchTab('swipefile'); this.setScheduleFilter('needs-update'); } },
       
       // Backup & Restore
       { id: 'backup-open', name: 'Backup & Restore', desc: 'Export or import all your data', icon: '💾', category: 'Data', action: () => this.showBackupModal() },
@@ -3140,6 +3142,10 @@ ${tips}
     // Random Inspiration Mode
     document.getElementById('inspire-me-btn')?.addEventListener('click', () => this.openInspirationModal());
     this.setupInspirationModal();
+
+    // Swipe File Health Check
+    document.getElementById('swipe-health-check-btn')?.addEventListener('click', () => this.openSwipeHealthCheck());
+    this.setupSwipeHealthModal();
 
     // Title evolution tracker
     document.getElementById('clear-evolution').addEventListener('click', () => this.clearTitleEvolution());
@@ -11362,7 +11368,7 @@ ${tips}
       const today = new Date();
       today.setHours(0, 0, 0, 0);
       
-      filtered = filtered.filter(f => {
+      filtered = filtered.filter((f, idx) => {
         switch (this.currentScheduleFilter) {
           case 'scheduled':
             return !!f.plannedDate;
@@ -11379,6 +11385,11 @@ ${tips}
             const pd = new Date(f.plannedDate);
             pd.setHours(0, 0, 0, 0);
             return pd < today;
+          case 'needs-update':
+            // Filter to titles that have been flagged as needing attention
+            if (!this.swipeHealthResults) return false;
+            const healthResult = this.swipeHealthResults.results.find(r => r.id === idx);
+            return healthResult && healthResult.health !== 'healthy';
           default:
             return true;
         }
@@ -12413,6 +12424,294 @@ ${tips}
     this.updateInspirationFilter();
     
     this.toast('🔄 Review progress reset!', 'success');
+  }
+
+  // ============================================
+  // SWIPE FILE HEALTH CHECK
+  // ============================================
+
+  setupSwipeHealthModal() {
+    // Modal close button
+    document.getElementById('close-swipe-health-modal')?.addEventListener('click', () => this.closeSwipeHealthModal());
+    
+    // Close on backdrop click
+    document.getElementById('swipe-health-modal')?.addEventListener('click', (e) => {
+      if (e.target.id === 'swipe-health-modal') this.closeSwipeHealthModal();
+    });
+    
+    // Keyboard close
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !document.getElementById('swipe-health-modal')?.classList.contains('hidden')) {
+        this.closeSwipeHealthModal();
+      }
+    });
+    
+    // Initialize health data storage
+    this.swipeHealthResults = null;
+  }
+
+  async openSwipeHealthCheck() {
+    this.loadFavorites();
+    
+    if (!this.favorites || this.favorites.length === 0) {
+      this.toast('No titles in Swipe File to check', 'info');
+      return;
+    }
+    
+    // Show modal with loading state
+    const modal = document.getElementById('swipe-health-modal');
+    const body = document.getElementById('swipe-health-body');
+    
+    modal?.classList.remove('hidden');
+    body.innerHTML = `
+      <div class="health-loading">
+        <div class="loading-spinner"></div>
+        <p>Scanning ${this.favorites.length} titles for issues...</p>
+      </div>
+    `;
+    
+    try {
+      // Get pattern trends data if available
+      const patternHistory = JSON.parse(localStorage.getItem('yta_pattern_history') || '{}');
+      const patternTrends = this.calculatePatternTrends(patternHistory);
+      
+      // Prepare titles for API
+      const titlesToCheck = this.favorites.map((f, idx) => ({
+        id: idx,
+        title: f.title,
+        savedAt: f.savedAt
+      }));
+      
+      // Call API
+      const response = await fetch('/api/swipe-health', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ titles: titlesToCheck, patternTrends })
+      });
+      
+      if (!response.ok) throw new Error('Health check failed');
+      
+      const data = await response.json();
+      this.swipeHealthResults = data;
+      
+      // Mark items in favorites with their health status
+      data.results.forEach(result => {
+        if (this.favorites[result.id]) {
+          this.favorites[result.id].healthStatus = result.health;
+          this.favorites[result.id].healthIssues = result.issues;
+        }
+      });
+      
+      // Render results
+      this.renderSwipeHealthResults(data);
+      
+      // Show toast summary
+      if (data.needsAttention > 0) {
+        this.toast(`🩺 Found ${data.needsAttention} titles that need attention`, 'warning');
+      } else {
+        this.toast('✅ All titles are healthy!', 'success');
+      }
+      
+      // Track achievement
+      this.trackAchievement('health_check');
+      
+    } catch (error) {
+      console.error('Health check error:', error);
+      body.innerHTML = `
+        <div class="health-all-clear">
+          <span class="health-all-clear-icon">❌</span>
+          <h3>Error Running Health Check</h3>
+          <p>Please try again later.</p>
+        </div>
+      `;
+    }
+  }
+
+  calculatePatternTrends(patternHistory) {
+    // Calculate which patterns are fading based on history
+    const trends = {};
+    const region = this.currentRegion || 'US';
+    const regionData = patternHistory[region];
+    
+    if (!regionData || regionData.length < 3) return trends;
+    
+    // Get recent vs older averages
+    const recent = regionData.slice(-3);
+    const older = regionData.slice(-7, -3);
+    
+    if (older.length < 2) return trends;
+    
+    const patterns = ['emoji', 'numbers', 'questions', 'caps', 'brackets'];
+    
+    patterns.forEach(pattern => {
+      const recentAvg = recent.reduce((sum, d) => sum + (d[pattern] || 0), 0) / recent.length;
+      const olderAvg = older.reduce((sum, d) => sum + (d[pattern] || 0), 0) / older.length;
+      
+      const change = recentAvg - olderAvg;
+      const changePercent = olderAvg > 0 ? (change / olderAvg) * 100 : 0;
+      
+      if (changePercent < -20) {
+        trends[pattern] = { trend: 'fading', change: changePercent };
+      } else if (changePercent > 20) {
+        trends[pattern] = { trend: 'rising', change: changePercent };
+      } else {
+        trends[pattern] = { trend: 'stable', change: changePercent };
+      }
+    });
+    
+    return trends;
+  }
+
+  renderSwipeHealthResults(data) {
+    const body = document.getElementById('swipe-health-body');
+    if (!body) return;
+    
+    // All healthy state
+    if (data.needsAttention === 0) {
+      body.innerHTML = `
+        <div class="health-all-clear">
+          <span class="health-all-clear-icon">🎉</span>
+          <h3>All Titles Are Healthy!</h3>
+          <p>Your ${data.totalScanned} saved titles are fresh and ready to use.</p>
+        </div>
+      `;
+      return;
+    }
+    
+    // Build HTML
+    let html = `
+      <!-- Summary Stats -->
+      <div class="health-summary">
+        <div class="health-stat-card healthy">
+          <span class="health-stat-number">${data.healthyCount}</span>
+          <span class="health-stat-label">✅ Healthy</span>
+        </div>
+        <div class="health-stat-card attention">
+          <span class="health-stat-number">${data.needsAttention}</span>
+          <span class="health-stat-label">⚠️ Need Attention</span>
+        </div>
+        <div class="health-stat-card breakdown">
+          <span class="health-stat-number">${data.totalScanned}</span>
+          <span class="health-stat-label">📊 Total Scanned</span>
+          <div class="health-breakdown-list">
+            ${data.breakdown.outdatedYear > 0 ? `<span class="breakdown-tag year">📅 ${data.breakdown.outdatedYear} outdated years</span>` : ''}
+            ${data.breakdown.offSeason > 0 ? `<span class="breakdown-tag season">🌸 ${data.breakdown.offSeason} off-season</span>` : ''}
+            ${data.breakdown.fadingPattern > 0 ? `<span class="breakdown-tag pattern">📉 ${data.breakdown.fadingPattern} fading patterns</span>` : ''}
+          </div>
+        </div>
+      </div>
+      
+      <!-- Results Header -->
+      <div class="health-results-header">
+        <h3>Titles Needing Attention</h3>
+        <button class="health-filter-btn" id="health-filter-stale" data-filter="stale">Show Stale Only</button>
+      </div>
+      
+      <!-- Results List -->
+      <div class="health-results-list" id="health-results-list">
+    `;
+    
+    // Filter to items that need attention
+    const needsAttention = data.results.filter(r => r.health !== 'healthy');
+    
+    needsAttention.forEach(item => {
+      const healthLabel = item.health === 'stale' ? '🔴 Stale' :
+                          item.health === 'attention' ? '🟡 Attention' :
+                          item.health === 'minor' ? '🟣 Minor' : '✅ Healthy';
+      
+      html += `
+        <div class="health-result-item ${item.health}" data-health="${item.health}">
+          <div class="health-result-title">
+            <span class="health-badge ${item.health}">${healthLabel}</span>
+            ${this.escapeHtml(item.title)}
+          </div>
+          
+          ${item.issues && item.issues.length > 0 ? `
+            <div class="health-issues">
+              ${item.issues.map(issue => `
+                <div class="health-issue ${issue.severity}">
+                  <span class="health-issue-icon">${issue.severity === 'high' ? '🔴' : issue.severity === 'medium' ? '🟡' : '🟣'}</span>
+                  <span>${issue.message}</span>
+                </div>
+              `).join('')}
+            </div>
+          ` : ''}
+          
+          ${item.suggestions && item.suggestions.length > 0 ? `
+            <div class="health-suggestions">
+              ${item.suggestions.map(s => `<div class="health-suggestion">${s}</div>`).join('')}
+            </div>
+          ` : ''}
+          
+          <div class="health-result-actions">
+            <button class="health-action-btn" onclick="window.app.healthUseInScorer('${this.escapeHtml(item.title).replace(/'/g, "\\'")}')">✨ Edit in Scorer</button>
+            <button class="health-action-btn" onclick="window.app.healthScrollToTitle(${item.id})">📍 Find in List</button>
+          </div>
+        </div>
+      `;
+    });
+    
+    html += '</div>';
+    
+    body.innerHTML = html;
+    
+    // Wire up filter button
+    document.getElementById('health-filter-stale')?.addEventListener('click', (e) => {
+      const btn = e.target;
+      btn.classList.toggle('active');
+      const filterStale = btn.classList.contains('active');
+      
+      document.querySelectorAll('.health-result-item').forEach(item => {
+        if (filterStale && item.dataset.health !== 'stale') {
+          item.style.display = 'none';
+        } else {
+          item.style.display = '';
+        }
+      });
+    });
+  }
+
+  healthUseInScorer(title) {
+    this.closeSwipeHealthModal();
+    this.switchTab('scorer');
+    const titleInput = document.getElementById('title-input');
+    if (titleInput) {
+      titleInput.value = title;
+      titleInput.dispatchEvent(new Event('input'));
+    }
+  }
+
+  healthScrollToTitle(index) {
+    this.closeSwipeHealthModal();
+    this.switchTab('swipefile');
+    
+    // Small delay to ensure tab is visible
+    setTimeout(() => {
+      const items = document.querySelectorAll('.swipefile-item');
+      if (items[index]) {
+        items[index].scrollIntoView({ behavior: 'smooth', block: 'center' });
+        items[index].style.animation = 'pulse 1s ease 2';
+        setTimeout(() => items[index].style.animation = '', 2000);
+      }
+    }, 100);
+  }
+
+  closeSwipeHealthModal() {
+    document.getElementById('swipe-health-modal')?.classList.add('hidden');
+  }
+
+  // Apply health filter in swipe file
+  applyHealthFilter() {
+    if (this.currentScheduleFilter === 'needs-update' && this.swipeHealthResults) {
+      // Filter to items that need attention
+      const needsAttentionIds = new Set(
+        this.swipeHealthResults.results
+          .filter(r => r.health !== 'healthy')
+          .map(r => r.id)
+      );
+      return needsAttentionIds;
+    }
+    return null;
   }
 
   exportSwipeFile() {

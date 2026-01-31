@@ -1235,6 +1235,33 @@ Priority: MEDIUM — **DONE**
 
 ---
 
+## ✅ Swipe File: Health Check 🩺 (COMPLETED 2026-01-31)
+**Feature:** Scan your entire Swipe File collection for stale titles that need updating
+
+- ✅ 🩺 "Health Check" button in Swipe File toolbar (green gradient)
+- ✅ Scan all saved titles for staleness indicators:
+  - Old year references (2024, 2025 when it's 2026) — high/medium severity based on age
+  - Fading patterns (based on pattern history trends if available)
+  - Seasonal content saved outside its season (Christmas, Halloween, Summer, etc.)
+- ✅ Health Check results modal showing:
+  - Summary stats (healthy count, needs attention count, total scanned)
+  - Breakdown by issue type (outdated year, off-season, fading pattern) with colored tags
+  - Results list with severity badges (🔴 Stale, 🟡 Attention, 🟣 Minor, ✅ Healthy)
+  - Each title shows issues and suggestions
+  - "Edit in Scorer" button to fix the title
+  - "Find in List" button to navigate to the title in Swipe File
+- ✅ Filter dropdown option: "🩺 Needs Update" to show only stale titles
+- ✅ Filter button in modal to show only stale titles
+- ✅ Quick update suggestions (e.g., "Update '2025' → '2026'")
+- ✅ All-healthy celebration state when no issues found
+- ✅ Command Palette integration (⌘K → "Swipe File Health Check", "Show Stale Titles")
+- ✅ API endpoint POST /api/swipe-health
+- ✅ Mobile responsive design
+- ✅ Dark mode support
+Priority: MEDIUM — **DONE** — Helps creators maintain a fresh, relevant swipe file instead of letting saved titles go stale
+
+---
+
 ## ✅ Swipe File: Content Calendar 📆 (COMPLETED 2026-01-31)
 **Feature:** Plan and schedule your title ideas with publish dates
 

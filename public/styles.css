@@ -39475,3 +39475,413 @@ body.dark-mode .search-result-item.selected {
 [data-theme="dark"] .notification-badge {
   box-shadow: 0 2px 6px rgba(239, 68, 68, 0.6);
 }
+
+/* ============================================
+   Swipe File Health Check
+   ============================================ */
+
+.health-check-btn {
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%) !important;
+  color: white !important;
+  border: none !important;
+}
+
+.health-check-btn:hover {
+  background: linear-gradient(135deg, #059669 0%, #047857 100%) !important;
+  transform: translateY(-1px);
+}
+
+/* Health Check Modal */
+.swipe-health-modal .modal-content {
+  max-width: 700px;
+  width: 95%;
+  max-height: 80vh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.swipe-health-modal .modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 20px;
+  border-bottom: 1px solid var(--card-border);
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  color: white;
+  border-radius: 12px 12px 0 0;
+}
+
+.swipe-health-modal .modal-header h2 {
+  margin: 0;
+  font-size: 1.3rem;
+}
+
+.swipe-health-modal .modal-close {
+  background: rgba(255,255,255,0.2);
+  color: white;
+  border: none;
+  border-radius: 50%;
+  width: 32px;
+  height: 32px;
+  font-size: 1.2rem;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.swipe-health-modal .modal-close:hover {
+  background: rgba(255,255,255,0.3);
+}
+
+.swipe-health-body {
+  padding: 20px;
+  overflow-y: auto;
+  flex: 1;
+}
+
+/* Loading State */
+.health-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 40px;
+  gap: 16px;
+}
+
+.health-loading .loading-spinner {
+  width: 40px;
+  height: 40px;
+  border: 3px solid var(--card-border);
+  border-top-color: #10b981;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+
+/* Summary Stats */
+.health-summary {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.health-stat-card {
+  background: var(--bg-secondary);
+  border-radius: 10px;
+  padding: 16px;
+  text-align: center;
+  border: 1px solid var(--card-border);
+}
+
+.health-stat-card.healthy {
+  border-color: #10b981;
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.1) 0%, rgba(5, 150, 105, 0.05) 100%);
+}
+
+.health-stat-card.attention {
+  border-color: #f59e0b;
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.1) 0%, rgba(217, 119, 6, 0.05) 100%);
+}
+
+.health-stat-card.breakdown {
+  border-color: var(--card-border);
+}
+
+.health-stat-number {
+  font-size: 2rem;
+  font-weight: 700;
+  display: block;
+}
+
+.health-stat-card.healthy .health-stat-number {
+  color: #10b981;
+}
+
+.health-stat-card.attention .health-stat-number {
+  color: #f59e0b;
+}
+
+.health-stat-label {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+
+/* Breakdown List */
+.health-breakdown-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  margin-top: 8px;
+}
+
+.breakdown-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.breakdown-tag.year {
+  background: rgba(239, 68, 68, 0.15);
+  color: #ef4444;
+}
+
+.breakdown-tag.season {
+  background: rgba(245, 158, 11, 0.15);
+  color: #f59e0b;
+}
+
+.breakdown-tag.pattern {
+  background: rgba(139, 92, 246, 0.15);
+  color: #8b5cf6;
+}
+
+/* Results Section */
+.health-results-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--card-border);
+}
+
+.health-results-header h3 {
+  margin: 0;
+  font-size: 1rem;
+  color: var(--text-primary);
+}
+
+.health-filter-btn {
+  font-size: 0.8rem;
+  padding: 4px 12px;
+  border-radius: 6px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--card-border);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.health-filter-btn:hover, .health-filter-btn.active {
+  background: #f59e0b;
+  color: white;
+  border-color: #f59e0b;
+}
+
+/* Title Results List */
+.health-results-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.health-result-item {
+  background: var(--bg-secondary);
+  border-radius: 10px;
+  padding: 14px;
+  border-left: 4px solid var(--card-border);
+  transition: all 0.2s;
+}
+
+.health-result-item.stale {
+  border-left-color: #ef4444;
+  background: linear-gradient(90deg, rgba(239, 68, 68, 0.08) 0%, var(--bg-secondary) 100%);
+}
+
+.health-result-item.attention {
+  border-left-color: #f59e0b;
+  background: linear-gradient(90deg, rgba(245, 158, 11, 0.08) 0%, var(--bg-secondary) 100%);
+}
+
+.health-result-item.minor {
+  border-left-color: #8b5cf6;
+}
+
+.health-result-item.healthy {
+  border-left-color: #10b981;
+}
+
+.health-result-title {
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.health-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.health-badge.stale {
+  background: #ef4444;
+  color: white;
+}
+
+.health-badge.attention {
+  background: #f59e0b;
+  color: white;
+}
+
+.health-badge.minor {
+  background: #8b5cf6;
+  color: white;
+}
+
+.health-badge.healthy {
+  background: #10b981;
+  color: white;
+}
+
+.health-issues {
+  margin: 8px 0;
+}
+
+.health-issue {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  margin-bottom: 4px;
+}
+
+.health-issue-icon {
+  flex-shrink: 0;
+}
+
+.health-issue.high .health-issue-icon { color: #ef4444; }
+.health-issue.medium .health-issue-icon { color: #f59e0b; }
+.health-issue.low .health-issue-icon { color: #8b5cf6; }
+
+.health-suggestions {
+  background: rgba(16, 185, 129, 0.1);
+  border-radius: 6px;
+  padding: 8px 12px;
+  margin-top: 8px;
+}
+
+.health-suggestion {
+  font-size: 0.8rem;
+  color: #059669;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.health-suggestion::before {
+  content: "💡";
+}
+
+.health-result-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.health-action-btn {
+  font-size: 0.75rem;
+  padding: 4px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--card-border);
+  background: var(--bg-primary);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.health-action-btn:hover {
+  background: #a855f7;
+  color: white;
+  border-color: #a855f7;
+}
+
+/* All Healthy State */
+.health-all-clear {
+  text-align: center;
+  padding: 40px 20px;
+}
+
+.health-all-clear-icon {
+  font-size: 4rem;
+  margin-bottom: 16px;
+}
+
+.health-all-clear h3 {
+  color: #10b981;
+  margin-bottom: 8px;
+}
+
+.health-all-clear p {
+  color: var(--text-muted);
+}
+
+/* Swipe File Item Health Badge */
+.swipefile-item .health-indicator {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.65rem;
+  font-weight: 600;
+  display: none;
+}
+
+.swipefile-item.needs-update .health-indicator {
+  display: inline-flex;
+  background: #f59e0b;
+  color: white;
+}
+
+.swipefile-item.needs-update {
+  border-left: 3px solid #f59e0b;
+}
+
+/* Mobile Responsive */
+@media (max-width: 600px) {
+  .health-summary {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  
+  .health-stat-card:last-child {
+    grid-column: span 2;
+  }
+  
+  .swipe-health-modal .modal-content {
+    max-height: 90vh;
+  }
+  
+  .health-results-list {
+    max-height: 300px;
+  }
+}
+
+/* Dark mode adjustments */
+[data-theme="dark"] .health-check-btn {
+  box-shadow: 0 2px 8px rgba(16, 185, 129, 0.3);
+}
+
+[data-theme="dark"] .health-stat-card {
+  background: var(--card-bg);
+}
+
+[data-theme="dark"] .health-result-item {
+  background: var(--card-bg);
+}
