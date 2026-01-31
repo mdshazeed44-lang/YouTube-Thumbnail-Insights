@@ -22,8 +22,10 @@
 - ✅ Auto-save favorite titles (with folder organization)
 - ✅ Batch scoring (score multiple titles at once)
 - ✅ PWA support (installable, offline mode)
+- ✅ Undo/Redo for title input (buttons + keyboard shortcuts)
 
 ## Completed Recently
+- ✅ Scorer: Undo/Redo - Undo/redo buttons (↶/↷) next to character count, Ctrl+Z/Ctrl+Shift+Z keyboard shortcuts, debounced state tracking (500ms), max 50 undo states, Command Palette integration, updates health indicator and YouTube preview on undo/redo
 - ✅ Full Data Backup & Restore - Export ALL data (tracked channels, swipe file, score history, settings, presets) as single JSON file; import with merge or replace modes; drag-drop interface; preview before import; accessible via Command Palette (⌘/Ctrl+K → "Backup")
 - ✅ Enhanced Status Bar - Persistent footer showing live stats: API quota usage (mini progress bar + detailed modal), titles scored today, tracked channels count, swipe file items; auto-refresh, responsive mobile design
 - ✅ Command Palette (⌘/Ctrl+K) - Modern quick-access interface with fuzzy search, keyboard navigation, categorized commands (Navigation, Actions, Quick Tools, Swipe File), shortcut hints

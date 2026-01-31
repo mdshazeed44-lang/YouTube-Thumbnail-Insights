@@ -136,3 +136,4 @@
 - 2026-01-30: UX: Command Palette (⌘/Ctrl+K) - quick access to all actions, navigation, and tools with fuzzy search, keyboard nav, categorized commands
 - 2026-01-30: UX: Enhanced Status Bar - persistent footer with live stats (API quota with mini progress bar, titles scored today, tracked channels count, swipe file items), clickable quota section opens detailed modal with usage breakdown and 7-day history, auto-refreshes every 60 seconds, responsive mobile design
 - 2026-01-31: Data: Full Backup & Restore system - export ALL data (tracked channels, swipe file, score history, settings, region presets) as single JSON file; import with merge or replace modes; drag-drop file interface; preview contents before import; Command Palette integration (⌘K → "Backup")
+- 2026-01-31: Scorer: Undo/Redo for title input (↶/↷ buttons, Ctrl+Z/Ctrl+Shift+Z keyboard shortcuts, debounced state tracking, max 50 undo states, Command Palette integration, visual feedback)
