@@ -17,6 +17,9 @@ class TitleAnalyzer {
     this.draftDebounceTimer = null;
     // Trending outlier scan data
     this.outlierData = null;
+    // Quick Compare Stack
+    this.compareStack = [];
+    this.maxCompareItems = 8;
     this.init();
   }
 
@@ -36,6 +39,7 @@ class TitleAnalyzer {
     this.setupPublishedTitles();
     this.restoreTitleDraft();
     this.setupFocusMode();
+    this.setupCompareStack();
     await this.checkApiStatus();
     await this.loadRegions();
     await this.loadCategories();
@@ -794,6 +798,7 @@ class TitleAnalyzer {
       const stats = categoryStats[v.categoryId];
       const performanceBadge = this.getPerformanceBadge(v, stats);
       
+      const inCompare = this.isInCompareStack(v.title);
       return `
       <div class="scanned-title-item ${performanceBadge.class}" data-title="${this.escapeHtml(v.title)}" data-multiplier="${performanceBadge.multiplier}" data-rank="${performanceBadge.rank}">
         <span class="niche-tag">${this.getCategoryName(v.categoryId)}</span>
@@ -801,6 +806,10 @@ class TitleAnalyzer {
         <span class="title-text">${this.escapeHtml(v.title)}</span>
         <span class="views">${this.formatNumber(v.viewCount)}</span>
         <button class="btn-copy" data-title="${this.escapeHtml(v.title)}">📋</button>
+        <button class="btn-add-compare ${inCompare ? 'active' : ''}" 
+                data-title="${this.escapeHtml(v.title)}" 
+                data-views="${v.viewCount}"
+                title="${inCompare ? 'In compare stack' : 'Add to compare stack'}">${inCompare ? '📊' : '➕'}</button>
       </div>
     `}).join('');
 
@@ -811,10 +820,35 @@ class TitleAnalyzer {
         this.copyToClipboard(btn.dataset.title, btn);
       });
     });
+    
+    // Wire up compare stack buttons
+    container.querySelectorAll('.btn-add-compare').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const title = btn.dataset.title;
+        if (this.isInCompareStack(title)) {
+          this.removeFromCompareStack(title);
+          btn.classList.remove('active');
+          btn.textContent = '➕';
+          btn.title = 'Add to compare stack';
+        } else {
+          this.addToCompareStack(title, {
+            views: parseInt(btn.dataset.views) || 0
+          });
+          btn.classList.add('active');
+          btn.textContent = '📊';
+          btn.title = 'In compare stack';
+        }
+      });
+    });
 
     // Wire up click to score
     container.querySelectorAll('.scanned-title-item').forEach(item => {
-      item.addEventListener('click', () => this.quickScore(item.dataset.title));
+      item.addEventListener('click', (e) => {
+        // Don't trigger if clicking a button
+        if (e.target.tagName === 'BUTTON') return;
+        this.quickScore(item.dataset.title);
+      });
     });
   }
 
@@ -2138,6 +2172,12 @@ class TitleAnalyzer {
                 <button class="btn-quick-score" data-title="${this.escapeHtml(video.title)}" title="Score this title">✨</button>
                 <button class="btn-steal-format" data-title="${this.escapeHtml(video.title)}" title="Steal this format">🔄</button>
                 <button class="btn-favorite ${isFavorite ? 'active' : ''}" data-title="${this.escapeHtml(video.title)}" title="${isFavorite ? 'Remove from favorites' : 'Add to favorites'}">${isFavorite ? '⭐' : '☆'}</button>
+                <button class="btn-add-compare ${this.isInCompareStack(video.title) ? 'active' : ''}" 
+                        data-title="${this.escapeHtml(video.title)}" 
+                        data-channel="${this.escapeHtml(video.channelTitle)}"
+                        data-views="${video.viewCount}"
+                        data-video-id="${video.id}"
+                        title="${this.isInCompareStack(video.title) ? 'In compare stack' : 'Add to compare stack'}">${this.isInCompareStack(video.title) ? '📊' : '➕'}</button>
               </h3>
               <p class="video-channel">${this.escapeHtml(video.channelTitle)}</p>
               <div class="title-meta">
@@ -2210,6 +2250,30 @@ class TitleAnalyzer {
         const channelId = btn.dataset.channelId;
         const views = parseInt(btn.dataset.views) || 0;
         this.decodeOutlierSuccess(videoId, title, channelId, views);
+      });
+    });
+    
+    // Add compare stack handlers
+    videoList.querySelectorAll('.btn-add-compare').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const title = btn.dataset.title;
+        if (this.isInCompareStack(title)) {
+          this.removeFromCompareStack(title);
+          btn.classList.remove('active');
+          btn.textContent = '➕';
+          btn.title = 'Add to compare stack';
+        } else {
+          this.addToCompareStack(title, {
+            channel: btn.dataset.channel,
+            views: parseInt(btn.dataset.views) || 0,
+            videoId: btn.dataset.videoId
+          });
+          btn.classList.add('active');
+          btn.textContent = '📊';
+          btn.title = 'In compare stack';
+        }
       });
     });
   }
@@ -19006,6 +19070,497 @@ ${scores.map(s => `| ${s.title.substring(0, 50)}${s.title.length > 50 ? '...' : 
         }
       );
     }
+    
+    // Compare Stack commands
+    this.commandPaletteCommands.push(
+      {
+        id: 'compare-stack',
+        name: 'Compare Stack',
+        desc: 'View and compare collected titles',
+        icon: '📊',
+        category: 'Quick Tools',
+        action: () => this.openCompareStackModal()
+      },
+      {
+        id: 'clear-compare-stack',
+        name: 'Clear Compare Stack',
+        desc: 'Remove all titles from compare stack',
+        icon: '🗑️',
+        category: 'Quick Tools',
+        action: () => {
+          this.clearCompareStack();
+          this.toast('Compare stack cleared', 'success');
+        }
+      }
+    );
+  }
+
+  // ===========================================
+  // Quick Compare Stack - Collect & Compare
+  // ===========================================
+  
+  setupCompareStack() {
+    // Load from localStorage
+    const saved = localStorage.getItem('yta_compare_stack');
+    if (saved) {
+      try {
+        this.compareStack = JSON.parse(saved);
+      } catch (e) {
+        this.compareStack = [];
+      }
+    }
+    
+    // Create floating widget
+    this.createCompareStackWidget();
+    
+    // Update UI
+    this.updateCompareStackWidget();
+  }
+  
+  createCompareStackWidget() {
+    // Check if already exists
+    if (document.getElementById('compare-stack-widget')) return;
+    
+    const widget = document.createElement('div');
+    widget.id = 'compare-stack-widget';
+    widget.className = 'compare-stack-widget hidden';
+    widget.innerHTML = `
+      <div class="compare-stack-badge">
+        <span class="compare-stack-icon">📊</span>
+        <span class="compare-stack-count">0</span>
+      </div>
+      <div class="compare-stack-tooltip">Compare Stack</div>
+    `;
+    
+    widget.addEventListener('click', () => this.openCompareStackModal());
+    
+    document.body.appendChild(widget);
+    
+    // Create modal
+    this.createCompareStackModal();
+  }
+  
+  createCompareStackModal() {
+    if (document.getElementById('compare-stack-modal')) return;
+    
+    const modal = document.createElement('div');
+    modal.id = 'compare-stack-modal';
+    modal.className = 'modal hidden';
+    modal.innerHTML = `
+      <div class="compare-stack-modal-content">
+        <div class="compare-stack-header">
+          <h2>📊 Quick Compare Stack</h2>
+          <div class="compare-stack-header-actions">
+            <button id="compare-stack-score-all" class="btn secondary" title="Score all titles">
+              ✨ Score All
+            </button>
+            <button id="compare-stack-clear" class="btn secondary" title="Clear all">
+              🗑️ Clear
+            </button>
+            <button id="compare-stack-close" class="btn-icon" title="Close">✕</button>
+          </div>
+        </div>
+        
+        <div class="compare-stack-empty hidden" id="compare-stack-empty">
+          <div class="compare-stack-empty-icon">📭</div>
+          <p>No titles in compare stack</p>
+          <p class="compare-stack-empty-hint">While browsing Trending or Cross-Niche, click ➕ on any title to add it here for side-by-side comparison.</p>
+        </div>
+        
+        <div class="compare-stack-results" id="compare-stack-results">
+          <div class="compare-stack-summary" id="compare-stack-summary"></div>
+          <div class="compare-stack-items" id="compare-stack-items"></div>
+        </div>
+        
+        <div class="compare-stack-footer">
+          <button id="compare-stack-use-best" class="btn primary" disabled>
+            ✨ Use Best Title in Scorer
+          </button>
+          <button id="compare-stack-save-all" class="btn secondary">
+            💾 Save All to Swipe File
+          </button>
+        </div>
+      </div>
+    `;
+    
+    document.body.appendChild(modal);
+    
+    // Event listeners
+    document.getElementById('compare-stack-close').addEventListener('click', () => {
+      this.closeCompareStackModal();
+    });
+    
+    document.getElementById('compare-stack-score-all').addEventListener('click', () => {
+      this.scoreAllCompareStack();
+    });
+    
+    document.getElementById('compare-stack-clear').addEventListener('click', () => {
+      this.clearCompareStack();
+    });
+    
+    document.getElementById('compare-stack-use-best').addEventListener('click', () => {
+      this.useCompareStackBest();
+    });
+    
+    document.getElementById('compare-stack-save-all').addEventListener('click', () => {
+      this.saveAllCompareStack();
+    });
+    
+    // Close on backdrop click
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) this.closeCompareStackModal();
+    });
+    
+    // Close on Escape
+    modal.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') this.closeCompareStackModal();
+    });
+  }
+  
+  addToCompareStack(title, metadata = {}) {
+    // Check if already in stack
+    if (this.compareStack.some(item => item.title === title)) {
+      this.toast('Title already in compare stack', 'info');
+      return;
+    }
+    
+    // Check max limit
+    if (this.compareStack.length >= this.maxCompareItems) {
+      this.toast(`Max ${this.maxCompareItems} titles in compare stack`, 'error');
+      return;
+    }
+    
+    // Add to stack
+    this.compareStack.push({
+      title,
+      addedAt: Date.now(),
+      score: null,
+      channel: metadata.channel || '',
+      views: metadata.views || 0,
+      videoId: metadata.videoId || ''
+    });
+    
+    // Save to localStorage
+    this.saveCompareStack();
+    
+    // Update widget
+    this.updateCompareStackWidget();
+    
+    // Toast
+    this.toast(`Added to compare stack (${this.compareStack.length}/${this.maxCompareItems})`, 'success');
+    
+    // Achievement
+    this.checkAchievement?.('compare_stack_used');
+    if (this.compareStack.length >= 5) {
+      this.checkAchievement?.('compare_stack_5');
+    }
+  }
+  
+  removeFromCompareStack(title) {
+    this.compareStack = this.compareStack.filter(item => item.title !== title);
+    this.saveCompareStack();
+    this.updateCompareStackWidget();
+    this.renderCompareStackItems();
+  }
+  
+  clearCompareStack() {
+    this.compareStack = [];
+    this.saveCompareStack();
+    this.updateCompareStackWidget();
+    this.renderCompareStackItems();
+  }
+  
+  saveCompareStack() {
+    localStorage.setItem('yta_compare_stack', JSON.stringify(this.compareStack));
+  }
+  
+  updateCompareStackWidget() {
+    const widget = document.getElementById('compare-stack-widget');
+    const countEl = widget?.querySelector('.compare-stack-count');
+    
+    if (!widget) return;
+    
+    const count = this.compareStack.length;
+    
+    if (count > 0) {
+      widget.classList.remove('hidden');
+      if (countEl) countEl.textContent = count;
+    } else {
+      widget.classList.add('hidden');
+    }
+  }
+  
+  isInCompareStack(title) {
+    return this.compareStack.some(item => item.title === title);
+  }
+  
+  openCompareStackModal() {
+    const modal = document.getElementById('compare-stack-modal');
+    if (!modal) return;
+    
+    modal.classList.remove('hidden');
+    this.renderCompareStackItems();
+  }
+  
+  closeCompareStackModal() {
+    const modal = document.getElementById('compare-stack-modal');
+    if (modal) modal.classList.add('hidden');
+  }
+  
+  renderCompareStackItems() {
+    const emptyEl = document.getElementById('compare-stack-empty');
+    const resultsEl = document.getElementById('compare-stack-results');
+    const itemsEl = document.getElementById('compare-stack-items');
+    const summaryEl = document.getElementById('compare-stack-summary');
+    const useBestBtn = document.getElementById('compare-stack-use-best');
+    
+    if (!itemsEl) return;
+    
+    if (this.compareStack.length === 0) {
+      emptyEl?.classList.remove('hidden');
+      resultsEl?.classList.add('hidden');
+      if (useBestBtn) useBestBtn.disabled = true;
+      return;
+    }
+    
+    emptyEl?.classList.add('hidden');
+    resultsEl?.classList.remove('hidden');
+    
+    // Find best score
+    const scoredItems = this.compareStack.filter(item => item.score !== null);
+    const bestScore = scoredItems.length > 0 ? Math.max(...scoredItems.map(i => i.score)) : null;
+    const allScored = scoredItems.length === this.compareStack.length && this.compareStack.length > 0;
+    
+    // Enable use best button if all scored
+    if (useBestBtn) {
+      useBestBtn.disabled = !allScored;
+    }
+    
+    // Summary
+    if (summaryEl) {
+      if (allScored && this.compareStack.length > 1) {
+        const avgScore = Math.round(scoredItems.reduce((sum, i) => sum + i.score, 0) / scoredItems.length);
+        const winner = this.compareStack.find(i => i.score === bestScore);
+        summaryEl.innerHTML = `
+          <div class="compare-stack-summary-stats">
+            <div class="compare-summary-stat">
+              <span class="stat-value">${this.compareStack.length}</span>
+              <span class="stat-label">Titles</span>
+            </div>
+            <div class="compare-summary-stat">
+              <span class="stat-value">${avgScore}</span>
+              <span class="stat-label">Avg Score</span>
+            </div>
+            <div class="compare-summary-stat winner">
+              <span class="stat-value">${bestScore}</span>
+              <span class="stat-label">Best Score</span>
+            </div>
+          </div>
+          ${winner ? `
+          <div class="compare-stack-winner">
+            <span class="winner-badge">🏆 Winner</span>
+            <span class="winner-title">${this.escapeHtml(winner.title)}</span>
+          </div>
+          ` : ''}
+        `;
+        summaryEl.classList.remove('hidden');
+      } else if (this.compareStack.length > 0 && !allScored) {
+        summaryEl.innerHTML = `
+          <div class="compare-stack-hint">
+            <span class="hint-icon">💡</span>
+            Click "Score All" to compare these ${this.compareStack.length} titles
+          </div>
+        `;
+        summaryEl.classList.remove('hidden');
+      } else {
+        summaryEl.classList.add('hidden');
+      }
+    }
+    
+    // Items
+    itemsEl.innerHTML = this.compareStack.map((item, index) => {
+      const isWinner = item.score !== null && item.score === bestScore && allScored && this.compareStack.length > 1;
+      const grade = item.score !== null ? this.getGrade(item.score) : null;
+      const patterns = this.detectPatterns(item.title);
+      
+      return `
+        <div class="compare-stack-item ${isWinner ? 'winner' : ''}" data-index="${index}">
+          <div class="compare-item-header">
+            <span class="compare-item-number">#${index + 1}</span>
+            ${isWinner ? '<span class="compare-item-winner-badge">🏆</span>' : ''}
+            <button class="btn-remove-compare" data-title="${this.escapeHtml(item.title)}" title="Remove">✕</button>
+          </div>
+          <div class="compare-item-title">${this.escapeHtml(item.title)}</div>
+          ${item.channel ? `<div class="compare-item-channel">${this.escapeHtml(item.channel)}</div>` : ''}
+          <div class="compare-item-meta">
+            <span class="compare-item-length">${item.title.length} chars</span>
+            ${item.views ? `<span class="compare-item-views">${this.formatNumber(item.views)} views</span>` : ''}
+          </div>
+          <div class="compare-item-patterns">
+            ${patterns.map(p => `<span class="pattern-badge ${p.type}">${p.label}</span>`).join('')}
+          </div>
+          <div class="compare-item-score-section">
+            ${item.score !== null ? `
+              <div class="compare-item-score">
+                <span class="score-number">${item.score}</span>
+                <span class="score-grade grade-${grade.toLowerCase().replace('+', '-plus')}">${grade}</span>
+              </div>
+              <div class="compare-item-score-bar">
+                <div class="score-bar-fill ${item.score >= 80 ? 'excellent' : item.score >= 60 ? 'good' : item.score >= 40 ? 'fair' : 'low'}" 
+                     style="width: ${item.score}%"></div>
+              </div>
+            ` : `
+              <div class="compare-item-not-scored">Not scored yet</div>
+            `}
+          </div>
+          <div class="compare-item-actions">
+            <button class="btn-compare-use" data-title="${this.escapeHtml(item.title)}" title="Use in Scorer">✨ Use</button>
+            <button class="btn-compare-save" data-title="${this.escapeHtml(item.title)}" title="Save to Swipe File">💾 Save</button>
+            <button class="btn-compare-copy" data-title="${this.escapeHtml(item.title)}" title="Copy">📋</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+    
+    // Add event listeners
+    itemsEl.querySelectorAll('.btn-remove-compare').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.removeFromCompareStack(btn.dataset.title);
+      });
+    });
+    
+    itemsEl.querySelectorAll('.btn-compare-use').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.useCompareStackTitle(btn.dataset.title);
+      });
+    });
+    
+    itemsEl.querySelectorAll('.btn-compare-save').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.addToSwipeFile(btn.dataset.title, 'Compare Stack');
+        this.toast('Saved to Swipe File!', 'success');
+      });
+    });
+    
+    itemsEl.querySelectorAll('.btn-compare-copy').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        navigator.clipboard.writeText(btn.dataset.title);
+        this.toast('Copied!', 'success');
+      });
+    });
+  }
+  
+  detectPatterns(title) {
+    const patterns = [];
+    const t = title.toLowerCase();
+    
+    if (/\d+/.test(title)) patterns.push({ label: '🔢 Numbers', type: 'number' });
+    if (/\?/.test(title)) patterns.push({ label: '❓ Question', type: 'question' });
+    if (/[\u{1F300}-\u{1F9FF}]/u.test(title)) patterns.push({ label: '😀 Emoji', type: 'emoji' });
+    if (/how to|tutorial|guide/i.test(t)) patterns.push({ label: '📚 How-To', type: 'howto' });
+    if (/\[.*\]|\(.*\)/.test(title)) patterns.push({ label: '[ ] Brackets', type: 'brackets' });
+    if (/[A-Z]{3,}/.test(title)) patterns.push({ label: '🔠 CAPS', type: 'caps' });
+    if (/vs\.?|versus/i.test(t)) patterns.push({ label: '⚔️ Vs', type: 'vs' });
+    if (/secret|reveal|truth/i.test(t)) patterns.push({ label: '🔮 Secret', type: 'secret' });
+    if (/\d+\s*(things?|ways?|tips?|reasons?|steps?)/i.test(t)) patterns.push({ label: '📋 Listicle', type: 'listicle' });
+    
+    return patterns.slice(0, 4); // Max 4 patterns
+  }
+  
+  async scoreAllCompareStack() {
+    if (this.compareStack.length === 0) return;
+    
+    const btn = document.getElementById('compare-stack-score-all');
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = '<span class="spinner"></span> Scoring...';
+    }
+    
+    try {
+      // Score each title
+      for (let i = 0; i < this.compareStack.length; i++) {
+        const item = this.compareStack[i];
+        if (item.score === null) {
+          const res = await fetch('/api/score', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ title: item.title })
+          });
+          const result = await res.json();
+          if (!result.error) {
+            this.compareStack[i].score = result.total || 0;
+          }
+        }
+      }
+      
+      // Save and re-render
+      this.saveCompareStack();
+      this.renderCompareStackItems();
+      
+      this.toast('All titles scored!', 'success');
+      
+      // Achievement
+      this.checkAchievement?.('compare_stack_scored');
+      
+    } catch (e) {
+      console.error('Error scoring compare stack:', e);
+      this.toast('Error scoring titles', 'error');
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = '✨ Score All';
+      }
+    }
+  }
+  
+  useCompareStackTitle(title) {
+    this.closeCompareStackModal();
+    this.switchTab('scorer');
+    
+    const input = document.getElementById('title-input');
+    if (input) {
+      input.value = title;
+      input.dispatchEvent(new Event('input'));
+      
+      setTimeout(() => {
+        document.getElementById('score-btn')?.click();
+      }, 100);
+    }
+  }
+  
+  useCompareStackBest() {
+    const scoredItems = this.compareStack.filter(item => item.score !== null);
+    if (scoredItems.length === 0) return;
+    
+    const bestScore = Math.max(...scoredItems.map(i => i.score));
+    const winner = this.compareStack.find(i => i.score === bestScore);
+    
+    if (winner) {
+      this.useCompareStackTitle(winner.title);
+      this.toast('Using best title!', 'success');
+    }
+  }
+  
+  saveAllCompareStack() {
+    if (this.compareStack.length === 0) return;
+    
+    let saved = 0;
+    this.compareStack.forEach(item => {
+      if (!this.isFavorite(item.title)) {
+        this.addToSwipeFile(item.title, 'Compare Stack Batch');
+        saved++;
+      }
+    });
+    
+    if (saved > 0) {
+      this.toast(`Saved ${saved} titles to Swipe File!`, 'success');
+    } else {
+      this.toast('All titles already in Swipe File', 'info');
+    }
   }
 }
 
@@ -22286,6 +22841,9 @@ window.addEventListener('appinstalled', () => {
     { id: 'use_bulk', name: 'Efficiency Expert', desc: 'Bulk score 10+ titles at once', icon: '📊', points: 15, rarity: 'uncommon', category: 'explorer', check: (d) => d.bulkScoreUsed >= 1 },
     { id: 'outlier-scanner', name: 'Outlier Hunter', desc: 'Scan trending for channel outliers', icon: '🚀', points: 20, rarity: 'uncommon', category: 'explorer', check: (d) => d.outlierScansRun >= 1 },
     { id: 'market_scout', name: 'Market Scout', desc: 'Scout the competitive landscape for a title', icon: '🔭', points: 20, rarity: 'uncommon', category: 'explorer', check: (d) => d.marketScoutUsed >= 1 },
+    { id: 'compare_stack_used', name: 'Title Collector', desc: 'Add titles to the compare stack', icon: '📊', points: 10, rarity: 'common', category: 'explorer', check: (d) => d.compareStackUsed >= 1 },
+    { id: 'compare_stack_5', name: 'Comparison Pro', desc: 'Collect 5+ titles in compare stack', icon: '📊', points: 20, rarity: 'uncommon', category: 'explorer', check: (d) => d.compareStack5 >= 1 },
+    { id: 'compare_stack_scored', name: 'Stack Scorer', desc: 'Score all titles in a compare stack', icon: '✨', points: 25, rarity: 'uncommon', category: 'explorer', check: (d) => d.compareStackScored >= 1 },
     
     // Challenge achievements
     { id: 'challenge_first', name: 'Challenger', desc: 'Complete your first daily challenge', icon: '🎯', points: 15, rarity: 'common', category: 'challenges', check: (d) => d.challengesCompleted >= 1 },

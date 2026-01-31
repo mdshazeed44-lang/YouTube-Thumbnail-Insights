@@ -1,5 +1,27 @@
 # YouTube Title Analyzer - Backlog
 
+## ✅ Quick Compare Stack (COMPLETED 2026-01-31)
+- ✅ Collect titles while browsing for side-by-side comparison
+- ✅ Floating widget shows count (bottom-right, appears when items added)
+- ✅ Click ➕ button on any Trending or Cross-Niche title to add to stack
+- ✅ Stack supports up to 8 titles
+- ✅ Toggle button switches between ➕ (add) and 📊 (in stack)
+- ✅ Click widget to open comparison modal
+- ✅ "Score All" button scores all titles in batch
+- ✅ Visual score bars with grades (A+ to F)
+- ✅ Pattern badges detected for each title (Numbers, Questions, Emojis, How-To, etc.)
+- ✅ Winner identification with trophy badge (🏆) when all scored
+- ✅ Summary stats: total titles, average score, best score
+- ✅ Individual title actions: Use in Scorer, Save to Swipe File, Copy, Remove
+- ✅ "Use Best Title" button loads winner into Scorer
+- ✅ "Save All" button adds all titles to Swipe File
+- ✅ Persists in localStorage across sessions
+- ✅ Command Palette integration (⌘K → "Compare Stack", "Clear Compare Stack")
+- ✅ 3 new achievements: Title Collector, Comparison Pro (5+ titles), Stack Scorer
+- ✅ Dark/light mode support
+- ✅ Mobile responsive design
+- Priority: MEDIUM — **DONE** — Streamlines the workflow of collecting and comparing multiple titles while browsing
+
 ## ✅ Scorer: Focus Mode (COMPLETED 2026-01-31)
 - ✅ Full-screen overlay with minimal UI for distraction-free title crafting
 - ✅ Real-time scoring as you type (debounced 400ms)
