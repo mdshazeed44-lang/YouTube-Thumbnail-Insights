@@ -1,5 +1,23 @@
 # YouTube Title Analyzer - Backlog
 
+## ✅ Tracker: Competitor Comparison Matrix (COMPLETED 2026-01-31)
+- ✅ New section in Tracker tab: "📊 Competitor Comparison Matrix"
+- ✅ Select 2-5 tracked channels via checkboxes for side-by-side comparison
+- ✅ Multi-select UI with channel thumbnails, names, selection count
+- ✅ Backend API: POST /api/channels/compare (fetches 15 videos per channel, analyzes patterns, returns metrics)
+- ✅ Comparison matrix table with metrics: Avg Title Score, Avg Length, Emoji %, Numbers %, Questions %, How-To %, Brackets %, CAPS %, Listicles %, Posts/Week, Avg Views
+- ✅ Crown emoji (👑) highlights the leader in each metric row
+- ✅ Color-coded values (green=high, yellow=medium, gray=low) for quick visual scanning
+- ✅ Quick Insights panel with AI-generated observations (who scores highest, who posts most, patterns no one is using)
+- ✅ Best Performing Titles section showing top videos across all compared channels with one-click actions (Score, Save, Watch)
+- ✅ Pattern detection for named patterns (How-To, Listicle, Question, Vs, Challenge, Review, Tutorial, Secret, etc.)
+- ✅ Posting frequency calculation (videos per week based on date range)
+- ✅ Updates dynamically when tracked channels change
+- ✅ Command Palette integration (⌘K → "Compare Competitors")
+- ✅ Mobile responsive design with horizontal scroll for matrix
+- ✅ Dark mode support
+- Priority: MEDIUM — **DONE** — Answers questions like "Which competitor uses emojis most?" and "Who has the best-scoring titles?" at a glance
+
 ## ✅ Trending: Quick Track Channel Button (COMPLETED 2026-01-31)
 - ✅ New "👀+" button on video cards for channels NOT already tracked
 - ✅ One-click tracking directly from Trending view (no tab switching needed)

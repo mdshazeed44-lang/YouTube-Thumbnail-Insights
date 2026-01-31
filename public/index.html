@@ -4934,6 +4934,63 @@
             </div>
           </div>
 
+          <!-- Competitor Comparison Matrix -->
+          <div id="competitor-compare-section" class="competitor-compare-section">
+            <div class="section-header">
+              <h3>📊 Competitor Comparison Matrix</h3>
+              <div class="section-actions">
+                <button id="run-comparison" class="btn primary" disabled>Compare Selected</button>
+              </div>
+            </div>
+            <p class="section-desc">Select 2-5 tracked channels to compare their title strategies side-by-side. See who leads in each metric.</p>
+            
+            <div id="compare-channel-select" class="compare-channel-select">
+              <div class="compare-select-hint">Select channels to compare:</div>
+              <div id="compare-channel-list" class="compare-channel-list">
+                <!-- Channel checkboxes rendered dynamically -->
+              </div>
+              <div class="compare-select-count"><span id="compare-selected-count">0</span>/5 selected</div>
+            </div>
+            
+            <div id="compare-loading" class="hidden">
+              <div class="loading-spinner"></div>
+              <p>Analyzing channels and comparing strategies...</p>
+            </div>
+            
+            <div id="compare-error" class="compare-error hidden"></div>
+            
+            <div id="compare-results" class="compare-results hidden">
+              <!-- Matrix header -->
+              <div class="compare-matrix-scroll">
+                <table class="compare-matrix">
+                  <thead id="compare-matrix-head">
+                    <!-- Channel headers -->
+                  </thead>
+                  <tbody id="compare-matrix-body">
+                    <!-- Metrics rows -->
+                  </tbody>
+                </table>
+              </div>
+              
+              <!-- Quick insights -->
+              <div id="compare-insights" class="compare-insights">
+                <h4>💡 Quick Insights</h4>
+                <div id="compare-insights-list" class="compare-insights-list"></div>
+              </div>
+              
+              <!-- Best performers -->
+              <div id="compare-best-videos" class="compare-best-videos">
+                <h4>🏆 Best Performing Titles</h4>
+                <div id="compare-best-list" class="compare-best-list"></div>
+              </div>
+            </div>
+            
+            <div id="compare-no-channels" class="empty-state hidden">
+              <p>👀 Track at least 2 channels to use the comparison feature.</p>
+              <p style="font-size: 0.85rem; opacity: 0.8;">Search and add channels above.</p>
+            </div>
+          </div>
+
           <!-- Niche Pattern Gap Analyzer -->
           <div id="niche-gaps-section" class="niche-gaps-section">
             <div class="section-header">

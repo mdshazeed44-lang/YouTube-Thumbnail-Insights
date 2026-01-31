@@ -10228,6 +10228,229 @@ app.get('/api/channels/:channelId/videos', async (req, res) => {
 });
 
 // ============================================
+// COMPETITOR COMPARISON MATRIX
+// ============================================
+
+app.post('/api/channels/compare', express.json(), async (req, res) => {
+  try {
+    if (!YOUTUBE_API_KEY) {
+      return res.status(500).json({ error: 'YouTube API key not configured' });
+    }
+
+    const { channelIds } = req.body;
+    
+    if (!channelIds || !Array.isArray(channelIds) || channelIds.length < 2) {
+      return res.status(400).json({ error: 'At least 2 channel IDs required' });
+    }
+    
+    if (channelIds.length > 5) {
+      return res.status(400).json({ error: 'Maximum 5 channels can be compared at once' });
+    }
+
+    const results = [];
+    
+    for (const channelId of channelIds) {
+      try {
+        // Get channel info from tracked channels cache first
+        const tracked = trackedChannels.find(c => c.id === channelId);
+        
+        // Fetch recent videos from channel
+        const channelUrl = `${YOUTUBE_API_BASE}/channels?part=contentDetails,snippet&id=${channelId}&key=${YOUTUBE_API_KEY}`;
+        trackQuota('channels.list');
+        const channelRes = await fetch(channelUrl);
+        const channelData = await channelRes.json();
+
+        if (!channelData.items || channelData.items.length === 0) {
+          results.push({ channelId, error: 'Channel not found' });
+          continue;
+        }
+
+        const channelInfo = channelData.items[0];
+        const uploadsPlaylistId = channelInfo.contentDetails.relatedPlaylists.uploads;
+
+        // Get last 15 videos
+        const videosUrl = `${YOUTUBE_API_BASE}/playlistItems?part=snippet&playlistId=${uploadsPlaylistId}&maxResults=15&key=${YOUTUBE_API_KEY}`;
+        trackQuota('playlistItems.list');
+        const videosRes = await fetch(videosUrl);
+        const videosData = await videosRes.json();
+
+        if (videosData.error || !videosData.items) {
+          results.push({ channelId, error: 'Failed to fetch videos' });
+          continue;
+        }
+
+        // Get video statistics
+        const videoIds = videosData.items.map(v => v.snippet.resourceId.videoId).join(',');
+        const statsUrl = `${YOUTUBE_API_BASE}/videos?part=statistics&id=${videoIds}&key=${YOUTUBE_API_KEY}`;
+        trackQuota('videos.list');
+        const statsRes = await fetch(statsUrl);
+        const statsData = await statsRes.json();
+
+        const statsMap = {};
+        (statsData.items || []).forEach(v => {
+          statsMap[v.id] = v.statistics;
+        });
+
+        // Build videos array with stats
+        const videos = videosData.items.map(item => {
+          const videoId = item.snippet.resourceId.videoId;
+          const stats = statsMap[videoId] || {};
+          return {
+            id: videoId,
+            title: item.snippet.title,
+            publishedAt: item.snippet.publishedAt,
+            viewCount: parseInt(stats.viewCount) || 0,
+            likeCount: parseInt(stats.likeCount) || 0
+          };
+        });
+
+        // Analyze patterns
+        const titles = videos.map(v => v.title);
+        const totalTitles = titles.length;
+        
+        // Pattern detection
+        let emojiCount = 0, numberCount = 0, questionCount = 0, howToCount = 0;
+        let bracketsCount = 0, capsCount = 0, listicleCount = 0, colonCount = 0;
+        let totalLength = 0, totalScore = 0;
+        const patternCounts = {};
+        
+        titles.forEach(title => {
+          totalLength += title.length;
+          
+          // Score the title
+          const scoreData = scoreTitleInternal(title);
+          totalScore += scoreData.score;
+          
+          // Pattern detection
+          if (/[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/u.test(title)) emojiCount++;
+          if (/\d/.test(title)) numberCount++;
+          if (/\?/.test(title)) questionCount++;
+          if (/how\s+to/i.test(title)) howToCount++;
+          if (/[\[\(].*[\]\)]/.test(title)) bracketsCount++;
+          if (/[A-Z]{3,}/.test(title)) capsCount++;
+          if (/^\d+\s+(things?|ways?|tips?|tricks?|reasons?|steps?|signs?|facts?|mistakes?|hacks?|secrets?|ideas?|methods?)/i.test(title)) listicleCount++;
+          if (/:/.test(title)) colonCount++;
+          
+          // Named patterns
+          const patterns = detectTitlePatterns(title);
+          patterns.forEach(p => {
+            patternCounts[p] = (patternCounts[p] || 0) + 1;
+          });
+        });
+
+        // Find best performing video
+        const bestVideo = videos.reduce((best, v) => (!best || v.viewCount > best.viewCount) ? v : best, null);
+        
+        // Calculate posting frequency (videos per week based on date range)
+        let postsPerWeek = 0;
+        if (videos.length >= 2) {
+          const newest = new Date(videos[0].publishedAt);
+          const oldest = new Date(videos[videos.length - 1].publishedAt);
+          const daySpan = Math.max(1, (newest - oldest) / (1000 * 60 * 60 * 24));
+          postsPerWeek = Math.round((videos.length / daySpan) * 7 * 10) / 10;
+        }
+
+        // Top patterns (sorted by frequency)
+        const topPatterns = Object.entries(patternCounts)
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 5)
+          .map(([pattern, count]) => ({ pattern, count, pct: Math.round(count / totalTitles * 100) }));
+
+        // Build result
+        results.push({
+          channelId,
+          name: channelInfo.snippet.title,
+          thumbnail: channelInfo.snippet.thumbnails.default?.url || channelInfo.snippet.thumbnails.medium?.url,
+          subscriberCount: tracked?.subscriberCount || null,
+          videosAnalyzed: totalTitles,
+          patterns: {
+            avgLength: Math.round(totalLength / totalTitles),
+            avgScore: Math.round(totalScore / totalTitles),
+            emoji: Math.round(emojiCount / totalTitles * 100),
+            numbers: Math.round(numberCount / totalTitles * 100),
+            questions: Math.round(questionCount / totalTitles * 100),
+            howTo: Math.round(howToCount / totalTitles * 100),
+            brackets: Math.round(bracketsCount / totalTitles * 100),
+            caps: Math.round(capsCount / totalTitles * 100),
+            listicle: Math.round(listicleCount / totalTitles * 100),
+            colons: Math.round(colonCount / totalTitles * 100)
+          },
+          topPatterns,
+          postsPerWeek,
+          lastPosted: videos[0]?.publishedAt || null,
+          bestVideo: bestVideo ? {
+            title: bestVideo.title,
+            views: bestVideo.viewCount,
+            id: bestVideo.id
+          } : null,
+          totalViews: videos.reduce((sum, v) => sum + v.viewCount, 0),
+          avgViews: Math.round(videos.reduce((sum, v) => sum + v.viewCount, 0) / totalTitles)
+        });
+
+      } catch (channelError) {
+        console.error(`Error analyzing channel ${channelId}:`, channelError);
+        results.push({ channelId, error: 'Failed to analyze channel' });
+      }
+    }
+
+    // Determine leaders for each metric
+    const leaders = {};
+    const metrics = ['avgLength', 'avgScore', 'emoji', 'numbers', 'questions', 'howTo', 'brackets', 'caps', 'listicle', 'postsPerWeek', 'avgViews'];
+    
+    metrics.forEach(metric => {
+      let maxVal = -1;
+      let leaderId = null;
+      results.forEach(r => {
+        if (r.error) return;
+        const val = metric === 'postsPerWeek' || metric === 'avgViews' ? r[metric] : r.patterns?.[metric];
+        if (val !== undefined && val > maxVal) {
+          maxVal = val;
+          leaderId = r.channelId;
+        }
+      });
+      if (leaderId && maxVal > 0) {
+        leaders[metric] = leaderId;
+      }
+    });
+
+    res.json({ 
+      channels: results,
+      leaders,
+      comparedAt: new Date().toISOString()
+    });
+
+  } catch (error) {
+    console.error('Channel comparison error:', error);
+    res.status(500).json({ error: 'Failed to compare channels' });
+  }
+});
+
+// Helper: Detect named patterns in a title
+function detectTitlePatterns(title) {
+  const patterns = [];
+  const t = title.toLowerCase();
+  
+  if (/how\s+to/i.test(title)) patterns.push('How-To');
+  if (/^\d+\s+(things?|ways?|tips?|tricks?|reasons?|steps?|signs?|facts?|mistakes?|hacks?|secrets?|ideas?|methods?)/i.test(title)) patterns.push('Listicle');
+  if (/\?$/.test(title)) patterns.push('Question');
+  if (/\bvs\.?\b|\bversus\b/i.test(title)) patterns.push('Vs');
+  if (/\bchallenge\b/i.test(title)) patterns.push('Challenge');
+  if (/\breview\b/i.test(title)) patterns.push('Review');
+  if (/\btutorial\b/i.test(title)) patterns.push('Tutorial');
+  if (/\bsecret\b|\brevealed?\b|\bexposed?\b/i.test(title)) patterns.push('Secret');
+  if (/\breaction\b/i.test(title)) patterns.push('Reaction');
+  if (/\bstory\b|\bstorytime\b/i.test(title)) patterns.push('Story');
+  if (/\bwarning\b|\bdon\'?t\b/i.test(title)) patterns.push('Warning');
+  if (/\bfinally\b/i.test(title)) patterns.push('Finally');
+  if (/\bnew\b|\bjust\s+dropped\b|\bbreaking\b/i.test(title)) patterns.push('News');
+  if (/20\d{2}|this\s+year/i.test(title)) patterns.push('Dated');
+  if (/\bhurry\b|\blimited\b|\blast\s+chance\b|\bnow\b|\btoday\b/i.test(title)) patterns.push('Urgency');
+  if (/\bi\s+(tried|tested|bought|made|spent|went)/i.test(title)) patterns.push('Personal');
+  
+  return patterns;
+}
+
+// ============================================
 // VIDEO TRANSCRIPT TITLE GENERATOR
 // ============================================
 

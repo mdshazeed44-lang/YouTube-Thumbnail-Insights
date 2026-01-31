@@ -700,6 +700,7 @@ class TitleAnalyzer {
       
       // Actions - Tracker
       { id: 'action-niche-gaps', name: 'Analyze Niche Gaps', desc: 'Find untapped patterns your competitors aren\'t using', icon: '🎯', category: 'Actions', action: () => { this.switchTab('tracker'); this.analyzeNicheGaps(); } },
+      { id: 'action-compare-competitors', name: 'Compare Competitors', desc: 'Side-by-side comparison of tracked channel strategies', icon: '📊', category: 'Actions', action: () => { this.switchTab('tracker'); document.getElementById('competitor-compare-section')?.scrollIntoView({ behavior: 'smooth' }); } },
       { id: 'action-competitor-activity', name: 'Check Competitor Activity', desc: 'See new videos from tracked channels', icon: '🔔', category: 'Actions', action: () => { this.switchTab('tracker'); this.checkCompetitorActivity(); document.getElementById('activity-monitor')?.classList.remove('collapsed'); } },
       { id: 'action-mark-activity-seen', name: 'Mark All Activity Seen', desc: 'Mark all competitor videos as seen', icon: '✓', category: 'Actions', action: () => { this.markAllActivitySeen(); } },
       
@@ -2490,6 +2491,10 @@ class TitleAnalyzer {
 
     // Niche Pattern Gap Analyzer
     document.getElementById('analyze-niche-gaps')?.addEventListener('click', () => this.analyzeNicheGaps());
+
+    // Competitor Comparison Matrix
+    document.getElementById('run-comparison')?.addEventListener('click', () => this.runCompetitorComparison());
+    this.setupCompetitorComparison();
 
     // Grade Report Card
     this.setupGradeReport();
@@ -18103,6 +18108,306 @@ Scored with YouTube Title Analyzer`;
   }
 
   // ============================================
+  // COMPETITOR COMPARISON MATRIX
+  // ============================================
+
+  setupCompetitorComparison() {
+    this.selectedCompareChannels = new Set();
+    this.updateCompareChannelList();
+  }
+
+  updateCompareChannelList() {
+    const listEl = document.getElementById('compare-channel-list');
+    const countEl = document.getElementById('compare-selected-count');
+    const btn = document.getElementById('run-comparison');
+    const noChannelsEl = document.getElementById('compare-no-channels');
+    const selectEl = document.getElementById('compare-channel-select');
+    
+    if (!listEl) return;
+    
+    // Check if we have tracked channels
+    if (!this.trackedChannels || this.trackedChannels.length < 2) {
+      noChannelsEl?.classList.remove('hidden');
+      selectEl?.classList.add('hidden');
+      return;
+    }
+    
+    noChannelsEl?.classList.add('hidden');
+    selectEl?.classList.remove('hidden');
+    
+    // Render channel selection items
+    listEl.innerHTML = this.trackedChannels.map(ch => `
+      <label class="compare-channel-item ${this.selectedCompareChannels.has(ch.id) ? 'selected' : ''}" data-channel-id="${ch.id}">
+        <input type="checkbox" ${this.selectedCompareChannels.has(ch.id) ? 'checked' : ''}>
+        <img class="compare-channel-thumb" src="${ch.thumbnail || ''}" alt="">
+        <span class="compare-channel-name">${this.escapeHtml(ch.title)}</span>
+      </label>
+    `).join('');
+    
+    // Add event listeners
+    listEl.querySelectorAll('.compare-channel-item').forEach(item => {
+      item.addEventListener('click', (e) => {
+        const checkbox = item.querySelector('input[type="checkbox"]');
+        const channelId = item.dataset.channelId;
+        
+        // Toggle unless clicking directly on checkbox (which toggles itself)
+        if (e.target !== checkbox) {
+          checkbox.checked = !checkbox.checked;
+        }
+        
+        if (checkbox.checked) {
+          if (this.selectedCompareChannels.size < 5) {
+            this.selectedCompareChannels.add(channelId);
+            item.classList.add('selected');
+          } else {
+            checkbox.checked = false;
+            this.toast('Maximum 5 channels can be compared', 'error');
+          }
+        } else {
+          this.selectedCompareChannels.delete(channelId);
+          item.classList.remove('selected');
+        }
+        
+        this.updateCompareUI();
+      });
+    });
+    
+    this.updateCompareUI();
+  }
+
+  updateCompareUI() {
+    const countEl = document.getElementById('compare-selected-count');
+    const btn = document.getElementById('run-comparison');
+    
+    const count = this.selectedCompareChannels.size;
+    if (countEl) countEl.textContent = count;
+    if (btn) {
+      btn.disabled = count < 2;
+      btn.textContent = count < 2 ? 'Select 2+ channels' : `Compare ${count} Channels`;
+    }
+  }
+
+  async runCompetitorComparison() {
+    const btn = document.getElementById('run-comparison');
+    const loadingEl = document.getElementById('compare-loading');
+    const resultsEl = document.getElementById('compare-results');
+    const errorEl = document.getElementById('compare-error');
+    
+    if (this.selectedCompareChannels.size < 2) {
+      this.toast('Select at least 2 channels to compare', 'error');
+      return;
+    }
+    
+    // Show loading
+    btn.disabled = true;
+    btn.textContent = 'Analyzing...';
+    loadingEl?.classList.remove('hidden');
+    resultsEl?.classList.add('hidden');
+    errorEl?.classList.add('hidden');
+    
+    try {
+      const res = await fetch('/api/channels/compare', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ channelIds: Array.from(this.selectedCompareChannels) })
+      });
+      
+      const data = await res.json();
+      
+      loadingEl?.classList.add('hidden');
+      
+      if (data.error) {
+        errorEl.textContent = data.error;
+        errorEl?.classList.remove('hidden');
+        return;
+      }
+      
+      this.renderComparisonResults(data);
+      resultsEl?.classList.remove('hidden');
+      
+      // Track achievement
+      if (window.achievementTracker) {
+        window.achievementTracker.trackFeatureUse('competitor-comparison');
+      }
+      
+      this.toast(`Compared ${data.channels.length} channels!`, 'success');
+      
+    } catch (e) {
+      console.error('Comparison failed:', e);
+      loadingEl?.classList.add('hidden');
+      errorEl.textContent = 'Failed to compare channels. Please try again.';
+      errorEl?.classList.remove('hidden');
+    } finally {
+      btn.disabled = false;
+      this.updateCompareUI();
+    }
+  }
+
+  renderComparisonResults(data) {
+    const channels = data.channels.filter(c => !c.error);
+    const leaders = data.leaders || {};
+    
+    if (channels.length < 2) {
+      document.getElementById('compare-error').textContent = 'Not enough channels could be analyzed.';
+      document.getElementById('compare-error').classList.remove('hidden');
+      return;
+    }
+    
+    // Render matrix header (channel names)
+    const thead = document.getElementById('compare-matrix-head');
+    thead.innerHTML = `
+      <tr>
+        <th class="metric-label">Metric</th>
+        ${channels.map(ch => `
+          <th class="channel-header">
+            <div class="compare-channel-header">
+              <img src="${ch.thumbnail || ''}" alt="">
+              <span class="channel-name" title="${this.escapeHtml(ch.name)}">${this.escapeHtml(ch.name)}</span>
+            </div>
+          </th>
+        `).join('')}
+      </tr>
+    `;
+    
+    // Metric rows
+    const metrics = [
+      { key: 'avgScore', label: '📊 Avg Title Score', unit: '', isPattern: true },
+      { key: 'avgLength', label: '📏 Avg Title Length', unit: ' chars', isPattern: true },
+      { key: 'emoji', label: '😀 Emoji Usage', unit: '%', isPattern: true },
+      { key: 'numbers', label: '🔢 Numbers', unit: '%', isPattern: true },
+      { key: 'questions', label: '❓ Questions', unit: '%', isPattern: true },
+      { key: 'howTo', label: '📝 How-To', unit: '%', isPattern: true },
+      { key: 'brackets', label: '📦 Brackets', unit: '%', isPattern: true },
+      { key: 'caps', label: '🔠 CAPS', unit: '%', isPattern: true },
+      { key: 'listicle', label: '📋 Listicles', unit: '%', isPattern: true },
+      { key: 'postsPerWeek', label: '📅 Posts/Week', unit: '', isPattern: false },
+      { key: 'avgViews', label: '👁️ Avg Views', unit: '', isPattern: false, format: 'number' }
+    ];
+    
+    const tbody = document.getElementById('compare-matrix-body');
+    tbody.innerHTML = metrics.map(metric => {
+      const cells = channels.map(ch => {
+        const val = metric.isPattern ? ch.patterns?.[metric.key] : ch[metric.key];
+        const isLeader = leaders[metric.key] === ch.channelId;
+        const displayVal = metric.format === 'number' ? this.formatNumber(val || 0) : (val || 0);
+        
+        // Determine value class
+        let valueClass = '';
+        if (metric.key === 'avgScore') {
+          valueClass = val >= 75 ? 'high' : val >= 60 ? 'medium' : 'low';
+        } else if (metric.isPattern && metric.key !== 'avgLength') {
+          valueClass = val >= 50 ? 'high' : val >= 25 ? 'medium' : 'low';
+        }
+        
+        return `<td class="${isLeader ? 'leader' : ''}"><span class="compare-value ${valueClass}">${displayVal}${metric.unit}</span></td>`;
+      }).join('');
+      
+      return `<tr><td class="metric-label">${metric.label}</td>${cells}</tr>`;
+    }).join('');
+    
+    // Generate insights
+    const insights = this.generateCompareInsights(channels, leaders);
+    const insightsEl = document.getElementById('compare-insights-list');
+    insightsEl.innerHTML = insights.map(insight => `
+      <div class="compare-insight">
+        <span class="insight-icon">${insight.icon}</span>
+        <span>${insight.text}</span>
+      </div>
+    `).join('');
+    
+    // Best performing videos
+    const bestList = document.getElementById('compare-best-list');
+    bestList.innerHTML = channels
+      .filter(ch => ch.bestVideo)
+      .sort((a, b) => (b.bestVideo?.views || 0) - (a.bestVideo?.views || 0))
+      .slice(0, 5)
+      .map(ch => `
+        <div class="compare-best-item">
+          <img src="${ch.thumbnail || ''}" alt="">
+          <div class="compare-best-info">
+            <div class="compare-best-channel">${this.escapeHtml(ch.name)}</div>
+            <div class="compare-best-title" title="${this.escapeHtml(ch.bestVideo.title)}">${this.escapeHtml(ch.bestVideo.title)}</div>
+          </div>
+          <div class="compare-best-views">${this.formatNumber(ch.bestVideo.views)} views</div>
+          <div class="compare-best-actions">
+            <button onclick="app.useInScorer('${this.escapeHtml(ch.bestVideo.title).replace(/'/g, "\\'")}'); app.switchTab('scorer');" title="Score this title">✨</button>
+            <button onclick="app.addToSwipeFile('${this.escapeHtml(ch.bestVideo.title).replace(/'/g, "\\'")}', '${this.escapeHtml(ch.name)}', 'Comparison')" title="Save to Swipe File">💾</button>
+            <button onclick="window.open('https://youtube.com/watch?v=${ch.bestVideo.id}', '_blank')" title="Watch on YouTube">▶️</button>
+          </div>
+        </div>
+      `).join('');
+  }
+
+  generateCompareInsights(channels, leaders) {
+    const insights = [];
+    
+    // Find the score leader
+    const scoreLeader = channels.find(c => c.channelId === leaders.avgScore);
+    if (scoreLeader) {
+      insights.push({
+        icon: '🏆',
+        text: `<strong>${this.escapeHtml(scoreLeader.name)}</strong> has the highest average title score (${scoreLeader.patterns.avgScore}/100)`
+      });
+    }
+    
+    // Find the views leader
+    const viewsLeader = channels.find(c => c.channelId === leaders.avgViews);
+    if (viewsLeader) {
+      insights.push({
+        icon: '👁️',
+        text: `<strong>${this.escapeHtml(viewsLeader.name)}</strong> gets the most views per video (${this.formatNumber(viewsLeader.avgViews)} avg)`
+      });
+    }
+    
+    // Find the most active poster
+    const postLeader = channels.find(c => c.channelId === leaders.postsPerWeek);
+    if (postLeader && postLeader.postsPerWeek > 0) {
+      insights.push({
+        icon: '📅',
+        text: `<strong>${this.escapeHtml(postLeader.name)}</strong> posts most frequently (${postLeader.postsPerWeek} videos/week)`
+      });
+    }
+    
+    // Pattern insights
+    const emojiLeader = channels.find(c => c.channelId === leaders.emoji);
+    if (emojiLeader && emojiLeader.patterns.emoji > 0) {
+      insights.push({
+        icon: '😀',
+        text: `<strong>${this.escapeHtml(emojiLeader.name)}</strong> uses emojis most (${emojiLeader.patterns.emoji}% of titles)`
+      });
+    }
+    
+    // Find the question asker
+    const questionLeader = channels.find(c => c.channelId === leaders.questions);
+    if (questionLeader && questionLeader.patterns.questions > 30) {
+      insights.push({
+        icon: '❓',
+        text: `<strong>${this.escapeHtml(questionLeader.name)}</strong> asks the most questions in titles (${questionLeader.patterns.questions}%)`
+      });
+    }
+    
+    // Patterns no one is using (opportunities)
+    const avgEmoji = channels.reduce((sum, c) => sum + (c.patterns?.emoji || 0), 0) / channels.length;
+    const avgBrackets = channels.reduce((sum, c) => sum + (c.patterns?.brackets || 0), 0) / channels.length;
+    
+    if (avgEmoji < 20) {
+      insights.push({
+        icon: '💡',
+        text: 'None of these competitors use emojis heavily — could be a differentiation opportunity'
+      });
+    }
+    
+    if (avgBrackets < 15) {
+      insights.push({
+        icon: '💡',
+        text: 'Brackets (context tags like [2024]) are underused — consider adding them for clarity'
+      });
+    }
+    
+    return insights.slice(0, 6);
+  }
+
+  // ============================================
   // NICHE PATTERN GAP ANALYZER
   // ============================================
   
@@ -18909,6 +19214,9 @@ Scored with YouTube Title Analyzer`;
       
       // Also refresh style channels for the Style Advisor
       this.loadStyleChannels();
+      
+      // Update comparison matrix channel list
+      this.updateCompareChannelList();
       
       // Update status bar
       this.updateStatusBar();
