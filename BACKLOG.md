@@ -1125,23 +1125,23 @@ Keep the tool 100% focused on YouTube titles.
 - ✅ Dark mode support
 - Priority: MEDIUM — **DONE** — Helps creators understand how different viewer mindsets perceive their titles
 
-## 🚧 Scorer: Tournament History 🏆 (IN PROGRESS)
+## ✅ Scorer: Tournament History 🏆 (COMPLETED 2026-01-31)
 **Feature:** Save and analyze results from your title tournaments
 
-- [ ] Save tournament results automatically when a champion is crowned
-- [ ] Store: all contestants, bracket progression, final standings, champion, date
-- [ ] View tournament history in a collapsible panel on Scorer tab
-- [ ] Stats panel: total tournaments run, most crowned champion, average contestants
-- [ ] Click any past tournament to view full bracket results
-- [ ] Re-run any historical tournament with same contestants
-- [ ] Export tournament history to Markdown
-- [ ] Delete individual tournaments
-- [ ] Included in full backup/restore system
-- [ ] Command Palette integration (⌘K → "Tournament History")
-- [ ] Achievement: "Tournament Historian" (run 5+ tournaments)
-- [ ] Mobile responsive design
-- [ ] Dark mode support
-Priority: MEDIUM — **IN PROGRESS**
+- ✅ Save tournament results automatically when a champion is crowned
+- ✅ Store: all contestants, bracket progression, final standings, champion, date
+- ✅ View tournament history in a collapsible panel on Scorer tab
+- ✅ Stats panel: total tournaments run, most crowned champion, average contestants
+- ✅ Click any past tournament to view full bracket results
+- ✅ Re-run any historical tournament with same contestants
+- ✅ Export tournament history to Markdown
+- ✅ Delete individual tournaments
+- ✅ Included in full backup/restore system
+- ✅ Command Palette integration (⌘K → "Tournament History")
+- ✅ Achievement: "Tournament Historian" (run 5+ tournaments)
+- ✅ Mobile responsive design
+- ✅ Dark mode support
+Priority: MEDIUM — **DONE**
 
 ---
 
