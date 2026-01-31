@@ -2217,8 +2217,27 @@ class TitleAnalyzer {
 
     // Deep-link support: /?tab=scorer
     const params = new URLSearchParams(window.location.search);
-    const initialTab = params.get('tab') || localStorage.getItem('yta_last_tab') || 'trending';
+    const initialTab = params.get('tab') || localStorage.getItem('yta_last_tab') || 'home';
     activateTab(initialTab);
+    
+    // Initialize home dashboard when home tab is active
+    if (initialTab === 'home') {
+      this.loadHomeDashboard();
+    }
+    
+    // Load home dashboard when switching to home tab
+    const originalActivate = activateTab;
+    const self = this;
+    document.querySelectorAll('.tab').forEach(tab => {
+      tab.removeEventListener('click', () => {});
+      tab.addEventListener('click', () => {
+        const tabId = tab.dataset.tab;
+        originalActivate(tabId);
+        if (tabId === 'home') {
+          self.loadHomeDashboard();
+        }
+      });
+    });
   }
 
   setupControls() {
@@ -28669,6 +28688,853 @@ window.addEventListener('appinstalled', () => {
     }
     
     console.log('🎯 Daily Goals loaded');
+  }
+  
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+
+// ============================================
+// HOME DASHBOARD - QUICK WINS
+// ============================================
+(function() {
+  'use strict';
+  
+  const TIPS = [
+    "Consistency beats perfection. Score at least one title daily to build your skills.",
+    "Study Title of the Day to develop pattern recognition instincts.",
+    "Your biggest blind spots often hold the biggest opportunities.",
+    "Track competitors to understand what works in your niche.",
+    "The best time to improve old titles is NOW. They're already indexed!",
+    "Patterns that are rising are more valuable than patterns that are fading.",
+    "Use the daily challenge to practice specific constraints.",
+    "High scores don't guarantee views, but they stack the odds in your favor.",
+    "A/B test your titles in the first 48 hours for maximum impact."
+  ];
+  
+  function formatDate(date) {
+    return date.toLocaleDateString('en-US', { 
+      weekday: 'long', 
+      year: 'numeric', 
+      month: 'long', 
+      day: 'numeric' 
+    });
+  }
+  
+  function getTimeAgo(timestamp) {
+    const now = Date.now();
+    const diff = now - timestamp;
+    const hours = Math.floor(diff / (1000 * 60 * 60));
+    if (hours < 1) return 'just now';
+    if (hours < 24) return `${hours}h ago`;
+    const days = Math.floor(hours / 24);
+    return `${days}d ago`;
+  }
+  
+  async function loadDashboard() {
+    console.log('🏠 Loading Home Dashboard...');
+    
+    // Set date
+    const dateEl = document.getElementById('home-date');
+    if (dateEl) {
+      dateEl.textContent = formatDate(new Date());
+    }
+    
+    // Set random tip
+    const tipEl = document.getElementById('home-tip-text');
+    if (tipEl) {
+      tipEl.textContent = TIPS[Math.floor(Math.random() * TIPS.length)];
+    }
+    
+    // Load all cards in parallel
+    await Promise.all([
+      loadQuickActions(),
+      loadPerformanceCard(),
+      loadGoalsCard(),
+      loadBlindSpotsCard(),
+      loadCompetitorCard(),
+      loadFruitCard(),
+      loadTitleOfDay(),
+      loadChallengeCard()
+    ]);
+    
+    console.log('🏠 Home Dashboard loaded');
+  }
+  
+  async function loadQuickActions() {
+    const content = document.getElementById('quick-actions-content');
+    const countBadge = document.getElementById('actions-count');
+    if (!content) return;
+    
+    const actions = [];
+    
+    // Check for title draft
+    try {
+      const draft = JSON.parse(localStorage.getItem('yta_title_draft') || '{}');
+      if (draft.text && draft.text.length > 5) {
+        actions.push({
+          icon: '✏️',
+          title: 'Continue your draft',
+          desc: `"${draft.text.substring(0, 30)}${draft.text.length > 30 ? '...' : ''}"`,
+          action: () => {
+            window.app?.switchTab('scorer');
+            const input = document.getElementById('title-input');
+            if (input) {
+              input.value = draft.text;
+              input.dispatchEvent(new Event('input'));
+            }
+          }
+        });
+      }
+    } catch {}
+    
+    // Check daily challenge status
+    try {
+      const challengeData = JSON.parse(localStorage.getItem('yta_daily_challenge') || '{}');
+      const today = new Date().toDateString();
+      if (!challengeData.completedDates?.includes(today)) {
+        actions.push({
+          icon: '🎮',
+          title: 'Complete today\'s challenge',
+          desc: 'Earn stars and extend your streak',
+          action: () => window.app?.switchTab('scorer')
+        });
+      }
+    } catch {}
+    
+    // Check daily goals
+    try {
+      const goalsData = JSON.parse(localStorage.getItem('yta_daily_goals') || '{}');
+      const today = new Date().toDateString();
+      const todayProgress = goalsData.progress?.[today] || { scored: 0, saved: 0, high: 0 };
+      const targets = goalsData.targets || { score: 3, save: 2, high: 80 };
+      
+      if (todayProgress.scored < targets.score) {
+        actions.push({
+          icon: '📝',
+          title: `Score ${targets.score - todayProgress.scored} more titles`,
+          desc: 'Keep your streak going',
+          action: () => {
+            window.app?.switchTab('scorer');
+            document.getElementById('title-input')?.focus();
+          }
+        });
+      }
+    } catch {}
+    
+    // Check competitor activity
+    try {
+      const seenVideos = JSON.parse(localStorage.getItem('yta_seen_activity') || '[]');
+      const trackedChannels = JSON.parse(localStorage.getItem('yta_tracked_channels') || '[]');
+      if (trackedChannels.length > 0) {
+        // Estimate new videos (rough check)
+        actions.push({
+          icon: '👀',
+          title: 'Check competitor activity',
+          desc: `${trackedChannels.length} channels tracked`,
+          action: () => window.app?.switchTab('tracker')
+        });
+      }
+    } catch {}
+    
+    // Check published titles that need updates
+    try {
+      const published = JSON.parse(localStorage.getItem('yta_published_titles') || '[]');
+      const lowScorers = published.filter(p => p.predictedScore && p.predictedScore < 70);
+      if (lowScorers.length > 0) {
+        actions.push({
+          icon: '🎯',
+          title: `Improve ${lowScorers.length} published titles`,
+          desc: 'Low-scoring titles can be optimized',
+          action: () => window.app?.switchTab('scorer')
+        });
+      }
+    } catch {}
+    
+    // Always offer browsing trending
+    if (actions.length < 3) {
+      actions.push({
+        icon: '🔥',
+        title: 'Browse trending titles',
+        desc: 'See what\'s working right now',
+        action: () => window.app?.switchTab('trending')
+      });
+    }
+    
+    // Render actions
+    if (countBadge) countBadge.textContent = actions.length;
+    
+    if (actions.length === 0) {
+      content.innerHTML = `
+        <div class="no-actions">
+          <span class="check-icon">✅</span>
+          <p>All caught up! Great work.</p>
+        </div>
+      `;
+      return;
+    }
+    
+    content.innerHTML = actions.slice(0, 5).map(action => `
+      <div class="quick-action-item" data-action="${actions.indexOf(action)}">
+        <div class="action-icon">${action.icon}</div>
+        <div class="action-text">
+          <strong>${action.title}</strong>
+          <span>${action.desc}</span>
+        </div>
+        <span class="action-arrow">→</span>
+      </div>
+    `).join('');
+    
+    // Add click handlers
+    content.querySelectorAll('.quick-action-item').forEach((item, idx) => {
+      item.addEventListener('click', () => actions[idx]?.action());
+    });
+  }
+  
+  async function loadPerformanceCard() {
+    const todayEl = document.getElementById('perf-today');
+    const weekEl = document.getElementById('perf-week');
+    const avgEl = document.getElementById('perf-avg');
+    const streakEl = document.getElementById('perf-streak');
+    const rankEl = document.getElementById('perf-rank');
+    
+    // Get score history
+    let history = [];
+    try {
+      history = JSON.parse(localStorage.getItem('yta_score_history') || '[]');
+    } catch {}
+    
+    const today = new Date().toDateString();
+    const weekAgo = Date.now() - (7 * 24 * 60 * 60 * 1000);
+    
+    const todayScores = history.filter(h => new Date(h.timestamp || h.date).toDateString() === today);
+    const weekScores = history.filter(h => (h.timestamp || new Date(h.date).getTime()) > weekAgo);
+    
+    if (todayEl) todayEl.textContent = todayScores.length;
+    if (weekEl) weekEl.textContent = weekScores.length;
+    
+    if (avgEl) {
+      if (weekScores.length > 0) {
+        const avg = Math.round(weekScores.reduce((s, h) => s + h.score, 0) / weekScores.length);
+        avgEl.textContent = avg;
+      } else {
+        avgEl.textContent = '--';
+      }
+    }
+    
+    // Streak from daily goals
+    if (streakEl) {
+      try {
+        const goalsData = JSON.parse(localStorage.getItem('yta_daily_goals') || '{}');
+        const streak = goalsData.streak || 0;
+        if (streak > 0) {
+          streakEl.classList.add('active');
+          streakEl.innerHTML = `
+            <span class="streak-icon">🔥</span>
+            <span class="streak-text">${streak} day${streak === 1 ? '' : 's'} streak!</span>
+          `;
+        } else {
+          streakEl.classList.remove('active');
+          streakEl.innerHTML = `
+            <span class="streak-icon">🔥</span>
+            <span class="streak-text">Start a streak today</span>
+          `;
+        }
+      } catch {
+        streakEl.innerHTML = `
+          <span class="streak-icon">🔥</span>
+          <span class="streak-text">Start a streak today</span>
+        `;
+      }
+    }
+    
+    // Achievement rank
+    if (rankEl) {
+      try {
+        const achievements = JSON.parse(localStorage.getItem('yta_achievements') || '{}');
+        const points = achievements.points || 0;
+        const ranks = [
+          { name: 'Novice', min: 0, icon: '🎖️' },
+          { name: 'Apprentice', min: 100, icon: '🥉' },
+          { name: 'Journeyman', min: 250, icon: '🥈' },
+          { name: 'Expert', min: 500, icon: '🥇' },
+          { name: 'Master', min: 1000, icon: '🏆' },
+          { name: 'Grandmaster', min: 2000, icon: '👑' },
+          { name: 'Legend', min: 5000, icon: '⭐' }
+        ];
+        
+        let currentRank = ranks[0];
+        let nextRank = ranks[1];
+        for (let i = 0; i < ranks.length; i++) {
+          if (points >= ranks[i].min) {
+            currentRank = ranks[i];
+            nextRank = ranks[i + 1] || null;
+          }
+        }
+        
+        const progress = nextRank 
+          ? Math.min(100, ((points - currentRank.min) / (nextRank.min - currentRank.min)) * 100)
+          : 100;
+        
+        rankEl.innerHTML = `
+          <span class="rank-badge">${currentRank.icon} ${currentRank.name}</span>
+          <div class="rank-progress">
+            <div class="rank-bar"><div class="rank-fill" style="width: ${progress}%"></div></div>
+            <span class="rank-text">${points} pts${nextRank ? ` / ${nextRank.min}` : ''}</span>
+          </div>
+        `;
+      } catch {}
+    }
+  }
+  
+  async function loadGoalsCard() {
+    const content = document.getElementById('goals-content');
+    const progressBadge = document.getElementById('goals-progress');
+    if (!content || !progressBadge) return;
+    
+    try {
+      const goalsData = JSON.parse(localStorage.getItem('yta_daily_goals') || '{}');
+      const today = new Date().toDateString();
+      const todayProgress = goalsData.progress?.[today] || { scored: 0, saved: 0, high: 0 };
+      const targets = goalsData.targets || { score: 3, save: 2, high: 80 };
+      
+      const goals = [
+        {
+          id: 'score',
+          text: `Score ${targets.score} titles`,
+          current: todayProgress.scored,
+          target: targets.score,
+          complete: todayProgress.scored >= targets.score
+        },
+        {
+          id: 'save',
+          text: `Save ${targets.save} to Swipe File`,
+          current: todayProgress.saved,
+          target: targets.save,
+          complete: todayProgress.saved >= targets.save
+        },
+        {
+          id: 'high',
+          text: `Score ${targets.high}+ on any title`,
+          current: todayProgress.high,
+          target: targets.high,
+          complete: todayProgress.high >= targets.high
+        }
+      ];
+      
+      const completed = goals.filter(g => g.complete).length;
+      progressBadge.textContent = `${completed}/3`;
+      if (completed === 3) {
+        progressBadge.classList.add('complete');
+      } else {
+        progressBadge.classList.remove('complete');
+      }
+      
+      content.innerHTML = goals.map(goal => `
+        <div class="goal-item${goal.complete ? ' complete' : ''}">
+          <span class="goal-check">${goal.complete ? '✓' : '○'}</span>
+          <span class="goal-text">${goal.text}</span>
+          <span class="goal-progress">${goal.id === 'high' ? (goal.current > 0 ? goal.current : '--') : `${goal.current}/${goal.target}`}</span>
+        </div>
+      `).join('');
+      
+    } catch {
+      content.innerHTML = `
+        <div class="goal-item">
+          <span class="goal-check">○</span>
+          <span class="goal-text">Score 3 titles</span>
+          <span class="goal-progress">0/3</span>
+        </div>
+      `;
+    }
+  }
+  
+  async function loadBlindSpotsCard() {
+    const content = document.getElementById('blindspots-content');
+    if (!content) return;
+    
+    try {
+      // Get user's pattern history
+      const history = JSON.parse(localStorage.getItem('yta_score_history') || '[]');
+      if (history.length < 5) {
+        content.innerHTML = `
+          <div class="no-blindspots">
+            <p>Score 5+ titles to see your blind spots</p>
+          </div>
+        `;
+        return;
+      }
+      
+      // Calculate user's pattern usage
+      const userPatterns = {
+        question: 0,
+        number: 0,
+        emoji: 0,
+        howTo: 0,
+        brackets: 0,
+        caps: 0
+      };
+      
+      history.forEach(h => {
+        const title = h.title || '';
+        if (/\?/.test(title)) userPatterns.question++;
+        if (/\d/.test(title)) userPatterns.number++;
+        if (/[\u{1F300}-\u{1F9FF}]/u.test(title)) userPatterns.emoji++;
+        if (/how to|tutorial|guide/i.test(title)) userPatterns.howTo++;
+        if (/[\[\(\{]/.test(title)) userPatterns.brackets++;
+        if (/[A-Z]{3,}/.test(title)) userPatterns.caps++;
+      });
+      
+      const total = history.length;
+      const userRates = {
+        question: (userPatterns.question / total) * 100,
+        number: (userPatterns.number / total) * 100,
+        emoji: (userPatterns.emoji / total) * 100,
+        howTo: (userPatterns.howTo / total) * 100,
+        brackets: (userPatterns.brackets / total) * 100,
+        caps: (userPatterns.caps / total) * 100
+      };
+      
+      // Typical trending benchmarks
+      const trendingBenchmarks = {
+        question: 25,
+        number: 45,
+        emoji: 20,
+        howTo: 15,
+        brackets: 30,
+        caps: 10
+      };
+      
+      const patternLabels = {
+        question: { name: 'Questions', icon: '❓', template: 'Why [TOPIC] is [OUTCOME]?' },
+        number: { name: 'Numbers', icon: '🔢', template: '7 [TOPIC] That Will [OUTCOME]' },
+        emoji: { name: 'Emojis', icon: '😀', template: '[TOPIC] 🔥 [BENEFIT]' },
+        howTo: { name: 'How-To', icon: '📚', template: 'How to [ACTION] in [TIME]' },
+        brackets: { name: 'Brackets', icon: '📦', template: '[TOPIC] (2024 Guide)' },
+        caps: { name: 'CAPS', icon: '🔠', template: 'THIS [TOPIC] Changed Everything' }
+      };
+      
+      // Find blind spots (trending - user > 15%)
+      const blindSpots = Object.entries(userRates)
+        .map(([pattern, rate]) => ({
+          pattern,
+          userRate: rate,
+          trendingRate: trendingBenchmarks[pattern],
+          gap: trendingBenchmarks[pattern] - rate,
+          ...patternLabels[pattern]
+        }))
+        .filter(b => b.gap > 10)
+        .sort((a, b) => b.gap - a.gap)
+        .slice(0, 3);
+      
+      if (blindSpots.length === 0) {
+        content.innerHTML = `
+          <div class="no-blindspots">
+            <span style="font-size: 1.5rem;">🎯</span>
+            <p>Great coverage! You're using trending patterns well.</p>
+          </div>
+        `;
+        return;
+      }
+      
+      content.innerHTML = blindSpots.map(spot => `
+        <div class="blindspot-item">
+          <span class="blindspot-pattern">${spot.icon}</span>
+          <div class="blindspot-info">
+            <strong>${spot.name}</strong>
+            <span>You: ${Math.round(spot.userRate)}% • Trending: ${spot.trendingRate}%</span>
+          </div>
+          <button class="blindspot-try" data-template="${encodeURIComponent(spot.template)}">Try it</button>
+        </div>
+      `).join('');
+      
+      // Add click handlers
+      content.querySelectorAll('.blindspot-try').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const template = decodeURIComponent(btn.dataset.template);
+          window.app?.switchTab('scorer');
+          const input = document.getElementById('title-input');
+          if (input) {
+            input.value = template;
+            input.dispatchEvent(new Event('input'));
+            // Select first placeholder
+            const match = template.match(/\[([^\]]+)\]/);
+            if (match) {
+              const start = template.indexOf(match[0]);
+              input.setSelectionRange(start, start + match[0].length);
+              input.focus();
+            }
+          }
+        });
+      });
+      
+    } catch (e) {
+      console.error('Blind spots error:', e);
+      content.innerHTML = `<div class="loading-placeholder">Could not load blind spots</div>`;
+    }
+  }
+  
+  async function loadCompetitorCard() {
+    const content = document.getElementById('competitor-content');
+    const alertBadge = document.getElementById('competitor-alert');
+    if (!content) return;
+    
+    try {
+      const trackedChannels = JSON.parse(localStorage.getItem('yta_tracked_channels') || '[]');
+      
+      if (trackedChannels.length === 0) {
+        content.innerHTML = `
+          <div class="no-competitors">
+            <p>No channels tracked yet</p>
+            <button class="btn secondary" onclick="window.app?.switchTab('tracker')">
+              👀 Start Tracking
+            </button>
+          </div>
+        `;
+        if (alertBadge) alertBadge.classList.add('hidden');
+        return;
+      }
+      
+      // Show tracked channel summary
+      const recent = trackedChannels.slice(0, 3);
+      content.innerHTML = `
+        <div class="competitor-summary">
+          <p style="margin: 0 0 0.75rem 0; font-size: 0.9rem;">
+            Tracking <strong>${trackedChannels.length}</strong> channel${trackedChannels.length === 1 ? '' : 's'}
+          </p>
+          ${recent.map(ch => `
+            <div class="competitor-item" data-channel-id="${ch.id}">
+              <img src="${ch.thumbnail || ''}" alt="" class="competitor-thumb" onerror="this.style.display='none'">
+              <div class="competitor-info">
+                <strong>${ch.name || ch.title}</strong>
+                <span>${ch.subscriberCount ? `${formatNumber(ch.subscriberCount)} subs` : 'View channel →'}</span>
+              </div>
+            </div>
+          `).join('')}
+          ${trackedChannels.length > 3 ? `<p style="margin: 0.5rem 0 0; font-size: 0.8rem; opacity: 0.7;">+${trackedChannels.length - 3} more</p>` : ''}
+        </div>
+      `;
+      
+      // Add click handlers
+      content.querySelectorAll('.competitor-item').forEach(item => {
+        item.addEventListener('click', () => window.app?.switchTab('tracker'));
+      });
+      
+      if (alertBadge) alertBadge.classList.add('hidden');
+      
+    } catch {
+      content.innerHTML = `<div class="loading-placeholder">Could not load competitors</div>`;
+    }
+  }
+  
+  function formatNumber(num) {
+    if (num >= 1000000) return (num / 1000000).toFixed(1) + 'M';
+    if (num >= 1000) return (num / 1000).toFixed(1) + 'K';
+    return num.toString();
+  }
+  
+  async function loadFruitCard() {
+    const content = document.getElementById('fruit-content');
+    if (!content) return;
+    
+    try {
+      const published = JSON.parse(localStorage.getItem('yta_published_titles') || '[]');
+      
+      if (published.length === 0) {
+        content.innerHTML = `
+          <div class="no-fruit">
+            <p>Mark some titles as published to see improvement opportunities</p>
+          </div>
+        `;
+        return;
+      }
+      
+      // Find low-scoring published titles
+      const lowScorers = published
+        .filter(p => p.predictedScore && p.predictedScore < 75)
+        .sort((a, b) => a.predictedScore - b.predictedScore)
+        .slice(0, 3);
+      
+      if (lowScorers.length === 0) {
+        content.innerHTML = `
+          <div class="no-fruit" style="color: #10b981;">
+            <span style="font-size: 1.5rem;">🎉</span>
+            <p>All your published titles score well!</p>
+          </div>
+        `;
+        return;
+      }
+      
+      content.innerHTML = lowScorers.map(item => `
+        <div class="fruit-item" data-title="${encodeURIComponent(item.title)}">
+          <div class="fruit-score">
+            <span class="current">${item.predictedScore}</span>
+            <span class="potential">+${Math.min(25, 95 - item.predictedScore)} possible</span>
+          </div>
+          <div class="fruit-info">
+            <strong>${item.title.substring(0, 40)}${item.title.length > 40 ? '...' : ''}</strong>
+            <span>Click to optimize</span>
+          </div>
+        </div>
+      `).join('');
+      
+      content.querySelectorAll('.fruit-item').forEach(item => {
+        item.addEventListener('click', () => {
+          const title = decodeURIComponent(item.dataset.title);
+          window.app?.switchTab('scorer');
+          const input = document.getElementById('title-input');
+          if (input) {
+            input.value = title;
+            input.dispatchEvent(new Event('input'));
+          }
+        });
+      });
+      
+    } catch {
+      content.innerHTML = `<div class="loading-placeholder">Could not load opportunities</div>`;
+    }
+  }
+  
+  async function loadTitleOfDay() {
+    const content = document.getElementById('totd-content');
+    if (!content) return;
+    
+    try {
+      // Check if we have trending data cached
+      const trendingCache = window.app?.videos || [];
+      
+      if (trendingCache.length === 0) {
+        content.innerHTML = `
+          <div class="totd-placeholder">
+            <p>Load trending to see Title of the Day</p>
+            <button class="btn secondary" onclick="window.app?.switchTab('trending'); window.app?.loadTrending?.();">
+              🔥 Load Trending
+            </button>
+          </div>
+        `;
+        return;
+      }
+      
+      // Select a good title based on various factors
+      const scoredTitles = trendingCache
+        .filter(v => v.title && v.title.length >= 30 && v.title.length <= 65)
+        .map(v => {
+          let score = 0;
+          const title = v.title;
+          // Good patterns
+          if (/\d/.test(title)) score += 2;
+          if (/\?/.test(title)) score += 2;
+          if (/[\[\(\{]/.test(title)) score += 1;
+          if (/how to|tutorial|guide/i.test(title)) score += 2;
+          // Optimal length
+          if (title.length >= 40 && title.length <= 60) score += 2;
+          // Has good engagement
+          if (v.viewCount > 100000) score += 1;
+          return { ...v, eduScore: score };
+        })
+        .sort((a, b) => b.eduScore - a.eduScore);
+      
+      // Use date as seed for consistent daily selection
+      const dateStr = new Date().toDateString();
+      const seed = dateStr.split('').reduce((a, c) => a + c.charCodeAt(0), 0);
+      const selectedIdx = seed % Math.min(5, scoredTitles.length);
+      const selected = scoredTitles[selectedIdx];
+      
+      if (!selected) {
+        content.innerHTML = `<div class="loading-placeholder">No suitable title found today</div>`;
+        return;
+      }
+      
+      // Generate "why it works" reasons
+      const reasons = [];
+      if (/\d/.test(selected.title)) reasons.push('Uses specific numbers for credibility');
+      if (/\?/.test(selected.title)) reasons.push('Question format creates curiosity');
+      if (/how to/i.test(selected.title)) reasons.push('How-to format signals clear value');
+      if (/[\[\(\{]/.test(selected.title)) reasons.push('Brackets add helpful context');
+      if (selected.title.length >= 40 && selected.title.length <= 60) reasons.push('Optimal length for search visibility');
+      
+      content.innerHTML = `
+        <div class="totd-title">${selected.title}</div>
+        <div class="totd-meta">
+          <span>📺 ${selected.channelTitle || 'Unknown'}</span>
+          <span>👁️ ${formatNumber(selected.viewCount || 0)} views</span>
+        </div>
+        ${reasons.length > 0 ? `
+          <div class="totd-reason">
+            <strong>💡 Why it works:</strong>
+            <p>${reasons.slice(0, 2).join('. ')}.</p>
+          </div>
+        ` : ''}
+        <div class="totd-actions">
+          <button class="btn secondary totd-score" data-title="${encodeURIComponent(selected.title)}">✨ Score</button>
+          <button class="btn secondary totd-save" data-title="${encodeURIComponent(selected.title)}">💾 Save</button>
+          <button class="btn secondary totd-copy" data-title="${encodeURIComponent(selected.title)}">📋 Copy</button>
+        </div>
+      `;
+      
+      // Add handlers
+      content.querySelector('.totd-score')?.addEventListener('click', (e) => {
+        const title = decodeURIComponent(e.target.dataset.title);
+        window.app?.switchTab('scorer');
+        const input = document.getElementById('title-input');
+        if (input) {
+          input.value = title;
+          input.dispatchEvent(new Event('input'));
+        }
+      });
+      
+      content.querySelector('.totd-save')?.addEventListener('click', (e) => {
+        const title = decodeURIComponent(e.target.dataset.title);
+        window.app?.addToSwipeFile?.(title, 'Home - Title of Day');
+        window.app?.toast?.('Saved to Swipe File!', 'success');
+      });
+      
+      content.querySelector('.totd-copy')?.addEventListener('click', (e) => {
+        const title = decodeURIComponent(e.target.dataset.title);
+        navigator.clipboard.writeText(title);
+        window.app?.toast?.('Copied!', 'success');
+      });
+      
+    } catch (e) {
+      console.error('TOTD error:', e);
+      content.innerHTML = `<div class="loading-placeholder">Could not load title of the day</div>`;
+    }
+  }
+  
+  async function loadChallengeCard() {
+    const content = document.getElementById('challenge-content');
+    const statusBadge = document.getElementById('challenge-status');
+    const topicEl = document.getElementById('challenge-topic');
+    const diffEl = document.getElementById('challenge-difficulty');
+    const startBtn = document.getElementById('start-challenge-btn');
+    
+    if (!content) return;
+    
+    try {
+      const challengeData = JSON.parse(localStorage.getItem('yta_daily_challenge') || '{}');
+      const today = new Date().toDateString();
+      
+      // Topics for random selection (seeded by date)
+      const topics = [
+        'productivity tips', 'cooking hacks', 'workout routine', 'travel vlog',
+        'tech review', 'gaming guide', 'music tutorial', 'art technique',
+        'life hack', 'money saving', 'DIY project', 'pet care', 'fashion tips',
+        'study method', 'car maintenance', 'home organization'
+      ];
+      
+      const seed = today.split('').reduce((a, c) => a + c.charCodeAt(0), 0);
+      const todaysTopic = topics[seed % topics.length];
+      const difficulty = ['easy', 'medium', 'hard'][seed % 3];
+      
+      if (topicEl) topicEl.textContent = `Create a title about: ${todaysTopic}`;
+      
+      if (diffEl) {
+        const stars = difficulty === 'easy' ? 1 : difficulty === 'medium' ? 2 : 3;
+        diffEl.innerHTML = Array(3).fill(0).map((_, i) => 
+          `<span class="star${i < stars ? '' : ' empty'}">★</span>`
+        ).join('');
+      }
+      
+      // Check completion status
+      if (challengeData.completedDates?.includes(today)) {
+        const todayResult = challengeData.history?.find(h => h.date === today);
+        if (statusBadge) {
+          statusBadge.textContent = `✓ ${todayResult?.stars || 0} stars`;
+          statusBadge.classList.add('complete');
+          statusBadge.classList.remove('in-progress');
+        }
+        if (startBtn) startBtn.textContent = 'View Results →';
+      } else if (challengeData.currentChallenge?.date === today) {
+        if (statusBadge) {
+          statusBadge.textContent = 'In progress';
+          statusBadge.classList.add('in-progress');
+          statusBadge.classList.remove('complete');
+        }
+        if (startBtn) startBtn.textContent = 'Continue →';
+      } else {
+        if (statusBadge) {
+          statusBadge.textContent = 'Not started';
+          statusBadge.classList.remove('complete', 'in-progress');
+        }
+        if (startBtn) startBtn.textContent = 'Start Challenge →';
+      }
+      
+      // Start button handler
+      if (startBtn) {
+        startBtn.onclick = () => window.app?.switchTab('scorer');
+      }
+      
+    } catch {
+      if (content) content.innerHTML = `<div class="loading-placeholder">Could not load challenge</div>`;
+    }
+  }
+  
+  // Refresh button handler
+  function setupRefresh() {
+    const refreshBtn = document.getElementById('home-refresh');
+    if (refreshBtn) {
+      refreshBtn.addEventListener('click', async () => {
+        refreshBtn.classList.add('spinning');
+        await loadDashboard();
+        setTimeout(() => refreshBtn.classList.remove('spinning'), 500);
+      });
+    }
+  }
+  
+  // Expose load function globally
+  window.loadHomeDashboard = loadDashboard;
+  
+  // Add to TitleAnalyzer class
+  if (window.TitleAnalyzer) {
+    window.TitleAnalyzer.prototype.loadHomeDashboard = loadDashboard;
+  }
+  
+  // Initialize
+  function init() {
+    setupRefresh();
+    
+    // Add to command palette
+    if (window.commandPaletteCommands) {
+      window.commandPaletteCommands.unshift({
+        id: 'nav-home',
+        name: 'Go to Home',
+        desc: 'Quick Wins Dashboard',
+        icon: '🏠',
+        category: 'Navigation',
+        shortcut: ['⌘', 'H'],
+        action: () => {
+          window.app?.switchTab('home');
+          loadDashboard();
+        }
+      });
+      window.commandPaletteCommands.push({
+        id: 'quick-wins',
+        name: 'Quick Wins',
+        desc: 'See personalized action items',
+        icon: '⚡',
+        category: 'Quick Tools',
+        action: () => {
+          window.app?.switchTab('home');
+          loadDashboard();
+        }
+      });
+      window.commandPaletteCommands.push({
+        id: 'refresh-dashboard',
+        name: 'Refresh Dashboard',
+        desc: 'Update all dashboard cards',
+        icon: '🔄',
+        category: 'Actions',
+        action: () => {
+          window.app?.switchTab('home');
+          loadDashboard();
+        }
+      });
+    }
+    
+    console.log('🏠 Home Dashboard ready');
   }
   
   if (document.readyState === 'loading') {

@@ -1,5 +1,44 @@
 # YouTube Title Analyzer - Backlog
 
+## 🚧 Dashboard: Quick Wins Home Tab 🏠 (IN PROGRESS)
+**Feature:** A new "Home" tab that gives users immediate, personalized action items every time they open the app
+
+**Problem:** With 8 tabs and dozens of features, new users face analysis paralysis. Even experienced users need to check multiple places to know what to do next.
+
+**Solution:** A dashboard that aggregates insights and suggests 3-5 actionable next steps:
+
+- [ ] New "🏠 Home" tab as first/default tab
+- [ ] **Today's Quick Actions** panel - personalized suggestions:
+  - Daily Challenge status (not started / in progress / complete with stars)
+  - "X new competitor videos to review" (from Activity Monitor)
+  - "Your draft is waiting" (if title draft exists)
+  - "Continue your streak" (if goals not complete)
+- [ ] **Performance Snapshot** card:
+  - Titles scored today / this week with trend arrow
+  - Current streak + daily goals progress mini-bars
+  - Achievement rank + points to next level
+- [ ] **Blind Spots Alert** (from Pattern Coach):
+  - Top 2-3 trending patterns you underuse
+  - One-click "Try it" to load template in Scorer
+- [ ] **Competitor Alert** card:
+  - Count of new videos from tracked channels (last 24h)
+  - Outlier performers if detected
+  - Quick link to Tracker tab
+- [ ] **Low-Hanging Fruit** card (if Published Titles tracked):
+  - 2-3 lowest-scoring published titles
+  - Potential improvement points
+  - One-click to optimize
+- [ ] **Title of the Day** relocated here (optional, can keep in Trending too)
+- [ ] Refresh button to update all cards
+- [ ] "Dismiss for today" on individual cards
+- [ ] Smooth loading states for async data
+- [ ] Command Palette integration (⌘K → "Go Home", "Quick Wins")
+- [ ] Mobile responsive grid layout
+- [ ] Dark mode support
+Priority: HIGH — Makes the app immediately actionable instead of overwhelming
+
+---
+
 ## ✅ Scorer: Activity Heatmap 🗓️ (COMPLETED 2026-01-31)
 **Feature:** GitHub-style contribution graph showing title-scoring activity over time
 

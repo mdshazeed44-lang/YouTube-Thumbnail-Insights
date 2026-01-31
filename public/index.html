@@ -35,7 +35,8 @@
     </header>
 
     <nav class="tabs">
-      <button class="tab active" data-tab="trending">🔥 Trending</button>
+      <button class="tab active" data-tab="home">🏠 Home</button>
+      <button class="tab" data-tab="trending">🔥 Trending</button>
       <button class="tab" data-tab="crossniche">🌐 Cross-Niche</button>
       <button class="tab" data-tab="analysis">📈 Analysis</button>
       <button class="tab" data-tab="scorer">✨ Score Title</button>
@@ -46,8 +47,153 @@
     </nav>
 
     <main class="content">
+      <!-- Home/Dashboard Tab -->
+      <section id="home" class="tab-content active">
+        <div class="home-dashboard">
+          <div class="home-header">
+            <h2>👋 Welcome back!</h2>
+            <p class="home-date" id="home-date"></p>
+            <button id="home-refresh" class="btn-icon" title="Refresh dashboard">🔄</button>
+          </div>
+
+          <div class="home-grid">
+            <!-- Quick Actions Card -->
+            <div class="home-card quick-actions-card">
+              <div class="card-header">
+                <h3>⚡ Quick Actions</h3>
+                <span class="card-badge" id="actions-count">0</span>
+              </div>
+              <div class="card-content" id="quick-actions-content">
+                <div class="loading-placeholder">Loading suggestions...</div>
+              </div>
+            </div>
+
+            <!-- Performance Snapshot Card -->
+            <div class="home-card performance-card">
+              <div class="card-header">
+                <h3>📊 Your Progress</h3>
+              </div>
+              <div class="card-content" id="performance-content">
+                <div class="perf-stats">
+                  <div class="perf-stat">
+                    <span class="perf-number" id="perf-today">0</span>
+                    <span class="perf-label">Today</span>
+                  </div>
+                  <div class="perf-stat">
+                    <span class="perf-number" id="perf-week">0</span>
+                    <span class="perf-label">This Week</span>
+                  </div>
+                  <div class="perf-stat">
+                    <span class="perf-number" id="perf-avg">--</span>
+                    <span class="perf-label">Avg Score</span>
+                  </div>
+                </div>
+                <div class="perf-streak" id="perf-streak">
+                  <span class="streak-icon">🔥</span>
+                  <span class="streak-text">No active streak</span>
+                </div>
+                <div class="perf-rank" id="perf-rank">
+                  <span class="rank-badge">🎖️ Novice</span>
+                  <div class="rank-progress">
+                    <div class="rank-bar"><div class="rank-fill" style="width: 0%"></div></div>
+                    <span class="rank-text">0 pts</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Daily Goals Card -->
+            <div class="home-card goals-card">
+              <div class="card-header">
+                <h3>🎯 Daily Goals</h3>
+                <span class="card-badge goals-badge" id="goals-progress">0/3</span>
+              </div>
+              <div class="card-content" id="goals-content">
+                <div class="goal-item" id="goal-score">
+                  <span class="goal-check">○</span>
+                  <span class="goal-text">Score 3 titles</span>
+                  <span class="goal-progress">0/3</span>
+                </div>
+                <div class="goal-item" id="goal-save">
+                  <span class="goal-check">○</span>
+                  <span class="goal-text">Save 2 to Swipe File</span>
+                  <span class="goal-progress">0/2</span>
+                </div>
+                <div class="goal-item" id="goal-high">
+                  <span class="goal-check">○</span>
+                  <span class="goal-text">Score 80+ on any title</span>
+                  <span class="goal-progress">--</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Blind Spots Alert Card -->
+            <div class="home-card blindspots-card">
+              <div class="card-header">
+                <h3>🎯 Blind Spots</h3>
+                <span class="card-subtitle">Patterns you're missing</span>
+              </div>
+              <div class="card-content" id="blindspots-content">
+                <div class="loading-placeholder">Analyzing your patterns...</div>
+              </div>
+            </div>
+
+            <!-- Competitor Alert Card -->
+            <div class="home-card competitor-card">
+              <div class="card-header">
+                <h3>👀 Competitor Activity</h3>
+                <span class="card-badge alert-badge hidden" id="competitor-alert">0 new</span>
+              </div>
+              <div class="card-content" id="competitor-content">
+                <div class="loading-placeholder">Checking tracked channels...</div>
+              </div>
+            </div>
+
+            <!-- Low-Hanging Fruit Card -->
+            <div class="home-card fruit-card">
+              <div class="card-header">
+                <h3>🍎 Low-Hanging Fruit</h3>
+                <span class="card-subtitle">Easy wins</span>
+              </div>
+              <div class="card-content" id="fruit-content">
+                <div class="loading-placeholder">Scanning for opportunities...</div>
+              </div>
+            </div>
+
+            <!-- Title of the Day Card -->
+            <div class="home-card totd-card">
+              <div class="card-header">
+                <h3>🌟 Title of the Day</h3>
+              </div>
+              <div class="card-content" id="totd-content">
+                <div class="loading-placeholder">Finding today's best title...</div>
+              </div>
+            </div>
+
+            <!-- Daily Challenge Card -->
+            <div class="home-card challenge-card">
+              <div class="card-header">
+                <h3>🎮 Daily Challenge</h3>
+                <span class="card-badge challenge-badge" id="challenge-status">Not started</span>
+              </div>
+              <div class="card-content" id="challenge-content">
+                <div class="challenge-preview">
+                  <p class="challenge-topic" id="challenge-topic">Loading today's topic...</p>
+                  <div class="challenge-difficulty" id="challenge-difficulty"></div>
+                </div>
+                <button class="btn primary challenge-start-btn" id="start-challenge-btn">Start Challenge →</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="home-footer">
+            <p class="home-tip">💡 <strong>Tip:</strong> <span id="home-tip-text">Consistency beats perfection. Score at least one title daily to build your skills.</span></p>
+          </div>
+        </div>
+      </section>
+
       <!-- Trending Tab -->
-      <section id="trending" class="tab-content active">
+      <section id="trending" class="tab-content">
         <div class="controls">
           <div class="control-group">
             <label for="region">Region</label>
@@ -5401,29 +5547,25 @@
 
     <!-- Mobile Bottom Navigation -->
     <nav class="mobile-nav" id="mobile-nav">
-      <button class="mobile-nav-item active" data-tab="trending">
+      <button class="mobile-nav-item active" data-tab="home">
+        <span class="nav-icon">🏠</span>
+        <span class="nav-label">Home</span>
+      </button>
+      <button class="mobile-nav-item" data-tab="trending">
         <span class="nav-icon">🔥</span>
         <span class="nav-label">Trending</span>
-      </button>
-      <button class="mobile-nav-item" data-tab="crossniche">
-        <span class="nav-icon">🌐</span>
-        <span class="nav-label">Cross-Niche</span>
       </button>
       <button class="mobile-nav-item" data-tab="scorer">
         <span class="nav-icon">✨</span>
         <span class="nav-label">Score</span>
       </button>
-      <button class="mobile-nav-item" data-tab="generator">
-        <span class="nav-icon">🎬</span>
-        <span class="nav-label">Generate</span>
+      <button class="mobile-nav-item" data-tab="swipefile">
+        <span class="nav-icon">📚</span>
+        <span class="nav-label">Swipe</span>
       </button>
       <button class="mobile-nav-item" data-tab="tracker">
         <span class="nav-icon">👀</span>
         <span class="nav-label">Track</span>
-      </button>
-      <button class="mobile-nav-item" data-tab="optimizer">
-        <span class="nav-icon">🔧</span>
-        <span class="nav-label">Optimize</span>
       </button>
     </nav>
   </div>
