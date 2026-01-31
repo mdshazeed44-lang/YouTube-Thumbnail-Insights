@@ -16070,6 +16070,301 @@ function generateScoreStory(title, data) {
 }
 
 // ============================================
+// CONTENT SAFETY SCANNER
+// ============================================
+
+// Words/phrases that may trigger YouTube's content moderation
+const SAFETY_CATEGORIES = {
+  demonetization: {
+    high: [
+      'kill', 'murder', 'dead body', 'suicide', 'self harm', 'massacre', 'terrorist', 'terrorism',
+      'cocaine', 'heroin', 'meth', 'crack', 'overdose', 'drug deal',
+      'porn', 'xxx', 'nude', 'naked', 'sex tape', 'onlyfans',
+      'school shooting', 'bomb threat', 'mass shooting'
+    ],
+    medium: [
+      'gun', 'weapon', 'shooting', 'shot', 'blood', 'gore', 'violent', 'violence',
+      'weed', 'marijuana', 'cannabis', 'stoned', 'high', 'drunk', 'alcohol',
+      'sexy', 'hot girl', 'hot guy', 'strip', 'bikini', 'thirst trap',
+      'scam', 'pyramid scheme', 'get rich quick', 'make money fast',
+      'hate', 'racist', 'slur', 'offensive'
+    ],
+    low: [
+      'die', 'death', 'dying', 'killed', 'destroy', 'destroyed', 'war', 'fight', 'fighting',
+      'beer', 'wine', 'vodka', 'whiskey', 'cocktail',
+      'controversial', 'banned', 'illegal', 'arrested', 'jail', 'prison',
+      'angry', 'rage', 'furious', 'pissed'
+    ]
+  },
+  ageRestriction: {
+    high: [
+      'nsfw', '18+', 'adult only', 'explicit', 'uncensored', 'graphic',
+      'gore', 'mutilation', 'torture', 'abuse'
+    ],
+    medium: [
+      'mature', 'warning', 'viewer discretion', 'not for kids', 'inappropriate',
+      'scary', 'horror', 'terrifying', 'nightmare', 'disturbing'
+    ],
+    low: [
+      'creepy', 'dark', 'twisted', 'messed up', 'crazy', 'insane',
+      'wtf', 'omg'
+    ]
+  },
+  limitedAds: {
+    high: [
+      'prank gone wrong', 'exposed', 'scandal', 'leaked', 'cheating',
+      'drama', 'beef', 'cancelled', 'canceled'
+    ],
+    medium: [
+      'controversy', 'truth about', 'dark side', 'secrets', 'lies',
+      'clickbait', 'fake', 'fraud', 'con artist'
+    ],
+    low: [
+      'roast', 'diss', 'call out', 'rant', 'complaint', 'worst'
+    ]
+  }
+};
+
+// Safe alternative suggestions
+const SAFE_ALTERNATIVES = {
+  'kill': ['defeat', 'eliminate', 'overcome', 'beat'],
+  'dead': ['eliminated', 'game over', 'finished'],
+  'die': ['fail', 'lose', 'end'],
+  'death': ['end', 'finale', 'conclusion'],
+  'murder': ['mystery', 'crime', 'thriller'],
+  'gun': ['weapon', 'gear', 'tool'],
+  'shot': ['captured', 'filmed', 'recorded'],
+  'blood': ['intense', 'dramatic', 'epic'],
+  'violent': ['intense', 'action-packed', 'extreme'],
+  'weed': ['herbs', 'plants', 'greens'],
+  'drunk': ['tipsy', 'buzzed', 'celebrating'],
+  'beer': ['drinks', 'beverages', 'refreshments'],
+  'sexy': ['attractive', 'stylish', 'stunning'],
+  'hot': ['trending', 'popular', 'fire'],
+  'scam': ['scheme', 'trick', 'deception'],
+  'hate': ['dislike', 'criticism', 'issues with'],
+  'exposed': ['revealed', 'uncovered', 'discovered'],
+  'drama': ['situation', 'story', 'news'],
+  'beef': ['disagreement', 'conflict', 'feud'],
+  'cancelled': ['called out', 'criticized', 'discussed'],
+  'controversial': ['debated', 'discussed', 'polarizing'],
+  'prank': ['surprise', 'joke', 'experiment'],
+  'scary': ['spooky', 'thrilling', 'suspenseful'],
+  'horror': ['thriller', 'suspense', 'chilling'],
+  'crazy': ['wild', 'unbelievable', 'incredible'],
+  'insane': ['amazing', 'mind-blowing', 'incredible'],
+  'worst': ['biggest mistakes', 'things to avoid', 'what not to do']
+};
+
+app.post('/api/content-safety', express.json(), (req, res) => {
+  try {
+    const { title } = req.body;
+    
+    if (!title || title.trim().length < 3) {
+      return res.status(400).json({ error: 'Title required (min 3 characters)' });
+    }
+    
+    const titleLower = title.toLowerCase();
+    const issues = [];
+    let safetyScore = 100;
+    
+    // Check each category
+    const categoryResults = {};
+    
+    for (const [category, levels] of Object.entries(SAFETY_CATEGORIES)) {
+      categoryResults[category] = { score: 100, issues: [] };
+      
+      for (const [severity, words] of Object.entries(levels)) {
+        for (const word of words) {
+          // Use word boundary check for better accuracy
+          const regex = new RegExp(`\\b${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'i');
+          if (regex.test(titleLower)) {
+            const penalty = severity === 'high' ? 30 : severity === 'medium' ? 15 : 5;
+            categoryResults[category].score -= penalty;
+            
+            // Find safe alternatives
+            const wordKey = word.split(' ')[0]; // Get first word for alternatives lookup
+            const alternatives = SAFE_ALTERNATIVES[wordKey] || [];
+            
+            const issue = {
+              word,
+              severity,
+              category,
+              penalty,
+              explanation: getSafetyExplanation(word, category, severity),
+              alternatives: alternatives.length > 0 ? alternatives : getSuggestedAlternatives(word)
+            };
+            
+            categoryResults[category].issues.push(issue);
+            issues.push(issue);
+          }
+        }
+      }
+      
+      // Clamp score to 0-100
+      categoryResults[category].score = Math.max(0, categoryResults[category].score);
+    }
+    
+    // Calculate overall safety score (weighted average)
+    safetyScore = Math.round(
+      (categoryResults.demonetization.score * 0.5) +
+      (categoryResults.ageRestriction.score * 0.3) +
+      (categoryResults.limitedAds.score * 0.2)
+    );
+    
+    // Determine overall status
+    let status, statusEmoji, statusColor;
+    if (safetyScore >= 90) {
+      status = 'Safe';
+      statusEmoji = '✅';
+      statusColor = 'green';
+    } else if (safetyScore >= 70) {
+      status = 'Caution';
+      statusEmoji = '⚠️';
+      statusColor = 'yellow';
+    } else if (safetyScore >= 50) {
+      status = 'Risk';
+      statusEmoji = '🟠';
+      statusColor = 'orange';
+    } else {
+      status = 'High Risk';
+      statusEmoji = '🔴';
+      statusColor = 'red';
+    }
+    
+    // Generate recommendations
+    const recommendations = [];
+    
+    if (issues.length === 0) {
+      recommendations.push({
+        type: 'success',
+        text: 'Your title appears safe for monetization and all audiences.'
+      });
+    } else {
+      // Group by severity
+      const highSeverity = issues.filter(i => i.severity === 'high');
+      const mediumSeverity = issues.filter(i => i.severity === 'medium');
+      
+      if (highSeverity.length > 0) {
+        recommendations.push({
+          type: 'critical',
+          text: `High-risk words detected: "${highSeverity.map(i => i.word).join('", "')}". Consider replacing to avoid demonetization.`
+        });
+      }
+      
+      if (mediumSeverity.length > 0) {
+        recommendations.push({
+          type: 'warning',
+          text: `Moderate-risk words: "${mediumSeverity.map(i => i.word).join('", "')}". These may limit ad revenue.`
+        });
+      }
+      
+      // Add context-specific advice
+      if (categoryResults.demonetization.score < 70) {
+        recommendations.push({
+          type: 'tip',
+          text: 'Consider focusing on the positive outcome rather than negative aspects to improve monetization chances.'
+        });
+      }
+      
+      if (categoryResults.ageRestriction.score < 70) {
+        recommendations.push({
+          type: 'tip',
+          text: 'Softer language could help reach younger audiences and avoid age-restrictions.'
+        });
+      }
+    }
+    
+    // Generate a safe version of the title
+    let safeVersion = title;
+    for (const issue of issues.filter(i => i.severity === 'high' || i.severity === 'medium')) {
+      if (issue.alternatives.length > 0) {
+        const regex = new RegExp(`\\b${issue.word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`, 'gi');
+        safeVersion = safeVersion.replace(regex, issue.alternatives[0]);
+      }
+    }
+    
+    res.json({
+      safetyScore,
+      status,
+      statusEmoji,
+      statusColor,
+      categories: {
+        demonetization: {
+          score: categoryResults.demonetization.score,
+          label: 'Monetization',
+          description: 'Risk of limited or no ads',
+          issues: categoryResults.demonetization.issues
+        },
+        ageRestriction: {
+          score: categoryResults.ageRestriction.score,
+          label: 'Age Restriction',
+          description: 'Risk of 18+ age-gating',
+          issues: categoryResults.ageRestriction.issues
+        },
+        limitedAds: {
+          score: categoryResults.limitedAds.score,
+          label: 'Ad Suitability',
+          description: 'Risk of limited advertiser interest',
+          issues: categoryResults.limitedAds.issues
+        }
+      },
+      issues,
+      recommendations,
+      safeVersion: safeVersion !== title ? safeVersion : null,
+      issueCount: issues.length
+    });
+    
+  } catch (error) {
+    console.error('Content safety scan error:', error);
+    res.status(500).json({ error: 'Safety scan failed' });
+  }
+});
+
+function getSafetyExplanation(word, category, severity) {
+  const explanations = {
+    demonetization: {
+      high: `"${word}" is likely to trigger YouTube's automated content moderation and result in no ads being shown.`,
+      medium: `"${word}" may cause YouTube to show limited ads or mark content as not suitable for all advertisers.`,
+      low: `"${word}" might flag content for review but typically doesn't cause major issues.`
+    },
+    ageRestriction: {
+      high: `"${word}" will likely trigger age-restriction, hiding your video from viewers under 18.`,
+      medium: `"${word}" may result in your video being marked for mature audiences.`,
+      low: `"${word}" could potentially flag content but usually doesn't restrict access.`
+    },
+    limitedAds: {
+      high: `"${word}" makes brands hesitant to advertise, significantly reducing ad revenue potential.`,
+      medium: `"${word}" may limit which brands are willing to advertise on your content.`,
+      low: `"${word}" might slightly reduce advertiser interest but impact is usually minimal.`
+    }
+  };
+  
+  return explanations[category]?.[severity] || `"${word}" may affect your content's visibility or monetization.`;
+}
+
+function getSuggestedAlternatives(word) {
+  // Generate generic alternatives based on word type
+  const genericAlternatives = {
+    negative: ['challenging', 'difficult', 'tough'],
+    violent: ['intense', 'action-packed', 'extreme'],
+    controversial: ['discussed', 'debated', 'trending'],
+    explicit: ['uncensored', 'real', 'honest']
+  };
+  
+  // Try to match word to a category
+  const negativeWords = ['bad', 'terrible', 'awful', 'horrible', 'worst'];
+  const violentWords = ['fight', 'attack', 'destroy', 'smash', 'crush'];
+  const controversialWords = ['drama', 'beef', 'exposed', 'cancelled'];
+  
+  if (negativeWords.some(w => word.includes(w))) return genericAlternatives.negative;
+  if (violentWords.some(w => word.includes(w))) return genericAlternatives.violent;
+  if (controversialWords.some(w => word.includes(w))) return genericAlternatives.controversial;
+  
+  return [];
+}
+
+// ============================================
 // WEEKLY PROGRESS REPORT
 // ============================================
 

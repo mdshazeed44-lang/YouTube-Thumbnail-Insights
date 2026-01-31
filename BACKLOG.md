@@ -2296,3 +2296,49 @@ High engagement rate indicates the title accurately represented the content — 
 - Teaches creators to craft titles that promise what they deliver
 
 Priority: MEDIUM — **DONE**
+
+---
+
+## ✅ Scorer: Content Safety Scanner 🛡️ (COMPLETED 2026-01-31)
+**Feature:** Detect words/phrases that could trigger YouTube's content moderation, leading to demonetization, age-restriction, or reduced recommendations
+
+**Problem:** Many creators unknowingly use words that trigger YouTube's automated content moderation, resulting in:
+- Demonetization (no ads or limited ads)
+- Age-restriction (hidden from viewers under 18)
+- Limited advertiser interest (brands don't want to be associated)
+
+**Implementation:**
+- ✅ Backend API: POST `/api/content-safety` analyzes title for problematic terms
+- ✅ Three risk categories with severity levels (high/medium/low):
+  - **Demonetization Risk:** Violence, drugs, adult content, scams (30+ flagged terms)
+  - **Age Restriction Risk:** Mature/graphic content indicators (20+ flagged terms)
+  - **Limited Ads Risk:** Controversial/drama-related terms (20+ flagged terms)
+- ✅ Overall safety score 0-100 (weighted: monetization 50%, age 30%, ads 20%)
+- ✅ Status classification: Safe (90+), Caution (70-89), Risk (50-69), High Risk (<50)
+- ✅ Visual safety score ring with color-coded status
+- ✅ Category breakdown bars showing individual category scores
+- ✅ Detailed issues list with:
+  - Word/phrase detected
+  - Severity level (high/medium/low)
+  - Explanation of why it's flagged
+  - One-click alternative suggestions (50+ curated safe alternatives)
+- ✅ Auto-generated safer title version with one-click apply
+- ✅ Contextual recommendations based on detected issues
+- ✅ Educational note explaining this is based on known policies
+- ✅ Collapsible section in Scorer tab (after Burnout Detector)
+- ✅ Status badge in header showing safety status
+- ✅ Command Palette integration (⌘K → "Content Safety Scanner")
+- ✅ replaceWordInTitle() helper for one-click word swaps
+- ✅ Integrates with undo/redo history
+- ✅ CSS styling with teal/green safety theme
+- ✅ Mobile responsive design
+- ✅ Dark mode support
+
+**Why this matters:**
+- Creators lose significant revenue from accidental demonetization
+- Many don't know which words trigger YouTube's algorithms
+- Proactive scanning prevents problems before publishing
+- Alternative suggestions help maintain intent while staying safe
+- Educational component teaches creators about content policies
+
+Priority: HIGH — **DONE**

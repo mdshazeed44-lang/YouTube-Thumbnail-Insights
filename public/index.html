@@ -3147,6 +3147,103 @@
               </div>
             </div>
 
+            <!-- Content Safety Scanner -->
+            <div id="content-safety-section" class="content-safety-section collapsible-section hidden">
+              <div class="content-safety-header section-header" onclick="app.toggleSection('content-safety-body')">
+                <div class="header-left">
+                  <span class="section-icon">🛡️</span>
+                  <h4>Content Safety Scanner</h4>
+                  <span class="section-subtitle">Check for demonetization & age-restriction risks</span>
+                </div>
+                <div class="header-right">
+                  <span id="safety-status-badge" class="safety-status-badge hidden">✅</span>
+                  <span class="collapse-icon">▼</span>
+                </div>
+              </div>
+              <div id="content-safety-body" class="section-body">
+                <div id="content-safety-loading" class="safety-loading hidden">
+                  <div class="loading-spinner"></div>
+                  <span>Scanning for safety issues...</span>
+                </div>
+                <div id="content-safety-content" class="content-safety-content">
+                  <!-- Safety Score Overview -->
+                  <div class="safety-overview">
+                    <div class="safety-score-ring">
+                      <div class="score-circle" id="safety-score-circle">
+                        <span class="score-value" id="safety-score-value">--</span>
+                      </div>
+                      <div class="score-status" id="safety-score-status">
+                        <span class="status-emoji" id="safety-status-emoji">🛡️</span>
+                        <span class="status-text" id="safety-status-text">Scan title</span>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <!-- Category Breakdown -->
+                  <div class="safety-categories" id="safety-categories">
+                    <div class="safety-category" data-category="demonetization">
+                      <div class="category-header">
+                        <span class="category-icon">💰</span>
+                        <span class="category-name">Monetization</span>
+                        <span class="category-score" id="safety-monetization-score">--</span>
+                      </div>
+                      <div class="category-bar">
+                        <div class="category-fill" id="safety-monetization-fill" style="width: 0%"></div>
+                      </div>
+                    </div>
+                    <div class="safety-category" data-category="ageRestriction">
+                      <div class="category-header">
+                        <span class="category-icon">🔞</span>
+                        <span class="category-name">Age Restriction</span>
+                        <span class="category-score" id="safety-age-score">--</span>
+                      </div>
+                      <div class="category-bar">
+                        <div class="category-fill" id="safety-age-fill" style="width: 0%"></div>
+                      </div>
+                    </div>
+                    <div class="safety-category" data-category="limitedAds">
+                      <div class="category-header">
+                        <span class="category-icon">📢</span>
+                        <span class="category-name">Ad Suitability</span>
+                        <span class="category-score" id="safety-ads-score">--</span>
+                      </div>
+                      <div class="category-bar">
+                        <div class="category-fill" id="safety-ads-fill" style="width: 0%"></div>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <!-- Issues List -->
+                  <div class="safety-issues" id="safety-issues">
+                    <div class="no-issues-message" id="no-safety-issues">
+                      <span class="check-icon">✅</span>
+                      <span>No content safety issues detected</span>
+                    </div>
+                    <div class="issues-list" id="safety-issues-list" style="display: none;"></div>
+                  </div>
+                  
+                  <!-- Safe Version Suggestion -->
+                  <div class="safety-suggestion" id="safety-suggestion" style="display: none;">
+                    <div class="suggestion-header">
+                      <span class="suggestion-icon">💡</span>
+                      <span class="suggestion-title">Safer Alternative</span>
+                    </div>
+                    <div class="suggested-title" id="suggested-safe-title"></div>
+                    <button class="btn secondary apply-safe-btn" onclick="app.applySafeTitle()">Apply This Version</button>
+                  </div>
+                  
+                  <!-- Recommendations -->
+                  <div class="safety-recommendations" id="safety-recommendations"></div>
+                  
+                  <!-- Educational Note -->
+                  <div class="safety-note">
+                    <span class="note-icon">ℹ️</span>
+                    <span class="note-text">Based on known YouTube content policies. Results are estimates — actual monetization depends on many factors including video content.</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
             <!-- Controlled Title Lab -->
             <div id="title-lab-section" class="title-lab-section collapsible-section hidden">
               <div class="title-lab-header section-header" onclick="app.toggleSection('title-lab-body')">

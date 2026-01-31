@@ -4655,6 +4655,9 @@ ${tips}
     // Setup burnout detector
     this.initBurnoutDetector();
     
+    // Setup content safety scanner
+    this.initContentSafety();
+    
     // Setup controlled title lab
     this.initTitleLab();
     
@@ -8344,6 +8347,9 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
       // Fetch and display Burnout Detector
       this.fetchBurnoutCheck(title);
       
+      // Fetch and display Content Safety Scanner
+      this.fetchContentSafety(title);
+      
       // Show Market Scout section (user can click to scout)
       const marketScoutSection = document.getElementById('market-scout-section');
       if (marketScoutSection) marketScoutSection.classList.remove('hidden');
@@ -10312,6 +10318,218 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
               }, 300);
             } else {
               this.toast('Enter a title first to check burnout', 'info');
+            }
+          }
+        }
+      });
+    }
+  }
+
+  // ==========================================
+  // Content Safety Scanner
+  // ==========================================
+  async fetchContentSafety(title) {
+    const section = document.getElementById('content-safety-section');
+    if (!section || !title) return;
+    
+    const loading = document.getElementById('content-safety-loading');
+    const content = document.getElementById('content-safety-content');
+    const badge = document.getElementById('safety-status-badge');
+    
+    try {
+      section.classList.remove('hidden');
+      loading?.classList.remove('hidden');
+      content?.classList.add('hidden');
+      
+      const res = await fetch('/api/content-safety', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title })
+      });
+      
+      const data = await res.json();
+      
+      if (data.error) {
+        section.classList.add('hidden');
+        return;
+      }
+      
+      this.lastSafetyResult = data;
+      this.renderContentSafety(data);
+      
+      // Update badge
+      if (badge) {
+        badge.textContent = `${data.statusEmoji} ${data.status}`;
+        badge.classList.remove('hidden', 'safe', 'caution', 'risk', 'high-risk');
+        badge.classList.add(data.statusColor === 'green' ? 'safe' : 
+                           data.statusColor === 'yellow' ? 'caution' :
+                           data.statusColor === 'orange' ? 'risk' : 'high-risk');
+      }
+      
+      loading?.classList.add('hidden');
+      content?.classList.remove('hidden');
+      
+    } catch (e) {
+      console.error('Content safety scan failed:', e);
+      section.classList.add('hidden');
+    }
+  }
+  
+  renderContentSafety(data) {
+    if (!data) return;
+    
+    // Update score circle
+    const scoreValue = document.getElementById('safety-score-value');
+    const scoreCircle = document.getElementById('safety-score-circle');
+    const statusEmoji = document.getElementById('safety-status-emoji');
+    const statusText = document.getElementById('safety-status-text');
+    
+    if (scoreValue) scoreValue.textContent = data.safetyScore;
+    if (statusEmoji) statusEmoji.textContent = data.statusEmoji;
+    if (statusText) statusText.textContent = data.status;
+    
+    // Update circle color based on score
+    if (scoreCircle) {
+      const color = data.statusColor === 'green' ? '#059669' :
+                    data.statusColor === 'yellow' ? '#d97706' :
+                    data.statusColor === 'orange' ? '#ea580c' : '#dc2626';
+      scoreCircle.style.background = `conic-gradient(from 0deg, ${color} 0%, ${color} ${data.safetyScore}%, #e2e8f0 ${data.safetyScore}%)`;
+    }
+    
+    // Update category scores
+    const categories = ['demonetization', 'ageRestriction', 'limitedAds'];
+    const categoryIds = {
+      demonetization: { score: 'safety-monetization-score', fill: 'safety-monetization-fill' },
+      ageRestriction: { score: 'safety-age-score', fill: 'safety-age-fill' },
+      limitedAds: { score: 'safety-ads-score', fill: 'safety-ads-fill' }
+    };
+    
+    for (const cat of categories) {
+      const catData = data.categories[cat];
+      if (!catData) continue;
+      
+      const scoreEl = document.getElementById(categoryIds[cat].score);
+      const fillEl = document.getElementById(categoryIds[cat].fill);
+      
+      if (scoreEl) {
+        scoreEl.textContent = catData.score;
+        scoreEl.className = 'category-score ' + (catData.score >= 90 ? 'safe' : catData.score >= 70 ? 'caution' : catData.score >= 50 ? 'risk' : 'high-risk');
+      }
+      
+      if (fillEl) {
+        fillEl.style.width = catData.score + '%';
+        fillEl.className = 'category-fill ' + (catData.score >= 90 ? 'safe' : catData.score >= 70 ? 'caution' : catData.score >= 50 ? 'risk' : 'high-risk');
+      }
+    }
+    
+    // Render issues
+    const noIssuesEl = document.getElementById('no-safety-issues');
+    const issuesListEl = document.getElementById('safety-issues-list');
+    
+    if (data.issues.length === 0) {
+      noIssuesEl.style.display = 'flex';
+      issuesListEl.style.display = 'none';
+    } else {
+      noIssuesEl.style.display = 'none';
+      issuesListEl.style.display = 'flex';
+      issuesListEl.innerHTML = data.issues.map(issue => `
+        <div class="safety-issue-item ${issue.severity}">
+          <div class="safety-issue-header">
+            <span class="issue-word">"${this.escapeHtml(issue.word)}"</span>
+            <span class="issue-severity">${issue.severity} risk</span>
+          </div>
+          <div class="issue-explanation">${this.escapeHtml(issue.explanation)}</div>
+          ${issue.alternatives.length > 0 ? `
+            <div class="issue-alternatives">
+              <span class="alt-label">Try instead:</span>
+              ${issue.alternatives.map(alt => `<span class="alternative-chip" onclick="app.replaceWordInTitle('${this.escapeHtml(issue.word)}', '${this.escapeHtml(alt)}')">${this.escapeHtml(alt)}</span>`).join('')}
+            </div>
+          ` : ''}
+        </div>
+      `).join('');
+    }
+    
+    // Render safe version suggestion
+    const suggestionEl = document.getElementById('safety-suggestion');
+    const suggestedTitleEl = document.getElementById('suggested-safe-title');
+    
+    if (data.safeVersion && suggestionEl && suggestedTitleEl) {
+      suggestedTitleEl.textContent = data.safeVersion;
+      suggestionEl.style.display = 'block';
+    } else if (suggestionEl) {
+      suggestionEl.style.display = 'none';
+    }
+    
+    // Render recommendations
+    const recsEl = document.getElementById('safety-recommendations');
+    if (recsEl && data.recommendations.length > 0) {
+      recsEl.innerHTML = data.recommendations.map(rec => `
+        <div class="safety-recommendation ${rec.type}">
+          <span class="rec-icon">${rec.type === 'critical' ? '🚨' : rec.type === 'warning' ? '⚠️' : rec.type === 'success' ? '✅' : '💡'}</span>
+          <span class="rec-text">${this.escapeHtml(rec.text)}</span>
+        </div>
+      `).join('');
+    } else if (recsEl) {
+      recsEl.innerHTML = '';
+    }
+  }
+  
+  applySafeTitle() {
+    if (!this.lastSafetyResult?.safeVersion) return;
+    
+    const input = document.getElementById('title-input');
+    if (input) {
+      input.value = this.lastSafetyResult.safeVersion;
+      this.toast('Safer title applied! Score it again to verify.', 'success');
+      
+      // Track undo
+      if (typeof this.addToUndoHistory === 'function') {
+        this.addToUndoHistory(this.lastSafetyResult.safeVersion);
+      }
+    }
+  }
+  
+  replaceWordInTitle(oldWord, newWord) {
+    const input = document.getElementById('title-input');
+    if (!input) return;
+    
+    const regex = new RegExp(`\\b${oldWord}\\b`, 'gi');
+    const newTitle = input.value.replace(regex, newWord);
+    
+    if (newTitle !== input.value) {
+      input.value = newTitle;
+      this.toast(`Replaced "${oldWord}" with "${newWord}"`, 'success');
+      
+      // Track undo
+      if (typeof this.addToUndoHistory === 'function') {
+        this.addToUndoHistory(newTitle);
+      }
+    }
+  }
+  
+  initContentSafety() {
+    // Add to command palette
+    if (this.commands) {
+      this.commands.push({
+        id: 'content-safety',
+        name: 'Content Safety Scanner',
+        desc: 'Check title for demonetization & age-restriction risks',
+        icon: '🛡️',
+        category: 'Quick Tools',
+        action: () => {
+          this.switchTab('scorer');
+          const section = document.getElementById('content-safety-section');
+          if (section && !section.classList.contains('hidden')) {
+            section.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          } else {
+            const title = document.getElementById('title-input')?.value?.trim();
+            if (title) {
+              this.fetchContentSafety(title);
+              setTimeout(() => {
+                document.getElementById('content-safety-section')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              }, 300);
+            } else {
+              this.toast('Enter a title first to scan for safety', 'info');
             }
           }
         }
