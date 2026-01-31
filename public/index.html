@@ -348,6 +348,13 @@
             <option value="sticky">🌟 Sticky (3-6 days)</option>
             <option value="evergreen">💎 Evergreen (7+ days)</option>
           </select>
+          <select id="niche-filter" class="niche-filter hidden" title="Filter by detected sub-niche">
+            <option value="">🏷️ All Niches</option>
+          </select>
+          <button id="scan-niches" class="btn secondary niche-scan-btn" title="Detect sub-niches in trending titles">
+            <span class="niche-scan-icon">🏷️</span>
+            <span class="niche-scan-label">Niches</span>
+          </button>
           <button id="toggle-diversity" class="btn secondary diversity-toggle" title="Show only one video per channel - discover more unique creators">
             <span class="diversity-icon">🎭</span>
             <span class="diversity-label">1 per Channel</span>
@@ -779,6 +786,53 @@
                 <div class="comparison-title-list" id="dropped-titles-list">-</div>
               </div>
             </div>
+          </div>
+        </div>
+
+        <!-- Niche Distribution Panel -->
+        <div id="niche-distribution-panel" class="niche-distribution-panel hidden">
+          <div class="niche-panel-header">
+            <div class="niche-panel-title-row">
+              <h3>🏷️ Sub-Niche Distribution</h3>
+              <span class="niche-panel-badge" id="niche-panel-badge">0 niches</span>
+            </div>
+            <div class="niche-panel-actions">
+              <button id="refresh-niches" class="btn-small secondary" title="Re-scan niches">🔄</button>
+              <button id="toggle-niche-panel-close" class="btn-small secondary">Hide</button>
+            </div>
+          </div>
+          <p class="niche-panel-desc">Granular sub-niche breakdown beyond YouTube categories. Click any niche to filter.</p>
+          
+          <div class="niche-panel-summary" id="niche-panel-summary">
+            <div class="niche-panel-stat">
+              <span class="niche-panel-stat-value" id="niche-videos-tagged">-</span>
+              <span class="niche-panel-stat-label">Videos Tagged</span>
+            </div>
+            <div class="niche-panel-stat highlight">
+              <span class="niche-panel-stat-value" id="niche-top-niche">-</span>
+              <span class="niche-panel-stat-label">🔥 Hottest Niche</span>
+            </div>
+            <div class="niche-panel-stat">
+              <span class="niche-panel-stat-value" id="niche-total-niches">-</span>
+              <span class="niche-panel-stat-label">Niches Found</span>
+            </div>
+            <div class="niche-panel-stat">
+              <span class="niche-panel-stat-value" id="niche-top-category">-</span>
+              <span class="niche-panel-stat-label">Top Category</span>
+            </div>
+          </div>
+          
+          <div class="niche-category-breakdown" id="niche-category-breakdown">
+            <!-- Category bars rendered here -->
+          </div>
+
+          <div class="niche-panel-list" id="niche-panel-list">
+            <div class="niche-panel-loading">🔄 Scanning niches...</div>
+          </div>
+          
+          <div class="niche-panel-footer">
+            <button id="clear-niche-filter" class="btn secondary btn-small hidden" title="Clear niche filter">✖ Clear Filter</button>
+            <span class="niche-panel-tip">💡 Niches are detected from title keywords. Videos may appear in multiple niches.</span>
           </div>
         </div>
 

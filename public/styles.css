@@ -47531,3 +47531,390 @@ body.dark-mode .search-result-item.selected {
   }
 }
 
+
+/* ============================================
+   SMART NICHE TAGS
+   ============================================ */
+
+/* Scan Niches Button */
+.niche-scan-btn {
+  background: linear-gradient(135deg, #06b6d4 0%, #0891b2 100%);
+  border-color: #0891b2;
+  color: white;
+}
+
+.niche-scan-btn:hover {
+  background: linear-gradient(135deg, #22d3ee 0%, #06b6d4 100%);
+}
+
+.niche-scan-btn.active {
+  background: linear-gradient(135deg, #14b8a6 0%, #0d9488 100%) !important;
+  box-shadow: 0 0 0 2px rgba(20, 184, 166, 0.4);
+}
+
+.niche-scan-btn.loading .niche-scan-icon {
+  animation: spin 1s linear infinite;
+}
+
+/* Niche Filter Dropdown */
+.niche-filter {
+  min-width: 150px;
+}
+
+.niche-filter:not(.hidden) {
+  border-color: #06b6d4;
+  background-color: #ecfeff;
+}
+
+[data-theme="dark"] .niche-filter:not(.hidden) {
+  background-color: #164e63;
+  border-color: #22d3ee;
+}
+
+/* Niche Distribution Panel */
+.niche-distribution-panel {
+  background: linear-gradient(135deg, #ecfeff 0%, #cffafe 100%);
+  border: 1px solid #67e8f9;
+  border-radius: 12px;
+  padding: 1rem 1.25rem;
+  margin-bottom: 1rem;
+  animation: slideDown 0.3s ease;
+}
+
+[data-theme="dark"] .niche-distribution-panel {
+  background: linear-gradient(135deg, #083344 0%, #164e63 100%);
+  border-color: #22d3ee;
+}
+
+.niche-panel-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 0.75rem;
+}
+
+.niche-panel-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.niche-panel-title-row h3 {
+  margin: 0;
+  font-size: 1.1rem;
+  color: #0e7490;
+}
+
+[data-theme="dark"] .niche-panel-title-row h3 {
+  color: #22d3ee;
+}
+
+.niche-panel-badge {
+  background: linear-gradient(135deg, #06b6d4 0%, #0891b2 100%);
+  color: white;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 12px;
+}
+
+.niche-panel-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.niche-panel-desc {
+  color: #155e75;
+  font-size: 0.85rem;
+  margin: 0 0 1rem 0;
+  opacity: 0.9;
+}
+
+[data-theme="dark"] .niche-panel-desc {
+  color: #67e8f9;
+}
+
+.niche-panel-summary {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+  padding: 0.75rem;
+  background: rgba(255, 255, 255, 0.6);
+  border-radius: 8px;
+}
+
+[data-theme="dark"] .niche-panel-summary {
+  background: rgba(0, 0, 0, 0.2);
+}
+
+.niche-panel-stat {
+  text-align: center;
+}
+
+.niche-panel-stat.highlight {
+  background: linear-gradient(135deg, #cffafe 0%, #a5f3fc 100%);
+  border-radius: 8px;
+  padding: 0.5rem;
+}
+
+[data-theme="dark"] .niche-panel-stat.highlight {
+  background: linear-gradient(135deg, #164e63 0%, #155e75 100%);
+}
+
+.niche-panel-stat-value {
+  display: block;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #0e7490;
+}
+
+[data-theme="dark"] .niche-panel-stat-value {
+  color: #22d3ee;
+}
+
+.niche-panel-stat-label {
+  font-size: 0.7rem;
+  color: #0891b2;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+[data-theme="dark"] .niche-panel-stat-label {
+  color: #67e8f9;
+}
+
+/* Category Breakdown Bars */
+.niche-category-breakdown {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  padding: 0.75rem;
+  background: rgba(255, 255, 255, 0.4);
+  border-radius: 8px;
+}
+
+[data-theme="dark"] .niche-category-breakdown {
+  background: rgba(0, 0, 0, 0.15);
+}
+
+.niche-category-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.75rem;
+  background: white;
+  border-radius: 6px;
+  border: 1px solid #e0f2fe;
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+[data-theme="dark"] .niche-category-bar {
+  background: #0c4a6e;
+  border-color: #0891b2;
+}
+
+.niche-category-bar:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 8px rgba(6, 182, 212, 0.2);
+}
+
+.niche-category-name {
+  font-weight: 600;
+  color: #0e7490;
+}
+
+[data-theme="dark"] .niche-category-name {
+  color: #22d3ee;
+}
+
+.niche-category-count {
+  background: #06b6d4;
+  color: white;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.niche-category-percent {
+  color: #0891b2;
+  font-size: 0.75rem;
+}
+
+[data-theme="dark"] .niche-category-percent {
+  color: #67e8f9;
+}
+
+/* Niche List */
+.niche-panel-list {
+  max-height: 350px;
+  overflow-y: auto;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 0.5rem;
+}
+
+.niche-panel-loading {
+  text-align: center;
+  padding: 2rem;
+  color: #155e75;
+  grid-column: 1 / -1;
+}
+
+[data-theme="dark"] .niche-panel-loading {
+  color: #67e8f9;
+}
+
+/* Individual Niche Card */
+.niche-card {
+  display: flex;
+  flex-direction: column;
+  background: white;
+  border-radius: 8px;
+  border: 1px solid #e0f2fe;
+  padding: 0.6rem 0.75rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+[data-theme="dark"] .niche-card {
+  background: #0c4a6e;
+  border-color: #0891b2;
+}
+
+.niche-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(6, 182, 212, 0.2);
+  border-color: #06b6d4;
+}
+
+.niche-card.active {
+  border-color: #06b6d4;
+  box-shadow: 0 0 0 2px rgba(6, 182, 212, 0.3);
+  background: linear-gradient(135deg, #cffafe 0%, #ecfeff 100%);
+}
+
+[data-theme="dark"] .niche-card.active {
+  background: linear-gradient(135deg, #155e75 0%, #0e7490 100%);
+}
+
+.niche-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.25rem;
+}
+
+.niche-card-name {
+  font-weight: 600;
+  font-size: 0.85rem;
+  color: #0e7490;
+}
+
+[data-theme="dark"] .niche-card-name {
+  color: #22d3ee;
+}
+
+.niche-card-count {
+  background: linear-gradient(135deg, #06b6d4 0%, #0891b2 100%);
+  color: white;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 0.7rem;
+  font-weight: 600;
+}
+
+.niche-card-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.7rem;
+  color: #0891b2;
+}
+
+[data-theme="dark"] .niche-card-meta {
+  color: #67e8f9;
+}
+
+.niche-card-category {
+  opacity: 0.8;
+}
+
+.niche-card-percent {
+  font-weight: 600;
+}
+
+/* Niche Tags on Video Cards */
+.video-niche-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-top: 0.5rem;
+}
+
+.video-niche-tag {
+  background: linear-gradient(135deg, #ecfeff 0%, #cffafe 100%);
+  color: #0e7490;
+  font-size: 0.65rem;
+  padding: 2px 6px;
+  border-radius: 4px;
+  border: 1px solid #a5f3fc;
+  font-weight: 500;
+}
+
+[data-theme="dark"] .video-niche-tag {
+  background: linear-gradient(135deg, #164e63 0%, #155e75 100%);
+  color: #22d3ee;
+  border-color: #06b6d4;
+}
+
+.video-niche-tag.primary {
+  background: linear-gradient(135deg, #06b6d4 0%, #0891b2 100%);
+  color: white;
+  border-color: #0891b2;
+}
+
+/* Panel Footer */
+.niche-panel-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px dashed #a5f3fc;
+}
+
+[data-theme="dark"] .niche-panel-footer {
+  border-color: #0891b2;
+}
+
+.niche-panel-tip {
+  font-size: 0.75rem;
+  color: #0891b2;
+}
+
+[data-theme="dark"] .niche-panel-tip {
+  color: #67e8f9;
+}
+
+/* Mobile Responsive */
+@media (max-width: 768px) {
+  .niche-panel-summary {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  
+  .niche-panel-list {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  
+  .niche-scan-btn .niche-scan-label {
+    display: none;
+  }
+  
+  .niche-category-breakdown {
+    flex-direction: column;
+  }
+}

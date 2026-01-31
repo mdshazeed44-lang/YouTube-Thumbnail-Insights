@@ -72,6 +72,7 @@ class TitleAnalyzer {
     this.setupNotifications();
     this.setupArchive();
     this.setupFormulaLeaderboard();
+    this.setupNicheTags();
     await this.checkApiStatus();
     await this.loadRegions();
     await this.loadCategories();
@@ -1701,6 +1702,284 @@ ${tips}
       this.toast(`📋 Copied ${this.formulaLeaderboardData.length} formula templates!`, 'success');
     });
   }
+
+  // ============================================
+  // SMART NICHE TAGS
+  // ============================================
+  
+  setupNicheTags() {
+    // Scan niches button
+    document.getElementById('scan-niches')?.addEventListener('click', () => {
+      this.toggleNichePanel();
+    });
+    
+    // Close button inside panel
+    document.getElementById('toggle-niche-panel-close')?.addEventListener('click', () => {
+      this.toggleNichePanel();
+    });
+    
+    // Refresh button
+    document.getElementById('refresh-niches')?.addEventListener('click', () => {
+      this.scanNiches();
+    });
+    
+    // Clear filter button
+    document.getElementById('clear-niche-filter')?.addEventListener('click', () => {
+      this.clearNicheFilter();
+    });
+    
+    // Niche filter dropdown
+    document.getElementById('niche-filter')?.addEventListener('change', (e) => {
+      this.setNicheFilter(e.target.value);
+    });
+    
+    // Initialize data store
+    this.nicheData = null;
+    this.activeNicheFilter = '';
+  }
+  
+  toggleNichePanel() {
+    const panel = document.getElementById('niche-distribution-panel');
+    const btn = document.getElementById('scan-niches');
+    
+    if (!panel) return;
+    
+    const isHidden = panel.classList.contains('hidden');
+    panel.classList.toggle('hidden');
+    btn?.classList.toggle('active', isHidden);
+    
+    if (isHidden) {
+      // Load data when showing
+      this.scanNiches();
+    }
+  }
+  
+  async scanNiches() {
+    const listEl = document.getElementById('niche-panel-list');
+    const btn = document.getElementById('scan-niches');
+    
+    if (!listEl) return;
+    
+    // Check if we have trending videos
+    if (!this.trendingVideos || this.trendingVideos.length === 0) {
+      listEl.innerHTML = '<div class="niche-panel-loading">⚠️ Load trending videos first to detect niches</div>';
+      return;
+    }
+    
+    // Show loading state
+    listEl.innerHTML = '<div class="niche-panel-loading">🔄 Scanning niches...</div>';
+    btn?.classList.add('loading');
+    
+    try {
+      const response = await fetch('/api/niche-detect', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ 
+          videos: this.trendingVideos.map(v => ({
+            id: v.id,
+            title: v.title
+          }))
+        })
+      });
+      
+      if (!response.ok) throw new Error('Failed to detect niches');
+      
+      const data = await response.json();
+      this.nicheData = data;
+      
+      // Update summary stats
+      document.getElementById('niche-videos-tagged').textContent = data.videosWithNiches;
+      document.getElementById('niche-top-niche').textContent = data.topNiches[0]?.niche || '-';
+      document.getElementById('niche-total-niches').textContent = data.distribution.length;
+      document.getElementById('niche-top-category').textContent = data.categoryBreakdown[0]?.category || '-';
+      document.getElementById('niche-panel-badge').textContent = `${data.distribution.length} niches`;
+      
+      // Render category breakdown
+      this.renderNicheCategoryBreakdown(data.categoryBreakdown);
+      
+      // Render niche list
+      this.renderNicheList(data.distribution);
+      
+      // Populate filter dropdown
+      this.populateNicheFilter(data.availableNiches);
+      
+      // Add niche tags to video cards
+      this.addNicheTagsToVideos(data.videos);
+      
+      // Show filter dropdown
+      document.getElementById('niche-filter')?.classList.remove('hidden');
+      
+      this.toast(`🏷️ Found ${data.distribution.length} sub-niches!`, 'success');
+      this.trackAchievement('niche_scan');
+      
+    } catch (error) {
+      console.error('Niche detection error:', error);
+      listEl.innerHTML = '<div class="niche-panel-loading">❌ Failed to detect niches. Try again.</div>';
+    } finally {
+      btn?.classList.remove('loading');
+    }
+  }
+  
+  renderNicheCategoryBreakdown(categories) {
+    const container = document.getElementById('niche-category-breakdown');
+    if (!container || !categories) return;
+    
+    container.innerHTML = categories.map(cat => `
+      <div class="niche-category-bar" onclick="window.analyzer.filterByCategory('${cat.category}')">
+        <span class="niche-category-name">${cat.category}</span>
+        <span class="niche-category-count">${cat.count}</span>
+        <span class="niche-category-percent">${cat.percentage}%</span>
+      </div>
+    `).join('');
+  }
+  
+  renderNicheList(distribution) {
+    const listEl = document.getElementById('niche-panel-list');
+    if (!listEl) return;
+    
+    if (!distribution || distribution.length === 0) {
+      listEl.innerHTML = '<div class="niche-panel-loading">No specific sub-niches detected in current trending videos</div>';
+      return;
+    }
+    
+    listEl.innerHTML = distribution.map(niche => `
+      <div class="niche-card ${this.activeNicheFilter === niche.niche ? 'active' : ''}" 
+           onclick="window.analyzer.setNicheFilter('${niche.niche}')">
+        <div class="niche-card-header">
+          <span class="niche-card-name">${niche.niche}</span>
+          <span class="niche-card-count">${niche.count}</span>
+        </div>
+        <div class="niche-card-meta">
+          <span class="niche-card-category">${niche.category}</span>
+          <span class="niche-card-percent">${niche.percentage}%</span>
+        </div>
+      </div>
+    `).join('');
+  }
+  
+  populateNicheFilter(niches) {
+    const select = document.getElementById('niche-filter');
+    if (!select) return;
+    
+    // Keep first option
+    const firstOption = select.querySelector('option[value=""]');
+    select.innerHTML = '';
+    if (firstOption) select.appendChild(firstOption);
+    
+    // Add niche options
+    niches.forEach(niche => {
+      const option = document.createElement('option');
+      option.value = niche;
+      option.textContent = niche;
+      select.appendChild(option);
+    });
+  }
+  
+  addNicheTagsToVideos(videoNiches) {
+    if (!videoNiches) return;
+    
+    // Create a map for quick lookup
+    this.videoNicheMap = {};
+    videoNiches.forEach(v => {
+      this.videoNicheMap[v.videoId] = v.niches;
+    });
+    
+    // Add tags to existing video cards
+    const videoCards = document.querySelectorAll('.video-card');
+    videoCards.forEach(card => {
+      const videoId = card.dataset.videoId;
+      if (videoId && this.videoNicheMap[videoId]) {
+        this.addNicheTagsToCard(card, this.videoNicheMap[videoId]);
+      }
+    });
+  }
+  
+  addNicheTagsToCard(card, niches) {
+    if (!card || !niches || niches.length === 0) return;
+    
+    // Remove existing tags if any
+    card.querySelector('.video-niche-tags')?.remove();
+    
+    // Create tags container
+    const tagsContainer = document.createElement('div');
+    tagsContainer.className = 'video-niche-tags';
+    
+    // Add up to 3 tags
+    niches.slice(0, 3).forEach((niche, index) => {
+      const tag = document.createElement('span');
+      tag.className = `video-niche-tag ${index === 0 ? 'primary' : ''}`;
+      tag.textContent = niche.niche;
+      tag.title = `${niche.category} • ${niche.confidence}% confidence`;
+      tag.onclick = (e) => {
+        e.stopPropagation();
+        this.setNicheFilter(niche.niche);
+      };
+      tagsContainer.appendChild(tag);
+    });
+    
+    // Insert after title or at the end of content
+    const titleEl = card.querySelector('.video-title') || card.querySelector('.video-content');
+    if (titleEl) {
+      titleEl.after(tagsContainer);
+    } else {
+      card.appendChild(tagsContainer);
+    }
+  }
+  
+  setNicheFilter(niche) {
+    this.activeNicheFilter = niche;
+    
+    // Update dropdown
+    const select = document.getElementById('niche-filter');
+    if (select) select.value = niche;
+    
+    // Update active states in panel
+    document.querySelectorAll('.niche-card').forEach(card => {
+      const cardNiche = card.querySelector('.niche-card-name')?.textContent;
+      card.classList.toggle('active', cardNiche === niche);
+    });
+    
+    // Show/hide clear button
+    document.getElementById('clear-niche-filter')?.classList.toggle('hidden', !niche);
+    
+    // Apply filter to video list
+    this.applyFilters();
+    
+    if (niche) {
+      this.toast(`🏷️ Filtering: ${niche}`, 'info');
+    }
+  }
+  
+  clearNicheFilter() {
+    this.setNicheFilter('');
+    document.getElementById('niche-filter').value = '';
+    this.toast('Filter cleared', 'info');
+  }
+  
+  filterByCategory(category) {
+    // Find first niche in this category and filter by it
+    if (this.nicheData?.distribution) {
+      const niche = this.nicheData.distribution.find(n => n.category === category);
+      if (niche) {
+        this.setNicheFilter(niche.niche);
+      }
+    }
+  }
+  
+  // Modify getFilteredVideos to include niche filtering
+  getFilteredVideosWithNiche(videos) {
+    let filtered = videos;
+    
+    // Apply niche filter if active
+    if (this.activeNicheFilter && this.videoNicheMap) {
+      filtered = filtered.filter(video => {
+        const niches = this.videoNicheMap[video.id];
+        return niches && niches.some(n => n.niche === this.activeNicheFilter);
+      });
+    }
+    
+    return filtered;
+  }
   
   formatViews(num) {
     if (!num || num === 0) return '0';
@@ -1962,6 +2241,10 @@ ${tips}
       // Formula Leaderboard commands
       { id: 'formula-leaderboard', name: 'Formula Leaderboard', desc: 'See which title formulas are performing best right now', icon: '🏅', category: 'Trending Analysis', action: () => { this.switchTab('trending'); this.toggleFormulaLeaderboard(); } },
       { id: 'top-formulas', name: 'Top Trending Formulas', desc: 'View ranked list of best-performing title formulas', icon: '🏆', category: 'Trending Analysis', action: () => { this.switchTab('trending'); this.toggleFormulaLeaderboard(); } },
+      // Smart Niche Tags commands
+      { id: 'niche-scan', name: 'Scan Sub-Niches', desc: 'Detect detailed sub-niches in trending titles', icon: '🏷️', category: 'Niche Tags', action: () => { this.switchTab('trending'); this.toggleNichePanel(); } },
+      { id: 'niche-panel', name: 'Niche Distribution Panel', desc: 'View sub-niche breakdown and stats', icon: '🏷️', category: 'Niche Tags', action: () => { this.switchTab('trending'); const panel = document.getElementById('niche-distribution-panel'); if (panel?.classList.contains('hidden')) this.toggleNichePanel(); } },
+      { id: 'niche-clear', name: 'Clear Niche Filter', desc: 'Remove sub-niche filter', icon: '✖️', category: 'Niche Tags', action: () => { this.switchTab('trending'); this.clearNicheFilter(); } },
       // Cross-niche performance filter commands
       { id: 'perf-outliers', name: 'Show Outliers (2x+)', desc: 'Filter cross-niche to videos 2x above category avg', icon: '🔥', category: 'Performance Filter', action: () => { this.switchTab('crossniche'); this.setPerformanceFilter('2x'); } },
       { id: 'perf-super', name: 'Show Super Outliers (3x+)', desc: 'Filter cross-niche to videos 3x above category avg', icon: '⚡', category: 'Performance Filter', action: () => { this.switchTab('crossniche'); this.setPerformanceFilter('3x'); } },
@@ -2304,6 +2587,15 @@ ${tips}
       } else if (trackedFilter === 'not-tracked') {
         filtered = filtered.filter(v => !this.isChannelTracked(v.channelId));
       }
+    }
+    
+    // Apply niche filter
+    const nicheFilter = this.activeNicheFilter || document.getElementById('niche-filter')?.value || '';
+    if (nicheFilter && this.videoNicheMap) {
+      filtered = filtered.filter(v => {
+        const niches = this.videoNicheMap[v.id];
+        return niches && niches.some(n => n.niche === nicheFilter);
+      });
     }
     
     // Apply diversity filter (one video per channel)

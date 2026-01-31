@@ -20957,6 +20957,224 @@ app.post('/api/trending-opportunities', express.json(), (req, res) => {
   }
 });
 
+// ============================================
+// SMART NICHE TAGS - Granular Sub-Niche Detection
+// ============================================
+
+// Define sub-niche categories with keyword patterns
+const NICHE_DEFINITIONS = {
+  // Gaming sub-niches
+  'Mobile Gaming': { keywords: ['mobile', 'ios', 'android', 'phone', 'iphone', 'pixel', 'clash', 'candy', 'pokemon go', 'pubg mobile', 'free fire', 'cod mobile'], category: 'Gaming' },
+  'PC Gaming': { keywords: ['pc', 'steam', 'nvidia', 'amd', 'graphics card', 'fps', 'build', 'settings', 'benchmark', 'rtx', 'gtx'], category: 'Gaming' },
+  'Console Gaming': { keywords: ['ps5', 'ps4', 'playstation', 'xbox', 'switch', 'nintendo', 'controller', 'console'], category: 'Gaming' },
+  'Retro Gaming': { keywords: ['retro', 'classic', 'nes', 'snes', 'n64', '90s', '80s', 'nostalgia', 'old school', 'emulator'], category: 'Gaming' },
+  'Esports': { keywords: ['esports', 'tournament', 'competitive', 'pro player', 'championship', 'league', 'ranked'], category: 'Gaming' },
+  'Gaming News': { keywords: ['announced', 'leaked', 'rumor', 'release date', 'trailer', 'reveal', 'gaming news'], category: 'Gaming' },
+  'Minecraft': { keywords: ['minecraft', 'creeper', 'steve', 'survival', 'creative mode', 'mods', 'shaders'], category: 'Gaming' },
+  'Fortnite': { keywords: ['fortnite', 'battle royale', 'victory royale', 'season', 'battle pass', 'skin'], category: 'Gaming' },
+  'Roblox': { keywords: ['roblox', 'robux', 'adopt me', 'brookhaven'], category: 'Gaming' },
+  
+  // Tech sub-niches
+  'Apple Ecosystem': { keywords: ['apple', 'iphone', 'ipad', 'mac', 'macbook', 'airpods', 'ios', 'macos', 'wwdc', 'imac'], category: 'Tech' },
+  'Android': { keywords: ['android', 'samsung', 'pixel', 'oneplus', 'xiaomi', 'galaxy', 'google phone'], category: 'Tech' },
+  'Budget Tech': { keywords: ['budget', 'cheap', 'affordable', 'under $', 'best value', 'bang for buck', 'worth it'], category: 'Tech' },
+  'Smart Home': { keywords: ['smart home', 'alexa', 'google home', 'homekit', 'automation', 'iot', 'smart speaker', 'nest'], category: 'Tech' },
+  'PC Building': { keywords: ['pc build', 'build a pc', 'custom pc', 'gaming pc', 'workstation', 'cpu', 'gpu'], category: 'Tech' },
+  'Tech Reviews': { keywords: ['review', 'unboxing', 'hands on', 'first look', 'vs', 'comparison'], category: 'Tech' },
+  'AI & ML': { keywords: ['ai', 'chatgpt', 'artificial intelligence', 'machine learning', 'midjourney', 'stable diffusion', 'openai', 'claude', 'llm'], category: 'Tech' },
+  'Productivity Apps': { keywords: ['notion', 'obsidian', 'productivity', 'workflow', 'organization', 'todo', 'second brain'], category: 'Tech' },
+  'Cameras & Photo': { keywords: ['camera', 'lens', 'photography', 'sony a7', 'canon', 'nikon', 'fuji', 'dslr', 'mirrorless'], category: 'Tech' },
+  
+  // Finance sub-niches
+  'Investing': { keywords: ['invest', 'stocks', 'portfolio', 'etf', 'index fund', 'dividend', 's&p', 'nasdaq'], category: 'Finance' },
+  'Crypto': { keywords: ['crypto', 'bitcoin', 'ethereum', 'blockchain', 'nft', 'defi', 'web3', 'altcoin'], category: 'Finance' },
+  'Side Hustles': { keywords: ['side hustle', 'passive income', 'make money', 'earn', 'extra income', 'freelance'], category: 'Finance' },
+  'Budgeting': { keywords: ['budget', 'saving', 'frugal', 'debt free', 'emergency fund', 'ynab'], category: 'Finance' },
+  'Real Estate': { keywords: ['real estate', 'property', 'rent', 'mortgage', 'house hack', 'airbnb', 'landlord'], category: 'Finance' },
+  'Credit Cards': { keywords: ['credit card', 'points', 'miles', 'travel rewards', 'cashback', 'amex', 'chase'], category: 'Finance' },
+  
+  // Food sub-niches
+  'Quick Meals': { keywords: ['quick', 'easy', 'minute', 'fast', 'simple', 'weeknight', 'lazy'], category: 'Food' },
+  'Meal Prep': { keywords: ['meal prep', 'batch cook', 'weekly prep', 'food prep', 'freezer meals'], category: 'Food' },
+  'Baking': { keywords: ['bake', 'baking', 'cake', 'cookies', 'bread', 'pastry', 'dessert', 'sourdough'], category: 'Food' },
+  'Healthy Eating': { keywords: ['healthy', 'clean eating', 'nutrition', 'whole food', 'low carb', 'keto', 'vegan', 'plant based'], category: 'Food' },
+  'Restaurant Reviews': { keywords: ['restaurant', 'food review', 'trying', 'taste test', 'mukbang', 'eating'], category: 'Food' },
+  'International Cuisine': { keywords: ['korean', 'japanese', 'indian', 'mexican', 'italian', 'thai', 'chinese', 'authentic'], category: 'Food' },
+  'Budget Cooking': { keywords: ['budget', 'cheap', 'dollar', 'affordable', 'broke', 'student'], category: 'Food' },
+  
+  // Fitness sub-niches
+  'Home Workouts': { keywords: ['home workout', 'no equipment', 'bodyweight', 'apartment friendly', 'no gym'], category: 'Fitness' },
+  'Gym Training': { keywords: ['gym', 'lift', 'bench', 'squat', 'deadlift', 'barbell', 'dumbbell', 'weights'], category: 'Fitness' },
+  'Running': { keywords: ['running', 'marathon', 'jogging', '5k', '10k', 'run', 'treadmill', 'cardio'], category: 'Fitness' },
+  'Yoga': { keywords: ['yoga', 'stretching', 'flexibility', 'meditation', 'mindfulness', 'flow'], category: 'Fitness' },
+  'Weight Loss': { keywords: ['weight loss', 'lose weight', 'fat loss', 'transformation', 'pounds', 'before after'], category: 'Fitness' },
+  'Bodybuilding': { keywords: ['bodybuilding', 'muscle', 'gains', 'bulk', 'shred', 'cut', 'competition'], category: 'Fitness' },
+  
+  // Education sub-niches
+  'Study Tips': { keywords: ['study', 'exam', 'test', 'learn', 'student', 'note taking', 'memorize'], category: 'Education' },
+  'Language Learning': { keywords: ['language', 'spanish', 'french', 'japanese', 'korean', 'polyglot', 'fluent'], category: 'Education' },
+  'Career Advice': { keywords: ['career', 'job', 'interview', 'resume', 'linkedin', 'salary', 'negotiate', 'promotion'], category: 'Education' },
+  'Science Explainers': { keywords: ['science', 'physics', 'chemistry', 'biology', 'experiment', 'explained', 'how does'], category: 'Education' },
+  'History': { keywords: ['history', 'ancient', 'war', 'civilization', 'historical', 'century'], category: 'Education' },
+  'Online Courses': { keywords: ['course', 'tutorial', 'bootcamp', 'certification', 'learn online', 'masterclass'], category: 'Education' },
+  
+  // Entertainment sub-niches
+  'Movie Reviews': { keywords: ['movie', 'film', 'review', 'reaction', 'explained', 'ending', 'recap', 'cinema'], category: 'Entertainment' },
+  'TV Shows': { keywords: ['tv show', 'series', 'netflix', 'hbo', 'disney+', 'episode', 'season'], category: 'Entertainment' },
+  'Celebrity News': { keywords: ['celebrity', 'drama', 'scandal', 'relationship', 'broke up', 'interview'], category: 'Entertainment' },
+  'Music': { keywords: ['music', 'song', 'album', 'concert', 'artist', 'official video', 'lyrics', 'cover'], category: 'Entertainment' },
+  'Podcasts': { keywords: ['podcast', 'episode', 'interview', 'conversation', 'clips'], category: 'Entertainment' },
+  'Comedy': { keywords: ['funny', 'comedy', 'laugh', 'hilarious', 'joke', 'prank', 'parody'], category: 'Entertainment' },
+  'Drama/Storytime': { keywords: ['storytime', 'story', 'what happened', 'drama', 'tea', 'exposed'], category: 'Entertainment' },
+  
+  // Lifestyle sub-niches
+  'Minimalism': { keywords: ['minimalist', 'declutter', 'less is more', 'simple living', 'capsule'], category: 'Lifestyle' },
+  'Productivity': { keywords: ['productive', 'routine', 'morning', 'habit', 'time management', 'schedule'], category: 'Lifestyle' },
+  'Home Organization': { keywords: ['organize', 'clean', 'tidy', 'storage', 'closet', 'declutter', 'home tour'], category: 'Lifestyle' },
+  'Self Improvement': { keywords: ['self improvement', 'better', 'growth', 'mindset', 'discipline', 'motivation'], category: 'Lifestyle' },
+  'Day in Life': { keywords: ['day in', 'vlog', 'daily', 'routine', 'week in', 'spend the day'], category: 'Lifestyle' },
+  'Moving/Relocating': { keywords: ['moving', 'apartment', 'house tour', 'new place', 'relocating', 'city'], category: 'Lifestyle' },
+  
+  // Beauty sub-niches
+  'Makeup Tutorials': { keywords: ['makeup', 'tutorial', 'look', 'glam', 'everyday', 'natural', 'contour'], category: 'Beauty' },
+  'Skincare': { keywords: ['skincare', 'routine', 'acne', 'anti aging', 'serum', 'moisturizer', 'sunscreen'], category: 'Beauty' },
+  'Haircare': { keywords: ['hair', 'haircare', 'curly', 'straight', 'color', 'dye', 'cut', 'style'], category: 'Beauty' },
+  'Drugstore Beauty': { keywords: ['drugstore', 'affordable', 'dupe', 'under $', 'budget beauty'], category: 'Beauty' },
+  
+  // DIY/Crafts sub-niches
+  'Home DIY': { keywords: ['diy', 'home improvement', 'renovation', 'fix', 'repair', 'build'], category: 'DIY' },
+  'Woodworking': { keywords: ['woodworking', 'wood', 'furniture', 'carpentry', 'workshop'], category: 'DIY' },
+  'Art & Drawing': { keywords: ['art', 'draw', 'drawing', 'painting', 'sketch', 'illustration', 'digital art'], category: 'DIY' },
+  'Crafts': { keywords: ['craft', 'handmade', 'crochet', 'knit', 'sewing', 'creative'], category: 'DIY' },
+  '3D Printing': { keywords: ['3d print', '3d printer', 'stl', 'filament', 'resin'], category: 'DIY' },
+  
+  // Automotive sub-niches
+  'Car Reviews': { keywords: ['car review', 'test drive', 'new car', 'vehicle', 'suv', 'sedan', 'truck'], category: 'Auto' },
+  'Electric Vehicles': { keywords: ['ev', 'electric', 'tesla', 'rivian', 'charging', 'range', 'battery'], category: 'Auto' },
+  'Car Mods': { keywords: ['mod', 'upgrade', 'custom', 'tuning', 'performance', 'exhaust'], category: 'Auto' },
+  'Motorcycles': { keywords: ['motorcycle', 'bike', 'riding', 'helmet', 'harley', 'sportbike'], category: 'Auto' },
+  
+  // Sports sub-niches
+  'Basketball': { keywords: ['basketball', 'nba', 'dunk', 'lebron', 'curry', 'hoop'], category: 'Sports' },
+  'Football/Soccer': { keywords: ['football', 'soccer', 'goal', 'premier league', 'messi', 'ronaldo', 'fifa'], category: 'Sports' },
+  'American Football': { keywords: ['nfl', 'touchdown', 'super bowl', 'quarterback', 'football'], category: 'Sports' },
+  'Combat Sports': { keywords: ['boxing', 'mma', 'ufc', 'fight', 'knockout', 'wrestling'], category: 'Sports' },
+  
+  // News/Politics sub-niches
+  'Breaking News': { keywords: ['breaking', 'just in', 'developing', 'urgent', 'latest', 'happening now'], category: 'News' },
+  'Political Commentary': { keywords: ['politics', 'election', 'congress', 'president', 'senate', 'debate'], category: 'News' },
+  'World Events': { keywords: ['world', 'global', 'international', 'country', 'crisis', 'war'], category: 'News' },
+};
+
+// Detect niches from title
+function detectNiches(title) {
+  const lowerTitle = title.toLowerCase();
+  const detectedNiches = [];
+  
+  for (const [niche, config] of Object.entries(NICHE_DEFINITIONS)) {
+    const matches = config.keywords.filter(kw => lowerTitle.includes(kw));
+    if (matches.length > 0) {
+      detectedNiches.push({
+        niche,
+        category: config.category,
+        confidence: Math.min(100, matches.length * 40), // Higher confidence with more keyword matches
+        matchedKeywords: matches
+      });
+    }
+  }
+  
+  // Sort by confidence (most matches first)
+  detectedNiches.sort((a, b) => b.confidence - a.confidence);
+  
+  // Return top 3 most confident matches
+  return detectedNiches.slice(0, 3);
+}
+
+// API endpoint: Detect niches for a batch of videos
+app.post('/api/niche-detect', express.json(), (req, res) => {
+  try {
+    const { videos } = req.body;
+    
+    if (!videos || !Array.isArray(videos)) {
+      return res.status(400).json({ error: 'Videos array required' });
+    }
+    
+    const results = videos.map(video => ({
+      videoId: video.id,
+      title: video.title,
+      niches: detectNiches(video.title)
+    }));
+    
+    // Calculate niche distribution
+    const nicheCounts = {};
+    const categoryDistribution = {};
+    
+    results.forEach(r => {
+      r.niches.forEach(n => {
+        nicheCounts[n.niche] = (nicheCounts[n.niche] || 0) + 1;
+        categoryDistribution[n.category] = (categoryDistribution[n.category] || 0) + 1;
+      });
+    });
+    
+    // Sort niches by count
+    const sortedNiches = Object.entries(nicheCounts)
+      .sort((a, b) => b[1] - a[1])
+      .map(([niche, count]) => {
+        const config = NICHE_DEFINITIONS[niche];
+        return {
+          niche,
+          category: config.category,
+          count,
+          percentage: Math.round((count / videos.length) * 100)
+        };
+      });
+    
+    // Sort categories by count
+    const sortedCategories = Object.entries(categoryDistribution)
+      .sort((a, b) => b[1] - a[1])
+      .map(([category, count]) => ({
+        category,
+        count,
+        percentage: Math.round((count / videos.length) * 100)
+      }));
+    
+    // Get unique niche list for filtering
+    const availableNiches = sortedNiches.map(n => n.niche);
+    
+    res.json({
+      videos: results,
+      distribution: sortedNiches,
+      categoryBreakdown: sortedCategories,
+      totalVideos: videos.length,
+      videosWithNiches: results.filter(r => r.niches.length > 0).length,
+      topNiches: sortedNiches.slice(0, 5),
+      availableNiches
+    });
+    
+  } catch (error) {
+    console.error('Niche detection error:', error);
+    res.status(500).json({ error: 'Failed to detect niches' });
+  }
+});
+
+// API endpoint: Get all available niches and categories
+app.get('/api/niches', (req, res) => {
+  const niches = Object.entries(NICHE_DEFINITIONS).map(([niche, config]) => ({
+    niche,
+    category: config.category,
+    keywordCount: config.keywords.length
+  }));
+  
+  const categories = [...new Set(niches.map(n => n.category))];
+  
+  res.json({
+    niches,
+    categories,
+    totalNiches: niches.length,
+    totalCategories: categories.length
+  });
+});
+
 // Serve the dashboard
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));

@@ -1,5 +1,37 @@
 # YouTube Title Analyzer - Backlog
 
+## ✅ Trending: Smart Niche Tags 🏷️ (COMPLETED 2026-01-31)
+**Feature:** Auto-detect granular sub-niches in trending videos beyond YouTube's broad categories
+
+YouTube categories are too broad (Gaming, Tech, Entertainment). Creators need to know specific sub-niches: Mobile Gaming, Budget Tech, Meal Prep, Home Workouts, etc.
+
+**Implementation:**
+- ✅ Backend API: POST `/api/niche-detect` - analyzes titles for 80+ sub-niche patterns
+- ✅ Backend API: GET `/api/niches` - returns all available niches and categories
+- ✅ 80+ sub-niches across 15 categories (Gaming, Tech, Finance, Food, Fitness, Education, Entertainment, Lifestyle, Beauty, DIY, Auto, Sports, News, etc.)
+- ✅ Keyword-based detection with confidence scoring (multiple keyword matches = higher confidence)
+- ✅ "🏷️ Niches" scan button in Trending filter bar
+- ✅ Niche Distribution Panel showing:
+  - Summary stats (videos tagged, hottest niche, total niches, top category)
+  - Category breakdown bars (click to filter)
+  - Niche cards grid (click to filter by specific sub-niche)
+- ✅ Visual niche tags on video cards (up to 3 per video, primary tag highlighted)
+- ✅ Niche filter dropdown (populated dynamically after scan)
+- ✅ Full integration with getFilteredVideos() - niche filter works with all other filters
+- ✅ Command Palette integration (⌘K → "Scan Sub-Niches", "Niche Distribution Panel", "Clear Niche Filter")
+- ✅ CSS styling: teal/cyan theme, dark mode support, mobile responsive
+- ✅ Achievement tracking for feature usage
+
+**Why this matters:**
+- YouTube categories like "Gaming" cover everything from Minecraft to Esports to Mobile Gaming — sub-niches are more actionable
+- Helps identify which specific niches are dominating trending right now
+- Enables filtering to find relevant titles in YOUR specific niche
+- Different from Cross-Niche (which scans across categories) — this drills DOWN into sub-niches
+
+Priority: MEDIUM — **DONE**
+
+---
+
 ## ✅ Trending: Enhanced Export to CSV/JSON 📊 (COMPLETED 2026-01-31)
 **Feature:** Export trending data for spreadsheet analysis, archiving, or team sharing
 
