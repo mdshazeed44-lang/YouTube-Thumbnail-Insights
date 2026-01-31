@@ -13,6 +13,18 @@
 - ✅ Mobile responsive design
 - Priority: MEDIUM — **DONE** — Helps identify well-crafted titles regardless of channel size or view count
 
+## ✅ Scorer: Trending Rank Preview (COMPLETED 2026-01-31)
+- ✅ After scoring your title, shows where it would rank among trending titles
+- ✅ Displays rank position (e.g., "#7 of 50 trending titles")
+- ✅ Percentile badges (Top 5%, Top 10%, Top 25%, Above Avg, Below Avg)
+- ✅ Special badges for top 3 (🥇 #1!, 🥈 #2, 🥉 #3)
+- ✅ Context text showing how many titles you beat/lose to
+- ✅ Helpful hint when trending hasn't been scored yet with clickable link to sort
+- ✅ Animated entrance with purple gradient styling
+- ✅ Dark mode support
+- ✅ Mobile responsive design
+- Priority: MEDIUM — **DONE** — Gives immediate context to your score by comparing to real trending titles
+
 ## ✅ Quick Compare Stack (COMPLETED 2026-01-31)
 - ✅ Collect titles while browsing for side-by-side comparison
 - ✅ Floating widget shows count (bottom-right, appears when items added)

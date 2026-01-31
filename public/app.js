@@ -4969,9 +4969,100 @@ class TitleAnalyzer {
     // Freshness & Longevity analysis
     this.renderFreshness(data.freshness);
     
+    // Trending Rank Preview
+    this.updateTrendingRankPreview(data.score);
+    
     // Update Pre-Flight Checklist
     const titleInput = document.getElementById('title-input');
     this.updatePreflightChecklist(titleInput?.value || '', data);
+  }
+
+  // Trending Rank Preview - shows where your title would rank among scored trending titles
+  updateTrendingRankPreview(userScore) {
+    const preview = document.getElementById('trending-rank-preview');
+    if (!preview) return;
+    
+    // Check if we have scored trending titles
+    const scoredTitles = Object.entries(this.titleScoreCache);
+    
+    if (scoredTitles.length < 5) {
+      // Not enough scored titles - show hint to sort by title score
+      preview.classList.remove('hidden');
+      document.getElementById('rank-position').textContent = '?';
+      document.getElementById('rank-total').textContent = '?';
+      const percentileEl = document.getElementById('rank-percentile');
+      percentileEl.textContent = 'Unlock';
+      percentileEl.className = 'rank-percentile below-avg';
+      document.getElementById('rank-context').innerHTML = 
+        '💡 <a href="#" onclick="app.switchTab(\'trending\'); app.setSortByTitleScore(); return false;" style="color: #8b5cf6;">Sort Trending by Title Score</a> to see where you\'d rank!';
+      return;
+    }
+    
+    // Sort scores descending
+    const sortedScores = scoredTitles
+      .map(([title, score]) => ({ title, score }))
+      .sort((a, b) => b.score - a.score);
+    
+    // Find where user's score would rank
+    const totalTitles = sortedScores.length;
+    let rank = 1;
+    for (const item of sortedScores) {
+      if (userScore >= item.score) break;
+      rank++;
+    }
+    
+    // If score is lower than all, it's last place
+    if (rank > totalTitles) rank = totalTitles + 1;
+    
+    // Calculate percentile (lower rank = better percentile)
+    const percentile = Math.round((1 - (rank - 1) / totalTitles) * 100);
+    
+    // Determine percentile tier and class
+    let percentileText, percentileClass;
+    if (rank <= 3) {
+      percentileText = rank === 1 ? '🥇 #1!' : rank === 2 ? '🥈 #2' : '🥉 #3';
+      percentileClass = 'top-5';
+    } else if (percentile >= 95) {
+      percentileText = 'Top 5%';
+      percentileClass = 'top-5';
+    } else if (percentile >= 90) {
+      percentileText = 'Top 10%';
+      percentileClass = 'top-10';
+    } else if (percentile >= 75) {
+      percentileText = 'Top 25%';
+      percentileClass = 'top-25';
+    } else if (percentile >= 50) {
+      percentileText = 'Above Avg';
+      percentileClass = 'above-avg';
+    } else {
+      percentileText = 'Below Avg';
+      percentileClass = 'below-avg';
+    }
+    
+    // Update UI
+    document.getElementById('rank-position').textContent = `#${rank}`;
+    document.getElementById('rank-total').textContent = totalTitles;
+    
+    const percentileEl = document.getElementById('rank-percentile');
+    percentileEl.textContent = percentileText;
+    percentileEl.className = 'rank-percentile ' + percentileClass;
+    
+    // Context: how many titles you beat and how many beat you
+    const betterCount = rank - 1;
+    const worseCount = totalTitles - rank + 1;
+    const contextEl = document.getElementById('rank-context');
+    
+    if (rank === 1) {
+      contextEl.innerHTML = '🏆 <strong>Best title!</strong> Outscores all ' + totalTitles + ' trending titles';
+    } else if (betterCount <= 3) {
+      contextEl.innerHTML = `<span class="worse-than">${betterCount} trending title${betterCount !== 1 ? 's' : ''} scored higher</span> • <span class="better-than">beats ${worseCount - 1} titles</span>`;
+    } else if (percentile >= 50) {
+      contextEl.innerHTML = `<span class="better-than">Beats ${worseCount - 1} of ${totalTitles} trending titles</span>`;
+    } else {
+      contextEl.innerHTML = `<span class="worse-than">${betterCount} trending titles scored higher</span> — try the suggestions above!`;
+    }
+    
+    preview.classList.remove('hidden');
   }
 
   renderFreshness(freshness) {

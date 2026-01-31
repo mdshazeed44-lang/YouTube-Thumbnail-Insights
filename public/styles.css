@@ -30122,3 +30122,115 @@ select:focus {
     margin: 1rem;
   }
 }
+
+
+/* Trending Rank Preview */
+.trending-rank-preview {
+  margin: 1rem 0;
+  padding: 0.75rem 1rem;
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.1), rgba(59, 130, 246, 0.1));
+  border-radius: 12px;
+  border: 1px solid rgba(139, 92, 246, 0.2);
+  animation: fadeSlideIn 0.3s ease-out;
+}
+
+@keyframes fadeSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.rank-preview-content {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.rank-icon {
+  font-size: 1.25rem;
+}
+
+.rank-text {
+  color: var(--text-secondary);
+  font-size: 0.95rem;
+}
+
+.rank-text strong {
+  color: var(--text-primary);
+  font-size: 1.1rem;
+}
+
+.rank-percentile {
+  background: linear-gradient(135deg, #8b5cf6, #6366f1);
+  color: white;
+  padding: 0.2rem 0.6rem;
+  border-radius: 20px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.rank-percentile.top-5 {
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+}
+
+.rank-percentile.top-10 {
+  background: linear-gradient(135deg, #10b981, #059669);
+}
+
+.rank-percentile.top-25 {
+  background: linear-gradient(135deg, #3b82f6, #2563eb);
+}
+
+.rank-percentile.above-avg {
+  background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+}
+
+.rank-percentile.below-avg {
+  background: linear-gradient(135deg, #6b7280, #4b5563);
+}
+
+.rank-context {
+  margin-top: 0.5rem;
+  font-size: 0.85rem;
+  color: var(--text-tertiary);
+  text-align: center;
+}
+
+.rank-context .better-than,
+.rank-context .worse-than {
+  margin: 0 0.25rem;
+}
+
+.rank-context .better-than {
+  color: #10b981;
+}
+
+.rank-context .worse-than {
+  color: #ef4444;
+}
+
+/* Dark mode */
+[data-theme="dark"] .trending-rank-preview {
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.15), rgba(59, 130, 246, 0.15));
+  border-color: rgba(139, 92, 246, 0.3);
+}
+
+/* Mobile responsive */
+@media (max-width: 600px) {
+  .rank-preview-content {
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+  
+  .rank-percentile {
+    margin-top: 0.25rem;
+  }
+}
+
