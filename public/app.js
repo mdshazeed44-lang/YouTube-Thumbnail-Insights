@@ -665,6 +665,7 @@ class TitleAnalyzer {
       // Actions - Trending
       { id: 'action-refresh', name: 'Refresh Trending', desc: 'Fetch latest trending videos', icon: '🔄', category: 'Actions', shortcut: ['⌘', 'R'], action: () => { this.switchTab('trending'); this.loadTrending(); } },
       { id: 'action-copy-all', name: 'Copy All Titles', desc: 'Copy all trending titles to clipboard', icon: '📋', category: 'Actions', action: () => { this.switchTab('trending'); this.copyAllTitles(); } },
+      { id: 'action-save-all-swipe', name: 'Save All to Swipe File', desc: 'Save all filtered trending titles to Swipe File with folder selection', icon: '💾', category: 'Actions', action: () => { this.switchTab('trending'); this.openSaveAllModal('Trending'); } },
       { id: 'action-export-csv', name: 'Export to CSV', desc: 'Download titles as CSV file', icon: '📥', category: 'Actions', action: () => { this.switchTab('trending'); document.getElementById('export-csv')?.click(); } },
       { id: 'action-export-json', name: 'Export to JSON', desc: 'Download data as JSON file', icon: '📦', category: 'Actions', action: () => { this.switchTab('trending'); document.getElementById('export-json')?.click(); } },
       
@@ -982,6 +983,241 @@ class TitleAnalyzer {
     const titles = this.videos.map(v => v.title).join('\n');
     this.copyToClipboard(titles);
     this.toast(`Copied ${this.videos.length} titles!`, 'success');
+  }
+
+  // Get currently filtered/visible videos based on all active filters
+  getFilteredVideos() {
+    const textQuery = document.getElementById('title-filter')?.value || '';
+    const patternFilter = document.getElementById('pattern-filter')?.value || '';
+    const ageFilter = document.getElementById('age-filter')?.value || '';
+    const outlierFilter = document.getElementById('outlier-filter')?.value || '';
+    const velocityFilter = document.getElementById('velocity-filter')?.value || '';
+    const trackedFilter = document.getElementById('tracked-filter')?.value || '';
+    
+    let filtered = [...this.videos];
+    
+    // Apply age/freshness filter
+    if (ageFilter) {
+      const now = Date.now();
+      const ageMs = {
+        '24h': 24 * 60 * 60 * 1000,
+        '48h': 48 * 60 * 60 * 1000,
+        '7d': 7 * 24 * 60 * 60 * 1000,
+        '14d': 14 * 24 * 60 * 60 * 1000
+      };
+      const maxAge = ageMs[ageFilter];
+      if (maxAge) {
+        filtered = filtered.filter(v => {
+          if (!v.publishedAt) return true;
+          const publishTime = new Date(v.publishedAt).getTime();
+          return (now - publishTime) <= maxAge;
+        });
+      }
+    }
+    
+    // Apply text filter
+    if (textQuery.trim()) {
+      const q = textQuery.toLowerCase();
+      filtered = filtered.filter(v => 
+        v.title.toLowerCase().includes(q) || 
+        v.channelTitle?.toLowerCase().includes(q)
+      );
+    }
+    
+    // Apply pattern filter
+    if (patternFilter) {
+      filtered = filtered.filter(v => {
+        const patternBadges = this.detectViralPatternBadges(v.title);
+        return patternBadges.some(badge => badge.type === patternFilter);
+      });
+    }
+    
+    // Apply outlier filter
+    if (outlierFilter && this.outlierData) {
+      const minMultiplier = { '2x': 2, '3x': 3, '5x': 5, '10x': 10 };
+      const threshold = minMultiplier[outlierFilter] || 2;
+      filtered = filtered.filter(v => {
+        const od = this.outlierData[v.id];
+        return od && od.multiplier !== null && od.multiplier >= threshold;
+      });
+    }
+    
+    // Apply velocity filter
+    if (velocityFilter) {
+      const now = Date.now();
+      if (velocityFilter === 'fresh') {
+        filtered = filtered.filter(v => {
+          if (!v.publishedAt) return false;
+          const publishTime = new Date(v.publishedAt).getTime();
+          return (now - publishTime) <= 24 * 60 * 60 * 1000;
+        });
+      } else {
+        const minVelocity = { 'rocket': 100000, 'fast': 50000, 'growing': 10000 };
+        const threshold = minVelocity[velocityFilter];
+        if (threshold) {
+          filtered = filtered.filter(v => {
+            const velocity = this.calculateVelocity(v);
+            return velocity !== null && velocity >= threshold;
+          });
+        }
+      }
+    }
+    
+    // Apply tracked channel filter
+    if (trackedFilter) {
+      if (trackedFilter === 'tracked') {
+        filtered = filtered.filter(v => this.isChannelTracked(v.channelId));
+      } else if (trackedFilter === 'not-tracked') {
+        filtered = filtered.filter(v => !this.isChannelTracked(v.channelId));
+      }
+    }
+    
+    return filtered;
+  }
+
+  // Open Save All modal
+  openSaveAllModal(source = 'Trending') {
+    const filtered = this.getFilteredVideos();
+    
+    if (filtered.length === 0) {
+      this.toast('No videos to save (check your filters)', 'error');
+      return;
+    }
+    
+    // Store for confirmation
+    this.pendingSaveAllVideos = filtered;
+    this.pendingSaveAllSource = source;
+    
+    // Update modal UI
+    document.getElementById('save-all-count').textContent = filtered.length;
+    document.getElementById('save-all-source').textContent = source;
+    
+    // Populate folder dropdown
+    this.populateSaveAllFolders();
+    
+    // Clear new folder input
+    document.getElementById('save-all-new-folder-input').value = '';
+    
+    // Show modal
+    document.getElementById('save-all-modal').classList.remove('hidden');
+  }
+
+  // Populate folder dropdown
+  populateSaveAllFolders() {
+    const select = document.getElementById('save-all-folder');
+    const swipeFile = JSON.parse(localStorage.getItem('yta_swipe_file') || '{"folders":{},"titles":[]}');
+    const folders = swipeFile.folders ? Object.keys(swipeFile.folders) : [];
+    
+    select.innerHTML = '<option value="">(No folder - root)</option>';
+    folders.forEach(folder => {
+      const option = document.createElement('option');
+      option.value = folder;
+      option.textContent = '📁 ' + folder;
+      select.appendChild(option);
+    });
+  }
+
+  // Create new folder from modal
+  createSaveAllFolder() {
+    const input = document.getElementById('save-all-new-folder-input');
+    const folderName = input.value.trim();
+    
+    if (!folderName) {
+      this.toast('Enter a folder name', 'error');
+      return;
+    }
+    
+    // Create folder in swipe file
+    let swipeFile = JSON.parse(localStorage.getItem('yta_swipe_file') || '{"folders":{},"titles":[]}');
+    if (!swipeFile.folders) swipeFile.folders = {};
+    
+    if (swipeFile.folders[folderName]) {
+      this.toast('Folder already exists', 'error');
+      return;
+    }
+    
+    swipeFile.folders[folderName] = [];
+    localStorage.setItem('yta_swipe_file', JSON.stringify(swipeFile));
+    
+    // Refresh dropdown and select new folder
+    this.populateSaveAllFolders();
+    document.getElementById('save-all-folder').value = folderName;
+    input.value = '';
+    
+    this.toast(`Folder "${folderName}" created!`, 'success');
+  }
+
+  // Confirm save all
+  confirmSaveAll() {
+    const videos = this.pendingSaveAllVideos || [];
+    const source = this.pendingSaveAllSource || 'Trending';
+    const folder = document.getElementById('save-all-folder').value;
+    
+    if (videos.length === 0) {
+      this.toast('No videos to save', 'error');
+      return;
+    }
+    
+    let swipeFile = JSON.parse(localStorage.getItem('yta_swipe_file') || '{"folders":{},"titles":[]}');
+    if (!swipeFile.titles) swipeFile.titles = [];
+    if (!swipeFile.folders) swipeFile.folders = {};
+    
+    let added = 0;
+    let skipped = 0;
+    
+    videos.forEach(v => {
+      // Check for duplicates
+      const exists = swipeFile.titles.some(t => t.title === v.title);
+      if (exists) {
+        skipped++;
+        return;
+      }
+      
+      const titleObj = {
+        title: v.title,
+        savedAt: new Date().toISOString(),
+        source: source,
+        channel: v.channelTitle || null,
+        views: v.viewCount || null,
+        folder: folder || null
+      };
+      
+      swipeFile.titles.push(titleObj);
+      
+      // Also add to folder array if specified
+      if (folder) {
+        if (!swipeFile.folders[folder]) swipeFile.folders[folder] = [];
+        swipeFile.folders[folder].push(v.title);
+      }
+      
+      added++;
+    });
+    
+    localStorage.setItem('yta_swipe_file', JSON.stringify(swipeFile));
+    
+    // Close modal
+    document.getElementById('save-all-modal').classList.add('hidden');
+    this.pendingSaveAllVideos = null;
+    this.pendingSaveAllSource = null;
+    
+    // Show result
+    let msg = `Saved ${added} titles to Swipe File`;
+    if (folder) msg += ` (📁 ${folder})`;
+    if (skipped > 0) msg += ` — ${skipped} duplicates skipped`;
+    
+    this.toast(msg, 'success');
+    
+    // Track achievement for bulk save
+    if (window.achievementTracker && added >= 10) {
+      window.achievementTracker.trackExplorer('bulk_save');
+    }
+  }
+
+  // Close save all modal
+  closeSaveAllModal() {
+    document.getElementById('save-all-modal').classList.add('hidden');
+    this.pendingSaveAllVideos = null;
+    this.pendingSaveAllSource = null;
   }
 
   // ============================================
@@ -2130,6 +2366,18 @@ class TitleAnalyzer {
 
     // Copy all titles
     document.getElementById('copy-all-titles').addEventListener('click', () => this.copyAllTitles());
+    
+    // Save all to Swipe File
+    document.getElementById('save-all-swipe').addEventListener('click', () => this.openSaveAllModal('Trending'));
+    
+    // Save All modal controls
+    document.getElementById('close-save-all').addEventListener('click', () => this.closeSaveAllModal());
+    document.getElementById('save-all-cancel').addEventListener('click', () => this.closeSaveAllModal());
+    document.getElementById('save-all-confirm').addEventListener('click', () => this.confirmSaveAll());
+    document.getElementById('save-all-create-folder').addEventListener('click', () => this.createSaveAllFolder());
+    document.getElementById('save-all-modal').addEventListener('click', (e) => {
+      if (e.target.id === 'save-all-modal') this.closeSaveAllModal();
+    });
 
     // Shortcuts modal
     document.getElementById('show-shortcuts').addEventListener('click', () => this.showShortcuts());

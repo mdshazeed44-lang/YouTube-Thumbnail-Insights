@@ -156,6 +156,7 @@
           </select>
           <button id="analyze-trending" class="btn secondary" title="Analyze these titles">📊 Analyze</button>
           <button id="copy-all-titles" class="btn secondary" title="Copy all titles to clipboard">📋 Copy All</button>
+          <button id="save-all-swipe" class="btn secondary" title="Save all filtered titles to Swipe File">💾 Save All</button>
           <button id="export-csv" class="btn secondary" title="Export titles to CSV">📥 CSV</button>
           <button id="export-json" class="btn secondary" title="Export data to JSON">📥 JSON</button>
           <button id="scan-outliers" class="btn secondary scan-outliers-btn" title="Find videos outperforming their channel average">🚀 Scan Outliers</button>
@@ -5200,6 +5201,40 @@
         <span><kbd>↑↓</kbd> Navigate</span>
         <span><kbd>↵</kbd> Run</span>
         <span><kbd>ESC</kbd> Close</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Save All to Swipe File Modal -->
+  <div id="save-all-modal" class="modal hidden">
+    <div class="modal-content save-all-modal-content">
+      <div class="modal-header">
+        <h3>💾 Save All to Swipe File</h3>
+        <button class="modal-close" id="close-save-all">×</button>
+      </div>
+      <div class="save-all-body">
+        <div class="save-all-preview">
+          <span class="save-all-count" id="save-all-count">0</span>
+          <span class="save-all-label">titles will be saved</span>
+        </div>
+        <div class="save-all-folder-select">
+          <label for="save-all-folder">Save to folder:</label>
+          <select id="save-all-folder">
+            <option value="">(No folder - root)</option>
+          </select>
+          <div class="save-all-new-folder">
+            <input type="text" id="save-all-new-folder-input" placeholder="Or create new folder..." maxlength="50">
+            <button id="save-all-create-folder" class="btn secondary btn-small" title="Create folder">+</button>
+          </div>
+        </div>
+        <div class="save-all-source">
+          <span class="save-all-source-label">Source:</span>
+          <span class="save-all-source-value" id="save-all-source">Trending</span>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="save-all-cancel" class="btn secondary">Cancel</button>
+        <button id="save-all-confirm" class="btn primary">💾 Save All</button>
       </div>
     </div>
   </div>

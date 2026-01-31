@@ -1,5 +1,22 @@
 # YouTube Title Analyzer - Backlog
 
+## ✅ Trending: Save All to Swipe File (COMPLETED 2026-01-31)
+- ✅ New "💾 Save All" button in Trending filter bar (next to Copy All)
+- ✅ Opens modal showing count of titles to be saved
+- ✅ Respects all active filters (text, pattern, freshness, outlier, velocity, tracked)
+- ✅ Folder selection dropdown populated with existing Swipe File folders
+- ✅ Create new folder inline with "+" button
+- ✅ Source tracking: saved titles tagged as "Trending"
+- ✅ Duplicate detection: skips titles already in Swipe File
+- ✅ Success toast shows: saved count, folder name, skipped duplicates count
+- ✅ getFilteredVideos() method reuses all filter logic for consistency
+- ✅ Modal design: count preview, folder dropdown, new folder input, source indicator
+- ✅ Keyboard accessible (Escape to close, click outside to dismiss)
+- ✅ Command Palette integration (⌘K → "Save All to Swipe File")
+- ✅ Mobile responsive design
+- ✅ Dark mode support
+- Priority: MEDIUM — **DONE** — Streamlines research workflow: when you find a good filter combo (e.g., "Last 24h" + "How-To" + "Gaming"), save all results at once instead of clicking individually.
+
 ## ✅ Tracker: Competitor Activity Monitor (COMPLETED 2026-01-31)
 - ✅ Collapsible alert panel at top of Tracker tab showing new videos from tracked channels
 - ✅ Checks for videos published in last 48 hours across all tracked channels (up to 10)

@@ -359,6 +359,102 @@ select:focus {
   color: var(--text-primary);
 }
 
+/* Save All to Swipe File Modal */
+.save-all-modal-content {
+  max-width: 420px;
+}
+
+.save-all-body {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.save-all-preview {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 16px;
+  background: linear-gradient(135deg, var(--primary-light), rgba(136, 71, 255, 0.2));
+  border-radius: 12px;
+  border: 1px solid var(--primary);
+}
+
+.save-all-count {
+  font-size: 2.5rem;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.save-all-label {
+  color: var(--text-secondary);
+  font-size: 1rem;
+}
+
+.save-all-folder-select {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.save-all-folder-select label {
+  font-weight: 500;
+  color: var(--text-primary);
+}
+
+.save-all-folder-select select {
+  padding: 10px 12px;
+  font-size: 1rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+}
+
+.save-all-new-folder {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.save-all-new-folder input {
+  flex: 1;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-size: 0.9rem;
+}
+
+.save-all-new-folder input::placeholder {
+  color: var(--text-tertiary);
+}
+
+.save-all-source {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.save-all-source-value {
+  background: var(--bg-tertiary);
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-weight: 500;
+}
+
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 24px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
 .shortcuts-list {
   display: flex;
   flex-direction: column;
