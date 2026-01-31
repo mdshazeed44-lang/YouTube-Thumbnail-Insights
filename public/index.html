@@ -3244,6 +3244,98 @@
               </div>
             </div>
 
+            <!-- Capitalization Strategy Optimizer -->
+            <div id="caps-optimizer-section" class="caps-optimizer-section collapsible-section hidden">
+              <div class="caps-optimizer-header section-header" onclick="app.toggleSection('caps-optimizer-body')">
+                <div class="header-left">
+                  <span class="section-icon">📝</span>
+                  <h4>Capitalization Optimizer</h4>
+                  <span class="section-subtitle">Optimize CAPS for maximum impact</span>
+                </div>
+                <div class="header-right">
+                  <span id="caps-health-badge" class="caps-health-badge hidden">--</span>
+                  <span class="collapse-icon">▼</span>
+                </div>
+              </div>
+              <div id="caps-optimizer-body" class="section-body">
+                <div id="caps-optimizer-loading" class="caps-loading hidden">
+                  <div class="loading-spinner"></div>
+                  <span>Analyzing capitalization...</span>
+                </div>
+                <div id="caps-optimizer-content" class="caps-optimizer-content">
+                  <!-- CAPS Overview -->
+                  <div class="caps-overview">
+                    <div class="caps-metrics">
+                      <div class="caps-metric">
+                        <span class="metric-value" id="caps-intensity-value">0%</span>
+                        <span class="metric-label">CAPS Intensity</span>
+                      </div>
+                      <div class="caps-metric">
+                        <span class="metric-value" id="caps-style-value">--</span>
+                        <span class="metric-label">Casing Style</span>
+                      </div>
+                      <div class="caps-metric">
+                        <span class="metric-value" id="caps-health-value">--</span>
+                        <span class="metric-label">Health Score</span>
+                      </div>
+                    </div>
+                    
+                    <!-- Visual Title Preview -->
+                    <div class="caps-preview-section">
+                      <h5>📖 Word Analysis</h5>
+                      <div class="caps-word-preview" id="caps-word-preview">
+                        <span class="placeholder-text">Score a title to see word analysis</span>
+                      </div>
+                      <div class="caps-legend">
+                        <span class="legend-item"><span class="legend-dot caps-power"></span>Power CAPS</span>
+                        <span class="legend-item"><span class="legend-dot caps-weak"></span>Weak CAPS</span>
+                        <span class="legend-item"><span class="legend-dot caps-opportunity"></span>Opportunity</span>
+                        <span class="legend-item"><span class="legend-dot caps-normal"></span>Normal</span>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <!-- Warnings -->
+                  <div class="caps-warnings" id="caps-warnings" style="display: none;">
+                    <h5>⚠️ Warnings</h5>
+                    <div class="caps-warnings-list" id="caps-warnings-list"></div>
+                  </div>
+                  
+                  <!-- Suggestions -->
+                  <div class="caps-suggestions" id="caps-suggestions" style="display: none;">
+                    <h5>💡 Suggestions</h5>
+                    <div class="caps-suggestions-list" id="caps-suggestions-list"></div>
+                  </div>
+                  
+                  <!-- Quick Transformations -->
+                  <div class="caps-transformations">
+                    <h5>🔄 Quick Transformations</h5>
+                    <div class="caps-transform-grid" id="caps-transform-grid">
+                      <span class="placeholder-text">Score a title to see transformations</span>
+                    </div>
+                  </div>
+                  
+                  <!-- Insights -->
+                  <div class="caps-insights" id="caps-insights" style="display: none;">
+                    <div class="caps-insights-list" id="caps-insights-list"></div>
+                  </div>
+                  
+                  <!-- Performance Note -->
+                  <div class="caps-performance" id="caps-performance">
+                    <div class="performance-stat">
+                      <span class="stat-label">🎯 Optimal:</span>
+                      <span class="stat-value" id="caps-optimal-range">1-2 CAPS words</span>
+                    </div>
+                    <div class="performance-stat">
+                      <span class="stat-label">📊 Your usage:</span>
+                      <span class="stat-value" id="caps-your-usage">--</span>
+                    </div>
+                    <p class="performance-insight" id="caps-performance-insight">Titles with strategic CAPS get 15% more clicks on average</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
             <!-- Niche Score Benchmarks -->
             <div id="niche-benchmarks-section" class="niche-benchmarks-section collapsible-section hidden">
               <div class="niche-benchmarks-header section-header" id="niche-benchmarks-toggle">

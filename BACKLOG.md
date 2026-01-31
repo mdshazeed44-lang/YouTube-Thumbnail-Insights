@@ -2378,3 +2378,36 @@ Priority: MEDIUM — **DONE**
 - Educational component teaches creators about content policies
 
 Priority: HIGH — **DONE**
+
+---
+
+## ✅ Scorer: Capitalization Strategy Optimizer 📝 (COMPLETED 2026-01-31)
+**Feature:** Optimize CAPS usage for maximum impact and readability
+
+- ✅ Backend API: POST `/api/caps-optimizer` analyzes title capitalization patterns
+- ✅ Detect current casing style: Title Case, Sentence case, Selective CAPS, Heavy CAPS, ALL CAPS
+- ✅ Calculate "CAPS intensity" (0-100): percentage of words that are ALL CAPS
+- ✅ Health score (0-100) measuring overall capitalization quality
+- ✅ Word-by-word analysis with visual color-coded preview
+- ✅ Power words detection (INSANE, CRAZY, SECRET, etc.) - effective CAPS highlighted
+- ✅ Weak words detection (THE, IS, A, etc.) - warns when these have unnecessary CAPS
+- ✅ Missed opportunities detection - power words that could benefit from CAPS emphasis
+- ✅ Warnings for problematic patterns (over-capitalization >40%, heavy caps >25%, weak word CAPS)
+- ✅ Suggestions with one-click apply (add emphasis, remove weak CAPS)
+- ✅ One-click style transformations: Title Case, Sentence case, Smart Emphasis, Remove All CAPS
+- ✅ Performance insights showing optimal CAPS range and user's current usage
+- ✅ Contextual insights based on analysis (positive feedback for good usage, tips for improvement)
+- ✅ Visual legend explaining word color coding
+- ✅ Collapsible section in Scorer tab
+- ✅ Health badge in section header
+- ✅ Command Palette integration (⌘K → "Caps Optimizer")
+- ✅ Mobile responsive design
+- ✅ Dark mode support
+
+**Why this matters:**
+- Strategic CAPS drive clicks by creating visual emphasis
+- Over-capitalization triggers spam associations
+- Optimal CAPS usage (1-2 strategic words) performs best
+- Simple one-click fixes to improve titles instantly
+
+Priority: MEDIUM — **DONE**

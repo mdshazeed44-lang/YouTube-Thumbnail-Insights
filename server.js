@@ -23424,6 +23424,275 @@ function generateResponse(benchmarks, userScore, userNiche, categories) {
   return response;
 }
 
+// ============================================
+// CAPS OPTIMIZER API
+// ============================================
+app.post('/api/caps-optimizer', express.json(), (req, res) => {
+  try {
+    const { title } = req.body;
+    
+    if (!title || typeof title !== 'string') {
+      return res.status(400).json({ error: 'Title is required' });
+    }
+    
+    const words = title.split(/\s+/).filter(w => w.length > 0);
+    if (words.length === 0) {
+      return res.status(400).json({ error: 'Title must contain words' });
+    }
+    
+    // Analyze each word's casing
+    const wordAnalysis = words.map((word, index) => {
+      const cleanWord = word.replace(/[^a-zA-Z]/g, '');
+      if (cleanWord.length === 0) return { word, type: 'punctuation', isAllCaps: false };
+      
+      const isAllCaps = cleanWord === cleanWord.toUpperCase() && cleanWord.length > 1;
+      const isAllLower = cleanWord === cleanWord.toLowerCase();
+      const isCapitalized = cleanWord[0] === cleanWord[0].toUpperCase() && cleanWord.slice(1) === cleanWord.slice(1).toLowerCase();
+      const isMixedCase = !isAllCaps && !isAllLower && !isCapitalized;
+      
+      return {
+        word,
+        cleanWord,
+        index,
+        isAllCaps,
+        isAllLower,
+        isCapitalized,
+        isMixedCase,
+        type: isAllCaps ? 'ALL_CAPS' : isCapitalized ? 'Capitalized' : isAllLower ? 'lowercase' : 'mixed'
+      };
+    });
+    
+    // Calculate metrics
+    const capsWords = wordAnalysis.filter(w => w.isAllCaps);
+    const capsIntensity = Math.round((capsWords.length / words.length) * 100);
+    
+    // Detect casing style
+    let casingStyle = 'Mixed';
+    const capsCount = capsWords.length;
+    const capitalizedCount = wordAnalysis.filter(w => w.isCapitalized).length;
+    const lowercaseCount = wordAnalysis.filter(w => w.isAllLower).length;
+    
+    if (capsCount === words.length) {
+      casingStyle = 'ALL CAPS';
+    } else if (capitalizedCount > words.length * 0.6) {
+      casingStyle = 'Title Case';
+    } else if (lowercaseCount > words.length * 0.7 && wordAnalysis[0]?.isCapitalized) {
+      casingStyle = 'Sentence case';
+    } else if (capsCount >= 1 && capsCount <= 3) {
+      casingStyle = 'Selective CAPS';
+    } else if (capsCount > 3) {
+      casingStyle = 'Heavy CAPS';
+    }
+    
+    // Identify emphasis words (CAPS words that are impactful)
+    const powerWords = ['insane', 'crazy', 'shocking', 'secret', 'incredible', 'amazing', 'unbelievable', 
+      'epic', 'massive', 'huge', 'wild', 'brutal', 'impossible', 'genius', 'perfect', 'ultimate',
+      'never', 'always', 'finally', 'actually', 'literally', 'seriously', 'honestly', 'worst', 'best',
+      'free', 'new', 'first', 'last', 'only', 'real', 'true', 'fake', 'broke', 'rich', 'dead', 'alive',
+      'quit', 'fired', 'hired', 'failed', 'won', 'lost', 'found', 'hidden', 'exposed', 'revealed'];
+    
+    const weakWords = ['the', 'a', 'an', 'is', 'are', 'was', 'were', 'be', 'been', 'being', 'have', 'has',
+      'had', 'do', 'does', 'did', 'will', 'would', 'could', 'should', 'may', 'might', 'must', 'shall',
+      'can', 'to', 'of', 'in', 'for', 'on', 'with', 'at', 'by', 'from', 'as', 'into', 'through', 'and',
+      'but', 'or', 'nor', 'so', 'yet', 'it', 'its', 'this', 'that', 'these', 'those', 'my', 'your', 'i'];
+    
+    // Find problematic CAPS (weak words that are capitalized)
+    const problematicCaps = capsWords.filter(w => 
+      weakWords.includes(w.cleanWord.toLowerCase())
+    );
+    
+    // Find good CAPS (power words that are capitalized)  
+    const effectiveCaps = capsWords.filter(w =>
+      powerWords.includes(w.cleanWord.toLowerCase())
+    );
+    
+    // Find missed opportunities (power words that aren't capitalized)
+    const missedOpportunities = wordAnalysis.filter(w =>
+      !w.isAllCaps && powerWords.includes(w.cleanWord?.toLowerCase())
+    );
+    
+    // Generate warnings
+    const warnings = [];
+    
+    if (capsIntensity > 40) {
+      warnings.push({
+        type: 'over_caps',
+        severity: 'high',
+        message: 'Over-capitalization detected (>40%). This can look spammy and reduce trust.',
+        suggestion: 'Limit CAPS to 1-2 impactful words for maximum effect.'
+      });
+    } else if (capsIntensity > 25) {
+      warnings.push({
+        type: 'heavy_caps',
+        severity: 'medium',
+        message: 'Heavy CAPS usage (>25%). Consider reducing for better readability.',
+        suggestion: 'Focus CAPS on your most impactful word only.'
+      });
+    }
+    
+    if (problematicCaps.length > 0) {
+      warnings.push({
+        type: 'weak_caps',
+        severity: 'medium',
+        message: `CAPS on low-impact words: ${problematicCaps.map(w => w.word).join(', ')}`,
+        suggestion: 'Save CAPS for words that create emphasis, not common words.'
+      });
+    }
+    
+    // Generate suggestions
+    const suggestions = [];
+    
+    // Suggest capitalizing missed power words
+    missedOpportunities.slice(0, 3).forEach(word => {
+      suggestions.push({
+        type: 'add_emphasis',
+        original: word.word,
+        suggested: word.cleanWord.toUpperCase(),
+        reason: `"${word.cleanWord.toUpperCase()}" is a power word that could benefit from emphasis`,
+        preview: title.replace(new RegExp(`\\b${word.word}\\b`, 'i'), word.cleanWord.toUpperCase())
+      });
+    });
+    
+    // Suggest removing weak CAPS
+    problematicCaps.forEach(word => {
+      const replacement = word.cleanWord.charAt(0).toUpperCase() + word.cleanWord.slice(1).toLowerCase();
+      suggestions.push({
+        type: 'remove_caps',
+        original: word.word,
+        suggested: replacement,
+        reason: `"${word.word}" doesn't need CAPS - it's a common word`,
+        preview: title.replace(word.word, replacement)
+      });
+    });
+    
+    // Generate transformations
+    const transformations = [
+      {
+        name: 'Title Case',
+        description: 'Professional and clean',
+        result: words.map(w => {
+          const clean = w.replace(/[^a-zA-Z]/g, '');
+          if (clean.length === 0) return w;
+          const prefix = w.match(/^[^a-zA-Z]*/)?.[0] || '';
+          const suffix = w.match(/[^a-zA-Z]*$/)?.[0] || '';
+          return prefix + clean.charAt(0).toUpperCase() + clean.slice(1).toLowerCase() + suffix;
+        }).join(' ')
+      },
+      {
+        name: 'Sentence case',
+        description: 'Casual and approachable',
+        result: words.map((w, i) => {
+          const clean = w.replace(/[^a-zA-Z]/g, '');
+          if (clean.length === 0) return w;
+          const prefix = w.match(/^[^a-zA-Z]*/)?.[0] || '';
+          const suffix = w.match(/[^a-zA-Z]*$/)?.[0] || '';
+          if (i === 0) {
+            return prefix + clean.charAt(0).toUpperCase() + clean.slice(1).toLowerCase() + suffix;
+          }
+          return prefix + clean.toLowerCase() + suffix;
+        }).join(' ')
+      },
+      {
+        name: 'Smart Emphasis',
+        description: 'Auto-capitalize best power word',
+        result: (() => {
+          // Find the best word to emphasize
+          const powerWordInTitle = wordAnalysis.find(w => 
+            powerWords.includes(w.cleanWord?.toLowerCase())
+          );
+          if (powerWordInTitle) {
+            return title.replace(
+              new RegExp(`\\b${powerWordInTitle.word}\\b`, 'i'),
+              powerWordInTitle.cleanWord.toUpperCase()
+            );
+          }
+          return title;
+        })()
+      },
+      {
+        name: 'Remove All CAPS',
+        description: 'Clean slate',
+        result: words.map((w, i) => {
+          const clean = w.replace(/[^a-zA-Z]/g, '');
+          if (clean.length === 0) return w;
+          const prefix = w.match(/^[^a-zA-Z]*/)?.[0] || '';
+          const suffix = w.match(/[^a-zA-Z]*$/)?.[0] || '';
+          if (i === 0) {
+            return prefix + clean.charAt(0).toUpperCase() + clean.slice(1).toLowerCase() + suffix;
+          }
+          return prefix + clean.toLowerCase() + suffix;
+        }).join(' ')
+      }
+    ];
+    
+    // Calculate health score
+    let healthScore = 100;
+    if (capsIntensity > 40) healthScore -= 30;
+    else if (capsIntensity > 25) healthScore -= 15;
+    if (problematicCaps.length > 0) healthScore -= (problematicCaps.length * 10);
+    if (effectiveCaps.length > 0) healthScore += 5; // Bonus for good usage
+    if (capsCount === 0 && missedOpportunities.length > 0) healthScore -= 10; // Penalty for missed opportunities
+    healthScore = Math.max(0, Math.min(100, healthScore));
+    
+    // Generate insights
+    const insights = [];
+    
+    if (capsIntensity === 0 && missedOpportunities.length > 0) {
+      insights.push({
+        type: 'tip',
+        text: `Consider adding emphasis! "${missedOpportunities[0].cleanWord.toUpperCase()}" could be a great CAPS word.`
+      });
+    }
+    
+    if (effectiveCaps.length > 0 && problematicCaps.length === 0) {
+      insights.push({
+        type: 'positive',
+        text: `Great CAPS usage! "${effectiveCaps[0].word}" creates strong emphasis.`
+      });
+    }
+    
+    if (casingStyle === 'Selective CAPS' && capsCount <= 2 && problematicCaps.length === 0) {
+      insights.push({
+        type: 'positive',
+        text: 'Optimal capitalization strategy! 1-2 strategic CAPS words is the sweet spot.'
+      });
+    }
+    
+    // Performance data (based on typical YouTube patterns)
+    const performanceData = {
+      optimalRange: '1-2 CAPS words',
+      yourUsage: `${capsCount} CAPS word${capsCount !== 1 ? 's' : ''}`,
+      insight: capsCount === 0 
+        ? 'Titles with strategic CAPS get 15% more clicks on average'
+        : capsCount <= 2 
+          ? 'You\'re in the optimal range for CAPS usage'
+          : 'Consider reducing CAPS - heavy capitalization can reduce trust'
+    };
+    
+    res.json({
+      title,
+      wordCount: words.length,
+      capsIntensity,
+      casingStyle,
+      healthScore,
+      wordAnalysis,
+      capsWords: capsWords.map(w => w.word),
+      effectiveCaps: effectiveCaps.map(w => w.word),
+      problematicCaps: problematicCaps.map(w => w.word),
+      missedOpportunities: missedOpportunities.map(w => ({ word: w.word, suggested: w.cleanWord.toUpperCase() })),
+      warnings,
+      suggestions,
+      transformations,
+      insights,
+      performanceData
+    });
+    
+  } catch (error) {
+    console.error('Caps optimizer error:', error);
+    res.status(500).json({ error: 'Failed to analyze capitalization' });
+  }
+});
+
 // Serve the dashboard
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));

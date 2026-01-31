@@ -80,6 +80,7 @@ class TitleAnalyzer {
     this.setupArchive();
     this.setupFormulaLeaderboard();
     this.setupNicheTags();
+    this.setupCapsOptimizerCommands();
     await this.checkApiStatus();
     await this.loadRegions();
     await this.loadCategories();
@@ -8353,6 +8354,9 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
       // Fetch and display Content Safety Scanner
       this.fetchContentSafety(title);
       
+      // Fetch and display Capitalization Strategy Optimizer
+      this.fetchCapsOptimizer(title);
+      
       // Fetch and display Niche Score Benchmarks
       this.fetchNicheBenchmarks(data.total);
       
@@ -10536,6 +10540,229 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
               }, 300);
             } else {
               this.toast('Enter a title first to scan for safety', 'info');
+            }
+          }
+        }
+      });
+    }
+  }
+
+  // ==========================================
+  // Capitalization Strategy Optimizer
+  // ==========================================
+  async fetchCapsOptimizer(title) {
+    const section = document.getElementById('caps-optimizer-section');
+    if (!section || !title) return;
+    
+    const loading = document.getElementById('caps-optimizer-loading');
+    const content = document.getElementById('caps-optimizer-content');
+    const badge = document.getElementById('caps-health-badge');
+    
+    try {
+      section.classList.remove('hidden');
+      loading?.classList.remove('hidden');
+      content?.classList.add('hidden');
+      
+      const res = await fetch('/api/caps-optimizer', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title })
+      });
+      
+      const data = await res.json();
+      
+      if (data.error) {
+        section.classList.add('hidden');
+        return;
+      }
+      
+      this.lastCapsResult = data;
+      this.renderCapsOptimizer(data);
+      
+      // Update badge
+      if (badge) {
+        badge.textContent = `${data.healthScore}%`;
+        badge.classList.remove('hidden');
+        badge.style.background = data.healthScore >= 80 ? 'linear-gradient(135deg, #22c55e, #16a34a)' :
+                                  data.healthScore >= 60 ? 'linear-gradient(135deg, #f59e0b, #d97706)' :
+                                  'linear-gradient(135deg, #ef4444, #dc2626)';
+      }
+      
+      loading?.classList.add('hidden');
+      content?.classList.remove('hidden');
+      
+    } catch (e) {
+      console.error('Caps optimizer failed:', e);
+      section.classList.add('hidden');
+    }
+  }
+  
+  renderCapsOptimizer(data) {
+    if (!data) return;
+    
+    // Update metrics
+    document.getElementById('caps-intensity-value').textContent = `${data.capsIntensity}%`;
+    document.getElementById('caps-style-value').textContent = data.casingStyle;
+    document.getElementById('caps-health-value').textContent = `${data.healthScore}%`;
+    
+    // Health score color
+    const healthValue = document.getElementById('caps-health-value');
+    if (healthValue) {
+      healthValue.style.color = data.healthScore >= 80 ? '#16a34a' :
+                                data.healthScore >= 60 ? '#d97706' : '#dc2626';
+    }
+    
+    // Render word preview
+    const wordPreview = document.getElementById('caps-word-preview');
+    if (wordPreview && data.wordAnalysis) {
+      wordPreview.innerHTML = data.wordAnalysis.map(word => {
+        let cssClass = 'caps-word normal';
+        let title = 'Normal word';
+        
+        if (data.effectiveCaps?.includes(word.word)) {
+          cssClass = 'caps-word power-caps';
+          title = 'Power word with effective CAPS emphasis';
+        } else if (data.problematicCaps?.includes(word.word)) {
+          cssClass = 'caps-word weak-caps';
+          title = 'Weak word - CAPS not recommended here';
+        } else if (data.missedOpportunities?.some(o => o.word === word.word)) {
+          cssClass = 'caps-word opportunity';
+          title = 'Opportunity - could benefit from CAPS emphasis';
+        }
+        
+        return `<span class="${cssClass}" title="${title}">${word.word}</span>`;
+      }).join('');
+    }
+    
+    // Render warnings
+    const warningsSection = document.getElementById('caps-warnings');
+    const warningsList = document.getElementById('caps-warnings-list');
+    
+    if (data.warnings && data.warnings.length > 0) {
+      warningsSection.style.display = 'block';
+      warningsList.innerHTML = data.warnings.map(w => `
+        <div class="caps-warning-item">
+          <div class="warning-header">
+            <span class="warning-severity ${w.severity}">${w.severity}</span>
+          </div>
+          <div class="warning-message">${w.message}</div>
+          <div class="warning-suggestion">💡 ${w.suggestion}</div>
+        </div>
+      `).join('');
+    } else {
+      warningsSection.style.display = 'none';
+    }
+    
+    // Render suggestions
+    const suggestionsSection = document.getElementById('caps-suggestions');
+    const suggestionsList = document.getElementById('caps-suggestions-list');
+    
+    if (data.suggestions && data.suggestions.length > 0) {
+      suggestionsSection.style.display = 'block';
+      suggestionsList.innerHTML = data.suggestions.map((s, i) => `
+        <div class="caps-suggestion-item" onclick="app.applyCapsPreview(${i})">
+          <div class="suggestion-content">
+            <div class="suggestion-change">
+              <span class="old">${s.original}</span>
+              <span class="arrow">→</span>
+              <span class="new">${s.suggested}</span>
+            </div>
+            <div class="suggestion-reason">${s.reason}</div>
+          </div>
+          <button class="suggestion-apply" onclick="event.stopPropagation(); app.applyCapsPreview(${i})">Apply</button>
+        </div>
+      `).join('');
+    } else {
+      suggestionsSection.style.display = 'none';
+    }
+    
+    // Render transformations
+    const transformGrid = document.getElementById('caps-transform-grid');
+    if (transformGrid && data.transformations) {
+      transformGrid.innerHTML = data.transformations.map((t, i) => `
+        <div class="caps-transform-card" onclick="app.applyCapsTransform(${i})">
+          <div class="transform-name">${t.name}</div>
+          <div class="transform-desc">${t.description}</div>
+          <div class="transform-preview">${t.result}</div>
+        </div>
+      `).join('');
+    }
+    
+    // Render insights
+    const insightsSection = document.getElementById('caps-insights');
+    const insightsList = document.getElementById('caps-insights-list');
+    
+    if (data.insights && data.insights.length > 0) {
+      insightsSection.style.display = 'block';
+      insightsList.innerHTML = data.insights.map(ins => `
+        <div class="caps-insight-item ${ins.type}">
+          <span class="insight-icon">${ins.type === 'positive' ? '✅' : '💡'}</span>
+          <span class="insight-text">${ins.text}</span>
+        </div>
+      `).join('');
+    } else {
+      insightsSection.style.display = 'none';
+    }
+    
+    // Update performance data
+    if (data.performanceData) {
+      document.getElementById('caps-optimal-range').textContent = data.performanceData.optimalRange;
+      document.getElementById('caps-your-usage').textContent = data.performanceData.yourUsage;
+      document.getElementById('caps-performance-insight').textContent = data.performanceData.insight;
+    }
+  }
+  
+  applyCapsPreview(index) {
+    if (!this.lastCapsResult?.suggestions?.[index]) return;
+    
+    const suggestion = this.lastCapsResult.suggestions[index];
+    const titleInput = document.getElementById('score-title');
+    if (titleInput && suggestion.preview) {
+      this.pushUndoState();
+      titleInput.value = suggestion.preview;
+      this.toast(`Applied: ${suggestion.original} → ${suggestion.suggested}`, 'success');
+      // Re-score
+      document.getElementById('score-btn')?.click();
+    }
+  }
+  
+  applyCapsTransform(index) {
+    if (!this.lastCapsResult?.transformations?.[index]) return;
+    
+    const transform = this.lastCapsResult.transformations[index];
+    const titleInput = document.getElementById('score-title');
+    if (titleInput && transform.result) {
+      this.pushUndoState();
+      titleInput.value = transform.result;
+      this.toast(`Applied: ${transform.name}`, 'success');
+      // Re-score
+      document.getElementById('score-btn')?.click();
+    }
+  }
+  
+  // Add CAPS Optimizer to command palette
+  setupCapsOptimizerCommands() {
+    if (this.commands) {
+      this.commands.push({
+        id: 'caps-optimizer',
+        name: 'Caps Optimizer',
+        desc: 'Optimize CAPS usage for maximum impact and readability',
+        icon: '📝',
+        category: 'Quick Tools',
+        action: () => {
+          this.switchTab('scorer');
+          const section = document.getElementById('caps-optimizer-section');
+          if (section && !section.classList.contains('hidden')) {
+            section.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          } else {
+            const title = document.getElementById('score-title')?.value?.trim();
+            if (title) {
+              this.fetchCapsOptimizer(title);
+              setTimeout(() => {
+                document.getElementById('caps-optimizer-section')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              }, 300);
+            } else {
+              this.toast('Enter a title first to optimize caps', 'info');
             }
           }
         }
