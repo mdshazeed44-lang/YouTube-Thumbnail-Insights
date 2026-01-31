@@ -140,6 +140,317 @@ function getQuotaStatus() {
 loadQuotaData();
 
 // ============================================
+// DAILY TITLE CHALLENGE
+// ============================================
+
+// Challenge topics with niches, difficulty, and constraints
+const challengeTopics = [
+  // Tech
+  { topic: 'smartphone review', niche: 'tech', difficulty: 'easy', hint: 'Focus on what makes this phone stand out' },
+  { topic: 'laptop comparison', niche: 'tech', difficulty: 'medium', hint: 'Viewers want a clear winner' },
+  { topic: 'AI tools for productivity', niche: 'tech', difficulty: 'medium', hint: 'Specificity sells - mention numbers or names' },
+  { topic: 'budget tech gadgets', niche: 'tech', difficulty: 'easy', hint: 'Price points grab attention' },
+  { topic: 'smart home setup', niche: 'tech', difficulty: 'medium', hint: 'Transformation hooks work well' },
+  // Gaming
+  { topic: 'game review', niche: 'gaming', difficulty: 'easy', hint: 'Hot takes get clicks' },
+  { topic: 'speedrun attempt', niche: 'gaming', difficulty: 'hard', hint: 'Build tension with time or failure stakes' },
+  { topic: 'gaming setup tour', niche: 'gaming', difficulty: 'easy', hint: 'Price totals and rare items intrigue viewers' },
+  { topic: 'multiplayer challenge', niche: 'gaming', difficulty: 'medium', hint: 'Stakes and consequences hook viewers' },
+  { topic: 'hidden game secrets', niche: 'gaming', difficulty: 'medium', hint: 'Mystery and exclusivity work well' },
+  // Education
+  { topic: 'study tips for students', niche: 'education', difficulty: 'easy', hint: 'Promise specific results or time savings' },
+  { topic: 'learn a new skill', niche: 'education', difficulty: 'medium', hint: 'Time-based promises are compelling' },
+  { topic: 'history explained', niche: 'education', difficulty: 'medium', hint: 'Connect past to present' },
+  { topic: 'science experiment', niche: 'education', difficulty: 'hard', hint: 'Unexpected results drive curiosity' },
+  { topic: 'language learning tips', niche: 'education', difficulty: 'medium', hint: 'Fluency timelines attract clicks' },
+  // Finance
+  { topic: 'saving money hacks', niche: 'finance', difficulty: 'easy', hint: 'Specific dollar amounts grab attention' },
+  { topic: 'investing for beginners', niche: 'finance', difficulty: 'medium', hint: 'Address fears and simplify complexity' },
+  { topic: 'side hustle ideas', niche: 'finance', difficulty: 'easy', hint: 'Income numbers and low barriers work' },
+  { topic: 'financial mistakes', niche: 'finance', difficulty: 'medium', hint: 'Warning hooks are powerful' },
+  { topic: 'passive income streams', niche: 'finance', difficulty: 'hard', hint: 'Be specific about amounts and effort' },
+  // Lifestyle
+  { topic: 'morning routine', niche: 'lifestyle', difficulty: 'easy', hint: 'Productivity and time hooks work' },
+  { topic: 'minimalist living', niche: 'lifestyle', difficulty: 'medium', hint: 'Transformation before/after appeals' },
+  { topic: 'travel vlog', niche: 'lifestyle', difficulty: 'medium', hint: 'Unique experiences beat generic locations' },
+  { topic: 'cooking recipe', niche: 'lifestyle', difficulty: 'easy', hint: 'Time, ingredients, or results hook viewers' },
+  { topic: 'fitness transformation', niche: 'lifestyle', difficulty: 'hard', hint: 'Time periods and measurable results win' },
+  // Entertainment
+  { topic: 'movie review', niche: 'entertainment', difficulty: 'easy', hint: 'Hot takes and controversy get clicks' },
+  { topic: 'celebrity news', niche: 'entertainment', difficulty: 'medium', hint: 'Timeliness and exclusivity matter' },
+  { topic: 'reaction video', niche: 'entertainment', difficulty: 'easy', hint: 'Promise genuine emotion' },
+  { topic: 'ranking things', niche: 'entertainment', difficulty: 'medium', hint: 'Controversial rankings drive engagement' },
+  { topic: 'conspiracy theories', niche: 'entertainment', difficulty: 'hard', hint: 'Balance intrigue with credibility signals' },
+  // DIY/Crafts
+  { topic: 'home improvement', niche: 'diy', difficulty: 'medium', hint: 'Budget and time constraints hook viewers' },
+  { topic: 'upcycling project', niche: 'diy', difficulty: 'medium', hint: 'Transformation reveals are satisfying' },
+  { topic: 'organizing tips', niche: 'diy', difficulty: 'easy', hint: 'Before/after and quick wins appeal' },
+  { topic: 'car modification', niche: 'diy', difficulty: 'hard', hint: 'Cost and uniqueness drive interest' },
+  { topic: 'furniture restoration', niche: 'diy', difficulty: 'medium', hint: 'Value increase numbers hook viewers' },
+  // Health
+  { topic: 'workout routine', niche: 'health', difficulty: 'easy', hint: 'Duration and results promises work' },
+  { topic: 'diet review', niche: 'health', difficulty: 'medium', hint: 'Personal experience beats generic advice' },
+  { topic: 'mental health tips', niche: 'health', difficulty: 'medium', hint: 'Authentic vulnerability resonates' },
+  { topic: 'sleep improvement', niche: 'health', difficulty: 'easy', hint: 'Quick fixes and science hooks work' },
+  { topic: 'supplement review', niche: 'health', difficulty: 'hard', hint: 'Honesty and measured claims build trust' },
+  // Creative
+  { topic: 'art tutorial', niche: 'creative', difficulty: 'medium', hint: 'Skill level and end result matter' },
+  { topic: 'music production', niche: 'creative', difficulty: 'hard', hint: 'Genre-specific hooks target your audience' },
+  { topic: 'photography tips', niche: 'creative', difficulty: 'medium', hint: 'Equipment or technique focus both work' },
+  { topic: 'writing advice', niche: 'creative', difficulty: 'medium', hint: 'Specific problems resonate more' },
+  { topic: 'content creation tips', niche: 'creative', difficulty: 'easy', hint: 'Meta content about YouTube does well' },
+];
+
+// Challenge constraints that add variety
+const challengeConstraints = [
+  { type: 'length', constraint: 'under 40 characters', description: 'Keep it punchy - under 40 chars' },
+  { type: 'length', constraint: 'exactly 50-60 characters', description: 'Hit the sweet spot: 50-60 chars' },
+  { type: 'element', constraint: 'must include a number', description: 'Include a specific number' },
+  { type: 'element', constraint: 'must be a question', description: 'Make it a question' },
+  { type: 'element', constraint: 'must include an emoji', description: 'Use at least one emoji' },
+  { type: 'element', constraint: 'no emojis allowed', description: 'No emojis - words only' },
+  { type: 'style', constraint: 'how-to format', description: 'Use "How to..." format' },
+  { type: 'style', constraint: 'listicle format', description: 'Use a list format (X Things/Ways/Tips)' },
+  { type: 'style', constraint: 'controversy style', description: 'Make it controversial or bold' },
+  { type: 'style', constraint: 'story hook', description: 'Start with a story hook (I tried/I spent/etc.)' },
+  { type: 'audience', constraint: 'beginner focus', description: 'Target complete beginners' },
+  { type: 'audience', constraint: 'expert focus', description: 'Target experts/advanced viewers' },
+];
+
+// Generate deterministic daily challenge based on date
+function getDailyChallenge(dateStr = null) {
+  const today = dateStr || new Date().toISOString().split('T')[0];
+  
+  // Create seed from date string
+  let seed = 0;
+  for (let i = 0; i < today.length; i++) {
+    seed = ((seed << 5) - seed) + today.charCodeAt(i);
+    seed = seed & seed; // Convert to 32-bit integer
+  }
+  seed = Math.abs(seed);
+  
+  // Pseudo-random number generator with seed
+  const random = (max) => {
+    seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+    return seed % max;
+  };
+  
+  // Select topic
+  const topicIndex = random(challengeTopics.length);
+  const topic = challengeTopics[topicIndex];
+  
+  // Select constraint (50% chance of having one)
+  let constraint = null;
+  if (random(100) < 50) {
+    const constraintIndex = random(challengeConstraints.length);
+    constraint = challengeConstraints[constraintIndex];
+  }
+  
+  // Calculate target score based on difficulty
+  const targetScores = {
+    easy: 70 + random(10),      // 70-79
+    medium: 75 + random(10),    // 75-84
+    hard: 80 + random(10),      // 80-89
+  };
+  const targetScore = targetScores[topic.difficulty] || 75;
+  
+  // Generate bonus objectives
+  const bonusObjectives = [];
+  if (!constraint || constraint.type !== 'element' || !constraint.constraint.includes('number')) {
+    bonusObjectives.push({ id: 'number', text: 'Include a number', bonus: 3 });
+  }
+  if (!constraint || constraint.type !== 'element' || !constraint.constraint.includes('question')) {
+    bonusObjectives.push({ id: 'question', text: 'Make it a question', bonus: 2 });
+  }
+  bonusObjectives.push({ id: 'power_word', text: 'Use a power word', bonus: 2 });
+  bonusObjectives.push({ id: 'beat_target', text: `Score ${targetScore + 10}+ points`, bonus: 5 });
+  
+  return {
+    date: today,
+    topic: topic.topic,
+    niche: topic.niche,
+    difficulty: topic.difficulty,
+    hint: topic.hint,
+    constraint: constraint,
+    targetScore,
+    bonusObjectives: bonusObjectives.slice(0, 3), // Max 3 bonus objectives
+    expiresAt: today + 'T23:59:59Z'
+  };
+}
+
+// Check if title meets challenge constraint
+function checkConstraint(title, constraint) {
+  if (!constraint) return { met: true, reason: 'No constraint' };
+  
+  const len = title.length;
+  const hasNumber = /\d/.test(title);
+  const hasQuestion = /\?/.test(title);
+  const hasEmoji = /[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/u.test(title);
+  const lowerTitle = title.toLowerCase();
+  
+  switch (constraint.constraint) {
+    case 'under 40 characters':
+      return { met: len < 40, reason: len < 40 ? 'Length OK' : `${len} chars (need <40)` };
+    case 'exactly 50-60 characters':
+      return { met: len >= 50 && len <= 60, reason: len >= 50 && len <= 60 ? 'Length perfect' : `${len} chars (need 50-60)` };
+    case 'must include a number':
+      return { met: hasNumber, reason: hasNumber ? 'Number found' : 'Missing number' };
+    case 'must be a question':
+      return { met: hasQuestion, reason: hasQuestion ? 'Question format' : 'Not a question' };
+    case 'must include an emoji':
+      return { met: hasEmoji, reason: hasEmoji ? 'Emoji found' : 'Missing emoji' };
+    case 'no emojis allowed':
+      return { met: !hasEmoji, reason: !hasEmoji ? 'No emojis' : 'Remove emojis' };
+    case 'how-to format':
+      return { met: /^how\s+to/i.test(lowerTitle), reason: /^how\s+to/i.test(lowerTitle) ? 'How-to format' : 'Start with "How to"' };
+    case 'listicle format':
+      return { met: /^\d+\s|^top\s+\d+|things|ways|tips|reasons|secrets|mistakes/i.test(lowerTitle), reason: /^\d+\s|^top\s+\d+|things|ways|tips/i.test(lowerTitle) ? 'Listicle format' : 'Use list format' };
+    case 'controversy style':
+      return { met: /wrong|lie|truth|actually|never|stop|worst|overrated|unpopular/i.test(lowerTitle), reason: /wrong|lie|truth|actually|never|stop|worst|overrated/i.test(lowerTitle) ? 'Controversial hook' : 'Make it bolder' };
+    case 'story hook':
+      return { met: /^(i\s+(tried|spent|tested|bought|made|built|quit|started)|my\s)/i.test(lowerTitle), reason: /^(i\s+(tried|spent|tested|bought)|my\s)/i.test(lowerTitle) ? 'Story hook' : 'Start with I tried/spent/etc.' };
+    case 'beginner focus':
+      return { met: /beginner|first|start|basic|simple|easy|newbie|intro/i.test(lowerTitle), reason: /beginner|first|start|basic|simple|easy/i.test(lowerTitle) ? 'Beginner-focused' : 'Add beginner signals' };
+    case 'expert focus':
+      return { met: /advanced|pro|expert|master|elite|level\s*up/i.test(lowerTitle), reason: /advanced|pro|expert|master/i.test(lowerTitle) ? 'Expert-focused' : 'Add expert signals' };
+    default:
+      return { met: true, reason: 'Unknown constraint' };
+  }
+}
+
+// Check bonus objectives
+function checkBonusObjectives(title, score, bonusObjectives, targetScore) {
+  const results = [];
+  const lowerTitle = title.toLowerCase();
+  
+  const powerWords = ['secret', 'proven', 'ultimate', 'epic', 'insane', 'shocking', 'incredible', 'amazing', 'best', 'worst', 'never', 'always', 'free', 'instant', 'guaranteed', 'exclusive', 'limited', 'warning', 'urgent', 'breaking'];
+  
+  bonusObjectives.forEach(obj => {
+    let achieved = false;
+    
+    switch (obj.id) {
+      case 'number':
+        achieved = /\d/.test(title);
+        break;
+      case 'question':
+        achieved = /\?/.test(title);
+        break;
+      case 'power_word':
+        achieved = powerWords.some(pw => lowerTitle.includes(pw));
+        break;
+      case 'beat_target':
+        achieved = score >= targetScore + 10;
+        break;
+    }
+    
+    results.push({
+      ...obj,
+      achieved
+    });
+  });
+  
+  return results;
+}
+
+// API endpoint: Get today's challenge
+app.get('/api/daily-challenge', (req, res) => {
+  try {
+    const dateParam = req.query.date; // Optional: get challenge for specific date
+    const challenge = getDailyChallenge(dateParam);
+    res.json(challenge);
+  } catch (error) {
+    console.error('Daily challenge error:', error);
+    res.status(500).json({ error: 'Failed to get daily challenge' });
+  }
+});
+
+// API endpoint: Submit challenge attempt
+app.post('/api/daily-challenge/submit', express.json(), (req, res) => {
+  try {
+    const { title, score, date } = req.body;
+    
+    if (!title || typeof score !== 'number') {
+      return res.status(400).json({ error: 'Title and score are required' });
+    }
+    
+    const challenge = getDailyChallenge(date);
+    
+    // Check constraint
+    const constraintResult = checkConstraint(title, challenge.constraint);
+    
+    // Check bonus objectives
+    const bonusResults = checkBonusObjectives(title, score, challenge.bonusObjectives, challenge.targetScore);
+    
+    // Calculate total bonus points
+    const bonusPoints = bonusResults
+      .filter(b => b.achieved)
+      .reduce((sum, b) => sum + b.bonus, 0);
+    
+    // Determine if challenge passed
+    const passed = score >= challenge.targetScore && constraintResult.met;
+    
+    // Calculate stars (1-3)
+    let stars = 0;
+    if (passed) {
+      stars = 1;
+      if (score >= challenge.targetScore + 5) stars = 2;
+      if (score >= challenge.targetScore + 10) stars = 3;
+    }
+    
+    res.json({
+      passed,
+      stars,
+      score,
+      targetScore: challenge.targetScore,
+      scoreDelta: score - challenge.targetScore,
+      constraint: {
+        ...challenge.constraint,
+        result: constraintResult
+      },
+      bonusObjectives: bonusResults,
+      bonusPoints,
+      totalScore: score + bonusPoints,
+      feedback: generateChallengeFeedback(passed, score, challenge.targetScore, constraintResult, bonusResults)
+    });
+    
+  } catch (error) {
+    console.error('Challenge submit error:', error);
+    res.status(500).json({ error: 'Failed to submit challenge' });
+  }
+});
+
+function generateChallengeFeedback(passed, score, target, constraintResult, bonusResults) {
+  const feedback = [];
+  
+  if (passed) {
+    if (score >= target + 15) {
+      feedback.push('🏆 EXCEPTIONAL! You crushed this challenge!');
+    } else if (score >= target + 10) {
+      feedback.push('⭐ Excellent work! Well above target!');
+    } else if (score >= target + 5) {
+      feedback.push('✅ Great job! Solid title!');
+    } else {
+      feedback.push('✅ Challenge complete! You hit the target.');
+    }
+  } else {
+    if (!constraintResult.met) {
+      feedback.push(`❌ Constraint not met: ${constraintResult.reason}`);
+    }
+    if (score < target) {
+      feedback.push(`📊 Score: ${score}/${target} - ${target - score} points short`);
+    }
+  }
+  
+  // Bonus feedback
+  const achievedBonuses = bonusResults.filter(b => b.achieved);
+  if (achievedBonuses.length > 0) {
+    feedback.push(`🎁 Bonus: +${achievedBonuses.reduce((s, b) => s + b.bonus, 0)} pts (${achievedBonuses.map(b => b.text).join(', ')})`);
+  }
+  
+  return feedback;
+}
+
+// ============================================
 // READABILITY ANALYSIS
 // ============================================
 

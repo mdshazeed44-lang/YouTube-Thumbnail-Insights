@@ -644,6 +644,111 @@
 
       <!-- Scorer Tab -->
       <section id="scorer" class="tab-content">
+        <!-- Daily Title Challenge -->
+        <div id="daily-challenge-panel" class="daily-challenge-panel">
+          <div class="challenge-header" id="challenge-header-toggle">
+            <div class="challenge-title-row">
+              <span class="challenge-icon">🎯</span>
+              <span class="challenge-title">Daily Title Challenge</span>
+              <span class="challenge-streak" id="challenge-streak" title="Current streak">🔥 0</span>
+            </div>
+            <span class="challenge-toggle-arrow">▼</span>
+          </div>
+          
+          <div id="challenge-content" class="challenge-content">
+            <div class="challenge-main">
+              <div class="challenge-topic">
+                <label>Today's Challenge:</label>
+                <div class="challenge-topic-text">
+                  <span id="challenge-topic-name">Loading...</span>
+                  <span class="challenge-niche-badge" id="challenge-niche">-</span>
+                </div>
+              </div>
+              
+              <div class="challenge-details-row">
+                <div class="challenge-target">
+                  <span class="target-label">Target Score:</span>
+                  <span class="target-score" id="challenge-target-score">--</span>
+                </div>
+                <div class="challenge-difficulty">
+                  <span class="difficulty-badge" id="challenge-difficulty">-</span>
+                </div>
+              </div>
+              
+              <div id="challenge-constraint" class="challenge-constraint hidden">
+                <span class="constraint-label">⚡ Constraint:</span>
+                <span class="constraint-text" id="challenge-constraint-text">-</span>
+              </div>
+              
+              <div class="challenge-hint">
+                <span class="hint-icon">💡</span>
+                <span id="challenge-hint-text">Loading hint...</span>
+              </div>
+              
+              <div class="challenge-bonus-section">
+                <div class="bonus-header">🎁 Bonus Objectives:</div>
+                <div class="bonus-objectives" id="challenge-bonus-objectives">
+                  <!-- Populated by JS -->
+                </div>
+              </div>
+            </div>
+            
+            <div class="challenge-submission">
+              <div class="challenge-input-row">
+                <input type="text" id="challenge-title-input" class="challenge-input" placeholder="Write your title for today's challenge...">
+                <button id="submit-challenge-btn" class="btn primary challenge-submit-btn">
+                  <span class="btn-text">Submit</span>
+                  <span class="spinner hidden"></span>
+                </button>
+              </div>
+              <div class="challenge-char-count">
+                <span id="challenge-char-count">0</span> characters
+              </div>
+            </div>
+            
+            <div id="challenge-result" class="challenge-result hidden">
+              <div class="result-header">
+                <span class="result-icon" id="result-icon">-</span>
+                <span class="result-title" id="result-title">Result</span>
+              </div>
+              <div class="result-score-row">
+                <div class="result-score">
+                  <span class="score-label">Your Score:</span>
+                  <span class="score-value" id="result-score">--</span>
+                </div>
+                <div class="result-stars" id="result-stars">
+                  <!-- Stars populated by JS -->
+                </div>
+              </div>
+              <div class="result-feedback" id="result-feedback">
+                <!-- Feedback populated by JS -->
+              </div>
+              <div class="result-bonus" id="result-bonus-section">
+                <!-- Bonus results populated by JS -->
+              </div>
+              <div class="result-actions">
+                <button id="try-again-btn" class="btn secondary">Try Again</button>
+                <button id="use-in-scorer-btn" class="btn primary">Use in Full Scorer</button>
+              </div>
+            </div>
+            
+            <div class="challenge-stats">
+              <div class="challenge-stat-item">
+                <span class="stat-label">Today's Best:</span>
+                <span class="stat-value" id="today-best-score">--</span>
+              </div>
+              <div class="challenge-stat-item">
+                <span class="stat-label">Challenges Won:</span>
+                <span class="stat-value" id="challenges-won">0</span>
+              </div>
+              <div class="challenge-stat-item">
+                <span class="stat-label">Best Streak:</span>
+                <span class="stat-value" id="best-streak">0</span>
+              </div>
+            </div>
+          </div>
+        </div>
+        
         <div class="scorer-container">
           <div class="scorer-input-section">
             <h2>✨ Title Scorer</h2>

@@ -15740,3 +15740,434 @@ window.addEventListener('appinstalled', () => {
   
   console.log('📝 Description & Tags Generator loaded');
 })();
+
+// ============================================
+// DAILY TITLE CHALLENGE
+// ============================================
+(function() {
+  'use strict';
+  
+  const CHALLENGE_STORAGE_KEY = 'yta_daily_challenge';
+  
+  // Elements
+  const challengePanel = document.getElementById('daily-challenge-panel');
+  const challengeHeader = document.getElementById('challenge-header-toggle');
+  const challengeContent = document.getElementById('challenge-content');
+  const challengeTopicName = document.getElementById('challenge-topic-name');
+  const challengeNiche = document.getElementById('challenge-niche');
+  const challengeTargetScore = document.getElementById('challenge-target-score');
+  const challengeDifficulty = document.getElementById('challenge-difficulty');
+  const challengeConstraint = document.getElementById('challenge-constraint');
+  const challengeConstraintText = document.getElementById('challenge-constraint-text');
+  const challengeHintText = document.getElementById('challenge-hint-text');
+  const challengeBonusObjectives = document.getElementById('challenge-bonus-objectives');
+  const challengeTitleInput = document.getElementById('challenge-title-input');
+  const submitChallengeBtn = document.getElementById('submit-challenge-btn');
+  const challengeCharCount = document.getElementById('challenge-char-count');
+  const challengeResult = document.getElementById('challenge-result');
+  const challengeStreak = document.getElementById('challenge-streak');
+  const todayBestScore = document.getElementById('today-best-score');
+  const challengesWon = document.getElementById('challenges-won');
+  const bestStreak = document.getElementById('best-streak');
+  
+  let currentChallenge = null;
+  let challengeData = loadChallengeData();
+  
+  function loadChallengeData() {
+    try {
+      const saved = localStorage.getItem(CHALLENGE_STORAGE_KEY);
+      if (saved) {
+        return JSON.parse(saved);
+      }
+    } catch (e) {
+      console.error('Failed to load challenge data:', e);
+    }
+    return {
+      currentStreak: 0,
+      bestStreak: 0,
+      totalWins: 0,
+      history: {} // date -> { passed, bestScore, attempts }
+    };
+  }
+  
+  function saveChallengeData() {
+    try {
+      localStorage.setItem(CHALLENGE_STORAGE_KEY, JSON.stringify(challengeData));
+    } catch (e) {
+      console.error('Failed to save challenge data:', e);
+    }
+  }
+  
+  function updateChallengeStats() {
+    const today = new Date().toISOString().split('T')[0];
+    const todayData = challengeData.history[today];
+    
+    if (challengeStreak) {
+      challengeStreak.textContent = `🔥 ${challengeData.currentStreak}`;
+    }
+    if (todayBestScore && todayData?.bestScore) {
+      todayBestScore.textContent = todayData.bestScore;
+    } else if (todayBestScore) {
+      todayBestScore.textContent = '--';
+    }
+    if (challengesWon) {
+      challengesWon.textContent = challengeData.totalWins;
+    }
+    if (bestStreak) {
+      bestStreak.textContent = challengeData.bestStreak;
+    }
+  }
+  
+  async function loadDailyChallenge() {
+    try {
+      const res = await fetch('/api/daily-challenge');
+      if (!res.ok) throw new Error('Failed to fetch challenge');
+      currentChallenge = await res.json();
+      renderChallenge(currentChallenge);
+    } catch (error) {
+      console.error('Failed to load daily challenge:', error);
+      if (challengeTopicName) {
+        challengeTopicName.textContent = 'Challenge unavailable';
+      }
+    }
+  }
+  
+  function renderChallenge(challenge) {
+    if (!challenge) return;
+    
+    // Topic
+    if (challengeTopicName) {
+      challengeTopicName.textContent = challenge.topic;
+    }
+    
+    // Niche badge
+    if (challengeNiche) {
+      challengeNiche.textContent = challenge.niche;
+    }
+    
+    // Target score
+    if (challengeTargetScore) {
+      challengeTargetScore.textContent = challenge.targetScore;
+    }
+    
+    // Difficulty
+    if (challengeDifficulty) {
+      challengeDifficulty.textContent = challenge.difficulty;
+      challengeDifficulty.className = `difficulty-badge ${challenge.difficulty}`;
+    }
+    
+    // Constraint
+    if (challengeConstraint && challengeConstraintText) {
+      if (challenge.constraint) {
+        challengeConstraint.classList.remove('hidden');
+        challengeConstraintText.textContent = challenge.constraint.description;
+      } else {
+        challengeConstraint.classList.add('hidden');
+      }
+    }
+    
+    // Hint
+    if (challengeHintText) {
+      challengeHintText.textContent = challenge.hint;
+    }
+    
+    // Bonus objectives
+    if (challengeBonusObjectives && challenge.bonusObjectives) {
+      challengeBonusObjectives.innerHTML = challenge.bonusObjectives.map(obj => `
+        <div class="bonus-objective" data-id="${obj.id}">
+          <span class="bonus-text">${obj.text}</span>
+          <span class="bonus-points">+${obj.bonus}</span>
+        </div>
+      `).join('');
+    }
+    
+    // Check if already completed today
+    const today = new Date().toISOString().split('T')[0];
+    const todayData = challengeData.history[today];
+    if (todayData?.passed) {
+      showPreviousResult(todayData);
+    }
+    
+    updateChallengeStats();
+  }
+  
+  function showPreviousResult(todayData) {
+    if (!challengeResult) return;
+    
+    challengeResult.classList.remove('hidden');
+    challengeResult.classList.add('passed');
+    
+    document.getElementById('result-icon').textContent = '✅';
+    document.getElementById('result-title').textContent = 'Challenge Complete!';
+    document.getElementById('result-score').textContent = todayData.bestScore;
+    
+    // Stars
+    const starsContainer = document.getElementById('result-stars');
+    if (starsContainer) {
+      const stars = todayData.stars || 1;
+      starsContainer.innerHTML = [1, 2, 3].map(i => 
+        `<span class="result-star ${i <= stars ? 'earned' : ''}">⭐</span>`
+      ).join('');
+    }
+    
+    // Feedback
+    const feedbackContainer = document.getElementById('result-feedback');
+    if (feedbackContainer) {
+      feedbackContainer.innerHTML = `
+        <div class="result-feedback-item">🎉 You've already completed today's challenge!</div>
+        <div class="result-feedback-item">📊 Best score: ${todayData.bestScore} (${todayData.attempts || 1} attempt${todayData.attempts !== 1 ? 's' : ''})</div>
+      `;
+    }
+  }
+  
+  async function submitChallenge() {
+    if (!challengeTitleInput || !currentChallenge) return;
+    
+    const title = challengeTitleInput.value.trim();
+    if (!title) {
+      window.showToast?.('Please enter a title', 'warning');
+      return;
+    }
+    
+    // Get score using existing scorer API
+    const btnText = submitChallengeBtn?.querySelector('.btn-text');
+    const spinner = submitChallengeBtn?.querySelector('.spinner');
+    
+    if (submitChallengeBtn) submitChallengeBtn.disabled = true;
+    if (btnText) btnText.textContent = 'Scoring...';
+    if (spinner) spinner.classList.remove('hidden');
+    
+    try {
+      // First, score the title
+      const scoreRes = await fetch('/api/score', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title })
+      });
+      
+      if (!scoreRes.ok) throw new Error('Failed to score title');
+      const scoreData = await scoreRes.json();
+      const score = scoreData.score;
+      
+      // Then submit to challenge API
+      const challengeRes = await fetch('/api/daily-challenge/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title,
+          score,
+          date: currentChallenge.date
+        })
+      });
+      
+      if (!challengeRes.ok) throw new Error('Failed to submit challenge');
+      const result = await challengeRes.json();
+      
+      // Update local data
+      const today = new Date().toISOString().split('T')[0];
+      if (!challengeData.history[today]) {
+        challengeData.history[today] = {
+          passed: false,
+          bestScore: 0,
+          attempts: 0,
+          stars: 0
+        };
+      }
+      
+      challengeData.history[today].attempts++;
+      
+      if (score > (challengeData.history[today].bestScore || 0)) {
+        challengeData.history[today].bestScore = score;
+      }
+      
+      if (result.passed && !challengeData.history[today].passed) {
+        challengeData.history[today].passed = true;
+        challengeData.history[today].stars = result.stars;
+        challengeData.totalWins++;
+        
+        // Update streak
+        const yesterday = new Date();
+        yesterday.setDate(yesterday.getDate() - 1);
+        const yesterdayStr = yesterday.toISOString().split('T')[0];
+        
+        if (challengeData.history[yesterdayStr]?.passed) {
+          challengeData.currentStreak++;
+        } else {
+          challengeData.currentStreak = 1;
+        }
+        
+        if (challengeData.currentStreak > challengeData.bestStreak) {
+          challengeData.bestStreak = challengeData.currentStreak;
+        }
+      }
+      
+      if (result.stars > (challengeData.history[today].stars || 0)) {
+        challengeData.history[today].stars = result.stars;
+      }
+      
+      saveChallengeData();
+      updateChallengeStats();
+      
+      // Show result
+      renderResult(result, score);
+      
+    } catch (error) {
+      console.error('Challenge submission error:', error);
+      window.showToast?.('Failed to submit challenge', 'error');
+    } finally {
+      if (submitChallengeBtn) submitChallengeBtn.disabled = false;
+      if (btnText) btnText.textContent = 'Submit';
+      if (spinner) spinner.classList.add('hidden');
+    }
+  }
+  
+  function renderResult(result, score) {
+    if (!challengeResult) return;
+    
+    challengeResult.classList.remove('hidden', 'passed', 'failed');
+    challengeResult.classList.add(result.passed ? 'passed' : 'failed');
+    
+    // Icon and title
+    const resultIcon = document.getElementById('result-icon');
+    const resultTitle = document.getElementById('result-title');
+    
+    if (resultIcon && resultTitle) {
+      if (result.passed) {
+        if (result.stars >= 3) {
+          resultIcon.textContent = '🏆';
+          resultTitle.textContent = 'EXCEPTIONAL!';
+        } else if (result.stars >= 2) {
+          resultIcon.textContent = '⭐';
+          resultTitle.textContent = 'Excellent Work!';
+        } else {
+          resultIcon.textContent = '✅';
+          resultTitle.textContent = 'Challenge Complete!';
+        }
+      } else {
+        resultIcon.textContent = '💪';
+        resultTitle.textContent = 'Keep Trying!';
+      }
+    }
+    
+    // Score
+    const resultScore = document.getElementById('result-score');
+    if (resultScore) {
+      resultScore.textContent = score;
+    }
+    
+    // Stars
+    const starsContainer = document.getElementById('result-stars');
+    if (starsContainer) {
+      starsContainer.innerHTML = [1, 2, 3].map((i, idx) => 
+        `<span class="result-star ${i <= result.stars ? 'earned' : ''}" style="animation-delay: ${idx * 0.15}s">⭐</span>`
+      ).join('');
+    }
+    
+    // Feedback
+    const feedbackContainer = document.getElementById('result-feedback');
+    if (feedbackContainer && result.feedback) {
+      feedbackContainer.innerHTML = result.feedback.map(f => 
+        `<div class="result-feedback-item">${f}</div>`
+      ).join('');
+    }
+    
+    // Bonus results
+    const bonusSection = document.getElementById('result-bonus-section');
+    if (bonusSection && result.bonusObjectives) {
+      bonusSection.innerHTML = `
+        <div class="result-bonus-title">🎁 Bonus Objectives:</div>
+        <div class="result-bonus-items">
+          ${result.bonusObjectives.map(b => `
+            <span class="result-bonus-item ${b.achieved ? 'achieved' : 'missed'}">
+              ${b.achieved ? '✓' : '○'} ${b.text} ${b.achieved ? `(+${b.bonus})` : ''}
+            </span>
+          `).join('')}
+        </div>
+      `;
+    }
+    
+    // Scroll to result
+    challengeResult.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+  
+  // Event Listeners
+  if (challengeHeader) {
+    challengeHeader.addEventListener('click', () => {
+      challengePanel?.classList.toggle('collapsed');
+      localStorage.setItem('yta_challenge_collapsed', challengePanel?.classList.contains('collapsed') ? 'true' : 'false');
+    });
+    
+    // Restore collapsed state
+    if (localStorage.getItem('yta_challenge_collapsed') === 'true') {
+      challengePanel?.classList.add('collapsed');
+    }
+  }
+  
+  if (challengeTitleInput) {
+    challengeTitleInput.addEventListener('input', () => {
+      if (challengeCharCount) {
+        challengeCharCount.textContent = challengeTitleInput.value.length;
+      }
+    });
+    
+    challengeTitleInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        submitChallenge();
+      }
+    });
+  }
+  
+  if (submitChallengeBtn) {
+    submitChallengeBtn.addEventListener('click', submitChallenge);
+  }
+  
+  // Try Again button
+  document.getElementById('try-again-btn')?.addEventListener('click', () => {
+    if (challengeTitleInput) {
+      challengeTitleInput.value = '';
+      challengeTitleInput.focus();
+      if (challengeCharCount) challengeCharCount.textContent = '0';
+    }
+    challengeResult?.classList.add('hidden');
+  });
+  
+  // Use in Scorer button
+  document.getElementById('use-in-scorer-btn')?.addEventListener('click', () => {
+    const title = challengeTitleInput?.value;
+    if (title) {
+      const scorerInput = document.getElementById('title-input');
+      if (scorerInput) {
+        scorerInput.value = title;
+        scorerInput.dispatchEvent(new Event('input'));
+        // Scroll to scorer input
+        scorerInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        scorerInput.focus();
+      }
+    }
+  });
+  
+  // Add to Command Palette
+  if (window.commandPaletteCommands) {
+    window.commandPaletteCommands.push({
+      id: 'daily-challenge',
+      name: 'Daily Title Challenge',
+      shortcut: '',
+      category: 'Quick Tools',
+      action: () => {
+        // Navigate to Scorer tab
+        document.querySelector('[data-tab="scorer"]')?.click();
+        // Expand challenge panel
+        challengePanel?.classList.remove('collapsed');
+        // Focus input
+        setTimeout(() => challengeTitleInput?.focus(), 100);
+      }
+    });
+  }
+  
+  // Initialize
+  loadDailyChallenge();
+  updateChallengeStats();
+  
+  console.log('🎯 Daily Title Challenge loaded');
+})();
