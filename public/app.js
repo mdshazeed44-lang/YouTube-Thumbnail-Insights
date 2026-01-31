@@ -26,6 +26,9 @@ class TitleAnalyzer {
     // Swipe File bulk selection
     this.bulkSelectMode = false;
     this.selectedSwipeItems = new Set();
+    // Swipe File sort & score cache
+    this.swipefileSort = localStorage.getItem('yta_swipe_sort') || 'date-desc';
+    this.swipeScoreCache = JSON.parse(localStorage.getItem('yta_swipe_scores') || '{}');
     // Competitor Activity Monitor
     this.seenActivityVideos = JSON.parse(localStorage.getItem('yta_seen_activity') || '[]');
     this.activityLoaded = false;
@@ -788,6 +791,9 @@ class TitleAnalyzer {
       { id: 'swipe-bulk-export', name: 'Export Selected Titles', desc: 'Export selected titles as markdown file', icon: '📥', category: 'Swipe File', action: () => { if (this.bulkSelectMode && this.selectedSwipeItems.size > 0) this.bulkExportSelected(); else this.toast('Select titles first (☑️ Select)', 'error'); } },
       { id: 'swipe-inspire', name: 'Random Inspiration', desc: 'Get a random title from your Swipe File for inspiration', icon: '🎲', category: 'Swipe File', action: () => { this.switchTab('swipefile'); this.openInspirationModal(); } },
       { id: 'swipe-review', name: 'Review Swipe File', desc: 'Systematically review your saved title collection', icon: '📖', category: 'Swipe File', action: () => { this.switchTab('swipefile'); this.openInspirationModal(); } },
+      { id: 'swipe-score-all', name: 'Score All Titles', desc: 'Score all unscored titles in your Swipe File', icon: '⭐', category: 'Swipe File', action: () => { this.switchTab('swipefile'); this.scoreAllSwipeItems(); } },
+      { id: 'swipe-sort-score', name: 'Sort by Score (High→Low)', desc: 'Sort Swipe File by title score, highest first', icon: '📊', category: 'Swipe File', action: () => { this.switchTab('swipefile'); this.swipefileSort = 'score-desc'; localStorage.setItem('yta_swipe_sort', 'score-desc'); document.getElementById('swipefile-sort').value = 'score-desc'; this.renderSwipeFile(); } },
+      { id: 'swipe-sort-date', name: 'Sort by Date (Newest)', desc: 'Sort Swipe File by date added, newest first', icon: '📅', category: 'Swipe File', action: () => { this.switchTab('swipefile'); this.swipefileSort = 'date-desc'; localStorage.setItem('yta_swipe_sort', 'date-desc'); document.getElementById('swipefile-sort').value = 'date-desc'; this.renderSwipeFile(); } },
       { id: 'swipe-reset-review', name: 'Reset Review Progress', desc: 'Clear all review progress and start fresh', icon: '🔄', category: 'Swipe File', action: () => { this.resetInspirationProgress(); this.toast('Review progress reset!', 'success'); } },
       
       // Backup & Restore
@@ -9471,6 +9477,20 @@ class TitleAnalyzer {
     document.getElementById('bulk-export-btn')?.addEventListener('click', () => this.bulkExportSelected());
     document.getElementById('bulk-delete-btn')?.addEventListener('click', () => this.bulkDeleteSelected());
     document.getElementById('bulk-cancel-btn')?.addEventListener('click', () => this.exitBulkSelectMode());
+    
+    // Sort dropdown
+    const sortDropdown = document.getElementById('swipefile-sort');
+    if (sortDropdown) {
+      sortDropdown.value = this.swipefileSort;
+      sortDropdown.addEventListener('change', (e) => {
+        this.swipefileSort = e.target.value;
+        localStorage.setItem('yta_swipe_sort', this.swipefileSort);
+        this.renderSwipeFile();
+      });
+    }
+    
+    // Score All button
+    document.getElementById('score-all-swipe-btn')?.addEventListener('click', () => this.scoreAllSwipeItems());
   }
   
   // Toggle bulk selection mode
@@ -9735,6 +9755,113 @@ class TitleAnalyzer {
     return patterns;
   }
   
+  // Sort swipe file items based on current sort setting
+  sortSwipeItems(items) {
+    const sorted = [...items];
+    switch (this.swipefileSort) {
+      case 'date-desc':
+        sorted.sort((a, b) => new Date(b.addedAt || 0) - new Date(a.addedAt || 0));
+        break;
+      case 'date-asc':
+        sorted.sort((a, b) => new Date(a.addedAt || 0) - new Date(b.addedAt || 0));
+        break;
+      case 'score-desc':
+        sorted.sort((a, b) => {
+          const scoreA = this.swipeScoreCache[a.title] ?? -1;
+          const scoreB = this.swipeScoreCache[b.title] ?? -1;
+          return scoreB - scoreA;
+        });
+        break;
+      case 'score-asc':
+        sorted.sort((a, b) => {
+          const scoreA = this.swipeScoreCache[a.title] ?? 101;
+          const scoreB = this.swipeScoreCache[b.title] ?? 101;
+          return scoreA - scoreB;
+        });
+        break;
+      case 'alpha-asc':
+        sorted.sort((a, b) => a.title.localeCompare(b.title));
+        break;
+      case 'alpha-desc':
+        sorted.sort((a, b) => b.title.localeCompare(a.title));
+        break;
+    }
+    return sorted;
+  }
+  
+  // Score all unscored items in swipe file
+  async scoreAllSwipeItems() {
+    const btn = document.getElementById('score-all-swipe-btn');
+    if (!btn) return;
+    
+    // Find unscored titles
+    const unscored = this.favorites.filter(f => this.swipeScoreCache[f.title] === undefined);
+    
+    if (unscored.length === 0) {
+      this.toast('All titles already scored!', 'info');
+      return;
+    }
+    
+    // Update button to show progress
+    const originalText = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = `⏳ Scoring 0/${unscored.length}...`;
+    
+    let scored = 0;
+    const batchSize = 5;
+    
+    try {
+      for (let i = 0; i < unscored.length; i += batchSize) {
+        const batch = unscored.slice(i, i + batchSize);
+        
+        // Score each title in the batch
+        await Promise.all(batch.map(async (item) => {
+          try {
+            const response = await fetch('/api/score', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ title: item.title })
+            });
+            if (response.ok) {
+              const data = await response.json();
+              this.swipeScoreCache[item.title] = data.score;
+              scored++;
+            }
+          } catch (e) {
+            console.error('Failed to score:', item.title, e);
+          }
+        }));
+        
+        // Update progress
+        btn.textContent = `⏳ Scoring ${scored}/${unscored.length}...`;
+        
+        // Small delay between batches to avoid overwhelming the server
+        if (i + batchSize < unscored.length) {
+          await new Promise(r => setTimeout(r, 100));
+        }
+      }
+      
+      // Save cache
+      this.saveSwipeScores();
+      
+      // Re-render to show scores
+      this.renderSwipeFile();
+      
+      this.toast(`Scored ${scored} titles!`, 'success');
+    } catch (e) {
+      console.error('Batch scoring error:', e);
+      this.toast('Error scoring titles', 'error');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = originalText;
+    }
+  }
+  
+  // Save swipe score cache to localStorage
+  saveSwipeScores() {
+    localStorage.setItem('yta_swipe_scores', JSON.stringify(this.swipeScoreCache));
+  }
+  
   // Calculate pattern distribution across swipe file
   getSwipePatternDistribution() {
     const distribution = {
@@ -9924,6 +10051,9 @@ class TitleAnalyzer {
       });
     }
     
+    // Apply sorting
+    filtered = this.sortSwipeItems(filtered);
+    
     // Update pattern stats
     this.renderPatternStats();
     
@@ -9950,6 +10080,15 @@ class TitleAnalyzer {
         ? `<div class="swipe-patterns">${patterns.map(p => `<span class="swipe-pattern-badge ${p.type}">${p.label}</span>`).join('')}</div>`
         : '';
       
+      // Score badge (from cache)
+      const cachedScore = this.swipeScoreCache[item.title];
+      let scoreBadgeHtml = '';
+      if (cachedScore !== undefined) {
+        const grade = cachedScore >= 90 ? 'A+' : cachedScore >= 80 ? 'A' : cachedScore >= 70 ? 'B' : cachedScore >= 60 ? 'C' : cachedScore >= 50 ? 'D' : 'F';
+        const scoreClass = cachedScore >= 90 ? 'score-excellent' : cachedScore >= 80 ? 'score-great' : cachedScore >= 70 ? 'score-good' : cachedScore >= 60 ? 'score-ok' : 'score-low';
+        scoreBadgeHtml = `<span class="swipe-score-badge ${scoreClass}" title="Score: ${cachedScore}/100">${cachedScore} ${grade}</span>`;
+      }
+      
       // Bulk selection checkbox
       const isSelected = this.selectedSwipeItems.has(actualIndex);
       const checkboxHtml = this.bulkSelectMode 
@@ -9962,6 +10101,7 @@ class TitleAnalyzer {
         <div class="swipefile-item ${hasNotes ? 'has-notes' : ''} ${bulkClass} ${selectedClass}" data-index="${actualIndex}">
           <div class="swipe-main">
             ${checkboxHtml}
+            ${scoreBadgeHtml}
             <span class="title-text">${this.escapeHtml(item.title)}</span>
             ${sourceText}
             ${patternsHtml}
@@ -10689,7 +10829,9 @@ class TitleAnalyzer {
         onboarded: localStorage.getItem('yta_onboarded'),
         dailyGoals: JSON.parse(localStorage.getItem('yta-daily-goals') || 'null'),
         dailyGoalsHistory: JSON.parse(localStorage.getItem('yta-daily-goals-history') || '[]'),
-        inspirationReviewed: JSON.parse(localStorage.getItem('yta_inspiration_reviewed') || '[]')
+        inspirationReviewed: JSON.parse(localStorage.getItem('yta_inspiration_reviewed') || '[]'),
+        swipeScores: JSON.parse(localStorage.getItem('yta_swipe_scores') || '{}'),
+        swipefileSort: localStorage.getItem('yta_swipe_sort')
       };
       
       // Fetch server data (tracked channels)
@@ -10828,6 +10970,8 @@ class TitleAnalyzer {
         if (local.dailyGoals) localStorage.setItem('yta-daily-goals', JSON.stringify(local.dailyGoals));
         if (local.dailyGoalsHistory) localStorage.setItem('yta-daily-goals-history', JSON.stringify(local.dailyGoalsHistory));
         if (local.inspirationReviewed) localStorage.setItem('yta_inspiration_reviewed', JSON.stringify(local.inspirationReviewed));
+        if (local.swipeScores) localStorage.setItem('yta_swipe_scores', JSON.stringify(local.swipeScores));
+        if (local.swipefileSort) localStorage.setItem('yta_swipe_sort', local.swipefileSort);
         imported.local++;
       } else {
         // Merge mode: combine data
@@ -10911,6 +11055,22 @@ class TitleAnalyzer {
             imported.local += newTemplates.length;
           }
         }
+        
+        // Merge swipe file scores (title -> score mappings)
+        if (local.swipeScores && Object.keys(local.swipeScores).length) {
+          const existing = JSON.parse(localStorage.getItem('yta_swipe_scores') || '{}');
+          let merged = 0;
+          Object.entries(local.swipeScores).forEach(([title, score]) => {
+            if (existing[title] === undefined) {
+              existing[title] = score;
+              merged++;
+            }
+          });
+          if (merged > 0) {
+            localStorage.setItem('yta_swipe_scores', JSON.stringify(existing));
+            imported.local += merged;
+          }
+        }
       }
       
       // Import server data (tracked channels)
@@ -10945,6 +11105,11 @@ class TitleAnalyzer {
       // Update UI
       this.updateBackupPreview();
       this.loadFavorites();
+      // Reload swipe score cache
+      this.swipeScoreCache = JSON.parse(localStorage.getItem('yta_swipe_scores') || '{}');
+      this.swipefileSort = localStorage.getItem('yta_swipe_sort') || 'date-desc';
+      const sortDropdown = document.getElementById('swipefile-sort');
+      if (sortDropdown) sortDropdown.value = this.swipefileSort;
       this.renderSwipeFile?.();
       this.loadRegionPresets?.();
       

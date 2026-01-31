@@ -639,8 +639,24 @@ Priority: MEDIUM — **DONE** — Helps users track their growth, identify patte
 - ✅ Trending Channel Outlier Scanner (find videos outperforming their channel average)
 - ✅ Personal Pattern Coach (personalized recommendations based on your title history vs trending)
 - ✅ Regional Pattern Comparison (compare title patterns across countries)
+- ✅ Swipe File Score Badges & Sort by Score (see which saved titles are your best)
 - Browser extension (future - significant effort)
 - Email digest of trending titles (future - needs email service)
+
+## ✅ Swipe File: Score Badges & Sort by Score (COMPLETED 2026-01-31)
+**Feature:** See which saved titles are your best at a glance
+- ✅ Score badges on each Swipe File item (0-100 score + grade A+ to F)
+- ✅ Color-coded styling (gold for A+, green for A, blue for B, yellow for C, gray for D/F)
+- ✅ New sort dropdown: Newest First, Oldest First, Highest Score, Lowest Score, A→Z, Z→A
+- ✅ "⭐ Score All" button to batch-score all unscored titles
+- ✅ Progress indicator while scoring (processes in batches of 5)
+- ✅ Score cache persists in localStorage across sessions
+- ✅ Included in full backup/restore system (swipeScores + swipefileSort)
+- ✅ Command Palette integration (⌘K → "Score All Titles", "Sort by Score (High→Low)", "Sort by Date (Newest)")
+- ✅ Orange gradient styling for Score All button
+- ✅ Mobile responsive design
+- ✅ Dark mode support
+- Priority: MEDIUM — **DONE** — Instantly identify your best saved titles without clicking through each one
 
 ## ✅ Playlist Title Analyzer (COMPLETED 2026-01-31)
 - ✅ Paste any YouTube playlist URL or playlist ID
