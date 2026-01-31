@@ -274,6 +274,60 @@
           </div>
         </div>
 
+        <!-- Pattern Trend Forecast Panel -->
+        <div id="pattern-forecast-panel" class="pattern-forecast-panel hidden">
+          <div class="pattern-forecast-header">
+            <h3>🔮 Pattern Forecast</h3>
+            <div class="pattern-forecast-actions">
+              <span class="forecast-confidence" id="forecast-confidence" title="Forecast accuracy based on data amount">⚡ Medium confidence</span>
+              <button id="toggle-pattern-forecast" class="btn-small secondary">Hide</button>
+            </div>
+          </div>
+          <p class="pattern-forecast-desc">Predict which patterns will dominate next week based on momentum analysis</p>
+          
+          <div class="forecast-sections">
+            <!-- Hot Next Week -->
+            <div class="forecast-section forecast-hot">
+              <div class="forecast-section-header">
+                <span class="forecast-section-icon">🔥</span>
+                <span class="forecast-section-title">Hot Next Week</span>
+              </div>
+              <div class="forecast-section-content" id="forecast-hot-content">
+                <div class="forecast-loading">Analyzing momentum...</div>
+              </div>
+            </div>
+            
+            <!-- At Peak Now -->
+            <div class="forecast-section forecast-peak">
+              <div class="forecast-section-header">
+                <span class="forecast-section-icon">📍</span>
+                <span class="forecast-section-title">At Peak Now</span>
+              </div>
+              <div class="forecast-section-content" id="forecast-peak-content">
+                <div class="forecast-loading">Analyzing momentum...</div>
+              </div>
+            </div>
+            
+            <!-- Cooling Off -->
+            <div class="forecast-section forecast-cooling">
+              <div class="forecast-section-header">
+                <span class="forecast-section-icon">❄️</span>
+                <span class="forecast-section-title">Cooling Off</span>
+              </div>
+              <div class="forecast-section-content" id="forecast-cooling-content">
+                <div class="forecast-loading">Analyzing momentum...</div>
+              </div>
+            </div>
+          </div>
+          
+          <div class="forecast-insights" id="forecast-insights">
+            <div class="forecast-insight-header">💡 Actionable Insights</div>
+            <div class="forecast-insight-list" id="forecast-insight-list">
+              <!-- Insights will be rendered here -->
+            </div>
+          </div>
+        </div>
+
         <div id="video-list" class="video-list">
           <div class="loading">Loading trending videos...</div>
         </div>

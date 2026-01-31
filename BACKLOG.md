@@ -34,6 +34,20 @@
 - ✅ Mobile responsive design
 - Priority: HIGH — **DONE**
 
+## ✅ Pattern Trend Forecast (COMPLETED 2026-01-31)
+- ✅ Predictive analysis panel showing which patterns will be hot or cooling next week
+- ✅ Three forecast categories: "🔥 Hot Next Week", "📍 At Peak Now", "❄️ Cooling Off"
+- ✅ Momentum analysis (accelerating/steady/decelerating) based on rate-of-change acceleration
+- ✅ Confidence indicator (high/medium/low) based on available data points
+- ✅ Actionable insights section with prioritized recommendations
+- ✅ Pattern-specific action suggestions (e.g., "Try adding 1-2 relevant emojis")
+- ✅ Uses 14 days of pattern history for better predictions
+- ✅ Needs minimum 3 days of data to generate forecasts
+- ✅ Collapsible panel with show/hide toggle
+- ✅ Command Palette integration (⌘K → "Pattern Forecast")
+- ✅ Mobile responsive 3-column → 1-column grid
+- Priority: MEDIUM — **DONE**
+
 ## Feature Ideas
 - ✅ Export titles to CSV
 - ✅ Dark/light mode toggle

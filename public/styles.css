@@ -24876,6 +24876,259 @@ select:focus {
 }
 
 /* ============================================
+   PATTERN TREND FORECAST
+   ============================================ */
+
+.pattern-forecast-panel {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1rem;
+  margin-bottom: 1rem;
+  border-left: 4px solid #8b5cf6;
+}
+
+.pattern-forecast-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.5rem;
+}
+
+.pattern-forecast-header h3 {
+  margin: 0;
+  font-size: 1rem;
+  color: var(--text-primary);
+}
+
+.pattern-forecast-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.forecast-confidence {
+  font-size: 0.75rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: 4px;
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+}
+
+.forecast-confidence.high {
+  background: rgba(34, 197, 94, 0.15);
+  color: #22c55e;
+}
+
+.forecast-confidence.medium {
+  background: rgba(234, 179, 8, 0.15);
+  color: #eab308;
+}
+
+.forecast-confidence.low {
+  background: rgba(239, 68, 68, 0.15);
+  color: #ef4444;
+}
+
+.pattern-forecast-desc {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  margin: 0 0 1rem 0;
+}
+
+.forecast-sections {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.forecast-section {
+  background: var(--bg-secondary);
+  border-radius: 8px;
+  padding: 0.75rem;
+  border: 1px solid transparent;
+}
+
+.forecast-section.forecast-hot {
+  border-color: rgba(251, 146, 60, 0.3);
+  background: linear-gradient(135deg, rgba(251, 146, 60, 0.08) 0%, transparent 100%);
+}
+
+.forecast-section.forecast-peak {
+  border-color: rgba(139, 92, 246, 0.3);
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.08) 0%, transparent 100%);
+}
+
+.forecast-section.forecast-cooling {
+  border-color: rgba(96, 165, 250, 0.3);
+  background: linear-gradient(135deg, rgba(96, 165, 250, 0.08) 0%, transparent 100%);
+}
+
+.forecast-section-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.forecast-section-icon {
+  font-size: 1.1rem;
+}
+
+.forecast-section-title {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.forecast-section-content {
+  min-height: 60px;
+}
+
+.forecast-loading {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  font-style: italic;
+}
+
+.forecast-pattern-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.4rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.forecast-pattern-item:last-child {
+  border-bottom: none;
+}
+
+.forecast-pattern-name {
+  font-size: 0.8rem;
+  color: var(--text-primary);
+}
+
+.forecast-pattern-momentum {
+  font-size: 0.7rem;
+  padding: 0.15rem 0.4rem;
+  border-radius: 4px;
+  font-weight: 500;
+}
+
+.forecast-pattern-momentum.accelerating {
+  background: rgba(34, 197, 94, 0.15);
+  color: #22c55e;
+}
+
+.forecast-pattern-momentum.steady {
+  background: rgba(234, 179, 8, 0.15);
+  color: #eab308;
+}
+
+.forecast-pattern-momentum.decelerating {
+  background: rgba(239, 68, 68, 0.15);
+  color: #ef4444;
+}
+
+.forecast-pattern-momentum.peaking {
+  background: rgba(139, 92, 246, 0.15);
+  color: #8b5cf6;
+}
+
+.forecast-empty {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  text-align: center;
+  padding: 0.5rem 0;
+}
+
+.forecast-insights {
+  background: var(--bg-secondary);
+  border-radius: 8px;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+}
+
+.forecast-insight-header {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 0.5rem;
+}
+
+.forecast-insight-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.forecast-insight-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  padding: 0.4rem 0.5rem;
+  background: var(--card-bg);
+  border-radius: 6px;
+  border-left: 3px solid var(--accent);
+}
+
+.forecast-insight-item.priority-high {
+  border-left-color: #22c55e;
+}
+
+.forecast-insight-item.priority-medium {
+  border-left-color: #eab308;
+}
+
+.forecast-insight-item.priority-low {
+  border-left-color: var(--text-secondary);
+}
+
+.forecast-insight-icon {
+  flex-shrink: 0;
+}
+
+.forecast-insight-text {
+  line-height: 1.4;
+}
+
+.forecast-insight-action {
+  background: none;
+  border: none;
+  color: var(--accent);
+  cursor: pointer;
+  padding: 0;
+  font-size: 0.75rem;
+  text-decoration: underline;
+  margin-left: 0.25rem;
+}
+
+.forecast-insight-action:hover {
+  opacity: 0.8;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .forecast-sections {
+    grid-template-columns: 1fr;
+  }
+  
+  .pattern-forecast-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
+  
+  .pattern-forecast-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+
+/* ============================================
    PATTERN RECOGNITION QUIZ
    ============================================ */
 

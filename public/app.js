@@ -426,6 +426,7 @@ class TitleAnalyzer {
       // Pattern Trends commands
       { id: 'pattern-trends', name: 'View Pattern Trends', desc: 'See which patterns are rising or fading over time', icon: '📈', category: 'Trending Analysis', action: () => { this.switchTab('trending'); this.scrollToPatternTrends(); } },
       { id: 'pattern-trends-clear', name: 'Clear Pattern History', desc: 'Delete saved pattern history data', icon: '🗑️', category: 'Trending Analysis', action: () => { this.clearPatternHistory(); } },
+      { id: 'pattern-forecast', name: 'Pattern Forecast', desc: 'Predict which patterns will be hot or cooling next week', icon: '🔮', category: 'Trending Analysis', action: () => { this.switchTab('trending'); this.scrollToPatternForecast(); } },
       // Cross-niche performance filter commands
       { id: 'perf-outliers', name: 'Show Outliers (2x+)', desc: 'Filter cross-niche to videos 2x above category avg', icon: '🔥', category: 'Performance Filter', action: () => { this.switchTab('crossniche'); this.setPerformanceFilter('2x'); } },
       { id: 'perf-super', name: 'Show Super Outliers (3x+)', desc: 'Filter cross-niche to videos 3x above category avg', icon: '⚡', category: 'Performance Filter', action: () => { this.switchTab('crossniche'); this.setPerformanceFilter('3x'); } },
@@ -2524,6 +2525,7 @@ class TitleAnalyzer {
     // Save pattern snapshot and update trends panel
     this.savePatternSnapshot();
     this.updatePatternTrends();
+    this.updatePatternForecast();
   }
 
   // ============================================
@@ -2746,11 +2748,297 @@ class TitleAnalyzer {
     }
   }
   
+  scrollToPatternForecast() {
+    const panel = document.getElementById('pattern-forecast-panel');
+    if (panel && !panel.classList.contains('hidden')) {
+      panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    } else {
+      this.toast('Need at least 3 days of pattern data for forecasts. Keep loading trending!', 'info');
+    }
+  }
+  
   clearPatternHistory() {
     if (confirm('Clear all pattern history data? This will reset trend tracking.')) {
       localStorage.removeItem('yta_pattern_history');
       this.updatePatternTrends();
+      this.updatePatternForecast();
       this.toast('Pattern history cleared', 'success');
+    }
+  }
+
+  // ============================================
+  // PATTERN TREND FORECAST
+  // ============================================
+  
+  calculatePatternForecast() {
+    const history = this.getPatternHistory(14); // Use up to 14 days for better momentum detection
+    const current = this.getCurrentPatterns();
+    
+    if (!current || history.length < 3) {
+      return null; // Need at least 3 days of data for meaningful forecast
+    }
+    
+    const patternLabels = {
+      emoji: '😀 Emojis',
+      numbers: '🔢 Numbers',
+      questions: '❓ Questions',
+      caps: '🔠 CAPS Words',
+      brackets: '【】 Brackets',
+      howTo: '📚 How-To',
+      listicle: '📋 Listicles',
+      colons: ': Colons/Pipes'
+    };
+    
+    const forecasts = {};
+    
+    Object.keys(patternLabels).forEach(key => {
+      const values = history.map(h => h.patterns[key] || 0);
+      values.push(current[key]);
+      
+      if (values.length < 3) return;
+      
+      // Calculate simple momentum (rate of change)
+      // Compare recent trend (last 3 days) vs earlier trend
+      const recentValues = values.slice(-3);
+      const earlierValues = values.slice(0, Math.max(1, values.length - 3));
+      
+      const recentAvg = recentValues.reduce((a, b) => a + b, 0) / recentValues.length;
+      const earlierAvg = earlierValues.reduce((a, b) => a + b, 0) / earlierValues.length;
+      
+      // Calculate trend direction
+      const trendChange = recentAvg - earlierAvg;
+      const trendPercent = earlierAvg > 0 ? (trendChange / earlierAvg) * 100 : 0;
+      
+      // Calculate momentum (acceleration) - is the trend getting stronger or weaker?
+      let momentum = 'steady';
+      if (recentValues.length >= 3) {
+        const firstHalf = recentValues.slice(0, Math.ceil(recentValues.length / 2));
+        const secondHalf = recentValues.slice(Math.ceil(recentValues.length / 2));
+        const firstHalfChange = firstHalf[firstHalf.length - 1] - firstHalf[0];
+        const secondHalfChange = secondHalf[secondHalf.length - 1] - secondHalf[0];
+        
+        if (secondHalfChange > firstHalfChange + 2) momentum = 'accelerating';
+        else if (secondHalfChange < firstHalfChange - 2) momentum = 'decelerating';
+      }
+      
+      // Determine forecast category
+      let category = 'stable';
+      let confidence = 'medium';
+      
+      // High and accelerating = Hot next week
+      if (recentAvg >= 15 && trendPercent > 10 && momentum === 'accelerating') {
+        category = 'hot';
+        confidence = 'high';
+      }
+      // Rising and accelerating = Hot next week
+      else if (trendPercent > 15 && momentum === 'accelerating') {
+        category = 'hot';
+        confidence = 'medium';
+      }
+      // High but decelerating = At peak
+      else if (recentAvg >= 20 && (momentum === 'decelerating' || trendPercent < 5)) {
+        category = 'peak';
+        confidence = 'high';
+      }
+      // Steady at high level = At peak
+      else if (recentAvg >= 25 && Math.abs(trendPercent) < 10) {
+        category = 'peak';
+        confidence = 'medium';
+      }
+      // Declining = Cooling off
+      else if (trendPercent < -15) {
+        category = 'cooling';
+        confidence = momentum === 'decelerating' ? 'high' : 'medium';
+      }
+      // Decelerating from high = Cooling off
+      else if (recentAvg >= 15 && momentum === 'decelerating' && trendPercent < 0) {
+        category = 'cooling';
+        confidence = 'medium';
+      }
+      
+      forecasts[key] = {
+        name: patternLabels[key],
+        current: Math.round(recentAvg),
+        trend: trendPercent,
+        momentum,
+        category,
+        confidence
+      };
+    });
+    
+    // Determine overall forecast confidence based on data amount
+    let overallConfidence = 'low';
+    if (history.length >= 7) overallConfidence = 'high';
+    else if (history.length >= 4) overallConfidence = 'medium';
+    
+    return {
+      forecasts,
+      dataPoints: history.length + 1,
+      confidence: overallConfidence
+    };
+  }
+  
+  generateForecastInsights(forecastData) {
+    if (!forecastData) return [];
+    
+    const insights = [];
+    const { forecasts } = forecastData;
+    
+    // Find hot patterns
+    const hotPatterns = Object.entries(forecasts)
+      .filter(([_, f]) => f.category === 'hot')
+      .sort((a, b) => b[1].trend - a[1].trend);
+    
+    // Find cooling patterns
+    const coolingPatterns = Object.entries(forecasts)
+      .filter(([_, f]) => f.category === 'cooling')
+      .sort((a, b) => a[1].trend - b[1].trend);
+    
+    // Find peaking patterns
+    const peakingPatterns = Object.entries(forecasts)
+      .filter(([_, f]) => f.category === 'peak');
+    
+    // Generate insights
+    if (hotPatterns.length > 0) {
+      const [key, pattern] = hotPatterns[0];
+      const actionTemplates = {
+        emoji: 'Try adding 1-2 relevant emojis to your title',
+        numbers: 'Include specific numbers (3, 7, 10 work well)',
+        questions: 'Frame your title as a question to boost curiosity',
+        caps: 'Add 1-2 CAPS words for emphasis',
+        brackets: 'Use [BRACKETS] for extra context or year',
+        howTo: 'Start with "How to" for tutorial content',
+        listicle: 'Try a listicle format (5 Ways, 10 Tips)',
+        colons: 'Use a colon to add context (Topic: Specific)'
+      };
+      
+      insights.push({
+        priority: 'high',
+        icon: '🔥',
+        text: `${pattern.name} are rising fast (+${Math.round(pattern.trend)}%). ${actionTemplates[key] || 'Consider using this pattern.'}`,
+        action: key
+      });
+    }
+    
+    if (coolingPatterns.length > 0) {
+      const [key, pattern] = coolingPatterns[0];
+      insights.push({
+        priority: 'medium',
+        icon: '⚠️',
+        text: `${pattern.name} usage is declining (${Math.round(pattern.trend)}%). Consider diversifying if you rely heavily on this pattern.`,
+        action: null
+      });
+    }
+    
+    if (peakingPatterns.length > 0) {
+      const names = peakingPatterns.slice(0, 2).map(([_, p]) => p.name).join(' and ');
+      insights.push({
+        priority: 'medium',
+        icon: '📍',
+        text: `${names} ${peakingPatterns.length > 1 ? 'are' : 'is'} at peak popularity — great time to use ${peakingPatterns.length > 1 ? 'them' : 'it'}, but expect competition.`,
+        action: null
+      });
+    }
+    
+    // Add general insight based on data quality
+    if (forecastData.dataPoints < 5) {
+      insights.push({
+        priority: 'low',
+        icon: '📊',
+        text: `Keep loading trending to improve forecast accuracy. Currently using ${forecastData.dataPoints} day(s) of data.`,
+        action: null
+      });
+    }
+    
+    return insights.slice(0, 4); // Max 4 insights
+  }
+  
+  updatePatternForecast() {
+    const panel = document.getElementById('pattern-forecast-panel');
+    if (!panel) return;
+    
+    const forecastData = this.calculatePatternForecast();
+    
+    if (!forecastData) {
+      panel.classList.add('hidden');
+      return;
+    }
+    
+    panel.classList.remove('hidden');
+    
+    // Update confidence badge
+    const confidenceEl = document.getElementById('forecast-confidence');
+    const confidenceLabels = {
+      high: '⚡ High confidence',
+      medium: '⚡ Medium confidence',
+      low: '⚡ Low confidence'
+    };
+    confidenceEl.textContent = confidenceLabels[forecastData.confidence];
+    confidenceEl.className = `forecast-confidence ${forecastData.confidence}`;
+    
+    // Categorize forecasts
+    const hot = [];
+    const peak = [];
+    const cooling = [];
+    
+    Object.entries(forecastData.forecasts).forEach(([key, forecast]) => {
+      const item = { key, ...forecast };
+      if (forecast.category === 'hot') hot.push(item);
+      else if (forecast.category === 'peak') peak.push(item);
+      else if (forecast.category === 'cooling') cooling.push(item);
+    });
+    
+    // Render each section
+    const renderSection = (items, containerId, emptyText) => {
+      const container = document.getElementById(containerId);
+      if (items.length === 0) {
+        container.innerHTML = `<div class="forecast-empty">${emptyText}</div>`;
+        return;
+      }
+      
+      container.innerHTML = items.map(item => `
+        <div class="forecast-pattern-item">
+          <span class="forecast-pattern-name">${item.name}</span>
+          <span class="forecast-pattern-momentum ${item.momentum}">${item.current}% ${
+            item.momentum === 'accelerating' ? '↑↑' :
+            item.momentum === 'decelerating' ? '↓↓' :
+            '→'
+          }</span>
+        </div>
+      `).join('');
+    };
+    
+    renderSection(hot, 'forecast-hot-content', 'No patterns with strong upward momentum');
+    renderSection(peak, 'forecast-peak-content', 'No patterns at peak currently');
+    renderSection(cooling, 'forecast-cooling-content', 'No patterns cooling off');
+    
+    // Render insights
+    const insights = this.generateForecastInsights(forecastData);
+    const insightsContainer = document.getElementById('forecast-insight-list');
+    
+    if (insights.length === 0) {
+      insightsContainer.innerHTML = '<div class="forecast-empty">Load more data for actionable insights</div>';
+    } else {
+      insightsContainer.innerHTML = insights.map(insight => `
+        <div class="forecast-insight-item priority-${insight.priority}">
+          <span class="forecast-insight-icon">${insight.icon}</span>
+          <span class="forecast-insight-text">${insight.text}</span>
+        </div>
+      `).join('');
+    }
+    
+    // Setup toggle button
+    const toggleBtn = document.getElementById('toggle-pattern-forecast');
+    if (toggleBtn && !toggleBtn._hasListener) {
+      toggleBtn._hasListener = true;
+      toggleBtn.addEventListener('click', () => {
+        const sections = panel.querySelector('.forecast-sections');
+        const insightsDiv = panel.querySelector('.forecast-insights');
+        const isHidden = sections.style.display === 'none';
+        sections.style.display = isHidden ? '' : 'none';
+        insightsDiv.style.display = isHidden ? '' : 'none';
+        toggleBtn.textContent = isHidden ? 'Hide' : 'Show';
+      });
     }
   }
 
