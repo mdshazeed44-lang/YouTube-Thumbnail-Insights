@@ -2180,6 +2180,93 @@
             </div>
           </div>
 
+          <!-- YouTube Shorts Optimizer -->
+          <div id="shorts-section" class="shorts-section hidden">
+            <h4>📱 YouTube Shorts Optimizer</h4>
+            <p class="section-desc">Is your title optimized for Shorts? Different rules apply — shorter, punchier, mobile-first.</p>
+            
+            <div class="shorts-main">
+              <div class="shorts-score-card">
+                <div class="shorts-grade" id="shorts-grade">—</div>
+                <div class="shorts-score-display">
+                  <span class="shorts-score-num" id="shorts-score">0</span>
+                  <span class="shorts-score-max">/100</span>
+                </div>
+                <div class="shorts-verdict" id="shorts-verdict">Score a title to analyze for Shorts</div>
+              </div>
+              
+              <div class="shorts-quick-stats">
+                <div class="shorts-stat">
+                  <span class="shorts-stat-icon">📏</span>
+                  <span class="shorts-stat-value" id="shorts-char-count">0</span>
+                  <span class="shorts-stat-label">chars</span>
+                  <span class="shorts-stat-hint" id="shorts-length-hint">—</span>
+                </div>
+                <div class="shorts-stat">
+                  <span class="shorts-stat-icon">#️⃣</span>
+                  <span class="shorts-stat-value" id="shorts-hashtag-count">0</span>
+                  <span class="shorts-stat-label">hashtags</span>
+                </div>
+                <div class="shorts-stat">
+                  <span class="shorts-stat-icon">🎣</span>
+                  <span class="shorts-stat-value" id="shorts-hook-status">—</span>
+                  <span class="shorts-stat-label">hook</span>
+                </div>
+                <div class="shorts-stat">
+                  <span class="shorts-stat-icon">📱</span>
+                  <span class="shorts-stat-value" id="shorts-scroll-stop">—</span>
+                  <span class="shorts-stat-label">scroll-stop</span>
+                </div>
+              </div>
+            </div>
+            
+            <div class="shorts-factors-section">
+              <h5>📊 Shorts-Specific Factors</h5>
+              <div id="shorts-factors" class="shorts-factors">
+                <div class="factor-empty">Score a title to see Shorts factors</div>
+              </div>
+            </div>
+            
+            <div class="shorts-hashtags-section">
+              <h5>#️⃣ Hashtag Analysis</h5>
+              <div class="shorts-hashtags-content">
+                <div class="shorts-hashtags-found">
+                  <span class="hashtags-label">Found:</span>
+                  <div id="shorts-found-hashtags" class="hashtags-list">None</div>
+                </div>
+                <div class="shorts-hashtags-suggested">
+                  <span class="hashtags-label">Suggested:</span>
+                  <div id="shorts-suggested-hashtags" class="hashtags-list">
+                    <span class="hashtag-chip clickable" data-hashtag="#shorts">#shorts</span>
+                    <span class="hashtag-chip clickable" data-hashtag="#viral">#viral</span>
+                    <span class="hashtag-chip clickable" data-hashtag="#trending">#trending</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            
+            <div id="shorts-optimized-versions" class="shorts-optimized-versions hidden">
+              <h5>✨ Optimized Versions</h5>
+              <p class="section-hint">Click any version to use it</p>
+              <div id="shorts-versions-list" class="shorts-versions-list"></div>
+            </div>
+            
+            <div id="shorts-suggestions" class="shorts-suggestions hidden">
+              <h5>💡 Improvements</h5>
+              <div id="shorts-suggestions-list" class="suggestions-list"></div>
+            </div>
+            
+            <div class="shorts-patterns-section hidden" id="shorts-patterns-section">
+              <h5>📈 Trending Shorts Patterns Detected</h5>
+              <div id="shorts-patterns-list" class="shorts-patterns-list"></div>
+            </div>
+            
+            <div class="shorts-tip">
+              <span class="tip-icon">📱</span>
+              <span class="tip-text">Shorts titles need to grab attention in milliseconds. Keep it under 50 chars, start with a hook ("POV:", "Wait for it", "Day 1"), use 1-2 emojis, and always include #shorts!</span>
+            </div>
+          </div>
+
           <!-- Grade Report Card -->
           <div id="grade-report-section" class="grade-report-section hidden">
             <div class="grade-report-header">

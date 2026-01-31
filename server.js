@@ -5675,6 +5675,313 @@ function analyzeClickbait(title) {
   };
 }
 
+// ============================================
+// YOUTUBE SHORTS TITLE OPTIMIZER
+// ============================================
+app.post('/api/shorts-optimize', express.json(), (req, res) => {
+  try {
+    const { title } = req.body;
+    
+    if (!title || typeof title !== 'string') {
+      return res.status(400).json({ error: 'title string is required' });
+    }
+    
+    const result = analyzeShortsOptimization(title);
+    res.json(result);
+  } catch (error) {
+    console.error('Shorts optimization error:', error);
+    res.status(500).json({ error: 'Shorts analysis failed' });
+  }
+});
+
+function analyzeShortsOptimization(title) {
+  const lower = title.toLowerCase();
+  const words = title.split(/\s+/).filter(w => w.length > 0);
+  const charCount = title.length;
+  const wordCount = words.length;
+  
+  // Initialize
+  let shortsScore = 50;
+  const factors = [];
+  const suggestions = [];
+  const hashtags = [];
+  
+  // ===== LENGTH ANALYSIS (Shorts need SHORTER titles) =====
+  // Shorts optimal: 30-50 chars, max ~70 before truncation on mobile
+  if (charCount <= 40) {
+    shortsScore += 20;
+    factors.push({ factor: 'Perfect Shorts length', impact: +20, icon: '📏', desc: `${charCount} chars — ideal for mobile scroll` });
+  } else if (charCount <= 55) {
+    shortsScore += 12;
+    factors.push({ factor: 'Good Shorts length', impact: +12, icon: '📏', desc: `${charCount} chars — fits most screens` });
+  } else if (charCount <= 70) {
+    shortsScore += 3;
+    factors.push({ factor: 'Acceptable length', impact: +3, icon: '📏', desc: `${charCount} chars — may truncate on some devices` });
+  } else {
+    shortsScore -= 15;
+    factors.push({ factor: 'Too long for Shorts', impact: -15, icon: '⚠️', desc: `${charCount} chars — will truncate on mobile` });
+    suggestions.push({ text: 'Shorten to under 50 characters for best mobile visibility', type: 'critical', icon: '✂️' });
+  }
+  
+  // ===== HASHTAG ANALYSIS =====
+  const hashtagRegex = /#[\w]+/g;
+  const foundHashtags = title.match(hashtagRegex) || [];
+  const hasShortHashtag = foundHashtags.some(h => h.toLowerCase() === '#shorts' || h.toLowerCase() === '#short');
+  const hasViralHashtag = foundHashtags.some(h => ['#viral', '#fyp', '#foryou', '#trending'].includes(h.toLowerCase()));
+  
+  if (hasShortHashtag) {
+    shortsScore += 10;
+    factors.push({ factor: '#shorts hashtag', impact: +10, icon: '#️⃣', desc: 'Signals Shorts format to algorithm' });
+  } else {
+    suggestions.push({ text: 'Add #shorts to help YouTube categorize as a Short', type: 'tip', icon: '#️⃣' });
+  }
+  
+  if (hasViralHashtag) {
+    shortsScore += 5;
+    factors.push({ factor: 'Viral/discovery hashtag', impact: +5, icon: '🔥', desc: 'May boost discoverability' });
+  }
+  
+  // Niche hashtags (check for any additional hashtags)
+  const nicheHashtags = foundHashtags.filter(h => !['#shorts', '#short', '#viral', '#fyp', '#foryou', '#trending'].includes(h.toLowerCase()));
+  if (nicheHashtags.length > 0 && nicheHashtags.length <= 3) {
+    shortsScore += 8;
+    factors.push({ factor: `Niche hashtags (${nicheHashtags.length})`, impact: +8, icon: '🎯', desc: `${nicheHashtags.join(' ')} — targets specific audience` });
+  } else if (nicheHashtags.length > 3) {
+    shortsScore -= 5;
+    factors.push({ factor: 'Too many hashtags', impact: -5, icon: '⚠️', desc: 'More than 3 niche hashtags looks spammy' });
+    suggestions.push({ text: 'Use 1-3 relevant niche hashtags max', type: 'warning', icon: '📉' });
+  }
+  
+  // ===== HOOK STRENGTH (First 2-3 words CRITICAL for Shorts) =====
+  const firstThreeWords = words.slice(0, 3).join(' ').toLowerCase();
+  const firstWord = words[0]?.toLowerCase() || '';
+  
+  // Strong Shorts hooks
+  const strongHooks = [
+    { patterns: ['pov:', 'pov', 'when', 'me when', 'that moment when'], name: 'POV/Relatable hook', bonus: 15 },
+    { patterns: ['wait for it', 'watch this', 'watch till the end', 'wait until'], name: 'Anticipation hook', bonus: 12 },
+    { patterns: ['this is', 'this guy', 'this man', 'this woman', 'this person', 'this dog', 'this cat'], name: 'Demonstrative hook', bonus: 10 },
+    { patterns: ['did you know', 'bet you didn\'t know', 'most people don\'t'], name: 'Knowledge gap', bonus: 12 },
+    { patterns: ['day', 'day 1', 'day 2', 'part', 'part 1', 'part 2', 'ep', 'episode'], name: 'Series hook', bonus: 10 },
+    { patterns: ['i tried', 'i tested', 'i made', 'i found', 'i discovered'], name: 'Personal experiment', bonus: 10 },
+    { patterns: ['how to', 'how i', 'learn', 'tutorial', 'easy'], name: 'Tutorial hook', bonus: 8 },
+    { patterns: ['never', 'always', 'stop', 'don\'t', 'why you should'], name: 'Imperative hook', bonus: 10 },
+    { patterns: ['only', 'just', 'literally', 'actually'], name: 'Emphasis words', bonus: 5 },
+    { patterns: ['$', 'free', 'money', 'hack', 'trick', 'secret'], name: 'Value/curiosity hook', bonus: 8 },
+  ];
+  
+  let hookFound = false;
+  strongHooks.forEach(({ patterns, name, bonus }) => {
+    if (hookFound) return;
+    if (patterns.some(p => firstThreeWords.includes(p) || lower.startsWith(p))) {
+      hookFound = true;
+      shortsScore += bonus;
+      factors.push({ factor: name, impact: +bonus, icon: '🎣', desc: `Strong Shorts opener` });
+    }
+  });
+  
+  if (!hookFound) {
+    shortsScore -= 5;
+    factors.push({ factor: 'No strong hook', impact: -5, icon: '💭', desc: 'First 3 words need to grab attention' });
+    suggestions.push({ text: 'Start with a hook: "POV:", "Wait for it", "This is...", or "Day 1:"', type: 'tip', icon: '🎣' });
+  }
+  
+  // ===== EMOJI USAGE (More important for Shorts) =====
+  const emojiRegex = /[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/gu;
+  const emojis = title.match(emojiRegex) || [];
+  const emojiCount = emojis.length;
+  
+  if (emojiCount >= 1 && emojiCount <= 2) {
+    shortsScore += 10;
+    factors.push({ factor: 'Perfect emoji use', impact: +10, icon: '😊', desc: `${emojiCount} emoji — grabs attention in feed` });
+  } else if (emojiCount === 0) {
+    shortsScore -= 3;
+    factors.push({ factor: 'No emojis', impact: -3, icon: '📝', desc: 'Emojis help Shorts stand out in scroll' });
+    suggestions.push({ text: 'Add 1-2 relevant emojis to catch the eye', type: 'tip', icon: '✨' });
+  } else if (emojiCount > 3) {
+    shortsScore -= 5;
+    factors.push({ factor: 'Too many emojis', impact: -5, icon: '🎪', desc: `${emojiCount} emojis — looks cluttered` });
+    suggestions.push({ text: 'Reduce to 1-2 emojis for cleaner look', type: 'warning', icon: '✂️' });
+  } else {
+    shortsScore += 6;
+    factors.push({ factor: 'Good emoji use', impact: +6, icon: '😊', desc: `${emojiCount} emojis` });
+  }
+  
+  // ===== CAPS USAGE (Strategic caps work better in Shorts) =====
+  const capsWords = title.match(/\b[A-Z]{2,}\b/g) || [];
+  const capsCount = capsWords.length;
+  
+  if (capsCount === 1) {
+    shortsScore += 6;
+    factors.push({ factor: 'Strategic CAPS', impact: +6, icon: '🔠', desc: `"${capsWords[0]}" — emphasis without overload` });
+  } else if (capsCount > 2) {
+    shortsScore -= 8;
+    factors.push({ factor: 'Too many CAPS', impact: -8, icon: '⚠️', desc: 'Excessive caps looks spammy' });
+    suggestions.push({ text: 'Use CAPS sparingly — one word max for emphasis', type: 'warning', icon: '🔡' });
+  }
+  
+  // ===== CURIOSITY GAP (Critical for scroll-stopping) =====
+  const curiosityTriggers = [
+    '...', '!?', '??', 'what happens', 'you won\'t believe', 'wait', 'omg', 'insane',
+    'crazy', 'shocking', 'finally', 'reveal', 'secret', 'hack', 'truth'
+  ];
+  const hasCuriosity = curiosityTriggers.some(t => lower.includes(t));
+  
+  if (hasCuriosity) {
+    shortsScore += 8;
+    factors.push({ factor: 'Curiosity trigger', impact: +8, icon: '❓', desc: 'Creates scroll-stopping intrigue' });
+  }
+  
+  // ===== NUMBERS (Quick value signal) =====
+  const hasNumber = /\d/.test(title);
+  if (hasNumber) {
+    shortsScore += 5;
+    factors.push({ factor: 'Contains number', impact: +5, icon: '🔢', desc: 'Numbers signal specific value' });
+  }
+  
+  // ===== MOBILE READABILITY =====
+  const avgWordLength = words.reduce((sum, w) => sum + w.length, 0) / wordCount;
+  if (avgWordLength <= 5) {
+    shortsScore += 5;
+    factors.push({ factor: 'Easy to scan', impact: +5, icon: '👀', desc: 'Short words = fast mobile reading' });
+  } else if (avgWordLength > 7) {
+    shortsScore -= 5;
+    factors.push({ factor: 'Complex words', impact: -5, icon: '📖', desc: 'Shorter words scan better on mobile' });
+    suggestions.push({ text: 'Use simpler, shorter words for mobile viewers', type: 'tip', icon: '📱' });
+  }
+  
+  // ===== TRENDING SHORTS PATTERNS =====
+  const trendingPatterns = [
+    { pattern: /\bpart\s*\d+/i, name: 'Series format', bonus: 5 },
+    { pattern: /\bday\s*\d+/i, name: 'Day series', bonus: 8 },
+    { pattern: /\b(satisfying|asmr|oddly satisfying)/i, name: 'Satisfying content', bonus: 6 },
+    { pattern: /\b(life hack|hack|hacks)\b/i, name: 'Life hack format', bonus: 5 },
+    { pattern: /\bstorytime\b/i, name: 'Storytime', bonus: 6 },
+    { pattern: /\b(challenge|trying|i tried)\b/i, name: 'Challenge format', bonus: 5 },
+    { pattern: /\b(reaction|reacting)\b/i, name: 'Reaction format', bonus: 4 },
+    { pattern: /\b(tier list|ranking)\b/i, name: 'Ranking format', bonus: 5 },
+    { pattern: /\b(expectation|reality|vs)\b/i, name: 'Comparison format', bonus: 5 },
+    { pattern: /\b(before|after)\b/i, name: 'Transformation', bonus: 6 },
+  ];
+  
+  let patternMatches = [];
+  trendingPatterns.forEach(({ pattern, name, bonus }) => {
+    if (pattern.test(title)) {
+      patternMatches.push(name);
+      shortsScore += bonus;
+      factors.push({ factor: name, impact: +bonus, icon: '📈', desc: 'Trending Shorts format' });
+    }
+  });
+  
+  // ===== CALCULATE FINAL SCORE =====
+  shortsScore = Math.min(Math.max(shortsScore, 0), 100);
+  
+  // Grade
+  let grade, gradeColor, verdict;
+  if (shortsScore >= 85) { grade = 'A+'; gradeColor = '#22c55e'; verdict = 'Excellent for Shorts! Ready to go viral 🚀'; }
+  else if (shortsScore >= 75) { grade = 'A'; gradeColor = '#22c55e'; verdict = 'Great Shorts title — should perform well 👍'; }
+  else if (shortsScore >= 65) { grade = 'B'; gradeColor = '#84cc16'; verdict = 'Good title, minor tweaks could help 📈'; }
+  else if (shortsScore >= 55) { grade = 'C'; gradeColor = '#eab308'; verdict = 'Average — needs optimization for Shorts 🔧'; }
+  else if (shortsScore >= 40) { grade = 'D'; gradeColor = '#f97316'; verdict = 'Below average for Shorts format ⚠️'; }
+  else { grade = 'F'; gradeColor = '#ef4444'; verdict = 'Not optimized for Shorts — significant changes needed 🛠️'; }
+  
+  // Suggested hashtags based on content
+  const suggestedHashtags = ['#shorts'];
+  if (lower.includes('funny') || lower.includes('comedy') || lower.includes('lol')) {
+    suggestedHashtags.push('#funny', '#comedy');
+  }
+  if (lower.includes('learn') || lower.includes('how to') || lower.includes('tutorial')) {
+    suggestedHashtags.push('#learn', '#education');
+  }
+  if (lower.includes('food') || lower.includes('recipe') || lower.includes('cooking')) {
+    suggestedHashtags.push('#food', '#cooking');
+  }
+  if (lower.includes('fitness') || lower.includes('workout') || lower.includes('gym')) {
+    suggestedHashtags.push('#fitness', '#workout');
+  }
+  if (lower.includes('gaming') || lower.includes('game')) {
+    suggestedHashtags.push('#gaming');
+  }
+  if (lower.includes('music') || lower.includes('song')) {
+    suggestedHashtags.push('#music');
+  }
+  if (lower.includes('beauty') || lower.includes('makeup') || lower.includes('skincare')) {
+    suggestedHashtags.push('#beauty');
+  }
+  if (lower.includes('travel') || lower.includes('trip')) {
+    suggestedHashtags.push('#travel');
+  }
+  if (lower.includes('tech') || lower.includes('iphone') || lower.includes('android')) {
+    suggestedHashtags.push('#tech');
+  }
+  
+  // Add trending generic hashtags if none specific found
+  if (suggestedHashtags.length === 1) {
+    suggestedHashtags.push('#viral', '#trending', '#fyp');
+  }
+  
+  // Generate optimized version suggestions
+  const optimizedVersions = [];
+  
+  // Version 1: Add hashtags if missing
+  if (!hasShortHashtag) {
+    const withHashtag = title.length + 8 <= 70 ? `${title} #shorts` : title.substring(0, 62) + ' #shorts';
+    optimizedVersions.push({ version: withHashtag, change: 'Added #shorts', icon: '#️⃣' });
+  }
+  
+  // Version 2: Shorter hook version
+  if (charCount > 50) {
+    // Extract core message and shorten
+    const coreWords = words.slice(0, Math.min(6, words.length));
+    const shortened = coreWords.join(' ') + (foundHashtags.length > 0 ? ' ' + foundHashtags[0] : ' #shorts');
+    if (shortened.length < charCount) {
+      optimizedVersions.push({ version: shortened, change: 'Shortened for mobile', icon: '📱' });
+    }
+  }
+  
+  // Version 3: Add hook if missing
+  if (!hookFound && words.length > 2) {
+    const hooks = ['POV: ', 'Wait for it — ', 'This is '];
+    const hook = hooks[Math.floor(Math.random() * hooks.length)];
+    const hooked = hook + lower;
+    if (hooked.length <= 70) {
+      optimizedVersions.push({ version: hooked, change: 'Added scroll-stopping hook', icon: '🎣' });
+    }
+  }
+  
+  // Version 4: Add emoji if missing
+  if (emojiCount === 0) {
+    const emojisToTry = ['🔥', '😱', '✨', '💯', '👀'];
+    const emoji = emojisToTry[Math.floor(Math.random() * emojisToTry.length)];
+    const withEmoji = `${emoji} ${title}`;
+    if (withEmoji.length <= 70) {
+      optimizedVersions.push({ version: withEmoji, change: 'Added attention-grabbing emoji', icon: '✨' });
+    }
+  }
+  
+  return {
+    score: shortsScore,
+    grade,
+    gradeColor,
+    verdict,
+    charCount,
+    wordCount,
+    factors: factors.sort((a, b) => Math.abs(b.impact) - Math.abs(a.impact)),
+    suggestions: suggestions.slice(0, 5),
+    hashtags: {
+      found: foundHashtags,
+      suggested: suggestedHashtags.slice(0, 5),
+      hasShorts: hasShortHashtag
+    },
+    patterns: patternMatches,
+    optimizedVersions: optimizedVersions.slice(0, 4),
+    comparison: {
+      vsLongForm: shortsScore > 60 ? 'Better for Shorts' : 'May work better as long-form title',
+      scrollStopPotential: hookFound && (emojiCount > 0 || curiosityTriggers.some(t => lower.includes(t))) ? 'High' : hookFound ? 'Medium' : 'Low'
+    }
+  };
+}
+
 // Generate title variations
 app.post('/api/generate', express.json(), (req, res) => {
   try {

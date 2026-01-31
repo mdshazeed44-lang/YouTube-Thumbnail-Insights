@@ -2409,6 +2409,9 @@ class TitleAnalyzer {
       // Fetch and display Clickbait/Authenticity Analysis
       this.fetchClickbait(title);
       
+      // Fetch and display YouTube Shorts Optimization
+      this.fetchShortsOptimize(title);
+      
       // Fetch and display Style-Aware analysis (if channel selected)
       this.fetchStyleMatch(title);
 
@@ -4704,6 +4707,216 @@ class TitleAnalyzer {
         suggestionsSection.classList.remove('hidden');
       } else {
         suggestionsSection.classList.add('hidden');
+      }
+    }
+  }
+
+  // ============================================
+  // YOUTUBE SHORTS OPTIMIZER
+  // ============================================
+
+  async fetchShortsOptimize(title) {
+    const section = document.getElementById('shorts-section');
+    if (!section) return;
+
+    try {
+      const res = await fetch('/api/shorts-optimize', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title })
+      });
+
+      const data = await res.json();
+
+      if (data.error) {
+        section.classList.add('hidden');
+        return;
+      }
+
+      this.renderShortsOptimize(data);
+      this.storeAnalysisResult('shortsOptimize', data);
+      section.classList.remove('hidden');
+
+    } catch (e) {
+      console.error('Shorts optimize fetch failed:', e);
+      section.classList.add('hidden');
+    }
+  }
+
+  renderShortsOptimize(data) {
+    const section = document.getElementById('shorts-section');
+    if (!section || !data) return;
+
+    // Update score card
+    const gradeEl = document.getElementById('shorts-grade');
+    const scoreEl = document.getElementById('shorts-score');
+    const verdictEl = document.getElementById('shorts-verdict');
+
+    if (gradeEl) {
+      gradeEl.textContent = data.grade;
+      gradeEl.style.textShadow = `0 2px 8px ${data.gradeColor}`;
+    }
+    if (scoreEl) scoreEl.textContent = data.score;
+    if (verdictEl) verdictEl.textContent = data.verdict;
+
+    // Update quick stats
+    const charCountEl = document.getElementById('shorts-char-count');
+    const lengthHintEl = document.getElementById('shorts-length-hint');
+    const hashtagCountEl = document.getElementById('shorts-hashtag-count');
+    const hookStatusEl = document.getElementById('shorts-hook-status');
+    const scrollStopEl = document.getElementById('shorts-scroll-stop');
+
+    if (charCountEl) charCountEl.textContent = data.charCount;
+    if (lengthHintEl) {
+      if (data.charCount <= 40) {
+        lengthHintEl.textContent = '✓ Perfect';
+        lengthHintEl.style.color = '#10b981';
+      } else if (data.charCount <= 55) {
+        lengthHintEl.textContent = '✓ Good';
+        lengthHintEl.style.color = '#84cc16';
+      } else if (data.charCount <= 70) {
+        lengthHintEl.textContent = '⚠ Long';
+        lengthHintEl.style.color = '#f59e0b';
+      } else {
+        lengthHintEl.textContent = '✗ Too long';
+        lengthHintEl.style.color = '#ef4444';
+      }
+    }
+    if (hashtagCountEl) hashtagCountEl.textContent = data.hashtags?.found?.length || 0;
+    
+    // Hook status - check if any factor mentions hook
+    const hasHook = data.factors.some(f => f.factor.toLowerCase().includes('hook') && f.impact > 0);
+    if (hookStatusEl) {
+      hookStatusEl.textContent = hasHook ? '✓ Yes' : '✗ None';
+      hookStatusEl.style.color = hasHook ? '#10b981' : '#ef4444';
+    }
+    
+    if (scrollStopEl) {
+      const potential = data.comparison?.scrollStopPotential || 'Low';
+      scrollStopEl.textContent = potential;
+      scrollStopEl.className = 'shorts-stat-value ' + potential.toLowerCase();
+    }
+
+    // Render factors
+    const factorsEl = document.getElementById('shorts-factors');
+    if (factorsEl && data.factors) {
+      if (data.factors.length > 0) {
+        factorsEl.innerHTML = data.factors.map(f => `
+          <div class="shorts-factor ${f.impact > 0 ? 'positive' : 'negative'}">
+            <span class="shorts-factor-icon">${f.icon}</span>
+            <div class="shorts-factor-content">
+              <span class="shorts-factor-name">${this.escapeHtml(f.factor)}</span>
+              <span class="shorts-factor-desc">${this.escapeHtml(f.desc)}</span>
+            </div>
+            <span class="shorts-factor-impact ${f.impact > 0 ? 'positive' : 'negative'}">
+              ${f.impact > 0 ? '+' : ''}${f.impact}
+            </span>
+          </div>
+        `).join('');
+      } else {
+        factorsEl.innerHTML = '<div class="factor-empty">No specific factors detected</div>';
+      }
+    }
+
+    // Render found hashtags
+    const foundHashtagsEl = document.getElementById('shorts-found-hashtags');
+    if (foundHashtagsEl && data.hashtags) {
+      if (data.hashtags.found && data.hashtags.found.length > 0) {
+        foundHashtagsEl.innerHTML = data.hashtags.found.map(h => {
+          const isShorts = h.toLowerCase() === '#shorts' || h.toLowerCase() === '#short';
+          return `<span class="hashtag-chip found ${isShorts ? 'shorts-tag' : ''}">${this.escapeHtml(h)}</span>`;
+        }).join('');
+      } else {
+        foundHashtagsEl.innerHTML = '<span class="hashtag-chip" style="opacity: 0.5">None found</span>';
+      }
+    }
+
+    // Render suggested hashtags (clickable)
+    const suggestedHashtagsEl = document.getElementById('shorts-suggested-hashtags');
+    if (suggestedHashtagsEl && data.hashtags?.suggested) {
+      suggestedHashtagsEl.innerHTML = data.hashtags.suggested.map(h => {
+        const isShorts = h.toLowerCase() === '#shorts';
+        return `<span class="hashtag-chip clickable ${isShorts ? 'shorts-tag' : ''}" data-hashtag="${this.escapeHtml(h)}">${this.escapeHtml(h)}</span>`;
+      }).join('');
+      
+      // Add click handlers for suggested hashtags
+      suggestedHashtagsEl.querySelectorAll('.hashtag-chip.clickable').forEach(chip => {
+        chip.addEventListener('click', () => {
+          const hashtag = chip.dataset.hashtag;
+          const input = document.getElementById('title-input');
+          if (input && hashtag) {
+            const currentValue = input.value.trim();
+            if (!currentValue.toLowerCase().includes(hashtag.toLowerCase())) {
+              input.value = currentValue + ' ' + hashtag;
+              input.dispatchEvent(new Event('input'));
+            }
+          }
+        });
+      });
+    }
+
+    // Render optimized versions
+    const versionsSection = document.getElementById('shorts-optimized-versions');
+    const versionsListEl = document.getElementById('shorts-versions-list');
+    if (versionsSection && versionsListEl && data.optimizedVersions) {
+      if (data.optimizedVersions.length > 0) {
+        versionsListEl.innerHTML = data.optimizedVersions.map(v => `
+          <div class="shorts-version" data-version="${this.escapeHtml(v.version)}">
+            <span class="shorts-version-icon">${v.icon}</span>
+            <div class="shorts-version-content">
+              <span class="shorts-version-text">${this.escapeHtml(v.version)}</span>
+              <span class="shorts-version-change">
+                <span class="shorts-version-arrow">→</span> ${this.escapeHtml(v.change)}
+              </span>
+            </div>
+          </div>
+        `).join('');
+        
+        // Add click handlers to use versions
+        versionsListEl.querySelectorAll('.shorts-version').forEach(ver => {
+          ver.addEventListener('click', () => {
+            const input = document.getElementById('title-input');
+            if (input) {
+              input.value = ver.dataset.version;
+              input.dispatchEvent(new Event('input'));
+            }
+          });
+        });
+        
+        versionsSection.classList.remove('hidden');
+      } else {
+        versionsSection.classList.add('hidden');
+      }
+    }
+
+    // Render suggestions
+    const suggestionsSection = document.getElementById('shorts-suggestions');
+    const suggestionsListEl = document.getElementById('shorts-suggestions-list');
+    if (suggestionsSection && suggestionsListEl && data.suggestions) {
+      if (data.suggestions.length > 0) {
+        suggestionsListEl.innerHTML = data.suggestions.map(s => `
+          <li class="suggestion-item ${s.type}">
+            <span class="suggestion-icon">${s.icon}</span>
+            <span class="suggestion-text">${this.escapeHtml(s.text)}</span>
+          </li>
+        `).join('');
+        suggestionsSection.classList.remove('hidden');
+      } else {
+        suggestionsSection.classList.add('hidden');
+      }
+    }
+
+    // Render patterns
+    const patternsSection = document.getElementById('shorts-patterns-section');
+    const patternsListEl = document.getElementById('shorts-patterns-list');
+    if (patternsSection && patternsListEl && data.patterns) {
+      if (data.patterns.length > 0) {
+        patternsListEl.innerHTML = data.patterns.map(p => 
+          `<span class="shorts-pattern-tag">${this.escapeHtml(p)}</span>`
+        ).join('');
+        patternsSection.classList.remove('hidden');
+      } else {
+        patternsSection.classList.add('hidden');
       }
     }
   }
