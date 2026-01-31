@@ -431,6 +431,70 @@
             </div>
           </div>
 
+          <!-- Peak Publishing Times -->
+          <div class="analysis-card wide" id="publish-times-section">
+            <div class="publish-times-header">
+              <h3>⏰ Peak Publishing Times</h3>
+              <span class="publish-times-badge" id="publish-times-badge">0 videos analyzed</span>
+            </div>
+            <p class="card-desc">When do top-performing videos get published? Find the best times to upload.</p>
+            
+            <div class="publish-times-timezone">
+              <span class="timezone-icon">🌍</span>
+              <span id="publish-timezone-label">Times shown in your local timezone</span>
+            </div>
+            
+            <div class="publish-times-stats-grid" id="publish-stats-grid">
+              <div class="publish-stat highlight">
+                <span class="publish-stat-value" id="best-day">-</span>
+                <span class="publish-stat-label">Best Day</span>
+              </div>
+              <div class="publish-stat highlight">
+                <span class="publish-stat-value" id="best-hour">-</span>
+                <span class="publish-stat-label">Golden Hour</span>
+              </div>
+              <div class="publish-stat">
+                <span class="publish-stat-value" id="weekend-pct">-</span>
+                <span class="publish-stat-label">Weekend %</span>
+              </div>
+              <div class="publish-stat">
+                <span class="publish-stat-value" id="prime-time-pct">-</span>
+                <span class="publish-stat-label">Prime Time %</span>
+              </div>
+            </div>
+            
+            <div class="publish-times-heatmap-container">
+              <h4 class="heatmap-title">📊 Day × Hour Heatmap</h4>
+              <div class="publish-heatmap-wrapper">
+                <div class="publish-heatmap-y-labels">
+                  <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+                </div>
+                <div class="publish-heatmap-grid" id="publish-heatmap-grid">
+                  <div class="publish-heatmap-placeholder">Run analysis to see publish times</div>
+                </div>
+              </div>
+              <div class="publish-heatmap-x-labels">
+                <span>12a</span><span>3a</span><span>6a</span><span>9a</span><span>12p</span><span>3p</span><span>6p</span><span>9p</span>
+              </div>
+              <div class="publish-heatmap-legend">
+                <span class="legend-label">Few uploads</span>
+                <div class="publish-legend-gradient"></div>
+                <span class="legend-label">Many uploads</span>
+              </div>
+            </div>
+            
+            <div class="publish-times-insights" id="publish-insights">
+              <div class="publish-insights-placeholder">
+                <span class="tip-icon">💡</span>
+                <span>Run analysis to get scheduling insights</span>
+              </div>
+            </div>
+            
+            <div class="publish-top-slots" id="publish-top-slots">
+              <!-- Top 5 time slots will be rendered here -->
+            </div>
+          </div>
+
           <!-- Word Cloud / Heatmap -->
           <div class="analysis-card wide">
             <h3>🔥 Top Words</h3>

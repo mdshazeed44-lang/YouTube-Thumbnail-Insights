@@ -378,6 +378,7 @@ class TitleAnalyzer {
       
       // Actions - Cross-Niche
       { id: 'action-scan-niches', name: 'Scan All Niches', desc: 'Discover viral patterns across categories', icon: '🔍', category: 'Actions', action: () => { this.switchTab('crossniche'); document.getElementById('scan-cross-niche')?.click(); } },
+      { id: 'action-publish-times', name: 'Peak Publishing Times', desc: 'See when top videos are published', icon: '⏰', category: 'Actions', action: () => { this.switchTab('analysis'); this.scrollToSection('publish-times-section'); } },
       
       // Quick Tools
       { id: 'tool-dark-mode', name: 'Toggle Dark/Light Mode', desc: 'Switch color theme', icon: '🌙', category: 'Quick Tools', action: () => document.getElementById('theme-toggle')?.click() },
@@ -8194,6 +8195,278 @@ Scored with YouTube Title Analyzer`;
     
     // Trending Topics Radar
     this.renderTopicsRadar(data.trendingTopics);
+    
+    // Peak Publishing Times
+    this.renderPublishTimes();
+  }
+
+  // ============================================
+  // PEAK PUBLISHING TIMES ANALYZER
+  // ============================================
+  
+  renderPublishTimes() {
+    const badge = document.getElementById('publish-times-badge');
+    const statsGrid = document.getElementById('publish-stats-grid');
+    const heatmapGrid = document.getElementById('publish-heatmap-grid');
+    const insights = document.getElementById('publish-insights');
+    const topSlots = document.getElementById('publish-top-slots');
+    
+    if (!this.videos || this.videos.length === 0) {
+      if (badge) badge.textContent = '0 videos analyzed';
+      if (heatmapGrid) heatmapGrid.innerHTML = '<div class="publish-heatmap-placeholder">Run analysis to see publish times</div>';
+      return;
+    }
+    
+    // Analyze publish times
+    const analysis = this.analyzePublishTimes(this.videos);
+    
+    // Update badge
+    if (badge) badge.textContent = `${analysis.totalVideos} videos analyzed`;
+    
+    // Update timezone label
+    const tzLabel = document.getElementById('publish-timezone-label');
+    if (tzLabel) {
+      const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      tzLabel.textContent = `Times shown in ${tz}`;
+    }
+    
+    // Update stats
+    const bestDayEl = document.getElementById('best-day');
+    const bestHourEl = document.getElementById('best-hour');
+    const weekendEl = document.getElementById('weekend-pct');
+    const primeTimeEl = document.getElementById('prime-time-pct');
+    
+    if (bestDayEl) bestDayEl.textContent = analysis.bestDay.short;
+    if (bestHourEl) bestHourEl.textContent = analysis.bestHour.display;
+    if (weekendEl) weekendEl.textContent = analysis.weekendPct + '%';
+    if (primeTimeEl) primeTimeEl.textContent = analysis.primeTimePct + '%';
+    
+    // Render heatmap (7 days x 24 hours)
+    if (heatmapGrid) {
+      const maxCount = Math.max(...Object.values(analysis.heatmap), 1);
+      const dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+      
+      let cells = '';
+      for (let day = 0; day < 7; day++) {
+        for (let hour = 0; hour < 24; hour++) {
+          const key = `${day}-${hour}`;
+          const count = analysis.heatmap[key] || 0;
+          const intensity = count === 0 ? 0 : Math.min(6, Math.ceil((count / maxCount) * 6));
+          const isMax = count === maxCount && count > 0;
+          const heatClass = isMax ? 'heat-max' : `heat-${intensity}`;
+          const dayName = dayNames[day];
+          const hourStr = hour === 0 ? '12am' : hour < 12 ? `${hour}am` : hour === 12 ? '12pm' : `${hour - 12}pm`;
+          cells += `<div class="publish-heatmap-cell ${heatClass}" 
+                        title="${dayName} ${hourStr}: ${count} video${count !== 1 ? 's' : ''}"
+                        data-day="${day}" data-hour="${hour}"></div>`;
+        }
+      }
+      heatmapGrid.innerHTML = cells;
+    }
+    
+    // Render insights
+    if (insights) {
+      insights.innerHTML = this.renderPublishInsights(analysis);
+    }
+    
+    // Render top slots
+    if (topSlots) {
+      topSlots.innerHTML = this.renderTopSlots(analysis.topSlots);
+    }
+  }
+  
+  analyzePublishTimes(videos) {
+    const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const dayShort = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    
+    // Initialize counters
+    const dayCount = [0, 0, 0, 0, 0, 0, 0]; // Sun=0 to Sat=6
+    const hourCount = new Array(24).fill(0);
+    const heatmap = {}; // "day-hour" -> count
+    
+    // Reindex day: Monday=0, Sunday=6 for display
+    const toDisplayDay = (jsDay) => jsDay === 0 ? 6 : jsDay - 1; // Sun=0 becomes 6, Mon=1 becomes 0, etc.
+    
+    let totalVideos = 0;
+    let weekendCount = 0;
+    let primeTimeCount = 0; // 6pm-10pm
+    
+    videos.forEach(v => {
+      if (!v.publishedAt) return;
+      
+      const d = new Date(v.publishedAt);
+      const jsDay = d.getDay(); // 0=Sun, 6=Sat
+      const hour = d.getHours();
+      
+      dayCount[jsDay]++;
+      hourCount[hour]++;
+      
+      const displayDay = toDisplayDay(jsDay);
+      const key = `${displayDay}-${hour}`;
+      heatmap[key] = (heatmap[key] || 0) + 1;
+      
+      totalVideos++;
+      
+      // Weekend (Sat=6, Sun=0)
+      if (jsDay === 0 || jsDay === 6) weekendCount++;
+      
+      // Prime time (6pm-10pm local)
+      if (hour >= 18 && hour <= 22) primeTimeCount++;
+    });
+    
+    // Find best day (by count)
+    let bestDayIdx = dayCount.indexOf(Math.max(...dayCount));
+    
+    // Find best hour
+    let bestHourIdx = hourCount.indexOf(Math.max(...hourCount));
+    const formatHour = (h) => {
+      if (h === 0) return '12am';
+      if (h < 12) return `${h}am`;
+      if (h === 12) return '12pm';
+      return `${h - 12}pm`;
+    };
+    
+    // Top 5 slots by count
+    const slotCounts = Object.entries(heatmap)
+      .map(([key, count]) => {
+        const [day, hour] = key.split('-').map(Number);
+        const dayDisplayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+        return { 
+          day, 
+          hour, 
+          count, 
+          label: `${dayDisplayNames[day]} ${formatHour(hour)}`
+        };
+      })
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 5);
+    
+    return {
+      totalVideos,
+      bestDay: {
+        full: dayNames[bestDayIdx],
+        short: dayShort[bestDayIdx],
+        count: dayCount[bestDayIdx]
+      },
+      bestHour: {
+        hour: bestHourIdx,
+        display: formatHour(bestHourIdx),
+        count: hourCount[bestHourIdx]
+      },
+      weekendPct: totalVideos > 0 ? Math.round((weekendCount / totalVideos) * 100) : 0,
+      primeTimePct: totalVideos > 0 ? Math.round((primeTimeCount / totalVideos) * 100) : 0,
+      heatmap,
+      dayCount,
+      hourCount,
+      topSlots: slotCounts
+    };
+  }
+  
+  renderPublishInsights(analysis) {
+    const insights = [];
+    
+    // Best day insight
+    insights.push({
+      type: 'golden',
+      icon: '📅',
+      title: `${analysis.bestDay.full} is the Top Day`,
+      desc: `${analysis.bestDay.count} trending videos were published on ${analysis.bestDay.full}. Consider scheduling your uploads for this day.`
+    });
+    
+    // Best hour insight
+    const hourRange = `${analysis.bestHour.display} - ${this.formatHourRange(analysis.bestHour.hour)}`;
+    insights.push({
+      type: 'golden',
+      icon: '🕐',
+      title: `Golden Hour: ${analysis.bestHour.display}`,
+      desc: `Most trending videos were published around ${hourRange}. This timing may help catch the algorithm at peak activity.`
+    });
+    
+    // Weekend vs weekday
+    if (analysis.weekendPct > 40) {
+      insights.push({
+        type: 'tip',
+        icon: '🎉',
+        title: 'Weekends Work!',
+        desc: `${analysis.weekendPct}% of trending videos were published on weekends. Don't skip Sat/Sun uploads.`
+      });
+    } else if (analysis.weekendPct < 20) {
+      insights.push({
+        type: 'warning',
+        icon: '📊',
+        title: 'Weekdays Dominate',
+        desc: `Only ${analysis.weekendPct}% of trending videos came from weekend uploads. Weekday publishing may perform better.`
+      });
+    }
+    
+    // Prime time analysis
+    if (analysis.primeTimePct > 30) {
+      insights.push({
+        type: 'tip',
+        icon: '🌙',
+        title: 'Prime Time Matters',
+        desc: `${analysis.primeTimePct}% were published during prime time (6-10pm). Evening uploads catch viewers winding down.`
+      });
+    }
+    
+    // Early bird analysis
+    const morningPct = Math.round((
+      (analysis.hourCount[5] || 0) + 
+      (analysis.hourCount[6] || 0) + 
+      (analysis.hourCount[7] || 0) + 
+      (analysis.hourCount[8] || 0)
+    ) / Math.max(analysis.totalVideos, 1) * 100);
+    
+    if (morningPct > 20) {
+      insights.push({
+        type: 'tip',
+        icon: '🌅',
+        title: 'Early Birds Win',
+        desc: `${morningPct}% published early morning (5-8am). Early uploads can gain momentum throughout the day.`
+      });
+    }
+    
+    return `
+      <div class="publish-insights-grid">
+        ${insights.map(i => `
+          <div class="publish-insight-card ${i.type}">
+            <div class="publish-insight-icon">${i.icon}</div>
+            <div class="publish-insight-title">${i.title}</div>
+            <div class="publish-insight-desc">${i.desc}</div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+  
+  formatHourRange(hour) {
+    const nextHour = (hour + 1) % 24;
+    if (nextHour === 0) return '12am';
+    if (nextHour < 12) return `${nextHour}am`;
+    if (nextHour === 12) return '12pm';
+    return `${nextHour - 12}pm`;
+  }
+  
+  renderTopSlots(slots) {
+    if (!slots || slots.length === 0) return '';
+    
+    const maxCount = slots[0]?.count || 1;
+    
+    return `
+      <h4>🏆 Top 5 Publishing Slots</h4>
+      <div class="top-slots-list">
+        ${slots.map((slot, idx) => `
+          <div class="top-slot-item">
+            <span class="top-slot-rank rank-${idx + 1}">${idx + 1}</span>
+            <span class="top-slot-time">${slot.label}</span>
+            <span class="top-slot-count">${slot.count} video${slot.count !== 1 ? 's' : ''}</span>
+            <div class="top-slot-bar">
+              <div class="top-slot-bar-fill" style="width: ${(slot.count / maxCount) * 100}%"></div>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    `;
   }
 
   renderTopicsRadar(topics) {
