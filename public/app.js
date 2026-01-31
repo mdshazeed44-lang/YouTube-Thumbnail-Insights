@@ -32,6 +32,10 @@ class TitleAnalyzer {
     // Competitor Activity Monitor
     this.seenActivityVideos = JSON.parse(localStorage.getItem('yta_seen_activity') || '[]');
     this.activityLoaded = false;
+    // Notifications Center
+    this.notifications = JSON.parse(localStorage.getItem('yta_notifications') || '[]');
+    this.maxNotifications = 50;
+    this.notificationsPanelOpen = false;
     this.init();
   }
 
@@ -56,6 +60,7 @@ class TitleAnalyzer {
     this.setupActivityMonitor();
     this.setupPollGenerator();
     this.setupCheatSheetListeners();
+    this.setupNotifications();
     await this.checkApiStatus();
     await this.loadRegions();
     await this.loadCategories();
@@ -825,6 +830,323 @@ ${tips}
     });
   }
 
+  // ===== Notifications Center =====
+  setupNotifications() {
+    const btn = document.getElementById('notifications-btn');
+    const panel = document.getElementById('notifications-panel');
+    const closeBtn = document.getElementById('close-notifications-btn');
+    const markAllReadBtn = document.getElementById('mark-all-read-btn');
+    const clearBtn = document.getElementById('clear-notifications-btn');
+    
+    // Toggle panel
+    btn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.toggleNotificationsPanel();
+    });
+    
+    // Close button
+    closeBtn?.addEventListener('click', () => {
+      this.closeNotificationsPanel();
+    });
+    
+    // Mark all as read
+    markAllReadBtn?.addEventListener('click', () => {
+      this.markAllNotificationsRead();
+    });
+    
+    // Clear all
+    clearBtn?.addEventListener('click', () => {
+      if (confirm('Clear all notifications?')) {
+        this.clearAllNotifications();
+      }
+    });
+    
+    // Close when clicking outside
+    document.addEventListener('click', (e) => {
+      if (this.notificationsPanelOpen && 
+          !panel?.contains(e.target) && 
+          !btn?.contains(e.target)) {
+        this.closeNotificationsPanel();
+      }
+    });
+    
+    // Close on Escape
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && this.notificationsPanelOpen) {
+        this.closeNotificationsPanel();
+      }
+    });
+    
+    // Update badge on load
+    this.updateNotificationBadge();
+    this.renderNotifications();
+    
+    // Generate initial insights if none exist
+    if (this.notifications.length === 0) {
+      this.generateInitialNotifications();
+    }
+  }
+  
+  toggleNotificationsPanel() {
+    const panel = document.getElementById('notifications-panel');
+    if (this.notificationsPanelOpen) {
+      this.closeNotificationsPanel();
+    } else {
+      panel?.classList.remove('hidden');
+      this.notificationsPanelOpen = true;
+      this.renderNotifications();
+    }
+  }
+  
+  closeNotificationsPanel() {
+    const panel = document.getElementById('notifications-panel');
+    panel?.classList.add('hidden');
+    this.notificationsPanelOpen = false;
+  }
+  
+  addNotification(notification) {
+    const newNotification = {
+      id: Date.now().toString(),
+      timestamp: Date.now(),
+      read: false,
+      ...notification
+    };
+    
+    // Add to beginning
+    this.notifications.unshift(newNotification);
+    
+    // Prune if over limit
+    if (this.notifications.length > this.maxNotifications) {
+      this.notifications = this.notifications.slice(0, this.maxNotifications);
+    }
+    
+    this.saveNotifications();
+    this.updateNotificationBadge();
+    
+    if (this.notificationsPanelOpen) {
+      this.renderNotifications();
+    }
+    
+    return newNotification;
+  }
+  
+  markNotificationRead(id) {
+    const notification = this.notifications.find(n => n.id === id);
+    if (notification && !notification.read) {
+      notification.read = true;
+      this.saveNotifications();
+      this.updateNotificationBadge();
+      this.renderNotifications();
+    }
+  }
+  
+  markAllNotificationsRead() {
+    let changed = false;
+    this.notifications.forEach(n => {
+      if (!n.read) {
+        n.read = true;
+        changed = true;
+      }
+    });
+    if (changed) {
+      this.saveNotifications();
+      this.updateNotificationBadge();
+      this.renderNotifications();
+      this.showToast('All notifications marked as read', 'success');
+    }
+  }
+  
+  clearAllNotifications() {
+    this.notifications = [];
+    this.saveNotifications();
+    this.updateNotificationBadge();
+    this.renderNotifications();
+    this.showToast('Notifications cleared', 'success');
+  }
+  
+  saveNotifications() {
+    localStorage.setItem('yta_notifications', JSON.stringify(this.notifications));
+  }
+  
+  updateNotificationBadge() {
+    const badge = document.getElementById('notification-badge');
+    const unreadCount = this.notifications.filter(n => !n.read).length;
+    
+    if (badge) {
+      if (unreadCount > 0) {
+        badge.textContent = unreadCount > 99 ? '99+' : unreadCount;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+  }
+  
+  renderNotifications() {
+    const content = document.getElementById('notifications-content');
+    const countEl = document.getElementById('notifications-count');
+    
+    if (!content) return;
+    
+    if (this.notifications.length === 0) {
+      content.innerHTML = `
+        <div class="notifications-empty">
+          <span class="empty-icon">🔕</span>
+          <p>No notifications yet</p>
+          <span class="empty-hint">Activity, insights, and alerts will appear here</span>
+        </div>
+      `;
+      if (countEl) countEl.textContent = '0 notifications';
+      return;
+    }
+    
+    const html = this.notifications.map(n => {
+      const timeAgo = this.getTimeAgo(n.timestamp);
+      const unreadClass = n.read ? '' : 'unread';
+      const typeClass = `type-${n.type || 'insight'}`;
+      
+      return `
+        <div class="notification-item ${unreadClass} ${typeClass}" data-id="${n.id}" data-action="${n.action || ''}" data-target="${n.target || ''}">
+          <div class="notification-icon">${n.icon || '💡'}</div>
+          <div class="notification-body">
+            <p class="notification-title">${n.title}</p>
+            ${n.description ? `<p class="notification-description">${n.description}</p>` : ''}
+            <div class="notification-meta">
+              <span class="notification-time">${timeAgo}</span>
+              ${n.actionLabel ? `<span class="notification-action">${n.actionLabel}</span>` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+    
+    content.innerHTML = html;
+    
+    // Add click handlers
+    content.querySelectorAll('.notification-item').forEach(item => {
+      item.addEventListener('click', () => {
+        const id = item.dataset.id;
+        const action = item.dataset.action;
+        const target = item.dataset.target;
+        
+        this.markNotificationRead(id);
+        
+        if (action === 'tab' && target) {
+          this.switchTab(target);
+          this.closeNotificationsPanel();
+        } else if (action === 'url' && target) {
+          window.open(target, '_blank');
+        }
+      });
+    });
+    
+    const unreadCount = this.notifications.filter(n => !n.read).length;
+    if (countEl) {
+      countEl.textContent = `${this.notifications.length} notification${this.notifications.length !== 1 ? 's' : ''}${unreadCount > 0 ? ` (${unreadCount} unread)` : ''}`;
+    }
+  }
+  
+  getTimeAgo(timestamp) {
+    const seconds = Math.floor((Date.now() - timestamp) / 1000);
+    if (seconds < 60) return 'Just now';
+    const minutes = Math.floor(seconds / 60);
+    if (minutes < 60) return `${minutes}m ago`;
+    const hours = Math.floor(minutes / 60);
+    if (hours < 24) return `${hours}h ago`;
+    const days = Math.floor(hours / 24);
+    if (days < 7) return `${days}d ago`;
+    return new Date(timestamp).toLocaleDateString();
+  }
+  
+  generateInitialNotifications() {
+    // Welcome notification
+    this.addNotification({
+      type: 'milestone',
+      icon: '👋',
+      title: 'Welcome to YouTube Title Analyzer!',
+      description: 'Start by exploring trending titles or scoring your own ideas.',
+      action: 'tab',
+      target: 'home',
+      actionLabel: 'Get started →'
+    });
+  }
+  
+  // Helper to notify about competitor activity
+  notifyCompetitorActivity(channelName, videoTitle) {
+    this.addNotification({
+      type: 'competitor',
+      icon: '👀',
+      title: `${channelName} posted a new video`,
+      description: videoTitle.length > 60 ? videoTitle.substring(0, 60) + '...' : videoTitle,
+      action: 'tab',
+      target: 'tracker',
+      actionLabel: 'View in Tracker →'
+    });
+  }
+  
+  // Helper to notify about pattern trends
+  notifyPatternTrend(pattern, direction, percentage) {
+    const icon = direction === 'up' ? '📈' : '📉';
+    const verb = direction === 'up' ? 'rising' : 'falling';
+    this.addNotification({
+      type: 'pattern',
+      icon: icon,
+      title: `${pattern} is ${verb}`,
+      description: `${direction === 'up' ? '+' : ''}${percentage}% change from last week`,
+      action: 'tab',
+      target: 'trending',
+      actionLabel: 'View trends →'
+    });
+  }
+  
+  // Helper to notify about milestones
+  notifyMilestone(title, description) {
+    this.addNotification({
+      type: 'milestone',
+      icon: '🎉',
+      title: title,
+      description: description
+    });
+  }
+  
+  // Helper to notify about insights
+  notifyInsight(title, description, action, target) {
+    this.addNotification({
+      type: 'insight',
+      icon: '💡',
+      title: title,
+      description: description,
+      action: action,
+      target: target,
+      actionLabel: action === 'tab' ? `Go to ${target} →` : undefined
+    });
+  }
+  
+  // Helper to notify about daily challenge
+  notifyChallenge() {
+    this.addNotification({
+      type: 'challenge',
+      icon: '🎯',
+      title: "Today's Daily Challenge is ready!",
+      description: 'Test your title skills with a new topic and constraints.',
+      action: 'tab',
+      target: 'scorer',
+      actionLabel: 'Take challenge →'
+    });
+  }
+  
+  // Called when achievements unlock
+  notifyAchievementUnlock(achievementName, points) {
+    this.addNotification({
+      type: 'milestone',
+      icon: '🏆',
+      title: `Achievement Unlocked: ${achievementName}`,
+      description: `+${points} points earned!`,
+      action: 'tab',
+      target: 'achievements'
+    });
+  }
+
   // Keyboard shortcuts
   setupKeyboardShortcuts() {
     document.addEventListener('keydown', (e) => {
@@ -1013,6 +1335,8 @@ ${tips}
       { id: 'tool-seasonal-context', name: 'View Seasonal Opportunities', desc: 'See what holidays and events are coming up', icon: '🎯', category: 'Quick Tools', action: () => { this.switchTab('scorer'); this.scrollToSection('seasonality-section'); } },
       { id: 'tool-market-scout', name: 'Title Market Scout', desc: 'Analyze competitive landscape for your title', icon: '🔭', category: 'Quick Tools', action: () => { this.switchTab('scorer'); this.scoutMarket(); } },
       { id: 'tool-shortcuts', name: 'Keyboard Shortcuts', desc: 'View all keyboard shortcuts', icon: '⌨️', category: 'Quick Tools', shortcut: ['?'], action: () => this.showShortcuts() },
+      { id: 'tool-notifications', name: 'Notifications', desc: 'View activity alerts, insights, and updates', icon: '🔔', category: 'Quick Tools', action: () => this.toggleNotificationsPanel() },
+      { id: 'tool-clear-notifications', name: 'Clear Notifications', desc: 'Clear all notifications', icon: '🗑️', category: 'Quick Tools', action: () => { if (confirm('Clear all notifications?')) this.clearAllNotifications(); } },
       { id: 'tool-global-search', name: 'Global Title Search', desc: 'Search titles across Swipe File, Score History, and Tracked Channels', icon: '🔍', category: 'Quick Tools', shortcut: ['⌘', '⇧', 'G'], action: () => this.openGlobalSearch() },
       { id: 'tool-filter', name: 'Focus Filter', desc: 'Focus the title filter input', icon: '🔎', category: 'Quick Tools', shortcut: ['/'], action: () => { this.switchTab('trending'); document.getElementById('title-filter')?.focus(); } },
       { id: 'tool-pattern-filter', name: 'Filter by Pattern', desc: 'Filter trending titles by viral pattern', icon: '🎯', category: 'Quick Tools', action: () => { this.switchTab('trending'); document.getElementById('pattern-filter')?.focus(); } },
@@ -4600,9 +4924,28 @@ ${tips}
     
     Object.keys(patternLabels).forEach(key => {
       trends[key] = this.calculatePatternTrend(key, current[key], history);
-      if (trends[key].direction === 'rising') rising.push(patternLabels[key].name);
-      if (trends[key].direction === 'fading') fading.push(patternLabels[key].name);
+      if (trends[key].direction === 'rising') rising.push({ name: patternLabels[key].name, change: trends[key].changePercent });
+      if (trends[key].direction === 'fading') fading.push({ name: patternLabels[key].name, change: trends[key].changePercent });
     });
+    
+    // Notify about significant pattern changes (once per day)
+    const today = new Date().toDateString();
+    const lastPatternNotify = localStorage.getItem('yta_last_pattern_notify');
+    if (lastPatternNotify !== today && history.length >= 2) {
+      localStorage.setItem('yta_last_pattern_notify', today);
+      
+      // Notify about top rising pattern
+      if (rising.length > 0) {
+        const topRising = rising.sort((a, b) => b.change - a.change)[0];
+        this.notifyPatternTrend(topRising.name, 'up', topRising.change);
+      }
+      
+      // Notify about top fading pattern
+      if (fading.length > 0) {
+        const topFading = fading.sort((a, b) => a.change - b.change)[0];
+        this.notifyPatternTrend(topFading.name, 'down', topFading.change);
+      }
+    }
     
     // Render pattern cards
     grid.innerHTML = Object.entries(patternLabels).map(([key, label]) => {
@@ -4649,10 +4992,10 @@ ${tips}
     
     // Update summary
     document.getElementById('trends-rising-items').innerHTML = rising.length > 0 
-      ? rising.map(r => `<span class="trend-badge rising">📈 ${r}</span>`).join(' ')
+      ? rising.map(r => `<span class="trend-badge rising">📈 ${r.name}</span>`).join(' ')
       : '<span style="color: var(--text-secondary);">None</span>';
     document.getElementById('trends-fading-items').innerHTML = fading.length > 0 
-      ? fading.map(f => `<span class="trend-badge fading">📉 ${f}</span>`).join(' ')
+      ? fading.map(f => `<span class="trend-badge fading">📉 ${f.name}</span>`).join(' ')
       : '<span style="color: var(--text-secondary);">None</span>';
     
     // Setup toggle button
@@ -12247,7 +12590,8 @@ ${tips}
         inspirationReviewed: JSON.parse(localStorage.getItem('yta_inspiration_reviewed') || '[]'),
         swipeScores: JSON.parse(localStorage.getItem('yta_swipe_scores') || '{}'),
         swipefileSort: localStorage.getItem('yta_swipe_sort'),
-        tournamentHistory: JSON.parse(localStorage.getItem('yta_tournament_history') || '[]')
+        tournamentHistory: JSON.parse(localStorage.getItem('yta_tournament_history') || '[]'),
+        notifications: JSON.parse(localStorage.getItem('yta_notifications') || '[]')
       };
       
       // Fetch server data (tracked channels)
@@ -12389,6 +12733,11 @@ ${tips}
         if (local.swipeScores) localStorage.setItem('yta_swipe_scores', JSON.stringify(local.swipeScores));
         if (local.swipefileSort) localStorage.setItem('yta_swipe_sort', local.swipefileSort);
         if (local.tournamentHistory) localStorage.setItem('yta_tournament_history', JSON.stringify(local.tournamentHistory));
+        if (local.notifications) {
+          localStorage.setItem('yta_notifications', JSON.stringify(local.notifications));
+          this.notifications = local.notifications;
+          this.updateNotificationBadge();
+        }
         imported.local++;
       } else {
         // Merge mode: combine data
@@ -12497,6 +12846,20 @@ ${tips}
           if (newTournaments.length) {
             localStorage.setItem('yta_tournament_history', JSON.stringify([...newTournaments, ...existing].slice(0, 50)));
             imported.local += newTournaments.length;
+          }
+        }
+        
+        // Merge notifications (by id to avoid duplicates)
+        if (local.notifications?.length) {
+          const existing = JSON.parse(localStorage.getItem('yta_notifications') || '[]');
+          const existingIds = new Set(existing.map(n => n.id));
+          const newNotifications = local.notifications.filter(n => !existingIds.has(n.id));
+          if (newNotifications.length) {
+            const merged = [...newNotifications, ...existing].slice(0, 50);
+            localStorage.setItem('yta_notifications', JSON.stringify(merged));
+            this.notifications = merged;
+            this.updateNotificationBadge();
+            imported.local += newNotifications.length;
           }
         }
       }
@@ -13867,6 +14230,29 @@ ${tips}
     // Celebrate personal best!
     if (isNewPersonalBest || isFirstPerfectScore) {
       this.celebratePersonalBest(scoreResult.score, previousBest, isFirstPerfectScore);
+      // Also notify via notifications center
+      if (isFirstPerfectScore) {
+        this.notifyMilestone('🎯 Perfect Score!', 'You achieved a perfect 100! Your title is flawless.');
+      } else {
+        this.notifyMilestone(`New Personal Best: ${scoreResult.score}!`, `You beat your previous best of ${previousBest}. Keep improving!`);
+      }
+    }
+    
+    // Check for scoring milestones
+    const totalScored = (this.scoreHistory || []).length;
+    const milestones = [1, 10, 25, 50, 100, 250, 500, 1000];
+    if (milestones.includes(totalScored)) {
+      const messages = {
+        1: 'You scored your first title! Welcome to the journey.',
+        10: 'You\'ve scored 10 titles. You\'re getting the hang of it!',
+        25: 'Quarter century! 25 titles scored.',
+        50: 'Half a hundred! You\'re becoming a title expert.',
+        100: 'Triple digits! 100 titles scored. Impressive dedication!',
+        250: 'Title master! 250 titles analyzed.',
+        500: 'Title guru! 500 titles under your belt.',
+        1000: 'LEGENDARY! 1000 titles scored. You are unstoppable!'
+      };
+      this.notifyMilestone(`🎉 ${totalScored} Titles Scored!`, messages[totalScored]);
     }
     
     // Track achievement
@@ -21705,7 +22091,24 @@ Scored with YouTube Title Analyzer`;
       }
 
       // Count unseen videos
-      const unseenCount = videos.filter(v => !this.seenActivityVideos.includes(v.id)).length;
+      const unseenVideos = videos.filter(v => !this.seenActivityVideos.includes(v.id));
+      const unseenCount = unseenVideos.length;
+      
+      // Notify about new competitor videos (max 3 notifications to avoid spam)
+      unseenVideos.slice(0, 3).forEach(v => {
+        this.notifyCompetitorActivity(v.channelTitle, v.title);
+      });
+      if (unseenCount > 3) {
+        this.addNotification({
+          type: 'competitor',
+          icon: '📢',
+          title: `${unseenCount - 3} more competitor videos`,
+          description: 'Check Tracker for all recent uploads',
+          action: 'tab',
+          target: 'tracker',
+          actionLabel: 'View all →'
+        });
+      }
       
       // Update badge
       if (unseenCount > 0) {
@@ -29725,6 +30128,11 @@ window.addEventListener('appinstalled', () => {
   }
   
   function showAchievementToast(achievement) {
+    // Notify via notifications center
+    if (window.analyzer && typeof window.analyzer.notifyAchievementUnlock === 'function') {
+      window.analyzer.notifyAchievementUnlock(achievement.name, achievement.points);
+    }
+    
     // Remove existing toast if any
     const existing = document.querySelector('.achievement-toast');
     if (existing) existing.remove();

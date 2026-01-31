@@ -20,6 +20,7 @@
       <div class="header-top">
         <h1>📊 YouTube Title Analyzer</h1>
         <div class="header-controls">
+          <button id="notifications-btn" class="btn-icon notifications-btn" title="Notifications">🔔<span class="notification-badge hidden" id="notification-badge">0</span></button>
           <button id="achievements-btn" class="btn-icon achievements-btn" title="Achievements">🏆</button>
           <button id="install-btn" class="btn-icon install-btn hidden" title="Install App">📲</button>
           <div id="quota-meter" class="quota-meter hidden" title="YouTube API quota usage today">
@@ -6876,6 +6877,28 @@
       <div class="cheatsheet-modal-footer">
         <p class="cheatsheet-hint">💡 Print this or save as an image to keep by your desk while creating titles!</p>
       </div>
+    </div>
+  </div>
+
+  <!-- Notifications Panel -->
+  <div id="notifications-panel" class="notifications-panel hidden">
+    <div class="notifications-header">
+      <h3>🔔 Notifications</h3>
+      <div class="notifications-actions">
+        <button id="mark-all-read-btn" class="btn-small" title="Mark all as read">✓ All</button>
+        <button id="clear-notifications-btn" class="btn-small" title="Clear all">🗑️</button>
+        <button id="close-notifications-btn" class="btn-icon" title="Close">✕</button>
+      </div>
+    </div>
+    <div class="notifications-content" id="notifications-content">
+      <div class="notifications-empty">
+        <span class="empty-icon">🔕</span>
+        <p>No notifications yet</p>
+        <span class="empty-hint">Activity, insights, and alerts will appear here</span>
+      </div>
+    </div>
+    <div class="notifications-footer">
+      <span class="notifications-count" id="notifications-count">0 notifications</span>
     </div>
   </div>
 

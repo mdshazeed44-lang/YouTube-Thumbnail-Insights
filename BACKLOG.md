@@ -1,5 +1,38 @@
 # YouTube Title Analyzer - Backlog
 
+## 🔔 UX: Notifications Center (IN PROGRESS)
+**Feature:** Centralized hub for alerts, insights, and activity updates
+
+- [ ] 🔔 Bell icon button in header (next to achievements) with unread count badge
+- [ ] Dropdown/modal panel showing all notifications
+- [ ] Notification types:
+  - **Competitor Activity:** "MrBeast posted a new video 2h ago" (from tracked channels)
+  - **Pattern Trends:** "📈 Emoji usage rising +15% this week" (from pattern history)
+  - **Performance Alerts:** "Your published title 'X' is underperforming predictions"
+  - **Personal Milestones:** "🎉 You've scored 100 titles!" / "New personal best!"
+  - **Daily Insights:** Tips based on your usage patterns
+  - **Challenge Reminders:** "Don't forget today's Daily Challenge!"
+- [ ] Visual styling: unread (bold/highlighted) vs read notifications
+- [ ] Click notification to navigate to relevant section (e.g., click competitor alert → Tracker tab)
+- [ ] "Mark all as read" button
+- [ ] "Clear all" button
+- [ ] Notification timestamps (relative: "2h ago", "yesterday")
+- [ ] Max 50 notifications stored (auto-prune oldest)
+- [ ] Generate notifications from:
+  - Competitor activity API (on Tracker load)
+  - Pattern history comparison (on Trending load)
+  - Published title performance checks
+  - Achievement unlocks
+  - Daily goals progress
+- [ ] LocalStorage persistence for notifications + read state
+- [ ] Included in full backup/restore system
+- [ ] Command Palette integration (⌘K → "Notifications", "Clear Notifications")
+- [ ] Mobile responsive design
+- [ ] Dark mode support
+Priority: HIGH — Centralizes all important events so users never miss insights
+
+---
+
 ## ✅ Dashboard: Title Cheat Sheet Generator 📋 (COMPLETED 2026-01-31)
 **Feature:** Personalized quick-reference card for YouTube title creation
 
