@@ -1,5 +1,32 @@
 # YouTube Title Analyzer - Backlog
 
+## ✅ My Published Titles Tracker (COMPLETED 2026-01-31)
+- ✅ Collapsible "My Published Titles" panel in Scorer tab
+- ✅ Mark current scored title as "Published" with optional video URL
+- ✅ Extract video ID from various YouTube URL formats
+- ✅ Duplicate detection (by title or video ID)
+- ✅ Store published titles with predicted score and CTR in localStorage
+- ✅ Backend API: POST /api/published (track new title)
+- ✅ Backend API: GET /api/published/:videoId/stats (fetch real YouTube stats)
+- ✅ Backend API: POST /api/published/analyze (accuracy analysis)
+- ✅ Fetch actual YouTube stats: views, likes, comments, engagement rate, views/day, video age
+- ✅ Performance tier classification: Viral (10K+/day), Excellent (1K+), Good (100+), Average (10+), Low
+- ✅ Visual tier badges with color-coded styling
+- ✅ Score comparison: Prediction accurate / Underperformed / Close to prediction
+- ✅ Accuracy analysis panel: accuracy rate, total tracked, entries with stats
+- ✅ Insights: correlation between predicted scores and actual performance
+- ✅ Recommendations: personalized advice based on your title performance data
+- ✅ Published entry cards: title, predicted score/CTR, actual stats, performance tier
+- ✅ Individual entry actions: fetch stats, watch on YouTube, use in scorer, delete
+- ✅ "Refresh All Stats" button to update all tracked videos
+- ✅ Export to CSV with all data (predicted + actual)
+- ✅ Command Palette integration (⌘K → "My Published Titles", "Refresh All Published Stats", "Export Published Titles")
+- ✅ LocalStorage persistence with collapse state
+- ✅ "Mark as Published" button enabled only after scoring a title
+- ✅ Mobile responsive design
+- ✅ Dark mode support
+- Priority: HIGH — **DONE** — Creates a feedback loop to calibrate your scoring intuition and understand how well predictions correlate with actual YouTube performance
+
 ## ✅ Trending: Outlier Success Decoder (COMPLETED 2026-01-31)
 - ✅ Decode button (🔍) appears on outlier video cards after running Scan Outliers
 - ✅ Fetches channel's recent 30 video titles for comparison (cached 30 minutes)

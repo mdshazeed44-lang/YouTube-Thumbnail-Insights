@@ -14065,6 +14065,242 @@ function getOpener(title) {
   return words[0];
 }
 
+// ============================================
+// MY PUBLISHED TITLES TRACKER
+// ============================================
+// Track titles you've published to YouTube and compare predicted vs actual performance
+// Creates a feedback loop to calibrate scoring accuracy
+
+// In-memory storage for published titles (persisted via frontend localStorage)
+let publishedTitles = [];
+
+// Add or update a published title entry
+app.post('/api/published', express.json(), (req, res) => {
+  try {
+    const { title, videoId, videoUrl, predictedScore, predictedCTR, publishedAt, notes } = req.body;
+    
+    if (!title || title.trim().length < 3) {
+      return res.status(400).json({ error: 'Title is required (minimum 3 characters)' });
+    }
+    
+    // Extract video ID from URL if provided
+    let finalVideoId = videoId;
+    if (!finalVideoId && videoUrl) {
+      const match = videoUrl.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/)([^&\s?]+)/);
+      if (match) finalVideoId = match[1];
+    }
+    
+    const entry = {
+      id: `pub_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+      title: title.trim(),
+      videoId: finalVideoId || null,
+      predictedScore: predictedScore || null,
+      predictedCTR: predictedCTR || null,
+      publishedAt: publishedAt || new Date().toISOString(),
+      trackedAt: new Date().toISOString(),
+      notes: notes || '',
+      actualStats: null,
+      lastFetched: null
+    };
+    
+    res.json({ success: true, entry });
+    
+  } catch (error) {
+    console.error('Published title add error:', error);
+    res.status(500).json({ error: 'Failed to add published title' });
+  }
+});
+
+// Fetch actual YouTube stats for a published title
+app.get('/api/published/:videoId/stats', async (req, res) => {
+  try {
+    const { videoId } = req.params;
+    
+    if (!videoId) {
+      return res.status(400).json({ error: 'Video ID is required' });
+    }
+    
+    if (!YOUTUBE_API_KEY) {
+      return res.status(503).json({ error: 'YouTube API key not configured' });
+    }
+    
+    // Fetch video stats from YouTube
+    const statsUrl = `https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics&id=${videoId}&key=${YOUTUBE_API_KEY}`;
+    trackQuota(1);
+    
+    const response = await fetch(statsUrl);
+    const data = await response.json();
+    
+    if (!data.items || data.items.length === 0) {
+      return res.status(404).json({ error: 'Video not found' });
+    }
+    
+    const video = data.items[0];
+    const stats = video.statistics || {};
+    const snippet = video.snippet || {};
+    
+    // Calculate engagement rate
+    const views = parseInt(stats.viewCount || 0);
+    const likes = parseInt(stats.likeCount || 0);
+    const comments = parseInt(stats.commentCount || 0);
+    const engagementRate = views > 0 ? ((likes + comments) / views * 100).toFixed(2) : 0;
+    
+    // Calculate video age in days
+    const publishedAt = new Date(snippet.publishedAt);
+    const ageInDays = Math.floor((Date.now() - publishedAt.getTime()) / (1000 * 60 * 60 * 24));
+    
+    // Calculate views per day
+    const viewsPerDay = ageInDays > 0 ? Math.round(views / ageInDays) : views;
+    
+    const actualStats = {
+      views,
+      likes,
+      comments,
+      engagementRate: parseFloat(engagementRate),
+      viewsPerDay,
+      ageInDays,
+      currentTitle: snippet.title,
+      thumbnailUrl: snippet.thumbnails?.medium?.url || snippet.thumbnails?.default?.url,
+      channelTitle: snippet.channelTitle,
+      publishedAt: snippet.publishedAt,
+      fetchedAt: new Date().toISOString()
+    };
+    
+    res.json({ success: true, videoId, actualStats });
+    
+  } catch (error) {
+    console.error('Published stats fetch error:', error);
+    res.status(500).json({ error: 'Failed to fetch video stats' });
+  }
+});
+
+// Analyze prediction accuracy across all published titles
+app.post('/api/published/analyze', express.json(), (req, res) => {
+  try {
+    const { entries } = req.body;
+    
+    if (!entries || !Array.isArray(entries) || entries.length === 0) {
+      return res.status(400).json({ error: 'Entries array is required' });
+    }
+    
+    // Filter entries that have both predicted and actual data
+    const withData = entries.filter(e => 
+      e.predictedScore !== null && 
+      e.actualStats && 
+      e.actualStats.views !== undefined
+    );
+    
+    if (withData.length === 0) {
+      return res.json({
+        totalTracked: entries.length,
+        withActualData: 0,
+        accuracy: null,
+        insights: ['Add video IDs and fetch actual stats to see accuracy analysis.'],
+        recommendations: []
+      });
+    }
+    
+    // Calculate performance tiers based on views per day
+    const performanceTiers = withData.map(e => {
+      const vpd = e.actualStats.viewsPerDay || 0;
+      let tier = 'low';
+      if (vpd >= 10000) tier = 'viral';
+      else if (vpd >= 1000) tier = 'excellent';
+      else if (vpd >= 100) tier = 'good';
+      else if (vpd >= 10) tier = 'average';
+      return { ...e, performanceTier: tier };
+    });
+    
+    // Correlate predicted scores with actual performance
+    const highScorers = performanceTiers.filter(e => e.predictedScore >= 80);
+    const lowScorers = performanceTiers.filter(e => e.predictedScore < 60);
+    
+    const highPerforming = performanceTiers.filter(e => ['viral', 'excellent', 'good'].includes(e.performanceTier));
+    const lowPerforming = performanceTiers.filter(e => ['low', 'average'].includes(e.performanceTier));
+    
+    // Calculate accuracy metrics
+    const highScoreHighPerf = highScorers.filter(e => ['viral', 'excellent', 'good'].includes(e.performanceTier)).length;
+    const lowScoreLowPerf = lowScorers.filter(e => ['low', 'average'].includes(e.performanceTier)).length;
+    
+    const correctPredictions = highScoreHighPerf + lowScoreLowPerf;
+    const accuracyRate = withData.length > 0 ? Math.round((correctPredictions / withData.length) * 100) : 0;
+    
+    // Calculate average score by performance tier
+    const avgScoreByTier = {};
+    ['viral', 'excellent', 'good', 'average', 'low'].forEach(tier => {
+      const tierEntries = performanceTiers.filter(e => e.performanceTier === tier);
+      if (tierEntries.length > 0) {
+        avgScoreByTier[tier] = Math.round(tierEntries.reduce((sum, e) => sum + e.predictedScore, 0) / tierEntries.length);
+      }
+    });
+    
+    // Generate insights
+    const insights = [];
+    
+    if (accuracyRate >= 70) {
+      insights.push(`✅ Strong prediction accuracy (${accuracyRate}%) — the scoring system aligns well with your audience.`);
+    } else if (accuracyRate >= 50) {
+      insights.push(`⚠️ Moderate prediction accuracy (${accuracyRate}%) — scoring provides a useful signal but isn't definitive.`);
+    } else {
+      insights.push(`🔄 Lower prediction accuracy (${accuracyRate}%) — your niche may respond differently to typical patterns.`);
+    }
+    
+    if (highScorers.length > 0) {
+      const highScoreSuccessRate = Math.round((highScoreHighPerf / highScorers.length) * 100);
+      insights.push(`📊 High-scoring titles (80+) performed well ${highScoreSuccessRate}% of the time.`);
+    }
+    
+    // Find best and worst performers
+    const sortedByViews = [...withData].sort((a, b) => (b.actualStats.viewsPerDay || 0) - (a.actualStats.viewsPerDay || 0));
+    if (sortedByViews.length > 0) {
+      const best = sortedByViews[0];
+      insights.push(`🏆 Best performer: "${best.title.substring(0, 40)}..." (${best.actualStats.viewsPerDay.toLocaleString()} views/day, score: ${best.predictedScore})`);
+    }
+    
+    // Recommendations
+    const recommendations = [];
+    
+    if (avgScoreByTier.viral && avgScoreByTier.low) {
+      const diff = avgScoreByTier.viral - avgScoreByTier.low;
+      if (diff > 10) {
+        recommendations.push(`Titles scoring ${avgScoreByTier.viral}+ tend to go viral for your channel — aim for that threshold.`);
+      }
+    }
+    
+    if (highScorers.length > 0 && highScoreHighPerf / highScorers.length < 0.5) {
+      recommendations.push('High scores aren\'t guaranteeing success — consider factors beyond the title (thumbnail, timing, topic).');
+    }
+    
+    if (lowScorers.length > 0) {
+      const lowScoreSuccesses = lowScorers.filter(e => ['viral', 'excellent', 'good'].includes(e.performanceTier));
+      if (lowScoreSuccesses.length > 0) {
+        recommendations.push('Some lower-scoring titles performed well — your audience may prefer unconventional approaches.');
+      }
+    }
+    
+    res.json({
+      totalTracked: entries.length,
+      withActualData: withData.length,
+      accuracyRate,
+      avgScoreByTier,
+      performanceBreakdown: {
+        viral: performanceTiers.filter(e => e.performanceTier === 'viral').length,
+        excellent: performanceTiers.filter(e => e.performanceTier === 'excellent').length,
+        good: performanceTiers.filter(e => e.performanceTier === 'good').length,
+        average: performanceTiers.filter(e => e.performanceTier === 'average').length,
+        low: performanceTiers.filter(e => e.performanceTier === 'low').length
+      },
+      insights,
+      recommendations,
+      analyzedAt: new Date().toISOString()
+    });
+    
+  } catch (error) {
+    console.error('Published analyze error:', error);
+    res.status(500).json({ error: 'Failed to analyze published titles' });
+  }
+});
+
 // Serve the dashboard
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));

@@ -4133,6 +4133,76 @@
             </div>
           </div>
         </div>
+        
+        <!-- My Published Titles Tracker -->
+        <div class="published-titles-panel" id="published-titles-panel">
+          <div class="published-header" id="published-header-toggle">
+            <div class="published-title-row">
+              <span class="published-icon">📺</span>
+              <span class="published-title">My Published Titles</span>
+              <span class="published-count" id="published-count" title="Tracked titles">0 tracked</span>
+            </div>
+            <span class="published-toggle-arrow">▼</span>
+          </div>
+          
+          <div id="published-content" class="published-content hidden">
+            <p class="published-intro">Track titles you've published to YouTube. Compare your predicted scores to actual performance and calibrate your scoring intuition.</p>
+            
+            <!-- Mark Current as Published -->
+            <div class="published-add-section">
+              <h4 class="published-section-title">📌 Mark Current Title as Published</h4>
+              <div class="published-add-row">
+                <input type="text" id="published-video-url" placeholder="Paste your video URL (optional)" class="published-url-input">
+                <button id="mark-published-btn" class="btn primary" disabled title="Score a title first">
+                  <span class="btn-text">📺 Mark as Published</span>
+                </button>
+              </div>
+              <p class="published-add-hint">After scoring a title, mark it as published with the video URL to track performance.</p>
+            </div>
+            
+            <!-- Accuracy Summary -->
+            <div id="published-accuracy" class="published-accuracy hidden">
+              <h4 class="published-section-title">📊 Prediction Accuracy</h4>
+              <div class="accuracy-stats-grid">
+                <div class="accuracy-stat highlight">
+                  <span class="accuracy-stat-value" id="accuracy-rate">--%</span>
+                  <span class="accuracy-stat-label">Accuracy Rate</span>
+                </div>
+                <div class="accuracy-stat">
+                  <span class="accuracy-stat-value" id="accuracy-tracked">0</span>
+                  <span class="accuracy-stat-label">Tracked</span>
+                </div>
+                <div class="accuracy-stat">
+                  <span class="accuracy-stat-value" id="accuracy-with-data">0</span>
+                  <span class="accuracy-stat-label">With Stats</span>
+                </div>
+              </div>
+              <div class="accuracy-insights" id="accuracy-insights"></div>
+              <div class="accuracy-recommendations" id="accuracy-recommendations"></div>
+            </div>
+            
+            <!-- Published Titles List -->
+            <div class="published-list-section">
+              <div class="published-list-header">
+                <h4 class="published-section-title">📋 Tracked Titles</h4>
+                <div class="published-list-actions">
+                  <button id="refresh-all-stats" class="btn-small secondary" title="Fetch latest YouTube stats for all">🔄 Refresh All Stats</button>
+                  <button id="export-published" class="btn-small secondary" title="Export to CSV">📥 Export</button>
+                </div>
+              </div>
+              
+              <div id="published-empty" class="published-empty">
+                <span class="published-empty-icon">📺</span>
+                <p>No published titles tracked yet</p>
+                <span class="published-empty-hint">Score a title, then click "Mark as Published" to start tracking your performance.</span>
+              </div>
+              
+              <div id="published-list" class="published-list hidden">
+                <!-- Published titles rendered by JS -->
+              </div>
+            </div>
+          </div>
+        </div>
       </section>
 
       <!-- Generator Tab -->

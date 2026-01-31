@@ -32,6 +32,7 @@ class TitleAnalyzer {
     this.setupVideoLookup();
     this.setupAutocomplete();
     this.setupPreflightChecklist();
+    this.setupPublishedTitles();
     this.restoreTitleDraft();
     await this.checkApiStatus();
     await this.loadRegions();
@@ -4150,6 +4151,13 @@ class TitleAnalyzer {
       document.getElementById('score-results').classList.remove('hidden');
       document.getElementById('style-advisor-section').classList.remove('hidden');
       this.addToScoreHistory(data);
+      
+      // Enable "Mark as Published" button
+      const markPublishedBtn = document.getElementById('mark-published-btn');
+      if (markPublishedBtn) {
+        markPublishedBtn.disabled = false;
+        markPublishedBtn.title = 'Mark this title as published to YouTube';
+      }
       
       // Fetch and display What If suggestions
       this.fetchWhatIf(title);
@@ -16942,6 +16950,474 @@ ${scores.map(s => `| ${s.title.substring(0, 50)}${s.title.length > 50 ? '...' : 
           icon: '🔄', 
           category: 'Quick Tools', 
           action: () => document.getElementById('preflight-reset')?.click()
+        }
+      );
+    }
+  }
+  
+  // ============================================
+  // MY PUBLISHED TITLES TRACKER
+  // ============================================
+  // Track titles you've published to YouTube and compare predicted vs actual performance
+  
+  setupPublishedTitles() {
+    this.publishedTitles = JSON.parse(localStorage.getItem('yta_published_titles') || '[]');
+    
+    // Setup toggle
+    const headerToggle = document.getElementById('published-header-toggle');
+    const content = document.getElementById('published-content');
+    const panel = document.getElementById('published-titles-panel');
+    
+    if (headerToggle && content) {
+      // Load saved collapse state
+      const isExpanded = localStorage.getItem('yta_published_expanded') === 'true';
+      if (isExpanded) {
+        content.classList.remove('hidden');
+        panel?.classList.add('expanded');
+      }
+      
+      headerToggle.addEventListener('click', () => {
+        content.classList.toggle('hidden');
+        panel?.classList.toggle('expanded');
+        localStorage.setItem('yta_published_expanded', !content.classList.contains('hidden'));
+      });
+    }
+    
+    // Mark as published button
+    const markBtn = document.getElementById('mark-published-btn');
+    if (markBtn) {
+      markBtn.addEventListener('click', () => this.markCurrentAsPublished());
+    }
+    
+    // Refresh all stats button
+    const refreshAllBtn = document.getElementById('refresh-all-stats');
+    if (refreshAllBtn) {
+      refreshAllBtn.addEventListener('click', () => this.refreshAllPublishedStats());
+    }
+    
+    // Export button
+    const exportBtn = document.getElementById('export-published');
+    if (exportBtn) {
+      exportBtn.addEventListener('click', () => this.exportPublishedTitles());
+    }
+    
+    // Initial render
+    this.updatePublishedCount();
+    this.renderPublishedTitles();
+    this.updatePublishedAccuracy();
+    
+    // Add to command palette
+    this.addPublishedToCommandPalette();
+  }
+  
+  updatePublishedCount() {
+    const countEl = document.getElementById('published-count');
+    if (countEl) {
+      countEl.textContent = `${this.publishedTitles.length} tracked`;
+    }
+  }
+  
+  savePublishedTitles() {
+    localStorage.setItem('yta_published_titles', JSON.stringify(this.publishedTitles));
+    this.updatePublishedCount();
+  }
+  
+  async markCurrentAsPublished() {
+    if (!this.lastScoreResult) {
+      this.toast('Score a title first before marking as published', 'error');
+      return;
+    }
+    
+    const title = this.lastScoreResult.title;
+    const predictedScore = this.lastScoreResult.score;
+    const predictedCTR = this.lastScoreResult.ctr?.ctr || null;
+    const videoUrl = document.getElementById('published-video-url')?.value?.trim() || '';
+    
+    // Extract video ID from URL
+    let videoId = null;
+    if (videoUrl) {
+      const match = videoUrl.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/)([^&\s?]+)/);
+      if (match) videoId = match[1];
+    }
+    
+    // Check for duplicates
+    const existing = this.publishedTitles.find(p => p.title === title || (videoId && p.videoId === videoId));
+    if (existing) {
+      this.toast('This title is already being tracked', 'warning');
+      return;
+    }
+    
+    const entry = {
+      id: `pub_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+      title,
+      videoId,
+      videoUrl,
+      predictedScore,
+      predictedCTR,
+      publishedAt: new Date().toISOString(),
+      trackedAt: new Date().toISOString(),
+      notes: '',
+      actualStats: null,
+      lastFetched: null
+    };
+    
+    this.publishedTitles.unshift(entry);
+    this.savePublishedTitles();
+    
+    // Clear the URL input
+    const urlInput = document.getElementById('published-video-url');
+    if (urlInput) urlInput.value = '';
+    
+    // If we have a video ID, fetch stats immediately
+    if (videoId) {
+      await this.fetchPublishedStats(entry.id);
+    }
+    
+    this.renderPublishedTitles();
+    this.updatePublishedAccuracy();
+    this.toast(`"${title.substring(0, 30)}..." marked as published`, 'success');
+    
+    // Unlock achievement
+    if (typeof this.unlockAchievement === 'function') {
+      this.unlockAchievement('publisher');
+    }
+  }
+  
+  async fetchPublishedStats(entryId) {
+    const entry = this.publishedTitles.find(p => p.id === entryId);
+    if (!entry || !entry.videoId) return;
+    
+    try {
+      const response = await fetch(`/api/published/${entry.videoId}/stats`);
+      const data = await response.json();
+      
+      if (data.success && data.actualStats) {
+        entry.actualStats = data.actualStats;
+        entry.lastFetched = new Date().toISOString();
+        this.savePublishedTitles();
+        this.renderPublishedTitles();
+        this.updatePublishedAccuracy();
+      }
+    } catch (error) {
+      console.error('Failed to fetch published stats:', error);
+    }
+  }
+  
+  async refreshAllPublishedStats() {
+    const withVideoIds = this.publishedTitles.filter(p => p.videoId);
+    if (withVideoIds.length === 0) {
+      this.toast('No videos with IDs to refresh', 'warning');
+      return;
+    }
+    
+    this.toast(`Refreshing stats for ${withVideoIds.length} videos...`, 'info');
+    
+    for (const entry of withVideoIds) {
+      await this.fetchPublishedStats(entry.id);
+      // Small delay to avoid rate limiting
+      await new Promise(r => setTimeout(r, 200));
+    }
+    
+    this.toast('All stats refreshed!', 'success');
+  }
+  
+  renderPublishedTitles() {
+    const emptyEl = document.getElementById('published-empty');
+    const listEl = document.getElementById('published-list');
+    
+    if (!listEl) return;
+    
+    if (this.publishedTitles.length === 0) {
+      emptyEl?.classList.remove('hidden');
+      listEl.classList.add('hidden');
+      return;
+    }
+    
+    emptyEl?.classList.add('hidden');
+    listEl.classList.remove('hidden');
+    
+    listEl.innerHTML = this.publishedTitles.map(entry => this.renderPublishedEntry(entry)).join('');
+    
+    // Setup event listeners
+    listEl.querySelectorAll('.published-entry').forEach(el => {
+      const entryId = el.dataset.id;
+      
+      // Fetch stats button
+      el.querySelector('.fetch-stats-btn')?.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        const entry = this.publishedTitles.find(p => p.id === entryId);
+        if (!entry?.videoId) {
+          // Prompt for video URL
+          const url = prompt('Enter the YouTube video URL:');
+          if (url) {
+            const match = url.match(/(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/shorts\/)([^&\s?]+)/);
+            if (match) {
+              entry.videoId = match[1];
+              entry.videoUrl = url;
+              this.savePublishedTitles();
+              await this.fetchPublishedStats(entryId);
+            } else {
+              this.toast('Invalid YouTube URL', 'error');
+            }
+          }
+          return;
+        }
+        await this.fetchPublishedStats(entryId);
+        this.toast('Stats refreshed!', 'success');
+      });
+      
+      // Delete button
+      el.querySelector('.delete-published-btn')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (confirm('Remove this title from tracking?')) {
+          this.publishedTitles = this.publishedTitles.filter(p => p.id !== entryId);
+          this.savePublishedTitles();
+          this.renderPublishedTitles();
+          this.updatePublishedAccuracy();
+          this.toast('Title removed from tracking', 'success');
+        }
+      });
+      
+      // Use in scorer button
+      el.querySelector('.use-title-btn')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const entry = this.publishedTitles.find(p => p.id === entryId);
+        if (entry) {
+          const input = document.getElementById('title-input');
+          if (input) {
+            input.value = entry.title;
+            this.switchTab('scorer');
+            input.focus();
+          }
+        }
+      });
+      
+      // Watch on YouTube
+      el.querySelector('.watch-btn')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const entry = this.publishedTitles.find(p => p.id === entryId);
+        if (entry?.videoId) {
+          window.open(`https://youtube.com/watch?v=${entry.videoId}`, '_blank');
+        }
+      });
+    });
+  }
+  
+  renderPublishedEntry(entry) {
+    const hasStats = entry.actualStats !== null;
+    const hasVideoId = entry.videoId !== null;
+    
+    // Performance tier
+    let performanceTier = '';
+    let performanceClass = '';
+    if (hasStats) {
+      const vpd = entry.actualStats.viewsPerDay || 0;
+      if (vpd >= 10000) { performanceTier = '🔥 Viral'; performanceClass = 'tier-viral'; }
+      else if (vpd >= 1000) { performanceTier = '⚡ Excellent'; performanceClass = 'tier-excellent'; }
+      else if (vpd >= 100) { performanceTier = '✅ Good'; performanceClass = 'tier-good'; }
+      else if (vpd >= 10) { performanceTier = '📊 Average'; performanceClass = 'tier-average'; }
+      else { performanceTier = '📉 Low'; performanceClass = 'tier-low'; }
+    }
+    
+    // Score comparison
+    let scoreComparison = '';
+    if (hasStats && entry.predictedScore) {
+      const actualTier = this.getPerformanceScore(entry.actualStats.viewsPerDay);
+      const predicted = entry.predictedScore;
+      if (actualTier >= predicted - 10) {
+        scoreComparison = '<span class="score-match positive">✓ Prediction accurate</span>';
+      } else if (actualTier < predicted - 20) {
+        scoreComparison = '<span class="score-match negative">↓ Underperformed prediction</span>';
+      } else {
+        scoreComparison = '<span class="score-match neutral">~ Close to prediction</span>';
+      }
+    }
+    
+    const timeAgo = this.formatRelativeDate(entry.publishedAt);
+    const lastFetched = entry.lastFetched ? `Updated ${this.formatRelativeDate(entry.lastFetched)}` : '';
+    
+    return `
+      <div class="published-entry ${performanceClass}" data-id="${entry.id}">
+        <div class="published-entry-main">
+          <div class="published-entry-title">${this.escapeHtml(entry.title)}</div>
+          <div class="published-entry-meta">
+            <span class="predicted-score">Predicted: <strong>${entry.predictedScore}</strong></span>
+            ${entry.predictedCTR ? `<span class="predicted-ctr">CTR: <strong>${entry.predictedCTR}%</strong></span>` : ''}
+            <span class="published-date">Published ${timeAgo}</span>
+          </div>
+        </div>
+        
+        ${hasStats ? `
+          <div class="published-entry-stats">
+            <div class="actual-stats-grid">
+              <div class="actual-stat">
+                <span class="actual-stat-value">${this.formatNumber(entry.actualStats.views)}</span>
+                <span class="actual-stat-label">Views</span>
+              </div>
+              <div class="actual-stat">
+                <span class="actual-stat-value">${this.formatNumber(entry.actualStats.viewsPerDay)}</span>
+                <span class="actual-stat-label">Views/Day</span>
+              </div>
+              <div class="actual-stat">
+                <span class="actual-stat-value">${entry.actualStats.engagementRate}%</span>
+                <span class="actual-stat-label">Engagement</span>
+              </div>
+              <div class="actual-stat">
+                <span class="actual-stat-value">${entry.actualStats.ageInDays}d</span>
+                <span class="actual-stat-label">Age</span>
+              </div>
+            </div>
+            <div class="performance-tier ${performanceClass}">${performanceTier}</div>
+            ${scoreComparison}
+            <div class="last-fetched">${lastFetched}</div>
+          </div>
+        ` : `
+          <div class="published-entry-no-stats">
+            ${hasVideoId ? '<span class="no-stats-text">Stats not fetched yet</span>' : '<span class="no-stats-text">Add video URL to track performance</span>'}
+          </div>
+        `}
+        
+        <div class="published-entry-actions">
+          <button class="btn-icon fetch-stats-btn" title="${hasVideoId ? 'Refresh stats' : 'Add video URL'}">
+            ${hasVideoId ? '🔄' : '🔗'}
+          </button>
+          ${hasVideoId ? `<button class="btn-icon watch-btn" title="Watch on YouTube">▶️</button>` : ''}
+          <button class="btn-icon use-title-btn" title="Use in Scorer">✨</button>
+          <button class="btn-icon delete-published-btn" title="Remove from tracking">🗑️</button>
+        </div>
+      </div>
+    `;
+  }
+  
+  getPerformanceScore(viewsPerDay) {
+    // Convert views per day to a rough "score" for comparison
+    if (viewsPerDay >= 10000) return 95;
+    if (viewsPerDay >= 5000) return 85;
+    if (viewsPerDay >= 1000) return 75;
+    if (viewsPerDay >= 500) return 65;
+    if (viewsPerDay >= 100) return 55;
+    if (viewsPerDay >= 50) return 45;
+    if (viewsPerDay >= 10) return 35;
+    return 25;
+  }
+  
+  async updatePublishedAccuracy() {
+    const accuracySection = document.getElementById('published-accuracy');
+    const insightsEl = document.getElementById('accuracy-insights');
+    const recommendationsEl = document.getElementById('accuracy-recommendations');
+    
+    if (!accuracySection || this.publishedTitles.length === 0) {
+      accuracySection?.classList.add('hidden');
+      return;
+    }
+    
+    try {
+      const response = await fetch('/api/published/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ entries: this.publishedTitles })
+      });
+      
+      const data = await response.json();
+      
+      if (data.withActualData === 0) {
+        accuracySection.classList.add('hidden');
+        return;
+      }
+      
+      accuracySection.classList.remove('hidden');
+      
+      // Update stats
+      document.getElementById('accuracy-rate').textContent = `${data.accuracyRate || '--'}%`;
+      document.getElementById('accuracy-tracked').textContent = data.totalTracked;
+      document.getElementById('accuracy-with-data').textContent = data.withActualData;
+      
+      // Render insights
+      if (insightsEl && data.insights) {
+        insightsEl.innerHTML = data.insights.map(insight => 
+          `<div class="accuracy-insight">${insight}</div>`
+        ).join('');
+      }
+      
+      // Render recommendations
+      if (recommendationsEl && data.recommendations) {
+        recommendationsEl.innerHTML = data.recommendations.map(rec => 
+          `<div class="accuracy-recommendation">💡 ${rec}</div>`
+        ).join('');
+      }
+      
+    } catch (error) {
+      console.error('Failed to analyze accuracy:', error);
+    }
+  }
+  
+  exportPublishedTitles() {
+    if (this.publishedTitles.length === 0) {
+      this.toast('No published titles to export', 'warning');
+      return;
+    }
+    
+    // Create CSV
+    const headers = ['Title', 'Predicted Score', 'Predicted CTR', 'Published Date', 'Video ID', 'Views', 'Views/Day', 'Engagement Rate', 'Video Age (days)', 'Last Updated'];
+    const rows = this.publishedTitles.map(entry => [
+      `"${entry.title.replace(/"/g, '""')}"`,
+      entry.predictedScore || '',
+      entry.predictedCTR || '',
+      entry.publishedAt?.split('T')[0] || '',
+      entry.videoId || '',
+      entry.actualStats?.views || '',
+      entry.actualStats?.viewsPerDay || '',
+      entry.actualStats?.engagementRate || '',
+      entry.actualStats?.ageInDays || '',
+      entry.lastFetched?.split('T')[0] || ''
+    ]);
+    
+    const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+    
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `published-titles-${new Date().toISOString().split('T')[0]}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    
+    this.toast('Exported to CSV!', 'success');
+  }
+  
+  addPublishedToCommandPalette() {
+    if (this.commands) {
+      this.commands.push(
+        { 
+          id: 'published-open', 
+          name: 'My Published Titles', 
+          desc: 'Track published titles and compare predictions to actual performance', 
+          icon: '📺', 
+          category: 'Quick Tools', 
+          action: () => {
+            this.switchTab('scorer');
+            const content = document.getElementById('published-content');
+            const panel = document.getElementById('published-titles-panel');
+            content?.classList.remove('hidden');
+            panel?.classList.add('expanded');
+            panel?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+        },
+        { 
+          id: 'published-refresh', 
+          name: 'Refresh All Published Stats', 
+          desc: 'Fetch latest YouTube stats for all tracked videos', 
+          icon: '🔄', 
+          category: 'Quick Tools', 
+          action: () => this.refreshAllPublishedStats()
+        },
+        { 
+          id: 'published-export', 
+          name: 'Export Published Titles', 
+          desc: 'Export tracked titles to CSV', 
+          icon: '📥', 
+          category: 'Quick Tools', 
+          action: () => this.exportPublishedTitles()
         }
       );
     }
