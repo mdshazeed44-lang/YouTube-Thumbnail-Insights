@@ -1380,6 +1380,45 @@
               </div>
             </div>
             
+            <!-- Title Starter / Inspiration Panel - Shows when input is empty -->
+            <div class="title-starter-panel" id="title-starter-panel">
+              <div class="title-starter-header">
+                <span class="title-starter-icon">💡</span>
+                <span class="title-starter-label">Need inspiration?</span>
+                <button id="dismiss-starter" class="btn-icon-small" title="Dismiss">✕</button>
+              </div>
+              <div class="title-starter-sections">
+                <!-- Trending Formulas -->
+                <div class="starter-section">
+                  <div class="starter-section-title">🔥 Hot Right Now</div>
+                  <div class="starter-items" id="starter-trending">
+                    <div class="starter-loading">Load trending to see patterns...</div>
+                  </div>
+                </div>
+                <!-- Your Winners -->
+                <div class="starter-section">
+                  <div class="starter-section-title">⭐ Your Top Titles</div>
+                  <div class="starter-items" id="starter-winners">
+                    <div class="starter-loading">Score some titles to see your best...</div>
+                  </div>
+                </div>
+                <!-- Quick Starters -->
+                <div class="starter-section">
+                  <div class="starter-section-title">🚀 Quick Starters</div>
+                  <div class="starter-items" id="starter-templates">
+                    <button class="starter-template" data-template="How I [ACTION] in [TIME]">How I ___ in ___</button>
+                    <button class="starter-template" data-template="[NUMBER] [THINGS] That Will [BENEFIT]"># Things That Will ___</button>
+                    <button class="starter-template" data-template="Why [TOPIC] Is [CLAIM] (And What To Do About It)">Why ___ Is ___ (And What...)</button>
+                    <button class="starter-template" data-template="I Tried [THING] For [TIME] - Here's What Happened">I Tried ___ For ___ - Here's...</button>
+                    <button class="starter-template" data-template="The [ADJECTIVE] Truth About [TOPIC]">The ___ Truth About ___</button>
+                  </div>
+                </div>
+              </div>
+              <div class="starter-footer">
+                <span class="starter-tip">💡 Click any item to use it as a starting point</span>
+              </div>
+            </div>
+            
             <!-- Déjà Vu Detector - Similar titles you've scored before -->
             <div class="deja-vu-banner hidden" id="deja-vu-banner">
               <div class="deja-vu-icon">🔮</div>

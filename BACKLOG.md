@@ -412,3 +412,20 @@ Keep the tool 100% focused on YouTube titles.
 - Every feature should directly help YouTube creators make better titles
 - If a feature doesn't serve YouTube title optimization, don't build it
 - Depth over breadth — go deeper on YouTube, not wider across platforms
+
+## ✅ Title Starter / Inspiration Panel (COMPLETED 2026-01-31)
+- ✅ Appears when title input is empty (under 5 characters)
+- ✅ Three-section layout: Hot Right Now, Your Top Titles, Quick Starters
+- ✅ Hot Right Now: Detects trending patterns (How-To, Listicle, Question, Versus, Reveal, Time Challenge) from loaded trending data with usage counts
+- ✅ Your Top Titles: Shows top 3 highest-scoring titles from history with scores
+- ✅ Quick Starters: 5 proven title templates with [PLACEHOLDERS] that auto-select on load
+- ✅ Click any item to load into title input
+- ✅ Auto-hides when user starts typing
+- ✅ Dismissible for current session
+- ✅ Refreshes when trending data loads
+- ✅ Tracks current tab to only show on Scorer tab
+- ✅ Command Palette integration (⌘K → "Title Inspiration")
+- ✅ Animated entrance with fade-in
+- ✅ Dark mode support
+- ✅ Mobile responsive 3-column → 1-column grid
+- Priority: MEDIUM — **DONE**

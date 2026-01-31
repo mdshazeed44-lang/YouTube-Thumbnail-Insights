@@ -454,6 +454,7 @@ class TitleAnalyzer {
       { id: 'history-export', name: 'Export Score History', desc: 'Download score history as CSV', icon: '📊', category: 'Data', action: () => { this.switchTab('scorer'); this.exportScoreHistoryCSV(); } },
       { id: 'history-search', name: 'Search Score History', desc: 'Focus the history search box', icon: '🔍', category: 'Quick Tools', action: () => { this.switchTab('scorer'); document.getElementById('history-search')?.focus(); this.scrollToSection('history'); } },
       { id: 'tool-deja-vu', name: 'Check Déjà Vu', desc: 'Manually check if current title is similar to history', icon: '🔮', category: 'Quick Tools', action: () => { this.switchTab('scorer'); const input = document.getElementById('title-input'); if (input?.value) { this.dejaVuDismissed = null; this.performDejaVuCheck(input.value); this.toast('Déjà Vu check complete', 'info'); } else { this.toast('Enter a title first', 'error'); } } },
+      { id: 'tool-starter', name: 'Title Inspiration', desc: 'Show inspiration panel with trending patterns and your best titles', icon: '💡', category: 'Quick Tools', action: () => { this.switchTab('scorer'); this.showStarterPanel(); document.getElementById('title-input')?.focus(); } },
     ];
     
     // Setup event listeners
@@ -1539,6 +1540,14 @@ class TitleAnalyzer {
       const section = document.getElementById(tabId);
       if (section) section.classList.add('active');
 
+      // Track current tab
+      this.currentTab = tabId;
+      
+      // Update starter panel visibility when switching to scorer
+      if (tabId === 'scorer') {
+        this.updateStarterPanelVisibility?.();
+      }
+
       // Persist last tab
       try { localStorage.setItem('yta_last_tab', tabId); } catch {}
     };
@@ -1644,6 +1653,7 @@ class TitleAnalyzer {
     
     // Setup déjà vu banner buttons
     this.setupDejaVuBanner();
+    this.setupTitleStarterPanel();
     
     // Enter to score
     titleInput.addEventListener('keydown', (e) => {
@@ -1956,6 +1966,9 @@ class TitleAnalyzer {
       this.videos = data.videos || [];
       this.sortAndRenderVideos();
       this.updateStats();
+      
+      // Update starter panel with fresh trending data
+      this.populateStarterPanel();
       
       document.getElementById('last-updated').textContent = 
         new Date().toLocaleTimeString();
@@ -12332,6 +12345,232 @@ Scored with YouTube Title Analyzer`;
     this.dejaVuDismissed = null;
     this.dejaVuDebounceTimer = null;
     this.dejaVuMatch = null;
+  }
+  
+  // =========================================
+  // Title Starter / Inspiration Panel
+  // =========================================
+  
+  setupTitleStarterPanel() {
+    const panel = document.getElementById('title-starter-panel');
+    const dismissBtn = document.getElementById('dismiss-starter');
+    const titleInput = document.getElementById('title-input');
+    
+    if (!panel) return;
+    
+    // Track if user dismissed for this session
+    this.starterDismissed = sessionStorage.getItem('yta_starter_dismissed') === 'true';
+    
+    // Dismiss button
+    if (dismissBtn) {
+      dismissBtn.addEventListener('click', () => {
+        this.hideStarterPanel();
+        this.starterDismissed = true;
+        sessionStorage.setItem('yta_starter_dismissed', 'true');
+      });
+    }
+    
+    // Show/hide based on input content
+    if (titleInput) {
+      titleInput.addEventListener('input', () => {
+        this.updateStarterPanelVisibility();
+      });
+      titleInput.addEventListener('focus', () => {
+        this.updateStarterPanelVisibility();
+      });
+    }
+    
+    // Setup template click handlers
+    document.querySelectorAll('.starter-template').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const template = btn.dataset.template;
+        if (template && titleInput) {
+          titleInput.value = template;
+          titleInput.dispatchEvent(new Event('input'));
+          titleInput.focus();
+          // Select the first placeholder (bracketed text)
+          const match = template.match(/\[([^\]]+)\]/);
+          if (match) {
+            const start = template.indexOf(match[0]);
+            const end = start + match[0].length;
+            titleInput.setSelectionRange(start, end);
+          }
+          this.toast('Template loaded! Replace the placeholders', 'info');
+        }
+      });
+    });
+    
+    // Initial visibility check
+    this.updateStarterPanelVisibility();
+    
+    // Initial content population
+    this.populateStarterPanel();
+  }
+  
+  updateStarterPanelVisibility() {
+    const panel = document.getElementById('title-starter-panel');
+    const titleInput = document.getElementById('title-input');
+    
+    if (!panel || !titleInput) return;
+    
+    // Show if: input is empty/short, not dismissed, and on scorer tab
+    const title = titleInput.value.trim();
+    const shouldShow = title.length < 5 && !this.starterDismissed && this.currentTab === 'scorer';
+    
+    if (shouldShow) {
+      panel.classList.remove('hidden');
+      this.populateStarterPanel();
+    } else {
+      panel.classList.add('hidden');
+    }
+  }
+  
+  hideStarterPanel() {
+    const panel = document.getElementById('title-starter-panel');
+    if (panel) {
+      panel.classList.add('hidden');
+    }
+  }
+  
+  populateStarterPanel() {
+    this.populateStarterTrending();
+    this.populateStarterWinners();
+  }
+  
+  populateStarterTrending() {
+    const container = document.getElementById('starter-trending');
+    if (!container) return;
+    
+    // Extract trending formulas from current videos
+    if (!this.videos || this.videos.length === 0) {
+      container.innerHTML = '<div class="starter-loading">Load trending to see patterns...</div>';
+      return;
+    }
+    
+    // Analyze patterns in current trending
+    const patterns = {};
+    const patternExamples = {};
+    
+    this.videos.slice(0, 30).forEach(v => {
+      const title = v.title || '';
+      
+      // Detect patterns
+      if (/^how (to|i)/i.test(title)) {
+        patterns['How-To'] = (patterns['How-To'] || 0) + 1;
+        if (!patternExamples['How-To']) patternExamples['How-To'] = title;
+      }
+      if (/^\d+/.test(title) || /top \d+/i.test(title)) {
+        patterns['Listicle'] = (patterns['Listicle'] || 0) + 1;
+        if (!patternExamples['Listicle']) patternExamples['Listicle'] = title;
+      }
+      if (/\?$/.test(title) || /^(why|what|when|where|who|is|are|do|does|can|will)/i.test(title)) {
+        patterns['Question'] = (patterns['Question'] || 0) + 1;
+        if (!patternExamples['Question']) patternExamples['Question'] = title;
+      }
+      if (/vs\.?|versus/i.test(title)) {
+        patterns['Versus'] = (patterns['Versus'] || 0) + 1;
+        if (!patternExamples['Versus']) patternExamples['Versus'] = title;
+      }
+      if (/secret|reveal|truth|nobody|don't want you/i.test(title)) {
+        patterns['Reveal'] = (patterns['Reveal'] || 0) + 1;
+        if (!patternExamples['Reveal']) patternExamples['Reveal'] = title;
+      }
+      if (/\d+\s*(day|week|month|hour|year)/i.test(title)) {
+        patterns['Time Challenge'] = (patterns['Time Challenge'] || 0) + 1;
+        if (!patternExamples['Time Challenge']) patternExamples['Time Challenge'] = title;
+      }
+    });
+    
+    // Sort by frequency and take top 3
+    const sorted = Object.entries(patterns)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3);
+    
+    if (sorted.length === 0) {
+      container.innerHTML = '<div class="starter-loading">Analyzing patterns...</div>';
+      return;
+    }
+    
+    container.innerHTML = sorted.map(([pattern, count]) => {
+      const example = patternExamples[pattern] || '';
+      const shortExample = example.length > 35 ? example.slice(0, 35) + '...' : example;
+      return `
+        <div class="starter-item" data-example="${this.escapeHtml(example)}" title="${this.escapeHtml(example)}">
+          <span class="starter-formula">${pattern}</span>
+          <span class="starter-count">${count}x</span>
+        </div>
+      `;
+    }).join('');
+    
+    // Add click handlers
+    container.querySelectorAll('.starter-item').forEach(item => {
+      item.addEventListener('click', () => {
+        const example = item.dataset.example;
+        if (example) {
+          const input = document.getElementById('title-input');
+          if (input) {
+            input.value = example;
+            input.dispatchEvent(new Event('input'));
+            input.focus();
+            this.toast('Example loaded! Modify it for your topic', 'info');
+          }
+        }
+      });
+    });
+  }
+  
+  populateStarterWinners() {
+    const container = document.getElementById('starter-winners');
+    if (!container) return;
+    
+    // Get top scoring titles from history
+    const history = this.scoreHistory || [];
+    if (history.length === 0) {
+      container.innerHTML = '<div class="starter-loading">Score some titles to see your best...</div>';
+      return;
+    }
+    
+    // Sort by score and take top 3
+    const topTitles = [...history]
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 3);
+    
+    container.innerHTML = topTitles.map(item => {
+      const shortTitle = item.title.length > 30 ? item.title.slice(0, 30) + '...' : item.title;
+      return `
+        <div class="starter-item" data-title="${this.escapeHtml(item.title)}" title="${this.escapeHtml(item.title)}">
+          <span class="starter-formula">${this.escapeHtml(shortTitle)}</span>
+          <span class="starter-score">${item.score}</span>
+        </div>
+      `;
+    }).join('');
+    
+    // Add click handlers
+    container.querySelectorAll('.starter-item').forEach(item => {
+      item.addEventListener('click', () => {
+        const title = item.dataset.title;
+        if (title) {
+          const input = document.getElementById('title-input');
+          if (input) {
+            input.value = title;
+            input.dispatchEvent(new Event('input'));
+            input.focus();
+            this.toast('Your top title loaded!', 'success');
+          }
+        }
+      });
+    });
+  }
+  
+  // Show starter panel (for command palette)
+  showStarterPanel() {
+    this.starterDismissed = false;
+    sessionStorage.removeItem('yta_starter_dismissed');
+    const panel = document.getElementById('title-starter-panel');
+    if (panel) {
+      panel.classList.remove('hidden');
+      this.populateStarterPanel();
+    }
   }
   
   checkDejaVu(title) {
