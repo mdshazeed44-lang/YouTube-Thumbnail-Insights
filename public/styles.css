@@ -2192,6 +2192,64 @@ select:focus {
   font-size: 0.85rem;
 }
 
+/* Performance badges for cross-niche outliers */
+.perf-badge {
+  font-size: 0.7rem;
+  font-weight: 600;
+  padding: 2px 6px;
+  border-radius: 4px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.perf-badge.perf-top3 {
+  background: linear-gradient(135deg, #ffd700 0%, #ffb800 100%);
+  color: #1a1a1a;
+  box-shadow: 0 0 8px rgba(255, 215, 0, 0.4);
+}
+
+.perf-badge.perf-5x {
+  background: linear-gradient(135deg, #a855f7 0%, #7c3aed 100%);
+  color: white;
+  box-shadow: 0 0 8px rgba(168, 85, 247, 0.4);
+}
+
+.perf-badge.perf-3x {
+  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+  color: white;
+  box-shadow: 0 0 6px rgba(59, 130, 246, 0.3);
+}
+
+.perf-badge.perf-2x {
+  background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+  color: white;
+}
+
+/* Highlight outlier rows */
+.scanned-title-item.outlier-item {
+  border-left: 3px solid var(--accent);
+}
+
+.scanned-title-item.top3-item {
+  border-left-color: #ffd700;
+  background: rgba(255, 215, 0, 0.05);
+}
+
+.scanned-title-item.super-outlier {
+  border-left-color: #a855f7;
+  background: rgba(168, 85, 247, 0.05);
+}
+
+.scanned-title-item.strong-outlier {
+  border-left-color: #3b82f6;
+  background: rgba(59, 130, 246, 0.05);
+}
+
+/* Performance filter dropdown styling */
+#filter-performance {
+  min-width: 140px;
+}
+
 /* Analysis Section */
 .analysis-header {
   display: flex;

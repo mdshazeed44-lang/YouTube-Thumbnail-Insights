@@ -413,6 +413,12 @@ class TitleAnalyzer {
       { id: 'age-7d', name: 'Show This Week', desc: 'Filter to videos published in last 7 days', icon: '📅', category: 'Freshness Filter', action: () => { this.switchTab('trending'); this.setAgeFilter('7d'); } },
       { id: 'age-14d', name: 'Show Last 2 Weeks', desc: 'Filter to videos published in last 14 days', icon: '📆', category: 'Freshness Filter', action: () => { this.switchTab('trending'); this.setAgeFilter('14d'); } },
       { id: 'age-clear', name: 'Clear Freshness Filter', desc: 'Show all videos (remove freshness filter)', icon: '✖️', category: 'Freshness Filter', action: () => { this.switchTab('trending'); this.setAgeFilter(''); } },
+      // Cross-niche performance filter commands
+      { id: 'perf-outliers', name: 'Show Outliers (2x+)', desc: 'Filter cross-niche to videos 2x above category avg', icon: '🔥', category: 'Performance Filter', action: () => { this.switchTab('crossniche'); this.setPerformanceFilter('2x'); } },
+      { id: 'perf-super', name: 'Show Super Outliers (3x+)', desc: 'Filter cross-niche to videos 3x above category avg', icon: '⚡', category: 'Performance Filter', action: () => { this.switchTab('crossniche'); this.setPerformanceFilter('3x'); } },
+      { id: 'perf-top', name: 'Show Top Performers (5x+)', desc: 'Filter cross-niche to videos 5x above category avg', icon: '💎', category: 'Performance Filter', action: () => { this.switchTab('crossniche'); this.setPerformanceFilter('5x'); } },
+      { id: 'perf-top3', name: 'Show Category Top 3', desc: 'Filter cross-niche to top 3 videos per category', icon: '🏆', category: 'Performance Filter', action: () => { this.switchTab('crossniche'); this.setPerformanceFilter('top3'); } },
+      { id: 'perf-clear', name: 'Clear Performance Filter', desc: 'Show all cross-niche titles', icon: '✖️', category: 'Performance Filter', action: () => { this.switchTab('crossniche'); this.setPerformanceFilter(''); } },
       { id: 'tool-quota', name: 'Check API Quota', desc: 'View YouTube API usage', icon: '📊', category: 'Quick Tools', action: () => this.showQuotaDetails?.() || this.toast('Quota info in header', 'info') },
       { id: 'tool-undo', name: 'Undo Title Edit', desc: 'Revert to previous title version', icon: '↶', category: 'Quick Tools', shortcut: ['⌘', 'Z'], action: () => { this.switchTab('scorer'); this.undoTitleInput(); } },
       { id: 'tool-redo', name: 'Redo Title Edit', desc: 'Restore undone title version', icon: '↷', category: 'Quick Tools', shortcut: ['⌘', '⇧', 'Z'], action: () => { this.switchTab('scorer'); this.redoTitleInput(); } },
@@ -722,17 +728,28 @@ class TitleAnalyzer {
     this.renderScannedTitles(data.videos);
   }
 
-  renderScannedTitles(videos) {
+  renderScannedTitles(videos, allVideos = null) {
     const container = document.getElementById('scanned-titles');
     
-    container.innerHTML = videos.slice(0, 100).map(v => `
-      <div class="scanned-title-item" data-title="${this.escapeHtml(v.title)}">
+    // Use all videos (or crossNicheData) to calculate category stats
+    const sourceVideos = allVideos || (this.crossNicheData?.videos) || videos;
+    
+    // Calculate category averages and rankings
+    const categoryStats = this.calculateCategoryStats(sourceVideos);
+    
+    container.innerHTML = videos.slice(0, 100).map(v => {
+      const stats = categoryStats[v.categoryId];
+      const performanceBadge = this.getPerformanceBadge(v, stats);
+      
+      return `
+      <div class="scanned-title-item ${performanceBadge.class}" data-title="${this.escapeHtml(v.title)}" data-multiplier="${performanceBadge.multiplier}" data-rank="${performanceBadge.rank}">
         <span class="niche-tag">${this.getCategoryName(v.categoryId)}</span>
+        ${performanceBadge.html}
         <span class="title-text">${this.escapeHtml(v.title)}</span>
         <span class="views">${this.formatNumber(v.viewCount)}</span>
         <button class="btn-copy" data-title="${this.escapeHtml(v.title)}">📋</button>
       </div>
-    `).join('');
+    `}).join('');
 
     // Wire up copy buttons
     container.querySelectorAll('.btn-copy').forEach(btn => {
@@ -746,6 +763,80 @@ class TitleAnalyzer {
     container.querySelectorAll('.scanned-title-item').forEach(item => {
       item.addEventListener('click', () => this.quickScore(item.dataset.title));
     });
+  }
+
+  // Calculate average views and rankings per category
+  calculateCategoryStats(videos) {
+    const stats = {};
+    
+    // Group videos by category
+    const byCategory = {};
+    videos.forEach(v => {
+      if (!byCategory[v.categoryId]) byCategory[v.categoryId] = [];
+      byCategory[v.categoryId].push(v);
+    });
+    
+    // Calculate stats per category
+    Object.entries(byCategory).forEach(([catId, catVideos]) => {
+      const views = catVideos.map(v => v.viewCount).filter(v => v > 0);
+      const avgViews = views.length > 0 ? views.reduce((a, b) => a + b, 0) / views.length : 0;
+      
+      // Sort by views to get rankings
+      const sorted = [...catVideos].sort((a, b) => b.viewCount - a.viewCount);
+      const rankings = {};
+      sorted.forEach((v, i) => {
+        rankings[v.id || v.title] = i + 1;
+      });
+      
+      stats[catId] = {
+        avgViews,
+        count: catVideos.length,
+        rankings,
+        topIds: sorted.slice(0, 3).map(v => v.id || v.title)
+      };
+    });
+    
+    return stats;
+  }
+  
+  // Generate performance badge HTML and class based on category stats
+  getPerformanceBadge(video, categoryStats) {
+    if (!categoryStats || !categoryStats.avgViews) {
+      return { html: '', class: '', multiplier: 0, rank: 999 };
+    }
+    
+    const multiplier = categoryStats.avgViews > 0 
+      ? Math.round((video.viewCount / categoryStats.avgViews) * 10) / 10 
+      : 0;
+    const rank = categoryStats.rankings[video.id || video.title] || 999;
+    const isTop3 = categoryStats.topIds.includes(video.id || video.title);
+    
+    let html = '';
+    let cssClass = '';
+    
+    // Top 3 in category badge (highest priority)
+    if (isTop3) {
+      const medals = ['🥇', '🥈', '🥉'];
+      html = `<span class="perf-badge perf-top3" title="Top ${rank} in ${this.getCategoryName(video.categoryId)}">${medals[rank - 1]} #${rank}</span>`;
+      cssClass = 'outlier-item top3-item';
+    }
+    // 5x+ super performer
+    else if (multiplier >= 5) {
+      html = `<span class="perf-badge perf-5x" title="${multiplier}x the ${this.getCategoryName(video.categoryId)} category average">💎 ${multiplier}x</span>`;
+      cssClass = 'outlier-item super-outlier';
+    }
+    // 3x+ strong outlier
+    else if (multiplier >= 3) {
+      html = `<span class="perf-badge perf-3x" title="${multiplier}x the ${this.getCategoryName(video.categoryId)} category average">⚡ ${multiplier}x</span>`;
+      cssClass = 'outlier-item strong-outlier';
+    }
+    // 2x+ outlier
+    else if (multiplier >= 2) {
+      html = `<span class="perf-badge perf-2x" title="${multiplier}x the ${this.getCategoryName(video.categoryId)} category average">🔥 ${multiplier}x</span>`;
+      cssClass = 'outlier-item';
+    }
+    
+    return { html, class: cssClass, multiplier, rank };
   }
 
   sortPatterns() {
@@ -960,7 +1051,11 @@ class TitleAnalyzer {
 
     const nicheFilter = document.getElementById('filter-niche').value;
     const viewsFilter = document.getElementById('filter-views').value;
+    const performanceFilter = document.getElementById('filter-performance')?.value || '';
     const textFilter = document.getElementById('crossniche-filter').value.toLowerCase();
+
+    // Calculate category stats using ALL videos (before filtering)
+    const categoryStats = this.calculateCategoryStats(this.crossNicheData.videos);
 
     let filtered = this.crossNicheData.videos;
 
@@ -973,6 +1068,25 @@ class TitleAnalyzer {
       filtered = filtered.filter(v => v.viewCount >= minViews);
     }
 
+    // Performance filter (outliers, super outliers, top 3)
+    if (performanceFilter) {
+      filtered = filtered.filter(v => {
+        const stats = categoryStats[v.categoryId];
+        if (!stats || !stats.avgViews) return false;
+        
+        const multiplier = stats.avgViews > 0 ? v.viewCount / stats.avgViews : 0;
+        const isTop3 = stats.topIds.includes(v.id || v.title);
+        
+        switch (performanceFilter) {
+          case '2x': return multiplier >= 2;
+          case '3x': return multiplier >= 3;
+          case '5x': return multiplier >= 5;
+          case 'top3': return isTop3;
+          default: return true;
+        }
+      });
+    }
+
     if (textFilter) {
       filtered = filtered.filter(v => v.title.toLowerCase().includes(textFilter));
     }
@@ -981,7 +1095,8 @@ class TitleAnalyzer {
     filtered.sort((a, b) => b.viewCount - a.viewCount);
 
     document.getElementById('scanned-count').textContent = filtered.length;
-    this.renderScannedTitles(filtered);
+    // Pass all videos so category stats remain accurate
+    this.renderScannedTitles(filtered, this.crossNicheData.videos);
   }
 
   getCategoryName(catId) {
@@ -1200,6 +1315,26 @@ class TitleAnalyzer {
     }
   }
 
+  // Set performance filter for cross-niche outliers
+  setPerformanceFilter(perfValue) {
+    const select = document.getElementById('filter-performance');
+    if (select) {
+      select.value = perfValue;
+      this.filterScannedTitles();
+      if (perfValue) {
+        const labels = { 
+          '2x': 'outliers (2x+ category avg)', 
+          '3x': 'super outliers (3x+ category avg)', 
+          '5x': 'top performers (5x+ category avg)', 
+          'top3': 'category top 3' 
+        };
+        this.toast(`Filtering to ${labels[perfValue] || perfValue}`, 'info');
+      } else {
+        this.toast('Performance filter cleared', 'info');
+      }
+    }
+  }
+
   // Export functions
   exportCSV() {
     if (this.videos.length === 0) {
@@ -1398,6 +1533,7 @@ class TitleAnalyzer {
     document.getElementById('crossniche-filter').addEventListener('input', () => this.filterScannedTitles());
     document.getElementById('pattern-sort').addEventListener('change', () => this.sortPatterns());
     document.getElementById('filter-views').addEventListener('change', () => this.filterScannedTitles());
+    document.getElementById('filter-performance')?.addEventListener('change', () => this.filterScannedTitles());
     document.getElementById('export-crossniche').addEventListener('click', () => this.exportCrossNicheData());
     
     // Scorer controls
