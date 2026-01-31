@@ -47314,3 +47314,220 @@ body.dark-mode .search-result-item.selected {
     grid-template-columns: 1fr;
   }
 }
+
+
+/* ============================================
+   TRENDING OPPORTUNITIES CARD
+   ============================================ */
+
+/* Card styling */
+.opportunities-card {
+  background: linear-gradient(135deg, rgba(147, 51, 234, 0.05) 0%, rgba(236, 72, 153, 0.05) 100%);
+  border: 1px solid rgba(147, 51, 234, 0.2);
+}
+
+[data-theme="dark"] .opportunities-card {
+  background: linear-gradient(135deg, rgba(147, 51, 234, 0.1) 0%, rgba(236, 72, 153, 0.1) 100%);
+  border-color: rgba(147, 51, 234, 0.3);
+}
+
+.opportunity-badge {
+  background: linear-gradient(135deg, #9333ea 0%, #ec4899 100%);
+  color: white;
+  animation: pulse-glow 2s ease-in-out infinite;
+}
+
+@keyframes opportunity-pulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+}
+
+/* Opportunity items */
+.opportunity-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.opportunity-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  background: white;
+  border-radius: 8px;
+  border-left: 3px solid #9333ea;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+[data-theme="dark"] .opportunity-item {
+  background: #1e1e2e;
+}
+
+.opportunity-item:hover {
+  transform: translateX(4px);
+  box-shadow: 0 4px 12px rgba(147, 51, 234, 0.15);
+}
+
+.opportunity-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.opportunity-pattern {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.opportunity-emoji {
+  font-size: 1.25rem;
+}
+
+.opportunity-label {
+  font-weight: 600;
+  color: #333;
+}
+
+[data-theme="dark"] .opportunity-label {
+  color: #e0e0e0;
+}
+
+.opportunity-score-badge {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem 0.5rem;
+  background: linear-gradient(135deg, #22c55e 0%, #10b981 100%);
+  color: white;
+  border-radius: 12px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.opportunity-stats {
+  display: flex;
+  gap: 1rem;
+  font-size: 0.8rem;
+  color: #666;
+}
+
+[data-theme="dark"] .opportunity-stats {
+  color: #a0a0b0;
+}
+
+.opportunity-stat {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.stat-surge {
+  color: #22c55e;
+  font-weight: 600;
+}
+
+.opportunity-reason {
+  font-size: 0.85rem;
+  color: #555;
+  line-height: 1.4;
+}
+
+[data-theme="dark"] .opportunity-reason {
+  color: #b0b0c0;
+}
+
+.opportunity-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}
+
+.opportunity-actions .btn {
+  flex: 1;
+  padding: 0.4rem 0.75rem;
+  font-size: 0.8rem;
+}
+
+.opportunity-use-btn {
+  background: linear-gradient(135deg, #9333ea 0%, #ec4899 100%);
+  color: white;
+  border: none;
+}
+
+.opportunity-use-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(147, 51, 234, 0.3);
+}
+
+/* Empty state */
+.opportunities-empty {
+  text-align: center;
+  padding: 1rem;
+  color: #888;
+}
+
+.opportunities-empty-icon {
+  font-size: 2rem;
+  margin-bottom: 0.5rem;
+}
+
+.opportunities-empty-text {
+  font-size: 0.9rem;
+  margin-bottom: 0.5rem;
+}
+
+.opportunities-empty-hint {
+  font-size: 0.8rem;
+  color: #666;
+}
+
+[data-theme="dark"] .opportunities-empty-hint {
+  color: #888;
+}
+
+/* Insights section */
+.opportunity-insights {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px dashed #ddd;
+}
+
+[data-theme="dark"] .opportunity-insights {
+  border-color: #333;
+}
+
+.opportunity-insight {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  background: rgba(147, 51, 234, 0.05);
+  border-radius: 6px;
+  font-size: 0.85rem;
+  color: #555;
+}
+
+[data-theme="dark"] .opportunity-insight {
+  background: rgba(147, 51, 234, 0.1);
+  color: #b0b0c0;
+}
+
+.opportunity-insight-icon {
+  flex-shrink: 0;
+}
+
+/* Mobile responsive */
+@media (max-width: 768px) {
+  .opportunity-stats {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  
+  .opportunity-actions {
+    flex-direction: column;
+  }
+}
+

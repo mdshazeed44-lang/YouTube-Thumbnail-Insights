@@ -1978,6 +1978,7 @@ ${tips}
       { id: 'tool-clear-draft', name: 'Clear Title Draft', desc: 'Clear the saved title draft', icon: '🗑️', category: 'Quick Tools', action: () => { this.switchTab('scorer'); const input = document.getElementById('title-input'); if (input) { input.value = ''; input.dispatchEvent(new Event('input')); } this.clearTitleDraft(); this.toast('Draft cleared', 'info'); } },
       { id: 'tool-auto-score-paste', name: 'Toggle Auto-Score on Paste', desc: this.autoScoreOnPaste ? 'Currently ON - Click to disable' : 'Currently OFF - Click to enable', icon: '⚡', category: 'Quick Tools', action: () => this.toggleAutoScoreOnPaste() },
       { id: 'tool-voice-input', name: 'Voice Title Input', desc: 'Dictate your title idea using your microphone', icon: '🎤', category: 'Quick Tools', action: () => { this.switchTab('scorer'); if (this.isListening) { this.stopVoiceInput(); } else { this.startVoiceInput(); } } },
+      { id: 'tool-opportunities', name: 'Trending Opportunities', desc: 'Find patterns you\'re strong in that are hot right now', icon: '🎯', category: 'Quick Tools', action: () => { this.switchTab('home'); setTimeout(() => document.getElementById('opportunities-content')?.scrollIntoView({ behavior: 'smooth' }), 100); } },
       
       // Swipe File
       { id: 'swipe-new-folder', name: 'Create Swipe Folder', desc: 'Create a new folder in Swipe File', icon: '📁', category: 'Swipe File', action: () => { this.switchTab('swipefile'); document.getElementById('create-folder-btn')?.click(); } },
@@ -34108,6 +34109,7 @@ https://github.com/youtube-title-analyzer
     { id: 'compare_stack_scored', name: 'Stack Scorer', desc: 'Score all titles in a compare stack', icon: '✨', points: 25, rarity: 'uncommon', category: 'explorer', check: (d) => d.compareStackScored >= 1 },
     { id: 'poll_generated', name: 'Crowd Sourcer', desc: 'Generate an audience poll for title feedback', icon: '📊', points: 15, rarity: 'common', category: 'explorer', check: (d) => d.pollsGenerated >= 1 },
     { id: 'inspiration_seeker', name: 'Inspiration Seeker', desc: 'Review 25 titles in Random Inspiration mode', icon: '🎲', points: 25, rarity: 'uncommon', category: 'explorer', check: (d) => (d.inspirationReviewed || 0) >= 25 },
+    { id: 'opportunity_seeker', name: 'Opportunity Seeker', desc: 'Act on 5 trending opportunities', icon: '🎯', points: 30, rarity: 'uncommon', category: 'explorer', check: (d) => (d.opportunitiesUsed || 0) >= 5 },
     
     // Challenge achievements
     { id: 'challenge_first', name: 'Challenger', desc: 'Complete your first daily challenge', icon: '🎯', points: 15, rarity: 'common', category: 'challenges', check: (d) => d.challengesCompleted >= 1 },
@@ -34651,6 +34653,14 @@ https://github.com/youtube-title-analyzer
         saveData();
         checkAchievements();
       }
+    },
+    
+    trackOpportunityUse: function() {
+      achievementData.stats.opportunitiesUsed = (achievementData.stats.opportunitiesUsed || 0) + 1;
+      sessionFeatures.add('opportunities');
+      achievementData.stats.featuresUsedInSession = sessionFeatures.size;
+      saveData();
+      checkAchievements();
     },
     
     trackFeature: function(feature) {
@@ -36287,6 +36297,7 @@ https://github.com/youtube-title-analyzer
       loadTrendingSnapshot(),
       loadGoalsCard(),
       loadBlindSpotsCard(),
+      loadOpportunitiesCard(),
       loadCompetitorCard(),
       loadFruitCard(),
       loadTitleOfDay(),
@@ -36892,6 +36903,226 @@ https://github.com/youtube-title-analyzer
     } catch (e) {
       console.error('Blind spots error:', e);
       content.innerHTML = `<div class="loading-placeholder">Could not load blind spots</div>`;
+    }
+  }
+  
+  // ============================================
+  // TRENDING OPPORTUNITIES CARD
+  // ============================================
+  async function loadOpportunitiesCard() {
+    const content = document.getElementById('opportunities-content');
+    const countBadge = document.getElementById('opportunity-count');
+    if (!content) return;
+    
+    try {
+      // Get user's score history
+      const scoreHistory = JSON.parse(localStorage.getItem('yta_score_history') || '[]');
+      
+      if (scoreHistory.length < 5) {
+        content.innerHTML = `
+          <div class="opportunities-empty">
+            <div class="opportunities-empty-icon">🎯</div>
+            <p class="opportunities-empty-text">Score 5+ titles to unlock opportunities</p>
+            <p class="opportunities-empty-hint">We'll match your strengths to trending patterns</p>
+          </div>
+        `;
+        if (countBadge) countBadge.classList.add('hidden');
+        return;
+      }
+      
+      // Calculate trending patterns from cached videos
+      const videos = window.app?.videos || [];
+      let trendingPatterns = {};
+      
+      if (videos.length > 0) {
+        // Calculate pattern frequencies from trending
+        let questionCount = 0, numberCount = 0, emojiCount = 0;
+        let howtoCount = 0, bracketsCount = 0, listicleCount = 0;
+        let storyCount = 0, urgencyCount = 0, capsCount = 0;
+        
+        videos.forEach(v => {
+          const title = v.title || '';
+          if (/\?$/.test(title) || /^(why|what|how|when|where|who|is|are|can|does|will|should)\b/i.test(title)) questionCount++;
+          if (/^\d+\s|\b\d+\s+(ways|tips|things|reasons|steps|tricks|secrets)\b/i.test(title)) numberCount++;
+          if (/[\u{1F300}-\u{1F9FF}]/u.test(title)) emojiCount++;
+          if (/^how\s+(to|i)\b/i.test(title)) howtoCount++;
+          if (/[\[\(].*[\]\)]/.test(title)) bracketsCount++;
+          if (/^(top|best|worst)\s+\d+|\d+\s+(best|top|worst)|things|ways|tips|reasons/i.test(title)) listicleCount++;
+          if (/^(i|my)\s+(tried|spent|tested|bought|made|built|quit)/i.test(title)) storyCount++;
+          if (/\b(stop|now|urgent|limited|don\'?t\s+miss)\b/i.test(title)) urgencyCount++;
+          const words = title.split(/\s+/);
+          const capsWords = words.filter(w => w.length > 2 && w === w.toUpperCase() && /[A-Z]/.test(w));
+          if (capsWords.length >= 1) capsCount++;
+        });
+        
+        const total = videos.length;
+        trendingPatterns = {
+          question: (questionCount / total) * 100,
+          number: (numberCount / total) * 100,
+          emoji: (emojiCount / total) * 100,
+          howto: (howtoCount / total) * 100,
+          brackets: (bracketsCount / total) * 100,
+          listicle: (listicleCount / total) * 100,
+          story: (storyCount / total) * 100,
+          urgency: (urgencyCount / total) * 100,
+          caps: (capsCount / total) * 100
+        };
+      } else {
+        // Use baseline estimates if no trending data
+        trendingPatterns = {
+          question: 25, number: 35, emoji: 18, howto: 12,
+          brackets: 28, listicle: 20, story: 8, urgency: 5, caps: 8
+        };
+      }
+      
+      // Get pattern history for baseline comparison
+      const patternHistory = JSON.parse(localStorage.getItem('yta_pattern_history') || '[]');
+      
+      // Call API
+      const response = await fetch('/api/trending-opportunities', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          scoreHistory,
+          trendingPatterns,
+          patternHistory
+        })
+      });
+      
+      const data = await response.json();
+      
+      if (!data.success || data.opportunities.length === 0) {
+        // No strong opportunities - show encouragement
+        content.innerHTML = `
+          <div class="opportunities-empty">
+            <div class="opportunities-empty-icon">🌅</div>
+            <p class="opportunities-empty-text">No strong opportunities right now</p>
+            <p class="opportunities-empty-hint">Keep building your skills — your moment is coming!</p>
+            ${data.insights && data.insights.length > 0 ? `
+              <div class="opportunity-insights">
+                ${data.insights.map(i => `
+                  <div class="opportunity-insight">
+                    <span class="opportunity-insight-icon">${i.type === 'tip' ? '💡' : '📈'}</span>
+                    <span>${i.text}</span>
+                  </div>
+                `).join('')}
+              </div>
+            ` : ''}
+          </div>
+        `;
+        if (countBadge) countBadge.classList.add('hidden');
+        return;
+      }
+      
+      // Show badge with count
+      if (countBadge) {
+        countBadge.textContent = data.opportunities.length;
+        countBadge.classList.remove('hidden');
+      }
+      
+      // Render opportunities
+      content.innerHTML = `
+        <div class="opportunity-list">
+          ${data.opportunities.map((opp, idx) => `
+            <div class="opportunity-item" data-idx="${idx}">
+              <div class="opportunity-header">
+                <div class="opportunity-pattern">
+                  <span class="opportunity-emoji">${opp.emoji}</span>
+                  <span class="opportunity-label">${opp.label}</span>
+                </div>
+                <div class="opportunity-score-badge">
+                  <span>⭐</span>
+                  <span>You: ${opp.userAvgScore}</span>
+                </div>
+              </div>
+              <div class="opportunity-stats">
+                <div class="opportunity-stat">
+                  <span>📈</span>
+                  <span class="stat-surge">+${opp.surgePercent}%</span>
+                  <span>trending</span>
+                </div>
+                <div class="opportunity-stat">
+                  <span>📊</span>
+                  <span>${opp.userTitleCount} titles scored</span>
+                </div>
+              </div>
+              <div class="opportunity-reason">${opp.reason}</div>
+              <div class="opportunity-actions">
+                <button class="btn opportunity-use-btn" data-template="${encodeURIComponent(opp.templates[0])}">
+                  ⚡ Use Template
+                </button>
+                <button class="btn secondary" onclick="window.app?.switchTab('scorer')">
+                  ✨ Score Now
+                </button>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+        ${data.insights && data.insights.length > 0 ? `
+          <div class="opportunity-insights">
+            ${data.insights.map(i => `
+              <div class="opportunity-insight">
+                <span class="opportunity-insight-icon">${i.type === 'timing' ? '⏰' : i.type === 'hot' ? '🔥' : '💡'}</span>
+                <span>${i.text}</span>
+              </div>
+            `).join('')}
+          </div>
+        ` : ''}
+      `;
+      
+      // Add click handlers for "Use Template" buttons
+      content.querySelectorAll('.opportunity-use-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const template = decodeURIComponent(btn.dataset.template);
+          window.app?.switchTab('scorer');
+          const input = document.getElementById('title-input');
+          if (input) {
+            input.value = template;
+            input.dispatchEvent(new Event('input'));
+            // Select first placeholder
+            const match = template.match(/\[([^\]]+)\]/);
+            if (match) {
+              const start = template.indexOf(match[0]);
+              input.setSelectionRange(start, start + match[0].length);
+              input.focus();
+            }
+          }
+          
+          // Track achievement
+          if (window.achievementTracker?.trackOpportunityUse) {
+            window.achievementTracker.trackOpportunityUse();
+          }
+          
+          // Add notification
+          if (window.addNotification) {
+            window.addNotification({
+              type: 'insight',
+              title: '🎯 Opportunity seized!',
+              body: 'Make this title yours — you\'ve got the skills!',
+              timestamp: Date.now()
+            });
+          }
+        });
+      });
+      
+      // Generate notification if we haven't shown one recently
+      const lastOpportunityNotif = localStorage.getItem('yta_last_opportunity_notif');
+      const hourAgo = Date.now() - (60 * 60 * 1000);
+      if ((!lastOpportunityNotif || parseInt(lastOpportunityNotif) < hourAgo) && data.opportunities.length > 0) {
+        if (window.addNotification) {
+          window.addNotification({
+            type: 'insight',
+            title: '🎯 Opportunity alert!',
+            body: `${data.opportunities[0].label} is hot right now, and you score ${data.opportunities[0].userAvgScore} avg on those titles!`,
+            timestamp: Date.now()
+          });
+        }
+        localStorage.setItem('yta_last_opportunity_notif', Date.now().toString());
+      }
+      
+    } catch (e) {
+      console.error('Opportunities error:', e);
+      content.innerHTML = `<div class="loading-placeholder">Could not load opportunities</div>`;
     }
   }
   

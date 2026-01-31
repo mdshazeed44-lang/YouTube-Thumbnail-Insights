@@ -1914,3 +1914,45 @@ Priority: HIGH — **DONE** — Addresses the biggest UX gap: making the app acc
 - Fun and engaging way to improve skills
 
 Priority: MEDIUM — **DONE**
+
+---
+
+## ✅ Home: Trending Opportunity Alerts 🎯 (COMPLETED 2026-01-31)
+**Feature:** Detect when patterns YOU'RE good at are currently hot in trending — "strike now" timing signals
+
+**Problem:** Users score titles and build up pattern strengths, but they don't know WHEN their strengths align with trending. This feature connects personal performance data with real-time trending to surface optimal creation moments.
+
+**Different from Blind Spots:** Blind Spots say "you don't use Questions much" (try this pattern). Opportunity Alerts say "Questions are up 20% AND you average 85 on Questions" (create NOW).
+
+**Implementation:**
+- ✅ Backend API: POST `/api/trending-opportunities` 
+- ✅ Compares user's pattern scores (from score history) to current trending patterns
+- ✅ Calculates "opportunity score" based on: pattern strength × trending surge
+- ✅ Generates opportunity alerts when conditions align
+- ✅ New "🎯 Strike Now!" card on Home dashboard showing:
+  - Pattern name with user's average score for it
+  - Current trending % (up/down from baseline)
+  - "Strike Now" recommendation with explanation
+  - Quick template to get started
+  - One-click "Use Template in Scorer" action
+- ✅ Notifications integration: push opportunity alerts to notification center
+- ✅ Smart timing: only surfaces opportunities for patterns where user scores 75+ (they're actually good at it)
+- ✅ Trending surge threshold: pattern must be 20%+ above historical average
+- ✅ Shows up to 3 best opportunities at a time
+- ✅ Refreshes when Home tab loads
+- ✅ Achievement: "Opportunity Seeker" (act on 5 opportunities, 30 points, uncommon)
+- ✅ Command Palette integration (⌘K → "Trending Opportunities")
+- ✅ CSS styling: purple gradient theme, animated badges, hover effects
+- ✅ Empty states for: not enough data, no strong opportunities
+- ✅ Insights panel showing timing tips
+- ✅ Mobile responsive design
+- ✅ Dark mode support
+
+**Why this matters:**
+- Timing is everything on YouTube — patterns that work THIS WEEK may not work next week
+- Helps users capitalize on their existing strengths at optimal moments
+- Provides actionable "create now" signals instead of generic advice
+- Connects the user's personal data with real-time market conditions
+- Encourages timely content creation aligned with trends
+
+Priority: HIGH — **DONE**

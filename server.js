@@ -20704,6 +20704,259 @@ app.post('/api/rapid-fire/analyze', express.json(), (req, res) => {
   }
 });
 
+// ============================================
+// TRENDING OPPORTUNITY ALERTS
+// ============================================
+// Detects when patterns the user is good at are currently hot in trending
+
+app.post('/api/trending-opportunities', express.json(), (req, res) => {
+  try {
+    const { scoreHistory, trendingPatterns, patternHistory, trackedCompetitors } = req.body;
+    
+    if (!scoreHistory || !Array.isArray(scoreHistory) || scoreHistory.length < 5) {
+      return res.json({
+        success: true,
+        opportunities: [],
+        message: 'Need at least 5 scored titles to analyze patterns'
+      });
+    }
+    
+    if (!trendingPatterns || typeof trendingPatterns !== 'object') {
+      return res.json({
+        success: true,
+        opportunities: [],
+        message: 'No trending pattern data available'
+      });
+    }
+    
+    // Pattern definitions with templates
+    const patternDefs = {
+      question: {
+        label: 'Question Hook',
+        emoji: '❓',
+        templates: [
+          'Why [TOPIC] Is More Important Than You Think?',
+          'What Happens When You [ACTION] for [TIME]?',
+          'Is [TOPIC] Actually Worth It in [YEAR]?'
+        ],
+        detect: (t) => /\?$/.test(t) || /^(why|what|how|when|where|who|is|are|can|does|will|should)\b/i.test(t)
+      },
+      number: {
+        label: 'Number Hook',
+        emoji: '🔢',
+        templates: [
+          '7 [TOPIC] Mistakes Everyone Makes',
+          '5 [TOPIC] Tips That Actually Work',
+          '10 Things I Wish I Knew About [TOPIC]'
+        ],
+        detect: (t) => /^\d+\s|\b\d+\s+(ways|tips|things|reasons|steps|tricks|secrets|facts|ideas|hacks|mistakes)\b/i.test(t)
+      },
+      emoji: {
+        label: 'Emoji Enhanced',
+        emoji: '😍',
+        templates: [
+          '[TOPIC] Guide 🔥 Everything You Need to Know',
+          'The BEST [TOPIC] Strategy 💰 Step-by-Step',
+          'I Found the PERFECT [TOPIC] ✨'
+        ],
+        detect: (t) => /[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/u.test(t)
+      },
+      howto: {
+        label: 'How-To Tutorial',
+        emoji: '📚',
+        templates: [
+          'How to [ACTION] [TOPIC] (Step-by-Step)',
+          'How I [VERB] [RESULT] in [TIME]',
+          'How to [ACTION] [TOPIC] for Beginners'
+        ],
+        detect: (t) => /^how\s+(to|i)\b/i.test(t)
+      },
+      brackets: {
+        label: 'Brackets/Context',
+        emoji: '📦',
+        templates: [
+          '[TOPIC] Explained (Why It Matters)',
+          'The Complete [TOPIC] Guide [2026]',
+          '[TOPIC] Tutorial (From Zero to Pro)'
+        ],
+        detect: (t) => /[\[\(].*[\]\)]/.test(t)
+      },
+      listicle: {
+        label: 'Listicle Format',
+        emoji: '📋',
+        templates: [
+          'Top [NUMBER] [TOPIC] Tips for [AUDIENCE]',
+          '[NUMBER] [TOPIC] Hacks Nobody Talks About',
+          'Best [TOPIC] of [YEAR] (Ranked)'
+        ],
+        detect: (t) => /^(top|best|worst)\s+\d+|\d+\s+(best|top|worst)|things|ways|tips|reasons|secrets|mistakes/i.test(t)
+      },
+      story: {
+        label: 'Personal Story',
+        emoji: '📖',
+        templates: [
+          'I Tried [TOPIC] for [TIME] - Here\'s What Happened',
+          'I [VERB] [AMOUNT] on [TOPIC] and...',
+          'My [ADJECTIVE] [TOPIC] Journey (Honest Results)'
+        ],
+        detect: (t) => /^(i|my)\s+(tried|spent|tested|bought|made|built|quit|started|went|got|found|discovered)\b/i.test(t)
+      },
+      urgency: {
+        label: 'Urgency/FOMO',
+        emoji: '⚡',
+        templates: [
+          'Stop Making This [TOPIC] Mistake NOW',
+          '[TOPIC] Is Changing - Here\'s What You Need to Know',
+          'The [TOPIC] Secret They Don\'t Want You to Know'
+        ],
+        detect: (t) => /\b(stop|now|urgent|limited|last\s+chance|don\'?t\s+miss|hurry|act\s+fast|before\s+it\'?s?\s+too\s+late)\b/i.test(t)
+      },
+      caps: {
+        label: 'CAPS Emphasis',
+        emoji: '🔥',
+        templates: [
+          'This [TOPIC] Method is INSANE',
+          'The REAL Reason [TOPIC] [VERB]',
+          'Why NOBODY Talks About [TOPIC]'
+        ],
+        detect: (t) => {
+          const words = t.split(/\s+/);
+          const capsWords = words.filter(w => w.length > 2 && w === w.toUpperCase() && /[A-Z]/.test(w));
+          return capsWords.length >= 1;
+        }
+      }
+    };
+    
+    // Calculate user's pattern strengths from score history
+    const userPatternStats = {};
+    Object.keys(patternDefs).forEach(pattern => {
+      userPatternStats[pattern] = { scores: [], count: 0, avgScore: 0 };
+    });
+    
+    scoreHistory.forEach(item => {
+      const title = item.title || '';
+      const score = item.score || 0;
+      
+      Object.keys(patternDefs).forEach(pattern => {
+        if (patternDefs[pattern].detect(title)) {
+          userPatternStats[pattern].scores.push(score);
+          userPatternStats[pattern].count++;
+        }
+      });
+    });
+    
+    // Calculate averages
+    Object.keys(userPatternStats).forEach(pattern => {
+      const stats = userPatternStats[pattern];
+      if (stats.scores.length > 0) {
+        stats.avgScore = Math.round(stats.scores.reduce((a, b) => a + b, 0) / stats.scores.length);
+      }
+    });
+    
+    // Calculate historical baseline for trending patterns
+    let historicalBaseline = {};
+    if (patternHistory && Array.isArray(patternHistory) && patternHistory.length > 0) {
+      Object.keys(patternDefs).forEach(pattern => {
+        const values = patternHistory
+          .filter(h => h[pattern] !== undefined)
+          .map(h => h[pattern]);
+        if (values.length > 0) {
+          historicalBaseline[pattern] = values.reduce((a, b) => a + b, 0) / values.length;
+        }
+      });
+    }
+    
+    // Find opportunities where:
+    // 1. User scores 75+ on this pattern (they're good at it)
+    // 2. Pattern is currently trending higher than historical baseline (or baseline of 10% if no history)
+    const opportunities = [];
+    
+    Object.keys(patternDefs).forEach(pattern => {
+      const userStats = userPatternStats[pattern];
+      const currentTrending = trendingPatterns[pattern] || 0;
+      const baseline = historicalBaseline[pattern] || 10; // Default 10% if no history
+      const surge = currentTrending - baseline;
+      const surgePercent = baseline > 0 ? Math.round((surge / baseline) * 100) : 0;
+      
+      // Check if user is good at this pattern (75+ avg) and has used it at least twice
+      // AND pattern is surging (20%+ above baseline)
+      if (userStats.avgScore >= 75 && userStats.count >= 2 && surge > 0 && surgePercent >= 20) {
+        // Calculate opportunity score (higher is better)
+        const opportunityScore = (userStats.avgScore - 75) * 2 + surgePercent / 2;
+        
+        opportunities.push({
+          pattern,
+          label: patternDefs[pattern].label,
+          emoji: patternDefs[pattern].emoji,
+          userAvgScore: userStats.avgScore,
+          userTitleCount: userStats.count,
+          currentTrending: Math.round(currentTrending * 10) / 10,
+          baseline: Math.round(baseline * 10) / 10,
+          surgePercent,
+          opportunityScore: Math.round(opportunityScore),
+          templates: patternDefs[pattern].templates,
+          reason: `You average ${userStats.avgScore} on ${patternDefs[pattern].label} titles, and this pattern is up ${surgePercent}% in trending right now!`
+        });
+      }
+    });
+    
+    // Sort by opportunity score (best opportunities first)
+    opportunities.sort((a, b) => b.opportunityScore - a.opportunityScore);
+    
+    // Take top 3 opportunities
+    const topOpportunities = opportunities.slice(0, 3);
+    
+    // Generate insights
+    const insights = [];
+    if (topOpportunities.length > 0) {
+      insights.push({
+        type: 'timing',
+        text: `${topOpportunities.length} pattern${topOpportunities.length > 1 ? 's' : ''} you're strong in ${topOpportunities.length > 1 ? 'are' : 'is'} trending hot right now!`
+      });
+      
+      if (topOpportunities[0].surgePercent >= 50) {
+        insights.push({
+          type: 'hot',
+          text: `${topOpportunities[0].label} is surging ${topOpportunities[0].surgePercent}% — this could be a big moment!`
+        });
+      }
+    } else {
+      // No strong opportunities - provide alternative guidance
+      const risingPatterns = Object.keys(patternDefs).filter(p => {
+        const current = trendingPatterns[p] || 0;
+        const base = historicalBaseline[p] || 10;
+        return current > base * 1.2;
+      });
+      
+      if (risingPatterns.length > 0) {
+        insights.push({
+          type: 'tip',
+          text: `${risingPatterns.map(p => patternDefs[p].label).join(', ')} ${risingPatterns.length > 1 ? 'are' : 'is'} rising — try building your skills in ${risingPatterns.length > 1 ? 'these areas' : 'this area'}!`
+        });
+      }
+    }
+    
+    res.json({
+      success: true,
+      opportunities: topOpportunities,
+      totalAnalyzed: scoreHistory.length,
+      insights,
+      userStrengths: Object.keys(userPatternStats)
+        .filter(p => userPatternStats[p].avgScore >= 75 && userPatternStats[p].count >= 2)
+        .map(p => ({
+          pattern: p,
+          label: patternDefs[p].label,
+          avgScore: userPatternStats[p].avgScore,
+          count: userPatternStats[p].count
+        }))
+    });
+    
+  } catch (error) {
+    console.error('Trending opportunities error:', error);
+    res.status(500).json({ error: 'Failed to analyze opportunities' });
+  }
+});
+
 // Serve the dashboard
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
