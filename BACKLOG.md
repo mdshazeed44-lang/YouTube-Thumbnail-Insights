@@ -1,5 +1,28 @@
 # YouTube Title Analyzer - Backlog
 
+## ✅ Trending: Heat Score 🔥 (COMPLETED 2026-01-31)
+**Feature:** Unified metric combining velocity, outlier status, and title quality to surface the best titles to study
+
+- ✅ New "🔥 Heat Score" sort option in Trending tab dropdown
+- ✅ Heat Score formula: (velocityScore × 0.35) + (outlierScore × 0.35) + (titleScore × 0.30)
+- ✅ Adaptive weighting when outlier data unavailable: (velocity × 0.45) + (title × 0.45) + base 10%
+- ✅ Velocity scoring: 100K+/hr = 100 pts, 50K/hr = 75 pts, 10K/hr = 50 pts, scaled linearly
+- ✅ Outlier scoring: 10x+ = 100 pts, 5x+ = 80 pts, 3x+ = 60 pts, 2x+ = 40 pts, no data = 30 pts
+- ✅ Title scoring: Uses existing 0-100 score algorithm with batched API calls
+- ✅ Heat tiers with visual badges: Blazing 🔥🔥 (85+), Hot 🔥 (70+), Warm 🌡️ (55+), Mild 〰️ (40+), Cool ❄️ (<40)
+- ✅ Animated badge styling (blazing glow, hot pulse effects)
+- ✅ Video card highlighting: colored left borders + gradient backgrounds by tier
+- ✅ Progress indicator while calculating ("🔥 Calculating Heat Scores..." with animated bar)
+- ✅ Summary toast showing blazing + hot title counts
+- ✅ Hover tooltips showing score breakdown (velocity, outlier, title components)
+- ✅ Achievement: "Heat Seeker" — first use of Heat Score sorting (20 pts, uncommon)
+- ✅ Command Palette integration (⌘K → "Sort by Heat Score")
+- ✅ Mobile responsive badge sizing
+- ✅ Dark mode support
+Priority: HIGH — **DONE** — Surfaces the absolute best-of-the-best titles to study: videos that are growing fast, outperforming their channel, AND have great title craft
+
+---
+
 ## ✅ Tracker: Competitor Score Timeline 📈 (COMPLETED 2026-01-31)
 **Feature:** Visual chart showing tracked channel's title scores over their recent videos to understand their strategy evolution
 

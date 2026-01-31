@@ -768,6 +768,7 @@ class TitleAnalyzer {
       { id: 'quick-track-help', name: 'Quick Track Channels', desc: 'Click 👀+ on any trending video to track that channel instantly', icon: '👀+', category: 'Channel Filter', action: () => { this.switchTab('trending'); this.setTrackedFilter('not-tracked'); this.toast('Click 👀+ on any video card to track that channel', 'info'); } },
       { id: 'sort-velocity', name: 'Sort by Velocity', desc: 'Sort trending videos by views per hour', icon: '🚀', category: 'Sorting', action: () => { this.switchTab('trending'); document.getElementById('sort-by').value = 'velocity'; this.sortAndRenderVideos(); this.toast('Sorted by velocity', 'info'); } },
       { id: 'sort-title-score', name: 'Sort by Title Score', desc: 'Sort trending videos by their title quality score', icon: '✨', category: 'Sorting', action: () => { this.switchTab('trending'); this.setSortByTitleScore(); } },
+      { id: 'sort-heat-score', name: 'Sort by Heat Score', desc: 'Find best titles to study — combines velocity, outlier status, and title quality', icon: '🔥', category: 'Sorting', action: () => { this.switchTab('trending'); this.setSortByHeatScore(); } },
       // Pattern Trends commands
       { id: 'pattern-trends', name: 'View Pattern Trends', desc: 'See which patterns are rising or fading over time', icon: '📈', category: 'Trending Analysis', action: () => { this.switchTab('trending'); this.scrollToPatternTrends(); } },
       { id: 'pattern-trends-clear', name: 'Clear Pattern History', desc: 'Delete saved pattern history data', icon: '🗑️', category: 'Trending Analysis', action: () => { this.clearPatternHistory(); } },
@@ -2744,6 +2745,12 @@ class TitleAnalyzer {
       return;
     }
     
+    // Handle heat-score sorting with combined metrics
+    if (sortBy === 'heat-score') {
+      await this.sortByHeatScore();
+      return;
+    }
+    
     const sorted = [...this.videos].sort((a, b) => {
       switch (sortBy) {
         case 'title-length': return b.title.length - a.title.length;
@@ -2836,10 +2843,11 @@ class TitleAnalyzer {
     }
   }
 
-  renderVideos(videos = this.videos, showScores = false) {
+  renderVideos(videos = this.videos, showScores = false, showHeat = false) {
     const videoList = document.getElementById('video-list');
     const sortBy = document.getElementById('sort-by')?.value || 'views';
     const showTitleScores = showScores || sortBy === 'title-score';
+    const showHeatScores = showHeat || sortBy === 'heat-score';
     
     if (videos.length === 0) {
       videoList.innerHTML = '<div class="loading">No videos found</div>';
@@ -2873,6 +2881,10 @@ class TitleAnalyzer {
       const scoreBadge = showTitleScores && titleScore !== undefined 
         ? this.getTitleScoreBadge(titleScore, i)
         : { html: '', class: '' };
+      
+      // Get heat score badge if sorted by heat
+      const heatBadge = this.getHeatBadge(video, showHeatScores);
+      const heatClass = heatBadge.class;
 
       const isFavorite = this.isFavorite(video.title);
       const isTracked = this.isChannelTracked(video.channelId);
@@ -2880,7 +2892,7 @@ class TitleAnalyzer {
       const quickTrackBtn = !isTracked && video.channelId ? `<button class="btn-quick-track" data-channel-id="${video.channelId}" data-channel-name="${this.escapeHtml(video.channelTitle)}" title="Track this channel">👀+</button>` : '';
       const trackedClass = isTracked ? 'tracked-channel-video' : '';
       return `
-        <div class="video-card fade-in ${isBest ? 'best-title' : ''} ${outlierClass} ${velocityClass} ${scoreBadge.class} ${trackedClass}" style="animation-delay: ${i * 0.05}s">
+        <div class="video-card fade-in ${isBest ? 'best-title' : ''} ${outlierClass} ${velocityClass} ${scoreBadge.class} ${trackedClass} ${heatClass}" style="animation-delay: ${i * 0.05}s">
           <img class="video-thumbnail" 
                src="${video.thumbnail}" 
                alt="${this.escapeHtml(video.title)}"
@@ -2893,6 +2905,7 @@ class TitleAnalyzer {
                 </a>
                 ${trackedBadge}
                 ${quickTrackBtn}
+                ${heatBadge.html}
                 ${scoreBadge.html}
                 ${velocityBadge.html}
                 ${outlierBadge.html}
@@ -22192,6 +22205,213 @@ Scored with YouTube Title Analyzer`;
     }
   }
 
+  // ===== HEAT SCORE SYSTEM =====
+  // Heat Score combines velocity, outlier status, and title quality into one unified metric
+  // to surface the best titles to study — videos that are growing fast, outperforming their channel, AND well-crafted
+  
+  heatScoreCache = {};
+  isCalculatingHeat = false;
+
+  // Calculate Heat Score for a video (0-100 scale)
+  // Formula: (velocityScore * 0.35) + (outlierScore * 0.35) + (titleScore * 0.30)
+  calculateHeatScore(video) {
+    // 1. Velocity score (normalized to 0-100)
+    // Based on views per hour: 100K+/hr = 100, 50K/hr = 75, 10K/hr = 50, 1K/hr = 25, < 1K/hr = 10
+    const velocity = this.calculateVelocity(video);
+    let velocityScore = 10; // Base score
+    if (velocity !== null) {
+      if (velocity >= 100000) velocityScore = 100;
+      else if (velocity >= 50000) velocityScore = 75 + ((velocity - 50000) / 50000) * 25;
+      else if (velocity >= 10000) velocityScore = 50 + ((velocity - 10000) / 40000) * 25;
+      else if (velocity >= 1000) velocityScore = 25 + ((velocity - 1000) / 9000) * 25;
+      else velocityScore = Math.max(10, (velocity / 1000) * 15 + 10);
+    }
+
+    // 2. Outlier score (normalized to 0-100)
+    // Based on multiplier: 10x+ = 100, 5x+ = 80, 3x+ = 60, 2x+ = 40, no data = 30
+    let outlierScore = 30; // Default score when no outlier data
+    if (this.outlierData && this.outlierData[video.id]) {
+      const od = this.outlierData[video.id];
+      if (od.isOutlier && od.multiplier) {
+        if (od.multiplier >= 10) outlierScore = 100;
+        else if (od.multiplier >= 5) outlierScore = 80 + ((od.multiplier - 5) / 5) * 20;
+        else if (od.multiplier >= 3) outlierScore = 60 + ((od.multiplier - 3) / 2) * 20;
+        else if (od.multiplier >= 2) outlierScore = 40 + ((od.multiplier - 2) / 1) * 20;
+        else outlierScore = 35;
+      }
+    }
+
+    // 3. Title score (already 0-100, use cached or quick estimate)
+    let titleScore = this.titleScoreCache[video.title];
+    if (titleScore === undefined) {
+      // Use quick structure score * 10 as estimate (since it's 0-10)
+      titleScore = this.quickStructureScore(video.title) * 10;
+    }
+
+    // Weighted combination
+    // If we have outlier data, use full formula
+    // If not, weight velocity and title score more heavily
+    if (this.outlierData && this.outlierData[video.id]) {
+      return Math.round((velocityScore * 0.35) + (outlierScore * 0.35) + (titleScore * 0.30));
+    } else {
+      // Without outlier data: velocity 45%, title 45%, base 10%
+      return Math.round((velocityScore * 0.45) + (titleScore * 0.45) + 10);
+    }
+  }
+
+  // Get Heat Score tier and badge
+  getHeatTier(heatScore) {
+    if (heatScore >= 85) return 'blazing';    // 🔥🔥🔥 Blazing hot
+    if (heatScore >= 70) return 'hot';        // 🔥🔥 Hot
+    if (heatScore >= 55) return 'warm';       // 🔥 Warm
+    if (heatScore >= 40) return 'mild';       // 〰️ Mild
+    return 'cool';                             // ❄️ Cool
+  }
+
+  getHeatBadge(video, showHeat = false) {
+    if (!showHeat) return { html: '', class: '' };
+    
+    const heatScore = this.heatScoreCache[video.id];
+    if (heatScore === undefined) return { html: '', class: '' };
+    
+    const tier = this.getHeatTier(heatScore);
+    
+    const tierEmoji = {
+      blazing: '🔥🔥',
+      hot: '🔥',
+      warm: '🌡️',
+      mild: '〰️',
+      cool: '❄️'
+    };
+
+    const tierLabel = {
+      blazing: 'Blazing',
+      hot: 'Hot',
+      warm: 'Warm',
+      mild: 'Mild',
+      cool: 'Cool'
+    };
+
+    const components = [];
+    const velocity = this.calculateVelocity(video);
+    if (velocity) components.push(`Velocity: ${this.formatNumber(velocity)}/hr`);
+    
+    if (this.outlierData && this.outlierData[video.id]) {
+      const od = this.outlierData[video.id];
+      if (od.isOutlier && od.multiplier) components.push(`Outlier: ${od.multiplier}x`);
+    }
+    
+    if (this.titleScoreCache[video.title] !== undefined) {
+      components.push(`Title: ${this.titleScoreCache[video.title]}`);
+    }
+
+    const tooltip = `Heat Score: ${heatScore}/100 (${tierLabel[tier]})\n${components.join(' • ')}`;
+
+    return {
+      html: `<span class="heat-badge ${tier}" title="${tooltip}">${tierEmoji[tier]} ${heatScore}</span>`,
+      class: `heat-${tier}`
+    };
+  }
+
+  // Sort by Heat Score with progress indicator
+  async sortByHeatScore() {
+    if (this.isCalculatingHeat) return;
+    this.isCalculatingHeat = true;
+
+    const videoList = document.getElementById('video-list');
+    
+    // Check if we need to calculate scores
+    const uncachedVideos = this.videos.filter(v => !(v.id in this.heatScoreCache));
+    
+    // Also need title scores for accurate heat calculation
+    const uncachedTitles = this.videos.filter(v => !(v.title in this.titleScoreCache));
+    
+    const totalToProcess = uncachedTitles.length;
+    
+    if (totalToProcess > 0) {
+      // Show progress UI
+      videoList.innerHTML = `
+        <div class="scoring-progress heat-progress">
+          <div class="scoring-header">
+            <span class="spinner-small"></span>
+            <span>🔥 Calculating Heat Scores...</span>
+          </div>
+          <p class="heat-desc">Combining velocity, outlier data, and title quality</p>
+          <div class="scoring-progress-bar">
+            <div class="scoring-progress-fill heat-fill" id="heat-progress-fill" style="width: 0%"></div>
+          </div>
+          <div class="scoring-progress-text" id="heat-progress-text">0 / ${totalToProcess}</div>
+        </div>
+      `;
+
+      // Batch score titles first
+      const chunkSize = 5;
+      let scored = 0;
+
+      for (let i = 0; i < uncachedTitles.length; i += chunkSize) {
+        const chunk = uncachedTitles.slice(i, i + chunkSize);
+        await Promise.all(chunk.map(async (video) => {
+          try {
+            const response = await fetch('/api/score', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ title: video.title })
+            });
+            const data = await response.json();
+            this.titleScoreCache[video.title] = data.score || 0;
+          } catch (e) {
+            this.titleScoreCache[video.title] = this.quickStructureScore(video.title) * 10;
+          }
+          scored++;
+          const progressFill = document.getElementById('heat-progress-fill');
+          const progressText = document.getElementById('heat-progress-text');
+          if (progressFill) progressFill.style.width = `${(scored / totalToProcess) * 100}%`;
+          if (progressText) progressText.textContent = `${scored} / ${totalToProcess}`;
+        }));
+      }
+    }
+
+    // Calculate heat scores for all videos
+    this.videos.forEach(video => {
+      this.heatScoreCache[video.id] = this.calculateHeatScore(video);
+    });
+
+    // Sort by heat score
+    const sorted = [...this.videos].sort((a, b) => {
+      return (this.heatScoreCache[b.id] || 0) - (this.heatScoreCache[a.id] || 0);
+    });
+
+    this.isCalculatingHeat = false;
+    
+    // Render with heat badges
+    this.renderVideos(sorted, false, true); // Third param = showHeat
+    
+    // Show summary
+    const blazing = sorted.filter(v => this.getHeatTier(this.heatScoreCache[v.id]) === 'blazing').length;
+    const hot = sorted.filter(v => this.getHeatTier(this.heatScoreCache[v.id]) === 'hot').length;
+    
+    if (blazing > 0 || hot > 0) {
+      this.toast(`🔥 Found ${blazing} blazing + ${hot} hot titles to study!`, 'success');
+    } else {
+      this.toast('Heat scores calculated — sorted by learning value', 'info');
+    }
+    
+    // Unlock achievement
+    // Track achievement
+    if (window.AchievementSystem) {
+      window.AchievementSystem.trackHeatScore();
+    }
+  }
+
+  // Set heat sort programmatically (for Command Palette)
+  setSortByHeatScore() {
+    const sortSelect = document.getElementById('sort-by');
+    if (sortSelect) {
+      sortSelect.value = 'heat-score';
+      this.sortAndRenderVideos();
+    }
+  }
+
   async analyzeChannelTitles() {
     const container = document.getElementById('channel-videos');
     const analysisDiv = document.getElementById('channel-analysis');
@@ -28973,6 +29193,7 @@ window.addEventListener('appinstalled', () => {
     { id: 'use_optimizer', name: 'Resurrection Artist', desc: 'Use the title optimizer on a channel', icon: '🔧', points: 20, rarity: 'uncommon', category: 'explorer', check: (d) => d.optimizerUsed >= 1 },
     { id: 'use_bulk', name: 'Efficiency Expert', desc: 'Bulk score 10+ titles at once', icon: '📊', points: 15, rarity: 'uncommon', category: 'explorer', check: (d) => d.bulkScoreUsed >= 1 },
     { id: 'outlier-scanner', name: 'Outlier Hunter', desc: 'Scan trending for channel outliers', icon: '🚀', points: 20, rarity: 'uncommon', category: 'explorer', check: (d) => d.outlierScansRun >= 1 },
+    { id: 'heat-analyzer', name: 'Heat Seeker', desc: 'Sort by Heat Score to find the best titles to study', icon: '🔥', points: 20, rarity: 'uncommon', category: 'explorer', check: (d) => d.heatScoreUsed >= 1 },
     { id: 'market_scout', name: 'Market Scout', desc: 'Scout the competitive landscape for a title', icon: '🔭', points: 20, rarity: 'uncommon', category: 'explorer', check: (d) => d.marketScoutUsed >= 1 },
     { id: 'compare_stack_used', name: 'Title Collector', desc: 'Add titles to the compare stack', icon: '📊', points: 10, rarity: 'common', category: 'explorer', check: (d) => d.compareStackUsed >= 1 },
     { id: 'compare_stack_5', name: 'Comparison Pro', desc: 'Collect 5+ titles in compare stack', icon: '📊', points: 20, rarity: 'uncommon', category: 'explorer', check: (d) => d.compareStack5 >= 1 },
@@ -29057,6 +29278,7 @@ window.addEventListener('appinstalled', () => {
         optimizerUsed: 0,
         bulkScoreUsed: 0,
         outlierScansRun: 0,
+        heatScoreUsed: 0,
         marketScoutUsed: 0,
         challengesCompleted: 0,
         challengeStreak: 0,
@@ -29445,6 +29667,14 @@ window.addEventListener('appinstalled', () => {
     trackMarketScout: function() {
       achievementData.stats.marketScoutUsed++;
       sessionFeatures.add('market_scout');
+      achievementData.stats.featuresUsedInSession = sessionFeatures.size;
+      saveData();
+      checkAchievements();
+    },
+    
+    trackHeatScore: function() {
+      achievementData.stats.heatScoreUsed++;
+      sessionFeatures.add('heat-analyzer');
       achievementData.stats.featuresUsedInSession = sessionFeatures.size;
       saveData();
       checkAchievements();
