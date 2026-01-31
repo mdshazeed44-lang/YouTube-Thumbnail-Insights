@@ -13,6 +13,7 @@
 - ✅ Pre-Flight Checklist (final validation before publishing)
 - ✅ Playlist Title Analyzer (analyze any YouTube playlist)
 - ✅ Niche Pattern Gap Analyzer (find untapped patterns in your niche)
+- ✅ Trending Channel Outlier Scanner (find videos outperforming their channel average)
 - Browser extension (future - significant effort)
 - Email digest of trending titles (future - needs email service)
 
@@ -50,6 +51,29 @@
 - ✅ Empty state when no significant gaps found
 - ✅ CSS styling with opportunity-based color coding (green/yellow/gray borders)
 - ✅ Command Palette integration (⌘K → "Analyze Niche Gaps")
+- ✅ Mobile responsive design
+- Priority: HIGH — **DONE**
+
+## ✅ Trending Channel Outlier Scanner (COMPLETED 2026-01-31)
+- ✅ Backend API endpoint `/api/trending/scan-outliers` that analyzes videos vs channel averages
+- ✅ POST endpoint accepts array of videos with id, channelId, viewCount
+- ✅ Fetches channel's recent 20 videos to calculate average views
+- ✅ Uses trimmed mean (excludes top/bottom 10%) for fair channel averages
+- ✅ Calculates multiplier (video views / channel avg) for each video
+- ✅ Tier classification: mega (10x+), super (5x+), strong (3x+), normal (2x+)
+- ✅ Caches channel stats for 30 minutes to reduce API calls
+- ✅ Processes channels in batches of 5 for efficiency
+- ✅ Limits to 25 unique channels per scan for quota management
+- ✅ "🚀 Scan Outliers" button in Trending tab filter bar
+- ✅ Stats banner showing scan summary (scanned count, outliers by tier)
+- ✅ Outlier filter dropdown (2x+, 3x+, 5x+, 10x+) - hidden until scan run
+- ✅ Outlier badges on video cards showing multiplier and tier emoji
+- ✅ Hover tooltips showing exact views vs channel average
+- ✅ Visual highlighting for outlier video cards (colored left borders, gradient backgrounds)
+- ✅ Clear scan button to reset outlier data and filters
+- ✅ Achievement unlock ("Outlier Hunter") for first scan
+- ✅ Command Palette integration (⌘K → "Scan for Channel Outliers", "Show 3x+ Channel Avg", etc.)
+- ✅ CSS styling with tier-based colors (purple for mega, blue for super, yellow for strong, red for normal)
 - ✅ Mobile responsive design
 - Priority: HIGH — **DONE**
 

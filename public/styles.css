@@ -23273,3 +23273,217 @@ select:focus {
     flex-wrap: wrap;
   }
 }
+
+/* ============================================
+   TRENDING CHANNEL OUTLIER SCANNER
+   ============================================ */
+
+/* Scan Outliers Button */
+.scan-outliers-btn {
+  background: linear-gradient(135deg, #7c3aed 0%, #a855f7 100%);
+  border: none;
+  color: white;
+  transition: all 0.2s;
+}
+
+.scan-outliers-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(124, 58, 237, 0.3);
+}
+
+.scan-outliers-btn.scanning {
+  animation: pulse 1s infinite;
+  pointer-events: none;
+}
+
+/* Outlier Filter Dropdown */
+.outlier-filter {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  color: var(--text-primary);
+  padding: 0.5rem;
+  border-radius: 6px;
+  font-size: 0.85rem;
+}
+
+.outlier-filter.active {
+  border-color: #a855f7;
+  box-shadow: 0 0 0 2px rgba(168, 85, 247, 0.2);
+}
+
+/* Outlier Stats Banner */
+.outlier-stats-banner {
+  background: linear-gradient(135deg, rgba(124, 58, 237, 0.1) 0%, rgba(168, 85, 247, 0.1) 100%);
+  border: 1px solid rgba(124, 58, 237, 0.3);
+  border-radius: 10px;
+  padding: 1rem;
+  margin-bottom: 1rem;
+}
+
+.outlier-stats-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.75rem;
+}
+
+.outlier-stats-title {
+  font-weight: 600;
+  font-size: 1rem;
+  color: var(--text-primary);
+}
+
+.outlier-stats-grid {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.75rem;
+}
+
+.outlier-stat {
+  background: var(--bg-secondary);
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+  text-align: center;
+  min-width: 60px;
+}
+
+.outlier-stat.mega {
+  background: linear-gradient(135deg, rgba(147, 51, 234, 0.2) 0%, rgba(168, 85, 247, 0.2) 100%);
+  border: 1px solid rgba(147, 51, 234, 0.4);
+}
+
+.outlier-stat.super {
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.2) 0%, rgba(96, 165, 250, 0.2) 100%);
+  border: 1px solid rgba(59, 130, 246, 0.4);
+}
+
+.outlier-stat.strong {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.2) 0%, rgba(251, 191, 36, 0.2) 100%);
+  border: 1px solid rgba(245, 158, 11, 0.4);
+}
+
+.outlier-stat.normal {
+  background: linear-gradient(135deg, rgba(239, 68, 68, 0.2) 0%, rgba(248, 113, 113, 0.2) 100%);
+  border: 1px solid rgba(239, 68, 68, 0.4);
+}
+
+.outlier-stat-value {
+  display: block;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.outlier-stat-label {
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.outlier-stats-hint {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  margin: 0;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--border);
+}
+
+/* Outlier Badge on Video Cards */
+.outlier-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  margin-left: 0.5rem;
+}
+
+.outlier-badge.mega {
+  background: linear-gradient(135deg, #9333ea 0%, #a855f7 100%);
+  color: white;
+  animation: glow-purple 2s ease-in-out infinite;
+}
+
+.outlier-badge.super {
+  background: linear-gradient(135deg, #3b82f6 0%, #60a5fa 100%);
+  color: white;
+}
+
+.outlier-badge.strong {
+  background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%);
+  color: #1f2937;
+}
+
+.outlier-badge.normal {
+  background: linear-gradient(135deg, #ef4444 0%, #f87171 100%);
+  color: white;
+}
+
+@keyframes glow-purple {
+  0%, 100% { box-shadow: 0 0 5px rgba(147, 51, 234, 0.5); }
+  50% { box-shadow: 0 0 15px rgba(147, 51, 234, 0.8); }
+}
+
+/* Channel avg tooltip on hover */
+.outlier-badge[data-tooltip]:hover::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  padding: 0.35rem 0.5rem;
+  border-radius: 4px;
+  font-size: 0.7rem;
+  font-weight: normal;
+  white-space: nowrap;
+  z-index: 100;
+  margin-bottom: 0.25rem;
+  color: var(--text-primary);
+}
+
+/* Video card with outlier highlighting */
+.video-card.outlier-mega {
+  border-left: 3px solid #a855f7;
+  background: linear-gradient(90deg, rgba(168, 85, 247, 0.08) 0%, transparent 20%);
+}
+
+.video-card.outlier-super {
+  border-left: 3px solid #60a5fa;
+  background: linear-gradient(90deg, rgba(96, 165, 250, 0.08) 0%, transparent 20%);
+}
+
+.video-card.outlier-strong {
+  border-left: 3px solid #fbbf24;
+  background: linear-gradient(90deg, rgba(251, 191, 36, 0.08) 0%, transparent 20%);
+}
+
+.video-card.outlier-normal {
+  border-left: 3px solid #f87171;
+  background: linear-gradient(90deg, rgba(248, 113, 113, 0.08) 0%, transparent 20%);
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .outlier-stats-grid {
+    gap: 0.5rem;
+  }
+  
+  .outlier-stat {
+    min-width: 50px;
+    padding: 0.4rem 0.5rem;
+  }
+  
+  .outlier-stat-value {
+    font-size: 1rem;
+  }
+  
+  .outlier-badge {
+    font-size: 0.65rem;
+    padding: 0.15rem 0.35rem;
+  }
+}

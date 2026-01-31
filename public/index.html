@@ -133,10 +133,18 @@
               <option value="pattern-finally">🎉 Finally</option>
             </optgroup>
           </select>
+          <select id="outlier-filter" class="outlier-filter hidden" title="Filter by channel performance">
+            <option value="">🚀 All Videos</option>
+            <option value="2x">🔥 2x+ Channel Avg</option>
+            <option value="3x">⚡ 3x+ Channel Avg</option>
+            <option value="5x">💎 5x+ Channel Avg</option>
+            <option value="10x">🚀 10x+ Channel Avg</option>
+          </select>
           <button id="analyze-trending" class="btn secondary" title="Analyze these titles">📊 Analyze</button>
           <button id="copy-all-titles" class="btn secondary" title="Copy all titles to clipboard">📋 Copy All</button>
           <button id="export-csv" class="btn secondary" title="Export titles to CSV">📥 CSV</button>
           <button id="export-json" class="btn secondary" title="Export data to JSON">📥 JSON</button>
+          <button id="scan-outliers" class="btn secondary scan-outliers-btn" title="Find videos outperforming their channel average">🚀 Scan Outliers</button>
           <button id="show-shortcuts" class="btn secondary" title="Keyboard shortcuts">⌨️</button>
         </div>
 
@@ -177,6 +185,36 @@
           <span class="hot-tip-icon">🔥</span>
           <span class="hot-tip-text" id="hot-tip-text">Loading...</span>
           <button class="hot-tip-dismiss" id="dismiss-hot-tip">✕</button>
+        </div>
+
+        <div id="outlier-stats-banner" class="outlier-stats-banner hidden">
+          <div class="outlier-stats-header">
+            <span class="outlier-stats-title">🚀 Channel Outlier Scan Results</span>
+            <button id="clear-outlier-scan" class="btn-icon" title="Clear scan results">✕</button>
+          </div>
+          <div class="outlier-stats-grid">
+            <div class="outlier-stat">
+              <span class="outlier-stat-value" id="outlier-scanned">0</span>
+              <span class="outlier-stat-label">Scanned</span>
+            </div>
+            <div class="outlier-stat mega">
+              <span class="outlier-stat-value" id="outlier-mega">0</span>
+              <span class="outlier-stat-label">🚀 10x+</span>
+            </div>
+            <div class="outlier-stat super">
+              <span class="outlier-stat-value" id="outlier-super">0</span>
+              <span class="outlier-stat-label">💎 5x+</span>
+            </div>
+            <div class="outlier-stat strong">
+              <span class="outlier-stat-value" id="outlier-strong">0</span>
+              <span class="outlier-stat-label">⚡ 3x+</span>
+            </div>
+            <div class="outlier-stat normal">
+              <span class="outlier-stat-value" id="outlier-normal">0</span>
+              <span class="outlier-stat-label">🔥 2x+</span>
+            </div>
+          </div>
+          <p class="outlier-stats-hint">💡 Videos outperforming their channel's average reveal truly viral titles — not just big channels.</p>
         </div>
 
         <div id="trending-insights" class="insights-card hidden">

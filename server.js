@@ -1994,6 +1994,182 @@ app.get('/api/channels/:channelId/outliers', async (req, res) => {
   }
 });
 
+// ============================================
+// TRENDING CHANNEL OUTLIER SCANNER
+// ============================================
+// Scan trending videos to find which are outperforming their channel's average
+// This reveals truly viral titles vs just big channel videos
+
+// Cache for channel stats (reduces API calls on repeat scans)
+const channelStatsCache = {};
+const CHANNEL_CACHE_DURATION = 30 * 60 * 1000; // 30 minutes
+
+app.post('/api/trending/scan-outliers', express.json(), async (req, res) => {
+  try {
+    if (!YOUTUBE_API_KEY) {
+      return res.status(500).json({ error: 'YouTube API key not configured' });
+    }
+
+    const { videos } = req.body;
+    if (!videos || !Array.isArray(videos) || videos.length === 0) {
+      return res.status(400).json({ error: 'Videos array required' });
+    }
+
+    // Group videos by channel
+    const channelVideos = {};
+    videos.forEach(v => {
+      if (!channelVideos[v.channelId]) {
+        channelVideos[v.channelId] = [];
+      }
+      channelVideos[v.channelId].push(v);
+    });
+
+    const channelIds = Object.keys(channelVideos);
+    const now = Date.now();
+
+    // Limit to 25 unique channels to manage API quota
+    const channelsToScan = channelIds.slice(0, 25);
+    const results = {};
+
+    // Process channels in batches of 5 for efficiency
+    for (let i = 0; i < channelsToScan.length; i += 5) {
+      const batch = channelsToScan.slice(i, i + 5);
+      
+      await Promise.all(batch.map(async (channelId) => {
+        try {
+          // Check cache first
+          if (channelStatsCache[channelId] && 
+              (now - channelStatsCache[channelId].timestamp) < CHANNEL_CACHE_DURATION) {
+            results[channelId] = channelStatsCache[channelId].data;
+            return;
+          }
+
+          // Fetch channel's uploads playlist
+          const channelUrl = `${YOUTUBE_API_BASE}/channels?part=contentDetails,snippet&id=${channelId}&key=${YOUTUBE_API_KEY}`;
+          trackQuota('channels.list');
+          const channelRes = await fetch(channelUrl);
+          const channelData = await channelRes.json();
+
+          if (!channelData.items || channelData.items.length === 0) {
+            results[channelId] = { error: 'Channel not found', avgViews: 0 };
+            return;
+          }
+
+          const uploadsPlaylistId = channelData.items[0].contentDetails.relatedPlaylists.uploads;
+          const channelName = channelData.items[0].snippet.title;
+
+          // Get recent 20 videos from channel
+          const videosUrl = `${YOUTUBE_API_BASE}/playlistItems?part=snippet&playlistId=${uploadsPlaylistId}&maxResults=20&key=${YOUTUBE_API_KEY}`;
+          trackQuota('playlistItems.list');
+          const videosRes = await fetch(videosUrl);
+          const videosData = await videosRes.json();
+
+          if (!videosData.items || videosData.items.length === 0) {
+            results[channelId] = { error: 'No videos found', avgViews: 0, channelName };
+            return;
+          }
+
+          // Get statistics for these videos
+          const videoIds = videosData.items.map(v => v.snippet.resourceId.videoId).join(',');
+          const statsUrl = `${YOUTUBE_API_BASE}/videos?part=statistics&id=${videoIds}&key=${YOUTUBE_API_KEY}`;
+          trackQuota('videos.list');
+          const statsRes = await fetch(statsUrl);
+          const statsData = await statsRes.json();
+
+          const viewCounts = (statsData.items || [])
+            .map(v => parseInt(v.statistics.viewCount) || 0)
+            .filter(v => v > 0);
+
+          if (viewCounts.length === 0) {
+            results[channelId] = { error: 'No view data', avgViews: 0, channelName };
+            return;
+          }
+
+          // Calculate trimmed mean (remove top and bottom 10% for fair average)
+          const sorted = [...viewCounts].sort((a, b) => a - b);
+          const trimStart = Math.floor(sorted.length * 0.1);
+          const trimEnd = Math.floor(sorted.length * 0.9) || sorted.length;
+          const trimmed = sorted.slice(trimStart, trimEnd);
+          const avgViews = trimmed.length > 0
+            ? Math.round(trimmed.reduce((a, b) => a + b, 0) / trimmed.length)
+            : Math.round(sorted.reduce((a, b) => a + b, 0) / sorted.length);
+
+          const channelStats = {
+            channelName,
+            avgViews,
+            videoCount: viewCounts.length,
+            maxViews: Math.max(...viewCounts),
+            minViews: Math.min(...viewCounts)
+          };
+
+          // Cache the stats
+          channelStatsCache[channelId] = {
+            timestamp: now,
+            data: channelStats
+          };
+
+          results[channelId] = channelStats;
+        } catch (err) {
+          console.error(`Error scanning channel ${channelId}:`, err.message);
+          results[channelId] = { error: err.message, avgViews: 0 };
+        }
+      }));
+    }
+
+    // Calculate outlier data for each video
+    const outlierData = videos.map(video => {
+      const channelStats = results[video.channelId];
+      if (!channelStats || channelStats.error || !channelStats.avgViews) {
+        return {
+          videoId: video.id,
+          channelId: video.channelId,
+          multiplier: null,
+          isOutlier: false,
+          error: channelStats?.error || 'Not scanned'
+        };
+      }
+
+      const multiplier = Math.round((video.viewCount / channelStats.avgViews) * 10) / 10;
+      
+      return {
+        videoId: video.id,
+        channelId: video.channelId,
+        channelName: channelStats.channelName,
+        channelAvgViews: channelStats.avgViews,
+        videoViews: video.viewCount,
+        multiplier,
+        isOutlier: multiplier >= 2,
+        tier: multiplier >= 10 ? 'mega' : 
+              multiplier >= 5 ? 'super' : 
+              multiplier >= 3 ? 'strong' : 
+              multiplier >= 2 ? 'outlier' : 'normal'
+      };
+    });
+
+    // Count outliers by tier
+    const stats = {
+      scanned: outlierData.filter(d => d.multiplier !== null).length,
+      outliers: outlierData.filter(d => d.isOutlier).length,
+      mega: outlierData.filter(d => d.tier === 'mega').length,
+      super: outlierData.filter(d => d.tier === 'super').length,
+      strong: outlierData.filter(d => d.tier === 'strong').length,
+      normal: outlierData.filter(d => d.tier === 'outlier').length
+    };
+
+    res.json({
+      outlierData,
+      channelStats: results,
+      stats,
+      scannedChannels: channelsToScan.length,
+      totalChannels: channelIds.length,
+      cached: Object.keys(channelStatsCache).length
+    });
+  } catch (error) {
+    console.error('Trending outlier scan error:', error);
+    res.status(500).json({ error: 'Failed to scan for outliers' });
+  }
+});
+
 // Available regions
 app.get('/api/regions', (req, res) => {
   res.json([

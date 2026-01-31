@@ -15,6 +15,8 @@ class TitleAnalyzer {
     this.lastUndoState = '';
     // Draft persistence
     this.draftDebounceTimer = null;
+    // Trending outlier scan data
+    this.outlierData = null;
     this.init();
   }
 
@@ -413,6 +415,13 @@ class TitleAnalyzer {
       { id: 'age-7d', name: 'Show This Week', desc: 'Filter to videos published in last 7 days', icon: '📅', category: 'Freshness Filter', action: () => { this.switchTab('trending'); this.setAgeFilter('7d'); } },
       { id: 'age-14d', name: 'Show Last 2 Weeks', desc: 'Filter to videos published in last 14 days', icon: '📆', category: 'Freshness Filter', action: () => { this.switchTab('trending'); this.setAgeFilter('14d'); } },
       { id: 'age-clear', name: 'Clear Freshness Filter', desc: 'Show all videos (remove freshness filter)', icon: '✖️', category: 'Freshness Filter', action: () => { this.switchTab('trending'); this.setAgeFilter(''); } },
+      // Trending outlier scanner commands
+      { id: 'outlier-scan', name: 'Scan for Channel Outliers', desc: 'Find trending videos outperforming their channel average', icon: '🚀', category: 'Outlier Scanner', action: () => { this.switchTab('trending'); this.scanTrendingOutliers(); } },
+      { id: 'outlier-2x', name: 'Show 2x+ Channel Avg', desc: 'Filter to videos with 2x their channel avg views', icon: '🔥', category: 'Outlier Scanner', action: () => { this.switchTab('trending'); this.setTrendingOutlierFilter('2x'); } },
+      { id: 'outlier-3x', name: 'Show 3x+ Channel Avg', desc: 'Filter to videos with 3x their channel avg views', icon: '⚡', category: 'Outlier Scanner', action: () => { this.switchTab('trending'); this.setTrendingOutlierFilter('3x'); } },
+      { id: 'outlier-5x', name: 'Show 5x+ Channel Avg', desc: 'Filter to videos with 5x their channel avg views', icon: '💎', category: 'Outlier Scanner', action: () => { this.switchTab('trending'); this.setTrendingOutlierFilter('5x'); } },
+      { id: 'outlier-10x', name: 'Show 10x+ Channel Avg', desc: 'Filter to mega outliers (10x+ channel avg)', icon: '🚀', category: 'Outlier Scanner', action: () => { this.switchTab('trending'); this.setTrendingOutlierFilter('10x'); } },
+      { id: 'outlier-clear', name: 'Clear Outlier Scan', desc: 'Remove outlier badges and filter', icon: '✖️', category: 'Outlier Scanner', action: () => { this.switchTab('trending'); this.clearOutlierScan(); } },
       // Cross-niche performance filter commands
       { id: 'perf-outliers', name: 'Show Outliers (2x+)', desc: 'Filter cross-niche to videos 2x above category avg', icon: '🔥', category: 'Performance Filter', action: () => { this.switchTab('crossniche'); this.setPerformanceFilter('2x'); } },
       { id: 'perf-super', name: 'Show Super Outliers (3x+)', desc: 'Filter cross-niche to videos 3x above category avg', icon: '⚡', category: 'Performance Filter', action: () => { this.switchTab('crossniche'); this.setPerformanceFilter('3x'); } },
@@ -1232,9 +1241,10 @@ class TitleAnalyzer {
     const textQuery = query !== null ? query : (document.getElementById('title-filter')?.value || '');
     const patternFilter = document.getElementById('pattern-filter')?.value || '';
     const ageFilter = document.getElementById('age-filter')?.value || '';
+    const outlierFilter = document.getElementById('outlier-filter')?.value || '';
     
     // If no filters, show all sorted
-    if (!textQuery.trim() && !patternFilter && !ageFilter) {
+    if (!textQuery.trim() && !patternFilter && !ageFilter && !outlierFilter) {
       this.sortAndRenderVideos();
       return;
     }
@@ -1277,11 +1287,26 @@ class TitleAnalyzer {
       });
     }
     
+    // Apply outlier filter (requires scan first)
+    if (outlierFilter && this.outlierData) {
+      const minMultiplier = {
+        '2x': 2,
+        '3x': 3,
+        '5x': 5,
+        '10x': 10
+      };
+      const threshold = minMultiplier[outlierFilter] || 2;
+      filtered = filtered.filter(v => {
+        const od = this.outlierData[v.id];
+        return od && od.multiplier !== null && od.multiplier >= threshold;
+      });
+    }
+    
     this.renderVideos(filtered);
     
     // Update count display
     const countEl = document.getElementById('video-count');
-    if (countEl && (textQuery.trim() || patternFilter || ageFilter)) {
+    if (countEl && (textQuery.trim() || patternFilter || ageFilter || outlierFilter)) {
       countEl.textContent = `${filtered.length} / ${this.videos.length}`;
     }
   }
@@ -1331,6 +1356,31 @@ class TitleAnalyzer {
         this.toast(`Filtering to ${labels[perfValue] || perfValue}`, 'info');
       } else {
         this.toast('Performance filter cleared', 'info');
+      }
+    }
+  }
+
+  // Set trending outlier filter programmatically (from Command Palette)
+  setTrendingOutlierFilter(outlierValue) {
+    const select = document.getElementById('outlier-filter');
+    if (select) {
+      // If no scan data yet, run scan first
+      if (!this.outlierData && outlierValue) {
+        this.toast('Running outlier scan first...', 'info');
+        this.scanTrendingOutliers().then(() => {
+          select.value = outlierValue;
+          this.filterVideos();
+        });
+        return;
+      }
+      
+      select.value = outlierValue;
+      this.filterVideos();
+      if (outlierValue) {
+        const labels = { '2x': '2x+', '3x': '3x+', '5x': '5x+', '10x': '10x+' };
+        this.toast(`Showing videos ${labels[outlierValue] || outlierValue} their channel average`, 'info');
+      } else {
+        this.toast('Outlier filter cleared', 'info');
       }
     }
   }
@@ -1630,6 +1680,11 @@ class TitleAnalyzer {
     document.getElementById('title-filter').addEventListener('input', (e) => this.filterVideos(e.target.value));
     document.getElementById('pattern-filter').addEventListener('change', () => this.filterVideos());
     document.getElementById('age-filter').addEventListener('change', () => this.filterVideos());
+    document.getElementById('outlier-filter').addEventListener('change', () => this.filterVideos());
+
+    // Outlier scanner
+    document.getElementById('scan-outliers').addEventListener('click', () => this.scanTrendingOutliers());
+    document.getElementById('clear-outlier-scan').addEventListener('click', () => this.clearOutlierScan());
 
     // Analyze trending (quick jump to analysis)
     document.getElementById('analyze-trending').addEventListener('click', () => this.analyzeTrending());
@@ -1943,10 +1998,14 @@ class TitleAnalyzer {
       const badges = this.getTitleBadges(video.title);
       const viewCount = this.formatNumber(video.viewCount);
       const likeCount = this.formatNumber(video.likeCount);
+      
+      // Get outlier badge if scan has been run
+      const outlierBadge = this.getOutlierBadge(video.id);
+      const outlierClass = outlierBadge.class;
 
       const isFavorite = this.isFavorite(video.title);
       return `
-        <div class="video-card fade-in ${isBest ? 'best-title' : ''}" style="animation-delay: ${i * 0.05}s">
+        <div class="video-card fade-in ${isBest ? 'best-title' : ''} ${outlierClass}" style="animation-delay: ${i * 0.05}s">
           <img class="video-thumbnail" 
                src="${video.thumbnail}" 
                alt="${this.escapeHtml(video.title)}"
@@ -1957,6 +2016,7 @@ class TitleAnalyzer {
                 <a href="https://youtube.com/watch?v=${video.id}" target="_blank" rel="noopener">
                   ${this.escapeHtml(video.title)}
                 </a>
+                ${outlierBadge.html}
                 <button class="btn-copy" data-title="${this.escapeHtml(video.title)}" title="Copy title">📋</button>
                 <button class="btn-copy-variations" data-title="${this.escapeHtml(video.title)}" title="Copy with A/B variations">📋+</button>
                 <button class="btn-quick-score" data-title="${this.escapeHtml(video.title)}" title="Score this title">✨</button>
@@ -13022,6 +13082,120 @@ Scored with YouTube Title Analyzer`;
     this.toast(`Found ${data.outliers.length} outlier titles`, 'success');
   }
 
+  // ============================================
+  // TRENDING CHANNEL OUTLIER SCANNER
+  // ============================================
+  // Scan trending videos to find which are outperforming their channel's average
+  // This reveals truly viral titles vs just big channel videos
+
+  async scanTrendingOutliers() {
+    if (this.videos.length === 0) {
+      this.toast('No videos to scan. Load trending first.', 'error');
+      return;
+    }
+
+    const btn = document.getElementById('scan-outliers');
+    btn.classList.add('scanning');
+    btn.innerHTML = '🔄 Scanning...';
+
+    try {
+      const res = await fetch('/api/trending/scan-outliers', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          videos: this.videos.map(v => ({
+            id: v.id,
+            channelId: v.channelId,
+            viewCount: v.viewCount
+          }))
+        })
+      });
+
+      const data = await res.json();
+      
+      if (data.error) {
+        this.toast('Scan failed: ' + data.error, 'error');
+        return;
+      }
+
+      // Store outlier data on videos
+      this.outlierData = {};
+      data.outlierData.forEach(od => {
+        this.outlierData[od.videoId] = od;
+      });
+
+      // Update stats banner
+      this.showOutlierStatsBanner(data.stats);
+
+      // Show the outlier filter dropdown
+      document.getElementById('outlier-filter').classList.remove('hidden');
+
+      // Re-render videos with outlier badges
+      this.filterVideos();
+
+      // Toast summary
+      const totalOutliers = data.stats.mega + data.stats.super + data.stats.strong + data.stats.normal;
+      this.toast(`🚀 Found ${totalOutliers} videos outperforming their channel avg!`, 'success');
+
+      // Track achievement
+      if (window.AchievementSystem) {
+        window.AchievementSystem.trackOutlierScan();
+      }
+
+    } catch (e) {
+      console.error('Outlier scan failed:', e);
+      this.toast('Failed to scan for outliers', 'error');
+    } finally {
+      btn.classList.remove('scanning');
+      btn.innerHTML = '🚀 Scan Outliers';
+    }
+  }
+
+  showOutlierStatsBanner(stats) {
+    const banner = document.getElementById('outlier-stats-banner');
+    document.getElementById('outlier-scanned').textContent = stats.scanned;
+    document.getElementById('outlier-mega').textContent = stats.mega;
+    document.getElementById('outlier-super').textContent = stats.super;
+    document.getElementById('outlier-strong').textContent = stats.strong;
+    document.getElementById('outlier-normal').textContent = stats.normal;
+    banner.classList.remove('hidden');
+  }
+
+  clearOutlierScan() {
+    this.outlierData = null;
+    document.getElementById('outlier-stats-banner').classList.add('hidden');
+    document.getElementById('outlier-filter').classList.add('hidden');
+    document.getElementById('outlier-filter').value = '';
+    this.filterVideos();
+    this.toast('Outlier scan cleared', 'info');
+  }
+
+  // Get outlier badge HTML for a video
+  getOutlierBadge(videoId) {
+    if (!this.outlierData || !this.outlierData[videoId]) {
+      return { html: '', class: '' };
+    }
+
+    const od = this.outlierData[videoId];
+    if (!od.isOutlier || od.multiplier === null) {
+      return { html: '', class: '' };
+    }
+
+    const tierEmoji = {
+      mega: '🚀',
+      super: '💎',
+      strong: '⚡',
+      normal: '🔥'
+    };
+
+    const tooltip = `${od.videoViews.toLocaleString()} views vs ${od.channelAvgViews.toLocaleString()} channel avg`;
+
+    return {
+      html: `<span class="outlier-badge ${od.tier}" data-tooltip="${tooltip}" title="${tooltip}">${tierEmoji[od.tier]} ${od.multiplier}x</span>`,
+      class: `outlier-${od.tier}`
+    };
+  }
+
   async analyzeChannelTitles() {
     const container = document.getElementById('channel-videos');
     const analysisDiv = document.getElementById('channel-analysis');
@@ -17460,6 +17634,7 @@ window.addEventListener('appinstalled', () => {
     { id: 'use_generator', name: 'Content Machine', desc: 'Generate titles from a transcript', icon: '🎬', points: 15, rarity: 'uncommon', category: 'explorer', check: (d) => d.generatorUsed >= 1 },
     { id: 'use_optimizer', name: 'Resurrection Artist', desc: 'Use the title optimizer on a channel', icon: '🔧', points: 20, rarity: 'uncommon', category: 'explorer', check: (d) => d.optimizerUsed >= 1 },
     { id: 'use_bulk', name: 'Efficiency Expert', desc: 'Bulk score 10+ titles at once', icon: '📊', points: 15, rarity: 'uncommon', category: 'explorer', check: (d) => d.bulkScoreUsed >= 1 },
+    { id: 'outlier-scanner', name: 'Outlier Hunter', desc: 'Scan trending for channel outliers', icon: '🚀', points: 20, rarity: 'uncommon', category: 'explorer', check: (d) => d.outlierScansRun >= 1 },
     
     // Challenge achievements
     { id: 'challenge_first', name: 'Challenger', desc: 'Complete your first daily challenge', icon: '🎯', points: 15, rarity: 'common', category: 'challenges', check: (d) => d.challengesCompleted >= 1 },
@@ -17529,6 +17704,7 @@ window.addEventListener('appinstalled', () => {
         generatorUsed: 0,
         optimizerUsed: 0,
         bulkScoreUsed: 0,
+        outlierScansRun: 0,
         challengesCompleted: 0,
         challengeStreak: 0,
         threeStarChallenges: 0,
@@ -17900,6 +18076,14 @@ window.addEventListener('appinstalled', () => {
     trackBulkScore: function() {
       achievementData.stats.bulkScoreUsed++;
       sessionFeatures.add('bulk');
+      achievementData.stats.featuresUsedInSession = sessionFeatures.size;
+      saveData();
+      checkAchievements();
+    },
+    
+    trackOutlierScan: function() {
+      achievementData.stats.outlierScansRun++;
+      sessionFeatures.add('outlier-scanner');
       achievementData.stats.featuresUsedInSession = sessionFeatures.size;
       saveData();
       checkAchievements();
