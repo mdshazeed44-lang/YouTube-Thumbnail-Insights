@@ -1,5 +1,30 @@
 # YouTube Title Analyzer - Backlog
 
+## ✅ Scorer: Audience Poll Generator (COMPLETED 2026-01-31)
+- ✅ New collapsible panel in Scorer tab: "📊 Audience Poll Generator"
+- ✅ Generate ready-to-post polls for getting audience feedback on title options
+- ✅ Three source modes: Manual Entry, From History, From Swipe File
+- ✅ Manual entry: 4 input fields (A/B/C/D) with "Add Current Title" button
+- ✅ History/Swipe File: Clickable list with checkbox selection (max 4 titles)
+- ✅ Customizable poll question with default "Which title would make you click? 🤔"
+- ✅ Four platform-specific poll formats:
+  - ✅ Twitter/X: Tweet text + poll options (truncated for 25-char limit) + thread format for full titles
+  - ✅ YouTube Community: Full-length community post format with hashtags
+  - ✅ Discord: Both /poll command format AND emoji reaction alternative
+  - ✅ Generic: Simple format for any platform
+- ✅ Platform tabs to switch between generated poll formats
+- ✅ One-click copy to clipboard per platform
+- ✅ Selection counter (X/4 titles selected)
+- ✅ Clear all selection button
+- ✅ Generate button enables when 2+ titles selected
+- ✅ Pro tip linking to Peak Publishing Times feature
+- ✅ Achievement: "Crowd Sourcer" (generate first poll, 15 points)
+- ✅ Command Palette integration (⌘K → "Audience Poll Generator")
+- ✅ Mobile responsive design with flex-wrap on tabs
+- ✅ Dark mode support
+- ✅ Blue/purple gradient theme matching other Scorer panels
+- Priority: MEDIUM — **DONE** — Helps creators get real audience feedback on title options before publishing. Many YouTubers poll their community on Twitter/Discord, this automates the formatting.
+
 ## ✅ Trending: Save All to Swipe File (COMPLETED 2026-01-31)
 - ✅ New "💾 Save All" button in Trending filter bar (next to Copy All)
 - ✅ Opens modal showing count of titles to be saved

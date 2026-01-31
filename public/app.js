@@ -50,6 +50,7 @@ class TitleAnalyzer {
     this.setupFocusMode();
     this.setupCompareStack();
     this.setupActivityMonitor();
+    this.setupPollGenerator();
     await this.checkApiStatus();
     await this.loadRegions();
     await this.loadCategories();
@@ -692,6 +693,7 @@ class TitleAnalyzer {
       { id: 'action-bulk-import', name: 'Bulk Import & Score', desc: 'Import and score up to 50 titles at once', icon: '📋', category: 'Actions', action: () => { this.switchTab('scorer'); this.showBatchScoreModal(); } },
       { id: 'action-tournament', name: 'Title Tournament', desc: 'Battle Royale: find the best title through bracket competition', icon: '🏆', category: 'Actions', action: () => { this.switchTab('scorer'); this.showTournamentModal(); } },
       { id: 'action-keyword-discovery', name: 'Keyword Discovery', desc: 'Find what people actually search on YouTube', icon: '🔍', category: 'Actions', action: () => this.openKeywordDiscovery() },
+      { id: 'action-poll-generator', name: 'Audience Poll Generator', desc: 'Generate polls to get audience feedback on title options', icon: '📊', category: 'Actions', action: () => { this.switchTab('scorer'); this.scrollToSection('poll-generator-section'); document.getElementById('poll-generator-section')?.classList.add('expanded'); document.getElementById('poll-generator-content')?.classList.remove('hidden'); } },
       
       // Actions - Analysis
       { id: 'action-playlist-analyzer', name: 'Analyze Playlist', desc: 'Analyze any YouTube playlist titles', icon: '📋', category: 'Actions', action: () => { this.switchTab('analysis'); document.getElementById('playlist-url-input')?.focus(); } },
@@ -18501,6 +18503,334 @@ Scored with YouTube Title Analyzer`;
     }
   }
 
+  // ============================================
+  // AUDIENCE POLL GENERATOR
+  // ============================================
+
+  setupPollGenerator() {
+    const toggle = document.getElementById('poll-generator-toggle');
+    const content = document.getElementById('poll-generator-content');
+    const section = document.getElementById('poll-generator-section');
+    const generateBtn = document.getElementById('generate-poll-btn');
+    const clearBtn = document.getElementById('poll-clear-selection');
+    const addCurrentBtn = document.getElementById('poll-add-from-current');
+
+    // Poll state
+    this.pollSelectedTitles = [];
+    this.pollMaxTitles = 4;
+
+    // Toggle expand/collapse
+    toggle?.addEventListener('click', () => {
+      content.classList.toggle('hidden');
+      section.classList.toggle('expanded');
+      
+      // Refresh lists when opened
+      if (!content.classList.contains('hidden')) {
+        this.refreshPollLists();
+      }
+    });
+
+    // Source tab switching
+    document.querySelectorAll('.poll-source-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.poll-source-tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.poll-source-content').forEach(c => c.classList.remove('active'));
+        tab.classList.add('active');
+        const source = tab.dataset.source;
+        document.getElementById(`poll-source-${source}`).classList.add('active');
+        
+        if (source === 'history') this.loadPollHistoryList();
+        if (source === 'swipe') this.loadPollSwipeList();
+      });
+    });
+
+    // Platform tab switching
+    document.querySelectorAll('.poll-platform-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.poll-platform-tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.poll-output').forEach(o => o.classList.remove('active'));
+        tab.classList.add('active');
+        const platform = tab.dataset.platform;
+        document.getElementById(`poll-output-${platform}`).classList.add('active');
+      });
+    });
+
+    // Manual input changes
+    for (let i = 1; i <= 4; i++) {
+      const input = document.getElementById(`poll-title-${i}`);
+      input?.addEventListener('input', () => this.updatePollFromManualInputs());
+    }
+
+    // Add current title button
+    addCurrentBtn?.addEventListener('click', () => {
+      const currentTitle = document.getElementById('title-input')?.value?.trim();
+      if (currentTitle) {
+        // Find first empty input
+        for (let i = 1; i <= 4; i++) {
+          const input = document.getElementById(`poll-title-${i}`);
+          if (!input.value.trim()) {
+            input.value = currentTitle;
+            this.updatePollFromManualInputs();
+            this.toast('Added current title', 'success');
+            return;
+          }
+        }
+        this.toast('All slots filled', 'warning');
+      } else {
+        this.toast('No title to add', 'warning');
+      }
+    });
+
+    // Clear selection
+    clearBtn?.addEventListener('click', () => {
+      this.pollSelectedTitles = [];
+      // Clear manual inputs
+      for (let i = 1; i <= 4; i++) {
+        const input = document.getElementById(`poll-title-${i}`);
+        if (input) input.value = '';
+      }
+      // Clear list selections
+      document.querySelectorAll('.poll-selection-item.selected').forEach(item => {
+        item.classList.remove('selected');
+      });
+      this.updatePollUI();
+    });
+
+    // Generate polls
+    generateBtn?.addEventListener('click', () => {
+      this.generatePolls();
+    });
+
+    // Copy buttons
+    document.querySelectorAll('.poll-copy-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const platform = btn.dataset.platform;
+        const preview = document.getElementById(`${platform}-poll-preview`);
+        if (preview) {
+          navigator.clipboard.writeText(preview.textContent);
+          this.toast(`Copied ${platform} poll to clipboard!`, 'success');
+        }
+      });
+    });
+  }
+
+  refreshPollLists() {
+    this.updatePollFromManualInputs();
+    this.loadPollHistoryList();
+    this.loadPollSwipeList();
+  }
+
+  updatePollFromManualInputs() {
+    this.pollSelectedTitles = [];
+    for (let i = 1; i <= 4; i++) {
+      const input = document.getElementById(`poll-title-${i}`);
+      const title = input?.value?.trim();
+      if (title) {
+        this.pollSelectedTitles.push(title);
+      }
+    }
+    this.updatePollUI();
+  }
+
+  loadPollHistoryList() {
+    const list = document.getElementById('poll-history-list');
+    const history = JSON.parse(localStorage.getItem('yta_score_history') || '[]');
+    
+    if (history.length === 0) {
+      list.innerHTML = '<div class="poll-selection-empty">No titles in your score history yet.</div>';
+      return;
+    }
+
+    // Show last 20 titles
+    const recent = history.slice(-20).reverse();
+    list.innerHTML = recent.map((item, idx) => {
+      const isSelected = this.pollSelectedTitles.includes(item.title);
+      return `
+        <div class="poll-selection-item ${isSelected ? 'selected' : ''}" data-title="${this.escapeHtml(item.title)}">
+          <div class="poll-selection-checkbox"></div>
+          <span class="poll-selection-title">${this.escapeHtml(item.title)}</span>
+          <span class="poll-selection-score">${item.score}</span>
+        </div>
+      `;
+    }).join('');
+
+    this.wirePollListItems(list);
+  }
+
+  loadPollSwipeList() {
+    const list = document.getElementById('poll-swipe-list');
+    
+    // Get swipe file data
+    let titles = [];
+    const swipeDataV2 = localStorage.getItem('yta_favorites_v2');
+    if (swipeDataV2) {
+      const parsed = JSON.parse(swipeDataV2);
+      titles = (parsed.titles || []).slice(-20).reverse();
+    } else {
+      const oldSwipe = JSON.parse(localStorage.getItem('yta_swipefile') || '[]');
+      titles = oldSwipe.slice(-20).reverse().map(t => ({ title: t }));
+    }
+
+    if (titles.length === 0) {
+      list.innerHTML = '<div class="poll-selection-empty">No titles in your Swipe File yet.</div>';
+      return;
+    }
+
+    list.innerHTML = titles.map((item) => {
+      const title = item.title || item;
+      const isSelected = this.pollSelectedTitles.includes(title);
+      return `
+        <div class="poll-selection-item ${isSelected ? 'selected' : ''}" data-title="${this.escapeHtml(title)}">
+          <div class="poll-selection-checkbox"></div>
+          <span class="poll-selection-title">${this.escapeHtml(title)}</span>
+        </div>
+      `;
+    }).join('');
+
+    this.wirePollListItems(list);
+  }
+
+  wirePollListItems(list) {
+    list.querySelectorAll('.poll-selection-item').forEach(item => {
+      item.addEventListener('click', () => {
+        const title = item.dataset.title;
+        
+        if (item.classList.contains('selected')) {
+          // Deselect
+          item.classList.remove('selected');
+          this.pollSelectedTitles = this.pollSelectedTitles.filter(t => t !== title);
+        } else {
+          // Select (if not at max)
+          if (this.pollSelectedTitles.length < this.pollMaxTitles) {
+            item.classList.add('selected');
+            this.pollSelectedTitles.push(title);
+          } else {
+            this.toast(`Maximum ${this.pollMaxTitles} titles allowed`, 'warning');
+            return;
+          }
+        }
+        
+        // Sync with manual inputs
+        this.syncPollToManualInputs();
+        this.updatePollUI();
+      });
+    });
+  }
+
+  syncPollToManualInputs() {
+    // Update manual inputs to match selection
+    for (let i = 1; i <= 4; i++) {
+      const input = document.getElementById(`poll-title-${i}`);
+      if (input) {
+        input.value = this.pollSelectedTitles[i - 1] || '';
+      }
+    }
+  }
+
+  updatePollUI() {
+    const count = this.pollSelectedTitles.length;
+    const countEl = document.getElementById('poll-selected-count');
+    const badgeEl = document.getElementById('poll-titles-count');
+    const generateBtn = document.getElementById('generate-poll-btn');
+    const resultsEl = document.getElementById('poll-results');
+
+    if (countEl) countEl.textContent = count;
+    if (badgeEl) badgeEl.textContent = `${count} title${count !== 1 ? 's' : ''}`;
+    
+    // Enable/disable generate button (need at least 2)
+    if (generateBtn) {
+      generateBtn.disabled = count < 2;
+    }
+
+    // Hide results when selection changes
+    if (resultsEl) resultsEl.classList.add('hidden');
+  }
+
+  generatePolls() {
+    if (this.pollSelectedTitles.length < 2) {
+      this.toast('Select at least 2 titles', 'warning');
+      return;
+    }
+
+    const question = document.getElementById('poll-question-input')?.value || 'Which title would you click?';
+    const titles = this.pollSelectedTitles;
+    const labels = ['A', 'B', 'C', 'D'];
+
+    // Generate Twitter/X poll
+    const twitterPoll = this.generateTwitterPoll(question, titles, labels);
+    document.getElementById('twitter-poll-preview').textContent = twitterPoll;
+
+    // Generate YouTube Community poll
+    const youtubePoll = this.generateYouTubePoll(question, titles, labels);
+    document.getElementById('youtube-poll-preview').textContent = youtubePoll;
+
+    // Generate Discord poll
+    const discordPoll = this.generateDiscordPoll(question, titles, labels);
+    document.getElementById('discord-poll-preview').textContent = discordPoll;
+
+    // Generate Generic poll
+    const genericPoll = this.generateGenericPoll(question, titles, labels);
+    document.getElementById('generic-poll-preview').textContent = genericPoll;
+
+    // Show results
+    document.getElementById('poll-results').classList.remove('hidden');
+
+    // Track achievement
+    window.achievementTracker?.track('pollGenerated');
+
+    this.toast('Polls generated!', 'success');
+  }
+
+  generateTwitterPoll(question, titles, labels) {
+    // Twitter polls: Question in tweet, options in poll UI
+    // Max 280 chars for tweet, 25 chars per option (4 options max)
+    let tweet = `${question}\n\nHelp me pick the best title for my next video! 👇`;
+    
+    // Twitter poll options need to be short, so we use labels + truncated titles
+    const options = titles.map((t, i) => {
+      const truncated = t.length > 22 ? t.substring(0, 19) + '...' : t;
+      return `${labels[i]}: ${truncated}`;
+    });
+
+    return `📝 TWEET:\n${tweet}\n\n📊 POLL OPTIONS:\n${options.map((o, i) => `Option ${i + 1}: "${o}"`).join('\n')}\n\n💡 Full titles in thread:\n${titles.map((t, i) => `${labels[i]}: ${t}`).join('\n')}`;
+  }
+
+  generateYouTubePoll(question, titles, labels) {
+    // YouTube Community posts support longer text
+    let post = `🎬 TITLE POLL - Help me decide!\n\n${question}\n\n`;
+    post += titles.map((t, i) => `${labels[i]}. ${t}`).join('\n\n');
+    post += '\n\n👇 Vote in the poll below and let me know why in the comments!';
+    post += '\n\n#youtube #poll #content';
+    
+    return post;
+  }
+
+  generateDiscordPoll(question, titles, labels) {
+    // Discord's native /poll command format
+    let poll = `/poll question: ${question}\n`;
+    titles.forEach((t, i) => {
+      poll += `answer${i + 1}: ${labels[i]}. ${t}\n`;
+    });
+    poll += `duration: 24\nmultiple: false`;
+    
+    // Also provide emoji-based alternative
+    const emojis = ['🅰️', '🅱️', '©️', '🇩'];
+    let emojiPoll = `📊 **${question}**\n\n`;
+    emojiPoll += titles.map((t, i) => `${emojis[i] || labels[i]} ${t}`).join('\n');
+    emojiPoll += '\n\nReact with your choice!';
+    
+    return `📋 DISCORD /POLL COMMAND:\n${poll}\n\n📋 EMOJI REACTION ALTERNATIVE:\n${emojiPoll}`;
+  }
+
+  generateGenericPoll(question, titles, labels) {
+    // Simple format that works anywhere
+    let poll = `📊 POLL: ${question}\n\n`;
+    poll += titles.map((t, i) => `${labels[i]}. ${t}`).join('\n');
+    poll += '\n\nReply with A, B, C, or D to vote!';
+    
+    return poll;
+  }
+
   async loadTrackedChannels() {
     try {
       const res = await fetch('/api/channels/tracked');
@@ -24807,6 +25137,7 @@ window.addEventListener('appinstalled', () => {
     { id: 'compare_stack_used', name: 'Title Collector', desc: 'Add titles to the compare stack', icon: '📊', points: 10, rarity: 'common', category: 'explorer', check: (d) => d.compareStackUsed >= 1 },
     { id: 'compare_stack_5', name: 'Comparison Pro', desc: 'Collect 5+ titles in compare stack', icon: '📊', points: 20, rarity: 'uncommon', category: 'explorer', check: (d) => d.compareStack5 >= 1 },
     { id: 'compare_stack_scored', name: 'Stack Scorer', desc: 'Score all titles in a compare stack', icon: '✨', points: 25, rarity: 'uncommon', category: 'explorer', check: (d) => d.compareStackScored >= 1 },
+    { id: 'poll_generated', name: 'Crowd Sourcer', desc: 'Generate an audience poll for title feedback', icon: '📊', points: 15, rarity: 'common', category: 'explorer', check: (d) => d.pollsGenerated >= 1 },
     
     // Challenge achievements
     { id: 'challenge_first', name: 'Challenger', desc: 'Complete your first daily challenge', icon: '🎯', points: 15, rarity: 'common', category: 'challenges', check: (d) => d.challengesCompleted >= 1 },
@@ -25342,6 +25673,25 @@ window.addEventListener('appinstalled', () => {
       achievementData.stats.featuresUsedInSession = sessionFeatures.size;
       saveData();
       checkAchievements();
+    },
+    
+    trackPollGenerated: function() {
+      achievementData.stats.pollsGenerated = (achievementData.stats.pollsGenerated || 0) + 1;
+      sessionFeatures.add('poll_generator');
+      achievementData.stats.featuresUsedInSession = sessionFeatures.size;
+      saveData();
+      checkAchievements();
+    },
+    
+    // Generic track method for simple events
+    track: function(eventName) {
+      if (eventName === 'pollGenerated') {
+        this.trackPollGenerated();
+      } else if (eventName === 'weeklyReportViewed') {
+        sessionFeatures.add('weekly_report');
+        achievementData.stats.featuresUsedInSession = sessionFeatures.size;
+        saveData();
+      }
     }
   };
   

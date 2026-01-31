@@ -4179,6 +4179,134 @@
             </div>
           </div>
 
+          <!-- Audience Poll Generator -->
+          <div id="poll-generator-section" class="poll-generator-section">
+            <div class="poll-generator-header" id="poll-generator-toggle">
+              <div class="poll-generator-title-row">
+                <span class="poll-icon">📊</span>
+                <h3>Audience Poll Generator</h3>
+                <span class="poll-badge" id="poll-titles-count">0 titles</span>
+              </div>
+              <span class="poll-toggle-arrow">▼</span>
+            </div>
+            
+            <div id="poll-generator-content" class="poll-generator-content hidden">
+              <p class="poll-intro">Generate ready-to-post polls to get real audience feedback on your title options. Select titles from your history or enter them manually.</p>
+              
+              <div class="poll-source-section">
+                <div class="poll-source-tabs">
+                  <button class="poll-source-tab active" data-source="manual">✏️ Manual Entry</button>
+                  <button class="poll-source-tab" data-source="history">📜 From History</button>
+                  <button class="poll-source-tab" data-source="swipe">📚 From Swipe File</button>
+                </div>
+                
+                <div id="poll-source-manual" class="poll-source-content active">
+                  <div class="poll-manual-inputs">
+                    <div class="poll-input-row">
+                      <span class="poll-option-label">A</span>
+                      <input type="text" class="poll-title-input" id="poll-title-1" placeholder="Enter first title option...">
+                    </div>
+                    <div class="poll-input-row">
+                      <span class="poll-option-label">B</span>
+                      <input type="text" class="poll-title-input" id="poll-title-2" placeholder="Enter second title option...">
+                    </div>
+                    <div class="poll-input-row">
+                      <span class="poll-option-label">C</span>
+                      <input type="text" class="poll-title-input" id="poll-title-3" placeholder="Optional third option...">
+                    </div>
+                    <div class="poll-input-row">
+                      <span class="poll-option-label">D</span>
+                      <input type="text" class="poll-title-input" id="poll-title-4" placeholder="Optional fourth option...">
+                    </div>
+                  </div>
+                  <button id="poll-add-from-current" class="btn secondary btn-small" title="Add the currently scored title">+ Add Current Title</button>
+                </div>
+                
+                <div id="poll-source-history" class="poll-source-content hidden">
+                  <p class="poll-source-hint">Select 2-4 titles from your recent history:</p>
+                  <div id="poll-history-list" class="poll-selection-list">
+                    <!-- Populated by JS -->
+                  </div>
+                </div>
+                
+                <div id="poll-source-swipe" class="poll-source-content hidden">
+                  <p class="poll-source-hint">Select 2-4 titles from your Swipe File:</p>
+                  <div id="poll-swipe-list" class="poll-selection-list">
+                    <!-- Populated by JS -->
+                  </div>
+                </div>
+              </div>
+              
+              <div class="poll-selected-summary" id="poll-selected-summary">
+                <span class="selected-count"><strong id="poll-selected-count">0</strong>/4 titles selected</span>
+                <button id="poll-clear-selection" class="btn-link">Clear all</button>
+              </div>
+              
+              <div class="poll-question-section">
+                <label for="poll-question-input">Poll Question:</label>
+                <input type="text" id="poll-question-input" class="poll-question-input" placeholder="Which title would you click on?" value="Which title would make you click? 🤔">
+              </div>
+              
+              <div class="poll-generate-actions">
+                <button id="generate-poll-btn" class="btn primary" disabled>
+                  <span class="btn-text">Generate Polls</span>
+                </button>
+              </div>
+              
+              <div id="poll-results" class="poll-results hidden">
+                <div class="poll-platform-tabs">
+                  <button class="poll-platform-tab active" data-platform="twitter">🐦 Twitter/X</button>
+                  <button class="poll-platform-tab" data-platform="youtube">▶️ YouTube</button>
+                  <button class="poll-platform-tab" data-platform="discord">💬 Discord</button>
+                  <button class="poll-platform-tab" data-platform="generic">📝 Generic</button>
+                </div>
+                
+                <div class="poll-output-area">
+                  <div id="poll-output-twitter" class="poll-output active">
+                    <div class="poll-output-header">
+                      <span class="platform-label">🐦 Twitter/X Poll</span>
+                      <span class="platform-limits">Max 280 chars per option</span>
+                    </div>
+                    <div class="poll-output-preview" id="twitter-poll-preview"></div>
+                    <button class="btn primary poll-copy-btn" data-platform="twitter">📋 Copy to Clipboard</button>
+                  </div>
+                  
+                  <div id="poll-output-youtube" class="poll-output hidden">
+                    <div class="poll-output-header">
+                      <span class="platform-label">▶️ YouTube Community Poll</span>
+                      <span class="platform-limits">Formatted for YouTube Community</span>
+                    </div>
+                    <div class="poll-output-preview" id="youtube-poll-preview"></div>
+                    <button class="btn primary poll-copy-btn" data-platform="youtube">📋 Copy to Clipboard</button>
+                  </div>
+                  
+                  <div id="poll-output-discord" class="poll-output hidden">
+                    <div class="poll-output-header">
+                      <span class="platform-label">💬 Discord Poll</span>
+                      <span class="platform-limits">Uses Discord poll format with /poll</span>
+                    </div>
+                    <div class="poll-output-preview" id="discord-poll-preview"></div>
+                    <button class="btn primary poll-copy-btn" data-platform="discord">📋 Copy to Clipboard</button>
+                  </div>
+                  
+                  <div id="poll-output-generic" class="poll-output hidden">
+                    <div class="poll-output-header">
+                      <span class="platform-label">📝 Generic Poll</span>
+                      <span class="platform-limits">Simple format for any platform</span>
+                    </div>
+                    <div class="poll-output-preview" id="generic-poll-preview"></div>
+                    <button class="btn primary poll-copy-btn" data-platform="generic">📋 Copy to Clipboard</button>
+                  </div>
+                </div>
+                
+                <div class="poll-tips">
+                  <span class="tip-icon">💡</span>
+                  <span class="tip-text">Pro tip: Post your poll when your audience is most active. Check the Peak Publishing Times analyzer for insights!</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
           <!-- Score History -->
           <div id="history" class="history-section">
             <div class="section-header">
