@@ -18172,6 +18172,328 @@ app.post('/api/archive/auto-save', express.json(), async (req, res) => {
   }
 });
 
+// ============================================
+// TITLE DNA EXTRACTOR
+// ============================================
+// Reverse-engineer any successful title into a reusable template formula
+
+app.post('/api/extract-dna', express.json(), (req, res) => {
+  try {
+    const { title } = req.body;
+    
+    if (!title || typeof title !== 'string' || title.trim().length < 5) {
+      return res.status(400).json({ error: 'Title string (min 5 chars) required' });
+    }
+    
+    const cleanTitle = title.trim();
+    
+    // Word classification dictionaries
+    const emotionWords = ['secret', 'shocking', 'amazing', 'insane', 'incredible', 'unbelievable', 'crazy', 'mind-blowing', 'epic', 'ultimate', 'life-changing', 'game-changing', 'powerful', 'dangerous', 'scary', 'terrifying', 'beautiful', 'stunning', 'perfect', 'worst', 'best', 'simple', 'easy', 'hard', 'impossible', 'free', 'cheap', 'expensive', 'hidden', 'unknown', 'forgotten', 'controversial', 'banned', 'illegal', 'weird', 'strange', 'bizarre', 'genius', 'stupid', 'smart', 'dumb', 'honest', 'brutal', 'real', 'fake', 'toxic', 'healthy', 'rich', 'broke', 'poor', 'luxury'];
+    const actionWords = ['tried', 'tested', 'made', 'built', 'created', 'bought', 'sold', 'started', 'quit', 'stopped', 'survived', 'lived', 'spent', 'invested', 'lost', 'found', 'discovered', 'learned', 'taught', 'showed', 'revealed', 'exposed', 'explained', 'compared', 'reviewed', 'ranked', 'rated', 'transformed', 'changed', 'fixed', 'broke', 'destroyed', 'saved', 'ruined', 'won', 'failed', 'succeeded'];
+    const outcomeWords = ['changed', 'transformed', 'discovered', 'learned', 'happened', 'worked', 'failed', 'succeeded', 'improved', 'ruined', 'saved', 'destroyed', 'won', 'lost', 'achieved', 'unlocked', 'revealed', 'became', 'turned', 'went'];
+    const qualifierWords = ['easy', 'simple', 'quick', 'fast', 'slow', 'hard', 'difficult', 'ultimate', 'complete', 'full', 'total', 'entire', 'whole', 'real', 'actual', 'honest', 'brutal', 'raw', 'unfiltered', 'detailed', 'step-by-step', 'beginner', 'advanced', 'pro', 'expert', 'basic', 'essential', 'important', 'critical', 'massive', 'huge', 'tiny', 'small', 'big', 'little', 'new', 'old', 'modern', 'ancient', 'latest', 'current', 'updated', 'fresh'];
+    const contrastWords = ['vs', 'versus', 'or', 'better', 'worse', 'than', 'without', 'instead', 'not', 'but', 'however', 'actually', 'really'];
+    const timePatterns = [
+      { regex: /(\d+)\s*(hours?|hrs?)/i, type: 'HOURS' },
+      { regex: /(\d+)\s*(days?)/i, type: 'DAYS' },
+      { regex: /(\d+)\s*(weeks?|wks?)/i, type: 'WEEKS' },
+      { regex: /(\d+)\s*(months?|mos?)/i, type: 'MONTHS' },
+      { regex: /(\d+)\s*(years?|yrs?)/i, type: 'YEARS' },
+      { regex: /(\d+)\s*(minutes?|mins?)/i, type: 'MINUTES' },
+      { regex: /(\d+)\s*(seconds?|secs?)/i, type: 'SECONDS' }
+    ];
+    
+    // Analyze title structure
+    const words = cleanTitle.split(/\s+/);
+    const templateParts = [];
+    const detectedSlots = [];
+    let structure = '';
+    
+    // Classify each word/phrase
+    for (let i = 0; i < words.length; i++) {
+      const word = words[i];
+      const lowerWord = word.toLowerCase().replace(/[^\w]/g, '');
+      const originalWord = word;
+      
+      // Check for numbers
+      const numberMatch = word.match(/^[\$€£]?(\d+(?:,\d{3})*(?:\.\d+)?)[KkMmBb%]?$/);
+      if (numberMatch) {
+        templateParts.push({ type: 'NUMBER', original: word, placeholder: '[NUMBER]' });
+        detectedSlots.push({ type: 'NUMBER', value: word, position: i });
+        structure += '[N]';
+        continue;
+      }
+      
+      // Check for timeframe patterns
+      let isTimeframe = false;
+      for (const tp of timePatterns) {
+        const combined = words.slice(i, i + 2).join(' ');
+        if (tp.regex.test(combined)) {
+          const match = combined.match(tp.regex);
+          templateParts.push({ type: 'TIMEFRAME', original: match[0], placeholder: `[TIMEFRAME]` });
+          detectedSlots.push({ type: 'TIMEFRAME', subtype: tp.type, value: match[0], position: i });
+          structure += '[T]';
+          isTimeframe = true;
+          if (words[i + 1] && tp.regex.test(combined)) i++; // Skip next word if it's part of timeframe
+          break;
+        }
+      }
+      if (isTimeframe) continue;
+      
+      // Check for emotion/power words
+      if (emotionWords.includes(lowerWord)) {
+        templateParts.push({ type: 'EMOTION', original: word, placeholder: '[EMOTION]' });
+        detectedSlots.push({ type: 'EMOTION', value: word, position: i });
+        structure += '[E]';
+        continue;
+      }
+      
+      // Check for action words
+      if (actionWords.includes(lowerWord)) {
+        templateParts.push({ type: 'ACTION', original: word, placeholder: '[ACTION]' });
+        detectedSlots.push({ type: 'ACTION', value: word, position: i });
+        structure += '[A]';
+        continue;
+      }
+      
+      // Check for outcome words
+      if (outcomeWords.includes(lowerWord)) {
+        templateParts.push({ type: 'OUTCOME', original: word, placeholder: '[OUTCOME]' });
+        detectedSlots.push({ type: 'OUTCOME', value: word, position: i });
+        structure += '[O]';
+        continue;
+      }
+      
+      // Check for qualifier words
+      if (qualifierWords.includes(lowerWord)) {
+        templateParts.push({ type: 'QUALIFIER', original: word, placeholder: '[QUALIFIER]' });
+        detectedSlots.push({ type: 'QUALIFIER', value: word, position: i });
+        structure += '[Q]';
+        continue;
+      }
+      
+      // Check for contrast words
+      if (contrastWords.includes(lowerWord)) {
+        templateParts.push({ type: 'CONTRAST', original: word, placeholder: '[CONTRAST]' });
+        detectedSlots.push({ type: 'CONTRAST', value: word, position: i });
+        structure += '[C]';
+        continue;
+      }
+      
+      // Check for pronouns (keep as-is for structure)
+      if (['i', 'my', 'me', 'we', 'our', 'you', 'your', 'he', 'she', 'they', 'it', 'this', 'that', 'these', 'those'].includes(lowerWord)) {
+        templateParts.push({ type: 'FIXED', original: word, placeholder: word });
+        structure += word.toLowerCase();
+        continue;
+      }
+      
+      // Check for common connectors (keep as-is)
+      if (['the', 'a', 'an', 'to', 'of', 'in', 'on', 'at', 'for', 'with', 'from', 'by', 'and', 'is', 'are', 'was', 'were', 'be', 'been', 'being', 'have', 'has', 'had', 'do', 'does', 'did', 'will', 'would', 'could', 'should', 'can', 'may', 'might', 'must', 'so', 'if', 'then', 'when', 'where', 'what', 'why', 'how', 'who', 'which'].includes(lowerWord)) {
+        templateParts.push({ type: 'CONNECTOR', original: word, placeholder: word });
+        structure += word.toLowerCase() + ' ';
+        continue;
+      }
+      
+      // Check for punctuation-only
+      if (/^[^\w]+$/.test(word)) {
+        templateParts.push({ type: 'PUNCTUATION', original: word, placeholder: word });
+        structure += word;
+        continue;
+      }
+      
+      // Otherwise it's likely a topic word
+      templateParts.push({ type: 'TOPIC', original: word, placeholder: '[TOPIC]' });
+      detectedSlots.push({ type: 'TOPIC', value: word, position: i });
+      structure += '[TOPIC]';
+    }
+    
+    // Build the template string
+    let template = '';
+    let lastType = null;
+    let topicCount = 0;
+    
+    for (const part of templateParts) {
+      if (part.type === 'TOPIC') {
+        topicCount++;
+        if (topicCount === 1) {
+          template += '[TOPIC] ';
+        } else if (lastType !== 'TOPIC') {
+          template += '[TOPIC] ';
+        }
+      } else {
+        template += part.placeholder + ' ';
+      }
+      lastType = part.type;
+    }
+    template = template.trim().replace(/\s+/g, ' ');
+    
+    // Determine structure type
+    let structureType = 'Statement';
+    const lowerTitle = cleanTitle.toLowerCase();
+    if (/\?$/.test(cleanTitle)) structureType = 'Question';
+    else if (/^how\s+(to|i)/i.test(cleanTitle)) structureType = 'How-To';
+    else if (/^\d+\s/.test(cleanTitle) || /\b\d+\s+(ways|tips|tricks|reasons|things|steps|secrets|mistakes)/i.test(cleanTitle)) structureType = 'Listicle';
+    else if (/^(i|my)\s/i.test(cleanTitle) || /\bi\s+(tried|tested|spent|bought|made|built)/i.test(cleanTitle)) structureType = 'Story';
+    else if (/\bvs\.?\b|\bversus\b/i.test(cleanTitle)) structureType = 'Comparison';
+    else if (/\b(revealed?|secret|truth|exposed?)\b/i.test(cleanTitle)) structureType = 'Reveal';
+    else if (/\bchallenge\b/i.test(cleanTitle)) structureType = 'Challenge';
+    else if (/\breview\b/i.test(cleanTitle)) structureType = 'Review';
+    else if (/\breaction\b/i.test(cleanTitle)) structureType = 'Reaction';
+    else if (/^why\b/i.test(cleanTitle)) structureType = 'Why';
+    else if (/^what\b/i.test(cleanTitle)) structureType = 'What';
+    
+    // Detect psychological triggers
+    const triggers = [];
+    if (/\bsecret\b|\brevealed?\b|\btruth\b|\bhidden\b/i.test(cleanTitle)) triggers.push({ name: 'Curiosity', icon: '🔍', desc: 'Creates desire to know hidden information' });
+    if (/\bnow\b|\btoday\b|\bstop\b|\burgent\b|\blimited\b|\bonly\b/i.test(cleanTitle)) triggers.push({ name: 'Urgency/FOMO', icon: '⏰', desc: 'Fear of missing out on time-sensitive info' });
+    if (/\bmillion\b|\bviews\b|\beveryone\b|\bviral\b|\bfamous\b/i.test(cleanTitle)) triggers.push({ name: 'Social Proof', icon: '👥', desc: 'Others validate the content value' });
+    if (/\d+/.test(cleanTitle)) triggers.push({ name: 'Specificity', icon: '🎯', desc: 'Concrete numbers build credibility' });
+    if (/\?$/.test(cleanTitle)) triggers.push({ name: 'Open Loop', icon: '❓', desc: 'Question creates need for closure' });
+    if (/\bfree\b|\bwithout\b|\bno\s+(cost|money|paying)/i.test(cleanTitle)) triggers.push({ name: 'Value Promise', icon: '💰', desc: 'Promises benefit without cost' });
+    if (/\bshocking\b|\bunbelievable\b|\bcrazy\b|\binsane\b/i.test(cleanTitle)) triggers.push({ name: 'Surprise', icon: '😮', desc: 'Unexpected content hooks attention' });
+    if (/\bwarning\b|\bdanger\b|\bmistake\b|\bwrong\b|\bstop\b/i.test(cleanTitle)) triggers.push({ name: 'Fear/Avoidance', icon: '⚠️', desc: 'Avoid negative outcomes' });
+    if (/\bi\s|\bmy\b/i.test(cleanTitle)) triggers.push({ name: 'Personal Story', icon: '📖', desc: 'Personal narrative builds connection' });
+    if (/\bhow\s+to\b/i.test(cleanTitle)) triggers.push({ name: 'Utility', icon: '🛠️', desc: 'Promises practical value' });
+    if (/\bbest\b|\bultimate\b|\btop\b|\b#1\b/i.test(cleanTitle)) triggers.push({ name: 'Authority', icon: '👑', desc: 'Claims definitive expertise' });
+    if (/\bvs\.?\b|\bversus\b|\bbetter\s+than\b/i.test(cleanTitle)) triggers.push({ name: 'Comparison', icon: '⚖️', desc: 'Helps decision-making' });
+    
+    // Determine emotional tone
+    let emotionalTone = 'Neutral';
+    let toneIcon = '😐';
+    if (/\bexcited?\b|\bamazing\b|\bincredible\b|\bawesome\b|\bepic\b/i.test(cleanTitle)) { emotionalTone = 'Excitement'; toneIcon = '🤩'; }
+    else if (/\bshock\b|\bsurpris\b|\bunbelievable\b|\bcrazy\b/i.test(cleanTitle)) { emotionalTone = 'Surprise'; toneIcon = '😲'; }
+    else if (/\bcontrover\b|\bwrong\b|\blie\b|\btruth\b|\bexpos/i.test(cleanTitle)) { emotionalTone = 'Controversy'; toneIcon = '🔥'; }
+    else if (/\bsad\b|\bheart\b|\bemotional\b|\bcrying\b/i.test(cleanTitle)) { emotionalTone = 'Emotional'; toneIcon = '😢'; }
+    else if (/\bfunny\b|\bhilarious\b|\blol\b|\bcomedy\b/i.test(cleanTitle)) { emotionalTone = 'Humor'; toneIcon = '😂'; }
+    else if (/\bscar\b|\bterr\b|\bdanger\b|\bwarning\b/i.test(cleanTitle)) { emotionalTone = 'Fear'; toneIcon = '😨'; }
+    else if (/\bhow\s+to\b|\btutorial\b|\bguide\b|\blearn\b/i.test(cleanTitle)) { emotionalTone = 'Educational'; toneIcon = '🎓'; }
+    else if (/\brelax\b|\bcalm\b|\bpeace\b|\bsatisf/i.test(cleanTitle)) { emotionalTone = 'Calm'; toneIcon = '😌'; }
+    
+    // Length profile
+    const charCount = cleanTitle.length;
+    let lengthProfile = 'Medium';
+    if (charCount < 40) lengthProfile = 'Short';
+    else if (charCount > 70) lengthProfile = 'Long';
+    
+    // Opening pattern
+    let openingPattern = 'Standard';
+    const firstWord = words[0]?.toLowerCase() || '';
+    const firstTwo = words.slice(0, 2).join(' ').toLowerCase();
+    if (/^how\s+(to|i)/i.test(firstTwo)) openingPattern = 'How-To Hook';
+    else if (/^why\b/i.test(firstWord)) openingPattern = 'Why Hook';
+    else if (/^what\b/i.test(firstWord)) openingPattern = 'What Hook';
+    else if (/^i\b/i.test(firstWord)) openingPattern = 'Personal Hook';
+    else if (/^\d+/.test(firstWord)) openingPattern = 'Number Hook';
+    else if (/^the\b/i.test(firstWord)) openingPattern = 'Definitive Article';
+    else if (/^this\b/i.test(firstWord)) openingPattern = 'This Hook';
+    else if (/^stop\b|^don't\b|^never\b|^warning\b/i.test(firstWord)) openingPattern = 'Warning Hook';
+    else if (/^you\b/i.test(firstWord)) openingPattern = 'Direct Address';
+    
+    // Generate example variations using the template
+    const variations = generateDNAVariations(template, structureType, detectedSlots);
+    
+    // DNA Profile
+    const dnaProfile = {
+      structureType,
+      triggers,
+      emotionalTone: { name: emotionalTone, icon: toneIcon },
+      lengthProfile,
+      openingPattern,
+      hasEmoji: /[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/u.test(cleanTitle),
+      hasBrackets: /[\[\(]/.test(cleanTitle),
+      hasQuestion: /\?/.test(cleanTitle),
+      hasNumber: /\d/.test(cleanTitle),
+      wordCount: words.length,
+      charCount
+    };
+    
+    res.json({
+      original: cleanTitle,
+      template,
+      templateParts,
+      detectedSlots,
+      dnaProfile,
+      variations,
+      slotSummary: summarizeSlots(detectedSlots)
+    });
+    
+  } catch (error) {
+    console.error('DNA extraction error:', error);
+    res.status(500).json({ error: 'Failed to extract title DNA' });
+  }
+});
+
+// Helper: Generate variations using extracted template
+function generateDNAVariations(template, structureType, slots) {
+  const variations = [];
+  
+  // Topic replacements based on structure type
+  const topicSets = {
+    'How-To': [
+      { topic: 'Edit Videos', extras: { number: '5', timeframe: '10 Minutes' } },
+      { topic: 'Start a Business', extras: { number: '7', timeframe: '30 Days' } },
+      { topic: 'Learn Any Skill', extras: { number: '3', timeframe: '1 Week' } }
+    ],
+    'Listicle': [
+      { topic: 'Productivity Hacks', extras: { number: '10', emotion: 'Simple' } },
+      { topic: 'Money Mistakes', extras: { number: '7', emotion: 'Costly' } },
+      { topic: 'Life Lessons', extras: { number: '5', emotion: 'Brutal' } }
+    ],
+    'Story': [
+      { topic: 'Starting a YouTube Channel', extras: { timeframe: '30 Days', action: 'Tried', outcome: 'Happened' } },
+      { topic: 'Living Without Social Media', extras: { timeframe: '1 Year', action: 'Quit', outcome: 'Changed' } },
+      { topic: 'a New Diet', extras: { timeframe: '90 Days', action: 'Tested', outcome: 'Learned' } }
+    ],
+    'Question': [
+      { topic: 'This Strategy', extras: { emotion: 'Actually' } },
+      { topic: 'AI', extras: { emotion: 'Really' } },
+      { topic: 'This Trend', extras: { emotion: 'Worth It' } }
+    ],
+    'default': [
+      { topic: 'YouTube Growth', extras: { number: '5', emotion: 'Secret' } },
+      { topic: 'Side Hustle Ideas', extras: { number: '7', emotion: 'Easy' } },
+      { topic: 'Daily Habits', extras: { number: '3', emotion: 'Powerful' } }
+    ]
+  };
+  
+  const topics = topicSets[structureType] || topicSets['default'];
+  
+  topics.forEach(({ topic, extras }) => {
+    let variation = template;
+    variation = variation.replace(/\[TOPIC\]/gi, topic);
+    if (extras.number) variation = variation.replace(/\[NUMBER\]/gi, extras.number);
+    if (extras.timeframe) variation = variation.replace(/\[TIMEFRAME\]/gi, extras.timeframe);
+    if (extras.emotion) variation = variation.replace(/\[EMOTION\]/gi, extras.emotion);
+    if (extras.action) variation = variation.replace(/\[ACTION\]/gi, extras.action);
+    if (extras.outcome) variation = variation.replace(/\[OUTCOME\]/gi, extras.outcome);
+    if (extras.qualifier) variation = variation.replace(/\[QUALIFIER\]/gi, extras.qualifier);
+    
+    // Clean up any remaining placeholders
+    variation = variation.replace(/\[(NUMBER|TOPIC|EMOTION|ACTION|OUTCOME|TIMEFRAME|QUALIFIER|CONTRAST)\]/gi, '___');
+    
+    if (variation !== template && !variation.includes('___')) {
+      variations.push(variation.trim());
+    }
+  });
+  
+  return variations.slice(0, 3);
+}
+
+// Helper: Summarize detected slots
+function summarizeSlots(slots) {
+  const summary = {};
+  slots.forEach(slot => {
+    if (!summary[slot.type]) {
+      summary[slot.type] = { count: 0, examples: [] };
+    }
+    summary[slot.type].count++;
+    if (!summary[slot.type].examples.includes(slot.value)) {
+      summary[slot.type].examples.push(slot.value);
+    }
+  });
+  return summary;
+}
+
 // Serve the dashboard
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));

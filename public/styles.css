@@ -43053,3 +43053,427 @@ body.dark-mode .search-result-item.selected {
     justify-content: center;
   }
 }
+
+/* ============================================
+   TITLE DNA EXTRACTOR
+   ============================================ */
+
+.dna-modal .modal-header.dna-header {
+  background: linear-gradient(135deg, #8b5cf6, #a855f7);
+}
+
+.dna-extractor-modal {
+  max-width: 700px;
+  width: 95%;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.dna-content {
+  padding: 20px;
+}
+
+.dna-results {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.dna-section {
+  background: var(--card-bg);
+  border-radius: 10px;
+  padding: 16px;
+  border: 1px solid var(--border-color);
+}
+
+.dna-section h4 {
+  margin: 0 0 12px 0;
+  font-size: 1rem;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Original Title */
+.dna-original {
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.1), rgba(168, 85, 247, 0.1));
+  border-color: rgba(139, 92, 246, 0.3);
+}
+
+.original-title {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  padding: 10px 14px;
+  background: var(--bg-secondary);
+  border-radius: 8px;
+  font-style: italic;
+}
+
+/* Template Section */
+.dna-template-section {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.05), rgba(6, 182, 212, 0.05));
+  border-color: rgba(16, 185, 129, 0.3);
+}
+
+.dna-template-viz {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 12px;
+  background: var(--bg-secondary);
+  border-radius: 8px;
+  margin-bottom: 12px;
+}
+
+.dna-word {
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 0.9rem;
+}
+
+.dna-word.dna-fixed {
+  color: var(--text-secondary);
+}
+
+.dna-slot {
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 2px solid;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  cursor: help;
+  transition: transform 0.2s;
+}
+
+.dna-slot:hover {
+  transform: scale(1.05);
+}
+
+.slot-original {
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.slot-type {
+  font-size: 0.65rem;
+  opacity: 0.8;
+  font-weight: 500;
+}
+
+.template-string {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--bg-secondary);
+  padding: 10px 14px;
+  border-radius: 8px;
+  border: 1px dashed var(--border-color);
+}
+
+.template-string code {
+  flex: 1;
+  font-family: 'SF Mono', Monaco, monospace;
+  font-size: 0.85rem;
+  color: #8b5cf6;
+  word-break: break-all;
+}
+
+.btn-copy-template {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 1rem;
+  padding: 4px;
+  opacity: 0.6;
+  transition: opacity 0.2s;
+}
+
+.btn-copy-template:hover {
+  opacity: 1;
+}
+
+/* DNA Profile */
+.dna-profile {
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.05), rgba(139, 92, 246, 0.05));
+}
+
+.profile-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+}
+
+.profile-item {
+  background: var(--bg-secondary);
+  padding: 10px 12px;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.profile-label {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.profile-value {
+  font-weight: 600;
+  color: var(--text-primary);
+  font-size: 0.9rem;
+}
+
+.structure-badge {
+  background: linear-gradient(135deg, #8b5cf6, #a855f7);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* Slots Grid */
+.slots-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.slot-summary-item {
+  background: var(--bg-secondary);
+  padding: 10px 12px;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.slot-summary-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.slot-type-badge {
+  color: white;
+  font-size: 0.7rem;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-weight: 600;
+}
+
+.slot-count {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.slot-examples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.slot-example {
+  background: var(--card-bg);
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 0.8rem;
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+.slot-desc {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  font-style: italic;
+}
+
+/* Triggers */
+.triggers-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.dna-trigger {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 10px 12px;
+  background: var(--bg-secondary);
+  border-radius: 8px;
+}
+
+.trigger-icon {
+  font-size: 1.5rem;
+  flex-shrink: 0;
+}
+
+.trigger-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.trigger-name {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.trigger-desc {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.no-triggers, .no-variations, .no-slots {
+  color: var(--text-secondary);
+  font-style: italic;
+  text-align: center;
+  padding: 10px;
+}
+
+/* Variations */
+.dna-variations {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.05), rgba(249, 115, 22, 0.05));
+  border-color: rgba(245, 158, 11, 0.3);
+}
+
+.variations-hint {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  margin-bottom: 12px;
+}
+
+.variations-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dna-variation {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: var(--bg-secondary);
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+}
+
+.variation-number {
+  width: 24px;
+  height: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #f59e0b, #fb923c);
+  color: white;
+  border-radius: 50%;
+  font-size: 0.75rem;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.variation-text {
+  flex: 1;
+  color: var(--text-primary);
+  font-size: 0.9rem;
+}
+
+.variation-actions {
+  display: flex;
+  gap: 4px;
+}
+
+.btn-use-variation, .btn-copy-variation {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 1rem;
+  padding: 4px 6px;
+  border-radius: 4px;
+  opacity: 0.6;
+  transition: all 0.2s;
+}
+
+.btn-use-variation:hover, .btn-copy-variation:hover {
+  opacity: 1;
+  background: var(--card-bg);
+}
+
+/* Actions */
+.dna-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: center;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-color);
+}
+
+.dna-actions .btn {
+  padding: 10px 20px;
+}
+
+.dna-actions .btn.primary {
+  background: linear-gradient(135deg, #8b5cf6, #a855f7);
+}
+
+.dna-actions .btn.primary:hover {
+  background: linear-gradient(135deg, #7c3aed, #9333ea);
+}
+
+/* DNA Button on Video Cards */
+.btn-extract-dna {
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.2), rgba(168, 85, 247, 0.2));
+  border: none;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: 4px;
+  font-size: 0.9rem;
+  opacity: 0.7;
+  transition: all 0.2s;
+}
+
+.btn-extract-dna:hover {
+  opacity: 1;
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.4), rgba(168, 85, 247, 0.4));
+  transform: scale(1.1);
+}
+
+/* Mobile Responsive */
+@media (max-width: 768px) {
+  .dna-extractor-modal {
+    max-height: 95vh;
+  }
+  
+  .profile-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  
+  .dna-variation {
+    flex-wrap: wrap;
+  }
+  
+  .variation-text {
+    order: 2;
+    flex-basis: 100%;
+    margin-top: 6px;
+  }
+  
+  .variation-actions {
+    order: 1;
+  }
+  
+  .dna-actions {
+    flex-direction: column;
+  }
+  
+  .dna-actions .btn {
+    width: 100%;
+  }
+}

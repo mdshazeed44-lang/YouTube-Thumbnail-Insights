@@ -1796,6 +1796,7 @@ ${tips}
       { id: 'tool-test-audience', name: 'Test Audience', desc: 'See how different viewer personas react to your title', icon: '👥', category: 'Quick Tools', action: () => { this.switchTab('scorer'); this.scrollToSection('test-audience-section'); if (this.lastScoreResult) { this.fetchTestAudience(document.getElementById('title-input')?.value); } } },
       { id: 'tool-focus-mode', name: 'Focus Mode', desc: 'Distraction-free zen writing mode for crafting titles', icon: '🧘', category: 'Quick Tools', shortcut: ['⌘', '⇧', 'F'], action: () => this.openFocusMode() },
       { id: 'tool-clipboard-history', name: 'Clipboard History', desc: 'View and reuse recently copied titles', icon: '📋', category: 'Quick Tools', shortcut: ['⌘', '⇧', 'V'], action: () => { const w = document.getElementById('clipboard-history-widget'); if (w) { w.classList.remove('collapsed'); w.classList.add('expanded'); } } },
+      { id: 'tool-extract-dna', name: 'Extract Title DNA', desc: 'Reverse-engineer any title into a reusable template formula', icon: '🧬', category: 'Quick Tools', action: () => { const title = document.getElementById('title-input')?.value; if (title && title.length >= 5) { this.extractTitleDNA(title); } else { this.toast('Enter a title first (min 5 chars)', 'error'); } } },
     ];
     
     // Setup event listeners
@@ -3509,6 +3510,16 @@ ${tips}
     // Copy with Analysis - rich clipboard format
     document.getElementById('copy-with-analysis')?.addEventListener('click', () => this.copyWithAnalysis());
 
+    // Extract DNA from current title
+    document.getElementById('extract-dna-btn')?.addEventListener('click', () => {
+      const title = document.getElementById('title-input')?.value;
+      if (title && title.trim().length >= 5) {
+        this.extractTitleDNA(title.trim());
+      } else {
+        this.toast('Enter a title first (minimum 5 characters)', 'error');
+      }
+    });
+
     // Swipe file
     document.getElementById('export-swipefile').addEventListener('click', () => this.exportSwipeFile());
     document.getElementById('clear-swipefile').addEventListener('click', () => this.clearSwipeFile());
@@ -3922,6 +3933,9 @@ ${tips}
                         data-likes="${video.likeCount}"
                         data-published="${video.publishedAt || ''}"
                         title="Why is this trending?">💡</button>
+                <button class="btn-extract-dna" 
+                        data-title="${this.escapeHtml(video.title)}"
+                        title="Extract title DNA">🧬</button>
               </h3>
               <p class="video-channel">${this.escapeHtml(video.channelTitle)}</p>
               <div class="title-meta">
@@ -4046,6 +4060,15 @@ ${tips}
         const channelId = btn.dataset.channelId;
         const channelName = btn.dataset.channelName;
         await this.quickTrackChannel(channelId, channelName, btn);
+      });
+    });
+    
+    // Add DNA extraction handlers
+    videoList.querySelectorAll('.btn-extract-dna').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        this.extractTitleDNA(btn.dataset.title);
       });
     });
   }
@@ -4630,6 +4653,339 @@ ${tips}
         </div>
       </div>
     `;
+  }
+
+  // ============================================
+  // TITLE DNA EXTRACTOR
+  // ============================================
+  async extractTitleDNA(title) {
+    // Show loading modal
+    const modal = document.createElement('div');
+    modal.className = 'modal dna-modal';
+    modal.innerHTML = `
+      <div class="dna-extractor-modal">
+        <div class="modal-header dna-header">
+          <h3>🧬 Title DNA Extractor</h3>
+          <button class="modal-close">&times;</button>
+        </div>
+        <div class="dna-content">
+          <div class="loading-spinner">
+            <div class="spinner"></div>
+            <p>Extracting title DNA...</p>
+          </div>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(modal);
+    
+    // Close handlers
+    modal.querySelector('.modal-close').addEventListener('click', () => modal.remove());
+    modal.addEventListener('click', (e) => { if (e.target === modal) modal.remove(); });
+    document.addEventListener('keydown', function escHandler(e) {
+      if (e.key === 'Escape') {
+        modal.remove();
+        document.removeEventListener('keydown', escHandler);
+      }
+    });
+    
+    try {
+      const response = await fetch('/api/extract-dna', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title })
+      });
+      
+      if (!response.ok) throw new Error('Failed to extract DNA');
+      
+      const dna = await response.json();
+      this.renderDNAResults(modal, dna);
+      
+      // Track achievement
+      if (window.achievementTracker) {
+        window.achievementTracker.trackFeatureUse('dna-extractor');
+        window.achievementTracker.checkAndAward({
+          id: 'dna_scientist',
+          name: 'DNA Scientist',
+          description: 'Extract 10 title DNAs',
+          icon: '🧬',
+          category: 'explorer',
+          rarity: 'uncommon',
+          points: 20,
+          threshold: 10
+        }, 'dna_extractions');
+      }
+      
+    } catch (error) {
+      console.error('DNA extraction error:', error);
+      modal.querySelector('.dna-content').innerHTML = `
+        <div class="error-message">
+          <p>❌ Failed to extract title DNA</p>
+          <p class="error-detail">${error.message}</p>
+        </div>
+      `;
+    }
+  }
+  
+  renderDNAResults(modal, dna) {
+    const content = modal.querySelector('.dna-content');
+    
+    // Slot type colors
+    const slotColors = {
+      NUMBER: '#f59e0b',
+      TOPIC: '#8b5cf6',
+      EMOTION: '#ef4444',
+      ACTION: '#10b981',
+      OUTCOME: '#06b6d4',
+      TIMEFRAME: '#3b82f6',
+      QUALIFIER: '#ec4899',
+      CONTRAST: '#f97316'
+    };
+    
+    const slotDescriptions = {
+      NUMBER: 'Specific numbers add credibility',
+      TOPIC: 'The main subject of the video',
+      EMOTION: 'Power words that trigger emotional response',
+      ACTION: 'Verbs describing what happened',
+      OUTCOME: 'Results or consequences',
+      TIMEFRAME: 'Time-based elements create urgency',
+      QUALIFIER: 'Adjectives that set expectations',
+      CONTRAST: 'Comparison or contrast words'
+    };
+    
+    // Build template visualization with colored slots
+    const templateViz = dna.templateParts.map(part => {
+      if (part.type === 'FIXED' || part.type === 'CONNECTOR' || part.type === 'PUNCTUATION') {
+        return `<span class="dna-word dna-fixed">${this.escapeHtml(part.original)}</span>`;
+      }
+      const color = slotColors[part.type] || '#6b7280';
+      return `<span class="dna-slot" style="background: ${color}20; border-color: ${color}; color: ${color};" title="${slotDescriptions[part.type] || part.type}">
+        <span class="slot-original">${this.escapeHtml(part.original)}</span>
+        <span class="slot-type">${part.placeholder}</span>
+      </span>`;
+    }).join(' ');
+    
+    // Build slot summary
+    const slotSummaryHtml = Object.entries(dna.slotSummary).map(([type, data]) => {
+      const color = slotColors[type] || '#6b7280';
+      return `
+        <div class="slot-summary-item" style="border-left: 3px solid ${color};">
+          <div class="slot-summary-header">
+            <span class="slot-type-badge" style="background: ${color};">${type}</span>
+            <span class="slot-count">×${data.count}</span>
+          </div>
+          <div class="slot-examples">${data.examples.map(e => `<span class="slot-example">${this.escapeHtml(e)}</span>`).join('')}</div>
+          <div class="slot-desc">${slotDescriptions[type] || ''}</div>
+        </div>
+      `;
+    }).join('');
+    
+    // Build triggers section
+    const triggersHtml = dna.dnaProfile.triggers.length > 0 
+      ? dna.dnaProfile.triggers.map(t => `
+          <div class="dna-trigger">
+            <span class="trigger-icon">${t.icon}</span>
+            <div class="trigger-info">
+              <span class="trigger-name">${t.name}</span>
+              <span class="trigger-desc">${t.desc}</span>
+            </div>
+          </div>
+        `).join('')
+      : '<p class="no-triggers">No strong psychological triggers detected</p>';
+    
+    // Build variations section
+    const variationsHtml = dna.variations.length > 0
+      ? dna.variations.map((v, i) => `
+          <div class="dna-variation">
+            <span class="variation-number">${i + 1}</span>
+            <span class="variation-text">"${this.escapeHtml(v)}"</span>
+            <div class="variation-actions">
+              <button class="btn-use-variation" data-variation="${this.escapeHtml(v)}" title="Use in Scorer">✨</button>
+              <button class="btn-copy-variation" data-variation="${this.escapeHtml(v)}" title="Copy">📋</button>
+            </div>
+          </div>
+        `).join('')
+      : '<p class="no-variations">Could not generate variations for this structure</p>';
+    
+    content.innerHTML = `
+      <div class="dna-results">
+        <!-- Original Title -->
+        <div class="dna-section dna-original">
+          <h4>📋 Original Title</h4>
+          <div class="original-title">"${this.escapeHtml(dna.original)}"</div>
+        </div>
+        
+        <!-- Extracted Template -->
+        <div class="dna-section dna-template-section">
+          <h4>🧬 Extracted Formula</h4>
+          <div class="dna-template-viz">${templateViz}</div>
+          <div class="template-string">
+            <code>${this.escapeHtml(dna.template)}</code>
+            <button class="btn-copy-template" title="Copy template">📋</button>
+          </div>
+        </div>
+        
+        <!-- DNA Profile -->
+        <div class="dna-section dna-profile">
+          <h4>🔬 DNA Profile</h4>
+          <div class="profile-grid">
+            <div class="profile-item">
+              <span class="profile-label">Structure</span>
+              <span class="profile-value structure-badge">${dna.dnaProfile.structureType}</span>
+            </div>
+            <div class="profile-item">
+              <span class="profile-label">Tone</span>
+              <span class="profile-value">${dna.dnaProfile.emotionalTone.icon} ${dna.dnaProfile.emotionalTone.name}</span>
+            </div>
+            <div class="profile-item">
+              <span class="profile-label">Length</span>
+              <span class="profile-value">${dna.dnaProfile.lengthProfile} (${dna.dnaProfile.charCount} chars)</span>
+            </div>
+            <div class="profile-item">
+              <span class="profile-label">Opening</span>
+              <span class="profile-value">${dna.dnaProfile.openingPattern}</span>
+            </div>
+            <div class="profile-item">
+              <span class="profile-label">Elements</span>
+              <span class="profile-value">
+                ${dna.dnaProfile.hasNumber ? '🔢' : ''}
+                ${dna.dnaProfile.hasQuestion ? '❓' : ''}
+                ${dna.dnaProfile.hasEmoji ? '😀' : ''}
+                ${dna.dnaProfile.hasBrackets ? '[ ]' : ''}
+                ${!dna.dnaProfile.hasNumber && !dna.dnaProfile.hasQuestion && !dna.dnaProfile.hasEmoji && !dna.dnaProfile.hasBrackets ? 'Plain text' : ''}
+              </span>
+            </div>
+            <div class="profile-item">
+              <span class="profile-label">Words</span>
+              <span class="profile-value">${dna.dnaProfile.wordCount} words</span>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Detected Slots -->
+        <div class="dna-section dna-slots">
+          <h4>🎯 Detected Components</h4>
+          <div class="slots-grid">${slotSummaryHtml || '<p class="no-slots">No variable components detected</p>'}</div>
+        </div>
+        
+        <!-- Psychological Triggers -->
+        <div class="dna-section dna-triggers">
+          <h4>🧠 Psychological Triggers</h4>
+          <div class="triggers-list">${triggersHtml}</div>
+        </div>
+        
+        <!-- Example Variations -->
+        <div class="dna-section dna-variations">
+          <h4>✨ Example Variations</h4>
+          <p class="variations-hint">These are examples of how to use this template with different topics:</p>
+          <div class="variations-list">${variationsHtml}</div>
+        </div>
+        
+        <!-- Actions -->
+        <div class="dna-actions">
+          <button class="btn primary btn-use-template" data-template="${this.escapeHtml(dna.template)}">
+            ✨ Use This Template
+          </button>
+          <button class="btn secondary btn-save-template" data-template="${this.escapeHtml(dna.template)}" data-original="${this.escapeHtml(dna.original)}">
+            💾 Save to My Templates
+          </button>
+          <button class="btn secondary btn-copy-dna" data-original="${this.escapeHtml(dna.original)}" data-template="${this.escapeHtml(dna.template)}">
+            📋 Copy Analysis
+          </button>
+        </div>
+      </div>
+    `;
+    
+    // Add event handlers
+    content.querySelector('.btn-copy-template')?.addEventListener('click', (e) => {
+      navigator.clipboard.writeText(dna.template);
+      e.target.textContent = '✓';
+      setTimeout(() => e.target.textContent = '📋', 1500);
+    });
+    
+    content.querySelector('.btn-use-template')?.addEventListener('click', () => {
+      modal.remove();
+      document.querySelector('[data-tab="scorer"]')?.click();
+      const input = document.getElementById('title-input');
+      if (input) {
+        input.value = dna.template;
+        input.dispatchEvent(new Event('input'));
+        // Select first placeholder
+        const match = dna.template.match(/\[[A-Z]+\]/);
+        if (match) {
+          const start = dna.template.indexOf(match[0]);
+          const end = start + match[0].length;
+          input.setSelectionRange(start, end);
+          input.focus();
+        }
+      }
+      this.toast('Template loaded! Replace the [PLACEHOLDERS] with your content', 'success');
+    });
+    
+    content.querySelector('.btn-save-template')?.addEventListener('click', (e) => {
+      const template = e.target.dataset.template;
+      const original = e.target.dataset.original;
+      // Try to save to My Templates if that feature exists
+      if (window.saveCustomTemplate) {
+        window.saveCustomTemplate({
+          name: `DNA: ${original.substring(0, 30)}${original.length > 30 ? '...' : ''}`,
+          template: template,
+          category: dna.dnaProfile.structureType.toLowerCase().replace(/[^a-z]/g, '-'),
+          notes: `Extracted from: "${original}"`
+        });
+        e.target.textContent = '✓ Saved!';
+        setTimeout(() => e.target.textContent = '💾 Save to My Templates', 2000);
+      } else {
+        // Fallback: copy to clipboard
+        navigator.clipboard.writeText(template);
+        this.toast('Template copied! (My Templates feature not available)', 'info');
+      }
+    });
+    
+    content.querySelector('.btn-copy-dna')?.addEventListener('click', (e) => {
+      const analysis = `Title DNA Analysis
+═══════════════════════════════════════
+Original: "${dna.original}"
+Template: ${dna.template}
+
+Profile:
+• Structure: ${dna.dnaProfile.structureType}
+• Tone: ${dna.dnaProfile.emotionalTone.name}
+• Length: ${dna.dnaProfile.lengthProfile} (${dna.dnaProfile.charCount} chars)
+• Opening: ${dna.dnaProfile.openingPattern}
+
+Components: ${Object.entries(dna.slotSummary).map(([type, data]) => `${type} (${data.examples.join(', ')})`).join(', ') || 'None'}
+
+Triggers: ${dna.dnaProfile.triggers.map(t => t.name).join(', ') || 'None detected'}
+
+Variations:
+${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
+═══════════════════════════════════════`;
+      navigator.clipboard.writeText(analysis);
+      e.target.textContent = '✓ Copied!';
+      setTimeout(() => e.target.textContent = '📋 Copy Analysis', 1500);
+    });
+    
+    // Variation handlers
+    content.querySelectorAll('.btn-use-variation').forEach(btn => {
+      btn.addEventListener('click', () => {
+        modal.remove();
+        document.querySelector('[data-tab="scorer"]')?.click();
+        const input = document.getElementById('title-input');
+        if (input) {
+          input.value = btn.dataset.variation;
+          input.dispatchEvent(new Event('input'));
+        }
+        this.toast('Variation loaded in Scorer!', 'success');
+      });
+    });
+    
+    content.querySelectorAll('.btn-copy-variation').forEach(btn => {
+      btn.addEventListener('click', () => {
+        navigator.clipboard.writeText(btn.dataset.variation);
+        btn.textContent = '✓';
+        setTimeout(() => btn.textContent = '📋', 1500);
+      });
+    });
   }
 
   getTitleBadges(title) {

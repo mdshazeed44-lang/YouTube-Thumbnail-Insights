@@ -1292,6 +1292,42 @@ Pain point: Creators have back catalogs of videos that could perform better with
 - ✅ Top performers showcase
 - Priority: MEDIUM — **DONE**
 
+## ✅ Scorer: Title DNA Extractor 🧬 (COMPLETED 2026-01-31)
+
+**Feature:** Reverse-engineer any successful title into a reusable template formula
+
+- ✅ New "🧬 Extract DNA" button on Trending video cards and in Scorer (score-actions)
+- ✅ Backend API: POST `/api/extract-dna` analyzes title structure
+- ✅ Word classification into template slots:
+  - [NUMBER] for any numbers (7, 100K, 24 Hours)
+  - [TOPIC] for main subject nouns
+  - [EMOTION] for power/emotion words (SECRET, INSANE, SHOCKING)
+  - [ACTION] for verbs (Built, Tried, Made, Tested)
+  - [OUTCOME] for result words (Changed, Discovered, Learned)
+  - [TIMEFRAME] for time references (in 30 Days, After 1 Year)
+  - [QUALIFIER] for adjectives (Easy, Simple, Ultimate)
+  - [CONTRAST] for comparison words (vs, Better Than, Without)
+- ✅ Show extracted template with color-coded slots (visual DNA visualization)
+- ✅ Display "DNA Profile" showing:
+  - Structure type (Question, How-To, Story, Listicle, Comparison, Reveal, Challenge, etc.)
+  - Psychological triggers used (Curiosity, Urgency/FOMO, Social Proof, Specificity, Open Loop, Value Promise, Surprise, Fear/Avoidance, Personal Story, Utility, Authority, Comparison)
+  - Emotional tone (Excitement, Surprise, Controversy, Emotional, Humor, Fear, Educational, Calm)
+  - Length profile (Short/Medium/Long with char count)
+  - Opening pattern (How-To Hook, Why Hook, Number Hook, Personal Hook, Warning Hook, etc.)
+- ✅ Generate 3 example variations using the template (context-aware based on structure type)
+- ✅ "Use This Template" button loads template into Scorer with first placeholder auto-selected
+- ✅ Save extracted templates to "My Templates" collection (integrates with existing My Templates feature)
+- ✅ Copy Analysis button exports full DNA breakdown to clipboard
+- ✅ Variation quick actions: Use in Scorer, Copy to clipboard
+- ✅ Achievement: "DNA Scientist" (extract 10 title DNAs, 20 points, uncommon)
+- ✅ Command Palette integration (⌘K → "Extract Title DNA")
+- ✅ Beautiful modal UI with color-coded sections and slot visualizations
+- ✅ Mobile responsive design
+- ✅ Dark mode support
+Priority: HIGH — **DONE** — Provides deeper structural learning than current "Steal Format" feature by showing the exact formula behind any title
+
+---
+
 ## ⚠️ CONSTRAINT: YouTube Focus Only
 Keep the tool 100% focused on YouTube titles.
 - No multi-platform adapters (TikTok, Instagram, LinkedIn, etc.)
