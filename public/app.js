@@ -401,6 +401,8 @@ class TitleAnalyzer {
       // Quick Tools
       { id: 'tool-dark-mode', name: 'Toggle Dark/Light Mode', desc: 'Switch color theme', icon: '🌙', category: 'Quick Tools', action: () => document.getElementById('theme-toggle')?.click() },
       { id: 'tool-emoji-picker', name: 'Smart Emoji Picker', desc: 'Get context-aware emoji suggestions for your title', icon: '😀', category: 'Quick Tools', action: () => { this.switchTab('scorer'); this.scrollToSection('emoji-picker-section'); } },
+      { id: 'tool-seasonality', name: 'Seasonality Advisor', desc: 'Check if your title is timely for seasonal trends', icon: '📅', category: 'Quick Tools', action: () => { this.switchTab('scorer'); this.scrollToSection('seasonality-section'); } },
+      { id: 'tool-seasonal-context', name: 'View Seasonal Opportunities', desc: 'See what holidays and events are coming up', icon: '🎯', category: 'Quick Tools', action: () => { this.switchTab('scorer'); this.scrollToSection('seasonality-section'); } },
       { id: 'tool-shortcuts', name: 'Keyboard Shortcuts', desc: 'View all keyboard shortcuts', icon: '⌨️', category: 'Quick Tools', shortcut: ['?'], action: () => this.showShortcuts() },
       { id: 'tool-filter', name: 'Focus Filter', desc: 'Focus the title filter input', icon: '🔎', category: 'Quick Tools', shortcut: ['/'], action: () => { this.switchTab('trending'); document.getElementById('title-filter')?.focus(); } },
       { id: 'tool-pattern-filter', name: 'Filter by Pattern', desc: 'Filter trending titles by viral pattern', icon: '🎯', category: 'Quick Tools', action: () => { this.switchTab('trending'); document.getElementById('pattern-filter')?.focus(); } },
@@ -3670,6 +3672,9 @@ class TitleAnalyzer {
       // Fetch and display Smart Emoji Suggestions
       this.fetchEmojiSuggestions(title);
 
+      // Fetch and display Seasonality & Timing analysis
+      this.fetchSeasonality(title);
+
     } catch (e) {
       console.error('Scoring failed:', e);
       alert('Scoring failed. Check console.');
@@ -6320,6 +6325,189 @@ class TitleAnalyzer {
         patternsSection.classList.remove('hidden');
       } else {
         patternsSection.classList.add('hidden');
+      }
+    }
+  }
+
+  // ============================================
+  // SEASONALITY & TIMING ADVISOR
+  // ============================================
+
+  async fetchSeasonality(title) {
+    const section = document.getElementById('seasonality-section');
+    if (!section) return;
+
+    try {
+      const res = await fetch('/api/seasonality', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title })
+      });
+
+      const data = await res.json();
+
+      if (data.error) {
+        section.classList.add('hidden');
+        return;
+      }
+
+      this.renderSeasonality(data);
+      this.storeAnalysisResult('seasonality', data);
+      section.classList.remove('hidden');
+
+    } catch (e) {
+      console.error('Seasonality fetch failed:', e);
+      section.classList.add('hidden');
+    }
+  }
+
+  renderSeasonality(data) {
+    const section = document.getElementById('seasonality-section');
+    if (!section || !data) return;
+
+    // Update timing status card
+    const statusIcon = document.getElementById('seasonality-status-icon');
+    const statusText = document.getElementById('seasonality-status-text');
+    const scoreEl = document.getElementById('seasonality-score');
+    const seasonEl = document.getElementById('current-season');
+
+    if (statusIcon) statusIcon.textContent = data.timing?.icon || '📅';
+    if (statusText) statusText.textContent = data.timing?.message || 'No timing analysis available';
+    if (scoreEl) {
+      scoreEl.textContent = data.seasonalScore || 50;
+      const scoreColor = data.seasonalScore >= 70 ? '#10b981' : data.seasonalScore >= 50 ? '#f59e0b' : '#ef4444';
+      scoreEl.style.color = scoreColor;
+    }
+    if (seasonEl) seasonEl.textContent = `Season: ${data.context?.currentSeason || 'Unknown'}`;
+
+    // Render detected themes
+    const themesContainer = document.getElementById('seasonality-themes');
+    if (themesContainer) {
+      if (data.detectedThemes && data.detectedThemes.length > 0) {
+        themesContainer.innerHTML = data.detectedThemes.map(theme => `
+          <div class="seasonality-theme ${theme.status.includes('Perfect') ? 'optimal' : theme.status.includes('Early') ? 'early' : 'evergreen'}">
+            <div class="theme-header">
+              <span class="theme-name">${theme.emojis?.[0] || '📅'} ${this.escapeHtml(theme.theme)}</span>
+              <span class="theme-status">${theme.status}</span>
+            </div>
+            <p class="theme-message">${this.escapeHtml(theme.message)}</p>
+            ${theme.keywords?.length > 0 ? `
+              <div class="theme-keywords">
+                ${theme.keywords.map(kw => `<span class="keyword-chip">${this.escapeHtml(kw)}</span>`).join('')}
+              </div>
+            ` : ''}
+          </div>
+        `).join('');
+        themesContainer.classList.remove('hidden');
+      } else {
+        themesContainer.innerHTML = `
+          <div class="seasonality-theme neutral">
+            <div class="theme-header">
+              <span class="theme-name">➖ No seasonal themes detected</span>
+            </div>
+            <p class="theme-message">This title appears to be evergreen or non-seasonal content.</p>
+          </div>
+        `;
+        themesContainer.classList.remove('hidden');
+      }
+    }
+
+    // Render warnings
+    const warningsContainer = document.getElementById('seasonality-warnings');
+    if (warningsContainer) {
+      if (data.warnings && data.warnings.length > 0) {
+        warningsContainer.innerHTML = `
+          <h4 class="warnings-header">⚠️ Timing Warnings</h4>
+          ${data.warnings.map(w => `
+            <div class="seasonality-warning ${w.type}">
+              <span class="warning-icon">${w.icon}</span>
+              <div class="warning-content">
+                <span class="warning-theme">${this.escapeHtml(w.theme)}</span>
+                <span class="warning-message">${this.escapeHtml(w.message)}</span>
+                ${w.suggestion ? `<span class="warning-suggestion">💡 ${this.escapeHtml(w.suggestion)}</span>` : ''}
+              </div>
+            </div>
+          `).join('')}
+        `;
+        warningsContainer.classList.remove('hidden');
+      } else {
+        warningsContainer.classList.add('hidden');
+      }
+    }
+
+    // Render opportunities
+    const opportunitiesContainer = document.getElementById('seasonality-opportunities');
+    if (opportunitiesContainer) {
+      if (data.opportunities && data.opportunities.length > 0) {
+        opportunitiesContainer.innerHTML = `
+          <h4 class="opportunities-header">🎯 Upcoming Opportunities</h4>
+          <div class="opportunities-grid">
+            ${data.opportunities.map(o => `
+              <div class="opportunity-card ${o.urgency}">
+                <div class="opportunity-icon">${o.icon}</div>
+                <div class="opportunity-info">
+                  <span class="opportunity-name">${this.escapeHtml(o.event)}</span>
+                  <span class="opportunity-timing">${o.daysUntil} days away</span>
+                </div>
+                <div class="opportunity-keywords" title="Suggested keywords">
+                  ${o.keywords?.slice(0, 3).map(kw => `<span class="opp-keyword">${this.escapeHtml(kw)}</span>`).join('')}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+        opportunitiesContainer.classList.remove('hidden');
+      } else {
+        opportunitiesContainer.classList.add('hidden');
+      }
+    }
+
+    // Render keyword suggestions
+    const keywordsContainer = document.getElementById('seasonality-keywords');
+    if (keywordsContainer) {
+      if (data.keywords && data.keywords.length > 0) {
+        keywordsContainer.innerHTML = `
+          <h4 class="keywords-header">🔑 Trending Keywords Now</h4>
+          <div class="keywords-cloud">
+            ${data.keywords.map(kw => `
+              <button class="seasonal-keyword" data-keyword="${this.escapeHtml(kw)}">${this.escapeHtml(kw)}</button>
+            `).join('')}
+          </div>
+        `;
+        // Add click handlers to insert keywords
+        keywordsContainer.querySelectorAll('.seasonal-keyword').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const keyword = btn.dataset.keyword;
+            const input = document.getElementById('title-input');
+            if (input && keyword) {
+              const current = input.value.trim();
+              if (!current.toLowerCase().includes(keyword.toLowerCase())) {
+                input.value = current + ' ' + keyword;
+                input.dispatchEvent(new Event('input'));
+                this.toast(`Added "${keyword}" to title`, 'success');
+              } else {
+                this.toast(`"${keyword}" already in title`, 'info');
+              }
+            }
+          });
+        });
+        keywordsContainer.classList.remove('hidden');
+      } else {
+        keywordsContainer.classList.add('hidden');
+      }
+    }
+
+    // Render what's active now
+    const activeNowEl = document.getElementById('active-now');
+    if (activeNowEl && data.context?.activeNow) {
+      if (data.context.activeNow.length > 0) {
+        activeNowEl.innerHTML = `
+          <span class="active-label">🔥 Hot right now:</span>
+          ${data.context.activeNow.map(e => `<span class="active-event">${this.escapeHtml(e)}</span>`).join('')}
+        `;
+        activeNowEl.classList.remove('hidden');
+      } else {
+        activeNowEl.classList.add('hidden');
       }
     }
   }

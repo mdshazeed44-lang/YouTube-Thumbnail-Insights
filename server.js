@@ -6523,6 +6523,461 @@ function analyzeShortsOptimization(title) {
   };
 }
 
+// ============================================
+// SEASONALITY & TIMING ADVISOR
+// ============================================
+
+// Comprehensive seasonal/event calendar
+const seasonalCalendar = {
+  // Major holidays by month (month is 0-indexed in JS)
+  holidays: [
+    // January
+    { name: "New Year", month: 0, dayRange: [1, 10], keywords: ['new year', 'resolution', 'fresh start', 'new years', 'january goals'], emojis: ['🎉', '🥳', '✨', '🎊'] },
+    { name: "Martin Luther King Day", month: 0, week: 3, keywords: ['mlk', 'martin luther king', 'civil rights', 'dream'], region: 'US' },
+    // February
+    { name: "Super Bowl", month: 1, dayRange: [1, 15], keywords: ['super bowl', 'superbowl', 'football', 'halftime', 'commercials', 'nfl'], region: 'US', emojis: ['🏈', '🏆'] },
+    { name: "Valentine's Day", month: 1, dayRange: [7, 14], keywords: ['valentine', 'love', 'romantic', 'date night', 'couple', 'relationship', 'gift ideas'], emojis: ['❤️', '💕', '💝', '🌹'] },
+    { name: "Presidents Day", month: 1, week: 3, keywords: ['presidents day', 'sale'], region: 'US' },
+    // March
+    { name: "St. Patrick's Day", month: 2, dayRange: [10, 17], keywords: ['st patrick', 'irish', 'lucky', 'green', 'shamrock'], emojis: ['☘️', '🍀', '💚'] },
+    { name: "March Madness", month: 2, dayRange: [14, 31], keywords: ['march madness', 'ncaa', 'bracket', 'basketball tournament', 'college basketball'], region: 'US', emojis: ['🏀'] },
+    { name: "Spring Break", month: 2, dayRange: [1, 31], keywords: ['spring break', 'vacation', 'beach trip'], emojis: ['🏖️', '☀️', '🌴'] },
+    // April
+    { name: "Easter", month: 3, dayRange: [1, 25], keywords: ['easter', 'bunny', 'egg hunt', 'spring'], emojis: ['🐰', '🥚', '🐣', '🌷'] },
+    { name: "Earth Day", month: 3, dayRange: [18, 22], keywords: ['earth day', 'environment', 'sustainability', 'eco', 'green', 'planet'], emojis: ['🌍', '🌱', '♻️'] },
+    { name: "Tax Season", month: 3, dayRange: [1, 18], keywords: ['tax', 'taxes', 'irs', 'refund', 'filing', 'deduction'], region: 'US', emojis: ['📊', '💰'] },
+    // May
+    { name: "Mother's Day", month: 4, week: 2, keywords: ['mother', 'mom', 'mama', 'gift for her', 'mothers day'], emojis: ['💐', '👩', '❤️', '🌸'] },
+    { name: "Memorial Day", month: 4, week: -1, keywords: ['memorial day', 'bbq', 'summer kickoff', 'sale'], region: 'US', emojis: ['🇺🇸', '🎆'] },
+    { name: "Graduation Season", month: 4, dayRange: [1, 31], keywords: ['graduation', 'graduate', 'diploma', 'class of', 'commencement'], emojis: ['🎓', '🎉'] },
+    // June
+    { name: "Father's Day", month: 5, week: 3, keywords: ['father', 'dad', 'daddy', 'gift for him', 'fathers day'], emojis: ['👨', '🎁', '💙'] },
+    { name: "Pride Month", month: 5, dayRange: [1, 30], keywords: ['pride', 'lgbtq', 'rainbow', 'love is love'], emojis: ['🏳️‍🌈', '❤️', '🌈'] },
+    { name: "Summer Solstice", month: 5, dayRange: [18, 24], keywords: ['summer', 'solstice', 'longest day'], emojis: ['☀️', '🌞'] },
+    // July
+    { name: "4th of July", month: 6, dayRange: [1, 7], keywords: ['4th of july', 'fourth of july', 'independence', 'fireworks', 'america', 'patriotic'], region: 'US', emojis: ['🇺🇸', '🎆', '🎇', '🗽'] },
+    { name: "Amazon Prime Day", month: 6, dayRange: [10, 20], keywords: ['prime day', 'amazon deals', 'shopping', 'sale'], emojis: ['📦', '🛒', '💰'] },
+    // August
+    { name: "Back to School", month: 7, dayRange: [1, 31], keywords: ['back to school', 'school supplies', 'student', 'college', 'dorm', 'freshman'], emojis: ['📚', '✏️', '🎒', '🏫'] },
+    // September
+    { name: "Labor Day", month: 8, week: 1, keywords: ['labor day', 'end of summer', 'sale'], region: 'US', emojis: ['👷', '🛠️'] },
+    { name: "Fall/Autumn", month: 8, dayRange: [15, 30], keywords: ['fall', 'autumn', 'cozy', 'pumpkin spice', 'sweater weather'], emojis: ['🍂', '🍁', '🎃'] },
+    // October
+    { name: "Halloween", month: 9, dayRange: [1, 31], keywords: ['halloween', 'costume', 'scary', 'spooky', 'haunted', 'trick or treat', 'pumpkin', 'horror'], emojis: ['🎃', '👻', '🦇', '💀', '🕷️'] },
+    { name: "Breast Cancer Awareness", month: 9, dayRange: [1, 31], keywords: ['breast cancer', 'pink ribbon', 'awareness'], emojis: ['🎀'] },
+    // November
+    { name: "Election Day", month: 10, week: 1, keywords: ['election', 'vote', 'voting', 'politics', 'ballot'], region: 'US', emojis: ['🗳️', '🇺🇸'] },
+    { name: "Veterans Day", month: 10, dayRange: [9, 11], keywords: ['veterans', 'military', 'thank you for service'], region: 'US', emojis: ['🎖️', '🇺🇸'] },
+    { name: "Thanksgiving", month: 10, week: 4, keywords: ['thanksgiving', 'turkey', 'thankful', 'family dinner', 'gratitude'], region: 'US', emojis: ['🦃', '🍂', '🥧'] },
+    { name: "Black Friday", month: 10, dayRange: [20, 30], keywords: ['black friday', 'deals', 'sale', 'shopping', 'discount', 'doorbuster'], emojis: ['🛒', '💰', '🏷️'] },
+    { name: "Cyber Monday", month: 10, dayRange: [25, 30], keywords: ['cyber monday', 'online deals', 'tech deals'], emojis: ['💻', '🛒', '💰'] },
+    // December
+    { name: "Christmas", month: 11, dayRange: [1, 26], keywords: ['christmas', 'xmas', 'holiday', 'santa', 'gift', 'present', 'festive', 'winter wonderland'], emojis: ['🎄', '🎅', '🎁', '⛄', '❄️'] },
+    { name: "Hanukkah", month: 11, dayRange: [1, 31], keywords: ['hanukkah', 'chanukah', 'menorah', 'dreidel'], emojis: ['🕎', '✡️'] },
+    { name: "New Year's Eve", month: 11, dayRange: [27, 31], keywords: ['new years eve', 'countdown', 'celebration', 'year in review', 'best of'], emojis: ['🎉', '🥂', '🎆', '✨'] },
+    { name: "Year in Review", month: 11, dayRange: [15, 31], keywords: ['year in review', 'best of', 'top 10', 'wrapped', 'recap', 'rewind'], emojis: ['📊', '🏆', '✨'] }
+  ],
+  
+  // Seasons with broader content themes
+  seasons: [
+    { name: "Winter", months: [11, 0, 1], keywords: ['winter', 'cold', 'snow', 'cozy', 'warm', 'fireplace', 'hot chocolate'], emojis: ['❄️', '⛄', '🧣', '☕'] },
+    { name: "Spring", months: [2, 3, 4], keywords: ['spring', 'bloom', 'fresh', 'renewal', 'cleaning', 'garden', 'flower'], emojis: ['🌸', '🌷', '🌱', '🦋'] },
+    { name: "Summer", months: [5, 6, 7], keywords: ['summer', 'beach', 'vacation', 'hot', 'pool', 'sun', 'travel', 'outdoor'], emojis: ['☀️', '🏖️', '🌴', '🍦'] },
+    { name: "Fall", months: [8, 9, 10], keywords: ['fall', 'autumn', 'leaves', 'pumpkin', 'cozy', 'sweater', 'harvest'], emojis: ['🍂', '🍁', '🎃', '🧥'] }
+  ],
+  
+  // Evergreen content themes that work year-round
+  evergreen: ['how to', 'tutorial', 'guide', 'tips', 'review', 'explained', 'basics', 'beginner', 'vs', 'comparison', 'best', 'worst']
+};
+
+// Get current seasonal context
+function getSeasonalContext(date = new Date()) {
+  const month = date.getMonth();
+  const day = date.getDate();
+  const dayOfWeek = date.getDay();
+  
+  // Calculate week of month
+  const firstDayOfMonth = new Date(date.getFullYear(), month, 1);
+  const weekOfMonth = Math.ceil((day + firstDayOfMonth.getDay()) / 7);
+  
+  // Get last week of month check
+  const lastDayOfMonth = new Date(date.getFullYear(), month + 1, 0).getDate();
+  const isLastWeek = day > lastDayOfMonth - 7;
+  
+  const activeEvents = [];
+  const upcomingEvents = [];
+  const recentlyPassed = [];
+  
+  for (const event of seasonalCalendar.holidays) {
+    const isActive = event.month === month && (
+      (event.dayRange && day >= event.dayRange[0] && day <= event.dayRange[1]) ||
+      (event.week === weekOfMonth) ||
+      (event.week === -1 && isLastWeek)
+    );
+    
+    // Check if event is upcoming (within next 30 days)
+    const eventMonth = event.month;
+    const eventStartDay = event.dayRange ? event.dayRange[0] : (event.week ? event.week * 7 : 15);
+    
+    let daysUntil = 0;
+    if (eventMonth === month && eventStartDay > day) {
+      daysUntil = eventStartDay - day;
+    } else if (eventMonth === (month + 1) % 12) {
+      daysUntil = (lastDayOfMonth - day) + eventStartDay;
+    }
+    
+    // Check if recently passed (within last 7 days)
+    let daysSince = 0;
+    const eventEndDay = event.dayRange ? event.dayRange[1] : (event.week ? event.week * 7 + 6 : 20);
+    if (eventMonth === month && eventEndDay < day) {
+      daysSince = day - eventEndDay;
+    } else if (eventMonth === (month - 1 + 12) % 12) {
+      daysSince = day + (30 - eventEndDay);
+    }
+    
+    if (isActive) {
+      activeEvents.push({ ...event, status: 'active', daysLeft: event.dayRange ? event.dayRange[1] - day : 7 });
+    } else if (daysUntil > 0 && daysUntil <= 45) {
+      upcomingEvents.push({ ...event, status: 'upcoming', daysUntil });
+    } else if (daysSince > 0 && daysSince <= 7) {
+      recentlyPassed.push({ ...event, status: 'passed', daysSince });
+    }
+  }
+  
+  // Sort by relevance
+  upcomingEvents.sort((a, b) => a.daysUntil - b.daysUntil);
+  
+  // Get current season
+  const currentSeason = seasonalCalendar.seasons.find(s => s.months.includes(month));
+  
+  return {
+    date: date.toISOString().split('T')[0],
+    month,
+    day,
+    currentSeason,
+    activeEvents,
+    upcomingEvents: upcomingEvents.slice(0, 5),
+    recentlyPassed
+  };
+}
+
+// Analyze title for seasonal relevance
+function analyzeSeasonality(title, date = new Date()) {
+  const lower = title.toLowerCase();
+  const context = getSeasonalContext(date);
+  
+  const findings = {
+    detectedThemes: [],
+    timing: { status: 'neutral', message: '' },
+    opportunities: [],
+    warnings: [],
+    suggestions: [],
+    keywords: [],
+    seasonalScore: 50
+  };
+  
+  let scoreAdjust = 0;
+  
+  // Check for seasonal keywords in title
+  for (const event of context.activeEvents) {
+    const matches = event.keywords.filter(kw => lower.includes(kw));
+    if (matches.length > 0) {
+      findings.detectedThemes.push({
+        theme: event.name,
+        status: '🟢 Perfect Timing',
+        keywords: matches,
+        emojis: event.emojis || [],
+        message: `"${event.name}" content is trending NOW! Great timing.`
+      });
+      scoreAdjust += 20;
+      findings.timing = { status: 'optimal', message: `Perfect timing for ${event.name} content!`, icon: '🎯' };
+    }
+  }
+  
+  // Check for upcoming events mentioned (early bird opportunity)
+  for (const event of context.upcomingEvents) {
+    const matches = event.keywords.filter(kw => lower.includes(kw));
+    if (matches.length > 0) {
+      if (event.daysUntil <= 14) {
+        findings.detectedThemes.push({
+          theme: event.name,
+          status: '🟡 Early Bird',
+          keywords: matches,
+          emojis: event.emojis || [],
+          message: `${event.name} is ${event.daysUntil} days away. Good timing to publish!`
+        });
+        scoreAdjust += 10;
+      } else {
+        findings.warnings.push({
+          type: 'early',
+          icon: '⏰',
+          theme: event.name,
+          message: `${event.name} is ${event.daysUntil} days away. Consider waiting or scheduling.`,
+          suggestion: `Publish in ${Math.max(1, event.daysUntil - 14)} days for better timing`
+        });
+        scoreAdjust -= 5;
+      }
+    }
+  }
+  
+  // Check for recently passed events (late to the party)
+  for (const event of context.recentlyPassed) {
+    const matches = event.keywords.filter(kw => lower.includes(kw));
+    if (matches.length > 0) {
+      findings.warnings.push({
+        type: 'late',
+        icon: '⚠️',
+        theme: event.name,
+        message: `${event.name} ended ${event.daysSince} days ago. Interest is declining.`,
+        suggestion: event.daysSince <= 3 
+          ? 'You might still catch the tail end of interest' 
+          : 'Consider pivoting to evergreen content or waiting until next year'
+      });
+      scoreAdjust -= 15;
+    }
+  }
+  
+  // Check for off-season content
+  const allHolidays = seasonalCalendar.holidays;
+  for (const holiday of allHolidays) {
+    const matches = holiday.keywords.filter(kw => lower.includes(kw));
+    if (matches.length > 0) {
+      const isActive = context.activeEvents.some(e => e.name === holiday.name);
+      const isUpcoming = context.upcomingEvents.some(e => e.name === holiday.name);
+      const isPassed = context.recentlyPassed.some(e => e.name === holiday.name);
+      
+      if (!isActive && !isUpcoming && !isPassed) {
+        // Calculate months until this event
+        let monthsUntil = holiday.month - context.month;
+        if (monthsUntil <= 0) monthsUntil += 12;
+        
+        if (monthsUntil > 2) {
+          findings.warnings.push({
+            type: 'off-season',
+            icon: '❄️',
+            theme: holiday.name,
+            message: `${holiday.name} is ${monthsUntil} months away. Very off-season.`,
+            suggestion: `Wait until ${monthsUntil <= 3 ? 'next month' : getMonthName(holiday.month - 1)} to publish`
+          });
+          scoreAdjust -= 25;
+        }
+      }
+    }
+  }
+  
+  // Check current season alignment
+  if (context.currentSeason) {
+    const seasonMatches = context.currentSeason.keywords.filter(kw => lower.includes(kw));
+    if (seasonMatches.length > 0) {
+      findings.detectedThemes.push({
+        theme: context.currentSeason.name,
+        status: '🟢 In Season',
+        keywords: seasonMatches,
+        emojis: context.currentSeason.emojis,
+        message: `${context.currentSeason.name} content is seasonally relevant right now.`
+      });
+      scoreAdjust += 10;
+    }
+    
+    // Check for wrong season
+    const otherSeasons = seasonalCalendar.seasons.filter(s => s.name !== context.currentSeason.name);
+    for (const season of otherSeasons) {
+      const wrongSeasonMatches = season.keywords.filter(kw => lower.includes(kw));
+      if (wrongSeasonMatches.length > 0) {
+        // Is this season coming up?
+        const seasonMonths = season.months;
+        const currentMonth = context.month;
+        const nextSeasonMonth = seasonMonths.find(m => m >= currentMonth) || seasonMonths[0];
+        let monthsAway = nextSeasonMonth - currentMonth;
+        if (monthsAway < 0) monthsAway += 12;
+        
+        if (monthsAway > 2) {
+          findings.warnings.push({
+            type: 'wrong-season',
+            icon: '🗓️',
+            theme: season.name,
+            message: `"${wrongSeasonMatches[0]}" is ${season.name} content. ${season.name} is ${monthsAway} months away.`,
+            suggestion: `Consider evergreen alternatives or schedule for ${getMonthName(nextSeasonMonth)}`
+          });
+          scoreAdjust -= 15;
+        }
+      }
+    }
+  }
+  
+  // Check for evergreen content
+  const evergreenMatches = seasonalCalendar.evergreen.filter(kw => lower.includes(kw));
+  if (evergreenMatches.length > 0 && findings.detectedThemes.length === 0) {
+    findings.detectedThemes.push({
+      theme: 'Evergreen',
+      status: '🌲 Year-Round',
+      keywords: evergreenMatches,
+      emojis: ['✅', '📈', '🎯'],
+      message: 'Evergreen content works any time of year!'
+    });
+    scoreAdjust += 5;
+  }
+  
+  // Generate opportunities
+  for (const event of context.upcomingEvents.slice(0, 3)) {
+    findings.opportunities.push({
+      event: event.name,
+      daysUntil: event.daysUntil,
+      icon: event.emojis?.[0] || '📅',
+      keywords: event.keywords.slice(0, 5),
+      message: event.daysUntil <= 7 
+        ? `🔥 Hot opportunity: ${event.name} in ${event.daysUntil} days!`
+        : event.daysUntil <= 14
+        ? `📈 Coming up: ${event.name} in ${event.daysUntil} days`
+        : `📅 Plan ahead: ${event.name} in ${event.daysUntil} days`,
+      urgency: event.daysUntil <= 7 ? 'high' : event.daysUntil <= 14 ? 'medium' : 'low'
+    });
+  }
+  
+  // Generate keyword suggestions based on current context
+  const suggestedKeywords = [];
+  for (const event of context.activeEvents) {
+    suggestedKeywords.push(...event.keywords.slice(0, 3));
+  }
+  for (const event of context.upcomingEvents.slice(0, 2)) {
+    if (event.daysUntil <= 14) {
+      suggestedKeywords.push(...event.keywords.slice(0, 2));
+    }
+  }
+  if (context.currentSeason) {
+    suggestedKeywords.push(...context.currentSeason.keywords.slice(0, 3));
+  }
+  findings.keywords = [...new Set(suggestedKeywords)].slice(0, 10);
+  
+  // Generate title suggestions if seasonal issues found
+  if (findings.warnings.length > 0) {
+    // Suggest evergreen alternatives
+    const evergreenSuggestions = [];
+    
+    for (const warning of findings.warnings) {
+      if (warning.type === 'off-season' || warning.type === 'late') {
+        // Try to create evergreen version
+        let evergreenTitle = title;
+        for (const holiday of allHolidays) {
+          for (const kw of holiday.keywords) {
+            if (lower.includes(kw)) {
+              // Replace with generic term
+              const generic = kw.includes('gift') ? 'gift' : 
+                             kw.includes('party') ? 'party' :
+                             kw.includes('decoration') ? 'home decor' : '';
+              if (generic) {
+                evergreenTitle = evergreenTitle.replace(new RegExp(kw, 'gi'), generic);
+              }
+            }
+          }
+        }
+        if (evergreenTitle !== title) {
+          findings.suggestions.push({
+            type: 'evergreen',
+            original: title,
+            suggested: evergreenTitle,
+            reason: 'Evergreen version that works year-round'
+          });
+        }
+      }
+    }
+  }
+  
+  // Calculate final score
+  findings.seasonalScore = Math.min(100, Math.max(0, 50 + scoreAdjust));
+  
+  // Set timing status if not already set
+  if (findings.timing.status === 'neutral') {
+    if (findings.warnings.length > 0) {
+      findings.timing = { 
+        status: 'suboptimal', 
+        message: 'Consider timing - see warnings below', 
+        icon: '⚠️' 
+      };
+    } else if (findings.detectedThemes.length > 0) {
+      findings.timing = { 
+        status: 'good', 
+        message: 'No timing issues detected', 
+        icon: '✅' 
+      };
+    } else {
+      findings.timing = { 
+        status: 'neutral', 
+        message: 'No strong seasonal signals detected', 
+        icon: '➖' 
+      };
+    }
+  }
+  
+  return {
+    ...findings,
+    context: {
+      date: context.date,
+      currentSeason: context.currentSeason?.name || 'Unknown',
+      activeNow: context.activeEvents.map(e => e.name),
+      comingUp: context.upcomingEvents.slice(0, 3).map(e => ({ name: e.name, days: e.daysUntil }))
+    }
+  };
+}
+
+function getMonthName(monthIndex) {
+  const months = ['January', 'February', 'March', 'April', 'May', 'June', 
+                  'July', 'August', 'September', 'October', 'November', 'December'];
+  return months[(monthIndex + 12) % 12];
+}
+
+// API endpoint for seasonality analysis
+app.post('/api/seasonality', express.json(), (req, res) => {
+  try {
+    const { title, date } = req.body;
+    
+    if (!title || typeof title !== 'string') {
+      return res.status(400).json({ error: 'title string is required' });
+    }
+    
+    const analysisDate = date ? new Date(date) : new Date();
+    const result = analyzeSeasonality(title, analysisDate);
+    
+    res.json(result);
+  } catch (error) {
+    console.error('Seasonality analysis error:', error);
+    res.status(500).json({ error: 'Seasonality analysis failed' });
+  }
+});
+
+// API endpoint to get current seasonal context (for opportunities panel)
+app.get('/api/seasonality/context', (req, res) => {
+  try {
+    const dateParam = req.query.date;
+    const date = dateParam ? new Date(dateParam) : new Date();
+    const context = getSeasonalContext(date);
+    
+    // Add more detail for the UI
+    const enrichedContext = {
+      ...context,
+      currentSeasonEmojis: context.currentSeason?.emojis || [],
+      hotRightNow: context.activeEvents.map(e => ({
+        name: e.name,
+        emojis: e.emojis || [],
+        keywords: e.keywords.slice(0, 5),
+        daysLeft: e.daysLeft
+      })),
+      upcomingOpportunities: context.upcomingEvents.map(e => ({
+        name: e.name,
+        emojis: e.emojis || [],
+        keywords: e.keywords.slice(0, 5),
+        daysUntil: e.daysUntil,
+        urgency: e.daysUntil <= 7 ? 'hot' : e.daysUntil <= 14 ? 'warm' : 'plan'
+      }))
+    };
+    
+    res.json(enrichedContext);
+  } catch (error) {
+    console.error('Seasonality context error:', error);
+    res.status(500).json({ error: 'Failed to get seasonal context' });
+  }
+});
+
 // Smart Emoji Suggestions endpoint
 app.post('/api/emoji-suggestions', express.json(), (req, res) => {
   try {

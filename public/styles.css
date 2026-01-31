@@ -17702,6 +17702,416 @@ select:focus {
 }
 
 /* ====================================
+   SEASONALITY & TIMING ADVISOR
+   ==================================== */
+
+.seasonality-section {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.5rem;
+  margin-top: 1rem;
+}
+
+.seasonality-section h4 {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.25rem;
+  color: var(--text);
+}
+
+.seasonality-section .section-desc {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  margin-bottom: 1rem;
+}
+
+.seasonality-main {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.seasonality-status-card {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 1.25rem;
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.1), rgba(59, 130, 246, 0.1));
+  border: 1px solid rgba(139, 92, 246, 0.2);
+  border-radius: 12px;
+}
+
+.seasonality-status-card .status-icon {
+  font-size: 2.5rem;
+  flex-shrink: 0;
+}
+
+.seasonality-status-card .status-content {
+  flex: 1;
+}
+
+.seasonality-status-card .status-text {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 0.25rem;
+}
+
+.seasonality-status-card .status-meta {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.seasonality-score strong {
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+
+.active-now {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding: 0.75rem 1rem;
+  background: rgba(16, 185, 129, 0.1);
+  border: 1px solid rgba(16, 185, 129, 0.2);
+  border-radius: 8px;
+}
+
+.active-now .active-label {
+  font-weight: 600;
+  color: #10b981;
+}
+
+.active-now .active-event {
+  background: #10b981;
+  color: white;
+  padding: 0.25rem 0.75rem;
+  border-radius: 20px;
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+/* Seasonality Themes */
+.seasonality-themes {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.seasonality-theme {
+  padding: 1rem;
+  border-radius: 10px;
+  border-left: 4px solid var(--border);
+  background: var(--bg-secondary);
+}
+
+.seasonality-theme.optimal {
+  border-left-color: #10b981;
+  background: rgba(16, 185, 129, 0.08);
+}
+
+.seasonality-theme.early {
+  border-left-color: #f59e0b;
+  background: rgba(245, 158, 11, 0.08);
+}
+
+.seasonality-theme.evergreen {
+  border-left-color: #3b82f6;
+  background: rgba(59, 130, 246, 0.08);
+}
+
+.seasonality-theme.neutral {
+  border-left-color: #6b7280;
+  background: var(--bg-secondary);
+}
+
+.seasonality-theme .theme-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.5rem;
+}
+
+.seasonality-theme .theme-name {
+  font-weight: 600;
+  color: var(--text);
+  font-size: 1rem;
+}
+
+.seasonality-theme .theme-status {
+  font-size: 0.8rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 4px;
+  background: rgba(255,255,255,0.1);
+}
+
+.seasonality-theme.optimal .theme-status {
+  background: rgba(16, 185, 129, 0.2);
+  color: #10b981;
+}
+
+.seasonality-theme.early .theme-status {
+  background: rgba(245, 158, 11, 0.2);
+  color: #f59e0b;
+}
+
+.seasonality-theme.evergreen .theme-status {
+  background: rgba(59, 130, 246, 0.2);
+  color: #3b82f6;
+}
+
+.seasonality-theme .theme-message {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  margin: 0 0 0.5rem 0;
+  line-height: 1.4;
+}
+
+.seasonality-theme .theme-keywords {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.seasonality-theme .keyword-chip {
+  background: rgba(255,255,255,0.1);
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+/* Seasonality Warnings */
+.seasonality-warnings {
+  margin-bottom: 1rem;
+}
+
+.seasonality-warnings .warnings-header {
+  font-size: 0.95rem;
+  margin-bottom: 0.75rem;
+  color: var(--text);
+}
+
+.seasonality-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  background: rgba(239, 68, 68, 0.08);
+  border: 1px solid rgba(239, 68, 68, 0.2);
+  border-radius: 8px;
+  margin-bottom: 0.5rem;
+}
+
+.seasonality-warning.off-season,
+.seasonality-warning.late {
+  background: rgba(239, 68, 68, 0.08);
+  border-color: rgba(239, 68, 68, 0.2);
+}
+
+.seasonality-warning.early {
+  background: rgba(245, 158, 11, 0.08);
+  border-color: rgba(245, 158, 11, 0.2);
+}
+
+.seasonality-warning.wrong-season {
+  background: rgba(139, 92, 246, 0.08);
+  border-color: rgba(139, 92, 246, 0.2);
+}
+
+.seasonality-warning .warning-icon {
+  font-size: 1.25rem;
+  flex-shrink: 0;
+}
+
+.seasonality-warning .warning-content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.seasonality-warning .warning-theme {
+  font-weight: 600;
+  color: var(--text);
+  font-size: 0.9rem;
+}
+
+.seasonality-warning .warning-message {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.seasonality-warning .warning-suggestion {
+  font-size: 0.8rem;
+  color: #10b981;
+  margin-top: 0.25rem;
+}
+
+/* Seasonality Opportunities */
+.seasonality-opportunities {
+  margin-bottom: 1rem;
+}
+
+.seasonality-opportunities .opportunities-header {
+  font-size: 0.95rem;
+  margin-bottom: 0.75rem;
+  color: var(--text);
+}
+
+.opportunities-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 0.75rem;
+}
+
+@media (max-width: 500px) {
+  .opportunities-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.opportunity-card {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  background: var(--bg-secondary);
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  transition: all 0.2s ease;
+}
+
+.opportunity-card.high {
+  border-color: #ef4444;
+  background: rgba(239, 68, 68, 0.08);
+}
+
+.opportunity-card.medium {
+  border-color: #f59e0b;
+  background: rgba(245, 158, 11, 0.08);
+}
+
+.opportunity-card.low {
+  border-color: var(--border);
+}
+
+.opportunity-card .opportunity-icon {
+  font-size: 1.75rem;
+  flex-shrink: 0;
+}
+
+.opportunity-card .opportunity-info {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+}
+
+.opportunity-card .opportunity-name {
+  font-weight: 600;
+  color: var(--text);
+  font-size: 0.9rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.opportunity-card .opportunity-timing {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.opportunity-card.high .opportunity-timing {
+  color: #ef4444;
+  font-weight: 600;
+}
+
+.opportunity-card .opportunity-keywords {
+  display: none;
+}
+
+@media (min-width: 600px) {
+  .opportunity-card .opportunity-keywords {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+  }
+  
+  .opportunity-card .opp-keyword {
+    font-size: 0.65rem;
+    background: rgba(255,255,255,0.1);
+    padding: 0.15rem 0.4rem;
+    border-radius: 3px;
+    color: var(--text-muted);
+  }
+}
+
+/* Seasonality Keywords */
+.seasonality-keywords {
+  margin-bottom: 1rem;
+}
+
+.seasonality-keywords .keywords-header {
+  font-size: 0.95rem;
+  margin-bottom: 0.75rem;
+  color: var(--text);
+}
+
+.keywords-cloud {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.seasonal-keyword {
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.15), rgba(59, 130, 246, 0.15));
+  border: 1px solid rgba(139, 92, 246, 0.3);
+  color: var(--text);
+  padding: 0.4rem 0.75rem;
+  border-radius: 20px;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.seasonal-keyword:hover {
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.3), rgba(59, 130, 246, 0.3));
+  border-color: rgba(139, 92, 246, 0.5);
+  transform: translateY(-2px);
+}
+
+/* Seasonality Tip */
+.seasonality-tip {
+  margin-top: 1.5rem;
+  padding: 1rem;
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.08), rgba(59, 130, 246, 0.08));
+  border: 1px solid rgba(139, 92, 246, 0.2);
+  border-radius: 10px;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.seasonality-tip .tip-icon {
+  font-size: 1.25rem;
+  flex-shrink: 0;
+}
+
+.seasonality-tip .tip-text {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+/* ====================================
    HISTORY FILTER BAR - MOBILE
    ==================================== */
 

@@ -1,5 +1,24 @@
 # YouTube Title Analyzer - Backlog
 
+## ✅ Seasonality & Timing Advisor (COMPLETED 2026-01-31)
+- ✅ Comprehensive seasonal calendar with 30+ major holidays/events (New Year, Valentine's, Super Bowl, Halloween, Christmas, etc.)
+- ✅ Seasonal context detection (Winter, Spring, Summer, Fall) with relevant keywords
+- ✅ Timing status analysis: "Perfect Timing", "Early Bird", "Off-Season" classification
+- ✅ Seasonal score (0-100) measuring how timely the title is
+- ✅ Active events detection (what's happening RIGHT NOW)
+- ✅ Upcoming opportunities panel (what's coming in next 45 days)
+- ✅ Off-season warnings with suggestions (e.g., "Christmas is 11 months away")
+- ✅ Wrong-season detection (summer content in winter, etc.)
+- ✅ Evergreen content detection (tutorials, guides work year-round)
+- ✅ Trending seasonal keywords suggestions (click to add to title)
+- ✅ Context endpoint showing current season and upcoming events
+- ✅ US region events (Super Bowl, Thanksgiving, etc.)
+- ✅ Full UI panel in Scorer tab with themes, warnings, opportunities
+- ✅ Command Palette integration (⌘K → "Seasonality Advisor", "View Seasonal Opportunities")
+- ✅ CSS styling with optimal/early/evergreen/warning states
+- ✅ Mobile responsive design
+- Priority: MEDIUM — **DONE**
+
 ## ✅ Pattern Recognition Quiz Mode (COMPLETED 2026-01-31)
 - ✅ Interactive quiz to train pattern recognition skills
 - ✅ Three quiz modes: Pattern ID (identify patterns in titles), Title Battle (predict winner by views), Score Guess (estimate title score)
