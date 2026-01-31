@@ -2975,6 +2975,62 @@
     </div>
   </div>
 
+  <!-- Backup & Restore Modal -->
+  <div id="backup-modal" class="modal hidden">
+    <div class="modal-content backup-modal-content">
+      <div class="modal-header">
+        <h3>💾 Backup & Restore</h3>
+        <button class="modal-close" id="close-backup-modal">×</button>
+      </div>
+      <div class="backup-modal-body">
+        <div class="backup-section">
+          <h4>📤 Export Backup</h4>
+          <p class="backup-desc">Download all your data as a single file. Includes tracked channels, swipe file, score history, settings, and presets.</p>
+          <div class="backup-preview" id="backup-preview">
+            <div class="backup-stat"><span class="backup-stat-icon">👀</span> <span id="backup-tracked-count">0</span> tracked channels</div>
+            <div class="backup-stat"><span class="backup-stat-icon">⭐</span> <span id="backup-swipe-count">0</span> saved titles</div>
+            <div class="backup-stat"><span class="backup-stat-icon">📝</span> <span id="backup-history-count">0</span> score history entries</div>
+            <div class="backup-stat"><span class="backup-stat-icon">📌</span> <span id="backup-presets-count">0</span> region presets</div>
+            <div class="backup-stat"><span class="backup-stat-icon">⚙️</span> Settings & preferences</div>
+          </div>
+          <button id="export-backup" class="btn primary backup-btn">
+            <span class="btn-text">📥 Download Backup</span>
+          </button>
+        </div>
+        
+        <div class="backup-divider"></div>
+        
+        <div class="backup-section">
+          <h4>📥 Import Backup</h4>
+          <p class="backup-desc">Restore from a previous backup file. This will merge with existing data (won't delete anything).</p>
+          <div class="backup-options">
+            <label class="backup-option">
+              <input type="checkbox" id="import-merge" checked>
+              <span>Merge with existing data</span>
+            </label>
+            <label class="backup-option">
+              <input type="checkbox" id="import-replace">
+              <span>Replace all data (clean restore)</span>
+            </label>
+          </div>
+          <div class="backup-dropzone" id="backup-dropzone">
+            <div class="dropzone-content">
+              <span class="dropzone-icon">📁</span>
+              <span class="dropzone-text">Drop backup file here or click to select</span>
+              <input type="file" id="backup-file-input" accept=".json" hidden>
+            </div>
+          </div>
+          <div id="import-preview" class="import-preview hidden">
+            <h5>📋 Backup Contents:</h5>
+            <div id="import-preview-content"></div>
+            <button id="confirm-import" class="btn primary">✓ Confirm Import</button>
+            <button id="cancel-import" class="btn secondary">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script src="app.js"></script>
 </body>

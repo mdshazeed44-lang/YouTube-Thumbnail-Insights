@@ -379,6 +379,10 @@ class TitleAnalyzer {
       // Swipe File
       { id: 'swipe-new-folder', name: 'Create Swipe Folder', desc: 'Create a new folder in Swipe File', icon: '📁', category: 'Swipe File', action: () => { this.switchTab('swipefile'); document.getElementById('create-folder-btn')?.click(); } },
       { id: 'swipe-export', name: 'Export Swipe File', desc: 'Export saved titles as markdown', icon: '📤', category: 'Swipe File', action: () => { this.switchTab('swipefile'); document.getElementById('export-swipefile')?.click(); } },
+      
+      // Backup & Restore
+      { id: 'backup-open', name: 'Backup & Restore', desc: 'Export or import all your data', icon: '💾', category: 'Data', action: () => this.showBackupModal() },
+      { id: 'backup-export', name: 'Quick Export Backup', desc: 'Download full backup immediately', icon: '📥', category: 'Data', action: () => this.exportFullBackup() },
     ];
     
     // Setup event listeners
@@ -5000,6 +5004,372 @@ class TitleAnalyzer {
     
     this.downloadFile(text, 'swipe-file.md', 'text/markdown');
     this.toast('Swipe file exported!', 'success');
+  }
+
+  // ============================================
+  // BACKUP & RESTORE
+  // ============================================
+  
+  showBackupModal() {
+    const modal = document.getElementById('backup-modal');
+    if (!modal) return;
+    
+    // Update preview counts
+    this.updateBackupPreview();
+    
+    modal.classList.remove('hidden');
+    
+    // Setup event listeners if not already done
+    if (!this.backupModalInitialized) {
+      this.initBackupModal();
+      this.backupModalInitialized = true;
+    }
+  }
+  
+  hideBackupModal() {
+    const modal = document.getElementById('backup-modal');
+    if (modal) modal.classList.add('hidden');
+    
+    // Reset import preview
+    const importPreview = document.getElementById('import-preview');
+    if (importPreview) importPreview.classList.add('hidden');
+    this.pendingImportData = null;
+  }
+  
+  initBackupModal() {
+    // Close button
+    document.getElementById('close-backup-modal')?.addEventListener('click', () => this.hideBackupModal());
+    
+    // Export button
+    document.getElementById('export-backup')?.addEventListener('click', () => this.exportFullBackup());
+    
+    // Dropzone
+    const dropzone = document.getElementById('backup-dropzone');
+    const fileInput = document.getElementById('backup-file-input');
+    
+    if (dropzone && fileInput) {
+      dropzone.addEventListener('click', () => fileInput.click());
+      
+      dropzone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dropzone.classList.add('dragover');
+      });
+      
+      dropzone.addEventListener('dragleave', () => {
+        dropzone.classList.remove('dragover');
+      });
+      
+      dropzone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dropzone.classList.remove('dragover');
+        const file = e.dataTransfer.files[0];
+        if (file) this.handleBackupFile(file);
+      });
+      
+      fileInput.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        if (file) this.handleBackupFile(file);
+        fileInput.value = ''; // Reset for next selection
+      });
+    }
+    
+    // Import options (radio-like behavior)
+    const mergeCheckbox = document.getElementById('import-merge');
+    const replaceCheckbox = document.getElementById('import-replace');
+    
+    if (mergeCheckbox && replaceCheckbox) {
+      mergeCheckbox.addEventListener('change', () => {
+        if (mergeCheckbox.checked) replaceCheckbox.checked = false;
+        else mergeCheckbox.checked = true; // Must have one selected
+      });
+      
+      replaceCheckbox.addEventListener('change', () => {
+        if (replaceCheckbox.checked) mergeCheckbox.checked = false;
+        else replaceCheckbox.checked = true;
+      });
+    }
+    
+    // Confirm/Cancel import
+    document.getElementById('confirm-import')?.addEventListener('click', () => this.confirmImport());
+    document.getElementById('cancel-import')?.addEventListener('click', () => {
+      document.getElementById('import-preview')?.classList.add('hidden');
+      this.pendingImportData = null;
+    });
+    
+    // Close on backdrop click
+    document.getElementById('backup-modal')?.addEventListener('click', (e) => {
+      if (e.target.id === 'backup-modal') this.hideBackupModal();
+    });
+  }
+  
+  updateBackupPreview() {
+    // Tracked channels (from server)
+    document.getElementById('backup-tracked-count').textContent = this.trackedChannels?.length || 0;
+    
+    // Swipe file
+    this.loadFavorites();
+    const totalSwipe = (this.favorites || []).length;
+    document.getElementById('backup-swipe-count').textContent = totalSwipe;
+    
+    // Score history
+    const history = JSON.parse(localStorage.getItem('yta_score_history') || '[]');
+    document.getElementById('backup-history-count').textContent = history.length;
+    
+    // Presets
+    const presets = JSON.parse(localStorage.getItem('yta_region_presets') || '[]');
+    document.getElementById('backup-presets-count').textContent = presets.length;
+  }
+  
+  async exportFullBackup() {
+    try {
+      // Gather all localStorage data
+      const localData = {
+        theme: localStorage.getItem('yta_theme'),
+        scoreHistory: JSON.parse(localStorage.getItem('yta_score_history') || '[]'),
+        favorites: JSON.parse(localStorage.getItem('yta_favorites_v2') || 'null'),
+        favoritesLegacy: JSON.parse(localStorage.getItem('yta_favorites') || '[]'),
+        weights: JSON.parse(localStorage.getItem('yta_weights') || 'null'),
+        regionPresets: JSON.parse(localStorage.getItem('yta_region_presets') || '[]'),
+        titleEvolution: JSON.parse(localStorage.getItem('yta_title_evolution') || 'null'),
+        onboarded: localStorage.getItem('yta_onboarded')
+      };
+      
+      // Fetch server data (tracked channels)
+      let serverData = { trackedChannels: [], quotaHistory: [] };
+      try {
+        const res = await fetch('/api/backup/export');
+        if (res.ok) {
+          serverData = await res.json();
+        }
+      } catch (e) {
+        console.warn('Could not fetch server data:', e);
+      }
+      
+      // Combine into full backup
+      const backup = {
+        version: '1.0',
+        app: 'YouTube Title Analyzer',
+        exportedAt: new Date().toISOString(),
+        localData,
+        serverData
+      };
+      
+      // Generate filename with date
+      const date = new Date().toISOString().split('T')[0];
+      const filename = `yta-backup-${date}.json`;
+      
+      this.downloadFile(JSON.stringify(backup, null, 2), filename, 'application/json');
+      this.toast('Full backup downloaded!', 'success');
+    } catch (error) {
+      console.error('Backup export error:', error);
+      this.toast('Failed to export backup', 'error');
+    }
+  }
+  
+  handleBackupFile(file) {
+    if (!file.name.endsWith('.json')) {
+      this.toast('Please select a JSON backup file', 'error');
+      return;
+    }
+    
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const data = JSON.parse(e.target.result);
+        this.showImportPreview(data);
+      } catch (err) {
+        this.toast('Invalid JSON file', 'error');
+      }
+    };
+    reader.readAsText(file);
+  }
+  
+  showImportPreview(data) {
+    const previewContent = document.getElementById('import-preview-content');
+    const previewContainer = document.getElementById('import-preview');
+    
+    if (!previewContent || !previewContainer) return;
+    
+    // Validate backup structure
+    if (!data.version || !data.exportedAt) {
+      this.toast('Invalid backup file format', 'error');
+      return;
+    }
+    
+    // Store for confirmation
+    this.pendingImportData = data;
+    
+    // Build preview
+    const local = data.localData || {};
+    const server = data.serverData || {};
+    
+    let html = '';
+    html += `<div class="preview-item"><span>📅 Backup Date</span><span>${new Date(data.exportedAt).toLocaleDateString()}</span></div>`;
+    
+    if (server.trackedChannels?.length) {
+      html += `<div class="preview-item"><span>👀 Tracked Channels</span><span>${server.trackedChannels.length}</span></div>`;
+    }
+    
+    if (local.favorites?.folders) {
+      const totalTitles = Object.values(local.favorites.folders).reduce((sum, arr) => sum + arr.length, 0);
+      html += `<div class="preview-item"><span>⭐ Swipe File Items</span><span>${totalTitles}</span></div>`;
+    } else if (local.favoritesLegacy?.length) {
+      html += `<div class="preview-item"><span>⭐ Swipe File Items</span><span>${local.favoritesLegacy.length}</span></div>`;
+    }
+    
+    if (local.scoreHistory?.length) {
+      html += `<div class="preview-item"><span>📝 Score History</span><span>${local.scoreHistory.length}</span></div>`;
+    }
+    
+    if (local.regionPresets?.length) {
+      html += `<div class="preview-item"><span>📌 Region Presets</span><span>${local.regionPresets.length}</span></div>`;
+    }
+    
+    if (local.weights) {
+      html += `<div class="preview-item"><span>⚙️ Custom Weights</span><span>Yes</span></div>`;
+    }
+    
+    previewContent.innerHTML = html;
+    previewContainer.classList.remove('hidden');
+  }
+  
+  async confirmImport() {
+    if (!this.pendingImportData) {
+      this.toast('No backup data to import', 'error');
+      return;
+    }
+    
+    const data = this.pendingImportData;
+    const replaceMode = document.getElementById('import-replace')?.checked || false;
+    
+    try {
+      let imported = { local: 0, server: 0 };
+      
+      // Import local data
+      const local = data.localData || {};
+      
+      if (replaceMode) {
+        // Replace mode: overwrite everything
+        if (local.theme) localStorage.setItem('yta_theme', local.theme);
+        if (local.scoreHistory) localStorage.setItem('yta_score_history', JSON.stringify(local.scoreHistory));
+        if (local.favorites) localStorage.setItem('yta_favorites_v2', JSON.stringify(local.favorites));
+        if (local.weights) localStorage.setItem('yta_weights', JSON.stringify(local.weights));
+        if (local.regionPresets) localStorage.setItem('yta_region_presets', JSON.stringify(local.regionPresets));
+        if (local.titleEvolution) localStorage.setItem('yta_title_evolution', JSON.stringify(local.titleEvolution));
+        imported.local++;
+      } else {
+        // Merge mode: combine data
+        
+        // Merge score history (avoid duplicates by timestamp)
+        if (local.scoreHistory?.length) {
+          const existing = JSON.parse(localStorage.getItem('yta_score_history') || '[]');
+          const existingTimes = new Set(existing.map(h => h.at || h.timestamp));
+          const newItems = local.scoreHistory.filter(h => !existingTimes.has(h.at || h.timestamp));
+          if (newItems.length) {
+            localStorage.setItem('yta_score_history', JSON.stringify([...newItems, ...existing].slice(0, 100)));
+            imported.local += newItems.length;
+          }
+        }
+        
+        // Merge favorites/swipe file
+        if (local.favorites?.folders) {
+          this.loadFavorites();
+          const importFolders = local.favorites.folders || {};
+          
+          Object.entries(importFolders).forEach(([folder, titles]) => {
+            if (!this.folders.includes(folder)) {
+              this.folders.push(folder);
+            }
+            titles.forEach(title => {
+              const titleStr = typeof title === 'string' ? title : title.title;
+              if (!this.favorites.some(f => f.title === titleStr)) {
+                this.favorites.push({
+                  title: titleStr,
+                  folder,
+                  addedAt: new Date().toISOString()
+                });
+                imported.local++;
+              }
+            });
+          });
+          
+          this.saveFavorites();
+        }
+        
+        // Merge region presets
+        if (local.regionPresets?.length) {
+          const existing = JSON.parse(localStorage.getItem('yta_region_presets') || '[]');
+          const existingNames = new Set(existing.map(p => p.name));
+          const newPresets = local.regionPresets.filter(p => !existingNames.has(p.name));
+          if (newPresets.length) {
+            localStorage.setItem('yta_region_presets', JSON.stringify([...existing, ...newPresets]));
+            imported.local += newPresets.length;
+          }
+        }
+        
+        // Copy weights if not set locally
+        if (local.weights && !localStorage.getItem('yta_weights')) {
+          localStorage.setItem('yta_weights', JSON.stringify(local.weights));
+          imported.local++;
+        }
+      }
+      
+      // Import server data (tracked channels)
+      const server = data.serverData || {};
+      if (server.trackedChannels?.length) {
+        try {
+          const res = await fetch('/api/backup/import', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              trackedChannels: server.trackedChannels,
+              replaceMode
+            })
+          });
+          
+          if (res.ok) {
+            const result = await res.json();
+            imported.server = result.imported || 0;
+            
+            // Refresh tracked channels
+            await this.loadTrackedChannels();
+          }
+        } catch (e) {
+          console.warn('Failed to import server data:', e);
+        }
+      }
+      
+      // Reset pending data
+      this.pendingImportData = null;
+      document.getElementById('import-preview')?.classList.add('hidden');
+      
+      // Update UI
+      this.updateBackupPreview();
+      this.loadFavorites();
+      this.renderSwipeFile?.();
+      this.loadRegionPresets?.();
+      
+      // Apply theme if changed
+      const savedTheme = localStorage.getItem('yta_theme');
+      if (savedTheme) {
+        document.documentElement.setAttribute('data-theme', savedTheme);
+        this.updateThemeIcon(savedTheme);
+      }
+      
+      const totalImported = imported.local + imported.server;
+      if (totalImported > 0) {
+        this.toast(`Imported ${totalImported} items successfully!`, 'success');
+      } else {
+        this.toast('Backup restored (no new items to add)', 'info');
+      }
+      
+      // Close modal after successful import
+      setTimeout(() => this.hideBackupModal(), 1500);
+      
+    } catch (error) {
+      console.error('Import error:', error);
+      this.toast('Failed to import backup: ' + error.message, 'error');
+    }
   }
 
   clearSwipeFile() {

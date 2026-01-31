@@ -6,6 +6,7 @@
 - ✅ Keyboard shortcuts
 - ✅ Saved searches (covered by region/category presets)
 - ✅ Title history tracking
+- ✅ Full data backup & restore (export/import all data)
 - Browser extension (future - significant effort)
 - Email digest of trending titles (future - needs email service)
 
@@ -23,6 +24,7 @@
 - ✅ PWA support (installable, offline mode)
 
 ## Completed Recently
+- ✅ Full Data Backup & Restore - Export ALL data (tracked channels, swipe file, score history, settings, presets) as single JSON file; import with merge or replace modes; drag-drop interface; preview before import; accessible via Command Palette (⌘/Ctrl+K → "Backup")
 - ✅ Enhanced Status Bar - Persistent footer showing live stats: API quota usage (mini progress bar + detailed modal), titles scored today, tracked channels count, swipe file items; auto-refresh, responsive mobile design
 - ✅ Command Palette (⌘/Ctrl+K) - Modern quick-access interface with fuzzy search, keyboard navigation, categorized commands (Navigation, Actions, Quick Tools, Swipe File), shortcut hints
 - ✅ Clickbait/Authenticity Meter (measures clickbait level 0-100 with visual spectrum, detects clickbait vs authenticity indicators, audience fit analysis, content type recommendations)

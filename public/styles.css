@@ -15165,3 +15165,178 @@ select:focus {
 .modal-overlay.active .modal-content {
   transform: scale(1);
 }
+
+/* ============================================
+   BACKUP & RESTORE MODAL
+   ============================================ */
+
+.backup-modal-content {
+  max-width: 500px;
+  width: 95%;
+}
+
+.backup-modal-body {
+  padding: 0.5rem 0;
+}
+
+.backup-section {
+  padding: 1rem 0;
+}
+
+.backup-section h4 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+  color: var(--text-primary);
+}
+
+.backup-desc {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  margin: 0 0 1rem;
+  line-height: 1.5;
+}
+
+.backup-preview {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+  margin-bottom: 1rem;
+}
+
+.backup-stat {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.35rem 0;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+
+.backup-stat-icon {
+  font-size: 1rem;
+  width: 1.5rem;
+  text-align: center;
+}
+
+.backup-btn {
+  width: 100%;
+  padding: 0.75rem;
+  font-size: 1rem;
+}
+
+.backup-divider {
+  height: 1px;
+  background: var(--border);
+  margin: 0.5rem 0;
+}
+
+.backup-options {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.backup-option {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.backup-option input[type="checkbox"] {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--primary);
+}
+
+.backup-dropzone {
+  border: 2px dashed var(--border);
+  border-radius: 8px;
+  padding: 2rem;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  background: var(--surface);
+}
+
+.backup-dropzone:hover,
+.backup-dropzone.dragover {
+  border-color: var(--primary);
+  background: rgba(255, 0, 0, 0.05);
+}
+
+.dropzone-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.dropzone-icon {
+  font-size: 2rem;
+  opacity: 0.7;
+}
+
+.dropzone-text {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+
+.import-preview {
+  margin-top: 1rem;
+  padding: 1rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.import-preview h5 {
+  margin: 0 0 0.75rem;
+  font-size: 0.9rem;
+  color: var(--text-primary);
+}
+
+#import-preview-content {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  margin-bottom: 1rem;
+}
+
+#import-preview-content .preview-item {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.35rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+#import-preview-content .preview-item:last-child {
+  border-bottom: none;
+}
+
+.import-preview .btn {
+  margin-right: 0.5rem;
+}
+
+#confirm-import {
+  background: #22c55e;
+}
+
+#confirm-import:hover {
+  background: #16a34a;
+}
+
+/* Backup modal responsive */
+@media (max-width: 600px) {
+  .backup-modal-content {
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+  
+  .backup-dropzone {
+    padding: 1.5rem;
+  }
+}

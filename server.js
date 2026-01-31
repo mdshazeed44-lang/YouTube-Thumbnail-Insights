@@ -8635,6 +8635,92 @@ function scoreTitleInternal(title) {
   };
 }
 
+// ============================================
+// BACKUP & RESTORE API
+// ============================================
+
+// Export all tracked channels data for backup
+app.get('/api/backup/export', (req, res) => {
+  try {
+    const backupData = {
+      version: '1.0',
+      exportedAt: new Date().toISOString(),
+      trackedChannels: trackedChannels,
+      quotaHistory: quotaData.history || []
+    };
+    res.json(backupData);
+  } catch (error) {
+    console.error('Backup export error:', error);
+    res.status(500).json({ error: 'Failed to export backup' });
+  }
+});
+
+// Import tracked channels from backup
+app.post('/api/backup/import', (req, res) => {
+  try {
+    const { trackedChannels: importedChannels, replaceMode } = req.body;
+    
+    if (!importedChannels || !Array.isArray(importedChannels)) {
+      return res.status(400).json({ error: 'Invalid backup data: missing trackedChannels array' });
+    }
+    
+    let imported = 0;
+    let skipped = 0;
+    let replaced = 0;
+    
+    if (replaceMode) {
+      // Replace all tracked channels
+      replaced = trackedChannels.length;
+      trackedChannels.length = 0; // Clear array
+      
+      importedChannels.forEach(channel => {
+        if (channel.id && channel.title) {
+          trackedChannels.push(channel);
+          imported++;
+        }
+      });
+    } else {
+      // Merge mode: add new channels, skip existing
+      importedChannels.forEach(channel => {
+        if (!channel.id || !channel.title) return;
+        
+        const existingIndex = trackedChannels.findIndex(c => c.id === channel.id);
+        if (existingIndex === -1) {
+          // New channel, add it
+          trackedChannels.push(channel);
+          imported++;
+        } else {
+          // Channel exists - merge title changes if any
+          const existing = trackedChannels[existingIndex];
+          if (channel.titleChanges && channel.titleChanges.length > 0) {
+            existing.titleChanges = existing.titleChanges || [];
+            const existingChangeIds = new Set(existing.titleChanges.map(tc => tc.detectedAt));
+            channel.titleChanges.forEach(tc => {
+              if (!existingChangeIds.has(tc.detectedAt)) {
+                existing.titleChanges.push(tc);
+              }
+            });
+          }
+          skipped++;
+        }
+      });
+    }
+    
+    saveTrackedChannels();
+    
+    res.json({ 
+      success: true, 
+      imported,
+      skipped,
+      replaced,
+      total: trackedChannels.length
+    });
+  } catch (error) {
+    console.error('Backup import error:', error);
+    res.status(500).json({ error: 'Failed to import backup: ' + error.message });
+  }
+});
+
 // Serve the dashboard
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
