@@ -2562,6 +2562,68 @@
               </div>
             </div>
 
+            <!-- Controlled Title Lab -->
+            <div id="title-lab-section" class="title-lab-section collapsible-section hidden">
+              <div class="title-lab-header section-header" onclick="app.toggleSection('title-lab-body')">
+                <div class="section-header-left">
+                  <span class="section-icon">🧪</span>
+                  <div>
+                    <span class="section-title">Controlled Title Lab</span>
+                    <span class="section-subtitle">A/B test variables one at a time</span>
+                  </div>
+                </div>
+                <span class="section-toggle">▼</span>
+              </div>
+              <div id="title-lab-body" class="section-body">
+                <div id="title-lab-loading" class="title-lab-loading hidden">
+                  <div class="loading-spinner"></div>
+                  <span>Generating controlled experiments...</span>
+                </div>
+                <div id="title-lab-content" class="title-lab-content">
+                  <!-- Original Score Banner -->
+                  <div class="lab-original">
+                    <div class="lab-original-title" id="lab-original-title">-</div>
+                    <div class="lab-original-score">
+                      <span class="score-value" id="lab-original-score">-</span>
+                      <span class="score-grade" id="lab-original-grade">-</span>
+                    </div>
+                  </div>
+                  
+                  <!-- Insights Banner -->
+                  <div class="lab-insights" id="lab-insights">
+                    <!-- Insights will be rendered here -->
+                  </div>
+                  
+                  <!-- Priority Recommendation -->
+                  <div class="lab-priority" id="lab-priority">
+                    <span class="priority-label">🎯 Priority Test:</span>
+                    <span class="priority-category" id="lab-priority-category">-</span>
+                  </div>
+                  
+                  <!-- Experiment Accordions -->
+                  <div class="lab-experiments" id="lab-experiments">
+                    <div class="lab-empty">Score a title to generate controlled experiments</div>
+                  </div>
+                  
+                  <!-- Summary Stats -->
+                  <div class="lab-summary" id="lab-summary">
+                    <div class="lab-stat">
+                      <span class="stat-value" id="lab-total-variations">0</span>
+                      <span class="stat-label">Variations</span>
+                    </div>
+                    <div class="lab-stat">
+                      <span class="stat-value" id="lab-max-gain">+0</span>
+                      <span class="stat-label">Max Gain</span>
+                    </div>
+                    <div class="lab-stat">
+                      <span class="stat-value" id="lab-tests-recommended">0</span>
+                      <span class="stat-label">Tests</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
             <!-- Smart Emoji Picker -->
             <div id="emoji-picker-section" class="emoji-picker-section hidden">
               <h4>😀 Smart Emoji Picker</h4>

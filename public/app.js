@@ -3344,6 +3344,9 @@ ${tips}
     // Setup burnout detector
     this.initBurnoutDetector();
     
+    // Setup controlled title lab
+    this.initTitleLab();
+    
     // Enter to score
     titleInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && !e.shiftKey) {
@@ -6992,6 +6995,9 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
       // Show Market Scout section (user can click to scout)
       const marketScoutSection = document.getElementById('market-scout-section');
       if (marketScoutSection) marketScoutSection.classList.remove('hidden');
+      
+      // Fetch and display Controlled Title Lab experiments
+      this.fetchTitleLab(title);
 
     } catch (e) {
       console.error('Scoring failed:', e);
@@ -8391,6 +8397,194 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
               }, 300);
             } else {
               this.toast('Enter a title first to check burnout', 'info');
+            }
+          }
+        }
+      });
+    }
+  }
+
+  // ==========================================
+  // Controlled Title Lab - Systematic A/B Testing
+  // ==========================================
+  async fetchTitleLab(title) {
+    const section = document.getElementById('title-lab-section');
+    if (!section || !title) return;
+    
+    const loading = document.getElementById('title-lab-loading');
+    const content = document.getElementById('title-lab-content');
+    
+    try {
+      section.classList.remove('hidden');
+      loading?.classList.remove('hidden');
+      content?.classList.add('hidden');
+      
+      const res = await fetch('/api/title-lab', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title })
+      });
+      
+      const data = await res.json();
+      
+      if (data.error) {
+        section.classList.add('hidden');
+        return;
+      }
+      
+      this.renderTitleLab(data);
+      
+      loading?.classList.add('hidden');
+      content?.classList.remove('hidden');
+      
+    } catch (e) {
+      console.error('Title lab failed:', e);
+      section.classList.add('hidden');
+    }
+  }
+  
+  renderTitleLab(data) {
+    if (!data) return;
+    
+    // Update original title banner
+    document.getElementById('lab-original-title').textContent = data.originalTitle;
+    document.getElementById('lab-original-score').textContent = data.originalScore;
+    document.getElementById('lab-original-grade').textContent = data.originalGrade;
+    
+    // Render insights
+    const insightsEl = document.getElementById('lab-insights');
+    if (insightsEl && data.insights) {
+      insightsEl.innerHTML = data.insights.map(insight => `
+        <div class="lab-insight ${insight.type}">
+          <span class="insight-icon">${insight.icon}</span>
+          <span>${insight.text}</span>
+        </div>
+      `).join('');
+    }
+    
+    // Update priority recommendation
+    if (data.priorityExperiment) {
+      document.getElementById('lab-priority-category').textContent = data.priorityExperiment;
+    }
+    
+    // Render experiments
+    const experimentsEl = document.getElementById('lab-experiments');
+    if (experimentsEl && data.experiments) {
+      experimentsEl.innerHTML = data.experiments.map((exp, idx) => `
+        <div class="lab-experiment ${exp.impactRange > 10 ? 'high-impact' : ''}" data-exp-idx="${idx}">
+          <div class="lab-experiment-header" onclick="app.toggleLabExperiment(${idx})">
+            <div class="experiment-header-left">
+              <span class="experiment-icon">${exp.icon}</span>
+              <span class="experiment-name">${exp.category}</span>
+              <span class="experiment-state">(${exp.currentState})</span>
+            </div>
+            <div class="experiment-header-right">
+              <span class="experiment-impact-badge ${this.getImpactClass(exp.impactRange)}">
+                ${exp.impactRange > 10 ? '🎯 High' : exp.impactRange > 5 ? '📊 Medium' : '📉 Low'} Impact
+                <span class="impact-range">(±${exp.impactRange})</span>
+              </span>
+              <span class="experiment-toggle">▼</span>
+            </div>
+          </div>
+          <div class="lab-experiment-body">
+            <p class="experiment-description">${exp.description}</p>
+            <div class="lab-variations">
+              ${exp.variations.map(v => this.renderLabVariation(v, data.originalTitle)).join('')}
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+    
+    // Update summary stats
+    if (data.summary) {
+      document.getElementById('lab-total-variations').textContent = data.summary.totalVariations;
+      document.getElementById('lab-max-gain').textContent = `+${data.summary.maxPotentialGain}`;
+      document.getElementById('lab-tests-recommended').textContent = data.summary.recommendedTests?.length || 0;
+    }
+  }
+  
+  renderLabVariation(v, originalTitle) {
+    const deltaClass = v.scoreDelta > 0 ? 'positive' : v.scoreDelta < 0 ? 'negative' : 'neutral';
+    const deltaPrefix = v.scoreDelta > 0 ? '+' : '';
+    const gradeClass = this.getGradeClass(v.grade);
+    
+    return `
+      <div class="lab-variation ${deltaClass}">
+        <div class="variation-main">
+          <div class="variation-title">${this.escapeHtml(v.title)}</div>
+          <div class="variation-change">${v.change}</div>
+          <div class="variation-hypothesis">"${v.hypothesis}"</div>
+          <div class="variation-actions">
+            <button onclick="app.useLabVariation('${this.escapeHtml(v.title).replace(/'/g, "\\'")}')">✨ Use</button>
+            <button onclick="app.copyText('${this.escapeHtml(v.title).replace(/'/g, "\\'")}')">📋 Copy</button>
+            <button onclick="app.addToSwipeFile('${this.escapeHtml(v.title).replace(/'/g, "\\'")}', 'Lab')">💾 Save</button>
+          </div>
+        </div>
+        <div class="variation-stats">
+          <div class="variation-score">
+            <span class="score">${v.score}</span>
+            <span class="grade ${gradeClass}">${v.grade}</span>
+          </div>
+          <div class="variation-delta ${deltaClass}">${deltaPrefix}${v.scoreDelta}</div>
+        </div>
+      </div>
+    `;
+  }
+  
+  getImpactClass(impact) {
+    if (impact > 10) return 'high';
+    if (impact > 5) return 'medium';
+    return 'low';
+  }
+  
+  getGradeClass(grade) {
+    if (!grade) return 'grade-c';
+    const letter = grade.replace('+', '').replace('-', '');
+    return `grade-${letter.toLowerCase()}`;
+  }
+  
+  toggleLabExperiment(idx) {
+    const experiment = document.querySelector(`.lab-experiment[data-exp-idx="${idx}"]`);
+    if (experiment) {
+      experiment.classList.toggle('collapsed');
+    }
+  }
+  
+  useLabVariation(title) {
+    const input = document.getElementById('title-input');
+    if (input) {
+      input.value = title;
+      // Trigger scoring
+      this.scoreTitle();
+      // Scroll to top of scorer
+      document.getElementById('scorer')?.scrollIntoView({ behavior: 'smooth' });
+    }
+  }
+  
+  initTitleLab() {
+    // Add to command palette
+    if (this.commands) {
+      this.commands.push({
+        id: 'title-lab',
+        name: 'Controlled Title Lab',
+        desc: 'Generate systematic A/B test variations changing one element at a time',
+        icon: '🧪',
+        category: 'Quick Tools',
+        action: () => {
+          this.switchTab('scorer');
+          const section = document.getElementById('title-lab-section');
+          if (section && !section.classList.contains('hidden')) {
+            section.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          } else {
+            const title = document.getElementById('title-input')?.value?.trim();
+            if (title) {
+              this.fetchTitleLab(title);
+              setTimeout(() => {
+                document.getElementById('title-lab-section')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              }, 300);
+            } else {
+              this.toast('Enter a title first to generate experiments', 'info');
             }
           }
         }

@@ -18796,6 +18796,532 @@ function getCategoryBenefit(category) {
   return benefits[category] || 'improving title impact';
 }
 
+// ===========================================
+// Controlled Title Lab - Systematic A/B Testing
+// ===========================================
+app.post('/api/title-lab', express.json(), (req, res) => {
+  try {
+    const { title } = req.body;
+    
+    if (!title || title.length < 5) {
+      return res.status(400).json({ error: 'Title must be at least 5 characters' });
+    }
+    
+    const experiments = generateControlledExperiments(title);
+    const originalScore = scoreTitle(title);
+    
+    // Score all variations
+    experiments.forEach(exp => {
+      exp.variations = exp.variations.map(v => {
+        const score = scoreTitle(v.title);
+        return {
+          ...v,
+          score: score.score,
+          grade: score.grade,
+          scoreDelta: score.score - originalScore.score
+        };
+      });
+      
+      // Calculate impact range for this experiment category
+      const scores = exp.variations.map(v => v.score);
+      exp.impactRange = Math.max(...scores) - Math.min(...scores);
+      exp.bestVariation = exp.variations.reduce((best, v) => 
+        v.score > best.score ? v : best, exp.variations[0]);
+      exp.avgScoreDelta = Math.round(
+        exp.variations.reduce((sum, v) => sum + v.scoreDelta, 0) / exp.variations.length
+      );
+    });
+    
+    // Sort experiments by impact range (highest potential first)
+    experiments.sort((a, b) => b.impactRange - a.impactRange);
+    
+    // Determine which experiment to prioritize
+    const priorityExperiment = experiments[0];
+    
+    // Generate insights
+    const insights = generateLabInsights(experiments, originalScore);
+    
+    res.json({
+      originalTitle: title,
+      originalScore: originalScore.score,
+      originalGrade: originalScore.grade,
+      experiments,
+      priorityExperiment: priorityExperiment?.category,
+      insights,
+      summary: {
+        totalVariations: experiments.reduce((sum, e) => sum + e.variations.length, 0),
+        highestImpact: priorityExperiment?.category,
+        maxPotentialGain: Math.max(...experiments.flatMap(e => e.variations.map(v => v.scoreDelta))),
+        recommendedTests: experiments.slice(0, 3).map(e => e.category)
+      }
+    });
+    
+  } catch (error) {
+    console.error('Title lab error:', error);
+    res.status(500).json({ error: 'Failed to generate experiments' });
+  }
+});
+
+function generateControlledExperiments(title) {
+  const experiments = [];
+  
+  // Analyze what's in the current title
+  const hasNumber = /\d+/.test(title);
+  const currentNumber = title.match(/\d+/)?.[0];
+  const hasQuestion = /\?/.test(title);
+  const hasEmoji = /[\u{1F300}-\u{1F9FF}]/u.test(title);
+  const hasBrackets = /[\[\(]/.test(title);
+  const hasColon = /:/.test(title);
+  const hasYear = /20\d{2}/.test(title);
+  const startsWithHow = /^how\s/i.test(title);
+  const startsWithWhy = /^why\s/i.test(title);
+  const startsWithWhat = /^what\s/i.test(title);
+  const hasAllCaps = /[A-Z]{3,}/.test(title);
+  
+  const powerWords = ['SECRET', 'HIDDEN', 'REVEALED', 'ULTIMATE', 'SHOCKING', 'INSANE', 'PROVEN', 'GUARANTEED'];
+  const hasPowerWord = powerWords.some(w => title.toUpperCase().includes(w));
+  const currentPowerWord = powerWords.find(w => title.toUpperCase().includes(w));
+  
+  // 1. NUMBER EXPERIMENTS
+  const numberVariations = [];
+  if (hasNumber) {
+    // Test different numbers
+    const num = parseInt(currentNumber);
+    const alternatives = [3, 5, 7, 10, 15].filter(n => n !== num);
+    alternatives.slice(0, 3).forEach(altNum => {
+      numberVariations.push({
+        title: title.replace(/\d+/, String(altNum)),
+        change: `Changed number from ${num} to ${altNum}`,
+        hypothesis: altNum < num ? 
+          'Smaller numbers feel more achievable and focused' : 
+          'Larger numbers suggest more comprehensive content',
+        variableChanged: 'number'
+      });
+    });
+    // Test removing number
+    numberVariations.push({
+      title: title.replace(/\s*\d+\s*/g, ' ').replace(/\s+/g, ' ').trim(),
+      change: 'Removed number entirely',
+      hypothesis: 'Sometimes simplicity wins - test if the number is essential',
+      variableChanged: 'number'
+    });
+  } else {
+    // Test adding numbers
+    [3, 7, 10].forEach(num => {
+      const words = title.split(' ');
+      if (words.length > 2) {
+        numberVariations.push({
+          title: `${num} ${title}`,
+          change: `Added number ${num} at start`,
+          hypothesis: 'Numbers create specificity and set clear expectations',
+          variableChanged: 'number'
+        });
+      }
+    });
+  }
+  
+  if (numberVariations.length > 0) {
+    experiments.push({
+      category: 'Numbers',
+      icon: '🔢',
+      description: 'Test how different numbers affect performance',
+      currentState: hasNumber ? `Currently uses: ${currentNumber}` : 'No number',
+      variations: numberVariations
+    });
+  }
+  
+  // 2. FORMAT EXPERIMENTS (How-to vs Question vs Statement)
+  const formatVariations = [];
+  const coreTopic = extractCoreTopic(title);
+  
+  if (startsWithHow) {
+    // Convert to other formats
+    formatVariations.push({
+      title: `Why ${coreTopic} Actually Works`,
+      change: 'Changed from "How" to "Why" format',
+      hypothesis: '"Why" creates curiosity about the reason behind things',
+      variableChanged: 'format'
+    });
+    formatVariations.push({
+      title: `${coreTopic} - The Complete Guide`,
+      change: 'Changed to statement/guide format',
+      hypothesis: 'Direct statements can feel more authoritative',
+      variableChanged: 'format'
+    });
+    formatVariations.push({
+      title: `Is ${coreTopic} Worth It?`,
+      change: 'Changed to question format',
+      hypothesis: 'Questions directly engage viewer\'s own curiosity',
+      variableChanged: 'format'
+    });
+  } else if (hasQuestion) {
+    formatVariations.push({
+      title: `How to ${coreTopic}`,
+      change: 'Changed to "How to" format',
+      hypothesis: '"How to" signals clear instructional value',
+      variableChanged: 'format'
+    });
+    formatVariations.push({
+      title: `${coreTopic}: Everything You Need to Know`,
+      change: 'Changed to statement format',
+      hypothesis: 'Statements can feel more definitive',
+      variableChanged: 'format'
+    });
+  } else {
+    formatVariations.push({
+      title: `How to ${coreTopic}`,
+      change: 'Added "How to" format',
+      hypothesis: '"How to" is the most searched format on YouTube',
+      variableChanged: 'format'
+    });
+    formatVariations.push({
+      title: `${coreTopic}?`,
+      change: 'Converted to question',
+      hypothesis: 'Questions create an open loop viewers want closed',
+      variableChanged: 'format'
+    });
+    formatVariations.push({
+      title: `Why ${coreTopic} Changes Everything`,
+      change: 'Added "Why" format',
+      hypothesis: '"Why" triggers curiosity about underlying reasons',
+      variableChanged: 'format'
+    });
+  }
+  
+  experiments.push({
+    category: 'Format',
+    icon: '📝',
+    description: 'Test different title structures and approaches',
+    currentState: startsWithHow ? 'How-to format' : startsWithWhy ? 'Why format' : hasQuestion ? 'Question' : 'Statement',
+    variations: formatVariations
+  });
+  
+  // 3. EMOTION/POWER WORD EXPERIMENTS
+  const emotionVariations = [];
+  const emotionWords = {
+    'SECRET': { alt: ['HIDDEN', 'UNKNOWN', 'FORBIDDEN'], hypothesis: 'Different exclusivity triggers' },
+    'HIDDEN': { alt: ['SECRET', 'BURIED', 'OVERLOOKED'], hypothesis: 'Different discovery framings' },
+    'ULTIMATE': { alt: ['DEFINITIVE', 'COMPLETE', 'ONLY'], hypothesis: 'Different authority signals' },
+    'SHOCKING': { alt: ['SURPRISING', 'UNEXPECTED', 'CRAZY'], hypothesis: 'Different surprise intensities' },
+    'INSANE': { alt: ['CRAZY', 'WILD', 'UNBELIEVABLE'], hypothesis: 'Different intensity levels' },
+    'AMAZING': { alt: ['INCREDIBLE', 'UNREAL', 'GAME-CHANGING'], hypothesis: 'Different amazement words' }
+  };
+  
+  if (hasPowerWord && currentPowerWord && emotionWords[currentPowerWord]) {
+    emotionWords[currentPowerWord].alt.forEach(altWord => {
+      emotionVariations.push({
+        title: title.replace(new RegExp(currentPowerWord, 'i'), altWord),
+        change: `Swapped "${currentPowerWord}" → "${altWord}"`,
+        hypothesis: emotionWords[currentPowerWord].hypothesis,
+        variableChanged: 'emotion'
+      });
+    });
+    // Test removing power word
+    emotionVariations.push({
+      title: title.replace(new RegExp(`\\s*${currentPowerWord}\\s*`, 'i'), ' ').replace(/\s+/g, ' ').trim(),
+      change: `Removed power word "${currentPowerWord}"`,
+      hypothesis: 'Test if the emotion word is helping or feels clickbaity',
+      variableChanged: 'emotion'
+    });
+  } else {
+    // Test adding power words
+    ['SECRET', 'HIDDEN', 'SURPRISING'].forEach(pw => {
+      const words = title.split(' ');
+      if (words.length > 2) {
+        const insertPoint = Math.min(2, words.length - 1);
+        words.splice(insertPoint, 0, pw);
+        emotionVariations.push({
+          title: words.join(' '),
+          change: `Added power word "${pw}"`,
+          hypothesis: 'Power words can increase emotional engagement',
+          variableChanged: 'emotion'
+        });
+      }
+    });
+  }
+  
+  if (emotionVariations.length > 0) {
+    experiments.push({
+      category: 'Emotion',
+      icon: '💥',
+      description: 'Test different power/emotion words',
+      currentState: hasPowerWord ? `Uses: ${currentPowerWord}` : 'No power words',
+      variations: emotionVariations
+    });
+  }
+  
+  // 4. STRUCTURE EXPERIMENTS (brackets, colons, year)
+  const structureVariations = [];
+  
+  if (hasBrackets) {
+    // Test removing brackets
+    structureVariations.push({
+      title: title.replace(/\s*[\[\(][^\]\)]*[\]\)]\s*/g, ' ').replace(/\s+/g, ' ').trim(),
+      change: 'Removed bracketed content',
+      hypothesis: 'Cleaner titles can improve readability',
+      variableChanged: 'structure'
+    });
+    // Test converting brackets to different format
+    structureVariations.push({
+      title: title.replace(/[\[\(]/g, '- ').replace(/[\]\)]/g, ''),
+      change: 'Converted brackets to dash separator',
+      hypothesis: 'Different separators have different visual weight',
+      variableChanged: 'structure'
+    });
+  } else {
+    // Test adding brackets
+    const year = new Date().getFullYear();
+    structureVariations.push({
+      title: `${title} [${year}]`,
+      change: `Added year bracket [${year}]`,
+      hypothesis: 'Year tags signal freshness and relevance',
+      variableChanged: 'structure'
+    });
+    structureVariations.push({
+      title: `${title} (Step-by-Step)`,
+      change: 'Added method bracket',
+      hypothesis: 'Method tags set clear expectations',
+      variableChanged: 'structure'
+    });
+    structureVariations.push({
+      title: `${title} (You Won't Believe #3)`,
+      change: 'Added curiosity bracket',
+      hypothesis: 'Curiosity brackets create open loops',
+      variableChanged: 'structure'
+    });
+  }
+  
+  if (hasColon) {
+    structureVariations.push({
+      title: title.replace(/:/g, ' -'),
+      change: 'Replaced colon with dash',
+      hypothesis: 'Dashes can feel more casual and readable',
+      variableChanged: 'structure'
+    });
+  } else if (!hasBrackets) {
+    const words = title.split(' ');
+    if (words.length > 3) {
+      const midPoint = Math.floor(words.length / 2);
+      structureVariations.push({
+        title: words.slice(0, midPoint).join(' ') + ': ' + words.slice(midPoint).join(' '),
+        change: 'Added colon structure',
+        hypothesis: 'Colons create clear two-part hooks',
+        variableChanged: 'structure'
+      });
+    }
+  }
+  
+  if (structureVariations.length > 0) {
+    experiments.push({
+      category: 'Structure',
+      icon: '🏗️',
+      description: 'Test brackets, colons, and formatting',
+      currentState: [
+        hasBrackets ? 'Has brackets' : null,
+        hasColon ? 'Has colon' : null,
+        hasYear ? 'Has year' : null
+      ].filter(Boolean).join(', ') || 'Plain structure',
+      variations: structureVariations
+    });
+  }
+  
+  // 5. LENGTH EXPERIMENTS
+  const lengthVariations = [];
+  const words = title.split(' ');
+  
+  if (words.length > 6) {
+    // Test shorter version
+    const shorterTitle = words.slice(0, Math.ceil(words.length * 0.6)).join(' ');
+    lengthVariations.push({
+      title: shorterTitle,
+      change: `Shortened from ${title.length} to ${shorterTitle.length} chars`,
+      hypothesis: 'Shorter titles prevent truncation and are easier to scan',
+      variableChanged: 'length'
+    });
+  }
+  
+  if (title.length < 50) {
+    // Test longer version
+    lengthVariations.push({
+      title: `${title} - Complete Guide`,
+      change: 'Added subtitle for context',
+      hypothesis: 'More context can improve click-through for certain audiences',
+      variableChanged: 'length'
+    });
+    lengthVariations.push({
+      title: `${title} (That Actually Works)`,
+      change: 'Added credibility suffix',
+      hypothesis: 'Credibility markers can increase trust',
+      variableChanged: 'length'
+    });
+  }
+  
+  // Always test truncation-safe version
+  if (title.length > 50) {
+    const truncSafe = title.substring(0, 47) + '...';
+    lengthVariations.push({
+      title: title.substring(0, 50).trim(),
+      change: `Trimmed to 50 chars (mobile-safe)`,
+      hypothesis: 'Preventing truncation ensures your full message shows',
+      variableChanged: 'length'
+    });
+  }
+  
+  if (lengthVariations.length > 0) {
+    experiments.push({
+      category: 'Length',
+      icon: '📏',
+      description: 'Test title length variations',
+      currentState: `${title.length} characters, ${words.length} words`,
+      variations: lengthVariations
+    });
+  }
+  
+  // 6. EMOJI EXPERIMENTS
+  const emojiVariations = [];
+  
+  if (hasEmoji) {
+    // Test removing emoji
+    emojiVariations.push({
+      title: title.replace(/[\u{1F300}-\u{1F9FF}]/gu, '').replace(/\s+/g, ' ').trim(),
+      change: 'Removed emoji',
+      hypothesis: 'Cleaner titles may perform better in search',
+      variableChanged: 'emoji'
+    });
+    // Test different emoji
+    const currentEmoji = title.match(/[\u{1F300}-\u{1F9FF}]/gu)?.[0];
+    const altEmojis = ['🔥', '🚀', '💡', '⚡', '🎯'].filter(e => e !== currentEmoji);
+    if (currentEmoji) {
+      emojiVariations.push({
+        title: title.replace(currentEmoji, altEmojis[0]),
+        change: `Swapped ${currentEmoji} → ${altEmojis[0]}`,
+        hypothesis: 'Different emojis convey different energy',
+        variableChanged: 'emoji'
+      });
+    }
+  } else {
+    // Test adding emoji
+    ['🔥', '🚀', '💡'].forEach(emoji => {
+      emojiVariations.push({
+        title: `${title} ${emoji}`,
+        change: `Added ${emoji} at end`,
+        hypothesis: 'Emojis can increase visual appeal in feeds',
+        variableChanged: 'emoji'
+      });
+    });
+    emojiVariations.push({
+      title: `🎯 ${title}`,
+      change: 'Added 🎯 at start',
+      hypothesis: 'Leading emojis draw the eye in browse contexts',
+      variableChanged: 'emoji'
+    });
+  }
+  
+  if (emojiVariations.length > 0) {
+    experiments.push({
+      category: 'Emoji',
+      icon: '😀',
+      description: 'Test emoji presence and positioning',
+      currentState: hasEmoji ? 'Has emoji' : 'No emoji',
+      variations: emojiVariations
+    });
+  }
+  
+  return experiments;
+}
+
+function extractCoreTopic(title) {
+  // Remove common patterns to get core topic
+  return title
+    .replace(/^(how\s+to\s+|why\s+|what\s+is\s+|what\s+are\s+)/i, '')
+    .replace(/\s*[\[\(][^\]\)]*[\]\)]\s*/g, '')
+    .replace(/\?+$/, '')
+    .replace(/\s*[-:]\s*.*$/, '')
+    .replace(/\d+\s*/g, '')
+    .replace(/[!.,]+$/, '')
+    .trim()
+    .substring(0, 60);
+}
+
+function generateLabInsights(experiments, originalScore) {
+  const insights = [];
+  
+  // Find highest impact experiment
+  const highestImpact = experiments[0];
+  if (highestImpact && highestImpact.impactRange > 5) {
+    insights.push({
+      type: 'priority',
+      icon: '🎯',
+      text: `Focus on ${highestImpact.category}: ${highestImpact.impactRange} point spread means this element has the biggest impact on your score.`
+    });
+  }
+  
+  // Find best single improvement
+  let bestVariation = null;
+  let bestDelta = 0;
+  experiments.forEach(exp => {
+    exp.variations.forEach(v => {
+      if (v.scoreDelta > bestDelta) {
+        bestDelta = v.scoreDelta;
+        bestVariation = { ...v, category: exp.category };
+      }
+    });
+  });
+  
+  if (bestVariation && bestDelta > 0) {
+    insights.push({
+      type: 'improvement',
+      icon: '📈',
+      text: `Best single change: "${bestVariation.change}" could add +${bestDelta} points.`
+    });
+  }
+  
+  // Warn about potential decreases
+  let worstDelta = 0;
+  experiments.forEach(exp => {
+    exp.variations.forEach(v => {
+      if (v.scoreDelta < worstDelta) {
+        worstDelta = v.scoreDelta;
+      }
+    });
+  });
+  
+  if (worstDelta < -5) {
+    insights.push({
+      type: 'warning',
+      icon: '⚠️',
+      text: `Some changes could hurt: worst variation is ${worstDelta} points. Test carefully before committing.`
+    });
+  }
+  
+  // Score-specific advice
+  if (originalScore.score >= 80) {
+    insights.push({
+      type: 'info',
+      icon: '✨',
+      text: 'Your title is already strong (80+). Small tweaks may help — look for marginal gains.'
+    });
+  } else if (originalScore.score < 60) {
+    insights.push({
+      type: 'info',
+      icon: '💡',
+      text: 'Score is below 60 — multiple elements need work. Prioritize the highest-impact experiments.'
+    });
+  }
+  
+  // Number of viable improvements
+  const positiveVariations = experiments.flatMap(e => e.variations).filter(v => v.scoreDelta > 0);
+  if (positiveVariations.length > 0) {
+    insights.push({
+      type: 'summary',
+      icon: '📊',
+      text: `${positiveVariations.length} variations could improve your score. Run A/B tests to find what works for your audience.`
+    });
+  }
+  
+  return insights;
+}
+
 // Serve the dashboard
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));

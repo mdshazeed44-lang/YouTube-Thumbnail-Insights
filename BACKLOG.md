@@ -1,5 +1,41 @@
 # YouTube Title Analyzer - Backlog
 
+## ✅ Scorer: Controlled Title Lab 🧪 (COMPLETED 2026-01-31)
+**Feature:** Systematic A/B testing - generate variations where ONLY ONE element changes at a time
+
+- ✅ Backend API: POST `/api/title-lab` analyzes title and generates controlled experiments
+- ✅ 6 experiment categories:
+  - **Numbers**: Test different numbers (3 vs 7 vs 10), test removing numbers entirely
+  - **Format**: Test How-to vs Question vs Statement vs Why formats
+  - **Emotion**: Swap power words (SECRET vs HIDDEN vs REVEALED), test adding/removing
+  - **Structure**: Test brackets, colons, year tags, method tags, curiosity brackets
+  - **Length**: Test shorter vs longer versions, truncation-safe versions
+  - **Emoji**: Test adding/removing emojis, different emoji types, position (start vs end)
+- ✅ Each variation shows:
+  - The changed title
+  - What specifically changed (e.g., "Changed number from 10 to 7")
+  - Hypothesis explaining WHY this might work (e.g., "Smaller numbers feel more achievable")
+  - Score and grade for the variation
+  - Score delta showing improvement/decrease from original
+- ✅ Impact analysis per category (point spread showing which element matters most)
+- ✅ Priority recommendation (which experiment to run first)
+- ✅ Smart insights:
+  - Focus priority based on highest impact category
+  - Best single change recommendation with point gain
+  - Warning about variations that could hurt score
+  - Score-specific advice (different for 80+ vs <60)
+  - Summary of how many variations could improve score
+- ✅ Collapsible experiment accordions (click to expand/collapse each category)
+- ✅ High-impact experiments highlighted with golden border
+- ✅ Quick actions per variation: Use (loads into scorer), Copy, Save to Swipe File
+- ✅ Summary stats: total variations generated, max potential gain, recommended tests count
+- ✅ Command Palette integration (⌘K → "Controlled Title Lab")
+- ✅ Full CSS styling with purple gradient theme, responsive design, dark mode support
+- ✅ Integrates with existing scoring system for accurate variation scores
+Priority: HIGH — **DONE** — Teaches users WHICH elements matter through proper controlled experimentation, unlike random template generators
+
+---
+
 ## ✅ Trending: Rising Creator Spotlight 🌟 (COMPLETED 2026-01-31)
 **Feature:** Discover small channels (<100K subs) that made it to trending — the true title craft wins
 
