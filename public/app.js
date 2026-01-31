@@ -446,6 +446,7 @@ class TitleAnalyzer {
       // Score History
       { id: 'history-export', name: 'Export Score History', desc: 'Download score history as CSV', icon: '📊', category: 'Data', action: () => { this.switchTab('scorer'); this.exportScoreHistoryCSV(); } },
       { id: 'history-search', name: 'Search Score History', desc: 'Focus the history search box', icon: '🔍', category: 'Quick Tools', action: () => { this.switchTab('scorer'); document.getElementById('history-search')?.focus(); this.scrollToSection('history'); } },
+      { id: 'tool-deja-vu', name: 'Check Déjà Vu', desc: 'Manually check if current title is similar to history', icon: '🔮', category: 'Quick Tools', action: () => { this.switchTab('scorer'); const input = document.getElementById('title-input'); if (input?.value) { this.dejaVuDismissed = null; this.performDejaVuCheck(input.value); this.toast('Déjà Vu check complete', 'info'); } else { this.toast('Enter a title first', 'error'); } } },
     ];
     
     // Setup event listeners
@@ -1629,7 +1630,13 @@ class TitleAnalyzer {
       
       // Save draft (debounced)
       this.saveTitleDraft(titleInput.value);
+      
+      // Check for similar titles in history (déjà vu detection - debounced)
+      this.checkDejaVu(titleInput.value);
     });
+    
+    // Setup déjà vu banner buttons
+    this.setupDejaVuBanner();
     
     // Enter to score
     titleInput.addEventListener('keydown', (e) => {
@@ -11410,6 +11417,152 @@ Scored with YouTube Title Analyzer`;
     }
   }
 
+  // ============================================
+  // DÉJÀ VU DETECTOR - Find similar titles in history
+  // ============================================
+  
+  setupDejaVuBanner() {
+    const useBtn = document.getElementById('deja-vu-use');
+    const dismissBtn = document.getElementById('deja-vu-dismiss');
+    
+    if (useBtn) {
+      useBtn.addEventListener('click', () => {
+        if (this.dejaVuMatch) {
+          const input = document.getElementById('title-input');
+          if (input) {
+            input.value = this.dejaVuMatch.title;
+            input.dispatchEvent(new Event('input'));
+            this.toast('Previous title loaded!', 'success');
+          }
+        }
+        this.hideDejaVuBanner();
+      });
+    }
+    
+    if (dismissBtn) {
+      dismissBtn.addEventListener('click', () => {
+        this.hideDejaVuBanner();
+        // Remember dismissed for this title
+        this.dejaVuDismissed = document.getElementById('title-input')?.value.toLowerCase().trim();
+      });
+    }
+    
+    // Track dismissed state
+    this.dejaVuDismissed = null;
+    this.dejaVuDebounceTimer = null;
+    this.dejaVuMatch = null;
+  }
+  
+  checkDejaVu(title) {
+    // Clear existing debounce timer
+    if (this.dejaVuDebounceTimer) {
+      clearTimeout(this.dejaVuDebounceTimer);
+    }
+    
+    // Debounce the check (500ms)
+    this.dejaVuDebounceTimer = setTimeout(() => {
+      this.performDejaVuCheck(title);
+    }, 500);
+  }
+  
+  performDejaVuCheck(title) {
+    title = (title || '').trim();
+    
+    // Hide if title is too short
+    if (title.length < 10) {
+      this.hideDejaVuBanner();
+      return;
+    }
+    
+    // Don't check if this title was dismissed
+    if (this.dejaVuDismissed && title.toLowerCase() === this.dejaVuDismissed) {
+      return;
+    }
+    
+    // Get score history
+    const history = JSON.parse(localStorage.getItem('yta_score_history') || '[]');
+    if (history.length === 0) {
+      this.hideDejaVuBanner();
+      return;
+    }
+    
+    // Find most similar title in history
+    let bestMatch = null;
+    let bestSimilarity = 0;
+    const titleLower = title.toLowerCase();
+    const titleWords = this.getWords(titleLower);
+    
+    for (const entry of history) {
+      // Skip exact matches (user is editing the same title)
+      if (entry.title.toLowerCase() === titleLower) continue;
+      
+      const entryWords = this.getWords(entry.title.toLowerCase());
+      const similarity = this.calculateJaccardSimilarity(titleWords, entryWords);
+      
+      if (similarity > bestSimilarity) {
+        bestSimilarity = similarity;
+        bestMatch = entry;
+      }
+    }
+    
+    // Show banner if similarity is above threshold (60%)
+    if (bestMatch && bestSimilarity >= 0.6) {
+      this.showDejaVuBanner(bestMatch, Math.round(bestSimilarity * 100));
+    } else {
+      this.hideDejaVuBanner();
+    }
+  }
+  
+  getWords(text) {
+    // Extract meaningful words, filter out very short ones
+    return text
+      .replace(/[^\w\s]/g, ' ')
+      .split(/\s+/)
+      .filter(w => w.length > 2)
+      .map(w => w.toLowerCase());
+  }
+  
+  calculateJaccardSimilarity(words1, words2) {
+    if (words1.length === 0 || words2.length === 0) return 0;
+    
+    const set1 = new Set(words1);
+    const set2 = new Set(words2);
+    
+    let intersection = 0;
+    for (const word of set1) {
+      if (set2.has(word)) intersection++;
+    }
+    
+    const union = set1.size + set2.size - intersection;
+    return union > 0 ? intersection / union : 0;
+  }
+  
+  showDejaVuBanner(match, similarityPercent) {
+    this.dejaVuMatch = match;
+    
+    const banner = document.getElementById('deja-vu-banner');
+    if (!banner) return;
+    
+    // Update content
+    const similarityEl = document.getElementById('deja-vu-similarity');
+    const titleEl = document.getElementById('deja-vu-title');
+    const scoreEl = document.getElementById('deja-vu-score');
+    const timeEl = document.getElementById('deja-vu-time');
+    
+    if (similarityEl) similarityEl.textContent = `${similarityPercent}% similar`;
+    if (titleEl) titleEl.textContent = `"${match.title}"`;
+    if (scoreEl) scoreEl.textContent = match.score;
+    if (timeEl) timeEl.textContent = this.formatTimeAgo(new Date(match.at).getTime());
+    
+    banner.classList.remove('hidden');
+  }
+  
+  hideDejaVuBanner() {
+    const banner = document.getElementById('deja-vu-banner');
+    if (banner) banner.classList.add('hidden');
+    this.dejaVuMatch = null;
+  }
+  
   // ============================================
   // AUTO-SCORE ON PASTE
   // ============================================
