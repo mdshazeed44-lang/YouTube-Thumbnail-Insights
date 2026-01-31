@@ -1,5 +1,32 @@
 # YouTube Title Analyzer - Backlog
 
+## Tracker: Competitor Score Timeline 📈
+**Feature:** Visual chart showing tracked channel's title scores over their recent videos to understand their strategy evolution
+
+- Select any tracked channel from dropdown
+- Fetch last 20-30 videos with titles
+- Score each title and display as line/bar chart
+- Visual timeline with:
+  - X-axis: video publish date
+  - Y-axis: title score (0-100)
+  - Color-coded points by grade (A=green, B=blue, C=yellow, D=orange, F=red)
+- Trend line showing improvement/decline trajectory
+- Statistics panel: avg score, best score, worst score, trend direction
+- Highlight outliers (videos with 80+ scores in yellow, 90+ in gold)
+- Pattern insights: what patterns correlate with their highest scores
+- Top 3 best-scoring titles displayed with "Learn from this" actions
+- Compare button: overlay your own average score line for context
+- Quick actions: Score title, Save to Swipe File, Watch video
+- Collapsible section in Tracker tab
+- Loading state with progress indicator
+- API endpoint: GET /api/channels/:channelId/score-timeline
+- Command Palette integration (⌘K → "Competitor Score Timeline")
+- Mobile responsive chart (scrollable on small screens)
+- Dark mode support
+Priority: HIGH — Understanding competitor title evolution over time reveals strategic patterns
+
+---
+
 ## ✅ Dashboard: Quick Wins Home Tab 🏠 (COMPLETED 2026-01-31)
 **Feature:** A new "Home" tab that gives users immediate, personalized action items every time they open the app
 

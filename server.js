@@ -10228,6 +10228,174 @@ app.get('/api/channels/:channelId/videos', async (req, res) => {
 });
 
 // ============================================
+// COMPETITOR SCORE TIMELINE
+// ============================================
+
+app.get('/api/channels/:channelId/score-timeline', async (req, res) => {
+  try {
+    if (!YOUTUBE_API_KEY) {
+      return res.status(500).json({ error: 'YouTube API key not configured' });
+    }
+
+    const { channelId } = req.params;
+    const maxResults = Math.min(parseInt(req.query.limit) || 25, 50);
+
+    // Get channel info
+    const channelUrl = `${YOUTUBE_API_BASE}/channels?part=contentDetails,snippet&id=${channelId}&key=${YOUTUBE_API_KEY}`;
+    trackQuota('channels.list');
+    const channelRes = await fetch(channelUrl);
+    const channelData = await channelRes.json();
+
+    if (!channelData.items || channelData.items.length === 0) {
+      return res.status(404).json({ error: 'Channel not found' });
+    }
+
+    const channelInfo = channelData.items[0];
+    const uploadsPlaylistId = channelInfo.contentDetails.relatedPlaylists.uploads;
+
+    // Get videos from uploads playlist
+    const videosUrl = `${YOUTUBE_API_BASE}/playlistItems?part=snippet&playlistId=${uploadsPlaylistId}&maxResults=${maxResults}&key=${YOUTUBE_API_KEY}`;
+    trackQuota('playlistItems.list');
+    const videosRes = await fetch(videosUrl);
+    const videosData = await videosRes.json();
+
+    if (videosData.error) {
+      return res.status(400).json({ error: videosData.error.message });
+    }
+
+    // Get video statistics
+    const videoIds = videosData.items.map(v => v.snippet.resourceId.videoId).join(',');
+    const statsUrl = `${YOUTUBE_API_BASE}/videos?part=statistics&id=${videoIds}&key=${YOUTUBE_API_KEY}`;
+    trackQuota('videos.list');
+    const statsRes = await fetch(statsUrl);
+    const statsData = await statsRes.json();
+
+    const statsMap = {};
+    (statsData.items || []).forEach(v => {
+      statsMap[v.id] = v.statistics;
+    });
+
+    // Score each title and build timeline
+    const timeline = videosData.items.map(item => {
+      const videoId = item.snippet.resourceId.videoId;
+      const stats = statsMap[videoId] || {};
+      const title = item.snippet.title;
+      const scoreResult = scoreTitle(title);
+      
+      return {
+        id: videoId,
+        title: title,
+        publishedAt: item.snippet.publishedAt,
+        thumbnail: item.snippet.thumbnails.medium?.url || item.snippet.thumbnails.default?.url,
+        viewCount: parseInt(stats.viewCount) || 0,
+        likeCount: parseInt(stats.likeCount) || 0,
+        commentCount: parseInt(stats.commentCount) || 0,
+        score: scoreResult.score,
+        grade: scoreResult.grade,
+        patterns: detectTitlePatterns(title)
+      };
+    }).sort((a, b) => new Date(a.publishedAt) - new Date(b.publishedAt)); // Chronological order
+
+    // Calculate statistics
+    const scores = timeline.map(v => v.score);
+    const avgScore = scores.length > 0 ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : 0;
+    const bestVideo = timeline.reduce((best, v) => v.score > (best?.score || 0) ? v : best, null);
+    const worstVideo = timeline.reduce((worst, v) => v.score < (worst?.score || 100) ? v : worst, null);
+    
+    // Calculate trend (comparing first half vs second half)
+    const midPoint = Math.floor(timeline.length / 2);
+    const firstHalf = scores.slice(0, midPoint);
+    const secondHalf = scores.slice(midPoint);
+    const firstHalfAvg = firstHalf.length > 0 ? firstHalf.reduce((a, b) => a + b, 0) / firstHalf.length : 0;
+    const secondHalfAvg = secondHalf.length > 0 ? secondHalf.reduce((a, b) => a + b, 0) / secondHalf.length : 0;
+    const trendDelta = secondHalfAvg - firstHalfAvg;
+    
+    let trend = 'stable';
+    if (trendDelta > 5) trend = 'improving';
+    else if (trendDelta < -5) trend = 'declining';
+
+    // Find high performers (80+) and exceptional (90+)
+    const highPerformers = timeline.filter(v => v.score >= 80);
+    const exceptional = timeline.filter(v => v.score >= 90);
+
+    // Pattern analysis - what patterns correlate with high scores
+    const patternCorrelation = {};
+    timeline.forEach(v => {
+      v.patterns.forEach(p => {
+        if (!patternCorrelation[p]) {
+          patternCorrelation[p] = { count: 0, totalScore: 0 };
+        }
+        patternCorrelation[p].count++;
+        patternCorrelation[p].totalScore += v.score;
+      });
+    });
+
+    const patternInsights = Object.entries(patternCorrelation)
+      .map(([pattern, data]) => ({
+        pattern,
+        count: data.count,
+        avgScore: Math.round(data.totalScore / data.count),
+        frequency: Math.round((data.count / timeline.length) * 100)
+      }))
+      .sort((a, b) => b.avgScore - a.avgScore);
+
+    // Get top 3 best-scoring titles for learning
+    const topTitles = [...timeline].sort((a, b) => b.score - a.score).slice(0, 3);
+
+    res.json({
+      channelId,
+      channelTitle: channelInfo.snippet.title,
+      channelThumbnail: channelInfo.snippet.thumbnails.default?.url,
+      timeline,
+      stats: {
+        totalVideos: timeline.length,
+        avgScore,
+        bestScore: bestVideo?.score || 0,
+        worstScore: worstVideo?.score || 0,
+        trend,
+        trendDelta: Math.round(trendDelta),
+        highPerformers: highPerformers.length,
+        exceptional: exceptional.length
+      },
+      bestVideo,
+      worstVideo,
+      patternInsights: patternInsights.slice(0, 10),
+      topTitles
+    });
+  } catch (error) {
+    console.error('Score timeline error:', error);
+    res.status(500).json({ error: 'Failed to fetch score timeline' });
+  }
+});
+
+// Helper function to detect title patterns
+function detectTitlePatterns(title) {
+  const patterns = [];
+  const lower = title.toLowerCase();
+  
+  if (/\d/.test(title)) patterns.push('Numbers');
+  if (title.includes('?')) patterns.push('Question');
+  if (/[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/u.test(title)) patterns.push('Emoji');
+  if (/^how\s(to|i)/i.test(title)) patterns.push('How-To');
+  if (/[\[\(].*[\]\)]/.test(title)) patterns.push('Brackets');
+  if (/\b[A-Z]{2,}\b/.test(title)) patterns.push('CAPS');
+  if (/^\d+\s|top\s?\d+/i.test(title)) patterns.push('Listicle');
+  if (/:|\|/.test(title)) patterns.push('Colon');
+  if (/vs\.?|versus/i.test(title)) patterns.push('Vs');
+  if (/secret|reveal|truth|hidden/i.test(title)) patterns.push('Secret');
+  if (/challenge|tried|attempt/i.test(title)) patterns.push('Challenge');
+  if (/review|rating|honest/i.test(title)) patterns.push('Review');
+  if (/tutorial|guide|explained/i.test(title)) patterns.push('Tutorial');
+  if (/^why\s|^what\s/i.test(title)) patterns.push('Why/What');
+  if (/20\d{2}/.test(title)) patterns.push('Year');
+  if (/finally|at last/i.test(title)) patterns.push('Finally');
+  if (/warning|danger|don't/i.test(title)) patterns.push('Warning');
+  if (/story|happened|experience/i.test(title)) patterns.push('Story');
+  
+  return patterns;
+}
+
+// ============================================
 // COMPETITOR COMPARISON MATRIX
 // ============================================
 

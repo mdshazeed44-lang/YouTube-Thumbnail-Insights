@@ -716,6 +716,7 @@ class TitleAnalyzer {
       // Actions - Tracker
       { id: 'action-niche-gaps', name: 'Analyze Niche Gaps', desc: 'Find untapped patterns your competitors aren\'t using', icon: '🎯', category: 'Actions', action: () => { this.switchTab('tracker'); this.analyzeNicheGaps(); } },
       { id: 'action-compare-competitors', name: 'Compare Competitors', desc: 'Side-by-side comparison of tracked channel strategies', icon: '📊', category: 'Actions', action: () => { this.switchTab('tracker'); document.getElementById('competitor-compare-section')?.scrollIntoView({ behavior: 'smooth' }); } },
+      { id: 'action-score-timeline', name: 'Competitor Score Timeline', desc: 'View title score evolution over time for tracked channels', icon: '📈', category: 'Actions', action: () => { this.switchTab('tracker'); document.getElementById('score-timeline-section')?.scrollIntoView({ behavior: 'smooth' }); } },
       { id: 'action-competitor-activity', name: 'Check Competitor Activity', desc: 'See new videos from tracked channels', icon: '🔔', category: 'Actions', action: () => { this.switchTab('tracker'); this.checkCompetitorActivity(); document.getElementById('activity-monitor')?.classList.remove('collapsed'); } },
       { id: 'action-mark-activity-seen', name: 'Mark All Activity Seen', desc: 'Mark all competitor videos as seen', icon: '✓', category: 'Actions', action: () => { this.markAllActivitySeen(); } },
       
@@ -2555,6 +2556,9 @@ class TitleAnalyzer {
     // Competitor Comparison Matrix
     document.getElementById('run-comparison')?.addEventListener('click', () => this.runCompetitorComparison());
     this.setupCompetitorComparison();
+
+    // Score Timeline
+    this.setupScoreTimeline();
 
     // Grade Report Card
     this.setupGradeReport();
@@ -20759,6 +20763,266 @@ Scored with YouTube Title Analyzer`;
   }
 
   // ============================================
+  // COMPETITOR SCORE TIMELINE
+  // ============================================
+
+  setupScoreTimeline() {
+    const selectEl = document.getElementById('timeline-channel-select');
+    const loadBtn = document.getElementById('load-timeline-btn');
+    
+    // Enable button when channel selected
+    selectEl?.addEventListener('change', () => {
+      loadBtn.disabled = !selectEl.value;
+    });
+    
+    // Load timeline on button click
+    loadBtn?.addEventListener('click', () => {
+      const channelId = selectEl.value;
+      if (channelId) {
+        this.loadScoreTimeline(channelId);
+      }
+    });
+    
+    // Initial update of dropdown
+    this.updateTimelineChannelDropdown();
+  }
+
+  updateTimelineChannelDropdown() {
+    const selectEl = document.getElementById('timeline-channel-select');
+    const noChannelsEl = document.getElementById('timeline-no-channels');
+    const loadBtn = document.getElementById('load-timeline-btn');
+    
+    if (!selectEl) return;
+    
+    // Clear existing options (keep the placeholder)
+    selectEl.innerHTML = '<option value="">Select a tracked channel...</option>';
+    
+    if (!this.trackedChannels || this.trackedChannels.length === 0) {
+      noChannelsEl?.classList.remove('hidden');
+      selectEl.style.display = 'none';
+      if (loadBtn) loadBtn.style.display = 'none';
+      return;
+    }
+    
+    noChannelsEl?.classList.add('hidden');
+    selectEl.style.display = '';
+    if (loadBtn) loadBtn.style.display = '';
+    
+    // Add tracked channels to dropdown
+    this.trackedChannels.forEach(ch => {
+      const option = document.createElement('option');
+      option.value = ch.id;
+      option.textContent = ch.title;
+      selectEl.appendChild(option);
+    });
+  }
+
+  async loadScoreTimeline(channelId) {
+    const loadBtn = document.getElementById('load-timeline-btn');
+    const loadingEl = document.getElementById('timeline-loading');
+    const resultsEl = document.getElementById('timeline-results');
+    
+    // Show loading
+    loadBtn.disabled = true;
+    loadBtn.textContent = 'Loading...';
+    loadingEl?.classList.remove('hidden');
+    resultsEl?.classList.add('hidden');
+    
+    try {
+      const res = await fetch(`/api/channels/${channelId}/score-timeline?limit=25`);
+      const data = await res.json();
+      
+      loadingEl?.classList.add('hidden');
+      
+      if (data.error) {
+        this.toast('Failed: ' + data.error, 'error');
+        return;
+      }
+      
+      this.renderScoreTimeline(data);
+      resultsEl?.classList.remove('hidden');
+      
+      // Track achievement
+      if (window.achievementTracker) {
+        window.achievementTracker.trackFeatureUse('score-timeline');
+      }
+      
+      this.toast(`Analyzed ${data.timeline.length} titles from ${data.channelTitle}`, 'success');
+      
+    } catch (e) {
+      console.error('Failed to load score timeline:', e);
+      loadingEl?.classList.add('hidden');
+      this.toast('Failed to load score timeline', 'error');
+    } finally {
+      loadBtn.disabled = false;
+      loadBtn.textContent = 'Load Timeline';
+    }
+  }
+
+  renderScoreTimeline(data) {
+    // Update channel header
+    document.getElementById('timeline-channel-thumb').src = data.channelThumbnail || '';
+    document.getElementById('timeline-channel-name').textContent = data.channelTitle || 'Unknown Channel';
+    document.getElementById('timeline-video-count').textContent = `${data.timeline.length} videos analyzed`;
+    
+    // Update stats
+    document.getElementById('timeline-avg-score').textContent = data.stats.avgScore || '—';
+    document.getElementById('timeline-best-score').textContent = data.stats.bestScore || '—';
+    document.getElementById('timeline-worst-score').textContent = data.stats.worstScore || '—';
+    document.getElementById('timeline-high-performers').textContent = data.stats.highPerformers || 0;
+    
+    // Update trend
+    const trendEl = document.getElementById('timeline-trend');
+    const trendStat = trendEl.closest('.timeline-stat');
+    const trend = data.stats.trend || 'stable';
+    const trendDelta = data.stats.trendDelta || 0;
+    
+    if (trend === 'improving') {
+      trendEl.textContent = `📈 +${trendDelta}`;
+      trendStat?.setAttribute('data-trend', 'improving');
+    } else if (trend === 'declining') {
+      trendEl.textContent = `📉 ${trendDelta}`;
+      trendStat?.setAttribute('data-trend', 'declining');
+    } else {
+      trendEl.textContent = '→ Stable';
+      trendStat?.setAttribute('data-trend', 'stable');
+    }
+    
+    // Render chart
+    this.renderTimelineChart(data.timeline);
+    
+    // Render pattern insights
+    this.renderTimelinePatternInsights(data.patternInsights);
+    
+    // Render top titles
+    this.renderTimelineTopTitles(data.topTitles);
+  }
+
+  renderTimelineChart(timeline) {
+    const chartEl = document.getElementById('timeline-chart');
+    if (!chartEl) return;
+    
+    // Find max score for scaling (use 100 as max)
+    const maxScore = 100;
+    
+    chartEl.innerHTML = timeline.map((video, index) => {
+      const heightPercent = Math.max(5, (video.score / maxScore) * 100);
+      
+      let gradeClass = 'grade-d';
+      if (video.score >= 90) gradeClass = 'grade-a';
+      else if (video.score >= 70) gradeClass = 'grade-b';
+      else if (video.score >= 50) gradeClass = 'grade-c';
+      
+      const date = new Date(video.publishedAt);
+      const dateStr = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      const title = this.escapeHtml(video.title);
+      const truncatedTitle = title.length > 50 ? title.substring(0, 47) + '...' : title;
+      
+      return `
+        <div class="timeline-bar ${gradeClass}" 
+             style="height: ${heightPercent}%"
+             data-video-id="${video.id}"
+             data-title="${title}">
+          <div class="timeline-bar-tooltip">
+            <strong>${video.score}</strong> (${video.grade})<br>
+            ${truncatedTitle}<br>
+            <span style="opacity: 0.7; font-size: 0.7rem;">${dateStr}</span>
+          </div>
+        </div>
+      `;
+    }).join('');
+    
+    // Add click handlers
+    chartEl.querySelectorAll('.timeline-bar').forEach(bar => {
+      bar.addEventListener('click', () => {
+        const title = bar.dataset.title;
+        if (title) {
+          this.useInScorer(title);
+          this.switchTab('scorer');
+        }
+      });
+    });
+  }
+
+  renderTimelinePatternInsights(patterns) {
+    const container = document.getElementById('timeline-patterns');
+    if (!container || !patterns || patterns.length === 0) {
+      if (container) container.innerHTML = '<p style="color: var(--text-secondary)">Not enough data for pattern analysis</p>';
+      return;
+    }
+    
+    container.innerHTML = patterns.slice(0, 8).map(p => `
+      <div class="pattern-insight-card">
+        <div class="pattern-name">${p.pattern}</div>
+        <div class="pattern-avg-score">${p.avgScore}</div>
+        <div class="pattern-frequency">Used in ${p.frequency}% of titles</div>
+      </div>
+    `).join('');
+  }
+
+  renderTimelineTopTitles(topTitles) {
+    const container = document.getElementById('timeline-top-list');
+    if (!container || !topTitles || topTitles.length === 0) {
+      if (container) container.innerHTML = '<p style="color: var(--text-secondary)">No titles to display</p>';
+      return;
+    }
+    
+    container.innerHTML = topTitles.map((video, index) => {
+      const date = new Date(video.publishedAt);
+      const dateStr = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+      
+      return `
+        <div class="timeline-top-item ${index === 0 ? 'rank-1' : ''}" data-title="${this.escapeHtml(video.title)}" data-video-id="${video.id}">
+          <div class="timeline-top-rank">${index === 0 ? '🥇' : index === 1 ? '🥈' : '🥉'}</div>
+          <div class="timeline-top-content">
+            <div class="timeline-top-title">${this.escapeHtml(video.title)}</div>
+            <div class="timeline-top-meta">
+              <span class="timeline-top-score">✨ ${video.score} (${video.grade})</span>
+              <span>${this.formatNumber(video.viewCount)} views</span>
+              <span>${dateStr}</span>
+            </div>
+          </div>
+          <div class="timeline-top-actions">
+            <button class="timeline-top-use" title="Use in Scorer">✨</button>
+            <button class="timeline-top-save" title="Save to Swipe File">💾</button>
+            <button class="timeline-top-copy" title="Copy">📋</button>
+            <a href="https://youtube.com/watch?v=${video.id}" target="_blank" class="timeline-top-watch" title="Watch on YouTube">▶️</a>
+          </div>
+        </div>
+      `;
+    }).join('');
+    
+    // Add event listeners
+    container.querySelectorAll('.timeline-top-use').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const item = btn.closest('.timeline-top-item');
+        const title = item.dataset.title;
+        this.useInScorer(title);
+        this.switchTab('scorer');
+      });
+    });
+    
+    container.querySelectorAll('.timeline-top-save').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const item = btn.closest('.timeline-top-item');
+        const title = item.dataset.title;
+        this.addToSwipeFile(title, 'Competitor Timeline');
+      });
+    });
+    
+    container.querySelectorAll('.timeline-top-copy').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const item = btn.closest('.timeline-top-item');
+        const title = item.dataset.title;
+        this.copyToClipboard(title, btn);
+      });
+    });
+  }
+
+  // ============================================
   // NICHE PATTERN GAP ANALYZER
   // ============================================
   
@@ -21568,6 +21832,9 @@ Scored with YouTube Title Analyzer`;
       
       // Update comparison matrix channel list
       this.updateCompareChannelList();
+      
+      // Update score timeline dropdown
+      this.updateTimelineChannelDropdown();
       
       // Update status bar
       this.updateStatusBar();

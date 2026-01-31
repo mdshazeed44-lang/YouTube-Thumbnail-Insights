@@ -5275,6 +5275,96 @@
             </div>
           </div>
 
+          <!-- Competitor Score Timeline -->
+          <div id="score-timeline-section" class="score-timeline-section">
+            <div class="section-header">
+              <h3>📈 Competitor Score Timeline</h3>
+              <div class="section-actions">
+                <select id="timeline-channel-select" class="timeline-channel-dropdown">
+                  <option value="">Select a tracked channel...</option>
+                </select>
+                <button id="load-timeline-btn" class="btn primary" disabled>Load Timeline</button>
+              </div>
+            </div>
+            <p class="section-desc">Visualize how a competitor's title scores have evolved over their recent videos. Spot trends, learn from their best titles, and understand what patterns correlate with their highest scores.</p>
+            
+            <div id="timeline-loading" class="hidden">
+              <div class="loading-spinner"></div>
+              <p>Fetching videos and scoring titles...</p>
+            </div>
+            
+            <div id="timeline-no-channels" class="empty-state">
+              <p>👀 Track channels above to analyze their score timeline.</p>
+              <p style="font-size: 0.85rem; opacity: 0.8;">Search and add channels to unlock this feature.</p>
+            </div>
+            
+            <div id="timeline-results" class="timeline-results hidden">
+              <!-- Channel header -->
+              <div class="timeline-channel-header">
+                <img id="timeline-channel-thumb" src="" alt="" class="timeline-channel-avatar">
+                <div class="timeline-channel-info">
+                  <h4 id="timeline-channel-name">Channel Name</h4>
+                  <span id="timeline-video-count" class="timeline-video-count">0 videos analyzed</span>
+                </div>
+              </div>
+              
+              <!-- Stats overview -->
+              <div class="timeline-stats">
+                <div class="timeline-stat">
+                  <span class="stat-value" id="timeline-avg-score">—</span>
+                  <span class="stat-label">Avg Score</span>
+                </div>
+                <div class="timeline-stat best">
+                  <span class="stat-value" id="timeline-best-score">—</span>
+                  <span class="stat-label">Best Score</span>
+                </div>
+                <div class="timeline-stat worst">
+                  <span class="stat-value" id="timeline-worst-score">—</span>
+                  <span class="stat-label">Worst Score</span>
+                </div>
+                <div class="timeline-stat trend">
+                  <span class="stat-value" id="timeline-trend">—</span>
+                  <span class="stat-label">Trend</span>
+                </div>
+                <div class="timeline-stat highlight">
+                  <span class="stat-value" id="timeline-high-performers">—</span>
+                  <span class="stat-label">High Performers (80+)</span>
+                </div>
+              </div>
+              
+              <!-- Chart -->
+              <div class="timeline-chart-container">
+                <div class="timeline-chart" id="timeline-chart">
+                  <!-- Chart rendered via JS -->
+                </div>
+                <div class="timeline-chart-legend">
+                  <span class="legend-item"><span class="dot grade-a"></span> A+ (90+)</span>
+                  <span class="legend-item"><span class="dot grade-b"></span> A/B (70-89)</span>
+                  <span class="legend-item"><span class="dot grade-c"></span> C (50-69)</span>
+                  <span class="legend-item"><span class="dot grade-d"></span> D/F (&lt;50)</span>
+                </div>
+              </div>
+              
+              <!-- Pattern insights -->
+              <div class="timeline-pattern-insights">
+                <h5>🎯 Pattern Performance</h5>
+                <p class="insight-desc">Patterns that correlate with this channel's highest scores:</p>
+                <div id="timeline-patterns" class="timeline-patterns-grid">
+                  <!-- Pattern cards rendered via JS -->
+                </div>
+              </div>
+              
+              <!-- Top titles to learn from -->
+              <div class="timeline-top-titles">
+                <h5>🏆 Learn from Their Best</h5>
+                <p class="insight-desc">Top 3 highest-scoring titles from this channel:</p>
+                <div id="timeline-top-list" class="timeline-top-list">
+                  <!-- Top titles rendered via JS -->
+                </div>
+              </div>
+            </div>
+          </div>
+
           <!-- Niche Pattern Gap Analyzer -->
           <div id="niche-gaps-section" class="niche-gaps-section">
             <div class="section-header">
