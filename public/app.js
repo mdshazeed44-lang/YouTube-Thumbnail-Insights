@@ -44,6 +44,7 @@ class TitleAnalyzer {
     this.setupKeyboardShortcuts();
     this.setupYouTubePreview();
     this.setupUndoRedo();
+    this.setupVoiceInput();
     this.setupVideoLookup();
     this.setupAutocomplete();
     this.setupTitleAnatomy();
@@ -783,6 +784,7 @@ class TitleAnalyzer {
       { id: 'tool-redo', name: 'Redo Title Edit', desc: 'Restore undone title version', icon: '↷', category: 'Quick Tools', shortcut: ['⌘', '⇧', 'Z'], action: () => { this.switchTab('scorer'); this.redoTitleInput(); } },
       { id: 'tool-clear-draft', name: 'Clear Title Draft', desc: 'Clear the saved title draft', icon: '🗑️', category: 'Quick Tools', action: () => { this.switchTab('scorer'); const input = document.getElementById('title-input'); if (input) { input.value = ''; input.dispatchEvent(new Event('input')); } this.clearTitleDraft(); this.toast('Draft cleared', 'info'); } },
       { id: 'tool-auto-score-paste', name: 'Toggle Auto-Score on Paste', desc: this.autoScoreOnPaste ? 'Currently ON - Click to disable' : 'Currently OFF - Click to enable', icon: '⚡', category: 'Quick Tools', action: () => this.toggleAutoScoreOnPaste() },
+      { id: 'tool-voice-input', name: 'Voice Title Input', desc: 'Dictate your title idea using your microphone', icon: '🎤', category: 'Quick Tools', action: () => { this.switchTab('scorer'); if (this.isListening) { this.stopVoiceInput(); } else { this.startVoiceInput(); } } },
       
       // Swipe File
       { id: 'swipe-new-folder', name: 'Create Swipe Folder', desc: 'Create a new folder in Swipe File', icon: '📁', category: 'Swipe File', action: () => { this.switchTab('swipefile'); document.getElementById('create-folder-btn')?.click(); } },
@@ -16927,6 +16929,178 @@ Scored with YouTube Title Analyzer`;
         ? `Redo (${this.redoStack.length} available)` 
         : 'Nothing to redo';
     }
+  }
+
+  // ============================================
+  // VOICE TITLE INPUT
+  // Use browser's Web Speech API to dictate title ideas
+  // ============================================
+
+  setupVoiceInput() {
+    const btn = document.getElementById('voice-input-btn');
+    if (!btn) return;
+
+    // Check if Web Speech API is supported
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    
+    if (!SpeechRecognition) {
+      // Mark as unsupported
+      btn.classList.add('unsupported');
+      btn.title = 'Voice input not supported in this browser';
+      btn.addEventListener('click', () => {
+        this.toast('Voice input not supported. Try Chrome, Edge, or Safari.', 'error');
+      });
+      return;
+    }
+
+    // Initialize speech recognition
+    this.speechRecognition = new SpeechRecognition();
+    this.speechRecognition.continuous = false;
+    this.speechRecognition.interimResults = true;
+    this.speechRecognition.lang = 'en-US';
+    this.isListening = false;
+
+    // Handle results
+    this.speechRecognition.onresult = (event) => {
+      const input = document.getElementById('title-input');
+      if (!input) return;
+
+      let finalTranscript = '';
+      let interimTranscript = '';
+
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const transcript = event.results[i][0].transcript;
+        if (event.results[i].isFinal) {
+          finalTranscript += transcript;
+        } else {
+          interimTranscript += transcript;
+        }
+      }
+
+      // Show interim results while speaking
+      if (interimTranscript) {
+        // Show a preview of what's being heard
+        const currentText = input.value.replace(/\[listening\.\.\.\]$/, '').trim();
+        const preview = currentText ? `${currentText} ${interimTranscript}` : interimTranscript;
+        input.value = preview.substring(0, 100);
+        this.updateCharCount(input.value.length);
+      }
+
+      // Apply final result
+      if (finalTranscript) {
+        const currentText = input.value.replace(/\[listening\.\.\.\]$/, '').trim();
+        let newText = currentText ? `${currentText} ${finalTranscript}` : finalTranscript;
+        
+        // Capitalize first letter and clean up
+        newText = newText.charAt(0).toUpperCase() + newText.slice(1);
+        newText = newText.trim().substring(0, 100);
+        
+        input.value = newText;
+        this.updateCharCount(newText.length);
+        
+        // Update health indicator and previews
+        this.updateTitleHealth(newText);
+        this.updateYouTubePreview(newText);
+        this.updateWordSwapDisplay(newText);
+        
+        // Track for undo
+        this.trackUndoState(newText);
+        
+        // Save as draft
+        this.saveTitleDraft(newText);
+        
+        this.toast('Voice input captured!', 'success');
+      }
+    };
+
+    // Handle errors
+    this.speechRecognition.onerror = (event) => {
+      console.warn('Speech recognition error:', event.error);
+      this.stopVoiceInput();
+      
+      let errorMsg = 'Voice input failed';
+      switch (event.error) {
+        case 'no-speech':
+          errorMsg = 'No speech detected. Try again.';
+          break;
+        case 'audio-capture':
+          errorMsg = 'No microphone found. Check your device.';
+          break;
+        case 'not-allowed':
+          errorMsg = 'Microphone access denied. Allow in browser settings.';
+          break;
+        case 'network':
+          errorMsg = 'Network error. Check your connection.';
+          break;
+        case 'aborted':
+          // User cancelled, no need to show error
+          return;
+      }
+      this.toast(errorMsg, 'error');
+    };
+
+    // Handle end of recognition
+    this.speechRecognition.onend = () => {
+      this.stopVoiceInput();
+    };
+
+    // Handle audio start
+    this.speechRecognition.onaudiostart = () => {
+      this.toast('🎤 Listening... Speak your title idea', 'info');
+    };
+
+    // Toggle listening on button click
+    btn.addEventListener('click', () => {
+      if (this.isListening) {
+        this.stopVoiceInput();
+      } else {
+        this.startVoiceInput();
+      }
+    });
+  }
+
+  startVoiceInput() {
+    const btn = document.getElementById('voice-input-btn');
+    if (!btn || !this.speechRecognition) return;
+
+    try {
+      this.speechRecognition.start();
+      this.isListening = true;
+      btn.classList.add('listening');
+      btn.title = 'Click to stop listening';
+      
+      // Focus the title input so user can see what's being transcribed
+      const input = document.getElementById('title-input');
+      if (input) input.focus();
+      
+      // Track achievement
+      this.trackAchievement('voiceInputUsed');
+    } catch (e) {
+      console.warn('Failed to start voice input:', e);
+      this.toast('Failed to start voice input', 'error');
+    }
+  }
+
+  stopVoiceInput() {
+    const btn = document.getElementById('voice-input-btn');
+    if (!btn) return;
+
+    try {
+      if (this.speechRecognition && this.isListening) {
+        this.speechRecognition.stop();
+      }
+    } catch (e) {
+      // Ignore stop errors
+    }
+
+    this.isListening = false;
+    btn.classList.remove('listening');
+    btn.title = 'Click to dictate your title (voice input)';
+  }
+
+  updateCharCount(count) {
+    const charCount = document.getElementById('char-count');
+    if (charCount) charCount.textContent = count;
   }
 
   // ============================================
