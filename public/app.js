@@ -423,6 +423,9 @@ class TitleAnalyzer {
       { id: 'outlier-5x', name: 'Show 5x+ Channel Avg', desc: 'Filter to videos with 5x their channel avg views', icon: '💎', category: 'Outlier Scanner', action: () => { this.switchTab('trending'); this.setTrendingOutlierFilter('5x'); } },
       { id: 'outlier-10x', name: 'Show 10x+ Channel Avg', desc: 'Filter to mega outliers (10x+ channel avg)', icon: '🚀', category: 'Outlier Scanner', action: () => { this.switchTab('trending'); this.setTrendingOutlierFilter('10x'); } },
       { id: 'outlier-clear', name: 'Clear Outlier Scan', desc: 'Remove outlier badges and filter', icon: '✖️', category: 'Outlier Scanner', action: () => { this.switchTab('trending'); this.clearOutlierScan(); } },
+      // Pattern Trends commands
+      { id: 'pattern-trends', name: 'View Pattern Trends', desc: 'See which patterns are rising or fading over time', icon: '📈', category: 'Trending Analysis', action: () => { this.switchTab('trending'); this.scrollToPatternTrends(); } },
+      { id: 'pattern-trends-clear', name: 'Clear Pattern History', desc: 'Delete saved pattern history data', icon: '🗑️', category: 'Trending Analysis', action: () => { this.clearPatternHistory(); } },
       // Cross-niche performance filter commands
       { id: 'perf-outliers', name: 'Show Outliers (2x+)', desc: 'Filter cross-niche to videos 2x above category avg', icon: '🔥', category: 'Performance Filter', action: () => { this.switchTab('crossniche'); this.setPerformanceFilter('2x'); } },
       { id: 'perf-super', name: 'Show Super Outliers (3x+)', desc: 'Filter cross-niche to videos 3x above category avg', icon: '⚡', category: 'Performance Filter', action: () => { this.switchTab('crossniche'); this.setPerformanceFilter('3x'); } },
@@ -2517,6 +2520,238 @@ class TitleAnalyzer {
     });
     const topWord = Object.entries(wordFreq).sort((a, b) => b[1] - a[1])[0];
     document.getElementById('insight-top-word').textContent = topWord ? `"${topWord[0]}"` : '-';
+    
+    // Save pattern snapshot and update trends panel
+    this.savePatternSnapshot();
+    this.updatePatternTrends();
+  }
+
+  // ============================================
+  // PATTERN HISTORY TRACKING
+  // ============================================
+  
+  getCurrentPatterns() {
+    const count = this.videos.length;
+    if (count === 0) return null;
+    
+    const emojiRegex = /[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/u;
+    
+    return {
+      emoji: Math.round((this.videos.filter(v => emojiRegex.test(v.title)).length / count) * 100),
+      numbers: Math.round((this.videos.filter(v => /\d/.test(v.title)).length / count) * 100),
+      questions: Math.round((this.videos.filter(v => v.title.includes('?')).length / count) * 100),
+      caps: Math.round((this.videos.filter(v => /\b[A-Z]{2,}\b/.test(v.title)).length / count) * 100),
+      brackets: Math.round((this.videos.filter(v => /[\[\(【]/.test(v.title)).length / count) * 100),
+      howTo: Math.round((this.videos.filter(v => /\bhow\s+to\b/i.test(v.title)).length / count) * 100),
+      listicle: Math.round((this.videos.filter(v => /^\d+\s+|top\s+\d+/i.test(v.title)).length / count) * 100),
+      colons: Math.round((this.videos.filter(v => /[:|]/.test(v.title)).length / count) * 100),
+      avgLength: Math.round(this.videos.reduce((sum, v) => sum + v.title.length, 0) / count)
+    };
+  }
+  
+  savePatternSnapshot() {
+    const patterns = this.getCurrentPatterns();
+    if (!patterns) return;
+    
+    const region = document.getElementById('region')?.value || 'US';
+    const today = new Date().toISOString().split('T')[0];
+    const key = `${region}_${today}`;
+    
+    try {
+      const history = JSON.parse(localStorage.getItem('yta_pattern_history') || '{}');
+      
+      // Only save if we don't already have today's data for this region
+      // or if it's significantly different (allows updates within same day)
+      if (!history[key]) {
+        history[key] = {
+          date: today,
+          region: region,
+          patterns: patterns,
+          videoCount: this.videos.length,
+          savedAt: Date.now()
+        };
+        
+        // Keep only last 14 days per region
+        const cutoff = Date.now() - (14 * 24 * 60 * 60 * 1000);
+        Object.keys(history).forEach(k => {
+          if (history[k].savedAt < cutoff) {
+            delete history[k];
+          }
+        });
+        
+        localStorage.setItem('yta_pattern_history', JSON.stringify(history));
+      }
+    } catch (e) {
+      console.error('Failed to save pattern snapshot:', e);
+    }
+  }
+  
+  getPatternHistory(days = 7) {
+    const region = document.getElementById('region')?.value || 'US';
+    
+    try {
+      const history = JSON.parse(localStorage.getItem('yta_pattern_history') || '{}');
+      const cutoff = Date.now() - (days * 24 * 60 * 60 * 1000);
+      
+      // Get snapshots for current region within date range
+      return Object.values(history)
+        .filter(h => h.region === region && h.savedAt >= cutoff)
+        .sort((a, b) => new Date(a.date) - new Date(b.date));
+    } catch (e) {
+      console.error('Failed to get pattern history:', e);
+      return [];
+    }
+  }
+  
+  calculatePatternTrend(patternKey, current, history) {
+    if (history.length < 2) {
+      return { change: 0, direction: 'stable', sparkline: [] };
+    }
+    
+    // Get historical values for sparkline
+    const sparkline = history.map(h => h.patterns[patternKey] || 0);
+    sparkline.push(current);
+    
+    // Calculate average of historical data (excluding today)
+    const historicalAvg = history.reduce((sum, h) => sum + (h.patterns[patternKey] || 0), 0) / history.length;
+    
+    // Calculate change
+    const change = current - historicalAvg;
+    const changePercent = historicalAvg > 0 ? Math.round((change / historicalAvg) * 100) : 0;
+    
+    // Determine direction (20% threshold for rising/fading)
+    let direction = 'stable';
+    if (changePercent >= 20) direction = 'rising';
+    else if (changePercent <= -20) direction = 'fading';
+    
+    return {
+      change: Math.round(change),
+      changePercent,
+      direction,
+      historicalAvg: Math.round(historicalAvg),
+      sparkline
+    };
+  }
+  
+  updatePatternTrends() {
+    const panel = document.getElementById('pattern-trends-panel');
+    const grid = document.getElementById('pattern-trends-grid');
+    const daysLabel = document.getElementById('pattern-trends-days');
+    
+    const history = this.getPatternHistory(7);
+    const current = this.getCurrentPatterns();
+    
+    if (!current || this.videos.length < 5) {
+      panel.classList.add('hidden');
+      return;
+    }
+    
+    panel.classList.remove('hidden');
+    daysLabel.textContent = history.length > 0 
+      ? `${history.length + 1} day${history.length > 0 ? 's' : ''} of data`
+      : 'Collecting data...';
+    
+    const patternLabels = {
+      emoji: { name: '😀 Emojis', unit: '%' },
+      numbers: { name: '🔢 Numbers', unit: '%' },
+      questions: { name: '❓ Questions', unit: '%' },
+      caps: { name: '🔠 CAPS', unit: '%' },
+      brackets: { name: '【】 Brackets', unit: '%' },
+      howTo: { name: '📚 How-To', unit: '%' },
+      listicle: { name: '📋 Listicles', unit: '%' },
+      colons: { name: ': Colons', unit: '%' },
+      avgLength: { name: '📏 Avg Length', unit: '' }
+    };
+    
+    const trends = {};
+    const rising = [];
+    const fading = [];
+    
+    Object.keys(patternLabels).forEach(key => {
+      trends[key] = this.calculatePatternTrend(key, current[key], history);
+      if (trends[key].direction === 'rising') rising.push(patternLabels[key].name);
+      if (trends[key].direction === 'fading') fading.push(patternLabels[key].name);
+    });
+    
+    // Render pattern cards
+    grid.innerHTML = Object.entries(patternLabels).map(([key, label]) => {
+      const trend = trends[key];
+      const value = current[key];
+      const unit = label.unit;
+      
+      // Build sparkline HTML
+      const maxVal = Math.max(...trend.sparkline, 1);
+      const sparklineHtml = trend.sparkline.length > 1 ? `
+        <div class="pattern-trend-sparkline">
+          ${trend.sparkline.map((v, i) => {
+            const height = Math.max(4, (v / maxVal) * 20);
+            const isLast = i === trend.sparkline.length - 1;
+            const barClass = trend.direction !== 'stable' && isLast 
+              ? (trend.direction === 'rising' ? 'rising-bar' : 'fading-bar') 
+              : '';
+            return `<div class="sparkline-bar ${barClass}" style="height: ${height}px;"></div>`;
+          }).join('')}
+        </div>
+      ` : '';
+      
+      // Change indicator
+      let changeHtml = '';
+      if (history.length >= 1) {
+        const changeIcon = trend.direction === 'rising' ? '↑' : trend.direction === 'fading' ? '↓' : '→';
+        const changeText = trend.change !== 0 
+          ? `${trend.change > 0 ? '+' : ''}${trend.change}${unit} vs avg`
+          : 'No change';
+        changeHtml = `<div class="pattern-trend-change ${trend.direction}">${changeIcon} ${changeText}</div>`;
+      } else {
+        changeHtml = `<div class="pattern-trend-change stable">Collecting data...</div>`;
+      }
+      
+      return `
+        <div class="pattern-trend-card ${trend.direction}">
+          <div class="pattern-trend-name">${label.name}</div>
+          <div class="pattern-trend-value">${value}${unit}</div>
+          ${changeHtml}
+          ${sparklineHtml}
+        </div>
+      `;
+    }).join('');
+    
+    // Update summary
+    document.getElementById('trends-rising-items').innerHTML = rising.length > 0 
+      ? rising.map(r => `<span class="trend-badge rising">📈 ${r}</span>`).join(' ')
+      : '<span style="color: var(--text-secondary);">None</span>';
+    document.getElementById('trends-fading-items').innerHTML = fading.length > 0 
+      ? fading.map(f => `<span class="trend-badge fading">📉 ${f}</span>`).join(' ')
+      : '<span style="color: var(--text-secondary);">None</span>';
+    
+    // Setup toggle button
+    const toggleBtn = document.getElementById('toggle-pattern-trends');
+    if (toggleBtn && !toggleBtn._hasListener) {
+      toggleBtn._hasListener = true;
+      toggleBtn.addEventListener('click', () => {
+        const isHidden = grid.style.display === 'none';
+        grid.style.display = isHidden ? '' : 'none';
+        document.getElementById('pattern-trends-summary').style.display = isHidden ? '' : 'none';
+        toggleBtn.textContent = isHidden ? 'Hide' : 'Show';
+      });
+    }
+  }
+  
+  scrollToPatternTrends() {
+    const panel = document.getElementById('pattern-trends-panel');
+    if (panel && !panel.classList.contains('hidden')) {
+      panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    } else {
+      this.toast('Load trending videos to see pattern trends', 'info');
+    }
+  }
+  
+  clearPatternHistory() {
+    if (confirm('Clear all pattern history data? This will reset trend tracking.')) {
+      localStorage.removeItem('yta_pattern_history');
+      this.updatePatternTrends();
+      this.toast('Pattern history cleared', 'success');
+    }
   }
 
   async runAnalysis() {
@@ -6944,6 +7179,7 @@ class TitleAnalyzer {
         weights: JSON.parse(localStorage.getItem('yta_weights') || 'null'),
         regionPresets: JSON.parse(localStorage.getItem('yta_region_presets') || '[]'),
         titleEvolution: JSON.parse(localStorage.getItem('yta_title_evolution') || 'null'),
+        patternHistory: JSON.parse(localStorage.getItem('yta_pattern_history') || '{}'),
         onboarded: localStorage.getItem('yta_onboarded')
       };
       
@@ -7042,6 +7278,10 @@ class TitleAnalyzer {
       html += `<div class="preview-item"><span>⚙️ Custom Weights</span><span>Yes</span></div>`;
     }
     
+    if (local.patternHistory && Object.keys(local.patternHistory).length) {
+      html += `<div class="preview-item"><span>📈 Pattern History</span><span>${Object.keys(local.patternHistory).length} days</span></div>`;
+    }
+    
     previewContent.innerHTML = html;
     previewContainer.classList.remove('hidden');
   }
@@ -7069,6 +7309,7 @@ class TitleAnalyzer {
         if (local.weights) localStorage.setItem('yta_weights', JSON.stringify(local.weights));
         if (local.regionPresets) localStorage.setItem('yta_region_presets', JSON.stringify(local.regionPresets));
         if (local.titleEvolution) localStorage.setItem('yta_title_evolution', JSON.stringify(local.titleEvolution));
+        if (local.patternHistory) localStorage.setItem('yta_pattern_history', JSON.stringify(local.patternHistory));
         imported.local++;
       } else {
         // Merge mode: combine data
@@ -7124,6 +7365,22 @@ class TitleAnalyzer {
         if (local.weights && !localStorage.getItem('yta_weights')) {
           localStorage.setItem('yta_weights', JSON.stringify(local.weights));
           imported.local++;
+        }
+        
+        // Merge pattern history (combine data from different dates)
+        if (local.patternHistory && Object.keys(local.patternHistory).length) {
+          const existing = JSON.parse(localStorage.getItem('yta_pattern_history') || '{}');
+          let merged = 0;
+          Object.entries(local.patternHistory).forEach(([key, value]) => {
+            if (!existing[key]) {
+              existing[key] = value;
+              merged++;
+            }
+          });
+          if (merged > 0) {
+            localStorage.setItem('yta_pattern_history', JSON.stringify(existing));
+            imported.local += merged;
+          }
         }
       }
       

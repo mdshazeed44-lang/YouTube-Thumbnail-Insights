@@ -24647,3 +24647,230 @@ select:focus {
   font-size: 0.85rem;
   padding: 1rem;
 }
+
+/* ============================================
+   PATTERN TRENDS PANEL
+   ============================================ */
+
+.pattern-trends-panel {
+  background: var(--bg-secondary);
+  border-radius: 12px;
+  padding: 1rem 1.25rem;
+  margin-bottom: 1rem;
+  border: 1px solid var(--border);
+}
+
+.pattern-trends-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.5rem;
+}
+
+.pattern-trends-header h3 {
+  margin: 0;
+  font-size: 1rem;
+  color: var(--text-primary);
+}
+
+.pattern-trends-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.pattern-trends-days {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  background: var(--bg-tertiary);
+  padding: 0.25rem 0.5rem;
+  border-radius: 4px;
+}
+
+.pattern-trends-desc {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  margin: 0 0 1rem 0;
+}
+
+.pattern-trends-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.pattern-trend-card {
+  background: var(--bg-primary);
+  border-radius: 8px;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  transition: all 0.2s;
+}
+
+.pattern-trend-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-1px);
+}
+
+.pattern-trend-card.rising {
+  border-left: 3px solid #22c55e;
+  background: linear-gradient(90deg, rgba(34, 197, 94, 0.05) 0%, transparent 50%);
+}
+
+.pattern-trend-card.fading {
+  border-left: 3px solid #ef4444;
+  background: linear-gradient(90deg, rgba(239, 68, 68, 0.05) 0%, transparent 50%);
+}
+
+.pattern-trend-card.stable {
+  border-left: 3px solid var(--text-secondary);
+}
+
+.pattern-trend-name {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  margin-bottom: 0.25rem;
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.pattern-trend-value {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 0.25rem;
+}
+
+.pattern-trend-change {
+  font-size: 0.7rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.pattern-trend-change.rising {
+  color: #22c55e;
+}
+
+.pattern-trend-change.fading {
+  color: #ef4444;
+}
+
+.pattern-trend-change.stable {
+  color: var(--text-secondary);
+}
+
+.pattern-trend-sparkline {
+  height: 20px;
+  margin-top: 0.5rem;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.sparkline-bar {
+  flex: 1;
+  min-width: 4px;
+  background: var(--accent);
+  border-radius: 2px 2px 0 0;
+  opacity: 0.6;
+  transition: all 0.2s;
+}
+
+.sparkline-bar:last-child {
+  opacity: 1;
+}
+
+.sparkline-bar.rising-bar {
+  background: #22c55e;
+}
+
+.sparkline-bar.fading-bar {
+  background: #ef4444;
+}
+
+.pattern-trends-summary {
+  display: flex;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.85rem;
+}
+
+.trends-rising, .trends-fading {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.trends-label {
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.trends-items {
+  color: var(--text-primary);
+}
+
+.trend-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.15rem 0.4rem;
+  border-radius: 4px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  margin-right: 0.25rem;
+}
+
+.trend-badge.rising {
+  background: rgba(34, 197, 94, 0.15);
+  color: #22c55e;
+}
+
+.trend-badge.fading {
+  background: rgba(239, 68, 68, 0.15);
+  color: #ef4444;
+}
+
+/* No data state */
+.pattern-trends-empty {
+  text-align: center;
+  padding: 1rem;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}
+
+.pattern-trends-empty .empty-icon {
+  font-size: 1.5rem;
+  margin-bottom: 0.5rem;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .pattern-trends-panel {
+    padding: 0.75rem;
+  }
+  
+  .pattern-trends-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.5rem;
+  }
+  
+  .pattern-trend-card {
+    padding: 0.5rem;
+  }
+  
+  .pattern-trend-value {
+    font-size: 1rem;
+  }
+  
+  .pattern-trends-summary {
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+}

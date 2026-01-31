@@ -1,5 +1,18 @@
 # YouTube Title Analyzer - Backlog
 
+## ✅ Trending Pattern History Tracker (COMPLETED 2026-01-31)
+- ✅ Auto-save daily pattern snapshots when trending is loaded
+- ✅ Track 9 pattern metrics: emoji%, numbers%, questions%, CAPS%, brackets%, how-to%, listicle%, colons%, avg length
+- ✅ "Pattern Trends" panel in Trending tab
+- ✅ Sparkline mini-charts showing pattern evolution over time
+- ✅ Rising/Stable/Fading indicators based on 20% threshold vs 7-day average
+- ✅ Summary row showing which patterns are currently rising or fading
+- ✅ 14 days of history stored per region in localStorage
+- ✅ Included in full backup/restore system
+- ✅ Command Palette integration (⌘K → "View Pattern Trends", "Clear Pattern History")
+- ✅ Mobile responsive design
+- Priority: HIGH — **DONE**
+
 ## Feature Ideas
 - ✅ Export titles to CSV
 - ✅ Dark/light mode toggle

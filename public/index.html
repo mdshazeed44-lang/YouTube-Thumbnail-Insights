@@ -247,6 +247,33 @@
           </div>
         </div>
 
+        <!-- Pattern Trends Panel -->
+        <div id="pattern-trends-panel" class="pattern-trends-panel hidden">
+          <div class="pattern-trends-header">
+            <h3>📈 Pattern Trends</h3>
+            <div class="pattern-trends-actions">
+              <span class="pattern-trends-days" id="pattern-trends-days">7 days of data</span>
+              <button id="toggle-pattern-trends" class="btn-small secondary">Hide</button>
+            </div>
+          </div>
+          <p class="pattern-trends-desc">Track which patterns are gaining or losing popularity over time</p>
+          
+          <div class="pattern-trends-grid" id="pattern-trends-grid">
+            <!-- Pattern cards will be rendered here -->
+          </div>
+          
+          <div class="pattern-trends-summary" id="pattern-trends-summary">
+            <div class="trends-rising">
+              <span class="trends-label">📈 Rising:</span>
+              <span class="trends-items" id="trends-rising-items">-</span>
+            </div>
+            <div class="trends-fading">
+              <span class="trends-label">📉 Fading:</span>
+              <span class="trends-items" id="trends-fading-items">-</span>
+            </div>
+          </div>
+        </div>
+
         <div id="video-list" class="video-list">
           <div class="loading">Loading trending videos...</div>
         </div>
