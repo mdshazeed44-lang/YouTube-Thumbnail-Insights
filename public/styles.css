@@ -45215,3 +45215,566 @@ body.dark-mode .search-result-item.selected {
     margin-left: 0;
   }
 }
+
+/* ============================================
+   TRENDING CHANNEL DIVERSITY MODE
+   ============================================ */
+
+/* Diversity Toggle Button */
+.diversity-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  color: var(--text-primary);
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.diversity-toggle:hover {
+  border-color: var(--primary);
+  background: linear-gradient(135deg, rgba(124, 58, 237, 0.1) 0%, rgba(168, 85, 247, 0.1) 100%);
+}
+
+.diversity-toggle.active {
+  background: linear-gradient(135deg, #7c3aed 0%, #a855f7 100%);
+  border-color: #7c3aed;
+  color: white;
+  box-shadow: 0 2px 8px rgba(124, 58, 237, 0.3);
+}
+
+.diversity-toggle.active:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(124, 58, 237, 0.4);
+}
+
+.diversity-icon {
+  font-size: 1rem;
+}
+
+.diversity-label {
+  font-weight: 500;
+}
+
+/* Stats badge when diversity is active */
+.diversity-stats-badge {
+  display: none;
+  font-size: 0.7rem;
+  background: rgba(255, 255, 255, 0.2);
+  padding: 2px 6px;
+  border-radius: 10px;
+  margin-left: 4px;
+}
+
+.diversity-toggle.active .diversity-stats-badge {
+  display: inline;
+}
+
+/* Video card highlight for diversity mode - best video indicator */
+.video-card.diversity-best {
+  border-left: 3px solid #a855f7;
+  background: linear-gradient(90deg, rgba(168, 85, 247, 0.05) 0%, transparent 30%);
+}
+
+/* Mobile responsive */
+@media (max-width: 768px) {
+  .diversity-toggle {
+    padding: 0.4rem 0.6rem;
+    font-size: 0.8rem;
+  }
+  
+  .diversity-label {
+    display: none;
+  }
+  
+  .diversity-toggle .diversity-icon {
+    margin: 0;
+  }
+}
+
+/* Diversity Badge on video cards */
+.diversity-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  background: linear-gradient(135deg, #7c3aed 0%, #a855f7 100%);
+  color: white;
+  padding: 2px 8px;
+  border-radius: 12px;
+  margin-left: 6px;
+  animation: diversity-pulse 2s ease-in-out infinite;
+}
+
+@keyframes diversity-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.85; }
+}
+
+/* Video card highlight in diversity mode */
+.video-card.diversity-best {
+  border-left: 3px solid #a855f7;
+  background: linear-gradient(90deg, rgba(168, 85, 247, 0.05) 0%, transparent 30%);
+}
+
+/* Dark mode adjustments */
+[data-theme="dark"] .diversity-badge {
+  background: linear-gradient(135deg, #9333ea 0%, #c084fc 100%);
+}
+
+/* =============================================
+   FORMULA LEADERBOARD PANEL
+   ============================================= */
+
+.formula-leaderboard-btn {
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%) !important;
+  color: white !important;
+  border: none !important;
+}
+
+.formula-leaderboard-btn:hover {
+  background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%) !important;
+  transform: translateY(-1px);
+}
+
+.formula-leaderboard-btn.active {
+  background: linear-gradient(135deg, #d97706 0%, #b45309 100%) !important;
+  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.4);
+}
+
+.formula-leaderboard-panel {
+  background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%);
+  border: 1px solid #fcd34d;
+  border-radius: 12px;
+  padding: 1rem 1.25rem;
+  margin-bottom: 1rem;
+  animation: slideDown 0.3s ease;
+}
+
+.formula-lb-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 0.75rem;
+}
+
+.formula-lb-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.formula-lb-title-row h3 {
+  margin: 0;
+  font-size: 1.1rem;
+  color: #92400e;
+}
+
+.formula-lb-badge {
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  color: white;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 12px;
+}
+
+.formula-lb-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.formula-lb-desc {
+  color: #78350f;
+  font-size: 0.85rem;
+  margin: 0 0 1rem 0;
+  opacity: 0.9;
+}
+
+.formula-lb-summary {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+  padding: 0.75rem;
+  background: rgba(255, 255, 255, 0.6);
+  border-radius: 8px;
+}
+
+.formula-lb-stat {
+  text-align: center;
+}
+
+.formula-lb-stat.highlight {
+  background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+  border-radius: 8px;
+  padding: 0.5rem;
+}
+
+.formula-lb-stat-value {
+  display: block;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: #92400e;
+}
+
+.formula-lb-stat-label {
+  font-size: 0.7rem;
+  color: #a16207;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.formula-lb-list {
+  max-height: 500px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.formula-lb-loading {
+  text-align: center;
+  padding: 2rem;
+  color: #78350f;
+}
+
+/* Individual formula card */
+.formula-card {
+  display: flex;
+  align-items: stretch;
+  background: white;
+  border-radius: 10px;
+  border: 1px solid #fcd34d;
+  overflow: hidden;
+  transition: all 0.2s ease;
+  cursor: pointer;
+}
+
+.formula-card:hover {
+  transform: translateX(4px);
+  box-shadow: 0 4px 12px rgba(245, 158, 11, 0.2);
+  border-color: #f59e0b;
+}
+
+.formula-card.hot {
+  border-left: 4px solid #ef4444;
+}
+
+.formula-card.rising {
+  border-left: 4px solid #22c55e;
+}
+
+.formula-card.stable {
+  border-left: 4px solid #3b82f6;
+}
+
+.formula-card.fading {
+  border-left: 4px solid #9ca3af;
+}
+
+.formula-rank {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 50px;
+  min-width: 50px;
+  background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+  font-size: 1.5rem;
+  font-weight: 800;
+  color: #92400e;
+}
+
+.formula-rank.gold {
+  background: linear-gradient(135deg, #fef08a 0%, #facc15 100%);
+  color: #713f12;
+}
+
+.formula-rank.silver {
+  background: linear-gradient(135deg, #e5e7eb 0%, #d1d5db 100%);
+  color: #374151;
+}
+
+.formula-rank.bronze {
+  background: linear-gradient(135deg, #fed7aa 0%, #fdba74 100%);
+  color: #9a3412;
+}
+
+.formula-main {
+  flex: 1;
+  padding: 0.75rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.formula-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.formula-emoji {
+  font-size: 1.25rem;
+}
+
+.formula-name {
+  font-weight: 600;
+  color: #1f2937;
+  font-size: 0.95rem;
+}
+
+.formula-performance-badge {
+  font-size: 0.7rem;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-weight: 600;
+}
+
+.formula-performance-badge.hot {
+  background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%);
+  color: #dc2626;
+}
+
+.formula-performance-badge.rising {
+  background: linear-gradient(135deg, #dcfce7 0%, #bbf7d0 100%);
+  color: #16a34a;
+}
+
+.formula-performance-badge.stable {
+  background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
+  color: #2563eb;
+}
+
+.formula-performance-badge.fading {
+  background: linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 100%);
+  color: #6b7280;
+}
+
+.formula-description {
+  font-size: 0.8rem;
+  color: #6b7280;
+}
+
+.formula-stats-row {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.formula-stat-item {
+  font-size: 0.75rem;
+}
+
+.formula-stat-item .label {
+  color: #9ca3af;
+}
+
+.formula-stat-item .value {
+  font-weight: 600;
+  color: #374151;
+}
+
+.formula-examples {
+  border-top: 1px solid #fef3c7;
+  padding-top: 0.5rem;
+  margin-top: 0.25rem;
+}
+
+.formula-examples-label {
+  font-size: 0.7rem;
+  color: #a16207;
+  font-weight: 600;
+  margin-bottom: 0.25rem;
+}
+
+.formula-example-title {
+  font-size: 0.8rem;
+  color: #374151;
+  background: #fef3c7;
+  padding: 4px 8px;
+  border-radius: 4px;
+  margin-bottom: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.formula-actions {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.25rem;
+  padding: 0.5rem;
+  background: #fef3c7;
+  min-width: 90px;
+}
+
+.formula-action-btn {
+  padding: 4px 10px;
+  font-size: 0.75rem;
+  border-radius: 6px;
+  border: none;
+  cursor: pointer;
+  font-weight: 500;
+  transition: all 0.15s ease;
+}
+
+.formula-action-btn.primary {
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  color: white;
+}
+
+.formula-action-btn.primary:hover {
+  background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+}
+
+.formula-action-btn.secondary {
+  background: white;
+  color: #78350f;
+  border: 1px solid #fcd34d;
+}
+
+.formula-action-btn.secondary:hover {
+  background: #fffbeb;
+}
+
+.formula-lb-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid #fcd34d;
+}
+
+.formula-lb-tip {
+  font-size: 0.75rem;
+  color: #78350f;
+  opacity: 0.9;
+}
+
+/* Dark mode */
+[data-theme="dark"] .formula-leaderboard-panel {
+  background: linear-gradient(135deg, #292524 0%, #1c1917 100%);
+  border-color: #78350f;
+}
+
+[data-theme="dark"] .formula-lb-title-row h3 {
+  color: #fbbf24;
+}
+
+[data-theme="dark"] .formula-lb-desc {
+  color: #fcd34d;
+}
+
+[data-theme="dark"] .formula-lb-summary {
+  background: rgba(0, 0, 0, 0.3);
+}
+
+[data-theme="dark"] .formula-lb-stat-value {
+  color: #fbbf24;
+}
+
+[data-theme="dark"] .formula-lb-stat-label {
+  color: #fcd34d;
+}
+
+[data-theme="dark"] .formula-card {
+  background: #292524;
+  border-color: #78350f;
+}
+
+[data-theme="dark"] .formula-card:hover {
+  border-color: #fbbf24;
+}
+
+[data-theme="dark"] .formula-rank {
+  background: linear-gradient(135deg, #451a03 0%, #78350f 100%);
+  color: #fbbf24;
+}
+
+[data-theme="dark"] .formula-name {
+  color: #fef3c7;
+}
+
+[data-theme="dark"] .formula-description {
+  color: #a1a1aa;
+}
+
+[data-theme="dark"] .formula-stat-item .value {
+  color: #fef3c7;
+}
+
+[data-theme="dark"] .formula-examples {
+  border-color: #78350f;
+}
+
+[data-theme="dark"] .formula-example-title {
+  background: #451a03;
+  color: #fef3c7;
+}
+
+[data-theme="dark"] .formula-actions {
+  background: #451a03;
+}
+
+[data-theme="dark"] .formula-action-btn.secondary {
+  background: #292524;
+  border-color: #78350f;
+  color: #fcd34d;
+}
+
+[data-theme="dark"] .formula-lb-footer {
+  border-color: #78350f;
+}
+
+[data-theme="dark"] .formula-lb-tip {
+  color: #fcd34d;
+}
+
+[data-theme="dark"] .formula-lb-loading {
+  color: #fcd34d;
+}
+
+/* Mobile responsive */
+@media (max-width: 768px) {
+  .formula-lb-summary {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  
+  .formula-card {
+    flex-direction: column;
+  }
+  
+  .formula-rank {
+    width: 100%;
+    padding: 0.5rem;
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 0.5rem;
+  }
+  
+  .formula-rank::after {
+    content: attr(data-label);
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+  
+  .formula-actions {
+    flex-direction: row;
+    justify-content: flex-start;
+    padding: 0.75rem;
+  }
+  
+  .formula-lb-footer {
+    flex-direction: column;
+    gap: 0.75rem;
+    text-align: center;
+  }
+}

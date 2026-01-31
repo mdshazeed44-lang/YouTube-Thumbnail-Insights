@@ -337,6 +337,10 @@
             <option value="sticky">🌟 Sticky (3-6 days)</option>
             <option value="evergreen">💎 Evergreen (7+ days)</option>
           </select>
+          <button id="toggle-diversity" class="btn secondary diversity-toggle" title="Show only one video per channel - discover more unique creators">
+            <span class="diversity-icon">🎭</span>
+            <span class="diversity-label">1 per Channel</span>
+          </button>
           <button id="analyze-trending" class="btn secondary" title="Analyze these titles">📊 Analyze</button>
           <button id="copy-all-titles" class="btn secondary" title="Copy all titles to clipboard">📋 Copy All</button>
           <button id="save-all-swipe" class="btn secondary" title="Save all filtered titles to Swipe File">💾 Save All</button>
@@ -345,6 +349,7 @@
           <button id="scan-outliers" class="btn secondary scan-outliers-btn" title="Find videos outperforming their channel average">🚀 Scan Outliers</button>
           <button id="scan-rising-btn" class="btn secondary rising-btn" title="Find small channels that made it to trending">🌟 Rising</button>
           <button id="toggle-archive-panel" class="btn secondary archive-btn" title="Browse historical trending data">📚 Archive</button>
+          <button id="toggle-formula-leaderboard" class="btn secondary formula-leaderboard-btn" title="See which title formulas are performing best">🏅 Formulas</button>
           <button id="show-shortcuts" class="btn secondary" title="Keyboard shortcuts">⌨️</button>
         </div>
 
@@ -763,6 +768,49 @@
                 <div class="comparison-title-list" id="dropped-titles-list">-</div>
               </div>
             </div>
+          </div>
+        </div>
+
+        <!-- Formula Leaderboard Panel -->
+        <div id="formula-leaderboard-panel" class="formula-leaderboard-panel hidden">
+          <div class="formula-lb-header">
+            <div class="formula-lb-title-row">
+              <h3>🏅 Title Formula Leaderboard</h3>
+              <span class="formula-lb-badge" id="formula-lb-badge">0 formulas</span>
+            </div>
+            <div class="formula-lb-actions">
+              <button id="refresh-formula-lb" class="btn-small secondary" title="Refresh analysis">🔄</button>
+              <button id="toggle-formula-lb-close" class="btn-small secondary">Hide</button>
+            </div>
+          </div>
+          <p class="formula-lb-desc">Which title formula should you use TODAY? Rankings based on current trending video performance.</p>
+          
+          <div class="formula-lb-summary" id="formula-lb-summary">
+            <div class="formula-lb-stat">
+              <span class="formula-lb-stat-value" id="flb-formulas-count">-</span>
+              <span class="formula-lb-stat-label">Formulas</span>
+            </div>
+            <div class="formula-lb-stat highlight">
+              <span class="formula-lb-stat-value" id="flb-top-performer">-</span>
+              <span class="formula-lb-stat-label">🏆 Top Performer</span>
+            </div>
+            <div class="formula-lb-stat">
+              <span class="formula-lb-stat-value" id="flb-most-used">-</span>
+              <span class="formula-lb-stat-label">Most Used</span>
+            </div>
+            <div class="formula-lb-stat">
+              <span class="formula-lb-stat-value" id="flb-avg-views">-</span>
+              <span class="formula-lb-stat-label">Avg Views</span>
+            </div>
+          </div>
+
+          <div class="formula-lb-list" id="formula-lb-list">
+            <div class="formula-lb-loading">🔄 Analyzing trending titles...</div>
+          </div>
+          
+          <div class="formula-lb-footer">
+            <button id="copy-all-formulas" class="btn secondary btn-small" title="Copy all templates">📋 Copy All Templates</button>
+            <span class="formula-lb-tip">💡 Click any formula to load its template into the Scorer</span>
           </div>
         </div>
 

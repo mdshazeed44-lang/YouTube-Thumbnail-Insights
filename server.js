@@ -19827,6 +19827,254 @@ function getContextSuggestions(normalized, original) {
   return suggestions;
 }
 
+// ============================================
+// TITLE FORMULA LEADERBOARD
+// ============================================
+// Aggregated view of which title formulas are performing best in trending
+
+app.post('/api/trending/formula-leaderboard', express.json(), (req, res) => {
+  try {
+    const { videos, patternHistory } = req.body;
+    
+    if (!videos || !Array.isArray(videos) || videos.length === 0) {
+      return res.status(400).json({ error: 'Videos array required' });
+    }
+    
+    // Formula definitions with detection patterns
+    const formulaDefs = {
+      'number-listicle': {
+        label: 'Number Listicle',
+        emoji: '📋',
+        description: 'List format with specific number',
+        template: '[NUMBER] [TOPIC] Tips That Actually Work',
+        detect: (t) => /^\d+\s|\b\d+\s+(ways|tips|things|reasons|steps|tricks|secrets|facts|ideas|hacks|mistakes|signs|rules)\b/i.test(t)
+      },
+      'how-to': {
+        label: 'How-To Tutorial',
+        emoji: '📚',
+        description: 'Step-by-step instructional format',
+        template: 'How To [ACTION] [TOPIC] in [TIME]',
+        detect: (t) => /^how\s+(to|i)\b/i.test(t)
+      },
+      'personal-challenge': {
+        label: 'Personal Challenge',
+        emoji: '⏱️',
+        description: 'I Tried X for Y Days format',
+        template: 'I Tried [TOPIC] for [TIME] - Here\'s What Happened',
+        detect: (t) => /\b(i\s+(tried|tested|did|spent|lived)|for\s+\d+\s+(days?|hours?|weeks?|months?))\b/i.test(t)
+      },
+      'versus': {
+        label: 'Versus/Comparison',
+        emoji: '⚔️',
+        description: 'A vs B direct comparison',
+        template: '[OPTION A] vs [OPTION B] - Which Is Better?',
+        detect: (t) => /\b(vs\.?|versus|better\s+than|compared\s+to)\b/i.test(t)
+      },
+      'question-hook': {
+        label: 'Question Hook',
+        emoji: '❓',
+        description: 'Opens with curiosity question',
+        template: 'Why [TOPIC]? The Answer Will Surprise You',
+        detect: (t) => /^(why|what|who|when|where|how|is|are|can|does|do|will|should)\b.*\?/i.test(t) || t.endsWith('?')
+      },
+      'reveal-secret': {
+        label: 'Reveal/Secret',
+        emoji: '🔮',
+        description: 'Hidden information reveal',
+        template: 'The Secret [TOPIC] Nobody Tells You About',
+        detect: (t) => /\b(secret|reveal|truth|exposed|hidden|nobody|no\s+one|finally)\b/i.test(t)
+      },
+      'personal-story': {
+        label: 'Personal Story',
+        emoji: '📖',
+        description: 'First-person experience narrative',
+        template: 'I [ACTION] and This Happened...',
+        detect: (t) => /^(i|my)\s+(made|built|bought|sold|quit|started|went|got|found|discovered)\b/i.test(t) || /\b(story|storytime|what\s+happened)\b/i.test(t)
+      },
+      'warning-alert': {
+        label: 'Warning/Alert',
+        emoji: '⚠️',
+        description: 'Corrective or cautionary format',
+        template: 'Stop Doing [THING] Wrong - Here\'s Why',
+        detect: (t) => /\b(stop|don\'?t|never|warning|avoid|mistake|wrong|careful|watch\s+out)\b/i.test(t)
+      },
+      'transformation': {
+        label: 'Transformation',
+        emoji: '✨',
+        description: 'Before/after journey format',
+        template: '[TIME] [TOPIC] Transformation - Before & After',
+        detect: (t) => /\b(transform|before\s+(&|and)\s+after|changed\s+my|journey|progress|results)\b/i.test(t)
+      },
+      'reaction': {
+        label: 'Reaction',
+        emoji: '😱',
+        description: 'React or response format',
+        template: '[NAME] Reacts to [THING] for the First Time',
+        detect: (t) => /\b(react|reacts|reacting|response|responds|first\s+time\s+(watching|seeing|hearing))\b/i.test(t)
+      },
+      'review': {
+        label: 'Review',
+        emoji: '⭐',
+        description: 'Product or experience review',
+        template: '[PRODUCT] Review - Honest Opinion After [TIME]',
+        detect: (t) => /\b(review|worth\s+it|honest\s+(opinion|thoughts)|tested|rating)\b/i.test(t)
+      },
+      'news-update': {
+        label: 'News/Update',
+        emoji: '📰',
+        description: 'Breaking news or timely update',
+        template: 'BREAKING: [EVENT] Just Happened',
+        detect: (t) => /\b(breaking|just\s+(happened|announced|released)|update|news|latest)\b/i.test(t) || /\b20(2[4-9]|[3-9]\d)\b/.test(t)
+      },
+      'tutorial-guide': {
+        label: 'Tutorial/Guide',
+        emoji: '🎓',
+        description: 'Comprehensive educational guide',
+        template: 'Complete [TOPIC] Guide for Beginners',
+        detect: (t) => /\b(tutorial|guide|course|learn|beginner|complete|full|ultimate)\b/i.test(t) && !/^how\s+to\b/i.test(t)
+      },
+      'challenge-experiment': {
+        label: 'Challenge',
+        emoji: '🧪',
+        description: 'Challenge or experiment content',
+        template: 'The [ADJECTIVE] [TOPIC] Challenge',
+        detect: (t) => /\b(challenge|experiment|can\s+i|can\s+you|attempting|impossible)\b/i.test(t)
+      },
+      'ranking-best': {
+        label: 'Ranking/Best Of',
+        emoji: '🏆',
+        description: 'Best/worst ranking format',
+        template: 'Best [TOPIC] of [YEAR] (Ranked)',
+        detect: (t) => /\b(best|worst|top|ranking|ranked|tier\s+list)\b/i.test(t)
+      }
+    };
+    
+    // Analyze each video and assign to formulas
+    const formulaStats = {};
+    
+    Object.keys(formulaDefs).forEach(id => {
+      formulaStats[id] = {
+        id,
+        ...formulaDefs[id],
+        count: 0,
+        totalViews: 0,
+        totalLikes: 0,
+        titles: [],
+        avgViews: 0,
+        avgEngagement: 0
+      };
+    });
+    
+    // Track videos that don't match any formula
+    const unmatchedVideos = [];
+    
+    videos.forEach(video => {
+      const title = video.title || '';
+      const views = parseInt(video.viewCount) || 0;
+      const likes = parseInt(video.likeCount) || 0;
+      let matched = false;
+      
+      // Check each formula pattern
+      Object.keys(formulaDefs).forEach(id => {
+        if (formulaDefs[id].detect(title)) {
+          formulaStats[id].count++;
+          formulaStats[id].totalViews += views;
+          formulaStats[id].totalLikes += likes;
+          if (formulaStats[id].titles.length < 5) {
+            formulaStats[id].titles.push({
+              title: video.title,
+              views: views,
+              channelTitle: video.channelTitle,
+              videoId: video.id
+            });
+          }
+          matched = true;
+        }
+      });
+      
+      if (!matched) {
+        unmatchedVideos.push({
+          title: video.title,
+          views: views,
+          channelTitle: video.channelTitle
+        });
+      }
+    });
+    
+    // Calculate averages and build leaderboard
+    const leaderboard = [];
+    
+    Object.keys(formulaStats).forEach(id => {
+      const stats = formulaStats[id];
+      if (stats.count > 0) {
+        stats.avgViews = Math.round(stats.totalViews / stats.count);
+        stats.avgEngagement = stats.totalLikes > 0 
+          ? ((stats.totalLikes / stats.totalViews) * 100).toFixed(2)
+          : 0;
+        
+        // Sort titles by views (best first)
+        stats.titles.sort((a, b) => b.views - a.views);
+        
+        leaderboard.push(stats);
+      }
+    });
+    
+    // Sort leaderboard by average views (best performing first)
+    leaderboard.sort((a, b) => b.avgViews - a.avgViews);
+    
+    // Add rank and performance indicator
+    const totalAvgViews = leaderboard.length > 0 
+      ? leaderboard.reduce((sum, f) => sum + f.avgViews, 0) / leaderboard.length 
+      : 0;
+    
+    leaderboard.forEach((formula, index) => {
+      formula.rank = index + 1;
+      formula.prevalence = Math.round((formula.count / videos.length) * 100);
+      
+      // Performance indicator based on comparison to average
+      const viewsRatio = formula.avgViews / totalAvgViews;
+      if (viewsRatio >= 1.5) {
+        formula.performance = { label: '🔥 Hot', tier: 'hot' };
+      } else if (viewsRatio >= 1.1) {
+        formula.performance = { label: '📈 Rising', tier: 'rising' };
+      } else if (viewsRatio >= 0.9) {
+        formula.performance = { label: '⚖️ Stable', tier: 'stable' };
+      } else {
+        formula.performance = { label: '📉 Fading', tier: 'fading' };
+      }
+    });
+    
+    // Build summary stats
+    const topFormula = leaderboard[0];
+    const mostUsed = [...leaderboard].sort((a, b) => b.count - a.count)[0];
+    
+    res.json({
+      leaderboard: leaderboard.slice(0, 15), // Top 15 formulas
+      summary: {
+        formulasDetected: leaderboard.length,
+        totalVideosAnalyzed: videos.length,
+        topPerformer: topFormula ? {
+          label: topFormula.label,
+          avgViews: topFormula.avgViews,
+          count: topFormula.count
+        } : null,
+        mostUsed: mostUsed ? {
+          label: mostUsed.label,
+          count: mostUsed.count,
+          prevalence: mostUsed.prevalence
+        } : null,
+        avgViewsAcrossFormulas: Math.round(totalAvgViews),
+        unmatchedCount: unmatchedVideos.length
+      },
+      unmatched: unmatchedVideos.slice(0, 5) // Show a few unmatched for curiosity
+    });
+    
+  } catch (error) {
+    console.error('Formula leaderboard error:', error);
+    res.status(500).json({ error: 'Failed to analyze formulas' });
+  }
+});
+
 // Serve the dashboard
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));

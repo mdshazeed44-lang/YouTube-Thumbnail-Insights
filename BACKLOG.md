@@ -1,5 +1,59 @@
 # YouTube Title Analyzer - Backlog
 
+## 🚧 Trending: Title Formula Leaderboard 🏅 (IN PROGRESS)
+**Feature:** Ranked view of which title formulas are performing best RIGHT NOW in trending
+
+Instead of seeing pattern badges scattered across individual titles, show an aggregated leaderboard that answers: "Which title formula should I use TODAY?"
+
+**Implementation:**
+- [ ] New collapsible panel in Trending tab: "🏅 Formula Leaderboard"
+- [ ] Analyze all trending titles and group by detected formula patterns
+- [ ] For each formula, show:
+  - Rank position (1-10)
+  - Formula name (e.g., "Number Listicle", "How-To Tutorial", "Personal Challenge")
+  - Number of trending titles using it
+  - Average views of titles using this formula
+  - Average engagement rate
+  - Performance indicator (🔥 Hot, 📈 Rising, 📉 Fading, ⚖️ Stable)
+- [ ] Clicking a formula shows:
+  - Top 3 example titles using it
+  - Quick template with [PLACEHOLDER] syntax
+  - "Try This Formula" button loads template into Scorer
+- [ ] Detection of 15+ formula types:
+  - Number Listicle: "7 Ways to X", "Top 10 X"
+  - How-To: "How to X", "How I X"
+  - Personal Challenge: "I Tried X for Y Days"
+  - Versus/Comparison: "X vs Y", "X or Y"
+  - Question Hook: "Why X?", "What Happens If?"
+  - Reveal/Secret: "The Secret to X", "X Revealed"
+  - Story/Experience: "I X and Y Happened"
+  - Warning/Alert: "Stop Doing X", "Don't X Until"
+  - Transformation: "X Changed My Y", "From X to Y"
+  - Reaction: "Reacting to X", "X Responds to Y"
+  - Review: "X Review", "Is X Worth It?"
+  - News/Update: "X Just Happened", "Breaking: X"
+  - Tutorial: "X Tutorial", "Complete Guide to X"
+  - Challenge: "X Challenge", "Can I X?"
+  - Hybrid/Other: Combinations or unique formats
+- [ ] Summary stats bar: "Formulas detected: X | Top performer: [Formula] | Most used: [Formula]"
+- [ ] Copy all formulas as templates button
+- [ ] Include in Command Palette (⌘K → "Formula Leaderboard", "Top Trending Formulas")
+- [ ] Mobile responsive design
+- [ ] Dark mode support
+
+**Why this matters:**
+- Aggregates pattern intelligence into actionable recommendations
+- Answers "what's working right now?" at a formula level, not just title level
+- Helps users quickly pick a proven approach instead of guessing
+- Different from existing features:
+  - Viral Pattern Badges: labels individual titles
+  - Pattern Trends: shows changes over time
+  - Cross-Niche: focuses on categories, not formulas
+
+Priority: HIGH
+
+---
+
 ## ✅ Trending: Longevity Indicator 📈 (COMPLETED 2026-01-31)
 **Feature:** Show how long each trending video has maintained its trending position
 
@@ -1744,3 +1798,24 @@ Thumbnail Synergy Advisor gives text suggestions, but creators need to **SEE** h
 - ✅ Dark mode support
 
 Priority: MEDIUM — **DONE** — Helps creators verify title + thumbnail synergy visually before publishing
+
+---
+
+## ✅ Trending: Channel Diversity Mode 🎭 (COMPLETED 2026-01-31)
+**Feature:** Show only one video per channel to discover more unique creators
+
+- ✅ "🎭 1 per Channel" toggle button in Trending filter bar
+- ✅ When enabled, shows only the best-performing video from each channel
+- ✅ Best video selected by: outlier multiplier (if scanned), then by view count
+- ✅ Diversity badge on video cards showing "Best of X" when channel has multiple trending videos
+- ✅ Visual highlighting for diversity-filtered videos (purple left border)
+- ✅ Integrates with all existing filters (text, pattern, age, outlier, velocity, tracked, longevity)
+- ✅ Integrates with all sort modes (views, velocity, title score, heat score)
+- ✅ Count display updates to show filtered count vs total
+- ✅ Toggle button shows active state with purple gradient
+- ✅ Toast notification shows unique channel count when enabling
+- ✅ Command Palette integration (⌘K → "Enable Diversity Mode", "Disable Diversity Mode", "Toggle Diversity Mode")
+- ✅ Mobile responsive (label hidden on small screens, icon only)
+- ✅ Dark mode support
+
+Priority: MEDIUM — **DONE** — Reduces mega-channel dominance in trending feed. Instead of seeing 5 videos from MrBeast, see the best one and discover 4 other unique creators. Perfect for finding fresh channels worth tracking.

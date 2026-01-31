@@ -43,6 +43,8 @@ class TitleAnalyzer {
     this.archiveMode = false;
     this.archiveDate = null;
     this.archiveDates = [];
+    // Channel Diversity Mode (1 per channel)
+    this.diversityMode = false;
     this.init();
   }
 
@@ -69,6 +71,7 @@ class TitleAnalyzer {
     this.setupCheatSheetListeners();
     this.setupNotifications();
     this.setupArchive();
+    this.setupFormulaLeaderboard();
     await this.checkApiStatus();
     await this.loadRegions();
     await this.loadCategories();
@@ -1498,6 +1501,215 @@ ${tips}
     panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
+  // ============================================
+  // FORMULA LEADERBOARD
+  // ============================================
+  
+  setupFormulaLeaderboard() {
+    // Toggle button
+    document.getElementById('toggle-formula-leaderboard')?.addEventListener('click', () => {
+      this.toggleFormulaLeaderboard();
+    });
+    
+    // Close button inside panel
+    document.getElementById('toggle-formula-lb-close')?.addEventListener('click', () => {
+      this.toggleFormulaLeaderboard();
+    });
+    
+    // Refresh button
+    document.getElementById('refresh-formula-lb')?.addEventListener('click', () => {
+      this.loadFormulaLeaderboard();
+    });
+    
+    // Copy all templates button
+    document.getElementById('copy-all-formulas')?.addEventListener('click', () => {
+      this.copyAllFormulaTemplates();
+    });
+  }
+  
+  toggleFormulaLeaderboard() {
+    const panel = document.getElementById('formula-leaderboard-panel');
+    const btn = document.getElementById('toggle-formula-leaderboard');
+    
+    if (!panel) return;
+    
+    const isHidden = panel.classList.contains('hidden');
+    panel.classList.toggle('hidden');
+    btn?.classList.toggle('active', isHidden);
+    
+    if (isHidden) {
+      // Load data when showing
+      this.loadFormulaLeaderboard();
+    }
+  }
+  
+  async loadFormulaLeaderboard() {
+    const listEl = document.getElementById('formula-lb-list');
+    const summaryEl = document.getElementById('formula-lb-summary');
+    
+    if (!listEl) return;
+    
+    // Check if we have trending videos
+    if (!this.trendingVideos || this.trendingVideos.length === 0) {
+      listEl.innerHTML = '<div class="formula-lb-loading">⚠️ Load trending videos first to analyze formulas</div>';
+      return;
+    }
+    
+    listEl.innerHTML = '<div class="formula-lb-loading">🔄 Analyzing trending titles...</div>';
+    
+    try {
+      const response = await fetch('/api/trending/formula-leaderboard', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ videos: this.trendingVideos })
+      });
+      
+      if (!response.ok) throw new Error('Failed to analyze formulas');
+      
+      const data = await response.json();
+      
+      // Update summary stats
+      document.getElementById('flb-formulas-count').textContent = data.summary.formulasDetected;
+      document.getElementById('flb-top-performer').textContent = data.summary.topPerformer?.label || '-';
+      document.getElementById('flb-most-used').textContent = data.summary.mostUsed?.label || '-';
+      document.getElementById('flb-avg-views').textContent = this.formatViews(data.summary.avgViewsAcrossFormulas);
+      document.getElementById('formula-lb-badge').textContent = `${data.summary.formulasDetected} formulas`;
+      
+      // Render leaderboard
+      this.renderFormulaLeaderboard(data.leaderboard);
+      
+    } catch (error) {
+      console.error('Formula leaderboard error:', error);
+      listEl.innerHTML = '<div class="formula-lb-loading">❌ Failed to analyze formulas. Try again.</div>';
+    }
+  }
+  
+  renderFormulaLeaderboard(leaderboard) {
+    const listEl = document.getElementById('formula-lb-list');
+    if (!listEl) return;
+    
+    if (!leaderboard || leaderboard.length === 0) {
+      listEl.innerHTML = '<div class="formula-lb-loading">No formulas detected in current trending videos</div>';
+      return;
+    }
+    
+    // Store for copy all function
+    this.formulaLeaderboardData = leaderboard;
+    
+    listEl.innerHTML = leaderboard.map((formula, index) => {
+      const rankClass = index === 0 ? 'gold' : index === 1 ? 'silver' : index === 2 ? 'bronze' : '';
+      const examplesHtml = formula.titles.slice(0, 2).map(t => 
+        `<div class="formula-example-title" title="${this.escapeHtml(t.title)}">${this.escapeHtml(t.title)}</div>`
+      ).join('');
+      
+      return `
+        <div class="formula-card ${formula.performance.tier}" data-template="${this.escapeHtml(formula.template)}">
+          <div class="formula-rank ${rankClass}" data-label="${formula.label}">
+            ${index < 3 ? ['🥇', '🥈', '🥉'][index] : index + 1}
+          </div>
+          <div class="formula-main">
+            <div class="formula-header">
+              <span class="formula-emoji">${formula.emoji}</span>
+              <span class="formula-name">${formula.label}</span>
+              <span class="formula-performance-badge ${formula.performance.tier}">${formula.performance.label}</span>
+            </div>
+            <div class="formula-description">${formula.description}</div>
+            <div class="formula-stats-row">
+              <span class="formula-stat-item">
+                <span class="label">Videos:</span>
+                <span class="value">${formula.count}</span>
+              </span>
+              <span class="formula-stat-item">
+                <span class="label">Avg Views:</span>
+                <span class="value">${this.formatViews(formula.avgViews)}</span>
+              </span>
+              <span class="formula-stat-item">
+                <span class="label">Share:</span>
+                <span class="value">${formula.prevalence}%</span>
+              </span>
+            </div>
+            ${examplesHtml ? `
+              <div class="formula-examples">
+                <div class="formula-examples-label">Top Examples:</div>
+                ${examplesHtml}
+              </div>
+            ` : ''}
+          </div>
+          <div class="formula-actions">
+            <button class="formula-action-btn primary" onclick="event.stopPropagation(); window.analyzer.useFormulaTemplate('${this.escapeHtml(formula.template).replace(/'/g, "\\'")}')">
+              Use →
+            </button>
+            <button class="formula-action-btn secondary" onclick="event.stopPropagation(); window.analyzer.copyFormulaTemplate('${this.escapeHtml(formula.template).replace(/'/g, "\\'")}')">
+              📋 Copy
+            </button>
+          </div>
+        </div>
+      `;
+    }).join('');
+    
+    // Add click handler to cards
+    listEl.querySelectorAll('.formula-card').forEach(card => {
+      card.addEventListener('click', () => {
+        const template = card.dataset.template;
+        if (template) {
+          this.useFormulaTemplate(template);
+        }
+      });
+    });
+  }
+  
+  useFormulaTemplate(template) {
+    this.switchTab('scorer');
+    const input = document.getElementById('title-input');
+    if (input) {
+      input.value = template;
+      input.dispatchEvent(new Event('input'));
+      
+      // Select the first placeholder
+      const placeholderMatch = template.match(/\[([^\]]+)\]/);
+      if (placeholderMatch) {
+        const start = template.indexOf(placeholderMatch[0]);
+        const end = start + placeholderMatch[0].length;
+        input.setSelectionRange(start, end);
+        input.focus();
+      }
+      
+      this.toast(`📝 Template loaded — replace the [PLACEHOLDERS]`, 'success');
+      this.trackAchievement('formulaUsed');
+    }
+  }
+  
+  copyFormulaTemplate(template) {
+    navigator.clipboard.writeText(template).then(() => {
+      this.toast('📋 Template copied!', 'success');
+    });
+  }
+  
+  copyAllFormulaTemplates() {
+    if (!this.formulaLeaderboardData || this.formulaLeaderboardData.length === 0) {
+      this.toast('No formulas to copy', 'error');
+      return;
+    }
+    
+    const text = this.formulaLeaderboardData.map((f, i) => 
+      `${i + 1}. ${f.label} (${f.performance.label})\n   Template: ${f.template}\n   Avg Views: ${this.formatViews(f.avgViews)} | Used by: ${f.count} videos (${f.prevalence}%)`
+    ).join('\n\n');
+    
+    const header = `🏅 TITLE FORMULA LEADERBOARD\n${'='.repeat(40)}\nGenerated: ${new Date().toLocaleDateString()}\nBased on ${this.trendingVideos?.length || 0} trending videos\n\n`;
+    
+    navigator.clipboard.writeText(header + text).then(() => {
+      this.toast(`📋 Copied ${this.formulaLeaderboardData.length} formula templates!`, 'success');
+    });
+  }
+  
+  formatViews(num) {
+    if (!num || num === 0) return '0';
+    if (num >= 1000000000) return (num / 1000000000).toFixed(1) + 'B';
+    if (num >= 1000000) return (num / 1000000).toFixed(1) + 'M';
+    if (num >= 1000) return (num / 1000).toFixed(1) + 'K';
+    return num.toLocaleString();
+  }
+
   // Keyboard shortcuts
   setupKeyboardShortcuts() {
     document.addEventListener('keydown', (e) => {
@@ -1725,6 +1937,10 @@ ${tips}
       { id: 'tracked-new', name: 'Show New Channels Only', desc: 'Filter to videos from channels you\'re NOT tracking (use 👀+ buttons to track)', icon: '🆕', category: 'Channel Filter', action: () => { this.switchTab('trending'); this.setTrackedFilter('not-tracked'); } },
       { id: 'tracked-clear', name: 'Clear Channel Filter', desc: 'Show all channels (remove tracked filter)', icon: '✖️', category: 'Channel Filter', action: () => { this.switchTab('trending'); this.setTrackedFilter(''); } },
       { id: 'quick-track-help', name: 'Quick Track Channels', desc: 'Click 👀+ on any trending video to track that channel instantly', icon: '👀+', category: 'Channel Filter', action: () => { this.switchTab('trending'); this.setTrackedFilter('not-tracked'); this.toast('Click 👀+ on any video card to track that channel', 'info'); } },
+      // Channel Diversity Mode commands
+      { id: 'diversity-on', name: 'Enable Diversity Mode', desc: 'Show only one video per channel — discover more unique creators', icon: '🎭', category: 'Channel Filter', action: () => { this.switchTab('trending'); this.setDiversityMode(true); } },
+      { id: 'diversity-off', name: 'Disable Diversity Mode', desc: 'Show all videos from all channels', icon: '🎭', category: 'Channel Filter', action: () => { this.switchTab('trending'); this.setDiversityMode(false); } },
+      { id: 'diversity-toggle', name: 'Toggle Diversity Mode', desc: '1 per Channel — reduces mega-channel dominance for better discovery', icon: '🎭', category: 'Channel Filter', action: () => { this.switchTab('trending'); this.toggleDiversityMode(); } },
       // Longevity Filter commands
       { id: 'longevity-all', name: 'Show Long-Running (3+ days)', desc: 'Filter to videos that have been trending for 3+ days', icon: '🔥', category: 'Longevity Filter', action: () => { this.switchTab('trending'); this.setLongevityFilter('long-running'); } },
       { id: 'longevity-sticky', name: 'Show Sticky Titles (3-6 days)', desc: 'Filter to videos trending for 3-6 days - proven sustainable titles', icon: '🌟', category: 'Longevity Filter', action: () => { this.switchTab('trending'); this.setLongevityFilter('sticky'); } },
@@ -1743,6 +1959,9 @@ ${tips}
       { id: 'archive-panel', name: 'Trending Archive', desc: 'Browse historical trending data and compare patterns over time', icon: '📚', category: 'Trending Analysis', action: () => { this.switchTab('trending'); this.toggleArchivePanel(); } },
       { id: 'archive-save', name: 'Save Archive Snapshot', desc: 'Save today\'s trending titles to the archive', icon: '💾', category: 'Trending Analysis', action: () => { this.switchTab('trending'); this.saveArchiveSnapshot(); } },
       { id: 'archive-back-live', name: 'Back to Live Trending', desc: 'Exit archive view and return to live trending data', icon: '🔴', category: 'Trending Analysis', action: () => { this.switchTab('trending'); this.clearArchiveView(); } },
+      // Formula Leaderboard commands
+      { id: 'formula-leaderboard', name: 'Formula Leaderboard', desc: 'See which title formulas are performing best right now', icon: '🏅', category: 'Trending Analysis', action: () => { this.switchTab('trending'); this.toggleFormulaLeaderboard(); } },
+      { id: 'top-formulas', name: 'Top Trending Formulas', desc: 'View ranked list of best-performing title formulas', icon: '🏆', category: 'Trending Analysis', action: () => { this.switchTab('trending'); this.toggleFormulaLeaderboard(); } },
       // Cross-niche performance filter commands
       { id: 'perf-outliers', name: 'Show Outliers (2x+)', desc: 'Filter cross-niche to videos 2x above category avg', icon: '🔥', category: 'Performance Filter', action: () => { this.switchTab('crossniche'); this.setPerformanceFilter('2x'); } },
       { id: 'perf-super', name: 'Show Super Outliers (3x+)', desc: 'Filter cross-niche to videos 3x above category avg', icon: '⚡', category: 'Performance Filter', action: () => { this.switchTab('crossniche'); this.setPerformanceFilter('3x'); } },
@@ -2085,6 +2304,9 @@ ${tips}
         filtered = filtered.filter(v => !this.isChannelTracked(v.channelId));
       }
     }
+    
+    // Apply diversity filter (one video per channel)
+    filtered = this.applyDiversityFilter(filtered);
     
     return filtered;
   }
@@ -2871,8 +3093,8 @@ ${tips}
     const trackedFilter = document.getElementById('tracked-filter')?.value || '';
     const longevityFilter = document.getElementById('longevity-filter')?.value || '';
     
-    // If no filters, show all sorted
-    if (!textQuery.trim() && !patternFilter && !ageFilter && !outlierFilter && !velocityFilter && !trackedFilter && !longevityFilter) {
+    // If no filters and diversity mode off, show all sorted
+    if (!textQuery.trim() && !patternFilter && !ageFilter && !outlierFilter && !velocityFilter && !trackedFilter && !longevityFilter && !this.diversityMode) {
       this.sortAndRenderVideos();
       return;
     }
@@ -2990,11 +3212,14 @@ ${tips}
       }
     }
     
+    // Apply diversity filter (one video per channel)
+    filtered = this.applyDiversityFilter(filtered);
+    
     this.renderVideos(filtered);
     
     // Update count display
     const countEl = document.getElementById('video-count');
-    if (countEl && (textQuery.trim() || patternFilter || ageFilter || outlierFilter || velocityFilter || trackedFilter || longevityFilter)) {
+    if (countEl && (textQuery.trim() || patternFilter || ageFilter || outlierFilter || velocityFilter || trackedFilter || longevityFilter || this.diversityMode)) {
       countEl.textContent = `${filtered.length} / ${this.videos.length}`;
     }
   }
@@ -3441,6 +3666,9 @@ ${tips}
     document.getElementById('velocity-filter').addEventListener('change', () => this.filterVideos());
     document.getElementById('longevity-filter')?.addEventListener('change', () => this.filterVideos());
     document.getElementById('tracked-filter').addEventListener('change', () => this.filterVideos());
+    
+    // Channel Diversity Mode toggle
+    document.getElementById('toggle-diversity')?.addEventListener('click', () => this.toggleDiversityMode());
 
     // Outlier scanner
     document.getElementById('scan-outliers').addEventListener('click', () => this.scanTrendingOutliers());
@@ -3806,7 +4034,7 @@ ${tips}
       return;
     }
     
-    const sorted = [...this.videos].sort((a, b) => {
+    let sorted = [...this.videos].sort((a, b) => {
       switch (sortBy) {
         case 'title-length': return b.title.length - a.title.length;
         case 'title-short': return a.title.length - b.title.length;
@@ -3821,6 +4049,9 @@ ${tips}
         default: return b.viewCount - a.viewCount;
       }
     });
+
+    // Apply diversity filter if enabled
+    sorted = this.applyDiversityFilter(sorted);
 
     this.renderVideos(sorted);
   }
@@ -3879,11 +4110,14 @@ ${tips}
     }
     
     // Sort by cached scores
-    const sorted = [...this.videos].sort((a, b) => {
+    let sorted = [...this.videos].sort((a, b) => {
       const scoreA = this.titleScoreCache[a.title] || 0;
       const scoreB = this.titleScoreCache[b.title] || 0;
       return scoreB - scoreA;
     });
+    
+    // Apply diversity filter if enabled
+    sorted = this.applyDiversityFilter(sorted);
     
     this.isScoringTrending = false;
     this.renderVideos(sorted, true); // Pass flag to show scores
@@ -3950,8 +4184,15 @@ ${tips}
       const trackedBadge = isTracked ? '<span class="tracked-badge" title="You\'re tracking this channel">👀 Tracked</span>' : '';
       const quickTrackBtn = !isTracked && video.channelId ? `<button class="btn-quick-track" data-channel-id="${video.channelId}" data-channel-name="${this.escapeHtml(video.channelTitle)}" title="Track this channel">👀+</button>` : '';
       const trackedClass = isTracked ? 'tracked-channel-video' : '';
+      
+      // Diversity mode badge - shows when viewing best video from a channel with multiple trending videos
+      const diversityBadge = (this.diversityMode && video._isDiversityBest && video._channelVideoCount > 1)
+        ? `<span class="diversity-badge" title="Best of ${video._channelVideoCount} trending videos from this channel">🎭 Best of ${video._channelVideoCount}</span>`
+        : '';
+      const diversityClass = (this.diversityMode && video._isDiversityBest) ? 'diversity-best' : '';
+      
       return `
-        <div class="video-card fade-in ${isBest ? 'best-title' : ''} ${outlierClass} ${velocityClass} ${scoreBadge.class} ${trackedClass} ${heatClass} ${longevityClass}" style="animation-delay: ${i * 0.05}s">
+        <div class="video-card fade-in ${isBest ? 'best-title' : ''} ${outlierClass} ${velocityClass} ${scoreBadge.class} ${trackedClass} ${heatClass} ${longevityClass} ${diversityClass}" style="animation-delay: ${i * 0.05}s">
           <img class="video-thumbnail" 
                src="${video.thumbnail}" 
                alt="${this.escapeHtml(video.title)}"
@@ -3963,6 +4204,7 @@ ${tips}
                   ${this.escapeHtml(video.title)}
                 </a>
                 ${trackedBadge}
+                ${diversityBadge}
                 ${quickTrackBtn}
                 ${longevityBadge.html}
                 ${heatBadge.html}
@@ -26218,6 +26460,90 @@ Scored with YouTube Title Analyzer`;
     }
   }
 
+  // ===== CHANNEL DIVERSITY MODE =====
+  // Show only one video per channel to discover more unique creators
+
+  toggleDiversityMode() {
+    this.diversityMode = !this.diversityMode;
+    
+    const btn = document.getElementById('toggle-diversity');
+    if (btn) {
+      btn.classList.toggle('active', this.diversityMode);
+    }
+    
+    // Apply filtering
+    this.filterVideos();
+    
+    // Show appropriate toast
+    if (this.diversityMode) {
+      // Calculate unique channels
+      const channelIds = new Set(this.videos.map(v => v.channelId));
+      this.toast(`🎭 Diversity Mode ON — Showing best video from each of ${channelIds.size} channels`, 'info');
+    } else {
+      this.toast('🎭 Diversity Mode OFF — Showing all videos', 'info');
+    }
+  }
+
+  setDiversityMode(enabled) {
+    this.diversityMode = enabled;
+    
+    const btn = document.getElementById('toggle-diversity');
+    if (btn) {
+      btn.classList.toggle('active', this.diversityMode);
+    }
+    
+    this.filterVideos();
+    
+    if (enabled) {
+      const channelIds = new Set(this.videos.map(v => v.channelId));
+      this.toast(`🎭 Diversity Mode ON — Showing best video from each of ${channelIds.size} channels`, 'info');
+    } else {
+      this.toast('🎭 Diversity Mode OFF — Showing all videos', 'info');
+    }
+  }
+
+  // Apply diversity filter - returns one video per channel (the one with most views)
+  applyDiversityFilter(videos) {
+    if (!this.diversityMode || videos.length === 0) return videos;
+    
+    // Group by channel
+    const channelVideos = {};
+    for (const video of videos) {
+      const channelId = video.channelId;
+      if (!channelVideos[channelId]) {
+        channelVideos[channelId] = [];
+      }
+      channelVideos[channelId].push(video);
+    }
+    
+    // Select best video per channel (highest views or outlier multiplier)
+    const result = [];
+    for (const channelId in channelVideos) {
+      const channelVids = channelVideos[channelId];
+      
+      // Sort by: outlier multiplier (if available), then views
+      channelVids.sort((a, b) => {
+        // Prefer outliers
+        if (this.outlierData) {
+          const aOutlier = this.outlierData[a.id]?.multiplier || 0;
+          const bOutlier = this.outlierData[b.id]?.multiplier || 0;
+          if (aOutlier !== bOutlier) return bOutlier - aOutlier;
+        }
+        // Then by views
+        return (parseInt(b.viewCount) || 0) - (parseInt(a.viewCount) || 0);
+      });
+      
+      // Take the best video
+      const bestVideo = channelVids[0];
+      bestVideo._isDiversityBest = true;
+      bestVideo._channelVideoCount = channelVids.length;
+      result.push(bestVideo);
+    }
+    
+    // Sort result by the current sort order
+    return result;
+  }
+
   // ===== TRENDING LONGEVITY INDICATOR =====
   // Show how long videos have maintained their trending position
 
@@ -26720,9 +27046,12 @@ Scored with YouTube Title Analyzer`;
     });
 
     // Sort by heat score
-    const sorted = [...this.videos].sort((a, b) => {
+    let sorted = [...this.videos].sort((a, b) => {
       return (this.heatScoreCache[b.id] || 0) - (this.heatScoreCache[a.id] || 0);
     });
+
+    // Apply diversity filter if enabled
+    sorted = this.applyDiversityFilter(sorted);
 
     this.isCalculatingHeat = false;
     
