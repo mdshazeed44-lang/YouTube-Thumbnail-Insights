@@ -2079,6 +2079,32 @@
               </div>
             </div>
 
+            <!-- Test Audience - Persona-based feedback -->
+            <div id="test-audience-section" class="test-audience-section collapsible-section">
+              <div class="test-audience-header section-header" onclick="app.toggleSection('test-audience-body')">
+                <div class="header-left">
+                  <span class="section-icon">👥</span>
+                  <h4>Test Audience</h4>
+                  <span class="section-subtitle">How different viewers react to your title</span>
+                </div>
+                <div class="header-right">
+                  <span id="audience-overall-badge" class="audience-overall-badge hidden">75%</span>
+                  <span class="collapse-icon">▼</span>
+                </div>
+              </div>
+              <div id="test-audience-body" class="section-body">
+                <div id="test-audience-loading" class="test-audience-loading hidden">
+                  <div class="loading-spinner"></div>
+                  <span>Analyzing audience reactions...</span>
+                </div>
+                <div id="test-audience-content" class="test-audience-content">
+                  <div class="audience-verdict" id="audience-verdict"></div>
+                  <div class="persona-grid" id="persona-grid"></div>
+                  <div class="audience-insights" id="audience-insights"></div>
+                </div>
+              </div>
+            </div>
+
             <div class="score-breakdown">
               <h3>Score Breakdown</h3>
               <div class="score-bars" id="score-bars"></div>

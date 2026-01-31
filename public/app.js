@@ -820,6 +820,7 @@ class TitleAnalyzer {
       { id: 'tool-totd', name: 'Title of the Day', desc: 'View today\'s featured title with educational breakdown', icon: '🌟', category: 'Quick Tools', action: () => { this.switchTab('trending'); localStorage.removeItem('yta_totd_dismissed'); this.updateTitleOfDay(); document.getElementById('title-of-day')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); } },
       { id: 'tool-anatomy', name: 'Title Anatomy', desc: 'See visual breakdown of title structure and components', icon: '🧬', category: 'Quick Tools', action: () => this.openTitleAnatomy() },
       { id: 'tool-score-story', name: 'Score Story', desc: 'See plain-English explanation of why your title got its score', icon: '📖', category: 'Quick Tools', action: () => { this.switchTab('scorer'); this.scrollToSection('score-story-section'); if (this.lastScoreResult) { this.fetchScoreStory(document.getElementById('title-input')?.value, this.lastScoreResult); } } },
+      { id: 'tool-test-audience', name: 'Test Audience', desc: 'See how different viewer personas react to your title', icon: '👥', category: 'Quick Tools', action: () => { this.switchTab('scorer'); this.scrollToSection('test-audience-section'); if (this.lastScoreResult) { this.fetchTestAudience(document.getElementById('title-input')?.value); } } },
       { id: 'tool-focus-mode', name: 'Focus Mode', desc: 'Distraction-free zen writing mode for crafting titles', icon: '🧘', category: 'Quick Tools', shortcut: ['⌘', '⇧', 'F'], action: () => this.openFocusMode() },
       { id: 'tool-clipboard-history', name: 'Clipboard History', desc: 'View and reuse recently copied titles', icon: '📋', category: 'Quick Tools', shortcut: ['⌘', '⇧', 'V'], action: () => { const w = document.getElementById('clipboard-history-widget'); if (w) { w.classList.remove('collapsed'); w.classList.add('expanded'); } } },
     ];
@@ -5572,6 +5573,9 @@ class TitleAnalyzer {
       // Fetch and display Seasonality & Timing analysis
       this.fetchSeasonality(title);
       
+      // Fetch and display Test Audience (persona-based feedback)
+      this.fetchTestAudience(title);
+      
       // Show Market Scout section (user can click to scout)
       const marketScoutSection = document.getElementById('market-scout-section');
       if (marketScoutSection) marketScoutSection.classList.remove('hidden');
@@ -6162,6 +6166,130 @@ class TitleAnalyzer {
       console.error('Score story error:', e);
       storyTextEl.textContent = 'Unable to generate story analysis.';
       storyTextEl.classList.remove('loading');
+    }
+  }
+
+  // Test Audience - Persona-based feedback
+  async fetchTestAudience(title) {
+    const section = document.getElementById('test-audience-section');
+    const loadingEl = document.getElementById('test-audience-loading');
+    const contentEl = document.getElementById('test-audience-content');
+    const overallBadge = document.getElementById('audience-overall-badge');
+    
+    if (!section || !title) return;
+    
+    try {
+      // Show loading state
+      if (loadingEl) loadingEl.classList.remove('hidden');
+      if (contentEl) contentEl.style.opacity = '0.5';
+      
+      const res = await fetch('/api/test-audience', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title })
+      });
+      
+      const data = await res.json();
+      
+      if (loadingEl) loadingEl.classList.add('hidden');
+      if (contentEl) contentEl.style.opacity = '1';
+      
+      if (data.error) {
+        section.classList.add('hidden');
+        return;
+      }
+      
+      // Show overall badge in header
+      if (overallBadge) {
+        overallBadge.textContent = data.overallScore + '%';
+        overallBadge.classList.remove('hidden');
+      }
+      
+      // Render verdict
+      const verdictEl = document.getElementById('audience-verdict');
+      if (verdictEl) {
+        verdictEl.innerHTML = `
+          <div class="verdict-score">
+            <span class="verdict-number">${data.overallScore}%</span>
+            <span class="verdict-label">Audience Appeal</span>
+          </div>
+          <div class="verdict-info">
+            <div class="verdict-title">
+              <span class="verdict-emoji">${data.verdict.emoji}</span>
+              <span class="verdict-text">${data.verdict.text}</span>
+            </div>
+            <p class="verdict-description">${data.verdict.description}</p>
+          </div>
+        `;
+      }
+      
+      // Render persona cards
+      const personaGrid = document.getElementById('persona-grid');
+      if (personaGrid) {
+        personaGrid.innerHTML = data.personas.map(p => {
+          const clickLevel = p.clickProbability >= 65 ? 'high' : p.clickProbability >= 45 ? 'medium' : 'low';
+          return `
+            <div class="persona-card click-${clickLevel}">
+              <div class="persona-header">
+                <div class="persona-identity">
+                  <span class="persona-avatar">${p.emoji}</span>
+                  <span class="persona-name">${p.name}</span>
+                </div>
+                <div class="persona-click">
+                  <span class="click-probability">${p.clickProbability}%</span>
+                  <span class="click-label">Would Click</span>
+                </div>
+              </div>
+              <p class="persona-description">${p.description}</p>
+              <div class="persona-quote">
+                <p class="quote-text">${this.escapeHtml(p.quote)}</p>
+              </div>
+              <ul class="persona-feedback">
+                ${p.feedback.map(f => `<li>${this.escapeHtml(f)}</li>`).join('')}
+              </ul>
+            </div>
+          `;
+        }).join('');
+      }
+      
+      // Render insights
+      const insightsEl = document.getElementById('audience-insights');
+      if (insightsEl) {
+        const suggestionsHtml = data.suggestions.length > 0 
+          ? `
+            <div class="suggestions-title">💡 Suggestions to Broaden Appeal</div>
+            <ul class="audience-suggestions">
+              ${data.suggestions.map(s => `<li>${this.escapeHtml(s)}</li>`).join('')}
+            </ul>
+          ` 
+          : '<p style="color: var(--text-secondary); font-size: 0.9rem; text-align: center;">✨ Your title appeals well to diverse audiences!</p>';
+        
+        insightsEl.innerHTML = `
+          <div class="insights-row">
+            <div class="insight-item">
+              <div class="insight-label">Best For</div>
+              <div class="insight-value">
+                <span class="insight-emoji">${data.bestFor.emoji}</span>
+                <span class="insight-text">${data.bestFor.name} (${data.bestFor.clickProbability}%)</span>
+              </div>
+            </div>
+            <div class="insight-item">
+              <div class="insight-label">Weakest With</div>
+              <div class="insight-value">
+                <span class="insight-emoji">${data.worstFor.emoji}</span>
+                <span class="insight-text">${data.worstFor.name} (${data.worstFor.clickProbability}%)</span>
+              </div>
+            </div>
+          </div>
+          ${suggestionsHtml}
+        `;
+      }
+      
+      section.classList.remove('hidden');
+      
+    } catch (e) {
+      console.error('Test audience error:', e);
+      section.classList.add('hidden');
     }
   }
 

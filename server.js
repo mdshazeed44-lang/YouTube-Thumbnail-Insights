@@ -15573,6 +15573,352 @@ app.post('/api/copy-analysis', express.json(), (req, res) => {
   }
 });
 
+// ============================================
+// TITLE TEST AUDIENCE - Persona-based feedback
+// ============================================
+app.post('/api/test-audience', express.json(), (req, res) => {
+  try {
+    const { title } = req.body;
+    
+    if (!title || title.trim().length < 5) {
+      return res.status(400).json({ error: 'Title too short' });
+    }
+    
+    const cleanTitle = title.trim();
+    const lowerTitle = cleanTitle.toLowerCase();
+    const words = lowerTitle.split(/\s+/);
+    const charCount = cleanTitle.length;
+    
+    // Detect title characteristics for persona reactions
+    const hasNumber = /\d/.test(cleanTitle);
+    const hasQuestion = /\?/.test(cleanTitle);
+    const hasEmoji = /[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/u.test(cleanTitle);
+    const hasCaps = /[A-Z]{3,}/.test(cleanTitle);
+    const hasBrackets = /[\[\(\{]/.test(cleanTitle);
+    const hasExclamation = /!/.test(cleanTitle);
+    const isHowTo = /^how\s+to\b/i.test(cleanTitle);
+    const isList = /^\d+\s+(ways?|tips?|tricks?|reasons?|things?|steps?|secrets?)/i.test(cleanTitle);
+    const hasSecret = /\b(secret|hidden|truth|revealed|exposed|actually)\b/i.test(cleanTitle);
+    const hasUrgency = /\b(now|today|urgent|hurry|limited|fast|quick|instant)\b/i.test(cleanTitle);
+    const hasProof = /\b(proof|proven|results?|worked|study|data|research|science)\b/i.test(cleanTitle);
+    const hasExaggeration = /\b(insane|crazy|unbelievable|incredible|amazing|shocking|mind.?blow)/i.test(cleanTitle);
+    const hasPersonal = /^(i|my|we|our)\b/i.test(cleanTitle);
+    const hasChallenge = /\b(tried|tested|challenge|experiment|day|hours?|week)\b/i.test(cleanTitle);
+    const hasContrast = /\b(vs|versus|or|compared)\b/i.test(cleanTitle);
+    const hasNegative = /\b(never|don't|stop|wrong|mistake|fail|worst|bad|avoid)\b/i.test(cleanTitle);
+    const hasYear = /\b20\d{2}\b/.test(cleanTitle);
+    const isConcise = charCount >= 35 && charCount <= 55;
+    const isTooLong = charCount > 70;
+    const isTooShort = charCount < 25;
+    
+    // Power words detection
+    const powerWords = ['ultimate', 'essential', 'complete', 'best', 'top', 'perfect', 'exactly', 'finally', 'game-changer', 'breakthrough'];
+    const hasPowerWord = powerWords.some(w => lowerTitle.includes(w));
+    
+    // Define 5 distinct personas with their evaluation logic
+    const personas = [
+      {
+        id: 'skeptic',
+        name: 'The Skeptic',
+        emoji: '🧐',
+        description: 'Questions everything, looks for proof',
+        avatar: '🤨',
+        evaluate: () => {
+          let score = 50;
+          let feedback = [];
+          let emotion = 'neutral';
+          
+          // Skeptics love proof and specifics
+          if (hasProof) { score += 20; feedback.push('Claims backed by evidence'); }
+          if (hasNumber) { score += 15; feedback.push('Specific numbers add credibility'); }
+          if (hasYear) { score += 10; feedback.push('Current year suggests up-to-date info'); }
+          if (isHowTo) { score += 10; feedback.push('Practical, actionable content'); }
+          
+          // Skeptics hate exaggeration
+          if (hasExaggeration) { score -= 25; feedback.push('Exaggerated claims raise red flags'); }
+          if (hasCaps) { score -= 15; feedback.push('ALL CAPS feels spammy'); }
+          if (hasSecret) { score -= 10; feedback.push('"Secrets" often means clickbait'); }
+          if (hasEmoji && !hasProof) { score -= 10; feedback.push('Emojis without substance feel cheap'); }
+          
+          // Neutral adjustments
+          if (hasPersonal && hasChallenge) { score += 5; feedback.push('Personal experiments can be informative'); }
+          if (hasContrast) { score += 10; feedback.push('Comparisons help make informed decisions'); }
+          
+          score = Math.max(5, Math.min(95, score));
+          
+          if (score >= 70) emotion = 'interested';
+          else if (score >= 50) emotion = 'neutral';
+          else emotion = 'skeptical';
+          
+          return {
+            score,
+            emotion,
+            feedback: feedback.slice(0, 3),
+            quote: score >= 70 ? "Hmm, this might actually be worth watching." :
+                   score >= 50 ? "I'd need to see more before clicking." :
+                   "Another clickbait video? I'll pass."
+          };
+        }
+      },
+      {
+        id: 'browser',
+        name: 'The Casual Browser',
+        emoji: '📱',
+        description: 'Scrolling the feed, easily distracted',
+        avatar: '😐',
+        evaluate: () => {
+          let score = 50;
+          let feedback = [];
+          let emotion = 'neutral';
+          
+          // Browsers need instant hook
+          if (hasEmoji) { score += 15; feedback.push('Emoji catches the eye while scrolling'); }
+          if (hasQuestion) { score += 15; feedback.push('Question makes me curious'); }
+          if (isConcise) { score += 15; feedback.push('Easy to read at a glance'); }
+          if (hasNumber) { score += 10; feedback.push('Numbers tell me what to expect'); }
+          if (isList) { score += 10; feedback.push('Listicles are easy to digest'); }
+          
+          // Browsers skip long/boring titles
+          if (isTooLong) { score -= 20; feedback.push('Too long to read while scrolling'); }
+          if (isTooShort) { score -= 10; feedback.push('Too vague to spark interest'); }
+          if (!hasEmoji && !hasNumber && !hasQuestion) { score -= 15; feedback.push('Nothing stands out visually'); }
+          
+          // Moderate hooks
+          if (hasExclamation) { score += 5; feedback.push('Excitement is engaging'); }
+          if (hasUrgency) { score += 10; feedback.push('Creates FOMO'); }
+          if (hasBrackets) { score += 5; feedback.push('Brackets add useful context'); }
+          
+          score = Math.max(5, Math.min(95, score));
+          
+          if (score >= 70) emotion = 'interested';
+          else if (score >= 50) emotion = 'neutral';
+          else emotion = 'bored';
+          
+          return {
+            score,
+            emotion,
+            feedback: feedback.slice(0, 3),
+            quote: score >= 70 ? "Ooh, this looks interesting! *clicks*" :
+                   score >= 50 ? "Hmm, maybe... *keeps scrolling*" :
+                   "*scrolls right past*"
+          };
+        }
+      },
+      {
+        id: 'superfan',
+        name: 'The Superfan',
+        emoji: '❤️',
+        description: 'Already interested in the topic',
+        avatar: '🤩',
+        evaluate: () => {
+          let score = 65; // Start higher - they're already interested
+          let feedback = [];
+          let emotion = 'excited';
+          
+          // Superfans love enthusiasm and depth
+          if (hasExclamation) { score += 10; feedback.push('Love the enthusiasm!'); }
+          if (hasEmoji) { score += 10; feedback.push('Emojis add personality'); }
+          if (hasPowerWord) { score += 10; feedback.push('This sounds epic!'); }
+          if (hasPersonal) { score += 10; feedback.push('Personal touch is relatable'); }
+          if (isHowTo || isList) { score += 5; feedback.push('Will definitely learn something'); }
+          
+          // Even superfans have limits
+          if (hasExaggeration && hasCaps) { score -= 10; feedback.push('A bit over the top, even for me'); }
+          if (isTooShort) { score -= 10; feedback.push('Wish there was more detail'); }
+          
+          // Bonus for specific content
+          if (hasChallenge) { score += 10; feedback.push('Love challenge content!'); }
+          if (hasContrast) { score += 5; feedback.push('Comparisons are always fun'); }
+          if (hasYear) { score += 5; feedback.push('Updated content, nice!'); }
+          
+          score = Math.max(5, Math.min(95, score));
+          
+          if (score >= 80) emotion = 'excited';
+          else if (score >= 60) emotion = 'happy';
+          else emotion = 'neutral';
+          
+          return {
+            score,
+            emotion,
+            feedback: feedback.slice(0, 3),
+            quote: score >= 80 ? "OMG yes! Watching immediately! 🔥" :
+                   score >= 60 ? "Definitely adding this to my list!" :
+                   "I'll check it out when I have time."
+          };
+        }
+      },
+      {
+        id: 'expert',
+        name: 'The Expert',
+        emoji: '🎓',
+        description: 'Knowledgeable, spots BS quickly',
+        avatar: '🧑‍🎓',
+        evaluate: () => {
+          let score = 45; // Experts are hard to impress
+          let feedback = [];
+          let emotion = 'neutral';
+          
+          // Experts value substance
+          if (hasProof) { score += 20; feedback.push('Data-backed claims are credible'); }
+          if (hasNumber && !isList) { score += 15; feedback.push('Specific metrics show expertise'); }
+          if (isHowTo) { score += 10; feedback.push('Practical knowledge is valuable'); }
+          if (hasYear) { score += 10; feedback.push('Current information is important'); }
+          if (hasBrackets) { score += 5; feedback.push('Proper categorization'); }
+          
+          // Experts dislike hype
+          if (hasExaggeration) { score -= 30; feedback.push('Hyperbolic language screams amateur'); }
+          if (hasCaps) { score -= 20; feedback.push('ALL CAPS is unprofessional'); }
+          if (hasSecret) { score -= 15; feedback.push('"Secrets" rarely contain new information'); }
+          if (hasEmoji && hasExaggeration) { score -= 10; feedback.push('Too much fluff, not enough substance'); }
+          
+          // Neutral factors
+          if (hasContrast) { score += 10; feedback.push('Comparisons can be informative'); }
+          if (hasNegative && !hasExaggeration) { score += 5; feedback.push('Addressing mistakes shows depth'); }
+          
+          score = Math.max(5, Math.min(95, score));
+          
+          if (score >= 65) emotion = 'interested';
+          else if (score >= 45) emotion = 'neutral';
+          else emotion = 'dismissive';
+          
+          return {
+            score,
+            emotion,
+            feedback: feedback.slice(0, 3),
+            quote: score >= 65 ? "This person might actually know what they're talking about." :
+                   score >= 45 ? "I've seen this covered better elsewhere." :
+                   "Another amateur regurgitating basics."
+          };
+        }
+      },
+      {
+        id: 'busy',
+        name: 'The Busy Person',
+        emoji: '⏰',
+        description: 'Limited time, needs clear value',
+        avatar: '😤',
+        evaluate: () => {
+          let score = 50;
+          let feedback = [];
+          let emotion = 'neutral';
+          
+          // Busy people need clear value proposition
+          if (hasNumber) { score += 20; feedback.push('I know exactly what I\'m getting'); }
+          if (isConcise) { score += 15; feedback.push('Quick to understand'); }
+          if (isHowTo) { score += 15; feedback.push('Clear practical value'); }
+          if (isList) { score += 10; feedback.push('Can skim if needed'); }
+          if (hasUrgency && !hasExaggeration) { score += 5; feedback.push('Time-sensitive could be important'); }
+          
+          // Busy people hate wasting time
+          if (isTooLong) { score -= 20; feedback.push('No time to read all that'); }
+          if (hasExaggeration) { score -= 15; feedback.push('Probably wastes 10 minutes on fluff'); }
+          if (!hasNumber && !isHowTo && !isList) { score -= 15; feedback.push('Unclear what I\'ll actually learn'); }
+          if (hasSecret) { score -= 10; feedback.push('Clickbait wastes my time'); }
+          
+          // Time indicators
+          if (/\b(\d+\s*min(ute)?s?|\d+\s*sec(ond)?s?)\b/i.test(cleanTitle)) {
+            score += 15;
+            feedback.push('Duration specified - I can plan');
+          }
+          if (hasBrackets) { score += 5; feedback.push('Extra context is helpful'); }
+          
+          score = Math.max(5, Math.min(95, score));
+          
+          if (score >= 70) emotion = 'efficient';
+          else if (score >= 50) emotion = 'neutral';
+          else emotion = 'impatient';
+          
+          return {
+            score,
+            emotion,
+            feedback: feedback.slice(0, 3),
+            quote: score >= 70 ? "This looks efficient. Saving for my commute." :
+                   score >= 50 ? "Maybe, if it's really quick." :
+                   "No time for vague promises."
+          };
+        }
+      }
+    ];
+    
+    // Evaluate with all personas
+    const results = personas.map(persona => {
+      const evaluation = persona.evaluate();
+      return {
+        id: persona.id,
+        name: persona.name,
+        emoji: persona.emoji,
+        description: persona.description,
+        avatar: persona.avatar,
+        clickProbability: evaluation.score,
+        emotion: evaluation.emotion,
+        feedback: evaluation.feedback,
+        quote: evaluation.quote
+      };
+    });
+    
+    // Calculate overall score
+    const overallScore = Math.round(results.reduce((sum, r) => sum + r.clickProbability, 0) / results.length);
+    
+    // Find best and worst personas
+    const sortedResults = [...results].sort((a, b) => b.clickProbability - a.clickProbability);
+    const bestPersona = sortedResults[0];
+    const worstPersona = sortedResults[sortedResults.length - 1];
+    
+    // Generate suggestions based on weak personas
+    const suggestions = [];
+    results.forEach(r => {
+      if (r.clickProbability < 50) {
+        if (r.id === 'skeptic') {
+          if (!hasNumber) suggestions.push('Add specific numbers to build credibility');
+          if (!hasProof) suggestions.push('Include data or results to convince skeptics');
+          if (hasExaggeration) suggestions.push('Tone down exaggerated claims');
+        }
+        if (r.id === 'browser') {
+          if (!hasEmoji) suggestions.push('Add an emoji to catch scrollers\' attention');
+          if (isTooLong) suggestions.push('Shorten title for quick scanning');
+          if (!hasQuestion && !hasNumber) suggestions.push('Add a hook (question or number)');
+        }
+        if (r.id === 'expert') {
+          if (hasExaggeration) suggestions.push('Remove hyperbolic language for credibility');
+          if (hasCaps) suggestions.push('Remove ALL CAPS for professional appearance');
+          if (!hasProof && !hasNumber) suggestions.push('Add specific data points');
+        }
+        if (r.id === 'busy') {
+          if (!hasNumber) suggestions.push('Add a number to set clear expectations');
+          if (isTooLong) suggestions.push('Make title more concise');
+          if (!isHowTo && !isList) suggestions.push('Clarify the specific value proposition');
+        }
+      }
+    });
+    
+    // Determine overall verdict
+    let verdict;
+    if (overallScore >= 75) {
+      verdict = { text: 'Strong Appeal', emoji: '🎯', description: 'Your title resonates across different viewer types!' };
+    } else if (overallScore >= 60) {
+      verdict = { text: 'Good Potential', emoji: '👍', description: 'Solid title with room for broader appeal.' };
+    } else if (overallScore >= 45) {
+      verdict = { text: 'Narrow Appeal', emoji: '🎪', description: 'Works for some viewers but alienates others.' };
+    } else {
+      verdict = { text: 'Needs Work', emoji: '🔧', description: 'Consider adjustments to reach more viewers.' };
+    }
+    
+    res.json({
+      title: cleanTitle,
+      overallScore,
+      verdict,
+      personas: results,
+      bestFor: bestPersona,
+      worstFor: worstPersona,
+      suggestions: [...new Set(suggestions)].slice(0, 4) // Dedupe and limit
+    });
+    
+  } catch (error) {
+    console.error('Test audience error:', error);
+    res.status(500).json({ error: 'Failed to analyze audience' });
+  }
+});
+
 // Serve the dashboard
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
