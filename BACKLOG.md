@@ -653,3 +653,20 @@ Keep the tool 100% focused on YouTube titles.
 - ✅ Dark mode support
 - ✅ Mobile responsive 3-column → 1-column grid
 - Priority: MEDIUM — **DONE**
+
+## ✅ Score Story - Narrative Score Explanation (COMPLETED 2026-01-31)
+- ✅ New /api/score-story endpoint generates plain-English paragraph
+- ✅ Explains score in human-friendly language based on scoring data
+- ✅ Opening assessment based on grade (A+ = celebratory, C = encouraging)
+- ✅ Length analysis with character count and specific guidance
+- ✅ Highlights key strengths (numbers, questions, emojis, power words, viral patterns)
+- ✅ Identifies improvement opportunities with specific suggestions
+- ✅ Motivational closing based on score range
+- ✅ Score Story panel appears after scoring, before breakdown
+- ✅ Purple gradient styling matching app theme
+- ✅ Highlights important terms (scores, grades, action words)
+- ✅ Loading state while generating
+- ✅ Command Palette integration (⌘K → "Score Story")
+- ✅ Mobile responsive design
+- ✅ Dark mode support
+- Priority: MEDIUM — **DONE** — Helps users understand WHY their title scored what it did, not just the number
