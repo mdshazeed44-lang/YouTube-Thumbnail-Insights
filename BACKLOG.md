@@ -12,6 +12,7 @@
 - ✅ Achievement System (gamification with badges, points, ranks)
 - ✅ Pre-Flight Checklist (final validation before publishing)
 - ✅ Playlist Title Analyzer (analyze any YouTube playlist)
+- ✅ Niche Pattern Gap Analyzer (find untapped patterns in your niche)
 - Browser extension (future - significant effort)
 - Email digest of trending titles (future - needs email service)
 
@@ -32,6 +33,25 @@
 - ✅ Command Palette integration (⌘K → "Analyze Playlist")
 - ✅ Mobile responsive design
 - Priority: MEDIUM — **DONE**
+
+## ✅ Niche Pattern Gap Analyzer (COMPLETED 2026-01-31)
+- ✅ Backend API endpoint `/api/niche-gaps` that compares tracked competitors vs trending
+- ✅ 28+ viral patterns detected (How-To, Listicle, Challenge, Vs, Tutorial, Review, Story, Secret, Revealed, Warning, Reaction, Roast, Transform, Finally, News, Dated, Urgency, FOMO, Question, Number, Bracket, Emoji, CAPS, etc.)
+- ✅ Gap score calculation (trending % - competitor %)
+- ✅ Opportunity classification (high/medium/low based on gap score)
+- ✅ Summary stats (competitor titles analyzed, trending videos analyzed, gaps found, high opportunity count)
+- ✅ Gap cards with: label, type tag, description, stats grid (trending %, competitor %, gap score)
+- ✅ Trending examples for each gap with view counts and one-click actions
+- ✅ Ready-to-use templates for each pattern type
+- ✅ One-click actions: use in Scorer, save to Swipe File, copy title/template
+- ✅ Click examples to open video on YouTube
+- ✅ Loading state with spinner
+- ✅ Error handling for no tracked channels or API issues
+- ✅ Empty state when no significant gaps found
+- ✅ CSS styling with opportunity-based color coding (green/yellow/gray borders)
+- ✅ Command Palette integration (⌘K → "Analyze Niche Gaps")
+- ✅ Mobile responsive design
+- Priority: HIGH — **DONE**
 
 ## ✅ Pre-Flight Checklist (COMPLETED 2026-01-31)
 - ✅ Collapsible panel at bottom of Scorer tab

@@ -389,6 +389,9 @@ class TitleAnalyzer {
       // Actions - Analysis
       { id: 'action-playlist-analyzer', name: 'Analyze Playlist', desc: 'Analyze any YouTube playlist titles', icon: '📋', category: 'Actions', action: () => { this.switchTab('analysis'); document.getElementById('playlist-url-input')?.focus(); } },
       
+      // Actions - Tracker
+      { id: 'action-niche-gaps', name: 'Analyze Niche Gaps', desc: 'Find untapped patterns your competitors aren\'t using', icon: '🎯', category: 'Actions', action: () => { this.switchTab('tracker'); this.analyzeNicheGaps(); } },
+      
       // Actions - Cross-Niche
       { id: 'action-scan-niches', name: 'Scan All Niches', desc: 'Discover viral patterns across categories', icon: '🔍', category: 'Actions', action: () => { this.switchTab('crossniche'); document.getElementById('scan-cross-niche')?.click(); } },
       { id: 'action-publish-times', name: 'Peak Publishing Times', desc: 'See when top videos are published', icon: '⏰', category: 'Actions', action: () => { this.switchTab('analysis'); this.scrollToSection('publish-times-section'); } },
@@ -1597,6 +1600,9 @@ class TitleAnalyzer {
     
     // A/B Test Tracker - refresh stats
     document.getElementById('refresh-ab-stats')?.addEventListener('click', () => this.refreshAbTestStats());
+
+    // Niche Pattern Gap Analyzer
+    document.getElementById('analyze-niche-gaps')?.addEventListener('click', () => this.analyzeNicheGaps());
 
     // Grade Report Card
     this.setupGradeReport();
@@ -12525,6 +12531,217 @@ Scored with YouTube Title Analyzer`;
     } catch (e) {
       console.error('Failed to load A/B test learnings:', e);
     }
+  }
+
+  // ============================================
+  // NICHE PATTERN GAP ANALYZER
+  // ============================================
+  
+  async analyzeNicheGaps() {
+    const btn = document.getElementById('analyze-niche-gaps');
+    const loadingEl = document.getElementById('niche-gaps-loading');
+    const resultsEl = document.getElementById('niche-gaps-results');
+    const errorEl = document.getElementById('niche-gaps-error');
+    const emptyEl = document.getElementById('niche-gaps-empty');
+    const listEl = document.getElementById('niche-gaps-list');
+    
+    // Show loading
+    btn.disabled = true;
+    btn.textContent = 'Analyzing...';
+    loadingEl.classList.remove('hidden');
+    resultsEl.classList.add('hidden');
+    errorEl.classList.add('hidden');
+    
+    try {
+      const res = await fetch('/api/niche-gaps');
+      const data = await res.json();
+      
+      loadingEl.classList.add('hidden');
+      
+      if (data.error) {
+        errorEl.classList.remove('hidden');
+        document.getElementById('niche-gaps-error-msg').textContent = data.error;
+        return;
+      }
+      
+      // Update summary stats
+      document.getElementById('gaps-competitors-count').textContent = data.summary?.competitorTitlesAnalyzed || 0;
+      document.getElementById('gaps-trending-count').textContent = data.summary?.trendingVideosAnalyzed || 0;
+      document.getElementById('gaps-found-count').textContent = data.summary?.gapsFound || 0;
+      document.getElementById('gaps-high-opp-count').textContent = data.summary?.highOpportunityGaps || 0;
+      
+      resultsEl.classList.remove('hidden');
+      
+      if (!data.gaps || data.gaps.length === 0) {
+        emptyEl.classList.remove('hidden');
+        listEl.innerHTML = '';
+        return;
+      }
+      
+      emptyEl.classList.add('hidden');
+      
+      // Render gap cards
+      listEl.innerHTML = data.gaps.map(gap => this.renderNicheGapCard(gap)).join('');
+      
+      // Add event listeners for gap card buttons
+      this.setupNicheGapActions(listEl);
+      
+      // Track achievement
+      if (window.achievementTracker) {
+        window.achievementTracker.trackFeatureUse('niche-gaps');
+      }
+      
+      this.showToast(`Found ${data.gaps.length} untapped patterns in your niche!`, 'success');
+      
+    } catch (e) {
+      console.error('Failed to analyze niche gaps:', e);
+      loadingEl.classList.add('hidden');
+      errorEl.classList.remove('hidden');
+      document.getElementById('niche-gaps-error-msg').textContent = 'Failed to analyze. Please try again.';
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Analyze Gaps';
+    }
+  }
+  
+  renderNicheGapCard(gap) {
+    const opportunityLabels = {
+      high: '🔥 High Opportunity',
+      medium: '⚡ Medium Opportunity',
+      low: '💡 Low Opportunity'
+    };
+    
+    const examplesHtml = gap.trendingExamples.slice(0, 3).map(ex => `
+      <div class="niche-gap-example" data-title="${this.escapeHtml(ex.title)}" data-video-id="${ex.videoId || ''}">
+        <span class="niche-gap-example-title">${this.escapeHtml(ex.title)}</span>
+        <span class="niche-gap-example-views">${this.formatNumber(ex.views)} views</span>
+        <div class="niche-gap-example-actions">
+          <button class="niche-gap-example-btn use-title" title="Use in Scorer">✨</button>
+          <button class="niche-gap-example-btn save-title" title="Save to Swipe File">💾</button>
+          <button class="niche-gap-example-btn copy-title" title="Copy">📋</button>
+        </div>
+      </div>
+    `).join('');
+    
+    return `
+      <div class="niche-gap-card opportunity-${gap.opportunity}">
+        <div class="niche-gap-header">
+          <div class="niche-gap-title">
+            <span class="niche-gap-label">${gap.label}</span>
+            <span class="niche-gap-type">${gap.type}</span>
+          </div>
+          <span class="niche-gap-opportunity ${gap.opportunity}">${opportunityLabels[gap.opportunity]}</span>
+        </div>
+        
+        <p class="niche-gap-description">${gap.description}</p>
+        
+        <div class="niche-gap-stats">
+          <div class="niche-gap-stat">
+            <span class="niche-gap-stat-value trending">${gap.trendingPct}%</span>
+            <span class="niche-gap-stat-label">in Trending</span>
+          </div>
+          <div class="niche-gap-stat">
+            <span class="niche-gap-stat-value competitor">${gap.competitorPct}%</span>
+            <span class="niche-gap-stat-label">in Competitors</span>
+          </div>
+          <div class="niche-gap-stat">
+            <span class="niche-gap-stat-value gap">+${gap.gapScore}%</span>
+            <span class="niche-gap-stat-label">Gap Score</span>
+          </div>
+        </div>
+        
+        ${examplesHtml ? `
+          <div class="niche-gap-examples">
+            <div class="niche-gap-examples-title">🎯 Trending examples using this pattern:</div>
+            ${examplesHtml}
+          </div>
+        ` : ''}
+        
+        ${gap.template ? `
+          <div class="niche-gap-template">
+            <div class="niche-gap-template-label">💡 Template to try:</div>
+            <div class="niche-gap-template-text">${this.escapeHtml(gap.template)}</div>
+            <div class="niche-gap-template-actions">
+              <button class="niche-gap-template-btn use-template" data-template="${this.escapeHtml(gap.template)}">Use in Scorer</button>
+              <button class="niche-gap-template-btn secondary copy-template" data-template="${this.escapeHtml(gap.template)}">Copy Template</button>
+            </div>
+          </div>
+        ` : ''}
+      </div>
+    `;
+  }
+  
+  setupNicheGapActions(container) {
+    // Use title in scorer
+    container.querySelectorAll('.use-title').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const example = btn.closest('.niche-gap-example');
+        const title = example.dataset.title;
+        this.switchToTab('scorer');
+        const input = document.getElementById('title-input');
+        if (input) {
+          input.value = title;
+          input.dispatchEvent(new Event('input'));
+        }
+        this.showToast('Title loaded in Scorer', 'success');
+      });
+    });
+    
+    // Save to swipe file
+    container.querySelectorAll('.save-title').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const example = btn.closest('.niche-gap-example');
+        const title = example.dataset.title;
+        this.addToSwipeFile(title, 'Niche Gap Analyzer');
+      });
+    });
+    
+    // Copy title
+    container.querySelectorAll('.copy-title').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const example = btn.closest('.niche-gap-example');
+        const title = example.dataset.title;
+        navigator.clipboard.writeText(title);
+        this.showToast('Title copied!', 'success');
+      });
+    });
+    
+    // Use template in scorer
+    container.querySelectorAll('.use-template').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const template = btn.dataset.template;
+        this.switchToTab('scorer');
+        const input = document.getElementById('title-input');
+        if (input) {
+          input.value = template;
+          input.dispatchEvent(new Event('input'));
+        }
+        this.showToast('Template loaded in Scorer - fill in the [PLACEHOLDERS]', 'info');
+      });
+    });
+    
+    // Copy template
+    container.querySelectorAll('.copy-template').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const template = btn.dataset.template;
+        navigator.clipboard.writeText(template);
+        this.showToast('Template copied!', 'success');
+      });
+    });
+    
+    // Click on example row to view video
+    container.querySelectorAll('.niche-gap-example').forEach(el => {
+      el.addEventListener('click', (e) => {
+        if (e.target.closest('.niche-gap-example-actions')) return;
+        const videoId = el.dataset.videoId;
+        if (videoId) {
+          window.open(`https://youtube.com/watch?v=${videoId}`, '_blank');
+        }
+      });
+    });
   }
 
   async loadTrackedChannels() {

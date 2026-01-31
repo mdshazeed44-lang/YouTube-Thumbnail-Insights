@@ -3755,6 +3755,59 @@
             </div>
           </div>
 
+          <!-- Niche Pattern Gap Analyzer -->
+          <div id="niche-gaps-section" class="niche-gaps-section">
+            <div class="section-header">
+              <h3>🎯 Niche Pattern Gaps</h3>
+              <div class="section-actions">
+                <button id="analyze-niche-gaps" class="btn primary">Analyze Gaps</button>
+              </div>
+            </div>
+            <p class="section-desc">Find viral patterns that are working in trending but NOT used by your tracked competitors — untapped opportunities in your niche.</p>
+            
+            <div id="niche-gaps-loading" class="hidden">
+              <div class="loading-spinner"></div>
+              <p>Analyzing patterns across your competitors and trending videos...</p>
+            </div>
+            
+            <div id="niche-gaps-results" class="hidden">
+              <!-- Summary stats -->
+              <div id="niche-gaps-summary" class="niche-gaps-summary">
+                <div class="summary-stat">
+                  <span class="stat-value" id="gaps-competitors-count">0</span>
+                  <span class="stat-label">Competitor titles</span>
+                </div>
+                <div class="summary-stat">
+                  <span class="stat-value" id="gaps-trending-count">0</span>
+                  <span class="stat-label">Trending videos</span>
+                </div>
+                <div class="summary-stat highlight">
+                  <span class="stat-value" id="gaps-found-count">0</span>
+                  <span class="stat-label">Gaps found</span>
+                </div>
+                <div class="summary-stat high-opp">
+                  <span class="stat-value" id="gaps-high-opp-count">0</span>
+                  <span class="stat-label">High opportunity</span>
+                </div>
+              </div>
+              
+              <!-- Gap list -->
+              <div id="niche-gaps-list" class="niche-gaps-list">
+                <!-- Gaps will be rendered here -->
+              </div>
+              
+              <!-- Empty state -->
+              <div id="niche-gaps-empty" class="empty-state hidden">
+                <p>🎉 No significant gaps found! Your competitors are already using most trending patterns.</p>
+                <p style="font-size: 0.85rem; opacity: 0.8;">Try tracking different competitors or checking a different region.</p>
+              </div>
+            </div>
+            
+            <div id="niche-gaps-error" class="empty-state hidden">
+              <p id="niche-gaps-error-msg">Track some channels first to analyze niche pattern gaps.</p>
+            </div>
+          </div>
+
           <!-- Channel Videos -->
           <div id="channel-videos-section" class="channel-videos-section hidden">
             <div class="section-header">

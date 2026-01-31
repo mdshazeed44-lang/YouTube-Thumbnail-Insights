@@ -8323,6 +8323,314 @@ function formatNumber(num) {
   return num.toString();
 }
 
+// ============================================
+// NICHE PATTERN GAP ANALYZER
+// ============================================
+
+// Detect which viral patterns a title uses
+function detectTitlePatterns(title) {
+  const patterns = [];
+  const lowerTitle = title.toLowerCase();
+  
+  const viralPatternDefs = [
+    // Challenge/Experiment formats
+    { id: 'x-for-y-days', regex: /\bi\s+tried\s+.+\s+for\s+\d+/i, label: '⏱️ X for Y Days', type: 'experiment', description: 'Personal challenge format (e.g., "I Tried X for 30 Days")' },
+    { id: 'challenge', regex: /\b(challenge|experiment|test(ed|ing)?)\b/i, label: '🧪 Challenge', type: 'experiment', description: 'Challenge or experiment content' },
+    
+    // Educational formats
+    { id: 'how-to', regex: /^(how\s+to|how\s+i)\b/i, label: '📚 How-To', type: 'educational', description: 'Tutorial starting with "How to..."' },
+    { id: 'listicle', regex: /^\d+\s+(things?|ways?|tips?|tricks?|reasons?|hacks?|mistakes?|secrets?)\b/i, label: '📋 Listicle', type: 'educational', description: 'List format (e.g., "10 Ways to...")' },
+    { id: 'tutorial', regex: /\b(tutorial|guide|explained|breakdown)\b/i, label: '🎓 Tutorial', type: 'educational', description: 'In-depth tutorial or guide' },
+    { id: 'beginner', regex: /\b(beginner|complete\s+guide|step.by.step)\b/i, label: '🆕 Beginner', type: 'educational', description: 'Beginner-friendly content' },
+    
+    // Comparison/Battle formats
+    { id: 'versus', regex: /\bvs\.?\s*\b/i, label: '⚔️ Vs', type: 'comparison', description: 'Direct comparison (A vs B)' },
+    { id: 'ranking', regex: /\b(better|best|worst)\s+(than|of)\b/i, label: '🏆 Ranking', type: 'comparison', description: 'Ranking or superlative comparison' },
+    { id: 'review', regex: /\b(review|honest\s+(opinion|review)|verdict)\b/i, label: '⭐ Review', type: 'comparison', description: 'Product or content review' },
+    
+    // Story/Personal formats
+    { id: 'story', regex: /\b(storytime|story\s+time|my\s+story)\b/i, label: '📖 Story', type: 'story', description: 'Personal storytelling' },
+    { id: 'what-happened', regex: /\b(what\s+happened|here'?s?\s+what)\b/i, label: '🎬 What Happened', type: 'story', description: 'Reveal or update format' },
+    { id: 'i-made', regex: /\b(i\s+made|i\s+built|i\s+created)\b/i, label: '🛠️ I Made', type: 'story', description: 'Maker/creator content' },
+    
+    // Curiosity/Hook formats
+    { id: 'secret', regex: /\b(secret|hidden|unknown|nobody\s+(knows?|talks?))\b/i, label: '🔮 Secret', type: 'curiosity', description: 'Exclusive or hidden information' },
+    { id: 'revealed', regex: /\b(truth|revealed|exposed|real\s+reason)\b/i, label: '💡 Revealed', type: 'curiosity', description: 'Revelation or exposure' },
+    { id: 'warning', regex: /\b(you'?re\s+doing\s+it\s+wrong|you\s+need\s+to|stop\s+doing)\b/i, label: '⚠️ Warning', type: 'curiosity', description: 'Corrective or warning format' },
+    
+    // Reaction/Response formats
+    { id: 'reaction', regex: /\b(react(ion|ing|s)?|watching|reacts?\s+to)\b/i, label: '😱 Reaction', type: 'reaction', description: 'Reaction or response content' },
+    { id: 'roast', regex: /\b(roast(ing|ed)?|rating|judging)\b/i, label: '🔥 Roast', type: 'reaction', description: 'Roast or critique format' },
+    
+    // Results/Transformation formats
+    { id: 'transform', regex: /\b(before\s*(and|&|n)?\s*after|transformation|results?)\b/i, label: '✨ Transform', type: 'results', description: 'Before/after or transformation' },
+    { id: 'finally', regex: /\b(finally|at\s+last|it'?s?\s+here)\b/i, label: '🎉 Finally', type: 'results', description: 'Long-awaited reveal' },
+    
+    // News/Trending formats
+    { id: 'news', regex: /\b(breaking|just\s+(in|happened)|news)\b/i, label: '📰 News', type: 'news', description: 'Breaking news or timely content' },
+    { id: 'dated', regex: /\b20\d{2}\b/, label: '📅 Dated', type: 'news', description: 'Year reference for freshness' },
+    
+    // Urgency/FOMO formats  
+    { id: 'urgency', regex: /\b(before\s+(it'?s?|they)\s*(too\s+late|gone|deleted)|hurry|limited)\b/i, label: '⏰ Urgency', type: 'urgency', description: 'Time-sensitive urgency' },
+    { id: 'fomo', regex: /\b(don'?t\s+(miss|buy|watch)|must\s+(see|watch|know))\b/i, label: '🚨 FOMO', type: 'urgency', description: 'Fear of missing out' },
+    
+    // Additional patterns
+    { id: 'question', regex: /\?$/, label: '❓ Question', type: 'engagement', description: 'Title ends with a question' },
+    { id: 'number-hook', regex: /^\d+\s/i, label: '🔢 Number', type: 'engagement', description: 'Starts with a number' },
+    { id: 'bracket', regex: /[\[\(].+[\]\)]/, label: '📦 Bracket', type: 'engagement', description: 'Contains bracketed context' },
+    { id: 'emoji', regex: /[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/u, label: '😊 Emoji', type: 'engagement', description: 'Uses emoji for visual appeal' },
+    { id: 'all-caps', regex: /\b[A-Z]{3,}\b/, label: '📢 CAPS', type: 'engagement', description: 'Strategic ALL CAPS for emphasis' }
+  ];
+  
+  viralPatternDefs.forEach(p => {
+    if (p.regex.test(title)) {
+      patterns.push({
+        id: p.id,
+        label: p.label,
+        type: p.type,
+        description: p.description
+      });
+    }
+  });
+  
+  return patterns;
+}
+
+// Niche Gap Analysis - find patterns in trending NOT used by competitors
+app.get('/api/niche-gaps', async (req, res) => {
+  try {
+    // Check if we have any tracked channels
+    if (trackedChannels.length === 0) {
+      return res.json({ 
+        error: 'No channels tracked. Track some competitors first to analyze niche gaps.',
+        gaps: [],
+        competitorPatterns: {},
+        trendingPatterns: {}
+      });
+    }
+    
+    // Collect all competitor titles (from stored videos)
+    const competitorTitles = [];
+    trackedChannels.forEach(channel => {
+      if (channel.videos && channel.videos.length > 0) {
+        channel.videos.forEach(video => {
+          competitorTitles.push({
+            title: video.title,
+            channelTitle: channel.title,
+            channelId: channel.id,
+            videoId: video.id,
+            views: video.viewCount || 0
+          });
+        });
+      }
+    });
+    
+    if (competitorTitles.length === 0) {
+      return res.json({ 
+        error: 'No competitor videos found. Refresh tracked channels to fetch their videos.',
+        gaps: [],
+        competitorPatterns: {},
+        trendingPatterns: {}
+      });
+    }
+    
+    // Get trending videos (use cache if available)
+    let trendingVideos = [];
+    const regionCode = req.query.region || 'US';
+    const cacheKey = `${regionCode}-`;
+    
+    if (cache.trending[cacheKey] && (Date.now() - cache.trending[cacheKey].timestamp) < CACHE_DURATION) {
+      trendingVideos = cache.trending[cacheKey].data.videos || [];
+    } else if (YOUTUBE_API_KEY) {
+      // Fetch fresh trending if not cached
+      try {
+        const url = `${YOUTUBE_API_BASE}/videos?part=snippet,statistics&chart=mostPopular&regionCode=${regionCode}&maxResults=50&key=${YOUTUBE_API_KEY}`;
+        trackQuota('videos.list');
+        const response = await fetch(url);
+        const data = await response.json();
+        
+        if (data.items) {
+          trendingVideos = data.items.map(item => ({
+            id: item.id,
+            title: item.snippet.title,
+            channelTitle: item.snippet.channelTitle,
+            viewCount: parseInt(item.statistics.viewCount) || 0
+          }));
+          
+          // Cache it
+          cache.trending[cacheKey] = {
+            timestamp: Date.now(),
+            data: { videos: trendingVideos, region: regionCode }
+          };
+        }
+      } catch (e) {
+        console.error('Failed to fetch trending for niche gaps:', e);
+      }
+    }
+    
+    if (trendingVideos.length === 0) {
+      return res.json({ 
+        error: 'Could not fetch trending videos. Check API key.',
+        gaps: [],
+        competitorPatterns: {},
+        trendingPatterns: {}
+      });
+    }
+    
+    // Analyze patterns in competitor titles
+    const competitorPatternCounts = {};
+    const competitorPatternExamples = {};
+    
+    competitorTitles.forEach(video => {
+      const patterns = detectTitlePatterns(video.title);
+      patterns.forEach(p => {
+        competitorPatternCounts[p.id] = (competitorPatternCounts[p.id] || 0) + 1;
+        if (!competitorPatternExamples[p.id]) {
+          competitorPatternExamples[p.id] = [];
+        }
+        if (competitorPatternExamples[p.id].length < 3) {
+          competitorPatternExamples[p.id].push({
+            title: video.title,
+            channel: video.channelTitle,
+            views: video.views
+          });
+        }
+      });
+    });
+    
+    // Analyze patterns in trending titles
+    const trendingPatternCounts = {};
+    const trendingPatternExamples = {};
+    const trendingPatternViews = {};
+    
+    trendingVideos.forEach(video => {
+      const patterns = detectTitlePatterns(video.title);
+      patterns.forEach(p => {
+        trendingPatternCounts[p.id] = (trendingPatternCounts[p.id] || 0) + 1;
+        trendingPatternViews[p.id] = (trendingPatternViews[p.id] || 0) + video.viewCount;
+        if (!trendingPatternExamples[p.id]) {
+          trendingPatternExamples[p.id] = [];
+        }
+        if (trendingPatternExamples[p.id].length < 3) {
+          trendingPatternExamples[p.id].push({
+            title: video.title,
+            channel: video.channelTitle,
+            views: video.viewCount,
+            videoId: video.id
+          });
+        }
+      });
+    });
+    
+    // Find pattern gaps: patterns common in trending but rare/absent in competitors
+    const gaps = [];
+    const allPatternIds = new Set([
+      ...Object.keys(trendingPatternCounts),
+      ...Object.keys(competitorPatternCounts)
+    ]);
+    
+    // Get pattern metadata
+    const viralPatternDefs = {
+      'x-for-y-days': { label: '⏱️ X for Y Days', type: 'experiment', description: 'Personal challenge format', template: 'I Tried [TOPIC] for [TIME] - Here\'s What Happened' },
+      'challenge': { label: '🧪 Challenge', type: 'experiment', description: 'Challenge or experiment content', template: 'The [ADJECTIVE] [TOPIC] Challenge' },
+      'how-to': { label: '📚 How-To', type: 'educational', description: 'Tutorial starting with How to', template: 'How To [ACTION] in [TIME]' },
+      'listicle': { label: '📋 Listicle', type: 'educational', description: 'List format with number', template: '[NUMBER] [TOPIC] Tips That Actually Work' },
+      'tutorial': { label: '🎓 Tutorial', type: 'educational', description: 'In-depth guide', template: '[TOPIC] Tutorial for Beginners (Complete Guide)' },
+      'beginner': { label: '🆕 Beginner', type: 'educational', description: 'Beginner-friendly content', template: 'Complete Beginner\'s Guide to [TOPIC]' },
+      'versus': { label: '⚔️ Vs', type: 'comparison', description: 'Direct A vs B comparison', template: '[OPTION A] vs [OPTION B] - Which Is Better?' },
+      'ranking': { label: '🏆 Ranking', type: 'comparison', description: 'Best/worst ranking', template: 'Best [TOPIC] of [YEAR]' },
+      'review': { label: '⭐ Review', type: 'comparison', description: 'Product review', template: '[PRODUCT] Review - Honest Opinion After [TIME]' },
+      'story': { label: '📖 Story', type: 'story', description: 'Personal storytelling', template: 'My [ADJECTIVE] [TOPIC] Story (Storytime)' },
+      'what-happened': { label: '🎬 What Happened', type: 'story', description: 'Reveal format', template: 'What Happened When I [ACTION]' },
+      'i-made': { label: '🛠️ I Made', type: 'story', description: 'Maker content', template: 'I Made a [THING] From Scratch' },
+      'secret': { label: '🔮 Secret', type: 'curiosity', description: 'Hidden information', template: 'The Secret [TOPIC] Nobody Tells You About' },
+      'revealed': { label: '💡 Revealed', type: 'curiosity', description: 'Revelation', template: 'The Truth About [TOPIC] Finally Revealed' },
+      'warning': { label: '⚠️ Warning', type: 'curiosity', description: 'Corrective format', template: 'Stop Doing [THING] Wrong - Here\'s Why' },
+      'reaction': { label: '😱 Reaction', type: 'reaction', description: 'Reaction content', template: '[NAME] Reacts to [THING] for the First Time' },
+      'roast': { label: '🔥 Roast', type: 'reaction', description: 'Roast format', template: 'Rating [THING] - Honest Roast' },
+      'transform': { label: '✨ Transform', type: 'results', description: 'Before/after', template: '[TIME] [TOPIC] Transformation - Before & After' },
+      'finally': { label: '🎉 Finally', type: 'results', description: 'Long-awaited reveal', template: 'I Finally [ACHIEVEMENT] After [TIME]' },
+      'news': { label: '📰 News', type: 'news', description: 'Timely news', template: 'BREAKING: [EVENT] Just Happened' },
+      'dated': { label: '📅 Dated', type: 'news', description: 'Year reference', template: '[TOPIC] in [YEAR] - What\'s Changed' },
+      'urgency': { label: '⏰ Urgency', type: 'urgency', description: 'Time-sensitive', template: 'Do This BEFORE It\'s Too Late' },
+      'fomo': { label: '🚨 FOMO', type: 'urgency', description: 'Fear of missing out', template: 'Don\'t Miss: [EVENT/THING]' },
+      'question': { label: '❓ Question', type: 'engagement', description: 'Question format', template: 'Is [TOPIC] Actually Worth It?' },
+      'number-hook': { label: '🔢 Number', type: 'engagement', description: 'Number opener', template: '7 [THINGS] That Will [BENEFIT]' },
+      'bracket': { label: '📦 Bracket', type: 'engagement', description: 'Bracketed context', template: '[TOPIC] [MAIN CONTENT] (Honest Review)' },
+      'emoji': { label: '😊 Emoji', type: 'engagement', description: 'Visual emoji', template: '🔥 [EXCITING TOPIC] 🔥' },
+      'all-caps': { label: '📢 CAPS', type: 'engagement', description: 'Strategic emphasis', template: 'This [TOPIC] is INSANE' }
+    };
+    
+    allPatternIds.forEach(patternId => {
+      const trendingCount = trendingPatternCounts[patternId] || 0;
+      const competitorCount = competitorPatternCounts[patternId] || 0;
+      const trendingPct = (trendingCount / trendingVideos.length) * 100;
+      const competitorPct = (competitorCount / competitorTitles.length) * 100;
+      
+      // Gap = pattern is significantly more common in trending than in competitors
+      const gapScore = trendingPct - competitorPct;
+      
+      // Only include if pattern appears in trending AND is underused by competitors
+      if (trendingCount >= 2 && gapScore > 5) {
+        const meta = viralPatternDefs[patternId] || { label: patternId, type: 'other', description: '', template: '' };
+        gaps.push({
+          patternId,
+          label: meta.label,
+          type: meta.type,
+          description: meta.description,
+          template: meta.template,
+          trendingCount,
+          trendingPct: Math.round(trendingPct),
+          competitorCount,
+          competitorPct: Math.round(competitorPct),
+          gapScore: Math.round(gapScore),
+          avgViews: trendingPatternViews[patternId] ? Math.round(trendingPatternViews[patternId] / trendingCount) : 0,
+          trendingExamples: trendingPatternExamples[patternId] || [],
+          opportunity: gapScore > 20 ? 'high' : gapScore > 10 ? 'medium' : 'low'
+        });
+      }
+    });
+    
+    // Sort by gap score (biggest opportunities first)
+    gaps.sort((a, b) => b.gapScore - a.gapScore);
+    
+    // Build summary stats
+    const competitorPatternStats = {};
+    Object.keys(competitorPatternCounts).forEach(id => {
+      competitorPatternStats[id] = {
+        count: competitorPatternCounts[id],
+        pct: Math.round((competitorPatternCounts[id] / competitorTitles.length) * 100)
+      };
+    });
+    
+    const trendingPatternStats = {};
+    Object.keys(trendingPatternCounts).forEach(id => {
+      trendingPatternStats[id] = {
+        count: trendingPatternCounts[id],
+        pct: Math.round((trendingPatternCounts[id] / trendingVideos.length) * 100),
+        avgViews: trendingPatternViews[id] ? Math.round(trendingPatternViews[id] / trendingPatternCounts[id]) : 0
+      };
+    });
+    
+    res.json({
+      gaps,
+      summary: {
+        competitorTitlesAnalyzed: competitorTitles.length,
+        trackedChannels: trackedChannels.length,
+        trendingVideosAnalyzed: trendingVideos.length,
+        gapsFound: gaps.length,
+        highOpportunityGaps: gaps.filter(g => g.opportunity === 'high').length
+      },
+      competitorPatterns: competitorPatternStats,
+      trendingPatterns: trendingPatternStats
+    });
+    
+  } catch (error) {
+    console.error('Niche gaps error:', error);
+    res.status(500).json({ error: 'Failed to analyze niche gaps', gaps: [] });
+  }
+});
+
 // Track a channel
 app.post('/api/channels/track', express.json(), async (req, res) => {
   try {

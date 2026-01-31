@@ -5071,6 +5071,366 @@ select:focus {
   padding: 4px 10px;
 }
 
+/* ============================================
+   NICHE PATTERN GAP ANALYZER
+   ============================================ */
+
+.niche-gaps-section {
+  margin-top: 30px;
+  padding: 24px;
+  background: var(--bg-secondary);
+  border-radius: 16px;
+  border: 1px solid var(--border);
+}
+
+.niche-gaps-section .section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+
+.niche-gaps-section h3 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.niche-gaps-summary {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 16px;
+  margin-bottom: 24px;
+  padding: 16px;
+  background: var(--bg-tertiary);
+  border-radius: 12px;
+}
+
+.niche-gaps-summary .summary-stat {
+  text-align: center;
+}
+
+.niche-gaps-summary .stat-value {
+  display: block;
+  font-size: 1.8rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.niche-gaps-summary .stat-label {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.niche-gaps-summary .summary-stat.highlight .stat-value {
+  color: var(--accent);
+}
+
+.niche-gaps-summary .summary-stat.high-opp .stat-value {
+  color: var(--success);
+}
+
+.niche-gaps-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.niche-gap-card {
+  background: var(--bg-primary);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px;
+  transition: all 0.2s ease;
+}
+
+.niche-gap-card:hover {
+  border-color: var(--accent);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.niche-gap-card.opportunity-high {
+  border-left: 4px solid var(--success);
+}
+
+.niche-gap-card.opportunity-medium {
+  border-left: 4px solid var(--warning);
+}
+
+.niche-gap-card.opportunity-low {
+  border-left: 4px solid var(--text-secondary);
+}
+
+.niche-gap-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 12px;
+}
+
+.niche-gap-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.niche-gap-label {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.niche-gap-type {
+  font-size: 0.7rem;
+  padding: 3px 10px;
+  background: var(--bg-tertiary);
+  border-radius: 20px;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.niche-gap-opportunity {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 6px 14px;
+  border-radius: 20px;
+}
+
+.niche-gap-opportunity.high {
+  background: rgba(46, 204, 113, 0.15);
+  color: var(--success);
+}
+
+.niche-gap-opportunity.medium {
+  background: rgba(243, 156, 18, 0.15);
+  color: var(--warning);
+}
+
+.niche-gap-opportunity.low {
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+}
+
+.niche-gap-description {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  margin-bottom: 16px;
+}
+
+.niche-gap-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 14px;
+  background: var(--bg-secondary);
+  border-radius: 8px;
+}
+
+.niche-gap-stat {
+  text-align: center;
+}
+
+.niche-gap-stat-value {
+  display: block;
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+
+.niche-gap-stat-value.trending {
+  color: #e74c3c;
+}
+
+.niche-gap-stat-value.competitor {
+  color: var(--text-secondary);
+}
+
+.niche-gap-stat-value.gap {
+  color: var(--success);
+}
+
+.niche-gap-stat-label {
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+}
+
+.niche-gap-examples {
+  margin-bottom: 16px;
+}
+
+.niche-gap-examples-title {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.niche-gap-example {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  background: var(--bg-tertiary);
+  border-radius: 8px;
+  margin-bottom: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.niche-gap-example:hover {
+  background: var(--bg-secondary);
+  border-color: var(--accent);
+}
+
+.niche-gap-example:last-child {
+  margin-bottom: 0;
+}
+
+.niche-gap-example-title {
+  flex: 1;
+  font-size: 0.9rem;
+  color: var(--text-primary);
+}
+
+.niche-gap-example-views {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.niche-gap-example-actions {
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.niche-gap-example:hover .niche-gap-example-actions {
+  opacity: 1;
+}
+
+.niche-gap-example-btn {
+  font-size: 0.75rem;
+  padding: 4px 8px;
+  background: var(--bg-primary);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  cursor: pointer;
+  color: var(--text-secondary);
+  transition: all 0.15s ease;
+}
+
+.niche-gap-example-btn:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.niche-gap-template {
+  padding: 14px;
+  background: linear-gradient(135deg, rgba(52, 152, 219, 0.08), rgba(155, 89, 182, 0.08));
+  border: 1px dashed var(--accent);
+  border-radius: 8px;
+}
+
+.niche-gap-template-label {
+  font-size: 0.75rem;
+  color: var(--accent);
+  margin-bottom: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.niche-gap-template-text {
+  font-family: 'Monaco', 'Menlo', monospace;
+  font-size: 0.9rem;
+  color: var(--text-primary);
+  margin-bottom: 10px;
+}
+
+.niche-gap-template-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.niche-gap-template-btn {
+  font-size: 0.8rem;
+  padding: 6px 14px;
+  background: var(--accent);
+  color: white;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.niche-gap-template-btn:hover {
+  filter: brightness(1.1);
+}
+
+.niche-gap-template-btn.secondary {
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+  border: 1px solid var(--border);
+}
+
+.niche-gap-template-btn.secondary:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* Loading state */
+#niche-gaps-loading {
+  text-align: center;
+  padding: 40px 20px;
+}
+
+#niche-gaps-loading .loading-spinner {
+  width: 40px;
+  height: 40px;
+  border: 3px solid var(--border);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+  margin: 0 auto 16px;
+}
+
+#niche-gaps-loading p {
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .niche-gaps-summary {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  
+  .niche-gap-stats {
+    grid-template-columns: 1fr;
+  }
+  
+  .niche-gap-header {
+    flex-direction: column;
+    gap: 12px;
+  }
+  
+  .niche-gap-example-actions {
+    opacity: 1;
+  }
+}
+
 .channel-analysis-grid {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
