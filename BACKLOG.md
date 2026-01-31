@@ -1,5 +1,26 @@
 # YouTube Title Analyzer - Backlog
 
+## ✅ Pattern Recognition Quiz Mode (COMPLETED 2026-01-31)
+- ✅ Interactive quiz to train pattern recognition skills
+- ✅ Three quiz modes: Pattern ID (identify patterns in titles), Title Battle (predict winner by views), Score Guess (estimate title score)
+- ✅ Three difficulty levels: Easy (5 questions), Medium (10), Hard (15)
+- ✅ Real trending titles used as quiz content (requires loaded trending data)
+- ✅ 12 patterns detected: Question, Number, Emoji, How-To, Brackets, CAPS, Listicle, Colon/Pipe, Challenge, Reaction, Secret/Reveal, Urgency
+- ✅ Instant feedback after each answer with explanations
+- ✅ Correct/incorrect/partial scoring with visual highlighting
+- ✅ Quiz results summary with percentage score, letter grade (A+ to F), time taken, best streak
+- ✅ Animated score ring visualization
+- ✅ Personalized insights based on performance
+- ✅ Persistent stats: total quizzes played, total correct, best streak, mastery level
+- ✅ Mini stats display on quiz card (accuracy %, current streak)
+- ✅ Mastery level progression: Beginner → Intermediate → Advanced → Expert → Master
+- ✅ Quiz history stored in localStorage (last 50 quizzes)
+- ✅ Keyboard support (Escape to close)
+- ✅ Command Palette integration (⌘K → "Pattern Recognition Quiz", "Start Pattern Quiz")
+- ✅ Mobile responsive design
+- ✅ Achievement hooks for future integration
+- Priority: MEDIUM — **DONE**
+
 ## ✅ Trending Pattern History Tracker (COMPLETED 2026-01-31)
 - ✅ Auto-save daily pattern snapshots when trending is loaded
 - ✅ Track 9 pattern metrics: emoji%, numbers%, questions%, CAPS%, brackets%, how-to%, listicle%, colons%, avg length

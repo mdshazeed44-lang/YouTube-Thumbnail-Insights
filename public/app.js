@@ -19608,3 +19608,746 @@ window.addEventListener('appinstalled', () => {
     init();
   }
 })();
+
+// ============================================
+// PATTERN RECOGNITION QUIZ
+// ============================================
+(function() {
+  'use strict';
+  
+  const QUIZ_STORAGE_KEY = 'yta_pattern_quiz';
+  
+  // Pattern definitions for the quiz
+  const PATTERNS = {
+    question: { label: '❓ Question', detect: (t) => /\?$/.test(t), explanation: 'Ends with a question mark' },
+    number: { label: '🔢 Number', detect: (t) => /\d/.test(t), explanation: 'Contains numbers for specificity' },
+    emoji: { label: '😊 Emoji', detect: (t) => /[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]/u.test(t), explanation: 'Uses emoji for visual appeal' },
+    howto: { label: '📚 How-To', detect: (t) => /^how\s+to/i.test(t), explanation: 'Tutorial/educational format' },
+    brackets: { label: '【】 Brackets', detect: (t) => /[\[\]【】\(\)]/.test(t), explanation: 'Uses brackets for context/tags' },
+    caps: { label: '🔠 ALL CAPS', detect: (t) => /[A-Z]{3,}/.test(t), explanation: 'Has emphasized CAPS words' },
+    listicle: { label: '📝 Listicle', detect: (t) => /^\d+\s/i.test(t) || /^top\s+\d/i.test(t), explanation: 'List format (starts with number)' },
+    colon: { label: '➡️ Colon/Pipe', detect: (t) => /[:|]/.test(t), explanation: 'Uses colon/pipe for structure' },
+    challenge: { label: '🏆 Challenge', detect: (t) => /challenge|vs\.?|versus|battle/i.test(t), explanation: 'Challenge/competition format' },
+    reaction: { label: '😱 Reaction', detect: (t) => /react|reaction|responds?|watching/i.test(t), explanation: 'Reaction content format' },
+    secret: { label: '🤫 Secret/Reveal', detect: (t) => /secret|reveal|truth|hidden|exposed/i.test(t), explanation: 'Mystery/reveal format' },
+    urgency: { label: '⚡ Urgency', detect: (t) => /now|today|must|need|stop|don\'?t|before|after/i.test(t), explanation: 'Creates urgency/FOMO' }
+  };
+  
+  let quizData = loadQuizData();
+  let currentQuiz = null;
+  let currentQuestion = 0;
+  let quizAnswers = [];
+  let quizStartTime = null;
+  let questionStartTime = null;
+  
+  function loadQuizData() {
+    try {
+      const saved = localStorage.getItem(QUIZ_STORAGE_KEY);
+      if (saved) return JSON.parse(saved);
+    } catch (e) {
+      console.error('Failed to load quiz data:', e);
+    }
+    return {
+      totalPlayed: 0,
+      totalCorrect: 0,
+      totalQuestions: 0,
+      bestStreak: 0,
+      currentStreak: 0,
+      lastPlayed: null,
+      history: []
+    };
+  }
+  
+  function saveQuizData() {
+    try {
+      localStorage.setItem(QUIZ_STORAGE_KEY, JSON.stringify(quizData));
+    } catch (e) {
+      console.error('Failed to save quiz data:', e);
+    }
+  }
+  
+  function getMasteryLevel(accuracy) {
+    if (accuracy >= 90) return 'Master';
+    if (accuracy >= 75) return 'Expert';
+    if (accuracy >= 60) return 'Advanced';
+    if (accuracy >= 40) return 'Intermediate';
+    return 'Beginner';
+  }
+  
+  function updateMiniStats() {
+    const accuracy = quizData.totalQuestions > 0 
+      ? Math.round((quizData.totalCorrect / quizData.totalQuestions) * 100) 
+      : 0;
+    const accEl = document.getElementById('quiz-accuracy-mini');
+    const streakEl = document.getElementById('quiz-streak-mini');
+    
+    if (accEl) accEl.textContent = `🎯 ${accuracy > 0 ? accuracy + '%' : '--'}`;
+    if (streakEl) streakEl.textContent = `🔥 ${quizData.currentStreak}`;
+  }
+  
+  function updateHistoryStats() {
+    const totalEl = document.getElementById('quiz-total-played');
+    const correctEl = document.getElementById('quiz-total-correct');
+    const streakEl = document.getElementById('quiz-best-streak');
+    const levelEl = document.getElementById('quiz-mastery-level');
+    
+    const accuracy = quizData.totalQuestions > 0 
+      ? (quizData.totalCorrect / quizData.totalQuestions) * 100 
+      : 0;
+    
+    if (totalEl) totalEl.textContent = quizData.totalPlayed;
+    if (correctEl) correctEl.textContent = quizData.totalCorrect;
+    if (streakEl) streakEl.textContent = quizData.bestStreak;
+    if (levelEl) levelEl.textContent = getMasteryLevel(accuracy);
+  }
+  
+  function getVideosForQuiz() {
+    // Try to get videos from the app's cached trending data
+    if (window.app && window.app.videos && window.app.videos.length > 0) {
+      return window.app.videos;
+    }
+    // Fallback: try localStorage
+    try {
+      const cached = localStorage.getItem('yta_trending_cache');
+      if (cached) {
+        const data = JSON.parse(cached);
+        if (data.videos && data.videos.length > 0) return data.videos;
+      }
+    } catch (e) {}
+    return [];
+  }
+  
+  function generateQuizQuestions(mode, difficulty) {
+    const videos = getVideosForQuiz();
+    if (videos.length < 5) {
+      showToast('Load trending videos first to start the quiz!', 'error');
+      return null;
+    }
+    
+    const questionCount = { easy: 5, medium: 10, hard: 15 }[difficulty] || 10;
+    const shuffled = [...videos].sort(() => Math.random() - 0.5);
+    const questions = [];
+    
+    if (mode === 'identify') {
+      // Pattern identification mode
+      for (let i = 0; i < Math.min(questionCount, shuffled.length); i++) {
+        const video = shuffled[i];
+        const patterns = Object.entries(PATTERNS)
+          .filter(([key, p]) => p.detect(video.title))
+          .map(([key, p]) => key);
+        
+        questions.push({
+          type: 'identify',
+          title: video.title,
+          views: video.viewCount,
+          channel: video.channelTitle,
+          correctPatterns: patterns,
+          allPatterns: Object.keys(PATTERNS)
+        });
+      }
+    } else if (mode === 'predict') {
+      // Title battle mode
+      for (let i = 0; i < Math.min(questionCount, Math.floor(shuffled.length / 2)); i++) {
+        const videoA = shuffled[i * 2];
+        const videoB = shuffled[i * 2 + 1];
+        const winner = videoA.viewCount > videoB.viewCount ? 'a' : 'b';
+        
+        questions.push({
+          type: 'predict',
+          titleA: videoA.title,
+          titleB: videoB.title,
+          viewsA: videoA.viewCount,
+          viewsB: videoB.viewCount,
+          channelA: videoA.channelTitle,
+          channelB: videoB.channelTitle,
+          correct: winner
+        });
+      }
+    } else if (mode === 'score') {
+      // Score guess mode
+      for (let i = 0; i < Math.min(questionCount, shuffled.length); i++) {
+        const video = shuffled[i];
+        // Calculate actual score using the app's scoring function if available
+        let actualScore = 50;
+        if (window.app && typeof window.app.calculateTitleScore === 'function') {
+          try {
+            const scoreResult = window.app.calculateTitleScore(video.title);
+            actualScore = scoreResult.score || 50;
+          } catch (e) {
+            actualScore = estimateScore(video.title);
+          }
+        } else {
+          actualScore = estimateScore(video.title);
+        }
+        
+        questions.push({
+          type: 'score',
+          title: video.title,
+          views: video.viewCount,
+          channel: video.channelTitle,
+          actualScore: actualScore
+        });
+      }
+    }
+    
+    return questions;
+  }
+  
+  function estimateScore(title) {
+    // Simple score estimation based on patterns
+    let score = 50;
+    if (/\?$/.test(title)) score += 5;
+    if (/\d/.test(title)) score += 5;
+    if (/[\u{1F300}-\u{1F9FF}]/u.test(title)) score += 3;
+    if (title.length >= 40 && title.length <= 60) score += 10;
+    else if (title.length < 30) score -= 10;
+    if (/^how\s+to/i.test(title)) score += 8;
+    if (/[\[\]【】\(\)]/.test(title)) score += 5;
+    if (/[A-Z]{3,}/.test(title)) score += 3;
+    if (/secret|reveal|truth/i.test(title)) score += 5;
+    return Math.min(100, Math.max(0, score));
+  }
+  
+  function startQuiz() {
+    const mode = document.querySelector('.quiz-mode-btn.active')?.dataset.mode || 'identify';
+    const difficulty = document.getElementById('quiz-difficulty')?.value || 'medium';
+    
+    const questions = generateQuizQuestions(mode, difficulty);
+    if (!questions || questions.length === 0) return;
+    
+    currentQuiz = {
+      mode,
+      difficulty,
+      questions,
+      totalQuestions: questions.length
+    };
+    currentQuestion = 0;
+    quizAnswers = [];
+    quizStartTime = Date.now();
+    
+    // Show modal
+    const modal = document.getElementById('quiz-modal');
+    modal?.classList.remove('hidden');
+    
+    // Show correct mode content
+    document.getElementById('quiz-identify-mode')?.classList.toggle('hidden', mode !== 'identify');
+    document.getElementById('quiz-battle-mode')?.classList.toggle('hidden', mode !== 'predict');
+    document.getElementById('quiz-score-mode')?.classList.toggle('hidden', mode !== 'score');
+    
+    // Reset state
+    document.getElementById('quiz-question-area')?.classList.remove('hidden');
+    document.getElementById('quiz-feedback')?.classList.add('hidden');
+    document.getElementById('quiz-results')?.classList.add('hidden');
+    
+    showQuestion(0);
+  }
+  
+  function showQuestion(index) {
+    if (!currentQuiz || index >= currentQuiz.questions.length) {
+      showResults();
+      return;
+    }
+    
+    currentQuestion = index;
+    questionStartTime = Date.now();
+    const q = currentQuiz.questions[index];
+    
+    // Update progress
+    const progress = ((index) / currentQuiz.totalQuestions) * 100;
+    const progressFill = document.getElementById('quiz-progress-fill');
+    if (progressFill) progressFill.style.width = `${progress}%`;
+    
+    document.getElementById('quiz-question-number').textContent = 
+      `Question ${index + 1}/${currentQuiz.totalQuestions}`;
+    
+    // Show question area, hide feedback
+    document.getElementById('quiz-question-area')?.classList.remove('hidden');
+    document.getElementById('quiz-feedback')?.classList.add('hidden');
+    
+    if (q.type === 'identify') {
+      showIdentifyQuestion(q);
+    } else if (q.type === 'predict') {
+      showPredictQuestion(q);
+    } else if (q.type === 'score') {
+      showScoreQuestion(q);
+    }
+  }
+  
+  function showIdentifyQuestion(q) {
+    document.getElementById('quiz-title-text').textContent = q.title;
+    document.getElementById('quiz-title-views').textContent = `${formatViews(q.views)} views`;
+    
+    const optionsEl = document.getElementById('quiz-pattern-options');
+    optionsEl.innerHTML = q.allPatterns.map(key => {
+      const p = PATTERNS[key];
+      return `
+        <label class="quiz-pattern-option" data-pattern="${key}">
+          <input type="checkbox" name="pattern" value="${key}">
+          <span class="pattern-label">${p.label}</span>
+        </label>
+      `;
+    }).join('');
+    
+    // Add click handlers
+    optionsEl.querySelectorAll('.quiz-pattern-option').forEach(opt => {
+      opt.addEventListener('click', (e) => {
+        if (e.target.tagName !== 'INPUT') {
+          const checkbox = opt.querySelector('input');
+          checkbox.checked = !checkbox.checked;
+        }
+        opt.classList.toggle('selected', opt.querySelector('input').checked);
+      });
+    });
+  }
+  
+  function showPredictQuestion(q) {
+    document.getElementById('quiz-battle-a').textContent = q.titleA;
+    document.getElementById('quiz-battle-b').textContent = q.titleB;
+    
+    // Reset selection
+    document.querySelectorAll('.quiz-battle-option').forEach(btn => {
+      btn.classList.remove('selected', 'correct', 'incorrect');
+    });
+    
+    // Add click handlers
+    document.querySelectorAll('.quiz-battle-option').forEach(btn => {
+      const handler = () => {
+        document.querySelectorAll('.quiz-battle-option').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+      };
+      btn.onclick = handler;
+    });
+  }
+  
+  function showScoreQuestion(q) {
+    document.getElementById('quiz-score-title').textContent = q.title;
+    
+    const slider = document.getElementById('quiz-score-input');
+    const display = document.getElementById('quiz-score-display');
+    
+    slider.value = 50;
+    display.textContent = '50';
+    
+    slider.oninput = () => {
+      display.textContent = slider.value;
+    };
+  }
+  
+  function submitAnswer() {
+    if (!currentQuiz) return;
+    
+    const q = currentQuiz.questions[currentQuestion];
+    let isCorrect = false;
+    let partialCorrect = false;
+    let feedback = {};
+    
+    if (q.type === 'identify') {
+      const selected = Array.from(document.querySelectorAll('.quiz-pattern-option input:checked'))
+        .map(el => el.value);
+      
+      const correctSet = new Set(q.correctPatterns);
+      const selectedSet = new Set(selected);
+      
+      const correctCount = selected.filter(p => correctSet.has(p)).length;
+      const wrongCount = selected.filter(p => !correctSet.has(p)).length;
+      const missedCount = q.correctPatterns.filter(p => !selectedSet.has(p)).length;
+      
+      isCorrect = correctCount === q.correctPatterns.length && wrongCount === 0;
+      partialCorrect = correctCount > 0 && !isCorrect;
+      
+      feedback = {
+        correct: q.correctPatterns,
+        selected,
+        correctCount,
+        wrongCount,
+        missedCount
+      };
+      
+      // Highlight correct/incorrect
+      document.querySelectorAll('.quiz-pattern-option').forEach(opt => {
+        const pattern = opt.dataset.pattern;
+        const isSelected = selectedSet.has(pattern);
+        const shouldBeSelected = correctSet.has(pattern);
+        
+        if (isSelected && shouldBeSelected) opt.classList.add('correct');
+        else if (isSelected && !shouldBeSelected) opt.classList.add('incorrect');
+        else if (!isSelected && shouldBeSelected) opt.classList.add('missed');
+      });
+      
+    } else if (q.type === 'predict') {
+      const selected = document.querySelector('.quiz-battle-option.selected')?.dataset.choice;
+      
+      if (!selected) {
+        showToast('Please select a title!', 'error');
+        return;
+      }
+      
+      isCorrect = selected === q.correct;
+      feedback = {
+        selected,
+        correct: q.correct,
+        viewsA: q.viewsA,
+        viewsB: q.viewsB
+      };
+      
+      // Highlight correct/incorrect
+      document.querySelectorAll('.quiz-battle-option').forEach(btn => {
+        const choice = btn.dataset.choice;
+        if (choice === q.correct) btn.classList.add('correct');
+        else if (choice === selected && choice !== q.correct) btn.classList.add('incorrect');
+      });
+      
+    } else if (q.type === 'score') {
+      const guessed = parseInt(document.getElementById('quiz-score-input').value);
+      const actual = q.actualScore;
+      const diff = Math.abs(guessed - actual);
+      
+      isCorrect = diff <= 10; // Within 10 points is correct
+      partialCorrect = diff <= 20 && !isCorrect;
+      
+      feedback = {
+        guessed,
+        actual,
+        diff
+      };
+    }
+    
+    // Record answer
+    const answer = {
+      questionIndex: currentQuestion,
+      correct: isCorrect,
+      partial: partialCorrect,
+      feedback,
+      timeMs: Date.now() - questionStartTime
+    };
+    quizAnswers.push(answer);
+    
+    // Update streak
+    if (isCorrect) {
+      quizData.currentStreak++;
+      quizData.totalCorrect++;
+      if (quizData.currentStreak > quizData.bestStreak) {
+        quizData.bestStreak = quizData.currentStreak;
+      }
+    } else {
+      quizData.currentStreak = 0;
+    }
+    quizData.totalQuestions++;
+    
+    showFeedback(q, answer);
+  }
+  
+  function showFeedback(q, answer) {
+    document.getElementById('quiz-question-area')?.classList.add('hidden');
+    document.getElementById('quiz-feedback')?.classList.remove('hidden');
+    
+    const resultEl = document.getElementById('feedback-result');
+    const iconEl = document.getElementById('feedback-icon');
+    const textEl = document.getElementById('feedback-text');
+    const explEl = document.getElementById('feedback-explanation');
+    
+    resultEl.className = 'feedback-result';
+    
+    if (answer.correct) {
+      resultEl.classList.add('correct');
+      iconEl.textContent = '✅';
+      textEl.textContent = 'Correct!';
+    } else if (answer.partial) {
+      resultEl.classList.add('partial');
+      iconEl.textContent = '🟡';
+      textEl.textContent = 'Partially Correct';
+    } else {
+      resultEl.classList.add('incorrect');
+      iconEl.textContent = '❌';
+      textEl.textContent = 'Incorrect';
+    }
+    
+    // Build explanation
+    let explHTML = '';
+    
+    if (q.type === 'identify') {
+      const patterns = answer.feedback.correct.map(key => PATTERNS[key]?.label || key);
+      explHTML = `
+        <h4>Patterns in this title:</h4>
+        <div class="feedback-patterns">
+          ${patterns.map(p => `<span class="feedback-pattern-tag">${p}</span>`).join('')}
+        </div>
+        ${answer.feedback.correctCount > 0 && !answer.correct ? 
+          `<p class="feedback-tip">✓ You got ${answer.feedback.correctCount} right${answer.feedback.missedCount > 0 ? `, but missed ${answer.feedback.missedCount}` : ''}${answer.feedback.wrongCount > 0 ? ` and had ${answer.feedback.wrongCount} wrong` : ''}</p>` : ''
+        }
+        ${patterns.length === 0 ? '<p class="feedback-tip">This title uses minimal obvious patterns — sometimes simple works!</p>' : ''}
+      `;
+    } else if (q.type === 'predict') {
+      const winnerTitle = answer.feedback.correct === 'a' ? q.titleA : q.titleB;
+      explHTML = `
+        <h4>The winner was Title ${answer.feedback.correct.toUpperCase()}</h4>
+        <p class="feedback-tip">"${winnerTitle}"</p>
+        <div class="feedback-views">
+          <strong>Title A:</strong> ${formatViews(answer.feedback.viewsA)} views<br>
+          <strong>Title B:</strong> ${formatViews(answer.feedback.viewsB)} views
+        </div>
+      `;
+    } else if (q.type === 'score') {
+      explHTML = `
+        <h4>Score Comparison</h4>
+        <p class="feedback-tip">
+          Your guess: <strong>${answer.feedback.guessed}</strong><br>
+          Actual score: <strong>${answer.feedback.actual}</strong><br>
+          Difference: <strong>${answer.feedback.diff} points</strong>
+        </p>
+        ${answer.correct ? '<p>🎯 Within 10 points — excellent intuition!</p>' : 
+          answer.partial ? '<p>📊 Within 20 points — getting closer!</p>' : 
+          '<p>💪 Keep practicing to develop your scoring intuition!</p>'}
+      `;
+    }
+    
+    explEl.innerHTML = explHTML;
+    
+    // Check if last question
+    const nextBtn = document.getElementById('quiz-next-btn');
+    if (currentQuestion >= currentQuiz.totalQuestions - 1) {
+      nextBtn.textContent = 'See Results →';
+    } else {
+      nextBtn.textContent = 'Next Question →';
+    }
+  }
+  
+  function nextQuestion() {
+    if (currentQuestion >= currentQuiz.totalQuestions - 1) {
+      showResults();
+    } else {
+      showQuestion(currentQuestion + 1);
+    }
+  }
+  
+  function skipQuestion() {
+    quizAnswers.push({
+      questionIndex: currentQuestion,
+      correct: false,
+      skipped: true,
+      timeMs: Date.now() - questionStartTime
+    });
+    quizData.currentStreak = 0;
+    quizData.totalQuestions++;
+    nextQuestion();
+  }
+  
+  function showResults() {
+    const totalTime = Math.round((Date.now() - quizStartTime) / 1000);
+    const correctCount = quizAnswers.filter(a => a.correct).length;
+    const percentage = Math.round((correctCount / currentQuiz.totalQuestions) * 100);
+    const bestStreak = quizAnswers.reduce((max, a, i) => {
+      if (!a.correct) return max;
+      let streak = 1;
+      for (let j = i + 1; j < quizAnswers.length && quizAnswers[j].correct; j++) streak++;
+      return Math.max(max, streak);
+    }, 0);
+    
+    // Update quiz data
+    quizData.totalPlayed++;
+    quizData.lastPlayed = new Date().toISOString();
+    quizData.history.push({
+      mode: currentQuiz.mode,
+      difficulty: currentQuiz.difficulty,
+      score: percentage,
+      correct: correctCount,
+      total: currentQuiz.totalQuestions,
+      time: totalTime,
+      date: new Date().toISOString()
+    });
+    if (quizData.history.length > 50) quizData.history = quizData.history.slice(-50);
+    saveQuizData();
+    
+    // Show results
+    document.getElementById('quiz-question-area')?.classList.add('hidden');
+    document.getElementById('quiz-feedback')?.classList.add('hidden');
+    document.getElementById('quiz-results')?.classList.remove('hidden');
+    
+    // Update progress bar to 100%
+    const progressFill = document.getElementById('quiz-progress-fill');
+    if (progressFill) progressFill.style.width = '100%';
+    
+    // Grade
+    let grade, gradeText, emoji;
+    if (percentage >= 90) { grade = 'A+'; gradeText = 'Pattern Master!'; emoji = '🏆'; }
+    else if (percentage >= 80) { grade = 'A'; gradeText = 'Pattern Expert'; emoji = '🌟'; }
+    else if (percentage >= 70) { grade = 'B'; gradeText = 'Well Done!'; emoji = '👏'; }
+    else if (percentage >= 60) { grade = 'C'; gradeText = 'Good Effort'; emoji = '💪'; }
+    else if (percentage >= 50) { grade = 'D'; gradeText = 'Keep Practicing'; emoji = '📚'; }
+    else { grade = 'F'; gradeText = 'Study Up!'; emoji = '🎯'; }
+    
+    document.getElementById('results-emoji').textContent = emoji;
+    document.getElementById('results-title').textContent = 
+      percentage >= 70 ? 'Quiz Complete!' : 'Keep Practicing!';
+    document.getElementById('results-score').textContent = percentage;
+    document.getElementById('results-correct').textContent = correctCount;
+    document.getElementById('results-total').textContent = currentQuiz.totalQuestions;
+    document.getElementById('results-streak').textContent = bestStreak;
+    document.getElementById('results-time').textContent = `${totalTime}s`;
+    
+    const gradeEl = document.getElementById('results-grade');
+    gradeEl.querySelector('.grade-letter').textContent = grade;
+    gradeEl.querySelector('.grade-text').textContent = gradeText;
+    
+    // Animate score ring
+    const ring = document.getElementById('results-ring');
+    if (ring) {
+      const circumference = 2 * Math.PI * 45;
+      const offset = circumference - (percentage / 100) * circumference;
+      setTimeout(() => {
+        ring.style.strokeDashoffset = offset;
+      }, 100);
+    }
+    
+    // Insights
+    const insightsEl = document.getElementById('results-insights');
+    const insights = [];
+    
+    if (currentQuiz.mode === 'identify') {
+      const patternMisses = {};
+      quizAnswers.forEach((a, i) => {
+        if (!a.correct && a.feedback?.correct) {
+          a.feedback.correct.forEach(p => {
+            patternMisses[p] = (patternMisses[p] || 0) + 1;
+          });
+        }
+      });
+      const mostMissed = Object.entries(patternMisses).sort((a, b) => b[1] - a[1])[0];
+      if (mostMissed) {
+        insights.push(`📊 You often missed the "${PATTERNS[mostMissed[0]]?.label || mostMissed[0]}" pattern`);
+      }
+    }
+    
+    if (percentage >= 80) {
+      insights.push('🎯 Excellent pattern recognition skills!');
+    }
+    if (bestStreak >= 5) {
+      insights.push(`🔥 Impressive ${bestStreak}-answer streak!`);
+    }
+    if (totalTime < currentQuiz.totalQuestions * 8) {
+      insights.push('⚡ Quick thinking! You answered fast.');
+    }
+    if (percentage < 50) {
+      insights.push('💡 Tip: Look for numbers, questions, and emotional words');
+    }
+    
+    insightsEl.innerHTML = insights.length > 0 ? `
+      <h4>💡 Insights</h4>
+      ${insights.map(i => `<div class="insight-item">${i}</div>`).join('')}
+    ` : '';
+    
+    // Update mini stats
+    updateMiniStats();
+    updateHistoryStats();
+    
+    // Check achievements
+    checkQuizAchievements(percentage, correctCount, bestStreak);
+  }
+  
+  function checkQuizAchievements(percentage, correctCount, streak) {
+    if (typeof window.checkAchievement !== 'function') return;
+    
+    // Quiz-related achievements
+    if (quizData.totalPlayed >= 1) window.checkAchievement?.('quiz_first');
+    if (quizData.totalPlayed >= 10) window.checkAchievement?.('quiz_veteran');
+    if (percentage === 100) window.checkAchievement?.('quiz_perfect');
+    if (streak >= 10) window.checkAchievement?.('quiz_streak_10');
+    if (quizData.bestStreak >= 20) window.checkAchievement?.('quiz_streak_20');
+  }
+  
+  function closeQuiz() {
+    document.getElementById('quiz-modal')?.classList.add('hidden');
+    currentQuiz = null;
+    currentQuestion = 0;
+    quizAnswers = [];
+  }
+  
+  function formatViews(views) {
+    if (!views) return '0';
+    if (views >= 1000000) return (views / 1000000).toFixed(1) + 'M';
+    if (views >= 1000) return (views / 1000).toFixed(1) + 'K';
+    return views.toString();
+  }
+  
+  function showToast(msg, type) {
+    if (window.showToast) window.showToast(msg, type);
+    else console.log(msg);
+  }
+  
+  // Initialize
+  function init() {
+    // Mode selection
+    document.querySelectorAll('.quiz-mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.quiz-mode-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+      });
+    });
+    
+    // Start button
+    document.getElementById('start-quiz-btn')?.addEventListener('click', startQuiz);
+    
+    // Modal controls
+    document.getElementById('close-quiz')?.addEventListener('click', closeQuiz);
+    document.getElementById('quiz-submit-btn')?.addEventListener('click', submitAnswer);
+    document.getElementById('quiz-skip-btn')?.addEventListener('click', skipQuestion);
+    document.getElementById('quiz-next-btn')?.addEventListener('click', nextQuestion);
+    document.getElementById('quiz-retry-btn')?.addEventListener('click', () => {
+      document.getElementById('quiz-results')?.classList.add('hidden');
+      startQuiz();
+    });
+    document.getElementById('quiz-close-btn')?.addEventListener('click', closeQuiz);
+    
+    // Close on escape
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !document.getElementById('quiz-modal')?.classList.contains('hidden')) {
+        closeQuiz();
+      }
+    });
+    
+    // Close on backdrop click
+    document.getElementById('quiz-modal')?.addEventListener('click', (e) => {
+      if (e.target.id === 'quiz-modal') closeQuiz();
+    });
+    
+    // Load stats
+    updateMiniStats();
+    updateHistoryStats();
+    
+    // Add to command palette
+    if (window.commandPaletteCommands) {
+      window.commandPaletteCommands.push({
+        id: 'pattern-quiz',
+        name: 'Pattern Recognition Quiz',
+        desc: 'Test your pattern identification skills',
+        icon: '🧠',
+        category: 'Analysis',
+        action: () => {
+          document.querySelector('[data-tab="analysis"]')?.click();
+          setTimeout(() => {
+            document.querySelector('.pattern-quiz-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }, 100);
+        }
+      });
+      window.commandPaletteCommands.push({
+        id: 'start-quiz',
+        name: 'Start Pattern Quiz',
+        desc: 'Begin a new pattern recognition quiz',
+        icon: '🚀',
+        category: 'Quick Tools',
+        action: () => {
+          document.querySelector('[data-tab="analysis"]')?.click();
+          setTimeout(startQuiz, 200);
+        }
+      });
+    }
+    
+    console.log('🧠 Pattern Recognition Quiz loaded');
+  }
+  
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();

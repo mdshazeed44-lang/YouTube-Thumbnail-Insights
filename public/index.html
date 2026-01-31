@@ -588,6 +588,71 @@
           </div>
         </div>
         
+        <!-- Pattern Quiz Mode -->
+        <div class="pattern-quiz-card">
+          <div class="pattern-quiz-header">
+            <div>
+              <h3>🧠 Pattern Recognition Quiz</h3>
+              <p class="section-desc">Train your eye — test your ability to identify viral patterns in real trending titles</p>
+            </div>
+            <div class="quiz-stats-mini">
+              <span class="quiz-stat-mini" id="quiz-accuracy-mini" title="Your accuracy">🎯 --</span>
+              <span class="quiz-stat-mini" id="quiz-streak-mini" title="Current streak">🔥 0</span>
+            </div>
+          </div>
+          
+          <div class="quiz-modes">
+            <button class="quiz-mode-btn active" data-mode="identify" title="Identify patterns in titles">
+              <span class="mode-icon">🔍</span>
+              <span class="mode-name">Pattern ID</span>
+              <span class="mode-desc">Name the patterns</span>
+            </button>
+            <button class="quiz-mode-btn" data-mode="predict" title="Predict which title performs better">
+              <span class="mode-icon">⚔️</span>
+              <span class="mode-name">Title Battle</span>
+              <span class="mode-desc">Pick the winner</span>
+            </button>
+            <button class="quiz-mode-btn" data-mode="score" title="Guess the title score">
+              <span class="mode-icon">🎰</span>
+              <span class="mode-name">Score Guess</span>
+              <span class="mode-desc">Estimate the score</span>
+            </button>
+          </div>
+          
+          <div class="quiz-start-section">
+            <div class="quiz-difficulty">
+              <label>Difficulty:</label>
+              <select id="quiz-difficulty">
+                <option value="easy">🟢 Easy (5 questions)</option>
+                <option value="medium" selected>🟡 Medium (10 questions)</option>
+                <option value="hard">🔴 Hard (15 questions)</option>
+              </select>
+            </div>
+            <button id="start-quiz-btn" class="btn primary">
+              <span>🚀 Start Quiz</span>
+            </button>
+          </div>
+          
+          <div class="quiz-history-summary" id="quiz-history-summary">
+            <div class="quiz-history-stat">
+              <span class="value" id="quiz-total-played">0</span>
+              <span class="label">Quizzes</span>
+            </div>
+            <div class="quiz-history-stat">
+              <span class="value" id="quiz-total-correct">0</span>
+              <span class="label">Correct</span>
+            </div>
+            <div class="quiz-history-stat">
+              <span class="value" id="quiz-best-streak">0</span>
+              <span class="label">Best Streak</span>
+            </div>
+            <div class="quiz-history-stat">
+              <span class="value" id="quiz-mastery-level">Beginner</span>
+              <span class="label">Level</span>
+            </div>
+          </div>
+        </div>
+        
         <!-- Regional Pattern Comparison -->
         <div class="regional-comparison-card">
           <div class="regional-header">
@@ -4711,6 +4776,135 @@
   </div>
 
   <!-- Achievements Modal -->
+  <!-- Pattern Quiz Modal -->
+  <div id="quiz-modal" class="modal quiz-modal hidden">
+    <div class="modal-content quiz-modal-content">
+      <div class="modal-header">
+        <h2 id="quiz-modal-title">🧠 Pattern Quiz</h2>
+        <div class="quiz-progress-bar">
+          <div class="quiz-progress-fill" id="quiz-progress-fill"></div>
+        </div>
+        <button id="close-quiz" class="close-btn">&times;</button>
+      </div>
+      
+      <div id="quiz-question-area" class="quiz-question-area">
+        <div class="quiz-question-header">
+          <span class="quiz-question-number" id="quiz-question-number">Question 1/10</span>
+          <span class="quiz-timer" id="quiz-timer">⏱️ --</span>
+        </div>
+        
+        <!-- Pattern Identify Mode -->
+        <div id="quiz-identify-mode" class="quiz-mode-content">
+          <div class="quiz-title-display" id="quiz-title-display">
+            <span class="quiz-title-text" id="quiz-title-text">Loading...</span>
+            <span class="quiz-title-views" id="quiz-title-views"></span>
+          </div>
+          <p class="quiz-instruction">Which patterns does this title use? (Select all that apply)</p>
+          <div class="quiz-pattern-options" id="quiz-pattern-options">
+            <!-- Pattern checkboxes rendered here -->
+          </div>
+        </div>
+        
+        <!-- Title Battle Mode -->
+        <div id="quiz-battle-mode" class="quiz-mode-content hidden">
+          <p class="quiz-instruction">Which title performed better? (More views)</p>
+          <div class="quiz-battle-titles">
+            <button class="quiz-battle-option" data-choice="a">
+              <span class="battle-label">A</span>
+              <span class="battle-title" id="quiz-battle-a"></span>
+            </button>
+            <div class="battle-vs">VS</div>
+            <button class="quiz-battle-option" data-choice="b">
+              <span class="battle-label">B</span>
+              <span class="battle-title" id="quiz-battle-b"></span>
+            </button>
+          </div>
+        </div>
+        
+        <!-- Score Guess Mode -->
+        <div id="quiz-score-mode" class="quiz-mode-content hidden">
+          <div class="quiz-title-display">
+            <span class="quiz-title-text" id="quiz-score-title"></span>
+          </div>
+          <p class="quiz-instruction">What score would this title get? (0-100)</p>
+          <div class="quiz-score-slider">
+            <input type="range" id="quiz-score-input" min="0" max="100" value="50">
+            <div class="quiz-score-display" id="quiz-score-display">50</div>
+          </div>
+          <div class="quiz-score-labels">
+            <span>0 (Weak)</span>
+            <span>50</span>
+            <span>100 (Perfect)</span>
+          </div>
+        </div>
+        
+        <div class="quiz-submit-row">
+          <button id="quiz-submit-btn" class="btn primary">Submit Answer</button>
+          <button id="quiz-skip-btn" class="btn secondary">Skip</button>
+        </div>
+      </div>
+      
+      <!-- Feedback after answering -->
+      <div id="quiz-feedback" class="quiz-feedback hidden">
+        <div class="feedback-result" id="feedback-result">
+          <span class="feedback-icon" id="feedback-icon">✅</span>
+          <span class="feedback-text" id="feedback-text">Correct!</span>
+        </div>
+        <div class="feedback-explanation" id="feedback-explanation">
+          <!-- Explanation rendered here -->
+        </div>
+        <button id="quiz-next-btn" class="btn primary">Next Question →</button>
+      </div>
+      
+      <!-- Quiz Results -->
+      <div id="quiz-results" class="quiz-results hidden">
+        <div class="results-header">
+          <span class="results-emoji" id="results-emoji">🎉</span>
+          <h3 id="results-title">Quiz Complete!</h3>
+        </div>
+        <div class="results-score-ring">
+          <svg viewBox="0 0 100 100">
+            <circle class="ring-bg" cx="50" cy="50" r="45"/>
+            <circle class="ring-fill" id="results-ring" cx="50" cy="50" r="45"/>
+          </svg>
+          <div class="score-text">
+            <span class="score-value" id="results-score">0</span>
+            <span class="score-label">%</span>
+          </div>
+        </div>
+        <div class="results-stats">
+          <div class="result-stat">
+            <span class="stat-value" id="results-correct">0</span>
+            <span class="stat-label">Correct</span>
+          </div>
+          <div class="result-stat">
+            <span class="stat-value" id="results-total">0</span>
+            <span class="stat-label">Questions</span>
+          </div>
+          <div class="result-stat">
+            <span class="stat-value" id="results-streak">0</span>
+            <span class="stat-label">Best Streak</span>
+          </div>
+          <div class="result-stat">
+            <span class="stat-value" id="results-time">0s</span>
+            <span class="stat-label">Time</span>
+          </div>
+        </div>
+        <div class="results-grade" id="results-grade">
+          <span class="grade-letter">A</span>
+          <span class="grade-text">Pattern Expert!</span>
+        </div>
+        <div class="results-insights" id="results-insights">
+          <!-- Insights rendered here -->
+        </div>
+        <div class="results-actions">
+          <button id="quiz-retry-btn" class="btn primary">🔄 Play Again</button>
+          <button id="quiz-close-btn" class="btn secondary">Done</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <div id="achievements-modal" class="modal achievements-modal hidden">
     <div class="modal-content achievements-modal-content">
       <div class="modal-header">
