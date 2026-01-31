@@ -1863,3 +1863,54 @@ Priority: MEDIUM — **DONE** — Reduces mega-channel dominance in trending fee
 - ✅ Achievement tracking integration (wizard_use)
 
 Priority: HIGH — **DONE** — Addresses the biggest UX gap: making the app accessible to beginners while power users can still access all detailed tools. Reduces time-to-value for new users from "explore 9 tabs" to "3 clicks".
+
+---
+
+## ✅ Scorer: Rapid Fire Mode 🚀 (COMPLETED 2026-01-31)
+**Feature:** Timed title generation practice game to build title-writing speed and instincts
+
+- ✅ New collapsible "🚀 Rapid Fire Mode" panel in Scorer tab (after Daily Challenge)
+- ✅ Backend API: GET /api/rapid-fire/topics (returns random topic pool from 45+ options)
+- ✅ Backend API: POST /api/rapid-fire/analyze (analyzes session results, calculates stats, insights)
+- ✅ Topic selection: Random topic (draws from Tech/Gaming/Finance/Lifestyle/Food/Education/Fitness/Entertainment/DIY niches) or Custom topic
+- ✅ Duration selection: 3 or 5 minute options with toggle buttons
+- ✅ Topic preview with niche badge and hint text
+- ✅ Active session UI with:
+  - Visual timer bar with countdown display (mm:ss format)
+  - Timer fill animation that changes color (white → orange → red as time runs low)
+  - Live title count display
+  - Topic badge reminder
+  - Title input with Enter to submit, Escape to end
+  - Instant auto-scoring of each submitted title
+  - Scrollable list of submitted titles with score badges (color-coded by grade)
+  - End early button
+- ✅ Results screen with:
+  - Performance tier (Beginner/Developing/Intermediate/Advanced/Expert/Master) with emoji
+  - Stats grid: Total Titles, Avg Score, Best Score, Titles/Min
+  - Grade distribution visualization (A+ through F with bar fills)
+  - Best title highlight section with score
+  - Auto-generated insights (output praise, quality feedback, specific tips)
+  - All submitted titles list with scores
+  - Copy All button exports all titles to clipboard
+  - Play Again and Save Best to Swipe File buttons
+- ✅ Personal Bests tracking (localStorage):
+  - Most titles in 3min session
+  - Most titles in 5min session
+  - Highest average score
+  - Most 90+ titles in a session
+- ✅ Personal best notification when records are broken (animated celebration)
+- ✅ Personal best badge in panel header showing record
+- ✅ Command Palette integration (⌘K → "Rapid Fire Mode", "Start Rapid Fire")
+- ✅ Achievement tracking integration (rapidfire_start, rapidfire_pb)
+- ✅ CSS animations: rocket float, timer tick, pop-in for submitted titles, pulse-glow for PB
+- ✅ Mobile responsive design
+- ✅ Dark mode support
+
+**Why this matters:**
+- Builds title-writing muscle memory through rapid practice
+- Different from Daily Challenge (deliberate, one title) — this is about speed and volume
+- Helps overcome perfectionism and writer's block
+- Gamified with personal bests to encourage repeated practice
+- Fun and engaging way to improve skills
+
+Priority: MEDIUM — **DONE**

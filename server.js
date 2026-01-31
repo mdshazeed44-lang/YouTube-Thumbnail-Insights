@@ -20509,6 +20509,201 @@ app.post('/api/trending/formula-leaderboard', express.json(), (req, res) => {
   }
 });
 
+// ============================================
+// RAPID FIRE MODE 🚀
+// ============================================
+
+// Topics for rapid fire mode - diverse set across niches
+const rapidFireTopics = [
+  // Tech
+  { topic: 'smartphone comparison', niche: 'Tech', hint: 'Compare features, prices, or brands' },
+  { topic: 'AI tools review', niche: 'Tech', hint: 'Focus on productivity or creativity benefits' },
+  { topic: 'laptop buying guide', niche: 'Tech', hint: 'Budget or use-case angles work well' },
+  { topic: 'gadget unboxing', niche: 'Tech', hint: 'First impressions and surprises' },
+  { topic: 'coding tutorial', niche: 'Tech', hint: 'Specific language or beginner-friendly hooks' },
+  // Gaming
+  { topic: 'game review', niche: 'Gaming', hint: 'Hot takes get clicks' },
+  { topic: 'gaming setup', niche: 'Gaming', hint: 'Budget or premium angle' },
+  { topic: 'speedrun attempt', niche: 'Gaming', hint: 'Stakes and tension' },
+  { topic: 'multiplayer challenge', niche: 'Gaming', hint: 'Competition and consequences' },
+  { topic: 'game tips and tricks', niche: 'Gaming', hint: 'Secret or pro-level hooks' },
+  // Finance
+  { topic: 'saving money', niche: 'Finance', hint: 'Specific dollar amounts grab attention' },
+  { topic: 'investing basics', niche: 'Finance', hint: 'Simplify complexity for beginners' },
+  { topic: 'side hustle ideas', niche: 'Finance', hint: 'Income numbers and low effort' },
+  { topic: 'budget tips', niche: 'Finance', hint: 'Relatable struggles work' },
+  { topic: 'passive income', niche: 'Finance', hint: 'Be specific about amounts' },
+  // Lifestyle
+  { topic: 'morning routine', niche: 'Lifestyle', hint: 'Productivity angle or transformation' },
+  { topic: 'room makeover', niche: 'Lifestyle', hint: 'Budget and before/after' },
+  { topic: 'productivity tips', niche: 'Lifestyle', hint: 'Time-saving promises' },
+  { topic: 'minimalist living', niche: 'Lifestyle', hint: 'Transformation stories' },
+  { topic: 'self improvement', niche: 'Lifestyle', hint: 'Personal journey hooks' },
+  // Food
+  { topic: 'easy recipe', niche: 'Food', hint: 'Time and ingredients count' },
+  { topic: 'food review', niche: 'Food', hint: 'Honest reactions sell' },
+  { topic: 'meal prep', niche: 'Food', hint: 'Time-saving and budget angles' },
+  { topic: 'cooking challenge', niche: 'Food', hint: 'Stakes and surprises' },
+  { topic: 'restaurant review', niche: 'Food', hint: 'Worth it? angle works' },
+  // Education
+  { topic: 'study tips', niche: 'Education', hint: 'Results and time promises' },
+  { topic: 'learning new skill', niche: 'Education', hint: 'Timeline and progress' },
+  { topic: 'explaining concept', niche: 'Education', hint: 'Simple explanation hook' },
+  { topic: 'career advice', niche: 'Education', hint: 'Specific salary or role' },
+  { topic: 'college tips', niche: 'Education', hint: 'Relatable student struggles' },
+  // Fitness
+  { topic: 'workout routine', niche: 'Fitness', hint: 'Duration and results' },
+  { topic: 'fitness transformation', niche: 'Fitness', hint: 'Time period and measurable results' },
+  { topic: 'exercise tips', niche: 'Fitness', hint: 'Common mistakes angle' },
+  { topic: 'home workout', niche: 'Fitness', hint: 'No equipment, quick results' },
+  { topic: 'diet review', niche: 'Fitness', hint: 'Personal experience' },
+  // Entertainment
+  { topic: 'movie review', niche: 'Entertainment', hint: 'Hot takes and controversy' },
+  { topic: 'reaction video', niche: 'Entertainment', hint: 'Genuine emotion' },
+  { topic: 'ranking things', niche: 'Entertainment', hint: 'Controversial picks' },
+  { topic: 'celebrity news', niche: 'Entertainment', hint: 'Timeliness matters' },
+  { topic: 'story time', niche: 'Entertainment', hint: 'Dramatic hooks' },
+  // DIY
+  { topic: 'home project', niche: 'DIY', hint: 'Budget and transformation' },
+  { topic: 'craft tutorial', niche: 'DIY', hint: 'Simple and results-focused' },
+  { topic: 'organization tips', niche: 'DIY', hint: 'Before/after satisfaction' },
+  { topic: 'upcycling project', niche: 'DIY', hint: 'Surprising transformations' },
+  { topic: 'car maintenance', niche: 'DIY', hint: 'Money-saving angle' }
+];
+
+// Get random topics for rapid fire session
+app.get('/api/rapid-fire/topics', (req, res) => {
+  try {
+    const count = parseInt(req.query.count) || 5;
+    // Shuffle and pick random topics
+    const shuffled = [...rapidFireTopics].sort(() => Math.random() - 0.5);
+    const selected = shuffled.slice(0, Math.min(count, 10));
+    res.json({ topics: selected });
+  } catch (error) {
+    console.error('Rapid fire topics error:', error);
+    res.status(500).json({ error: 'Failed to get topics' });
+  }
+});
+
+// Submit rapid fire session results for analysis
+app.post('/api/rapid-fire/analyze', express.json(), (req, res) => {
+  try {
+    const { titles, duration, topic } = req.body;
+    
+    if (!titles || !Array.isArray(titles) || titles.length === 0) {
+      return res.status(400).json({ error: 'Titles array is required' });
+    }
+    
+    const durationMinutes = duration || 3;
+    
+    // Analyze all submitted titles
+    const results = titles.map((titleObj, index) => {
+      const title = typeof titleObj === 'string' ? titleObj : titleObj.title;
+      const score = typeof titleObj === 'object' && titleObj.score ? titleObj.score : null;
+      
+      return {
+        title,
+        score,
+        index: index + 1
+      };
+    });
+    
+    // Calculate statistics
+    const validScores = results.filter(r => r.score !== null).map(r => r.score);
+    const avgScore = validScores.length > 0 
+      ? Math.round(validScores.reduce((a, b) => a + b, 0) / validScores.length)
+      : 0;
+    const maxScore = validScores.length > 0 ? Math.max(...validScores) : 0;
+    const minScore = validScores.length > 0 ? Math.min(...validScores) : 0;
+    
+    // Count titles by grade
+    const gradeCount = { 'A+': 0, 'A': 0, 'B': 0, 'C': 0, 'D': 0, 'F': 0 };
+    validScores.forEach(score => {
+      if (score >= 90) gradeCount['A+']++;
+      else if (score >= 80) gradeCount['A']++;
+      else if (score >= 70) gradeCount['B']++;
+      else if (score >= 60) gradeCount['C']++;
+      else if (score >= 50) gradeCount['D']++;
+      else gradeCount['F']++;
+    });
+    
+    // Calculate titles per minute
+    const titlesPerMinute = (titles.length / durationMinutes).toFixed(1);
+    
+    // Find best title
+    const bestTitle = results.reduce((best, current) => 
+      (current.score || 0) > (best.score || 0) ? current : best
+    , results[0]);
+    
+    // Generate performance tier
+    let performanceTier = 'Beginner';
+    let performanceEmoji = '🌱';
+    if (avgScore >= 80 && titles.length >= 8) {
+      performanceTier = 'Master';
+      performanceEmoji = '🏆';
+    } else if (avgScore >= 75 && titles.length >= 6) {
+      performanceTier = 'Expert';
+      performanceEmoji = '⭐';
+    } else if (avgScore >= 70 && titles.length >= 5) {
+      performanceTier = 'Advanced';
+      performanceEmoji = '🔥';
+    } else if (avgScore >= 65 && titles.length >= 4) {
+      performanceTier = 'Intermediate';
+      performanceEmoji = '📈';
+    } else if (titles.length >= 3) {
+      performanceTier = 'Developing';
+      performanceEmoji = '💪';
+    }
+    
+    // Generate insights
+    const insights = [];
+    if (titles.length >= 10) {
+      insights.push('🚀 Incredible output! You generated a lot of ideas quickly.');
+    } else if (titles.length >= 7) {
+      insights.push('⚡ Great pace! You\'re building good title-writing speed.');
+    }
+    
+    if (avgScore >= 80) {
+      insights.push('🎯 Outstanding quality! Your titles are consistently strong.');
+    } else if (avgScore >= 70) {
+      insights.push('✅ Solid quality. Room for improvement but good foundation.');
+    } else if (avgScore < 60) {
+      insights.push('💡 Focus on adding numbers, questions, or power words to boost scores.');
+    }
+    
+    if (gradeCount['A+'] >= 3) {
+      insights.push('⭐ Multiple A+ titles! You\'ve got a knack for viral hooks.');
+    }
+    
+    if (maxScore - minScore > 30) {
+      insights.push('📊 Wide score range. Analyze your top titles to see what worked.');
+    }
+    
+    res.json({
+      success: true,
+      summary: {
+        totalTitles: titles.length,
+        durationMinutes,
+        titlesPerMinute: parseFloat(titlesPerMinute),
+        avgScore,
+        maxScore,
+        minScore,
+        gradeDistribution: gradeCount,
+        performanceTier,
+        performanceEmoji,
+        topic: topic || 'Mixed'
+      },
+      bestTitle,
+      results,
+      insights
+    });
+    
+  } catch (error) {
+    console.error('Rapid fire analyze error:', error);
+    res.status(500).json({ error: 'Failed to analyze session' });
+  }
+});
+
 // Serve the dashboard
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));

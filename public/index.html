@@ -1622,6 +1622,172 @@
           </div>
         </div>
         
+        <!-- Rapid Fire Mode 🚀 -->
+        <div id="rapid-fire-panel" class="rapid-fire-panel">
+          <div class="rapidfire-header" id="rapidfire-header-toggle">
+            <div class="rapidfire-title-row">
+              <span class="rapidfire-icon">🚀</span>
+              <span class="rapidfire-title">Rapid Fire Mode</span>
+              <span class="rapidfire-badge" id="rapidfire-best-badge" title="Personal best">🏆 --</span>
+            </div>
+            <span class="rapidfire-toggle-arrow">▼</span>
+          </div>
+          
+          <div id="rapidfire-content" class="rapidfire-content hidden">
+            <div class="rapidfire-intro">
+              <p>Build title-writing speed with timed practice. Generate as many quality titles as you can!</p>
+            </div>
+            
+            <!-- Setup Phase -->
+            <div id="rapidfire-setup" class="rapidfire-setup">
+              <div class="rapidfire-setup-row">
+                <div class="rapidfire-topic-select">
+                  <label>Topic:</label>
+                  <select id="rapidfire-topic-dropdown">
+                    <option value="random">🎲 Random Topic</option>
+                    <option value="custom">✏️ Custom Topic</option>
+                  </select>
+                  <input type="text" id="rapidfire-custom-topic" class="rapidfire-custom-input hidden" placeholder="Enter your topic...">
+                </div>
+                <div class="rapidfire-duration-select">
+                  <label>Duration:</label>
+                  <div class="rapidfire-duration-buttons">
+                    <button class="duration-btn active" data-duration="3">3 min</button>
+                    <button class="duration-btn" data-duration="5">5 min</button>
+                  </div>
+                </div>
+              </div>
+              <div class="rapidfire-topic-preview" id="rapidfire-topic-preview">
+                <span class="topic-label">Your topic:</span>
+                <span class="topic-text" id="rapidfire-current-topic">Click Start to get a random topic</span>
+                <span class="topic-niche" id="rapidfire-current-niche"></span>
+              </div>
+              <div class="rapidfire-hint" id="rapidfire-hint">
+                <span class="hint-icon">💡</span>
+                <span id="rapidfire-hint-text">Tip: Focus on speed first, quality second. You can refine winners later!</span>
+              </div>
+              <button id="start-rapidfire-btn" class="btn primary rapidfire-start-btn">
+                🚀 Start Rapid Fire
+              </button>
+            </div>
+            
+            <!-- Active Phase -->
+            <div id="rapidfire-active" class="rapidfire-active hidden">
+              <div class="rapidfire-timer-bar">
+                <div class="timer-display">
+                  <span class="timer-icon">⏱️</span>
+                  <span class="timer-value" id="rapidfire-timer">3:00</span>
+                </div>
+                <div class="timer-progress">
+                  <div class="timer-fill" id="rapidfire-timer-fill" style="width: 100%"></div>
+                </div>
+                <div class="titles-count">
+                  <span class="count-value" id="rapidfire-count">0</span>
+                  <span class="count-label">titles</span>
+                </div>
+              </div>
+              
+              <div class="rapidfire-topic-display">
+                <span class="topic-badge" id="rapidfire-active-topic">Topic</span>
+              </div>
+              
+              <div class="rapidfire-input-area">
+                <input type="text" id="rapidfire-title-input" class="rapidfire-input" placeholder="Type a title and press Enter..." autofocus>
+                <div class="rapidfire-input-hint">Press <kbd>Enter</kbd> to submit, <kbd>Esc</kbd> to cancel</div>
+              </div>
+              
+              <div class="rapidfire-submitted-list" id="rapidfire-submitted-list">
+                <!-- Submitted titles appear here -->
+              </div>
+              
+              <button id="end-rapidfire-btn" class="btn secondary rapidfire-end-btn">⏹️ End Early</button>
+            </div>
+            
+            <!-- Results Phase -->
+            <div id="rapidfire-results" class="rapidfire-results hidden">
+              <div class="results-header">
+                <span class="results-emoji" id="rapidfire-results-emoji">🎉</span>
+                <span class="results-tier" id="rapidfire-results-tier">Results</span>
+              </div>
+              
+              <div class="results-stats-grid">
+                <div class="results-stat">
+                  <span class="stat-value" id="rapidfire-total-titles">0</span>
+                  <span class="stat-label">Titles</span>
+                </div>
+                <div class="results-stat">
+                  <span class="stat-value" id="rapidfire-avg-score">--</span>
+                  <span class="stat-label">Avg Score</span>
+                </div>
+                <div class="results-stat">
+                  <span class="stat-value" id="rapidfire-best-score">--</span>
+                  <span class="stat-label">Best</span>
+                </div>
+                <div class="results-stat">
+                  <span class="stat-value" id="rapidfire-tpm">0</span>
+                  <span class="stat-label">Titles/Min</span>
+                </div>
+              </div>
+              
+              <div class="results-grade-dist" id="rapidfire-grade-dist">
+                <!-- Grade distribution bars -->
+              </div>
+              
+              <div class="results-best-title" id="rapidfire-best-title-section">
+                <div class="best-title-header">🏆 Best Title:</div>
+                <div class="best-title-text" id="rapidfire-best-title-text">-</div>
+                <div class="best-title-score" id="rapidfire-best-title-score">Score: --</div>
+              </div>
+              
+              <div class="results-insights" id="rapidfire-insights">
+                <!-- Insights appear here -->
+              </div>
+              
+              <div class="results-personal-best" id="rapidfire-pb-section">
+                <!-- Personal best notification if achieved -->
+              </div>
+              
+              <div class="results-titles-list">
+                <div class="titles-list-header">
+                  <span>All Titles</span>
+                  <button id="rapidfire-copy-all-btn" class="btn-small" title="Copy all titles">📋 Copy All</button>
+                </div>
+                <div class="titles-list-scroll" id="rapidfire-all-titles">
+                  <!-- All submitted titles with scores -->
+                </div>
+              </div>
+              
+              <div class="results-actions">
+                <button id="rapidfire-play-again-btn" class="btn primary">🔄 Play Again</button>
+                <button id="rapidfire-save-best-btn" class="btn secondary">💾 Save Best to Swipe File</button>
+              </div>
+            </div>
+            
+            <!-- Personal Bests Section -->
+            <div class="rapidfire-records" id="rapidfire-records">
+              <div class="records-header">📊 Personal Bests</div>
+              <div class="records-grid">
+                <div class="record-item">
+                  <span class="record-label">Most Titles (3min)</span>
+                  <span class="record-value" id="pb-most-titles-3">--</span>
+                </div>
+                <div class="record-item">
+                  <span class="record-label">Most Titles (5min)</span>
+                  <span class="record-value" id="pb-most-titles-5">--</span>
+                </div>
+                <div class="record-item">
+                  <span class="record-label">Highest Avg</span>
+                  <span class="record-value" id="pb-highest-avg">--</span>
+                </div>
+                <div class="record-item">
+                  <span class="record-label">Most 90+ Titles</span>
+                  <span class="record-value" id="pb-most-90">--</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        
         <!-- Personal Pattern Coach -->
         <div id="pattern-coach-panel" class="pattern-coach-panel">
           <div class="coach-header" id="coach-header-toggle">

@@ -38124,3 +38124,599 @@ https://github.com/youtube-title-analyzer
   
   console.log('🧙 Title Wizard ready');
 })();
+
+// ============================================
+// RAPID FIRE MODE 🚀
+// ============================================
+(function() {
+  'use strict';
+  
+  // Elements
+  const panel = document.getElementById('rapid-fire-panel');
+  const headerToggle = document.getElementById('rapidfire-header-toggle');
+  const content = document.getElementById('rapidfire-content');
+  const bestBadge = document.getElementById('rapidfire-best-badge');
+  
+  // Setup elements
+  const setupSection = document.getElementById('rapidfire-setup');
+  const topicDropdown = document.getElementById('rapidfire-topic-dropdown');
+  const customTopicInput = document.getElementById('rapidfire-custom-topic');
+  const topicPreview = document.getElementById('rapidfire-current-topic');
+  const nichePreview = document.getElementById('rapidfire-current-niche');
+  const hintText = document.getElementById('rapidfire-hint-text');
+  const startBtn = document.getElementById('start-rapidfire-btn');
+  const durationBtns = document.querySelectorAll('.duration-btn');
+  
+  // Active elements
+  const activeSection = document.getElementById('rapidfire-active');
+  const timerDisplay = document.getElementById('rapidfire-timer');
+  const timerFill = document.getElementById('rapidfire-timer-fill');
+  const countDisplay = document.getElementById('rapidfire-count');
+  const activeTopic = document.getElementById('rapidfire-active-topic');
+  const titleInput = document.getElementById('rapidfire-title-input');
+  const submittedList = document.getElementById('rapidfire-submitted-list');
+  const endBtn = document.getElementById('end-rapidfire-btn');
+  
+  // Results elements
+  const resultsSection = document.getElementById('rapidfire-results');
+  const resultsEmoji = document.getElementById('rapidfire-results-emoji');
+  const resultsTier = document.getElementById('rapidfire-results-tier');
+  const totalTitlesEl = document.getElementById('rapidfire-total-titles');
+  const avgScoreEl = document.getElementById('rapidfire-avg-score');
+  const bestScoreEl = document.getElementById('rapidfire-best-score');
+  const tpmEl = document.getElementById('rapidfire-tpm');
+  const gradeDistEl = document.getElementById('rapidfire-grade-dist');
+  const bestTitleSection = document.getElementById('rapidfire-best-title-section');
+  const bestTitleText = document.getElementById('rapidfire-best-title-text');
+  const bestTitleScore = document.getElementById('rapidfire-best-title-score');
+  const insightsEl = document.getElementById('rapidfire-insights');
+  const pbSection = document.getElementById('rapidfire-pb-section');
+  const allTitlesEl = document.getElementById('rapidfire-all-titles');
+  const playAgainBtn = document.getElementById('rapidfire-play-again-btn');
+  const saveBestBtn = document.getElementById('rapidfire-save-best-btn');
+  const copyAllBtn = document.getElementById('rapidfire-copy-all-btn');
+  
+  // Personal best elements
+  const pbMostTitles3 = document.getElementById('pb-most-titles-3');
+  const pbMostTitles5 = document.getElementById('pb-most-titles-5');
+  const pbHighestAvg = document.getElementById('pb-highest-avg');
+  const pbMost90 = document.getElementById('pb-most-90');
+  
+  // State
+  let selectedDuration = 3; // minutes
+  let currentTopic = null;
+  let submittedTitles = [];
+  let timerInterval = null;
+  let timeRemaining = 0;
+  let isCollapsed = true;
+  let availableTopics = [];
+  let sessionResults = null;
+  
+  // Load personal bests from localStorage
+  let personalBests = JSON.parse(localStorage.getItem('rapidfire_personal_bests')) || {
+    mostTitles3: 0,
+    mostTitles5: 0,
+    highestAvg: 0,
+    most90: 0
+  };
+  
+  // Initialize
+  function init() {
+    if (!panel) return;
+    
+    loadPersonalBests();
+    fetchTopics();
+    setupEventListeners();
+    updateBestBadge();
+    
+    console.log('🚀 Rapid Fire Mode ready');
+  }
+  
+  function setupEventListeners() {
+    // Toggle panel
+    if (headerToggle) {
+      headerToggle.addEventListener('click', togglePanel);
+    }
+    
+    // Duration buttons
+    durationBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        durationBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        selectedDuration = parseInt(btn.dataset.duration);
+      });
+    });
+    
+    // Topic dropdown
+    if (topicDropdown) {
+      topicDropdown.addEventListener('change', handleTopicChange);
+    }
+    
+    // Start button
+    if (startBtn) {
+      startBtn.addEventListener('click', startSession);
+    }
+    
+    // Title input
+    if (titleInput) {
+      titleInput.addEventListener('keydown', handleTitleKeydown);
+    }
+    
+    // End early button
+    if (endBtn) {
+      endBtn.addEventListener('click', endSession);
+    }
+    
+    // Play again button
+    if (playAgainBtn) {
+      playAgainBtn.addEventListener('click', resetToSetup);
+    }
+    
+    // Save best button
+    if (saveBestBtn) {
+      saveBestBtn.addEventListener('click', saveBestToSwipeFile);
+    }
+    
+    // Copy all button
+    if (copyAllBtn) {
+      copyAllBtn.addEventListener('click', copyAllTitles);
+    }
+  }
+  
+  function togglePanel() {
+    isCollapsed = !isCollapsed;
+    if (content) {
+      content.classList.toggle('hidden', isCollapsed);
+    }
+    if (headerToggle) {
+      headerToggle.classList.toggle('open', !isCollapsed);
+    }
+  }
+  
+  async function fetchTopics() {
+    try {
+      const res = await fetch('/api/rapid-fire/topics?count=10');
+      const data = await res.json();
+      availableTopics = data.topics || [];
+    } catch (err) {
+      console.error('Failed to fetch topics:', err);
+      availableTopics = [
+        { topic: 'smartphone review', niche: 'Tech', hint: 'Compare features, prices, or brands' },
+        { topic: 'game review', niche: 'Gaming', hint: 'Hot takes get clicks' },
+        { topic: 'morning routine', niche: 'Lifestyle', hint: 'Productivity angle or transformation' }
+      ];
+    }
+  }
+  
+  function handleTopicChange() {
+    const value = topicDropdown.value;
+    if (value === 'custom') {
+      customTopicInput.classList.remove('hidden');
+      topicPreview.textContent = 'Enter your topic above';
+      nichePreview.textContent = '';
+      nichePreview.classList.add('hidden');
+      hintText.textContent = 'Tip: Be specific for better title ideas';
+    } else {
+      customTopicInput.classList.add('hidden');
+      topicPreview.textContent = 'Click Start to get a random topic';
+      nichePreview.classList.add('hidden');
+      hintText.textContent = 'Tip: Focus on speed first, quality second. You can refine winners later!';
+    }
+  }
+  
+  function getRandomTopic() {
+    if (availableTopics.length === 0) {
+      return { topic: 'any topic you want', niche: 'General', hint: 'Be creative!' };
+    }
+    return availableTopics[Math.floor(Math.random() * availableTopics.length)];
+  }
+  
+  function startSession() {
+    // Get topic
+    if (topicDropdown.value === 'custom') {
+      const customTopic = customTopicInput.value.trim();
+      if (!customTopic) {
+        showToast('Please enter a topic', 'error');
+        return;
+      }
+      currentTopic = { topic: customTopic, niche: 'Custom', hint: 'Write titles about: ' + customTopic };
+    } else {
+      currentTopic = getRandomTopic();
+    }
+    
+    // Reset state
+    submittedTitles = [];
+    timeRemaining = selectedDuration * 60;
+    
+    // Update UI
+    setupSection.classList.add('hidden');
+    activeSection.classList.remove('hidden');
+    resultsSection.classList.add('hidden');
+    
+    // Set topic display
+    activeTopic.textContent = currentTopic.topic;
+    countDisplay.textContent = '0';
+    submittedList.innerHTML = '';
+    titleInput.value = '';
+    titleInput.focus();
+    
+    // Start timer
+    updateTimerDisplay();
+    timerInterval = setInterval(timerTick, 1000);
+    
+    // Track achievement
+    if (window.trackAchievement) {
+      window.trackAchievement('rapidfire_start');
+    }
+  }
+  
+  function timerTick() {
+    timeRemaining--;
+    updateTimerDisplay();
+    
+    if (timeRemaining <= 0) {
+      endSession();
+    }
+  }
+  
+  function updateTimerDisplay() {
+    const minutes = Math.floor(timeRemaining / 60);
+    const seconds = timeRemaining % 60;
+    timerDisplay.textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+    
+    const totalSeconds = selectedDuration * 60;
+    const percentage = (timeRemaining / totalSeconds) * 100;
+    timerFill.style.width = percentage + '%';
+    
+    // Change color when low
+    if (timeRemaining <= 30) {
+      timerFill.style.background = '#ef5350';
+    } else if (timeRemaining <= 60) {
+      timerFill.style.background = '#ffa726';
+    } else {
+      timerFill.style.background = 'white';
+    }
+  }
+  
+  async function handleTitleKeydown(e) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      await submitTitle();
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      endSession();
+    }
+  }
+  
+  async function submitTitle() {
+    const title = titleInput.value.trim();
+    if (!title || title.length < 5) return;
+    
+    // Clear input immediately for fast entry
+    titleInput.value = '';
+    
+    // Score the title
+    let score = null;
+    try {
+      const res = await fetch('/api/score', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title })
+      });
+      const data = await res.json();
+      score = data.score || 0;
+    } catch (err) {
+      score = 50; // Default if scoring fails
+    }
+    
+    // Add to list
+    submittedTitles.push({ title, score });
+    countDisplay.textContent = submittedTitles.length;
+    
+    // Add to UI
+    const item = document.createElement('div');
+    item.className = 'submitted-title-item';
+    
+    const gradeClass = score >= 90 ? 'grade-a-plus' : 
+                       score >= 80 ? 'grade-a' :
+                       score >= 70 ? 'grade-b' :
+                       score >= 60 ? 'grade-c' : 'grade-d';
+    
+    item.innerHTML = `
+      <span class="submitted-title-text">${escapeHtml(title)}</span>
+      <span class="submitted-title-score ${gradeClass}">${score}</span>
+    `;
+    
+    submittedList.insertBefore(item, submittedList.firstChild);
+    
+    // Keep input focused
+    titleInput.focus();
+  }
+  
+  async function endSession() {
+    // Stop timer
+    if (timerInterval) {
+      clearInterval(timerInterval);
+      timerInterval = null;
+    }
+    
+    // Calculate actual duration
+    const actualDuration = selectedDuration - (timeRemaining / 60);
+    
+    // Analyze results
+    try {
+      const res = await fetch('/api/rapid-fire/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          titles: submittedTitles,
+          duration: Math.max(actualDuration, 0.5),
+          topic: currentTopic?.topic || 'Mixed'
+        })
+      });
+      sessionResults = await res.json();
+      showResults(sessionResults);
+    } catch (err) {
+      console.error('Failed to analyze session:', err);
+      // Show basic results
+      showBasicResults();
+    }
+  }
+  
+  function showResults(results) {
+    // Hide active, show results
+    activeSection.classList.add('hidden');
+    resultsSection.classList.remove('hidden');
+    
+    const summary = results.summary || {};
+    
+    // Header
+    resultsEmoji.textContent = summary.performanceEmoji || '🎉';
+    resultsTier.textContent = summary.performanceTier || 'Complete!';
+    
+    // Stats
+    totalTitlesEl.textContent = summary.totalTitles || submittedTitles.length;
+    avgScoreEl.textContent = summary.avgScore || '--';
+    bestScoreEl.textContent = summary.maxScore || '--';
+    tpmEl.textContent = summary.titlesPerMinute || '0';
+    
+    // Grade distribution
+    const grades = summary.gradeDistribution || {};
+    gradeDistEl.innerHTML = ['A+', 'A', 'B', 'C', 'D', 'F'].map(grade => {
+      const count = grades[grade] || 0;
+      const hasCount = count > 0;
+      return `
+        <div class="grade-bar">
+          <div class="grade-bar-fill ${hasCount ? 'has-count' : ''}"></div>
+          <div class="grade-bar-label">${grade}</div>
+          <div class="grade-bar-count">${count}</div>
+        </div>
+      `;
+    }).join('');
+    
+    // Best title
+    if (results.bestTitle) {
+      bestTitleSection.classList.remove('hidden');
+      bestTitleText.textContent = results.bestTitle.title || '-';
+      bestTitleScore.textContent = `Score: ${results.bestTitle.score || '--'}`;
+    } else {
+      bestTitleSection.classList.add('hidden');
+    }
+    
+    // Insights
+    if (results.insights && results.insights.length > 0) {
+      insightsEl.innerHTML = results.insights.map(insight => 
+        `<div class="insight-item">${escapeHtml(insight)}</div>`
+      ).join('');
+      insightsEl.classList.remove('hidden');
+    } else {
+      insightsEl.classList.add('hidden');
+    }
+    
+    // All titles list
+    allTitlesEl.innerHTML = (results.results || submittedTitles).map((t, i) => {
+      const title = t.title || t;
+      const score = t.score || '--';
+      const gradeClass = score >= 90 ? 'grade-a-plus' : 
+                         score >= 80 ? 'grade-a' :
+                         score >= 70 ? 'grade-b' :
+                         score >= 60 ? 'grade-c' : 'grade-d';
+      return `
+        <div class="submitted-title-item">
+          <span class="submitted-title-text">${escapeHtml(title)}</span>
+          <span class="submitted-title-score ${gradeClass}">${score}</span>
+        </div>
+      `;
+    }).join('');
+    
+    // Check and update personal bests
+    checkPersonalBests(summary);
+  }
+  
+  function showBasicResults() {
+    activeSection.classList.add('hidden');
+    resultsSection.classList.remove('hidden');
+    
+    const count = submittedTitles.length;
+    const scores = submittedTitles.filter(t => t.score).map(t => t.score);
+    const avgScore = scores.length > 0 ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : 0;
+    const maxScore = scores.length > 0 ? Math.max(...scores) : 0;
+    
+    resultsEmoji.textContent = count >= 5 ? '🎉' : '👍';
+    resultsTier.textContent = 'Session Complete';
+    totalTitlesEl.textContent = count;
+    avgScoreEl.textContent = avgScore || '--';
+    bestScoreEl.textContent = maxScore || '--';
+    tpmEl.textContent = (count / selectedDuration).toFixed(1);
+    
+    gradeDistEl.innerHTML = '';
+    insightsEl.innerHTML = '';
+    
+    allTitlesEl.innerHTML = submittedTitles.map(t => `
+      <div class="submitted-title-item">
+        <span class="submitted-title-text">${escapeHtml(t.title)}</span>
+        <span class="submitted-title-score">${t.score || '--'}</span>
+      </div>
+    `).join('');
+    
+    const bestTitle = submittedTitles.reduce((best, curr) => 
+      (curr.score || 0) > (best.score || 0) ? curr : best
+    , submittedTitles[0]);
+    
+    if (bestTitle) {
+      bestTitleText.textContent = bestTitle.title;
+      bestTitleScore.textContent = `Score: ${bestTitle.score || '--'}`;
+    }
+  }
+  
+  function checkPersonalBests(summary) {
+    const newRecords = [];
+    
+    // Most titles in duration
+    const countKey = selectedDuration === 3 ? 'mostTitles3' : 'mostTitles5';
+    if (summary.totalTitles > personalBests[countKey]) {
+      personalBests[countKey] = summary.totalTitles;
+      newRecords.push(`Most titles (${selectedDuration}min): ${summary.totalTitles}`);
+    }
+    
+    // Highest average
+    if (summary.avgScore > personalBests.highestAvg) {
+      personalBests.highestAvg = summary.avgScore;
+      newRecords.push(`Highest average: ${summary.avgScore}`);
+    }
+    
+    // Most 90+ scores
+    const count90 = (summary.gradeDistribution?.['A+'] || 0);
+    if (count90 > personalBests.most90) {
+      personalBests.most90 = count90;
+      newRecords.push(`Most 90+ titles: ${count90}`);
+    }
+    
+    // Save and update UI
+    if (newRecords.length > 0) {
+      localStorage.setItem('rapidfire_personal_bests', JSON.stringify(personalBests));
+      loadPersonalBests();
+      updateBestBadge();
+      
+      // Show PB notification
+      pbSection.innerHTML = `
+        <div class="pb-notification">
+          <span class="pb-icon">🏆</span>
+          <div class="pb-text">
+            <div class="pb-title">New Personal Best!</div>
+            <div class="pb-detail">${newRecords.join(' • ')}</div>
+          </div>
+        </div>
+      `;
+      
+      // Track achievement
+      if (window.trackAchievement) {
+        window.trackAchievement('rapidfire_pb');
+      }
+    } else {
+      pbSection.innerHTML = '';
+    }
+  }
+  
+  function loadPersonalBests() {
+    if (pbMostTitles3) pbMostTitles3.textContent = personalBests.mostTitles3 || '--';
+    if (pbMostTitles5) pbMostTitles5.textContent = personalBests.mostTitles5 || '--';
+    if (pbHighestAvg) pbHighestAvg.textContent = personalBests.highestAvg || '--';
+    if (pbMost90) pbMost90.textContent = personalBests.most90 || '--';
+  }
+  
+  function updateBestBadge() {
+    const best = Math.max(personalBests.mostTitles3 || 0, personalBests.mostTitles5 || 0);
+    if (bestBadge) {
+      bestBadge.textContent = best > 0 ? `🏆 ${best}` : '🏆 --';
+    }
+  }
+  
+  function resetToSetup() {
+    setupSection.classList.remove('hidden');
+    activeSection.classList.add('hidden');
+    resultsSection.classList.add('hidden');
+    submittedTitles = [];
+    sessionResults = null;
+    titleInput.value = '';
+    fetchTopics(); // Refresh topics
+  }
+  
+  function saveBestToSwipeFile() {
+    if (!sessionResults?.bestTitle?.title) {
+      showToast('No title to save', 'error');
+      return;
+    }
+    
+    // Use global addToSwipeFile if available
+    if (window.addToSwipeFile) {
+      window.addToSwipeFile(sessionResults.bestTitle.title, 'Rapid Fire');
+      showToast('Best title saved to Swipe File! 💾', 'success');
+    } else {
+      // Fallback - copy to clipboard
+      navigator.clipboard.writeText(sessionResults.bestTitle.title);
+      showToast('Copied to clipboard! (Swipe File not available)', 'info');
+    }
+  }
+  
+  function copyAllTitles() {
+    const titles = submittedTitles.map(t => t.title).join('\n');
+    navigator.clipboard.writeText(titles);
+    showToast(`${submittedTitles.length} titles copied! 📋`, 'success');
+  }
+  
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+  
+  function showToast(message, type = 'info') {
+    if (window.showToast) {
+      window.showToast(message, type);
+    } else {
+      console.log(`[${type}] ${message}`);
+    }
+  }
+  
+  // Command Palette integration
+  if (window.commandPaletteCommands) {
+    window.commandPaletteCommands.push({
+      id: 'rapid-fire',
+      name: 'Rapid Fire Mode',
+      desc: 'Timed title generation practice',
+      icon: '🚀',
+      category: 'Quick Tools',
+      action: () => {
+        // Navigate to Scorer tab and open panel
+        document.querySelector('[data-tab="scorer"]')?.click();
+        if (isCollapsed) {
+          togglePanel();
+        }
+        setTimeout(() => {
+          setupSection?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 100);
+      }
+    }, {
+      id: 'rapid-fire-start',
+      name: 'Start Rapid Fire',
+      desc: 'Begin a timed title session',
+      icon: '🚀',
+      category: 'Actions',
+      action: () => {
+        document.querySelector('[data-tab="scorer"]')?.click();
+        if (isCollapsed) togglePanel();
+        setTimeout(() => startSession(), 200);
+      }
+    });
+  }
+  
+  // Initialize on DOM ready
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+  
+  console.log('🚀 Rapid Fire Mode loaded');
+})();
