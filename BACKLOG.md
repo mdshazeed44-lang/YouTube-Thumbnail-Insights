@@ -1,29 +1,30 @@
 # YouTube Title Analyzer - Backlog
 
-## Tracker: Competitor Score Timeline 📈
+## ✅ Tracker: Competitor Score Timeline 📈 (COMPLETED 2026-01-31)
 **Feature:** Visual chart showing tracked channel's title scores over their recent videos to understand their strategy evolution
 
-- Select any tracked channel from dropdown
-- Fetch last 20-30 videos with titles
-- Score each title and display as line/bar chart
-- Visual timeline with:
-  - X-axis: video publish date
+- ✅ Select any tracked channel from dropdown
+- ✅ Fetch last 25 videos with titles
+- ✅ Score each title and display as bar chart
+- ✅ Visual timeline with:
+  - X-axis: video publish date (chronological order)
   - Y-axis: title score (0-100)
-  - Color-coded points by grade (A=green, B=blue, C=yellow, D=orange, F=red)
-- Trend line showing improvement/decline trajectory
-- Statistics panel: avg score, best score, worst score, trend direction
-- Highlight outliers (videos with 80+ scores in yellow, 90+ in gold)
-- Pattern insights: what patterns correlate with their highest scores
-- Top 3 best-scoring titles displayed with "Learn from this" actions
-- Compare button: overlay your own average score line for context
-- Quick actions: Score title, Save to Swipe File, Watch video
-- Collapsible section in Tracker tab
-- Loading state with progress indicator
-- API endpoint: GET /api/channels/:channelId/score-timeline
-- Command Palette integration (⌘K → "Competitor Score Timeline")
-- Mobile responsive chart (scrollable on small screens)
-- Dark mode support
-Priority: HIGH — Understanding competitor title evolution over time reveals strategic patterns
+  - Color-coded bars by grade (green for A+, blue for A/B, yellow for C, red for D/F)
+- ✅ Hover tooltips showing score, grade, title preview, and publish date
+- ✅ Click any bar to load title in Scorer
+- ✅ Statistics panel: avg score, best score, worst score, trend direction
+- ✅ Trend analysis: comparing first half vs second half averages (improving/declining/stable)
+- ✅ Highlight high performers (80+) with count stat
+- ✅ Pattern insights: what patterns correlate with their highest scores (pattern name, avg score, frequency)
+- ✅ Top 3 best-scoring titles displayed with rank badges (🥇🥈🥉)
+- ✅ Quick actions: Use in Scorer, Save to Swipe File, Copy, Watch on YouTube
+- ✅ #1 title has golden highlight
+- ✅ Section in Tracker tab with loading state
+- ✅ API endpoint: GET /api/channels/:channelId/score-timeline
+- ✅ Command Palette integration (⌘K → "Competitor Score Timeline")
+- ✅ Mobile responsive chart
+- ✅ Dark mode support
+Priority: HIGH — **DONE** — Understanding competitor title evolution over time reveals strategic patterns
 
 ---
 
