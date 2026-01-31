@@ -694,6 +694,9 @@ class TitleAnalyzer {
       { id: 'action-tournament', name: 'Title Tournament', desc: 'Battle Royale: find the best title through bracket competition', icon: '🏆', category: 'Actions', action: () => { this.switchTab('scorer'); this.showTournamentModal(); } },
       { id: 'action-keyword-discovery', name: 'Keyword Discovery', desc: 'Find what people actually search on YouTube', icon: '🔍', category: 'Actions', action: () => this.openKeywordDiscovery() },
       { id: 'action-poll-generator', name: 'Audience Poll Generator', desc: 'Generate polls to get audience feedback on title options', icon: '📊', category: 'Actions', action: () => { this.switchTab('scorer'); this.scrollToSection('poll-generator-section'); document.getElementById('poll-generator-section')?.classList.add('expanded'); document.getElementById('poll-generator-content')?.classList.remove('hidden'); } },
+      { id: 'action-copy-analysis', name: 'Copy with Analysis', desc: 'Copy title with full analysis to clipboard (score, patterns, strengths)', icon: '📋✨', category: 'Actions', action: () => { this.switchTab('scorer'); setTimeout(() => this.copyWithAnalysis(), 100); } },
+      { id: 'action-copy-analysis-compact', name: 'Copy Analysis (Compact)', desc: 'Copy title with compact one-line analysis', icon: '📝', category: 'Quick Tools', action: () => { document.getElementById('copy-analysis-format').value = 'compact'; this.switchTab('scorer'); setTimeout(() => this.copyWithAnalysis(), 100); } },
+      { id: 'action-copy-analysis-markdown', name: 'Copy Analysis (Markdown)', desc: 'Copy title with markdown-formatted analysis', icon: '📑', category: 'Quick Tools', action: () => { document.getElementById('copy-analysis-format').value = 'markdown'; this.switchTab('scorer'); setTimeout(() => this.copyWithAnalysis(), 100); } },
       
       // Actions - Analysis
       { id: 'action-playlist-analyzer', name: 'Analyze Playlist', desc: 'Analyze any YouTube playlist titles', icon: '📋', category: 'Actions', action: () => { this.switchTab('analysis'); document.getElementById('playlist-url-input')?.focus(); } },
@@ -2467,6 +2470,9 @@ class TitleAnalyzer {
 
     // Share score
     document.getElementById('share-score').addEventListener('click', () => this.shareScore());
+
+    // Copy with Analysis - rich clipboard format
+    document.getElementById('copy-with-analysis')?.addEventListener('click', () => this.copyWithAnalysis());
 
     // Swipe file
     document.getElementById('export-swipefile').addEventListener('click', () => this.exportSwipeFile());
@@ -12498,6 +12504,82 @@ Score: ${r.score}/100 (${r.grade})
 Scored with YouTube Title Analyzer`;
 
     this.copyToClipboard(text);
+  }
+
+  // Copy with Analysis - rich clipboard format
+  async copyWithAnalysis() {
+    const input = document.getElementById('title-input');
+    const title = input?.value?.trim();
+    
+    if (!title || title.length < 3) {
+      this.toast('Enter a title first!', 'error');
+      return;
+    }
+    
+    const formatSelect = document.getElementById('copy-analysis-format');
+    const format = formatSelect?.value || 'detailed';
+    
+    const btn = document.getElementById('copy-with-analysis');
+    const originalText = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '⏳ Analyzing...';
+    
+    try {
+      const res = await fetch('/api/copy-analysis', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, format })
+      });
+      
+      if (!res.ok) {
+        throw new Error('Failed to generate analysis');
+      }
+      
+      const data = await res.json();
+      
+      if (data.success && data.formattedText) {
+        await this.copyToClipboard(data.formattedText);
+        
+        // Show custom toast with format info
+        const formatNames = { detailed: 'Detailed', compact: 'Compact', markdown: 'Markdown' };
+        this.showCopyAnalysisToast(formatNames[format] || format, data.score, data.grade);
+        
+        // Track in clipboard history if available
+        if (window.clipboardHistory?.add) {
+          window.clipboardHistory.add(title, 'Scorer');
+        }
+      } else {
+        throw new Error('Invalid response from server');
+      }
+      
+    } catch (error) {
+      console.error('Copy with analysis error:', error);
+      this.toast('Failed to generate analysis. Try again.', 'error');
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = originalText;
+    }
+  }
+  
+  showCopyAnalysisToast(format, score, grade) {
+    // Remove existing toast
+    const existing = document.querySelector('.copy-analysis-toast');
+    if (existing) existing.remove();
+    
+    // Create and show toast
+    const toast = document.createElement('div');
+    toast.className = 'copy-analysis-toast';
+    toast.innerHTML = `<span class="toast-icon">📋✨</span> Copied ${format} analysis (${score}/100 ${grade}) to clipboard!`;
+    document.body.appendChild(toast);
+    
+    // Trigger animation
+    setTimeout(() => toast.classList.add('show'), 10);
+    
+    // Remove after delay
+    setTimeout(() => {
+      toast.classList.remove('show');
+      setTimeout(() => toast.remove(), 300);
+    }, 3000);
   }
 
   async findSimilarTitles() {

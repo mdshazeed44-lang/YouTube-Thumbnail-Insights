@@ -33779,3 +33779,145 @@ select:focus {
     margin-top: 0.5rem;
   }
 }
+
+/* ============================================
+   COPY WITH ANALYSIS - RICH CLIPBOARD FORMAT
+   ============================================ */
+
+.score-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  align-items: center;
+  margin: 1rem 0;
+}
+
+#copy-with-analysis {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  background: linear-gradient(135deg, var(--primary-light, #e8f0fe) 0%, #f0e6ff 100%);
+  border: 1px solid #c8b8e8;
+  color: #6366f1;
+  font-weight: 500;
+  transition: all 0.2s ease;
+}
+
+#copy-with-analysis:hover {
+  background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+  color: white;
+  border-color: #6366f1;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(99, 102, 241, 0.25);
+}
+
+#copy-with-analysis:active {
+  transform: translateY(0);
+}
+
+.copy-format-select {
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.copy-format-select:hover {
+  border-color: var(--primary);
+}
+
+.copy-format-select:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+}
+
+/* Toast for copy confirmation */
+.copy-analysis-toast {
+  position: fixed;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%) translateY(100px);
+  background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+  color: white;
+  padding: 0.75rem 1.5rem;
+  border-radius: 8px;
+  font-weight: 500;
+  box-shadow: 0 4px 20px rgba(99, 102, 241, 0.3);
+  z-index: 10000;
+  opacity: 0;
+  transition: all 0.3s ease;
+}
+
+.copy-analysis-toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+.copy-analysis-toast .toast-icon {
+  margin-right: 0.5rem;
+}
+
+/* Copy Analysis Button on Video Cards */
+.video-card .copy-analysis-btn {
+  padding: 0.3rem 0.5rem;
+  font-size: 0.75rem;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.video-card .copy-analysis-btn:hover {
+  background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+  color: white;
+  border-color: #6366f1;
+}
+
+/* Dark mode adjustments */
+.dark #copy-with-analysis {
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.15) 0%, rgba(139, 92, 246, 0.15) 100%);
+  border-color: rgba(99, 102, 241, 0.3);
+  color: #a5b4fc;
+}
+
+.dark #copy-with-analysis:hover {
+  background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
+  color: white;
+}
+
+.dark .copy-format-select {
+  background: var(--bg-tertiary);
+  border-color: var(--border);
+}
+
+/* Mobile responsive */
+@media (max-width: 768px) {
+  .score-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  
+  #copy-with-analysis,
+  .copy-format-select {
+    width: 100%;
+  }
+  
+  .copy-analysis-toast {
+    left: 1rem;
+    right: 1rem;
+    transform: translateX(0) translateY(100px);
+  }
+  
+  .copy-analysis-toast.show {
+    transform: translateX(0) translateY(0);
+  }
+}

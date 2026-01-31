@@ -15455,6 +15455,124 @@ function generateTakeaways(factors, title, video) {
   return takeaways.slice(0, 4);
 }
 
+// ============================================
+// COPY WITH ANALYSIS - RICH CLIPBOARD FORMAT
+// ============================================
+
+app.post('/api/copy-analysis', express.json(), (req, res) => {
+  try {
+    const { title, format = 'detailed' } = req.body;
+    
+    if (!title || typeof title !== 'string' || title.trim().length < 3) {
+      return res.status(400).json({ error: 'Valid title is required (min 3 characters)' });
+    }
+    
+    const cleanTitle = title.trim();
+    
+    // Score the title
+    const scoreData = scoreTitleInternal(cleanTitle);
+    const score = scoreData.score;
+    const grade = getGrade(score);
+    
+    // Detect patterns
+    const patterns = detectTitlePatterns(cleanTitle);
+    
+    // Detect meta features
+    const meta = {
+      charCount: cleanTitle.length,
+      hasNumber: /\d/.test(cleanTitle),
+      hasQuestion: /\?/.test(cleanTitle),
+      hasEmoji: /[\u{1F300}-\u{1F9FF}]/u.test(cleanTitle),
+      hasBrackets: /[\[\(].*[\]\)]/.test(cleanTitle),
+      hasCAPS: /[A-Z]{3,}/.test(cleanTitle)
+    };
+    
+    // Get strengths
+    const strengths = [];
+    if (meta.hasNumber) strengths.push('Specific numbers');
+    if (meta.hasQuestion) strengths.push('Question hook');
+    if (meta.hasEmoji) strengths.push('Visual emoji');
+    if (meta.hasBrackets) strengths.push('Bracket context');
+    if (cleanTitle.length >= 40 && cleanTitle.length <= 60) strengths.push('Optimal length');
+    
+    // Check for power words
+    const powerWords = ['secret', 'ultimate', 'amazing', 'shocking', 'revealed', 'truth', 'hack', 'mistake', 'never', 'always', 'best', 'worst', 'insane', 'unbelievable', 'free', 'easy', 'fast', 'proven', 'simple', 'complete', 'essential'];
+    const lower = cleanTitle.toLowerCase();
+    const foundPower = powerWords.filter(w => lower.includes(w));
+    if (foundPower.length > 0) strengths.push(`Power words: ${foundPower.join(', ')}`);
+    
+    // Check for hooks
+    if (/^(how to|why|what|when|who|which)/i.test(cleanTitle)) strengths.push('Strong opener');
+    if (/^(i |my |we )/i.test(cleanTitle)) strengths.push('Personal angle');
+    if (/^\d+\s/i.test(cleanTitle)) strengths.push('Number-first format');
+    
+    // Generate improvement suggestions
+    const improvements = [];
+    if (!meta.hasNumber) improvements.push('Add a specific number');
+    if (!meta.hasQuestion && score < 80) improvements.push('Try question format');
+    if (cleanTitle.length > 65) improvements.push('Shorten to avoid truncation');
+    if (cleanTitle.length < 35) improvements.push('Expand for better SEO');
+    if (!meta.hasBrackets && cleanTitle.length < 55) improvements.push('Add [bracketed context]');
+    
+    // Generate formatted output based on format type
+    let analysisText = '';
+    
+    if (format === 'compact') {
+      // Compact single-line format
+      const patternStr = patterns.length > 0 ? patterns.slice(0, 3).join('/') : 'None';
+      analysisText = `"${cleanTitle}" — Score: ${score}/100 (${grade}) | ${meta.charCount} chars | Patterns: ${patternStr}`;
+    } else if (format === 'markdown') {
+      // Markdown format for notes/docs
+      analysisText = `## Title Analysis\n\n`;
+      analysisText += `**"${cleanTitle}"**\n\n`;
+      analysisText += `- **Score:** ${score}/100 (${grade})\n`;
+      analysisText += `- **Length:** ${meta.charCount} characters\n`;
+      analysisText += `- **Patterns:** ${patterns.length > 0 ? patterns.join(', ') : 'None detected'}\n`;
+      if (strengths.length > 0) {
+        analysisText += `\n### Strengths\n${strengths.map(s => `- ${s}`).join('\n')}\n`;
+      }
+      if (improvements.length > 0 && score < 90) {
+        analysisText += `\n### Could Improve\n${improvements.map(i => `- ${i}`).join('\n')}\n`;
+      }
+      analysisText += `\n---\n*Analyzed with YouTube Title Analyzer*`;
+    } else {
+      // Detailed text format (default)
+      analysisText = `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n`;
+      analysisText += `TITLE: ${cleanTitle}\n`;
+      analysisText += `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n`;
+      analysisText += `Score: ${score}/100 (Grade ${grade})\n`;
+      analysisText += `Length: ${meta.charCount} characters\n`;
+      analysisText += `Patterns: ${patterns.length > 0 ? patterns.join(', ') : 'None detected'}\n`;
+      if (strengths.length > 0) {
+        analysisText += `\n✓ STRENGTHS:\n`;
+        strengths.forEach(s => { analysisText += `  • ${s}\n`; });
+      }
+      if (improvements.length > 0 && score < 90) {
+        analysisText += `\n↑ COULD IMPROVE:\n`;
+        improvements.forEach(i => { analysisText += `  • ${i}\n`; });
+      }
+      analysisText += `━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n`;
+    }
+    
+    res.json({
+      success: true,
+      title: cleanTitle,
+      score: score,
+      grade: grade,
+      patterns: patterns,
+      meta: meta,
+      strengths: strengths,
+      improvements: improvements,
+      formattedText: analysisText,
+      format: format
+    });
+    
+  } catch (error) {
+    console.error('Copy analysis error:', error);
+    res.status(500).json({ error: 'Failed to generate analysis' });
+  }
+});
+
 // Serve the dashboard
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));

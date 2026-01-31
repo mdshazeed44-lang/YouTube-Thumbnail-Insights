@@ -20,6 +20,25 @@
 - ✅ Dark mode support
 - Priority: MEDIUM — **DONE** — Useful for research workflows when browsing many titles and copying favorites. Never lose track of what you copied.
 
+## ✅ Scorer: Copy with Analysis (COMPLETED 2026-01-31)
+- ✅ New "📋+ Copy with Analysis" button in Scorer score-actions section
+- ✅ Copies title with full analysis to clipboard (not just the title text)
+- ✅ Three output formats via dropdown selector:
+  - ✅ Detailed: ASCII-art bordered format with sections for score, patterns, strengths, improvements
+  - ✅ Compact: Single-line summary perfect for spreadsheets and quick notes
+  - ✅ Markdown: Formatted with headers and bullet lists for docs/notes
+- ✅ API endpoint /api/copy-analysis analyzes title server-side
+- ✅ Detects patterns: How-To, Listicle, Question, Comparison, Reveal, Reaction, Story, Tutorial, Warning, News
+- ✅ Identifies strengths: numbers, questions, emojis, brackets, power words, strong openers, personal angle
+- ✅ Suggests improvements based on score (add numbers, try question format, shorten for truncation, etc.)
+- ✅ Custom toast notification shows format used, score, and grade on copy
+- ✅ Command Palette integration (⌘K → "Copy with Analysis", "Copy Analysis (Compact)", "Copy Analysis (Markdown)")
+- ✅ Purple gradient button styling with hover animation and transform
+- ✅ Integrates with clipboard history widget
+- ✅ Mobile responsive (stacked layout on small screens)
+- ✅ Dark mode support
+- Priority: MEDIUM — **DONE** — Perfect for sharing title analyses with team members, pasting into content calendars, documenting research, and learning by having analysis alongside titles.
+
 ## ✅ Tracker: Competitor Comparison Matrix (COMPLETED 2026-01-31)
 - ✅ New section in Tracker tab: "📊 Competitor Comparison Matrix"
 - ✅ Select 2-5 tracked channels via checkboxes for side-by-side comparison
