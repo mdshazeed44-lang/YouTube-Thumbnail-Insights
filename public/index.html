@@ -6102,6 +6102,7 @@
             <div class="backup-stat"><span class="backup-stat-icon">⭐</span> <span id="backup-swipe-count">0</span> saved titles</div>
             <div class="backup-stat"><span class="backup-stat-icon">📝</span> <span id="backup-history-count">0</span> score history entries</div>
             <div class="backup-stat"><span class="backup-stat-icon">📌</span> <span id="backup-presets-count">0</span> region presets</div>
+            <div class="backup-stat"><span class="backup-stat-icon">💡</span> <span id="backup-scratchpad-count">0</span> scratchpad ideas</div>
             <div class="backup-stat"><span class="backup-stat-icon">⚙️</span> Settings & preferences</div>
           </div>
           <button id="export-backup" class="btn primary backup-btn">
@@ -6210,6 +6211,49 @@
       
       <div class="quick-score-footer">
         <kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> to toggle
+      </div>
+    </div>
+  </div>
+
+  <!-- Title Ideas Scratchpad Widget -->
+  <div id="scratchpad-widget" class="scratchpad-widget collapsed">
+    <button class="scratchpad-toggle" id="scratchpad-toggle" title="Ideas Scratchpad (⌘+Shift+N)">
+      <span class="toggle-icon">📝</span>
+      <span class="scratchpad-count" id="scratchpad-count">0</span>
+    </button>
+    
+    <div class="scratchpad-panel">
+      <div class="scratchpad-header">
+        <span class="scratchpad-title">📝 Ideas Scratchpad</span>
+        <div class="scratchpad-actions">
+          <button class="btn-icon" id="scratchpad-export" title="Export ideas">📤</button>
+          <button class="btn-icon" id="scratchpad-clear" title="Clear all">🗑️</button>
+          <button class="scratchpad-close" id="scratchpad-close" title="Collapse">✕</button>
+        </div>
+      </div>
+      
+      <div class="scratchpad-body">
+        <div class="scratchpad-input-area">
+          <input type="text" id="scratchpad-input" placeholder="Jot down a title idea..." maxlength="150" autocomplete="off">
+          <button class="btn-small primary" id="scratchpad-add" title="Add idea">+</button>
+        </div>
+        
+        <div class="scratchpad-search">
+          <input type="text" id="scratchpad-search" placeholder="🔍 Filter ideas..." autocomplete="off">
+        </div>
+        
+        <div class="scratchpad-list" id="scratchpad-list">
+          <div class="scratchpad-empty">
+            <span class="empty-icon">💡</span>
+            <span class="empty-text">Your scratchpad is empty</span>
+            <span class="empty-hint">Jot rough title ideas here while browsing</span>
+          </div>
+        </div>
+      </div>
+      
+      <div class="scratchpad-footer">
+        <span class="scratchpad-hint"><kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>N</kbd> to toggle</span>
+        <span class="scratchpad-tip">💡 For rough ideas — use Swipe File for keepers!</span>
       </div>
     </div>
   </div>

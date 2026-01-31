@@ -12870,6 +12870,10 @@ ${tips}
     // Presets
     const presets = JSON.parse(localStorage.getItem('yta_region_presets') || '[]');
     document.getElementById('backup-presets-count').textContent = presets.length;
+    
+    // Scratchpad
+    const scratchpad = JSON.parse(localStorage.getItem('yta_scratchpad_ideas') || '[]');
+    document.getElementById('backup-scratchpad-count').textContent = scratchpad.length;
   }
   
   async exportFullBackup() {
@@ -12893,7 +12897,8 @@ ${tips}
         swipeScores: JSON.parse(localStorage.getItem('yta_swipe_scores') || '{}'),
         swipefileSort: localStorage.getItem('yta_swipe_sort'),
         tournamentHistory: JSON.parse(localStorage.getItem('yta_tournament_history') || '[]'),
-        notifications: JSON.parse(localStorage.getItem('yta_notifications') || '[]')
+        notifications: JSON.parse(localStorage.getItem('yta_notifications') || '[]'),
+        scratchpad: JSON.parse(localStorage.getItem('yta_scratchpad_ideas') || '[]')
       };
       
       // Fetch server data (tracked channels)
@@ -12999,6 +13004,10 @@ ${tips}
       html += `<div class="preview-item"><span>🗂️ Custom Templates</span><span>${local.myTemplates.length}</span></div>`;
     }
     
+    if (local.scratchpad?.length) {
+      html += `<div class="preview-item"><span>📝 Scratchpad Ideas</span><span>${local.scratchpad.length}</span></div>`;
+    }
+    
     previewContent.innerHTML = html;
     previewContainer.classList.remove('hidden');
   }
@@ -13039,6 +13048,10 @@ ${tips}
           localStorage.setItem('yta_notifications', JSON.stringify(local.notifications));
           this.notifications = local.notifications;
           this.updateNotificationBadge();
+        }
+        if (local.scratchpad) {
+          localStorage.setItem('yta_scratchpad_ideas', JSON.stringify(local.scratchpad));
+          if (window.scratchpadBackup?.restoreData) window.scratchpadBackup.restoreData(local.scratchpad);
         }
         imported.local++;
       } else {
@@ -13162,6 +13175,19 @@ ${tips}
             this.notifications = merged;
             this.updateNotificationBadge();
             imported.local += newNotifications.length;
+          }
+        }
+        
+        // Merge scratchpad ideas (by id to avoid duplicates)
+        if (local.scratchpad?.length) {
+          const existing = JSON.parse(localStorage.getItem('yta_scratchpad_ideas') || '[]');
+          const existingIds = new Set(existing.map(i => i.id));
+          const newIdeas = local.scratchpad.filter(i => !existingIds.has(i.id));
+          if (newIdeas.length) {
+            const merged = [...newIdeas, ...existing].slice(0, 100);
+            localStorage.setItem('yta_scratchpad_ideas', JSON.stringify(merged));
+            if (window.scratchpadBackup?.restoreData) window.scratchpadBackup.restoreData(merged);
+            imported.local += newIdeas.length;
           }
         }
       }
@@ -33729,4 +33755,383 @@ window.addEventListener('appinstalled', () => {
   } else {
     init();
   }
+})();
+
+// ============================================
+// TITLE IDEAS SCRATCHPAD
+// ============================================
+(function() {
+  const STORAGE_KEY = 'yta_scratchpad_ideas';
+  const MAX_IDEAS = 100;
+  
+  let ideas = [];
+  let filterText = '';
+  
+  // DOM Elements
+  const widget = document.getElementById('scratchpad-widget');
+  const toggleBtn = document.getElementById('scratchpad-toggle');
+  const closeBtn = document.getElementById('scratchpad-close');
+  const clearBtn = document.getElementById('scratchpad-clear');
+  const exportBtn = document.getElementById('scratchpad-export');
+  const addBtn = document.getElementById('scratchpad-add');
+  const input = document.getElementById('scratchpad-input');
+  const searchInput = document.getElementById('scratchpad-search');
+  const listDiv = document.getElementById('scratchpad-list');
+  const countBadge = document.getElementById('scratchpad-count');
+  
+  if (!widget) return; // Not on this page
+  
+  // Load ideas from localStorage
+  function loadIdeas() {
+    try {
+      const stored = localStorage.getItem(STORAGE_KEY);
+      if (stored) {
+        ideas = JSON.parse(stored);
+      }
+    } catch (e) {
+      console.error('Failed to load scratchpad:', e);
+      ideas = [];
+    }
+    render();
+  }
+  
+  // Save ideas to localStorage
+  function saveIdeas() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(ideas));
+    } catch (e) {
+      console.error('Failed to save scratchpad:', e);
+    }
+    updateCount();
+  }
+  
+  // Update count badge
+  function updateCount() {
+    if (countBadge) {
+      countBadge.textContent = ideas.length;
+      countBadge.style.display = ideas.length > 0 ? 'inline-flex' : 'none';
+    }
+  }
+  
+  // Format time ago
+  function timeAgo(timestamp) {
+    const seconds = Math.floor((Date.now() - timestamp) / 1000);
+    if (seconds < 60) return 'Just now';
+    const minutes = Math.floor(seconds / 60);
+    if (minutes < 60) return `${minutes}m ago`;
+    const hours = Math.floor(minutes / 60);
+    if (hours < 24) return `${hours}h ago`;
+    const days = Math.floor(hours / 24);
+    if (days < 7) return `${days}d ago`;
+    return new Date(timestamp).toLocaleDateString();
+  }
+  
+  // Add a new idea
+  function addIdea(text) {
+    const trimmed = text.trim();
+    if (!trimmed || trimmed.length < 3) return false;
+    
+    // Check for duplicates
+    if (ideas.some(i => i.text.toLowerCase() === trimmed.toLowerCase())) {
+      if (window.showToast) window.showToast('This idea already exists!', 'warning');
+      return false;
+    }
+    
+    ideas.unshift({
+      id: Date.now().toString(36) + Math.random().toString(36).substr(2, 5),
+      text: trimmed,
+      createdAt: Date.now()
+    });
+    
+    // Limit total ideas
+    if (ideas.length > MAX_IDEAS) {
+      ideas = ideas.slice(0, MAX_IDEAS);
+    }
+    
+    saveIdeas();
+    render();
+    if (window.showToast) window.showToast('💡 Idea saved to scratchpad!', 'success');
+    return true;
+  }
+  
+  // Delete an idea
+  function deleteIdea(id) {
+    ideas = ideas.filter(i => i.id !== id);
+    saveIdeas();
+    render();
+  }
+  
+  // Use idea in Scorer
+  function useInScorer(text) {
+    const scorerInput = document.getElementById('title-input');
+    if (scorerInput) {
+      scorerInput.value = text;
+      scorerInput.dispatchEvent(new Event('input', { bubbles: true }));
+      if (window.app?.switchTab) window.app.switchTab('scorer');
+      if (window.showToast) window.showToast('Idea loaded in Scorer!', 'success');
+      collapse();
+    }
+  }
+  
+  // Move idea to Swipe File
+  function moveToSwipeFile(text, id) {
+    if (window.app?.addToSwipeFile) {
+      window.app.addToSwipeFile(text, 'Scratchpad');
+      deleteIdea(id);
+      if (window.showToast) window.showToast('📚 Moved to Swipe File!', 'success');
+    } else {
+      if (window.showToast) window.showToast('Swipe File not available', 'error');
+    }
+  }
+  
+  // Clear all ideas
+  function clearAll() {
+    if (ideas.length === 0) return;
+    if (!confirm(`Clear all ${ideas.length} ideas from your scratchpad?`)) return;
+    ideas = [];
+    saveIdeas();
+    render();
+    if (window.showToast) window.showToast('Scratchpad cleared!', 'info');
+  }
+  
+  // Export ideas
+  function exportIdeas() {
+    if (ideas.length === 0) {
+      if (window.showToast) window.showToast('Nothing to export!', 'warning');
+      return;
+    }
+    
+    const lines = ideas.map(i => `- ${i.text}`);
+    const content = `# Title Ideas Scratchpad\n\nExported: ${new Date().toLocaleDateString()}\n\n${lines.join('\n')}`;
+    
+    // Copy to clipboard
+    navigator.clipboard.writeText(content).then(() => {
+      if (window.showToast) window.showToast(`📋 Exported ${ideas.length} ideas to clipboard!`, 'success');
+    }).catch(() => {
+      // Fallback: download as file
+      const blob = new Blob([content], { type: 'text/markdown' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'title-ideas-scratchpad.md';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+  }
+  
+  // Render the ideas list
+  function render() {
+    if (!listDiv) return;
+    
+    const filtered = filterText 
+      ? ideas.filter(i => i.text.toLowerCase().includes(filterText.toLowerCase()))
+      : ideas;
+    
+    if (filtered.length === 0) {
+      listDiv.innerHTML = `
+        <div class="scratchpad-empty">
+          <span class="empty-icon">💡</span>
+          <span class="empty-text">${filterText ? 'No matching ideas' : 'Your scratchpad is empty'}</span>
+          <span class="empty-hint">${filterText ? 'Try a different search' : 'Jot rough title ideas here while browsing'}</span>
+        </div>
+      `;
+      return;
+    }
+    
+    listDiv.innerHTML = filtered.map(idea => `
+      <div class="scratchpad-item" data-id="${idea.id}">
+        <div class="scratchpad-item-text">${escapeHtml(idea.text)}</div>
+        <div class="scratchpad-item-meta">
+          <span class="scratchpad-item-time">${timeAgo(idea.createdAt)}</span>
+          <div class="scratchpad-item-actions">
+            <button class="scratchpad-use" title="Use in Scorer">✨ Score</button>
+            <button class="scratchpad-move" title="Move to Swipe File">📚 Keep</button>
+            <button class="scratchpad-copy" title="Copy">📋</button>
+            <button class="scratchpad-delete" title="Delete">🗑️</button>
+          </div>
+        </div>
+      </div>
+    `).join('');
+    
+    // Attach event listeners
+    listDiv.querySelectorAll('.scratchpad-item').forEach(item => {
+      const id = item.dataset.id;
+      const idea = ideas.find(i => i.id === id);
+      if (!idea) return;
+      
+      item.querySelector('.scratchpad-use')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        useInScorer(idea.text);
+      });
+      
+      item.querySelector('.scratchpad-move')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        moveToSwipeFile(idea.text, id);
+      });
+      
+      item.querySelector('.scratchpad-copy')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        navigator.clipboard.writeText(idea.text);
+        if (window.showToast) window.showToast('Copied!', 'success');
+      });
+      
+      item.querySelector('.scratchpad-delete')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        deleteIdea(id);
+      });
+    });
+  }
+  
+  function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+  }
+  
+  // Toggle widget
+  function expand() {
+    widget.classList.remove('collapsed');
+    widget.classList.add('expanded');
+    input?.focus();
+  }
+  
+  function collapse() {
+    widget.classList.remove('expanded');
+    widget.classList.add('collapsed');
+  }
+  
+  function toggle() {
+    if (widget.classList.contains('collapsed')) {
+      expand();
+    } else {
+      collapse();
+    }
+  }
+  
+  // Event listeners
+  if (toggleBtn) toggleBtn.addEventListener('click', expand);
+  if (closeBtn) closeBtn.addEventListener('click', collapse);
+  if (clearBtn) clearBtn.addEventListener('click', clearAll);
+  if (exportBtn) exportBtn.addEventListener('click', exportIdeas);
+  
+  if (addBtn && input) {
+    addBtn.addEventListener('click', () => {
+      if (addIdea(input.value)) {
+        input.value = '';
+        input.focus();
+      }
+    });
+    
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        if (addIdea(input.value)) {
+          input.value = '';
+        }
+      }
+      if (e.key === 'Escape') {
+        collapse();
+      }
+    });
+  }
+  
+  if (searchInput) {
+    searchInput.addEventListener('input', () => {
+      filterText = searchInput.value;
+      render();
+    });
+    
+    searchInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (filterText) {
+          filterText = '';
+          searchInput.value = '';
+          render();
+        } else {
+          collapse();
+        }
+      }
+    });
+  }
+  
+  // Keyboard shortcut: Cmd/Ctrl + Shift + N
+  document.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'n') {
+      e.preventDefault();
+      toggle();
+    }
+  });
+  
+  // Click outside to collapse
+  document.addEventListener('click', (e) => {
+    if (widget.classList.contains('expanded') && 
+        !widget.contains(e.target) && 
+        !e.target.closest('.scratchpad-widget')) {
+      collapse();
+    }
+  });
+  
+  // Expose global function to add ideas from anywhere
+  window.addToScratchpad = function(text) {
+    addIdea(text);
+    expand();
+  };
+  
+  // Add to backup/restore system
+  window.scratchpadBackup = {
+    getData: () => ideas,
+    restoreData: (data) => {
+      if (Array.isArray(data)) {
+        ideas = data;
+        saveIdeas();
+        render();
+      }
+    }
+  };
+  
+  // Command Palette integration
+  if (window.commandPaletteCommands) {
+    window.commandPaletteCommands.push({
+      id: 'tool-scratchpad',
+      name: 'Ideas Scratchpad',
+      desc: 'Jot down rough title ideas',
+      icon: '📝',
+      category: 'Quick Tools',
+      shortcut: ['⌘', '⇧', 'N'],
+      action: () => {
+        expand();
+      }
+    });
+    window.commandPaletteCommands.push({
+      id: 'scratchpad-new',
+      name: 'Add to Scratchpad',
+      desc: 'Add a new idea to your scratchpad',
+      icon: '💡',
+      category: 'Actions',
+      action: () => {
+        expand();
+        input?.focus();
+      }
+    });
+    window.commandPaletteCommands.push({
+      id: 'scratchpad-export',
+      name: 'Export Scratchpad',
+      desc: 'Export all ideas as markdown',
+      icon: '📤',
+      category: 'Actions',
+      action: exportIdeas
+    });
+    window.commandPaletteCommands.push({
+      id: 'scratchpad-clear',
+      name: 'Clear Scratchpad',
+      desc: 'Remove all ideas from scratchpad',
+      icon: '🗑️',
+      category: 'Actions',
+      action: clearAll
+    });
+  }
+  
+  // Initialize
+  loadIdeas();
+  console.log('📝 Ideas Scratchpad ready');
 })();

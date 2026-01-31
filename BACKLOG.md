@@ -1,5 +1,43 @@
 # YouTube Title Analyzer - Backlog
 
+## ✅ UX: Title Ideas Scratchpad 📝 (COMPLETED 2026-01-31)
+**Feature:** Persistent floating notepad for capturing raw title ideas while browsing
+
+- ✅ Floating 📝 button (bottom-left, near other widgets) with purple gradient styling
+- ✅ Count badge showing number of saved ideas
+- ✅ Click to expand full scratchpad panel
+- ✅ Keyboard shortcut: ⌘+Shift+N (Ctrl+Shift+N) to toggle
+- ✅ Input field to jot down rough title ideas quickly
+- ✅ Search/filter within scratchpad ideas
+- ✅ Persistent storage in localStorage (max 100 ideas)
+- ✅ Each idea shows: text, time ago (relative timestamp)
+- ✅ Quick actions per idea:
+  - ✨ Score: Load in Scorer for full analysis
+  - 📚 Keep: Move to Swipe File (promotes idea to permanent collection)
+  - 📋 Copy: Copy to clipboard
+  - 🗑️ Delete: Remove from scratchpad
+- ✅ Export all ideas as markdown (copies to clipboard or downloads file)
+- ✅ Clear all with confirmation
+- ✅ Click outside to collapse
+- ✅ Escape key to close
+- ✅ Duplicate detection (warns if same idea exists)
+- ✅ Integration with backup/restore system (included in full exports/imports)
+- ✅ Backup modal shows scratchpad idea count
+- ✅ Import preview shows scratchpad ideas
+- ✅ Merge mode: combines ideas by ID to avoid duplicates
+- ✅ Command Palette integration:
+  - ⌘K → "Ideas Scratchpad" (toggle widget)
+  - ⌘K → "Add to Scratchpad" (focus input)
+  - ⌘K → "Export Scratchpad" (export as markdown)
+  - ⌘K → "Clear Scratchpad" (clear all)
+- ✅ Global `window.addToScratchpad(text)` function for adding from anywhere
+- ✅ Mobile responsive design (full width on small screens)
+- ✅ Dark mode support
+- ✅ Distinct from Swipe File — scratchpad is for rough drafts, Swipe File is for polished keepers
+Priority: MEDIUM — **DONE** — Fills the workflow gap between "spotting inspiration while browsing" and "polished titles in Swipe File". Quick capture for half-formed ideas, word combinations, and rough drafts without leaving context.
+
+---
+
 ## ✅ Tracker: A/B Test Significance Calculator 🧮 (COMPLETED 2026-01-31)
 **Feature:** Calculate if your title A/B test results are statistically significant
 
