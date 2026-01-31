@@ -3555,7 +3555,92 @@
             <div class="similar-list" id="similar-list"></div>
           </div>
 
-          <!-- Title Templates -->
+          <!-- My Custom Templates -->
+          <div id="my-templates-section" class="my-templates-section">
+            <div class="my-templates-header" id="my-templates-toggle">
+              <h3>🗂️ My Templates</h3>
+              <span class="my-templates-toggle-icon">▼</span>
+            </div>
+            <p class="section-desc">Your personal title formulas. Create reusable templates with [PLACEHOLDERS].</p>
+            
+            <div class="my-templates-content" id="my-templates-content">
+              <div class="my-templates-controls">
+                <button id="add-my-template" class="btn primary">+ New Template</button>
+                <button id="import-my-templates" class="btn secondary" title="Import templates from JSON">📥 Import</button>
+                <button id="export-my-templates" class="btn secondary" title="Export templates as JSON">📤 Export</button>
+                <input type="file" id="import-templates-file" accept=".json" class="hidden">
+              </div>
+              
+              <div class="my-templates-empty hidden" id="my-templates-empty">
+                <p>You haven't created any templates yet.</p>
+                <p class="hint">Templates let you save reusable title formulas like:<br>
+                <code>How To [TOPIC] in [TIME] (Without [OBSTACLE])</code></p>
+              </div>
+              
+              <div class="my-templates-grid" id="my-templates-grid">
+                <!-- Custom templates will be rendered here -->
+              </div>
+              
+              <div class="my-templates-stats" id="my-templates-stats">
+                <span id="my-templates-count">0</span> custom templates
+              </div>
+            </div>
+          </div>
+
+          <!-- My Template Editor Modal -->
+          <div id="my-template-modal" class="modal-overlay hidden">
+            <div class="modal-content my-template-modal-content">
+              <div class="modal-header">
+                <h3 id="my-template-modal-title">Create Template</h3>
+                <button class="modal-close" id="close-my-template-modal">✕</button>
+              </div>
+              
+              <div class="my-template-form">
+                <div class="form-group">
+                  <label for="my-template-name">Template Name <span class="required">*</span></label>
+                  <input type="text" id="my-template-name" placeholder="e.g., My How-To Formula" maxlength="50">
+                </div>
+                
+                <div class="form-group">
+                  <label for="my-template-text">Template <span class="required">*</span></label>
+                  <input type="text" id="my-template-text" placeholder="e.g., How To [TOPIC] in [TIME] (Without [OBSTACLE])" maxlength="150">
+                  <span class="form-hint">Use [BRACKETS] for placeholders that you'll fill in when using</span>
+                </div>
+                
+                <div class="form-group">
+                  <label for="my-template-category">Category</label>
+                  <select id="my-template-category">
+                    <option value="general">📌 General</option>
+                    <option value="how-to">📚 How-To</option>
+                    <option value="listicle">📋 Listicle</option>
+                    <option value="question">❓ Question</option>
+                    <option value="story">📖 Story</option>
+                    <option value="curiosity">🔮 Curiosity</option>
+                    <option value="comparison">⚖️ Comparison</option>
+                    <option value="urgency">⏰ Urgency</option>
+                    <option value="personal">👤 Personal</option>
+                  </select>
+                </div>
+                
+                <div class="form-group">
+                  <label for="my-template-notes">Notes <span class="optional">(optional)</span></label>
+                  <textarea id="my-template-notes" placeholder="When to use this template, what niche it works for, etc." rows="2" maxlength="200"></textarea>
+                </div>
+                
+                <div class="template-preview-box">
+                  <label>Preview:</label>
+                  <div class="template-preview-text" id="my-template-preview">-</div>
+                </div>
+              </div>
+              
+              <div class="modal-actions">
+                <button id="save-my-template" class="btn primary">Save Template</button>
+                <button id="cancel-my-template" class="btn secondary">Cancel</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Title Templates (Built-in) -->
           <div class="templates-section">
             <h3>📝 Title Templates</h3>
             <p class="section-desc">Click to use a proven title template</p>

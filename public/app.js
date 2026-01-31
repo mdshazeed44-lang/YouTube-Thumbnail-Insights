@@ -383,6 +383,10 @@ class TitleAnalyzer {
       { id: 'action-compare', name: 'Compare Two Titles', desc: 'A/B test two title variations', icon: '⚖️', category: 'Actions', action: () => { this.switchTab('scorer'); this.showCompareMode?.(); } },
       { id: 'action-brainstorm', name: 'Brainstorm Titles', desc: 'Generate title ideas for a topic', icon: '💡', category: 'Actions', action: () => { this.switchTab('scorer'); this.scrollToSection('brainstormer-section'); } },
       { id: 'action-templates', name: 'Browse Templates', desc: 'View proven title templates', icon: '📝', category: 'Actions', action: () => { this.switchTab('scorer'); this.scrollToSection('templates-section'); } },
+      { id: 'action-my-templates', name: 'My Custom Templates', desc: 'View your saved title templates', icon: '🗂️', category: 'Actions', action: () => { this.switchTab('scorer'); this.scrollToSection('my-templates-section'); } },
+      { id: 'action-create-template', name: 'Create New Template', desc: 'Save a new custom title template', icon: '➕', category: 'Actions', action: () => { this.switchTab('scorer'); this.scrollToSection('my-templates-section'); this.openMyTemplateModal?.(); } },
+      { id: 'action-export-templates', name: 'Export My Templates', desc: 'Export custom templates as JSON', icon: '📤', category: 'Actions', action: () => { this.exportMyTemplates?.(); } },
+      { id: 'action-import-templates', name: 'Import Templates', desc: 'Import custom templates from JSON', icon: '📥', category: 'Actions', action: () => { document.getElementById('import-templates-file')?.click(); } },
       { id: 'action-hooks', name: 'Browse Hooks', desc: 'Find powerful opening hooks', icon: '🪝', category: 'Actions', action: () => { this.switchTab('scorer'); this.scrollToSection('hooks-library-section'); } },
       { id: 'action-platform-adapt', name: 'Adapt for Other Platforms', desc: 'Optimize title for TikTok, Instagram, LinkedIn, etc.', icon: '🌐', category: 'Actions', action: () => { this.switchTab('scorer'); this.scrollToSection('platform-adaptor-section'); } },
       { id: 'action-bulk-import', name: 'Bulk Import & Score', desc: 'Import and score up to 50 titles at once', icon: '📋', category: 'Actions', action: () => { this.switchTab('scorer'); this.showBatchScoreModal(); } },
@@ -1799,6 +1803,9 @@ class TitleAnalyzer {
 
     // Load templates
     this.loadTemplates();
+    
+    // My Custom Templates
+    this.setupMyTemplates();
 
     // Load hooks library
     this.setupHooksLibrary();
@@ -8363,6 +8370,7 @@ class TitleAnalyzer {
         regionPresets: JSON.parse(localStorage.getItem('yta_region_presets') || '[]'),
         titleEvolution: JSON.parse(localStorage.getItem('yta_title_evolution') || 'null'),
         patternHistory: JSON.parse(localStorage.getItem('yta_pattern_history') || '{}'),
+        myTemplates: JSON.parse(localStorage.getItem('yta_my_templates') || '[]'),
         onboarded: localStorage.getItem('yta_onboarded')
       };
       
@@ -8465,6 +8473,10 @@ class TitleAnalyzer {
       html += `<div class="preview-item"><span>📈 Pattern History</span><span>${Object.keys(local.patternHistory).length} days</span></div>`;
     }
     
+    if (local.myTemplates?.length) {
+      html += `<div class="preview-item"><span>🗂️ Custom Templates</span><span>${local.myTemplates.length}</span></div>`;
+    }
+    
     previewContent.innerHTML = html;
     previewContainer.classList.remove('hidden');
   }
@@ -8493,6 +8505,7 @@ class TitleAnalyzer {
         if (local.regionPresets) localStorage.setItem('yta_region_presets', JSON.stringify(local.regionPresets));
         if (local.titleEvolution) localStorage.setItem('yta_title_evolution', JSON.stringify(local.titleEvolution));
         if (local.patternHistory) localStorage.setItem('yta_pattern_history', JSON.stringify(local.patternHistory));
+        if (local.myTemplates) localStorage.setItem('yta_my_templates', JSON.stringify(local.myTemplates));
         imported.local++;
       } else {
         // Merge mode: combine data
@@ -8563,6 +8576,17 @@ class TitleAnalyzer {
           if (merged > 0) {
             localStorage.setItem('yta_pattern_history', JSON.stringify(existing));
             imported.local += merged;
+          }
+        }
+        
+        // Merge custom templates (by name to avoid duplicates)
+        if (local.myTemplates?.length) {
+          const existing = JSON.parse(localStorage.getItem('yta_my_templates') || '[]');
+          const existingNames = new Set(existing.map(t => t.name.toLowerCase()));
+          const newTemplates = local.myTemplates.filter(t => !existingNames.has(t.name.toLowerCase()));
+          if (newTemplates.length) {
+            localStorage.setItem('yta_my_templates', JSON.stringify([...newTemplates, ...existing]));
+            imported.local += newTemplates.length;
           }
         }
       }
@@ -8747,6 +8771,451 @@ class TitleAnalyzer {
         input.select();
         this.toast('Template loaded! Fill in the [brackets]', 'success');
       });
+    });
+  }
+
+  // ==========================================
+  // My Custom Templates
+  // ==========================================
+  
+  setupMyTemplates() {
+    // Load saved templates
+    this.myTemplates = JSON.parse(localStorage.getItem('yta_my_templates') || '[]');
+    this.editingTemplateId = null;
+    
+    // Render initial state
+    this.renderMyTemplates();
+    
+    // Toggle collapse
+    const toggle = document.getElementById('my-templates-toggle');
+    const section = document.querySelector('.my-templates-section');
+    
+    if (toggle && section) {
+      // Restore collapse state
+      const collapsed = localStorage.getItem('yta_my_templates_collapsed') === 'true';
+      if (collapsed) {
+        section.classList.add('collapsed');
+      }
+      
+      toggle.addEventListener('click', () => {
+        section.classList.toggle('collapsed');
+        localStorage.setItem('yta_my_templates_collapsed', section.classList.contains('collapsed'));
+      });
+    }
+    
+    // Add new template button
+    document.getElementById('add-my-template')?.addEventListener('click', () => {
+      this.openMyTemplateModal();
+    });
+    
+    // Modal controls
+    document.getElementById('close-my-template-modal')?.addEventListener('click', () => {
+      this.closeMyTemplateModal();
+    });
+    
+    document.getElementById('cancel-my-template')?.addEventListener('click', () => {
+      this.closeMyTemplateModal();
+    });
+    
+    document.getElementById('save-my-template')?.addEventListener('click', () => {
+      this.saveMyTemplate();
+    });
+    
+    // Close modal on backdrop click
+    document.getElementById('my-template-modal')?.addEventListener('click', (e) => {
+      if (e.target.id === 'my-template-modal') {
+        this.closeMyTemplateModal();
+      }
+    });
+    
+    // Live preview as user types template
+    document.getElementById('my-template-text')?.addEventListener('input', () => {
+      this.updateMyTemplatePreview();
+    });
+    
+    // Import/Export
+    document.getElementById('import-my-templates')?.addEventListener('click', () => {
+      document.getElementById('import-templates-file')?.click();
+    });
+    
+    document.getElementById('import-templates-file')?.addEventListener('change', (e) => {
+      this.importMyTemplates(e);
+    });
+    
+    document.getElementById('export-my-templates')?.addEventListener('click', () => {
+      this.exportMyTemplates();
+    });
+    
+    // Close modal on Escape key
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        const modal = document.getElementById('my-template-modal');
+        if (modal && !modal.classList.contains('hidden')) {
+          this.closeMyTemplateModal();
+        }
+      }
+    });
+  }
+  
+  renderMyTemplates() {
+    const grid = document.getElementById('my-templates-grid');
+    const empty = document.getElementById('my-templates-empty');
+    const stats = document.getElementById('my-templates-stats');
+    const count = document.getElementById('my-templates-count');
+    
+    if (!grid) return;
+    
+    if (this.myTemplates.length === 0) {
+      grid.innerHTML = '';
+      empty?.classList.remove('hidden');
+      stats?.classList.add('hidden');
+      return;
+    }
+    
+    empty?.classList.add('hidden');
+    stats?.classList.remove('hidden');
+    if (count) count.textContent = this.myTemplates.length;
+    
+    const categoryEmojis = {
+      'general': '📌',
+      'how-to': '📚',
+      'listicle': '📋',
+      'question': '❓',
+      'story': '📖',
+      'curiosity': '🔮',
+      'comparison': '⚖️',
+      'urgency': '⏰',
+      'personal': '👤'
+    };
+    
+    grid.innerHTML = this.myTemplates.map(t => `
+      <div class="my-template-card" data-id="${t.id}">
+        <div class="my-template-card-header">
+          <span class="my-template-card-name">${this.escapeHtml(t.name)}</span>
+          <span class="my-template-card-category">${categoryEmojis[t.category] || '📌'} ${t.category}</span>
+        </div>
+        <div class="my-template-card-text">${this.escapeHtml(t.template)}</div>
+        ${t.notes ? `<div class="my-template-card-notes">${this.escapeHtml(t.notes)}</div>` : ''}
+        <div class="my-template-card-actions">
+          <button class="btn-icon btn-use" data-id="${t.id}" title="Use this template">✨ Use</button>
+          <button class="btn-icon btn-edit" data-id="${t.id}" title="Edit template">✏️</button>
+          <button class="btn-icon btn-delete" data-id="${t.id}" title="Delete template">🗑️</button>
+        </div>
+      </div>
+    `).join('');
+    
+    // Add event listeners
+    grid.querySelectorAll('.btn-use').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.useMyTemplate(btn.dataset.id);
+      });
+    });
+    
+    grid.querySelectorAll('.btn-edit').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.editMyTemplate(btn.dataset.id);
+      });
+    });
+    
+    grid.querySelectorAll('.btn-delete').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.deleteMyTemplate(btn.dataset.id);
+      });
+    });
+    
+    // Clicking the card also uses the template
+    grid.querySelectorAll('.my-template-card').forEach(card => {
+      card.addEventListener('click', () => {
+        this.useMyTemplate(card.dataset.id);
+      });
+    });
+  }
+  
+  openMyTemplateModal(template = null) {
+    const modal = document.getElementById('my-template-modal');
+    const title = document.getElementById('my-template-modal-title');
+    const nameInput = document.getElementById('my-template-name');
+    const textInput = document.getElementById('my-template-text');
+    const categorySelect = document.getElementById('my-template-category');
+    const notesInput = document.getElementById('my-template-notes');
+    
+    if (!modal) return;
+    
+    // Reset form
+    if (template) {
+      // Editing existing template
+      this.editingTemplateId = template.id;
+      title.textContent = 'Edit Template';
+      nameInput.value = template.name;
+      textInput.value = template.template;
+      categorySelect.value = template.category;
+      notesInput.value = template.notes || '';
+    } else {
+      // Creating new template
+      this.editingTemplateId = null;
+      title.textContent = 'Create Template';
+      nameInput.value = '';
+      textInput.value = '';
+      categorySelect.value = 'general';
+      notesInput.value = '';
+    }
+    
+    this.updateMyTemplatePreview();
+    modal.classList.remove('hidden');
+    nameInput.focus();
+  }
+  
+  closeMyTemplateModal() {
+    const modal = document.getElementById('my-template-modal');
+    if (modal) {
+      modal.classList.add('hidden');
+      this.editingTemplateId = null;
+    }
+  }
+  
+  updateMyTemplatePreview() {
+    const textInput = document.getElementById('my-template-text');
+    const preview = document.getElementById('my-template-preview');
+    
+    if (!preview) return;
+    
+    const text = textInput?.value || '';
+    if (text.trim()) {
+      // Highlight placeholders
+      const highlighted = this.escapeHtml(text).replace(
+        /\[([^\]]+)\]/g, 
+        '<span style="color: #60a5fa; background: rgba(96, 165, 250, 0.2); padding: 0 4px; border-radius: 3px;">[$1]</span>'
+      );
+      preview.innerHTML = highlighted;
+    } else {
+      preview.textContent = '-';
+    }
+  }
+  
+  saveMyTemplate() {
+    const nameInput = document.getElementById('my-template-name');
+    const textInput = document.getElementById('my-template-text');
+    const categorySelect = document.getElementById('my-template-category');
+    const notesInput = document.getElementById('my-template-notes');
+    
+    const name = nameInput?.value?.trim();
+    const template = textInput?.value?.trim();
+    const category = categorySelect?.value || 'general';
+    const notes = notesInput?.value?.trim();
+    
+    // Validation
+    if (!name) {
+      this.toast('Please enter a template name', 'error');
+      nameInput?.focus();
+      return;
+    }
+    
+    if (!template) {
+      this.toast('Please enter a template', 'error');
+      textInput?.focus();
+      return;
+    }
+    
+    if (this.editingTemplateId) {
+      // Update existing template
+      const index = this.myTemplates.findIndex(t => t.id === this.editingTemplateId);
+      if (index !== -1) {
+        this.myTemplates[index] = {
+          ...this.myTemplates[index],
+          name,
+          template,
+          category,
+          notes,
+          updatedAt: Date.now()
+        };
+        this.toast('Template updated!', 'success');
+      }
+    } else {
+      // Create new template
+      const newTemplate = {
+        id: this.generateUUID(),
+        name,
+        template,
+        category,
+        notes,
+        createdAt: Date.now()
+      };
+      this.myTemplates.unshift(newTemplate);
+      this.toast('Template created!', 'success');
+      
+      // Achievement tracking
+      if (window.achievementTracker) {
+        window.achievementTracker.trackTemplateCreate(this.myTemplates.length);
+      }
+    }
+    
+    // Save to localStorage
+    localStorage.setItem('yta_my_templates', JSON.stringify(this.myTemplates));
+    
+    // Refresh UI
+    this.renderMyTemplates();
+    this.closeMyTemplateModal();
+  }
+  
+  useMyTemplate(id) {
+    const template = this.myTemplates.find(t => t.id === id);
+    if (!template) return;
+    
+    const input = document.getElementById('title-input');
+    if (!input) return;
+    
+    input.value = template.template;
+    document.getElementById('char-count').textContent = template.template.length;
+    input.focus();
+    
+    // Select the first placeholder for easy editing
+    const match = template.template.match(/\[([^\]]+)\]/);
+    if (match) {
+      const start = template.template.indexOf(match[0]);
+      const end = start + match[0].length;
+      input.setSelectionRange(start, end);
+    } else {
+      input.select();
+    }
+    
+    this.toast(`Using template: ${template.name}`, 'success');
+    
+    // Clear any existing draft since we're using a template
+    this.clearTitleDraft();
+    
+    // Track in undo stack
+    this.pushUndoState(template.template);
+    
+    // Update related UI
+    this.updateYouTubePreview();
+    this.updateHealthIndicator();
+  }
+  
+  editMyTemplate(id) {
+    const template = this.myTemplates.find(t => t.id === id);
+    if (!template) return;
+    
+    this.openMyTemplateModal(template);
+  }
+  
+  deleteMyTemplate(id) {
+    const template = this.myTemplates.find(t => t.id === id);
+    if (!template) return;
+    
+    if (!confirm(`Delete template "${template.name}"?`)) return;
+    
+    this.myTemplates = this.myTemplates.filter(t => t.id !== id);
+    localStorage.setItem('yta_my_templates', JSON.stringify(this.myTemplates));
+    
+    this.renderMyTemplates();
+    this.toast('Template deleted', 'info');
+  }
+  
+  exportMyTemplates() {
+    if (this.myTemplates.length === 0) {
+      this.toast('No templates to export', 'error');
+      return;
+    }
+    
+    const data = {
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      templates: this.myTemplates
+    };
+    
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `my-title-templates-${new Date().toISOString().split('T')[0]}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    
+    this.toast(`Exported ${this.myTemplates.length} templates`, 'success');
+  }
+  
+  importMyTemplates(event) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const data = JSON.parse(e.target.result);
+        
+        if (!data.templates || !Array.isArray(data.templates)) {
+          throw new Error('Invalid template file format');
+        }
+        
+        // Validate templates
+        const validTemplates = data.templates.filter(t => t.name && t.template);
+        
+        if (validTemplates.length === 0) {
+          this.toast('No valid templates found in file', 'error');
+          return;
+        }
+        
+        // Ask user how to import
+        const choice = confirm(
+          `Found ${validTemplates.length} templates.\n\n` +
+          `OK = Merge with existing templates\n` +
+          `Cancel = Replace all templates`
+        );
+        
+        if (choice) {
+          // Merge - add new templates, skip duplicates by name
+          const existingNames = new Set(this.myTemplates.map(t => t.name.toLowerCase()));
+          let added = 0;
+          
+          for (const t of validTemplates) {
+            if (!existingNames.has(t.name.toLowerCase())) {
+              this.myTemplates.push({
+                ...t,
+                id: t.id || this.generateUUID(),
+                createdAt: t.createdAt || Date.now()
+              });
+              added++;
+            }
+          }
+          
+          this.toast(`Added ${added} new templates (${validTemplates.length - added} duplicates skipped)`, 'success');
+        } else {
+          // Replace all
+          this.myTemplates = validTemplates.map(t => ({
+            ...t,
+            id: t.id || this.generateUUID(),
+            createdAt: t.createdAt || Date.now()
+          }));
+          
+          this.toast(`Imported ${validTemplates.length} templates (replaced existing)`, 'success');
+        }
+        
+        localStorage.setItem('yta_my_templates', JSON.stringify(this.myTemplates));
+        this.renderMyTemplates();
+        
+      } catch (err) {
+        console.error('Import error:', err);
+        this.toast('Failed to import templates: ' + err.message, 'error');
+      }
+    };
+    
+    reader.readAsText(file);
+    
+    // Reset file input
+    event.target.value = '';
+  }
+  
+  generateUUID() {
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+      const r = Math.random() * 16 | 0;
+      const v = c === 'x' ? r : (r & 0x3 | 0x8);
+      return v.toString(16);
     });
   }
 
@@ -20715,6 +21184,11 @@ window.addEventListener('appinstalled', () => {
     { id: 'tournament_5', name: 'Tournament Regular', desc: 'Complete 5 tournaments', icon: '🎖️', points: 40, rarity: 'uncommon', category: 'tournaments', check: (d) => d.tournamentsCompleted >= 5 },
     { id: 'tournament_large', name: 'Battle Royale', desc: 'Run a tournament with 8+ titles', icon: '⚔️', points: 25, rarity: 'rare', category: 'tournaments', check: (d) => d.largeTournaments >= 1 },
     
+    // Template achievements
+    { id: 'template_creator', name: 'Template Creator', desc: 'Create your first custom template', icon: '🗂️', points: 15, rarity: 'common', category: 'explorer', check: (d) => d.templatesCreated >= 1 },
+    { id: 'template_collector', name: 'Template Collector', desc: 'Create 5 custom templates', icon: '📁', points: 30, rarity: 'uncommon', category: 'explorer', check: (d) => (d.totalTemplates || 0) >= 5 },
+    { id: 'template_master', name: 'Template Master', desc: 'Create 10 custom templates', icon: '🏛️', points: 50, rarity: 'rare', category: 'explorer', check: (d) => (d.totalTemplates || 0) >= 10 },
+    
     // Special achievements
     { id: 'night_owl', name: 'Night Owl', desc: 'Score a title between midnight and 5am', icon: '🦉', points: 20, rarity: 'uncommon', category: 'special', check: (d) => d.nightOwl >= 1 },
     { id: 'early_bird', name: 'Early Bird', desc: 'Score a title between 5am and 7am', icon: '🐦', points: 20, rarity: 'uncommon', category: 'special', check: (d) => d.earlyBird >= 1 },
@@ -21159,6 +21633,15 @@ window.addEventListener('appinstalled', () => {
     trackMarketScout: function() {
       achievementData.stats.marketScoutUsed++;
       sessionFeatures.add('market_scout');
+      achievementData.stats.featuresUsedInSession = sessionFeatures.size;
+      saveData();
+      checkAchievements();
+    },
+    
+    trackTemplateCreate: function(totalTemplates) {
+      achievementData.stats.templatesCreated = (achievementData.stats.templatesCreated || 0) + 1;
+      achievementData.stats.totalTemplates = totalTemplates;
+      sessionFeatures.add('templates');
       achievementData.stats.featuresUsedInSession = sessionFeatures.size;
       saveData();
       checkAchievements();

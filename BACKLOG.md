@@ -145,6 +145,25 @@
 - ✅ Mobile responsive 3-column → 1-column grid
 - Priority: MEDIUM — **DONE**
 
+## ✅ My Custom Templates (COMPLETED 2026-01-31)
+- ✅ New collapsible "🗂️ My Templates" section in Scorer tab (above built-in templates)
+- ✅ Create custom title templates with [PLACEHOLDER] syntax
+- ✅ Template name, category, and optional notes
+- ✅ 9 categories: General, How-To, Listicle, Question, Story, Curiosity, Comparison, Urgency, Personal
+- ✅ Click template card to use → loads into scorer with first placeholder auto-selected
+- ✅ Edit and delete individual templates
+- ✅ Export templates as JSON for sharing/backup
+- ✅ Import templates from JSON (merge or replace modes)
+- ✅ Included in full app backup/restore system
+- ✅ Live preview with highlighted placeholders in editor
+- ✅ Persistent collapse state
+- ✅ Template count stats display
+- ✅ 3 new achievements: Template Creator (1 template), Template Collector (5 templates), Template Master (10 templates)
+- ✅ Command Palette integration: "My Custom Templates", "Create New Template", "Export My Templates", "Import Templates"
+- ✅ Mobile responsive design
+- ✅ Dark mode support
+- Priority: MEDIUM — **DONE**
+
 ## Feature Ideas
 - ✅ Export titles to CSV
 - ✅ Dark/light mode toggle
