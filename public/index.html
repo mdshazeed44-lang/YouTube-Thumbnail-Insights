@@ -3244,6 +3244,69 @@
               </div>
             </div>
 
+            <!-- Niche Score Benchmarks -->
+            <div id="niche-benchmarks-section" class="niche-benchmarks-section collapsible-section hidden">
+              <div class="niche-benchmarks-header section-header" id="niche-benchmarks-toggle">
+                <div class="header-left">
+                  <span class="section-icon">📊</span>
+                  <h4>Niche Benchmarks</h4>
+                  <span class="section-subtitle">How does your score compare to different niches?</span>
+                </div>
+                <div class="header-right">
+                  <span class="collapse-icon">▼</span>
+                </div>
+              </div>
+              <div id="niche-benchmarks-body" class="section-body">
+                <div id="niche-benchmarks-loading" class="benchmark-loading hidden">
+                  <div class="loading-spinner"></div>
+                  <span>Calculating benchmarks across YouTube niches...</span>
+                </div>
+                <div id="niche-benchmarks-content" class="niche-benchmarks-content">
+                  <!-- Niche Selector -->
+                  <div class="niche-selector-row">
+                    <label for="niche-selector">Your Niche:</label>
+                    <select id="niche-selector" class="niche-dropdown">
+                      <option value="">Select your niche...</option>
+                    </select>
+                  </div>
+                  
+                  <!-- User Context (personalized feedback) -->
+                  <div id="niche-user-context" class="niche-user-context hidden"></div>
+                  
+                  <!-- Insights -->
+                  <div id="niche-benchmarks-insights" class="niche-benchmarks-insights hidden"></div>
+                  
+                  <!-- Benchmarks Comparison Table -->
+                  <div class="benchmarks-table-container">
+                    <h5 class="table-title">📈 Score Benchmarks by Category</h5>
+                    <p class="table-subtitle">See where your score would rank across different YouTube niches</p>
+                    <div class="table-scroll">
+                      <table class="benchmarks-table">
+                        <thead>
+                          <tr>
+                            <th>Niche</th>
+                            <th title="50th percentile - median score">Median</th>
+                            <th title="75th percentile - top quarter">Top 25%</th>
+                            <th title="90th percentile - elite tier">Top 10%</th>
+                            <th>Your Score</th>
+                          </tr>
+                        </thead>
+                        <tbody id="niche-benchmarks-table">
+                          <!-- Populated dynamically -->
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                  
+                  <!-- Educational Footer -->
+                  <div class="benchmarks-footer">
+                    <span class="note-icon">💡</span>
+                    <span class="note-text">Different niches have different title conventions. A score of 70 might be excellent for Education but average for Gaming. Select your niche to get personalized context!</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
             <!-- Controlled Title Lab -->
             <div id="title-lab-section" class="title-lab-section collapsible-section hidden">
               <div class="title-lab-header section-header" onclick="app.toggleSection('title-lab-body')">

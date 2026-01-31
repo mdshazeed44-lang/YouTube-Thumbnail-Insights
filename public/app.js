@@ -4658,6 +4658,9 @@ ${tips}
     // Setup content safety scanner
     this.initContentSafety();
     
+    // Setup niche benchmarks
+    this.initNicheBenchmarks();
+    
     // Setup controlled title lab
     this.initTitleLab();
     
@@ -8350,6 +8353,9 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
       // Fetch and display Content Safety Scanner
       this.fetchContentSafety(title);
       
+      // Fetch and display Niche Score Benchmarks
+      this.fetchNicheBenchmarks(data.total);
+      
       // Show Market Scout section (user can click to scout)
       const marketScoutSection = document.getElementById('market-scout-section');
       if (marketScoutSection) marketScoutSection.classList.remove('hidden');
@@ -10531,6 +10537,259 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
             } else {
               this.toast('Enter a title first to scan for safety', 'info');
             }
+          }
+        }
+      });
+    }
+  }
+
+  // ==========================================
+  // Niche Score Benchmarks
+  // ==========================================
+  async fetchNicheBenchmarks(score) {
+    const section = document.getElementById('niche-benchmarks-section');
+    if (!section || typeof score !== 'number') return;
+    
+    const loading = document.getElementById('niche-benchmarks-loading');
+    const content = document.getElementById('niche-benchmarks-content');
+    
+    try {
+      section.classList.remove('hidden');
+      loading?.classList.remove('hidden');
+      content?.classList.add('hidden');
+      
+      // Get user's preferred niche from localStorage
+      const userNiche = localStorage.getItem('yta_preferred_niche') || '';
+      
+      const res = await fetch('/api/niche-benchmarks', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userScore: score, userNiche })
+      });
+      
+      const data = await res.json();
+      
+      if (data.error) {
+        section.classList.add('hidden');
+        return;
+      }
+      
+      this.lastBenchmarkData = data;
+      this.renderNicheBenchmarks(data);
+      
+      loading?.classList.add('hidden');
+      content?.classList.remove('hidden');
+      
+      // Track achievement
+      if (typeof this.trackAchievement === 'function') {
+        this.trackAchievement('niche_benchmarks_view');
+      }
+      
+    } catch (e) {
+      console.error('Niche benchmarks failed:', e);
+      section.classList.add('hidden');
+    }
+  }
+  
+  renderNicheBenchmarks(data) {
+    if (!data) return;
+    
+    // Render niche selector
+    const selector = document.getElementById('niche-selector');
+    if (selector) {
+      const currentNiche = localStorage.getItem('yta_preferred_niche') || '';
+      selector.innerHTML = `
+        <option value="">Select your niche...</option>
+        ${data.benchmarks.map(b => `
+          <option value="${b.categoryId}" ${b.categoryId === currentNiche ? 'selected' : ''}>
+            ${b.emoji} ${b.categoryName}
+          </option>
+        `).join('')}
+      `;
+    }
+    
+    // Render user context if niche selected
+    const contextSection = document.getElementById('niche-user-context');
+    if (contextSection && data.userContext) {
+      const ctx = data.userContext;
+      contextSection.innerHTML = `
+        <div class="niche-context-card ${ctx.contextClass}">
+          <div class="context-header">
+            <span class="context-niche">${ctx.niche.emoji} ${ctx.niche.name}</span>
+            <span class="context-score">${ctx.score}</span>
+          </div>
+          
+          <div class="percentile-gauge">
+            <div class="gauge-track">
+              <div class="gauge-fill" style="width: ${Math.min(100, (ctx.score / ctx.thresholds.top10) * 90)}%"></div>
+              <div class="gauge-marker p50" style="left: ${(ctx.thresholds.median / ctx.thresholds.top10) * 90}%" title="Median: ${ctx.thresholds.median}"></div>
+              <div class="gauge-marker p75" style="left: ${(ctx.thresholds.top25 / ctx.thresholds.top10) * 90}%" title="Top 25%: ${ctx.thresholds.top25}"></div>
+              <div class="gauge-marker p90" style="left: 90%" title="Top 10%: ${ctx.thresholds.top10}"></div>
+              <div class="gauge-score-marker" style="left: ${Math.min(95, (ctx.score / ctx.thresholds.top10) * 90)}%"></div>
+            </div>
+            <div class="gauge-labels">
+              <span>0</span>
+              <span>Median (${ctx.thresholds.median})</span>
+              <span>Top 25% (${ctx.thresholds.top25})</span>
+              <span>Top 10% (${ctx.thresholds.top10})</span>
+            </div>
+          </div>
+          
+          <div class="context-message">
+            <span class="context-badge ${ctx.contextClass}">
+              ${ctx.contextClass === 'excellent' ? '🏆 Top 10%' :
+                ctx.contextClass === 'great' ? '⭐ Top 25%' :
+                ctx.contextClass === 'good' ? '✓ Above Average' :
+                ctx.contextClass === 'average' ? '📊 Average' : '📈 Room to Grow'}
+            </span>
+            <p>${ctx.contextMessage}</p>
+          </div>
+          
+          ${ctx.pointsNeeded.toTop10 > 0 ? `
+            <div class="points-needed">
+              ${ctx.pointsNeeded.toTop50 > 0 ? `<span class="need-item">+${ctx.pointsNeeded.toTop50} to reach top 50%</span>` : ''}
+              ${ctx.pointsNeeded.toTop25 > 0 ? `<span class="need-item">+${ctx.pointsNeeded.toTop25} to reach top 25%</span>` : ''}
+              ${ctx.pointsNeeded.toTop10 > 0 ? `<span class="need-item highlight">+${ctx.pointsNeeded.toTop10} to reach top 10%</span>` : ''}
+            </div>
+          ` : ''}
+          
+          <div class="niche-patterns">
+            <span class="patterns-label">Top patterns in ${ctx.niche.name}:</span>
+            <div class="pattern-tags">
+              ${ctx.topPatterns.map(p => `<span class="pattern-tag">${p}</span>`).join('')}
+            </div>
+          </div>
+        </div>
+      `;
+      contextSection.classList.remove('hidden');
+    } else if (contextSection) {
+      contextSection.innerHTML = `
+        <div class="niche-empty-state">
+          <p>👆 Select your niche above to see how your score compares!</p>
+        </div>
+      `;
+      contextSection.classList.remove('hidden');
+    }
+    
+    // Render benchmarks comparison table
+    const tableBody = document.getElementById('niche-benchmarks-table');
+    let beatBenchmark = false;
+    if (tableBody) {
+      const userScore = data.userScore;
+      tableBody.innerHTML = data.benchmarks.map(b => {
+        const position = userScore >= b.percentiles.p90 ? 'top10' :
+                        userScore >= b.percentiles.p75 ? 'top25' :
+                        userScore >= b.percentiles.p50 ? 'top50' : 'below';
+        
+        // Track if user beat 75th percentile in any niche
+        if (position === 'top10' || position === 'top25') {
+          beatBenchmark = true;
+        }
+        
+        return `
+          <tr class="${position === 'top10' || position === 'top25' ? 'highlight-row' : ''}">
+            <td class="niche-name">${b.emoji} ${b.categoryName}</td>
+            <td class="benchmark-val">${b.percentiles.p50}</td>
+            <td class="benchmark-val">${b.percentiles.p75}</td>
+            <td class="benchmark-val">${b.percentiles.p90}</td>
+            <td class="your-position ${position}">
+              ${position === 'top10' ? '🏆 Top 10%' :
+                position === 'top25' ? '⭐ Top 25%' :
+                position === 'top50' ? '✓ Top 50%' : '📈 Below'}
+            </td>
+          </tr>
+        `;
+      }).join('');
+      
+      // Track achievement if user beat 75th percentile
+      if (beatBenchmark && typeof this.trackAchievement === 'function') {
+        this.trackAchievement('benchmarkBeaten', 1);
+      }
+    }
+    
+    // Render insights
+    const insightsEl = document.getElementById('niche-benchmarks-insights');
+    if (insightsEl && data.insights && data.insights.length > 0) {
+      insightsEl.innerHTML = data.insights.map(insight => `
+        <div class="benchmark-insight">
+          <span class="insight-icon">${insight.icon}</span>
+          <span class="insight-text">${insight.text}</span>
+        </div>
+      `).join('');
+      insightsEl.classList.remove('hidden');
+    } else if (insightsEl) {
+      insightsEl.classList.add('hidden');
+    }
+  }
+  
+  initNicheBenchmarks() {
+    // Listen for niche selector changes
+    const selector = document.getElementById('niche-selector');
+    if (selector) {
+      selector.addEventListener('change', async (e) => {
+        const niche = e.target.value;
+        localStorage.setItem('yta_preferred_niche', niche);
+        
+        // Re-fetch with new niche
+        if (this.lastScoreResult && typeof this.lastScoreResult.total === 'number') {
+          await this.fetchNicheBenchmarks(this.lastScoreResult.total);
+        }
+      });
+    }
+    
+    // Toggle section collapse
+    const toggle = document.getElementById('niche-benchmarks-toggle');
+    const content = document.getElementById('niche-benchmarks-body');
+    if (toggle && content) {
+      // Restore collapse state
+      const collapsed = localStorage.getItem('yta_niche_benchmarks_collapsed') === 'true';
+      if (collapsed) {
+        content.classList.add('collapsed');
+        toggle.classList.add('collapsed');
+      }
+      
+      toggle.addEventListener('click', () => {
+        const isCollapsed = content.classList.toggle('collapsed');
+        toggle.classList.toggle('collapsed', isCollapsed);
+        localStorage.setItem('yta_niche_benchmarks_collapsed', isCollapsed);
+      });
+    }
+    
+    // Add to command palette
+    if (this.commands) {
+      this.commands.push({
+        id: 'niche-benchmarks',
+        name: 'Niche Benchmarks',
+        desc: 'See how your score compares to different niches',
+        icon: '📊',
+        category: 'Quick Tools',
+        action: () => {
+          this.switchTab('scorer');
+          const section = document.getElementById('niche-benchmarks-section');
+          if (section) {
+            section.classList.remove('hidden');
+            section.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            
+            // Fetch if we have a score
+            if (this.lastScoreResult && typeof this.lastScoreResult.total === 'number') {
+              this.fetchNicheBenchmarks(this.lastScoreResult.total);
+            }
+          }
+        }
+      });
+      
+      this.commands.push({
+        id: 'set-niche',
+        name: 'Set My Niche',
+        desc: 'Set your preferred content niche for benchmarks',
+        icon: '🎯',
+        category: 'Quick Tools',
+        action: () => {
+          this.switchTab('scorer');
+          const selector = document.getElementById('niche-selector');
+          if (selector) {
+            selector.focus();
+            selector.scrollIntoView({ behavior: 'smooth', block: 'center' });
           }
         }
       });
@@ -36054,6 +36313,7 @@ https://github.com/youtube-title-analyzer
     { id: 'inspiration_seeker', name: 'Inspiration Seeker', desc: 'Review 25 titles in Random Inspiration mode', icon: '🎲', points: 25, rarity: 'uncommon', category: 'explorer', check: (d) => (d.inspirationReviewed || 0) >= 25 },
     { id: 'opportunity_seeker', name: 'Opportunity Seeker', desc: 'Act on 5 trending opportunities', icon: '🎯', points: 30, rarity: 'uncommon', category: 'explorer', check: (d) => (d.opportunitiesUsed || 0) >= 5 },
     { id: 'data_analyst', name: 'Data Analyst', desc: 'Export trending data 3 times', icon: '📊', points: 20, rarity: 'uncommon', category: 'explorer', check: (d) => (d.trendingExports || 0) >= 3 },
+    { id: 'benchmark_beater', name: 'Benchmark Beater', desc: 'Score above 75th percentile in any niche', icon: '📈', points: 25, rarity: 'uncommon', category: 'explorer', check: (d) => (d.benchmarkBeaten || 0) >= 1 },
     
     // Challenge achievements
     { id: 'challenge_first', name: 'Challenger', desc: 'Complete your first daily challenge', icon: '🎯', points: 15, rarity: 'common', category: 'challenges', check: (d) => d.challengesCompleted >= 1 },

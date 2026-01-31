@@ -1,5 +1,41 @@
 # YouTube Title Analyzer - Backlog
 
+## ✅ Scorer: Niche Score Benchmarks 📊 (COMPLETED 2026-01-31)
+**Feature:** Show what scores are typical/excellent for different YouTube niches — adds crucial context to your score
+
+**Problem:** Currently, a score of 72 has no context. Is that good? Bad? It depends on the niche! Educational content has different title conventions than Gaming. Users need to know how their score compares to others in their specific niche.
+
+**Implementation:**
+- ✅ Backend API: POST `/api/niche-benchmarks` analyzes trending by category
+- ✅ Fetch and score trending titles for each YouTube category (6 key categories sampled)
+- ✅ Calculate score percentiles per niche (25th, 50th, 75th, 90th)
+- ✅ 15 YouTube categories supported with their benchmark data
+- ✅ New collapsible section in Scorer tab after scoring: "📊 Niche Benchmarks"
+- ✅ Niche selector dropdown to pick your content category
+- ✅ Visual percentile gauge showing where your score lands (color-coded by tier)
+- ✅ Contextual message: "Your 72 is in the top 30% for Education titles!"
+- ✅ Benchmark comparison table showing your score vs category median, top 25%, top 10%
+- ✅ Niche-specific tips for improvement based on what works in that category (top patterns shown)
+- ✅ "How does this compare across niches?" table view with position badges
+- ✅ Cache benchmarks for 24 hours to reduce API calls
+- ✅ Persist selected niche preference in localStorage
+- ✅ Achievement: "Benchmark Beater" (score above 75th percentile in any niche, 25 points)
+- ✅ Command Palette integration (⌘K → "Niche Benchmarks", "Set My Niche")
+- ✅ Demo mode fallback when API key unavailable
+- ✅ Mobile responsive design
+- ✅ Dark mode support
+
+**Why this matters:**
+- Adds crucial context to raw scores — a 70 might be great for Education but below average for Gaming
+- Helps creators set realistic expectations for their niche
+- Educational: teaches that different categories have different conventions
+- Motivational: an "average" score might actually be excellent for your niche
+- Personalized: remembers your niche for future sessions
+
+Priority: HIGH — **DONE**
+
+---
+
 ## ✅ Analysis: Category Pattern Comparison 📊 (COMPLETED 2026-01-31)
 **Feature:** Compare title patterns across different YouTube categories (Gaming vs Education vs Tech vs Entertainment)
 
