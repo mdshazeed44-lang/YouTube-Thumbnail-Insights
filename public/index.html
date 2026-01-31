@@ -5130,6 +5130,88 @@
           </div>
         </div>
 
+        <!-- Personal Vocabulary Dashboard -->
+        <div class="vocabulary-dashboard" id="vocabulary-dashboard">
+          <div class="vocabulary-header" id="vocabulary-header-toggle">
+            <div class="vocabulary-title-row">
+              <span class="vocabulary-icon">📖</span>
+              <span class="vocabulary-title">Personal Vocabulary Dashboard</span>
+              <span class="vocabulary-badge" id="vocabulary-badge">0 words</span>
+            </div>
+            <span class="vocabulary-toggle-arrow">▼</span>
+          </div>
+          
+          <div id="vocabulary-content" class="vocabulary-content hidden">
+            <p class="vocabulary-intro">Track your word usage across scored titles. Identify overused words, discover fresh vocabulary, and expand your power word repertoire.</p>
+            
+            <div class="vocabulary-requirements" id="vocabulary-requirements">
+              <span class="req-icon">📝</span>
+              <span>Score at least 5 titles to see your vocabulary analysis</span>
+            </div>
+            
+            <div class="vocabulary-main hidden" id="vocabulary-main">
+              <!-- Stats Overview -->
+              <div class="vocabulary-stats-grid">
+                <div class="vocab-stat-card">
+                  <span class="vocab-stat-value" id="vocab-unique-words">0</span>
+                  <span class="vocab-stat-label">Unique Words</span>
+                </div>
+                <div class="vocab-stat-card">
+                  <span class="vocab-stat-value" id="vocab-total-titles">0</span>
+                  <span class="vocab-stat-label">Titles Analyzed</span>
+                </div>
+                <div class="vocab-stat-card diversity-card">
+                  <span class="vocab-stat-value" id="vocab-diversity">0</span>
+                  <span class="vocab-stat-label">Diversity Score</span>
+                </div>
+              </div>
+              
+              <!-- Insights -->
+              <div class="vocabulary-insights" id="vocabulary-insights"></div>
+              
+              <!-- Word Frequency Cloud -->
+              <div class="vocabulary-section">
+                <h4 class="vocab-section-title">
+                  <span>📊 Your Most Used Words</span>
+                  <span class="vocab-section-hint">Click to filter or avoid</span>
+                </h4>
+                <div class="vocabulary-word-cloud" id="vocabulary-word-cloud"></div>
+              </div>
+              
+              <!-- Overused Words Warning -->
+              <div class="vocabulary-section overused-section hidden" id="overused-section">
+                <h4 class="vocab-section-title overused-title">
+                  <span>⚠️ Overused Words</span>
+                  <span class="vocab-section-hint">Consider varying these</span>
+                </h4>
+                <div class="overused-words-list" id="overused-words-list"></div>
+              </div>
+              
+              <!-- Power Word Categories -->
+              <div class="vocabulary-section">
+                <h4 class="vocab-section-title">
+                  <span>💪 Power Word Usage</span>
+                  <span class="vocab-section-hint">By category</span>
+                </h4>
+                <div class="power-word-categories" id="power-word-categories"></div>
+              </div>
+              
+              <!-- Suggested Power Words -->
+              <div class="vocabulary-section">
+                <h4 class="vocab-section-title">
+                  <span>✨ Expand Your Vocabulary</span>
+                  <span class="vocab-section-hint">Power words you haven't tried</span>
+                </h4>
+                <div class="vocabulary-suggestions" id="vocabulary-suggestions"></div>
+              </div>
+            </div>
+            
+            <div class="vocabulary-footer">
+              <button class="btn secondary" id="refresh-vocabulary">🔄 Refresh Analysis</button>
+            </div>
+          </div>
+        </div>
+
         <!-- Pre-Flight Checklist -->
         <div class="preflight-checklist" id="preflight-checklist">
           <div class="preflight-header" id="preflight-header-toggle">

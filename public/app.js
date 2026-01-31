@@ -1656,6 +1656,7 @@ ${tips}
       { id: 'action-tournament', name: 'Title Tournament', desc: 'Battle Royale: find the best title through bracket competition', icon: '🏆', category: 'Actions', action: () => { this.switchTab('scorer'); this.showTournamentModal(); } },
       { id: 'action-tournament-history', name: 'Tournament History', desc: 'View past tournament results and champions', icon: '📜', category: 'Actions', action: () => { this.switchTab('scorer'); document.getElementById('tournament-history-panel')?.scrollIntoView({ behavior: 'smooth' }); const content = document.getElementById('tournament-history-content'); if (content?.classList.contains('hidden')) { document.getElementById('tournament-history-header-toggle')?.click(); } } },
       { id: 'action-tournament-export', name: 'Export Tournament History', desc: 'Export all tournaments as Markdown', icon: '📥', category: 'Actions', action: () => this.exportAllTournamentHistory() },
+      { id: 'action-vocabulary-dashboard', name: 'Personal Vocabulary Dashboard', desc: 'Track your word usage and discover fresh vocabulary', icon: '📖', category: 'Actions', action: () => { this.switchTab('scorer'); document.getElementById('vocabulary-dashboard')?.scrollIntoView({ behavior: 'smooth' }); const content = document.getElementById('vocabulary-content'); if (content?.classList.contains('hidden')) { document.getElementById('vocabulary-header-toggle')?.click(); } this.loadVocabularyDashboard(); } },
       { id: 'action-keyword-discovery', name: 'Keyword Discovery', desc: 'Find what people actually search on YouTube', icon: '🔍', category: 'Actions', action: () => this.openKeywordDiscovery() },
       { id: 'action-poll-generator', name: 'Audience Poll Generator', desc: 'Generate polls to get audience feedback on title options', icon: '📊', category: 'Actions', action: () => { this.switchTab('scorer'); this.scrollToSection('poll-generator-section'); document.getElementById('poll-generator-section')?.classList.add('expanded'); document.getElementById('poll-generator-content')?.classList.remove('hidden'); } },
       { id: 'action-copy-analysis', name: 'Copy with Analysis', desc: 'Copy title with full analysis to clipboard (score, patterns, strengths)', icon: '📋✨', category: 'Actions', action: () => { this.switchTab('scorer'); setTimeout(() => this.copyWithAnalysis(), 100); } },
@@ -3568,6 +3569,9 @@ ${tips}
     
     // Tournament History
     this.setupTournamentHistory();
+    
+    // Personal Vocabulary Dashboard
+    this.setupVocabularyDashboard();
     
     // A/B Test Significance Calculator
     this.setupABSignificanceCalculator();
@@ -23347,6 +23351,262 @@ Scored with YouTube Title Analyzer`;
     }
     
     return insights.slice(0, 6);
+  }
+
+  // ============================================
+  // PERSONAL VOCABULARY DASHBOARD
+  // ============================================
+
+  setupVocabularyDashboard() {
+    const panel = document.getElementById('vocabulary-dashboard');
+    const headerToggle = document.getElementById('vocabulary-header-toggle');
+    const content = document.getElementById('vocabulary-content');
+    const refreshBtn = document.getElementById('refresh-vocabulary');
+    
+    // Collapse state from localStorage
+    const isCollapsed = localStorage.getItem('yta_vocabulary_collapsed') !== 'false';
+    if (!isCollapsed) {
+      content?.classList.remove('hidden');
+      panel?.classList.add('expanded');
+    }
+    
+    // Toggle panel
+    headerToggle?.addEventListener('click', () => {
+      content?.classList.toggle('hidden');
+      panel?.classList.toggle('expanded');
+      localStorage.setItem('yta_vocabulary_collapsed', content?.classList.contains('hidden'));
+      
+      // Load data when expanded
+      if (!content?.classList.contains('hidden')) {
+        this.loadVocabularyDashboard();
+      }
+    });
+    
+    // Refresh button
+    refreshBtn?.addEventListener('click', () => this.loadVocabularyDashboard());
+    
+    // Register command palette commands
+    if (window.commandPaletteCommands) {
+      window.commandPaletteCommands.push({
+        id: 'vocabulary-dashboard',
+        title: 'Personal Vocabulary Dashboard',
+        category: 'Quick Tools',
+        shortcut: null,
+        action: () => {
+          window.app?.switchTab('scorer');
+          document.getElementById('vocabulary-dashboard')?.classList.add('expanded');
+          document.getElementById('vocabulary-content')?.classList.remove('hidden');
+          setTimeout(() => {
+            document.getElementById('vocabulary-dashboard')?.scrollIntoView({ behavior: 'smooth' });
+            this.loadVocabularyDashboard();
+          }, 100);
+        }
+      });
+    }
+  }
+  
+  async loadVocabularyDashboard() {
+    const history = JSON.parse(localStorage.getItem('yta_score_history') || '[]');
+    const titles = history.map(h => h.title).filter(Boolean);
+    
+    const badge = document.getElementById('vocabulary-badge');
+    const requirements = document.getElementById('vocabulary-requirements');
+    const mainContent = document.getElementById('vocabulary-main');
+    
+    // Check minimum titles
+    if (titles.length < 5) {
+      requirements?.classList.remove('hidden');
+      mainContent?.classList.add('hidden');
+      badge.textContent = `${titles.length}/5 titles`;
+      return;
+    }
+    
+    requirements?.classList.add('hidden');
+    mainContent?.classList.remove('hidden');
+    
+    try {
+      const response = await fetch('/api/vocabulary-dashboard', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ titles })
+      });
+      
+      if (!response.ok) throw new Error('Failed to analyze vocabulary');
+      
+      const data = await response.json();
+      this.renderVocabularyDashboard(data);
+      
+    } catch (error) {
+      console.error('Vocabulary dashboard error:', error);
+      if (window.showToast) {
+        window.showToast('Failed to load vocabulary analysis', 'error');
+      }
+    }
+  }
+  
+  renderVocabularyDashboard(data) {
+    // Update badge
+    const badge = document.getElementById('vocabulary-badge');
+    badge.textContent = `${data.uniqueWords} words`;
+    
+    // Update stats
+    document.getElementById('vocab-unique-words').textContent = data.uniqueWords;
+    document.getElementById('vocab-total-titles').textContent = data.totalTitles;
+    document.getElementById('vocab-diversity').textContent = data.diversityScore;
+    
+    // Color diversity score
+    const diversityCard = document.querySelector('.diversity-card .vocab-stat-value');
+    if (diversityCard) {
+      if (data.diversityScore >= 70) {
+        diversityCard.style.color = '#22c55e';
+      } else if (data.diversityScore >= 40) {
+        diversityCard.style.color = '#f59e0b';
+      } else {
+        diversityCard.style.color = '#ef4444';
+      }
+    }
+    
+    // Render insights
+    const insightsContainer = document.getElementById('vocabulary-insights');
+    if (insightsContainer && data.insights) {
+      insightsContainer.innerHTML = data.insights.map(insight => `
+        <div class="vocab-insight insight-${insight.type}">
+          <span class="vocab-insight-icon">${insight.icon}</span>
+          <span class="vocab-insight-text">${insight.text}</span>
+        </div>
+      `).join('');
+    }
+    
+    // Render word cloud
+    const wordCloud = document.getElementById('vocabulary-word-cloud');
+    if (wordCloud && data.wordFrequency) {
+      const maxCount = Math.max(...data.wordFrequency.map(w => w.count));
+      
+      wordCloud.innerHTML = data.wordFrequency.slice(0, 30).map(word => {
+        const sizeClass = this.getWordCloudSize(word.count, maxCount);
+        const typeClass = word.isPowerWord ? 'power-word' : word.isHook ? 'hook-word' : 'regular-word';
+        
+        return `
+          <span class="word-cloud-item ${sizeClass} ${typeClass}" 
+                title="${word.percentage}% of titles (${word.count}x)"
+                data-word="${this.escapeHtml(word.word)}">
+            ${this.escapeHtml(word.word)}
+            <span class="word-count-badge">${word.count}</span>
+          </span>
+        `;
+      }).join('');
+      
+      // Click to use word
+      wordCloud.querySelectorAll('.word-cloud-item').forEach(item => {
+        item.addEventListener('click', () => {
+          const word = item.dataset.word;
+          const titleInput = document.getElementById('title-input');
+          if (titleInput) {
+            const current = titleInput.value.trim();
+            titleInput.value = current ? `${current} ${word}` : word;
+            titleInput.focus();
+            if (window.showToast) window.showToast(`Added "${word}" to title`, 'success');
+          }
+        });
+      });
+    }
+    
+    // Render overused words
+    const overusedSection = document.getElementById('overused-section');
+    const overusedList = document.getElementById('overused-words-list');
+    if (overusedSection && overusedList && data.overusedWords && data.overusedWords.length > 0) {
+      overusedSection.classList.remove('hidden');
+      
+      overusedList.innerHTML = data.overusedWords.map(word => `
+        <div class="overused-word-item">
+          <div class="overused-word-main">
+            <span class="overused-word">${this.escapeHtml(word.word)}</span>
+            <span class="overused-count">${word.percentage}% of titles</span>
+          </div>
+          ${word.suggestion ? `
+            <div class="overused-synonyms">
+              <span class="synonym-label">Try instead:</span>
+              ${word.suggestion.map(syn => `
+                <span class="synonym-item" data-word="${this.escapeHtml(syn)}">${this.escapeHtml(syn)}</span>
+              `).join('')}
+            </div>
+          ` : ''}
+        </div>
+      `).join('');
+      
+      // Click to use synonym
+      overusedList.querySelectorAll('.synonym-item').forEach(item => {
+        item.addEventListener('click', () => {
+          const word = item.dataset.word;
+          const titleInput = document.getElementById('title-input');
+          if (titleInput) {
+            titleInput.value += ` ${word}`;
+            titleInput.focus();
+            if (window.showToast) window.showToast(`Added "${word}"`, 'success');
+          }
+        });
+      });
+    } else {
+      overusedSection?.classList.add('hidden');
+    }
+    
+    // Render power word categories
+    const categoriesContainer = document.getElementById('power-word-categories');
+    if (categoriesContainer && data.categoryBreakdown) {
+      categoriesContainer.innerHTML = Object.entries(data.categoryBreakdown).map(([category, info]) => `
+        <div class="power-category-card">
+          <div class="power-category-header">
+            <span class="power-category-name">${category}</span>
+            <span class="power-category-pct">${info.percentage}%</span>
+          </div>
+          <div class="power-category-bar">
+            <div class="power-category-fill ${category}" style="width: ${info.percentage}%"></div>
+          </div>
+          <div class="power-category-words">
+            ${info.topWords.slice(0, 3).map(w => `<span class="power-cat-word">${this.escapeHtml(w)}</span>`).join('')}
+            ${info.wordsUsed === 0 ? '<span class="power-cat-word" style="opacity: 0.5">none yet</span>' : ''}
+          </div>
+        </div>
+      `).join('');
+    }
+    
+    // Render suggestions
+    const suggestionsContainer = document.getElementById('vocabulary-suggestions');
+    if (suggestionsContainer && data.underusedPowerWords) {
+      suggestionsContainer.innerHTML = data.underusedPowerWords.map(suggestion => `
+        <div class="vocab-suggestion-card" data-word="${this.escapeHtml(suggestion.word)}">
+          <div class="suggestion-word-row">
+            <span class="suggestion-word">${this.escapeHtml(suggestion.word)}</span>
+            <span class="suggestion-category ${suggestion.category}">${suggestion.category}</span>
+          </div>
+          <div class="suggestion-reason">${suggestion.reason}</div>
+          <div class="suggestion-example">${suggestion.example}</div>
+        </div>
+      `).join('');
+      
+      // Click to use suggestion
+      suggestionsContainer.querySelectorAll('.vocab-suggestion-card').forEach(card => {
+        card.addEventListener('click', () => {
+          const word = card.dataset.word;
+          const titleInput = document.getElementById('title-input');
+          if (titleInput) {
+            const upper = word.toUpperCase();
+            titleInput.value = titleInput.value ? `${titleInput.value} ${upper}` : upper;
+            titleInput.focus();
+            if (window.showToast) window.showToast(`Added "${upper}" to title`, 'success');
+          }
+        });
+      });
+    }
+  }
+  
+  getWordCloudSize(count, maxCount) {
+    const ratio = count / maxCount;
+    if (ratio >= 0.8) return 'size-5';
+    if (ratio >= 0.6) return 'size-4';
+    if (ratio >= 0.4) return 'size-3';
+    if (ratio >= 0.2) return 'size-2';
+    return 'size-1';
   }
 
   // ============================================

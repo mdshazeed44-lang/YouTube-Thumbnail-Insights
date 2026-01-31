@@ -18494,6 +18494,308 @@ function summarizeSlots(slots) {
   return summary;
 }
 
+// ============================================
+// PERSONAL VOCABULARY DASHBOARD
+// ============================================
+
+// Common/stop words to exclude
+const VOCABULARY_STOP_WORDS = new Set([
+  'the', 'a', 'an', 'and', 'or', 'but', 'in', 'on', 'at', 'to', 'for', 'of', 'with', 'by',
+  'from', 'as', 'is', 'was', 'are', 'were', 'been', 'be', 'have', 'has', 'had', 'do', 'does',
+  'did', 'will', 'would', 'could', 'should', 'may', 'might', 'can', 'this', 'that', 'these',
+  'those', 'i', 'you', 'he', 'she', 'it', 'we', 'they', 'my', 'your', 'his', 'her', 'its',
+  'our', 'their', 'what', 'which', 'who', 'whom', 'when', 'where', 'why', 'how', 'all', 'each',
+  'every', 'both', 'few', 'more', 'most', 'other', 'some', 'such', 'no', 'nor', 'not', 'only',
+  'own', 'same', 'so', 'than', 'too', 'very', 'just', 'about', 'into', 'through', 'during',
+  'before', 'after', 'above', 'below', 'up', 'down', 'out', 'off', 'over', 'under', 'again',
+  'then', 'once', 'here', 'there', 'any', 'if', 'because', 'until', 'while', 'get', 'got',
+  'getting', 'make', 'made', 'making', 'let', 'still', 'even', 'also', 'new', 'like', 'now',
+  'way', 'thing', 'things', 'video', 'videos', 'watch', 'watching', 'time', 'day', 'days',
+  'one', 'two', 'three', 'four', 'five', 'first', 'last', 'next', 'year', 'years', 'month',
+  've', 'll', 're', 's', 't', 'm', 'd', 'don', 'doesn', 'didn', 'won', 'isn', 'aren', 'wasn'
+]);
+
+// Curated power words list with categories
+const POWER_WORD_CATEGORIES = {
+  urgency: ['now', 'today', 'immediately', 'instant', 'hurry', 'limited', 'deadline', 'last', 'final', 'quick', 'fast'],
+  curiosity: ['secret', 'hidden', 'revealed', 'discover', 'mystery', 'truth', 'unknown', 'shocking', 'surprising', 'unexpected', 'strange'],
+  value: ['free', 'save', 'bonus', 'exclusive', 'premium', 'best', 'ultimate', 'complete', 'essential', 'proven', 'guaranteed'],
+  emotion: ['amazing', 'incredible', 'insane', 'crazy', 'unbelievable', 'mind-blowing', 'epic', 'awesome', 'terrible', 'horrible', 'worst'],
+  authority: ['expert', 'pro', 'master', 'official', 'certified', 'professional', 'advanced', 'insider', 'exclusive'],
+  action: ['try', 'learn', 'discover', 'build', 'create', 'start', 'stop', 'avoid', 'never', 'always', 'must', 'need'],
+  results: ['results', 'transform', 'change', 'improve', 'boost', 'increase', 'double', 'triple', 'guarantee', 'success', 'win', 'hack']
+};
+
+// Flatten power words for quick lookup
+const ALL_POWER_WORDS = new Set(Object.values(POWER_WORD_CATEGORIES).flat());
+
+// Hook words/patterns
+const HOOK_WORDS = new Set([
+  'how', 'why', 'what', 'when', 'who', 'which', 'where',
+  'stop', 'never', 'always', 'must', 'need', 'should',
+  'warning', 'mistake', 'wrong', 'truth', 'lie', 'myth',
+  'finally', 'actually', 'really', 'honestly', 'seriously'
+]);
+
+app.post('/api/vocabulary-dashboard', (req, res) => {
+  try {
+    const { titles = [] } = req.body;
+    
+    if (!titles || titles.length === 0) {
+      return res.json({
+        totalTitles: 0,
+        uniqueWords: 0,
+        diversityScore: 0,
+        wordFrequency: [],
+        overusedWords: [],
+        underusedPowerWords: [],
+        categoryBreakdown: {},
+        suggestions: [],
+        insights: []
+      });
+    }
+    
+    // Extract all words from titles
+    const wordCounts = {};
+    const powerWordCounts = {};
+    const hookWordCounts = {};
+    const titleWordSets = []; // Track unique words per title
+    
+    titles.forEach(title => {
+      const words = title.toLowerCase()
+        .replace(/[^\w\s'-]/g, ' ')
+        .split(/\s+/)
+        .filter(w => w.length > 1 && !VOCABULARY_STOP_WORDS.has(w) && !/^\d+$/.test(w));
+      
+      const uniqueInTitle = new Set(words);
+      titleWordSets.push(uniqueInTitle);
+      
+      words.forEach(word => {
+        wordCounts[word] = (wordCounts[word] || 0) + 1;
+        
+        if (ALL_POWER_WORDS.has(word)) {
+          powerWordCounts[word] = (powerWordCounts[word] || 0) + 1;
+        }
+        
+        if (HOOK_WORDS.has(word)) {
+          hookWordCounts[word] = (hookWordCounts[word] || 0) + 1;
+        }
+      });
+    });
+    
+    // Calculate vocabulary metrics
+    const uniqueWordCount = Object.keys(wordCounts).length;
+    const totalWordOccurrences = Object.values(wordCounts).reduce((a, b) => a + b, 0);
+    
+    // Diversity score: unique words / total words * 100, capped at 100
+    // Higher is better - more variety
+    const diversityScore = Math.min(100, Math.round((uniqueWordCount / Math.max(1, totalWordOccurrences)) * 300));
+    
+    // Sort words by frequency
+    const wordFrequency = Object.entries(wordCounts)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 50)
+      .map(([word, count]) => ({
+        word,
+        count,
+        percentage: Math.round((count / titles.length) * 100),
+        isPowerWord: ALL_POWER_WORDS.has(word),
+        isHook: HOOK_WORDS.has(word),
+        category: Object.entries(POWER_WORD_CATEGORIES).find(([_, words]) => words.includes(word))?.[0] || null
+      }));
+    
+    // Find overused words (appearing in >30% of titles)
+    const overusedThreshold = Math.max(3, Math.ceil(titles.length * 0.3));
+    const overusedWords = wordFrequency
+      .filter(w => w.count >= overusedThreshold && !w.isPowerWord)
+      .slice(0, 10)
+      .map(w => ({
+        ...w,
+        suggestion: getSynonymSuggestion(w.word)
+      }));
+    
+    // Find underused power words (not used or used rarely)
+    const usedPowerWords = new Set(Object.keys(powerWordCounts));
+    const underusedPowerWords = [];
+    
+    Object.entries(POWER_WORD_CATEGORIES).forEach(([category, words]) => {
+      const unused = words.filter(w => !usedPowerWords.has(w));
+      const rarely = words.filter(w => usedPowerWords.has(w) && powerWordCounts[w] <= 1);
+      
+      [...unused.slice(0, 3), ...rarely.slice(0, 2)].forEach(word => {
+        if (!underusedPowerWords.find(w => w.word === word)) {
+          underusedPowerWords.push({
+            word,
+            category,
+            used: powerWordCounts[word] || 0,
+            example: getExampleUsage(word)
+          });
+        }
+      });
+    });
+    
+    // Category breakdown
+    const categoryBreakdown = {};
+    Object.entries(POWER_WORD_CATEGORIES).forEach(([category, words]) => {
+      const used = words.filter(w => powerWordCounts[w]);
+      const totalUsage = used.reduce((sum, w) => sum + (powerWordCounts[w] || 0), 0);
+      categoryBreakdown[category] = {
+        wordsUsed: used.length,
+        totalWords: words.length,
+        totalUsage,
+        percentage: Math.round((used.length / words.length) * 100),
+        topWords: used.sort((a, b) => (powerWordCounts[b] || 0) - (powerWordCounts[a] || 0)).slice(0, 3)
+      };
+    });
+    
+    // Generate insights
+    const insights = [];
+    
+    // Most used word insight
+    if (wordFrequency.length > 0) {
+      const topWord = wordFrequency[0];
+      insights.push({
+        type: topWord.percentage > 40 ? 'warning' : 'info',
+        icon: '📝',
+        text: `Your most used word is "${topWord.word}" (${topWord.percentage}% of titles)${topWord.percentage > 40 ? ' — consider varying your vocabulary' : ''}`
+      });
+    }
+    
+    // Diversity insight
+    if (diversityScore < 40) {
+      insights.push({
+        type: 'warning',
+        icon: '🔄',
+        text: `Low vocabulary diversity (${diversityScore}/100). Try using more unique words in your titles.`
+      });
+    } else if (diversityScore > 70) {
+      insights.push({
+        type: 'success',
+        icon: '✨',
+        text: `Excellent vocabulary diversity (${diversityScore}/100)! Your titles have great word variety.`
+      });
+    }
+    
+    // Power word usage insight
+    const powerWordPercentage = Math.round((Object.keys(powerWordCounts).length / uniqueWordCount) * 100);
+    if (powerWordPercentage < 10) {
+      insights.push({
+        type: 'tip',
+        icon: '💪',
+        text: `Only ${powerWordPercentage}% power word usage. Adding more power words can boost CTR.`
+      });
+    }
+    
+    // Category balance insight
+    const usedCategories = Object.entries(categoryBreakdown).filter(([_, v]) => v.wordsUsed > 0);
+    if (usedCategories.length < 3) {
+      const unusedCategories = Object.keys(categoryBreakdown).filter(
+        c => !categoryBreakdown[c].wordsUsed
+      ).slice(0, 2);
+      insights.push({
+        type: 'tip',
+        icon: '🎯',
+        text: `Expand your word palette: try ${unusedCategories.map(c => c.charAt(0).toUpperCase() + c.slice(1)).join(' or ')} words.`
+      });
+    }
+    
+    // Generate suggestions
+    const suggestions = underusedPowerWords.slice(0, 8).map(w => ({
+      word: w.word,
+      category: w.category,
+      reason: `${w.category.charAt(0).toUpperCase() + w.category.slice(1)} word — great for ${getCategoryBenefit(w.category)}`,
+      example: w.example
+    }));
+    
+    res.json({
+      totalTitles: titles.length,
+      uniqueWords: uniqueWordCount,
+      diversityScore,
+      wordFrequency,
+      overusedWords,
+      underusedPowerWords: suggestions,
+      categoryBreakdown,
+      hookWordUsage: hookWordCounts,
+      insights
+    });
+    
+  } catch (error) {
+    console.error('Vocabulary dashboard error:', error);
+    res.status(500).json({ error: 'Failed to analyze vocabulary' });
+  }
+});
+
+// Helper: Get synonym suggestions for overused words
+function getSynonymSuggestion(word) {
+  const synonyms = {
+    'best': ['top', 'ultimate', 'greatest', 'finest'],
+    'good': ['excellent', 'fantastic', 'solid', 'quality'],
+    'bad': ['terrible', 'awful', 'poor', 'disappointing'],
+    'big': ['massive', 'huge', 'enormous', 'major'],
+    'small': ['tiny', 'mini', 'compact', 'little'],
+    'easy': ['simple', 'effortless', 'beginner-friendly', 'straightforward'],
+    'hard': ['challenging', 'difficult', 'tough', 'advanced'],
+    'important': ['crucial', 'essential', 'vital', 'key'],
+    'interesting': ['fascinating', 'intriguing', 'compelling', 'captivating'],
+    'different': ['unique', 'unusual', 'alternative', 'distinct'],
+    'really': ['genuinely', 'truly', 'honestly', 'actually'],
+    'very': ['extremely', 'incredibly', 'remarkably', 'exceptionally'],
+    'great': ['amazing', 'outstanding', 'incredible', 'superb'],
+    'perfect': ['flawless', 'ideal', 'optimal', 'spot-on'],
+    'simple': ['easy', 'basic', 'straightforward', 'no-fuss'],
+    'fast': ['quick', 'rapid', 'speedy', 'instant'],
+    'slow': ['gradual', 'steady', 'methodical', 'unhurried'],
+    'many': ['numerous', 'countless', 'multiple', 'tons of'],
+    'some': ['several', 'a few', 'certain', 'select'],
+    'every': ['each', 'all', 'any', 'every single']
+  };
+  
+  return synonyms[word] ? synonyms[word].slice(0, 3) : null;
+}
+
+// Helper: Get example usage for power words
+function getExampleUsage(word) {
+  const examples = {
+    'secret': 'The SECRET Trick That...',
+    'hidden': '5 HIDDEN Features You...',
+    'revealed': 'Finally REVEALED: How...',
+    'instant': 'INSTANT Results With...',
+    'free': 'FREE Method to...',
+    'proven': 'The PROVEN Strategy For...',
+    'ultimate': 'The ULTIMATE Guide to...',
+    'shocking': 'SHOCKING Truth About...',
+    'insane': 'This INSANE Hack...',
+    'must': 'You MUST Try This...',
+    'never': 'NEVER Do This...',
+    'always': 'I ALWAYS Use This...',
+    'stop': 'STOP Making This Mistake...',
+    'warning': 'WARNING: Don\'t Do This...',
+    'truth': 'The TRUTH About...',
+    'finally': 'I FINALLY Found...',
+    'actually': 'What ACTUALLY Works...',
+    'guaranteed': 'GUARANTEED to Work...',
+    'exclusive': 'EXCLUSIVE Look At...',
+    'epic': 'EPIC Transformation...'
+  };
+  
+  return examples[word] || `Try using "${word.toUpperCase()}" in your title`;
+}
+
+// Helper: Get category benefit description
+function getCategoryBenefit(category) {
+  const benefits = {
+    urgency: 'creating FOMO and driving immediate clicks',
+    curiosity: 'sparking interest and open loops',
+    value: 'promising clear benefits to viewers',
+    emotion: 'triggering strong emotional responses',
+    authority: 'establishing credibility and trust',
+    action: 'prompting viewer engagement',
+    results: 'promising transformation and outcomes'
+  };
+  
+  return benefits[category] || 'improving title impact';
+}
+
 // Serve the dashboard
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));

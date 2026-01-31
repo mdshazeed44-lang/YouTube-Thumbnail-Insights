@@ -1585,3 +1585,28 @@ Priority: HIGH — **DONE** — Different YouTube surfaces have different requir
 - ✅ Mobile responsive design with stacked layouts
 - ✅ Dark mode support
 Priority: MEDIUM — **DONE** — Enables understanding seasonal trends, tracking pattern evolution over time, and discovering which titles have long-term staying power vs flash-in-the-pan viral moments.
+
+## ✅ Scorer: Personal Vocabulary Dashboard 📖 (COMPLETED 2026-01-31)
+**Feature:** Track all unique words used across scored titles, identify patterns, and expand vocabulary
+
+- ✅ Backend API: POST `/api/vocabulary-dashboard` analyzes all scored title history
+- ✅ Extracts and counts unique words (filters stop words, numbers)
+- ✅ Categorizes words: Power Words (7 categories), Hook Words, Regular Words
+- ✅ Calculates vocabulary diversity score (0-100)
+- ✅ Word frequency cloud with size-based visualization (top 30 words)
+- ✅ Click any word to add it to current title
+- ✅ Overused words warning (words appearing in 30%+ of titles) with synonym suggestions
+- ✅ Power word category breakdown with progress bars (Urgency, Curiosity, Value, Emotion, Authority, Action, Results)
+- ✅ Category usage percentages and top words per category
+- ✅ Underused power word suggestions with examples and reasons
+- ✅ Click suggestion cards to add power words to title
+- ✅ Personalized insights based on vocabulary patterns
+- ✅ Stats overview: Unique words, Titles analyzed, Diversity score
+- ✅ Requires minimum 5 scored titles to unlock analysis
+- ✅ Collapsible panel with localStorage state persistence
+- ✅ Refresh button to re-analyze vocabulary
+- ✅ Command Palette integration (⌘K → "Personal Vocabulary Dashboard")
+- ✅ Color-coded word types (purple=power words, blue=hooks, gray=regular)
+- ✅ Mobile responsive design
+- ✅ Dark mode support
+Priority: MEDIUM — **DONE** — Helps creators understand their word choice patterns, avoid repetitive vocabulary, and discover fresh power words to improve title variety and impact.
