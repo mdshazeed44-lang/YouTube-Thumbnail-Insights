@@ -743,8 +743,9 @@ class TitleAnalyzer {
       { id: 'velocity-clear', name: 'Clear Velocity Filter', desc: 'Show all videos (remove velocity filter)', icon: '✖️', category: 'Velocity Filter', action: () => { this.switchTab('trending'); this.setVelocityFilter(''); } },
       // Tracked Channel Filter commands
       { id: 'tracked-only', name: 'Show Tracked Channels Only', desc: 'Filter to videos from channels you\'re tracking', icon: '👀', category: 'Channel Filter', action: () => { this.switchTab('trending'); this.setTrackedFilter('tracked'); } },
-      { id: 'tracked-new', name: 'Show New Channels Only', desc: 'Filter to videos from channels you\'re NOT tracking', icon: '🆕', category: 'Channel Filter', action: () => { this.switchTab('trending'); this.setTrackedFilter('not-tracked'); } },
+      { id: 'tracked-new', name: 'Show New Channels Only', desc: 'Filter to videos from channels you\'re NOT tracking (use 👀+ buttons to track)', icon: '🆕', category: 'Channel Filter', action: () => { this.switchTab('trending'); this.setTrackedFilter('not-tracked'); } },
       { id: 'tracked-clear', name: 'Clear Channel Filter', desc: 'Show all channels (remove tracked filter)', icon: '✖️', category: 'Channel Filter', action: () => { this.switchTab('trending'); this.setTrackedFilter(''); } },
+      { id: 'quick-track-help', name: 'Quick Track Channels', desc: 'Click 👀+ on any trending video to track that channel instantly', icon: '👀+', category: 'Channel Filter', action: () => { this.switchTab('trending'); this.setTrackedFilter('not-tracked'); this.toast('Click 👀+ on any video card to track that channel', 'info'); } },
       { id: 'sort-velocity', name: 'Sort by Velocity', desc: 'Sort trending videos by views per hour', icon: '🚀', category: 'Sorting', action: () => { this.switchTab('trending'); document.getElementById('sort-by').value = 'velocity'; this.sortAndRenderVideos(); this.toast('Sorted by velocity', 'info'); } },
       { id: 'sort-title-score', name: 'Sort by Title Score', desc: 'Sort trending videos by their title quality score', icon: '✨', category: 'Sorting', action: () => { this.switchTab('trending'); this.setSortByTitleScore(); } },
       // Pattern Trends commands
@@ -2802,6 +2803,7 @@ class TitleAnalyzer {
       const isFavorite = this.isFavorite(video.title);
       const isTracked = this.isChannelTracked(video.channelId);
       const trackedBadge = isTracked ? '<span class="tracked-badge" title="You\'re tracking this channel">👀 Tracked</span>' : '';
+      const quickTrackBtn = !isTracked && video.channelId ? `<button class="btn-quick-track" data-channel-id="${video.channelId}" data-channel-name="${this.escapeHtml(video.channelTitle)}" title="Track this channel">👀+</button>` : '';
       const trackedClass = isTracked ? 'tracked-channel-video' : '';
       return `
         <div class="video-card fade-in ${isBest ? 'best-title' : ''} ${outlierClass} ${velocityClass} ${scoreBadge.class} ${trackedClass}" style="animation-delay: ${i * 0.05}s">
@@ -2816,6 +2818,7 @@ class TitleAnalyzer {
                   ${this.escapeHtml(video.title)}
                 </a>
                 ${trackedBadge}
+                ${quickTrackBtn}
                 ${scoreBadge.html}
                 ${velocityBadge.html}
                 ${outlierBadge.html}
@@ -2955,6 +2958,71 @@ class TitleAnalyzer {
         });
       });
     });
+    
+    // Add quick-track channel handlers
+    videoList.querySelectorAll('.btn-quick-track').forEach(btn => {
+      btn.addEventListener('click', async (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const channelId = btn.dataset.channelId;
+        const channelName = btn.dataset.channelName;
+        await this.quickTrackChannel(channelId, channelName, btn);
+      });
+    });
+  }
+
+  // Quick track channel directly from Trending view
+  async quickTrackChannel(channelId, channelName, btn) {
+    btn.disabled = true;
+    const originalContent = btn.innerHTML;
+    btn.innerHTML = '⏳';
+    btn.title = 'Adding...';
+
+    try {
+      const res = await fetch('/api/channels/track', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ channelId })
+      });
+      
+      const data = await res.json();
+      
+      if (data.error) {
+        this.toast(`Failed to track: ${data.error}`, 'error');
+        btn.disabled = false;
+        btn.innerHTML = originalContent;
+        btn.title = 'Track this channel';
+        return;
+      }
+
+      // Success - replace button with tracked badge
+      const badge = document.createElement('span');
+      badge.className = 'tracked-badge';
+      badge.title = "You're tracking this channel";
+      badge.textContent = '👀 Tracked';
+      btn.replaceWith(badge);
+      
+      // Add tracked class to the video card
+      const card = badge.closest('.video-card');
+      if (card) card.classList.add('tracked-channel-video');
+      
+      // Reload tracked channels
+      await this.loadTrackedChannels();
+      
+      // Track achievement
+      if (window.achievementTracker) {
+        window.achievementTracker.trackChannelTrack();
+      }
+      
+      this.toast(`Now tracking ${channelName}! View in Tracker tab.`, 'success');
+      
+    } catch (e) {
+      console.error('Quick track channel failed:', e);
+      btn.disabled = false;
+      btn.innerHTML = originalContent;
+      btn.title = 'Track this channel';
+      this.toast('Failed to track channel', 'error');
+    }
   }
 
   async quickScore(title) {

@@ -1,5 +1,22 @@
 # YouTube Title Analyzer - Backlog
 
+## ✅ Trending: Quick Track Channel Button (COMPLETED 2026-01-31)
+- ✅ New "👀+" button on video cards for channels NOT already tracked
+- ✅ One-click tracking directly from Trending view (no tab switching needed)
+- ✅ Button shows loading state (⏳) during API call
+- ✅ On success: button transforms into "👀 Tracked" badge
+- ✅ Video card gets golden highlight border (tracked-channel-video class)
+- ✅ Toast notification confirms tracking with channel name
+- ✅ Integrates with existing /api/channels/track endpoint
+- ✅ Achievement tracking supported (trackChannelTrack)
+- ✅ Purple gradient button styling with hover effects
+- ✅ Disabled state prevents double-clicks
+- ✅ Works with "New Channels Only" filter for discovery workflow
+- ✅ Command Palette integration (⌘K → "Quick Track Channels" shows hint)
+- ✅ Mobile responsive button sizing
+- ✅ Dark mode support with adjusted colors
+- Priority: MEDIUM — **DONE** — Streamlines channel discovery: when you spot an interesting creator in trending, track them instantly without context switching to Tracker tab.
+
 ## ✅ Scorer: Audience Poll Generator (COMPLETED 2026-01-31)
 - ✅ New collapsible panel in Scorer tab: "📊 Audience Poll Generator"
 - ✅ Generate ready-to-post polls for getting audience feedback on title options
