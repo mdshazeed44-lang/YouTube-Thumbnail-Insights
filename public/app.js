@@ -17,6 +17,9 @@ class TitleAnalyzer {
     this.draftDebounceTimer = null;
     // Trending outlier scan data
     this.outlierData = null;
+    // Trending longevity data (how long videos have been trending)
+    this.longevityData = null;
+    this.longevityStats = null;
     // Quick Compare Stack
     this.compareStack = [];
     this.maxCompareItems = 8;
@@ -1722,6 +1725,11 @@ ${tips}
       { id: 'tracked-new', name: 'Show New Channels Only', desc: 'Filter to videos from channels you\'re NOT tracking (use 👀+ buttons to track)', icon: '🆕', category: 'Channel Filter', action: () => { this.switchTab('trending'); this.setTrackedFilter('not-tracked'); } },
       { id: 'tracked-clear', name: 'Clear Channel Filter', desc: 'Show all channels (remove tracked filter)', icon: '✖️', category: 'Channel Filter', action: () => { this.switchTab('trending'); this.setTrackedFilter(''); } },
       { id: 'quick-track-help', name: 'Quick Track Channels', desc: 'Click 👀+ on any trending video to track that channel instantly', icon: '👀+', category: 'Channel Filter', action: () => { this.switchTab('trending'); this.setTrackedFilter('not-tracked'); this.toast('Click 👀+ on any video card to track that channel', 'info'); } },
+      // Longevity Filter commands
+      { id: 'longevity-all', name: 'Show Long-Running (3+ days)', desc: 'Filter to videos that have been trending for 3+ days', icon: '🔥', category: 'Longevity Filter', action: () => { this.switchTab('trending'); this.setLongevityFilter('long-running'); } },
+      { id: 'longevity-sticky', name: 'Show Sticky Titles (3-6 days)', desc: 'Filter to videos trending for 3-6 days - proven sustainable titles', icon: '🌟', category: 'Longevity Filter', action: () => { this.switchTab('trending'); this.setLongevityFilter('sticky'); } },
+      { id: 'longevity-evergreen', name: 'Show Evergreen Titles (7+ days)', desc: 'Filter to videos trending for 7+ days - exceptional staying power', icon: '💎', category: 'Longevity Filter', action: () => { this.switchTab('trending'); this.setLongevityFilter('evergreen'); } },
+      { id: 'longevity-clear', name: 'Clear Longevity Filter', desc: 'Show all videos (remove longevity filter)', icon: '✖️', category: 'Longevity Filter', action: () => { this.switchTab('trending'); this.setLongevityFilter(''); } },
       { id: 'sort-velocity', name: 'Sort by Velocity', desc: 'Sort trending videos by views per hour', icon: '🚀', category: 'Sorting', action: () => { this.switchTab('trending'); document.getElementById('sort-by').value = 'velocity'; this.sortAndRenderVideos(); this.toast('Sorted by velocity', 'info'); } },
       { id: 'sort-title-score', name: 'Sort by Title Score', desc: 'Sort trending videos by their title quality score', icon: '✨', category: 'Sorting', action: () => { this.switchTab('trending'); this.setSortByTitleScore(); } },
       { id: 'sort-heat-score', name: 'Sort by Heat Score', desc: 'Find best titles to study — combines velocity, outlier status, and title quality', icon: '🔥', category: 'Sorting', action: () => { this.switchTab('trending'); this.setSortByHeatScore(); } },
@@ -2861,9 +2869,10 @@ ${tips}
     const outlierFilter = document.getElementById('outlier-filter')?.value || '';
     const velocityFilter = document.getElementById('velocity-filter')?.value || '';
     const trackedFilter = document.getElementById('tracked-filter')?.value || '';
+    const longevityFilter = document.getElementById('longevity-filter')?.value || '';
     
     // If no filters, show all sorted
-    if (!textQuery.trim() && !patternFilter && !ageFilter && !outlierFilter && !velocityFilter && !trackedFilter) {
+    if (!textQuery.trim() && !patternFilter && !ageFilter && !outlierFilter && !velocityFilter && !trackedFilter && !longevityFilter) {
       this.sortAndRenderVideos();
       return;
     }
@@ -2958,11 +2967,34 @@ ${tips}
       }
     }
     
+    // Apply longevity filter (requires archive data)
+    if (longevityFilter && this.longevityData) {
+      if (longevityFilter === 'long-running') {
+        // 3+ days on trending
+        filtered = filtered.filter(v => {
+          const ld = this.longevityData[v.id];
+          return ld && ld.streak >= 3;
+        });
+      } else if (longevityFilter === 'sticky') {
+        // 3-6 days on trending
+        filtered = filtered.filter(v => {
+          const ld = this.longevityData[v.id];
+          return ld && ld.streak >= 3 && ld.streak < 7;
+        });
+      } else if (longevityFilter === 'evergreen') {
+        // 7+ days on trending
+        filtered = filtered.filter(v => {
+          const ld = this.longevityData[v.id];
+          return ld && ld.streak >= 7;
+        });
+      }
+    }
+    
     this.renderVideos(filtered);
     
     // Update count display
     const countEl = document.getElementById('video-count');
-    if (countEl && (textQuery.trim() || patternFilter || ageFilter || outlierFilter || velocityFilter || trackedFilter)) {
+    if (countEl && (textQuery.trim() || patternFilter || ageFilter || outlierFilter || velocityFilter || trackedFilter || longevityFilter)) {
       countEl.textContent = `${filtered.length} / ${this.videos.length}`;
     }
   }
@@ -3404,6 +3436,7 @@ ${tips}
     document.getElementById('age-filter').addEventListener('change', () => this.filterVideos());
     document.getElementById('outlier-filter').addEventListener('change', () => this.filterVideos());
     document.getElementById('velocity-filter').addEventListener('change', () => this.filterVideos());
+    document.getElementById('longevity-filter')?.addEventListener('change', () => this.filterVideos());
     document.getElementById('tracked-filter').addEventListener('change', () => this.filterVideos());
 
     // Outlier scanner
@@ -3730,6 +3763,9 @@ ${tips}
       // Auto-save today's trending to archive
       this.autoSaveArchive();
       
+      // Load longevity data (how long videos have been trending)
+      this.loadLongevityData();
+      
       // Update starter panel with fresh trending data
       this.populateStarterPanel();
       
@@ -3892,6 +3928,10 @@ ${tips}
       const velocityBadge = this.getVelocityBadge(video);
       const velocityClass = velocityBadge.class;
       
+      // Get longevity badge (how long video has been trending)
+      const longevityBadge = this.getLongevityBadge(video.id);
+      const longevityClass = longevityBadge.class;
+      
       // Get title score badge if sorted by score
       const titleScore = this.titleScoreCache[video.title];
       const scoreBadge = showTitleScores && titleScore !== undefined 
@@ -3908,7 +3948,7 @@ ${tips}
       const quickTrackBtn = !isTracked && video.channelId ? `<button class="btn-quick-track" data-channel-id="${video.channelId}" data-channel-name="${this.escapeHtml(video.channelTitle)}" title="Track this channel">👀+</button>` : '';
       const trackedClass = isTracked ? 'tracked-channel-video' : '';
       return `
-        <div class="video-card fade-in ${isBest ? 'best-title' : ''} ${outlierClass} ${velocityClass} ${scoreBadge.class} ${trackedClass} ${heatClass}" style="animation-delay: ${i * 0.05}s">
+        <div class="video-card fade-in ${isBest ? 'best-title' : ''} ${outlierClass} ${velocityClass} ${scoreBadge.class} ${trackedClass} ${heatClass} ${longevityClass}" style="animation-delay: ${i * 0.05}s">
           <img class="video-thumbnail" 
                src="${video.thumbnail}" 
                alt="${this.escapeHtml(video.title)}"
@@ -3921,6 +3961,7 @@ ${tips}
                 </a>
                 ${trackedBadge}
                 ${quickTrackBtn}
+                ${longevityBadge.html}
                 ${heatBadge.html}
                 ${scoreBadge.html}
                 ${velocityBadge.html}
@@ -25802,6 +25843,143 @@ Scored with YouTube Title Analyzer`;
         this.toast(`Showing ${labels[filterValue] || filterValue}`, 'info');
       } else {
         this.toast('Tracked filter cleared', 'info');
+      }
+    }
+  }
+
+  // ===== TRENDING LONGEVITY INDICATOR =====
+  // Show how long videos have maintained their trending position
+
+  async loadLongevityData() {
+    if (this.videos.length === 0) return;
+
+    try {
+      const region = document.getElementById('region')?.value || 'US';
+      const res = await fetch('/api/trending/longevity', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          videoIds: this.videos.map(v => v.id),
+          region
+        })
+      });
+
+      const data = await res.json();
+      
+      if (data.longevity) {
+        this.longevityData = data.longevity;
+        this.longevityStats = data.stats;
+        
+        // Update UI with longevity badges
+        this.updateLongevityBadges();
+        
+        // Show stats if there are long-running videos
+        if (data.stats.longRunning > 0) {
+          this.showLongevityStats(data.stats);
+        }
+      }
+    } catch (e) {
+      console.error('Failed to load longevity data:', e);
+    }
+  }
+
+  // Get longevity badge HTML for a video
+  getLongevityBadge(videoId) {
+    if (!this.longevityData || !this.longevityData[videoId]) {
+      return { html: '', class: '' };
+    }
+
+    const ld = this.longevityData[videoId];
+    if (ld.streak < 2) {
+      return { html: '', class: '' }; // Don't show badge for first-day videos
+    }
+
+    const tierConfig = {
+      evergreen: { emoji: '🌟', label: 'Evergreen', color: 'evergreen' },
+      sticky: { emoji: '🔥', label: 'Sticky', color: 'sticky' },
+      rising: { emoji: '📈', label: 'Rising', color: 'rising' }
+    };
+
+    const tier = tierConfig[ld.tier] || tierConfig.rising;
+    const tooltip = `Day ${ld.streak} on trending • First seen: ${ld.firstSeen} • Total days: ${ld.totalDays}`;
+
+    return {
+      html: `<span class="longevity-badge ${tier.color}" data-tooltip="${tooltip}" title="${tooltip}">${tier.emoji} Day ${ld.streak}</span>`,
+      class: `longevity-${tier.color}`
+    };
+  }
+
+  // Update existing video cards with longevity badges
+  updateLongevityBadges() {
+    const cards = document.querySelectorAll('#video-list .video-card');
+    cards.forEach(card => {
+      // Find the video ID from the card's watch link
+      const link = card.querySelector('a[href*="youtube.com/watch"]');
+      if (!link) return;
+
+      const match = link.href.match(/v=([^&]+)/);
+      if (!match) return;
+
+      const videoId = match[1];
+      const badge = this.getLongevityBadge(videoId);
+      
+      if (badge.html) {
+        // Add the badge after the title link
+        const titleEl = card.querySelector('.video-title');
+        if (titleEl && !titleEl.querySelector('.longevity-badge')) {
+          // Insert after existing badges
+          const lastBadge = titleEl.querySelector('.tracked-badge, .btn-quick-track');
+          if (lastBadge) {
+            lastBadge.insertAdjacentHTML('afterend', badge.html);
+          } else {
+            titleEl.querySelector('a').insertAdjacentHTML('afterend', badge.html);
+          }
+        }
+        
+        // Add class to card
+        if (badge.class && !card.classList.contains(badge.class)) {
+          card.classList.add(badge.class);
+        }
+      }
+    });
+  }
+
+  // Show longevity stats in the filter area
+  showLongevityStats(stats) {
+    let statsEl = document.getElementById('longevity-stats');
+    if (!statsEl) {
+      // Create stats element if it doesn't exist
+      const filterBar = document.querySelector('.filter-bar') || document.querySelector('.trending-controls');
+      if (filterBar) {
+        statsEl = document.createElement('span');
+        statsEl.id = 'longevity-stats';
+        statsEl.className = 'longevity-stats-badge';
+        filterBar.appendChild(statsEl);
+      }
+    }
+    
+    if (statsEl) {
+      const longCount = stats.longRunning;
+      statsEl.innerHTML = `<span class="longevity-stat" title="${longCount} videos trending 3+ days, ${stats.evergreen} trending 7+ days">📈 ${longCount} long-running</span>`;
+      statsEl.classList.remove('hidden');
+    }
+  }
+
+  // Set longevity filter programmatically (from Command Palette)
+  setLongevityFilter(filterValue) {
+    const select = document.getElementById('longevity-filter');
+    if (select) {
+      select.value = filterValue;
+      this.filterVideos();
+      if (filterValue) {
+        const labels = { 
+          'long-running': 'long-running (3+ days)',
+          'sticky': 'sticky (3-6 days)',
+          'evergreen': 'evergreen (7+ days)'
+        };
+        this.toast(`Showing ${labels[filterValue] || filterValue} videos`, 'info');
+      } else {
+        this.toast('Longevity filter cleared', 'info');
       }
     }
   }

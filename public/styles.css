@@ -26494,6 +26494,137 @@ select:focus {
   background: linear-gradient(90deg, rgba(248, 113, 113, 0.08) 0%, transparent 20%);
 }
 
+/* ======================================
+   LONGEVITY INDICATOR - Trending duration tracking
+   ====================================== */
+
+/* Longevity Badge on Video Cards */
+.longevity-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  margin-left: 0.5rem;
+}
+
+.longevity-badge.evergreen {
+  background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+  color: white;
+  animation: glow-green 2s ease-in-out infinite;
+}
+
+.longevity-badge.sticky {
+  background: linear-gradient(135deg, #d97706 0%, #f59e0b 100%);
+  color: white;
+}
+
+.longevity-badge.rising {
+  background: linear-gradient(135deg, #6366f1 0%, #818cf8 100%);
+  color: white;
+}
+
+@keyframes glow-green {
+  0%, 100% { box-shadow: 0 0 5px rgba(16, 185, 129, 0.5); }
+  50% { box-shadow: 0 0 15px rgba(16, 185, 129, 0.8); }
+}
+
+/* Longevity badge tooltip on hover */
+.longevity-badge[data-tooltip]:hover::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  padding: 0.35rem 0.5rem;
+  border-radius: 4px;
+  font-size: 0.7rem;
+  font-weight: normal;
+  white-space: nowrap;
+  z-index: 100;
+  margin-bottom: 0.25rem;
+  color: var(--text-primary);
+}
+
+/* Video card with longevity highlighting */
+.video-card.longevity-evergreen {
+  border-left: 3px solid #10b981;
+  background: linear-gradient(90deg, rgba(16, 185, 129, 0.08) 0%, transparent 20%);
+}
+
+.video-card.longevity-sticky {
+  border-left: 3px solid #f59e0b;
+  background: linear-gradient(90deg, rgba(245, 158, 11, 0.08) 0%, transparent 20%);
+}
+
+.video-card.longevity-rising {
+  border-left: 3px solid #818cf8;
+  background: linear-gradient(90deg, rgba(129, 140, 248, 0.08) 0%, transparent 20%);
+}
+
+/* Longevity stats badge in filter bar */
+.longevity-stats-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-left: 1rem;
+  padding: 0.3rem 0.6rem;
+  background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+  color: white;
+  border-radius: 8px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.longevity-stats-badge.hidden {
+  display: none;
+}
+
+.longevity-stat {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+/* Longevity filter dropdown styling */
+.longevity-filter {
+  padding: 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.longevity-filter:focus {
+  outline: none;
+  border-color: #10b981;
+  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.2);
+}
+
+/* Dark mode adjustments */
+[data-theme="dark"] .longevity-badge {
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .longevity-badge {
+    font-size: 0.65rem;
+    padding: 0.15rem 0.35rem;
+  }
+  
+  .longevity-stats-badge {
+    font-size: 0.7rem;
+    padding: 0.25rem 0.5rem;
+  }
+}
+
 /* Responsive adjustments */
 @media (max-width: 768px) {
   .outlier-stats-grid {

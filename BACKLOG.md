@@ -1,5 +1,40 @@
 # YouTube Title Analyzer - Backlog
 
+## ✅ Trending: Longevity Indicator 📈 (COMPLETED 2026-01-31)
+**Feature:** Show how long each trending video has maintained its trending position
+
+When viewing trending, cross-reference against archived data to show:
+- "🔥 Day X on trending" badge on videos that appeared in previous archives
+- Highlight "sticky" titles that have stayed trending for 3+ days (golden glow)
+- New filter option: "Long-Running Only" (3+ days)
+- Stats in filter bar: "X videos trending 3+ days"
+- Tooltip showing first/last seen dates
+
+**Why this matters:**
+- Titles that stay trending for multiple days = proven, sustainable title craft
+- Flash-virals are often news-dependent (can't replicate the topic)
+- Long-running titles teach replicable patterns vs one-time lucky breaks
+- The Archive feature already saves daily snapshots — this leverages that data
+
+**Implementation:**
+- ✅ Backend API: POST /api/trending/longevity - analyzes current trending against archives
+- ✅ Calculate "trending streak" for each video (consecutive days appearing)
+- ✅ Calculate "first seen" and "total days seen" for deeper analysis
+- ✅ Three tier classification: rising (2 days), sticky (3-6 days), evergreen (7+ days)
+- ✅ Visual badges on video cards with gradient styling (green for evergreen, orange for sticky, indigo for rising)
+- ✅ Filter dropdown option: Long-Running (3+), Sticky (3-6), Evergreen (7+)
+- ✅ Stats badge showing long-running video count in filter bar
+- ✅ Hover tooltip with detailed trending history (first seen date, total days)
+- ✅ Auto-updates badges when trending data loads
+- ✅ Video card highlighting with colored left borders and gradient backgrounds
+- ✅ Command Palette integration (⌘K → "Show Long-Running Titles", "Show Sticky Titles", "Show Evergreen Titles", "Clear Longevity Filter")
+- ✅ Mobile responsive design
+- ✅ Dark mode support
+
+Priority: MEDIUM — **DONE**
+
+---
+
 ## ✅ Scorer: Controlled Title Lab 🧪 (COMPLETED 2026-01-31)
 **Feature:** Systematic A/B testing - generate variations where ONLY ONE element changes at a time
 

@@ -18173,6 +18173,106 @@ app.post('/api/archive/auto-save', express.json(), async (req, res) => {
 });
 
 // ============================================
+// TRENDING LONGEVITY INDICATOR
+// ============================================
+// Analyze how long trending videos have maintained their position
+
+app.post('/api/trending/longevity', express.json(), (req, res) => {
+  try {
+    const { videoIds, region = 'US' } = req.body;
+    
+    if (!videoIds || !Array.isArray(videoIds) || videoIds.length === 0) {
+      return res.json({ longevity: {}, archiveDays: 0 });
+    }
+    
+    ensureArchiveDir();
+    
+    // Get all archive files for this region
+    const files = fs.readdirSync(ARCHIVE_DIR)
+      .filter(f => f.endsWith(`-${region}.json`))
+      .sort()
+      .reverse(); // Most recent first
+    
+    if (files.length === 0) {
+      return res.json({ longevity: {}, archiveDays: 0 });
+    }
+    
+    // Load all archives (limit to last 30 days for performance)
+    const archiveData = [];
+    const maxDays = Math.min(files.length, 30);
+    
+    for (let i = 0; i < maxDays; i++) {
+      try {
+        const data = JSON.parse(fs.readFileSync(path.join(ARCHIVE_DIR, files[i]), 'utf8'));
+        archiveData.push({
+          date: data.date,
+          videoIds: new Set(data.videos.map(v => v.id))
+        });
+      } catch (e) {
+        // Skip corrupt files
+      }
+    }
+    
+    // Calculate longevity for each requested video
+    const longevity = {};
+    const today = new Date().toISOString().split('T')[0];
+    
+    for (const videoId of videoIds) {
+      let streak = 0; // Consecutive days from today backward
+      let totalDays = 0; // Total days seen in archives
+      let firstSeen = null;
+      let lastSeen = null;
+      
+      // Check each archive day
+      for (let i = 0; i < archiveData.length; i++) {
+        const archive = archiveData[i];
+        
+        if (archive.videoIds.has(videoId)) {
+          totalDays++;
+          
+          if (!lastSeen) {
+            lastSeen = archive.date;
+          }
+          firstSeen = archive.date;
+          
+          // Count streak (consecutive days from most recent)
+          if (i === streak) {
+            streak++;
+          }
+        }
+      }
+      
+      // Only include videos that appear in at least one archive
+      if (totalDays > 0) {
+        longevity[videoId] = {
+          streak,
+          totalDays,
+          firstSeen,
+          lastSeen,
+          // Classify the video
+          tier: streak >= 7 ? 'evergreen' :
+                streak >= 3 ? 'sticky' :
+                streak >= 2 ? 'rising' : 'new'
+        };
+      }
+    }
+    
+    // Stats summary
+    const stats = {
+      archiveDays: archiveData.length,
+      videosWithHistory: Object.keys(longevity).length,
+      longRunning: Object.values(longevity).filter(v => v.streak >= 3).length,
+      evergreen: Object.values(longevity).filter(v => v.streak >= 7).length
+    };
+    
+    res.json({ longevity, stats });
+  } catch (error) {
+    console.error('Longevity analysis error:', error);
+    res.status(500).json({ error: 'Failed to analyze longevity' });
+  }
+});
+
+// ============================================
 // TITLE DNA EXTRACTOR
 // ============================================
 // Reverse-engineer any successful title into a reusable template formula
