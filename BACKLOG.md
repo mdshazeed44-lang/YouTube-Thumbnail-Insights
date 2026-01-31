@@ -7,8 +7,26 @@
 - ✅ Saved searches (covered by region/category presets)
 - ✅ Title history tracking
 - ✅ Full data backup & restore (export/import all data)
+- ✅ Daily Title Challenge (gamified practice system)
 - Browser extension (future - significant effort)
 - Email digest of trending titles (future - needs email service)
+
+## ✅ Daily Title Challenge (COMPLETED 2026-01-31)
+- ✅ Daily randomized topics from 45+ niches (tech, gaming, education, finance, lifestyle, etc.)
+- ✅ 3 difficulty levels (easy/medium/hard) with scaled target scores
+- ✅ Optional constraints (length limits, must include emoji/number, style requirements)
+- ✅ Bonus objectives system (+2-5 points for extra achievements like numbers, questions, power words)
+- ✅ Star rating system (1-3 stars based on score above target)
+- ✅ Streak tracking (current streak, best streak, total wins)
+- ✅ Progress persistence in localStorage
+- ✅ Challenge history per day with best scores and attempt counts
+- ✅ Collapsible panel on Scorer tab with collapse state persistence
+- ✅ 'Use in Full Scorer' button to continue analyzing
+- ✅ 'Try Again' button for quick iteration
+- ✅ Command Palette integration (⌘K → "Daily Title Challenge")
+- ✅ Character counter for title input
+- ✅ Mobile responsive design
+- Priority: MEDIUM — **DONE**
 
 ## ✅ Title Tournament Mode (COMPLETED 2026-01-31)
 - ✅ Bracket-style elimination to find the best title from multiple options
