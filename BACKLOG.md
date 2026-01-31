@@ -1,5 +1,35 @@
 # YouTube Title Analyzer - Backlog
 
+## ✅ Trending: Rising Creator Spotlight 🌟 (COMPLETED 2026-01-31)
+**Feature:** Discover small channels (<100K subs) that made it to trending — the true title craft wins
+
+- ✅ Backend API: POST `/api/trending/rising-creators` filters to small channels
+- ✅ Batch fetches channel subscriber counts (50 per request)
+- ✅ Calculates channel age from creation date
+- ✅ Calculates views-per-subscriber ratio for breakout detection
+- ✅ Auto-detects title patterns (How-To, Listicle, Question, Challenge, Story, Reveal, etc.)
+- ✅ Generates personalized insights explaining why each title succeeded
+- ✅ 🌟 "Rising" button in Trending filter bar with golden gradient
+- ✅ Collapsible Rising Creators panel with:
+  - 🔍 Scan button to trigger analysis
+  - Stats grid (total videos, small channels count, avg subs, breakouts count)
+  - Creator cards with channel thumbnail, name, subscriber count, channel age
+  - 🚀 BREAKOUT badge for 10x+ views/subscriber performers
+  - Clickable title that loads in Scorer
+  - Views and views-per-subscriber ratio display
+  - Pattern badges for detected patterns
+  - Insight paragraph with success explanation
+  - Quick actions: Score, Save to Swipe File, Copy, Watch
+- ✅ Demo mode returns sample data when no API key
+- ✅ Command Palette integration (⌘K → "Rising Creator Spotlight", "Show Rising Creators Panel")
+- ✅ Achievement tracking for feature usage
+- ✅ Golden/amber gradient styling throughout
+- ✅ Mobile responsive design
+- ✅ Dark mode support
+Priority: HIGH — **DONE** — The most valuable signal: small channels succeeding proves the TITLE did the work, not audience size
+
+---
+
 ## ✅ Scorer: Quick Title Cleanup 🧹 (COMPLETED 2026-01-31)
 **Feature:** Auto-detect and fix common title formatting issues with one-click fixes
 

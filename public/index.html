@@ -337,6 +337,7 @@
           <button id="export-csv" class="btn secondary" title="Export titles to CSV">📥 CSV</button>
           <button id="export-json" class="btn secondary" title="Export data to JSON">📥 JSON</button>
           <button id="scan-outliers" class="btn secondary scan-outliers-btn" title="Find videos outperforming their channel average">🚀 Scan Outliers</button>
+          <button id="scan-rising-btn" class="btn secondary rising-btn" title="Find small channels that made it to trending">🌟 Rising</button>
           <button id="toggle-archive-panel" class="btn secondary archive-btn" title="Browse historical trending data">📚 Archive</button>
           <button id="show-shortcuts" class="btn secondary" title="Keyboard shortcuts">⌨️</button>
         </div>
@@ -453,6 +454,50 @@
             </div>
           </div>
           <p class="outlier-stats-hint">💡 Videos outperforming their channel's average reveal truly viral titles — not just big channels.</p>
+        </div>
+
+        <!-- Rising Creator Spotlight -->
+        <div id="rising-creators-panel" class="rising-creators-panel hidden">
+          <div class="rising-creators-header">
+            <div class="rising-creators-title">
+              <span class="rising-icon">🌟</span>
+              <span>Rising Creator Spotlight</span>
+              <span class="rising-badge" id="rising-count">0</span>
+            </div>
+            <div class="rising-creators-actions">
+              <button id="scan-rising-creators" class="btn secondary btn-small" title="Find small channels that made it to trending">🔍 Scan</button>
+              <button id="toggle-rising-creators" class="btn-icon" title="Collapse">▼</button>
+            </div>
+          </div>
+          <div class="rising-creators-content" id="rising-creators-content">
+            <div class="rising-intro">
+              <p>🎯 <strong>Small channels that made it to trending</strong> — these creators succeeded through title craft, not audience size. Learn from their winning formulas!</p>
+            </div>
+            <div class="rising-stats hidden" id="rising-stats">
+              <div class="rising-stat">
+                <span class="rising-stat-value" id="rising-total">-</span>
+                <span class="rising-stat-label">Total Videos</span>
+              </div>
+              <div class="rising-stat highlight">
+                <span class="rising-stat-value" id="rising-small">-</span>
+                <span class="rising-stat-label">Small Channels</span>
+              </div>
+              <div class="rising-stat">
+                <span class="rising-stat-value" id="rising-avg-subs">-</span>
+                <span class="rising-stat-label">Avg Subs</span>
+              </div>
+              <div class="rising-stat highlight">
+                <span class="rising-stat-value" id="rising-breakouts">-</span>
+                <span class="rising-stat-label">🚀 Breakouts</span>
+              </div>
+            </div>
+            <div class="rising-list" id="rising-list">
+              <div class="rising-empty">
+                <span class="empty-icon">🌱</span>
+                <p>Click <strong>🔍 Scan</strong> to find small channels (&lt;100K subs) that made it to trending</p>
+              </div>
+            </div>
+          </div>
         </div>
 
         <div id="trending-insights" class="insights-card hidden">

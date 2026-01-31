@@ -1433,6 +1433,159 @@ app.get('/api/trending', async (req, res) => {
   }
 });
 
+// Rising Creator Spotlight - find small channels that made it to trending
+app.post('/api/trending/rising-creators', express.json(), async (req, res) => {
+  try {
+    const { videos, maxSubscribers = 100000 } = req.body;
+    
+    if (!videos || !Array.isArray(videos) || videos.length === 0) {
+      return res.status(400).json({ error: 'Videos array is required' });
+    }
+    
+    if (!YOUTUBE_API_KEY) {
+      // Demo mode - return simulated data
+      const demoCreators = videos.slice(0, 3).map((v, i) => ({
+        ...v,
+        subscriberCount: [45000, 78000, 23000][i] || 50000,
+        channelAge: '8 months',
+        isBreakout: true,
+        viewsPerSub: Math.round(v.viewCount / ([45000, 78000, 23000][i] || 50000)),
+        patterns: detectPatterns(v.title),
+        insight: generateInsight(v, [45000, 78000, 23000][i] || 50000)
+      }));
+      return res.json({ 
+        risingCreators: demoCreators,
+        stats: { total: videos.length, smallChannels: 3, avgSubs: 48667 },
+        demoMode: true
+      });
+    }
+    
+    // Get unique channel IDs
+    const channelIds = [...new Set(videos.map(v => v.channelId).filter(Boolean))];
+    
+    if (channelIds.length === 0) {
+      return res.json({ risingCreators: [], stats: { total: 0, smallChannels: 0 } });
+    }
+    
+    // Batch fetch channel stats (up to 50 per request)
+    const channelStats = {};
+    const batches = [];
+    for (let i = 0; i < channelIds.length; i += 50) {
+      batches.push(channelIds.slice(i, i + 50));
+    }
+    
+    for (const batch of batches) {
+      const url = `${YOUTUBE_API_BASE}/channels?part=statistics,snippet&id=${batch.join(',')}&key=${YOUTUBE_API_KEY}`;
+      trackQuota('channels.list');
+      const response = await fetch(url);
+      const data = await response.json();
+      
+      if (data.items) {
+        data.items.forEach(ch => {
+          const subs = parseInt(ch.statistics.subscriberCount) || 0;
+          const publishedAt = ch.snippet.publishedAt;
+          const channelAge = getChannelAge(publishedAt);
+          channelStats[ch.id] = { 
+            subscriberCount: subs,
+            channelAge,
+            publishedAt,
+            thumbnail: ch.snippet.thumbnails?.default?.url
+          };
+        });
+      }
+    }
+    
+    // Filter to small channels (under maxSubscribers)
+    const risingCreators = videos
+      .filter(v => {
+        const stats = channelStats[v.channelId];
+        return stats && stats.subscriberCount > 0 && stats.subscriberCount < maxSubscribers;
+      })
+      .map(v => {
+        const stats = channelStats[v.channelId];
+        const viewsPerSub = Math.round(v.viewCount / stats.subscriberCount);
+        return {
+          ...v,
+          subscriberCount: stats.subscriberCount,
+          channelAge: stats.channelAge,
+          channelThumbnail: stats.thumbnail,
+          isBreakout: viewsPerSub >= 10, // 10x subscriber count = breakout
+          viewsPerSub,
+          patterns: detectPatterns(v.title),
+          insight: generateInsight(v, stats.subscriberCount)
+        };
+      })
+      .sort((a, b) => b.viewsPerSub - a.viewsPerSub); // Sort by views per subscriber ratio
+    
+    // Calculate stats
+    const smallChannelCount = risingCreators.length;
+    const avgSubs = smallChannelCount > 0 
+      ? Math.round(risingCreators.reduce((sum, c) => sum + c.subscriberCount, 0) / smallChannelCount)
+      : 0;
+    const breakoutCount = risingCreators.filter(c => c.isBreakout).length;
+    
+    res.json({
+      risingCreators,
+      stats: {
+        total: videos.length,
+        smallChannels: smallChannelCount,
+        avgSubs,
+        breakoutCount
+      }
+    });
+  } catch (error) {
+    console.error('Rising creators error:', error);
+    res.status(500).json({ error: 'Failed to analyze rising creators' });
+  }
+});
+
+// Helper: Calculate channel age
+function getChannelAge(publishedAt) {
+  if (!publishedAt) return 'Unknown';
+  const created = new Date(publishedAt);
+  const now = new Date();
+  const months = Math.floor((now - created) / (1000 * 60 * 60 * 24 * 30));
+  if (months < 1) return 'Less than a month';
+  if (months < 12) return `${months} month${months === 1 ? '' : 's'}`;
+  const years = Math.floor(months / 12);
+  const remainingMonths = months % 12;
+  if (remainingMonths === 0) return `${years} year${years === 1 ? '' : 's'}`;
+  return `${years}y ${remainingMonths}mo`;
+}
+
+// Helper: Detect title patterns
+function detectPatterns(title) {
+  const patterns = [];
+  if (/\b(how to|how i|tutorial)\b/i.test(title)) patterns.push('How-To');
+  if (/^\d+\s|\b\d+\s+(ways|tips|things|reasons|steps|tricks|secrets|facts|ideas|hacks|mistakes)\b/i.test(title)) patterns.push('Listicle');
+  if (title.includes('?')) patterns.push('Question');
+  if (/\b(challenge|vs|versus|battle)\b/i.test(title)) patterns.push('Challenge');
+  if (/\b(story|i tried|i spent|i did|i went|i made|day in|my first)\b/i.test(title)) patterns.push('Story');
+  if (/\b(reveal|secret|truth|exposed|finally)\b/i.test(title)) patterns.push('Reveal');
+  if (/[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]/u.test(title)) patterns.push('Emoji');
+  if (/\d/.test(title)) patterns.push('Numbers');
+  if (/[\[\(]/.test(title)) patterns.push('Brackets');
+  if (/\b[A-Z]{2,}\b/.test(title)) patterns.push('CAPS');
+  return patterns;
+}
+
+// Helper: Generate insight for rising creator
+function generateInsight(video, subscriberCount) {
+  const views = video.viewCount;
+  const ratio = Math.round(views / subscriberCount);
+  const patterns = detectPatterns(video.title);
+  
+  if (ratio >= 50) {
+    return `🚀 Mega breakout! ${ratio}x their subscriber count. The title's ${patterns[0] || 'unique approach'} clearly resonated beyond their audience.`;
+  } else if (ratio >= 20) {
+    return `💎 Exceptional performance at ${ratio}x subscribers. ${patterns.length > 0 ? `Using ${patterns.slice(0, 2).join(' + ')} pattern` : 'Strong title craft'} drove discovery.`;
+  } else if (ratio >= 10) {
+    return `⚡ Strong breakout with ${ratio}x reach. ${patterns.includes('Question') ? 'The question hook created curiosity.' : patterns.includes('Numbers') ? 'Specific numbers built credibility.' : 'Title stood out in the feed.'}`;
+  } else {
+    return `🌟 Made trending with only ${formatNumber(subscriberCount)} subs. ${patterns.length > 0 ? `${patterns[0]} format` : 'Title quality'} helped punch above their weight.`;
+  }
+}
+
 // Search videos (for finding more titles)
 app.get('/api/search', async (req, res) => {
   try {

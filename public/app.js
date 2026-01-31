@@ -1707,6 +1707,9 @@ ${tips}
       { id: 'outlier-5x', name: 'Show 5x+ Channel Avg', desc: 'Filter to videos with 5x their channel avg views', icon: '💎', category: 'Outlier Scanner', action: () => { this.switchTab('trending'); this.setTrendingOutlierFilter('5x'); } },
       { id: 'outlier-10x', name: 'Show 10x+ Channel Avg', desc: 'Filter to mega outliers (10x+ channel avg)', icon: '🚀', category: 'Outlier Scanner', action: () => { this.switchTab('trending'); this.setTrendingOutlierFilter('10x'); } },
       { id: 'outlier-clear', name: 'Clear Outlier Scan', desc: 'Remove outlier badges and filter', icon: '✖️', category: 'Outlier Scanner', action: () => { this.switchTab('trending'); this.clearOutlierScan(); } },
+      // Rising Creator Spotlight commands
+      { id: 'rising-scan', name: 'Rising Creator Spotlight', desc: 'Find small channels (<100K subs) that made it to trending', icon: '🌟', category: 'Rising Creators', action: () => { this.switchTab('trending'); this.scanRisingCreators(); } },
+      { id: 'rising-panel', name: 'Show Rising Creators Panel', desc: 'Open the Rising Creator Spotlight panel', icon: '🌟', category: 'Rising Creators', action: () => { this.switchTab('trending'); document.getElementById('rising-creators-panel')?.classList.remove('hidden'); } },
       // Velocity filter commands
       { id: 'velocity-rocket', name: 'Show Rockets (100K+/hr)', desc: 'Filter to videos growing at 100K+ views/hour', icon: '🚀', category: 'Velocity Filter', action: () => { this.switchTab('trending'); this.setVelocityFilter('rocket'); } },
       { id: 'velocity-fast', name: 'Show Fast (50K+/hr)', desc: 'Filter to videos growing at 50K+ views/hour', icon: '⚡', category: 'Velocity Filter', action: () => { this.switchTab('trending'); this.setVelocityFilter('fast'); } },
@@ -3395,6 +3398,11 @@ ${tips}
     // Outlier scanner
     document.getElementById('scan-outliers').addEventListener('click', () => this.scanTrendingOutliers());
     document.getElementById('clear-outlier-scan').addEventListener('click', () => this.clearOutlierScan());
+
+    // Rising Creator Spotlight
+    document.getElementById('scan-rising-btn')?.addEventListener('click', () => this.scanRisingCreators());
+    document.getElementById('scan-rising-creators')?.addEventListener('click', () => this.scanRisingCreators());
+    document.getElementById('toggle-rising-creators')?.addEventListener('click', () => this.toggleRisingCreatorsPanel());
 
     // Analyze trending (quick jump to analysis)
     document.getElementById('analyze-trending').addEventListener('click', () => this.analyzeTrending());
@@ -24740,6 +24748,199 @@ Scored with YouTube Title Analyzer`;
         this.toast('Tracked filter cleared', 'info');
       }
     }
+  }
+
+  // ===== RISING CREATOR SPOTLIGHT =====
+  // Find small channels (<100K subs) that made it to trending — the true title craft wins
+  
+  risingCreatorsData = null;
+
+  async scanRisingCreators() {
+    if (this.videos.length === 0) {
+      this.toast('No videos to scan. Load trending first.', 'error');
+      return;
+    }
+
+    const btn = document.getElementById('scan-rising-btn');
+    const panelBtn = document.getElementById('scan-rising-creators');
+    if (btn) {
+      btn.classList.add('scanning');
+      btn.innerHTML = '🔄 Scanning...';
+    }
+    if (panelBtn) {
+      panelBtn.disabled = true;
+      panelBtn.innerHTML = '🔄 Scanning...';
+    }
+
+    // Show the panel
+    const panel = document.getElementById('rising-creators-panel');
+    if (panel) panel.classList.remove('hidden');
+    
+    // Show loading state
+    const listEl = document.getElementById('rising-list');
+    if (listEl) {
+      listEl.innerHTML = `
+        <div class="rising-loading">
+          <div class="spinner"></div>
+          <p>Scanning for small channels that made it big...</p>
+        </div>
+      `;
+    }
+
+    try {
+      const res = await fetch('/api/trending/rising-creators', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          videos: this.videos.map(v => ({
+            id: v.id,
+            title: v.title,
+            channelId: v.channelId,
+            channelTitle: v.channelTitle,
+            viewCount: v.viewCount,
+            thumbnail: v.thumbnail,
+            publishedAt: v.publishedAt
+          })),
+          maxSubscribers: 100000
+        })
+      });
+
+      const data = await res.json();
+      
+      if (data.error) {
+        this.toast('Scan failed: ' + data.error, 'error');
+        return;
+      }
+
+      this.risingCreatorsData = data;
+      this.renderRisingCreators(data);
+
+      // Update badge count
+      const badge = document.getElementById('rising-count');
+      if (badge) badge.textContent = data.risingCreators.length;
+
+      // Toast summary
+      const count = data.risingCreators.length;
+      const breakouts = data.stats.breakoutCount || 0;
+      this.toast(
+        count > 0 
+          ? `🌟 Found ${count} small channels in trending! ${breakouts > 0 ? `(${breakouts} breakouts!)` : ''}`
+          : '📊 No small channels (<100K subs) found in current trending',
+        count > 0 ? 'success' : 'info'
+      );
+
+      // Track achievement
+      if (window.AchievementSystem && count > 0) {
+        window.AchievementSystem.trackFeatureUse('risingCreator');
+      }
+
+    } catch (e) {
+      console.error('Rising creators scan failed:', e);
+      this.toast('Failed to scan for rising creators', 'error');
+      if (listEl) {
+        listEl.innerHTML = `
+          <div class="rising-empty">
+            <span class="empty-icon">❌</span>
+            <p>Scan failed. Please try again.</p>
+          </div>
+        `;
+      }
+    } finally {
+      if (btn) {
+        btn.classList.remove('scanning');
+        btn.innerHTML = '🌟 Rising';
+      }
+      if (panelBtn) {
+        panelBtn.disabled = false;
+        panelBtn.innerHTML = '🔍 Scan';
+      }
+    }
+  }
+
+  renderRisingCreators(data) {
+    const statsEl = document.getElementById('rising-stats');
+    const listEl = document.getElementById('rising-list');
+    
+    if (!statsEl || !listEl) return;
+    
+    // Update stats
+    document.getElementById('rising-total').textContent = data.stats.total;
+    document.getElementById('rising-small').textContent = data.stats.smallChannels;
+    document.getElementById('rising-avg-subs').textContent = this.formatNumber(data.stats.avgSubs);
+    document.getElementById('rising-breakouts').textContent = data.stats.breakoutCount || 0;
+    statsEl.classList.remove('hidden');
+    
+    // Render list
+    if (data.risingCreators.length === 0) {
+      listEl.innerHTML = `
+        <div class="rising-empty">
+          <span class="empty-icon">📈</span>
+          <p>No small channels (&lt;100K subscribers) found in current trending.</p>
+          <p style="font-size: 0.85rem; margin-top: 8px; opacity: 0.8;">This happens when trending is dominated by large creators. Try a different region or category!</p>
+        </div>
+      `;
+      return;
+    }
+    
+    listEl.innerHTML = data.risingCreators.map(creator => `
+      <div class="rising-creator-card ${creator.isBreakout ? 'breakout' : ''}">
+        <div class="rising-card-header">
+          ${creator.channelThumbnail 
+            ? `<img src="${creator.channelThumbnail}" class="rising-channel-thumb" alt="${creator.channelTitle}" onerror="this.style.display='none'">`
+            : '<div class="rising-channel-thumb" style="background: linear-gradient(135deg, #facc15, #fb923c); display: flex; align-items: center; justify-content: center;">🌟</div>'
+          }
+          <div class="rising-channel-info">
+            <div class="rising-channel-name">
+              ${creator.channelTitle}
+              ${creator.isBreakout ? '<span class="rising-breakout-badge">🚀 BREAKOUT</span>' : ''}
+            </div>
+            <div class="rising-channel-stats">
+              <span>📊 ${this.formatNumber(creator.subscriberCount)} subs</span>
+              <span>📅 ${creator.channelAge || 'Unknown'}</span>
+            </div>
+          </div>
+        </div>
+        
+        <div class="rising-title" data-video-id="${creator.id}" onclick="window.app.loadTitleInScorer('${this.escapeQuotes(creator.title)}')">${creator.title}</div>
+        
+        <div class="rising-video-stats">
+          <span>👁️ ${this.formatNumber(creator.viewCount)} views</span>
+          <span class="rising-ratio">📈 ${creator.viewsPerSub}x subscriber count</span>
+        </div>
+        
+        ${creator.patterns && creator.patterns.length > 0 ? `
+          <div class="rising-patterns">
+            ${creator.patterns.map(p => `<span class="rising-pattern-badge">${p}</span>`).join('')}
+          </div>
+        ` : ''}
+        
+        ${creator.insight ? `
+          <div class="rising-insight">${creator.insight}</div>
+        ` : ''}
+        
+        <div class="rising-actions">
+          <button class="btn secondary btn-small" onclick="window.app.loadTitleInScorer('${this.escapeQuotes(creator.title)}')" title="Analyze in Scorer">✨ Score</button>
+          <button class="btn secondary btn-small" onclick="window.app.addToSwipeFile('${this.escapeQuotes(creator.title)}', 'Rising Creator')" title="Save to Swipe File">💾 Save</button>
+          <button class="btn secondary btn-small" onclick="navigator.clipboard.writeText('${this.escapeQuotes(creator.title)}'); window.app.toast('Copied!', 'success')" title="Copy title">📋 Copy</button>
+          <button class="btn secondary btn-small" onclick="window.open('https://youtube.com/watch?v=${creator.id}', '_blank')" title="Watch on YouTube">▶️ Watch</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  toggleRisingCreatorsPanel() {
+    const content = document.getElementById('rising-creators-content');
+    const toggleBtn = document.getElementById('toggle-rising-creators');
+    
+    if (content && toggleBtn) {
+      content.classList.toggle('collapsed');
+      toggleBtn.textContent = content.classList.contains('collapsed') ? '▶' : '▼';
+    }
+  }
+
+  // Helper to escape quotes for inline onclick handlers
+  escapeQuotes(str) {
+    return (str || '').replace(/'/g, "\\'").replace(/"/g, '\\"');
   }
 
   // ===== HEAT SCORE SYSTEM =====
