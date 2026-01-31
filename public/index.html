@@ -698,6 +698,34 @@
               <div class="health-badges" id="health-badges"></div>
             </div>
             
+            <!-- Interactive Word Swap Tool -->
+            <div class="word-swap-section" id="word-swap-section">
+              <div class="word-swap-header">
+                <span class="word-swap-title">🔄 Click words to swap</span>
+                <span class="word-swap-hint">Click any word in your title for instant alternatives</span>
+              </div>
+              <div class="word-swap-display" id="word-swap-display">
+                <div class="word-swap-placeholder">Type a title above to enable word swapping</div>
+              </div>
+              
+              <!-- Word Swap Popup -->
+              <div class="word-swap-popup" id="word-swap-popup">
+                <div class="popup-header">
+                  <span class="popup-word" id="popup-original-word">word</span>
+                  <button class="popup-close" id="popup-close">×</button>
+                </div>
+                <div class="popup-loading hidden" id="popup-loading">
+                  <span class="spinner-small"></span> Loading...
+                </div>
+                <div class="popup-suggestions" id="popup-suggestions">
+                  <!-- Suggestions will be rendered here -->
+                </div>
+                <div class="popup-footer">
+                  <span class="popup-tip">Click to swap • Hover for preview</span>
+                </div>
+              </div>
+            </div>
+            
             <!-- Title Evolution Tracker -->
             <div class="evolution-tracker" id="evolution-tracker">
               <div class="evolution-header">

@@ -9189,6 +9189,245 @@ function scoreTitleInternal(title) {
 // BACKUP & RESTORE API
 // ============================================
 
+// ============================================
+// WORD SWAP TOOL - Interactive Word Alternatives
+// ============================================
+
+// Comprehensive synonym/alternative dictionary for YouTube titles
+const wordSwapDictionary = {
+  // Verbs - common YouTube title verbs
+  'watch': ['see', 'discover', 'witness', 'experience', 'check out', 'observe'],
+  'learn': ['discover', 'master', 'understand', 'find out', 'uncover', 'explore'],
+  'make': ['create', 'build', 'craft', 'design', 'produce', 'generate'],
+  'get': ['grab', 'score', 'unlock', 'achieve', 'earn', 'obtain', 'snag'],
+  'try': ['test', 'attempt', 'experiment', 'explore', 'sample', 'tackle'],
+  'use': ['leverage', 'utilize', 'apply', 'employ', 'harness', 'master'],
+  'find': ['discover', 'uncover', 'reveal', 'locate', 'spot', 'hunt'],
+  'buy': ['grab', 'score', 'snag', 'get', 'pick up', 'invest in'],
+  'start': ['begin', 'launch', 'kick off', 'dive into', 'jumpstart', 'initiate'],
+  'stop': ['quit', 'end', 'avoid', 'ditch', 'drop', 'eliminate'],
+  'need': ['must have', 'require', 'want', 'should get', 'deserve'],
+  'know': ['understand', 'realize', 'discover', 'learn', 'recognize'],
+  'think': ['believe', 'assume', 'expect', 'suppose', 'consider'],
+  'show': ['reveal', 'demonstrate', 'expose', 'present', 'unveil', 'display'],
+  'tell': ['reveal', 'share', 'expose', 'explain', 'confess', 'admit'],
+  'help': ['assist', 'guide', 'support', 'save', 'rescue', 'boost'],
+  'change': ['transform', 'revolutionize', 'upgrade', 'evolve', 'shift', 'flip'],
+  'fix': ['solve', 'repair', 'cure', 'heal', 'correct', 'rescue'],
+  'review': ['test', 'rate', 'analyze', 'examine', 'break down', 'judge'],
+  'compare': ['vs', 'battle', 'face off', 'test against', 'rank'],
+  'explain': ['break down', 'decode', 'demystify', 'simplify', 'reveal'],
+  'react': ['respond', 'watch', 'review', 'experience', 'witness'],
+  'rank': ['rate', 'tier', 'score', 'judge', 'compare'],
+  
+  // Adjectives - intensity boosters
+  'good': ['amazing', 'incredible', 'insane', 'perfect', 'unreal', 'elite'],
+  'bad': ['terrible', 'horrible', 'worst', 'awful', 'trash', 'brutal'],
+  'best': ['ultimate', 'greatest', '#1', 'top-tier', 'god-tier', 'elite', 'S-tier'],
+  'worst': ['most terrible', 'absolute trash', 'F-tier', 'bottom-tier', 'garbage'],
+  'new': ['brand new', 'latest', 'fresh', 'just released', '2024', 'updated'],
+  'old': ['classic', 'vintage', 'legendary', 'OG', 'original', 'retro'],
+  'big': ['massive', 'huge', 'giant', 'insane', 'mega', 'enormous'],
+  'small': ['tiny', 'mini', 'micro', 'compact', 'pocket-sized'],
+  'fast': ['instant', 'quick', 'rapid', 'lightning', 'speed', 'in seconds'],
+  'easy': ['simple', 'effortless', 'foolproof', 'beginner-friendly', 'anyone can'],
+  'hard': ['impossible', 'challenging', 'brutal', 'insane', 'extreme'],
+  'free': ['$0', 'no cost', 'zero dollars', 'completely free', 'at no cost'],
+  'cheap': ['budget', 'affordable', 'under $X', 'low-cost', 'dirt cheap', 'bargain'],
+  'expensive': ['premium', 'luxury', 'high-end', '$X,000', 'elite', 'pro-level'],
+  'important': ['critical', 'essential', 'crucial', 'must-know', 'vital'],
+  'simple': ['easy', 'straightforward', 'basic', 'no-brainer', 'effortless'],
+  'different': ['unique', 'unusual', 'unexpected', 'weird', 'strange', 'rare'],
+  'secret': ['hidden', 'unknown', 'underground', 'insider', 'classified'],
+  'real': ['actual', 'honest', 'true', 'genuine', 'authentic', 'raw'],
+  'fake': ['scam', 'fraud', 'false', 'counterfeit', 'phony', 'exposed'],
+  'amazing': ['incredible', 'insane', 'mind-blowing', 'unbelievable', 'unreal'],
+  'beautiful': ['gorgeous', 'stunning', 'breathtaking', 'aesthetic', 'dreamy'],
+  'ugly': ['hideous', 'terrible', 'awful', 'cursed', 'nightmare'],
+  'funny': ['hilarious', 'hysterical', 'comedy gold', 'LOL', 'too funny'],
+  'scary': ['terrifying', 'creepy', 'nightmare', 'disturbing', 'haunting'],
+  'interesting': ['fascinating', 'wild', 'crazy', 'mind-blowing', 'eye-opening'],
+  'boring': ['dull', 'tired', 'overrated', 'meh', 'underwhelming'],
+  
+  // Nouns - common YouTube nouns
+  'video': ['footage', 'clip', 'content', 'watch', 'vlog'],
+  'thing': ['hack', 'trick', 'secret', 'tip', 'method', 'technique'],
+  'things': ['hacks', 'tricks', 'secrets', 'tips', 'methods', 'ways'],
+  'way': ['method', 'trick', 'hack', 'technique', 'strategy', 'approach'],
+  'ways': ['methods', 'tricks', 'hacks', 'techniques', 'strategies', 'steps'],
+  'problem': ['issue', 'mistake', 'error', 'nightmare', 'disaster', 'fail'],
+  'mistake': ['error', 'fail', 'blunder', 'disaster', 'rookie error'],
+  'money': ['cash', '$$$', 'income', 'profit', 'revenue', 'wealth'],
+  'time': ['hours', 'minutes', 'days', 'seconds', 'moments', 'instantly'],
+  'people': ['everyone', 'viewers', 'subscribers', 'fans', 'beginners', 'pros'],
+  'person': ['someone', 'anyone', 'everyone', 'pro', 'beginner', 'expert'],
+  'reason': ['why', 'factor', 'cause', 'proof', 'evidence'],
+  'reasons': ['why', 'factors', 'causes', 'proofs', 'explanations'],
+  'tip': ['hack', 'trick', 'secret', 'strategy', 'pro tip', 'life hack'],
+  'tips': ['hacks', 'tricks', 'secrets', 'strategies', 'pro tips'],
+  'guide': ['tutorial', 'masterclass', 'breakdown', 'deep dive', 'walkthrough'],
+  'tutorial': ['guide', 'how-to', 'masterclass', 'lesson', 'walkthrough'],
+  'review': ['honest opinion', 'breakdown', 'deep dive', 'verdict', 'test'],
+  'opinion': ['take', 'hot take', 'thoughts', 'verdict', 'honest review'],
+  'truth': ['reality', 'facts', 'honest truth', 'real story', 'what they hide'],
+  'result': ['outcome', 'transformation', 'before & after', 'final result'],
+  'results': ['outcomes', 'transformations', 'before & after', 'final results'],
+  'game': ['gameplay', 'playthrough', 'match', 'session', 'challenge'],
+  'food': ['meal', 'recipe', 'dish', 'cuisine', 'eats', 'feast'],
+  'house': ['home', 'mansion', 'place', 'apartment', 'crib', 'property'],
+  'car': ['vehicle', 'ride', 'whip', 'machine', 'beast'],
+  'phone': ['device', 'smartphone', 'mobile', 'flagship', 'gadget'],
+  
+  // Numbers - alternative phrasings
+  '3': ['three', '3x', 'triple', 'trio'],
+  '5': ['five', '5x', 'top 5', 'quintuple'],
+  '7': ['seven', '7x', 'top 7', 'lucky 7'],
+  '10': ['ten', '10x', 'top 10', 'decade'],
+  '100': ['hundred', '100x', 'century', 'triple digits'],
+  
+  // Filler words to remove/replace
+  'very': ['incredibly', 'extremely', 'insanely', 'ultra', 'super'],
+  'really': ['truly', 'actually', 'genuinely', 'seriously', 'legitimately'],
+  'just': ['simply', 'only', 'merely', '', 'literally'],
+  'actually': ['really', 'literally', 'genuinely', 'seriously', ''],
+  'basically': ['essentially', 'simply', '', 'fundamentally'],
+  
+  // YouTube-specific power swaps
+  'i': ['we', '', 'my journey', 'my story'],
+  'my': ['our', 'the', 'this', 'ultimate'],
+  'this': ['the', 'my', 'ultimate', ''],
+  'the': ['this', 'my', 'our', 'ultimate', ''],
+};
+
+// Power word categories for smart suggestions
+const powerWordCategories = {
+  urgency: ['now', 'today', 'immediately', 'urgent', 'limited', 'expires', 'hurry', 'fast', 'quick', 'instant'],
+  curiosity: ['secret', 'hidden', 'unknown', 'revealed', 'exposed', 'truth', 'mystery', 'shocking', 'surprising'],
+  value: ['free', 'bonus', 'exclusive', 'premium', 'ultimate', 'complete', 'full', 'everything', 'all'],
+  emotion: ['amazing', 'incredible', 'insane', 'mind-blowing', 'unbelievable', 'epic', 'legendary', 'perfect'],
+  fear: ['avoid', 'never', 'stop', 'warning', 'danger', 'mistake', 'fail', 'worst', 'terrible', 'nightmare'],
+  social: ['everyone', 'viral', 'trending', 'famous', 'celebrity', 'millions', 'world'],
+  specificity: ['exactly', 'step-by-step', 'proven', 'tested', 'scientific', 'guaranteed', 'works'],
+  comparison: ['vs', 'better', 'best', 'worst', 'compared', 'versus', 'winner', 'loser', 'ranked'],
+};
+
+// Get word swap suggestions
+app.post('/api/word-swap', (req, res) => {
+  try {
+    const { word, context, fullTitle } = req.body;
+    
+    if (!word) {
+      return res.status(400).json({ error: 'Word is required' });
+    }
+    
+    const lowerWord = word.toLowerCase().trim();
+    const suggestions = [];
+    
+    // 1. Direct dictionary matches
+    if (wordSwapDictionary[lowerWord]) {
+      wordSwapDictionary[lowerWord].forEach(alt => {
+        if (alt !== '') {
+          suggestions.push({
+            word: alt,
+            type: 'synonym',
+            description: 'Alternative phrasing'
+          });
+        } else {
+          suggestions.push({
+            word: '[remove]',
+            type: 'remove',
+            description: 'Try removing this word'
+          });
+        }
+      });
+    }
+    
+    // 2. Power word upgrades if current word is weak
+    const weakWords = ['good', 'bad', 'nice', 'great', 'cool', 'interesting', 'very', 'really', 'just', 'things', 'stuff'];
+    if (weakWords.includes(lowerWord)) {
+      // Suggest power words from relevant categories
+      const powerSuggestions = [];
+      Object.entries(powerWordCategories).forEach(([category, words]) => {
+        words.slice(0, 2).forEach(pw => {
+          if (!suggestions.find(s => s.word.toLowerCase() === pw)) {
+            powerSuggestions.push({
+              word: pw,
+              type: 'power',
+              description: `Power word (${category})`
+            });
+          }
+        });
+      });
+      suggestions.push(...powerSuggestions.slice(0, 5));
+    }
+    
+    // 3. Context-aware suggestions based on position in title
+    if (context === 'start') {
+      // First word suggestions - strong openers
+      const openers = ['How', 'Why', 'What', 'The', 'This', 'I', 'My', 'Watch', 'Stop', 'Never', 'Always', 'Warning:', 'Finally!'];
+      openers.forEach(opener => {
+        if (opener.toLowerCase() !== lowerWord && !suggestions.find(s => s.word.toLowerCase() === opener.toLowerCase())) {
+          suggestions.push({
+            word: opener,
+            type: 'opener',
+            description: 'Strong title opener'
+          });
+        }
+      });
+    }
+    
+    // 4. Number suggestions if word could be a quantity
+    const quantityWords = ['some', 'many', 'few', 'several', 'multiple', 'various', 'lot', 'lots'];
+    if (quantityWords.includes(lowerWord)) {
+      ['3', '5', '7', '10', '15', '20', '100'].forEach(num => {
+        suggestions.push({
+          word: num,
+          type: 'number',
+          description: 'Specific number (more compelling)'
+        });
+      });
+    }
+    
+    // 5. Trending alternatives (if we have trending data cached)
+    // This provides real alternatives from current trending titles
+    
+    // 6. Remove duplicates and limit
+    const uniqueSuggestions = [];
+    const seenWords = new Set();
+    
+    suggestions.forEach(s => {
+      const key = s.word.toLowerCase();
+      if (!seenWords.has(key) && key !== lowerWord) {
+        seenWords.add(key);
+        uniqueSuggestions.push(s);
+      }
+    });
+    
+    // 7. Calculate score impact preview for top suggestions
+    if (fullTitle && uniqueSuggestions.length > 0) {
+      // We'll let the frontend handle score preview to avoid complex scoring here
+    }
+    
+    res.json({
+      originalWord: word,
+      suggestions: uniqueSuggestions.slice(0, 12),
+      hasDirectMatch: !!wordSwapDictionary[lowerWord]
+    });
+    
+  } catch (error) {
+    console.error('Word swap error:', error);
+    res.status(500).json({ error: 'Failed to get word suggestions' });
+  }
+});
+
+// Get all power words by category
+app.get('/api/power-words', (req, res) => {
+  res.json({
+    categories: powerWordCategories,
+    total: Object.values(powerWordCategories).flat().length
+  });
+});
+
 // Export all tracked channels data for backup
 app.get('/api/backup/export', (req, res) => {
   try {

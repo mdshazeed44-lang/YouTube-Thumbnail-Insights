@@ -1322,6 +1322,9 @@ class TitleAnalyzer {
       
       // Track title evolution (debounced)
       this.trackTitleEvolution(titleInput.value);
+      
+      // Update word swap display
+      this.updateWordSwapDisplay(titleInput.value);
     });
     
     // Enter to score
@@ -1393,6 +1396,9 @@ class TitleAnalyzer {
     
     // Style-Aware Title Advisor
     this.setupStyleAdvisor();
+    
+    // Interactive Word Swap Tool
+    this.setupWordSwapTool();
 
     // Compare mode
     document.getElementById('compare-btn').addEventListener('click', () => this.showCompareMode());
@@ -5187,6 +5193,244 @@ class TitleAnalyzer {
       input.dispatchEvent(new Event('input'));
       this.scoreTitle();
     }
+  }
+
+  // ============================================
+  // INTERACTIVE WORD SWAP TOOL
+  // ============================================
+  
+  setupWordSwapTool() {
+    // Close popup on click outside
+    document.addEventListener('click', (e) => {
+      const popup = document.getElementById('word-swap-popup');
+      const isPopupClick = popup?.contains(e.target);
+      const isWordClick = e.target.classList?.contains('swap-word');
+      
+      if (!isPopupClick && !isWordClick) {
+        this.hideWordSwapPopup();
+      }
+    });
+    
+    // Close button
+    document.getElementById('popup-close')?.addEventListener('click', () => {
+      this.hideWordSwapPopup();
+    });
+    
+    // Escape key to close
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        this.hideWordSwapPopup();
+      }
+    });
+  }
+  
+  updateWordSwapDisplay(title) {
+    const display = document.getElementById('word-swap-display');
+    if (!display) return;
+    
+    if (!title || !title.trim()) {
+      display.innerHTML = '<div class="word-swap-placeholder">Type a title above to enable word swapping</div>';
+      return;
+    }
+    
+    // Parse title into words while preserving emojis and punctuation
+    const tokens = this.tokenizeTitle(title);
+    
+    display.innerHTML = tokens.map((token, idx) => {
+      // Skip punctuation and very short tokens
+      if (token.type === 'punctuation' || token.type === 'emoji') {
+        return `<span class="swap-word emoji-word no-suggestions">${this.escapeHtml(token.text)}</span>`;
+      }
+      
+      // Determine word type for styling hint
+      const wordType = this.getWordType(token.text.toLowerCase());
+      
+      return `<span class="swap-word ${token.hasSuggestions ? 'has-suggestions' : ''}" 
+                    data-index="${idx}" 
+                    data-word="${this.escapeHtml(token.text)}"
+                    data-type="${wordType}"
+                    data-context="${idx === 0 ? 'start' : idx === tokens.length - 1 ? 'end' : 'middle'}">${this.escapeHtml(token.text)}</span>`;
+    }).join(' ');
+    
+    // Add click handlers
+    display.querySelectorAll('.swap-word:not(.no-suggestions)').forEach(el => {
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.showWordSwapPopup(el);
+      });
+    });
+  }
+  
+  tokenizeTitle(title) {
+    const tokens = [];
+    const emojiRegex = /[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/gu;
+    
+    // Split by spaces first
+    const parts = title.split(/(\s+)/);
+    
+    for (const part of parts) {
+      if (!part.trim()) continue;
+      
+      // Check if it's an emoji
+      if (emojiRegex.test(part)) {
+        tokens.push({ text: part, type: 'emoji', hasSuggestions: false });
+      } 
+      // Check if it's punctuation only
+      else if (/^[^\w]+$/.test(part)) {
+        tokens.push({ text: part, type: 'punctuation', hasSuggestions: false });
+      }
+      // It's a word (might have attached punctuation)
+      else {
+        // Extract leading/trailing punctuation
+        const match = part.match(/^([^\w]*)(\w+)([^\w]*)$/);
+        if (match) {
+          if (match[1]) tokens.push({ text: match[1], type: 'punctuation', hasSuggestions: false });
+          tokens.push({ text: match[2], type: 'word', hasSuggestions: true });
+          if (match[3]) tokens.push({ text: match[3], type: 'punctuation', hasSuggestions: false });
+        } else {
+          tokens.push({ text: part, type: 'word', hasSuggestions: true });
+        }
+      }
+    }
+    
+    return tokens;
+  }
+  
+  getWordType(word) {
+    const verbs = ['watch', 'learn', 'make', 'get', 'try', 'use', 'find', 'buy', 'start', 'stop', 'need', 'know', 'think', 'show', 'tell', 'help', 'change', 'fix', 'review', 'compare', 'explain', 'react', 'rank', 'see', 'discover', 'build', 'create'];
+    const adjectives = ['good', 'bad', 'best', 'worst', 'new', 'old', 'big', 'small', 'fast', 'easy', 'hard', 'free', 'cheap', 'expensive', 'important', 'simple', 'different', 'secret', 'real', 'fake', 'amazing', 'beautiful', 'ugly', 'funny', 'scary', 'interesting', 'boring', 'ultimate', 'incredible', 'insane', 'perfect'];
+    
+    if (verbs.includes(word)) return 'verb';
+    if (adjectives.includes(word)) return 'adjective';
+    if (/^\d+$/.test(word)) return 'number';
+    return 'noun';
+  }
+  
+  async showWordSwapPopup(wordElement) {
+    const popup = document.getElementById('word-swap-popup');
+    const loading = document.getElementById('popup-loading');
+    const suggestions = document.getElementById('popup-suggestions');
+    const originalWordEl = document.getElementById('popup-original-word');
+    
+    if (!popup) return;
+    
+    const word = wordElement.dataset.word;
+    const context = wordElement.dataset.context;
+    const fullTitle = document.getElementById('title-input')?.value || '';
+    
+    // Update popup header
+    originalWordEl.textContent = word;
+    
+    // Position popup near the word
+    const rect = wordElement.getBoundingClientRect();
+    const section = document.getElementById('word-swap-section');
+    const sectionRect = section?.getBoundingClientRect();
+    
+    if (sectionRect) {
+      popup.style.top = `${rect.bottom - sectionRect.top + 8}px`;
+      popup.style.left = `${Math.max(0, rect.left - sectionRect.left - 100)}px`;
+    }
+    
+    // Mark active word
+    document.querySelectorAll('.swap-word.active').forEach(el => el.classList.remove('active'));
+    wordElement.classList.add('active');
+    
+    // Show popup with loading state
+    loading.classList.remove('hidden');
+    suggestions.innerHTML = '';
+    popup.classList.add('visible');
+    
+    try {
+      const res = await fetch('/api/word-swap', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ word, context, fullTitle })
+      });
+      
+      const data = await res.json();
+      loading.classList.add('hidden');
+      
+      if (data.suggestions && data.suggestions.length > 0) {
+        suggestions.innerHTML = data.suggestions.map(s => {
+          const previewTitle = this.previewWordSwap(fullTitle, word, s.word === '[remove]' ? '' : s.word);
+          
+          return `
+            <div class="suggestion-item" 
+                 data-new-word="${this.escapeHtml(s.word === '[remove]' ? '' : s.word)}"
+                 data-old-word="${this.escapeHtml(word)}">
+              <span class="suggestion-word">${s.word === '[remove]' ? '🗑️ Remove' : this.escapeHtml(s.word)}</span>
+              <div class="suggestion-meta">
+                <span class="suggestion-type ${s.type}">${s.type}</span>
+              </div>
+              <div class="swap-preview">${this.escapeHtml(previewTitle.substring(0, 60))}${previewTitle.length > 60 ? '...' : ''}</div>
+            </div>
+          `;
+        }).join('');
+        
+        // Add click handlers for suggestions
+        suggestions.querySelectorAll('.suggestion-item').forEach(item => {
+          item.addEventListener('click', () => {
+            this.applyWordSwap(item.dataset.oldWord, item.dataset.newWord);
+          });
+        });
+      } else {
+        suggestions.innerHTML = `
+          <div class="popup-empty">
+            <div class="popup-empty-icon">🤔</div>
+            No suggestions for this word
+          </div>
+        `;
+      }
+      
+    } catch (e) {
+      console.error('Word swap error:', e);
+      loading.classList.add('hidden');
+      suggestions.innerHTML = `
+        <div class="popup-empty">
+          <div class="popup-empty-icon">⚠️</div>
+          Failed to load suggestions
+        </div>
+      `;
+    }
+  }
+  
+  hideWordSwapPopup() {
+    const popup = document.getElementById('word-swap-popup');
+    popup?.classList.remove('visible');
+    document.querySelectorAll('.swap-word.active').forEach(el => el.classList.remove('active'));
+  }
+  
+  previewWordSwap(title, oldWord, newWord) {
+    // Create a preview of what the title would look like
+    const regex = new RegExp(`\\b${this.escapeRegex(oldWord)}\\b`, 'gi');
+    return title.replace(regex, newWord).replace(/\s+/g, ' ').trim();
+  }
+  
+  applyWordSwap(oldWord, newWord) {
+    const titleInput = document.getElementById('title-input');
+    if (!titleInput) return;
+    
+    const currentTitle = titleInput.value;
+    const regex = new RegExp(`\\b${this.escapeRegex(oldWord)}\\b`, 'gi');
+    const newTitle = currentTitle.replace(regex, newWord).replace(/\s+/g, ' ').trim();
+    
+    // Update the input
+    titleInput.value = newTitle;
+    titleInput.dispatchEvent(new Event('input'));
+    
+    // Hide popup
+    this.hideWordSwapPopup();
+    
+    // Show toast
+    if (newWord === '') {
+      this.toast(`Removed "${oldWord}"`, 'success');
+    } else {
+      this.toast(`Swapped "${oldWord}" → "${newWord}"`, 'success');
+    }
+  }
+  
+  escapeRegex(string) {
+    return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   }
 
   // ========================================
