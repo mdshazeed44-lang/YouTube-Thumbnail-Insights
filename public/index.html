@@ -3746,6 +3746,46 @@
     </div>
   </div>
 
+  <!-- Floating Quick Score Widget -->
+  <div id="quick-score-widget" class="quick-score-widget collapsed">
+    <button class="quick-score-toggle" id="quick-score-toggle" title="Quick Score (⌘+Shift+S)">
+      <span class="toggle-icon">⚡</span>
+      <span class="toggle-label">Quick Score</span>
+    </button>
+    
+    <div class="quick-score-panel">
+      <div class="quick-score-header">
+        <span class="quick-score-title">⚡ Quick Score</span>
+        <button class="quick-score-close" id="quick-score-close" title="Collapse">✕</button>
+      </div>
+      
+      <div class="quick-score-body">
+        <input type="text" id="quick-score-input" placeholder="Type a title to score..." maxlength="100" autocomplete="off">
+        
+        <div class="quick-score-result hidden" id="quick-score-result">
+          <div class="quick-score-display">
+            <span class="quick-score-value" id="quick-score-value">0</span>
+            <span class="quick-score-grade" id="quick-score-grade">-</span>
+          </div>
+          <div class="quick-score-bars" id="quick-score-bars">
+            <!-- Mini breakdown bars -->
+          </div>
+          <div class="quick-score-verdict" id="quick-score-verdict">-</div>
+        </div>
+        
+        <div class="quick-score-actions">
+          <button class="btn-small primary" id="quick-score-full" title="Open in full Scorer">✨ Full Analysis</button>
+          <button class="btn-small secondary" id="quick-score-save" title="Save to Swipe File">⭐ Save</button>
+          <button class="btn-small secondary" id="quick-score-copy" title="Copy title">📋</button>
+        </div>
+      </div>
+      
+      <div class="quick-score-footer">
+        <kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> to toggle
+      </div>
+    </div>
+  </div>
+
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script src="app.js"></script>
 </body>

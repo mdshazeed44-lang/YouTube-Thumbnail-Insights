@@ -14353,3 +14353,347 @@ window.addEventListener('appinstalled', () => {
     });
   }
 })();
+
+// ============================================
+// FLOATING QUICK SCORE WIDGET
+// ============================================
+(function() {
+  const widget = document.getElementById('quick-score-widget');
+  const toggleBtn = document.getElementById('quick-score-toggle');
+  const closeBtn = document.getElementById('quick-score-close');
+  const input = document.getElementById('quick-score-input');
+  const resultDiv = document.getElementById('quick-score-result');
+  const scoreValue = document.getElementById('quick-score-value');
+  const scoreGrade = document.getElementById('quick-score-grade');
+  const scoreBars = document.getElementById('quick-score-bars');
+  const scoreVerdict = document.getElementById('quick-score-verdict');
+  const fullBtn = document.getElementById('quick-score-full');
+  const saveBtn = document.getElementById('quick-score-save');
+  const copyBtn = document.getElementById('quick-score-copy');
+  
+  if (!widget || !toggleBtn) return;
+  
+  let debounceTimer = null;
+  let currentScore = null;
+  
+  // Toggle widget
+  function toggleWidget(expand) {
+    if (expand === undefined) {
+      expand = widget.classList.contains('collapsed');
+    }
+    
+    widget.classList.toggle('collapsed', !expand);
+    widget.classList.toggle('expanded', expand);
+    
+    if (expand) {
+      setTimeout(() => input?.focus(), 100);
+    }
+  }
+  
+  toggleBtn.addEventListener('click', () => toggleWidget(true));
+  closeBtn.addEventListener('click', () => toggleWidget(false));
+  
+  // Keyboard shortcut: Cmd+Shift+S or Ctrl+Shift+S
+  document.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 's') {
+      e.preventDefault();
+      toggleWidget();
+      if (widget.classList.contains('expanded')) {
+        input?.focus();
+      }
+    }
+    
+    // Escape to close
+    if (e.key === 'Escape' && widget.classList.contains('expanded')) {
+      toggleWidget(false);
+    }
+  });
+  
+  // Quick scoring function (simplified version of main scorer)
+  function quickScoreTitle(title) {
+    if (!title || title.trim().length < 3) {
+      return null;
+    }
+    
+    title = title.trim();
+    const lower = title.toLowerCase();
+    let score = 50; // Base score
+    const breakdown = {
+      length: 0,
+      hooks: 0,
+      clarity: 0,
+      power: 0
+    };
+    
+    // Length scoring (0-25)
+    const len = title.length;
+    if (len >= 40 && len <= 60) {
+      breakdown.length = 25;
+    } else if (len >= 30 && len <= 70) {
+      breakdown.length = 20;
+    } else if (len >= 20 && len <= 80) {
+      breakdown.length = 15;
+    } else if (len < 20) {
+      breakdown.length = 10;
+    } else {
+      breakdown.length = 8;
+    }
+    
+    // Hooks & patterns (0-25)
+    const hookPatterns = [
+      /^how to/i, /^why/i, /^what/i, /\d+ (ways|tips|tricks|things|reasons|secrets|steps)/i,
+      /\?$/, /^the (truth|secret|real|ultimate)/i, /you (need|must|should|won't believe)/i,
+      /\b(revealed|exposed|shocking|amazing|incredible)\b/i, /\b(finally|just|now)\b/i,
+      /\b(vs|versus|compared)\b/i, /\b(best|worst|top|most)\b/i
+    ];
+    let hookMatches = hookPatterns.filter(p => p.test(lower)).length;
+    breakdown.hooks = Math.min(25, hookMatches * 6);
+    
+    // Clarity (0-25)
+    const words = title.split(/\s+/).filter(w => w.length > 0);
+    const wordCount = words.length;
+    const avgWordLen = words.reduce((s, w) => s + w.replace(/[^\w]/g, '').length, 0) / wordCount;
+    
+    if (wordCount >= 5 && wordCount <= 12 && avgWordLen <= 6) {
+      breakdown.clarity = 25;
+    } else if (wordCount >= 4 && wordCount <= 15 && avgWordLen <= 7) {
+      breakdown.clarity = 20;
+    } else if (wordCount >= 3 && wordCount <= 18) {
+      breakdown.clarity = 15;
+    } else {
+      breakdown.clarity = 10;
+    }
+    
+    // Power elements (0-25)
+    let powerScore = 0;
+    
+    // Numbers
+    if (/\d/.test(title)) powerScore += 5;
+    
+    // Emoji
+    if (/[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/u.test(title)) powerScore += 4;
+    
+    // Brackets
+    if (/[\[\(].*[\]\)]/.test(title)) powerScore += 4;
+    
+    // Power words
+    const powerWords = ['free', 'new', 'secret', 'proven', 'easy', 'fast', 'simple', 'instant', 'now', 'ultimate', 'complete', 'essential', 'exclusive', 'limited'];
+    if (powerWords.some(w => lower.includes(w))) powerScore += 5;
+    
+    // Capitalization (some is good)
+    const capsWords = title.match(/[A-Z]{2,}/g);
+    if (capsWords && capsWords.length >= 1 && capsWords.length <= 2) powerScore += 3;
+    
+    // Question mark
+    if (title.includes('?')) powerScore += 4;
+    
+    breakdown.power = Math.min(25, powerScore);
+    
+    // Calculate total
+    score = breakdown.length + breakdown.hooks + breakdown.clarity + breakdown.power;
+    
+    // Determine grade
+    let grade, gradeClass, verdict;
+    if (score >= 90) {
+      grade = 'A+'; gradeClass = 'grade-a-plus'; verdict = '🔥 Excellent! Ready to publish';
+    } else if (score >= 80) {
+      grade = 'A'; gradeClass = 'grade-a'; verdict = '✨ Great title, strong potential';
+    } else if (score >= 70) {
+      grade = 'B'; gradeClass = 'grade-b'; verdict = '👍 Good, could use a tweak';
+    } else if (score >= 60) {
+      grade = 'C'; gradeClass = 'grade-c'; verdict = '⚠️ Needs improvement';
+    } else if (score >= 50) {
+      grade = 'D'; gradeClass = 'grade-d'; verdict = '🔧 Weak, consider rewriting';
+    } else {
+      grade = 'F'; gradeClass = 'grade-f'; verdict = '❌ Needs significant work';
+    }
+    
+    return { score, grade, gradeClass, verdict, breakdown };
+  }
+  
+  // Render score result
+  function renderQuickScore(result) {
+    if (!result) {
+      resultDiv?.classList.add('hidden');
+      return;
+    }
+    
+    currentScore = result;
+    
+    // Show result
+    resultDiv?.classList.remove('hidden');
+    
+    // Update score value and grade
+    if (scoreValue) scoreValue.textContent = result.score;
+    if (scoreGrade) {
+      scoreGrade.textContent = result.grade;
+      scoreGrade.className = 'quick-score-grade ' + result.gradeClass;
+    }
+    
+    // Render breakdown bars
+    if (scoreBars) {
+      const bars = [
+        { label: 'Length', value: result.breakdown.length, max: 25 },
+        { label: 'Hooks', value: result.breakdown.hooks, max: 25 },
+        { label: 'Clarity', value: result.breakdown.clarity, max: 25 },
+        { label: 'Power', value: result.breakdown.power, max: 25 }
+      ];
+      
+      scoreBars.innerHTML = bars.map(bar => {
+        const pct = Math.round((bar.value / bar.max) * 100);
+        const barClass = pct >= 70 ? 'bar-good' : pct >= 50 ? 'bar-okay' : 'bar-bad';
+        return `
+          <div class="quick-bar-row">
+            <span class="quick-bar-label">${bar.label}</span>
+            <div class="quick-bar-track">
+              <div class="quick-bar-fill ${barClass}" style="width: ${pct}%"></div>
+            </div>
+            <span class="quick-bar-value">${bar.value}</span>
+          </div>
+        `;
+      }).join('');
+    }
+    
+    // Update verdict
+    if (scoreVerdict) scoreVerdict.textContent = result.verdict;
+  }
+  
+  // Input handler with debounce
+  input?.addEventListener('input', () => {
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(() => {
+      const title = input.value.trim();
+      if (title.length >= 3) {
+        const result = quickScoreTitle(title);
+        renderQuickScore(result);
+      } else {
+        resultDiv?.classList.add('hidden');
+        currentScore = null;
+      }
+    }, 300);
+  });
+  
+  // Enter to score immediately
+  input?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && input.value.trim().length >= 3) {
+      clearTimeout(debounceTimer);
+      const result = quickScoreTitle(input.value.trim());
+      renderQuickScore(result);
+    }
+  });
+  
+  // Full analysis button
+  fullBtn?.addEventListener('click', () => {
+    const title = input?.value.trim();
+    if (!title) return;
+    
+    // Switch to scorer tab and fill in title
+    const scorerTab = document.querySelector('[data-tab="scorer"]');
+    const scorerInput = document.getElementById('title-input');
+    
+    if (scorerTab) scorerTab.click();
+    
+    setTimeout(() => {
+      if (scorerInput) {
+        scorerInput.value = title;
+        scorerInput.dispatchEvent(new Event('input', { bubbles: true }));
+        
+        // Trigger score
+        const scoreBtn = document.getElementById('score-btn');
+        scoreBtn?.click();
+      }
+      
+      // Collapse widget
+      toggleWidget(false);
+    }, 100);
+  });
+  
+  // Save to swipe file
+  saveBtn?.addEventListener('click', () => {
+    const title = input?.value.trim();
+    if (!title) return;
+    
+    // Use global addToSwipeFile if available
+    if (typeof window.addToSwipeFile === 'function') {
+      window.addToSwipeFile(title, 'Quick Score', currentScore?.score);
+      showQuickToast('⭐ Saved to Swipe File');
+    } else {
+      // Fallback: save directly to localStorage
+      try {
+        const swipeFile = JSON.parse(localStorage.getItem('yt-title-swipefile') || '[]');
+        const item = {
+          id: Date.now().toString(),
+          title: title,
+          source: 'Quick Score',
+          score: currentScore?.score,
+          addedAt: new Date().toISOString(),
+          folder: 'Uncategorized'
+        };
+        swipeFile.unshift(item);
+        localStorage.setItem('yt-title-swipefile', JSON.stringify(swipeFile));
+        showQuickToast('⭐ Saved to Swipe File');
+      } catch (e) {
+        console.error('Failed to save:', e);
+      }
+    }
+  });
+  
+  // Copy button
+  copyBtn?.addEventListener('click', () => {
+    const title = input?.value.trim();
+    if (!title) return;
+    
+    navigator.clipboard.writeText(title).then(() => {
+      showQuickToast('📋 Copied!');
+    }).catch(() => {
+      showQuickToast('❌ Copy failed');
+    });
+  });
+  
+  // Mini toast for widget actions
+  function showQuickToast(message) {
+    const existingToast = document.querySelector('.quick-toast');
+    if (existingToast) existingToast.remove();
+    
+    const toast = document.createElement('div');
+    toast.className = 'quick-toast';
+    toast.textContent = message;
+    toast.style.cssText = `
+      position: fixed;
+      bottom: 140px;
+      right: 20px;
+      padding: 0.5rem 1rem;
+      background: var(--bg-secondary, #1a1a1a);
+      border: 1px solid var(--border, #333);
+      border-radius: 8px;
+      font-size: 0.85rem;
+      color: var(--text-primary, #fff);
+      z-index: 1001;
+      animation: fadeIn 0.2s ease;
+    `;
+    
+    document.body.appendChild(toast);
+    
+    setTimeout(() => {
+      toast.style.opacity = '0';
+      toast.style.transition = 'opacity 0.2s ease';
+      setTimeout(() => toast.remove(), 200);
+    }, 2000);
+  }
+  
+  // Add to Command Palette
+  if (window.commandPaletteCommands) {
+    window.commandPaletteCommands.push({
+      id: 'quick-score',
+      name: 'Quick Score Title',
+      shortcut: '⌘⇧S',
+      category: 'Quick Tools',
+      action: () => {
+        toggleWidget(true);
+        setTimeout(() => input?.focus(), 100);
+      }
+    });
+  }
+  
+  console.log('⚡ Quick Score Widget loaded');
+})();

@@ -10,6 +10,19 @@
 - Browser extension (future - significant effort)
 - Email digest of trending titles (future - needs email service)
 
+## ✅ Floating Quick Score Widget (COMPLETED 2026-01-31)
+- ✅ Floating button (⚡) in bottom-right corner, accessible from any tab
+- ✅ Click to expand mini-scorer overlay
+- ✅ Type title → see instant score (0-100) with grade badge
+- ✅ "Full Analysis" button opens full Scorer with the title pre-filled
+- ✅ Keyboard shortcut (⌘+Shift+S or Ctrl+Shift+S)
+- ✅ Collapsible, auto-hides on Scorer tab
+- ✅ Works without leaving current tab context
+- ✅ Save to Swipe File, Copy to clipboard buttons
+- ✅ Mini breakdown bars (Length/Hooks/Clarity/Power)
+- ✅ Command Palette integration (⌘K → "Quick Score Title")
+- Priority: MEDIUM — **DONE**
+
 ## ✅ COMPLETED: YouTube Search Autocomplete Tool (Keyword Discovery)
 - ✅ Enter topic/keyword → fetch YouTube autocomplete suggestions (what people actually search)
 - ✅ Shows trending search queries related to your topic

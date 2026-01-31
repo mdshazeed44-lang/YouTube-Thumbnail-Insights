@@ -19562,3 +19562,321 @@ select:focus {
     padding: 0.2rem 0.4rem;
   }
 }
+
+/* ============================================
+   FLOATING QUICK SCORE WIDGET
+   ============================================ */
+
+.quick-score-widget {
+  position: fixed;
+  bottom: 80px;
+  right: 20px;
+  z-index: 1000;
+  font-family: inherit;
+}
+
+/* Mobile: position above mobile nav */
+@media (max-width: 768px) {
+  .quick-score-widget {
+    bottom: 90px;
+    right: 12px;
+  }
+}
+
+/* Toggle Button (collapsed state) */
+.quick-score-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  background: linear-gradient(135deg, var(--accent) 0%, #cc0000 100%);
+  border: none;
+  border-radius: 50px;
+  color: white;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 4px 20px rgba(255, 0, 0, 0.3);
+  transition: all 0.2s ease;
+}
+
+.quick-score-toggle:hover {
+  transform: scale(1.05);
+  box-shadow: 0 6px 25px rgba(255, 0, 0, 0.4);
+}
+
+.toggle-icon {
+  font-size: 1.1rem;
+}
+
+.toggle-label {
+  white-space: nowrap;
+}
+
+/* Hide toggle when expanded */
+.quick-score-widget.expanded .quick-score-toggle {
+  display: none;
+}
+
+/* Panel (expanded state) */
+.quick-score-panel {
+  display: none;
+  width: 320px;
+  background: var(--bg-primary);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2);
+  overflow: hidden;
+  animation: slideUp 0.2s ease;
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.quick-score-widget.expanded .quick-score-panel {
+  display: block;
+}
+
+/* Panel Header */
+.quick-score-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1rem;
+  background: linear-gradient(135deg, var(--accent) 0%, #cc0000 100%);
+  color: white;
+}
+
+.quick-score-title {
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.quick-score-close {
+  background: rgba(255, 255, 255, 0.2);
+  border: none;
+  border-radius: 4px;
+  color: white;
+  width: 24px;
+  height: 24px;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.quick-score-close:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+/* Panel Body */
+.quick-score-body {
+  padding: 1rem;
+}
+
+#quick-score-input {
+  width: 100%;
+  padding: 0.75rem;
+  background: var(--bg-secondary);
+  border: 2px solid var(--border);
+  border-radius: 8px;
+  font-size: 0.9rem;
+  color: var(--text-primary);
+  transition: border-color 0.15s ease;
+}
+
+#quick-score-input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+#quick-score-input::placeholder {
+  color: var(--text-muted);
+}
+
+/* Score Result Display */
+.quick-score-result {
+  margin-top: 1rem;
+  padding: 0.75rem;
+  background: var(--bg-secondary);
+  border-radius: 8px;
+}
+
+.quick-score-result.hidden {
+  display: none;
+}
+
+.quick-score-display {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.quick-score-value {
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.quick-score-grade {
+  padding: 0.25rem 0.6rem;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.quick-score-grade.grade-a-plus { background: #22c55e; color: white; }
+.quick-score-grade.grade-a { background: #4ade80; color: #052e16; }
+.quick-score-grade.grade-b { background: #fbbf24; color: #451a03; }
+.quick-score-grade.grade-c { background: #fb923c; color: #431407; }
+.quick-score-grade.grade-d { background: #f87171; color: #450a0a; }
+.quick-score-grade.grade-f { background: #ef4444; color: white; }
+
+/* Mini breakdown bars */
+.quick-score-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-bottom: 0.75rem;
+}
+
+.quick-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+}
+
+.quick-bar-label {
+  width: 55px;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.quick-bar-track {
+  flex: 1;
+  height: 6px;
+  background: var(--bg-tertiary);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.quick-bar-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.3s ease;
+}
+
+.quick-bar-fill.bar-good { background: #22c55e; }
+.quick-bar-fill.bar-okay { background: #fbbf24; }
+.quick-bar-fill.bar-bad { background: #ef4444; }
+
+.quick-bar-value {
+  width: 28px;
+  text-align: right;
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+/* Verdict */
+.quick-score-verdict {
+  text-align: center;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  font-style: italic;
+}
+
+/* Actions */
+.quick-score-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.quick-score-actions .btn-small {
+  flex: 1;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.8rem;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  border: 1px solid transparent;
+}
+
+.quick-score-actions .btn-small.primary {
+  background: var(--accent);
+  color: white;
+}
+
+.quick-score-actions .btn-small.primary:hover {
+  background: #cc0000;
+}
+
+.quick-score-actions .btn-small.secondary {
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+  border-color: var(--border);
+}
+
+.quick-score-actions .btn-small.secondary:hover {
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+}
+
+/* Footer */
+.quick-score-footer {
+  padding: 0.5rem 1rem;
+  background: var(--bg-secondary);
+  border-top: 1px solid var(--border);
+  text-align: center;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.quick-score-footer kbd {
+  display: inline-block;
+  padding: 0.1rem 0.35rem;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  font-family: inherit;
+  font-size: 0.7rem;
+}
+
+/* Mobile adjustments */
+@media (max-width: 480px) {
+  .quick-score-panel {
+    width: calc(100vw - 24px);
+    max-width: 320px;
+  }
+  
+  .toggle-label {
+    display: none;
+  }
+  
+  .quick-score-toggle {
+    padding: 0.75rem;
+    border-radius: 50%;
+  }
+}
+
+/* Hide when scorer tab is active (redundant) */
+.app:has(#scorer.active) .quick-score-widget {
+  display: none;
+}
+
+/* Dark mode adjustments */
+@media (prefers-color-scheme: dark) {
+  .quick-score-toggle {
+    box-shadow: 0 4px 20px rgba(255, 0, 0, 0.2);
+  }
+}
