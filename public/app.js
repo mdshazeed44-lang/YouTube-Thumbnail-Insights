@@ -796,6 +796,7 @@ class TitleAnalyzer {
       { id: 'tool-anatomy', name: 'Title Anatomy', desc: 'See visual breakdown of title structure and components', icon: '🧬', category: 'Quick Tools', action: () => this.openTitleAnatomy() },
       { id: 'tool-score-story', name: 'Score Story', desc: 'See plain-English explanation of why your title got its score', icon: '📖', category: 'Quick Tools', action: () => { this.switchTab('scorer'); this.scrollToSection('score-story-section'); if (this.lastScoreResult) { this.fetchScoreStory(document.getElementById('title-input')?.value, this.lastScoreResult); } } },
       { id: 'tool-focus-mode', name: 'Focus Mode', desc: 'Distraction-free zen writing mode for crafting titles', icon: '🧘', category: 'Quick Tools', shortcut: ['⌘', '⇧', 'F'], action: () => this.openFocusMode() },
+      { id: 'tool-clipboard-history', name: 'Clipboard History', desc: 'View and reuse recently copied titles', icon: '📋', category: 'Quick Tools', shortcut: ['⌘', '⇧', 'V'], action: () => { const w = document.getElementById('clipboard-history-widget'); if (w) { w.classList.remove('collapsed'); w.classList.add('expanded'); } } },
     ];
     
     // Setup event listeners
@@ -24232,6 +24233,369 @@ window.addEventListener('appinstalled', () => {
   }
   
   console.log('⚡ Quick Score Widget loaded');
+})();
+
+// ============================================
+// CLIPBOARD HISTORY WIDGET
+// ============================================
+(function() {
+  const widget = document.getElementById('clipboard-history-widget');
+  const toggleBtn = document.getElementById('clipboard-history-toggle');
+  const closeBtn = document.getElementById('clipboard-history-close');
+  const clearBtn = document.getElementById('clipboard-clear');
+  const countBadge = document.getElementById('clipboard-count');
+  const listDiv = document.getElementById('clipboard-list');
+  
+  if (!widget || !toggleBtn) return;
+  
+  // Session clipboard history (persisted in sessionStorage for the session)
+  let clipboardHistory = [];
+  const MAX_ITEMS = 20;
+  
+  // Load from session storage
+  try {
+    const stored = sessionStorage.getItem('yta_clipboard_history');
+    if (stored) {
+      clipboardHistory = JSON.parse(stored);
+    }
+  } catch (e) {
+    console.warn('Failed to load clipboard history:', e);
+  }
+  
+  // Toggle widget
+  function toggleWidget(expand) {
+    if (expand === undefined) {
+      expand = widget.classList.contains('collapsed');
+    }
+    
+    widget.classList.toggle('collapsed', !expand);
+    widget.classList.toggle('expanded', expand);
+  }
+  
+  toggleBtn.addEventListener('click', () => toggleWidget(true));
+  closeBtn.addEventListener('click', () => toggleWidget(false));
+  
+  // Keyboard shortcut: Cmd+Shift+V or Ctrl+Shift+V
+  document.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'v') {
+      e.preventDefault();
+      toggleWidget();
+    }
+    
+    // Escape to close
+    if (e.key === 'Escape' && widget.classList.contains('expanded')) {
+      toggleWidget(false);
+    }
+  });
+  
+  // Save to session storage
+  function saveToStorage() {
+    try {
+      sessionStorage.setItem('yta_clipboard_history', JSON.stringify(clipboardHistory));
+    } catch (e) {
+      console.warn('Failed to save clipboard history:', e);
+    }
+  }
+  
+  // Add title to clipboard history
+  function addToHistory(title, source = 'Copy') {
+    if (!title || typeof title !== 'string') return;
+    
+    title = title.trim();
+    if (title.length < 3) return;
+    
+    // Check for duplicates (case-insensitive)
+    const existingIndex = clipboardHistory.findIndex(
+      item => item.title.toLowerCase() === title.toLowerCase()
+    );
+    
+    // If duplicate, move to top
+    if (existingIndex > -1) {
+      clipboardHistory.splice(existingIndex, 1);
+    }
+    
+    // Add to beginning
+    clipboardHistory.unshift({
+      id: Date.now().toString(),
+      title: title,
+      source: source,
+      timestamp: new Date().toISOString()
+    });
+    
+    // Limit size
+    if (clipboardHistory.length > MAX_ITEMS) {
+      clipboardHistory = clipboardHistory.slice(0, MAX_ITEMS);
+    }
+    
+    saveToStorage();
+    renderList();
+    updateCount();
+  }
+  
+  // Remove item from history
+  function removeFromHistory(id) {
+    clipboardHistory = clipboardHistory.filter(item => item.id !== id);
+    saveToStorage();
+    renderList();
+    updateCount();
+  }
+  
+  // Clear all history
+  function clearHistory() {
+    clipboardHistory = [];
+    saveToStorage();
+    renderList();
+    updateCount();
+    showClipboardToast('Clipboard cleared');
+  }
+  
+  // Update count badge
+  function updateCount() {
+    if (countBadge) {
+      countBadge.textContent = clipboardHistory.length;
+      countBadge.style.display = clipboardHistory.length > 0 ? 'inline-flex' : 'none';
+    }
+  }
+  
+  // Format time ago
+  function timeAgo(isoString) {
+    const now = new Date();
+    const then = new Date(isoString);
+    const diffMs = now - then;
+    const diffSec = Math.floor(diffMs / 1000);
+    
+    if (diffSec < 60) return 'just now';
+    const diffMin = Math.floor(diffSec / 60);
+    if (diffMin < 60) return `${diffMin}m ago`;
+    const diffHr = Math.floor(diffMin / 60);
+    if (diffHr < 24) return `${diffHr}h ago`;
+    return `${Math.floor(diffHr / 24)}d ago`;
+  }
+  
+  // Render the list
+  function renderList() {
+    if (!listDiv) return;
+    
+    if (clipboardHistory.length === 0) {
+      listDiv.innerHTML = `
+        <div class="clipboard-empty">
+          <span class="empty-icon">📋</span>
+          <span class="empty-text">Copy any title to add it here</span>
+          <span class="empty-hint">Titles you copy will appear for quick access</span>
+        </div>
+      `;
+      return;
+    }
+    
+    listDiv.innerHTML = clipboardHistory.map(item => `
+      <div class="clipboard-item" data-id="${item.id}" data-title="${escapeAttr(item.title)}">
+        <div class="clipboard-item-content">
+          <div class="clipboard-item-title">${escapeHtml(item.title)}</div>
+          <div class="clipboard-item-meta">
+            <span class="clipboard-item-time">${timeAgo(item.timestamp)}</span>
+            <span class="clipboard-item-source">${escapeHtml(item.source)}</span>
+          </div>
+        </div>
+        <div class="clipboard-item-actions">
+          <button class="btn-use" title="Use in Scorer">✨</button>
+          <button class="btn-copy" title="Copy again">📋</button>
+          <button class="btn-remove" title="Remove">✕</button>
+        </div>
+      </div>
+    `).join('');
+    
+    // Add click handlers
+    listDiv.querySelectorAll('.clipboard-item').forEach(item => {
+      const id = item.dataset.id;
+      const title = item.dataset.title;
+      
+      // Click item to copy
+      item.addEventListener('click', (e) => {
+        if (e.target.tagName === 'BUTTON') return;
+        copyTitle(title);
+      });
+      
+      // Use button
+      item.querySelector('.btn-use')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        useInScorer(title);
+      });
+      
+      // Copy button
+      item.querySelector('.btn-copy')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        copyTitle(title, true); // silent - don't re-add to history
+      });
+      
+      // Remove button
+      item.querySelector('.btn-remove')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        removeFromHistory(id);
+      });
+    });
+  }
+  
+  // Copy title to clipboard
+  function copyTitle(title, silent = false) {
+    navigator.clipboard.writeText(title).then(() => {
+      showClipboardToast('📋 Copied!');
+      if (!silent) {
+        // Move to top of history if not silent
+        const existingIndex = clipboardHistory.findIndex(
+          item => item.title.toLowerCase() === title.toLowerCase()
+        );
+        if (existingIndex > 0) {
+          const item = clipboardHistory.splice(existingIndex, 1)[0];
+          item.timestamp = new Date().toISOString();
+          clipboardHistory.unshift(item);
+          saveToStorage();
+          renderList();
+        }
+      }
+    }).catch(() => {
+      showClipboardToast('❌ Copy failed');
+    });
+  }
+  
+  // Use in scorer
+  function useInScorer(title) {
+    const input = document.getElementById('title-input');
+    if (input) {
+      input.value = title;
+      input.dispatchEvent(new Event('input'));
+    }
+    
+    // Switch to scorer tab
+    const scorerTab = document.querySelector('.tab[data-tab="scorer"], .mobile-nav-item[data-tab="scorer"]');
+    scorerTab?.click();
+    
+    showClipboardToast('✨ Loaded in Scorer');
+    toggleWidget(false);
+  }
+  
+  // Clear button handler
+  clearBtn?.addEventListener('click', () => {
+    if (clipboardHistory.length === 0) return;
+    clearHistory();
+  });
+  
+  // Helper: Escape HTML
+  function escapeHtml(str) {
+    if (!str) return '';
+    return str.replace(/[&<>"']/g, char => ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#039;'
+    }[char]));
+  }
+  
+  // Helper: Escape attribute
+  function escapeAttr(str) {
+    if (!str) return '';
+    return str.replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+  }
+  
+  // Mini toast
+  function showClipboardToast(message) {
+    const existingToast = document.querySelector('.clipboard-toast');
+    if (existingToast) existingToast.remove();
+    
+    const toast = document.createElement('div');
+    toast.className = 'clipboard-toast';
+    toast.textContent = message;
+    toast.style.cssText = `
+      position: fixed;
+      bottom: 140px;
+      left: 20px;
+      padding: 0.5rem 1rem;
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      z-index: 10001;
+      animation: fadeIn 0.2s ease;
+      box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+    `;
+    
+    document.body.appendChild(toast);
+    
+    setTimeout(() => {
+      toast.style.opacity = '0';
+      toast.style.transition = 'opacity 0.2s ease';
+      setTimeout(() => toast.remove(), 200);
+    }, 2000);
+  }
+  
+  // Hook into all copy actions across the app
+  function hookCopyActions() {
+    // Override navigator.clipboard.writeText to track copies
+    const originalWriteText = navigator.clipboard.writeText.bind(navigator.clipboard);
+    
+    navigator.clipboard.writeText = function(text) {
+      // Check if this looks like a title (not a URL, code, etc.)
+      if (text && typeof text === 'string') {
+        const trimmed = text.trim();
+        // Heuristics for title detection:
+        // - Between 10 and 150 chars
+        // - Not a URL
+        // - Not JSON
+        // - Not multiple lines (unless it's very short multi-line)
+        const lines = trimmed.split('\n').filter(l => l.trim());
+        const isSingleLine = lines.length === 1;
+        const isReasonableLength = trimmed.length >= 10 && trimmed.length <= 150;
+        const isNotUrl = !/^https?:\/\//i.test(trimmed);
+        const isNotJson = !trimmed.startsWith('{') && !trimmed.startsWith('[');
+        const isNotCode = !/[{};]/.test(trimmed) || trimmed.length < 50;
+        
+        if (isSingleLine && isReasonableLength && isNotUrl && isNotJson && isNotCode) {
+          // Determine source based on context
+          let source = 'Copy';
+          
+          // Try to detect source from active tab or focused element
+          const activeTab = document.querySelector('.tab.active')?.dataset?.tab ||
+                           document.querySelector('.mobile-nav-item.active')?.dataset?.tab;
+          
+          if (activeTab === 'trending') source = 'Trending';
+          else if (activeTab === 'crossniche') source = 'Cross-Niche';
+          else if (activeTab === 'scorer') source = 'Scorer';
+          else if (activeTab === 'swipefile') source = 'Swipe File';
+          else if (activeTab === 'tracker') source = 'Tracker';
+          else if (activeTab === 'generator') source = 'Generator';
+          else if (activeTab === 'optimizer') source = 'Optimizer';
+          
+          // Add to history
+          addToHistory(trimmed, source);
+        }
+      }
+      
+      return originalWriteText(text);
+    };
+  }
+  
+  // Register with Command Palette if available
+  if (window.registerCommand) {
+    window.registerCommand({
+      id: 'clipboard-history',
+      name: 'Clipboard History',
+      desc: 'View and reuse recently copied titles',
+      icon: '📋',
+      shortcut: '⌘⇧V',
+      category: 'Quick Tools',
+      action: () => toggleWidget(true)
+    });
+  }
+  
+  // Initial render
+  renderList();
+  updateCount();
+  
+  // Hook copy actions
+  hookCopyActions();
+  
+  console.log('📋 Clipboard History Widget loaded');
 })();
 
 // ============================================

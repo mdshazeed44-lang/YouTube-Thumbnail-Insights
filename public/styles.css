@@ -21696,6 +21696,303 @@ select:focus {
 }
 
 /* ============================================
+   CLIPBOARD HISTORY WIDGET
+   ============================================ */
+
+.clipboard-history-widget {
+  position: fixed;
+  bottom: 80px;
+  left: 20px;
+  z-index: 1000;
+  font-family: inherit;
+}
+
+/* Mobile: position above mobile nav */
+@media (max-width: 768px) {
+  .clipboard-history-widget {
+    bottom: 90px;
+    left: 12px;
+  }
+}
+
+/* Toggle Button (collapsed state) */
+.clipboard-history-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.65rem 0.9rem;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  border: none;
+  border-radius: 50px;
+  color: white;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 4px 20px rgba(102, 126, 234, 0.3);
+  transition: all 0.2s ease;
+}
+
+.clipboard-history-toggle:hover {
+  transform: scale(1.05);
+  box-shadow: 0 6px 25px rgba(102, 126, 234, 0.4);
+}
+
+.clipboard-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  background: rgba(255, 255, 255, 0.25);
+  border-radius: 10px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+/* Hide toggle when expanded */
+.clipboard-history-widget.expanded .clipboard-history-toggle {
+  display: none;
+}
+
+/* Panel (expanded state) */
+.clipboard-history-panel {
+  display: none;
+  width: 340px;
+  max-height: 400px;
+  background: var(--bg-primary);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2);
+  overflow: hidden;
+  animation: slideUp 0.2s ease;
+}
+
+.clipboard-history-widget.expanded .clipboard-history-panel {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Panel Header */
+.clipboard-history-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1rem;
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+  flex-shrink: 0;
+}
+
+.clipboard-history-title {
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.clipboard-history-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.clipboard-history-actions .btn-icon {
+  background: rgba(255, 255, 255, 0.2);
+  border: none;
+  border-radius: 4px;
+  color: white;
+  width: 26px;
+  height: 26px;
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.clipboard-history-actions .btn-icon:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+.clipboard-history-close {
+  background: rgba(255, 255, 255, 0.2);
+  border: none;
+  border-radius: 4px;
+  color: white;
+  width: 24px;
+  height: 24px;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: background 0.15s ease;
+}
+
+.clipboard-history-close:hover {
+  background: rgba(255, 255, 255, 0.3);
+}
+
+/* Panel Body */
+.clipboard-history-body {
+  flex: 1;
+  overflow-y: auto;
+  max-height: 280px;
+}
+
+/* Clipboard List */
+.clipboard-list {
+  padding: 0.5rem;
+}
+
+.clipboard-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1rem;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.clipboard-empty .empty-icon {
+  font-size: 2rem;
+  margin-bottom: 0.5rem;
+  opacity: 0.5;
+}
+
+.clipboard-empty .empty-text {
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.clipboard-empty .empty-hint {
+  font-size: 0.8rem;
+  margin-top: 0.25rem;
+  opacity: 0.7;
+}
+
+/* Clipboard Item */
+.clipboard-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.6rem 0.75rem;
+  margin-bottom: 0.4rem;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  animation: fadeIn 0.2s ease;
+}
+
+.clipboard-item:hover {
+  border-color: #667eea;
+  background: var(--bg-hover);
+}
+
+.clipboard-item:last-child {
+  margin-bottom: 0;
+}
+
+.clipboard-item-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.clipboard-item-title {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--text-primary);
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.clipboard-item-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
+.clipboard-item-time {
+  opacity: 0.8;
+}
+
+.clipboard-item-source {
+  padding: 0.1rem 0.4rem;
+  background: rgba(102, 126, 234, 0.15);
+  color: #667eea;
+  border-radius: 4px;
+  font-weight: 500;
+}
+
+.clipboard-item-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.clipboard-item:hover .clipboard-item-actions {
+  opacity: 1;
+}
+
+.clipboard-item-actions button {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.clipboard-item-actions button:hover {
+  background: #667eea;
+  color: white;
+}
+
+.clipboard-item-actions .btn-remove:hover {
+  background: var(--accent);
+}
+
+/* Panel Footer */
+.clipboard-history-footer {
+  padding: 0.5rem 1rem;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  text-align: center;
+  border-top: 1px solid var(--border);
+  flex-shrink: 0;
+}
+
+.clipboard-history-footer kbd {
+  display: inline-block;
+  padding: 0.1rem 0.3rem;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  font-family: monospace;
+  font-size: 0.7rem;
+}
+
+/* Dark mode adjustments */
+@media (prefers-color-scheme: dark) {
+  .clipboard-history-toggle {
+    box-shadow: 0 4px 20px rgba(102, 126, 234, 0.2);
+  }
+  
+  .clipboard-item-source {
+    background: rgba(102, 126, 234, 0.25);
+  }
+}
+
+/* ============================================
    BEAT THIS TITLE FEATURE
    ============================================ */
 

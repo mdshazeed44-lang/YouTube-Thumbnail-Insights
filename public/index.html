@@ -5558,6 +5558,38 @@
     </div>
   </div>
 
+  <!-- Floating Clipboard History Widget -->
+  <div id="clipboard-history-widget" class="clipboard-history-widget collapsed">
+    <button class="clipboard-history-toggle" id="clipboard-history-toggle" title="Clipboard History (⌘+Shift+V)">
+      <span class="toggle-icon">📋</span>
+      <span class="clipboard-count" id="clipboard-count">0</span>
+    </button>
+    
+    <div class="clipboard-history-panel">
+      <div class="clipboard-history-header">
+        <span class="clipboard-history-title">📋 Clipboard History</span>
+        <div class="clipboard-history-actions">
+          <button class="btn-icon" id="clipboard-clear" title="Clear all">🗑️</button>
+          <button class="clipboard-history-close" id="clipboard-history-close" title="Collapse">✕</button>
+        </div>
+      </div>
+      
+      <div class="clipboard-history-body">
+        <div class="clipboard-list" id="clipboard-list">
+          <div class="clipboard-empty">
+            <span class="empty-icon">📋</span>
+            <span class="empty-text">Copy any title to add it here</span>
+            <span class="empty-hint">Titles you copy will appear for quick access</span>
+          </div>
+        </div>
+      </div>
+      
+      <div class="clipboard-history-footer">
+        <kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd> to toggle
+      </div>
+    </div>
+  </div>
+
   <!-- Floating Quick Score Widget -->
   <div id="quick-score-widget" class="quick-score-widget collapsed">
     <button class="quick-score-toggle" id="quick-score-toggle" title="Quick Score (⌘+Shift+S)">

@@ -1,5 +1,25 @@
 # YouTube Title Analyzer - Backlog
 
+## ✅ UX: Clipboard History Widget (COMPLETED 2026-01-31)
+- ✅ New floating widget (bottom-left corner) tracks all titles copied during session
+- ✅ Toggle button shows 📋 icon with count badge
+- ✅ Keyboard shortcut ⌘+Shift+V (Ctrl+Shift+V) to toggle
+- ✅ Session-persistent storage (sessionStorage) — clears on browser close
+- ✅ Smart title detection (filters out URLs, JSON, code) — only tracks 10-150 char single-line content
+- ✅ Shows each item with: title preview, timestamp (time ago), source tab (Trending, Scorer, etc.)
+- ✅ Click item to copy, or use action buttons: ✨ Use in Scorer, 📋 Copy again, ✕ Remove
+- ✅ "Use in Scorer" loads title and switches tab automatically
+- ✅ Automatic duplicate handling — re-copied titles move to top instead of duplicating
+- ✅ Clear all button to reset history
+- ✅ Max 20 items with oldest auto-removed
+- ✅ Escape key closes widget
+- ✅ Command Palette integration (⌘K → "Clipboard History")
+- ✅ Purple gradient styling (distinct from Quick Score widget)
+- ✅ Hooks into navigator.clipboard.writeText without affecting normal copy behavior
+- ✅ Mobile responsive (positions above mobile nav)
+- ✅ Dark mode support
+- Priority: MEDIUM — **DONE** — Useful for research workflows when browsing many titles and copying favorites. Never lose track of what you copied.
+
 ## ✅ Tracker: Competitor Comparison Matrix (COMPLETED 2026-01-31)
 - ✅ New section in Tracker tab: "📊 Competitor Comparison Matrix"
 - ✅ Select 2-5 tracked channels via checkboxes for side-by-side comparison
