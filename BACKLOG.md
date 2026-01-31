@@ -25,6 +25,8 @@
 - ✅ Undo/Redo for title input (buttons + keyboard shortcuts)
 
 ## Completed Recently
+- ✅ Scorer: Quick Video Lookup — paste any YouTube URL to fetch real video stats (views, likes, comments, engagement rate), see performance badge (Viral/Excellent/Good/Average/Low), auto-load title into scorer for full analysis, save to Swipe File, Command Palette integration (⌘K → "Analyze from URL")
+- ✅ Analysis: Topic Title Research — enter any topic to discover what titles work best (searches YouTube, analyzes top results for patterns/stats/recommendations, displays winning patterns with percentages, common words cloud, actionable recommendations, top-performing titles with scores, click-to-use in Scorer, save to Swipe File)
 - ✅ Scorer: Undo/Redo - Undo/redo buttons (↶/↷) next to character count, Ctrl+Z/Ctrl+Shift+Z keyboard shortcuts, debounced state tracking (500ms), max 50 undo states, Command Palette integration, updates health indicator and YouTube preview on undo/redo
 - ✅ Full Data Backup & Restore - Export ALL data (tracked channels, swipe file, score history, settings, presets) as single JSON file; import with merge or replace modes; drag-drop interface; preview before import; accessible via Command Palette (⌘/Ctrl+K → "Backup")
 - ✅ Enhanced Status Bar - Persistent footer showing live stats: API quota usage (mini progress bar + detailed modal), titles scored today, tracked channels count, swipe file items; auto-refresh, responsive mobile design

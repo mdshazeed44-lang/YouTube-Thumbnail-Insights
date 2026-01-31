@@ -25,6 +25,7 @@ class TitleAnalyzer {
     this.setupKeyboardShortcuts();
     this.setupYouTubePreview();
     this.setupUndoRedo();
+    this.setupVideoLookup();
     await this.checkApiStatus();
     await this.loadRegions();
     await this.loadCategories();
@@ -368,6 +369,7 @@ class TitleAnalyzer {
       
       // Actions - Scorer
       { id: 'action-score', name: 'Score a Title', desc: 'Analyze and score your title idea', icon: '💯', category: 'Actions', action: () => { this.switchTab('scorer'); document.getElementById('title-input')?.focus(); } },
+      { id: 'action-video-lookup', name: 'Analyze from YouTube URL', desc: 'Fetch and analyze any video\'s title', icon: '🔗', category: 'Actions', action: () => { this.switchTab('scorer'); this.openVideoLookup(); } },
       { id: 'action-compare', name: 'Compare Two Titles', desc: 'A/B test two title variations', icon: '⚖️', category: 'Actions', action: () => { this.switchTab('scorer'); this.showCompareMode?.(); } },
       { id: 'action-brainstorm', name: 'Brainstorm Titles', desc: 'Generate title ideas for a topic', icon: '💡', category: 'Actions', action: () => { this.switchTab('scorer'); this.scrollToSection('brainstormer-section'); } },
       { id: 'action-templates', name: 'Browse Templates', desc: 'View proven title templates', icon: '📝', category: 'Actions', action: () => { this.switchTab('scorer'); this.scrollToSection('templates-section'); } },
@@ -8988,6 +8990,293 @@ Scored with YouTube Title Analyzer`;
     this.redoStack = [];
     this.lastUndoState = document.getElementById('title-input')?.value || '';
     this.updateUndoRedoButtons();
+  }
+
+  // ============================================
+  // QUICK VIDEO LOOKUP
+  // ============================================
+  
+  setupVideoLookup() {
+    const toggleBtn = document.getElementById('toggle-video-lookup');
+    const panel = document.getElementById('video-lookup-panel');
+    const fetchBtn = document.getElementById('fetch-video-btn');
+    const urlInput = document.getElementById('video-url-input');
+    
+    if (!toggleBtn || !panel) return;
+    
+    // Toggle panel
+    toggleBtn.addEventListener('click', () => {
+      panel.classList.toggle('hidden');
+      toggleBtn.classList.toggle('active');
+    });
+    
+    // Fetch button
+    if (fetchBtn && urlInput) {
+      fetchBtn.addEventListener('click', () => this.fetchVideoFromUrl());
+      
+      // Also fetch on Enter key
+      urlInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          this.fetchVideoFromUrl();
+        }
+      });
+    }
+    
+    // Action buttons
+    document.getElementById('use-lookup-title')?.addEventListener('click', () => {
+      this.useLookupTitle();
+    });
+    
+    document.getElementById('save-lookup-title')?.addEventListener('click', () => {
+      this.saveLookupTitle();
+    });
+    
+    document.getElementById('copy-lookup-title')?.addEventListener('click', () => {
+      this.copyLookupTitle();
+    });
+  }
+  
+  extractVideoId(url) {
+    // Handle various YouTube URL formats
+    const patterns = [
+      /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/|youtube\.com\/v\/)([a-zA-Z0-9_-]{11})/,
+      /youtube\.com\/shorts\/([a-zA-Z0-9_-]{11})/,
+      /^([a-zA-Z0-9_-]{11})$/ // Just the video ID
+    ];
+    
+    for (const pattern of patterns) {
+      const match = url.match(pattern);
+      if (match) return match[1];
+    }
+    
+    return null;
+  }
+  
+  async fetchVideoFromUrl() {
+    const urlInput = document.getElementById('video-url-input');
+    const fetchBtn = document.getElementById('fetch-video-btn');
+    const resultDiv = document.getElementById('video-lookup-result');
+    const errorDiv = document.getElementById('video-lookup-error');
+    
+    const url = urlInput.value.trim();
+    
+    if (!url) {
+      this.showLookupError('Please enter a YouTube URL');
+      return;
+    }
+    
+    const videoId = this.extractVideoId(url);
+    
+    if (!videoId) {
+      this.showLookupError('Invalid YouTube URL. Please use a valid youtube.com or youtu.be link.');
+      return;
+    }
+    
+    // Show loading state
+    fetchBtn.disabled = true;
+    fetchBtn.querySelector('.btn-text').textContent = 'Fetching...';
+    fetchBtn.querySelector('.spinner').classList.remove('hidden');
+    resultDiv.classList.add('hidden');
+    errorDiv.classList.add('hidden');
+    
+    try {
+      const res = await fetch(`/api/video/${videoId}`);
+      const data = await res.json();
+      
+      if (data.error) {
+        this.showLookupError(data.error);
+        return;
+      }
+      
+      // Store the fetched video data
+      this.lookupVideoData = data;
+      
+      // Populate the result UI
+      this.displayLookupResult(data);
+      
+    } catch (error) {
+      console.error('Video lookup failed:', error);
+      this.showLookupError('Failed to fetch video. Please try again.');
+    } finally {
+      fetchBtn.disabled = false;
+      fetchBtn.querySelector('.btn-text').textContent = 'Fetch';
+      fetchBtn.querySelector('.spinner').classList.add('hidden');
+    }
+  }
+  
+  displayLookupResult(video) {
+    const resultDiv = document.getElementById('video-lookup-result');
+    
+    // Thumbnail
+    document.getElementById('lookup-thumb-img').src = video.thumbnail || '';
+    
+    // Video info
+    document.getElementById('lookup-video-title').textContent = video.title;
+    document.getElementById('lookup-channel-name').textContent = video.channelTitle;
+    
+    // Format publish date
+    const publishDate = new Date(video.publishedAt);
+    const now = new Date();
+    const diffDays = Math.floor((now - publishDate) / (1000 * 60 * 60 * 24));
+    let dateText;
+    if (diffDays === 0) dateText = 'Published today';
+    else if (diffDays === 1) dateText = 'Published yesterday';
+    else if (diffDays < 30) dateText = `Published ${diffDays} days ago`;
+    else if (diffDays < 365) dateText = `Published ${Math.floor(diffDays / 30)} months ago`;
+    else dateText = `Published ${Math.floor(diffDays / 365)} years ago`;
+    document.getElementById('lookup-publish-date').textContent = dateText;
+    
+    // Stats
+    document.getElementById('lookup-views').textContent = this.formatNumber(video.viewCount);
+    document.getElementById('lookup-likes').textContent = this.formatNumber(video.likeCount);
+    document.getElementById('lookup-comments').textContent = this.formatNumber(video.commentCount);
+    
+    // Engagement rate
+    const engagement = video.viewCount > 0 
+      ? ((video.likeCount + video.commentCount) / video.viewCount * 100).toFixed(2)
+      : 0;
+    document.getElementById('lookup-engagement').textContent = engagement + '%';
+    
+    // Performance badge
+    const perfBadge = document.getElementById('lookup-perf-badge');
+    const perfContext = document.getElementById('lookup-perf-context');
+    
+    let perfClass, perfText, contextText;
+    
+    if (video.viewCount >= 10000000) {
+      perfClass = 'viral';
+      perfText = '🔥 Viral (10M+ views)';
+      contextText = 'This video went mega-viral — study this title carefully';
+    } else if (video.viewCount >= 1000000) {
+      perfClass = 'excellent';
+      perfText = '🚀 Excellent (1M+ views)';
+      contextText = 'High-performing video — title is clearly working';
+    } else if (video.viewCount >= 100000) {
+      perfClass = 'good';
+      perfText = '✓ Good (100K+ views)';
+      contextText = 'Solid performance — title has good appeal';
+    } else if (video.viewCount >= 10000) {
+      perfClass = 'average';
+      perfText = '◐ Average (10K+ views)';
+      contextText = 'Moderate views — title may have room for improvement';
+    } else {
+      perfClass = 'low';
+      perfText = '○ Low (<10K views)';
+      contextText = 'Lower views — could be niche, new, or title could improve';
+    }
+    
+    // Adjust context based on engagement
+    if (parseFloat(engagement) > 8) {
+      contextText += ' | Very high engagement!';
+    } else if (parseFloat(engagement) > 5) {
+      contextText += ' | Good engagement rate';
+    }
+    
+    perfBadge.className = 'perf-badge ' + perfClass;
+    perfBadge.textContent = perfText;
+    perfContext.textContent = contextText;
+    
+    // Show the result
+    resultDiv.classList.remove('hidden');
+  }
+  
+  showLookupError(message) {
+    const errorDiv = document.getElementById('video-lookup-error');
+    const resultDiv = document.getElementById('video-lookup-result');
+    
+    document.getElementById('lookup-error-text').textContent = message;
+    errorDiv.classList.remove('hidden');
+    resultDiv.classList.add('hidden');
+  }
+  
+  useLookupTitle() {
+    if (!this.lookupVideoData) return;
+    
+    const title = this.lookupVideoData.title;
+    const input = document.getElementById('title-input');
+    
+    if (input) {
+      input.value = title;
+      document.getElementById('char-count').textContent = title.length;
+      
+      // Update health indicator
+      this.updateTitleHealth(title);
+      
+      // Update YouTube preview
+      this.updateYouTubePreview(title);
+      
+      // Clear undo history since we're loading a new title
+      this.clearUndoHistory();
+      
+      // Scroll to scorer and auto-score
+      input.focus();
+      this.toast('Title loaded — ready to score!', 'success');
+      
+      // Auto-trigger scoring
+      setTimeout(() => {
+        document.getElementById('score-btn')?.click();
+      }, 300);
+    }
+  }
+  
+  saveLookupTitle() {
+    if (!this.lookupVideoData) return;
+    
+    const video = this.lookupVideoData;
+    const title = {
+      id: Date.now(),
+      title: video.title,
+      source: `${video.channelTitle} (${this.formatNumber(video.viewCount)} views)`,
+      savedAt: Date.now(),
+      folder: 'default',
+      videoUrl: `https://youtube.com/watch?v=${video.id}`,
+      viewCount: video.viewCount
+    };
+    
+    // Get existing swipe file
+    let swipeFile = JSON.parse(localStorage.getItem('yta_swipe_file') || '{"folders":{},"titles":[]}');
+    
+    // Check if already saved
+    const exists = swipeFile.titles.some(t => t.title === video.title);
+    if (exists) {
+      this.toast('Title already in Swipe File', 'info');
+      return;
+    }
+    
+    swipeFile.titles.push(title);
+    localStorage.setItem('yta_swipe_file', JSON.stringify(swipeFile));
+    
+    this.toast('Saved to Swipe File!', 'success');
+    
+    // Update status bar if it exists
+    this.updateStatusBar();
+  }
+  
+  copyLookupTitle() {
+    if (!this.lookupVideoData) return;
+    
+    navigator.clipboard.writeText(this.lookupVideoData.title).then(() => {
+      this.toast('Title copied!', 'success');
+    }).catch(() => {
+      this.toast('Copy failed', 'error');
+    });
+  }
+  
+  openVideoLookup() {
+    const panel = document.getElementById('video-lookup-panel');
+    const toggleBtn = document.getElementById('toggle-video-lookup');
+    const urlInput = document.getElementById('video-url-input');
+    
+    // Open the panel if closed
+    if (panel && panel.classList.contains('hidden')) {
+      panel.classList.remove('hidden');
+      toggleBtn?.classList.add('active');
+    }
+    
+    // Focus the URL input
+    setTimeout(() => {
+      urlInput?.focus();
+    }, 100);
   }
 
   // Tracker methods

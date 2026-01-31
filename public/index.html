@@ -546,6 +546,77 @@
             <h2>✨ Title Scorer</h2>
             <p class="section-desc">Enter your title idea to get instant feedback</p>
             
+            <!-- Quick Video Lookup -->
+            <div class="video-lookup-section">
+              <button id="toggle-video-lookup" class="video-lookup-toggle">
+                <span class="toggle-icon">🔗</span>
+                <span>Analyze from YouTube URL</span>
+                <span class="toggle-arrow">▼</span>
+              </button>
+              
+              <div id="video-lookup-panel" class="video-lookup-panel hidden">
+                <div class="video-lookup-input-row">
+                  <input type="text" id="video-url-input" placeholder="Paste YouTube URL (e.g., https://youtube.com/watch?v=...)" class="video-url-input">
+                  <button id="fetch-video-btn" class="btn primary">
+                    <span class="btn-text">Fetch</span>
+                    <span class="spinner hidden"></span>
+                  </button>
+                </div>
+                <p class="lookup-hint">Paste any YouTube video URL to analyze its title with real performance data</p>
+                
+                <div id="video-lookup-result" class="video-lookup-result hidden">
+                  <div class="lookup-video-card">
+                    <div class="lookup-thumbnail">
+                      <img id="lookup-thumb-img" src="" alt="Video thumbnail">
+                    </div>
+                    <div class="lookup-video-info">
+                      <h4 id="lookup-video-title" class="lookup-title">Video Title</h4>
+                      <p class="lookup-channel" id="lookup-channel-name">Channel Name</p>
+                      <p class="lookup-date" id="lookup-publish-date">Published date</p>
+                    </div>
+                  </div>
+                  
+                  <div class="lookup-stats-grid">
+                    <div class="lookup-stat">
+                      <span class="lookup-stat-value" id="lookup-views">0</span>
+                      <span class="lookup-stat-label">Views</span>
+                    </div>
+                    <div class="lookup-stat">
+                      <span class="lookup-stat-value" id="lookup-likes">0</span>
+                      <span class="lookup-stat-label">Likes</span>
+                    </div>
+                    <div class="lookup-stat">
+                      <span class="lookup-stat-value" id="lookup-comments">0</span>
+                      <span class="lookup-stat-label">Comments</span>
+                    </div>
+                    <div class="lookup-stat highlight">
+                      <span class="lookup-stat-value" id="lookup-engagement">0%</span>
+                      <span class="lookup-stat-label">Engagement</span>
+                    </div>
+                  </div>
+                  
+                  <div class="lookup-performance-bar">
+                    <div class="performance-indicator">
+                      <span class="perf-label">Performance:</span>
+                      <span class="perf-badge" id="lookup-perf-badge">-</span>
+                    </div>
+                    <div class="perf-context" id="lookup-perf-context">Based on view/engagement metrics</div>
+                  </div>
+                  
+                  <div class="lookup-actions">
+                    <button id="use-lookup-title" class="btn primary">📝 Score This Title</button>
+                    <button id="save-lookup-title" class="btn secondary">💾 Save to Swipe File</button>
+                    <button id="copy-lookup-title" class="btn secondary">📋 Copy</button>
+                  </div>
+                </div>
+                
+                <div id="video-lookup-error" class="video-lookup-error hidden">
+                  <span class="error-icon">⚠️</span>
+                  <span class="error-text" id="lookup-error-text">Error message</span>
+                </div>
+              </div>
+            </div>
+            
             <div class="niche-select-row">
               <label for="target-niche">Your niche:</label>
               <select id="target-niche">
