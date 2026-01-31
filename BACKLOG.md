@@ -1,5 +1,18 @@
 # YouTube Title Analyzer - Backlog
 
+## ✅ Trending: Sort by Title Score (COMPLETED 2026-01-31)
+- ✅ New "✨ Title Score" option in Trending sort dropdown
+- ✅ Batch scores all trending titles using full scoring algorithm
+- ✅ Progress bar while scoring (processes chunks of 5 for performance)
+- ✅ Cache scores in titleScoreCache to avoid re-scoring
+- ✅ Score badges on video cards (🏆 A+ 90+, 🌟 A 80+, ✨ B 70+, 📝 C 60+, 📋 D <60)
+- ✅ Medal badges for top 3 scored titles (🥇 🥈 🥉)
+- ✅ Visual highlighting: gold border for excellent, blue for great, green for good
+- ✅ Dark mode support with appropriate badge colors
+- ✅ Command Palette integration (⌘K → "Sort by Title Score")
+- ✅ Mobile responsive design
+- Priority: MEDIUM — **DONE** — Helps identify well-crafted titles regardless of channel size or view count
+
 ## ✅ Quick Compare Stack (COMPLETED 2026-01-31)
 - ✅ Collect titles while browsing for side-by-side comparison
 - ✅ Floating widget shows count (bottom-right, appears when items added)
