@@ -513,7 +513,13 @@
             
             <div class="title-input-wrapper">
               <textarea id="title-input" placeholder="Enter your YouTube title idea..." maxlength="100"></textarea>
-              <span class="char-count"><span id="char-count">0</span>/100</span>
+              <div class="input-controls">
+                <span class="char-count"><span id="char-count">0</span>/100</span>
+                <div class="undo-redo-controls">
+                  <button id="undo-title-btn" class="btn-undo-redo" disabled title="Nothing to undo">↶</button>
+                  <button id="redo-title-btn" class="btn-undo-redo" disabled title="Nothing to redo">↷</button>
+                </div>
+              </div>
             </div>
             
             <!-- Real-time Health Indicator -->
@@ -2924,6 +2930,8 @@
         <div class="shortcut"><kbd>Ctrl</kbd>+<kbd>3</kbd> <span>Scorer tab</span></div>
         <div class="shortcut"><kbd>Ctrl</kbd>+<kbd>4</kbd> <span>Tracker tab</span></div>
         <div class="shortcut"><kbd>Ctrl</kbd>+<kbd>R</kbd> <span>Refresh trending</span></div>
+        <div class="shortcut"><kbd>⌘/Ctrl</kbd>+<kbd>Z</kbd> <span>Undo title edit (in scorer)</span></div>
+        <div class="shortcut"><kbd>⌘/Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> <span>Redo title edit</span></div>
         <div class="shortcut"><kbd>Esc</kbd> <span>Close panels/modals</span></div>
         <div class="shortcut"><kbd>/</kbd> <span>Focus filter (trending)</span></div>
         <div class="shortcut"><kbd>?</kbd> <span>Show this help</span></div>

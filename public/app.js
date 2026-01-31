@@ -8,6 +8,11 @@ class TitleAnalyzer {
     this.titleEvolution = [];
     this.evolutionDebounceTimer = null;
     this.lastTrackedTitle = '';
+    // Undo/Redo state for title input
+    this.undoStack = [];
+    this.redoStack = [];
+    this.undoDebounceTimer = null;
+    this.lastUndoState = '';
     this.init();
   }
 
@@ -19,6 +24,7 @@ class TitleAnalyzer {
     this.setupControls();
     this.setupKeyboardShortcuts();
     this.setupYouTubePreview();
+    this.setupUndoRedo();
     await this.checkApiStatus();
     await this.loadRegions();
     await this.loadCategories();
@@ -375,6 +381,8 @@ class TitleAnalyzer {
       { id: 'tool-shortcuts', name: 'Keyboard Shortcuts', desc: 'View all keyboard shortcuts', icon: '⌨️', category: 'Quick Tools', shortcut: ['?'], action: () => this.showShortcuts() },
       { id: 'tool-filter', name: 'Focus Filter', desc: 'Focus the title filter input', icon: '🔎', category: 'Quick Tools', shortcut: ['/'], action: () => { this.switchTab('trending'); document.getElementById('title-filter')?.focus(); } },
       { id: 'tool-quota', name: 'Check API Quota', desc: 'View YouTube API usage', icon: '📊', category: 'Quick Tools', action: () => this.showQuotaDetails?.() || this.toast('Quota info in header', 'info') },
+      { id: 'tool-undo', name: 'Undo Title Edit', desc: 'Revert to previous title version', icon: '↶', category: 'Quick Tools', shortcut: ['⌘', 'Z'], action: () => { this.switchTab('scorer'); this.undoTitleInput(); } },
+      { id: 'tool-redo', name: 'Redo Title Edit', desc: 'Restore undone title version', icon: '↷', category: 'Quick Tools', shortcut: ['⌘', '⇧', 'Z'], action: () => { this.switchTab('scorer'); this.redoTitleInput(); } },
       
       // Swipe File
       { id: 'swipe-new-folder', name: 'Create Swipe Folder', desc: 'Create a new folder in Swipe File', icon: '📁', category: 'Swipe File', action: () => { this.switchTab('swipefile'); document.getElementById('create-folder-btn')?.click(); } },
@@ -8593,6 +8601,170 @@ Scored with YouTube Title Analyzer`;
         if (content) content.classList.add('active');
       });
     });
+  }
+
+  // ============================================
+  // UNDO/REDO FOR TITLE INPUT
+  // ============================================
+  setupUndoRedo() {
+    const input = document.getElementById('title-input');
+    if (!input) return;
+
+    // Initialize with current value (empty usually)
+    this.lastUndoState = input.value;
+    
+    // Listen for input changes
+    input.addEventListener('input', () => {
+      this.trackUndoState(input.value);
+    });
+
+    // Handle keyboard shortcuts (Ctrl+Z / Ctrl+Shift+Z)
+    input.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'z') {
+        if (e.shiftKey) {
+          e.preventDefault();
+          this.redoTitleInput();
+        } else {
+          e.preventDefault();
+          this.undoTitleInput();
+        }
+      }
+      // Ctrl+Y for redo (Windows convention)
+      if ((e.ctrlKey || e.metaKey) && e.key === 'y') {
+        e.preventDefault();
+        this.redoTitleInput();
+      }
+    });
+
+    // Setup undo/redo buttons
+    const undoBtn = document.getElementById('undo-title-btn');
+    const redoBtn = document.getElementById('redo-title-btn');
+    
+    if (undoBtn) {
+      undoBtn.addEventListener('click', () => this.undoTitleInput());
+    }
+    if (redoBtn) {
+      redoBtn.addEventListener('click', () => this.redoTitleInput());
+    }
+    
+    this.updateUndoRedoButtons();
+  }
+
+  trackUndoState(newValue) {
+    // Clear any pending debounce
+    if (this.undoDebounceTimer) {
+      clearTimeout(this.undoDebounceTimer);
+    }
+
+    // Debounce: only save state after 500ms of no typing
+    this.undoDebounceTimer = setTimeout(() => {
+      // Don't save if value hasn't changed meaningfully
+      if (newValue === this.lastUndoState) return;
+      
+      // Push current state to undo stack
+      this.undoStack.push(this.lastUndoState);
+      
+      // Keep undo stack reasonable (max 50 states)
+      if (this.undoStack.length > 50) {
+        this.undoStack.shift();
+      }
+      
+      // Clear redo stack on new input
+      this.redoStack = [];
+      
+      // Update last state
+      this.lastUndoState = newValue;
+      
+      this.updateUndoRedoButtons();
+    }, 500);
+  }
+
+  undoTitleInput() {
+    if (this.undoStack.length === 0) {
+      this.toast('Nothing to undo', 'info');
+      return;
+    }
+
+    const input = document.getElementById('title-input');
+    if (!input) return;
+
+    // Save current state to redo stack
+    this.redoStack.push(input.value);
+    
+    // Pop from undo stack
+    const previousState = this.undoStack.pop();
+    
+    // Update input without triggering new undo state
+    input.value = previousState;
+    this.lastUndoState = previousState;
+    
+    // Update character count
+    const charCount = document.getElementById('char-count');
+    if (charCount) charCount.textContent = previousState.length;
+    
+    // Update health indicator and previews
+    this.updateTitleHealth(previousState);
+    this.updateYouTubePreview(previousState);
+    
+    this.updateUndoRedoButtons();
+    this.toast('Undo', 'info');
+  }
+
+  redoTitleInput() {
+    if (this.redoStack.length === 0) {
+      this.toast('Nothing to redo', 'info');
+      return;
+    }
+
+    const input = document.getElementById('title-input');
+    if (!input) return;
+
+    // Save current state to undo stack
+    this.undoStack.push(input.value);
+    
+    // Pop from redo stack
+    const nextState = this.redoStack.pop();
+    
+    // Update input without triggering new undo state
+    input.value = nextState;
+    this.lastUndoState = nextState;
+    
+    // Update character count
+    const charCount = document.getElementById('char-count');
+    if (charCount) charCount.textContent = nextState.length;
+    
+    // Update health indicator and previews
+    this.updateTitleHealth(nextState);
+    this.updateYouTubePreview(nextState);
+    
+    this.updateUndoRedoButtons();
+    this.toast('Redo', 'info');
+  }
+
+  updateUndoRedoButtons() {
+    const undoBtn = document.getElementById('undo-title-btn');
+    const redoBtn = document.getElementById('redo-title-btn');
+    
+    if (undoBtn) {
+      undoBtn.disabled = this.undoStack.length === 0;
+      undoBtn.title = this.undoStack.length > 0 
+        ? `Undo (${this.undoStack.length} available)` 
+        : 'Nothing to undo';
+    }
+    if (redoBtn) {
+      redoBtn.disabled = this.redoStack.length === 0;
+      redoBtn.title = this.redoStack.length > 0 
+        ? `Redo (${this.redoStack.length} available)` 
+        : 'Nothing to redo';
+    }
+  }
+
+  // Clear undo history (called when loading a title from elsewhere)
+  clearUndoHistory() {
+    this.undoStack = [];
+    this.redoStack = [];
+    this.lastUndoState = document.getElementById('title-input')?.value || '';
+    this.updateUndoRedoButtons();
   }
 
   // Tracker methods

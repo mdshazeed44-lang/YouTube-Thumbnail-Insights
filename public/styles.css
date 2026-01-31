@@ -15340,3 +15340,80 @@ select:focus {
     padding: 1.5rem;
   }
 }
+
+/* ============================================
+   UNDO/REDO CONTROLS
+   ============================================ */
+
+.input-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 0.5rem;
+}
+
+.undo-redo-controls {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.btn-undo-redo {
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface);
+  color: var(--text-secondary);
+  font-size: 1rem;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.btn-undo-redo:hover:not(:disabled) {
+  background: var(--hover);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.btn-undo-redo:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.btn-undo-redo:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+/* Tooltip for undo/redo showing count */
+.btn-undo-redo[title]:hover::after {
+  content: attr(title);
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--text-primary);
+  color: var(--background);
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 0.7rem;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 100;
+}
+
+/* Mobile adjustments */
+@media (max-width: 600px) {
+  .input-controls {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  
+  .btn-undo-redo {
+    width: 32px;
+    height: 32px;
+  }
+}
