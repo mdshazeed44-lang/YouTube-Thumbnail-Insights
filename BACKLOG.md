@@ -1,5 +1,27 @@
 # YouTube Title Analyzer - Backlog
 
+## ✅ Trending: Why Trending? Explainer (COMPLETED 2026-01-31)
+- ✅ Click 💡 button on any trending video card to analyze why it's trending
+- ✅ Title quality analysis with score (0-100) and grade (A+ to F)
+- ✅ Title strength detection (numbers, questions, power words, patterns, hooks)
+- ✅ Freshness/recency factor analysis (algorithmic boost for new content)
+- ✅ Velocity calculation (views per hour with tier badges: Rocket/Fast/Growing/Steady)
+- ✅ Engagement rate analysis (like-to-view ratio)
+- ✅ Proven title pattern detection (How-To, Listicle, Challenge, Story, etc.)
+- ✅ Timing/seasonality relevance detection (current year, seasonal keywords)
+- ✅ Newsworthiness detection (breaking, new, latest, etc.)
+- ✅ Impact level classification (high/medium/low) for each factor
+- ✅ Visual color coding for impact levels (green/yellow/gray)
+- ✅ Summary paragraph synthesizing key drivers
+- ✅ Actionable takeaways with learning points
+- ✅ Quick actions: Score Title, Save to Swipe File, Copy, Watch on YouTube
+- ✅ API endpoint POST /api/why-trending
+- ✅ Command Palette integration (⌘K → "Why Trending? Explainer")
+- ✅ Educational modal design with golden header gradient
+- ✅ Dark mode support
+- ✅ Mobile responsive design
+- Priority: MEDIUM — **DONE** — Transforms browsing trending into an active learning experience. Don't just see what's trending, understand WHY.
+
 ## ✅ Trending: Tracked Channel Badges (COMPLETED 2026-01-31)
 - ✅ "👀 Tracked" badge appears on trending video cards from tracked channels
 - ✅ Visual highlighting for tracked channel videos (amber/gold left border + gradient background)

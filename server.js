@@ -14702,6 +14702,444 @@ app.post('/api/weekly-report', express.json(), (req, res) => {
   }
 });
 
+// ============================================
+// WHY TRENDING? EXPLAINER
+// ============================================
+
+app.post('/api/why-trending', express.json(), (req, res) => {
+  try {
+    const { video, channelStats, trendingContext } = req.body;
+    
+    if (!video || !video.title) {
+      return res.status(400).json({ error: 'video data is required' });
+    }
+    
+    const analysis = analyzeWhyTrending(video, channelStats, trendingContext);
+    res.json(analysis);
+    
+  } catch (error) {
+    console.error('Why trending error:', error);
+    res.status(500).json({ error: 'Failed to analyze trending factors' });
+  }
+});
+
+function analyzeWhyTrending(video, channelStats = null, trendingContext = null) {
+  const factors = [];
+  const title = video.title || '';
+  const views = video.viewCount || 0;
+  const likes = video.likeCount || 0;
+  const publishedAt = video.publishedAt ? new Date(video.publishedAt) : null;
+  
+  // Calculate video age in hours
+  const now = new Date();
+  const ageHours = publishedAt ? Math.round((now - publishedAt) / (1000 * 60 * 60)) : null;
+  const ageDays = ageHours ? Math.round(ageHours / 24 * 10) / 10 : null;
+  
+  // Calculate velocity (views per hour)
+  const velocity = ageHours && ageHours > 0 ? Math.round(views / ageHours) : null;
+  
+  // Factor 1: Title Quality Score
+  const titleScoreData = scoreTitleInternal(title);
+  const titleScore = titleScoreData.score;
+  const titleGrade = getGrade(titleScore);
+  
+  if (titleScore >= 85) {
+    factors.push({
+      category: 'title',
+      icon: '✨',
+      title: 'Exceptional Title Quality',
+      score: titleScore,
+      impact: 'high',
+      explanation: `This title scores ${titleScore}/100 (${titleGrade}) — in the top tier. Strong titles drive higher click-through rates, which signals YouTube's algorithm to recommend the video more.`,
+      details: getTitleStrengths(title, titleScoreData)
+    });
+  } else if (titleScore >= 70) {
+    factors.push({
+      category: 'title',
+      icon: '👍',
+      title: 'Solid Title Quality',
+      score: titleScore,
+      impact: 'medium',
+      explanation: `This title scores ${titleScore}/100 (${titleGrade}) — above average. Good titles help with initial clicks, though there's room for improvement.`,
+      details: getTitleStrengths(title, titleScoreData)
+    });
+  } else {
+    factors.push({
+      category: 'title',
+      icon: '📝',
+      title: 'Title Quality',
+      score: titleScore,
+      impact: 'low',
+      explanation: `This title scores ${titleScore}/100 (${titleGrade}). The video is trending despite a modest title score — other factors are likely driving its success.`,
+      details: getTitleStrengths(title, titleScoreData)
+    });
+  }
+  
+  // Factor 2: Freshness / Recency
+  if (ageHours !== null) {
+    if (ageHours <= 24) {
+      factors.push({
+        category: 'freshness',
+        icon: '🔥',
+        title: 'Just Published',
+        age: `${ageHours}h ago`,
+        impact: 'high',
+        explanation: `Published only ${ageHours} hours ago! YouTube heavily favors fresh content in trending. New videos get a significant algorithmic boost in the first 24-48 hours.`
+      });
+    } else if (ageHours <= 72) {
+      factors.push({
+        category: 'freshness',
+        icon: '⚡',
+        title: 'Recently Published',
+        age: `${ageDays} days ago`,
+        impact: 'medium',
+        explanation: `Published ${ageDays} days ago — still in the "new video" window. YouTube continues to test and promote videos that show early engagement.`
+      });
+    } else if (ageHours <= 168) {
+      factors.push({
+        category: 'freshness',
+        icon: '📅',
+        title: 'Published This Week',
+        age: `${ageDays} days ago`,
+        impact: 'low',
+        explanation: `Published ${ageDays} days ago. Older than typical trending videos, which means it likely has strong engagement metrics keeping it relevant.`
+      });
+    }
+  }
+  
+  // Factor 3: Velocity (views per hour)
+  if (velocity !== null) {
+    if (velocity >= 100000) {
+      factors.push({
+        category: 'velocity',
+        icon: '🚀',
+        title: 'Rocket Growth',
+        velocity: `${formatNumber(velocity)}/hr`,
+        impact: 'high',
+        explanation: `Growing at ${formatNumber(velocity)} views per hour — explosive viral growth! This velocity signals extremely high interest, pushing it up the trending rankings.`
+      });
+    } else if (velocity >= 50000) {
+      factors.push({
+        category: 'velocity',
+        icon: '🔥',
+        title: 'Fast Growth',
+        velocity: `${formatNumber(velocity)}/hr`,
+        impact: 'high',
+        explanation: `Growing at ${formatNumber(velocity)} views per hour — rapid growth that YouTube's algorithm rewards with more recommendations.`
+      });
+    } else if (velocity >= 10000) {
+      factors.push({
+        category: 'velocity',
+        icon: '📈',
+        title: 'Steady Growth',
+        velocity: `${formatNumber(velocity)}/hr`,
+        impact: 'medium',
+        explanation: `Growing at ${formatNumber(velocity)} views per hour — healthy sustained growth keeping it in trending.`
+      });
+    } else if (velocity > 0) {
+      factors.push({
+        category: 'velocity',
+        icon: '📊',
+        title: 'Moderate Growth',
+        velocity: `${formatNumber(velocity)}/hr`,
+        impact: 'low',
+        explanation: `Growing at ${formatNumber(velocity)} views per hour. Slower growth suggests other factors (large channel, topic interest) are maintaining its position.`
+      });
+    }
+  }
+  
+  // Factor 4: Engagement Rate
+  const engagement = views > 0 ? (likes / views * 100) : 0;
+  if (engagement >= 5) {
+    factors.push({
+      category: 'engagement',
+      icon: '❤️',
+      title: 'Exceptional Engagement',
+      rate: `${engagement.toFixed(1)}%`,
+      impact: 'high',
+      explanation: `${engagement.toFixed(1)}% like ratio is excellent! High engagement tells YouTube viewers love this content, triggering more recommendations.`
+    });
+  } else if (engagement >= 3) {
+    factors.push({
+      category: 'engagement',
+      icon: '👍',
+      title: 'Strong Engagement',
+      rate: `${engagement.toFixed(1)}%`,
+      impact: 'medium',
+      explanation: `${engagement.toFixed(1)}% like ratio is above average. Good engagement helps maintain trending position.`
+    });
+  }
+  
+  // Factor 5: Channel Size (if we have stats)
+  if (channelStats && channelStats.subscriberCount) {
+    const subs = channelStats.subscriberCount;
+    if (subs >= 10000000) {
+      factors.push({
+        category: 'channel',
+        icon: '👑',
+        title: 'Mega Channel',
+        subscribers: formatNumber(subs),
+        impact: 'high',
+        explanation: `${formatNumber(subs)} subscribers! Large channels have built-in audiences that generate instant views, making it easier to trend.`
+      });
+    } else if (subs >= 1000000) {
+      factors.push({
+        category: 'channel',
+        icon: '🌟',
+        title: 'Major Channel',
+        subscribers: formatNumber(subs),
+        impact: 'medium',
+        explanation: `${formatNumber(subs)} subscribers provides a strong initial audience. Channel size definitely contributes to trending potential.`
+      });
+    } else if (subs < 500000 && views >= 1000000) {
+      factors.push({
+        category: 'channel',
+        icon: '🎯',
+        title: 'Breakout Success',
+        subscribers: formatNumber(subs),
+        impact: 'high',
+        explanation: `Only ${formatNumber(subs)} subscribers but ${formatNumber(views)} views! This video is significantly outperforming the channel — a true breakout hit driven by content quality or timeliness.`
+      });
+    }
+  }
+  
+  // Factor 6: Title Patterns
+  const patterns = detectTitlePatterns(title);
+  if (patterns.length > 0) {
+    const patternNames = patterns.slice(0, 3).join(', ');
+    factors.push({
+      category: 'patterns',
+      icon: '🧬',
+      title: 'Proven Title Patterns',
+      patterns: patterns,
+      impact: patterns.length >= 2 ? 'medium' : 'low',
+      explanation: `Uses ${patterns.length} proven pattern${patterns.length > 1 ? 's' : ''}: ${patternNames}. These formats have historically higher click-through rates.`
+    });
+  }
+  
+  // Factor 7: Topic/Timing Detection
+  const topicFactors = detectTopicTiming(title, publishedAt);
+  if (topicFactors.length > 0) {
+    factors.push(...topicFactors);
+  }
+  
+  // Generate summary insight
+  const highImpactFactors = factors.filter(f => f.impact === 'high');
+  const mediumImpactFactors = factors.filter(f => f.impact === 'medium');
+  
+  let summary = '';
+  if (highImpactFactors.length >= 3) {
+    summary = `This video has multiple powerful factors driving its success: ${highImpactFactors.slice(0, 3).map(f => f.title.toLowerCase()).join(', ')}. It's a strong candidate for extended trending.`;
+  } else if (highImpactFactors.length >= 1) {
+    summary = `The main driver is ${highImpactFactors[0].title.toLowerCase()}. ${mediumImpactFactors.length > 0 ? `Supporting factors include ${mediumImpactFactors.map(f => f.title.toLowerCase()).join(' and ')}.` : ''}`;
+  } else if (mediumImpactFactors.length >= 1) {
+    summary = `Multiple moderate factors are combining to keep this video trending: ${mediumImpactFactors.map(f => f.title.toLowerCase()).join(', ')}.`;
+  } else {
+    summary = `This video's trending position may be driven by factors we can't measure directly (thumbnail appeal, watch time, external traffic).`;
+  }
+  
+  // Generate learning takeaways
+  const takeaways = generateTakeaways(factors, title, video);
+  
+  return {
+    success: true,
+    video: {
+      id: video.id,
+      title: video.title,
+      views: views,
+      likes: likes,
+      engagement: engagement.toFixed(1) + '%',
+      age: ageDays ? `${ageDays} days` : 'Unknown',
+      velocity: velocity ? formatNumber(velocity) + '/hr' : 'Unknown'
+    },
+    factors: factors,
+    summary: summary,
+    takeaways: takeaways,
+    titleScore: titleScore,
+    titleGrade: titleGrade
+  };
+}
+
+function getTitleStrengths(title, scoreData) {
+  const strengths = [];
+  const lower = title.toLowerCase();
+  
+  if (/\d+/.test(title)) strengths.push('Contains specific numbers');
+  if (/\?$/.test(title.trim())) strengths.push('Question format creates curiosity');
+  if (/[\u{1F300}-\u{1F9FF}]/u.test(title)) strengths.push('Emojis add visual interest');
+  if (/[\[\(].*[\]\)]/.test(title)) strengths.push('Brackets provide context');
+  if (title.length >= 40 && title.length <= 60) strengths.push('Optimal length (40-60 chars)');
+  
+  // Check for power words
+  const powerWords = ['secret', 'ultimate', 'amazing', 'shocking', 'revealed', 'truth', 'hack', 'mistake', 'never', 'always', 'best', 'worst', 'insane', 'unbelievable'];
+  const foundPower = powerWords.filter(w => lower.includes(w));
+  if (foundPower.length > 0) strengths.push(`Power word: "${foundPower[0]}"`);
+  
+  // Check for hooks
+  if (/^(how to|why|what|when|who|which)/i.test(title)) strengths.push('Strong opening hook');
+  if (/^(i |my |we )/i.test(title)) strengths.push('Personal/story angle');
+  if (/\d+\s*(ways|tips|tricks|reasons|things|steps|hacks|mistakes)/i.test(title)) strengths.push('Listicle format');
+  
+  return strengths.length > 0 ? strengths : ['No major structural issues detected'];
+}
+
+function detectTitlePatterns(title) {
+  const patterns = [];
+  const lower = title.toLowerCase();
+  
+  if (/^how to /i.test(title) || /how to /i.test(title)) patterns.push('How-To');
+  if (/\d+\s*(ways|tips|things|reasons|steps|hacks|tricks|mistakes|facts|rules)/i.test(title)) patterns.push('Listicle');
+  if (/\?$/.test(title.trim())) patterns.push('Question');
+  if (/\bvs\.?\b|\bversus\b|\bor\b/i.test(title) && title.includes(' ')) patterns.push('Versus/Comparison');
+  if (/\b(review|unboxing|first look)\b/i.test(title)) patterns.push('Review');
+  if (/\b(challenge|tried|tested|attempting)\b/i.test(title)) patterns.push('Challenge');
+  if (/\b(secret|revealed|truth|expose|real reason)\b/i.test(title)) patterns.push('Reveal/Secret');
+  if (/\b(reacts?|reaction|watching|responds?)\b/i.test(title)) patterns.push('Reaction');
+  if (/\b(story|happened|experience|journey)\b/i.test(title)) patterns.push('Story');
+  if (/\b(tutorial|guide|explained|for beginners)\b/i.test(title)) patterns.push('Tutorial');
+  if (/\b(warning|don't|stop|never|avoid)\b/i.test(title)) patterns.push('Warning');
+  if (/\b(breaking|just in|update|news)\b/i.test(title)) patterns.push('News/Current');
+  
+  return patterns;
+}
+
+function detectTopicTiming(title, publishedAt) {
+  const factors = [];
+  const lower = title.toLowerCase();
+  const now = new Date();
+  const month = now.getMonth(); // 0-11
+  
+  // Current events / trending topics (generic detection)
+  const currentYearPatterns = [
+    new RegExp(`\\b${now.getFullYear()}\\b`),
+    new RegExp(`\\b${now.getFullYear() + 1}\\b`)
+  ];
+  
+  if (currentYearPatterns.some(p => p.test(title))) {
+    factors.push({
+      category: 'timing',
+      icon: '📆',
+      title: 'Current Year Reference',
+      impact: 'low',
+      explanation: `References the current year, signaling fresh/relevant content. Viewers prefer up-to-date information.`
+    });
+  }
+  
+  // Seasonal detection
+  const seasonalKeywords = {
+    winter: ['christmas', 'holiday', 'new year', 'winter', 'snow', 'gift'],
+    spring: ['spring', 'easter', 'april', 'tax'],
+    summer: ['summer', 'vacation', 'beach', 'hot', 'travel'],
+    fall: ['fall', 'autumn', 'halloween', 'thanksgiving', 'back to school']
+  };
+  
+  const currentSeason = month <= 1 || month === 11 ? 'winter' : 
+                        month <= 4 ? 'spring' : 
+                        month <= 7 ? 'summer' : 'fall';
+  
+  const seasonKeywords = seasonalKeywords[currentSeason] || [];
+  const matchedSeasonal = seasonKeywords.filter(kw => lower.includes(kw));
+  
+  if (matchedSeasonal.length > 0) {
+    factors.push({
+      category: 'timing',
+      icon: '🎯',
+      title: 'Seasonal Relevance',
+      keywords: matchedSeasonal,
+      impact: 'medium',
+      explanation: `Topic aligns with current season (${currentSeason}). Seasonally relevant content gets more searches and interest.`
+    });
+  }
+  
+  // Trending topic indicators (general)
+  if (/\b(new|latest|just released|first|exclusive|breaking|announced)\b/i.test(title)) {
+    factors.push({
+      category: 'timing',
+      icon: '🆕',
+      title: 'Newsworthiness',
+      impact: 'medium',
+      explanation: `Title suggests new/breaking content. Timely videos often surge in trending when they capture current interest.`
+    });
+  }
+  
+  return factors;
+}
+
+function generateTakeaways(factors, title, video) {
+  const takeaways = [];
+  
+  // Based on high-impact factors
+  const highImpact = factors.filter(f => f.impact === 'high');
+  
+  if (highImpact.some(f => f.category === 'freshness')) {
+    takeaways.push({
+      icon: '⏰',
+      text: 'Timing matters: Publishing when your audience is active and promoting quickly can help catch the algorithm\'s attention early.'
+    });
+  }
+  
+  if (highImpact.some(f => f.category === 'velocity')) {
+    takeaways.push({
+      icon: '🚀',
+      text: 'Velocity is key: Drive early views through notifications, social shares, and community posts to build momentum.'
+    });
+  }
+  
+  if (highImpact.some(f => f.category === 'channel')) {
+    if (video.viewCount > (video.channelSubscribers || 0) * 2) {
+      takeaways.push({
+        icon: '💡',
+        text: 'Even large channels need viral content: This video outperformed the channel\'s typical reach — study the title and topic.'
+      });
+    } else {
+      takeaways.push({
+        icon: '📊',
+        text: 'Channel size helps but isn\'t everything: Focus on building your audience while creating viral-worthy content.'
+      });
+    }
+  }
+  
+  if (highImpact.some(f => f.category === 'engagement')) {
+    takeaways.push({
+      icon: '❤️',
+      text: 'Engagement drives recommendations: Ask for likes, create discussion-worthy content, and respond to comments early.'
+    });
+  }
+  
+  // Title-based takeaways
+  const titleFactor = factors.find(f => f.category === 'title');
+  if (titleFactor && titleFactor.score >= 80) {
+    takeaways.push({
+      icon: '✍️',
+      text: 'Strong titles convert: This title uses proven elements. Study and adapt its structure for your own content.'
+    });
+  } else if (titleFactor && titleFactor.score < 70) {
+    takeaways.push({
+      icon: '🤔',
+      text: 'Title isn\'t everything: This video trends despite a modest title score — thumbnail, topic, and creator reputation matter too.'
+    });
+  }
+  
+  // Pattern takeaways
+  const patternFactor = factors.find(f => f.category === 'patterns');
+  if (patternFactor && patternFactor.patterns && patternFactor.patterns.length > 0) {
+    takeaways.push({
+      icon: '🧬',
+      text: `Try the "${patternFactor.patterns[0]}" format: This proven pattern can be adapted to almost any niche.`
+    });
+  }
+  
+  // Default takeaway if we don't have many
+  if (takeaways.length < 2) {
+    takeaways.push({
+      icon: '📚',
+      text: 'Study trending titles daily: Patterns emerge over time. Save titles that inspire you to your Swipe File.'
+    });
+  }
+  
+  return takeaways.slice(0, 4);
+}
+
 // Serve the dashboard
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));

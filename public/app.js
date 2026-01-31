@@ -743,6 +743,7 @@ class TitleAnalyzer {
       { id: 'pattern-trends-clear', name: 'Clear Pattern History', desc: 'Delete saved pattern history data', icon: '🗑️', category: 'Trending Analysis', action: () => { this.clearPatternHistory(); } },
       { id: 'pattern-forecast', name: 'Pattern Forecast', desc: 'Predict which patterns will be hot or cooling next week', icon: '🔮', category: 'Trending Analysis', action: () => { this.switchTab('trending'); this.scrollToPatternForecast(); } },
       { id: 'pattern-combos', name: 'Pattern Combos', desc: 'See which element combinations work best together', icon: '🧬', category: 'Trending Analysis', action: () => { this.switchTab('trending'); this.scrollToPatternCombos(); } },
+      { id: 'why-trending', name: 'Why Trending? Explainer', desc: 'Click 💡 on any trending video to understand why it\'s trending', icon: '💡', category: 'Trending Analysis', action: () => { this.switchTab('trending'); this.toast('Click 💡 on any video card to analyze why it\'s trending', 'info'); } },
       // Cross-niche performance filter commands
       { id: 'perf-outliers', name: 'Show Outliers (2x+)', desc: 'Filter cross-niche to videos 2x above category avg', icon: '🔥', category: 'Performance Filter', action: () => { this.switchTab('crossniche'); this.setPerformanceFilter('2x'); } },
       { id: 'perf-super', name: 'Show Super Outliers (3x+)', desc: 'Filter cross-niche to videos 3x above category avg', icon: '⚡', category: 'Performance Filter', action: () => { this.switchTab('crossniche'); this.setPerformanceFilter('3x'); } },
@@ -2574,6 +2575,15 @@ class TitleAnalyzer {
                         data-views="${video.viewCount}"
                         data-video-id="${video.id}"
                         title="${this.isInCompareStack(video.title) ? 'In compare stack' : 'Add to compare stack'}">${this.isInCompareStack(video.title) ? '📊' : '➕'}</button>
+                <button class="btn-why-trending" 
+                        data-video-id="${video.id}"
+                        data-title="${this.escapeHtml(video.title)}"
+                        data-channel="${this.escapeHtml(video.channelTitle)}"
+                        data-channel-id="${video.channelId}"
+                        data-views="${video.viewCount}"
+                        data-likes="${video.likeCount}"
+                        data-published="${video.publishedAt || ''}"
+                        title="Why is this trending?">💡</button>
               </h3>
               <p class="video-channel">${this.escapeHtml(video.channelTitle)}</p>
               <div class="title-meta">
@@ -2670,6 +2680,23 @@ class TitleAnalyzer {
           btn.textContent = '📊';
           btn.title = 'In compare stack';
         }
+      });
+    });
+    
+    // Add why-trending handlers
+    videoList.querySelectorAll('.btn-why-trending').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        this.analyzeWhyTrending({
+          id: btn.dataset.videoId,
+          title: btn.dataset.title,
+          channelTitle: btn.dataset.channel,
+          channelId: btn.dataset.channelId,
+          viewCount: parseInt(btn.dataset.views) || 0,
+          likeCount: parseInt(btn.dataset.likes) || 0,
+          publishedAt: btn.dataset.published
+        });
       });
     });
   }
@@ -3034,6 +3061,169 @@ class TitleAnalyzer {
           <button class="btn secondary" onclick="navigator.clipboard.writeText('${this.escapeHtml(title).replace(/'/g, "\\'")}'); this.textContent='Copied!'; setTimeout(() => this.textContent='📋 Copy Title', 1500);">
             📋 Copy Title
           </button>
+        </div>
+      </div>
+    `;
+  }
+
+  // ============================================
+  // WHY TRENDING? EXPLAINER
+  // ============================================
+  async analyzeWhyTrending(video) {
+    // Show loading modal
+    const modal = document.createElement('div');
+    modal.className = 'modal';
+    modal.innerHTML = `
+      <div class="why-trending-modal">
+        <div class="modal-header">
+          <h3>💡 Why Is This Trending?</h3>
+          <button class="modal-close">&times;</button>
+        </div>
+        <div class="why-trending-content">
+          <div class="loading-spinner">
+            <div class="spinner"></div>
+            <p>Analyzing trending factors...</p>
+          </div>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(modal);
+    
+    // Close handlers
+    modal.querySelector('.modal-close').addEventListener('click', () => modal.remove());
+    modal.addEventListener('click', (e) => { if (e.target === modal) modal.remove(); });
+    document.addEventListener('keydown', function escHandler(e) {
+      if (e.key === 'Escape') {
+        modal.remove();
+        document.removeEventListener('keydown', escHandler);
+      }
+    });
+    
+    try {
+      const response = await fetch('/api/why-trending', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          video: video,
+          channelStats: null, // Could fetch channel stats if needed
+          trendingContext: {
+            avgViews: this.videos?.length > 0 ? 
+              Math.round(this.videos.reduce((sum, v) => sum + v.viewCount, 0) / this.videos.length) : null
+          }
+        })
+      });
+      
+      if (!response.ok) throw new Error('Failed to analyze');
+      
+      const analysis = await response.json();
+      this.renderWhyTrendingResults(modal, analysis, video);
+      
+      // Track achievement
+      if (window.achievementTracker) {
+        window.achievementTracker.trackFeatureUse('why-trending');
+      }
+      
+    } catch (error) {
+      console.error('Why trending error:', error);
+      modal.querySelector('.why-trending-content').innerHTML = `
+        <div class="error-message">
+          <p>❌ Failed to analyze trending factors</p>
+          <p class="error-detail">${error.message}</p>
+        </div>
+      `;
+    }
+  }
+  
+  renderWhyTrendingResults(modal, analysis, video) {
+    const content = modal.querySelector('.why-trending-content');
+    
+    // Get impact colors
+    const getImpactColor = (impact) => {
+      switch (impact) {
+        case 'high': return 'impact-high';
+        case 'medium': return 'impact-medium';
+        default: return 'impact-low';
+      }
+    };
+    
+    content.innerHTML = `
+      <div class="why-trending-results">
+        <!-- Video Header -->
+        <div class="trending-video-header">
+          <div class="trending-video-title">"${this.escapeHtml(analysis.video.title)}"</div>
+          <div class="trending-video-stats">
+            <span class="stat-badge">${this.formatNumber(analysis.video.views)} views</span>
+            <span class="stat-badge">${analysis.video.engagement} engagement</span>
+            <span class="stat-badge">${analysis.video.age}</span>
+            ${analysis.video.velocity !== 'Unknown' ? `<span class="stat-badge velocity">${analysis.video.velocity}</span>` : ''}
+          </div>
+          <div class="trending-score-badge">
+            <span class="score-value">${analysis.titleScore}</span>
+            <span class="score-grade">${analysis.titleGrade}</span>
+          </div>
+        </div>
+        
+        <!-- Summary -->
+        <div class="trending-summary">
+          <p>${analysis.summary}</p>
+        </div>
+        
+        <!-- Factors -->
+        <div class="trending-factors-section">
+          <h4>📊 Contributing Factors</h4>
+          <div class="trending-factors-list">
+            ${analysis.factors.map(factor => `
+              <div class="trending-factor ${getImpactColor(factor.impact)}">
+                <div class="factor-header">
+                  <span class="factor-icon">${factor.icon}</span>
+                  <span class="factor-title">${factor.title}</span>
+                  <span class="factor-impact impact-${factor.impact}">${factor.impact} impact</span>
+                </div>
+                <p class="factor-explanation">${factor.explanation}</p>
+                ${factor.details && factor.details.length > 0 ? `
+                  <div class="factor-details">
+                    ${factor.details.map(d => `<span class="detail-tag">✓ ${d}</span>`).join('')}
+                  </div>
+                ` : ''}
+                ${factor.patterns && factor.patterns.length > 0 ? `
+                  <div class="factor-patterns">
+                    ${factor.patterns.map(p => `<span class="pattern-tag">${p}</span>`).join('')}
+                  </div>
+                ` : ''}
+              </div>
+            `).join('')}
+          </div>
+        </div>
+        
+        <!-- Takeaways -->
+        ${analysis.takeaways && analysis.takeaways.length > 0 ? `
+          <div class="trending-takeaways-section">
+            <h4>💡 Learn From This</h4>
+            <div class="takeaways-list">
+              ${analysis.takeaways.map(t => `
+                <div class="takeaway-item">
+                  <span class="takeaway-icon">${t.icon}</span>
+                  <span class="takeaway-text">${t.text}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        ` : ''}
+        
+        <!-- Actions -->
+        <div class="trending-actions">
+          <button class="btn primary" onclick="this.closest('.modal').remove(); document.querySelector('[data-tab=\\'scorer\\']').click(); document.getElementById('title-input').value='${this.escapeHtml(video.title).replace(/'/g, "\\'")}'; document.getElementById('char-count').textContent='${video.title.length}';">
+            ✨ Score This Title
+          </button>
+          <button class="btn secondary" onclick="window.app.addToSwipeFile('${this.escapeHtml(video.title).replace(/'/g, "\\'")}', 'Why Trending Analysis'); this.textContent='Saved!'; setTimeout(() => this.textContent='💾 Save to Swipe File', 1500);">
+            💾 Save to Swipe File
+          </button>
+          <button class="btn secondary" onclick="navigator.clipboard.writeText('${this.escapeHtml(video.title).replace(/'/g, "\\'")}'); this.textContent='Copied!'; setTimeout(() => this.textContent='📋 Copy', 1500);">
+            📋 Copy
+          </button>
+          <a href="https://youtube.com/watch?v=${video.id}" target="_blank" rel="noopener" class="btn secondary">
+            ▶️ Watch
+          </a>
         </div>
       </div>
     `;
