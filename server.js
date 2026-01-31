@@ -9840,6 +9840,801 @@ app.get('/api/power-words', (req, res) => {
   });
 });
 
+// ============================================
+// CONTENT BRIEF GENERATOR
+// ============================================
+// Generate a production brief from a title to help create videos that deliver on the title's promise
+
+app.post('/api/content-brief', express.json(), (req, res) => {
+  try {
+    const { title, contentType } = req.body;
+    
+    if (!title || title.trim().length < 3) {
+      return res.status(400).json({ error: 'Title is required (minimum 3 characters)' });
+    }
+    
+    const brief = generateContentBrief(title.trim(), contentType);
+    res.json(brief);
+    
+  } catch (error) {
+    console.error('Content brief error:', error);
+    res.status(500).json({ error: 'Failed to generate content brief' });
+  }
+});
+
+function generateContentBrief(title, contentType = 'auto') {
+  const lowerTitle = title.toLowerCase();
+  const words = title.split(/\s+/).filter(w => w.length > 0);
+  
+  // ===== DETECT CONTENT TYPE =====
+  const detectedType = detectContentType(lowerTitle, words);
+  const finalType = contentType === 'auto' ? detectedType : contentType;
+  
+  // ===== EXTRACT KEY PROMISES FROM TITLE =====
+  const promises = extractTitlePromises(title, lowerTitle);
+  
+  // ===== GENERATE HOOK SUGGESTIONS =====
+  const hooks = generateHookSuggestions(title, lowerTitle, finalType);
+  
+  // ===== GENERATE KEY POINTS TO COVER =====
+  const keyPoints = generateKeyPoints(title, lowerTitle, finalType, promises);
+  
+  // ===== VIDEO STRUCTURE RECOMMENDATION =====
+  const structure = recommendVideoStructure(finalType, promises);
+  
+  // ===== SUGGESTED VIDEO LENGTH =====
+  const lengthRec = suggestVideoLength(finalType, keyPoints);
+  
+  // ===== THUMBNAIL DIRECTION =====
+  const thumbnailDirection = generateThumbnailDirection(title, finalType, promises);
+  
+  // ===== CALL TO ACTION IDEAS =====
+  const ctaIdeas = generateCTAIdeas(finalType, promises);
+  
+  // ===== AUDIENCE EXPECTATION =====
+  const audienceExpectation = analyzeAudienceExpectation(title, lowerTitle, finalType);
+  
+  // ===== POTENTIAL PITFALLS =====
+  const pitfalls = identifyContentPitfalls(title, finalType, promises);
+  
+  // ===== RETENTION HOOKS =====
+  const retentionHooks = generateRetentionHooks(finalType, keyPoints);
+  
+  return {
+    title,
+    contentType: finalType,
+    detectedType,
+    
+    // Core Brief Sections
+    hooks,
+    keyPoints,
+    structure,
+    
+    // Production Guidance
+    suggestedLength: lengthRec,
+    thumbnailDirection,
+    ctaIdeas,
+    
+    // Audience & Delivery
+    audienceExpectation,
+    promises,
+    pitfalls,
+    retentionHooks,
+    
+    // Meta
+    generatedAt: new Date().toISOString()
+  };
+}
+
+function detectContentType(lowerTitle, words) {
+  // Tutorial/How-to
+  if (/^how (to|i)|tutorial|guide|learn|step[- ]by[- ]step|beginner/i.test(lowerTitle)) {
+    return 'tutorial';
+  }
+  
+  // Review
+  if (/review|honest|unboxing|first look|hands[- ]on|tested|worth it/i.test(lowerTitle)) {
+    return 'review';
+  }
+  
+  // Listicle
+  if (/^\d+\s|top\s+\d+|\d+\s+(ways|things|tips|tricks|reasons|mistakes|secrets|hacks)/i.test(lowerTitle)) {
+    return 'listicle';
+  }
+  
+  // Comparison
+  if (/\bvs\.?\b|versus|compared|better|comparison|which (one|is)|face[- ]off/i.test(lowerTitle)) {
+    return 'comparison';
+  }
+  
+  // Story/Vlog
+  if (/i (tried|spent|lived|ate|went|did|bought|made)|day in|vlog|storytime|what happened/i.test(lowerTitle)) {
+    return 'story';
+  }
+  
+  // Challenge
+  if (/challenge|24 hours|for a (day|week|month)|experiment|can i/i.test(lowerTitle)) {
+    return 'challenge';
+  }
+  
+  // Reaction
+  if (/react|reacting|reaction|watching|responding/i.test(lowerTitle)) {
+    return 'reaction';
+  }
+  
+  // News/Update
+  if (/breaking|just happened|update|announced|leaked|official|confirmed|news/i.test(lowerTitle)) {
+    return 'news';
+  }
+  
+  // Entertainment/Comedy
+  if (/funny|hilarious|funniest|try not to|prank|roast|exposed|drama/i.test(lowerTitle)) {
+    return 'entertainment';
+  }
+  
+  // Explanation/Essay
+  if (/explained|why (do|does|is|are|did)|the (truth|problem|reason)|deep dive/i.test(lowerTitle)) {
+    return 'explainer';
+  }
+  
+  // Gaming
+  if (/gameplay|playthrough|let'?s play|speedrun|no damage|world record/i.test(lowerTitle)) {
+    return 'gaming';
+  }
+  
+  return 'general';
+}
+
+function extractTitlePromises(title, lowerTitle) {
+  const promises = [];
+  
+  // Number promises (e.g., "5 tips" = promise 5 specific tips)
+  const numberMatch = lowerTitle.match(/(\d+)\s+(tips|tricks|ways|things|reasons|secrets|hacks|mistakes|steps|ideas|methods)/i);
+  if (numberMatch) {
+    promises.push({
+      type: 'quantity',
+      text: `Deliver exactly ${numberMatch[1]} ${numberMatch[2]}`,
+      importance: 'critical'
+    });
+  }
+  
+  // Time promises
+  const timeMatch = lowerTitle.match(/in\s+(\d+)\s+(minutes?|hours?|days?|seconds?)/i);
+  if (timeMatch) {
+    promises.push({
+      type: 'time',
+      text: `Show results achievable in ${timeMatch[1]} ${timeMatch[2]}`,
+      importance: 'high'
+    });
+  }
+  
+  // Result promises
+  if (/will change|transform|never.*again|life-changing|game-?changer/i.test(lowerTitle)) {
+    promises.push({
+      type: 'transformation',
+      text: 'Show clear before/after transformation or impact',
+      importance: 'high'
+    });
+  }
+  
+  // Secret/Reveal promises
+  if (/secret|hidden|they don'?t want|no one tells|truth about/i.test(lowerTitle)) {
+    promises.push({
+      type: 'exclusive',
+      text: 'Reveal genuinely uncommon or insider information',
+      importance: 'critical'
+    });
+  }
+  
+  // Easy/Simple promises
+  if (/easy|simple|anyone can|beginner|no experience/i.test(lowerTitle)) {
+    promises.push({
+      type: 'accessibility',
+      text: 'Content must be genuinely accessible to beginners',
+      importance: 'high'
+    });
+  }
+  
+  // Money promises
+  const moneyMatch = lowerTitle.match(/\$[\d,]+|(\d+)k?\s*(dollars?|bucks)/i);
+  if (moneyMatch) {
+    promises.push({
+      type: 'financial',
+      text: 'Prove/show the financial claim with evidence',
+      importance: 'critical'
+    });
+  }
+  
+  // Comparison promises
+  if (/vs\.?|versus|better than|compared/i.test(lowerTitle)) {
+    promises.push({
+      type: 'comparison',
+      text: 'Provide fair, thorough comparison with clear verdict',
+      importance: 'high'
+    });
+  }
+  
+  // Question promises
+  if (/\?$/.test(title)) {
+    promises.push({
+      type: 'answer',
+      text: 'Actually answer the question posed in the title',
+      importance: 'critical'
+    });
+  }
+  
+  // Review/Honest promises
+  if (/honest|real|unbiased|truth/i.test(lowerTitle)) {
+    promises.push({
+      type: 'authenticity',
+      text: 'Include genuine criticisms, not just positives',
+      importance: 'high'
+    });
+  }
+  
+  // Ultimate/Complete promises
+  if (/ultimate|complete|everything|all you need/i.test(lowerTitle)) {
+    promises.push({
+      type: 'comprehensiveness',
+      text: 'Cover the topic thoroughly - don\'t leave gaps',
+      importance: 'high'
+    });
+  }
+  
+  return promises;
+}
+
+function generateHookSuggestions(title, lowerTitle, contentType) {
+  const hooks = [];
+  
+  // Type-specific hooks
+  const hooksByType = {
+    tutorial: [
+      { text: "Open with the end result - show what they'll be able to do", timing: '0-5 sec' },
+      { text: "State the common mistake most people make", timing: '5-10 sec' },
+      { text: "Quick preview of the transformation/outcome", timing: '0-3 sec' }
+    ],
+    review: [
+      { text: "Start with your verdict - don't make them wait", timing: '0-10 sec' },
+      { text: "Show the product in action immediately", timing: '0-5 sec' },
+      { text: "State the ONE thing viewers need to know", timing: '5-15 sec' }
+    ],
+    listicle: [
+      { text: "Tease the best/most surprising item from your list", timing: '0-10 sec' },
+      { text: "Show a quick montage preview of all items", timing: '0-15 sec' },
+      { text: "Start with #1 if it's strong, or tease a later item", timing: '0-5 sec' }
+    ],
+    comparison: [
+      { text: "State which one wins (then explain why)", timing: '0-15 sec' },
+      { text: "Show both products side-by-side immediately", timing: '0-5 sec' },
+      { text: "Highlight the key difference that matters most", timing: '5-15 sec' }
+    ],
+    story: [
+      { text: "Start at the most dramatic/interesting moment", timing: '0-10 sec' },
+      { text: "Open with the stakes - what was at risk", timing: '0-15 sec' },
+      { text: "Quick flash-forward to the payoff", timing: '0-5 sec' }
+    ],
+    challenge: [
+      { text: "Show a glimpse of the hardest moment", timing: '0-10 sec' },
+      { text: "State the rules and stakes clearly", timing: '5-20 sec' },
+      { text: "Tease whether you succeeded or failed", timing: '0-5 sec' }
+    ],
+    explainer: [
+      { text: "State the counter-intuitive truth upfront", timing: '0-15 sec' },
+      { text: "Open with the question everyone's asking", timing: '0-10 sec' },
+      { text: "Present a surprising statistic or fact", timing: '0-10 sec' }
+    ],
+    news: [
+      { text: "Lead with the most important fact", timing: '0-5 sec' },
+      { text: "State why this matters to the viewer", timing: '5-15 sec' },
+      { text: "Show evidence/source immediately", timing: '0-10 sec' }
+    ],
+    entertainment: [
+      { text: "Start with the funniest/most shocking moment", timing: '0-5 sec' },
+      { text: "Set up the premise with high energy", timing: '0-10 sec' },
+      { text: "Tease what's coming without spoiling", timing: '0-15 sec' }
+    ],
+    gaming: [
+      { text: "Show the craziest gameplay moment first", timing: '0-5 sec' },
+      { text: "State what makes this run/game special", timing: '0-15 sec' },
+      { text: "Quick montage of highlights", timing: '0-10 sec' }
+    ],
+    reaction: [
+      { text: "Show your most genuine reaction moment first", timing: '0-10 sec' },
+      { text: "Briefly explain what you're reacting to", timing: '5-15 sec' },
+      { text: "Tease how your opinion changed", timing: '0-10 sec' }
+    ],
+    general: [
+      { text: "Lead with your most valuable insight", timing: '0-15 sec' },
+      { text: "State what viewers will learn/gain", timing: '0-10 sec' },
+      { text: "Open with a question that hooks curiosity", timing: '0-5 sec' }
+    ]
+  };
+  
+  hooks.push(...(hooksByType[contentType] || hooksByType.general));
+  
+  // Universal hooks based on title elements
+  if (/secret|hidden|they don'?t/i.test(lowerTitle)) {
+    hooks.unshift({ text: "Open with 'This is what [authority] doesn't want you to know...'", timing: '0-5 sec', type: 'mystery' });
+  }
+  
+  if (/mistake|wrong|stop doing/i.test(lowerTitle)) {
+    hooks.unshift({ text: "Call out the common mistake immediately", timing: '0-10 sec', type: 'problem' });
+  }
+  
+  return hooks;
+}
+
+function generateKeyPoints(title, lowerTitle, contentType, promises) {
+  const keyPoints = [];
+  
+  // Extract potential topics from title
+  const importantWords = title
+    .replace(/[^\w\s]/g, '')
+    .split(/\s+/)
+    .filter(w => w.length > 3)
+    .filter(w => !/^(this|that|what|when|where|which|about|with|from|your|have|will|into|they|them|than|more|most|just|only|also|even|very|really|some|many|much|like|best|worst|good|great|first|last|new|old|one|two|three|ways|tips|things)$/i.test(w));
+  
+  // Content-type specific structure
+  const structureByType = {
+    tutorial: [
+      { point: 'Prerequisites/What you need', note: 'List everything needed upfront' },
+      { point: 'Core concept explanation', note: 'Explain WHY before HOW' },
+      { point: 'Step-by-step walkthrough', note: 'Break into digestible steps' },
+      { point: 'Common mistakes to avoid', note: 'Add value beyond basics' },
+      { point: 'Final result demonstration', note: 'Show the payoff' }
+    ],
+    review: [
+      { point: 'Quick verdict/rating', note: 'Don\'t bury the lead' },
+      { point: 'Key features overview', note: 'What it does' },
+      { point: 'Hands-on experience', note: 'Your actual usage' },
+      { point: 'Pros and cons', note: 'Be balanced and honest' },
+      { point: 'Who is this for?', note: 'Help viewers self-select' },
+      { point: 'Value assessment', note: 'Is it worth the price/time?' }
+    ],
+    listicle: [
+      { point: 'Brief intro (keep short!)', note: 'Don\'t pad - get to the list' },
+      { point: 'Each item with clear value', note: 'Why each item matters' },
+      { point: 'Order strategically', note: 'Save best for last OR lead with best' },
+      { point: 'Quick summary/winner', note: 'End with actionable takeaway' }
+    ],
+    comparison: [
+      { point: 'What\'s being compared and why', note: 'Context for the comparison' },
+      { point: 'Key criteria/factors', note: 'How you\'ll judge them' },
+      { point: 'Side-by-side on each factor', note: 'Fair, direct comparison' },
+      { point: 'Clear winner per category', note: 'Don\'t be wishy-washy' },
+      { point: 'Overall verdict', note: 'Who should buy which?' }
+    ],
+    story: [
+      { point: 'Set the scene', note: 'Quick context, then action' },
+      { point: 'Build tension/stakes', note: 'What could go wrong?' },
+      { point: 'Key turning points', note: 'The moments that matter' },
+      { point: 'Resolution', note: 'What happened?' },
+      { point: 'Lesson/reflection', note: 'What did you learn?' }
+    ],
+    explainer: [
+      { point: 'The question/mystery', note: 'What we\'re exploring' },
+      { point: 'Common misconceptions', note: 'What people get wrong' },
+      { point: 'The actual explanation', note: 'The real answer' },
+      { point: 'Evidence/examples', note: 'Proof and illustration' },
+      { point: 'Implications', note: 'Why this matters' }
+    ],
+    general: [
+      { point: 'Hook/intro', note: 'Get attention fast' },
+      { point: 'Main content', note: 'Deliver on the title' },
+      { point: 'Supporting points', note: 'Add depth and value' },
+      { point: 'Conclusion', note: 'Summarize and call to action' }
+    ]
+  };
+  
+  keyPoints.push(...(structureByType[contentType] || structureByType.general));
+  
+  // Add promise-specific points
+  promises.forEach(promise => {
+    if (promise.type === 'quantity') {
+      keyPoints.unshift({ 
+        point: promise.text, 
+        note: '⚠️ CRITICAL: Viewers will count!', 
+        priority: 'critical' 
+      });
+    }
+  });
+  
+  return keyPoints;
+}
+
+function recommendVideoStructure(contentType, promises) {
+  const structures = {
+    tutorial: {
+      name: 'Tutorial Flow',
+      sections: ['Hook (result preview)', 'Context/Prerequisites', 'Step-by-step guide', 'Pro tips/mistakes', 'Final demo + CTA'],
+      pacing: 'Medium - clear and methodical'
+    },
+    review: {
+      name: 'Review Structure',
+      sections: ['Quick verdict', 'Overview', 'Deep dive (features)', 'Real-world use', 'Pros/cons', 'Recommendation'],
+      pacing: 'Medium - thorough but not slow'
+    },
+    listicle: {
+      name: 'List Format',
+      sections: ['Quick intro', 'Item 1', '...items...', 'Final item (make it good)', 'Summary/Top pick'],
+      pacing: 'Fast - keep momentum between items'
+    },
+    comparison: {
+      name: 'Comparison Framework',
+      sections: ['Intro (what & why)', 'Criteria setup', 'Factor-by-factor comparison', 'Verdict', 'Recommendations'],
+      pacing: 'Medium - fair time to each option'
+    },
+    story: {
+      name: 'Narrative Arc',
+      sections: ['Cold open (dramatic moment)', 'Setup', 'Rising action', 'Climax', 'Resolution', 'Reflection'],
+      pacing: 'Variable - build tension, release'
+    },
+    challenge: {
+      name: 'Challenge Format',
+      sections: ['Rules & stakes', 'Attempt', 'Struggles/fails', 'Progress', 'Result', 'Reflection'],
+      pacing: 'Fast with emotional peaks'
+    },
+    explainer: {
+      name: 'Essay Structure',
+      sections: ['Hook question', 'Background', 'Main thesis', 'Evidence', 'Counterpoints', 'Conclusion'],
+      pacing: 'Medium - intellectual but engaging'
+    },
+    news: {
+      name: 'News Format',
+      sections: ['Headline/breaking info', 'Details', 'Context', 'Implications', 'Your take'],
+      pacing: 'Fast - get info out quickly'
+    },
+    entertainment: {
+      name: 'Entertainment Flow',
+      sections: ['Cold open (best moment)', 'Setup', 'Main content', 'Callbacks/payoffs', 'Ending'],
+      pacing: 'Fast - keep energy high'
+    },
+    gaming: {
+      name: 'Gaming Structure',
+      sections: ['Highlight teaser', 'Context', 'Main gameplay', 'Key moments', 'Result/wrap-up'],
+      pacing: 'Match the game\'s energy'
+    },
+    general: {
+      name: 'Standard Structure',
+      sections: ['Hook', 'Intro', 'Main content', 'Supporting content', 'Conclusion', 'CTA'],
+      pacing: 'Varies by content'
+    }
+  };
+  
+  return structures[contentType] || structures.general;
+}
+
+function suggestVideoLength(contentType, keyPoints) {
+  const baseLengths = {
+    tutorial: { min: 8, optimal: 12, max: 20, note: 'Long enough to teach, short enough to hold attention' },
+    review: { min: 8, optimal: 15, max: 25, note: 'Thorough but respect viewer time' },
+    listicle: { min: 5, optimal: 10, max: 15, note: 'About 1 min per item is good' },
+    comparison: { min: 10, optimal: 15, max: 25, note: 'Fair time to each option' },
+    story: { min: 10, optimal: 15, max: 30, note: 'As long as the story needs' },
+    challenge: { min: 10, optimal: 18, max: 30, note: 'Long enough for journey, edited tight' },
+    explainer: { min: 10, optimal: 18, max: 30, note: 'Depth matters for this format' },
+    news: { min: 3, optimal: 8, max: 15, note: 'Get to the point quickly' },
+    entertainment: { min: 8, optimal: 12, max: 20, note: 'Don\'t overstay - leave them wanting more' },
+    gaming: { min: 10, optimal: 20, max: 45, note: 'Depends on game and format' },
+    reaction: { min: 10, optimal: 15, max: 25, note: 'Balance reaction with commentary' },
+    general: { min: 8, optimal: 12, max: 20, note: 'Quality over quantity' }
+  };
+  
+  const length = baseLengths[contentType] || baseLengths.general;
+  
+  // Adjust based on content complexity
+  if (keyPoints.length > 6) {
+    length.optimal = Math.min(length.optimal + 5, length.max);
+    length.note += ' (adjust up for more points)';
+  }
+  
+  return length;
+}
+
+function generateThumbnailDirection(title, contentType, promises) {
+  const directions = [];
+  
+  // Content-type specific
+  const thumbnailByType = {
+    tutorial: [
+      'Show the end result prominently',
+      'Before/after split if applicable',
+      'Your face showing confidence/expertise',
+      'Clean, uncluttered layout'
+    ],
+    review: [
+      'Product as hero image',
+      'Clear rating visual (stars, score, thumbs)',
+      'Your expression (impressed, disappointed, surprised)',
+      'Brand/product name visible'
+    ],
+    listicle: [
+      'Number prominently displayed',
+      'Collage of items OR single best item',
+      'Curiosity-inducing "mystery" element',
+      'Energetic, colorful design'
+    ],
+    comparison: [
+      'Both options shown clearly',
+      'VS or battle visual',
+      'Winner highlighted if clickbaity',
+      'Your face showing conflict/decision'
+    ],
+    story: [
+      'Most dramatic moment',
+      'Emotional facial expression',
+      'Location/context visible',
+      'Tension-building elements'
+    ],
+    challenge: [
+      'You doing the challenge',
+      'Extreme expression (struggle, shock)',
+      'Challenge element clearly visible',
+      'Timer or countdown if relevant'
+    ],
+    explainer: [
+      'Question or mystery visual',
+      'Intriguing/surprising element',
+      'Your face showing curiosity',
+      'Diagram or visual metaphor'
+    ]
+  };
+  
+  directions.push(...(thumbnailByType[contentType] || [
+    'Clear subject/topic visual',
+    'Engaging facial expression',
+    'High contrast, readable text',
+    'Uncluttered composition'
+  ]));
+  
+  // Promise-specific additions
+  if (promises.some(p => p.type === 'quantity')) {
+    directions.unshift('Number visible and prominent');
+  }
+  if (promises.some(p => p.type === 'transformation')) {
+    directions.unshift('Before/after or transformation visible');
+  }
+  if (promises.some(p => p.type === 'exclusive')) {
+    directions.unshift('Add "exclusive" or "secret" visual cues');
+  }
+  
+  return {
+    elements: directions,
+    textSuggestion: title.length > 40 ? 
+      'Keep thumbnail text to 3-4 words max (title is long)' : 
+      'Can use 4-6 words on thumbnail',
+    colorTip: 'Use contrasting colors that pop against YouTube red/white UI',
+    faceTip: 'Face thumbnails typically get 30% more clicks - show genuine emotion'
+  };
+}
+
+function generateCTAIdeas(contentType, promises) {
+  const ctas = [];
+  
+  // Content-specific CTAs
+  const ctasByType = {
+    tutorial: [
+      'Show me your results in the comments!',
+      'Which step was most helpful?',
+      'Save this for later - hit subscribe so you don\'t miss the next tutorial',
+      'Try this and let me know how it goes'
+    ],
+    review: [
+      'Would you buy this? Let me know below',
+      'Check the links in description for deals',
+      'What should I review next?',
+      'Subscribe for honest reviews every week'
+    ],
+    listicle: [
+      'Which one was your favorite?',
+      'What would you add to this list?',
+      'Save this video to reference later',
+      'Hit subscribe for more [topic] lists'
+    ],
+    comparison: [
+      'Which would YOU choose?',
+      'Vote in the comments: [Option A] or [Option B]',
+      'Did I miss anything? Let me know',
+      'Subscribe for more comparison videos'
+    ],
+    story: [
+      'Have you experienced something similar?',
+      'What would you have done?',
+      'Subscribe to follow my journey',
+      'Drop a comment if this resonated with you'
+    ],
+    general: [
+      'Let me know your thoughts in the comments',
+      'Subscribe for more content like this',
+      'Like this video if you found it helpful',
+      'Check out my other videos on this topic'
+    ]
+  };
+  
+  ctas.push(...(ctasByType[contentType] || ctasByType.general));
+  
+  // Add engagement-specific CTAs
+  ctas.push('Ask viewers a specific question to boost comments');
+  
+  return ctas;
+}
+
+function analyzeAudienceExpectation(title, lowerTitle, contentType) {
+  const expectations = {
+    mindset: '',
+    patience: '',
+    expertise: '',
+    wants: []
+  };
+  
+  // Mindset
+  if (/beginner|first time|new to|getting started/i.test(lowerTitle)) {
+    expectations.mindset = 'Learning mode - patient, wants hand-holding';
+    expectations.expertise = 'Beginner - explain basics, avoid jargon';
+  } else if (/advanced|pro|expert|masterclass/i.test(lowerTitle)) {
+    expectations.mindset = 'Optimization mode - wants efficiency, depth';
+    expectations.expertise = 'Advanced - skip basics, go deep';
+  } else if (/quick|fast|under \d+/i.test(lowerTitle)) {
+    expectations.mindset = 'Efficiency mode - wants speed, no fluff';
+    expectations.patience = 'Low - get to the point immediately';
+  } else {
+    expectations.mindset = 'Curious/interested - open to learning';
+    expectations.expertise = 'Mixed - balance accessibility with depth';
+  }
+  
+  // Patience level
+  if (/explained|deep dive|complete|ultimate/i.test(lowerTitle)) {
+    expectations.patience = 'High - willing to invest time for value';
+  } else if (!expectations.patience) {
+    expectations.patience = 'Medium - needs early payoff to stay';
+  }
+  
+  // What they want
+  if (/how to|tutorial|guide/i.test(lowerTitle)) {
+    expectations.wants.push('Step-by-step instructions they can follow');
+  }
+  if (/why|reason|truth/i.test(lowerTitle)) {
+    expectations.wants.push('Understanding and insight');
+  }
+  if (/best|top|review/i.test(lowerTitle)) {
+    expectations.wants.push('Recommendations they can trust');
+  }
+  if (/secret|hidden|hack/i.test(lowerTitle)) {
+    expectations.wants.push('Insider knowledge they can\'t find elsewhere');
+  }
+  if (/money|income|earn|make/i.test(lowerTitle)) {
+    expectations.wants.push('Actionable steps to make/save money');
+  }
+  
+  if (expectations.wants.length === 0) {
+    expectations.wants.push('Value and entertainment matching the title');
+  }
+  
+  return expectations;
+}
+
+function identifyContentPitfalls(title, contentType, promises) {
+  const pitfalls = [];
+  
+  // Universal pitfalls
+  pitfalls.push({
+    trap: 'Clickbait mismatch',
+    description: 'Title promises something the video doesn\'t deliver',
+    prevention: 'Ensure every title promise is fulfilled'
+  });
+  
+  // Quantity-related pitfalls
+  if (promises.some(p => p.type === 'quantity')) {
+    pitfalls.push({
+      trap: 'Missing items',
+      description: 'Promising X items but delivering fewer',
+      prevention: 'Count your items before finalizing - viewers WILL count'
+    });
+  }
+  
+  // Time-related pitfalls
+  if (promises.some(p => p.type === 'time')) {
+    pitfalls.push({
+      trap: 'Unrealistic timeline',
+      description: 'Promising "in 5 minutes" but requiring hours of work',
+      prevention: 'Time your process and be honest about actual time needed'
+    });
+  }
+  
+  // Content-type specific pitfalls
+  const pitfallsByType = {
+    tutorial: [{
+      trap: 'Skipping steps',
+      description: 'Assuming viewer knowledge, missing crucial steps',
+      prevention: 'Test your tutorial with a beginner'
+    }],
+    review: [{
+      trap: 'Being too positive',
+      description: 'Sounding like a paid ad rather than honest review',
+      prevention: 'Include at least 2-3 genuine criticisms'
+    }],
+    listicle: [{
+      trap: 'Filler items',
+      description: 'Padding list with weak entries to hit the number',
+      prevention: 'Every item should be genuinely valuable'
+    }],
+    comparison: [{
+      trap: 'Obvious bias',
+      description: 'Clearly favoring one option unfairly',
+      prevention: 'Give each option fair screen time and consideration'
+    }],
+    story: [{
+      trap: 'Boring chronology',
+      description: 'Starting from the beginning instead of the interesting part',
+      prevention: 'Open with drama, then flashback if needed'
+    }],
+    explainer: [{
+      trap: 'No clear answer',
+      description: 'Exploring a question but never answering it',
+      prevention: 'Have a clear thesis and deliver it'
+    }]
+  };
+  
+  pitfalls.push(...(pitfallsByType[contentType] || []));
+  
+  return pitfalls;
+}
+
+function generateRetentionHooks(contentType, keyPoints) {
+  const hooks = [];
+  
+  // Pattern interrupts
+  hooks.push({
+    type: 'pattern-interrupt',
+    timing: 'Every 60-90 seconds',
+    examples: [
+      'Change camera angle or zoom',
+      'On-screen graphic or animation',
+      'Quick transition effect',
+      'B-roll footage cut'
+    ]
+  });
+  
+  // Curiosity loops
+  hooks.push({
+    type: 'curiosity-loop',
+    timing: 'At section transitions',
+    examples: [
+      '"But here\'s where it gets interesting..."',
+      '"Now this next part is crucial..."',
+      '"Stay with me because this changes everything..."',
+      '"The next one is my favorite..."'
+    ]
+  });
+  
+  // Progress indicators
+  if (keyPoints.length >= 4) {
+    hooks.push({
+      type: 'progress-indicator',
+      timing: 'After each major section',
+      examples: [
+        'Show numbered progress (2/5)',
+        'Visual checklist on screen',
+        'Quick recap of what\'s covered'
+      ]
+    });
+  }
+  
+  // Value previews
+  hooks.push({
+    type: 'value-preview',
+    timing: 'First 30 seconds and mid-video',
+    examples: [
+      '"By the end of this video, you\'ll know..."',
+      '"Coming up, I\'ll show you..."',
+      '"Don\'t skip ahead - the best part is at [timestamp]"'
+    ]
+  });
+  
+  return hooks;
+}
+
 // Export all tracked channels data for backup
 app.get('/api/backup/export', (req, res) => {
   try {

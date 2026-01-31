@@ -12374,3 +12374,584 @@ window.addEventListener('appinstalled', () => {
     };
   }
 })();
+
+// ============================================
+// CONTENT BRIEF GENERATOR
+// ============================================
+
+(function() {
+  // DOM Elements
+  const briefToggle = document.getElementById('brief-toggle');
+  const briefContent = document.getElementById('brief-content');
+  const briefTitle = document.getElementById('brief-title');
+  const briefContentType = document.getElementById('brief-content-type');
+  const generateBtn = document.getElementById('generate-brief');
+  const briefResults = document.getElementById('brief-results');
+  
+  // Result elements
+  const resultTitle = document.getElementById('brief-result-title');
+  const detectedType = document.getElementById('brief-detected-type');
+  const promisesList = document.getElementById('brief-promises');
+  const hooksList = document.getElementById('brief-hooks');
+  const structureCard = document.getElementById('brief-structure');
+  const keyPointsList = document.getElementById('brief-key-points');
+  const retentionGrid = document.getElementById('brief-retention');
+  const lengthCard = document.getElementById('brief-length');
+  const thumbnailCard = document.getElementById('brief-thumbnail');
+  const audienceCard = document.getElementById('brief-audience');
+  const ctaList = document.getElementById('brief-ctas');
+  const pitfallsList = document.getElementById('brief-pitfalls');
+  
+  // Export buttons
+  const copyMdBtn = document.getElementById('brief-copy-md');
+  const downloadBtn = document.getElementById('brief-download');
+  
+  // State
+  let currentBrief = null;
+  
+  // Initialize
+  if (briefToggle) {
+    // Toggle collapse/expand
+    briefToggle.addEventListener('click', () => {
+      briefToggle.classList.toggle('collapsed');
+      if (briefContent) {
+        briefContent.classList.toggle('collapsed');
+      }
+    });
+  }
+  
+  // Generate button
+  if (generateBtn) {
+    generateBtn.addEventListener('click', generateBrief);
+  }
+  
+  // Copy Markdown
+  if (copyMdBtn) {
+    copyMdBtn.addEventListener('click', copyBriefAsMarkdown);
+  }
+  
+  // Download
+  if (downloadBtn) {
+    downloadBtn.addEventListener('click', downloadBrief);
+  }
+  
+  // Allow pressing Enter in the title input
+  if (briefTitle) {
+    briefTitle.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') {
+        generateBrief();
+      }
+    });
+  }
+  
+  // Listen for scored titles to populate the brief input
+  document.addEventListener('titleScored', (e) => {
+    if (e.detail && e.detail.title && briefTitle) {
+      // Don't auto-fill, but show a "Use in Brief" button
+      addUseInBriefButton(e.detail.title);
+    }
+  });
+  
+  // Add "Use in Brief" button to score results
+  function addUseInBriefButton(title) {
+    const scoreActions = document.querySelector('.score-actions') || 
+                         document.querySelector('#score-results .grade-actions');
+    
+    if (scoreActions && !document.getElementById('use-in-brief-btn')) {
+      const btn = document.createElement('button');
+      btn.id = 'use-in-brief-btn';
+      btn.className = 'btn secondary';
+      btn.innerHTML = '📋 Use in Brief';
+      btn.title = 'Generate a content brief for this title';
+      btn.addEventListener('click', () => {
+        if (briefTitle) {
+          briefTitle.value = title;
+          // Scroll to brief section
+          const briefSection = document.querySelector('.content-brief-section');
+          if (briefSection) {
+            briefSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            // Ensure content is expanded
+            if (briefToggle && briefToggle.classList.contains('collapsed')) {
+              briefToggle.click();
+            }
+            // Auto-generate
+            setTimeout(() => generateBrief(), 300);
+          }
+        }
+      });
+      scoreActions.appendChild(btn);
+    }
+  }
+  
+  // Generate content brief
+  async function generateBrief() {
+    const title = briefTitle?.value?.trim();
+    
+    if (!title || title.length < 3) {
+      if (window.analyzer) window.analyzer.toast('Please enter a title (at least 3 characters)', 'error');
+      return;
+    }
+    
+    // Show loading
+    if (generateBtn) {
+      generateBtn.disabled = true;
+      generateBtn.querySelector('.btn-text').textContent = 'Generating...';
+      generateBtn.querySelector('.spinner')?.classList.remove('hidden');
+    }
+    
+    try {
+      const response = await fetch('/api/content-brief', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title,
+          contentType: briefContentType?.value || 'auto'
+        })
+      });
+      
+      if (!response.ok) {
+        throw new Error('Failed to generate brief');
+      }
+      
+      const brief = await response.json();
+      currentBrief = brief;
+      
+      displayBrief(brief);
+      briefResults?.classList.remove('hidden');
+      
+      if (window.analyzer) window.analyzer.toast('Content brief generated!', 'success');
+      
+    } catch (error) {
+      console.error('Brief generation error:', error);
+      if (window.analyzer) window.analyzer.toast('Failed to generate brief', 'error');
+    } finally {
+      if (generateBtn) {
+        generateBtn.disabled = false;
+        generateBtn.querySelector('.btn-text').textContent = '📋 Generate Brief';
+        generateBtn.querySelector('.spinner')?.classList.add('hidden');
+      }
+    }
+  }
+  
+  // Display the brief
+  function displayBrief(brief) {
+    // Header
+    if (resultTitle) resultTitle.textContent = `"${brief.title}"`;
+    if (detectedType) {
+      const typeEmoji = getTypeEmoji(brief.contentType);
+      detectedType.textContent = `${typeEmoji} ${formatContentType(brief.contentType)}`;
+    }
+    
+    // Promises
+    if (promisesList) {
+      if (brief.promises && brief.promises.length > 0) {
+        promisesList.innerHTML = brief.promises.map(p => `
+          <div class="promise-item ${p.importance}">
+            <span class="promise-icon">${getPromiseIcon(p.type)}</span>
+            <div class="promise-content">
+              <div class="promise-text">${escapeHtml(p.text)}</div>
+              <div class="promise-type">${p.importance === 'critical' ? '⚠️ Critical' : '📌 Important'} • ${formatPromiseType(p.type)}</div>
+            </div>
+          </div>
+        `).join('');
+      } else {
+        promisesList.innerHTML = '<div class="empty-note">No explicit promises detected in title</div>';
+      }
+    }
+    
+    // Hooks
+    if (hooksList) {
+      hooksList.innerHTML = brief.hooks.map(h => `
+        <div class="hook-item">
+          <span class="hook-timing">${h.timing}</span>
+          <span class="hook-text">${escapeHtml(h.text)}</span>
+        </div>
+      `).join('');
+    }
+    
+    // Structure
+    if (structureCard && brief.structure) {
+      structureCard.innerHTML = `
+        <div class="structure-name">${brief.structure.name}</div>
+        <div class="structure-sections">
+          ${brief.structure.sections.map((s, i) => `
+            <span class="structure-section-item">${escapeHtml(s)}</span>
+            ${i < brief.structure.sections.length - 1 ? '<span class="structure-arrow">→</span>' : ''}
+          `).join('')}
+        </div>
+        <div class="structure-pacing"><strong>Pacing:</strong> ${brief.structure.pacing}</div>
+      `;
+    }
+    
+    // Key Points
+    if (keyPointsList) {
+      keyPointsList.innerHTML = brief.keyPoints.map((p, i) => `
+        <div class="point-item ${p.priority ? 'priority-' + p.priority : ''}">
+          <div class="point-checkbox" data-index="${i}"></div>
+          <div class="point-content">
+            <div class="point-text">${escapeHtml(p.point)}</div>
+            ${p.note ? `<div class="point-note">${escapeHtml(p.note)}</div>` : ''}
+          </div>
+        </div>
+      `).join('');
+      
+      // Add click handlers for checkboxes
+      keyPointsList.querySelectorAll('.point-checkbox').forEach(cb => {
+        cb.addEventListener('click', () => {
+          cb.classList.toggle('checked');
+        });
+      });
+    }
+    
+    // Retention Hooks
+    if (retentionGrid) {
+      retentionGrid.innerHTML = brief.retentionHooks.map(r => `
+        <div class="retention-card">
+          <div class="retention-type">${r.type.replace(/-/g, ' ')}</div>
+          <div class="retention-timing">${r.timing}</div>
+          <div class="retention-examples">
+            ${r.examples.map(ex => `<div class="retention-example">${escapeHtml(ex)}</div>`).join('')}
+          </div>
+        </div>
+      `).join('');
+    }
+    
+    // Length
+    if (lengthCard && brief.suggestedLength) {
+      const len = brief.suggestedLength;
+      const optimalStart = ((len.min / len.max) * 100);
+      const optimalEnd = ((len.optimal / len.max) * 100);
+      
+      lengthCard.innerHTML = `
+        <div class="length-visual">
+          <div class="length-bar">
+            <div class="length-optimal-zone" style="left: ${optimalStart}%; width: ${optimalEnd - optimalStart + 20}%"></div>
+            <span class="length-marker" style="left: ${optimalStart}%">${len.min}m</span>
+            <span class="length-marker" style="left: ${optimalEnd}%">${len.optimal}m</span>
+            <span class="length-marker" style="left: 95%">${len.max}m</span>
+          </div>
+        </div>
+        <div class="length-numbers">
+          <div class="length-number">
+            <span class="length-number-label">Min:</span>
+            <span class="length-number-value">${len.min} min</span>
+          </div>
+          <div class="length-number">
+            <span class="length-number-label">Optimal:</span>
+            <span class="length-number-value">${len.optimal} min</span>
+          </div>
+          <div class="length-number">
+            <span class="length-number-label">Max:</span>
+            <span class="length-number-value">${len.max} min</span>
+          </div>
+        </div>
+        <div class="length-note">${len.note}</div>
+      `;
+    }
+    
+    // Thumbnail
+    if (thumbnailCard && brief.thumbnailDirection) {
+      const td = brief.thumbnailDirection;
+      thumbnailCard.innerHTML = `
+        <div class="thumbnail-elements">
+          ${td.elements.map(el => `<span class="thumbnail-element">${escapeHtml(el)}</span>`).join('')}
+        </div>
+        <div class="thumbnail-tips">
+          <div class="thumbnail-tip"><strong>Text:</strong> ${td.textSuggestion}</div>
+          <div class="thumbnail-tip"><strong>Colors:</strong> ${td.colorTip}</div>
+          <div class="thumbnail-tip"><strong>Face:</strong> ${td.faceTip}</div>
+        </div>
+      `;
+    }
+    
+    // Audience
+    if (audienceCard && brief.audienceExpectation) {
+      const ae = brief.audienceExpectation;
+      audienceCard.innerHTML = `
+        <div class="audience-field">
+          <span class="audience-label">Mindset</span>
+          <span class="audience-value">${ae.mindset}</span>
+        </div>
+        <div class="audience-field">
+          <span class="audience-label">Patience</span>
+          <span class="audience-value">${ae.patience}</span>
+        </div>
+        <div class="audience-field">
+          <span class="audience-label">Expertise Level</span>
+          <span class="audience-value">${ae.expertise || 'Mixed'}</span>
+        </div>
+        <div class="audience-field audience-wants">
+          <span class="audience-label">What They Want</span>
+          <div class="audience-wants-list">
+            ${ae.wants.map(w => `<span class="want-tag">${escapeHtml(w)}</span>`).join('')}
+          </div>
+        </div>
+      `;
+    }
+    
+    // CTAs
+    if (ctaList) {
+      ctaList.innerHTML = brief.ctaIdeas.map(cta => `
+        <div class="cta-item" title="Click to copy">${escapeHtml(cta)}</div>
+      `).join('');
+      
+      // Add click to copy
+      ctaList.querySelectorAll('.cta-item').forEach(item => {
+        item.addEventListener('click', () => {
+          navigator.clipboard.writeText(item.textContent).then(() => {
+            if (window.analyzer) window.analyzer.toast('CTA copied!', 'success');
+          });
+        });
+      });
+    }
+    
+    // Pitfalls
+    if (pitfallsList) {
+      pitfallsList.innerHTML = brief.pitfalls.map(p => `
+        <div class="pitfall-item">
+          <div class="pitfall-trap">⚠️ ${escapeHtml(p.trap)}</div>
+          <div class="pitfall-desc">${escapeHtml(p.description)}</div>
+          <div class="pitfall-prevention"><strong>Prevention:</strong> ${escapeHtml(p.prevention)}</div>
+        </div>
+      `).join('');
+    }
+  }
+  
+  // Copy as Markdown
+  function copyBriefAsMarkdown() {
+    if (!currentBrief) return;
+    
+    const b = currentBrief;
+    let md = `# Content Brief: ${b.title}\n\n`;
+    md += `**Content Type:** ${formatContentType(b.contentType)}\n\n`;
+    md += `---\n\n`;
+    
+    // Promises
+    if (b.promises.length > 0) {
+      md += `## ⚡ Title Promises (Must Deliver!)\n\n`;
+      b.promises.forEach(p => {
+        md += `- **${p.importance.toUpperCase()}**: ${p.text}\n`;
+      });
+      md += `\n`;
+    }
+    
+    // Hooks
+    md += `## 🎣 Opening Hook Suggestions\n\n`;
+    b.hooks.forEach(h => {
+      md += `- **[${h.timing}]** ${h.text}\n`;
+    });
+    md += `\n`;
+    
+    // Structure
+    md += `## 🏗️ Recommended Structure: ${b.structure.name}\n\n`;
+    b.structure.sections.forEach((s, i) => {
+      md += `${i + 1}. ${s}\n`;
+    });
+    md += `\n**Pacing:** ${b.structure.pacing}\n\n`;
+    
+    // Key Points
+    md += `## 📝 Key Points to Cover\n\n`;
+    b.keyPoints.forEach(p => {
+      md += `- [ ] **${p.point}**`;
+      if (p.note) md += ` — ${p.note}`;
+      md += `\n`;
+    });
+    md += `\n`;
+    
+    // Length
+    md += `## ⏱️ Suggested Video Length\n\n`;
+    md += `- **Minimum:** ${b.suggestedLength.min} min\n`;
+    md += `- **Optimal:** ${b.suggestedLength.optimal} min\n`;
+    md += `- **Maximum:** ${b.suggestedLength.max} min\n`;
+    md += `- **Note:** ${b.suggestedLength.note}\n\n`;
+    
+    // Thumbnail
+    md += `## 🖼️ Thumbnail Direction\n\n`;
+    b.thumbnailDirection.elements.forEach(el => {
+      md += `- ✓ ${el}\n`;
+    });
+    md += `\n**Text:** ${b.thumbnailDirection.textSuggestion}\n`;
+    md += `**Colors:** ${b.thumbnailDirection.colorTip}\n`;
+    md += `**Face:** ${b.thumbnailDirection.faceTip}\n\n`;
+    
+    // Audience
+    md += `## 👥 Audience Expectations\n\n`;
+    md += `- **Mindset:** ${b.audienceExpectation.mindset}\n`;
+    md += `- **Patience:** ${b.audienceExpectation.patience}\n`;
+    md += `- **Expertise:** ${b.audienceExpectation.expertise || 'Mixed'}\n`;
+    md += `- **They want:** ${b.audienceExpectation.wants.join(', ')}\n\n`;
+    
+    // Retention
+    md += `## 📈 Retention Hooks\n\n`;
+    b.retentionHooks.forEach(r => {
+      md += `### ${r.type.replace(/-/g, ' ')} (${r.timing})\n`;
+      r.examples.forEach(ex => {
+        md += `- ${ex}\n`;
+      });
+      md += `\n`;
+    });
+    
+    // CTAs
+    md += `## 📢 Call-to-Action Ideas\n\n`;
+    b.ctaIdeas.forEach(cta => {
+      md += `- "${cta}"\n`;
+    });
+    md += `\n`;
+    
+    // Pitfalls
+    md += `## ⚠️ Pitfalls to Avoid\n\n`;
+    b.pitfalls.forEach(p => {
+      md += `### ${p.trap}\n`;
+      md += `${p.description}\n\n`;
+      md += `**Prevention:** ${p.prevention}\n\n`;
+    });
+    
+    md += `---\n*Generated by YouTube Title Analyzer*\n`;
+    
+    navigator.clipboard.writeText(md).then(() => {
+      if (window.analyzer) window.analyzer.toast('Brief copied as Markdown!', 'success');
+    });
+  }
+  
+  // Download brief
+  function downloadBrief() {
+    if (!currentBrief) return;
+    
+    const b = currentBrief;
+    let text = `CONTENT BRIEF: ${b.title}\n`;
+    text += `${'='.repeat(50)}\n\n`;
+    text += `Content Type: ${formatContentType(b.contentType)}\n\n`;
+    
+    // Promises
+    if (b.promises.length > 0) {
+      text += `TITLE PROMISES (MUST DELIVER!)\n${'-'.repeat(30)}\n`;
+      b.promises.forEach(p => {
+        text += `[${p.importance.toUpperCase()}] ${p.text}\n`;
+      });
+      text += `\n`;
+    }
+    
+    // Hooks
+    text += `OPENING HOOK SUGGESTIONS\n${'-'.repeat(30)}\n`;
+    b.hooks.forEach(h => {
+      text += `[${h.timing}] ${h.text}\n`;
+    });
+    text += `\n`;
+    
+    // Structure
+    text += `RECOMMENDED STRUCTURE: ${b.structure.name}\n${'-'.repeat(30)}\n`;
+    b.structure.sections.forEach((s, i) => {
+      text += `${i + 1}. ${s}\n`;
+    });
+    text += `\nPacing: ${b.structure.pacing}\n\n`;
+    
+    // Key Points
+    text += `KEY POINTS TO COVER\n${'-'.repeat(30)}\n`;
+    b.keyPoints.forEach(p => {
+      text += `[ ] ${p.point}`;
+      if (p.note) text += ` — ${p.note}`;
+      text += `\n`;
+    });
+    text += `\n`;
+    
+    // Length
+    text += `SUGGESTED VIDEO LENGTH\n${'-'.repeat(30)}\n`;
+    text += `Min: ${b.suggestedLength.min} min | Optimal: ${b.suggestedLength.optimal} min | Max: ${b.suggestedLength.max} min\n`;
+    text += `Note: ${b.suggestedLength.note}\n\n`;
+    
+    // Thumbnail
+    text += `THUMBNAIL DIRECTION\n${'-'.repeat(30)}\n`;
+    b.thumbnailDirection.elements.forEach(el => {
+      text += `✓ ${el}\n`;
+    });
+    text += `\nText: ${b.thumbnailDirection.textSuggestion}\n`;
+    text += `Colors: ${b.thumbnailDirection.colorTip}\n`;
+    text += `Face: ${b.thumbnailDirection.faceTip}\n\n`;
+    
+    // Pitfalls
+    text += `PITFALLS TO AVOID\n${'-'.repeat(30)}\n`;
+    b.pitfalls.forEach(p => {
+      text += `! ${p.trap}: ${p.description}\n`;
+      text += `  Prevention: ${p.prevention}\n\n`;
+    });
+    
+    // Download
+    const blob = new Blob([text], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `content-brief-${b.title.substring(0, 30).replace(/[^a-z0-9]/gi, '-')}.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
+    
+    if (window.analyzer) window.analyzer.toast('Brief downloaded!', 'success');
+  }
+  
+  // Helper functions
+  function getTypeEmoji(type) {
+    const emojis = {
+      tutorial: '📚', review: '⭐', listicle: '📝', comparison: '⚖️',
+      story: '📖', challenge: '🏆', explainer: '💡', news: '📰',
+      entertainment: '🎭', gaming: '🎮', reaction: '😱', general: '📺'
+    };
+    return emojis[type] || '📺';
+  }
+  
+  function formatContentType(type) {
+    const names = {
+      tutorial: 'Tutorial/How-to', review: 'Review', listicle: 'Listicle',
+      comparison: 'Comparison', story: 'Story/Vlog', challenge: 'Challenge',
+      explainer: 'Explainer/Essay', news: 'News/Update', entertainment: 'Entertainment',
+      gaming: 'Gaming', reaction: 'Reaction', general: 'General'
+    };
+    return names[type] || type;
+  }
+  
+  function getPromiseIcon(type) {
+    const icons = {
+      quantity: '🔢', time: '⏱️', transformation: '✨', exclusive: '🤫',
+      accessibility: '👶', financial: '💰', comparison: '⚖️', answer: '❓',
+      authenticity: '💯', comprehensiveness: '📚'
+    };
+    return icons[type] || '📌';
+  }
+  
+  function formatPromiseType(type) {
+    const names = {
+      quantity: 'Quantity Promise', time: 'Time Promise', transformation: 'Transformation',
+      exclusive: 'Exclusive Info', accessibility: 'Accessibility', financial: 'Financial Claim',
+      comparison: 'Comparison', answer: 'Question Answer', authenticity: 'Authenticity',
+      comprehensiveness: 'Comprehensiveness'
+    };
+    return names[type] || type;
+  }
+  
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+  
+  // Command Palette integration
+  if (window.commandPaletteCommands) {
+    window.commandPaletteCommands.push({
+      id: 'generate-content-brief',
+      name: 'Generate Content Brief',
+      shortcut: '',
+      category: 'Quick Tools',
+      action: () => {
+        const briefSection = document.querySelector('.content-brief-section');
+        if (briefSection) {
+          document.querySelector('[data-tab="scorer"]')?.click();
+          setTimeout(() => {
+            briefSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            if (briefToggle && briefToggle.classList.contains('collapsed')) {
+              briefToggle.click();
+            }
+            briefTitle?.focus();
+          }, 100);
+        }
+      }
+    });
+  }
+})();

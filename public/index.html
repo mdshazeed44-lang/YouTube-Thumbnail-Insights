@@ -2650,6 +2650,136 @@
             </div>
           </div>
 
+          <!-- Content Brief Generator -->
+          <div class="content-brief-section">
+            <div class="brief-header" id="brief-toggle">
+              <h3>📋 Content Brief Generator</h3>
+              <span class="brief-toggle-icon">▼</span>
+            </div>
+            <p class="section-desc">Generate a production brief to help create videos that deliver on your title's promise</p>
+            
+            <div class="brief-content" id="brief-content">
+              <div class="brief-input-row">
+                <div class="brief-field title-field">
+                  <label>Your Title</label>
+                  <input type="text" id="brief-title" placeholder="Enter your title or use current scored title..." class="brief-title-input">
+                </div>
+                <div class="brief-field type-field">
+                  <label>Content Type</label>
+                  <select id="brief-content-type" class="brief-type-select">
+                    <option value="auto">🎯 Auto-detect</option>
+                    <option value="tutorial">📚 Tutorial/How-to</option>
+                    <option value="review">⭐ Review</option>
+                    <option value="listicle">📝 Listicle</option>
+                    <option value="comparison">⚖️ Comparison</option>
+                    <option value="story">📖 Story/Vlog</option>
+                    <option value="challenge">🏆 Challenge</option>
+                    <option value="explainer">💡 Explainer/Essay</option>
+                    <option value="news">📰 News/Update</option>
+                    <option value="entertainment">🎭 Entertainment</option>
+                    <option value="gaming">🎮 Gaming</option>
+                    <option value="reaction">😱 Reaction</option>
+                    <option value="general">📺 General</option>
+                  </select>
+                </div>
+                <button id="generate-brief" class="btn primary">
+                  <span class="btn-text">📋 Generate Brief</span>
+                  <span class="spinner hidden"></span>
+                </button>
+              </div>
+              
+              <div class="brief-tip">
+                <span class="tip-icon">💡</span>
+                <span>Tip: Score a title first, then click "Use in Brief" to auto-fill</span>
+              </div>
+              
+              <div id="brief-results" class="brief-results hidden">
+                <!-- Brief Header -->
+                <div class="brief-header-card">
+                  <div class="brief-title-display">
+                    <span class="brief-label">Title:</span>
+                    <span id="brief-result-title" class="brief-result-title">"Your Title Here"</span>
+                  </div>
+                  <div class="brief-type-badge">
+                    <span class="brief-label">Content Type:</span>
+                    <span id="brief-detected-type" class="type-badge">Tutorial</span>
+                  </div>
+                  <div class="brief-export-btns">
+                    <button id="brief-copy-md" class="btn secondary small" title="Copy as Markdown">📋 Copy Brief</button>
+                    <button id="brief-download" class="btn secondary small" title="Download as text file">💾 Download</button>
+                  </div>
+                </div>
+                
+                <!-- Title Promises -->
+                <div class="brief-section promises-section">
+                  <h4>⚡ Title Promises (Must Deliver!)</h4>
+                  <p class="brief-section-desc">What your title promises viewers — fulfill ALL of these</p>
+                  <div id="brief-promises" class="brief-promises-list"></div>
+                </div>
+                
+                <!-- Hook Suggestions -->
+                <div class="brief-section hooks-section">
+                  <h4>🎣 Opening Hook Suggestions</h4>
+                  <p class="brief-section-desc">How to grab attention in the first 15 seconds</p>
+                  <div id="brief-hooks" class="brief-hooks-list"></div>
+                </div>
+                
+                <!-- Video Structure -->
+                <div class="brief-section structure-section">
+                  <h4>🏗️ Recommended Structure</h4>
+                  <div id="brief-structure" class="brief-structure-card"></div>
+                </div>
+                
+                <!-- Key Points -->
+                <div class="brief-section points-section">
+                  <h4>📝 Key Points to Cover</h4>
+                  <p class="brief-section-desc">Your content checklist based on the title</p>
+                  <div id="brief-key-points" class="brief-points-list"></div>
+                </div>
+                
+                <!-- Retention Hooks -->
+                <div class="brief-section retention-section">
+                  <h4>📈 Retention Hooks</h4>
+                  <p class="brief-section-desc">Keep viewers watching with these techniques</p>
+                  <div id="brief-retention" class="brief-retention-grid"></div>
+                </div>
+                
+                <!-- Length Recommendation -->
+                <div class="brief-section length-section">
+                  <h4>⏱️ Suggested Video Length</h4>
+                  <div id="brief-length" class="brief-length-card"></div>
+                </div>
+                
+                <!-- Thumbnail Direction -->
+                <div class="brief-section thumbnail-section">
+                  <h4>🖼️ Thumbnail Direction</h4>
+                  <p class="brief-section-desc">Visual elements that match your title</p>
+                  <div id="brief-thumbnail" class="brief-thumbnail-card"></div>
+                </div>
+                
+                <!-- Audience Expectations -->
+                <div class="brief-section audience-section">
+                  <h4>👥 Audience Expectations</h4>
+                  <p class="brief-section-desc">Who will click and what they expect</p>
+                  <div id="brief-audience" class="brief-audience-card"></div>
+                </div>
+                
+                <!-- CTA Ideas -->
+                <div class="brief-section cta-section">
+                  <h4>📢 Call-to-Action Ideas</h4>
+                  <div id="brief-ctas" class="brief-cta-list"></div>
+                </div>
+                
+                <!-- Pitfalls to Avoid -->
+                <div class="brief-section pitfalls-section">
+                  <h4>⚠️ Pitfalls to Avoid</h4>
+                  <p class="brief-section-desc">Common mistakes that could hurt your video</p>
+                  <div id="brief-pitfalls" class="brief-pitfalls-list"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
           <!-- Score History -->
           <div id="history" class="history-section">
             <div class="section-header">
