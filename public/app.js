@@ -766,6 +766,7 @@ class TitleAnalyzer {
       { id: 'perf-clear', name: 'Clear Performance Filter', desc: 'Show all cross-niche titles', icon: '✖️', category: 'Performance Filter', action: () => { this.switchTab('crossniche'); this.setPerformanceFilter(''); } },
       { id: 'tool-quota', name: 'Check API Quota', desc: 'View YouTube API usage', icon: '📊', category: 'Quick Tools', action: () => this.showQuotaDetails?.() || this.toast('Quota info in header', 'info') },
       { id: 'tool-weekly-report', name: 'Weekly Progress Report', desc: 'View your weekly title creation summary', icon: '📈', category: 'Quick Tools', action: () => this.showWeeklyReport() },
+      { id: 'tool-activity-heatmap', name: 'Activity Heatmap', desc: 'View your title-scoring activity over time', icon: '🗓️', category: 'Quick Tools', action: () => { this.switchTab('scorer'); this.showActivityHeatmap(); } },
       { id: 'tool-undo', name: 'Undo Title Edit', desc: 'Revert to previous title version', icon: '↶', category: 'Quick Tools', shortcut: ['⌘', 'Z'], action: () => { this.switchTab('scorer'); this.undoTitleInput(); } },
       { id: 'tool-redo', name: 'Redo Title Edit', desc: 'Restore undone title version', icon: '↷', category: 'Quick Tools', shortcut: ['⌘', '⇧', 'Z'], action: () => { this.switchTab('scorer'); this.redoTitleInput(); } },
       { id: 'tool-clear-draft', name: 'Clear Title Draft', desc: 'Clear the saved title draft', icon: '🗑️', category: 'Quick Tools', action: () => { this.switchTab('scorer'); const input = document.getElementById('title-input'); if (input) { input.value = ''; input.dispatchEvent(new Event('input')); } this.clearTitleDraft(); this.toast('Draft cleared', 'info'); } },
@@ -13887,6 +13888,9 @@ Scored with YouTube Title Analyzer`;
     
     // Sparkline
     this.renderScoreSparkline(history);
+    
+    // Activity Heatmap
+    this.renderActivityHeatmap(history);
   }
 
   clearGradeBars() {
@@ -14006,6 +14010,199 @@ Scored with YouTube Title Analyzer`;
       const y = height - padding - ((h.score - minScore) / range) * (height - 2 * padding);
       return `<circle class="sparkline-dot" cx="${x}" cy="${y}" r="3"><title>${h.score} pts</title></circle>`;
     }).join('');
+  }
+
+  renderActivityHeatmap(history) {
+    const grid = document.getElementById('activity-heatmap-grid');
+    const tooltip = document.getElementById('heatmap-tooltip');
+    if (!grid) return;
+    
+    // Build activity data from history
+    // Group by date (YYYY-MM-DD)
+    const activityByDate = {};
+    history.forEach(h => {
+      if (!h.timestamp) return;
+      const date = new Date(h.timestamp).toISOString().split('T')[0];
+      activityByDate[date] = (activityByDate[date] || 0) + 1;
+    });
+    
+    // Generate 12 weeks (84 days) of cells
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const todayStr = today.toISOString().split('T')[0];
+    
+    // Find the most recent Sunday as our grid end anchor
+    const endDate = new Date(today);
+    endDate.setDate(endDate.getDate() + (6 - endDate.getDay())); // Go to next Saturday
+    
+    // Start from 12 weeks (84 days) before end date
+    const startDate = new Date(endDate);
+    startDate.setDate(startDate.getDate() - 83);
+    
+    // Align to Monday (start of week)
+    startDate.setDate(startDate.getDate() - ((startDate.getDay() + 6) % 7));
+    
+    // Build cells
+    const cells = [];
+    const currentDate = new Date(startDate);
+    
+    // Calculate max count for color scaling
+    const counts = Object.values(activityByDate);
+    const maxCount = Math.max(...counts, 1);
+    
+    // Track stats
+    let activeDays = 0;
+    let currentStreak = 0;
+    let longestStreak = 0;
+    let bestDayCount = 0;
+    let bestDayDate = '';
+    let streakCounter = 0;
+    
+    // Sort dates to check streaks chronologically
+    const sortedDates = [];
+    
+    while (currentDate <= endDate) {
+      const dateStr = currentDate.toISOString().split('T')[0];
+      const count = activityByDate[dateStr] || 0;
+      const isFuture = currentDate > today;
+      const isToday = dateStr === todayStr;
+      
+      // Determine level (0-4)
+      let level = 0;
+      if (count > 0) {
+        if (count >= maxCount * 0.75) level = 4;
+        else if (count >= maxCount * 0.5) level = 3;
+        else if (count >= maxCount * 0.25) level = 2;
+        else level = 1;
+      }
+      
+      // Stats tracking
+      if (!isFuture) {
+        sortedDates.push({ dateStr, count });
+        if (count > 0) {
+          activeDays++;
+          if (count > bestDayCount) {
+            bestDayCount = count;
+            bestDayDate = dateStr;
+          }
+        }
+      }
+      
+      const dayName = currentDate.toLocaleDateString('en-US', { weekday: 'short' });
+      const monthDay = currentDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      
+      cells.push({
+        dateStr,
+        count,
+        level,
+        isFuture,
+        isToday,
+        dayName,
+        monthDay
+      });
+      
+      currentDate.setDate(currentDate.getDate() + 1);
+    }
+    
+    // Calculate longest streak
+    sortedDates.sort((a, b) => a.dateStr.localeCompare(b.dateStr));
+    sortedDates.forEach(d => {
+      if (d.count > 0) {
+        streakCounter++;
+        longestStreak = Math.max(longestStreak, streakCounter);
+      } else {
+        streakCounter = 0;
+      }
+    });
+    
+    // Current streak (counting back from today)
+    currentStreak = 0;
+    for (let i = sortedDates.length - 1; i >= 0; i--) {
+      if (sortedDates[i].count > 0) {
+        currentStreak++;
+      } else {
+        break;
+      }
+    }
+    
+    // Update stats
+    document.getElementById('heatmap-active-days').textContent = activeDays;
+    document.getElementById('heatmap-longest-streak').textContent = longestStreak;
+    document.getElementById('heatmap-best-day').textContent = bestDayDate 
+      ? new Date(bestDayDate + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+      : '-';
+    
+    // Render grid
+    grid.innerHTML = cells.map(c => `
+      <div class="heatmap-cell level-${c.level}${c.isToday ? ' today' : ''}${c.isFuture ? ' future' : ''}"
+           data-date="${c.dateStr}"
+           data-count="${c.count}"
+           data-month-day="${c.monthDay}"
+           data-day-name="${c.dayName}"
+           title="${c.monthDay}: ${c.count} title${c.count !== 1 ? 's' : ''} scored">
+      </div>
+    `).join('');
+    
+    // Setup tooltip events
+    grid.querySelectorAll('.heatmap-cell:not(.future)').forEach(cell => {
+      cell.addEventListener('mouseenter', (e) => {
+        const date = e.target.dataset.monthDay;
+        const day = e.target.dataset.dayName;
+        const count = parseInt(e.target.dataset.count, 10);
+        
+        tooltip.innerHTML = `
+          <div class="heatmap-tooltip-date">${day}, ${date}</div>
+          <div class="heatmap-tooltip-count"><strong>${count}</strong> title${count !== 1 ? 's' : ''} scored</div>
+        `;
+        tooltip.classList.remove('hidden');
+        
+        const rect = e.target.getBoundingClientRect();
+        tooltip.style.left = `${rect.left + rect.width / 2 - tooltip.offsetWidth / 2}px`;
+        tooltip.style.top = `${rect.top - tooltip.offsetHeight - 8}px`;
+      });
+      
+      cell.addEventListener('mouseleave', () => {
+        tooltip.classList.add('hidden');
+      });
+      
+      // Click to filter history to that day
+      cell.addEventListener('click', (e) => {
+        const dateStr = e.target.dataset.date;
+        const count = parseInt(e.target.dataset.count, 10);
+        if (count > 0) {
+          const searchInput = document.getElementById('history-search');
+          if (searchInput) {
+            // Filter by date prefix
+            searchInput.value = dateStr;
+            searchInput.dispatchEvent(new Event('input'));
+            this.toast(`Showing ${count} title${count !== 1 ? 's' : ''} from ${e.target.dataset.monthDay}`, 'success');
+          }
+        }
+      });
+    });
+  }
+
+  showActivityHeatmap() {
+    // Open the history stats panel if not already open
+    const panel = document.getElementById('history-stats-panel');
+    const btn = document.getElementById('toggle-history-stats');
+    
+    if (panel && panel.classList.contains('hidden')) {
+      panel.classList.remove('hidden');
+      if (btn) btn.textContent = '📊 Hide Stats';
+      this.updateHistoryStats();
+    }
+    
+    // Scroll to the heatmap section
+    const heatmapSection = document.querySelector('.activity-heatmap-section');
+    if (heatmapSection) {
+      heatmapSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    
+    // Track achievement
+    window.achievementTracker?.track('activityHeatmapViewed');
+    
+    this.toast('Activity Heatmap loaded!', 'success');
   }
 
   useBestTitle() {
@@ -26937,6 +27134,10 @@ window.addEventListener('appinstalled', () => {
         this.trackPollGenerated();
       } else if (eventName === 'weeklyReportViewed') {
         sessionFeatures.add('weekly_report');
+        achievementData.stats.featuresUsedInSession = sessionFeatures.size;
+        saveData();
+      } else if (eventName === 'activityHeatmapViewed') {
+        sessionFeatures.add('activity_heatmap');
         achievementData.stats.featuresUsedInSession = sessionFeatures.size;
         saveData();
       }

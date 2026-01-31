@@ -1,5 +1,30 @@
 # YouTube Title Analyzer - Backlog
 
+## ✅ Scorer: Activity Heatmap 🗓️ (COMPLETED 2026-01-31)
+**Feature:** GitHub-style contribution graph showing title-scoring activity over time
+
+- ✅ New visualization panel inside Score History Stats section
+- ✅ Shows 12 weeks (84 days) of activity in a grid layout
+- ✅ Day cells colored by intensity (0-4 levels based on titles scored)
+- ✅ Stats panel showing: days active, longest streak, most productive day
+- ✅ Hover tooltips with exact date, day name, and title count
+- ✅ Click cells to filter score history to that specific day
+- ✅ Today's cell highlighted with special border
+- ✅ Future cells blank and non-interactive
+- ✅ Week day labels (Mon/Wed/Fri) for orientation
+- ✅ Legend showing intensity scale from Less to More
+- ✅ Purple gradient color scheme matching app theme
+- ✅ Streak calculations: current streak + longest streak ever
+- ✅ Most productive day tracking (highest single-day count)
+- ✅ Auto-updates when Stats panel is shown
+- ✅ Command Palette integration (⌘K → "Activity Heatmap")
+- ✅ Achievement tracking integration
+- ✅ Mobile responsive with adjusted cell sizes
+- ✅ Dark mode support
+- Priority: MEDIUM — **DONE** — Visual motivation like GitHub streaks, helps identify patterns in productivity
+
+---
+
 ## ✅ Swipe File: Random Inspiration Mode 🎲 (COMPLETED 2026-01-31)
 **Feature:** Interactive flashcard-style review of saved titles for learning and inspiration
 
