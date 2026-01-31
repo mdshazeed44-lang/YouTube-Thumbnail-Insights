@@ -1,5 +1,19 @@
 # YouTube Title Analyzer - Backlog
 
+## ✅ Swipe File: Pattern Analysis & Filtering (COMPLETED 2026-01-31)
+- ✅ Pattern filter dropdown to filter saved titles by pattern type (How-To, Listicle, Question, Numbers, Emoji, Vs, Story, Secret, Challenge, CAPS)
+- ✅ Pattern Distribution Stats panel showing count of each pattern in collection
+- ✅ Clickable stat cards for quick filtering (click pattern count to filter)
+- ✅ Visual pattern badges on each saved title (color-coded by type)
+- ✅ 10+ pattern detection rules (How-To, Listicle, Vs, Story, Secret, Challenge, Tutorial, Review, Warning, Truth/Revealed, plus basic: emoji, number, question, caps)
+- ✅ Pattern badge colors: blue for How-To, green for Listicle, yellow for Question, purple for Numbers, pink for Emoji, red for Vs, etc.
+- ✅ Stats panel is collapsible with toggle button
+- ✅ Shows filtered count when filters active
+- ✅ Command Palette integration (⌘K → "Filter: How-To Titles", "Filter: Listicle Titles", "Filter: Question Titles", "Filter: Titles with Numbers", "Clear Pattern Filter")
+- ✅ Integrates with existing folder and search filters
+- ✅ Mobile responsive design with grid adjustments
+- Priority: MEDIUM — **DONE** — Helps users understand what patterns they've collected and identify gaps in their swipe file
+
 ## ✅ Title of the Day (COMPLETED 2026-01-31)
 - ✅ Daily featured title banner on Trending tab
 - ✅ Intelligent selection algorithm prioritizing educational value (optimal length, pattern usage, engagement rate, power words, front-loading)

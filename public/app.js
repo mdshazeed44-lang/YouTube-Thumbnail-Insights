@@ -459,6 +459,11 @@ class TitleAnalyzer {
       { id: 'swipe-new-folder', name: 'Create Swipe Folder', desc: 'Create a new folder in Swipe File', icon: '📁', category: 'Swipe File', action: () => { this.switchTab('swipefile'); document.getElementById('create-folder-btn')?.click(); } },
       { id: 'swipe-export', name: 'Export Swipe File', desc: 'Export saved titles with notes as markdown', icon: '📤', category: 'Swipe File', action: () => { this.switchTab('swipefile'); document.getElementById('export-swipefile')?.click(); } },
       { id: 'swipe-search', name: 'Search Swipe File', desc: 'Search titles and notes in your saved collection', icon: '🔍', category: 'Swipe File', action: () => { this.switchTab('swipefile'); document.getElementById('swipefile-search')?.focus(); } },
+      { id: 'swipe-filter-howto', name: 'Filter: How-To Titles', desc: 'Show only How-To pattern titles in Swipe File', icon: '📚', category: 'Swipe File', action: () => { this.switchTab('swipefile'); this.setSwipePatternFilter('pattern-howto'); } },
+      { id: 'swipe-filter-listicle', name: 'Filter: Listicle Titles', desc: 'Show only Listicle pattern titles in Swipe File', icon: '📋', category: 'Swipe File', action: () => { this.switchTab('swipefile'); this.setSwipePatternFilter('pattern-listicle'); } },
+      { id: 'swipe-filter-questions', name: 'Filter: Question Titles', desc: 'Show only Question pattern titles in Swipe File', icon: '❓', category: 'Swipe File', action: () => { this.switchTab('swipefile'); this.setSwipePatternFilter('question'); } },
+      { id: 'swipe-filter-numbers', name: 'Filter: Titles with Numbers', desc: 'Show only titles with numbers in Swipe File', icon: '🔢', category: 'Swipe File', action: () => { this.switchTab('swipefile'); this.setSwipePatternFilter('number'); } },
+      { id: 'swipe-filter-clear', name: 'Clear Pattern Filter', desc: 'Show all titles in Swipe File', icon: '🎯', category: 'Swipe File', action: () => { this.switchTab('swipefile'); this.setSwipePatternFilter('all'); } },
       
       // Backup & Restore
       { id: 'backup-open', name: 'Backup & Restore', desc: 'Export or import all your data', icon: '💾', category: 'Data', action: () => this.showBackupModal() },
@@ -8245,6 +8250,134 @@ class TitleAnalyzer {
       this.renderSwipeFile();
     });
     document.getElementById('swipefile-search')?.addEventListener('input', () => this.renderSwipeFile());
+    
+    // Pattern filter
+    this.currentSwipePattern = 'all';
+    document.getElementById('swipefile-pattern-filter')?.addEventListener('change', (e) => {
+      this.currentSwipePattern = e.target.value;
+      this.updatePatternStatsHighlight();
+      this.renderSwipeFile();
+    });
+    
+    // Toggle pattern stats panel
+    document.getElementById('toggle-pattern-stats')?.addEventListener('click', () => {
+      const grid = document.getElementById('pattern-stat-grid');
+      const btn = document.getElementById('toggle-pattern-stats');
+      if (grid && btn) {
+        grid.classList.toggle('collapsed');
+        btn.textContent = grid.classList.contains('collapsed') ? '▶' : '▼';
+      }
+    });
+  }
+  
+  // Get patterns for a title (simplified version of getTitleBadges)
+  getSwipePatterns(title) {
+    const patterns = [];
+    const lowerTitle = title.toLowerCase();
+    
+    // Check basic patterns
+    const emojiRegex = /[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/u;
+    if (emojiRegex.test(title)) patterns.push({ type: 'emoji', label: '😀 Emoji' });
+    if (/\d/.test(title)) patterns.push({ type: 'number', label: '# Number' });
+    if (title.includes('?')) patterns.push({ type: 'question', label: '? Question' });
+    if (/\b[A-Z]{2,}\b/.test(title)) patterns.push({ type: 'caps', label: 'AA CAPS' });
+    
+    // Check viral patterns
+    if (/^(how\s+to|how\s+i)\b/i.test(title)) patterns.push({ type: 'pattern-howto', label: '📚 How-To' });
+    if (/^\d+\s+(things?|ways?|tips?|tricks?|reasons?|hacks?|mistakes?|secrets?)\b/i.test(title)) patterns.push({ type: 'pattern-listicle', label: '📋 Listicle' });
+    if (/\bvs\.?\s*\b/i.test(title)) patterns.push({ type: 'pattern-vs', label: '⚔️ Vs' });
+    if (/\b(storytime|story\s+time|my\s+story)\b/i.test(title)) patterns.push({ type: 'pattern-story', label: '📖 Story' });
+    if (/\b(secret|hidden|unknown|nobody\s+(knows?|talks?))\b/i.test(title)) patterns.push({ type: 'pattern-secret', label: '🔮 Secret' });
+    if (/\b(challenge|experiment|test(ed|ing)?)\b/i.test(title)) patterns.push({ type: 'pattern-challenge', label: '🧪 Challenge' });
+    if (/\b(tutorial|guide|explained|breakdown)\b/i.test(title)) patterns.push({ type: 'pattern-tutorial', label: '🎓 Tutorial' });
+    if (/\b(review|honest\s+(opinion|review)|verdict)\b/i.test(title)) patterns.push({ type: 'pattern-review', label: '⭐ Review' });
+    if (/\b(warning|don'?t|stop|never)\b/i.test(title)) patterns.push({ type: 'pattern-warning', label: '⚠️ Warning' });
+    if (/\b(truth|revealed|exposed|real\s+reason)\b/i.test(title)) patterns.push({ type: 'pattern-truth', label: '💡 Revealed' });
+    
+    return patterns;
+  }
+  
+  // Calculate pattern distribution across swipe file
+  getSwipePatternDistribution() {
+    const distribution = {
+      'emoji': { count: 0, label: '😀 Emoji' },
+      'number': { count: 0, label: '🔢 Numbers' },
+      'question': { count: 0, label: '❓ Question' },
+      'caps': { count: 0, label: '🔠 CAPS' },
+      'pattern-howto': { count: 0, label: '📚 How-To' },
+      'pattern-listicle': { count: 0, label: '📋 Listicle' },
+      'pattern-vs': { count: 0, label: '⚔️ Vs' },
+      'pattern-story': { count: 0, label: '📖 Story' },
+      'pattern-secret': { count: 0, label: '🔮 Secret' },
+      'pattern-challenge': { count: 0, label: '🧪 Challenge' }
+    };
+    
+    this.favorites.forEach(item => {
+      const patterns = this.getSwipePatterns(item.title);
+      patterns.forEach(p => {
+        if (distribution[p.type]) {
+          distribution[p.type].count++;
+        }
+      });
+    });
+    
+    return distribution;
+  }
+  
+  // Render pattern distribution stats
+  renderPatternStats() {
+    const grid = document.getElementById('pattern-stat-grid');
+    if (!grid) return;
+    
+    const distribution = this.getSwipePatternDistribution();
+    const total = this.favorites.length;
+    
+    grid.innerHTML = Object.entries(distribution)
+      .filter(([type, data]) => data.count > 0 || type === 'pattern-howto' || type === 'pattern-listicle' || type === 'number' || type === 'question')
+      .sort((a, b) => b[1].count - a[1].count)
+      .map(([type, data]) => {
+        const pct = total > 0 ? Math.round((data.count / total) * 100) : 0;
+        const isActive = this.currentSwipePattern === type;
+        return `
+          <div class="pattern-stat-item ${isActive ? 'active' : ''}" data-pattern="${type}">
+            <span class="pattern-stat-count">${data.count}</span>
+            <span class="pattern-stat-label">${data.label}</span>
+          </div>
+        `;
+      }).join('');
+    
+    // Add click handlers for filtering
+    grid.querySelectorAll('.pattern-stat-item').forEach(item => {
+      item.addEventListener('click', () => {
+        const pattern = item.dataset.pattern;
+        const select = document.getElementById('swipefile-pattern-filter');
+        if (select) {
+          select.value = this.currentSwipePattern === pattern ? 'all' : pattern;
+          select.dispatchEvent(new Event('change'));
+        }
+      });
+    });
+  }
+  
+  updatePatternStatsHighlight() {
+    const grid = document.getElementById('pattern-stat-grid');
+    if (!grid) return;
+    
+    grid.querySelectorAll('.pattern-stat-item').forEach(item => {
+      item.classList.toggle('active', item.dataset.pattern === this.currentSwipePattern);
+    });
+  }
+  
+  // Programmatic pattern filter setter (for Command Palette)
+  setSwipePatternFilter(pattern) {
+    this.currentSwipePattern = pattern;
+    const select = document.getElementById('swipefile-pattern-filter');
+    if (select) {
+      select.value = pattern;
+    }
+    this.updatePatternStatsHighlight();
+    this.renderSwipeFile();
+    this.toast(pattern === 'all' ? 'Showing all patterns' : `Filtering by ${pattern.replace('pattern-', '')}`, 'info');
   }
 
   addFolder() {
@@ -8345,9 +8478,22 @@ class TitleAnalyzer {
       );
     }
     
+    // Pattern filter
+    if (this.currentSwipePattern && this.currentSwipePattern !== 'all') {
+      filtered = filtered.filter(f => {
+        const patterns = this.getSwipePatterns(f.title);
+        return patterns.some(p => p.type === this.currentSwipePattern);
+      });
+    }
+    
+    // Update pattern stats
+    this.renderPatternStats();
+    
     // Update stats
+    const filteringActive = this.currentSwipeFolder !== 'all' || searchQuery || (this.currentSwipePattern && this.currentSwipePattern !== 'all');
     if (statsDiv) {
-      statsDiv.innerHTML = `<span id="swipefile-count">${this.favorites.length}</span> titles saved across ${this.folders.length} folders`;
+      const filterText = filteringActive ? ` (showing ${filtered.length})` : '';
+      statsDiv.innerHTML = `<span id="swipefile-count">${this.favorites.length}</span> titles saved across ${this.folders.length} folders${filterText}`;
     }
     
     if (filtered.length === 0) {
@@ -8359,11 +8505,19 @@ class TitleAnalyzer {
       const actualIndex = this.favorites.indexOf(item);
       const hasNotes = item.notes && item.notes.trim().length > 0;
       const sourceText = item.source ? `<span class="swipe-source" title="Source">${this.escapeHtml(item.source)}</span>` : '';
+      
+      // Get patterns for this title
+      const patterns = this.getSwipePatterns(item.title);
+      const patternsHtml = patterns.length > 0 
+        ? `<div class="swipe-patterns">${patterns.map(p => `<span class="swipe-pattern-badge ${p.type}">${p.label}</span>`).join('')}</div>`
+        : '';
+      
       return `
         <div class="swipefile-item ${hasNotes ? 'has-notes' : ''}">
           <div class="swipe-main">
             <span class="title-text">${this.escapeHtml(item.title)}</span>
             ${sourceText}
+            ${patternsHtml}
             <div class="swipe-meta">
               <select class="folder-select" data-index="${actualIndex}">
                 ${this.folders.map(f => `<option value="${f}" ${f === (item.folder || 'Uncategorized') ? 'selected' : ''}>${f}</option>`).join('')}

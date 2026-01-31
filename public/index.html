@@ -4496,12 +4496,36 @@
               <option value="all">All Folders</option>
               <option value="uncategorized">Uncategorized</option>
             </select>
+            <select id="swipefile-pattern-filter" title="Filter by pattern">
+              <option value="all">🎯 All Patterns</option>
+              <option value="pattern-howto">📚 How-To</option>
+              <option value="pattern-listicle">📋 Listicle</option>
+              <option value="pattern-question">❓ Question</option>
+              <option value="number">🔢 Numbers</option>
+              <option value="emoji">😀 Emoji</option>
+              <option value="pattern-vs">⚔️ Vs</option>
+              <option value="pattern-story">📖 Story</option>
+              <option value="pattern-secret">🔮 Secret</option>
+              <option value="pattern-challenge">🧪 Challenge</option>
+              <option value="caps">🔠 CAPS</option>
+            </select>
             <button id="add-folder-btn" class="btn-small secondary" title="Add new folder">+ Folder</button>
           </div>
           <div class="swipefile-right-controls">
             <input type="text" id="swipefile-search" placeholder="🔍 Search titles & notes..." class="filter-input-small">
             <button id="export-swipefile" class="btn secondary">📥 Export</button>
             <button id="clear-swipefile" class="btn secondary">🗑️ Clear All</button>
+          </div>
+        </div>
+
+        <!-- Pattern Distribution Stats -->
+        <div class="swipefile-pattern-stats" id="swipefile-pattern-stats">
+          <div class="pattern-stat-header">
+            <span class="pattern-stat-title">📊 Pattern Distribution</span>
+            <button id="toggle-pattern-stats" class="btn-icon btn-small" title="Toggle pattern stats">▼</button>
+          </div>
+          <div class="pattern-stat-grid" id="pattern-stat-grid">
+            <!-- Will be populated by JS -->
           </div>
         </div>
 
