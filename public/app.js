@@ -780,6 +780,7 @@ class TitleAnalyzer {
       { id: 'tool-quota', name: 'Check API Quota', desc: 'View YouTube API usage', icon: '📊', category: 'Quick Tools', action: () => this.showQuotaDetails?.() || this.toast('Quota info in header', 'info') },
       { id: 'tool-weekly-report', name: 'Weekly Progress Report', desc: 'View your weekly title creation summary', icon: '📈', category: 'Quick Tools', action: () => this.showWeeklyReport() },
       { id: 'tool-activity-heatmap', name: 'Activity Heatmap', desc: 'View your title-scoring activity over time', icon: '🗓️', category: 'Quick Tools', action: () => { this.switchTab('scorer'); this.showActivityHeatmap(); } },
+      { id: 'tool-personal-best', name: 'View Personal Best', desc: 'See your all-time highest title score', icon: '🏆', category: 'Quick Tools', action: () => this.showPersonalBestInfo() },
       { id: 'tool-undo', name: 'Undo Title Edit', desc: 'Revert to previous title version', icon: '↶', category: 'Quick Tools', shortcut: ['⌘', 'Z'], action: () => { this.switchTab('scorer'); this.undoTitleInput(); } },
       { id: 'tool-redo', name: 'Redo Title Edit', desc: 'Restore undone title version', icon: '↷', category: 'Quick Tools', shortcut: ['⌘', '⇧', 'Z'], action: () => { this.switchTab('scorer'); this.redoTitleInput(); } },
       { id: 'tool-clear-draft', name: 'Clear Title Draft', desc: 'Clear the saved title draft', icon: '🗑️', category: 'Quick Tools', action: () => { this.switchTab('scorer'); const input = document.getElementById('title-input'); if (input) { input.value = ''; input.dispatchEvent(new Event('input')); } this.clearTitleDraft(); this.toast('Draft cleared', 'info'); } },
@@ -12840,6 +12841,11 @@ class TitleAnalyzer {
       at: new Date().toISOString()
     };
 
+    // Check for personal best BEFORE adding to history
+    const previousBest = this.getPersonalBestScore();
+    const isNewPersonalBest = scoreResult.score > previousBest && previousBest > 0;
+    const isFirstPerfectScore = scoreResult.score === 100 && previousBest < 100;
+
     // Dedupe by exact title
     this.scoreHistory = [
       entry,
@@ -12848,6 +12854,11 @@ class TitleAnalyzer {
 
     this.saveScoreHistory();
     this.renderScoreHistory();
+    
+    // Celebrate personal best!
+    if (isNewPersonalBest || isFirstPerfectScore) {
+      this.celebratePersonalBest(scoreResult.score, previousBest, isFirstPerfectScore);
+    }
     
     // Track achievement
     if (window.achievementTracker) {
@@ -12858,6 +12869,238 @@ class TitleAnalyzer {
     if (window.dailyGoals) {
       window.dailyGoals.trackScore(scoreResult.score);
     }
+  }
+
+  // Get the highest score from history (excluding current entry being added)
+  getPersonalBestScore() {
+    const history = this.scoreHistory || [];
+    if (history.length === 0) return 0;
+    return Math.max(...history.map(h => h.score || 0));
+  }
+
+  // Celebrate when user beats their personal best
+  celebratePersonalBest(newScore, previousBest, isPerfect) {
+    // Show celebration badge in score results
+    this.showPersonalBestBadge(newScore, previousBest, isPerfect);
+    
+    // Show special toast with animation
+    const improvement = newScore - previousBest;
+    let message, emoji;
+    
+    if (isPerfect) {
+      message = '🎯 PERFECT SCORE! You achieved 100/100!';
+      emoji = '🏆';
+    } else if (improvement >= 10) {
+      message = `🔥 NEW PERSONAL BEST! +${improvement} points improvement!`;
+      emoji = '🏆';
+    } else {
+      message = `⭐ New Personal Best! Beat your previous ${previousBest} by ${improvement}!`;
+      emoji = '🌟';
+    }
+    
+    this.celebrationToast(message, emoji);
+    
+    // Track achievement for personal best
+    if (window.achievementTracker) {
+      window.achievementTracker.track('personalBest');
+      if (isPerfect) {
+        window.achievementTracker.track('perfectScore');
+      }
+    }
+  }
+
+  // Show a special celebration toast
+  celebrationToast(message, emoji) {
+    const container = document.getElementById('toast-container');
+    const toast = document.createElement('div');
+    toast.className = 'toast celebration';
+    toast.innerHTML = `
+      <span class="celebration-emoji">${emoji}</span>
+      <span class="celebration-message">${message}</span>
+      <div class="confetti-burst"></div>
+    `;
+    container.appendChild(toast);
+    
+    // Add confetti animation
+    this.triggerConfetti(toast);
+    
+    // Remove after longer duration for celebration
+    setTimeout(() => {
+      toast.style.opacity = '0';
+      setTimeout(() => toast.remove(), 500);
+    }, 5000);
+  }
+
+  // Simple confetti effect
+  triggerConfetti(container) {
+    const colors = ['#f39c12', '#e74c3c', '#9b59b6', '#3498db', '#2ecc71', '#e91e63'];
+    const confettiCount = 30;
+    
+    for (let i = 0; i < confettiCount; i++) {
+      const confetti = document.createElement('div');
+      confetti.className = 'confetti-piece';
+      confetti.style.cssText = `
+        left: ${Math.random() * 100}%;
+        background: ${colors[Math.floor(Math.random() * colors.length)]};
+        animation-delay: ${Math.random() * 0.5}s;
+        animation-duration: ${1 + Math.random() * 1}s;
+      `;
+      container.appendChild(confetti);
+      
+      // Remove confetti after animation
+      setTimeout(() => confetti.remove(), 2500);
+    }
+  }
+
+  // Show badge in score results
+  showPersonalBestBadge(newScore, previousBest, isPerfect) {
+    // Remove any existing badge
+    const existingBadge = document.getElementById('personal-best-badge');
+    if (existingBadge) existingBadge.remove();
+    
+    // Create badge element
+    const badge = document.createElement('div');
+    badge.id = 'personal-best-badge';
+    badge.className = 'personal-best-badge animate-in';
+    
+    const improvement = newScore - previousBest;
+    if (isPerfect) {
+      badge.innerHTML = `
+        <span class="pb-icon">🏆</span>
+        <span class="pb-text">PERFECT SCORE!</span>
+        <span class="pb-subtext">100/100 achieved</span>
+      `;
+      badge.classList.add('perfect');
+    } else {
+      badge.innerHTML = `
+        <span class="pb-icon">🌟</span>
+        <span class="pb-text">New Personal Best!</span>
+        <span class="pb-subtext">+${improvement} from your previous ${previousBest}</span>
+      `;
+    }
+    
+    // Insert badge above score display
+    const scoreDisplay = document.querySelector('.score-display');
+    if (scoreDisplay) {
+      scoreDisplay.parentNode.insertBefore(badge, scoreDisplay);
+    }
+    
+    // Auto-hide badge after 10 seconds
+    setTimeout(() => {
+      badge.classList.add('fade-out');
+      setTimeout(() => badge.remove(), 500);
+    }, 10000);
+  }
+
+  // Show personal best info modal (Command Palette action)
+  showPersonalBestInfo() {
+    const history = this.scoreHistory || [];
+    
+    if (history.length === 0) {
+      this.toast('No scores yet! Score a title to start tracking your personal best.', 'info');
+      return;
+    }
+    
+    const bestEntry = history.reduce((best, h) => (h.score > best.score) ? h : best, history[0]);
+    const avgScore = Math.round(history.reduce((sum, h) => sum + h.score, 0) / history.length);
+    const totalScored = history.length;
+    const perfectScores = history.filter(h => h.score === 100).length;
+    
+    // Calculate time since personal best
+    const bestDate = new Date(bestEntry.at);
+    const now = new Date();
+    const daysSinceBest = Math.floor((now - bestDate) / (1000 * 60 * 60 * 24));
+    let timeSinceBest = '';
+    if (daysSinceBest === 0) {
+      timeSinceBest = 'Today';
+    } else if (daysSinceBest === 1) {
+      timeSinceBest = 'Yesterday';
+    } else if (daysSinceBest < 7) {
+      timeSinceBest = `${daysSinceBest} days ago`;
+    } else if (daysSinceBest < 30) {
+      timeSinceBest = `${Math.floor(daysSinceBest / 7)} weeks ago`;
+    } else {
+      timeSinceBest = `${Math.floor(daysSinceBest / 30)} months ago`;
+    }
+    
+    // Create modal
+    const modal = document.createElement('div');
+    modal.className = 'modal-overlay personal-best-modal';
+    modal.innerHTML = `
+      <div class="modal-content personal-best-content">
+        <button class="modal-close">×</button>
+        <div class="pb-header">
+          <span class="pb-trophy">🏆</span>
+          <h2>Your Personal Best</h2>
+        </div>
+        
+        <div class="pb-best-section">
+          <div class="pb-best-score">${bestEntry.score}</div>
+          <div class="pb-best-grade">${bestEntry.grade}</div>
+          <div class="pb-best-title" title="${this.escapeHtml(bestEntry.title)}">"${this.escapeHtml(bestEntry.title)}"</div>
+          <div class="pb-best-date">Achieved ${timeSinceBest}</div>
+        </div>
+        
+        <div class="pb-stats-grid">
+          <div class="pb-stat">
+            <span class="pb-stat-value">${totalScored}</span>
+            <span class="pb-stat-label">Titles Scored</span>
+          </div>
+          <div class="pb-stat">
+            <span class="pb-stat-value">${avgScore}</span>
+            <span class="pb-stat-label">Average Score</span>
+          </div>
+          <div class="pb-stat">
+            <span class="pb-stat-value">${perfectScores}</span>
+            <span class="pb-stat-label">Perfect 100s</span>
+          </div>
+        </div>
+        
+        <div class="pb-actions">
+          <button class="btn primary" id="pb-beat-best">⚔️ Try to Beat It</button>
+          <button class="btn secondary" id="pb-use-best">📝 Use This Title</button>
+        </div>
+        
+        <p class="pb-tip">💡 Tip: Keep iterating on titles to improve your average score over time!</p>
+      </div>
+    `;
+    
+    document.body.appendChild(modal);
+    
+    // Close handlers
+    modal.querySelector('.modal-close').addEventListener('click', () => modal.remove());
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) modal.remove();
+    });
+    
+    // Escape to close
+    const escHandler = (e) => {
+      if (e.key === 'Escape') {
+        modal.remove();
+        document.removeEventListener('keydown', escHandler);
+      }
+    };
+    document.addEventListener('keydown', escHandler);
+    
+    // Action handlers
+    modal.querySelector('#pb-beat-best').addEventListener('click', () => {
+      modal.remove();
+      this.switchTab('scorer');
+      this.toast(`Your target: Beat ${bestEntry.score}! 💪`, 'info');
+    });
+    
+    modal.querySelector('#pb-use-best').addEventListener('click', () => {
+      modal.remove();
+      this.switchTab('scorer');
+      const input = document.getElementById('title-input');
+      if (input) {
+        input.value = bestEntry.title;
+        document.getElementById('char-count').textContent = bestEntry.title.length;
+      }
+    });
+    
+    // Animate in
+    requestAnimationFrame(() => modal.classList.add('active'));
   }
 
   clearScoreHistory() {
@@ -27335,6 +27578,11 @@ window.addEventListener('appinstalled', () => {
     { id: 'score_95', name: 'Near Perfect', desc: 'Get a score of 95+', icon: '💎', points: 100, rarity: 'epic', category: 'quality', check: (d) => d.highestScore >= 95 },
     { id: 'score_100_perfect', name: 'Perfection', desc: 'Get a perfect 100 score', icon: '🏆', points: 250, rarity: 'legendary', category: 'quality', check: (d) => d.highestScore >= 100 },
     
+    // Personal best achievements
+    { id: 'personal_best_first', name: 'Self Improver', desc: 'Beat your personal best for the first time', icon: '📈', points: 20, rarity: 'uncommon', category: 'quality', check: (d) => d.personalBestsBroken >= 1 },
+    { id: 'personal_best_5', name: 'Climbing Higher', desc: 'Beat your personal best 5 times', icon: '🧗', points: 40, rarity: 'rare', category: 'quality', check: (d) => d.personalBestsBroken >= 5 },
+    { id: 'personal_best_10', name: 'Unstoppable Growth', desc: 'Beat your personal best 10 times', icon: '🚀', points: 75, rarity: 'epic', category: 'quality', check: (d) => d.personalBestsBroken >= 10 },
+    
     // Pattern achievements
     { id: 'pattern_emoji', name: 'Emoji Enthusiast', desc: 'Score 10 titles with emojis', icon: '😀', points: 15, rarity: 'common', category: 'patterns', check: (d) => d.patterns.emoji >= 10 },
     { id: 'pattern_numbers', name: 'Numbers Game', desc: 'Score 10 titles with numbers', icon: '🔢', points: 15, rarity: 'common', category: 'patterns', check: (d) => d.patterns.numbers >= 10 },
@@ -27915,6 +28163,16 @@ window.addEventListener('appinstalled', () => {
         saveData();
       } else if (eventName === 'activityHeatmapViewed') {
         sessionFeatures.add('activity_heatmap');
+        achievementData.stats.featuresUsedInSession = sessionFeatures.size;
+        saveData();
+      } else if (eventName === 'personalBest') {
+        // Track personal best achievements
+        achievementData.stats.personalBestsBroken = (achievementData.stats.personalBestsBroken || 0) + 1;
+        saveData();
+        checkAchievements();
+      } else if (eventName === 'perfectScore') {
+        // Perfect score is already tracked via highestScore, but we can add extra handling if needed
+        sessionFeatures.add('perfect_score');
         achievementData.stats.featuresUsedInSession = sessionFeatures.size;
         saveData();
       }
