@@ -1,25 +1,25 @@
 # YouTube Title Analyzer - Backlog
 
-## 🚧 Trending: Title Formula Leaderboard 🏅 (IN PROGRESS)
+## ✅ Trending: Title Formula Leaderboard 🏅 (COMPLETED 2026-01-31)
 **Feature:** Ranked view of which title formulas are performing best RIGHT NOW in trending
 
 Instead of seeing pattern badges scattered across individual titles, show an aggregated leaderboard that answers: "Which title formula should I use TODAY?"
 
 **Implementation:**
-- [ ] New collapsible panel in Trending tab: "🏅 Formula Leaderboard"
-- [ ] Analyze all trending titles and group by detected formula patterns
-- [ ] For each formula, show:
-  - Rank position (1-10)
+- ✅ New collapsible panel in Trending tab: "🏅 Formula Leaderboard"
+- ✅ Analyze all trending titles and group by detected formula patterns
+- ✅ For each formula, show:
+  - Rank position (1-15)
   - Formula name (e.g., "Number Listicle", "How-To Tutorial", "Personal Challenge")
   - Number of trending titles using it
   - Average views of titles using this formula
   - Average engagement rate
   - Performance indicator (🔥 Hot, 📈 Rising, 📉 Fading, ⚖️ Stable)
-- [ ] Clicking a formula shows:
-  - Top 3 example titles using it
+- ✅ Formula cards show:
+  - Top 2 example titles using it
   - Quick template with [PLACEHOLDER] syntax
-  - "Try This Formula" button loads template into Scorer
-- [ ] Detection of 15+ formula types:
+  - "Use →" button loads template into Scorer
+- ✅ Detection of 15+ formula types:
   - Number Listicle: "7 Ways to X", "Top 10 X"
   - How-To: "How to X", "How I X"
   - Personal Challenge: "I Tried X for Y Days"
@@ -34,12 +34,12 @@ Instead of seeing pattern badges scattered across individual titles, show an agg
   - News/Update: "X Just Happened", "Breaking: X"
   - Tutorial: "X Tutorial", "Complete Guide to X"
   - Challenge: "X Challenge", "Can I X?"
-  - Hybrid/Other: Combinations or unique formats
-- [ ] Summary stats bar: "Formulas detected: X | Top performer: [Formula] | Most used: [Formula]"
-- [ ] Copy all formulas as templates button
-- [ ] Include in Command Palette (⌘K → "Formula Leaderboard", "Top Trending Formulas")
-- [ ] Mobile responsive design
-- [ ] Dark mode support
+  - Ranking/Best Of: "Best X", "Worst X", "Top X"
+- ✅ Summary stats bar: "Formulas detected: X | Top performer: [Formula] | Most used: [Formula] | Avg Views"
+- ✅ Copy all formulas as templates button
+- ✅ Command Palette integration (⌘K → "Formula Leaderboard", "Top Trending Formulas")
+- ✅ Mobile responsive design
+- ✅ Dark mode support
 
 **Why this matters:**
 - Aggregates pattern intelligence into actionable recommendations
@@ -50,7 +50,7 @@ Instead of seeing pattern badges scattered across individual titles, show an agg
   - Pattern Trends: shows changes over time
   - Cross-Niche: focuses on categories, not formulas
 
-Priority: HIGH
+Priority: HIGH — **DONE**
 
 ---
 
