@@ -25539,6 +25539,290 @@ select:focus {
 }
 
 /* ============================================
+   PATTERN COMBO ANALYZER
+   ============================================ */
+
+.pattern-combo-panel {
+  background: var(--bg-secondary);
+  border-radius: 12px;
+  padding: 1rem 1.25rem;
+  margin-bottom: 1rem;
+  border: 1px solid var(--border);
+}
+
+.pattern-combo-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.5rem;
+}
+
+.pattern-combo-header h3 {
+  margin: 0;
+  font-size: 1rem;
+  color: var(--text-primary);
+}
+
+.pattern-combo-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.combo-analyzed {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  background: var(--bg-tertiary);
+  padding: 0.25rem 0.5rem;
+  border-radius: 4px;
+}
+
+.pattern-combo-desc {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  margin: 0 0 1rem 0;
+  line-height: 1.4;
+}
+
+.combo-stats-row {
+  display: flex;
+  gap: 1rem;
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+}
+
+.combo-stat {
+  background: var(--bg-primary);
+  border-radius: 8px;
+  padding: 0.6rem 1rem;
+  border: 1px solid var(--border);
+  text-align: center;
+  min-width: 100px;
+}
+
+.combo-stat.power-combo {
+  border-color: #f59e0b;
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.05) 0%, transparent 50%);
+}
+
+.combo-stat-value {
+  display: block;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.combo-stat-label {
+  display: block;
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+  margin-top: 0.2rem;
+}
+
+.combo-sections {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.combo-section {
+  background: var(--bg-primary);
+  border-radius: 10px;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+}
+
+.combo-section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.combo-section-title {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.combo-section-info {
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+}
+
+.combo-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.combo-loading {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  font-style: italic;
+  text-align: center;
+  padding: 1rem;
+}
+
+.combo-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 0.65rem;
+  background: var(--bg-secondary);
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  transition: all 0.15s;
+  cursor: pointer;
+}
+
+.combo-card:hover {
+  border-color: var(--accent);
+  transform: translateX(2px);
+}
+
+.combo-card.power-combo {
+  border-left: 3px solid #f59e0b;
+  background: linear-gradient(90deg, rgba(245, 158, 11, 0.08) 0%, transparent 40%);
+}
+
+.combo-card.top-combo {
+  border-left: 3px solid #22c55e;
+  background: linear-gradient(90deg, rgba(34, 197, 94, 0.08) 0%, transparent 40%);
+}
+
+.combo-elements {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+
+.combo-element {
+  font-size: 0.7rem;
+  padding: 0.2rem 0.4rem;
+  background: var(--bg-tertiary);
+  border-radius: 4px;
+  color: var(--text-primary);
+  white-space: nowrap;
+}
+
+.combo-plus {
+  font-size: 0.65rem;
+  color: var(--text-secondary);
+}
+
+.combo-stats {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.combo-frequency {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.combo-avg-views {
+  font-size: 0.65rem;
+  color: var(--text-secondary);
+  padding: 0.15rem 0.35rem;
+  background: var(--bg-tertiary);
+  border-radius: 3px;
+}
+
+.combo-badge {
+  font-size: 0.6rem;
+  padding: 0.1rem 0.3rem;
+  border-radius: 3px;
+  font-weight: 600;
+}
+
+.combo-badge.power {
+  background: rgba(245, 158, 11, 0.2);
+  color: #f59e0b;
+}
+
+.combo-badge.top {
+  background: rgba(34, 197, 94, 0.2);
+  color: #22c55e;
+}
+
+.combo-insights {
+  background: var(--bg-primary);
+  border-radius: 8px;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+}
+
+.combo-insight-header {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 0.5rem;
+}
+
+.combo-insight-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.combo-insight-item {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  padding: 0.4rem 0.5rem;
+  background: var(--bg-secondary);
+  border-radius: 4px;
+  border-left: 2px solid var(--accent);
+  line-height: 1.4;
+}
+
+.combo-insight-item strong {
+  color: var(--text-primary);
+}
+
+.combo-empty {
+  text-align: center;
+  padding: 1.5rem;
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .combo-sections {
+    grid-template-columns: 1fr;
+  }
+  
+  .pattern-combo-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
+  
+  .pattern-combo-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+  
+  .combo-stats-row {
+    gap: 0.5rem;
+  }
+  
+  .combo-stat {
+    min-width: 80px;
+    padding: 0.5rem 0.75rem;
+  }
+}
+
+/* ============================================
    PATTERN RECOGNITION QUIZ
    ============================================ */
 

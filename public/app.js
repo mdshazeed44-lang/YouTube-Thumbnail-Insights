@@ -429,6 +429,7 @@ class TitleAnalyzer {
       { id: 'pattern-trends', name: 'View Pattern Trends', desc: 'See which patterns are rising or fading over time', icon: '📈', category: 'Trending Analysis', action: () => { this.switchTab('trending'); this.scrollToPatternTrends(); } },
       { id: 'pattern-trends-clear', name: 'Clear Pattern History', desc: 'Delete saved pattern history data', icon: '🗑️', category: 'Trending Analysis', action: () => { this.clearPatternHistory(); } },
       { id: 'pattern-forecast', name: 'Pattern Forecast', desc: 'Predict which patterns will be hot or cooling next week', icon: '🔮', category: 'Trending Analysis', action: () => { this.switchTab('trending'); this.scrollToPatternForecast(); } },
+      { id: 'pattern-combos', name: 'Pattern Combos', desc: 'See which element combinations work best together', icon: '🧬', category: 'Trending Analysis', action: () => { this.switchTab('trending'); this.scrollToPatternCombos(); } },
       // Cross-niche performance filter commands
       { id: 'perf-outliers', name: 'Show Outliers (2x+)', desc: 'Filter cross-niche to videos 2x above category avg', icon: '🔥', category: 'Performance Filter', action: () => { this.switchTab('crossniche'); this.setPerformanceFilter('2x'); } },
       { id: 'perf-super', name: 'Show Super Outliers (3x+)', desc: 'Filter cross-niche to videos 3x above category avg', icon: '⚡', category: 'Performance Filter', action: () => { this.switchTab('crossniche'); this.setPerformanceFilter('3x'); } },
@@ -2541,6 +2542,7 @@ class TitleAnalyzer {
     this.savePatternSnapshot();
     this.updatePatternTrends();
     this.updatePatternForecast();
+    this.updatePatternCombos();
   }
 
   // ============================================
@@ -2769,6 +2771,15 @@ class TitleAnalyzer {
       panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
     } else {
       this.toast('Need at least 3 days of pattern data for forecasts. Keep loading trending!', 'info');
+    }
+  }
+  
+  scrollToPatternCombos() {
+    const panel = document.getElementById('pattern-combo-panel');
+    if (panel && !panel.classList.contains('hidden')) {
+      panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    } else {
+      this.toast('Load at least 10 trending videos to see pattern combos', 'info');
     }
   }
   
@@ -3055,6 +3066,268 @@ class TitleAnalyzer {
         toggleBtn.textContent = isHidden ? 'Hide' : 'Show';
       });
     }
+  }
+
+  // ============================================
+  // PATTERN COMBO ANALYZER
+  // ============================================
+  
+  detectVideoPatterns(title) {
+    const patterns = [];
+    const t = title || '';
+    const tLower = t.toLowerCase();
+    
+    // Detect individual patterns
+    const emojiRegex = /[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/u;
+    
+    if (/\d/.test(t)) patterns.push('Number');
+    if (t.includes('?')) patterns.push('Question');
+    if (emojiRegex.test(t)) patterns.push('Emoji');
+    if (/\b[A-Z]{2,}\b/.test(t)) patterns.push('CAPS');
+    if (/[\[\(【]/.test(t)) patterns.push('Brackets');
+    if (/\bhow\s+to\b/i.test(t)) patterns.push('How-To');
+    if (/^\d+\s+|top\s+\d+/i.test(t)) patterns.push('Listicle');
+    if (/[:|]/.test(t)) patterns.push('Colon');
+    if (/\bsecret|hidden|truth|reveal/i.test(tLower)) patterns.push('Secret');
+    if (/\bchallenge|tried|test|experiment/i.test(tLower)) patterns.push('Challenge');
+    if (/\bvs\.?|versus|compared/i.test(tLower)) patterns.push('Versus');
+    if (/\breview|unbox|first\s+look/i.test(tLower)) patterns.push('Review');
+    if (/\breact|watch|reaction/i.test(tLower)) patterns.push('Reaction');
+    if (/\bwhy\b.*\?|\bwhat\b.*\?/i.test(tLower)) patterns.push('Why/What');
+    if (/\bnever|don't|stop|avoid|mistake/i.test(tLower)) patterns.push('Warning');
+    if (/\bfinally|at\s+last|here'?s/i.test(tLower)) patterns.push('Finally');
+    if (/\bnow|today|2024|2025|2026|breaking|just/i.test(tLower)) patterns.push('Urgency');
+    if (/\bi\s+|my\s+|we\s+/i.test(tLower) && /\bstory|journey|experience/i.test(tLower)) patterns.push('Personal');
+    
+    return patterns;
+  }
+  
+  generateCombos(patterns, size) {
+    const results = [];
+    
+    function combine(start, combo) {
+      if (combo.length === size) {
+        results.push([...combo].sort());
+        return;
+      }
+      for (let i = start; i < patterns.length; i++) {
+        combo.push(patterns[i]);
+        combine(i + 1, combo);
+        combo.pop();
+      }
+    }
+    
+    combine(0, []);
+    return results;
+  }
+  
+  updatePatternCombos() {
+    const panel = document.getElementById('pattern-combo-panel');
+    if (!panel) return;
+    
+    if (this.videos.length < 10) {
+      panel.classList.add('hidden');
+      return;
+    }
+    
+    panel.classList.remove('hidden');
+    
+    // Analyze all videos for patterns
+    const videoPatternsMap = this.videos.map(v => ({
+      title: v.title,
+      patterns: this.detectVideoPatterns(v.title),
+      viewCount: parseInt(v.viewCount) || 0
+    }));
+    
+    // Count 2-element combos
+    const twoCombos = {};
+    const threeCombos = {};
+    
+    videoPatternsMap.forEach(vp => {
+      if (vp.patterns.length >= 2) {
+        const combos2 = this.generateCombos(vp.patterns, 2);
+        combos2.forEach(c => {
+          const key = c.join(' + ');
+          if (!twoCombos[key]) {
+            twoCombos[key] = { count: 0, totalViews: 0, elements: c, videos: [] };
+          }
+          twoCombos[key].count++;
+          twoCombos[key].totalViews += vp.viewCount;
+          if (twoCombos[key].videos.length < 3) {
+            twoCombos[key].videos.push(vp.title);
+          }
+        });
+      }
+      
+      if (vp.patterns.length >= 3) {
+        const combos3 = this.generateCombos(vp.patterns, 3);
+        combos3.forEach(c => {
+          const key = c.join(' + ');
+          if (!threeCombos[key]) {
+            threeCombos[key] = { count: 0, totalViews: 0, elements: c, videos: [] };
+          }
+          threeCombos[key].count++;
+          threeCombos[key].totalViews += vp.viewCount;
+          if (threeCombos[key].videos.length < 3) {
+            threeCombos[key].videos.push(vp.title);
+          }
+        });
+      }
+    });
+    
+    // Calculate averages and sort
+    const processComboData = (combos) => {
+      return Object.entries(combos)
+        .map(([key, data]) => ({
+          key,
+          ...data,
+          avgViews: Math.round(data.totalViews / data.count),
+          frequency: Math.round((data.count / this.videos.length) * 100)
+        }))
+        .filter(c => c.count >= 2) // At least 2 occurrences
+        .sort((a, b) => b.count - a.count);
+    };
+    
+    const topTwoCombos = processComboData(twoCombos).slice(0, 8);
+    const topThreeCombos = processComboData(threeCombos).slice(0, 6);
+    
+    // Calculate overall average views
+    const overallAvgViews = Math.round(
+      this.videos.reduce((sum, v) => sum + (parseInt(v.viewCount) || 0), 0) / this.videos.length
+    );
+    
+    // Mark power combos (above-average views)
+    topTwoCombos.forEach(c => {
+      c.isPower = c.avgViews > overallAvgViews * 1.2;
+    });
+    topThreeCombos.forEach(c => {
+      c.isPower = c.avgViews > overallAvgViews * 1.2;
+    });
+    
+    // Update stats
+    document.getElementById('combo-analyzed-count').textContent = `${this.videos.length} videos`;
+    document.getElementById('combo-total-combos').textContent = topTwoCombos.length + topThreeCombos.length;
+    document.getElementById('combo-power-count').textContent = 
+      topTwoCombos.filter(c => c.isPower).length + topThreeCombos.filter(c => c.isPower).length;
+    
+    const topCombo = topTwoCombos[0];
+    document.getElementById('combo-top-performer').textContent = 
+      topCombo ? topCombo.key : '-';
+    
+    // Render 2-element combos
+    const twoContainer = document.getElementById('two-element-combos');
+    if (topTwoCombos.length === 0) {
+      twoContainer.innerHTML = '<div class="combo-empty">Not enough pattern variety detected</div>';
+    } else {
+      twoContainer.innerHTML = topTwoCombos.map((c, i) => `
+        <div class="combo-card ${c.isPower ? 'power-combo' : ''} ${i === 0 ? 'top-combo' : ''}" 
+             title="Example: ${this.escapeHtml(c.videos[0] || '')}">
+          <div class="combo-elements">
+            ${c.elements.map(el => `<span class="combo-element">${el}</span>`).join('<span class="combo-plus">+</span>')}
+          </div>
+          <div class="combo-stats">
+            <span class="combo-frequency">${c.frequency}%</span>
+            <span class="combo-avg-views">${this.formatNumber(c.avgViews)} avg</span>
+            ${c.isPower ? '<span class="combo-badge power">⚡</span>' : ''}
+            ${i === 0 ? '<span class="combo-badge top">🏆</span>' : ''}
+          </div>
+        </div>
+      `).join('');
+    }
+    
+    // Render 3-element combos
+    const threeContainer = document.getElementById('three-element-combos');
+    if (topThreeCombos.length === 0) {
+      threeContainer.innerHTML = '<div class="combo-empty">Need more pattern variety for 3-element combos</div>';
+    } else {
+      threeContainer.innerHTML = topThreeCombos.map((c, i) => `
+        <div class="combo-card ${c.isPower ? 'power-combo' : ''}" 
+             title="Example: ${this.escapeHtml(c.videos[0] || '')}">
+          <div class="combo-elements">
+            ${c.elements.map(el => `<span class="combo-element">${el}</span>`).join('<span class="combo-plus">+</span>')}
+          </div>
+          <div class="combo-stats">
+            <span class="combo-frequency">${c.frequency}%</span>
+            <span class="combo-avg-views">${this.formatNumber(c.avgViews)} avg</span>
+            ${c.isPower ? '<span class="combo-badge power">⚡</span>' : ''}
+          </div>
+        </div>
+      `).join('');
+    }
+    
+    // Generate insights
+    const insights = this.generateComboInsights(topTwoCombos, topThreeCombos, overallAvgViews);
+    const insightsContainer = document.getElementById('combo-insight-list');
+    
+    if (insights.length === 0) {
+      insightsContainer.innerHTML = '<div class="combo-empty">Load more trending videos for combo insights</div>';
+    } else {
+      insightsContainer.innerHTML = insights.map(insight => `
+        <div class="combo-insight-item">${insight}</div>
+      `).join('');
+    }
+    
+    // Setup toggle button
+    const toggleBtn = document.getElementById('toggle-pattern-combo');
+    if (toggleBtn && !toggleBtn._hasListener) {
+      toggleBtn._hasListener = true;
+      toggleBtn.addEventListener('click', () => {
+        const sections = panel.querySelector('.combo-sections');
+        const insightsDiv = panel.querySelector('.combo-insights');
+        const statsRow = panel.querySelector('.combo-stats-row');
+        const isHidden = sections.style.display === 'none';
+        sections.style.display = isHidden ? '' : 'none';
+        insightsDiv.style.display = isHidden ? '' : 'none';
+        statsRow.style.display = isHidden ? '' : 'none';
+        toggleBtn.textContent = isHidden ? 'Hide' : 'Show';
+      });
+    }
+  }
+  
+  generateComboInsights(twoCombos, threeCombos, overallAvg) {
+    const insights = [];
+    
+    if (twoCombos.length === 0) return insights;
+    
+    // Top combo insight
+    const top = twoCombos[0];
+    if (top) {
+      insights.push(`<strong>"${top.key}"</strong> is the most common combo, appearing in ${top.frequency}% of trending titles`);
+    }
+    
+    // Power combos insight
+    const powerCombos = twoCombos.filter(c => c.isPower);
+    if (powerCombos.length > 0) {
+      const powerNames = powerCombos.slice(0, 3).map(c => `"${c.key}"`).join(', ');
+      insights.push(`⚡ <strong>Power combos</strong> (above-average views): ${powerNames}`);
+    }
+    
+    // Question + Number combo (common high-performer)
+    const qnCombo = twoCombos.find(c => 
+      c.elements.includes('Question') && c.elements.includes('Number')
+    );
+    if (qnCombo && qnCombo.isPower) {
+      insights.push(`💡 <strong>Question + Number</strong> combo outperforms average by ${Math.round((qnCombo.avgViews / overallAvg - 1) * 100)}%`);
+    }
+    
+    // Emoji combo insight
+    const emojiCombos = twoCombos.filter(c => c.elements.includes('Emoji'));
+    if (emojiCombos.length > 0) {
+      const bestEmojiCombo = emojiCombos.sort((a, b) => b.avgViews - a.avgViews)[0];
+      if (bestEmojiCombo.isPower) {
+        insights.push(`😊 <strong>Emoji + ${bestEmojiCombo.elements.find(e => e !== 'Emoji')}</strong> is the highest-performing emoji combo`);
+      }
+    }
+    
+    // 3-element super combo
+    if (threeCombos.length > 0) {
+      const topThree = threeCombos[0];
+      if (topThree.isPower) {
+        insights.push(`🔥 Triple combo <strong>"${topThree.key}"</strong> appears in ${topThree.frequency}% of videos with ${this.formatNumber(topThree.avgViews)} avg views`);
+      }
+    }
+    
+    return insights.slice(0, 5);
   }
 
   async runAnalysis() {

@@ -328,6 +328,64 @@
           </div>
         </div>
 
+        <!-- Pattern Combo Analyzer Panel -->
+        <div id="pattern-combo-panel" class="pattern-combo-panel hidden">
+          <div class="pattern-combo-header">
+            <h3>🧬 Pattern Combos</h3>
+            <div class="pattern-combo-actions">
+              <span class="combo-analyzed" id="combo-analyzed-count">0 videos</span>
+              <button id="toggle-pattern-combo" class="btn-small secondary">Hide</button>
+            </div>
+          </div>
+          <p class="pattern-combo-desc">Discover which element combinations appear together in top-performing titles — "Number + Question" often outperforms either alone</p>
+          
+          <div class="combo-stats-row" id="combo-stats-row">
+            <div class="combo-stat">
+              <span class="combo-stat-value" id="combo-total-combos">0</span>
+              <span class="combo-stat-label">Combos Found</span>
+            </div>
+            <div class="combo-stat power-combo">
+              <span class="combo-stat-value" id="combo-power-count">0</span>
+              <span class="combo-stat-label">⚡ Power Combos</span>
+            </div>
+            <div class="combo-stat">
+              <span class="combo-stat-value" id="combo-top-performer">-</span>
+              <span class="combo-stat-label">🏆 Top Combo</span>
+            </div>
+          </div>
+
+          <div class="combo-sections">
+            <!-- 2-Element Combos -->
+            <div class="combo-section">
+              <div class="combo-section-header">
+                <span class="combo-section-title">🔗 Two-Element Combos</span>
+                <span class="combo-section-info" id="two-combo-info">Most frequent pairs</span>
+              </div>
+              <div class="combo-grid" id="two-element-combos">
+                <div class="combo-loading">Analyzing patterns...</div>
+              </div>
+            </div>
+            
+            <!-- 3-Element Combos -->
+            <div class="combo-section">
+              <div class="combo-section-header">
+                <span class="combo-section-title">🔗🔗 Three-Element Combos</span>
+                <span class="combo-section-info" id="three-combo-info">Power combinations</span>
+              </div>
+              <div class="combo-grid" id="three-element-combos">
+                <div class="combo-loading">Analyzing patterns...</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="combo-insights" id="combo-insights">
+            <div class="combo-insight-header">💡 Combo Insights</div>
+            <div class="combo-insight-list" id="combo-insight-list">
+              <!-- Insights will be rendered here -->
+            </div>
+          </div>
+        </div>
+
         <div id="video-list" class="video-list">
           <div class="loading">Loading trending videos...</div>
         </div>
