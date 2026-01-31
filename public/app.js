@@ -623,12 +623,20 @@ class TitleAnalyzer {
         this.showShortcuts();
       }
       
+      // Cmd/Ctrl+Shift+G for Global Search
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'g') {
+        e.preventDefault();
+        this.openGlobalSearch();
+        return;
+      }
+      
       // Escape to close modals/panels
       if (e.key === 'Escape') {
         document.getElementById('channel-videos-section')?.classList.add('hidden');
         this.hideShortcuts();
         this.hideCompareMode();
         this.hideCommandPalette();
+        this.closeGlobalSearch?.();
         this.closeTournamentModal?.();
       }
     });
@@ -721,6 +729,7 @@ class TitleAnalyzer {
       { id: 'tool-seasonal-context', name: 'View Seasonal Opportunities', desc: 'See what holidays and events are coming up', icon: '🎯', category: 'Quick Tools', action: () => { this.switchTab('scorer'); this.scrollToSection('seasonality-section'); } },
       { id: 'tool-market-scout', name: 'Title Market Scout', desc: 'Analyze competitive landscape for your title', icon: '🔭', category: 'Quick Tools', action: () => { this.switchTab('scorer'); this.scoutMarket(); } },
       { id: 'tool-shortcuts', name: 'Keyboard Shortcuts', desc: 'View all keyboard shortcuts', icon: '⌨️', category: 'Quick Tools', shortcut: ['?'], action: () => this.showShortcuts() },
+      { id: 'tool-global-search', name: 'Global Title Search', desc: 'Search titles across Swipe File, Score History, and Tracked Channels', icon: '🔍', category: 'Quick Tools', shortcut: ['⌘', '⇧', 'G'], action: () => this.openGlobalSearch() },
       { id: 'tool-filter', name: 'Focus Filter', desc: 'Focus the title filter input', icon: '🔎', category: 'Quick Tools', shortcut: ['/'], action: () => { this.switchTab('trending'); document.getElementById('title-filter')?.focus(); } },
       { id: 'tool-pattern-filter', name: 'Filter by Pattern', desc: 'Filter trending titles by viral pattern', icon: '🎯', category: 'Quick Tools', action: () => { this.switchTab('trending'); document.getElementById('pattern-filter')?.focus(); } },
       { id: 'pattern-howto', name: 'Show How-To Titles', desc: 'Filter to How-To format titles', icon: '📚', category: 'Pattern Filter', action: () => { this.switchTab('trending'); this.setPatternFilter('pattern-howto'); } },
@@ -10316,6 +10325,413 @@ class TitleAnalyzer {
   closeInspirationModal() {
     const modal = document.getElementById('inspiration-modal');
     if (modal) modal.classList.add('hidden');
+  }
+
+  // ============================================
+  // GLOBAL TITLE SEARCH
+  // ============================================
+  
+  openGlobalSearch() {
+    const modal = document.getElementById('global-search-modal');
+    if (!modal) return;
+    
+    modal.classList.remove('hidden');
+    
+    const input = document.getElementById('global-search-input');
+    if (input) {
+      input.value = '';
+      input.focus();
+    }
+    
+    // Reset results
+    this.globalSearchSelectedIndex = -1;
+    this.globalSearchResults = [];
+    this.renderGlobalSearchPlaceholder();
+    this.updateGlobalSearchStats(0);
+    
+    // Setup event listeners (once)
+    if (!this.globalSearchInitialized) {
+      this.initGlobalSearchListeners();
+      this.globalSearchInitialized = true;
+    }
+    
+    // Track achievement
+    this.trackAchievement('global_search_opened');
+  }
+  
+  closeGlobalSearch() {
+    const modal = document.getElementById('global-search-modal');
+    if (modal) modal.classList.add('hidden');
+  }
+  
+  initGlobalSearchListeners() {
+    const modal = document.getElementById('global-search-modal');
+    const input = document.getElementById('global-search-input');
+    const closeBtn = document.getElementById('close-global-search');
+    
+    // Close button
+    closeBtn?.addEventListener('click', () => this.closeGlobalSearch());
+    
+    // Click outside to close
+    modal?.addEventListener('click', (e) => {
+      if (e.target === modal) this.closeGlobalSearch();
+    });
+    
+    // Input with debounce
+    let debounceTimer;
+    input?.addEventListener('input', () => {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(() => this.performGlobalSearch(), 200);
+    });
+    
+    // Keyboard navigation
+    input?.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        this.navigateGlobalSearchResults(1);
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        this.navigateGlobalSearchResults(-1);
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        this.selectGlobalSearchResult();
+      } else if (e.key === 'Escape') {
+        this.closeGlobalSearch();
+      }
+    });
+    
+    // Filter checkboxes
+    ['global-search-swipe', 'global-search-history', 'global-search-channels'].forEach(id => {
+      document.getElementById(id)?.addEventListener('change', () => this.performGlobalSearch());
+    });
+  }
+  
+  performGlobalSearch() {
+    const input = document.getElementById('global-search-input');
+    const query = (input?.value || '').trim().toLowerCase();
+    
+    if (query.length < 2) {
+      this.renderGlobalSearchPlaceholder();
+      this.updateGlobalSearchStats(0);
+      return;
+    }
+    
+    const searchSwipe = document.getElementById('global-search-swipe')?.checked ?? true;
+    const searchHistory = document.getElementById('global-search-history')?.checked ?? true;
+    const searchChannels = document.getElementById('global-search-channels')?.checked ?? true;
+    
+    const results = {
+      swipeFile: [],
+      scoreHistory: [],
+      trackedChannels: []
+    };
+    
+    // Search Swipe File
+    if (searchSwipe) {
+      const swipeFile = JSON.parse(localStorage.getItem('yta_swipefile') || '[]');
+      swipeFile.forEach((item, idx) => {
+        const titleMatch = item.title?.toLowerCase().includes(query);
+        const noteMatch = item.note?.toLowerCase().includes(query);
+        if (titleMatch || noteMatch) {
+          results.swipeFile.push({
+            ...item,
+            index: idx,
+            source: 'swipeFile',
+            matchType: titleMatch ? 'title' : 'note'
+          });
+        }
+      });
+    }
+    
+    // Search Score History
+    if (searchHistory) {
+      const history = JSON.parse(localStorage.getItem('yta_score_history') || '[]');
+      history.forEach((item, idx) => {
+        if (item.title?.toLowerCase().includes(query)) {
+          results.scoreHistory.push({
+            ...item,
+            index: idx,
+            source: 'scoreHistory'
+          });
+        }
+      });
+    }
+    
+    // Search Tracked Channels (recent titles)
+    if (searchChannels && this.trackedChannelTitles) {
+      this.trackedChannelTitles.forEach((item) => {
+        if (item.title?.toLowerCase().includes(query)) {
+          results.trackedChannels.push({
+            ...item,
+            source: 'trackedChannels'
+          });
+        }
+      });
+    }
+    
+    this.globalSearchResults = results;
+    this.globalSearchSelectedIndex = -1;
+    this.renderGlobalSearchResults(query, results);
+    
+    const totalResults = results.swipeFile.length + results.scoreHistory.length + results.trackedChannels.length;
+    this.updateGlobalSearchStats(totalResults, results);
+  }
+  
+  renderGlobalSearchPlaceholder() {
+    const container = document.getElementById('global-search-results');
+    if (!container) return;
+    
+    container.innerHTML = `
+      <div class="global-search-placeholder">
+        <div class="placeholder-icon">🔎</div>
+        <div class="placeholder-text">Type to search across all your titles</div>
+        <div class="placeholder-hint">Minimum 2 characters</div>
+      </div>
+    `;
+  }
+  
+  renderGlobalSearchResults(query, results) {
+    const container = document.getElementById('global-search-results');
+    if (!container) return;
+    
+    const totalResults = results.swipeFile.length + results.scoreHistory.length + results.trackedChannels.length;
+    
+    if (totalResults === 0) {
+      container.innerHTML = `
+        <div class="global-search-no-results">
+          <div class="no-results-icon">🤷</div>
+          <div class="no-results-text">No titles found matching "${this.escapeHtml(query)}"</div>
+          <div class="no-results-hint">Try different keywords or check filters</div>
+        </div>
+      `;
+      return;
+    }
+    
+    let html = '';
+    let globalIdx = 0;
+    
+    // Swipe File results
+    if (results.swipeFile.length > 0) {
+      html += this.renderSearchResultGroup('📚', 'Swipe File', results.swipeFile, query, globalIdx);
+      globalIdx += results.swipeFile.length;
+    }
+    
+    // Score History results
+    if (results.scoreHistory.length > 0) {
+      html += this.renderSearchResultGroup('📊', 'Score History', results.scoreHistory, query, globalIdx);
+      globalIdx += results.scoreHistory.length;
+    }
+    
+    // Tracked Channels results
+    if (results.trackedChannels.length > 0) {
+      html += this.renderSearchResultGroup('👀', 'Tracked Channels', results.trackedChannels, query, globalIdx);
+    }
+    
+    container.innerHTML = html;
+    
+    // Add click handlers
+    container.querySelectorAll('.search-result-item').forEach(item => {
+      item.addEventListener('click', () => {
+        const idx = parseInt(item.dataset.globalIndex);
+        this.globalSearchSelectedIndex = idx;
+        this.selectGlobalSearchResult();
+      });
+    });
+    
+    // Action button handlers
+    container.querySelectorAll('.search-result-actions button').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const action = btn.dataset.action;
+        const title = btn.dataset.title;
+        const source = btn.dataset.source;
+        
+        if (action === 'copy') {
+          navigator.clipboard.writeText(title);
+          this.toast('Copied to clipboard!', 'success');
+        } else if (action === 'save' && source !== 'swipeFile') {
+          this.addToSwipeFile(title);
+          this.toast('Saved to Swipe File!', 'success');
+        }
+      });
+    });
+  }
+  
+  renderSearchResultGroup(icon, name, items, query, startIndex) {
+    const maxShow = 10; // Limit per group
+    const displayItems = items.slice(0, maxShow);
+    
+    let html = `
+      <div class="search-result-group">
+        <div class="search-result-group-header">
+          <span class="search-result-group-icon">${icon}</span>
+          <span class="search-result-group-name">${name}</span>
+          <span class="search-result-group-count">${items.length} result${items.length !== 1 ? 's' : ''}</span>
+        </div>
+    `;
+    
+    displayItems.forEach((item, idx) => {
+      const globalIndex = startIndex + idx;
+      const score = item.score || item.lastScore;
+      const grade = score ? this.getGrade(score) : null;
+      const gradeClass = grade ? `grade-${grade.toLowerCase().replace('+', '-plus')}` : '';
+      
+      const highlightedTitle = this.highlightSearchMatch(item.title, query);
+      
+      const dateStr = item.timestamp || item.addedAt;
+      const dateFormatted = dateStr ? this.formatTimeAgo(new Date(dateStr)) : '';
+      
+      const showSaveBtn = item.source !== 'swipeFile';
+      
+      html += `
+        <div class="search-result-item" data-global-index="${globalIndex}" data-title="${this.escapeHtml(item.title)}" data-source="${item.source}">
+          <div class="search-result-title">${highlightedTitle}</div>
+          <div class="search-result-meta">
+            ${score ? `<span class="search-result-score ${gradeClass}">${score} ${grade || ''}</span>` : ''}
+            ${dateFormatted ? `<span class="search-result-date">${dateFormatted}</span>` : ''}
+          </div>
+          <div class="search-result-actions">
+            <button data-action="copy" data-title="${this.escapeHtml(item.title)}" title="Copy">📋</button>
+            ${showSaveBtn ? `<button data-action="save" data-title="${this.escapeHtml(item.title)}" data-source="${item.source}" title="Save to Swipe File">💾</button>` : ''}
+          </div>
+        </div>
+        ${item.note ? `<div class="search-result-note">💭 ${this.escapeHtml(item.note)}</div>` : ''}
+      `;
+    });
+    
+    if (items.length > maxShow) {
+      html += `<div class="search-result-more">...and ${items.length - maxShow} more</div>`;
+    }
+    
+    html += '</div>';
+    return html;
+  }
+  
+  highlightSearchMatch(text, query) {
+    if (!text || !query) return this.escapeHtml(text || '');
+    
+    const escapedText = this.escapeHtml(text);
+    const escapedQuery = this.escapeHtml(query);
+    const regex = new RegExp(`(${escapedQuery.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
+    
+    return escapedText.replace(regex, '<span class="highlight">$1</span>');
+  }
+  
+  navigateGlobalSearchResults(direction) {
+    const items = document.querySelectorAll('.search-result-item');
+    if (items.length === 0) return;
+    
+    // Clear previous selection
+    items.forEach(item => item.classList.remove('selected'));
+    
+    // Update index
+    this.globalSearchSelectedIndex += direction;
+    
+    // Wrap around
+    if (this.globalSearchSelectedIndex < 0) {
+      this.globalSearchSelectedIndex = items.length - 1;
+    } else if (this.globalSearchSelectedIndex >= items.length) {
+      this.globalSearchSelectedIndex = 0;
+    }
+    
+    // Highlight and scroll into view
+    const selected = items[this.globalSearchSelectedIndex];
+    if (selected) {
+      selected.classList.add('selected');
+      selected.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+  }
+  
+  selectGlobalSearchResult() {
+    const items = document.querySelectorAll('.search-result-item');
+    const selected = items[this.globalSearchSelectedIndex];
+    
+    if (!selected) {
+      // If nothing selected, select first result
+      if (items.length > 0) {
+        this.globalSearchSelectedIndex = 0;
+        const title = items[0].dataset.title;
+        this.useGlobalSearchResult(title);
+      }
+      return;
+    }
+    
+    const title = selected.dataset.title;
+    this.useGlobalSearchResult(title);
+  }
+  
+  useGlobalSearchResult(title) {
+    if (!title) return;
+    
+    // Set the title in the scorer input
+    const titleInput = document.getElementById('title-input');
+    if (titleInput) {
+      titleInput.value = title;
+    }
+    
+    // Switch to scorer tab
+    this.switchTab('scorer');
+    
+    // Close the modal
+    this.closeGlobalSearch();
+    
+    // Trigger score
+    setTimeout(() => this.scoreTitle(), 100);
+    
+    this.toast('Title loaded into Scorer!', 'success');
+  }
+  
+  updateGlobalSearchStats(count, results = null) {
+    const statsEl = document.getElementById('global-search-stats');
+    if (!statsEl) return;
+    
+    const countEl = statsEl.querySelector('.stats-count');
+    const sourcesEl = statsEl.querySelector('.stats-sources');
+    
+    if (countEl) {
+      countEl.textContent = `${count} result${count !== 1 ? 's' : ''}`;
+    }
+    
+    if (sourcesEl && results) {
+      const sources = [];
+      if (results.swipeFile.length) sources.push(`📚 ${results.swipeFile.length}`);
+      if (results.scoreHistory.length) sources.push(`📊 ${results.scoreHistory.length}`);
+      if (results.trackedChannels.length) sources.push(`👀 ${results.trackedChannels.length}`);
+      sourcesEl.textContent = sources.join(' • ');
+    } else if (sourcesEl) {
+      sourcesEl.textContent = '';
+    }
+  }
+  
+  // Load tracked channel titles for search (called when tracker loads)
+  loadTrackedChannelTitlesForSearch() {
+    this.trackedChannelTitles = [];
+    
+    // Use in-memory tracked channels if available, else fallback to localStorage
+    const channels = this.trackedChannels || JSON.parse(localStorage.getItem('yta_tracked_channels') || '[]');
+    
+    channels.forEach(channel => {
+      // Check videos array (primary source)
+      if (channel.videos && Array.isArray(channel.videos)) {
+        channel.videos.forEach(video => {
+          this.trackedChannelTitles.push({
+            title: video.title,
+            channelName: channel.title,
+            source: 'trackedChannels'
+          });
+        });
+      }
+      // Fallback to recentTitles if videos not present
+      else if (channel.recentTitles && Array.isArray(channel.recentTitles)) {
+        channel.recentTitles.forEach(item => {
+          this.trackedChannelTitles.push({
+            title: typeof item === 'string' ? item : item.title,
+            channelName: channel.title || channel.name,
+            source: 'trackedChannels'
+          });
+        });
+      }
+    });
   }
 
   populateInspirationFolderFilter() {
@@ -20109,6 +20525,9 @@ Scored with YouTube Title Analyzer`;
       
       // Update status bar
       this.updateStatusBar();
+      
+      // Load channel titles for global search
+      this.loadTrackedChannelTitlesForSearch();
 
     } catch (e) {
       console.error('Failed to load tracked channels:', e);

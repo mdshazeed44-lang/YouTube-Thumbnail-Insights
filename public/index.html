@@ -5642,6 +5642,7 @@
       </div>
       <div class="shortcuts-list">
         <div class="shortcut"><kbd>⌘/Ctrl</kbd>+<kbd>K</kbd> <span>Command Palette</span></div>
+        <div class="shortcut"><kbd>⌘/Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd> <span>Global Title Search</span></div>
         <div class="shortcut"><kbd>Ctrl</kbd>+<kbd>1</kbd> <span>Trending tab</span></div>
         <div class="shortcut"><kbd>Ctrl</kbd>+<kbd>2</kbd> <span>Analysis tab</span></div>
         <div class="shortcut"><kbd>Ctrl</kbd>+<kbd>3</kbd> <span>Scorer tab</span></div>
@@ -6465,6 +6466,62 @@
 
       <div class="inspiration-hint">
         <kbd>←</kbd> / <kbd>→</kbd> navigate • <kbd>Enter</kbd> use in Scorer • <kbd>Space</kbd> mark reviewed • <kbd>Esc</kbd> close
+      </div>
+    </div>
+  </div>
+
+  <!-- Global Title Search Modal -->
+  <div id="global-search-modal" class="modal hidden">
+    <div class="modal-content global-search-modal-content">
+      <div class="modal-header global-search-header">
+        <div class="global-search-title">
+          <span class="global-search-icon">🔍</span>
+          <h3>Global Title Search</h3>
+        </div>
+        <button class="modal-close" id="close-global-search">×</button>
+      </div>
+
+      <div class="global-search-input-wrapper">
+        <input 
+          type="text" 
+          id="global-search-input" 
+          placeholder="Search titles across Swipe File, Score History, and Tracked Channels..." 
+          autocomplete="off"
+          spellcheck="false"
+        >
+        <span class="global-search-shortcut-hint">⌘⇧G</span>
+      </div>
+
+      <div class="global-search-filters">
+        <label class="filter-checkbox">
+          <input type="checkbox" id="global-search-swipe" checked>
+          <span>📚 Swipe File</span>
+        </label>
+        <label class="filter-checkbox">
+          <input type="checkbox" id="global-search-history" checked>
+          <span>📊 Score History</span>
+        </label>
+        <label class="filter-checkbox">
+          <input type="checkbox" id="global-search-channels" checked>
+          <span>👀 Tracked Channels</span>
+        </label>
+      </div>
+
+      <div class="global-search-results" id="global-search-results">
+        <div class="global-search-placeholder">
+          <div class="placeholder-icon">🔎</div>
+          <div class="placeholder-text">Type to search across all your titles</div>
+          <div class="placeholder-hint">Minimum 2 characters</div>
+        </div>
+      </div>
+
+      <div class="global-search-stats" id="global-search-stats">
+        <span class="stats-count">0 results</span>
+        <span class="stats-sources"></span>
+      </div>
+
+      <div class="global-search-hint">
+        <kbd>↑</kbd> / <kbd>↓</kbd> navigate • <kbd>Enter</kbd> use in Scorer • <kbd>Esc</kbd> close
       </div>
     </div>
   </div>

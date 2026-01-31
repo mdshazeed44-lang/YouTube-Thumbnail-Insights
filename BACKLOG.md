@@ -623,6 +623,35 @@ Priority: MEDIUM — **DONE** — Helps users track their growth, identify patte
 
 ---
 
+## ✅ UX: Global Title Search (COMPLETED 2026-01-31)
+**Feature:** Unified search across all your title data — Swipe File, Score History, and Tracked Channels
+
+- ✅ New search modal accessible via ⌘⇧G keyboard shortcut
+- ✅ Command Palette integration (⌘K → "Global Title Search")
+- ✅ Added to keyboard shortcuts modal
+- ✅ Search across three data sources:
+  - ✅ Swipe File (titles + notes)
+  - ✅ Score History
+  - ✅ Tracked Channel videos
+- ✅ Filter checkboxes to include/exclude sources
+- ✅ Search highlights matching text in results
+- ✅ Results grouped by source with icons (📚 📊 👀)
+- ✅ Each result shows: title, score/grade, timestamp, quick actions
+- ✅ Quick actions: Copy to clipboard, Save to Swipe File (if not already saved)
+- ✅ Click any result to load it in Scorer for full analysis
+- ✅ Keyboard navigation: ↑/↓ to navigate, Enter to select, Esc to close
+- ✅ Stats bar shows result count breakdown by source
+- ✅ Minimum 2 characters to trigger search
+- ✅ Max 10 results per group to keep UI manageable
+- ✅ Debounced search input (200ms) for performance
+- ✅ Integrates with tracked channel data (loads when tracker loads)
+- ✅ Purple gradient styling matching app theme
+- ✅ Mobile responsive design (stacked layout, hidden keyboard hints on mobile)
+- ✅ Dark mode support
+Priority: MEDIUM — **DONE** — Find any title you've interacted with by searching once instead of checking each tab
+
+---
+
 ## Feature Ideas
 - ✅ Export titles to CSV
 - ✅ Dark/light mode toggle
