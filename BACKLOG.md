@@ -1,5 +1,21 @@
 # YouTube Title Analyzer - Backlog
 
+## ✅ Trending Velocity Analyzer (COMPLETED 2026-01-31)
+- ✅ Calculate views-per-hour growth rate for each trending video
+- ✅ Velocity tiers: Rocket (100K+/hr), Fast (50K+/hr), Growing (10K+/hr), Steady (<10K/hr)
+- ✅ Velocity badges on video cards with tier emoji and rate display
+- ✅ Hover tooltips showing exact velocity and video age in hours
+- ✅ "Sort by Velocity" option in sort dropdown
+- ✅ Velocity filter dropdown: Rockets, Fast, Growing, Fresh (<24h)
+- ✅ Stats bar shows average views/hr across trending videos
+- ✅ Visual highlighting for high-velocity video cards (colored left borders)
+- ✅ setVelocityFilter() method for programmatic access
+- ✅ Command Palette integration (⌘K → "Show Rockets", "Show Fast", "Sort by Velocity", etc.)
+- ✅ Integrates with existing text/pattern/age/outlier filters
+- ✅ Mobile responsive design
+- ✅ Dark mode support
+- Priority: HIGH — **DONE**
+
 ## ✅ Title Market Scout (COMPLETED 2026-01-31)
 - ✅ Search YouTube for videos with similar titles to analyze competitive landscape
 - ✅ Saturation meter (0-100) with visual slider showing market competition

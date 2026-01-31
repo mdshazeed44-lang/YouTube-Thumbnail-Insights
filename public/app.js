@@ -426,6 +426,13 @@ class TitleAnalyzer {
       { id: 'outlier-5x', name: 'Show 5x+ Channel Avg', desc: 'Filter to videos with 5x their channel avg views', icon: '💎', category: 'Outlier Scanner', action: () => { this.switchTab('trending'); this.setTrendingOutlierFilter('5x'); } },
       { id: 'outlier-10x', name: 'Show 10x+ Channel Avg', desc: 'Filter to mega outliers (10x+ channel avg)', icon: '🚀', category: 'Outlier Scanner', action: () => { this.switchTab('trending'); this.setTrendingOutlierFilter('10x'); } },
       { id: 'outlier-clear', name: 'Clear Outlier Scan', desc: 'Remove outlier badges and filter', icon: '✖️', category: 'Outlier Scanner', action: () => { this.switchTab('trending'); this.clearOutlierScan(); } },
+      // Velocity filter commands
+      { id: 'velocity-rocket', name: 'Show Rockets (100K+/hr)', desc: 'Filter to videos growing at 100K+ views/hour', icon: '🚀', category: 'Velocity Filter', action: () => { this.switchTab('trending'); this.setVelocityFilter('rocket'); } },
+      { id: 'velocity-fast', name: 'Show Fast (50K+/hr)', desc: 'Filter to videos growing at 50K+ views/hour', icon: '⚡', category: 'Velocity Filter', action: () => { this.switchTab('trending'); this.setVelocityFilter('fast'); } },
+      { id: 'velocity-growing', name: 'Show Growing (10K+/hr)', desc: 'Filter to videos growing at 10K+ views/hour', icon: '📈', category: 'Velocity Filter', action: () => { this.switchTab('trending'); this.setVelocityFilter('growing'); } },
+      { id: 'velocity-fresh', name: 'Show Fresh Videos', desc: 'Filter to videos less than 24 hours old', icon: '🆕', category: 'Velocity Filter', action: () => { this.switchTab('trending'); this.setVelocityFilter('fresh'); } },
+      { id: 'velocity-clear', name: 'Clear Velocity Filter', desc: 'Show all videos (remove velocity filter)', icon: '✖️', category: 'Velocity Filter', action: () => { this.switchTab('trending'); this.setVelocityFilter(''); } },
+      { id: 'sort-velocity', name: 'Sort by Velocity', desc: 'Sort trending videos by views per hour', icon: '🚀', category: 'Sorting', action: () => { this.switchTab('trending'); document.getElementById('sort-by').value = 'velocity'; this.sortAndRenderVideos(); this.toast('Sorted by velocity', 'info'); } },
       // Pattern Trends commands
       { id: 'pattern-trends', name: 'View Pattern Trends', desc: 'See which patterns are rising or fading over time', icon: '📈', category: 'Trending Analysis', action: () => { this.switchTab('trending'); this.scrollToPatternTrends(); } },
       { id: 'pattern-trends-clear', name: 'Clear Pattern History', desc: 'Delete saved pattern history data', icon: '🗑️', category: 'Trending Analysis', action: () => { this.clearPatternHistory(); } },
@@ -1253,9 +1260,10 @@ class TitleAnalyzer {
     const patternFilter = document.getElementById('pattern-filter')?.value || '';
     const ageFilter = document.getElementById('age-filter')?.value || '';
     const outlierFilter = document.getElementById('outlier-filter')?.value || '';
+    const velocityFilter = document.getElementById('velocity-filter')?.value || '';
     
     // If no filters, show all sorted
-    if (!textQuery.trim() && !patternFilter && !ageFilter && !outlierFilter) {
+    if (!textQuery.trim() && !patternFilter && !ageFilter && !outlierFilter && !velocityFilter) {
       this.sortAndRenderVideos();
       return;
     }
@@ -1313,11 +1321,39 @@ class TitleAnalyzer {
       });
     }
     
+    // Apply velocity filter
+    if (velocityFilter) {
+      const now = Date.now();
+      
+      if (velocityFilter === 'fresh') {
+        // Fresh = less than 24h old
+        filtered = filtered.filter(v => {
+          if (!v.publishedAt) return false;
+          const publishTime = new Date(v.publishedAt).getTime();
+          return (now - publishTime) <= 24 * 60 * 60 * 1000;
+        });
+      } else {
+        // Filter by velocity tier
+        const minVelocity = {
+          'rocket': 100000,
+          'fast': 50000,
+          'growing': 10000
+        };
+        const threshold = minVelocity[velocityFilter];
+        if (threshold) {
+          filtered = filtered.filter(v => {
+            const velocity = this.calculateVelocity(v);
+            return velocity !== null && velocity >= threshold;
+          });
+        }
+      }
+    }
+    
     this.renderVideos(filtered);
     
     // Update count display
     const countEl = document.getElementById('video-count');
-    if (countEl && (textQuery.trim() || patternFilter || ageFilter || outlierFilter)) {
+    if (countEl && (textQuery.trim() || patternFilter || ageFilter || outlierFilter || velocityFilter)) {
       countEl.textContent = `${filtered.length} / ${this.videos.length}`;
     }
   }
@@ -1714,6 +1750,7 @@ class TitleAnalyzer {
     document.getElementById('pattern-filter').addEventListener('change', () => this.filterVideos());
     document.getElementById('age-filter').addEventListener('change', () => this.filterVideos());
     document.getElementById('outlier-filter').addEventListener('change', () => this.filterVideos());
+    document.getElementById('velocity-filter').addEventListener('change', () => this.filterVideos());
 
     // Outlier scanner
     document.getElementById('scan-outliers').addEventListener('click', () => this.scanTrendingOutliers());
@@ -2006,6 +2043,10 @@ class TitleAnalyzer {
           const engA = a.viewCount ? (a.likeCount / a.viewCount) : 0;
           const engB = b.viewCount ? (b.likeCount / b.viewCount) : 0;
           return engB - engA;
+        case 'velocity':
+          const velA = this.calculateVelocity(a) || 0;
+          const velB = this.calculateVelocity(b) || 0;
+          return velB - velA;
         default: return b.viewCount - a.viewCount;
       }
     });
@@ -2038,10 +2079,14 @@ class TitleAnalyzer {
       // Get outlier badge if scan has been run
       const outlierBadge = this.getOutlierBadge(video.id);
       const outlierClass = outlierBadge.class;
+      
+      // Get velocity badge
+      const velocityBadge = this.getVelocityBadge(video);
+      const velocityClass = velocityBadge.class;
 
       const isFavorite = this.isFavorite(video.title);
       return `
-        <div class="video-card fade-in ${isBest ? 'best-title' : ''} ${outlierClass}" style="animation-delay: ${i * 0.05}s">
+        <div class="video-card fade-in ${isBest ? 'best-title' : ''} ${outlierClass} ${velocityClass}" style="animation-delay: ${i * 0.05}s">
           <img class="video-thumbnail" 
                src="${video.thumbnail}" 
                alt="${this.escapeHtml(video.title)}"
@@ -2052,6 +2097,7 @@ class TitleAnalyzer {
                 <a href="https://youtube.com/watch?v=${video.id}" target="_blank" rel="noopener">
                   ${this.escapeHtml(video.title)}
                 </a>
+                ${velocityBadge.html}
                 ${outlierBadge.html}
                 <button class="btn-copy" data-title="${this.escapeHtml(video.title)}" title="Copy title">📋</button>
                 <button class="btn-copy-variations" data-title="${this.escapeHtml(video.title)}" title="Copy with A/B variations">📋+</button>
@@ -2406,6 +2452,17 @@ class TitleAnalyzer {
       this.videos.reduce((sum, v) => sum + v.title.length, 0) / count
     );
     document.getElementById('avg-title-length').textContent = avgLength;
+    
+    // Average velocity (views per hour)
+    const velocities = this.videos
+      .map(v => this.calculateVelocity(v))
+      .filter(v => v !== null);
+    if (velocities.length > 0) {
+      const avgVelocity = Math.round(velocities.reduce((sum, v) => sum + v, 0) / velocities.length);
+      document.getElementById('avg-velocity').textContent = this.formatNumber(avgVelocity);
+    } else {
+      document.getElementById('avg-velocity').textContent = '-';
+    }
     
     // Emoji percentage
     const emojiRegex = /[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/u;
@@ -14917,6 +14974,78 @@ Scored with YouTube Title Analyzer`;
       html: `<span class="outlier-badge ${od.tier}" data-tooltip="${tooltip}" title="${tooltip}">${tierEmoji[od.tier]} ${od.multiplier}x</span>`,
       class: `outlier-${od.tier}`
     };
+  }
+
+  // Calculate velocity (views per hour) for a video
+  calculateVelocity(video) {
+    if (!video.viewCount || !video.publishedAt) return null;
+    
+    const publishTime = new Date(video.publishedAt).getTime();
+    const now = Date.now();
+    const hoursOld = (now - publishTime) / (1000 * 60 * 60);
+    
+    // Minimum 1 hour old to avoid division issues
+    if (hoursOld < 1) return video.viewCount; // Treat as views/hour
+    
+    return Math.round(video.viewCount / hoursOld);
+  }
+
+  // Get velocity tier for a video
+  getVelocityTier(velocity) {
+    if (velocity === null) return null;
+    if (velocity >= 100000) return 'rocket';     // 100K+ views/hr
+    if (velocity >= 50000) return 'fast';        // 50K+ views/hr
+    if (velocity >= 10000) return 'growing';     // 10K+ views/hr
+    return 'steady';                              // Below 10K/hr
+  }
+
+  // Get velocity badge HTML for a video
+  getVelocityBadge(video) {
+    const velocity = this.calculateVelocity(video);
+    if (velocity === null) return { html: '', class: '' };
+    
+    const tier = this.getVelocityTier(velocity);
+    if (tier === 'steady') return { html: '', class: '' }; // Don't show badge for steady
+    
+    const tierEmoji = {
+      rocket: '🚀',
+      fast: '⚡',
+      growing: '📈'
+    };
+
+    const tierLabel = {
+      rocket: 'Rocket',
+      fast: 'Fast',
+      growing: 'Growing'
+    };
+
+    const hoursOld = video.publishedAt ? Math.round((Date.now() - new Date(video.publishedAt).getTime()) / (1000 * 60 * 60)) : null;
+    const tooltip = `${this.formatNumber(velocity)} views/hr • ${hoursOld ? hoursOld + 'h old' : 'Unknown age'}`;
+
+    return {
+      html: `<span class="velocity-badge ${tier}" data-tooltip="${tooltip}" title="${tooltip}">${tierEmoji[tier]} ${this.formatNumber(velocity)}/hr</span>`,
+      class: `velocity-${tier}`
+    };
+  }
+
+  // Set velocity filter programmatically (from Command Palette)
+  setVelocityFilter(velocityValue) {
+    const select = document.getElementById('velocity-filter');
+    if (select) {
+      select.value = velocityValue;
+      this.filterVideos();
+      if (velocityValue) {
+        const labels = { 
+          'rocket': 'Rockets (100K+/hr)', 
+          'fast': 'Fast (50K+/hr)', 
+          'growing': 'Growing (10K+/hr)',
+          'fresh': 'Fresh (<24h old)'
+        };
+        this.toast(`Showing ${labels[velocityValue] || velocityValue} videos`, 'info');
+      } else {
+        this.toast('Velocity filter cleared', 'info');
+      }
+    }
   }
 
   async analyzeChannelTitles() {

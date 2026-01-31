@@ -65,6 +65,7 @@
             <label for="sort-by">Sort By</label>
             <select id="sort-by">
               <option value="views">Views</option>
+              <option value="velocity">🚀 Velocity (views/hr)</option>
               <option value="engagement">Engagement</option>
               <option value="title-length">Title Length</option>
               <option value="title-short">Shortest First</option>
@@ -140,6 +141,13 @@
             <option value="5x">💎 5x+ Channel Avg</option>
             <option value="10x">🚀 10x+ Channel Avg</option>
           </select>
+          <select id="velocity-filter" class="velocity-filter" title="Filter by growth velocity">
+            <option value="">⏱️ All Velocity</option>
+            <option value="rocket">🚀 Rockets (100K+/hr)</option>
+            <option value="fast">⚡ Fast (50K+/hr)</option>
+            <option value="growing">📈 Growing (10K+/hr)</option>
+            <option value="fresh">🆕 Fresh (&lt;24h old)</option>
+          </select>
           <button id="analyze-trending" class="btn secondary" title="Analyze these titles">📊 Analyze</button>
           <button id="copy-all-titles" class="btn secondary" title="Copy all titles to clipboard">📋 Copy All</button>
           <button id="export-csv" class="btn secondary" title="Export titles to CSV">📥 CSV</button>
@@ -156,6 +164,10 @@
           <div class="stat">
             <span class="stat-value" id="avg-title-length">0</span>
             <span class="stat-label">Avg Title Length</span>
+          </div>
+          <div class="stat">
+            <span class="stat-value" id="avg-velocity">0</span>
+            <span class="stat-label">Avg Views/Hr</span>
           </div>
           <div class="stat">
             <span class="stat-value" id="emoji-count">0%</span>

@@ -24293,6 +24293,156 @@ select:focus {
 }
 
 /* ======================================
+   VELOCITY ANALYZER - Views per hour tracking
+   ====================================== */
+
+/* Velocity Filter Dropdown */
+.velocity-filter {
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  color: var(--text-primary);
+  padding: 0.5rem;
+  border-radius: 6px;
+  font-size: 0.85rem;
+}
+
+.velocity-filter.active {
+  border-color: #10b981;
+  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.2);
+}
+
+/* Velocity Badge on Video Cards */
+.velocity-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  margin-left: 0.5rem;
+  position: relative;
+}
+
+.velocity-badge.rocket {
+  background: linear-gradient(135deg, #10b981 0%, #34d399 100%);
+  color: white;
+  animation: rocket-glow 1.5s ease-in-out infinite;
+}
+
+.velocity-badge.fast {
+  background: linear-gradient(135deg, #3b82f6 0%, #60a5fa 100%);
+  color: white;
+}
+
+.velocity-badge.growing {
+  background: linear-gradient(135deg, #8b5cf6 0%, #a78bfa 100%);
+  color: white;
+}
+
+.velocity-badge.steady {
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+  border: 1px solid var(--border);
+}
+
+@keyframes rocket-glow {
+  0%, 100% { box-shadow: 0 0 5px rgba(16, 185, 129, 0.5); transform: scale(1); }
+  50% { box-shadow: 0 0 15px rgba(16, 185, 129, 0.8); transform: scale(1.02); }
+}
+
+/* Velocity tooltip on hover */
+.velocity-badge[data-tooltip]:hover::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  padding: 0.35rem 0.5rem;
+  border-radius: 4px;
+  font-size: 0.7rem;
+  font-weight: normal;
+  white-space: nowrap;
+  z-index: 100;
+  margin-bottom: 0.25rem;
+  color: var(--text-primary);
+}
+
+/* Video card with velocity highlighting */
+.video-card.velocity-rocket {
+  border-left: 3px solid #10b981;
+  background: linear-gradient(90deg, rgba(16, 185, 129, 0.08) 0%, transparent 20%);
+}
+
+.video-card.velocity-fast {
+  border-left: 3px solid #60a5fa;
+  background: linear-gradient(90deg, rgba(96, 165, 250, 0.06) 0%, transparent 20%);
+}
+
+.video-card.velocity-growing {
+  border-left: 3px solid #a78bfa;
+  background: linear-gradient(90deg, rgba(167, 139, 250, 0.05) 0%, transparent 20%);
+}
+
+/* Velocity stats summary */
+.velocity-stats-banner {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.1) 0%, rgba(52, 211, 153, 0.1) 100%);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+  border-radius: 10px;
+  padding: 0.75rem 1rem;
+  margin-bottom: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.velocity-stats-title {
+  font-weight: 600;
+  font-size: 0.95rem;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.velocity-stat-item {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.85rem;
+}
+
+.velocity-stat-item .count {
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.velocity-stat-item .label {
+  color: var(--text-secondary);
+}
+
+.velocity-stat-item.rocket .count { color: #10b981; }
+.velocity-stat-item.fast .count { color: #3b82f6; }
+.velocity-stat-item.growing .count { color: #8b5cf6; }
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .velocity-badge {
+    font-size: 0.6rem;
+    padding: 0.15rem 0.35rem;
+  }
+  
+  .velocity-stats-banner {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+  }
+}
+
+/* ======================================
    DÉJÀ VU DETECTOR - Similar title detection
    ====================================== */
 
