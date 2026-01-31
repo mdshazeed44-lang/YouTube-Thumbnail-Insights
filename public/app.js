@@ -13,6 +13,8 @@ class TitleAnalyzer {
     this.redoStack = [];
     this.undoDebounceTimer = null;
     this.lastUndoState = '';
+    // Draft persistence
+    this.draftDebounceTimer = null;
     this.init();
   }
 
@@ -26,6 +28,7 @@ class TitleAnalyzer {
     this.setupYouTubePreview();
     this.setupUndoRedo();
     this.setupVideoLookup();
+    this.restoreTitleDraft();
     await this.checkApiStatus();
     await this.loadRegions();
     await this.loadCategories();
@@ -395,6 +398,7 @@ class TitleAnalyzer {
       { id: 'tool-quota', name: 'Check API Quota', desc: 'View YouTube API usage', icon: '📊', category: 'Quick Tools', action: () => this.showQuotaDetails?.() || this.toast('Quota info in header', 'info') },
       { id: 'tool-undo', name: 'Undo Title Edit', desc: 'Revert to previous title version', icon: '↶', category: 'Quick Tools', shortcut: ['⌘', 'Z'], action: () => { this.switchTab('scorer'); this.undoTitleInput(); } },
       { id: 'tool-redo', name: 'Redo Title Edit', desc: 'Restore undone title version', icon: '↷', category: 'Quick Tools', shortcut: ['⌘', '⇧', 'Z'], action: () => { this.switchTab('scorer'); this.redoTitleInput(); } },
+      { id: 'tool-clear-draft', name: 'Clear Title Draft', desc: 'Clear the saved title draft', icon: '🗑️', category: 'Quick Tools', action: () => { this.switchTab('scorer'); const input = document.getElementById('title-input'); if (input) { input.value = ''; input.dispatchEvent(new Event('input')); } this.clearTitleDraft(); this.toast('Draft cleared', 'info'); } },
       
       // Swipe File
       { id: 'swipe-new-folder', name: 'Create Swipe Folder', desc: 'Create a new folder in Swipe File', icon: '📁', category: 'Swipe File', action: () => { this.switchTab('swipefile'); document.getElementById('create-folder-btn')?.click(); } },
@@ -1374,6 +1378,9 @@ class TitleAnalyzer {
       
       // Update word swap display
       this.updateWordSwapDisplay(titleInput.value);
+      
+      // Save draft (debounced)
+      this.saveTitleDraft(titleInput.value);
     });
     
     // Enter to score
@@ -10676,6 +10683,138 @@ Scored with YouTube Title Analyzer`;
         ? `Redo (${this.redoStack.length} available)` 
         : 'Nothing to redo';
     }
+  }
+
+  // ============================================
+  // TITLE DRAFT PERSISTENCE
+  // Saves working title to localStorage so it persists
+  // across refreshes, tab switches, and sessions
+  // ============================================
+
+  saveTitleDraft(title) {
+    // Clear any existing debounce timer
+    if (this.draftDebounceTimer) {
+      clearTimeout(this.draftDebounceTimer);
+    }
+    
+    // Debounce to avoid excessive writes
+    this.draftDebounceTimer = setTimeout(() => {
+      try {
+        if (title && title.trim()) {
+          localStorage.setItem('yta_title_draft', JSON.stringify({
+            title: title,
+            savedAt: Date.now()
+          }));
+          this.updateDraftIndicator(true);
+        } else {
+          // Clear draft if title is empty
+          localStorage.removeItem('yta_title_draft');
+          this.updateDraftIndicator(false);
+        }
+      } catch (e) {
+        console.warn('Failed to save title draft:', e);
+      }
+    }, 500);
+  }
+
+  restoreTitleDraft() {
+    try {
+      const saved = localStorage.getItem('yta_title_draft');
+      if (!saved) return;
+      
+      const data = JSON.parse(saved);
+      if (!data.title) return;
+      
+      const input = document.getElementById('title-input');
+      if (!input) return;
+      
+      // Check if draft is older than 7 days - if so, clear it
+      const maxAge = 7 * 24 * 60 * 60 * 1000; // 7 days
+      if (Date.now() - data.savedAt > maxAge) {
+        localStorage.removeItem('yta_title_draft');
+        return;
+      }
+      
+      // Restore the draft
+      input.value = data.title;
+      
+      // Update character count
+      const charCount = document.getElementById('char-count');
+      if (charCount) charCount.textContent = data.title.length;
+      
+      // Update visual indicators
+      this.updateTitleHealth(data.title);
+      this.updateYouTubePreview(data.title);
+      this.updateWordSwapDisplay(data.title);
+      this.updateDraftIndicator(true);
+      
+      // Calculate how long ago it was saved
+      const savedAgo = this.formatTimeAgo(data.savedAt);
+      this.toast(`Draft restored from ${savedAgo}`, 'info');
+      
+      // Initialize undo state with the restored draft
+      this.lastUndoState = data.title;
+    } catch (e) {
+      console.warn('Failed to restore title draft:', e);
+      localStorage.removeItem('yta_title_draft');
+    }
+  }
+
+  clearTitleDraft() {
+    try {
+      localStorage.removeItem('yta_title_draft');
+      this.updateDraftIndicator(false);
+    } catch (e) {
+      console.warn('Failed to clear title draft:', e);
+    }
+  }
+
+  updateDraftIndicator(hasDraft) {
+    // Update the draft indicator in the UI
+    let indicator = document.getElementById('draft-indicator');
+    
+    if (!indicator) {
+      // Create the indicator if it doesn't exist
+      const inputWrapper = document.querySelector('.title-input-wrapper');
+      if (!inputWrapper) return;
+      
+      indicator = document.createElement('div');
+      indicator.id = 'draft-indicator';
+      indicator.className = 'draft-indicator';
+      indicator.innerHTML = `
+        <span class="draft-badge">💾 Draft saved</span>
+        <button class="draft-clear-btn" title="Clear saved draft">✕</button>
+      `;
+      inputWrapper.appendChild(indicator);
+      
+      // Add clear button handler
+      indicator.querySelector('.draft-clear-btn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        const input = document.getElementById('title-input');
+        if (input) {
+          input.value = '';
+          input.dispatchEvent(new Event('input'));
+        }
+        this.clearTitleDraft();
+        this.toast('Draft cleared', 'info');
+      });
+    }
+    
+    if (hasDraft) {
+      indicator.classList.add('visible');
+    } else {
+      indicator.classList.remove('visible');
+    }
+  }
+
+  formatTimeAgo(timestamp) {
+    const seconds = Math.floor((Date.now() - timestamp) / 1000);
+    
+    if (seconds < 60) return 'just now';
+    if (seconds < 3600) return `${Math.floor(seconds / 60)} min ago`;
+    if (seconds < 86400) return `${Math.floor(seconds / 3600)} hours ago`;
+    if (seconds < 604800) return `${Math.floor(seconds / 86400)} days ago`;
+    return 'over a week ago';
   }
 
   // Clear undo history (called when loading a title from elsewhere)

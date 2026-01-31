@@ -19182,3 +19182,84 @@ select:focus {
     min-height: 60px;
   }
 }
+
+/* ============================================
+   TITLE DRAFT PERSISTENCE INDICATOR
+   ============================================ */
+
+.draft-indicator {
+  position: absolute;
+  top: -30px;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.2s ease, visibility 0.2s ease, transform 0.2s ease;
+  transform: translateY(4px);
+}
+
+.draft-indicator.visible {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
+.draft-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.25rem 0.6rem;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.draft-clear-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--bg-secondary);
+  color: var(--text-muted);
+  font-size: 0.7rem;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.draft-clear-btn:hover {
+  background: var(--accent);
+  color: white;
+  transform: scale(1.1);
+}
+
+/* Ensure title-input-wrapper is positioned for the indicator */
+.title-input-wrapper {
+  position: relative;
+}
+
+/* Mobile adjustments */
+@media (max-width: 640px) {
+  .draft-indicator {
+    top: -26px;
+    right: 0;
+  }
+  
+  .draft-badge {
+    font-size: 0.7rem;
+    padding: 0.2rem 0.5rem;
+  }
+  
+  .draft-clear-btn {
+    width: 18px;
+    height: 18px;
+  }
+}
