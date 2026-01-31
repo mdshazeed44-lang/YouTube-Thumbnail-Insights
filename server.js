@@ -8821,10 +8821,16 @@ function generateWizardTitles(topic, contentType, style) {
     verbTopic = verbTopic.replace(prefix, '');
   }
   
+  // Detect if topic already ends with -ing (gerund form like "video editing", "cooking")
+  const wordsLower = cleanedTopic.toLowerCase().split(/\s+/);
+  const lastWord = wordsLower[wordsLower.length - 1];
+  const isAlreadyGerund = lastWord.endsWith('ing') && lastWord.length > 4;
+  
   // Convert verb phrases to noun form for some templates
   // "edit videos" → "Video Editing"
   // "cook pasta" → "Cooking Pasta"
   let nounTopic = cleanedTopic;
+  let verbForm = cleanedTopic; // For "how to X" templates - needs verb infinitive
   
   // Common verb-to-noun conversions
   const verbConversions = {
@@ -8849,18 +8855,71 @@ function generateWizardTitles(topic, contentType, style) {
     'install': 'Installing'
   };
   
-  // Try to convert verb forms
+  // Gerund to verb conversions (reverse)
+  const gerundToVerb = {
+    'editing': 'Edit',
+    'cooking': 'Cook',
+    'playing': 'Play',
+    'making': 'Make',
+    'building': 'Build',
+    'creating': 'Create',
+    'learning': 'Learn',
+    'using': 'Use',
+    'starting': 'Start',
+    'growing': 'Grow',
+    'getting': 'Get',
+    'losing': 'Lose',
+    'saving': 'Save',
+    'investing': 'Invest',
+    'trading': 'Trade',
+    'fixing': 'Fix',
+    'installing': 'Install',
+    'drawing': 'Draw',
+    'painting': 'Paint',
+    'writing': 'Write',
+    'coding': 'Code',
+    'programming': 'Program',
+    'designing': 'Design',
+    'streaming': 'Stream',
+    'gaming': 'Game',
+    'filming': 'Film',
+    'recording': 'Record',
+    'singing': 'Sing',
+    'dancing': 'Dance',
+    'running': 'Run',
+    'walking': 'Walk',
+    'swimming': 'Swim',
+    'training': 'Train',
+    'working': 'Work'
+  };
+  
+  // Try to convert verb forms to noun forms
   const words = cleanedTopic.toLowerCase().split(/\s+/);
   if (words.length >= 2) {
     const firstWord = words[0];
     if (verbConversions[firstWord]) {
       // Convert "edit videos" to "Video Editing"
       const restOfWords = words.slice(1).map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
-      nounTopic = restOfWords.replace(/s$/i, '') + ' ' + verbConversions[firstWord];  // Remove trailing 's' from noun
+      nounTopic = restOfWords.replace(/s$/i, '') + ' ' + verbConversions[firstWord];
     }
   } else if (words.length === 1 && verbConversions[words[0]]) {
     // Single word verb like "cook" → "Cooking"
     nounTopic = verbConversions[words[0]];
+  }
+  
+  // If topic is already gerund form, create a verb form for "how to X" templates
+  if (isAlreadyGerund) {
+    // "video editing" → "edit videos" for verb contexts
+    if (gerundToVerb[lastWord]) {
+      if (wordsLower.length === 1) {
+        // Just "cooking" → "Cook"
+        verbForm = gerundToVerb[lastWord].toLowerCase();
+      } else {
+        // "video editing" → "edit videos"
+        const prefix = wordsLower.slice(0, -1).join(' ');
+        verbForm = gerundToVerb[lastWord].toLowerCase() + ' ' + prefix;
+      }
+    }
   }
   
   // Title case function for proper capitalization
@@ -8878,14 +8937,16 @@ function generateWizardTitles(topic, contentType, style) {
   const Topic = toTitleCase(cleanedTopic);
   // Noun form for some templates
   const NounTopic = toTitleCase(nounTopic);
+  // Verb form for "how to X" and "learn to X" templates
+  const VerbTopic = toTitleCase(verbForm);
   
   // Content type specific templates
-  // Use NounTopic for noun-based templates, Topic for verb-based templates
+  // Use NounTopic for noun-based templates, VerbTopic for verb-based templates ("how to", "learn to")
   const templates = {
     tutorial: [
-      { template: `How to ${Topic} (Complete Beginner's Guide)`, pattern: 'How-To', energy: 30 },
+      { template: isAlreadyGerund ? `How to ${VerbTopic} (Complete Beginner's Guide)` : `How to ${Topic} (Complete Beginner's Guide)`, pattern: 'How-To', energy: 30 },
       { template: `${NounTopic} Tutorial for Beginners [${currentYear}]`, pattern: 'Tutorial', energy: 20 },
-      { template: `Learn to ${Topic} in 10 Minutes`, pattern: 'How-To', energy: 40 },
+      { template: isAlreadyGerund ? `Learn ${NounTopic} in 10 Minutes` : `Learn to ${Topic} in 10 Minutes`, pattern: 'How-To', energy: 40 },
       { template: `The Ultimate ${NounTopic} Guide`, pattern: 'Comprehensive', energy: 35 },
       { template: `Master ${NounTopic} Step by Step`, pattern: 'Tutorial', energy: 30 },
       { template: `${NounTopic}: Everything You Need to Know`, pattern: 'Comprehensive', energy: 25 },

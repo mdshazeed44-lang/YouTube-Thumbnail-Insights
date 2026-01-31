@@ -36386,6 +36386,22 @@ https://github.com/youtube-title-analyzer
       }
     } catch {}
     
+    // Offer Title Wizard for beginners or when few actions
+    if (actions.length < 2) {
+      actions.push({
+        icon: '🧙',
+        title: 'Use Title Wizard',
+        desc: 'Guided help to create great titles',
+        action: () => {
+          if (window.openTitleWizard) {
+            window.openTitleWizard();
+          } else {
+            window.app?.switchTab('scorer');
+          }
+        }
+      });
+    }
+    
     // Always offer browsing trending
     if (actions.length < 3) {
       actions.push({
