@@ -785,6 +785,9 @@ class TitleAnalyzer {
       { id: 'swipe-bulk-delete', name: 'Delete Selected Titles', desc: 'Remove all selected titles from Swipe File', icon: '🗑️', category: 'Swipe File', action: () => { if (this.bulkSelectMode && this.selectedSwipeItems.size > 0) this.bulkDeleteSelected(); else this.toast('Select titles first (☑️ Select)', 'error'); } },
       { id: 'swipe-bulk-copy', name: 'Copy Selected Titles', desc: 'Copy all selected titles to clipboard', icon: '📋', category: 'Swipe File', action: () => { if (this.bulkSelectMode && this.selectedSwipeItems.size > 0) this.bulkCopySelected(); else this.toast('Select titles first (☑️ Select)', 'error'); } },
       { id: 'swipe-bulk-export', name: 'Export Selected Titles', desc: 'Export selected titles as markdown file', icon: '📥', category: 'Swipe File', action: () => { if (this.bulkSelectMode && this.selectedSwipeItems.size > 0) this.bulkExportSelected(); else this.toast('Select titles first (☑️ Select)', 'error'); } },
+      { id: 'swipe-inspire', name: 'Random Inspiration', desc: 'Get a random title from your Swipe File for inspiration', icon: '🎲', category: 'Swipe File', action: () => { this.switchTab('swipefile'); this.openInspirationModal(); } },
+      { id: 'swipe-review', name: 'Review Swipe File', desc: 'Systematically review your saved title collection', icon: '📖', category: 'Swipe File', action: () => { this.switchTab('swipefile'); this.openInspirationModal(); } },
+      { id: 'swipe-reset-review', name: 'Reset Review Progress', desc: 'Clear all review progress and start fresh', icon: '🔄', category: 'Swipe File', action: () => { this.resetInspirationProgress(); this.toast('Review progress reset!', 'success'); } },
       
       // Backup & Restore
       { id: 'backup-open', name: 'Backup & Restore', desc: 'Export or import all your data', icon: '💾', category: 'Data', action: () => this.showBackupModal() },
@@ -2478,6 +2481,10 @@ class TitleAnalyzer {
     document.getElementById('export-swipefile').addEventListener('click', () => this.exportSwipeFile());
     document.getElementById('clear-swipefile').addEventListener('click', () => this.clearSwipeFile());
     this.setupSwipeFile();
+    
+    // Random Inspiration Mode
+    document.getElementById('inspire-me-btn')?.addEventListener('click', () => this.openInspirationModal());
+    this.setupInspirationModal();
 
     // Title evolution tracker
     document.getElementById('clear-evolution').addEventListener('click', () => this.clearTitleEvolution());
@@ -10074,6 +10081,422 @@ class TitleAnalyzer {
     });
   }
 
+  // ============================================
+  // RANDOM INSPIRATION MODE
+  // ============================================
+
+  setupInspirationModal() {
+    // Load review progress from localStorage
+    this.inspirationReviewed = new Set(JSON.parse(localStorage.getItem('yta_inspiration_reviewed') || '[]'));
+    this.inspirationCurrentIndex = 0;
+    this.inspirationFilteredTitles = [];
+
+    // Modal controls
+    document.getElementById('inspiration-close')?.addEventListener('click', () => this.closeInspirationModal());
+    document.getElementById('inspiration-prev')?.addEventListener('click', () => this.showPrevInspiration());
+    document.getElementById('inspiration-next')?.addEventListener('click', () => this.showNextInspiration());
+    document.getElementById('inspiration-mark-reviewed')?.addEventListener('click', () => this.markInspirationReviewed());
+    document.getElementById('inspiration-use')?.addEventListener('click', () => this.useInspirationInScorer());
+    document.getElementById('inspiration-copy')?.addEventListener('click', () => this.copyInspirationTitle());
+    document.getElementById('inspiration-add-note')?.addEventListener('click', () => this.addInspirationNote());
+    document.getElementById('inspiration-reset-progress')?.addEventListener('click', () => this.resetInspirationProgress());
+
+    // Filter changes
+    document.getElementById('inspiration-folder-filter')?.addEventListener('change', () => this.updateInspirationFilter());
+    document.getElementById('inspiration-pattern-filter')?.addEventListener('change', () => this.updateInspirationFilter());
+    document.getElementById('inspiration-unreviewed-only')?.addEventListener('change', () => this.updateInspirationFilter());
+
+    // Keyboard navigation
+    document.addEventListener('keydown', (e) => {
+      const modal = document.getElementById('inspiration-modal');
+      if (!modal || modal.classList.contains('hidden')) return;
+
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        this.closeInspirationModal();
+      } else if (e.key === 'ArrowRight' || e.key === 'Right') {
+        e.preventDefault();
+        this.showNextInspiration();
+      } else if (e.key === 'ArrowLeft' || e.key === 'Left') {
+        e.preventDefault();
+        this.showPrevInspiration();
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        this.useInspirationInScorer();
+      } else if (e.key === ' ') {
+        e.preventDefault();
+        this.markInspirationReviewed();
+      }
+    });
+  }
+
+  openInspirationModal() {
+    this.loadFavorites();
+    if (!this.favorites || this.favorites.length === 0) {
+      this.toast('Save some titles first! ⭐ Star titles from Trending to add them.', 'info');
+      return;
+    }
+
+    const modal = document.getElementById('inspiration-modal');
+    if (!modal) return;
+
+    // Populate folder filter
+    this.populateInspirationFolderFilter();
+
+    // Apply filters and get matching titles
+    this.updateInspirationFilter();
+
+    // Show modal
+    modal.classList.remove('hidden');
+
+    // Track achievement
+    this.trackAchievement('inspiration_opened');
+  }
+
+  closeInspirationModal() {
+    const modal = document.getElementById('inspiration-modal');
+    if (modal) modal.classList.add('hidden');
+  }
+
+  populateInspirationFolderFilter() {
+    const select = document.getElementById('inspiration-folder-filter');
+    if (!select) return;
+
+    // Get unique folders
+    const folders = new Set(['all']);
+    this.favorites.forEach(f => {
+      if (f.folder) folders.add(f.folder);
+    });
+    folders.add('uncategorized');
+
+    select.innerHTML = '<option value="all">📁 All Folders</option>';
+    folders.forEach(folder => {
+      if (folder === 'all') return;
+      const option = document.createElement('option');
+      option.value = folder;
+      option.textContent = folder === 'uncategorized' ? '📂 Uncategorized' : `📁 ${folder}`;
+      select.appendChild(option);
+    });
+  }
+
+  updateInspirationFilter() {
+    const folderFilter = document.getElementById('inspiration-folder-filter')?.value || 'all';
+    const patternFilter = document.getElementById('inspiration-pattern-filter')?.value || 'all';
+    const unreviewedOnly = document.getElementById('inspiration-unreviewed-only')?.checked || false;
+
+    // Filter titles based on criteria
+    this.inspirationFilteredTitles = this.favorites.filter(item => {
+      // Folder filter
+      if (folderFilter !== 'all') {
+        const itemFolder = item.folder || 'uncategorized';
+        if (itemFolder !== folderFilter) return false;
+      }
+
+      // Pattern filter
+      if (patternFilter !== 'all') {
+        const patterns = this.detectPatternsForTitle(item.title);
+        if (!patterns.includes(patternFilter)) return false;
+      }
+
+      // Unreviewed only
+      if (unreviewedOnly) {
+        const itemKey = this.getInspirationKey(item);
+        if (this.inspirationReviewed.has(itemKey)) return false;
+      }
+
+      return true;
+    });
+
+    // Reset index
+    this.inspirationCurrentIndex = 0;
+
+    // Update progress display
+    this.updateInspirationProgress();
+
+    // Show current title
+    this.showCurrentInspiration();
+  }
+
+  detectPatternsForTitle(title) {
+    const patterns = [];
+    const lower = title.toLowerCase();
+
+    // How-To
+    if (/^how\s+to\b/i.test(title) || /^\d+\s+ways?\s+to\b/i.test(title)) {
+      patterns.push('pattern-howto');
+    }
+
+    // Listicle
+    if (/^\d+\s+/i.test(title) || /top\s+\d+/i.test(title)) {
+      patterns.push('pattern-listicle');
+    }
+
+    // Question
+    if (title.includes('?') || /^(why|what|how|when|where|who|which|can|do|does|is|are|should|would|could)\b/i.test(title)) {
+      patterns.push('question');
+    }
+
+    // Numbers
+    if (/\d/.test(title)) {
+      patterns.push('number');
+    }
+
+    // Emoji
+    if (/[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/u.test(title)) {
+      patterns.push('emoji');
+    }
+
+    return patterns;
+  }
+
+  getInspirationKey(item) {
+    // Create a unique key for each saved title
+    return `${item.title}_${item.savedAt || ''}`.toLowerCase().trim();
+  }
+
+  showCurrentInspiration() {
+    const content = document.getElementById('inspiration-content');
+    const empty = document.getElementById('inspiration-empty');
+
+    if (this.inspirationFilteredTitles.length === 0) {
+      content?.classList.add('hidden');
+      empty?.classList.remove('hidden');
+      return;
+    }
+
+    content?.classList.remove('hidden');
+    empty?.classList.add('hidden');
+
+    const item = this.inspirationFilteredTitles[this.inspirationCurrentIndex];
+    if (!item) return;
+
+    // Update title
+    document.getElementById('inspiration-title').textContent = item.title;
+
+    // Update source
+    const sourceValue = document.getElementById('inspiration-source-value');
+    if (sourceValue) {
+      sourceValue.textContent = item.source || 'Unknown';
+    }
+
+    // Update patterns
+    const patternsContainer = document.getElementById('inspiration-patterns');
+    if (patternsContainer) {
+      const patterns = this.detectPatternsForTitle(item.title);
+      const patternLabels = {
+        'pattern-howto': '📚 How-To',
+        'pattern-listicle': '📋 Listicle',
+        'question': '❓ Question',
+        'number': '🔢 Number',
+        'emoji': '😀 Emoji'
+      };
+      
+      patternsContainer.innerHTML = patterns.map(p => 
+        `<span class="pattern-badge">${patternLabels[p] || p}</span>`
+      ).join('');
+    }
+
+    // Score the title
+    this.scoreInspirationTitle(item.title);
+
+    // Update length
+    document.getElementById('inspiration-length-value').textContent = `${item.title.length} chars`;
+
+    // Update note
+    const noteSection = document.getElementById('inspiration-note-section');
+    const noteContent = document.getElementById('inspiration-note-content');
+    if (item.notes) {
+      noteSection?.classList.remove('hidden');
+      if (noteContent) noteContent.textContent = item.notes;
+    } else {
+      if (noteContent) noteContent.textContent = 'No note saved';
+    }
+
+    // Update reviewed badge
+    const reviewedBadge = document.getElementById('inspiration-reviewed-badge');
+    const itemKey = this.getInspirationKey(item);
+    if (this.inspirationReviewed.has(itemKey)) {
+      reviewedBadge?.classList.remove('hidden');
+    } else {
+      reviewedBadge?.classList.add('hidden');
+    }
+
+    // Update navigation buttons state
+    document.getElementById('inspiration-prev').disabled = this.inspirationCurrentIndex === 0;
+  }
+
+  async scoreInspirationTitle(title) {
+    const scoreValue = document.getElementById('inspiration-score-value');
+    const scoreGrade = document.getElementById('inspiration-score-grade');
+
+    try {
+      const res = await fetch('/api/score', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title })
+      });
+      const data = await res.json();
+
+      if (data.score !== undefined) {
+        scoreValue.textContent = data.score;
+        
+        // Calculate grade
+        let grade = 'F';
+        if (data.score >= 95) grade = 'A+';
+        else if (data.score >= 90) grade = 'A';
+        else if (data.score >= 80) grade = 'B';
+        else if (data.score >= 70) grade = 'C';
+        else if (data.score >= 60) grade = 'D';
+        
+        scoreGrade.textContent = grade;
+      }
+    } catch (err) {
+      scoreValue.textContent = '—';
+      scoreGrade.textContent = '';
+    }
+  }
+
+  updateInspirationProgress() {
+    const total = this.favorites.length;
+    const reviewed = this.inspirationReviewed.size;
+    const filtered = this.inspirationFilteredTitles.length;
+
+    const progressText = document.getElementById('inspiration-progress-text');
+    const progressFill = document.getElementById('inspiration-progress-fill');
+
+    if (progressText) {
+      progressText.textContent = `${reviewed} / ${total} reviewed`;
+    }
+
+    if (progressFill) {
+      const percent = total > 0 ? (reviewed / total) * 100 : 0;
+      progressFill.style.width = `${percent}%`;
+    }
+  }
+
+  showNextInspiration() {
+    if (this.inspirationFilteredTitles.length === 0) return;
+
+    // Random or sequential
+    this.inspirationCurrentIndex = Math.floor(Math.random() * this.inspirationFilteredTitles.length);
+    this.showCurrentInspiration();
+  }
+
+  showPrevInspiration() {
+    if (this.inspirationFilteredTitles.length === 0) return;
+
+    this.inspirationCurrentIndex = Math.max(0, this.inspirationCurrentIndex - 1);
+    this.showCurrentInspiration();
+  }
+
+  markInspirationReviewed() {
+    if (this.inspirationFilteredTitles.length === 0) return;
+
+    const item = this.inspirationFilteredTitles[this.inspirationCurrentIndex];
+    if (!item) return;
+
+    const itemKey = this.getInspirationKey(item);
+    
+    if (this.inspirationReviewed.has(itemKey)) {
+      // Unmark as reviewed
+      this.inspirationReviewed.delete(itemKey);
+      this.toast('Unmarked as reviewed', 'info');
+    } else {
+      // Mark as reviewed
+      this.inspirationReviewed.add(itemKey);
+      this.toast('✓ Marked as reviewed!', 'success');
+      
+      // Check achievement
+      if (this.inspirationReviewed.size >= 25) {
+        this.checkAchievement('inspiration_seeker', { inspirationReviewed: this.inspirationReviewed.size });
+      }
+    }
+
+    // Save to localStorage
+    localStorage.setItem('yta_inspiration_reviewed', JSON.stringify([...this.inspirationReviewed]));
+
+    // Update display
+    this.updateInspirationProgress();
+    this.showCurrentInspiration();
+
+    // If unreviewed only is checked, move to next
+    const unreviewedOnly = document.getElementById('inspiration-unreviewed-only')?.checked;
+    if (unreviewedOnly && this.inspirationReviewed.has(itemKey)) {
+      this.updateInspirationFilter();
+    }
+  }
+
+  useInspirationInScorer() {
+    if (this.inspirationFilteredTitles.length === 0) return;
+
+    const item = this.inspirationFilteredTitles[this.inspirationCurrentIndex];
+    if (!item) return;
+
+    // Close modal
+    this.closeInspirationModal();
+
+    // Switch to Scorer tab
+    this.switchTab('scorer');
+
+    // Set the title
+    const input = document.getElementById('title-input');
+    if (input) {
+      input.value = item.title;
+      input.dispatchEvent(new Event('input'));
+    }
+
+    // Score it
+    this.scoreTitle();
+
+    this.toast('Title loaded in Scorer! ✨', 'success');
+  }
+
+  copyInspirationTitle() {
+    if (this.inspirationFilteredTitles.length === 0) return;
+
+    const item = this.inspirationFilteredTitles[this.inspirationCurrentIndex];
+    if (!item) return;
+
+    navigator.clipboard.writeText(item.title)
+      .then(() => this.toast('📋 Copied to clipboard!', 'success'))
+      .catch(() => this.toast('Failed to copy', 'error'));
+  }
+
+  addInspirationNote() {
+    if (this.inspirationFilteredTitles.length === 0) return;
+
+    const item = this.inspirationFilteredTitles[this.inspirationCurrentIndex];
+    if (!item) return;
+
+    const newNote = prompt('Add a note for this title:', item.notes || '');
+    if (newNote === null) return; // Cancelled
+
+    // Find and update the item in favorites
+    const favIndex = this.favorites.findIndex(f => f.title === item.title);
+    if (favIndex !== -1) {
+      this.favorites[favIndex].notes = newNote;
+      this.saveFavorites();
+      
+      // Update current filtered item too
+      item.notes = newNote;
+      
+      this.showCurrentInspiration();
+      this.toast('📝 Note saved!', 'success');
+    }
+  }
+
+  resetInspirationProgress() {
+    if (!confirm('Reset all review progress? This will mark all titles as unreviewed.')) return;
+
+    this.inspirationReviewed = new Set();
+    localStorage.setItem('yta_inspiration_reviewed', '[]');
+    
+    this.updateInspirationProgress();
+    this.updateInspirationFilter();
+    
+    this.toast('🔄 Review progress reset!', 'success');
+  }
+
   exportSwipeFile() {
     this.loadFavorites();
     if (!this.favorites || this.favorites.length === 0) {
@@ -10245,7 +10668,8 @@ class TitleAnalyzer {
         seenActivity: JSON.parse(localStorage.getItem('yta_seen_activity') || '[]'),
         onboarded: localStorage.getItem('yta_onboarded'),
         dailyGoals: JSON.parse(localStorage.getItem('yta-daily-goals') || 'null'),
-        dailyGoalsHistory: JSON.parse(localStorage.getItem('yta-daily-goals-history') || '[]')
+        dailyGoalsHistory: JSON.parse(localStorage.getItem('yta-daily-goals-history') || '[]'),
+        inspirationReviewed: JSON.parse(localStorage.getItem('yta_inspiration_reviewed') || '[]')
       };
       
       // Fetch server data (tracked channels)
@@ -10383,6 +10807,7 @@ class TitleAnalyzer {
         if (local.seenActivity) localStorage.setItem('yta_seen_activity', JSON.stringify(local.seenActivity));
         if (local.dailyGoals) localStorage.setItem('yta-daily-goals', JSON.stringify(local.dailyGoals));
         if (local.dailyGoalsHistory) localStorage.setItem('yta-daily-goals-history', JSON.stringify(local.dailyGoalsHistory));
+        if (local.inspirationReviewed) localStorage.setItem('yta_inspiration_reviewed', JSON.stringify(local.inspirationReviewed));
         imported.local++;
       } else {
         // Merge mode: combine data
@@ -25960,6 +26385,7 @@ window.addEventListener('appinstalled', () => {
     { id: 'compare_stack_5', name: 'Comparison Pro', desc: 'Collect 5+ titles in compare stack', icon: '📊', points: 20, rarity: 'uncommon', category: 'explorer', check: (d) => d.compareStack5 >= 1 },
     { id: 'compare_stack_scored', name: 'Stack Scorer', desc: 'Score all titles in a compare stack', icon: '✨', points: 25, rarity: 'uncommon', category: 'explorer', check: (d) => d.compareStackScored >= 1 },
     { id: 'poll_generated', name: 'Crowd Sourcer', desc: 'Generate an audience poll for title feedback', icon: '📊', points: 15, rarity: 'common', category: 'explorer', check: (d) => d.pollsGenerated >= 1 },
+    { id: 'inspiration_seeker', name: 'Inspiration Seeker', desc: 'Review 25 titles in Random Inspiration mode', icon: '🎲', points: 25, rarity: 'uncommon', category: 'explorer', check: (d) => (d.inspirationReviewed || 0) >= 25 },
     
     // Challenge achievements
     { id: 'challenge_first', name: 'Challenger', desc: 'Complete your first daily challenge', icon: '🎯', points: 15, rarity: 'common', category: 'challenges', check: (d) => d.challengesCompleted >= 1 },

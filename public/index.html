@@ -4789,6 +4789,7 @@
           </div>
           <div class="swipefile-right-controls">
             <input type="text" id="swipefile-search" placeholder="🔍 Search titles & notes..." class="filter-input-small">
+            <button id="inspire-me-btn" class="btn primary inspire-btn" title="Random title for inspiration">🎲 Inspire Me</button>
             <button id="toggle-bulk-select" class="btn secondary" title="Select multiple titles">☑️ Select</button>
             <button id="export-swipefile" class="btn secondary">📥 Export</button>
             <button id="clear-swipefile" class="btn secondary">🗑️ Clear All</button>
@@ -6168,6 +6169,111 @@
       
       <div class="focus-mode-hint">
         <kbd>Esc</kbd> to exit • <kbd>Ctrl</kbd>+<kbd>Enter</kbd> to save • <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd> to copy
+      </div>
+    </div>
+  </div>
+
+  <!-- Random Inspiration Modal -->
+  <div id="inspiration-modal" class="modal-overlay hidden">
+    <div class="inspiration-modal-content">
+      <div class="inspiration-modal-header">
+        <div class="inspiration-header-left">
+          <span class="inspiration-icon">🎲</span>
+          <h3>Random Inspiration</h3>
+        </div>
+        <div class="inspiration-header-right">
+          <div class="inspiration-progress">
+            <span id="inspiration-progress-text">0 / 0 reviewed</span>
+            <div class="inspiration-progress-bar">
+              <div class="inspiration-progress-fill" id="inspiration-progress-fill"></div>
+            </div>
+          </div>
+          <button id="inspiration-close" class="btn-icon" title="Close (Esc)">✕</button>
+        </div>
+      </div>
+
+      <div class="inspiration-filters">
+        <select id="inspiration-folder-filter" title="Filter by folder">
+          <option value="all">📁 All Folders</option>
+        </select>
+        <select id="inspiration-pattern-filter" title="Filter by pattern">
+          <option value="all">🎯 All Patterns</option>
+          <option value="pattern-howto">📚 How-To</option>
+          <option value="pattern-listicle">📋 Listicle</option>
+          <option value="question">❓ Question</option>
+          <option value="number">🔢 Numbers</option>
+          <option value="emoji">😀 Emoji</option>
+        </select>
+        <label class="inspiration-checkbox">
+          <input type="checkbox" id="inspiration-unreviewed-only">
+          <span>Unreviewed only</span>
+        </label>
+        <button id="inspiration-reset-progress" class="btn-small secondary" title="Reset all review progress">🔄 Reset</button>
+      </div>
+
+      <div class="inspiration-card" id="inspiration-card">
+        <div class="inspiration-card-empty hidden" id="inspiration-empty">
+          <div class="empty-icon">📭</div>
+          <div class="empty-text">No titles match your filters</div>
+          <div class="empty-hint">Try adjusting filters or save more titles</div>
+        </div>
+
+        <div class="inspiration-card-content" id="inspiration-content">
+          <div class="inspiration-title-wrapper">
+            <div class="inspiration-title" id="inspiration-title">Loading...</div>
+            <div class="inspiration-source" id="inspiration-source">
+              <span class="source-label">Source:</span>
+              <span class="source-value" id="inspiration-source-value">—</span>
+            </div>
+          </div>
+
+          <div class="inspiration-patterns" id="inspiration-patterns">
+            <!-- Pattern badges will be rendered here -->
+          </div>
+
+          <div class="inspiration-score-row">
+            <div class="inspiration-score" id="inspiration-score">
+              <span class="score-label">Score:</span>
+              <span class="score-value" id="inspiration-score-value">—</span>
+              <span class="score-grade" id="inspiration-score-grade"></span>
+            </div>
+            <div class="inspiration-length" id="inspiration-length">
+              <span class="length-label">Length:</span>
+              <span class="length-value" id="inspiration-length-value">—</span>
+            </div>
+          </div>
+
+          <div class="inspiration-note" id="inspiration-note-section">
+            <div class="note-label">📝 Your Note:</div>
+            <div class="note-content" id="inspiration-note-content">No note saved</div>
+          </div>
+
+          <div class="inspiration-reviewed-badge hidden" id="inspiration-reviewed-badge">
+            ✓ Reviewed
+          </div>
+        </div>
+      </div>
+
+      <div class="inspiration-actions">
+        <button id="inspiration-prev" class="btn secondary" title="Previous title (←)">
+          <span>←</span> Previous
+        </button>
+        <button id="inspiration-mark-reviewed" class="btn secondary" title="Mark as reviewed">
+          <span>✓</span> Mark Reviewed
+        </button>
+        <button id="inspiration-next" class="btn primary" title="Next random title (→)">
+          Next <span>→</span>
+        </button>
+      </div>
+
+      <div class="inspiration-quick-actions">
+        <button id="inspiration-use" class="btn-small primary" title="Use in Scorer (Enter)">✨ Use in Scorer</button>
+        <button id="inspiration-copy" class="btn-small secondary" title="Copy to clipboard">📋 Copy</button>
+        <button id="inspiration-add-note" class="btn-small secondary" title="Add/edit note">📝 Note</button>
+      </div>
+
+      <div class="inspiration-hint">
+        <kbd>←</kbd> / <kbd>→</kbd> navigate • <kbd>Enter</kbd> use in Scorer • <kbd>Space</kbd> mark reviewed • <kbd>Esc</kbd> close
       </div>
     </div>
   </div>

@@ -1,5 +1,30 @@
 # YouTube Title Analyzer - Backlog
 
+## ✅ Swipe File: Random Inspiration Mode 🎲 (COMPLETED 2026-01-31)
+**Feature:** Interactive flashcard-style review of saved titles for learning and inspiration
+
+- ✅ New "🎲 Inspire Me" button in Swipe File controls (orange gradient, animated pulse)
+- ✅ Inspiration card modal showing random title from collection (golden flashcard design)
+- ✅ Pattern badges on inspiration card (auto-detected: How-To, Listicle, Question, Numbers, Emoji)
+- ✅ Live score display (calculates and shows score + grade A+ to F for each title)
+- ✅ Card actions: Use in Scorer (loads title + switches tab), Copy, Add/Edit Note
+- ✅ Filter inspiration by: folder dropdown, pattern type dropdown, "unreviewed only" checkbox
+- ✅ Track reviewed titles in localStorage (mark as seen with ✓ badge)
+- ✅ Review progress indicator (X of Y reviewed) with visual progress bar
+- ✅ "🔄 Reset" button to reset review progress (with confirmation)
+- ✅ Keyboard navigation: → for next random, ← for previous, Enter to use in Scorer, Space to mark reviewed, Escape to close
+- ✅ Previous/Next navigation buttons with proper state handling
+- ✅ Source tracking shows where title was saved from (Trending, Cross-Niche, etc.)
+- ✅ Notes section displays saved notes for each title
+- ✅ Achievement: "Inspiration Seeker" (review 25 titles, 25 points, uncommon)
+- ✅ Command Palette integration (⌘K → "Random Inspiration", "Review Swipe File", "Reset Review Progress")
+- ✅ Included in full backup/restore system
+- ✅ Mobile responsive design
+- ✅ Dark mode support with appropriate color adjustments
+- Priority: MEDIUM — **DONE** — Helps users learn from their saved collection and find daily inspiration
+
+---
+
 ## ✅ UX: Clipboard History Widget (COMPLETED 2026-01-31)
 - ✅ New floating widget (bottom-left corner) tracks all titles copied during session
 - ✅ Toggle button shows 📋 icon with count badge
