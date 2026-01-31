@@ -6164,6 +6164,9 @@ ${tips}
     // Trending Rank Preview
     this.updateTrendingRankPreview(data.score);
     
+    // Personal Score Context
+    this.updatePersonalScoreContext(data.score);
+    
     // Update Pre-Flight Checklist
     const titleInput = document.getElementById('title-input');
     this.updatePreflightChecklist(titleInput?.value || '', data);
@@ -6255,6 +6258,67 @@ ${tips}
     }
     
     preview.classList.remove('hidden');
+  }
+
+  // Personal Score Context - shows how this score compares to your personal history
+  updatePersonalScoreContext(currentScore) {
+    const contextEl = document.getElementById('personal-score-context');
+    if (!contextEl) return;
+    
+    const history = this.scoreHistory || [];
+    
+    // Need at least 3 scores to show context (so we have meaningful data)
+    if (history.length < 3) {
+      contextEl.classList.add('hidden');
+      return;
+    }
+    
+    // Calculate stats from history (exclude current if it was just added)
+    const historyScores = history.map(h => h.score || 0);
+    const avgScore = Math.round(historyScores.reduce((a, b) => a + b, 0) / historyScores.length);
+    const bestScore = Math.max(...historyScores);
+    const totalScored = history.length;
+    
+    // Calculate difference from average
+    const diff = currentScore - avgScore;
+    
+    // Update UI elements
+    const arrowEl = document.getElementById('context-arrow');
+    const textEl = document.getElementById('context-text');
+    const avgEl = document.getElementById('context-avg');
+    const bestEl = document.getElementById('context-best');
+    const totalEl = document.getElementById('context-total');
+    
+    avgEl.textContent = avgScore;
+    bestEl.textContent = bestScore;
+    totalEl.textContent = totalScored;
+    
+    // Determine the context class and message
+    contextEl.classList.remove('above-avg', 'below-avg', 'at-avg', 'new-best');
+    
+    if (currentScore > bestScore) {
+      // New personal best!
+      contextEl.classList.add('new-best');
+      arrowEl.textContent = '🏆';
+      textEl.textContent = `New personal best! +${currentScore - bestScore} from previous best`;
+    } else if (diff > 3) {
+      // Above average
+      contextEl.classList.add('above-avg');
+      arrowEl.textContent = '📈';
+      textEl.textContent = `+${diff} above your average`;
+    } else if (diff < -3) {
+      // Below average
+      contextEl.classList.add('below-avg');
+      arrowEl.textContent = '📉';
+      textEl.textContent = `${diff} below your average`;
+    } else {
+      // At average (within ±3)
+      contextEl.classList.add('at-avg');
+      arrowEl.textContent = '➡️';
+      textEl.textContent = 'Right at your average';
+    }
+    
+    contextEl.classList.remove('hidden');
   }
 
   renderFreshness(freshness) {
