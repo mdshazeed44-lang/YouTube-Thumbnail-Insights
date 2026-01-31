@@ -152,6 +152,217 @@ body {
   align-items: center;
 }
 
+/* Research View Presets */
+.research-view-controls {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 8px;
+}
+
+.research-view-controls select {
+  min-width: 100px;
+  padding: 8px;
+  font-size: 0.85rem;
+  background: linear-gradient(135deg, #7c3aed 0%, #6366f1 100%);
+  color: white;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.research-view-controls select option {
+  background: #1f2937;
+  color: white;
+}
+
+.research-view-controls .btn-icon {
+  padding: 8px;
+  font-size: 1rem;
+  background: linear-gradient(135deg, #7c3aed 0%, #6366f1 100%);
+  color: white;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.research-view-controls .btn-icon:hover {
+  transform: scale(1.05);
+  box-shadow: 0 2px 8px rgba(124, 58, 237, 0.4);
+}
+
+/* Research View Modal */
+.research-view-modal-content {
+  background: linear-gradient(145deg, #1a1a2e, #16213e);
+  border: 1px solid rgba(124, 58, 237, 0.3);
+  border-radius: 16px;
+  max-width: 500px;
+  width: 95%;
+  padding: 0;
+  overflow: hidden;
+}
+
+.research-view-header {
+  background: linear-gradient(135deg, #7c3aed 0%, #6366f1 100%);
+  padding: 16px 20px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.research-view-header h3 {
+  margin: 0;
+  color: white;
+  font-size: 1.2rem;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.research-view-body {
+  padding: 20px;
+}
+
+.research-view-preview {
+  background: rgba(124, 58, 237, 0.1);
+  border-radius: 12px;
+  padding: 16px;
+  margin-bottom: 20px;
+}
+
+.research-view-preview h4 {
+  margin: 0 0 12px 0;
+  color: #a78bfa;
+  font-size: 0.9rem;
+}
+
+.research-view-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.research-view-filter-tag {
+  background: rgba(124, 58, 237, 0.2);
+  color: #c4b5fd;
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-size: 0.8rem;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.research-view-filter-tag.active {
+  background: linear-gradient(135deg, #7c3aed 0%, #6366f1 100%);
+  color: white;
+}
+
+.research-view-name-input {
+  width: 100%;
+  padding: 12px 16px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(124, 58, 237, 0.3);
+  border-radius: 8px;
+  color: white;
+  font-size: 1rem;
+  margin-bottom: 16px;
+}
+
+.research-view-name-input:focus {
+  outline: none;
+  border-color: #7c3aed;
+  box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.2);
+}
+
+.research-view-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: flex-end;
+}
+
+.research-view-list {
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.research-view-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+  background: rgba(124, 58, 237, 0.1);
+  border-radius: 8px;
+  margin-bottom: 8px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.research-view-item:hover {
+  background: rgba(124, 58, 237, 0.2);
+  transform: translateX(4px);
+}
+
+.research-view-item-info {
+  flex: 1;
+}
+
+.research-view-item-name {
+  color: white;
+  font-weight: 500;
+  margin-bottom: 4px;
+}
+
+.research-view-item-summary {
+  color: #9ca3af;
+  font-size: 0.8rem;
+}
+
+.research-view-item-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.research-view-item-actions button {
+  background: rgba(255, 255, 255, 0.1);
+  border: none;
+  padding: 6px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.research-view-item-actions button:hover {
+  background: rgba(124, 58, 237, 0.3);
+}
+
+.research-view-empty {
+  text-align: center;
+  padding: 40px 20px;
+  color: #9ca3af;
+}
+
+.research-view-empty-icon {
+  font-size: 3rem;
+  margin-bottom: 12px;
+}
+
+@media (max-width: 768px) {
+  .research-view-controls {
+    margin-left: 4px;
+  }
+  
+  .research-view-controls select {
+    min-width: 70px;
+    font-size: 0.8rem;
+  }
+  
+  .research-view-controls .research-view-save span {
+    display: none;
+  }
+}
+
 .header h1 {
   font-size: 2.5rem;
   margin-bottom: 8px;

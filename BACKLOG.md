@@ -1,5 +1,36 @@
 # YouTube Title Analyzer - Backlog
 
+## ✅ Trending: Research View Presets 🔬 (COMPLETED 2026-01-31)
+**Feature:** Save complete filter configurations as named presets for quick research workflow switching
+
+Current region/category presets only save those two values. Power users often work with complex filter combinations (e.g., "Gaming + Last 24h + Outliers 3x+ + How-To pattern"). This feature lets users save the ENTIRE filter state as a preset.
+
+**Implementation:**
+- ✅ New "🔬 Views" dropdown next to existing preset controls
+- ✅ "📑" button to save current filter state as research view
+- ✅ Saves all filter state: region, category, text filter, pattern, age, outlier, velocity, tracked, longevity, niche, diversity mode
+- ✅ Named presets with filter count indicator
+- ✅ Load any saved view with one click - applies all filters instantly
+- ✅ Manage views modal: view all, load, delete, export
+- ✅ Export research views as JSON for sharing
+- ✅ Included in full backup/restore system (merge + replace modes)
+- ✅ Reload trending if region/category changed, just re-render otherwise
+- ✅ Command Palette integration (⌘K → "Save Research View", "Manage Research Views", "Export Research Views")
+- ✅ Purple gradient styling matching app theme
+- ✅ Mobile responsive design
+- ✅ Dark mode support
+- ✅ Backup modal shows research views count
+
+**Why this matters:**
+- Power users have specific research workflows with multiple filters configured
+- Manually re-applying 5+ filters every session is tedious
+- Different research goals need different filter combinations (competitor analysis, hot takes, educational content, etc.)
+- Saves significant time for users who regularly research trending patterns
+
+Priority: MEDIUM — **DONE**
+
+---
+
 ## ✅ Trending: Channel Size Analysis 📊 (COMPLETED 2026-01-31)
 **Feature:** Analyze title patterns by channel subscriber size brackets to understand what works at different stages
 

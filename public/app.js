@@ -2852,6 +2852,11 @@ ${tips}
       { id: 'swipe-health-check', name: 'Swipe File Health Check', desc: 'Scan for stale/outdated titles that need updating', icon: '🩺', category: 'Swipe File', action: () => { this.switchTab('swipefile'); this.openSwipeHealthCheck(); } },
       { id: 'swipe-filter-needs-update', name: 'Show Stale Titles', desc: 'Filter to titles that need updating', icon: '⚠️', category: 'Swipe File', action: () => { this.switchTab('swipefile'); this.setScheduleFilter('needs-update'); } },
       
+      // Research View Presets
+      { id: 'research-view-save', name: 'Save Research View', desc: 'Save current filters as a research view preset', icon: '📑', category: 'Research Views', action: () => { this.switchTab('trending'); this.promptSaveResearchView(); } },
+      { id: 'research-view-manage', name: 'Manage Research Views', desc: 'View, load, or delete saved research views', icon: '🔬', category: 'Research Views', action: () => { this.switchTab('trending'); this.showResearchViewManager(); } },
+      { id: 'research-view-export', name: 'Export Research Views', desc: 'Download all research views as JSON', icon: '📤', category: 'Research Views', action: () => this.exportResearchViews() },
+      
       // Backup & Restore
       { id: 'backup-open', name: 'Backup & Restore', desc: 'Export or import all your data', icon: '💾', category: 'Data', action: () => this.showBackupModal() },
       { id: 'backup-export', name: 'Quick Export Backup', desc: 'Download full backup immediately', icon: '📥', category: 'Data', action: () => this.exportFullBackup() },
@@ -4517,6 +4522,9 @@ ${tips}
     
     // Region/category presets
     this.setupPresets();
+    
+    // Research view presets (full filter state)
+    this.setupResearchViews();
 
     // Quick actions
     document.getElementById('qa-best-titles').addEventListener('click', () => this.quickFilter('best'));
@@ -8496,6 +8504,299 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
         this.toast(`Deleted preset: ${removed.name}`, 'success');
       }
     }
+  }
+
+  // ============================================
+  // RESEARCH VIEW PRESETS
+  // ============================================
+  // Save complete filter state for research workflows
+  setupResearchViews() {
+    // Load saved research views
+    this.researchViews = JSON.parse(localStorage.getItem('yta_research_views') || '[]');
+    this.renderResearchViewOptions();
+    
+    // Research view selector
+    document.getElementById('research-views')?.addEventListener('change', (e) => {
+      const value = e.target.value;
+      if (value === 'manage') {
+        this.showResearchViewManager();
+      } else if (value) {
+        const idx = parseInt(value);
+        if (!isNaN(idx) && this.researchViews[idx]) {
+          this.loadResearchView(this.researchViews[idx]);
+        }
+      }
+      e.target.value = ''; // Reset to placeholder
+    });
+    
+    // Save research view button
+    document.getElementById('save-research-view')?.addEventListener('click', () => this.promptSaveResearchView());
+  }
+  
+  renderResearchViewOptions() {
+    const select = document.getElementById('research-views');
+    if (!select) return;
+    
+    const options = ['<option value="">🔬 Views</option>'];
+    
+    this.researchViews.forEach((view, idx) => {
+      const filterCount = this.countActiveFilters(view.filters);
+      options.push(`<option value="${idx}">${view.name} (${filterCount} filters)</option>`);
+    });
+    
+    // Add manage option if views exist
+    if (this.researchViews.length > 0) {
+      options.push('<option value="manage">⚙️ Manage views...</option>');
+    }
+    
+    select.innerHTML = options.join('');
+  }
+  
+  getCurrentFilterState() {
+    return {
+      // Region/Category
+      region: document.getElementById('region')?.value || 'US',
+      category: document.getElementById('category')?.value || '',
+      // Text filter
+      textFilter: document.getElementById('title-filter')?.value || '',
+      // Dropdown filters
+      patternFilter: document.getElementById('pattern-filter')?.value || '',
+      ageFilter: document.getElementById('age-filter')?.value || '',
+      outlierFilter: document.getElementById('outlier-filter')?.value || '',
+      velocityFilter: document.getElementById('velocity-filter')?.value || '',
+      trackedFilter: document.getElementById('tracked-filter')?.value || '',
+      longevityFilter: document.getElementById('longevity-filter')?.value || '',
+      nicheFilter: document.getElementById('niche-filter')?.value || '',
+      // Toggle states
+      diversityMode: this.diversityMode || false
+    };
+  }
+  
+  countActiveFilters(filters) {
+    if (!filters) return 0;
+    let count = 0;
+    if (filters.textFilter) count++;
+    if (filters.patternFilter) count++;
+    if (filters.ageFilter) count++;
+    if (filters.outlierFilter) count++;
+    if (filters.velocityFilter) count++;
+    if (filters.trackedFilter) count++;
+    if (filters.longevityFilter) count++;
+    if (filters.nicheFilter) count++;
+    if (filters.diversityMode) count++;
+    // Region/category always count as base
+    return count;
+  }
+  
+  getFilterSummary(filters) {
+    const parts = [];
+    const regionName = document.getElementById('region')?.querySelector(`option[value="${filters.region}"]`)?.text || filters.region;
+    parts.push(regionName);
+    
+    if (filters.category) {
+      const catName = document.getElementById('category')?.querySelector(`option[value="${filters.category}"]`)?.text || filters.category;
+      parts.push(catName);
+    }
+    if (filters.patternFilter) parts.push(filters.patternFilter.replace('pattern-', ''));
+    if (filters.ageFilter) parts.push(filters.ageFilter);
+    if (filters.velocityFilter) parts.push(filters.velocityFilter);
+    if (filters.outlierFilter) parts.push(`${filters.outlierFilter}+`);
+    if (filters.diversityMode) parts.push('unique');
+    
+    return parts.slice(0, 4).join(' • ') + (parts.length > 4 ? '...' : '');
+  }
+  
+  promptSaveResearchView() {
+    const filters = this.getCurrentFilterState();
+    const filterCount = this.countActiveFilters(filters);
+    const summary = this.getFilterSummary(filters);
+    
+    const name = prompt(`Save research view as:\n\nCurrent filters: ${summary}\n(${filterCount} active filters)`);
+    if (!name) return;
+    
+    const view = {
+      name,
+      filters,
+      createdAt: new Date().toISOString()
+    };
+    
+    this.researchViews.push(view);
+    localStorage.setItem('yta_research_views', JSON.stringify(this.researchViews));
+    this.renderResearchViewOptions();
+    this.toast(`Research view "${name}" saved with ${filterCount} filters!`, 'success');
+    
+    // Track achievement
+    if (typeof this.trackAchievement === 'function') {
+      this.trackAchievement('research_view_save');
+    }
+  }
+  
+  loadResearchView(view) {
+    const filters = view.filters;
+    
+    // Apply region/category first
+    const regionChanged = document.getElementById('region')?.value !== filters.region;
+    const categoryChanged = document.getElementById('category')?.value !== filters.category;
+    
+    if (filters.region) document.getElementById('region').value = filters.region;
+    if (filters.category !== undefined) document.getElementById('category').value = filters.category;
+    
+    // Apply text filter
+    if (document.getElementById('title-filter')) {
+      document.getElementById('title-filter').value = filters.textFilter || '';
+    }
+    
+    // Apply dropdown filters
+    if (document.getElementById('pattern-filter')) {
+      document.getElementById('pattern-filter').value = filters.patternFilter || '';
+    }
+    if (document.getElementById('age-filter')) {
+      document.getElementById('age-filter').value = filters.ageFilter || '';
+    }
+    if (document.getElementById('outlier-filter')) {
+      document.getElementById('outlier-filter').value = filters.outlierFilter || '';
+      // Show outlier filter if it has a value
+      if (filters.outlierFilter) {
+        document.getElementById('outlier-filter').classList.remove('hidden');
+      }
+    }
+    if (document.getElementById('velocity-filter')) {
+      document.getElementById('velocity-filter').value = filters.velocityFilter || '';
+    }
+    if (document.getElementById('tracked-filter')) {
+      document.getElementById('tracked-filter').value = filters.trackedFilter || '';
+    }
+    if (document.getElementById('longevity-filter')) {
+      document.getElementById('longevity-filter').value = filters.longevityFilter || '';
+    }
+    if (document.getElementById('niche-filter')) {
+      document.getElementById('niche-filter').value = filters.nicheFilter || '';
+    }
+    
+    // Apply diversity mode
+    if (filters.diversityMode !== this.diversityMode) {
+      this.diversityMode = filters.diversityMode;
+      const btn = document.getElementById('toggle-diversity');
+      if (btn) {
+        btn.classList.toggle('active', this.diversityMode);
+      }
+    }
+    
+    // Reload trending if region/category changed, otherwise just re-render
+    if (regionChanged || categoryChanged) {
+      this.loadTrending();
+    } else {
+      this.renderVideos();
+    }
+    
+    const filterCount = this.countActiveFilters(filters);
+    this.toast(`Loaded view: ${view.name} (${filterCount} filters)`, 'success');
+  }
+  
+  showResearchViewManager() {
+    const views = this.researchViews;
+    if (views.length === 0) {
+      this.toast('No research views to manage', 'info');
+      return;
+    }
+    
+    // Create modal for managing views
+    const modal = document.createElement('div');
+    modal.className = 'modal active';
+    modal.id = 'research-view-manager-modal';
+    modal.innerHTML = `
+      <div class="modal-content research-view-modal-content">
+        <div class="research-view-header">
+          <h3>🔬 Manage Research Views</h3>
+          <button class="modal-close" onclick="this.closest('.modal').remove()">✕</button>
+        </div>
+        <div class="research-view-body">
+          <div class="research-view-list">
+            ${views.map((view, idx) => `
+              <div class="research-view-item" data-idx="${idx}">
+                <div class="research-view-item-info">
+                  <div class="research-view-item-name">${view.name}</div>
+                  <div class="research-view-item-summary">${this.getFilterSummary(view.filters)}</div>
+                </div>
+                <div class="research-view-item-actions">
+                  <button onclick="app.loadResearchViewAndClose(${idx})" title="Load this view">📥</button>
+                  <button onclick="app.deleteResearchView(${idx})" title="Delete this view">🗑️</button>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+          <div style="margin-top: 16px; text-align: right;">
+            <button class="btn secondary" onclick="app.exportResearchViews()">📤 Export All</button>
+            <button class="btn primary" onclick="this.closest('.modal').remove()">Done</button>
+          </div>
+        </div>
+      </div>
+    `;
+    
+    document.body.appendChild(modal);
+    
+    // Close on backdrop click
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) modal.remove();
+    });
+    
+    // Close on Escape
+    const escHandler = (e) => {
+      if (e.key === 'Escape') {
+        modal.remove();
+        document.removeEventListener('keydown', escHandler);
+      }
+    };
+    document.addEventListener('keydown', escHandler);
+  }
+  
+  loadResearchViewAndClose(idx) {
+    const view = this.researchViews[idx];
+    if (view) {
+      this.loadResearchView(view);
+      document.getElementById('research-view-manager-modal')?.remove();
+    }
+  }
+  
+  deleteResearchView(idx) {
+    const view = this.researchViews[idx];
+    if (!view) return;
+    
+    if (confirm(`Delete research view "${view.name}"?`)) {
+      this.researchViews.splice(idx, 1);
+      localStorage.setItem('yta_research_views', JSON.stringify(this.researchViews));
+      this.renderResearchViewOptions();
+      
+      // Update modal if open
+      const modal = document.getElementById('research-view-manager-modal');
+      if (modal) {
+        modal.remove();
+        if (this.researchViews.length > 0) {
+          this.showResearchViewManager();
+        }
+      }
+      
+      this.toast(`Deleted view: ${view.name}`, 'success');
+    }
+  }
+  
+  exportResearchViews() {
+    const data = {
+      type: 'yta_research_views',
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      views: this.researchViews
+    };
+    
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `research-views-${new Date().toISOString().split('T')[0]}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    
+    this.toast('Research views exported!', 'success');
   }
 
   renderScoreResults(data) {
@@ -16304,6 +16605,11 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
     const presets = JSON.parse(localStorage.getItem('yta_region_presets') || '[]');
     document.getElementById('backup-presets-count').textContent = presets.length;
     
+    // Research Views
+    const researchViews = JSON.parse(localStorage.getItem('yta_research_views') || '[]');
+    const rvCount = document.getElementById('backup-research-views-count');
+    if (rvCount) rvCount.textContent = researchViews.length;
+    
     // Scratchpad
     const scratchpad = JSON.parse(localStorage.getItem('yta_scratchpad_ideas') || '[]');
     document.getElementById('backup-scratchpad-count').textContent = scratchpad.length;
@@ -16319,6 +16625,7 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
         favoritesLegacy: JSON.parse(localStorage.getItem('yta_favorites') || '[]'),
         weights: JSON.parse(localStorage.getItem('yta_weights') || 'null'),
         regionPresets: JSON.parse(localStorage.getItem('yta_region_presets') || '[]'),
+        researchViews: JSON.parse(localStorage.getItem('yta_research_views') || '[]'),
         titleEvolution: JSON.parse(localStorage.getItem('yta_title_evolution') || 'null'),
         patternHistory: JSON.parse(localStorage.getItem('yta_pattern_history') || '{}'),
         myTemplates: JSON.parse(localStorage.getItem('yta_my_templates') || '[]'),
@@ -16425,6 +16732,10 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
       html += `<div class="preview-item"><span>📌 Region Presets</span><span>${local.regionPresets.length}</span></div>`;
     }
     
+    if (local.researchViews?.length) {
+      html += `<div class="preview-item"><span>🔬 Research Views</span><span>${local.researchViews.length}</span></div>`;
+    }
+    
     if (local.weights) {
       html += `<div class="preview-item"><span>⚙️ Custom Weights</span><span>Yes</span></div>`;
     }
@@ -16467,6 +16778,11 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
         if (local.favorites) localStorage.setItem('yta_favorites_v2', JSON.stringify(local.favorites));
         if (local.weights) localStorage.setItem('yta_weights', JSON.stringify(local.weights));
         if (local.regionPresets) localStorage.setItem('yta_region_presets', JSON.stringify(local.regionPresets));
+        if (local.researchViews) {
+          localStorage.setItem('yta_research_views', JSON.stringify(local.researchViews));
+          this.researchViews = local.researchViews;
+          this.renderResearchViewOptions();
+        }
         if (local.titleEvolution) localStorage.setItem('yta_title_evolution', JSON.stringify(local.titleEvolution));
         if (local.patternHistory) localStorage.setItem('yta_pattern_history', JSON.stringify(local.patternHistory));
         if (local.myTemplates) localStorage.setItem('yta_my_templates', JSON.stringify(local.myTemplates));
@@ -16534,6 +16850,19 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
           if (newPresets.length) {
             localStorage.setItem('yta_region_presets', JSON.stringify([...existing, ...newPresets]));
             imported.local += newPresets.length;
+          }
+        }
+        
+        // Merge research views
+        if (local.researchViews?.length) {
+          const existing = JSON.parse(localStorage.getItem('yta_research_views') || '[]');
+          const existingNames = new Set(existing.map(v => v.name));
+          const newViews = local.researchViews.filter(v => !existingNames.has(v.name));
+          if (newViews.length) {
+            localStorage.setItem('yta_research_views', JSON.stringify([...existing, ...newViews]));
+            this.researchViews = JSON.parse(localStorage.getItem('yta_research_views'));
+            this.renderResearchViewOptions();
+            imported.local += newViews.length;
           }
         }
         
