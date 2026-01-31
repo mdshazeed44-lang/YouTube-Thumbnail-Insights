@@ -406,6 +406,116 @@
           </div>
         </div>
         
+        <!-- Playlist Title Analyzer -->
+        <div class="playlist-analyzer-card">
+          <div class="playlist-analyzer-header">
+            <div>
+              <h3>📋 Playlist Title Analyzer</h3>
+              <p class="section-desc">Analyze any YouTube playlist — discover title patterns from curated collections or competitor playlists</p>
+            </div>
+          </div>
+          
+          <div class="playlist-analyzer-input">
+            <input type="text" id="playlist-url-input" placeholder="Paste any YouTube playlist URL or playlist ID (e.g., PLxxx...)" class="playlist-input">
+            <button id="analyze-playlist-btn" class="btn primary">
+              <span class="btn-text">📋 Analyze Playlist</span>
+              <span class="spinner hidden"></span>
+            </button>
+          </div>
+          
+          <div id="playlist-empty-state" class="playlist-empty-state">
+            <div class="empty-icon">🎵</div>
+            <p>Paste a YouTube playlist URL to analyze all its video titles</p>
+            <div class="playlist-suggestions">
+              <span class="suggestion-label">Great for:</span>
+              <span class="suggestion-item">🎯 Competitor playlists</span>
+              <span class="suggestion-item">📚 Educational series</span>
+              <span class="suggestion-item">🏆 "Best of" compilations</span>
+              <span class="suggestion-item">📺 Your own playlists</span>
+            </div>
+          </div>
+          
+          <div id="playlist-loading" class="playlist-loading hidden">
+            <div class="spinner-large"></div>
+            <p>Fetching playlist titles...</p>
+          </div>
+          
+          <div id="playlist-results" class="playlist-results hidden">
+            <!-- Playlist Info Header -->
+            <div class="playlist-info-header">
+              <img id="playlist-thumbnail" class="playlist-thumb" src="" alt="">
+              <div class="playlist-info-text">
+                <h4 id="playlist-title">Playlist Title</h4>
+                <p class="playlist-channel">by <span id="playlist-channel">Channel</span></p>
+                <p class="playlist-meta"><span id="playlist-video-count">0</span> videos • <span id="playlist-fetched-count">0</span> analyzed</p>
+              </div>
+              <div class="playlist-actions">
+                <button id="playlist-copy-all" class="btn secondary btn-sm" title="Copy all titles">📋 Copy All</button>
+                <button id="playlist-save-all" class="btn secondary btn-sm" title="Save all to Swipe File">💾 Save All</button>
+              </div>
+            </div>
+            
+            <!-- Playlist Analysis Stats -->
+            <div class="playlist-stats-grid">
+              <div class="playlist-stat">
+                <span class="playlist-stat-value" id="pl-avg-length">0</span>
+                <span class="playlist-stat-label">Avg Length</span>
+              </div>
+              <div class="playlist-stat">
+                <span class="playlist-stat-value" id="pl-questions">0%</span>
+                <span class="playlist-stat-label">Questions</span>
+              </div>
+              <div class="playlist-stat">
+                <span class="playlist-stat-value" id="pl-numbers">0%</span>
+                <span class="playlist-stat-label">Have Numbers</span>
+              </div>
+              <div class="playlist-stat">
+                <span class="playlist-stat-value" id="pl-howto">0%</span>
+                <span class="playlist-stat-label">How-To</span>
+              </div>
+              <div class="playlist-stat">
+                <span class="playlist-stat-value" id="pl-listicle">0%</span>
+                <span class="playlist-stat-label">Listicles</span>
+              </div>
+              <div class="playlist-stat">
+                <span class="playlist-stat-value" id="pl-emojis">0%</span>
+                <span class="playlist-stat-label">Use Emojis</span>
+              </div>
+            </div>
+            
+            <!-- Best Performer Banner -->
+            <div class="playlist-best-banner hidden" id="playlist-best-banner">
+              <span class="best-label">🏆 Best Performer:</span>
+              <span class="best-title" id="pl-best-title">-</span>
+              <span class="best-views" id="pl-best-views">-</span>
+              <button class="best-use-btn" id="pl-best-use" title="Use in Scorer">✨</button>
+            </div>
+            
+            <!-- Top Words -->
+            <div class="playlist-words-section">
+              <h5>🔤 Most Used Words in Playlist</h5>
+              <div id="playlist-top-words" class="playlist-word-cloud"></div>
+            </div>
+            
+            <!-- Video List -->
+            <div class="playlist-videos-section">
+              <div class="playlist-videos-header">
+                <h5>📺 Playlist Videos</h5>
+                <div class="playlist-video-controls">
+                  <input type="text" id="playlist-video-filter" placeholder="🔍 Filter..." class="filter-input-sm">
+                  <select id="playlist-video-sort" class="sort-select-sm">
+                    <option value="position">Playlist Order</option>
+                    <option value="views">Most Views</option>
+                    <option value="engagement">Best Engagement</option>
+                    <option value="length">Title Length</option>
+                  </select>
+                </div>
+              </div>
+              <div id="playlist-videos-list" class="playlist-videos-list"></div>
+            </div>
+          </div>
+        </div>
+        
         <hr class="analysis-divider">
         
         <div class="analysis-header">

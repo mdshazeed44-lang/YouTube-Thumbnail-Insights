@@ -11717,6 +11717,252 @@ app.post('/api/backup/import', (req, res) => {
   }
 });
 
+// ============================================
+// PLAYLIST TITLE ANALYZER
+// ============================================
+
+// Extract playlist ID from various URL formats
+function extractPlaylistId(input) {
+  if (!input) return null;
+  
+  // Direct playlist ID
+  if (/^PL[a-zA-Z0-9_-]{32,}$/.test(input) || /^UU[a-zA-Z0-9_-]{22}$/.test(input) || /^[a-zA-Z0-9_-]{34}$/.test(input)) {
+    return input;
+  }
+  
+  // URL formats
+  try {
+    const url = new URL(input);
+    const listParam = url.searchParams.get('list');
+    if (listParam) return listParam;
+  } catch (e) {
+    // Not a valid URL, try regex
+  }
+  
+  // Regex fallback for list= parameter
+  const match = input.match(/[?&]list=([a-zA-Z0-9_-]+)/);
+  return match ? match[1] : null;
+}
+
+// Fetch playlist info and videos
+app.get('/api/playlist', async (req, res) => {
+  try {
+    if (!YOUTUBE_API_KEY) {
+      return res.status(500).json({ error: 'YouTube API key not configured' });
+    }
+
+    const input = req.query.url || req.query.id;
+    if (!input) {
+      return res.status(400).json({ error: 'Playlist URL or ID required' });
+    }
+
+    const playlistId = extractPlaylistId(input);
+    if (!playlistId) {
+      return res.status(400).json({ error: 'Could not extract playlist ID from input' });
+    }
+
+    const maxResults = Math.min(parseInt(req.query.limit) || 50, 200);
+    
+    // Get playlist info first
+    const playlistInfoUrl = `${YOUTUBE_API_BASE}/playlists?part=snippet,contentDetails&id=${playlistId}&key=${YOUTUBE_API_KEY}`;
+    trackQuota('videos.list'); // playlists.list costs same as videos.list (1)
+    const playlistInfoRes = await fetch(playlistInfoUrl);
+    const playlistInfo = await playlistInfoRes.json();
+
+    if (playlistInfo.error) {
+      return res.status(400).json({ error: playlistInfo.error.message });
+    }
+
+    if (!playlistInfo.items || playlistInfo.items.length === 0) {
+      return res.status(404).json({ error: 'Playlist not found or is private' });
+    }
+
+    const playlist = playlistInfo.items[0];
+    const playlistData = {
+      id: playlist.id,
+      title: playlist.snippet.title,
+      description: playlist.snippet.description?.substring(0, 300) || '',
+      channelTitle: playlist.snippet.channelTitle,
+      channelId: playlist.snippet.channelId,
+      thumbnail: playlist.snippet.thumbnails?.medium?.url || playlist.snippet.thumbnails?.default?.url,
+      videoCount: playlist.contentDetails.itemCount,
+      publishedAt: playlist.snippet.publishedAt
+    };
+
+    // Fetch playlist items with pagination
+    let allVideos = [];
+    let nextPageToken = null;
+    let fetched = 0;
+
+    while (fetched < maxResults) {
+      const batchSize = Math.min(50, maxResults - fetched);
+      let itemsUrl = `${YOUTUBE_API_BASE}/playlistItems?part=snippet&playlistId=${playlistId}&maxResults=${batchSize}&key=${YOUTUBE_API_KEY}`;
+      if (nextPageToken) {
+        itemsUrl += `&pageToken=${nextPageToken}`;
+      }
+
+      trackQuota('playlistItems.list');
+      const itemsRes = await fetch(itemsUrl);
+      const itemsData = await itemsRes.json();
+
+      if (itemsData.error) {
+        break; // Stop on error but return what we have
+      }
+
+      if (!itemsData.items || itemsData.items.length === 0) {
+        break;
+      }
+
+      // Get video IDs to fetch stats
+      const videoIds = itemsData.items
+        .filter(item => item.snippet.resourceId?.videoId)
+        .map(item => item.snippet.resourceId.videoId);
+
+      if (videoIds.length > 0) {
+        const videosUrl = `${YOUTUBE_API_BASE}/videos?part=statistics,snippet&id=${videoIds.join(',')}&key=${YOUTUBE_API_KEY}`;
+        trackQuota('videos.list');
+        const videosRes = await fetch(videosUrl);
+        const videosData = await videosRes.json();
+
+        if (videosData.items) {
+          const statsMap = new Map(videosData.items.map(v => [v.id, v]));
+          
+          itemsData.items.forEach(item => {
+            const videoId = item.snippet.resourceId?.videoId;
+            if (!videoId) return;
+            
+            const videoStats = statsMap.get(videoId);
+            if (!videoStats) return;
+
+            allVideos.push({
+              id: videoId,
+              title: videoStats.snippet.title,
+              channelTitle: videoStats.snippet.channelTitle,
+              channelId: videoStats.snippet.channelId,
+              publishedAt: videoStats.snippet.publishedAt,
+              thumbnail: videoStats.snippet.thumbnails?.medium?.url || videoStats.snippet.thumbnails?.default?.url,
+              views: parseInt(videoStats.statistics?.viewCount || 0),
+              likes: parseInt(videoStats.statistics?.likeCount || 0),
+              comments: parseInt(videoStats.statistics?.commentCount || 0),
+              position: item.snippet.position
+            });
+          });
+        }
+      }
+
+      fetched += itemsData.items.length;
+      nextPageToken = itemsData.nextPageToken;
+      
+      if (!nextPageToken) break;
+    }
+
+    // Sort by position in playlist
+    allVideos.sort((a, b) => a.position - b.position);
+
+    // Calculate engagement rates
+    allVideos = allVideos.map(v => ({
+      ...v,
+      engagement: v.views > 0 ? ((v.likes + v.comments) / v.views * 100).toFixed(2) : '0.00'
+    }));
+
+    // Analyze titles
+    const titles = allVideos.map(v => v.title);
+    const analysis = analyzePlaylistTitles(titles, allVideos);
+
+    res.json({
+      playlist: playlistData,
+      videos: allVideos,
+      analysis,
+      fetched: allVideos.length,
+      total: playlistData.videoCount
+    });
+  } catch (error) {
+    console.error('Playlist fetch error:', error);
+    res.status(500).json({ error: 'Failed to fetch playlist: ' + error.message });
+  }
+});
+
+// Analyze titles from a playlist
+function analyzePlaylistTitles(titles, videos) {
+  if (!titles || titles.length === 0) return null;
+
+  const wordFreq = {};
+  const patterns = {
+    questions: 0,
+    numbers: 0,
+    howTo: 0,
+    listicle: 0,
+    emojis: 0,
+    brackets: 0,
+    colons: 0
+  };
+  
+  let totalLength = 0;
+  let totalViews = 0;
+  let bestPerformer = null;
+  let bestViewsIndex = -1;
+
+  titles.forEach((title, idx) => {
+    totalLength += title.length;
+    
+    // Pattern detection
+    if (/\?/.test(title)) patterns.questions++;
+    if (/\d+/.test(title)) patterns.numbers++;
+    if (/\bhow\s+to\b/i.test(title)) patterns.howTo++;
+    if (/^\d+\s+\w+|top\s+\d+|\d+\s+ways|\d+\s+things|\d+\s+tips/i.test(title)) patterns.listicle++;
+    if (/[\u{1F300}-\u{1F9FF}]/u.test(title)) patterns.emojis++;
+    if (/[\[\(\{].*[\]\)\}]/.test(title)) patterns.brackets++;
+    if (/:/.test(title)) patterns.colons++;
+
+    // Word frequency (excluding common words)
+    const words = title.toLowerCase().replace(/[^\w\s]/g, '').split(/\s+/);
+    const stopWords = new Set(['the', 'a', 'an', 'is', 'are', 'was', 'were', 'to', 'of', 'in', 'for', 'on', 'with', 'at', 'by', 'from', 'as', 'and', 'or', 'but', 'this', 'that', 'it', 'i', 'you', 'my', 'your', 'we', 'they', 'be', 'have', 'has', 'had', 'do', 'does', 'did', 'will', 'would', 'could', 'should']);
+    
+    words.forEach(word => {
+      if (word.length > 2 && !stopWords.has(word)) {
+        wordFreq[word] = (wordFreq[word] || 0) + 1;
+      }
+    });
+
+    // Track best performer
+    if (videos[idx] && videos[idx].views > totalViews) {
+      totalViews = videos[idx].views;
+      bestPerformer = videos[idx];
+      bestViewsIndex = idx;
+    }
+  });
+
+  // Get top words
+  const topWords = Object.entries(wordFreq)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 20)
+    .map(([word, count]) => ({ word, count }));
+
+  // Calculate pattern percentages
+  const total = titles.length;
+  const patternStats = {
+    questions: ((patterns.questions / total) * 100).toFixed(0) + '%',
+    numbers: ((patterns.numbers / total) * 100).toFixed(0) + '%',
+    howTo: ((patterns.howTo / total) * 100).toFixed(0) + '%',
+    listicle: ((patterns.listicle / total) * 100).toFixed(0) + '%',
+    emojis: ((patterns.emojis / total) * 100).toFixed(0) + '%',
+    brackets: ((patterns.brackets / total) * 100).toFixed(0) + '%',
+    colons: ((patterns.colons / total) * 100).toFixed(0) + '%'
+  };
+
+  return {
+    titleCount: total,
+    avgLength: Math.round(totalLength / total),
+    patterns: patternStats,
+    topWords,
+    bestPerformer: bestPerformer ? {
+      title: bestPerformer.title,
+      views: bestPerformer.views,
+      id: bestPerformer.id
+    } : null
+  };
+}
+
 // Serve the dashboard
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));

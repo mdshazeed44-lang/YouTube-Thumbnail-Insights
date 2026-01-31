@@ -386,6 +386,9 @@ class TitleAnalyzer {
       { id: 'action-tournament', name: 'Title Tournament', desc: 'Battle Royale: find the best title through bracket competition', icon: '🏆', category: 'Actions', action: () => { this.switchTab('scorer'); this.showTournamentModal(); } },
       { id: 'action-keyword-discovery', name: 'Keyword Discovery', desc: 'Find what people actually search on YouTube', icon: '🔍', category: 'Actions', action: () => this.openKeywordDiscovery() },
       
+      // Actions - Analysis
+      { id: 'action-playlist-analyzer', name: 'Analyze Playlist', desc: 'Analyze any YouTube playlist titles', icon: '📋', category: 'Actions', action: () => { this.switchTab('analysis'); document.getElementById('playlist-url-input')?.focus(); } },
+      
       // Actions - Cross-Niche
       { id: 'action-scan-niches', name: 'Scan All Niches', desc: 'Discover viral patterns across categories', icon: '🔍', category: 'Actions', action: () => { this.switchTab('crossniche'); document.getElementById('scan-cross-niche')?.click(); } },
       { id: 'action-publish-times', name: 'Peak Publishing Times', desc: 'See when top videos are published', icon: '⏰', category: 'Actions', action: () => { this.switchTab('analysis'); this.scrollToSection('publish-times-section'); } },
@@ -1382,6 +1385,9 @@ class TitleAnalyzer {
 
     // Topic Research
     this.setupTopicResearch();
+    
+    // Playlist Analyzer
+    this.setupPlaylistAnalyzer();
 
     // Cross-niche
     document.getElementById('scan-niches').addEventListener('click', () => this.scanNiches());
@@ -2557,6 +2563,287 @@ class TitleAnalyzer {
         this.toast('Saved to Swipe File!', 'success');
       });
     });
+  }
+
+  // ============================================
+  // PLAYLIST TITLE ANALYZER
+  // ============================================
+  
+  setupPlaylistAnalyzer() {
+    const analyzeBtn = document.getElementById('analyze-playlist-btn');
+    const urlInput = document.getElementById('playlist-url-input');
+    
+    if (!analyzeBtn || !urlInput) return;
+    
+    // Main analyze button
+    analyzeBtn.addEventListener('click', () => this.analyzePlaylist());
+    
+    // Enter key to analyze
+    urlInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') {
+        this.analyzePlaylist();
+      }
+    });
+    
+    // Copy all titles button
+    document.getElementById('playlist-copy-all')?.addEventListener('click', () => {
+      if (this.playlistVideos && this.playlistVideos.length > 0) {
+        const titles = this.playlistVideos.map(v => v.title).join('\n');
+        navigator.clipboard.writeText(titles).then(() => {
+          this.toast('All titles copied!', 'success');
+        });
+      }
+    });
+    
+    // Save all titles button
+    document.getElementById('playlist-save-all')?.addEventListener('click', () => {
+      if (this.playlistVideos && this.playlistVideos.length > 0) {
+        let saved = 0;
+        this.playlistVideos.forEach(v => {
+          if (this.addToSwipeFile(v.title, 'Playlist: ' + (this.currentPlaylist?.title || 'Unknown'))) {
+            saved++;
+          }
+        });
+        this.toast(`Saved ${saved} titles to Swipe File!`, 'success');
+      }
+    });
+    
+    // Video filter
+    document.getElementById('playlist-video-filter')?.addEventListener('input', () => this.filterPlaylistVideos());
+    
+    // Video sort
+    document.getElementById('playlist-video-sort')?.addEventListener('change', () => this.filterPlaylistVideos());
+    
+    // Best performer use button
+    document.getElementById('pl-best-use')?.addEventListener('click', () => {
+      if (this.playlistAnalysis?.bestPerformer) {
+        document.getElementById('title-input').value = this.playlistAnalysis.bestPerformer.title;
+        this.switchTab('scorer');
+        this.toast('Best title loaded!', 'success');
+      }
+    });
+  }
+  
+  async analyzePlaylist() {
+    const urlInput = document.getElementById('playlist-url-input');
+    const url = urlInput.value.trim();
+    
+    if (!url) {
+      this.toast('Enter a playlist URL or ID', 'error');
+      return;
+    }
+    
+    const btn = document.getElementById('analyze-playlist-btn');
+    const emptyState = document.getElementById('playlist-empty-state');
+    const loadingState = document.getElementById('playlist-loading');
+    const resultsState = document.getElementById('playlist-results');
+    
+    // Show loading
+    btn.disabled = true;
+    btn.querySelector('.btn-text').textContent = 'Analyzing...';
+    btn.querySelector('.spinner').classList.remove('hidden');
+    emptyState.classList.add('hidden');
+    resultsState.classList.add('hidden');
+    loadingState.classList.remove('hidden');
+    
+    try {
+      const res = await fetch(`/api/playlist?url=${encodeURIComponent(url)}&limit=100`);
+      const data = await res.json();
+      
+      if (data.error) {
+        this.toast('Playlist error: ' + data.error, 'error');
+        emptyState.classList.remove('hidden');
+        return;
+      }
+      
+      if (!data.videos || data.videos.length === 0) {
+        this.toast('No videos found in playlist', 'error');
+        emptyState.classList.remove('hidden');
+        return;
+      }
+      
+      // Store data
+      this.currentPlaylist = data.playlist;
+      this.playlistVideos = data.videos;
+      this.playlistAnalysis = data.analysis;
+      
+      // Render results
+      this.renderPlaylistResults(data);
+      resultsState.classList.remove('hidden');
+      this.toast(`Analyzed ${data.videos.length} videos!`, 'success');
+      
+      // Award achievement for using this feature
+      if (typeof this.awardAchievement === 'function') {
+        this.awardAchievement('playlist_analyzer');
+      }
+      
+    } catch (e) {
+      console.error('Playlist analysis failed:', e);
+      this.toast('Analysis failed. Check console.', 'error');
+      emptyState.classList.remove('hidden');
+    } finally {
+      loadingState.classList.add('hidden');
+      btn.disabled = false;
+      btn.querySelector('.btn-text').textContent = '📋 Analyze Playlist';
+      btn.querySelector('.spinner').classList.add('hidden');
+    }
+  }
+  
+  renderPlaylistResults(data) {
+    const { playlist, videos, analysis } = data;
+    
+    // Playlist info header
+    document.getElementById('playlist-thumbnail').src = playlist.thumbnail || '';
+    document.getElementById('playlist-title').textContent = playlist.title;
+    document.getElementById('playlist-channel').textContent = playlist.channelTitle;
+    document.getElementById('playlist-video-count').textContent = playlist.videoCount;
+    document.getElementById('playlist-fetched-count').textContent = videos.length;
+    
+    // Stats
+    if (analysis) {
+      document.getElementById('pl-avg-length').textContent = analysis.avgLength || '0';
+      document.getElementById('pl-questions').textContent = analysis.patterns?.questions || '0%';
+      document.getElementById('pl-numbers').textContent = analysis.patterns?.numbers || '0%';
+      document.getElementById('pl-howto').textContent = analysis.patterns?.howTo || '0%';
+      document.getElementById('pl-listicle').textContent = analysis.patterns?.listicle || '0%';
+      document.getElementById('pl-emojis').textContent = analysis.patterns?.emojis || '0%';
+    }
+    
+    // Best performer banner
+    const bestBanner = document.getElementById('playlist-best-banner');
+    if (analysis?.bestPerformer) {
+      bestBanner.classList.remove('hidden');
+      document.getElementById('pl-best-title').textContent = analysis.bestPerformer.title;
+      document.getElementById('pl-best-views').textContent = this.formatNumber(analysis.bestPerformer.views) + ' views';
+    } else {
+      bestBanner.classList.add('hidden');
+    }
+    
+    // Top words
+    const wordsContainer = document.getElementById('playlist-top-words');
+    if (analysis?.topWords && analysis.topWords.length > 0) {
+      wordsContainer.innerHTML = analysis.topWords.map(w => `
+        <span class="playlist-word-tag" data-word="${this.escapeHtml(w.word)}" title="Click to use in title">
+          ${this.escapeHtml(w.word)}
+          <span class="word-count">${w.count}</span>
+        </span>
+      `).join('');
+      
+      // Add click handlers to use words
+      wordsContainer.querySelectorAll('.playlist-word-tag').forEach(tag => {
+        tag.addEventListener('click', () => {
+          const word = tag.dataset.word;
+          const input = document.getElementById('title-input');
+          const currentVal = input.value;
+          input.value = currentVal ? `${currentVal} ${word}` : word;
+          this.switchTab('scorer');
+          this.toast(`Added "${word}" to title`, 'info');
+        });
+      });
+    } else {
+      wordsContainer.innerHTML = '<span class="text-muted">No common words found</span>';
+    }
+    
+    // Videos list
+    this.renderPlaylistVideosList(videos);
+  }
+  
+  renderPlaylistVideosList(videos) {
+    const container = document.getElementById('playlist-videos-list');
+    
+    if (!videos || videos.length === 0) {
+      container.innerHTML = '<div class="text-muted text-center p-2">No videos to display</div>';
+      return;
+    }
+    
+    container.innerHTML = videos.map((v, idx) => `
+      <div class="playlist-video-item" data-index="${idx}">
+        <span class="playlist-video-position">${v.position !== undefined ? v.position + 1 : idx + 1}</span>
+        <img class="playlist-video-thumb" src="${v.thumbnail || ''}" alt="" loading="lazy">
+        <div class="playlist-video-info">
+          <p class="playlist-video-title" title="${this.escapeHtml(v.title)}">${this.escapeHtml(v.title)}</p>
+          <div class="playlist-video-meta">
+            <span>👁️ ${this.formatNumber(v.views)}</span>
+            <span>👍 ${this.formatNumber(v.likes)}</span>
+            <span>💬 ${this.formatNumber(v.comments)}</span>
+            <span title="Engagement rate">📊 ${v.engagement}%</span>
+          </div>
+        </div>
+        <div class="playlist-video-actions">
+          <button class="pl-use-btn" title="Use in Scorer" data-title="${this.escapeHtml(v.title)}">✨</button>
+          <button class="pl-save-btn" title="Save to Swipe File" data-title="${this.escapeHtml(v.title)}">💾</button>
+          <button class="pl-copy-btn" title="Copy title" data-title="${this.escapeHtml(v.title)}">📋</button>
+        </div>
+      </div>
+    `).join('');
+    
+    // Add event listeners
+    container.querySelectorAll('.pl-use-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.getElementById('title-input').value = btn.dataset.title;
+        this.switchTab('scorer');
+        this.toast('Title loaded into Scorer', 'success');
+      });
+    });
+    
+    container.querySelectorAll('.pl-save-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        this.addToSwipeFile(btn.dataset.title, 'Playlist: ' + (this.currentPlaylist?.title || 'Unknown'));
+        this.toast('Saved to Swipe File!', 'success');
+      });
+    });
+    
+    container.querySelectorAll('.pl-copy-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        navigator.clipboard.writeText(btn.dataset.title).then(() => {
+          this.toast('Title copied!', 'success');
+        });
+      });
+    });
+  }
+  
+  filterPlaylistVideos() {
+    if (!this.playlistVideos) return;
+    
+    const filter = (document.getElementById('playlist-video-filter')?.value || '').toLowerCase().trim();
+    const sortBy = document.getElementById('playlist-video-sort')?.value || 'position';
+    
+    let videos = [...this.playlistVideos];
+    
+    // Filter
+    if (filter) {
+      videos = videos.filter(v => v.title.toLowerCase().includes(filter));
+    }
+    
+    // Sort
+    switch (sortBy) {
+      case 'views':
+        videos.sort((a, b) => b.views - a.views);
+        break;
+      case 'engagement':
+        videos.sort((a, b) => parseFloat(b.engagement) - parseFloat(a.engagement));
+        break;
+      case 'length':
+        videos.sort((a, b) => a.title.length - b.title.length);
+        break;
+      case 'position':
+      default:
+        videos.sort((a, b) => (a.position || 0) - (b.position || 0));
+        break;
+    }
+    
+    this.renderPlaylistVideosList(videos);
+  }
+  
+  formatNumber(num) {
+    if (num === undefined || num === null) return '0';
+    if (num >= 1000000) {
+      return (num / 1000000).toFixed(1) + 'M';
+    }
+    if (num >= 1000) {
+      return (num / 1000).toFixed(1) + 'K';
+    }
+    return num.toString();
   }
   
   async scoreTitle() {

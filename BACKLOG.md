@@ -11,8 +11,27 @@
 - ✅ Trending Freshness Filter (filter by publish time)
 - ✅ Achievement System (gamification with badges, points, ranks)
 - ✅ Pre-Flight Checklist (final validation before publishing)
+- ✅ Playlist Title Analyzer (analyze any YouTube playlist)
 - Browser extension (future - significant effort)
 - Email digest of trending titles (future - needs email service)
+
+## ✅ Playlist Title Analyzer (COMPLETED 2026-01-31)
+- ✅ Paste any YouTube playlist URL or playlist ID
+- ✅ Fetch playlist metadata (title, channel, description, thumbnail, video count)
+- ✅ Fetch all videos with full stats (views, likes, comments, engagement rate)
+- ✅ Pattern analysis (questions %, numbers %, how-to %, listicles %, emojis %, brackets %, colons %)
+- ✅ Top words cloud with click-to-use in title
+- ✅ Best performer banner with one-click use in Scorer
+- ✅ Video list with filter (search by title text)
+- ✅ Video list with sort (by playlist position, views, engagement, title length)
+- ✅ Individual video actions (use in Scorer, save to Swipe File, copy title)
+- ✅ Copy all titles button
+- ✅ Save all titles to Swipe File button
+- ✅ Supports playlist ID extraction from various URL formats
+- ✅ Fetches up to 100 videos per playlist (pagination supported)
+- ✅ Command Palette integration (⌘K → "Analyze Playlist")
+- ✅ Mobile responsive design
+- Priority: MEDIUM — **DONE**
 
 ## ✅ Pre-Flight Checklist (COMPLETED 2026-01-31)
 - ✅ Collapsible panel at bottom of Scorer tab
