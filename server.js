@@ -8755,6 +8755,379 @@ app.post('/api/brainstorm', express.json(), (req, res) => {
   }
 });
 
+// ============================================
+// TITLE WIZARD - Guided title creation for beginners
+// ============================================
+app.post('/api/title-wizard', express.json(), (req, res) => {
+  try {
+    const { topic, contentType, energy = 50, tone = 50, approach = 50 } = req.body;
+    
+    if (!topic || !contentType) {
+      return res.status(400).json({ error: 'topic and contentType are required' });
+    }
+    
+    const titles = generateWizardTitles(topic, contentType, { energy, tone, approach });
+    
+    // Find best pick based on score and style match
+    const bestPick = titles.reduce((best, current) => 
+      (current.score > best.score || (current.score === best.score && current.styleMatch > best.styleMatch)) 
+        ? current : best
+    , titles[0]);
+    
+    if (bestPick) {
+      bestPick.isBestPick = true;
+      bestPick.reasoning = generateBestPickReasoning(bestPick, contentType);
+    }
+    
+    res.json({
+      topic,
+      contentType,
+      style: { energy, tone, approach },
+      titles,
+      bestPick,
+      count: titles.length,
+      avgScore: titles.length > 0 ? Math.round(titles.reduce((a, b) => a + b.score, 0) / titles.length) : 0
+    });
+  } catch (error) {
+    console.error('Title wizard error:', error);
+    res.status(500).json({ error: 'Title wizard failed' });
+  }
+});
+
+function generateWizardTitles(topic, contentType, style) {
+  const titles = [];
+  const currentYear = new Date().getFullYear();
+  
+  // Clean topic - remove common prefixes to prevent redundancy
+  let cleanedTopic = topic.trim();
+  
+  // Extract verb form for "how to X" style templates
+  let verbTopic = cleanedTopic;
+  const prefixesToRemove = [
+    /^how to\s+/i,
+    /^why\s+/i,
+    /^what\s+/i,
+    /^the\s+/i,
+    /^learn\s+/i,
+    /^learning\s+/i,
+    /^best\s+/i,
+    /^top\s+/i,
+    /^my\s+/i,
+    /^i\s+/i
+  ];
+  
+  for (const prefix of prefixesToRemove) {
+    cleanedTopic = cleanedTopic.replace(prefix, '');
+    verbTopic = verbTopic.replace(prefix, '');
+  }
+  
+  // Convert verb phrases to noun form for some templates
+  // "edit videos" → "Video Editing"
+  // "cook pasta" → "Cooking Pasta"
+  let nounTopic = cleanedTopic;
+  
+  // Common verb-to-noun conversions
+  const verbConversions = {
+    'edit': 'Editing',
+    'cook': 'Cooking',
+    'play': 'Playing',
+    'make': 'Making',
+    'build': 'Building',
+    'create': 'Creating',
+    'learn': 'Learning',
+    'use': 'Using',
+    'start': 'Starting',
+    'setup': 'Setting Up',
+    'set up': 'Setting Up',
+    'grow': 'Growing',
+    'get': 'Getting',
+    'lose': 'Losing',
+    'save': 'Saving',
+    'invest': 'Investing',
+    'trade': 'Trading',
+    'fix': 'Fixing',
+    'install': 'Installing'
+  };
+  
+  // Try to convert verb forms
+  const words = cleanedTopic.toLowerCase().split(/\s+/);
+  if (words.length >= 2) {
+    const firstWord = words[0];
+    if (verbConversions[firstWord]) {
+      // Convert "edit videos" to "Video Editing"
+      const restOfWords = words.slice(1).map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+      nounTopic = restOfWords.replace(/s$/i, '') + ' ' + verbConversions[firstWord];  // Remove trailing 's' from noun
+    }
+  } else if (words.length === 1 && verbConversions[words[0]]) {
+    // Single word verb like "cook" → "Cooking"
+    nounTopic = verbConversions[words[0]];
+  }
+  
+  // Title case function for proper capitalization
+  const toTitleCase = (str) => {
+    return str.split(' ').map(word => {
+      // Keep some words lowercase
+      if (['a', 'an', 'the', 'and', 'or', 'but', 'in', 'on', 'at', 'to', 'for'].includes(word.toLowerCase())) {
+        return word.toLowerCase();
+      }
+      return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+    }).join(' ');
+  };
+  
+  // Capitalize first letter of cleaned topic (for verb form templates)
+  const Topic = toTitleCase(cleanedTopic);
+  // Noun form for some templates
+  const NounTopic = toTitleCase(nounTopic);
+  
+  // Content type specific templates
+  // Use NounTopic for noun-based templates, Topic for verb-based templates
+  const templates = {
+    tutorial: [
+      { template: `How to ${Topic} (Complete Beginner's Guide)`, pattern: 'How-To', energy: 30 },
+      { template: `${NounTopic} Tutorial for Beginners [${currentYear}]`, pattern: 'Tutorial', energy: 20 },
+      { template: `Learn to ${Topic} in 10 Minutes`, pattern: 'How-To', energy: 40 },
+      { template: `The Ultimate ${NounTopic} Guide`, pattern: 'Comprehensive', energy: 35 },
+      { template: `Master ${NounTopic} Step by Step`, pattern: 'Tutorial', energy: 30 },
+      { template: `${NounTopic}: Everything You Need to Know`, pattern: 'Comprehensive', energy: 25 },
+      { template: `Stop Making These ${NounTopic} Mistakes`, pattern: 'Warning', energy: 55 },
+      { template: `7 ${NounTopic} Tips I Wish I Knew Earlier`, pattern: 'Listicle', energy: 45 },
+      { template: `${NounTopic} Made Simple (Even for Beginners)`, pattern: 'How-To', energy: 25 },
+      { template: `Why Your ${NounTopic} Isn't Working (And How to Fix It)`, pattern: 'Problem-Solution', energy: 50 }
+    ],
+    gaming: [
+      { template: `${Topic} - INSANE Gameplay`, pattern: 'Showcase', energy: 80 },
+      { template: `I Can't Believe This Worked in ${Topic}`, pattern: 'Story', energy: 75 },
+      { template: `${Topic} Tips the Pros Don't Tell You`, pattern: 'Secrets', energy: 60 },
+      { template: `This ${Topic} Strategy is BROKEN`, pattern: 'Discovery', energy: 85 },
+      { template: `${Topic} Challenge Gone Wrong`, pattern: 'Challenge', energy: 70 },
+      { template: `My FIRST Time Playing ${Topic}`, pattern: 'Personal', energy: 55 },
+      { template: `${Topic}: From Noob to Pro`, pattern: 'Journey', energy: 65 },
+      { template: `The BEST ${Topic} Build [${currentYear}]`, pattern: 'Guide', energy: 50 },
+      { template: `Is ${Topic} Worth It in ${currentYear}?`, pattern: 'Question', energy: 45 },
+      { template: `${Topic} Made Me RAGE QUIT`, pattern: 'Reaction', energy: 90 }
+    ],
+    tech: [
+      { template: `${Topic} Review: Worth Your Money?`, pattern: 'Review', energy: 40 },
+      { template: `${Topic}: The Honest Truth After 30 Days`, pattern: 'Long-term Review', energy: 35 },
+      { template: `Why I Switched to ${Topic}`, pattern: 'Personal', energy: 45 },
+      { template: `${Topic} vs The Competition - Which Wins?`, pattern: 'Comparison', energy: 50 },
+      { template: `5 Reasons to Get ${Topic} (And 2 Reasons Not To)`, pattern: 'Balanced Review', energy: 40 },
+      { template: `${Topic} Setup Guide for Beginners`, pattern: 'Tutorial', energy: 25 },
+      { template: `Hidden Features in ${Topic} You Didn't Know`, pattern: 'Discovery', energy: 55 },
+      { template: `Is ${Topic} Still Good in ${currentYear}?`, pattern: 'Question', energy: 35 },
+      { template: `${Topic} Unboxing + First Impressions`, pattern: 'Unboxing', energy: 45 },
+      { template: `The Problem With ${Topic} Nobody Talks About`, pattern: 'Controversy', energy: 60 }
+    ],
+    finance: [
+      { template: `How I Made Money With ${Topic}`, pattern: 'Personal', energy: 55 },
+      { template: `${Topic} Explained in 5 Minutes`, pattern: 'Educational', energy: 30 },
+      { template: `${Topic}: The Beginner's Investment Guide`, pattern: 'Tutorial', energy: 25 },
+      { template: `Is ${Topic} a Scam? (Honest Review)`, pattern: 'Investigation', energy: 50 },
+      { template: `5 ${Topic} Mistakes That Cost Me Money`, pattern: 'Warning', energy: 55 },
+      { template: `${Topic} for Passive Income [${currentYear}]`, pattern: 'Guide', energy: 40 },
+      { template: `Why ${Topic} Will Make You Rich (Or Broke)`, pattern: 'Controversy', energy: 65 },
+      { template: `The Truth About ${Topic} Nobody Tells You`, pattern: 'Revelation', energy: 50 },
+      { template: `${Topic}: How to Get Started With $100`, pattern: 'How-To', energy: 35 },
+      { template: `My ${Topic} Results After 1 Year`, pattern: 'Results', energy: 45 }
+    ],
+    cooking: [
+      { template: `${Topic} Recipe That Changed My Life`, pattern: 'Personal', energy: 50 },
+      { template: `How to Make Perfect ${Topic} Every Time`, pattern: 'How-To', energy: 30 },
+      { template: `${Topic} in Under 15 Minutes`, pattern: 'Quick', energy: 40 },
+      { template: `The Secret to Restaurant-Quality ${Topic}`, pattern: 'Secrets', energy: 45 },
+      { template: `I Tested 10 ${Topic} Recipes - Here's the Best`, pattern: 'Comparison', energy: 55 },
+      { template: `${Topic} But Make It Easy`, pattern: 'Simple', energy: 25 },
+      { template: `5 ${Topic} Mistakes You're Making`, pattern: 'Warning', energy: 50 },
+      { template: `The Only ${Topic} Recipe You'll Ever Need`, pattern: 'Ultimate', energy: 40 },
+      { template: `Pro Chef's ${Topic} vs Mine`, pattern: 'Comparison', energy: 60 },
+      { template: `${Topic} for Beginners (Step by Step)`, pattern: 'Tutorial', energy: 20 }
+    ],
+    fitness: [
+      { template: `${Topic} Workout That Actually Works`, pattern: 'Effective', energy: 55 },
+      { template: `I Did ${Topic} for 30 Days - Results`, pattern: 'Challenge', energy: 65 },
+      { template: `${Topic} for Beginners (No Equipment)`, pattern: 'Accessible', energy: 35 },
+      { template: `The Science Behind ${Topic}`, pattern: 'Educational', energy: 30 },
+      { template: `Why You're Not Seeing ${Topic} Results`, pattern: 'Problem', energy: 50 },
+      { template: `${Topic}: 10 Minute Daily Routine`, pattern: 'Quick', energy: 45 },
+      { template: `How I Got Results With ${Topic}`, pattern: 'Personal', energy: 55 },
+      { template: `${Topic} Mistakes Keeping You Stuck`, pattern: 'Warning', energy: 55 },
+      { template: `${Topic} vs Traditional Methods - What Works Better?`, pattern: 'Comparison', energy: 45 },
+      { template: `Full ${Topic} Guide for ${currentYear}`, pattern: 'Comprehensive', energy: 35 }
+    ],
+    education: [
+      { template: `${Topic} Explained Simply`, pattern: 'Educational', energy: 25 },
+      { template: `Understanding ${Topic} in 10 Minutes`, pattern: 'Quick Learn', energy: 35 },
+      { template: `${Topic}: What Your Teacher Didn't Tell You`, pattern: 'Revelation', energy: 50 },
+      { template: `How to Remember ${Topic} Forever`, pattern: 'Study Tips', energy: 40 },
+      { template: `The History of ${Topic} (Animated)`, pattern: 'Story', energy: 35 },
+      { template: `${Topic}: Common Misconceptions Debunked`, pattern: 'Myth-Busting', energy: 45 },
+      { template: `Why ${Topic} Actually Matters`, pattern: 'Importance', energy: 40 },
+      { template: `${Topic} for Complete Beginners`, pattern: 'Introductory', energy: 20 },
+      { template: `The Fascinating Science of ${Topic}`, pattern: 'Discovery', energy: 45 },
+      { template: `Learn ${Topic} The Easy Way`, pattern: 'Simplified', energy: 30 }
+    ],
+    vlog: [
+      { template: `A Day in My Life: ${Topic}`, pattern: 'Day in Life', energy: 45 },
+      { template: `I Tried ${Topic} for a Week`, pattern: 'Challenge', energy: 55 },
+      { template: `${Topic} Changed Everything`, pattern: 'Transformation', energy: 60 },
+      { template: `My Honest ${Topic} Experience`, pattern: 'Personal', energy: 40 },
+      { template: `Why I Started ${Topic}`, pattern: 'Story', energy: 45 },
+      { template: `${Topic} Vlog: What Really Happened`, pattern: 'Behind Scenes', energy: 50 },
+      { template: `Life Update: ${Topic}`, pattern: 'Update', energy: 35 },
+      { template: `I Can't Believe ${Topic} Happened`, pattern: 'Shocking', energy: 70 },
+      { template: `${Topic}: The Good, Bad and Ugly`, pattern: 'Honest', energy: 50 },
+      { template: `Spending 24 Hours ${Topic}`, pattern: 'Challenge', energy: 65 }
+    ],
+    music: [
+      { template: `Reacting to ${Topic}`, pattern: 'Reaction', energy: 55 },
+      { template: `${Topic} Cover (My Version)`, pattern: 'Cover', energy: 45 },
+      { template: `How to Play ${Topic} for Beginners`, pattern: 'Tutorial', energy: 30 },
+      { template: `${Topic}: Producer Breakdown`, pattern: 'Analysis', energy: 35 },
+      { template: `Why ${Topic} Is a Masterpiece`, pattern: 'Appreciation', energy: 50 },
+      { template: `Making ${Topic} in 1 Hour`, pattern: 'Challenge', energy: 60 },
+      { template: `First Time Hearing ${Topic} (Reaction)`, pattern: 'Reaction', energy: 60 },
+      { template: `${Topic} But I Changed the Genre`, pattern: 'Remix', energy: 55 },
+      { template: `${Topic}: The Hidden Details You Missed`, pattern: 'Discovery', energy: 45 },
+      { template: `Learning ${Topic} in 24 Hours`, pattern: 'Challenge', energy: 65 }
+    ],
+    beauty: [
+      { template: `${Topic} Tutorial for Beginners`, pattern: 'Tutorial', energy: 30 },
+      { template: `Get Ready With Me: ${Topic}`, pattern: 'GRWM', energy: 40 },
+      { template: `${Topic} That Changed My Routine`, pattern: 'Discovery', energy: 50 },
+      { template: `Testing Viral ${Topic} Trend`, pattern: 'Testing', energy: 55 },
+      { template: `${Topic}: What Works vs What Doesn't`, pattern: 'Honest', energy: 45 },
+      { template: `My Go-To ${Topic} Routine`, pattern: 'Personal', energy: 35 },
+      { template: `${Topic} on a Budget (Dupes!)`, pattern: 'Budget', energy: 45 },
+      { template: `The Truth About ${Topic}`, pattern: 'Revelation', energy: 50 },
+      { template: `${Topic} for Every Occasion`, pattern: 'Guide', energy: 35 },
+      { template: `I Tried ${Topic} So You Don't Have To`, pattern: 'Testing', energy: 55 }
+    ],
+    diy: [
+      { template: `DIY ${Topic} (Beginner Friendly)`, pattern: 'DIY', energy: 35 },
+      { template: `Building ${Topic} From Scratch`, pattern: 'Build', energy: 45 },
+      { template: `${Topic} Makeover on a Budget`, pattern: 'Transformation', energy: 50 },
+      { template: `How I Made ${Topic} for Under $50`, pattern: 'Budget', energy: 45 },
+      { template: `${Topic} Transformation - Before & After`, pattern: 'Transformation', energy: 55 },
+      { template: `Easy ${Topic} Project Anyone Can Do`, pattern: 'Accessible', energy: 30 },
+      { template: `${Topic} Hacks That Actually Work`, pattern: 'Hacks', energy: 50 },
+      { template: `My ${Topic} Project Went Wrong`, pattern: 'Story', energy: 60 },
+      { template: `${Topic} Ideas for Small Spaces`, pattern: 'Ideas', energy: 35 },
+      { template: `The Ultimate ${Topic} Guide`, pattern: 'Comprehensive', energy: 40 }
+    ],
+    news: [
+      { template: `${Topic}: Everything We Know So Far`, pattern: 'Update', energy: 45 },
+      { template: `${Topic} Explained: What It Means for You`, pattern: 'Explainer', energy: 40 },
+      { template: `Why ${Topic} is a Big Deal`, pattern: 'Analysis', energy: 50 },
+      { template: `${Topic}: The Full Story`, pattern: 'Deep Dive', energy: 40 },
+      { template: `My Take on ${Topic}`, pattern: 'Commentary', energy: 55 },
+      { template: `${Topic} - What Nobody Is Telling You`, pattern: 'Revelation', energy: 60 },
+      { template: `${Topic} Update: Latest News`, pattern: 'Update', energy: 35 },
+      { template: `Reacting to ${Topic}`, pattern: 'Reaction', energy: 55 },
+      { template: `The Problem With ${Topic}`, pattern: 'Critique', energy: 55 },
+      { template: `${Topic}: Unpopular Opinion`, pattern: 'Opinion', energy: 60 }
+    ]
+  };
+  
+  // Get templates for content type (fallback to tutorial if not found)
+  const contentTemplates = templates[contentType] || templates.tutorial;
+  
+  // Apply style adjustments
+  contentTemplates.forEach(t => {
+    let title = t.template;
+    
+    // Adjust based on energy preference (low energy = calm, high = exciting)
+    // If user wants higher energy than template, add excitement
+    const energyDiff = style.energy - t.energy;
+    if (energyDiff > 30) {
+      // User wants much more energy - add power words/punctuation
+      if (!title.includes('!') && Math.random() > 0.5) {
+        title = title.replace(/[.?]?$/, '!');
+      }
+    } else if (energyDiff < -30) {
+      // User wants calmer - remove excessive punctuation
+      title = title.replace(/!/g, '');
+    }
+    
+    // Tone adjustment (professional vs casual)
+    if (style.tone > 70) {
+      // More casual - might use contractions, simpler words
+      title = title.replace(/Cannot/g, "Can't").replace(/Will not/g, "Won't");
+    } else if (style.tone < 30) {
+      // More professional - avoid slang
+      title = title.replace(/INSANE|CRAZY|WILD/gi, 'Incredible');
+    }
+    
+    // Score the title
+    const scoreResult = scoreTitle(title, contentType);
+    
+    // Calculate style match score (how well it matches user preferences)
+    const styleMatch = 100 - Math.abs(style.energy - t.energy);
+    
+    titles.push({
+      title,
+      score: scoreResult.score,
+      grade: scoreResult.grade,
+      pattern: t.pattern,
+      styleMatch,
+      energy: t.energy
+    });
+  });
+  
+  // Sort by score descending
+  titles.sort((a, b) => b.score - a.score);
+  
+  return titles;
+}
+
+function generateBestPickReasoning(title, contentType) {
+  const reasons = [];
+  
+  if (title.score >= 80) {
+    reasons.push('High optimization score');
+  }
+  
+  if (title.grade === 'A+' || title.grade === 'A') {
+    reasons.push(`Excellent grade (${title.grade})`);
+  }
+  
+  if (title.styleMatch > 80) {
+    reasons.push('Matches your preferred style');
+  }
+  
+  // Content type specific reasoning
+  const typeReasons = {
+    tutorial: 'Clear educational intent',
+    gaming: 'Engaging for gaming audience',
+    tech: 'Professional and informative',
+    finance: 'Trust-building format',
+    cooking: 'Practical and actionable',
+    fitness: 'Motivating and results-focused',
+    education: 'Clear learning promise',
+    vlog: 'Personal and relatable',
+    music: 'Creative and engaging',
+    beauty: 'Trend-aware and helpful',
+    diy: 'Practical with clear outcome',
+    news: 'Timely and informative'
+  };
+  
+  if (typeReasons[contentType]) {
+    reasons.push(typeReasons[contentType]);
+  }
+  
+  // Pattern-specific reasoning
+  if (title.pattern === 'How-To' || title.pattern === 'Tutorial') {
+    reasons.push('Tutorial format performs well in search');
+  } else if (title.pattern === 'Listicle') {
+    reasons.push('Numbered lists get high click-through rates');
+  } else if (title.pattern === 'Question') {
+    reasons.push('Questions create curiosity');
+  } else if (title.pattern === 'Challenge') {
+    reasons.push('Challenge format drives engagement');
+  }
+  
+  return reasons.length > 0 ? reasons.join(' • ') : 'Well-optimized title for your content type';
+}
+
 // Steal This Structure - generate niche-specific variations from a pattern
 app.post('/api/steal-structure', express.json(), (req, res) => {
   try {

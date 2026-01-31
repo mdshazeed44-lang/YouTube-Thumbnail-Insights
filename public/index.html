@@ -1687,6 +1687,20 @@
           </div>
         </div>
         
+        <!-- Title Wizard - Quick Start for Beginners -->
+        <div class="title-wizard-launcher">
+          <div class="wizard-launcher-content">
+            <span class="wizard-icon">🧙</span>
+            <div class="wizard-launcher-text">
+              <span class="wizard-title">New to title creation?</span>
+              <span class="wizard-subtitle">Use the Title Wizard for guided help</span>
+            </div>
+            <button id="open-wizard-btn" class="btn wizard-btn">
+              <span>🧙 Title Wizard</span>
+            </button>
+          </div>
+        </div>
+
         <div class="scorer-container">
           <div class="scorer-input-section">
             <h2>✨ Title Scorer</h2>
@@ -7745,6 +7759,158 @@
           <div class="loading-spinner"></div>
           <p>Scanning your saved titles...</p>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Title Wizard Modal -->
+  <div id="title-wizard-modal" class="modal wizard-modal hidden">
+    <div class="modal-content wizard-modal-content">
+      <div class="wizard-modal-header">
+        <div class="wizard-header-title">
+          <span class="wizard-header-icon">🧙</span>
+          <h2>Title Wizard</h2>
+        </div>
+        <div class="wizard-progress">
+          <div class="wizard-step-indicator">
+            <span class="step-dot active" data-step="1">1</span>
+            <span class="step-line"></span>
+            <span class="step-dot" data-step="2">2</span>
+            <span class="step-line"></span>
+            <span class="step-dot" data-step="3">3</span>
+          </div>
+          <span class="wizard-step-label" id="wizard-step-label">Step 1 of 3</span>
+        </div>
+        <button class="modal-close" id="close-wizard-modal">✕</button>
+      </div>
+      
+      <div class="wizard-body">
+        <!-- Step 1: Topic -->
+        <div class="wizard-step active" id="wizard-step-1">
+          <div class="wizard-step-content">
+            <h3 class="wizard-question">What's your video about?</h3>
+            <p class="wizard-hint">Be specific! Include keywords viewers would search for.</p>
+            <div class="wizard-input-container">
+              <input type="text" id="wizard-topic" class="wizard-input" 
+                     placeholder="e.g., how to edit videos on iPhone, reviewing the new PS5 game, my morning routine">
+              <span class="wizard-char-count"><span id="wizard-topic-chars">0</span>/100</span>
+            </div>
+            <div class="wizard-examples">
+              <span class="examples-label">Examples:</span>
+              <button class="wizard-example-btn" data-example="learning to cook pasta">🍝 learning to cook pasta</button>
+              <button class="wizard-example-btn" data-example="iPhone 16 camera test">📱 iPhone 16 camera test</button>
+              <button class="wizard-example-btn" data-example="best budget gaming setup">🎮 best budget gaming setup</button>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Step 2: Content Type -->
+        <div class="wizard-step" id="wizard-step-2">
+          <div class="wizard-step-content">
+            <h3 class="wizard-question">What type of content is this?</h3>
+            <p class="wizard-hint">Select the category that best matches your video.</p>
+            <div class="wizard-content-types" id="wizard-content-types">
+              <button class="content-type-btn" data-type="tutorial">
+                <span class="type-icon">📚</span>
+                <span class="type-name">Tutorial / How-To</span>
+              </button>
+              <button class="content-type-btn" data-type="gaming">
+                <span class="type-icon">🎮</span>
+                <span class="type-name">Gaming</span>
+              </button>
+              <button class="content-type-btn" data-type="tech">
+                <span class="type-icon">📱</span>
+                <span class="type-name">Tech / Reviews</span>
+              </button>
+              <button class="content-type-btn" data-type="finance">
+                <span class="type-icon">💰</span>
+                <span class="type-name">Finance / Money</span>
+              </button>
+              <button class="content-type-btn" data-type="cooking">
+                <span class="type-icon">🍳</span>
+                <span class="type-name">Food / Cooking</span>
+              </button>
+              <button class="content-type-btn" data-type="fitness">
+                <span class="type-icon">💪</span>
+                <span class="type-name">Fitness / Health</span>
+              </button>
+              <button class="content-type-btn" data-type="education">
+                <span class="type-icon">📖</span>
+                <span class="type-name">Education</span>
+              </button>
+              <button class="content-type-btn" data-type="vlog">
+                <span class="type-icon">🎬</span>
+                <span class="type-name">Vlog / Lifestyle</span>
+              </button>
+              <button class="content-type-btn" data-type="music">
+                <span class="type-icon">🎵</span>
+                <span class="type-name">Music</span>
+              </button>
+              <button class="content-type-btn" data-type="beauty">
+                <span class="type-icon">💄</span>
+                <span class="type-name">Beauty / Fashion</span>
+              </button>
+              <button class="content-type-btn" data-type="diy">
+                <span class="type-icon">🔧</span>
+                <span class="type-name">DIY / Crafts</span>
+              </button>
+              <button class="content-type-btn" data-type="news">
+                <span class="type-icon">📰</span>
+                <span class="type-name">News / Commentary</span>
+              </button>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Step 3: Style -->
+        <div class="wizard-step" id="wizard-step-3">
+          <div class="wizard-step-content">
+            <h3 class="wizard-question">What's your style?</h3>
+            <p class="wizard-hint">Adjust the sliders to match your preferred vibe. (Optional - defaults work great!)</p>
+            <div class="wizard-style-sliders">
+              <div class="style-slider-row">
+                <span class="slider-label-left">😌 Calm</span>
+                <input type="range" id="wizard-energy" class="wizard-slider" min="0" max="100" value="50">
+                <span class="slider-label-right">🔥 Energetic</span>
+              </div>
+              <div class="style-slider-row">
+                <span class="slider-label-left">👔 Professional</span>
+                <input type="range" id="wizard-tone" class="wizard-slider" min="0" max="100" value="50">
+                <span class="slider-label-right">😎 Casual</span>
+              </div>
+              <div class="style-slider-row">
+                <span class="slider-label-left">📖 Educational</span>
+                <input type="range" id="wizard-approach" class="wizard-slider" min="0" max="100" value="50">
+                <span class="slider-label-right">🎉 Entertaining</span>
+              </div>
+            </div>
+            <button id="wizard-skip-style" class="wizard-skip-btn">Skip (use defaults)</button>
+          </div>
+        </div>
+        
+        <!-- Results -->
+        <div class="wizard-step" id="wizard-results">
+          <div class="wizard-step-content">
+            <h3 class="wizard-question">✨ Your Title Options</h3>
+            <div class="wizard-loading hidden" id="wizard-loading">
+              <div class="loading-spinner"></div>
+              <p>Generating optimized titles...</p>
+            </div>
+            <div class="wizard-results-container" id="wizard-results-container">
+              <!-- Results populated by JS -->
+            </div>
+            <div class="wizard-results-actions">
+              <button id="wizard-more-ideas" class="btn secondary">🔄 More Ideas</button>
+              <button id="wizard-start-over" class="btn secondary">↩️ Start Over</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <div class="wizard-footer">
+        <button id="wizard-back" class="btn secondary wizard-nav-btn hidden">← Back</button>
+        <button id="wizard-next" class="btn primary wizard-nav-btn">Next →</button>
+        <button id="wizard-generate" class="btn primary wizard-nav-btn hidden">✨ Generate Titles</button>
       </div>
     </div>
   </div>

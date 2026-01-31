@@ -37639,3 +37639,472 @@ https://github.com/youtube-title-analyzer
   loadIdeas();
   console.log('📝 Ideas Scratchpad ready');
 })();
+
+// ============================================
+// TITLE WIZARD - Guided title creation for beginners
+// ============================================
+(function() {
+  console.log('🧙 Initializing Title Wizard...');
+  
+  // State
+  let currentStep = 1;
+  let wizardData = {
+    topic: '',
+    contentType: null,
+    energy: 50,
+    tone: 50,
+    approach: 50
+  };
+  let wizardResults = [];
+  
+  // Elements
+  const modal = document.getElementById('title-wizard-modal');
+  const openBtn = document.getElementById('open-wizard-btn');
+  const closeBtn = document.getElementById('close-wizard-modal');
+  const backBtn = document.getElementById('wizard-back');
+  const nextBtn = document.getElementById('wizard-next');
+  const generateBtn = document.getElementById('wizard-generate');
+  const topicInput = document.getElementById('wizard-topic');
+  const topicChars = document.getElementById('wizard-topic-chars');
+  const stepLabel = document.getElementById('wizard-step-label');
+  const contentTypes = document.getElementById('wizard-content-types');
+  const skipStyleBtn = document.getElementById('wizard-skip-style');
+  const moreIdeasBtn = document.getElementById('wizard-more-ideas');
+  const startOverBtn = document.getElementById('wizard-start-over');
+  const resultsContainer = document.getElementById('wizard-results-container');
+  const loadingEl = document.getElementById('wizard-loading');
+  
+  // Sliders
+  const energySlider = document.getElementById('wizard-energy');
+  const toneSlider = document.getElementById('wizard-tone');
+  const approachSlider = document.getElementById('wizard-approach');
+  
+  // Open wizard
+  function openWizard() {
+    if (!modal) return;
+    modal.classList.remove('hidden');
+    resetWizard();
+    document.body.style.overflow = 'hidden';
+  }
+  
+  // Close wizard
+  function closeWizard() {
+    if (!modal) return;
+    modal.classList.add('hidden');
+    document.body.style.overflow = '';
+  }
+  
+  // Reset wizard to initial state
+  function resetWizard() {
+    currentStep = 1;
+    wizardData = {
+      topic: '',
+      contentType: null,
+      energy: 50,
+      tone: 50,
+      approach: 50
+    };
+    wizardResults = [];
+    
+    // Reset inputs
+    if (topicInput) topicInput.value = '';
+    if (topicChars) topicChars.textContent = '0';
+    if (energySlider) energySlider.value = 50;
+    if (toneSlider) toneSlider.value = 50;
+    if (approachSlider) approachSlider.value = 50;
+    
+    // Reset content type selection
+    document.querySelectorAll('.content-type-btn').forEach(btn => {
+      btn.classList.remove('selected');
+    });
+    
+    // Reset results
+    if (resultsContainer) resultsContainer.innerHTML = '';
+    
+    updateStepUI();
+  }
+  
+  // Update UI based on current step
+  function updateStepUI() {
+    // Update step dots
+    document.querySelectorAll('.step-dot').forEach((dot, i) => {
+      const stepNum = i + 1;
+      dot.classList.remove('active', 'completed');
+      if (stepNum < currentStep) {
+        dot.classList.add('completed');
+      } else if (stepNum === currentStep) {
+        dot.classList.add('active');
+      }
+    });
+    
+    // Update step label
+    if (stepLabel) {
+      if (currentStep <= 3) {
+        stepLabel.textContent = `Step ${currentStep} of 3`;
+      } else {
+        stepLabel.textContent = 'Results';
+      }
+    }
+    
+    // Show/hide steps
+    document.querySelectorAll('.wizard-step').forEach(step => {
+      step.classList.remove('active');
+    });
+    
+    if (currentStep === 1) {
+      document.getElementById('wizard-step-1')?.classList.add('active');
+    } else if (currentStep === 2) {
+      document.getElementById('wizard-step-2')?.classList.add('active');
+    } else if (currentStep === 3) {
+      document.getElementById('wizard-step-3')?.classList.add('active');
+    } else if (currentStep === 4) {
+      document.getElementById('wizard-results')?.classList.add('active');
+    }
+    
+    // Update navigation buttons
+    if (backBtn) {
+      backBtn.classList.toggle('hidden', currentStep === 1);
+    }
+    
+    if (nextBtn) {
+      nextBtn.classList.toggle('hidden', currentStep >= 3);
+    }
+    
+    if (generateBtn) {
+      generateBtn.classList.toggle('hidden', currentStep !== 3);
+    }
+    
+    // Focus appropriate input
+    if (currentStep === 1 && topicInput) {
+      setTimeout(() => topicInput.focus(), 100);
+    }
+  }
+  
+  // Validate current step
+  function validateStep() {
+    if (currentStep === 1) {
+      const topic = topicInput?.value?.trim();
+      if (!topic || topic.length < 3) {
+        showToast('Please enter your video topic (at least 3 characters)', 'warning');
+        topicInput?.focus();
+        return false;
+      }
+      wizardData.topic = topic;
+      return true;
+    }
+    
+    if (currentStep === 2) {
+      if (!wizardData.contentType) {
+        showToast('Please select a content type', 'warning');
+        return false;
+      }
+      return true;
+    }
+    
+    if (currentStep === 3) {
+      // Style step always valid (uses defaults if not changed)
+      wizardData.energy = parseInt(energySlider?.value || 50);
+      wizardData.tone = parseInt(toneSlider?.value || 50);
+      wizardData.approach = parseInt(approachSlider?.value || 50);
+      return true;
+    }
+    
+    return true;
+  }
+  
+  // Go to next step
+  function nextStep() {
+    if (!validateStep()) return;
+    
+    if (currentStep < 3) {
+      currentStep++;
+      updateStepUI();
+    }
+  }
+  
+  // Go to previous step
+  function prevStep() {
+    if (currentStep > 1) {
+      currentStep--;
+      updateStepUI();
+    }
+  }
+  
+  // Generate titles
+  async function generateTitles() {
+    if (!validateStep()) return;
+    
+    currentStep = 4;
+    updateStepUI();
+    
+    // Show loading
+    if (loadingEl) loadingEl.classList.remove('hidden');
+    if (resultsContainer) resultsContainer.innerHTML = '';
+    
+    try {
+      const response = await fetch('/api/title-wizard', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          topic: wizardData.topic,
+          contentType: wizardData.contentType,
+          energy: wizardData.energy,
+          tone: wizardData.tone,
+          approach: wizardData.approach
+        })
+      });
+      
+      if (!response.ok) {
+        throw new Error('Failed to generate titles');
+      }
+      
+      const data = await response.json();
+      wizardResults = data.titles || [];
+      
+      renderResults();
+      
+      // Track achievement
+      if (window.trackAchievement) {
+        window.trackAchievement('wizard_use');
+      }
+      
+    } catch (error) {
+      console.error('Wizard error:', error);
+      showToast('Failed to generate titles. Please try again.', 'error');
+      currentStep = 3;
+      updateStepUI();
+    } finally {
+      if (loadingEl) loadingEl.classList.add('hidden');
+    }
+  }
+  
+  // Render results
+  function renderResults() {
+    if (!resultsContainer) return;
+    
+    if (wizardResults.length === 0) {
+      resultsContainer.innerHTML = '<p class="wizard-no-results">No titles generated. Try adjusting your inputs.</p>';
+      return;
+    }
+    
+    resultsContainer.innerHTML = wizardResults.map((result, index) => {
+      const gradeClass = getGradeClass(result.grade);
+      const isBest = result.isBestPick;
+      
+      return `
+        <div class="wizard-result-item ${isBest ? 'best-pick' : ''}" data-index="${index}">
+          <div class="result-score">
+            <span class="result-score-value">${result.score}</span>
+            <span class="result-grade ${gradeClass}">${result.grade}</span>
+          </div>
+          <div class="result-content">
+            <div class="result-title">${escapeHtml(result.title)}</div>
+            <div class="result-meta">
+              <span class="result-pattern">${result.pattern}</span>
+              ${isBest && result.reasoning ? `<span class="result-reasoning">${result.reasoning}</span>` : ''}
+            </div>
+          </div>
+          <div class="result-actions">
+            <button class="result-action-btn use-title-btn" data-title="${escapeHtml(result.title)}" title="Use in Scorer">✨ Use</button>
+            <button class="result-action-btn copy-title-btn" data-title="${escapeHtml(result.title)}" title="Copy">📋</button>
+            <button class="result-action-btn save-title-btn" data-title="${escapeHtml(result.title)}" title="Save to Swipe File">💾</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+    
+    // Add event listeners to result buttons
+    resultsContainer.querySelectorAll('.use-title-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const title = btn.dataset.title;
+        useInScorer(title);
+      });
+    });
+    
+    resultsContainer.querySelectorAll('.copy-title-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const title = btn.dataset.title;
+        copyToClipboard(title);
+        showToast('Copied to clipboard!', 'success');
+      });
+    });
+    
+    resultsContainer.querySelectorAll('.save-title-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const title = btn.dataset.title;
+        if (window.addToSwipeFile) {
+          window.addToSwipeFile(title, 'Wizard');
+          showToast('Saved to Swipe File!', 'success');
+        }
+      });
+    });
+  }
+  
+  // Helper functions
+  function getGradeClass(grade) {
+    if (grade === 'A+') return 'grade-a-plus';
+    if (grade === 'A') return 'grade-a';
+    if (grade === 'B') return 'grade-b';
+    return 'grade-c';
+  }
+  
+  function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+  }
+  
+  function copyToClipboard(text) {
+    navigator.clipboard.writeText(text).catch(err => {
+      console.error('Copy failed:', err);
+    });
+  }
+  
+  function useInScorer(title) {
+    const titleInput = document.getElementById('title-input');
+    if (titleInput) {
+      titleInput.value = title;
+      titleInput.dispatchEvent(new Event('input'));
+    }
+    
+    // Switch to scorer tab
+    const scorerTab = document.querySelector('[data-tab="scorer"]');
+    if (scorerTab) {
+      scorerTab.click();
+    }
+    
+    closeWizard();
+    showToast('Title loaded in Scorer!', 'success');
+    
+    // Auto-score
+    setTimeout(() => {
+      const scoreBtn = document.getElementById('score-btn');
+      if (scoreBtn) scoreBtn.click();
+    }, 200);
+  }
+  
+  // Event listeners
+  if (openBtn) {
+    openBtn.addEventListener('click', openWizard);
+  }
+  
+  if (closeBtn) {
+    closeBtn.addEventListener('click', closeWizard);
+  }
+  
+  if (backBtn) {
+    backBtn.addEventListener('click', prevStep);
+  }
+  
+  if (nextBtn) {
+    nextBtn.addEventListener('click', nextStep);
+  }
+  
+  if (generateBtn) {
+    generateBtn.addEventListener('click', generateTitles);
+  }
+  
+  if (topicInput) {
+    topicInput.addEventListener('input', () => {
+      const len = topicInput.value.length;
+      if (topicChars) topicChars.textContent = len;
+    });
+    
+    topicInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        nextStep();
+      }
+    });
+  }
+  
+  // Example buttons
+  document.querySelectorAll('.wizard-example-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const example = btn.dataset.example;
+      if (topicInput && example) {
+        topicInput.value = example;
+        topicInput.dispatchEvent(new Event('input'));
+      }
+    });
+  });
+  
+  // Content type selection
+  if (contentTypes) {
+    contentTypes.addEventListener('click', (e) => {
+      const btn = e.target.closest('.content-type-btn');
+      if (!btn) return;
+      
+      // Deselect all
+      contentTypes.querySelectorAll('.content-type-btn').forEach(b => {
+        b.classList.remove('selected');
+      });
+      
+      // Select clicked
+      btn.classList.add('selected');
+      wizardData.contentType = btn.dataset.type;
+    });
+  }
+  
+  // Skip style button
+  if (skipStyleBtn) {
+    skipStyleBtn.addEventListener('click', () => {
+      // Use defaults and generate
+      generateTitles();
+    });
+  }
+  
+  // More ideas button
+  if (moreIdeasBtn) {
+    moreIdeasBtn.addEventListener('click', generateTitles);
+  }
+  
+  // Start over button
+  if (startOverBtn) {
+    startOverBtn.addEventListener('click', resetWizard);
+  }
+  
+  // Close on backdrop click
+  if (modal) {
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) {
+        closeWizard();
+      }
+    });
+  }
+  
+  // Keyboard shortcut: Cmd/Ctrl + Shift + W
+  document.addEventListener('keydown', (e) => {
+    if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'w') {
+      e.preventDefault();
+      if (modal && !modal.classList.contains('hidden')) {
+        closeWizard();
+      } else {
+        openWizard();
+      }
+    }
+    
+    // Escape to close
+    if (e.key === 'Escape' && modal && !modal.classList.contains('hidden')) {
+      closeWizard();
+    }
+  });
+  
+  // Command Palette integration
+  if (window.commandPaletteCommands) {
+    window.commandPaletteCommands.push({
+      id: 'open-wizard',
+      name: 'Title Wizard',
+      desc: 'Guided title creation for beginners',
+      icon: '🧙',
+      category: 'Quick Tools',
+      shortcut: ['⌘', '⇧', 'W'],
+      action: openWizard
+    });
+  }
+  
+  // Expose globally for Home tab quick action
+  window.openTitleWizard = openWizard;
+  
+  console.log('🧙 Title Wizard ready');
+})();

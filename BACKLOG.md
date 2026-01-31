@@ -1819,3 +1819,72 @@ Priority: MEDIUM — **DONE** — Helps creators verify title + thumbnail synerg
 - ✅ Dark mode support
 
 Priority: MEDIUM — **DONE** — Reduces mega-channel dominance in trending feed. Instead of seeing 5 videos from MrBeast, see the best one and discover 4 other unique creators. Perfect for finding fresh channels worth tracking.
+
+---
+
+## 🚧 Scorer: Title Wizard 🧙 (IN PROGRESS)
+**Feature:** Simple 3-step guided flow for beginners to create great titles without navigating all advanced features
+
+**Problem:** The app has 94+ API endpoints and tons of powerful features, but new users can be overwhelmed. They just want a quick path to a great title without learning the whole app.
+
+**Solution:** A wizard modal that guides users through 3 simple steps:
+
+**Implementation:**
+- New "🧙 Title Wizard" button in Scorer tab (prominent, above the title input)
+- Also accessible from Home tab as a Quick Action
+- Modal wizard with 3 steps:
+
+**Step 1: What's your video about?**
+- Text input for video topic/concept
+- Helpful placeholder examples: "how to edit videos on iPhone", "reviewing the new PS5 game", "my morning routine"
+- Character hint: "Be specific! Include keywords viewers would search for"
+
+**Step 2: What type of content?**
+- Visual grid of 12 content types (click to select):
+  - 📚 Tutorial/How-To
+  - 🎮 Gaming
+  - 📱 Tech/Reviews
+  - 💰 Finance/Money
+  - 🍳 Food/Cooking
+  - 💪 Fitness/Health
+  - 📖 Education
+  - 🎬 Vlog/Lifestyle
+  - 🎵 Music/Entertainment
+  - 💄 Beauty/Fashion
+  - 🔧 DIY/Crafts
+  - 📰 News/Commentary
+
+**Step 3: What's your style?**
+- Simple toggle options:
+  - Energy: Calm ←→ Energetic
+  - Tone: Professional ←→ Casual
+  - Approach: Educational ←→ Entertaining
+
+**Results:**
+- Generate 8-10 titles using proven patterns from trending + user inputs
+- Each title shows: score badge (A+ to F), pattern used, click-to-use
+- "Best Pick" highlighted with reasoning
+- Quick actions: Copy, Use in Scorer (for deeper analysis), Save to Swipe File
+- "🔄 More Ideas" button regenerates with different patterns
+- "✏️ Customize" link opens full Scorer with best title pre-filled
+
+**API Endpoint:** POST /api/title-wizard
+- Input: { topic, contentType, energy, tone, approach }
+- Output: { titles: [{ title, score, grade, pattern, isBestPick, reasoning }] }
+
+**Integration:**
+- Uses existing scoring algorithm
+- Draws from trending patterns database
+- Content-type specific templates (from Niche Template Packs)
+- Command Palette integration (⌘K → "Title Wizard")
+- Keyboard shortcut: ⌘+Shift+W (Ctrl+Shift+W)
+
+**UX:**
+- Progress indicator (Step 1 of 3)
+- Back button to revise previous steps
+- Skip option for style step (uses defaults)
+- Mobile responsive full-screen modal
+- Dark mode support
+- Animated transitions between steps
+
+Priority: HIGH — Addresses the biggest UX gap: making the app accessible to beginners while power users can still access all detailed tools. Reduces time-to-value for new users from "explore 9 tabs" to "3 clicks".
