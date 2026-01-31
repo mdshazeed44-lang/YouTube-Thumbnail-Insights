@@ -5019,6 +5019,15 @@
               <option value="score-asc">⭐ Lowest Score</option>
               <option value="alpha-asc">🔤 A → Z</option>
               <option value="alpha-desc">🔤 Z → A</option>
+              <option value="planned-asc">🗓️ Publish Date (Soonest)</option>
+              <option value="planned-desc">🗓️ Publish Date (Latest)</option>
+            </select>
+            <select id="swipefile-schedule-filter" title="Filter by schedule status">
+              <option value="all">📅 All Titles</option>
+              <option value="scheduled">🗓️ Scheduled</option>
+              <option value="unscheduled">📝 Unscheduled</option>
+              <option value="upcoming">⏰ Upcoming (7 days)</option>
+              <option value="overdue">⚠️ Overdue</option>
             </select>
             <button id="add-folder-btn" class="btn-small secondary" title="Add new folder">+ Folder</button>
             <button id="score-all-swipe-btn" class="btn-small primary" title="Score all unscored titles">⭐ Score All</button>
@@ -5026,6 +5035,7 @@
           <div class="swipefile-right-controls">
             <input type="text" id="swipefile-search" placeholder="🔍 Search titles & notes..." class="filter-input-small">
             <button id="inspire-me-btn" class="btn primary inspire-btn" title="Random title for inspiration">🎲 Inspire Me</button>
+            <button id="toggle-calendar-view" class="btn secondary calendar-view-btn" title="Toggle content calendar view">📆 Calendar</button>
             <button id="toggle-bulk-select" class="btn secondary" title="Select multiple titles">☑️ Select</button>
             <button id="export-swipefile" class="btn secondary">📥 Export</button>
             <button id="clear-swipefile" class="btn secondary">🗑️ Clear All</button>
@@ -5058,6 +5068,37 @@
           </div>
           <div class="pattern-stat-grid" id="pattern-stat-grid">
             <!-- Will be populated by JS -->
+          </div>
+        </div>
+
+        <!-- Content Calendar View -->
+        <div class="content-calendar hidden" id="content-calendar">
+          <div class="calendar-header">
+            <button id="calendar-prev-month" class="btn-icon" title="Previous month">◀</button>
+            <h3 id="calendar-month-label">January 2026</h3>
+            <button id="calendar-next-month" class="btn-icon" title="Next month">▶</button>
+            <button id="calendar-today" class="btn-small secondary" title="Go to today">Today</button>
+          </div>
+          <div class="calendar-grid" id="calendar-grid">
+            <div class="calendar-day-header">Sun</div>
+            <div class="calendar-day-header">Mon</div>
+            <div class="calendar-day-header">Tue</div>
+            <div class="calendar-day-header">Wed</div>
+            <div class="calendar-day-header">Thu</div>
+            <div class="calendar-day-header">Fri</div>
+            <div class="calendar-day-header">Sat</div>
+            <!-- Calendar days will be populated by JS -->
+          </div>
+          <div class="calendar-legend">
+            <span class="legend-item"><span class="legend-dot scheduled"></span> Scheduled</span>
+            <span class="legend-item"><span class="legend-dot today"></span> Today</span>
+            <span class="legend-item"><span class="legend-dot overdue"></span> Overdue</span>
+          </div>
+          <div class="calendar-upcoming" id="calendar-upcoming">
+            <h4>📅 Upcoming Titles</h4>
+            <div class="upcoming-list" id="upcoming-list">
+              <!-- Will be populated by JS -->
+            </div>
           </div>
         </div>
 

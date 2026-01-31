@@ -1096,3 +1096,28 @@ Keep the tool 100% focused on YouTube titles.
 - ✅ Mobile responsive design
 - ✅ Dark mode support
 - Priority: MEDIUM — **DONE** — Helps creators understand how different viewer mindsets perceive their titles
+
+## ✅ Swipe File: Content Calendar 📆 (COMPLETED 2026-01-31)
+**Feature:** Plan and schedule your title ideas with publish dates
+
+- ✅ Calendar view toggle (📆 Calendar button) switches between list and calendar view
+- ✅ Monthly calendar grid showing all scheduled titles with dot indicators
+- ✅ Click any calendar day to view/manage titles scheduled for that date
+- ✅ Day cells show: day number, title dots (up to 3), overflow count
+- ✅ Visual color coding: green for scheduled, purple for today, red for overdue
+- ✅ Upcoming Titles panel showing next 10 scheduled with status badges
+- ✅ Status badges on items: 🎯 Today!, ⏰ Tomorrow, 📅 In X days, ⚠️ Overdue
+- ✅ Schedule filter dropdown: All, Scheduled, Unscheduled, Upcoming (7 days), Overdue
+- ✅ Sort options: Publish Date (Soonest), Publish Date (Latest)
+- ✅ 📅 button on each swipe file item to set/edit publish date
+- ✅ Date picker popover with Save and Clear buttons
+- ✅ Calendar navigation: prev/next month buttons, Today button
+- ✅ Legend showing scheduled/today/overdue color meanings
+- ✅ Integrates with existing folder, pattern, and search filters
+- ✅ Stats footer shows scheduled count (e.g., "📅 5 scheduled")
+- ✅ plannedDate field stored with swipe file items
+- ✅ Included in full backup/restore system
+- ✅ Command Palette integration (⌘K → "Content Calendar", "List View", "Show Scheduled Titles", "Show Unscheduled Titles", "Show Upcoming (7 days)", "Show Overdue Titles", "Sort by Publish Date")
+- ✅ Mobile responsive calendar with adjusted cell sizes
+- ✅ Dark mode support
+Priority: MEDIUM — **DONE** — Helps creators plan their content pipeline by scheduling when they intend to publish each title idea

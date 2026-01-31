@@ -802,6 +802,13 @@ class TitleAnalyzer {
       { id: 'swipe-bulk-copy', name: 'Copy Selected Titles', desc: 'Copy all selected titles to clipboard', icon: '📋', category: 'Swipe File', action: () => { if (this.bulkSelectMode && this.selectedSwipeItems.size > 0) this.bulkCopySelected(); else this.toast('Select titles first (☑️ Select)', 'error'); } },
       { id: 'swipe-bulk-export', name: 'Export Selected Titles', desc: 'Export selected titles as markdown file', icon: '📥', category: 'Swipe File', action: () => { if (this.bulkSelectMode && this.selectedSwipeItems.size > 0) this.bulkExportSelected(); else this.toast('Select titles first (☑️ Select)', 'error'); } },
       { id: 'swipe-inspire', name: 'Random Inspiration', desc: 'Get a random title from your Swipe File for inspiration', icon: '🎲', category: 'Swipe File', action: () => { this.switchTab('swipefile'); this.openInspirationModal(); } },
+      { id: 'swipe-calendar', name: 'Content Calendar', desc: 'View your scheduled titles in calendar view', icon: '📆', category: 'Swipe File', action: () => { this.switchTab('swipefile'); if (!this.calendarViewActive) this.toggleCalendarView(); } },
+      { id: 'swipe-list-view', name: 'List View', desc: 'Switch back to list view from calendar', icon: '📋', category: 'Swipe File', action: () => { this.switchTab('swipefile'); if (this.calendarViewActive) this.toggleCalendarView(); } },
+      { id: 'swipe-filter-scheduled', name: 'Show Scheduled Titles', desc: 'Filter to show only titles with publish dates', icon: '🗓️', category: 'Swipe File', action: () => { this.switchTab('swipefile'); if (this.calendarViewActive) this.toggleCalendarView(); this.setScheduleFilter('scheduled'); } },
+      { id: 'swipe-filter-unscheduled', name: 'Show Unscheduled Titles', desc: 'Filter to show only titles without publish dates', icon: '📝', category: 'Swipe File', action: () => { this.switchTab('swipefile'); if (this.calendarViewActive) this.toggleCalendarView(); this.setScheduleFilter('unscheduled'); } },
+      { id: 'swipe-filter-upcoming', name: 'Show Upcoming (7 days)', desc: 'Filter to show titles scheduled within 7 days', icon: '⏰', category: 'Swipe File', action: () => { this.switchTab('swipefile'); if (this.calendarViewActive) this.toggleCalendarView(); this.setScheduleFilter('upcoming'); } },
+      { id: 'swipe-filter-overdue', name: 'Show Overdue Titles', desc: 'Filter to show titles past their publish date', icon: '⚠️', category: 'Swipe File', action: () => { this.switchTab('swipefile'); if (this.calendarViewActive) this.toggleCalendarView(); this.setScheduleFilter('overdue'); } },
+      { id: 'swipe-sort-planned', name: 'Sort by Publish Date', desc: 'Sort Swipe File by scheduled publish date', icon: '📅', category: 'Swipe File', action: () => { this.switchTab('swipefile'); this.swipefileSort = 'planned-asc'; localStorage.setItem('yta_swipe_sort', 'planned-asc'); document.getElementById('swipefile-sort').value = 'planned-asc'; this.renderSwipeFile(); } },
       { id: 'swipe-review', name: 'Review Swipe File', desc: 'Systematically review your saved title collection', icon: '📖', category: 'Swipe File', action: () => { this.switchTab('swipefile'); this.openInspirationModal(); } },
       { id: 'swipe-score-all', name: 'Score All Titles', desc: 'Score all unscored titles in your Swipe File', icon: '⭐', category: 'Swipe File', action: () => { this.switchTab('swipefile'); this.scoreAllSwipeItems(); } },
       { id: 'swipe-sort-score', name: 'Sort by Score (High→Low)', desc: 'Sort Swipe File by title score, highest first', icon: '📊', category: 'Swipe File', action: () => { this.switchTab('swipefile'); this.swipefileSort = 'score-desc'; localStorage.setItem('yta_swipe_sort', 'score-desc'); document.getElementById('swipefile-sort').value = 'score-desc'; this.renderSwipeFile(); } },
@@ -9631,6 +9638,437 @@ class TitleAnalyzer {
     
     // Score All button
     document.getElementById('score-all-swipe-btn')?.addEventListener('click', () => this.scoreAllSwipeItems());
+    
+    // Schedule filter
+    this.currentScheduleFilter = 'all';
+    document.getElementById('swipefile-schedule-filter')?.addEventListener('change', (e) => {
+      this.currentScheduleFilter = e.target.value;
+      this.renderSwipeFile();
+    });
+    
+    // Content Calendar setup
+    this.setupContentCalendar();
+  }
+  
+  // ============================================
+  // CONTENT CALENDAR
+  // ============================================
+  
+  setupContentCalendar() {
+    this.calendarViewActive = false;
+    this.calendarMonth = new Date();
+    
+    // Toggle calendar view button
+    document.getElementById('toggle-calendar-view')?.addEventListener('click', () => {
+      this.toggleCalendarView();
+    });
+    
+    // Calendar navigation
+    document.getElementById('calendar-prev-month')?.addEventListener('click', () => {
+      this.calendarMonth.setMonth(this.calendarMonth.getMonth() - 1);
+      this.renderCalendar();
+    });
+    
+    document.getElementById('calendar-next-month')?.addEventListener('click', () => {
+      this.calendarMonth.setMonth(this.calendarMonth.getMonth() + 1);
+      this.renderCalendar();
+    });
+    
+    document.getElementById('calendar-today')?.addEventListener('click', () => {
+      this.calendarMonth = new Date();
+      this.renderCalendar();
+    });
+  }
+  
+  toggleCalendarView() {
+    this.calendarViewActive = !this.calendarViewActive;
+    
+    const calendarEl = document.getElementById('content-calendar');
+    const listEl = document.getElementById('swipefile-list');
+    const foldersEl = document.getElementById('swipefile-folders');
+    const statsEl = document.getElementById('swipefile-pattern-stats');
+    const toggleBtn = document.getElementById('toggle-calendar-view');
+    
+    if (this.calendarViewActive) {
+      calendarEl?.classList.remove('hidden');
+      listEl?.classList.add('hidden');
+      foldersEl?.classList.add('hidden');
+      statsEl?.classList.add('hidden');
+      toggleBtn?.classList.add('active');
+      toggleBtn.textContent = '📋 List View';
+      this.renderCalendar();
+    } else {
+      calendarEl?.classList.add('hidden');
+      listEl?.classList.remove('hidden');
+      foldersEl?.classList.remove('hidden');
+      statsEl?.classList.remove('hidden');
+      toggleBtn?.classList.remove('active');
+      toggleBtn.textContent = '📆 Calendar';
+      this.renderSwipeFile();
+    }
+  }
+  
+  renderCalendar() {
+    this.loadFavorites();
+    
+    const grid = document.getElementById('calendar-grid');
+    const monthLabel = document.getElementById('calendar-month-label');
+    if (!grid || !monthLabel) return;
+    
+    const year = this.calendarMonth.getFullYear();
+    const month = this.calendarMonth.getMonth();
+    
+    // Set month label
+    const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 
+                        'July', 'August', 'September', 'October', 'November', 'December'];
+    monthLabel.textContent = `${monthNames[month]} ${year}`;
+    
+    // Get first day of month and total days
+    const firstDay = new Date(year, month, 1);
+    const lastDay = new Date(year, month + 1, 0);
+    const startDayOfWeek = firstDay.getDay();
+    const totalDays = lastDay.getDate();
+    
+    // Get titles with planned dates
+    const scheduledTitles = this.favorites.filter(f => f.plannedDate);
+    
+    // Build calendar grid
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    
+    // Keep day headers, add days
+    let daysHtml = '';
+    
+    // Days from previous month
+    const prevMonthLastDay = new Date(year, month, 0).getDate();
+    for (let i = startDayOfWeek - 1; i >= 0; i--) {
+      daysHtml += `<div class="calendar-day other-month"><div class="calendar-day-number">${prevMonthLastDay - i}</div></div>`;
+    }
+    
+    // Days of current month
+    for (let day = 1; day <= totalDays; day++) {
+      const date = new Date(year, month, day);
+      date.setHours(0, 0, 0, 0);
+      const dateStr = this.formatDateForComparison(date);
+      
+      // Find titles for this date
+      const titlesForDay = scheduledTitles.filter(f => {
+        const plannedDate = new Date(f.plannedDate);
+        return this.formatDateForComparison(plannedDate) === dateStr;
+      });
+      
+      const isToday = date.getTime() === today.getTime();
+      const hasOverdue = titlesForDay.length > 0 && date < today;
+      
+      let classes = 'calendar-day';
+      if (isToday) classes += ' today';
+      if (titlesForDay.length > 0) classes += ' has-titles';
+      if (hasOverdue) classes += ' has-overdue';
+      
+      const dotsHtml = titlesForDay.slice(0, 3).map(t => 
+        `<div class="calendar-title-dot ${date < today ? 'overdue' : ''}"></div>`
+      ).join('');
+      
+      const countText = titlesForDay.length > 3 ? `+${titlesForDay.length - 3} more` : '';
+      
+      daysHtml += `
+        <div class="${classes}" data-date="${dateStr}" data-day="${day}">
+          <div class="calendar-day-number">${day}</div>
+          <div class="calendar-day-titles">${dotsHtml}</div>
+          ${countText ? `<div class="calendar-title-count">${countText}</div>` : ''}
+        </div>
+      `;
+    }
+    
+    // Days from next month to fill grid
+    const totalCells = startDayOfWeek + totalDays;
+    const remainingCells = totalCells % 7 === 0 ? 0 : 7 - (totalCells % 7);
+    for (let i = 1; i <= remainingCells; i++) {
+      daysHtml += `<div class="calendar-day other-month"><div class="calendar-day-number">${i}</div></div>`;
+    }
+    
+    // Keep the header row (day names) and replace only the days
+    const headers = Array.from(grid.querySelectorAll('.calendar-day-header')).map(h => h.outerHTML).join('');
+    grid.innerHTML = headers + daysHtml;
+    
+    // Wire up day clicks
+    grid.querySelectorAll('.calendar-day:not(.other-month)').forEach(dayEl => {
+      dayEl.addEventListener('click', () => {
+        const dateStr = dayEl.dataset.date;
+        this.showCalendarDayModal(dateStr);
+      });
+    });
+    
+    // Render upcoming titles
+    this.renderUpcomingTitles();
+  }
+  
+  formatDateForComparison(date) {
+    return date.toISOString().split('T')[0];
+  }
+  
+  renderUpcomingTitles() {
+    const listEl = document.getElementById('upcoming-list');
+    if (!listEl) return;
+    
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    
+    // Get scheduled titles and sort by date
+    const scheduledTitles = this.favorites
+      .map((f, i) => ({ ...f, index: i }))
+      .filter(f => f.plannedDate)
+      .sort((a, b) => new Date(a.plannedDate) - new Date(b.plannedDate));
+    
+    if (scheduledTitles.length === 0) {
+      listEl.innerHTML = `
+        <div class="upcoming-empty">
+          <div class="upcoming-empty-icon">📅</div>
+          <p>No scheduled titles yet</p>
+          <p style="font-size: 0.8rem; margin-top: 0.5rem;">Click the 📅 button on any saved title to schedule it</p>
+        </div>
+      `;
+      return;
+    }
+    
+    // Show next 10 upcoming or overdue
+    const upcoming = scheduledTitles.slice(0, 10);
+    
+    listEl.innerHTML = upcoming.map(item => {
+      const plannedDate = new Date(item.plannedDate);
+      plannedDate.setHours(0, 0, 0, 0);
+      
+      const diffDays = Math.ceil((plannedDate - today) / (1000 * 60 * 60 * 24));
+      
+      let statusClass = '';
+      let badgeClass = '';
+      let badgeText = '';
+      
+      if (diffDays < 0) {
+        statusClass = 'overdue';
+        badgeClass = 'overdue';
+        badgeText = `⚠️ ${Math.abs(diffDays)} day${Math.abs(diffDays) === 1 ? '' : 's'} overdue`;
+      } else if (diffDays === 0) {
+        statusClass = 'today';
+        badgeClass = 'today';
+        badgeText = '🎯 Today!';
+      } else if (diffDays === 1) {
+        statusClass = 'tomorrow';
+        badgeClass = 'tomorrow';
+        badgeText = '⏰ Tomorrow';
+      } else if (diffDays <= 7) {
+        badgeClass = 'soon';
+        badgeText = `📅 In ${diffDays} days`;
+      } else {
+        badgeClass = 'soon';
+        badgeText = `📅 ${plannedDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`;
+      }
+      
+      return `
+        <div class="upcoming-item ${statusClass}">
+          <div class="upcoming-info">
+            <div class="upcoming-title">${this.escapeHtml(item.title)}</div>
+            <div class="upcoming-meta">
+              <span class="upcoming-date-badge ${badgeClass}">${badgeText}</span>
+              <span>${item.folder || 'Uncategorized'}</span>
+            </div>
+          </div>
+          <div class="upcoming-actions">
+            <button onclick="window.app.quickScore('${this.escapeHtml(item.title).replace(/'/g, "\\'")}')">✨</button>
+            <button onclick="window.app.copyToClipboard('${this.escapeHtml(item.title).replace(/'/g, "\\'")}')">📋</button>
+            <button onclick="window.app.editScheduleDate(${item.index})">📅</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+  
+  showCalendarDayModal(dateStr) {
+    const titlesForDay = this.favorites.filter(f => {
+      if (!f.plannedDate) return false;
+      return this.formatDateForComparison(new Date(f.plannedDate)) === dateStr;
+    });
+    
+    // Create modal if it doesn't exist
+    let modal = document.getElementById('calendar-day-modal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'calendar-day-modal';
+      modal.className = 'calendar-day-modal';
+      modal.innerHTML = `
+        <div class="calendar-day-modal-content">
+          <div class="calendar-day-modal-header">
+            <h3 id="calendar-day-modal-title"></h3>
+            <button class="calendar-day-modal-close">&times;</button>
+          </div>
+          <div class="calendar-day-modal-body">
+            <div class="calendar-day-titles-list" id="calendar-day-titles-list"></div>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(modal);
+      
+      modal.querySelector('.calendar-day-modal-close').addEventListener('click', () => {
+        modal.classList.remove('visible');
+      });
+      
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) modal.classList.remove('visible');
+      });
+    }
+    
+    // Update modal content
+    const date = new Date(dateStr);
+    const dateTitle = date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+    document.getElementById('calendar-day-modal-title').textContent = dateTitle;
+    
+    const listEl = document.getElementById('calendar-day-titles-list');
+    
+    if (titlesForDay.length === 0) {
+      listEl.innerHTML = `
+        <div class="upcoming-empty">
+          <div class="upcoming-empty-icon">📝</div>
+          <p>No titles scheduled for this day</p>
+        </div>
+      `;
+    } else {
+      listEl.innerHTML = titlesForDay.map(item => {
+        const index = this.favorites.indexOf(item);
+        return `
+          <div class="calendar-day-title-item">
+            <div class="title-text">${this.escapeHtml(item.title)}</div>
+            <div class="title-actions">
+              <button onclick="window.app.quickScore('${this.escapeHtml(item.title).replace(/'/g, "\\'")}'); document.getElementById('calendar-day-modal').classList.remove('visible');">✨ Score</button>
+              <button onclick="window.app.copyToClipboard('${this.escapeHtml(item.title).replace(/'/g, "\\'")}')">📋 Copy</button>
+              <button onclick="window.app.editScheduleDate(${index}); document.getElementById('calendar-day-modal').classList.remove('visible');">📅 Reschedule</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+    
+    modal.classList.add('visible');
+  }
+  
+  editScheduleDate(index) {
+    this.loadFavorites();
+    const item = this.favorites[index];
+    if (!item) return;
+    
+    // Create a simple prompt/modal for date selection
+    const currentDate = item.plannedDate ? new Date(item.plannedDate).toISOString().split('T')[0] : '';
+    
+    // Create popover if it doesn't exist
+    let popover = document.getElementById('schedule-popover-global');
+    if (!popover) {
+      popover = document.createElement('div');
+      popover.id = 'schedule-popover-global';
+      popover.className = 'schedule-popover';
+      popover.style.cssText = 'position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); z-index: 1001;';
+      popover.innerHTML = `
+        <div class="schedule-popover-header">📅 Schedule Publish Date</div>
+        <p style="font-size: 0.85rem; color: var(--text-secondary); margin-bottom: 0.75rem; max-width: 200px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;" id="schedule-popover-title"></p>
+        <input type="date" id="schedule-date-input">
+        <div class="schedule-popover-actions">
+          <button class="btn-clear-date" id="schedule-clear-btn">Clear</button>
+          <button class="btn-save-date" id="schedule-save-btn">Save</button>
+        </div>
+      `;
+      document.body.appendChild(popover);
+      
+      // Close on click outside
+      document.addEventListener('click', (e) => {
+        if (popover.style.display !== 'none' && !popover.contains(e.target)) {
+          popover.style.display = 'none';
+        }
+      });
+    }
+    
+    // Set values
+    document.getElementById('schedule-popover-title').textContent = item.title;
+    document.getElementById('schedule-date-input').value = currentDate;
+    popover.style.display = 'block';
+    popover.dataset.index = index;
+    
+    // Wire up buttons
+    const saveBtn = document.getElementById('schedule-save-btn');
+    const clearBtn = document.getElementById('schedule-clear-btn');
+    
+    // Remove old listeners
+    const newSaveBtn = saveBtn.cloneNode(true);
+    saveBtn.parentNode.replaceChild(newSaveBtn, saveBtn);
+    const newClearBtn = clearBtn.cloneNode(true);
+    clearBtn.parentNode.replaceChild(newClearBtn, clearBtn);
+    
+    newSaveBtn.addEventListener('click', () => {
+      const dateValue = document.getElementById('schedule-date-input').value;
+      if (dateValue) {
+        this.favorites[index].plannedDate = dateValue;
+        this.saveFavorites();
+        this.toast(`Scheduled for ${new Date(dateValue).toLocaleDateString()}`, 'success');
+      }
+      popover.style.display = 'none';
+      if (this.calendarViewActive) {
+        this.renderCalendar();
+      } else {
+        this.renderSwipeFile();
+      }
+    });
+    
+    newClearBtn.addEventListener('click', () => {
+      delete this.favorites[index].plannedDate;
+      this.saveFavorites();
+      this.toast('Schedule cleared', 'info');
+      popover.style.display = 'none';
+      if (this.calendarViewActive) {
+        this.renderCalendar();
+      } else {
+        this.renderSwipeFile();
+      }
+    });
+    
+    // Stop event propagation
+    setTimeout(() => {
+      document.getElementById('schedule-date-input').focus();
+    }, 100);
+  }
+  
+  setScheduleFilter(filter) {
+    this.currentScheduleFilter = filter;
+    const dropdown = document.getElementById('swipefile-schedule-filter');
+    if (dropdown) dropdown.value = filter;
+    this.renderSwipeFile();
+    this.toast(`Showing ${filter === 'all' ? 'all' : filter} titles`, 'info');
+  }
+  
+  getScheduleBadge(item) {
+    if (!item.plannedDate) return '';
+    
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const plannedDate = new Date(item.plannedDate);
+    plannedDate.setHours(0, 0, 0, 0);
+    
+    const diffDays = Math.ceil((plannedDate - today) / (1000 * 60 * 60 * 24));
+    
+    let badgeClass = 'scheduled';
+    let badgeText = plannedDate.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    
+    if (diffDays < 0) {
+      badgeClass = 'overdue';
+      badgeText = `⚠️ Overdue (${Math.abs(diffDays)}d)`;
+    } else if (diffDays === 0) {
+      badgeClass = 'today';
+      badgeText = '🎯 Today!';
+    } else if (diffDays === 1) {
+      badgeClass = 'tomorrow';
+      badgeText = '⏰ Tomorrow';
+    } else if (diffDays <= 7) {
+      badgeClass = 'upcoming';
+      badgeText = `📅 In ${diffDays} days`;
+    }
+    
+    return `<span class="swipe-schedule-badge ${badgeClass}">${badgeText}</span>`;
   }
   
   // Toggle bulk selection mode
@@ -9925,6 +10363,24 @@ class TitleAnalyzer {
       case 'alpha-desc':
         sorted.sort((a, b) => b.title.localeCompare(a.title));
         break;
+      case 'planned-asc':
+        sorted.sort((a, b) => {
+          // Items with planned dates come first, sorted by date ascending
+          if (!a.plannedDate && !b.plannedDate) return 0;
+          if (!a.plannedDate) return 1;
+          if (!b.plannedDate) return 1;
+          return new Date(a.plannedDate) - new Date(b.plannedDate);
+        });
+        break;
+      case 'planned-desc':
+        sorted.sort((a, b) => {
+          // Items with planned dates come first, sorted by date descending
+          if (!a.plannedDate && !b.plannedDate) return 0;
+          if (!a.plannedDate) return 1;
+          if (!b.plannedDate) return 1;
+          return new Date(b.plannedDate) - new Date(a.plannedDate);
+        });
+        break;
     }
     return sorted;
   }
@@ -10191,6 +10647,34 @@ class TitleAnalyzer {
       });
     }
     
+    // Schedule filter
+    if (this.currentScheduleFilter && this.currentScheduleFilter !== 'all') {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      
+      filtered = filtered.filter(f => {
+        switch (this.currentScheduleFilter) {
+          case 'scheduled':
+            return !!f.plannedDate;
+          case 'unscheduled':
+            return !f.plannedDate;
+          case 'upcoming':
+            if (!f.plannedDate) return false;
+            const plannedDate = new Date(f.plannedDate);
+            plannedDate.setHours(0, 0, 0, 0);
+            const diffDays = Math.ceil((plannedDate - today) / (1000 * 60 * 60 * 24));
+            return diffDays >= 0 && diffDays <= 7;
+          case 'overdue':
+            if (!f.plannedDate) return false;
+            const pd = new Date(f.plannedDate);
+            pd.setHours(0, 0, 0, 0);
+            return pd < today;
+          default:
+            return true;
+        }
+      });
+    }
+    
     // Apply sorting
     filtered = this.sortSwipeItems(filtered);
     
@@ -10198,10 +10682,12 @@ class TitleAnalyzer {
     this.renderPatternStats();
     
     // Update stats
-    const filteringActive = this.currentSwipeFolder !== 'all' || searchQuery || (this.currentSwipePattern && this.currentSwipePattern !== 'all');
+    const filteringActive = this.currentSwipeFolder !== 'all' || searchQuery || (this.currentSwipePattern && this.currentSwipePattern !== 'all') || (this.currentScheduleFilter && this.currentScheduleFilter !== 'all');
     if (statsDiv) {
       const filterText = filteringActive ? ` (showing ${filtered.length})` : '';
-      statsDiv.innerHTML = `<span id="swipefile-count">${this.favorites.length}</span> titles saved across ${this.folders.length} folders${filterText}`;
+      const scheduledCount = this.favorites.filter(f => f.plannedDate).length;
+      const scheduledText = scheduledCount > 0 ? ` • 📅 ${scheduledCount} scheduled` : '';
+      statsDiv.innerHTML = `<span id="swipefile-count">${this.favorites.length}</span> titles saved across ${this.folders.length} folders${scheduledText}${filterText}`;
     }
     
     if (filtered.length === 0) {
@@ -10229,6 +10715,10 @@ class TitleAnalyzer {
         scoreBadgeHtml = `<span class="swipe-score-badge ${scoreClass}" title="Score: ${cachedScore}/100">${cachedScore} ${grade}</span>`;
       }
       
+      // Schedule badge
+      const scheduleBadgeHtml = this.getScheduleBadge(item);
+      const hasSchedule = !!item.plannedDate;
+      
       // Bulk selection checkbox
       const isSelected = this.selectedSwipeItems.has(actualIndex);
       const checkboxHtml = this.bulkSelectMode 
@@ -10243,6 +10733,7 @@ class TitleAnalyzer {
             ${checkboxHtml}
             ${scoreBadgeHtml}
             <span class="title-text">${this.escapeHtml(item.title)}</span>
+            ${scheduleBadgeHtml}
             ${sourceText}
             ${patternsHtml}
             <div class="swipe-meta">
@@ -10251,6 +10742,7 @@ class TitleAnalyzer {
               </select>
             </div>
             <div class="swipe-actions">
+              <button class="btn-schedule ${hasSchedule ? 'has-date' : ''}" data-index="${actualIndex}" title="${hasSchedule ? 'Edit schedule' : 'Schedule publish date'}">📅</button>
               <button class="btn-note ${hasNotes ? 'has-note' : ''}" data-index="${actualIndex}" title="${hasNotes ? 'Edit note' : 'Add note'}">📝</button>
               <button class="btn-copy" data-title="${this.escapeHtml(item.title)}">📋</button>
               <button class="btn-quick-score" data-title="${this.escapeHtml(item.title)}">✨</button>
@@ -10293,6 +10785,15 @@ class TitleAnalyzer {
       btn.addEventListener('click', () => {
         const idx = parseInt(btn.dataset.index);
         this.showNoteEditor(idx, btn);
+      });
+    });
+    
+    // Schedule button handlers
+    list.querySelectorAll('.btn-schedule').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const idx = parseInt(btn.dataset.index);
+        this.editScheduleDate(idx);
       });
     });
     
