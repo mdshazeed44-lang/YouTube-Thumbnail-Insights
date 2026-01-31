@@ -18930,3 +18930,276 @@ window.addEventListener('appinstalled', () => {
     init();
   }
 })();
+
+// ============================================
+// REGIONAL PATTERN COMPARISON
+// ============================================
+(function() {
+  'use strict';
+  
+  const patternLabels = {
+    questions: '❓ Questions',
+    numbers: '🔢 Numbers',
+    emojis: '😀 Emojis',
+    howTo: '📚 How-To',
+    listicle: '📋 Listicles',
+    caps: '🔠 ALL CAPS',
+    brackets: '【】 Brackets',
+    colons: ': Colons',
+    stories: '📖 Stories',
+    challenges: '🎯 Challenges',
+    urgency: '⚡ Urgency',
+    secrets: '🔮 Secrets',
+    avgLength: '📏 Avg Length'
+  };
+  
+  async function compareRegions() {
+    const checkboxes = document.querySelectorAll('#region-checkboxes input:checked');
+    const regions = Array.from(checkboxes).map(cb => cb.value);
+    
+    if (regions.length < 2) {
+      showToast('Please select at least 2 regions to compare', 'warning');
+      return;
+    }
+    
+    if (regions.length > 6) {
+      showToast('Maximum 6 regions at a time', 'warning');
+      return;
+    }
+    
+    const btn = document.getElementById('compare-regions-btn');
+    const emptyState = document.getElementById('regional-empty-state');
+    const loading = document.getElementById('regional-loading');
+    const results = document.getElementById('regional-results');
+    
+    // Show loading
+    btn.querySelector('.btn-text').textContent = 'Comparing...';
+    btn.querySelector('.spinner').classList.remove('hidden');
+    btn.disabled = true;
+    emptyState.classList.add('hidden');
+    loading.classList.remove('hidden');
+    results.classList.add('hidden');
+    
+    try {
+      const response = await fetch(`/api/regional-comparison?regions=${regions.join(',')}`);
+      const data = await response.json();
+      
+      if (data.error) {
+        throw new Error(data.error);
+      }
+      
+      renderRegionalResults(data);
+      results.classList.remove('hidden');
+      
+      // Track achievement
+      if (window.Achievements) {
+        window.Achievements.trackFeature('regional-comparison');
+      }
+      
+    } catch (error) {
+      console.error('Regional comparison error:', error);
+      showToast('Failed to compare regions: ' + error.message, 'error');
+      emptyState.classList.remove('hidden');
+    } finally {
+      btn.querySelector('.btn-text').textContent = '🌍 Compare Regions';
+      btn.querySelector('.spinner').classList.add('hidden');
+      btn.disabled = false;
+      loading.classList.add('hidden');
+    }
+  }
+  
+  function renderRegionalResults(data) {
+    renderInsights(data.insights);
+    renderChart(data.regions, data.patterns);
+    renderProfiles(data.regions);
+    renderTraits(data.uniqueFinds);
+  }
+  
+  function renderInsights(insights) {
+    const container = document.getElementById('regional-insights');
+    
+    if (!insights || insights.length === 0) {
+      container.innerHTML = '<p class="no-data">No significant regional differences detected</p>';
+      return;
+    }
+    
+    container.innerHTML = insights.slice(0, 5).map(insight => `
+      <div class="regional-insight">
+        <span class="insight-pattern">${patternLabels[insight.pattern] || insight.pattern}</span>: 
+        <span class="insight-high">${insight.highValue}%</span> in ${data?.regions?.[insight.highRegion]?.name || insight.highRegion} vs 
+        <span class="insight-low">${insight.lowValue}%</span> in ${data?.regions?.[insight.lowRegion]?.name || insight.lowRegion}
+        <span style="color: var(--text-secondary); font-size: 0.8rem;"> (${insight.spread}% spread)</span>
+      </div>
+    `).join('');
+  }
+  
+  function renderChart(regions, patterns) {
+    const container = document.getElementById('regional-chart');
+    const regionCodes = Object.keys(regions);
+    
+    // Filter out avgLength for the chart (different scale)
+    const patternKeys = Object.keys(patterns).filter(p => p !== 'avgLength');
+    
+    // Find max values for each pattern
+    const maxPerPattern = {};
+    for (const pattern of patternKeys) {
+      maxPerPattern[pattern] = Math.max(...Object.values(patterns[pattern].regions));
+    }
+    
+    let html = `
+      <table class="regional-chart-table">
+        <thead>
+          <tr>
+            <th>Pattern</th>
+            ${regionCodes.map(code => `<th>${regions[code].name}</th>`).join('')}
+          </tr>
+        </thead>
+        <tbody>
+    `;
+    
+    for (const pattern of patternKeys) {
+      html += `<tr>
+        <td>${patternLabels[pattern] || pattern}</td>
+        ${regionCodes.map(code => {
+          const value = patterns[pattern].regions[code] || 0;
+          const isMax = value === maxPerPattern[pattern] && value > 0;
+          const level = value >= 40 ? 'high' : value >= 20 ? 'medium' : 'low';
+          return `<td><span class="regional-value ${isMax ? 'highest' : level}">${value}%</span></td>`;
+        }).join('')}
+      </tr>`;
+    }
+    
+    // Add avgLength row
+    if (patterns.avgLength) {
+      const avgLengthMax = Math.max(...Object.values(patterns.avgLength.regions));
+      html += `<tr>
+        <td>${patternLabels.avgLength}</td>
+        ${regionCodes.map(code => {
+          const value = patterns.avgLength.regions[code] || 0;
+          const isMax = value === avgLengthMax;
+          return `<td><span class="regional-value ${isMax ? 'highest' : ''}">${value}</span></td>`;
+        }).join('')}
+      </tr>`;
+    }
+    
+    html += '</tbody></table>';
+    container.innerHTML = html;
+  }
+  
+  function renderProfiles(regions) {
+    const container = document.getElementById('regional-profiles');
+    
+    container.innerHTML = Object.entries(regions).map(([code, data]) => {
+      const patterns = data.patterns;
+      // Find top 3 patterns
+      const topPatterns = Object.entries(patterns)
+        .filter(([k]) => k !== 'avgLength')
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 4);
+      
+      const topTitle = data.topTitles?.[0];
+      
+      return `
+        <div class="regional-profile-card">
+          <div class="regional-profile-header">
+            <span class="regional-profile-name">${data.name}</span>
+            <span class="regional-profile-count">${data.videoCount} videos</span>
+          </div>
+          <div class="regional-profile-patterns">
+            ${topPatterns.map(([p, v], i) => `
+              <span class="pattern-badge ${i === 0 ? 'highlight' : ''}">${patternLabels[p]?.split(' ')[0] || ''} ${v}%</span>
+            `).join('')}
+          </div>
+          ${topTitle ? `
+            <div class="regional-profile-top">
+              <div class="regional-profile-top-label">#1 Trending:</div>
+              <div class="regional-profile-top-title" 
+                   onclick="useInScorer('${escapeHtml(topTitle.title)}')"
+                   title="${escapeHtml(topTitle.title)} — ${formatViews(topTitle.views)} views">
+                ${escapeHtml(topTitle.title.length > 50 ? topTitle.title.substring(0, 50) + '...' : topTitle.title)}
+              </div>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }).join('');
+  }
+  
+  function renderTraits(uniqueFinds) {
+    const container = document.getElementById('regional-traits');
+    
+    if (!uniqueFinds || uniqueFinds.length === 0) {
+      container.innerHTML = '<p class="no-data">All regions show similar patterns</p>';
+      return;
+    }
+    
+    container.innerHTML = uniqueFinds.map(find => `
+      <div class="regional-trait-card">
+        <span class="trait-region">${find.regionName}</span>
+        <div class="trait-items">
+          ${find.traits.map(t => `
+            <span class="trait-item ${t.direction}">
+              ${patternLabels[t.pattern]?.split(' ')[0] || ''} ${t.pattern}
+              <span class="trait-diff">${t.direction === 'more' ? '+' : ''}${t.diff}%</span>
+            </span>
+          `).join('')}
+        </div>
+      </div>
+    `).join('');
+  }
+  
+  function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML.replace(/'/g, "\\'").replace(/"/g, '\\"');
+  }
+  
+  function formatViews(views) {
+    if (!views) return '0';
+    if (views >= 1000000) return (views / 1000000).toFixed(1) + 'M';
+    if (views >= 1000) return (views / 1000).toFixed(1) + 'K';
+    return views.toString();
+  }
+  
+  function showToast(message, type = 'info') {
+    if (window.showToast) {
+      window.showToast(message, type);
+    } else {
+      alert(message);
+    }
+  }
+  
+  // Initialize
+  function init() {
+    const btn = document.getElementById('compare-regions-btn');
+    if (btn) {
+      btn.addEventListener('click', compareRegions);
+    }
+    
+    // Add to command palette
+    if (window.commandPaletteCommands) {
+      window.commandPaletteCommands.push({
+        id: 'regional-comparison',
+        name: 'Regional Pattern Comparison',
+        shortcut: '',
+        category: 'Analysis',
+        action: () => {
+          // Switch to analysis tab
+          document.querySelector('[data-tab="analysis"]')?.click();
+          // Scroll to the section
+          setTimeout(() => {
+            document.querySelector('.regional-comparison-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }, 100);
+        }
+      });
+    }
+    
+    console.log('🌍 Regional Pattern Comparison loaded');
+  }
+  
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();

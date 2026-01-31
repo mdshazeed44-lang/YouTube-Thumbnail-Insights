@@ -561,6 +561,81 @@
           </div>
         </div>
         
+        <!-- Regional Pattern Comparison -->
+        <div class="regional-comparison-card">
+          <div class="regional-header">
+            <div>
+              <h3>🌍 Regional Pattern Comparison</h3>
+              <p class="section-desc">Compare what title patterns work in different countries — see how US, UK, India, and more differ</p>
+            </div>
+          </div>
+          
+          <div class="regional-controls">
+            <div class="region-selector">
+              <label>Compare regions:</label>
+              <div class="region-checkboxes" id="region-checkboxes">
+                <label><input type="checkbox" value="US" checked> 🇺🇸 US</label>
+                <label><input type="checkbox" value="GB" checked> 🇬🇧 UK</label>
+                <label><input type="checkbox" value="IN" checked> 🇮🇳 India</label>
+                <label><input type="checkbox" value="JP"> 🇯🇵 Japan</label>
+                <label><input type="checkbox" value="BR"> 🇧🇷 Brazil</label>
+                <label><input type="checkbox" value="DE"> 🇩🇪 Germany</label>
+                <label><input type="checkbox" value="FR"> 🇫🇷 France</label>
+                <label><input type="checkbox" value="KR"> 🇰🇷 S. Korea</label>
+                <label><input type="checkbox" value="MX"> 🇲🇽 Mexico</label>
+                <label><input type="checkbox" value="AU"> 🇦🇺 Australia</label>
+                <label><input type="checkbox" value="ID"> 🇮🇩 Indonesia</label>
+                <label><input type="checkbox" value="PH"> 🇵🇭 Philippines</label>
+              </div>
+            </div>
+            <button id="compare-regions-btn" class="btn primary">
+              <span class="btn-text">🌍 Compare Regions</span>
+              <span class="spinner hidden"></span>
+            </button>
+          </div>
+          
+          <div id="regional-empty-state" class="regional-empty-state">
+            <div class="empty-icon">🗺️</div>
+            <p>Select regions and compare to discover what title strategies work in each market</p>
+            <div class="regional-use-cases">
+              <span class="use-case">📊 International channels</span>
+              <span class="use-case">🎯 Market expansion</span>
+              <span class="use-case">🔍 Cultural insights</span>
+            </div>
+          </div>
+          
+          <div id="regional-loading" class="regional-loading hidden">
+            <div class="spinner-large"></div>
+            <p>Fetching trending data from multiple regions...</p>
+          </div>
+          
+          <div id="regional-results" class="regional-results hidden">
+            <!-- Key Insights -->
+            <div class="regional-insights-section">
+              <h4>💡 Key Regional Differences</h4>
+              <div id="regional-insights" class="regional-insights-list"></div>
+            </div>
+            
+            <!-- Pattern Comparison Chart -->
+            <div class="regional-chart-section">
+              <h4>📊 Pattern Comparison by Region</h4>
+              <div id="regional-chart" class="regional-chart"></div>
+            </div>
+            
+            <!-- Regional Profiles -->
+            <div class="regional-profiles-section">
+              <h4>🎯 Regional Profiles</h4>
+              <div id="regional-profiles" class="regional-profiles-grid"></div>
+            </div>
+            
+            <!-- Unique Regional Traits -->
+            <div class="regional-traits-section">
+              <h4>⭐ Unique Regional Characteristics</h4>
+              <div id="regional-traits" class="regional-traits-list"></div>
+            </div>
+          </div>
+        </div>
+        
         <hr class="analysis-divider">
         
         <div class="analysis-header">

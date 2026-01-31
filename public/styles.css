@@ -24050,3 +24050,395 @@ select:focus {
   background: rgba(147, 51, 234, 0.15);
   color: #7c3aed;
 }
+
+/* ============================================
+   REGIONAL PATTERN COMPARISON
+   ============================================ */
+
+.regional-comparison-card {
+  background: var(--card-bg);
+  border-radius: 12px;
+  padding: 1.5rem;
+  margin-bottom: 1.5rem;
+  border: 1px solid var(--border);
+}
+
+.regional-header {
+  margin-bottom: 1rem;
+}
+
+.regional-header h3 {
+  font-size: 1.2rem;
+  margin: 0 0 0.25rem;
+}
+
+.regional-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: flex-end;
+  margin-bottom: 1rem;
+}
+
+.region-selector {
+  flex: 1;
+  min-width: 300px;
+}
+
+.region-selector label {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  margin-bottom: 0.5rem;
+}
+
+.region-checkboxes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.region-checkboxes label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.35rem 0.6rem;
+  background: var(--bg-secondary);
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.8rem;
+  transition: all 0.2s;
+  border: 1px solid transparent;
+}
+
+.region-checkboxes label:has(input:checked) {
+  background: rgba(var(--accent-rgb, 255, 0, 0), 0.1);
+  border-color: var(--accent);
+}
+
+.region-checkboxes input[type="checkbox"] {
+  margin: 0;
+  cursor: pointer;
+}
+
+.regional-empty-state {
+  text-align: center;
+  padding: 2rem;
+  color: var(--text-secondary);
+}
+
+.regional-empty-state .empty-icon {
+  font-size: 3rem;
+  margin-bottom: 0.5rem;
+}
+
+.regional-use-cases {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.regional-use-cases .use-case {
+  padding: 0.4rem 0.8rem;
+  background: var(--bg-secondary);
+  border-radius: 20px;
+  font-size: 0.8rem;
+}
+
+.regional-loading {
+  text-align: center;
+  padding: 3rem;
+}
+
+.regional-loading p {
+  margin-top: 1rem;
+  color: var(--text-secondary);
+}
+
+.regional-results {
+  margin-top: 1.5rem;
+}
+
+/* Regional Insights */
+.regional-insights-section {
+  margin-bottom: 1.5rem;
+}
+
+.regional-insights-section h4 {
+  font-size: 1rem;
+  margin: 0 0 0.75rem;
+}
+
+.regional-insights-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.regional-insight {
+  padding: 0.75rem 1rem;
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.1), rgba(147, 51, 234, 0.1));
+  border-radius: 8px;
+  border-left: 3px solid #3b82f6;
+  font-size: 0.9rem;
+}
+
+.regional-insight .insight-pattern {
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.regional-insight .insight-high {
+  color: #10b981;
+  font-weight: 500;
+}
+
+.regional-insight .insight-low {
+  color: #f59e0b;
+  font-weight: 500;
+}
+
+/* Regional Chart */
+.regional-chart-section {
+  margin-bottom: 1.5rem;
+}
+
+.regional-chart-section h4 {
+  font-size: 1rem;
+  margin: 0 0 0.75rem;
+}
+
+.regional-chart {
+  overflow-x: auto;
+}
+
+.regional-chart-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.regional-chart-table th,
+.regional-chart-table td {
+  padding: 0.6rem 0.8rem;
+  text-align: center;
+  border-bottom: 1px solid var(--border);
+}
+
+.regional-chart-table th {
+  background: var(--bg-secondary);
+  font-weight: 600;
+  position: sticky;
+  top: 0;
+}
+
+.regional-chart-table th:first-child,
+.regional-chart-table td:first-child {
+  text-align: left;
+  font-weight: 500;
+}
+
+.regional-chart-table td {
+  position: relative;
+}
+
+.regional-value {
+  display: inline-block;
+  padding: 0.25rem 0.5rem;
+  border-radius: 4px;
+  min-width: 45px;
+  font-weight: 500;
+}
+
+.regional-value.high {
+  background: rgba(16, 185, 129, 0.2);
+  color: #10b981;
+}
+
+.regional-value.medium {
+  background: rgba(245, 158, 11, 0.2);
+  color: #f59e0b;
+}
+
+.regional-value.low {
+  background: rgba(107, 114, 128, 0.15);
+  color: var(--text-secondary);
+}
+
+.regional-value.highest {
+  background: rgba(16, 185, 129, 0.3);
+  color: #059669;
+  font-weight: 700;
+}
+
+/* Regional Profiles */
+.regional-profiles-section {
+  margin-bottom: 1.5rem;
+}
+
+.regional-profiles-section h4 {
+  font-size: 1rem;
+  margin: 0 0 0.75rem;
+}
+
+.regional-profiles-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1rem;
+}
+
+.regional-profile-card {
+  background: var(--bg-secondary);
+  border-radius: 10px;
+  padding: 1rem;
+  border: 1px solid var(--border);
+}
+
+.regional-profile-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.regional-profile-name {
+  font-weight: 600;
+  font-size: 1rem;
+}
+
+.regional-profile-count {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  background: var(--card-bg);
+  padding: 0.2rem 0.5rem;
+  border-radius: 10px;
+}
+
+.regional-profile-patterns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 0.75rem;
+}
+
+.pattern-badge {
+  font-size: 0.7rem;
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
+  background: rgba(var(--accent-rgb, 255, 0, 0), 0.1);
+  color: var(--accent);
+}
+
+.pattern-badge.highlight {
+  background: var(--accent);
+  color: white;
+}
+
+.regional-profile-top {
+  margin-top: 0.5rem;
+}
+
+.regional-profile-top-label {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  margin-bottom: 0.25rem;
+}
+
+.regional-profile-top-title {
+  font-size: 0.8rem;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.regional-profile-top-title:hover {
+  color: var(--accent);
+}
+
+/* Regional Traits */
+.regional-traits-section h4 {
+  font-size: 1rem;
+  margin: 0 0 0.75rem;
+}
+
+.regional-traits-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.regional-trait-card {
+  display: flex;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  background: var(--bg-secondary);
+  border-radius: 8px;
+  align-items: flex-start;
+}
+
+.trait-region {
+  font-weight: 600;
+  min-width: 120px;
+  flex-shrink: 0;
+}
+
+.trait-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.trait-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem 0.6rem;
+  border-radius: 4px;
+  font-size: 0.8rem;
+}
+
+.trait-item.more {
+  background: rgba(16, 185, 129, 0.15);
+  color: #10b981;
+}
+
+.trait-item.less {
+  background: rgba(239, 68, 68, 0.15);
+  color: #ef4444;
+}
+
+.trait-diff {
+  font-size: 0.7rem;
+  opacity: 0.8;
+}
+
+/* Mobile responsive */
+@media (max-width: 768px) {
+  .regional-controls {
+    flex-direction: column;
+  }
+  
+  .region-selector {
+    min-width: auto;
+    width: 100%;
+  }
+  
+  .regional-profiles-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .regional-trait-card {
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  
+  .trait-region {
+    min-width: auto;
+  }
+}

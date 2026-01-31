@@ -8807,6 +8807,266 @@ app.get('/api/niche-gaps', async (req, res) => {
   }
 });
 
+// ============================================
+// REGIONAL PATTERN COMPARISON
+// ============================================
+
+// Analyze title patterns across multiple regions
+app.get('/api/regional-comparison', async (req, res) => {
+  try {
+    if (!YOUTUBE_API_KEY) {
+      return res.status(500).json({ error: 'YouTube API key not configured' });
+    }
+
+    const regionsParam = req.query.regions || 'US,GB,IN,JP,BR';
+    const regions = regionsParam.split(',').slice(0, 6); // Max 6 regions
+    const categoryId = req.query.category || '';
+    
+    // Region metadata
+    const regionNames = {
+      'US': '🇺🇸 United States',
+      'GB': '🇬🇧 United Kingdom',
+      'IN': '🇮🇳 India',
+      'JP': '🇯🇵 Japan',
+      'BR': '🇧🇷 Brazil',
+      'DE': '🇩🇪 Germany',
+      'FR': '🇫🇷 France',
+      'KR': '🇰🇷 South Korea',
+      'MX': '🇲🇽 Mexico',
+      'CA': '🇨🇦 Canada',
+      'AU': '🇦🇺 Australia',
+      'ES': '🇪🇸 Spain',
+      'IT': '🇮🇹 Italy',
+      'RU': '🇷🇺 Russia',
+      'ID': '🇮🇩 Indonesia',
+      'PH': '🇵🇭 Philippines',
+      'NG': '🇳🇬 Nigeria',
+      'SA': '🇸🇦 Saudi Arabia',
+      'AE': '🇦🇪 UAE'
+    };
+    
+    const results = {};
+    const errors = [];
+    
+    // Fetch trending from each region (in parallel)
+    await Promise.all(regions.map(async (region) => {
+      try {
+        const cacheKey = `${region}-${categoryId}`;
+        const now = Date.now();
+        
+        // Check cache first
+        if (cache.trending[cacheKey] && (now - cache.trending[cacheKey].timestamp) < CACHE_DURATION) {
+          results[region] = cache.trending[cacheKey].data.videos;
+          return;
+        }
+        
+        let url = `${YOUTUBE_API_BASE}/videos?part=snippet,statistics&chart=mostPopular&regionCode=${region}&maxResults=50&key=${YOUTUBE_API_KEY}`;
+        if (categoryId) {
+          url += `&videoCategoryId=${categoryId}`;
+        }
+        
+        trackQuota('videos.list');
+        const response = await fetch(url);
+        const data = await response.json();
+        
+        if (data.error) {
+          errors.push({ region, error: data.error.message });
+          return;
+        }
+        
+        const videos = data.items.map(item => ({
+          id: item.id,
+          title: item.snippet.title,
+          channelTitle: item.snippet.channelTitle,
+          viewCount: parseInt(item.statistics.viewCount) || 0
+        }));
+        
+        // Cache it
+        cache.trending[cacheKey] = {
+          timestamp: now,
+          data: { videos, region, category: categoryId }
+        };
+        
+        results[region] = videos;
+      } catch (e) {
+        errors.push({ region, error: e.message });
+      }
+    }));
+    
+    // Analyze patterns for each region
+    const analysis = {};
+    const allPatterns = {};
+    
+    for (const [region, videos] of Object.entries(results)) {
+      if (!videos || videos.length === 0) continue;
+      
+      const patterns = analyzeRegionalPatterns(videos);
+      analysis[region] = {
+        name: regionNames[region] || region,
+        code: region,
+        videoCount: videos.length,
+        patterns,
+        topTitles: videos.slice(0, 5).map(v => ({ title: v.title, views: v.viewCount }))
+      };
+      
+      // Aggregate patterns for comparison
+      for (const [pattern, value] of Object.entries(patterns)) {
+        if (!allPatterns[pattern]) {
+          allPatterns[pattern] = { regions: {}, min: 100, max: 0, avg: 0 };
+        }
+        allPatterns[pattern].regions[region] = value;
+        if (value < allPatterns[pattern].min) allPatterns[pattern].min = value;
+        if (value > allPatterns[pattern].max) allPatterns[pattern].max = value;
+      }
+    }
+    
+    // Calculate averages and find significant differences
+    const insights = [];
+    const regionCount = Object.keys(analysis).length;
+    
+    for (const [pattern, data] of Object.entries(allPatterns)) {
+      const values = Object.values(data.regions);
+      data.avg = values.reduce((a, b) => a + b, 0) / values.length;
+      data.spread = data.max - data.min;
+      
+      // Find outliers (regions significantly different from average)
+      if (data.spread > 15) { // 15% spread is significant
+        const highest = Object.entries(data.regions).sort((a, b) => b[1] - a[1])[0];
+        const lowest = Object.entries(data.regions).sort((a, b) => a[1] - b[1])[0];
+        
+        insights.push({
+          pattern,
+          type: 'regional_difference',
+          message: `${patternLabel(pattern)}: ${regionNames[highest[0]] || highest[0]} leads at ${highest[1]}%, while ${regionNames[lowest[0]] || lowest[0]} uses only ${lowest[1]}%`,
+          highRegion: highest[0],
+          highValue: highest[1],
+          lowRegion: lowest[0],
+          lowValue: lowest[1],
+          spread: data.spread
+        });
+      }
+    }
+    
+    // Sort insights by spread (most significant first)
+    insights.sort((a, b) => b.spread - a.spread);
+    
+    // Find unique regional characteristics
+    const uniqueFinds = [];
+    for (const [region, data] of Object.entries(analysis)) {
+      const uniquePatterns = [];
+      for (const [pattern, value] of Object.entries(data.patterns)) {
+        const avg = allPatterns[pattern]?.avg || 0;
+        const diff = value - avg;
+        if (Math.abs(diff) > 10) {
+          uniquePatterns.push({
+            pattern,
+            value,
+            diff,
+            direction: diff > 0 ? 'more' : 'less'
+          });
+        }
+      }
+      if (uniquePatterns.length > 0) {
+        uniqueFinds.push({
+          region,
+          regionName: regionNames[region] || region,
+          traits: uniquePatterns.sort((a, b) => Math.abs(b.diff) - Math.abs(a.diff)).slice(0, 3)
+        });
+      }
+    }
+    
+    res.json({
+      regions: analysis,
+      patterns: allPatterns,
+      insights: insights.slice(0, 10),
+      uniqueFinds,
+      category: categoryId,
+      fetchedAt: new Date().toISOString(),
+      errors: errors.length > 0 ? errors : undefined
+    });
+    
+  } catch (error) {
+    console.error('Regional comparison error:', error);
+    res.status(500).json({ error: 'Failed to fetch regional comparison' });
+  }
+});
+
+// Helper: Analyze patterns for a set of videos
+function analyzeRegionalPatterns(videos) {
+  const titles = videos.map(v => v.title);
+  const total = titles.length;
+  
+  if (total === 0) return {};
+  
+  let questions = 0;
+  let numbers = 0;
+  let emojis = 0;
+  let howTo = 0;
+  let listicle = 0;
+  let caps = 0;
+  let brackets = 0;
+  let colons = 0;
+  let stories = 0;
+  let challenges = 0;
+  let totalLength = 0;
+  let urgency = 0;
+  let secrets = 0;
+  
+  for (const title of titles) {
+    const lower = title.toLowerCase();
+    totalLength += title.length;
+    
+    if (/\?/.test(title)) questions++;
+    if (/\d/.test(title)) numbers++;
+    if (/[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/u.test(title)) emojis++;
+    if (/^how\s+to\b/i.test(title) || /\bhow\s+to\b/i.test(title)) howTo++;
+    if (/^\d+\s|^top\s+\d+|\d+\s*(things|ways|tips|reasons|secrets|mistakes|hacks|ideas|facts|steps)/i.test(title)) listicle++;
+    if (/[A-Z]{3,}/.test(title)) caps++;
+    if (/[\[\(].*[\]\)]/.test(title)) brackets++;
+    if (/:/.test(title)) colons++;
+    if (/^(i\s+(tried|spent|tested|bought|made|built|quit|started)|my\s|we\s+(tried|spent))/i.test(title)) stories++;
+    if (/challenge|vs\.?|versus|\bvs\b/i.test(title)) challenges++;
+    if (/now|today|breaking|just|finally|urgent|last\s*chance|don't\s*miss|hurry/i.test(title)) urgency++;
+    if (/secret|hidden|truth|revealed|nobody|no\s*one|they\s*don't/i.test(title)) secrets++;
+  }
+  
+  return {
+    questions: Math.round((questions / total) * 100),
+    numbers: Math.round((numbers / total) * 100),
+    emojis: Math.round((emojis / total) * 100),
+    howTo: Math.round((howTo / total) * 100),
+    listicle: Math.round((listicle / total) * 100),
+    caps: Math.round((caps / total) * 100),
+    brackets: Math.round((brackets / total) * 100),
+    colons: Math.round((colons / total) * 100),
+    stories: Math.round((stories / total) * 100),
+    challenges: Math.round((challenges / total) * 100),
+    urgency: Math.round((urgency / total) * 100),
+    secrets: Math.round((secrets / total) * 100),
+    avgLength: Math.round(totalLength / total)
+  };
+}
+
+// Helper: Get human-readable pattern label
+function patternLabel(pattern) {
+  const labels = {
+    questions: '❓ Questions',
+    numbers: '🔢 Numbers',
+    emojis: '😀 Emojis',
+    howTo: '📚 How-To',
+    listicle: '📋 Listicles',
+    caps: '🔠 ALL CAPS',
+    brackets: '【】 Brackets',
+    colons: ': Colons',
+    stories: '📖 Personal Stories',
+    challenges: '🎯 Challenges/Vs',
+    urgency: '⚡ Urgency Words',
+    secrets: '🔮 Secrets/Revealed',
+    avgLength: '📏 Avg Length'
+  };
+  return labels[pattern] || pattern;
+}
+
 // Track a channel
 app.post('/api/channels/track', express.json(), async (req, res) => {
   try {
