@@ -2241,6 +2241,285 @@ app.get('/api/autocomplete', async (req, res) => {
   }
 });
 
+// ============================================
+// TITLE MARKET SCOUT
+// ============================================
+
+// Analyze competitive landscape for a title
+app.get('/api/market-scout', async (req, res) => {
+  try {
+    const { title } = req.query;
+    
+    if (!title || title.trim().length < 5) {
+      return res.status(400).json({ error: 'Title must be at least 5 characters' });
+    }
+
+    if (!YOUTUBE_API_KEY) {
+      return res.status(500).json({ error: 'YouTube API key not configured' });
+    }
+
+    // Extract key search terms from the title
+    const searchTerms = extractSearchTerms(title);
+    
+    // Search YouTube for videos with similar titles (costs 100 quota)
+    const searchUrl = `${YOUTUBE_API_BASE}/search?part=snippet&type=video&q=${encodeURIComponent(searchTerms)}&maxResults=25&order=viewCount&key=${YOUTUBE_API_KEY}`;
+    
+    trackQuota('search.list');
+    const searchResponse = await fetch(searchUrl);
+    const searchData = await searchResponse.json();
+
+    if (searchData.error) {
+      return res.status(400).json({ error: searchData.error.message });
+    }
+
+    if (!searchData.items || searchData.items.length === 0) {
+      return res.json({
+        title,
+        searchTerms,
+        competitors: [],
+        saturation: 'low',
+        opportunity: 'high',
+        analysis: {
+          message: 'No significant competition found — this could be an untapped opportunity!',
+          recommendations: ['This topic appears underserved — consider being first to cover it well']
+        }
+      });
+    }
+
+    // Get video stats for the competitors (costs 1 quota)
+    const videoIds = searchData.items.map(item => item.id.videoId).join(',');
+    const videosUrl = `${YOUTUBE_API_BASE}/videos?part=statistics,snippet&id=${videoIds}&key=${YOUTUBE_API_KEY}`;
+    
+    trackQuota('videos.list');
+    const videosResponse = await fetch(videosUrl);
+    const videosData = await videosResponse.json();
+
+    // Process competitors with stats and similarity
+    const competitors = videosData.items.map(item => {
+      const similarity = calculateTitleSimilarity(title, item.snippet.title);
+      return {
+        id: item.id,
+        title: item.snippet.title,
+        channelTitle: item.snippet.channelTitle,
+        channelId: item.snippet.channelId,
+        publishedAt: item.snippet.publishedAt,
+        thumbnail: item.snippet.thumbnails?.medium?.url || item.snippet.thumbnails?.default?.url,
+        views: parseInt(item.statistics?.viewCount || 0),
+        likes: parseInt(item.statistics?.likeCount || 0),
+        comments: parseInt(item.statistics?.commentCount || 0),
+        similarity: similarity
+      };
+    }).sort((a, b) => b.similarity - a.similarity);
+
+    // Analyze the competitive landscape
+    const analysis = analyzeCompetitiveLandscape(title, competitors);
+
+    res.json({
+      title,
+      searchTerms,
+      competitors: competitors.slice(0, 15), // Top 15 most relevant
+      ...analysis
+    });
+  } catch (error) {
+    console.error('Market scout error:', error);
+    res.status(500).json({ error: 'Failed to analyze market: ' + error.message });
+  }
+});
+
+// Extract key search terms from a title
+function extractSearchTerms(title) {
+  // Remove common filler words but keep important terms
+  const stopWords = new Set([
+    'the', 'a', 'an', 'is', 'are', 'was', 'were', 'to', 'of', 'in', 'for',
+    'on', 'with', 'at', 'by', 'from', 'as', 'and', 'or', 'but', 'this',
+    'that', 'it', 'i', 'you', 'my', 'your', 'we', 'they', 'be', 'have',
+    'has', 'had', 'do', 'does', 'did', 'will', 'would', 'could', 'should',
+    'just', 'only', 'even', 'also', 'very', 'really', 'so', 'too', 'now'
+  ]);
+  
+  // Clean title and extract words
+  const cleaned = title
+    .toLowerCase()
+    .replace(/[\u{1F300}-\u{1F9FF}]/gu, '') // Remove emojis
+    .replace(/[^\w\s]/g, ' ') // Remove punctuation
+    .split(/\s+/)
+    .filter(word => word.length > 2 && !stopWords.has(word));
+  
+  // Keep up to 5 most important terms (prefer longer/specific words)
+  const sorted = cleaned.sort((a, b) => b.length - a.length);
+  const terms = sorted.slice(0, 5);
+  
+  return terms.join(' ');
+}
+
+// Calculate similarity between two titles (0-100)
+function calculateTitleSimilarity(title1, title2) {
+  const words1 = new Set(title1.toLowerCase().replace(/[^\w\s]/g, '').split(/\s+/).filter(w => w.length > 2));
+  const words2 = new Set(title2.toLowerCase().replace(/[^\w\s]/g, '').split(/\s+/).filter(w => w.length > 2));
+  
+  if (words1.size === 0 || words2.size === 0) return 0;
+  
+  // Jaccard similarity
+  const intersection = new Set([...words1].filter(w => words2.has(w)));
+  const union = new Set([...words1, ...words2]);
+  
+  const jaccard = intersection.size / union.size;
+  
+  // Also check for substring matches (gives partial credit for similar phrases)
+  const t1Lower = title1.toLowerCase();
+  const t2Lower = title2.toLowerCase();
+  let substringBonus = 0;
+  
+  // Check for 3-word sequences
+  const t1Words = t1Lower.split(/\s+/);
+  for (let i = 0; i < t1Words.length - 2; i++) {
+    const phrase = t1Words.slice(i, i + 3).join(' ');
+    if (t2Lower.includes(phrase)) substringBonus += 0.15;
+  }
+  
+  return Math.min(100, Math.round((jaccard + Math.min(substringBonus, 0.3)) * 100));
+}
+
+// Analyze competitive landscape
+function analyzeCompetitiveLandscape(title, competitors) {
+  if (!competitors || competitors.length === 0) {
+    return {
+      saturation: 'low',
+      opportunity: 'high',
+      saturationScore: 10,
+      analysis: {
+        message: 'Very low competition — potential blue ocean opportunity!',
+        recommendations: ['Be the first to create definitive content on this topic']
+      }
+    };
+  }
+
+  // Calculate metrics
+  const totalViews = competitors.reduce((sum, c) => sum + c.views, 0);
+  const avgViews = Math.round(totalViews / competitors.length);
+  const maxViews = Math.max(...competitors.map(c => c.views));
+  const highSimilarityCount = competitors.filter(c => c.similarity >= 60).length;
+  const viralCount = competitors.filter(c => c.views >= 1000000).length;
+  
+  // Calculate saturation score (0-100, higher = more saturated)
+  let saturationScore = 0;
+  saturationScore += Math.min(30, highSimilarityCount * 6); // Similar titles
+  saturationScore += Math.min(25, viralCount * 8); // Viral competitors
+  saturationScore += Math.min(25, Math.log10(avgViews + 1) * 3); // View volume
+  saturationScore += Math.min(20, competitors.length * 0.8); // Number of competitors
+  saturationScore = Math.round(Math.min(100, saturationScore));
+
+  // Determine saturation level
+  let saturation, opportunity;
+  if (saturationScore <= 30) {
+    saturation = 'low';
+    opportunity = 'high';
+  } else if (saturationScore <= 55) {
+    saturation = 'medium';
+    opportunity = 'medium';
+  } else if (saturationScore <= 75) {
+    saturation = 'high';
+    opportunity = 'low';
+  } else {
+    saturation = 'very-high';
+    opportunity = 'very-low';
+  }
+
+  // Generate insights
+  const insights = [];
+  const recommendations = [];
+  const differentiators = [];
+
+  // View analysis
+  if (maxViews >= 10000000) {
+    insights.push(`🏆 Top competitor has ${formatViews(maxViews)} views — this is a proven topic`);
+  } else if (maxViews >= 1000000) {
+    insights.push(`📈 Top competitor has ${formatViews(maxViews)} views — significant interest exists`);
+  } else if (maxViews >= 100000) {
+    insights.push(`📊 Moderate interest — top video has ${formatViews(maxViews)} views`);
+  } else {
+    insights.push(`🔍 Low view counts suggest niche or emerging topic`);
+  }
+
+  // Similarity analysis
+  if (highSimilarityCount >= 5) {
+    insights.push(`⚠️ ${highSimilarityCount} videos have very similar titles — differentiation is crucial`);
+    recommendations.push('Consider a unique angle or format to stand out');
+  } else if (highSimilarityCount >= 2) {
+    insights.push(`📋 ${highSimilarityCount} competing videos with similar titles`);
+  } else {
+    insights.push('✨ Your title concept appears relatively unique');
+  }
+
+  // Recency check
+  const recentCompetitors = competitors.filter(c => {
+    const age = Date.now() - new Date(c.publishedAt).getTime();
+    return age < 30 * 24 * 60 * 60 * 1000; // 30 days
+  });
+  if (recentCompetitors.length >= 3) {
+    insights.push(`🔥 ${recentCompetitors.length} videos published in last 30 days — trending topic!`);
+  }
+
+  // Generate differentiation suggestions based on what competitors are missing
+  const competitorTitles = competitors.map(c => c.title.toLowerCase()).join(' ');
+  
+  if (!competitorTitles.includes('2024') && !competitorTitles.includes('2025') && !competitorTitles.includes('2026')) {
+    differentiators.push({ type: 'year', text: 'Add current year for freshness', example: `${title} (2026)` });
+  }
+  if (!/\d+/.test(competitorTitles.slice(0, 500))) {
+    differentiators.push({ type: 'number', text: 'Add specific numbers for credibility', example: title.replace(/\b(tips|things|ways|reasons)\b/i, '7 $1') });
+  }
+  if (!/\?$/.test(competitorTitles.slice(0, 500))) {
+    differentiators.push({ type: 'question', text: 'Try question format for engagement', example: `${title}?` });
+  }
+  if (!/\bhow\s+(to|i)\b/i.test(competitorTitles.slice(0, 500))) {
+    differentiators.push({ type: 'how-to', text: 'Tutorial/how-to angle is underused', example: `How To ${title.replace(/^(how to|how i)/i, '')}` });
+  }
+  if (!/[\[\(]/.test(competitorTitles.slice(0, 500))) {
+    differentiators.push({ type: 'brackets', text: 'Add context in brackets', example: `${title} [Complete Guide]` });
+  }
+  
+  // Add recommendations based on saturation
+  if (saturation === 'very-high' || saturation === 'high') {
+    recommendations.push('Focus on a specific niche within this topic');
+    recommendations.push('Consider a unique format (challenge, experiment, reaction)');
+    recommendations.push('Target long-tail keywords for less competition');
+  } else if (saturation === 'medium') {
+    recommendations.push('Quality and depth can help you compete effectively');
+    recommendations.push('Optimize thumbnail and hook to maximize CTR');
+  } else {
+    recommendations.push('Great opportunity — prioritize being comprehensive');
+    recommendations.push('Establish authority early in this space');
+  }
+
+  return {
+    saturation,
+    opportunity,
+    saturationScore,
+    metrics: {
+      competitorCount: competitors.length,
+      avgViews,
+      maxViews,
+      highSimilarityCount,
+      viralCount,
+      recentCount: recentCompetitors.length
+    },
+    analysis: {
+      insights,
+      recommendations,
+      differentiators
+    }
+  };
+}
+
+// Format view count for display
+function formatViews(views) {
+  if (views >= 1000000000) return (views / 1000000000).toFixed(1) + 'B';
+  if (views >= 1000000) return (views / 1000000).toFixed(1) + 'M';
+  if (views >= 1000) return (views / 1000).toFixed(1) + 'K';
+  return views.toString();
+}
+
 // Analyze titles for patterns (with optional recency weighting)
 app.post('/api/analyze', express.json(), (req, res) => {
   try {

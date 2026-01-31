@@ -3222,6 +3222,96 @@
             </div>
           </div>
 
+          <!-- Title Market Scout -->
+          <div id="market-scout-section" class="market-scout-section hidden">
+            <div class="section-header-collapsible" id="market-scout-toggle">
+              <h4>🔭 Title Market Scout</h4>
+              <span class="collapse-icon">▼</span>
+            </div>
+            <p class="section-desc">Analyze the competitive landscape for your title — see what's already ranking and find ways to differentiate.</p>
+            
+            <div id="market-scout-content" class="market-scout-content">
+              <button id="market-scout-btn" class="btn secondary" title="Search YouTube for similar videos">
+                <span class="btn-icon">🔍</span>
+                <span>Scout Market</span>
+              </button>
+              <span class="scout-note">Uses 101 API quota • Best for final title validation</span>
+              
+              <div id="market-scout-results" class="market-scout-results hidden">
+                <div class="scout-overview">
+                  <div class="scout-meter">
+                    <div class="meter-label">Market Saturation</div>
+                    <div class="saturation-bar">
+                      <div class="saturation-fill" id="saturation-fill"></div>
+                    </div>
+                    <div class="saturation-labels">
+                      <span>Open Market</span>
+                      <span>Saturated</span>
+                    </div>
+                    <div class="saturation-score">
+                      <span id="saturation-level" class="saturation-badge">—</span>
+                      <span class="opportunity-label">Opportunity: <strong id="opportunity-level">—</strong></span>
+                    </div>
+                  </div>
+                  
+                  <div class="scout-metrics" id="scout-metrics">
+                    <div class="metric-item">
+                      <span class="metric-value" id="metric-competitors">—</span>
+                      <span class="metric-label">Competitors</span>
+                    </div>
+                    <div class="metric-item">
+                      <span class="metric-value" id="metric-avg-views">—</span>
+                      <span class="metric-label">Avg Views</span>
+                    </div>
+                    <div class="metric-item">
+                      <span class="metric-value" id="metric-top-views">—</span>
+                      <span class="metric-label">Top Video</span>
+                    </div>
+                    <div class="metric-item">
+                      <span class="metric-value" id="metric-similar">—</span>
+                      <span class="metric-label">Similar Titles</span>
+                    </div>
+                  </div>
+                </div>
+                
+                <div class="scout-insights" id="scout-insights">
+                  <!-- Insights will be rendered here -->
+                </div>
+                
+                <div class="scout-differentiators" id="scout-differentiators">
+                  <h5>💡 Differentiation Opportunities</h5>
+                  <div class="differentiator-list" id="differentiator-list">
+                    <!-- Differentiators will be rendered here -->
+                  </div>
+                </div>
+                
+                <div class="scout-recommendations" id="scout-recommendations">
+                  <h5>📋 Strategic Recommendations</h5>
+                  <ul id="recommendations-list">
+                    <!-- Recommendations will be rendered here -->
+                  </ul>
+                </div>
+                
+                <div class="scout-competitors" id="scout-competitors">
+                  <h5>🎯 Top Competitors <span class="competitor-count" id="competitor-count">(0)</span></h5>
+                  <div class="competitors-list" id="competitors-list">
+                    <!-- Competitors will be rendered here -->
+                  </div>
+                </div>
+              </div>
+              
+              <div id="market-scout-loading" class="market-scout-loading hidden">
+                <div class="scout-spinner"></div>
+                <span>Scouting the market...</span>
+              </div>
+              
+              <div id="market-scout-error" class="market-scout-error hidden">
+                <span class="error-icon">⚠️</span>
+                <span id="market-scout-error-msg">Failed to scout market</span>
+              </div>
+            </div>
+          </div>
+
           <!-- Multi-Platform Title Adaptor -->
           <div id="platform-adaptor-section" class="platform-adaptor-section hidden">
             <h4>🌐 Multi-Platform Adaptor</h4>

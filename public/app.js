@@ -403,6 +403,7 @@ class TitleAnalyzer {
       { id: 'tool-emoji-picker', name: 'Smart Emoji Picker', desc: 'Get context-aware emoji suggestions for your title', icon: '😀', category: 'Quick Tools', action: () => { this.switchTab('scorer'); this.scrollToSection('emoji-picker-section'); } },
       { id: 'tool-seasonality', name: 'Seasonality Advisor', desc: 'Check if your title is timely for seasonal trends', icon: '📅', category: 'Quick Tools', action: () => { this.switchTab('scorer'); this.scrollToSection('seasonality-section'); } },
       { id: 'tool-seasonal-context', name: 'View Seasonal Opportunities', desc: 'See what holidays and events are coming up', icon: '🎯', category: 'Quick Tools', action: () => { this.switchTab('scorer'); this.scrollToSection('seasonality-section'); } },
+      { id: 'tool-market-scout', name: 'Title Market Scout', desc: 'Analyze competitive landscape for your title', icon: '🔭', category: 'Quick Tools', action: () => { this.switchTab('scorer'); this.scoutMarket(); } },
       { id: 'tool-shortcuts', name: 'Keyboard Shortcuts', desc: 'View all keyboard shortcuts', icon: '⌨️', category: 'Quick Tools', shortcut: ['?'], action: () => this.showShortcuts() },
       { id: 'tool-filter', name: 'Focus Filter', desc: 'Focus the title filter input', icon: '🔎', category: 'Quick Tools', shortcut: ['/'], action: () => { this.switchTab('trending'); document.getElementById('title-filter')?.focus(); } },
       { id: 'tool-pattern-filter', name: 'Filter by Pattern', desc: 'Filter trending titles by viral pattern', icon: '🎯', category: 'Quick Tools', action: () => { this.switchTab('trending'); document.getElementById('pattern-filter')?.focus(); } },
@@ -1607,6 +1608,13 @@ class TitleAnalyzer {
     // Scorer controls
     document.getElementById('score-btn').addEventListener('click', () => this.scoreTitle());
     document.getElementById('generate-btn').addEventListener('click', () => this.generateVariations());
+    
+    // Market Scout
+    document.getElementById('market-scout-btn')?.addEventListener('click', () => this.scoutMarket());
+    document.getElementById('market-scout-toggle')?.addEventListener('click', () => {
+      const section = document.getElementById('market-scout-section');
+      if (section) section.classList.toggle('collapsed');
+    });
     
     // Weights panel
     this.setupWeightsPanel();
@@ -3960,6 +3968,10 @@ class TitleAnalyzer {
 
       // Fetch and display Seasonality & Timing analysis
       this.fetchSeasonality(title);
+      
+      // Show Market Scout section (user can click to scout)
+      const marketScoutSection = document.getElementById('market-scout-section');
+      if (marketScoutSection) marketScoutSection.classList.remove('hidden');
 
     } catch (e) {
       console.error('Scoring failed:', e);
@@ -6795,6 +6807,171 @@ class TitleAnalyzer {
       } else {
         activeNowEl.classList.add('hidden');
       }
+    }
+  }
+
+  // ============================================
+  // TITLE MARKET SCOUT
+  // ============================================
+
+  async scoutMarket() {
+    const titleInput = document.getElementById('score-input');
+    const title = titleInput?.value?.trim();
+    
+    if (!title || title.length < 5) {
+      this.toast('Enter a title (5+ characters) to scout the market', 'warning');
+      if (titleInput) titleInput.focus();
+      return;
+    }
+    
+    const section = document.getElementById('market-scout-section');
+    const resultsEl = document.getElementById('market-scout-results');
+    const loadingEl = document.getElementById('market-scout-loading');
+    const errorEl = document.getElementById('market-scout-error');
+    
+    if (!section) return;
+    
+    // Show section and loading state
+    section.classList.remove('hidden');
+    this.scrollToSection('market-scout-section');
+    
+    if (resultsEl) resultsEl.classList.add('hidden');
+    if (errorEl) errorEl.classList.add('hidden');
+    if (loadingEl) loadingEl.classList.remove('hidden');
+    
+    try {
+      const res = await fetch(`/api/market-scout?title=${encodeURIComponent(title)}`);
+      const data = await res.json();
+      
+      if (loadingEl) loadingEl.classList.add('hidden');
+      
+      if (data.error) {
+        if (errorEl) {
+          document.getElementById('market-scout-error-msg').textContent = data.error;
+          errorEl.classList.remove('hidden');
+        }
+        return;
+      }
+      
+      this.renderMarketScoutResults(data);
+      if (resultsEl) resultsEl.classList.remove('hidden');
+      
+      // Track achievement
+      if (window.achievementTracker) {
+        window.achievementTracker.trackMarketScout();
+      }
+      
+    } catch (e) {
+      console.error('Market scout error:', e);
+      if (loadingEl) loadingEl.classList.add('hidden');
+      if (errorEl) {
+        document.getElementById('market-scout-error-msg').textContent = 'Failed to scout market: ' + e.message;
+        errorEl.classList.remove('hidden');
+      }
+    }
+  }
+  
+  renderMarketScoutResults(data) {
+    if (!data) return;
+    
+    // Update saturation meter
+    const fillEl = document.getElementById('saturation-fill');
+    const saturationLevel = document.getElementById('saturation-level');
+    const opportunityLevel = document.getElementById('opportunity-level');
+    
+    if (fillEl) {
+      const satScore = data.saturationScore || 0;
+      fillEl.style.left = `calc(${satScore}% - 2px)`;
+    }
+    
+    if (saturationLevel) {
+      saturationLevel.textContent = data.saturation?.replace('-', ' ') || 'Unknown';
+      saturationLevel.className = 'saturation-badge ' + (data.saturation || 'medium');
+    }
+    
+    if (opportunityLevel) {
+      opportunityLevel.textContent = data.opportunity?.replace('-', ' ') || 'Unknown';
+    }
+    
+    // Update metrics
+    const metrics = data.metrics || {};
+    document.getElementById('metric-competitors').textContent = metrics.competitorCount || 0;
+    document.getElementById('metric-avg-views').textContent = this.formatViews(metrics.avgViews || 0);
+    document.getElementById('metric-top-views').textContent = this.formatViews(metrics.maxViews || 0);
+    document.getElementById('metric-similar').textContent = metrics.highSimilarityCount || 0;
+    
+    // Render insights
+    const insightsEl = document.getElementById('scout-insights');
+    if (insightsEl && data.analysis?.insights) {
+      insightsEl.innerHTML = data.analysis.insights.map(insight => `
+        <div class="insight-item">${this.escapeHtml(insight)}</div>
+      `).join('');
+    }
+    
+    // Render differentiators
+    const diffListEl = document.getElementById('differentiator-list');
+    if (diffListEl && data.analysis?.differentiators) {
+      diffListEl.innerHTML = data.analysis.differentiators.map(diff => `
+        <div class="differentiator-item">
+          <span class="differentiator-type">${this.escapeHtml(diff.type)}</span>
+          <span class="differentiator-text">${this.escapeHtml(diff.text)}</span>
+          <span class="differentiator-example" title="${this.escapeHtml(diff.example)}">"${this.escapeHtml(diff.example.substring(0, 40))}${diff.example.length > 40 ? '...' : ''}"</span>
+          <button class="btn-small" onclick="window.app.useTitleFromScout('${this.escapeHtml(diff.example.replace(/'/g, "\\'"))}')" title="Use this title">Use</button>
+        </div>
+      `).join('');
+    }
+    
+    // Render recommendations
+    const recsListEl = document.getElementById('recommendations-list');
+    if (recsListEl && data.analysis?.recommendations) {
+      recsListEl.innerHTML = data.analysis.recommendations.map(rec => `
+        <li>${this.escapeHtml(rec)}</li>
+      `).join('');
+    }
+    
+    // Render competitors
+    const competitorsListEl = document.getElementById('competitors-list');
+    const competitorCountEl = document.getElementById('competitor-count');
+    
+    if (competitorCountEl) {
+      competitorCountEl.textContent = `(${data.competitors?.length || 0})`;
+    }
+    
+    if (competitorsListEl && data.competitors) {
+      competitorsListEl.innerHTML = data.competitors.map(comp => {
+        const similarityClass = comp.similarity >= 60 ? 'high' : comp.similarity >= 40 ? 'medium' : 'low';
+        return `
+          <div class="competitor-card">
+            <img class="competitor-thumb" src="${comp.thumbnail || ''}" alt="" loading="lazy">
+            <div class="competitor-info">
+              <div class="competitor-title" title="${this.escapeHtml(comp.title)}">${this.escapeHtml(comp.title)}</div>
+              <div class="competitor-meta">
+                <span class="competitor-channel">${this.escapeHtml(comp.channelTitle)}</span>
+                <span class="competitor-views">${this.formatViews(comp.views)} views</span>
+              </div>
+            </div>
+            <div class="competitor-stats">
+              <span class="similarity-badge ${similarityClass}" title="Title similarity">${comp.similarity}% similar</span>
+            </div>
+            <div class="competitor-actions">
+              <button class="btn-icon-small" onclick="window.app.useTitleFromScout('${this.escapeHtml(comp.title.replace(/'/g, "\\'"))}')" title="Use this title">✨</button>
+              <button class="btn-icon-small" onclick="window.app.copyToClipboard('${this.escapeHtml(comp.title.replace(/'/g, "\\'"))}')" title="Copy title">📋</button>
+              <a class="btn-icon-small" href="https://youtube.com/watch?v=${comp.id}" target="_blank" title="Watch video">▶️</a>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+  }
+  
+  useTitleFromScout(title) {
+    const input = document.getElementById('score-input');
+    if (input) {
+      input.value = title;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      this.toast('Title loaded — click Score to analyze', 'success');
+      input.focus();
+      this.scrollToSection('score-input');
     }
   }
 
@@ -19739,6 +19916,7 @@ window.addEventListener('appinstalled', () => {
     { id: 'use_optimizer', name: 'Resurrection Artist', desc: 'Use the title optimizer on a channel', icon: '🔧', points: 20, rarity: 'uncommon', category: 'explorer', check: (d) => d.optimizerUsed >= 1 },
     { id: 'use_bulk', name: 'Efficiency Expert', desc: 'Bulk score 10+ titles at once', icon: '📊', points: 15, rarity: 'uncommon', category: 'explorer', check: (d) => d.bulkScoreUsed >= 1 },
     { id: 'outlier-scanner', name: 'Outlier Hunter', desc: 'Scan trending for channel outliers', icon: '🚀', points: 20, rarity: 'uncommon', category: 'explorer', check: (d) => d.outlierScansRun >= 1 },
+    { id: 'market_scout', name: 'Market Scout', desc: 'Scout the competitive landscape for a title', icon: '🔭', points: 20, rarity: 'uncommon', category: 'explorer', check: (d) => d.marketScoutUsed >= 1 },
     
     // Challenge achievements
     { id: 'challenge_first', name: 'Challenger', desc: 'Complete your first daily challenge', icon: '🎯', points: 15, rarity: 'common', category: 'challenges', check: (d) => d.challengesCompleted >= 1 },
@@ -19809,6 +19987,7 @@ window.addEventListener('appinstalled', () => {
         optimizerUsed: 0,
         bulkScoreUsed: 0,
         outlierScansRun: 0,
+        marketScoutUsed: 0,
         challengesCompleted: 0,
         challengeStreak: 0,
         threeStarChallenges: 0,
@@ -20188,6 +20367,14 @@ window.addEventListener('appinstalled', () => {
     trackOutlierScan: function() {
       achievementData.stats.outlierScansRun++;
       sessionFeatures.add('outlier-scanner');
+      achievementData.stats.featuresUsedInSession = sessionFeatures.size;
+      saveData();
+      checkAchievements();
+    },
+    
+    trackMarketScout: function() {
+      achievementData.stats.marketScoutUsed++;
+      sessionFeatures.add('market_scout');
       achievementData.stats.featuresUsedInSession = sessionFeatures.size;
       saveData();
       checkAchievements();
