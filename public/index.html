@@ -1570,6 +1570,45 @@
               <span class="meta-tag" id="meta-number">No number</span>
             </div>
 
+            <!-- Smart Emoji Picker -->
+            <div id="emoji-picker-section" class="emoji-picker-section hidden">
+              <h4>😀 Smart Emoji Picker</h4>
+              <p class="section-desc">Click to add the perfect emoji based on your title's topic and tone</p>
+              
+              <div class="emoji-picker-content">
+                <div class="emoji-suggestions-grid" id="emoji-suggestions">
+                  <!-- Emoji suggestions will be rendered here -->
+                </div>
+                
+                <div class="emoji-insert-options">
+                  <span class="insert-label">Insert at:</span>
+                  <button class="emoji-insert-btn active" data-position="start" title="Add before title">⬅️ Start</button>
+                  <button class="emoji-insert-btn" data-position="end" title="Add after title">End ➡️</button>
+                  <button class="emoji-insert-btn" data-position="both" title="Add at both ends">↔️ Both</button>
+                </div>
+                
+                <div class="emoji-categories" id="emoji-categories">
+                  <div class="emoji-category">
+                    <span class="category-label">📊 Topic Match</span>
+                    <div class="category-emojis" id="emoji-topic"></div>
+                  </div>
+                  <div class="emoji-category">
+                    <span class="category-label">🎭 Tone Match</span>
+                    <div class="category-emojis" id="emoji-tone"></div>
+                  </div>
+                  <div class="emoji-category">
+                    <span class="category-label">🔥 Trending Now</span>
+                    <div class="category-emojis" id="emoji-trending"></div>
+                  </div>
+                </div>
+                
+                <div class="emoji-tip">
+                  <span class="tip-icon">💡</span>
+                  <span id="emoji-tip-text">1-2 well-placed emojis can boost click-through rate by 10-15%</span>
+                </div>
+              </div>
+            </div>
+
             <!-- Style-Aware Title Advisor -->
             <div id="style-advisor-section" class="style-advisor-section hidden">
               <div class="style-advisor-header">

@@ -6523,6 +6523,170 @@ function analyzeShortsOptimization(title) {
   };
 }
 
+// Smart Emoji Suggestions endpoint
+app.post('/api/emoji-suggestions', express.json(), (req, res) => {
+  try {
+    const { title } = req.body;
+    if (!title) {
+      return res.json({ error: 'Title required' });
+    }
+
+    const lower = title.toLowerCase();
+    const words = lower.split(/\s+/);
+    
+    // Topic-based emoji mappings
+    const topicEmojis = {
+      tech: { emojis: ['💻', '🖥️', '📱', '🤖', '⚙️', '🔧', '💡', '🚀'], keywords: ['tech', 'phone', 'app', 'code', 'software', 'computer', 'ai', 'robot', 'gadget', 'device', 'programming', 'developer'] },
+      gaming: { emojis: ['🎮', '🕹️', '👾', '🏆', '⚔️', '🎯', '💀', '🔥'], keywords: ['game', 'gaming', 'play', 'fortnite', 'minecraft', 'gta', 'valorant', 'xbox', 'playstation', 'nintendo', 'steam', 'esports', 'fps', 'rpg'] },
+      food: { emojis: ['🍕', '🍔', '🍳', '👨‍🍳', '🍴', '😋', '🥗', '🍰'], keywords: ['food', 'cook', 'recipe', 'eat', 'meal', 'kitchen', 'restaurant', 'chef', 'delicious', 'tasty', 'breakfast', 'dinner', 'lunch'] },
+      fitness: { emojis: ['💪', '🏋️', '🏃', '🧘', '🥊', '🏆', '💯', '🔥'], keywords: ['fitness', 'workout', 'gym', 'exercise', 'muscle', 'weight', 'body', 'health', 'strong', 'training', 'cardio', 'gains'] },
+      money: { emojis: ['💰', '💵', '📈', '🏦', '💎', '🚀', '📊', '💸'], keywords: ['money', 'invest', 'crypto', 'bitcoin', 'stock', 'finance', 'rich', 'wealth', 'income', 'passive', 'millionaire', 'profit', 'trading'] },
+      beauty: { emojis: ['💄', '💅', '✨', '👸', '🌸', '💕', '🪞', '💫'], keywords: ['beauty', 'makeup', 'skincare', 'hair', 'fashion', 'style', 'glow', 'routine', 'skin', 'nails', 'lipstick'] },
+      travel: { emojis: ['✈️', '🌍', '🗺️', '🏖️', '🏔️', '🌅', '📸', '🧳'], keywords: ['travel', 'trip', 'vacation', 'flight', 'hotel', 'country', 'city', 'adventure', 'explore', 'destination', 'tourism'] },
+      education: { emojis: ['📚', '🎓', '✏️', '🧠', '💡', '📖', '🎯', '✅'], keywords: ['learn', 'study', 'school', 'course', 'tutorial', 'education', 'lesson', 'teach', 'guide', 'tips', 'explained', 'how'] },
+      music: { emojis: ['🎵', '🎤', '🎸', '🎹', '🎧', '🔊', '🎶', '🎼'], keywords: ['music', 'song', 'album', 'concert', 'sing', 'artist', 'band', 'guitar', 'piano', 'beat', 'lyrics'] },
+      entertainment: { emojis: ['🎬', '📺', '🍿', '⭐', '🎭', '🎪', '😂', '🤣'], keywords: ['movie', 'show', 'series', 'netflix', 'watch', 'review', 'trailer', 'celebrity', 'funny', 'comedy', 'drama'] },
+      sports: { emojis: ['⚽', '🏀', '🏈', '🎾', '🏆', '🥇', '💪', '🔥'], keywords: ['sport', 'football', 'basketball', 'soccer', 'tennis', 'match', 'game', 'team', 'win', 'championship', 'athlete'] },
+      science: { emojis: ['🔬', '🧪', '🧬', '🌍', '🚀', '⚛️', '🔭', '💡'], keywords: ['science', 'research', 'experiment', 'discovery', 'space', 'physics', 'chemistry', 'biology', 'nasa', 'universe'] },
+      news: { emojis: ['📰', '🚨', '⚡', '🔴', '📢', '🗞️', '⏰', '❗'], keywords: ['news', 'breaking', 'update', 'announce', 'report', 'latest', 'urgent', 'alert', 'live', 'happening'] },
+      pets: { emojis: ['🐕', '🐱', '🐾', '❤️', '🦮', '🐶', '😍', '🥰'], keywords: ['dog', 'cat', 'pet', 'puppy', 'kitten', 'animal', 'cute', 'adopt', 'rescue'] },
+      diy: { emojis: ['🔨', '🛠️', '🎨', '✂️', '🧵', '📐', '💡', '✨'], keywords: ['diy', 'craft', 'make', 'build', 'create', 'project', 'handmade', 'homemade', 'hack', 'transform'] },
+      cars: { emojis: ['🚗', '🏎️', '🔧', '⚡', '🛞', '💨', '🏁', '🔥'], keywords: ['car', 'auto', 'vehicle', 'drive', 'speed', 'tesla', 'engine', 'racing', 'electric', 'supercar'] },
+      relationship: { emojis: ['❤️', '💕', '💔', '👫', '💑', '😍', '🥰', '💘'], keywords: ['relationship', 'love', 'dating', 'boyfriend', 'girlfriend', 'marriage', 'couple', 'romance', 'date', 'crush'] }
+    };
+
+    // Tone-based emoji mappings
+    const toneEmojis = {
+      excited: { emojis: ['🔥', '⚡', '💥', '🚀', '🎉', '😱', '🤯', '✨'], triggers: ['amazing', 'incredible', 'insane', 'crazy', 'unbelievable', 'mind-blowing', 'epic', 'ultimate', 'wow', '!'] },
+      curious: { emojis: ['🤔', '👀', '❓', '🧐', '💭', '🔍', '🤨', '👁️'], triggers: ['why', 'how', 'what', 'secret', 'hidden', 'truth', 'revealed', 'discover', '?'] },
+      warning: { emojis: ['⚠️', '🚨', '❌', '🛑', '😬', '💀', '😱', '‼️'], triggers: ['don\'t', 'never', 'stop', 'mistake', 'wrong', 'warning', 'danger', 'avoid', 'worst', 'bad'] },
+      positive: { emojis: ['✅', '👍', '🙌', '💯', '🎯', '⭐', '🏆', '✨'], triggers: ['best', 'perfect', 'great', 'awesome', 'success', 'win', 'top', 'easy', 'simple', 'works'] },
+      educational: { emojis: ['📚', '💡', '🎓', '✏️', '📖', '🧠', '📝', '🎯'], triggers: ['learn', 'explain', 'guide', 'tutorial', 'tips', 'tricks', 'how to', 'step', 'beginner', 'master'] },
+      urgent: { emojis: ['⏰', '⚡', '🚨', '🔴', '❗', '⏳', '💨', '🏃'], triggers: ['now', 'today', 'hurry', 'quick', 'fast', 'urgent', 'limited', 'before', 'immediately', 'asap'] },
+      emotional: { emojis: ['😭', '😂', '🥺', '😍', '💔', '🥰', '😢', '❤️'], triggers: ['cry', 'laugh', 'emotional', 'touching', 'heartbreaking', 'love', 'feel', 'sad', 'happy', 'tear'] },
+      shocking: { emojis: ['😱', '🤯', '💀', '👀', '😳', '🫣', '😨', '🙀'], triggers: ['shocking', 'you won\'t believe', 'impossible', 'unexpected', 'plot twist', 'caught', 'exposed', 'busted'] }
+    };
+
+    // Trending emojis on YouTube (based on common usage patterns)
+    const trendingEmojis = ['🔥', '😱', '💀', '🤯', '👀', '⚡', '✨', '🚀', '💯', '😂'];
+
+    // Find matching topics
+    const matchedTopics = [];
+    for (const [topic, data] of Object.entries(topicEmojis)) {
+      const matchCount = data.keywords.filter(kw => lower.includes(kw)).length;
+      if (matchCount > 0) {
+        matchedTopics.push({ topic, emojis: data.emojis, score: matchCount });
+      }
+    }
+    matchedTopics.sort((a, b) => b.score - a.score);
+
+    // Find matching tones
+    const matchedTones = [];
+    for (const [tone, data] of Object.entries(toneEmojis)) {
+      const matchCount = data.triggers.filter(t => lower.includes(t)).length;
+      if (matchCount > 0) {
+        matchedTones.push({ tone, emojis: data.emojis, score: matchCount });
+      }
+    }
+    matchedTones.sort((a, b) => b.score - a.score);
+
+    // Generate top picks (best recommendations)
+    const topPicks = [];
+    const usedEmojis = new Set();
+
+    // First: best topic match
+    if (matchedTopics.length > 0) {
+      const topTopic = matchedTopics[0];
+      for (const emoji of topTopic.emojis.slice(0, 2)) {
+        if (!usedEmojis.has(emoji)) {
+          topPicks.push({
+            emoji,
+            label: topTopic.topic,
+            reason: `Matches your ${topTopic.topic} topic`,
+            match: Math.min(95, 60 + topTopic.score * 15)
+          });
+          usedEmojis.add(emoji);
+          if (topPicks.length >= 2) break;
+        }
+      }
+    }
+
+    // Second: best tone match
+    if (matchedTones.length > 0) {
+      const topTone = matchedTones[0];
+      for (const emoji of topTone.emojis.slice(0, 2)) {
+        if (!usedEmojis.has(emoji)) {
+          topPicks.push({
+            emoji,
+            label: topTone.tone,
+            reason: `Matches your ${topTone.tone} tone`,
+            match: Math.min(90, 55 + topTone.score * 15)
+          });
+          usedEmojis.add(emoji);
+          if (topPicks.length >= 4) break;
+        }
+      }
+    }
+
+    // Third: trending emojis (fallback)
+    for (const emoji of trendingEmojis) {
+      if (!usedEmojis.has(emoji) && topPicks.length < 6) {
+        topPicks.push({
+          emoji,
+          label: 'trending',
+          reason: 'Popular on YouTube right now',
+          match: 70
+        });
+        usedEmojis.add(emoji);
+      }
+    }
+
+    // Build category lists
+    const topicList = matchedTopics.length > 0 
+      ? matchedTopics[0].emojis.slice(0, 8) 
+      : ['💻', '🎮', '📱', '🎬', '🎵', '📚', '💰', '✨'];
+    
+    const toneList = matchedTones.length > 0
+      ? matchedTones[0].emojis.slice(0, 8)
+      : ['🔥', '👀', '😱', '✅', '💡', '⚡', '🤔', '🎯'];
+
+    // Generate contextual tip
+    const tips = [
+      '1-2 well-placed emojis can boost click-through rate by 10-15%',
+      'Emojis at the START of titles get more attention in search results',
+      'Match emoji energy to your content — don\'t oversell with 🔥 on calm content',
+      'Trending titles use 1 emoji 73% of the time — 2 is max',
+      'Fire 🔥 and eyes 👀 are the most clicked emojis on YouTube',
+      'Question titles work great with 🤔 or 👀 to amplify curiosity'
+    ];
+
+    // Check for existing emojis
+    const existingEmoji = title.match(/[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/gu);
+    let tip = tips[Math.floor(Math.random() * tips.length)];
+    if (existingEmoji && existingEmoji.length >= 2) {
+      tip = '⚠️ Your title already has ' + existingEmoji.length + ' emoji(s) — more may look spammy';
+    } else if (existingEmoji && existingEmoji.length === 1) {
+      tip = '✓ You already have 1 emoji — that\'s often the sweet spot!';
+    }
+
+    res.json({
+      topPicks: topPicks.slice(0, 6),
+      byCategory: {
+        topic: topicList,
+        tone: toneList,
+        trending: trendingEmojis.slice(0, 8)
+      },
+      tip,
+      detectedTopic: matchedTopics[0]?.topic || null,
+      detectedTone: matchedTones[0]?.tone || null
+    });
+
+  } catch (e) {
+    console.error('Emoji suggestions error:', e);
+    res.status(500).json({ error: 'Failed to generate emoji suggestions' });
+  }
+});
+
 // Generate title variations
 app.post('/api/generate', express.json(), (req, res) => {
   try {

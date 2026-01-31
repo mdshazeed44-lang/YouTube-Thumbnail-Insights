@@ -400,6 +400,7 @@ class TitleAnalyzer {
       
       // Quick Tools
       { id: 'tool-dark-mode', name: 'Toggle Dark/Light Mode', desc: 'Switch color theme', icon: '🌙', category: 'Quick Tools', action: () => document.getElementById('theme-toggle')?.click() },
+      { id: 'tool-emoji-picker', name: 'Smart Emoji Picker', desc: 'Get context-aware emoji suggestions for your title', icon: '😀', category: 'Quick Tools', action: () => { this.switchTab('scorer'); this.scrollToSection('emoji-picker-section'); } },
       { id: 'tool-shortcuts', name: 'Keyboard Shortcuts', desc: 'View all keyboard shortcuts', icon: '⌨️', category: 'Quick Tools', shortcut: ['?'], action: () => this.showShortcuts() },
       { id: 'tool-filter', name: 'Focus Filter', desc: 'Focus the title filter input', icon: '🔎', category: 'Quick Tools', shortcut: ['/'], action: () => { this.switchTab('trending'); document.getElementById('title-filter')?.focus(); } },
       { id: 'tool-pattern-filter', name: 'Filter by Pattern', desc: 'Filter trending titles by viral pattern', icon: '🎯', category: 'Quick Tools', action: () => { this.switchTab('trending'); document.getElementById('pattern-filter')?.focus(); } },
@@ -3142,6 +3143,9 @@ class TitleAnalyzer {
       
       // Fetch and display Style-Aware analysis (if channel selected)
       this.fetchStyleMatch(title);
+      
+      // Fetch and display Smart Emoji Suggestions
+      this.fetchEmojiSuggestions(title);
 
     } catch (e) {
       console.error('Scoring failed:', e);
@@ -5441,6 +5445,150 @@ class TitleAnalyzer {
         suggestionsSection.classList.add('hidden');
       }
     }
+  }
+
+  // ============================================
+  // SMART EMOJI PICKER
+  // ============================================
+
+  async fetchEmojiSuggestions(title) {
+    const section = document.getElementById('emoji-picker-section');
+    if (!section) return;
+
+    try {
+      const res = await fetch('/api/emoji-suggestions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title })
+      });
+
+      const data = await res.json();
+
+      if (data.error) {
+        section.classList.add('hidden');
+        return;
+      }
+
+      this.renderEmojiSuggestions(data);
+      section.classList.remove('hidden');
+
+    } catch (e) {
+      console.error('Emoji suggestions fetch failed:', e);
+      section.classList.add('hidden');
+    }
+  }
+
+  renderEmojiSuggestions(data) {
+    const section = document.getElementById('emoji-picker-section');
+    if (!section || !data) return;
+
+    // Render main suggestions grid (top recommended emojis)
+    const suggestionsGrid = document.getElementById('emoji-suggestions');
+    if (suggestionsGrid && data.topPicks) {
+      suggestionsGrid.innerHTML = data.topPicks.map((pick, idx) => `
+        <div class="emoji-suggestion ${idx === 0 ? 'recommended' : ''}" 
+             data-emoji="${pick.emoji}" 
+             title="${this.escapeHtml(pick.reason)}">
+          <span class="emoji-char">${pick.emoji}</span>
+          <span class="emoji-label">${this.escapeHtml(pick.label)}</span>
+          ${pick.match ? `<span class="emoji-match">${pick.match}% match</span>` : ''}
+        </div>
+      `).join('');
+
+      // Add click handlers
+      suggestionsGrid.querySelectorAll('.emoji-suggestion').forEach(el => {
+        el.addEventListener('click', () => this.insertEmoji(el.dataset.emoji));
+      });
+    }
+
+    // Render category-specific emojis
+    const topicEl = document.getElementById('emoji-topic');
+    const toneEl = document.getElementById('emoji-tone');
+    const trendingEl = document.getElementById('emoji-trending');
+
+    if (topicEl && data.byCategory?.topic) {
+      topicEl.innerHTML = data.byCategory.topic.map(e => 
+        `<button class="category-emoji" data-emoji="${e}" title="Add ${e}">${e}</button>`
+      ).join('');
+      topicEl.querySelectorAll('.category-emoji').forEach(btn => {
+        btn.addEventListener('click', () => this.insertEmoji(btn.dataset.emoji));
+      });
+    }
+
+    if (toneEl && data.byCategory?.tone) {
+      toneEl.innerHTML = data.byCategory.tone.map(e => 
+        `<button class="category-emoji" data-emoji="${e}" title="Add ${e}">${e}</button>`
+      ).join('');
+      toneEl.querySelectorAll('.category-emoji').forEach(btn => {
+        btn.addEventListener('click', () => this.insertEmoji(btn.dataset.emoji));
+      });
+    }
+
+    if (trendingEl && data.byCategory?.trending) {
+      trendingEl.innerHTML = data.byCategory.trending.map(e => 
+        `<button class="category-emoji" data-emoji="${e}" title="Add ${e}">${e}</button>`
+      ).join('');
+      trendingEl.querySelectorAll('.category-emoji').forEach(btn => {
+        btn.addEventListener('click', () => this.insertEmoji(btn.dataset.emoji));
+      });
+    }
+
+    // Update tip text if provided
+    const tipText = document.getElementById('emoji-tip-text');
+    if (tipText && data.tip) {
+      tipText.textContent = data.tip;
+    }
+
+    // Setup insert position buttons
+    this.setupEmojiInsertButtons();
+  }
+
+  setupEmojiInsertButtons() {
+    const buttons = document.querySelectorAll('.emoji-insert-btn');
+    buttons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        buttons.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        this.emojiInsertPosition = btn.dataset.position;
+      });
+    });
+  }
+
+  insertEmoji(emoji) {
+    const input = document.getElementById('title-input');
+    if (!input) return;
+
+    const position = this.emojiInsertPosition || 'start';
+    let currentTitle = input.value.trim();
+
+    // Remove existing emojis at start/end if replacing
+    const emojiRegex = /^[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]\s*|\s*[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]$/gu;
+    
+    if (position === 'start') {
+      // Remove leading emoji if exists, then add new one
+      currentTitle = currentTitle.replace(/^[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]\s*/u, '');
+      input.value = `${emoji} ${currentTitle}`;
+    } else if (position === 'end') {
+      // Remove trailing emoji if exists, then add new one
+      currentTitle = currentTitle.replace(/\s*[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]$/u, '');
+      input.value = `${currentTitle} ${emoji}`;
+    } else if (position === 'both') {
+      // Remove both, then add
+      currentTitle = currentTitle.replace(/^[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]\s*/u, '');
+      currentTitle = currentTitle.replace(/\s*[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]$/u, '');
+      input.value = `${emoji} ${currentTitle} ${emoji}`;
+    }
+
+    // Trigger input event to update char count and other reactive elements
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    
+    this.toast(`Added ${emoji} to title`, 'success');
+    
+    // Update health indicator
+    this.updateTitleHealth?.();
+    
+    // Update YouTube preview
+    this.updateYouTubePreview?.();
   }
 
   // ============================================
