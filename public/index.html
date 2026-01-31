@@ -2495,8 +2495,31 @@
               <h3>🕘 Score History</h3>
               <div class="history-header-btns">
                 <button id="toggle-history-stats" class="btn secondary" title="View statistics">📊 Stats</button>
+                <button id="export-history-csv" class="btn secondary" title="Export to CSV">📥 Export</button>
                 <button id="clear-history" class="btn secondary" title="Clear history">Clear</button>
               </div>
+            </div>
+            
+            <!-- History Search & Filter -->
+            <div class="history-filter-bar">
+              <input type="text" id="history-search" placeholder="🔍 Search titles..." class="history-search-input">
+              <select id="history-score-filter" class="history-filter-select" title="Filter by score">
+                <option value="all">All Scores</option>
+                <option value="90+">90+ only</option>
+                <option value="80+">80+ only</option>
+                <option value="70+">70+ only</option>
+                <option value="below70">Below 70</option>
+              </select>
+              <select id="history-grade-filter" class="history-filter-select" title="Filter by grade">
+                <option value="all">All Grades</option>
+                <option value="A+">A+ only</option>
+                <option value="A">A & above</option>
+                <option value="B">B & above</option>
+                <option value="C">C & above</option>
+                <option value="D">D only</option>
+                <option value="F">F only</option>
+              </select>
+              <span id="history-filter-count" class="history-filter-count hidden">0 results</span>
             </div>
             
             <!-- History Statistics Panel -->

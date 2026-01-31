@@ -393,6 +393,10 @@ class TitleAnalyzer {
       // Backup & Restore
       { id: 'backup-open', name: 'Backup & Restore', desc: 'Export or import all your data', icon: '💾', category: 'Data', action: () => this.showBackupModal() },
       { id: 'backup-export', name: 'Quick Export Backup', desc: 'Download full backup immediately', icon: '📥', category: 'Data', action: () => this.exportFullBackup() },
+      
+      // Score History
+      { id: 'history-export', name: 'Export Score History', desc: 'Download score history as CSV', icon: '📊', category: 'Data', action: () => { this.switchTab('scorer'); this.exportScoreHistoryCSV(); } },
+      { id: 'history-search', name: 'Search Score History', desc: 'Focus the history search box', icon: '🔍', category: 'Quick Tools', action: () => { this.switchTab('scorer'); document.getElementById('history-search')?.focus(); this.scrollToSection('history'); } },
     ];
     
     // Setup event listeners
@@ -1368,6 +1372,12 @@ class TitleAnalyzer {
     document.getElementById('toggle-history-stats').addEventListener('click', () => this.toggleHistoryStats());
     document.getElementById('use-best-title')?.addEventListener('click', () => this.useBestTitle());
     this.loadScoreHistory();
+    
+    // Score history search & filter
+    document.getElementById('history-search').addEventListener('input', () => this.filterScoreHistory());
+    document.getElementById('history-score-filter').addEventListener('change', () => this.filterScoreHistory());
+    document.getElementById('history-grade-filter').addEventListener('change', () => this.filterScoreHistory());
+    document.getElementById('export-history-csv').addEventListener('click', () => this.exportScoreHistoryCSV());
 
     // Load templates
     this.loadTemplates();
@@ -7105,13 +7115,33 @@ Scored with YouTube Title Analyzer`;
     `;
   }
 
-  renderScoreHistory() {
+  renderScoreHistory(filteredHistory = null) {
     const list = document.getElementById('history-list');
     if (!list) return;
 
-    const history = this.scoreHistory || [];
-    if (history.length === 0) {
+    const allHistory = this.scoreHistory || [];
+    const history = filteredHistory !== null ? filteredHistory : allHistory;
+    const isFiltered = filteredHistory !== null;
+    
+    // Update filter count
+    const countEl = document.getElementById('history-filter-count');
+    if (countEl) {
+      if (isFiltered) {
+        countEl.textContent = `${history.length} of ${allHistory.length}`;
+        countEl.classList.remove('hidden');
+        countEl.classList.toggle('active', history.length !== allHistory.length);
+      } else {
+        countEl.classList.add('hidden');
+      }
+    }
+    
+    if (allHistory.length === 0) {
       list.innerHTML = '<div class="empty-state">No scores yet. Score a title to start building history.</div>';
+      return;
+    }
+    
+    if (history.length === 0 && isFiltered) {
+      list.innerHTML = '<div class="empty-filtered">No titles match your filters. Try adjusting your search or filters.</div>';
       return;
     }
 
@@ -7140,8 +7170,130 @@ Scored with YouTube Title Analyzer`;
       });
     });
     
-    // Update stats panel if visible
-    this.updateHistoryStats();
+    // Update stats panel if visible (only with full history)
+    if (!isFiltered) {
+      this.updateHistoryStats();
+    }
+  }
+  
+  filterScoreHistory() {
+    const searchTerm = (document.getElementById('history-search')?.value || '').toLowerCase().trim();
+    const scoreFilter = document.getElementById('history-score-filter')?.value || 'all';
+    const gradeFilter = document.getElementById('history-grade-filter')?.value || 'all';
+    
+    const history = this.scoreHistory || [];
+    
+    // If no filters, show all
+    if (!searchTerm && scoreFilter === 'all' && gradeFilter === 'all') {
+      this.renderScoreHistory(null);
+      return;
+    }
+    
+    const filtered = history.filter(h => {
+      // Search filter
+      if (searchTerm && !h.title.toLowerCase().includes(searchTerm)) {
+        return false;
+      }
+      
+      // Score filter
+      if (scoreFilter !== 'all') {
+        const score = h.score || 0;
+        if (scoreFilter === '90+' && score < 90) return false;
+        if (scoreFilter === '80+' && score < 80) return false;
+        if (scoreFilter === '70+' && score < 70) return false;
+        if (scoreFilter === 'below70' && score >= 70) return false;
+      }
+      
+      // Grade filter
+      if (gradeFilter !== 'all') {
+        const grade = (h.grade || 'F').toUpperCase();
+        const gradeOrder = { 'A+': 6, 'A': 5, 'B': 4, 'C': 3, 'D': 2, 'F': 1 };
+        const itemGrade = gradeOrder[grade] || 1;
+        const filterGrade = gradeOrder[gradeFilter] || 1;
+        
+        // "& above" filters
+        if (['A', 'B', 'C'].includes(gradeFilter)) {
+          if (itemGrade < filterGrade) return false;
+        } else {
+          // Exact match for A+, D, F
+          if (grade !== gradeFilter && !(gradeFilter === 'A+' && grade === 'A+')) {
+            if (gradeFilter === 'A+' && grade !== 'A+') return false;
+            if (gradeFilter === 'D' && grade !== 'D') return false;
+            if (gradeFilter === 'F' && grade !== 'F') return false;
+          }
+        }
+      }
+      
+      return true;
+    });
+    
+    this.renderScoreHistory(filtered);
+  }
+  
+  exportScoreHistoryCSV() {
+    const searchTerm = (document.getElementById('history-search')?.value || '').toLowerCase().trim();
+    const scoreFilter = document.getElementById('history-score-filter')?.value || 'all';
+    const gradeFilter = document.getElementById('history-grade-filter')?.value || 'all';
+    
+    let history = this.scoreHistory || [];
+    
+    // Apply same filters if active
+    if (searchTerm || scoreFilter !== 'all' || gradeFilter !== 'all') {
+      history = history.filter(h => {
+        if (searchTerm && !h.title.toLowerCase().includes(searchTerm)) return false;
+        if (scoreFilter !== 'all') {
+          const score = h.score || 0;
+          if (scoreFilter === '90+' && score < 90) return false;
+          if (scoreFilter === '80+' && score < 80) return false;
+          if (scoreFilter === '70+' && score < 70) return false;
+          if (scoreFilter === 'below70' && score >= 70) return false;
+        }
+        if (gradeFilter !== 'all') {
+          const grade = (h.grade || 'F').toUpperCase();
+          const gradeOrder = { 'A+': 6, 'A': 5, 'B': 4, 'C': 3, 'D': 2, 'F': 1 };
+          const itemGrade = gradeOrder[grade] || 1;
+          const filterGrade = gradeOrder[gradeFilter] || 1;
+          if (['A', 'B', 'C'].includes(gradeFilter)) {
+            if (itemGrade < filterGrade) return false;
+          } else {
+            if (gradeFilter === 'A+' && grade !== 'A+') return false;
+            if (gradeFilter === 'D' && grade !== 'D') return false;
+            if (gradeFilter === 'F' && grade !== 'F') return false;
+          }
+        }
+        return true;
+      });
+    }
+    
+    if (history.length === 0) {
+      this.toast('No history to export', 'warning');
+      return;
+    }
+    
+    // Build CSV
+    const headers = ['Title', 'Score', 'Grade', 'Date'];
+    const rows = history.map(h => {
+      const date = new Date(h.at).toISOString();
+      return [
+        `"${(h.title || '').replace(/"/g, '""')}"`,
+        h.score || 0,
+        h.grade || '-',
+        date
+      ].join(',');
+    });
+    
+    const csv = [headers.join(','), ...rows].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    
+    const a = document.createElement('a');
+    a.href = url;
+    const filterSuffix = (searchTerm || scoreFilter !== 'all' || gradeFilter !== 'all') ? '-filtered' : '';
+    a.download = `score-history${filterSuffix}-${new Date().toISOString().split('T')[0]}.csv`;
+    a.click();
+    
+    URL.revokeObjectURL(url);
+    this.toast(`Exported ${history.length} titles to CSV`, 'success');
   }
 
   toggleHistoryStats() {

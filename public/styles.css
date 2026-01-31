@@ -3089,6 +3089,84 @@ select:focus {
   gap: 8px;
 }
 
+/* History Search & Filter Bar */
+.history-filter-bar {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.history-search-input {
+  flex: 1;
+  min-width: 180px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-size: 0.9rem;
+  transition: all 0.2s ease;
+}
+
+.history-search-input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-alpha);
+}
+
+.history-search-input::placeholder {
+  color: var(--text-secondary);
+}
+
+.history-filter-select {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-size: 0.85rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  min-width: 120px;
+}
+
+.history-filter-select:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.history-filter-select:hover {
+  border-color: var(--accent);
+}
+
+.history-filter-count {
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  padding: 8px 12px;
+  background: var(--bg-tertiary);
+  border-radius: 6px;
+  white-space: nowrap;
+}
+
+.history-filter-count.hidden {
+  display: none;
+}
+
+.history-filter-count.active {
+  color: var(--accent);
+  background: var(--accent-alpha);
+}
+
+/* Empty state when filtered */
+.history-list .empty-filtered {
+  text-align: center;
+  padding: 24px;
+  color: var(--text-secondary);
+  font-style: italic;
+}
+
 /* History Statistics Panel */
 .history-stats-panel {
   background: var(--bg-tertiary);
@@ -16593,4 +16671,40 @@ select:focus {
 
 .shorts-comparison-value.low {
   color: #ef4444;
+}
+
+/* ====================================
+   HISTORY FILTER BAR - MOBILE
+   ==================================== */
+
+@media (max-width: 600px) {
+  .history-filter-bar {
+    flex-direction: column;
+    gap: 8px;
+  }
+  
+  .history-search-input {
+    width: 100%;
+    min-width: unset;
+  }
+  
+  .history-filter-select {
+    width: 100%;
+    min-width: unset;
+  }
+  
+  .history-filter-count {
+    width: 100%;
+    text-align: center;
+  }
+  
+  .history-header-btns {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  
+  .history-header-btns .btn {
+    padding: 6px 10px;
+    font-size: 0.8rem;
+  }
 }
