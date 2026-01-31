@@ -1362,3 +1362,23 @@ Priority: MEDIUM — **DONE** — Helps creators maintain a fresh, relevant swip
 - ✅ Mobile responsive calendar with adjusted cell sizes
 - ✅ Dark mode support
 Priority: MEDIUM — **DONE** — Helps creators plan their content pipeline by scheduling when they intend to publish each title idea
+
+## ✅ Scorer: Upload Package Export 📦 (COMPLETED 2026-01-31)
+**Feature:** One-click export of all YouTube metadata for easy upload workflow
+
+- ✅ New "Upload Package" section at the bottom of Description & Tags Generator
+- ✅ "📋 Copy All to Clipboard" button copies all metadata in formatted text block
+- ✅ "📄 Download as TXT" button saves everything as downloadable text file
+- ✅ Package format includes: title, description, tags, hashtags, pinned comment
+- ✅ Formatted with box-drawing characters and section headers for clean structure
+- ✅ Timestamp included showing when package was generated
+- ✅ Preview panel shows formatted package content with close button
+- ✅ Safe filename generation from title (e.g., "upload-package-how-to-edit.txt")
+- ✅ Warning message if metadata hasn't been generated yet
+- ✅ Command Palette integration (⌘K → "Copy Upload Package", "Download Upload Package")
+- ✅ Purple/pink gradient button styling matching app theme
+- ✅ Hover animations with transform and shadow effects
+- ✅ Collapsible preview panel with close button
+- ✅ Mobile responsive design (stacked buttons, smaller preview text)
+- ✅ Dark mode support
+Priority: MEDIUM — **DONE** — Streamlines the final step of YouTube upload workflow. Instead of copying title, description, tags, and hashtags separately, get everything in one click. Perfect for content calendars, team handoffs, or having metadata ready during upload.
