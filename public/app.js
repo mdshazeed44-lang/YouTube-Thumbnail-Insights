@@ -404,6 +404,13 @@ class TitleAnalyzer {
       { id: 'action-brainstorm', name: 'Brainstorm Titles', desc: 'Generate title ideas for a topic', icon: '💡', category: 'Actions', action: () => { this.switchTab('scorer'); this.scrollToSection('brainstormer-section'); } },
       { id: 'action-templates', name: 'Browse Templates', desc: 'View proven title templates', icon: '📝', category: 'Actions', action: () => { this.switchTab('scorer'); this.scrollToSection('templates-section'); } },
       { id: 'action-my-templates', name: 'My Custom Templates', desc: 'View your saved title templates', icon: '🗂️', category: 'Actions', action: () => { this.switchTab('scorer'); this.scrollToSection('my-templates-section'); } },
+      { id: 'action-niche-templates', name: 'Niche Template Packs', desc: 'Browse templates for specific YouTube niches', icon: '🎯', category: 'Actions', action: () => { this.switchTab('scorer'); this.scrollToSection('niche-templates-section'); } },
+      { id: 'action-niche-gaming', name: 'Gaming Templates', desc: 'Templates for gaming channels', icon: '🎮', category: 'Quick Tools', action: () => { this.switchTab('scorer'); this.selectNiche('gaming'); } },
+      { id: 'action-niche-tech', name: 'Tech Templates', desc: 'Templates for tech reviews & tutorials', icon: '💻', category: 'Quick Tools', action: () => { this.switchTab('scorer'); this.selectNiche('tech'); } },
+      { id: 'action-niche-finance', name: 'Finance Templates', desc: 'Templates for finance & investing channels', icon: '💰', category: 'Quick Tools', action: () => { this.switchTab('scorer'); this.selectNiche('finance'); } },
+      { id: 'action-niche-cooking', name: 'Cooking Templates', desc: 'Templates for food & cooking channels', icon: '🍳', category: 'Quick Tools', action: () => { this.switchTab('scorer'); this.selectNiche('cooking'); } },
+      { id: 'action-niche-fitness', name: 'Fitness Templates', desc: 'Templates for fitness & health channels', icon: '💪', category: 'Quick Tools', action: () => { this.switchTab('scorer'); this.selectNiche('fitness'); } },
+      { id: 'action-niche-random', name: 'Random Niche Template', desc: 'Load a random template from selected niche', icon: '🎲', category: 'Quick Tools', action: () => { this.loadRandomNicheTemplate(); } },
       { id: 'action-create-template', name: 'Create New Template', desc: 'Save a new custom title template', icon: '➕', category: 'Actions', action: () => { this.switchTab('scorer'); this.scrollToSection('my-templates-section'); this.openMyTemplateModal?.(); } },
       { id: 'action-export-templates', name: 'Export My Templates', desc: 'Export custom templates as JSON', icon: '📤', category: 'Actions', action: () => { this.exportMyTemplates?.(); } },
       { id: 'action-import-templates', name: 'Import Templates', desc: 'Import custom templates from JSON', icon: '📥', category: 'Actions', action: () => { document.getElementById('import-templates-file')?.click(); } },
@@ -1863,6 +1870,9 @@ class TitleAnalyzer {
 
     // Load templates
     this.loadTemplates();
+    
+    // Niche Template Packs
+    this.setupNicheTemplates();
     
     // My Custom Templates
     this.setupMyTemplates();
@@ -9486,6 +9496,390 @@ class TitleAnalyzer {
         this.toast('Template loaded! Fill in the [brackets]', 'success');
       });
     });
+  }
+
+  // ==========================================
+  // Niche Template Packs
+  // ==========================================
+  
+  setupNicheTemplates() {
+    // Niche template data - curated for each YouTube category
+    this.nicheTemplates = {
+      gaming: {
+        name: 'Gaming',
+        emoji: '🎮',
+        templates: [
+          { text: 'I Finally Beat [GAME] After [HOURS] Hours', pattern: 'challenge' },
+          { text: '[GAME] Is [ADJECTIVE] And Nobody Is Talking About It', pattern: 'reveal' },
+          { text: 'I Played [GAME] So You Don\'t Have To', pattern: 'review' },
+          { text: '[NUMBER] Things [GAME] Doesn\'t Tell You', pattern: 'listicle' },
+          { text: 'Why [GAME] Is The [ADJECTIVE] Game of [YEAR]', pattern: 'comparison' },
+          { text: '[GAME] Speedrun In [TIME] — Here\'s How', pattern: 'tutorial' },
+          { text: 'I Tried [CHALLENGE] In [GAME] And This Happened', pattern: 'challenge' },
+          { text: '[GAME] Tips That Took Me [NUMBER] Hours To Learn', pattern: 'tutorial' },
+          { text: 'What Happened to [GAME]? The Rise and Fall', pattern: 'story' },
+          { text: '[GAME] vs [GAME]: Which Should You Play in [YEAR]?', pattern: 'comparison' },
+          { text: 'I Hit [RANK] In [GAME] Using Only [RESTRICTION]', pattern: 'challenge' },
+          { text: 'The [ADJECTIVE] Truth About [GAME] Nobody Mentions', pattern: 'reveal' }
+        ],
+        tips: 'Gaming titles work best with <strong>specific numbers</strong> (hours played, attempts), <strong>challenge formats</strong>, and <strong>game names front-loaded</strong>. Emotional hooks like "Finally" and "Nobody Talks About" perform well.'
+      },
+      tech: {
+        name: 'Tech',
+        emoji: '💻',
+        templates: [
+          { text: '[PRODUCT] [TIME] Later — Was It Worth It?', pattern: 'review' },
+          { text: '[PRODUCT] vs [PRODUCT]: The HONEST Truth', pattern: 'comparison' },
+          { text: 'I Switched To [PRODUCT] For [TIME] — My Verdict', pattern: 'review' },
+          { text: '[NUMBER] [PRODUCT] Features You\'re Not Using', pattern: 'listicle' },
+          { text: 'Why I\'m Leaving [BRAND] After [NUMBER] Years', pattern: 'story' },
+          { text: '[PRODUCT] Review: [NUMBER] Months Later (Honest Opinion)', pattern: 'review' },
+          { text: 'The REAL Reason [PRODUCT] Is [ADJECTIVE]', pattern: 'reveal' },
+          { text: '[PRODUCT] Setup Guide [YEAR] (Complete Tutorial)', pattern: 'tutorial' },
+          { text: 'Don\'t Buy [PRODUCT] Until You Watch This', pattern: 'reveal' },
+          { text: '[NUMBER] [PRODUCT] Mistakes Everyone Makes', pattern: 'listicle' },
+          { text: 'Is [PRODUCT] Worth It In [YEAR]? (Real User Review)', pattern: 'question' },
+          { text: '[PRODUCT]: [NUMBER] Things I Wish I Knew Before Buying', pattern: 'listicle' }
+        ],
+        tips: 'Tech titles perform best with <strong>time periods</strong> (6 months later, 2024), <strong>honest/real language</strong>, and <strong>specific model names</strong>. "Worth it?" questions drive high CTR.'
+      },
+      finance: {
+        name: 'Finance',
+        emoji: '💰',
+        templates: [
+          { text: 'How I Made $[AMOUNT] In [TIME] With [METHOD]', pattern: 'story' },
+          { text: 'The [ADJECTIVE] Truth About [TOPIC] Nobody Tells You', pattern: 'reveal' },
+          { text: '[NUMBER] [TOPIC] Mistakes That Keep You Poor', pattern: 'listicle' },
+          { text: 'How To [GOAL] With Only $[AMOUNT] In [YEAR]', pattern: 'howto' },
+          { text: 'I Tried [METHOD] For [TIME] — Here\'s What Happened', pattern: 'challenge' },
+          { text: 'Why [TOPIC] Is A Scam (And What To Do Instead)', pattern: 'reveal' },
+          { text: '[TOPIC] Explained In [NUMBER] Minutes', pattern: 'tutorial' },
+          { text: 'From $[AMOUNT] To $[AMOUNT]: My [TIME] Journey', pattern: 'story' },
+          { text: '[NUMBER] [TOPIC] Rules I Follow Religiously', pattern: 'listicle' },
+          { text: 'The $[AMOUNT] [TOPIC] Strategy That Changed Everything', pattern: 'story' },
+          { text: 'Why [PERCENTAGE]% of People Fail At [TOPIC]', pattern: 'reveal' },
+          { text: '[TOPIC] For Beginners: Start With $[AMOUNT]', pattern: 'tutorial' }
+        ],
+        tips: 'Finance titles need <strong>specific numbers</strong> ($1000, 6 months), <strong>credibility signals</strong> (real results), and <strong>beginner-friendly language</strong>. Avoid clickbait — authenticity wins in this niche.'
+      },
+      cooking: {
+        name: 'Cooking',
+        emoji: '🍳',
+        templates: [
+          { text: 'I Made [DISH] [NUMBER] Ways — Here\'s The Best', pattern: 'comparison' },
+          { text: '[TIME] [DISH] That Actually Tastes [ADJECTIVE]', pattern: 'howto' },
+          { text: 'The [ADJECTIVE] [DISH] Recipe You\'ll Ever Make', pattern: 'reveal' },
+          { text: '[NUMBER] [DISH] Mistakes You\'re Probably Making', pattern: 'listicle' },
+          { text: 'Why Your [DISH] Doesn\'t Taste Like Restaurant [DISH]', pattern: 'reveal' },
+          { text: '[DISH] In [TIME] — Faster Than [COMPARISON]', pattern: 'howto' },
+          { text: 'I Tried [CHEF]\'s [DISH] Recipe — Worth The Hype?', pattern: 'review' },
+          { text: '[NUMBER] [DISH] Recipes Using [INGREDIENT]', pattern: 'listicle' },
+          { text: 'How To Make [DISH] Like A Pro Chef', pattern: 'tutorial' },
+          { text: 'The Secret To [ADJECTIVE] [DISH] (Chef\'s Technique)', pattern: 'reveal' },
+          { text: '[BUDGET] [DISH] vs [BUDGET] [DISH]: Taste Test', pattern: 'comparison' },
+          { text: 'One-Pan [DISH]: [NUMBER] Ingredients, [TIME]', pattern: 'howto' }
+        ],
+        tips: 'Cooking titles thrive with <strong>time promises</strong> (15-minute, one-pan), <strong>superlatives</strong> (best, easiest), and <strong>specific dish names</strong>. "Restaurant-style" and "chef secrets" are strong hooks.'
+      },
+      fitness: {
+        name: 'Fitness',
+        emoji: '💪',
+        templates: [
+          { text: 'I Did [EXERCISE] Every Day For [DAYS] Days — Results', pattern: 'challenge' },
+          { text: '[NUMBER] [EXERCISE] Mistakes You\'re Making', pattern: 'listicle' },
+          { text: 'How I [RESULT] In [TIME] (Full Program)', pattern: 'story' },
+          { text: 'The [ADJECTIVE] [EXERCISE] Workout For [GOAL]', pattern: 'tutorial' },
+          { text: '[NUMBER] Minute [BODY PART] Workout (No Equipment)', pattern: 'tutorial' },
+          { text: 'Why You\'re Not [RESULT] (Fix These [NUMBER] Things)', pattern: 'reveal' },
+          { text: 'I Tried [PERSON]\'s Workout For [TIME] — My Results', pattern: 'challenge' },
+          { text: 'From [STARTING POINT] To [END POINT]: My [TIME] Transformation', pattern: 'story' },
+          { text: '[EXERCISE] vs [EXERCISE]: Which Is Better For [GOAL]?', pattern: 'comparison' },
+          { text: 'The Truth About [TOPIC] That No One Tells You', pattern: 'reveal' },
+          { text: '[NUMBER] [TOPIC] Tips I Wish I Knew Earlier', pattern: 'listicle' },
+          { text: 'How To [EXERCISE] Properly (Common Mistakes)', pattern: 'tutorial' }
+        ],
+        tips: 'Fitness titles perform best with <strong>transformation timeframes</strong> (30 days, 12 weeks), <strong>body part specifics</strong>, and <strong>no equipment options</strong>. "Results" and "transformation" are high-CTR words.'
+      },
+      education: {
+        name: 'Education',
+        emoji: '📚',
+        templates: [
+          { text: 'How To Learn [TOPIC] Fast (Step-by-Step)', pattern: 'howto' },
+          { text: '[TOPIC] Explained In [NUMBER] Minutes', pattern: 'tutorial' },
+          { text: '[NUMBER] [TOPIC] Concepts Every [PERSON] Should Know', pattern: 'listicle' },
+          { text: 'The Complete [TOPIC] Guide For Beginners [YEAR]', pattern: 'tutorial' },
+          { text: 'I Learned [TOPIC] In [TIME] — Here\'s How', pattern: 'story' },
+          { text: 'Why [TOPIC] Is [ADJECTIVE] (Simple Explanation)', pattern: 'reveal' },
+          { text: '[TOPIC] Tutorial: From Zero To [LEVEL]', pattern: 'tutorial' },
+          { text: 'What They Don\'t Teach You About [TOPIC] In School', pattern: 'reveal' },
+          { text: '[NUMBER] [TOPIC] Mistakes Beginners Always Make', pattern: 'listicle' },
+          { text: 'How I Passed [EXAM/CERTIFICATION] On My First Try', pattern: 'story' },
+          { text: '[TOPIC] In [YEAR]: What\'s Changed?', pattern: 'reveal' },
+          { text: 'Learn [TOPIC] In [TIME] (Beginner Tutorial)', pattern: 'tutorial' }
+        ],
+        tips: 'Education titles need <strong>clear skill levels</strong> (beginner, advanced), <strong>time estimates</strong>, and <strong>outcome promises</strong>. "Complete guide" and "step-by-step" signal thorough content.'
+      },
+      vlog: {
+        name: 'Vlogs',
+        emoji: '📹',
+        templates: [
+          { text: 'A Day In My Life As A [OCCUPATION/ROLE]', pattern: 'story' },
+          { text: 'I [ACTION] For [TIME] And This Happened', pattern: 'challenge' },
+          { text: 'Why I [DECISION] (Life Update)', pattern: 'story' },
+          { text: 'Moving To [PLACE]: Everything You Need To Know', pattern: 'story' },
+          { text: 'My [ADJECTIVE] Morning/Night Routine [YEAR]', pattern: 'story' },
+          { text: 'We [ACTION] For The First Time', pattern: 'story' },
+          { text: '[NUMBER] Things That Changed My Life In [YEAR]', pattern: 'listicle' },
+          { text: 'I Tried Living Like [PERSON] For [TIME]', pattern: 'challenge' },
+          { text: 'The Truth About [TOPIC] (Honest Talk)', pattern: 'reveal' },
+          { text: 'Our [ADJECTIVE] [EVENT]: Behind The Scenes', pattern: 'story' },
+          { text: '[NUMBER] Hours In [PLACE]: Ultimate Guide', pattern: 'story' },
+          { text: 'Life Update: [TOPIC] (Things Got [ADJECTIVE])', pattern: 'story' }
+        ],
+        tips: 'Vlog titles work best with <strong>personal stakes</strong> ("my," "I"), <strong>authenticity signals</strong> (honest, real, truth), and <strong>life events</strong>. Emotional words and curiosity gaps drive clicks.'
+      },
+      music: {
+        name: 'Music',
+        emoji: '🎵',
+        templates: [
+          { text: '[SONG] — [ARTIST] (Cover by [NAME])', pattern: 'review' },
+          { text: 'How To Play [SONG] On [INSTRUMENT] (Easy Tutorial)', pattern: 'tutorial' },
+          { text: 'I Learned [SONG] In [TIME] — Here\'s How', pattern: 'challenge' },
+          { text: '[ARTIST] Reaction: [SONG] (First Time Hearing)', pattern: 'reaction' },
+          { text: '[NUMBER] [INSTRUMENT] Songs Every Beginner Should Learn', pattern: 'listicle' },
+          { text: 'Why [SONG/ARTIST] Is [ADJECTIVE] (Music Theory)', pattern: 'reveal' },
+          { text: 'Making A Beat In [TIME] ([GENRE] Type Beat)', pattern: 'tutorial' },
+          { text: '[SONG] But It\'s [VARIATION]', pattern: 'story' },
+          { text: 'My Honest Thoughts On [ALBUM/SONG]', pattern: 'review' },
+          { text: 'The Story Behind [SONG] (You Didn\'t Know This)', pattern: 'reveal' },
+          { text: '[INSTRUMENT] Practice Routine: [NUMBER] Minutes A Day', pattern: 'tutorial' },
+          { text: 'Writing A Song In [TIME] (Full Process)', pattern: 'story' }
+        ],
+        tips: 'Music titles need <strong>song/artist names</strong> for search, <strong>skill levels</strong> (easy, beginner), and <strong>time promises</strong>. Reactions and tutorials perform well. Include instrument names for discoverability.'
+      },
+      beauty: {
+        name: 'Beauty',
+        emoji: '💄',
+        templates: [
+          { text: '[ADJECTIVE] [LOOK] Tutorial ([NUMBER] Products)', pattern: 'tutorial' },
+          { text: 'I Tried [PRODUCT/TREND] For [TIME] — Honest Review', pattern: 'review' },
+          { text: '[NUMBER] [CATEGORY] Products Under $[AMOUNT]', pattern: 'listicle' },
+          { text: 'My [ADJECTIVE] [ROUTINE] Routine [YEAR]', pattern: 'story' },
+          { text: '[BRAND] vs [BRAND]: Which Is Better?', pattern: 'comparison' },
+          { text: '[NUMBER] [TOPIC] Mistakes You\'re Probably Making', pattern: 'listicle' },
+          { text: 'How I [RESULT] In [TIME] ([CATEGORY] Tips)', pattern: 'story' },
+          { text: 'The Truth About [PRODUCT/TREND] (Is It Worth It?)', pattern: 'reveal' },
+          { text: 'Testing [ADJECTIVE] [PRODUCT] — Does It Work?', pattern: 'review' },
+          { text: 'Drugstore vs High-End: [PRODUCT] Edition', pattern: 'comparison' },
+          { text: '[CELEBRITY]\'s [LOOK] Recreation (Step by Step)', pattern: 'tutorial' },
+          { text: 'Get Ready With Me: [EVENT/OCCASION]', pattern: 'story' }
+        ],
+        tips: 'Beauty titles thrive with <strong>specific product names</strong>, <strong>price points</strong> (drugstore, budget), and <strong>time-based reviews</strong>. "Honest" and "worth it?" drive trust and clicks.'
+      },
+      diy: {
+        name: 'DIY/Crafts',
+        emoji: '🔨',
+        templates: [
+          { text: 'How To Build [PROJECT] For Under $[AMOUNT]', pattern: 'howto' },
+          { text: 'I Made [PROJECT] From [MATERIAL] — Here\'s How', pattern: 'story' },
+          { text: '[NUMBER] [CATEGORY] Projects Anyone Can Do', pattern: 'listicle' },
+          { text: 'DIY [PROJECT] In [TIME] (No Experience Needed)', pattern: 'tutorial' },
+          { text: 'Transforming [ITEM] Into [RESULT] (Extreme Makeover)', pattern: 'story' },
+          { text: 'I Tried [TREND/TECHNIQUE] — Was It Worth It?', pattern: 'review' },
+          { text: '[NUMBER] [TOPIC] Mistakes Beginners Always Make', pattern: 'listicle' },
+          { text: 'Building [PROJECT] For The First Time', pattern: 'story' },
+          { text: '[PROJECT] Tutorial For Absolute Beginners', pattern: 'tutorial' },
+          { text: 'Cheap vs Expensive [TOOL/MATERIAL]: Real Difference?', pattern: 'comparison' },
+          { text: 'How I [RESULT] On A $[AMOUNT] Budget', pattern: 'story' },
+          { text: '[NUMBER] [TOOL/TECHNIQUE] Tips I Learned The Hard Way', pattern: 'listicle' }
+        ],
+        tips: 'DIY titles work best with <strong>budget mentions</strong> ($50, cheap), <strong>beginner-friendly language</strong>, and <strong>transformation reveals</strong>. "No experience needed" removes barriers to clicking.'
+      }
+    };
+    
+    this.selectedNiche = 'gaming';
+    
+    // Restore collapse state
+    const section = document.querySelector('.niche-templates-section');
+    const toggle = document.getElementById('niche-templates-toggle');
+    
+    if (section && toggle) {
+      const collapsed = localStorage.getItem('yta_niche_templates_collapsed') === 'true';
+      if (collapsed) {
+        section.classList.add('collapsed');
+      }
+      
+      toggle.addEventListener('click', () => {
+        section.classList.toggle('collapsed');
+        localStorage.setItem('yta_niche_templates_collapsed', section.classList.contains('collapsed'));
+      });
+    }
+    
+    // Setup niche pill click handlers
+    const pills = document.querySelectorAll('.niche-pill');
+    pills.forEach(pill => {
+      pill.addEventListener('click', () => {
+        pills.forEach(p => p.classList.remove('active'));
+        pill.classList.add('active');
+        this.selectedNiche = pill.dataset.niche;
+        this.renderNicheTemplates();
+      });
+    });
+    
+    // Random template button
+    document.getElementById('random-niche-template')?.addEventListener('click', () => {
+      this.loadRandomNicheTemplate();
+    });
+    
+    // Initial render
+    this.renderNicheTemplates();
+  }
+  
+  renderNicheTemplates() {
+    const grid = document.getElementById('niche-templates-grid');
+    const countEl = document.getElementById('niche-template-count');
+    const tipsEl = document.getElementById('niche-tips');
+    
+    if (!grid) return;
+    
+    const niche = this.nicheTemplates[this.selectedNiche];
+    if (!niche) return;
+    
+    // Update count
+    if (countEl) {
+      countEl.textContent = `${niche.templates.length} templates`;
+    }
+    
+    // Render templates
+    grid.innerHTML = niche.templates.map(t => {
+      const patternClass = `pattern-${t.pattern}`;
+      const patternLabel = this.getPatternLabel(t.pattern);
+      
+      // Highlight placeholders
+      const highlightedText = t.text.replace(/\[([^\]]+)\]/g, '<span class="placeholder">[$1]</span>');
+      
+      return `
+        <div class="niche-template-item" data-template="${this.escapeHtml(t.text)}">
+          <div class="niche-template-text">${highlightedText}</div>
+          <div class="niche-template-meta">
+            <span class="niche-template-tag ${patternClass}">${patternLabel}</span>
+            ${t.text.length >= 40 && t.text.length <= 60 ? '<span class="niche-template-tag length-optimal">✓ Optimal Length</span>' : ''}
+          </div>
+        </div>
+      `;
+    }).join('');
+    
+    // Add click handlers
+    grid.querySelectorAll('.niche-template-item').forEach(item => {
+      item.addEventListener('click', () => {
+        const input = document.getElementById('title-input');
+        if (input) {
+          input.value = item.dataset.template;
+          document.getElementById('char-count').textContent = item.dataset.template.length;
+          input.focus();
+          // Select the first placeholder
+          const match = item.dataset.template.match(/\[([^\]]+)\]/);
+          if (match) {
+            const start = item.dataset.template.indexOf(match[0]);
+            input.setSelectionRange(start, start + match[0].length);
+          }
+          this.toast(`${niche.emoji} ${niche.name} template loaded! Fill in the [brackets]`, 'success');
+          // Track niche exploration for achievements
+          this.trackNicheExplored(this.selectedNiche);
+        }
+      });
+    });
+    
+    // Render niche tips
+    if (tipsEl) {
+      tipsEl.innerHTML = `
+        <div class="niche-tips-title">${niche.emoji} ${niche.name} Title Tips</div>
+        <div class="niche-tips-content">${niche.tips}</div>
+      `;
+    }
+  }
+  
+  getPatternLabel(pattern) {
+    const labels = {
+      howto: '📚 How-To',
+      listicle: '📋 Listicle',
+      story: '📖 Story',
+      challenge: '🧪 Challenge',
+      comparison: '⚖️ Compare',
+      reveal: '🔮 Reveal',
+      reaction: '😱 Reaction',
+      review: '⭐ Review',
+      tutorial: '🎓 Tutorial',
+      question: '❓ Question'
+    };
+    return labels[pattern] || pattern;
+  }
+  
+  loadRandomNicheTemplate() {
+    const niche = this.nicheTemplates[this.selectedNiche];
+    if (!niche || !niche.templates.length) return;
+    
+    const randomTemplate = niche.templates[Math.floor(Math.random() * niche.templates.length)];
+    const input = document.getElementById('title-input');
+    
+    if (input) {
+      input.value = randomTemplate.text;
+      document.getElementById('char-count').textContent = randomTemplate.text.length;
+      input.focus();
+      
+      // Select the first placeholder
+      const match = randomTemplate.text.match(/\[([^\]]+)\]/);
+      if (match) {
+        const start = randomTemplate.text.indexOf(match[0]);
+        input.setSelectionRange(start, start + match[0].length);
+      }
+      
+      this.toast(`🎲 Random ${niche.name} template loaded!`, 'success');
+    }
+  }
+  
+  selectNiche(nicheId) {
+    if (!this.nicheTemplates[nicheId]) return;
+    
+    // Update selection
+    this.selectedNiche = nicheId;
+    
+    // Update UI
+    const pills = document.querySelectorAll('.niche-pill');
+    pills.forEach(pill => {
+      pill.classList.toggle('active', pill.dataset.niche === nicheId);
+    });
+    
+    // Expand section if collapsed
+    const section = document.querySelector('.niche-templates-section');
+    if (section?.classList.contains('collapsed')) {
+      section.classList.remove('collapsed');
+      localStorage.setItem('yta_niche_templates_collapsed', 'false');
+    }
+    
+    // Render and scroll
+    this.renderNicheTemplates();
+    this.scrollToSection('niche-templates-section');
+    
+    const niche = this.nicheTemplates[nicheId];
+    this.toast(`${niche.emoji} ${niche.name} templates loaded`, 'success');
+  }
+  
+  trackNicheExplored(nicheId) {
+    // Track which niches have been used for achievements
+    const achievementData = JSON.parse(localStorage.getItem('yta_achievement_data') || '{}');
+    if (!achievementData.nichesExplored) {
+      achievementData.nichesExplored = [];
+    }
+    
+    if (!achievementData.nichesExplored.includes(nicheId)) {
+      achievementData.nichesExplored.push(nicheId);
+      localStorage.setItem('yta_achievement_data', JSON.stringify(achievementData));
+      
+      // Check achievements
+      this.checkAchievement?.('niche_explorer');
+      this.checkAchievement?.('niche_master');
+    }
   }
 
   // ==========================================
@@ -23066,6 +23460,8 @@ window.addEventListener('appinstalled', () => {
     { id: 'template_creator', name: 'Template Creator', desc: 'Create your first custom template', icon: '🗂️', points: 15, rarity: 'common', category: 'explorer', check: (d) => d.templatesCreated >= 1 },
     { id: 'template_collector', name: 'Template Collector', desc: 'Create 5 custom templates', icon: '📁', points: 30, rarity: 'uncommon', category: 'explorer', check: (d) => (d.totalTemplates || 0) >= 5 },
     { id: 'template_master', name: 'Template Master', desc: 'Create 10 custom templates', icon: '🏛️', points: 50, rarity: 'rare', category: 'explorer', check: (d) => (d.totalTemplates || 0) >= 10 },
+    { id: 'niche_explorer', name: 'Niche Explorer', desc: 'Use templates from 3 different niches', icon: '🎯', points: 20, rarity: 'common', category: 'explorer', check: (d) => (d.nichesExplored?.length || 0) >= 3 },
+    { id: 'niche_master', name: 'Niche Master', desc: 'Use templates from all 10 niches', icon: '🌟', points: 75, rarity: 'epic', category: 'explorer', check: (d) => (d.nichesExplored?.length || 0) >= 10 },
     
     // Special achievements
     { id: 'night_owl', name: 'Night Owl', desc: 'Score a title between midnight and 5am', icon: '🦉', points: 20, rarity: 'uncommon', category: 'special', check: (d) => d.nightOwl >= 1 },

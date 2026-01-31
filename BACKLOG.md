@@ -1,5 +1,21 @@
 # YouTube Title Analyzer - Backlog
 
+## ✅ Scorer: Niche Template Packs (COMPLETED 2026-01-31)
+- ✅ 10 niche categories: Gaming, Tech, Finance, Cooking, Fitness, Education, Vlogs, Music, Beauty, DIY/Crafts
+- ✅ 10-12 curated templates per niche (120+ total templates)
+- ✅ Pattern labels on each template (How-To, Listicle, Story, Challenge, Comparison, Reveal, Reaction, Review, Tutorial, Question)
+- ✅ Niche-specific tips section with best practices for each category
+- ✅ Click template to load with placeholder auto-selection
+- ✅ Random template button for quick inspiration
+- ✅ Collapsible section with state persistence
+- ✅ Highlighted [PLACEHOLDER] syntax in templates
+- ✅ "Optimal Length" badge for templates in 40-60 char range
+- ✅ Command Palette integration (⌘K → "Niche Template Packs", "Gaming Templates", "Tech Templates", "Finance Templates", "Cooking Templates", "Fitness Templates", "Random Niche Template")
+- ✅ Achievement tracking: "Niche Explorer" (3 niches), "Niche Master" (all 10 niches)
+- ✅ Mobile responsive design
+- ✅ Dark mode support
+- Priority: MEDIUM — **DONE** — Pre-curated templates specifically designed for each YouTube category, saving creators time finding proven formats for their niche
+
 ## ✅ Trending: Sort by Title Score (COMPLETED 2026-01-31)
 - ✅ New "✨ Title Score" option in Trending sort dropdown
 - ✅ Batch scores all trending titles using full scoring algorithm

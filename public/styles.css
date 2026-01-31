@@ -30234,3 +30234,261 @@ select:focus {
   }
 }
 
+
+/* ==========================================
+   Niche Template Packs
+   ========================================== */
+
+.niche-templates-section {
+  background: var(--card-bg);
+  border-radius: 12px;
+  padding: 1.25rem;
+  margin: 1.5rem 0;
+  border: 1px solid var(--border-color);
+}
+
+.niche-templates-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: pointer;
+  user-select: none;
+}
+
+.niche-templates-header h3 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.niche-templates-toggle-icon {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  transition: transform 0.2s ease;
+}
+
+.niche-templates-section.collapsed .niche-templates-toggle-icon {
+  transform: rotate(-90deg);
+}
+
+.niche-templates-section.collapsed .niche-templates-content {
+  display: none;
+}
+
+.niche-selector {
+  margin: 1rem 0;
+}
+
+.niche-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.niche-pill {
+  padding: 0.5rem 0.9rem;
+  border: 2px solid var(--border-color);
+  border-radius: 25px;
+  background: var(--card-bg);
+  color: var(--text-primary);
+  cursor: pointer;
+  font-size: 0.85rem;
+  font-weight: 500;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.niche-pill:hover {
+  border-color: #8b5cf6;
+  background: rgba(139, 92, 246, 0.1);
+}
+
+.niche-pill.active {
+  background: linear-gradient(135deg, #8b5cf6, #6366f1);
+  border-color: transparent;
+  color: white;
+  box-shadow: 0 2px 8px rgba(139, 92, 246, 0.3);
+}
+
+.niche-templates-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+
+.niche-template-count {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.niche-templates-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 0.75rem;
+}
+
+.niche-template-item {
+  padding: 0.9rem 1rem;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  position: relative;
+}
+
+.niche-template-item:hover {
+  border-color: #8b5cf6;
+  background: rgba(139, 92, 246, 0.08);
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.niche-template-text {
+  font-size: 0.95rem;
+  color: var(--text-primary);
+  line-height: 1.4;
+  word-break: break-word;
+}
+
+.niche-template-text .placeholder {
+  color: #8b5cf6;
+  font-weight: 600;
+  background: rgba(139, 92, 246, 0.1);
+  padding: 0.1rem 0.3rem;
+  border-radius: 4px;
+}
+
+.niche-template-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+}
+
+.niche-template-tag {
+  font-size: 0.7rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 12px;
+  font-weight: 500;
+}
+
+.niche-template-tag.pattern-howto {
+  background: rgba(59, 130, 246, 0.15);
+  color: #3b82f6;
+}
+
+.niche-template-tag.pattern-listicle {
+  background: rgba(16, 185, 129, 0.15);
+  color: #10b981;
+}
+
+.niche-template-tag.pattern-story {
+  background: rgba(245, 158, 11, 0.15);
+  color: #f59e0b;
+}
+
+.niche-template-tag.pattern-challenge {
+  background: rgba(239, 68, 68, 0.15);
+  color: #ef4444;
+}
+
+.niche-template-tag.pattern-comparison {
+  background: rgba(168, 85, 247, 0.15);
+  color: #a855f7;
+}
+
+.niche-template-tag.pattern-reveal {
+  background: rgba(236, 72, 153, 0.15);
+  color: #ec4899;
+}
+
+.niche-template-tag.pattern-reaction {
+  background: rgba(251, 146, 60, 0.15);
+  color: #fb923c;
+}
+
+.niche-template-tag.pattern-review {
+  background: rgba(34, 211, 238, 0.15);
+  color: #22d3ee;
+}
+
+.niche-template-tag.pattern-tutorial {
+  background: rgba(99, 102, 241, 0.15);
+  color: #6366f1;
+}
+
+.niche-template-tag.pattern-question {
+  background: rgba(244, 114, 182, 0.15);
+  color: #f472b6;
+}
+
+.niche-template-tag.length-optimal {
+  background: rgba(16, 185, 129, 0.1);
+  color: #10b981;
+  border: 1px solid rgba(16, 185, 129, 0.2);
+}
+
+.niche-tips {
+  margin-top: 1rem;
+  padding: 0.75rem 1rem;
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.08), rgba(59, 130, 246, 0.08));
+  border-radius: 8px;
+  border-left: 3px solid #8b5cf6;
+}
+
+.niche-tips-title {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #8b5cf6;
+  margin-bottom: 0.4rem;
+}
+
+.niche-tips-content {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+
+.niche-tips-content strong {
+  color: var(--text-primary);
+}
+
+/* Dark mode adjustments */
+[data-theme="dark"] .niche-template-item {
+  background: rgba(255, 255, 255, 0.03);
+}
+
+[data-theme="dark"] .niche-template-item:hover {
+  background: rgba(139, 92, 246, 0.1);
+}
+
+[data-theme="dark"] .niche-pill {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+[data-theme="dark"] .niche-tips {
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.12), rgba(59, 130, 246, 0.12));
+}
+
+/* Mobile responsive */
+@media (max-width: 600px) {
+  .niche-pills {
+    gap: 0.4rem;
+  }
+  
+  .niche-pill {
+    padding: 0.4rem 0.7rem;
+    font-size: 0.8rem;
+  }
+  
+  .niche-templates-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .niche-templates-controls {
+    flex-direction: column;
+    gap: 0.5rem;
+    align-items: flex-start;
+  }
+}
