@@ -1,5 +1,41 @@
 # YouTube Title Analyzer - Backlog
 
+## ✅ Scorer: Quick Title Cleanup 🧹 (COMPLETED 2026-01-31)
+**Feature:** Auto-detect and fix common title formatting issues with one-click fixes
+
+- ✅ Backend API: `/api/title-cleanup` analyzes title for common issues
+- ✅ Detects 10 issue types:
+  - Extra whitespace (leading/trailing)
+  - Multiple consecutive spaces
+  - Smart quotes (""'') → standard quotes
+  - Unbalanced parentheses
+  - Unbalanced brackets
+  - Multiple consecutive punctuation (!!, ??)
+  - Missing question mark on questions (smart detection - excludes "How I" story format, "How to" instructional)
+  - Excessive ALL CAPS (>40%)
+  - Lowercase start
+  - Punctuation before brackets
+  - Invisible/non-standard space characters
+- ✅ Green 🧹 button appears in title input area when issues detected
+- ✅ Badge shows issue count (pulsing animation)
+- ✅ Popup panel shows all issues with:
+  - Icon per issue type
+  - Severity indicator (low/medium/high)
+  - Description of the problem
+  - Suggested fix with preview
+  - One-click "Fix" button per issue
+- ✅ "Fix All Issues" button applies all fixes at once
+- ✅ Clean state message when no issues found
+- ✅ Real-time detection (debounced 600ms) as user types
+- ✅ Auto-closes popup when all issues fixed
+- ✅ Command Palette integration (⌘K → "Quick Title Cleanup")
+- ✅ Mobile responsive design (full-width popup on small screens)
+- ✅ Dark mode support
+- ✅ Integrates with undo/redo history
+Priority: MEDIUM — **DONE** — Helps users quickly fix common formatting issues when pasting titles from various sources or typing quickly
+
+---
+
 ## ✅ UX: Title Ideas Scratchpad 📝 (COMPLETED 2026-01-31)
 **Feature:** Persistent floating notepad for capturing raw title ideas while browsing
 

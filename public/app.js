@@ -2966,7 +2966,13 @@ ${tips}
       
       // Check for similar titles in history (déjà vu detection - debounced)
       this.checkDejaVu(titleInput.value);
+      
+      // Check for cleanup issues (debounced)
+      this.checkTitleCleanup(titleInput.value);
     });
+    
+    // Setup cleanup button
+    this.initCleanupButton();
     
     // Setup déjà vu banner buttons
     this.setupDejaVuBanner();
@@ -20001,6 +20007,222 @@ Scored with YouTube Title Analyzer`;
     this.redoStack = [];
     this.lastUndoState = document.getElementById('title-input')?.value || '';
     this.updateUndoRedoButtons();
+  }
+
+  // ============================================
+  // QUICK TITLE CLEANUP
+  // ============================================
+  
+  initCleanupButton() {
+    const cleanupBtn = document.getElementById('cleanup-btn');
+    const cleanupPopup = document.getElementById('cleanup-popup');
+    
+    if (cleanupBtn) {
+      cleanupBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.toggleCleanupPopup();
+      });
+    }
+    
+    // Close popup when clicking outside
+    document.addEventListener('click', (e) => {
+      if (cleanupPopup && !cleanupPopup.classList.contains('hidden')) {
+        const wrapper = document.getElementById('cleanup-wrapper');
+        if (wrapper && !wrapper.contains(e.target)) {
+          this.closeCleanupPopup();
+        }
+      }
+    });
+    
+    // Register command palette actions
+    if (this.commands) {
+      this.commands.push({
+        id: 'tool-title-cleanup',
+        category: 'Quick Tools',
+        name: 'Quick Title Cleanup',
+        desc: 'Fix common title issues',
+        shortcut: '',
+        action: () => {
+          const title = document.getElementById('title-input')?.value || '';
+          if (title.length > 3) {
+            this.analyzeCleanup(title).then(() => {
+              const cleanupBtn = document.getElementById('cleanup-btn');
+              if (cleanupBtn && !cleanupBtn.classList.contains('hidden')) {
+                this.toggleCleanupPopup();
+              }
+            });
+          } else {
+            this.toast('Enter a title to check for cleanup', 'info');
+          }
+        }
+      });
+    }
+  }
+  
+  checkTitleCleanup(title) {
+    // Clear existing debounce timer
+    if (this.cleanupDebounceTimer) {
+      clearTimeout(this.cleanupDebounceTimer);
+    }
+    
+    // Debounce the check (600ms)
+    this.cleanupDebounceTimer = setTimeout(() => {
+      this.analyzeCleanup(title);
+    }, 600);
+  }
+  
+  async analyzeCleanup(title) {
+    title = (title || '').trim();
+    const cleanupBtn = document.getElementById('cleanup-btn');
+    const cleanupBadge = document.getElementById('cleanup-badge');
+    
+    // Hide if title is too short
+    if (title.length < 4) {
+      if (cleanupBtn) cleanupBtn.classList.add('hidden');
+      this.cleanupData = null;
+      return;
+    }
+    
+    try {
+      const response = await fetch('/api/title-cleanup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title })
+      });
+      
+      if (!response.ok) throw new Error('Cleanup API failed');
+      
+      const data = await response.json();
+      this.cleanupData = data;
+      
+      // Update button visibility and badge
+      if (data.hasIssues && data.issueCount > 0) {
+        if (cleanupBtn) cleanupBtn.classList.remove('hidden');
+        if (cleanupBadge) {
+          cleanupBadge.textContent = data.issueCount;
+          cleanupBadge.classList.remove('hidden');
+        }
+      } else {
+        if (cleanupBtn) cleanupBtn.classList.add('hidden');
+        if (cleanupBadge) cleanupBadge.classList.add('hidden');
+        this.closeCleanupPopup();
+      }
+      
+    } catch (error) {
+      console.error('Cleanup check error:', error);
+      if (cleanupBtn) cleanupBtn.classList.add('hidden');
+    }
+  }
+  
+  toggleCleanupPopup() {
+    const popup = document.getElementById('cleanup-popup');
+    if (!popup) return;
+    
+    if (popup.classList.contains('hidden')) {
+      this.renderCleanupPopup();
+      popup.classList.remove('hidden');
+    } else {
+      popup.classList.add('hidden');
+    }
+  }
+  
+  closeCleanupPopup() {
+    const popup = document.getElementById('cleanup-popup');
+    if (popup) popup.classList.add('hidden');
+  }
+  
+  renderCleanupPopup() {
+    const content = document.getElementById('cleanup-popup-content');
+    const footer = document.querySelector('.cleanup-popup-footer');
+    
+    if (!content || !this.cleanupData) return;
+    
+    // If no issues, show clean state
+    if (!this.cleanupData.hasIssues || this.cleanupData.issueCount === 0) {
+      content.innerHTML = `
+        <div class="cleanup-clean-state">
+          <div class="cleanup-clean-icon">✨</div>
+          <div class="cleanup-clean-text">Title looks clean!</div>
+          <div class="cleanup-clean-subtext">No formatting issues detected</div>
+        </div>
+      `;
+      if (footer) footer.style.display = 'none';
+      return;
+    }
+    
+    // Show issues
+    if (footer) footer.style.display = 'block';
+    
+    let html = '';
+    
+    for (const issue of this.cleanupData.issues) {
+      html += `
+        <div class="cleanup-issue severity-${issue.severity}">
+          <div class="cleanup-issue-icon">${issue.icon}</div>
+          <div class="cleanup-issue-content">
+            <div class="cleanup-issue-desc">${issue.description}</div>
+            <div class="cleanup-issue-fix">
+              <span>${issue.fix}</span>
+              ${issue.fixed ? `<code title="${this.escapeHtml(issue.fixed)}">${this.escapeHtml(issue.fixed.substring(0, 30))}${issue.fixed.length > 30 ? '...' : ''}</code>` : ''}
+            </div>
+          </div>
+          <div class="cleanup-issue-action">
+            <button class="btn-apply-fix" onclick="app.applyCleanupFix('${issue.id}')">Fix</button>
+          </div>
+        </div>
+      `;
+    }
+    
+    content.innerHTML = html;
+  }
+  
+  applyCleanupFix(issueId) {
+    if (!this.cleanupData || !this.cleanupData.issues) return;
+    
+    const issue = this.cleanupData.issues.find(i => i.id === issueId);
+    if (!issue || !issue.fixed) return;
+    
+    const titleInput = document.getElementById('title-input');
+    if (!titleInput) return;
+    
+    // Apply the fix
+    titleInput.value = issue.fixed;
+    
+    // Trigger input event to update everything
+    titleInput.dispatchEvent(new Event('input', { bubbles: true }));
+    
+    // Show feedback
+    this.toast(`✨ Fixed: ${issue.fix}`, 'success');
+    
+    // Re-check for remaining issues
+    this.analyzeCleanup(issue.fixed);
+  }
+  
+  applyAllCleanup() {
+    if (!this.cleanupData || !this.cleanupData.cleaned) return;
+    
+    const titleInput = document.getElementById('title-input');
+    if (!titleInput) return;
+    
+    const originalTitle = titleInput.value;
+    const cleanedTitle = this.cleanupData.cleaned;
+    
+    // Apply all fixes
+    titleInput.value = cleanedTitle;
+    
+    // Trigger input event to update everything
+    titleInput.dispatchEvent(new Event('input', { bubbles: true }));
+    
+    // Show feedback
+    const fixCount = this.cleanupData.issueCount || 0;
+    this.toast(`✨ Fixed ${fixCount} issue${fixCount > 1 ? 's' : ''}!`, 'success');
+    
+    // Close popup and re-check
+    this.closeCleanupPopup();
+    this.analyzeCleanup(cleanedTitle);
+    
+    // Track achievement
+    this.trackAchievement('titleCleaned');
   }
 
   // ============================================

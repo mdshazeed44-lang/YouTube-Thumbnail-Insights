@@ -1676,6 +1676,28 @@
                   <input type="checkbox" id="auto-score-toggle" checked>
                   <span class="toggle-label">⚡ Auto-score paste</span>
                 </label>
+                <!-- Quick Cleanup Button -->
+                <div class="cleanup-wrapper" id="cleanup-wrapper">
+                  <button id="cleanup-btn" class="btn-cleanup hidden" title="Fix title issues">
+                    <span class="cleanup-icon">🧹</span>
+                    <span class="cleanup-badge hidden" id="cleanup-badge">0</span>
+                  </button>
+                  <!-- Cleanup Popup -->
+                  <div class="cleanup-popup hidden" id="cleanup-popup">
+                    <div class="cleanup-popup-header">
+                      <span class="cleanup-popup-title">🧹 Quick Cleanup</span>
+                      <button class="cleanup-close-btn" onclick="app.closeCleanupPopup()">✕</button>
+                    </div>
+                    <div class="cleanup-popup-content" id="cleanup-popup-content">
+                      <!-- Issues will be rendered here -->
+                    </div>
+                    <div class="cleanup-popup-footer">
+                      <button class="btn-cleanup-all" id="btn-cleanup-all" onclick="app.applyAllCleanup()">
+                        ✨ Fix All Issues
+                      </button>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
             

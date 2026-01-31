@@ -17153,6 +17153,254 @@ app.post('/api/context-optimizer', express.json(), (req, res) => {
   }
 });
 
+// Quick Title Cleanup - detect and fix common title issues
+app.post('/api/title-cleanup', express.json(), (req, res) => {
+  try {
+    const { title } = req.body;
+    
+    if (!title || typeof title !== 'string') {
+      return res.status(400).json({ error: 'title string required' });
+    }
+    
+    const issues = [];
+    let cleanedTitle = title;
+    
+    // Issue 1: Leading/trailing whitespace
+    if (title !== title.trim()) {
+      issues.push({
+        id: 'whitespace-trim',
+        type: 'whitespace',
+        severity: 'low',
+        icon: '✂️',
+        description: 'Extra whitespace at start or end',
+        fix: 'Trim whitespace',
+        original: title,
+        fixed: title.trim()
+      });
+      cleanedTitle = cleanedTitle.trim();
+    }
+    
+    // Issue 2: Multiple consecutive spaces
+    if (/  +/.test(cleanedTitle)) {
+      const fixed = cleanedTitle.replace(/  +/g, ' ');
+      issues.push({
+        id: 'multiple-spaces',
+        type: 'whitespace',
+        severity: 'low',
+        icon: '📐',
+        description: 'Multiple consecutive spaces',
+        fix: 'Reduce to single spaces',
+        original: cleanedTitle,
+        fixed
+      });
+      cleanedTitle = fixed;
+    }
+    
+    // Issue 3: Smart quotes → straight quotes
+    if (/[""'']/u.test(cleanedTitle)) {
+      const fixed = cleanedTitle
+        .replace(/[""]/g, '"')
+        .replace(/['']/g, "'");
+      issues.push({
+        id: 'smart-quotes',
+        type: 'formatting',
+        severity: 'low',
+        icon: '📝',
+        description: 'Smart quotes detected',
+        fix: 'Convert to standard quotes',
+        original: cleanedTitle,
+        fixed
+      });
+      cleanedTitle = fixed;
+    }
+    
+    // Issue 4: Unbalanced brackets/parentheses
+    const openParen = (cleanedTitle.match(/\(/g) || []).length;
+    const closeParen = (cleanedTitle.match(/\)/g) || []).length;
+    const openBracket = (cleanedTitle.match(/\[/g) || []).length;
+    const closeBracket = (cleanedTitle.match(/\]/g) || []).length;
+    
+    if (openParen !== closeParen) {
+      issues.push({
+        id: 'unbalanced-parens',
+        type: 'structure',
+        severity: 'medium',
+        icon: '⚠️',
+        description: `Unbalanced parentheses (${openParen} open, ${closeParen} close)`,
+        fix: openParen > closeParen ? 'Add missing )' : 'Add missing (',
+        original: cleanedTitle,
+        fixed: openParen > closeParen 
+          ? cleanedTitle + ')'.repeat(openParen - closeParen)
+          : '(' + cleanedTitle
+      });
+    }
+    
+    if (openBracket !== closeBracket) {
+      issues.push({
+        id: 'unbalanced-brackets',
+        type: 'structure',
+        severity: 'medium',
+        icon: '⚠️',
+        description: `Unbalanced brackets (${openBracket} open, ${closeBracket} close)`,
+        fix: openBracket > closeBracket ? 'Add missing ]' : 'Add missing [',
+        original: cleanedTitle,
+        fixed: openBracket > closeBracket 
+          ? cleanedTitle + ']'.repeat(openBracket - closeBracket)
+          : '[' + cleanedTitle
+      });
+    }
+    
+    // Issue 5: Multiple consecutive punctuation (except ... which is valid)
+    if (/([!?])\1+|([!?]){2,}/.test(cleanedTitle) && !/\.{3}/.test(cleanedTitle.replace(/[!?]+/g, ''))) {
+      const fixed = cleanedTitle
+        .replace(/!{2,}/g, '!')
+        .replace(/\?{2,}/g, '?')
+        .replace(/[!?]{2,}/g, match => match[0]); // Keep first punctuation
+      if (fixed !== cleanedTitle) {
+        issues.push({
+          id: 'multiple-punctuation',
+          type: 'punctuation',
+          severity: 'low',
+          icon: '❗',
+          description: 'Multiple consecutive punctuation marks',
+          fix: 'Reduce to single punctuation',
+          original: cleanedTitle,
+          fixed
+        });
+        cleanedTitle = fixed;
+      }
+    }
+    
+    // Issue 6: Question without question mark
+    // Be smart about this - "How I..." is a story, not a question
+    const questionPatterns = /^(what|why|when|where|who|which|can|do|does|is|are|will|would|should|could|have|has|did)\s/i;
+    const howToPattern = /^how\s+to\s/i; // "How to" is instructional, not a question
+    const howIPattern = /^how\s+i\s/i;   // "How I" is a story, not a question
+    const isLikelyQuestion = questionPatterns.test(cleanedTitle) || 
+      (/^how\s/i.test(cleanedTitle) && !howToPattern.test(cleanedTitle) && !howIPattern.test(cleanedTitle));
+    
+    if (isLikelyQuestion && !cleanedTitle.endsWith('?')) {
+      issues.push({
+        id: 'missing-question-mark',
+        type: 'punctuation',
+        severity: 'low',
+        icon: '❓',
+        description: 'Looks like a question but no question mark',
+        fix: 'Add question mark',
+        original: cleanedTitle,
+        fixed: cleanedTitle.replace(/[.!]*$/, '') + '?'
+      });
+    }
+    
+    // Issue 7: Excessive ALL CAPS (more than 40% of letters)
+    const letters = cleanedTitle.replace(/[^a-zA-Z]/g, '');
+    const upperLetters = cleanedTitle.replace(/[^A-Z]/g, '');
+    const capsRatio = letters.length > 0 ? upperLetters.length / letters.length : 0;
+    
+    if (capsRatio > 0.4 && letters.length > 10) {
+      // Convert to title case
+      const titleCased = cleanedTitle
+        .toLowerCase()
+        .replace(/(?:^|\s|[-])\S/g, char => char.toUpperCase());
+      issues.push({
+        id: 'excessive-caps',
+        type: 'formatting',
+        severity: 'medium',
+        icon: '🔠',
+        description: `${Math.round(capsRatio * 100)}% ALL CAPS detected`,
+        fix: 'Convert to title case',
+        original: cleanedTitle,
+        fixed: titleCased
+      });
+    }
+    
+    // Issue 8: Lowercase start (title should start with capital)
+    if (/^[a-z]/.test(cleanedTitle)) {
+      const fixed = cleanedTitle.charAt(0).toUpperCase() + cleanedTitle.slice(1);
+      issues.push({
+        id: 'lowercase-start',
+        type: 'formatting',
+        severity: 'low',
+        icon: '🔤',
+        description: 'Title starts with lowercase',
+        fix: 'Capitalize first letter',
+        original: cleanedTitle,
+        fixed
+      });
+    }
+    
+    // Issue 9: Trailing punctuation before brackets (weird pattern like "Title. (2024)")
+    if (/[.!?,]\s*[\[\(]/.test(cleanedTitle)) {
+      const fixed = cleanedTitle.replace(/([.!?,])\s*([\[\(])/g, ' $2');
+      issues.push({
+        id: 'punctuation-before-bracket',
+        type: 'structure',
+        severity: 'low',
+        icon: '🔧',
+        description: 'Punctuation before bracket/parenthesis',
+        fix: 'Remove punctuation before bracket',
+        original: cleanedTitle,
+        fixed
+      });
+    }
+    
+    // Issue 10: Non-breaking spaces or other invisible characters
+    if (/[\u00A0\u2000-\u200A\u202F\u205F\u3000]/.test(cleanedTitle)) {
+      const fixed = cleanedTitle.replace(/[\u00A0\u2000-\u200A\u202F\u205F\u3000]/g, ' ');
+      issues.push({
+        id: 'invisible-chars',
+        type: 'whitespace',
+        severity: 'medium',
+        icon: '👻',
+        description: 'Invisible/non-standard space characters',
+        fix: 'Replace with regular spaces',
+        original: cleanedTitle,
+        fixed
+      });
+    }
+    
+    // Generate fully cleaned version applying all fixes in order
+    let fullyCleanedTitle = title;
+    
+    // Apply fixes in a specific order
+    fullyCleanedTitle = fullyCleanedTitle.trim(); // 1. Trim
+    fullyCleanedTitle = fullyCleanedTitle.replace(/[\u00A0\u2000-\u200A\u202F\u205F\u3000]/g, ' '); // 2. Invisible chars
+    fullyCleanedTitle = fullyCleanedTitle.replace(/  +/g, ' '); // 3. Multiple spaces
+    fullyCleanedTitle = fullyCleanedTitle.replace(/[""]/g, '"').replace(/['']/g, "'"); // 4. Smart quotes
+    fullyCleanedTitle = fullyCleanedTitle.replace(/!{2,}/g, '!').replace(/\?{2,}/g, '?'); // 5. Multiple punctuation
+    
+    // Capitalize first letter if needed
+    if (/^[a-z]/.test(fullyCleanedTitle)) {
+      fullyCleanedTitle = fullyCleanedTitle.charAt(0).toUpperCase() + fullyCleanedTitle.slice(1);
+    }
+    
+    // Summary
+    const hasIssues = issues.length > 0;
+    const severityCounts = {
+      low: issues.filter(i => i.severity === 'low').length,
+      medium: issues.filter(i => i.severity === 'medium').length,
+      high: issues.filter(i => i.severity === 'high').length
+    };
+    
+    res.json({
+      original: title,
+      cleaned: fullyCleanedTitle,
+      hasIssues,
+      issueCount: issues.length,
+      issues,
+      severityCounts,
+      summary: hasIssues 
+        ? `Found ${issues.length} issue${issues.length > 1 ? 's' : ''} to fix`
+        : '✨ Title looks clean!',
+      analyzedAt: new Date().toISOString()
+    });
+    
+  } catch (error) {
+    console.error('Title cleanup error:', error);
+    res.status(500).json({ error: 'Failed to analyze title' });
+  }
+});
+
 // Serve the dashboard
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
