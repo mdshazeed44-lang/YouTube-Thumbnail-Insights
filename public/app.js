@@ -10161,7 +10161,9 @@ class TitleAnalyzer {
         patternHistory: JSON.parse(localStorage.getItem('yta_pattern_history') || '{}'),
         myTemplates: JSON.parse(localStorage.getItem('yta_my_templates') || '[]'),
         seenActivity: JSON.parse(localStorage.getItem('yta_seen_activity') || '[]'),
-        onboarded: localStorage.getItem('yta_onboarded')
+        onboarded: localStorage.getItem('yta_onboarded'),
+        dailyGoals: JSON.parse(localStorage.getItem('yta-daily-goals') || 'null'),
+        dailyGoalsHistory: JSON.parse(localStorage.getItem('yta-daily-goals-history') || '[]')
       };
       
       // Fetch server data (tracked channels)
@@ -10297,6 +10299,8 @@ class TitleAnalyzer {
         if (local.patternHistory) localStorage.setItem('yta_pattern_history', JSON.stringify(local.patternHistory));
         if (local.myTemplates) localStorage.setItem('yta_my_templates', JSON.stringify(local.myTemplates));
         if (local.seenActivity) localStorage.setItem('yta_seen_activity', JSON.stringify(local.seenActivity));
+        if (local.dailyGoals) localStorage.setItem('yta-daily-goals', JSON.stringify(local.dailyGoals));
+        if (local.dailyGoalsHistory) localStorage.setItem('yta-daily-goals-history', JSON.stringify(local.dailyGoalsHistory));
         imported.local++;
       } else {
         // Merge mode: combine data
@@ -10515,6 +10519,11 @@ class TitleAnalyzer {
     // Track achievement
     if (window.achievementTracker) {
       window.achievementTracker.trackSwipeFileSave();
+    }
+    
+    // Track daily goals
+    if (window.dailyGoals) {
+      window.dailyGoals.trackSave();
     }
     return true;
   }
@@ -11733,6 +11742,11 @@ class TitleAnalyzer {
     // Track achievement
     if (window.achievementTracker) {
       window.achievementTracker.trackScore(scoreResult.score, scoreResult.title);
+    }
+    
+    // Track daily goals
+    if (window.dailyGoals) {
+      window.dailyGoals.trackScore(scoreResult.score);
     }
   }
 
@@ -26410,6 +26424,452 @@ window.addEventListener('appinstalled', () => {
     }
     
     console.log('🧠 Pattern Recognition Quiz loaded');
+  }
+  
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+
+// ============================================
+// DAILY GOALS & STREAKS
+// ============================================
+(function() {
+  'use strict';
+  
+  const STORAGE_KEY = 'yta-daily-goals';
+  const HISTORY_KEY = 'yta-daily-goals-history';
+  
+  // Default goals
+  const DEFAULT_GOALS = {
+    score: 5,
+    save: 3,
+    highscore: 80
+  };
+  
+  // Tips for the goals modal
+  const TIPS = [
+    'Consistent daily practice builds pattern recognition skills!',
+    'Try to beat your personal best score every day.',
+    'Saving winners to your Swipe File builds a great reference library.',
+    'Study the patterns of titles that score 80+ to learn what works.',
+    'A 7-day streak shows real commitment to improving!',
+    'Quality over quantity — aim for high scores, not just completions.',
+    'Review your Swipe File weekly to spot patterns in what you save.'
+  ];
+  
+  let state = {
+    date: getToday(),
+    goals: { ...DEFAULT_GOALS },
+    progress: {
+      scored: 0,
+      saved: 0,
+      bestScore: 0
+    },
+    streak: 0,
+    bestStreak: 0,
+    history: []
+  };
+  
+  function getToday() {
+    return new Date().toISOString().split('T')[0];
+  }
+  
+  function formatDate(dateStr) {
+    const d = new Date(dateStr);
+    const today = new Date();
+    const yesterday = new Date(today);
+    yesterday.setDate(yesterday.getDate() - 1);
+    
+    if (dateStr === getToday()) return 'Today';
+    if (dateStr === yesterday.toISOString().split('T')[0]) return 'Yesterday';
+    
+    return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+  }
+  
+  function loadState() {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        
+        // Check if it's a new day
+        if (parsed.date !== getToday()) {
+          // Save yesterday's results to history before resetting
+          if (parsed.date && parsed.progress) {
+            saveToHistory(parsed);
+          }
+          
+          // Check if streak continues
+          const yesterday = new Date();
+          yesterday.setDate(yesterday.getDate() - 1);
+          const yesterdayStr = yesterday.toISOString().split('T')[0];
+          
+          if (parsed.date === yesterdayStr && wasAllGoalsCompleted(parsed)) {
+            // Streak continues
+            state.streak = (parsed.streak || 0) + 1;
+          } else if (parsed.date !== yesterdayStr) {
+            // Streak broken (skipped a day)
+            state.streak = 0;
+          }
+          
+          // Keep goals and streak info, reset progress
+          state.goals = parsed.goals || DEFAULT_GOALS;
+          state.bestStreak = Math.max(parsed.bestStreak || 0, state.streak);
+          state.date = getToday();
+          state.progress = { scored: 0, saved: 0, bestScore: 0 };
+        } else {
+          // Same day, load everything
+          state = { ...state, ...parsed };
+        }
+      }
+      
+      // Load history separately
+      const historyData = localStorage.getItem(HISTORY_KEY);
+      if (historyData) {
+        state.history = JSON.parse(historyData);
+      }
+    } catch (e) {
+      console.error('Failed to load daily goals state:', e);
+    }
+  }
+  
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        date: state.date,
+        goals: state.goals,
+        progress: state.progress,
+        streak: state.streak,
+        bestStreak: state.bestStreak
+      }));
+    } catch (e) {
+      console.error('Failed to save daily goals state:', e);
+    }
+  }
+  
+  function saveToHistory(dayState) {
+    const historyEntry = {
+      date: dayState.date,
+      goals: { ...dayState.goals },
+      progress: { ...dayState.progress },
+      completed: wasAllGoalsCompleted(dayState)
+    };
+    
+    state.history.unshift(historyEntry);
+    state.history = state.history.slice(0, 14); // Keep 2 weeks
+    
+    try {
+      localStorage.setItem(HISTORY_KEY, JSON.stringify(state.history));
+    } catch (e) {
+      console.error('Failed to save history:', e);
+    }
+  }
+  
+  function wasAllGoalsCompleted(dayState) {
+    if (!dayState.goals || !dayState.progress) return false;
+    return dayState.progress.scored >= dayState.goals.score &&
+           dayState.progress.saved >= dayState.goals.save &&
+           dayState.progress.bestScore >= dayState.goals.highscore;
+  }
+  
+  function isGoalCompleted(goal) {
+    switch(goal) {
+      case 'score': return state.progress.scored >= state.goals.score;
+      case 'save': return state.progress.saved >= state.goals.save;
+      case 'highscore': return state.progress.bestScore >= state.goals.highscore;
+      default: return false;
+    }
+  }
+  
+  function getOverallProgress() {
+    const goals = [
+      state.progress.scored / state.goals.score,
+      state.progress.saved / state.goals.save,
+      state.progress.bestScore >= state.goals.highscore ? 1 : 0
+    ];
+    return Math.min(1, goals.reduce((a, b) => a + b, 0) / 3);
+  }
+  
+  function updateUI() {
+    // Update streak display
+    const streakCount = document.getElementById('dg-streak-count');
+    const bestStreak = document.getElementById('dg-best-streak');
+    const streakBadge = document.getElementById('dg-streak-badge');
+    
+    if (streakCount) streakCount.textContent = state.streak;
+    if (bestStreak) bestStreak.textContent = state.bestStreak;
+    if (streakBadge) {
+      streakBadge.classList.toggle('hidden', state.streak === 0);
+    }
+    
+    // Update date
+    const dateEl = document.getElementById('dg-date');
+    if (dateEl) dateEl.textContent = formatDate(state.date);
+    
+    // Update score goal
+    updateGoalUI('score', state.progress.scored, state.goals.score);
+    
+    // Update save goal
+    updateGoalUI('save', state.progress.saved, state.goals.save);
+    
+    // Update high score goal
+    const hsCurrentEl = document.getElementById('dg-highscore-current');
+    if (hsCurrentEl) {
+      hsCurrentEl.textContent = state.progress.bestScore > 0 
+        ? `Best: ${state.progress.bestScore}` 
+        : 'Best: --';
+    }
+    const hsFillEl = document.getElementById('dg-highscore-fill');
+    if (hsFillEl) {
+      const pct = Math.min(100, (state.progress.bestScore / state.goals.highscore) * 100);
+      hsFillEl.style.width = `${pct}%`;
+    }
+    document.getElementById('dg-highscore-target').textContent = state.goals.highscore;
+    document.getElementById('dg-highscore-max').textContent = state.goals.highscore;
+    
+    // Update goal item states
+    ['score', 'save', 'highscore'].forEach(goal => {
+      const item = document.querySelector(`.dg-goal-item[data-goal="${goal}"]`);
+      const statusEl = document.getElementById(`dg-${goal}-status`);
+      
+      if (item && statusEl) {
+        const completed = isGoalCompleted(goal);
+        item.classList.toggle('completed', completed);
+        statusEl.querySelector('.dg-status-icon').textContent = completed ? '✓' : '○';
+      }
+    });
+    
+    // Update completion message
+    const completionEl = document.getElementById('dg-completion');
+    if (completionEl) {
+      const allCompleted = wasAllGoalsCompleted(state);
+      completionEl.classList.toggle('hidden', !allCompleted);
+    }
+    
+    // Update mini progress in status bar
+    const miniFill = document.getElementById('dg-mini-fill');
+    if (miniFill) {
+      miniFill.style.width = `${getOverallProgress() * 100}%`;
+    }
+    
+    // Update history
+    updateHistoryUI();
+    
+    // Random tip
+    const tipEl = document.getElementById('dg-tip-text');
+    if (tipEl) {
+      tipEl.textContent = TIPS[Math.floor(Math.random() * TIPS.length)];
+    }
+  }
+  
+  function updateGoalUI(goal, current, target) {
+    const currentEl = document.getElementById(`dg-${goal}-current`);
+    const maxEl = document.getElementById(`dg-${goal}-max`);
+    const targetEl = document.getElementById(`dg-${goal}-target`);
+    const fillEl = document.getElementById(`dg-${goal}-fill`);
+    
+    if (currentEl) currentEl.textContent = current;
+    if (maxEl) maxEl.textContent = target;
+    if (targetEl) targetEl.textContent = target;
+    if (fillEl) {
+      const pct = Math.min(100, (current / target) * 100);
+      fillEl.style.width = `${pct}%`;
+    }
+  }
+  
+  function updateHistoryUI() {
+    const historyList = document.getElementById('dg-history-list');
+    const emptyEl = document.getElementById('dg-history-empty');
+    
+    if (!historyList) return;
+    
+    if (state.history.length === 0) {
+      historyList.classList.add('hidden');
+      emptyEl?.classList.remove('hidden');
+      return;
+    }
+    
+    historyList.classList.remove('hidden');
+    emptyEl?.classList.add('hidden');
+    
+    historyList.innerHTML = state.history.slice(0, 7).map(entry => {
+      const scoreCompleted = entry.progress.scored >= entry.goals.score;
+      const saveCompleted = entry.progress.saved >= entry.goals.save;
+      const hsCompleted = entry.progress.bestScore >= entry.goals.highscore;
+      
+      return `
+        <div class="dg-history-item">
+          <span class="dg-history-date">${formatDate(entry.date)}</span>
+          <div class="dg-history-result">
+            <div class="dg-history-checkmarks">
+              <span class="dg-history-check ${scoreCompleted ? 'completed' : 'missed'}" title="Score ${entry.goals.score} titles">📝</span>
+              <span class="dg-history-check ${saveCompleted ? 'completed' : 'missed'}" title="Save ${entry.goals.save} titles">⭐</span>
+              <span class="dg-history-check ${hsCompleted ? 'completed' : 'missed'}" title="Score ${entry.goals.highscore}+">🏆</span>
+            </div>
+            <span>${entry.completed ? '✓' : ''}</span>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+  
+  function openModal() {
+    updateUI();
+    document.getElementById('daily-goals-modal')?.classList.remove('hidden');
+  }
+  
+  function closeModal() {
+    document.getElementById('daily-goals-modal')?.classList.add('hidden');
+    document.getElementById('dg-customize-panel')?.classList.add('hidden');
+  }
+  
+  function toggleCustomize() {
+    const panel = document.getElementById('dg-customize-panel');
+    if (panel) {
+      const isHidden = panel.classList.contains('hidden');
+      panel.classList.toggle('hidden');
+      
+      if (isHidden) {
+        // Populate with current values
+        document.getElementById('dg-custom-score').value = state.goals.score;
+        document.getElementById('dg-custom-save').value = state.goals.save;
+        document.getElementById('dg-custom-highscore').value = state.goals.highscore;
+      }
+    }
+  }
+  
+  function saveCustomGoals() {
+    const scoreInput = document.getElementById('dg-custom-score');
+    const saveInput = document.getElementById('dg-custom-save');
+    const hsInput = document.getElementById('dg-custom-highscore');
+    
+    state.goals.score = Math.max(1, Math.min(50, parseInt(scoreInput.value) || DEFAULT_GOALS.score));
+    state.goals.save = Math.max(1, Math.min(20, parseInt(saveInput.value) || DEFAULT_GOALS.save));
+    state.goals.highscore = Math.max(50, Math.min(100, parseInt(hsInput.value) || DEFAULT_GOALS.highscore));
+    
+    saveState();
+    updateUI();
+    toggleCustomize();
+    
+    // Toast notification
+    if (window.showToast) {
+      window.showToast('Goals updated!', 'success');
+    }
+  }
+  
+  function toggleHistory() {
+    const content = document.getElementById('dg-history-content');
+    const header = document.getElementById('dg-history-toggle');
+    
+    if (content && header) {
+      content.classList.toggle('hidden');
+      header.classList.toggle('expanded');
+    }
+  }
+  
+  // Public API for tracking progress
+  window.dailyGoals = {
+    trackScore: function(score) {
+      if (state.date !== getToday()) {
+        loadState();
+      }
+      
+      state.progress.scored++;
+      if (score > state.progress.bestScore) {
+        state.progress.bestScore = score;
+      }
+      
+      // Check if all goals just completed (for streak update)
+      const wasComplete = wasAllGoalsCompleted({ ...state, progress: { 
+        scored: state.progress.scored - 1, 
+        saved: state.progress.saved, 
+        bestScore: state.progress.bestScore 
+      }});
+      const isNowComplete = wasAllGoalsCompleted(state);
+      
+      if (!wasComplete && isNowComplete && state.streak === 0) {
+        state.streak = 1;
+        state.bestStreak = Math.max(state.bestStreak, state.streak);
+      }
+      
+      saveState();
+      updateUI();
+    },
+    
+    trackSave: function() {
+      if (state.date !== getToday()) {
+        loadState();
+      }
+      
+      state.progress.saved++;
+      saveState();
+      updateUI();
+    },
+    
+    getProgress: function() {
+      return {
+        ...state.progress,
+        goals: state.goals,
+        streak: state.streak,
+        overallProgress: getOverallProgress()
+      };
+    }
+  };
+  
+  // Initialize
+  function init() {
+    loadState();
+    
+    // Modal controls
+    document.getElementById('status-daily-goals')?.addEventListener('click', openModal);
+    document.getElementById('close-daily-goals')?.addEventListener('click', closeModal);
+    document.getElementById('dg-customize-btn')?.addEventListener('click', toggleCustomize);
+    document.getElementById('dg-cancel-customize')?.addEventListener('click', toggleCustomize);
+    document.getElementById('dg-save-customize')?.addEventListener('click', saveCustomGoals);
+    document.getElementById('dg-history-toggle')?.addEventListener('click', toggleHistory);
+    
+    // Close on escape
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !document.getElementById('daily-goals-modal')?.classList.contains('hidden')) {
+        closeModal();
+      }
+    });
+    
+    // Close on backdrop click
+    document.getElementById('daily-goals-modal')?.addEventListener('click', (e) => {
+      if (e.target.id === 'daily-goals-modal') closeModal();
+    });
+    
+    // Update UI initially
+    updateUI();
+    
+    // Add to command palette
+    if (window.commandPaletteCommands) {
+      window.commandPaletteCommands.push({
+        id: 'daily-goals',
+        name: 'Daily Goals',
+        desc: 'View your daily goals and streak',
+        icon: '🎯',
+        category: 'Quick Tools',
+        action: openModal
+      });
+      window.commandPaletteCommands.push({
+        id: 'customize-goals',
+        name: 'Customize Daily Goals',
+        desc: 'Set your daily targets',
+        icon: '⚙️',
+        category: 'Quick Tools',
+        action: () => {
+          openModal();
+          setTimeout(toggleCustomize, 100);
+        }
+      });
+    }
+    
+    console.log('🎯 Daily Goals loaded');
   }
   
   if (document.readyState === 'loading') {

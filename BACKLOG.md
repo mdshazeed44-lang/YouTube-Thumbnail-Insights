@@ -382,6 +382,25 @@
 - ✅ Dark mode support
 - Priority: MEDIUM — **DONE**
 
+## ✅ Daily Goals & Streaks (COMPLETED 2026-01-31)
+- ✅ Daily Goals button in status bar with mini progress indicator
+- ✅ Goals modal with streak banner (animated fire emoji, current streak, best streak)
+- ✅ Three configurable daily goals: Score X titles, Save Y to Swipe File, Score 80+ on any title
+- ✅ Visual progress bars and completion checkmarks for each goal
+- ✅ "All goals completed" celebration message
+- ✅ Customizable goal targets (adjustable via ⚙️ Customize button)
+- ✅ Streak tracking: consecutive days of completing all goals
+- ✅ Streak badge in status bar (🔥) when streak is active
+- ✅ History section showing last 7 days with checkmarks per goal
+- ✅ Progress auto-tracking: scores and swipe file saves count automatically
+- ✅ Daily reset at midnight (preserves streak if previous day was complete)
+- ✅ Included in full backup/restore system
+- ✅ Rotating motivational tips
+- ✅ Command Palette integration (⌘K → "Daily Goals", "Customize Daily Goals")
+- ✅ Mobile responsive design
+- ✅ Dark mode support
+- Priority: MEDIUM — **DONE** — Adds daily engagement with achievable goals and streak motivation
+
 ## ✅ Weekly Progress Report (COMPLETED 2026-01-31)
 
 **Personal analytics summary for your title creation journey:**

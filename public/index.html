@@ -5146,6 +5146,17 @@
           <span class="status-label">Weekly</span>
         </button>
         
+        <div class="status-divider"></div>
+        
+        <button class="status-section status-btn daily-goals-btn" id="status-daily-goals" title="Daily Goals & Streaks">
+          <span class="status-icon">🎯</span>
+          <span class="daily-goals-progress" id="daily-goals-mini-progress">
+            <span class="dg-mini-fill" id="dg-mini-fill"></span>
+          </span>
+          <span class="status-label">Goals</span>
+          <span class="dg-streak-badge hidden" id="dg-streak-badge" title="Current streak">🔥</span>
+        </button>
+        
         <div class="status-spacer"></div>
         
         <div class="status-section status-meta">
@@ -5695,6 +5706,144 @@
       </div>
       <div id="achievements-list" class="achievements-list">
         <!-- Achievements will be rendered here -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Daily Goals Modal -->
+  <div id="daily-goals-modal" class="modal daily-goals-modal hidden">
+    <div class="modal-content daily-goals-modal-content">
+      <div class="modal-header dg-header">
+        <div class="dg-header-left">
+          <h2>🎯 Daily Goals</h2>
+          <span class="dg-date" id="dg-date">Today</span>
+        </div>
+        <button id="close-daily-goals" class="close-btn">&times;</button>
+      </div>
+      
+      <!-- Streak Banner -->
+      <div class="dg-streak-banner" id="dg-streak-banner">
+        <div class="streak-fire">🔥</div>
+        <div class="streak-info">
+          <span class="streak-count" id="dg-streak-count">0</span>
+          <span class="streak-label">day streak</span>
+        </div>
+        <div class="streak-best">
+          <span class="streak-best-label">Best:</span>
+          <span class="streak-best-value" id="dg-best-streak">0</span>
+        </div>
+      </div>
+      
+      <!-- Goals Progress -->
+      <div class="dg-goals-section">
+        <div class="dg-goals-header">
+          <h3>Today's Goals</h3>
+          <button class="btn-small secondary" id="dg-customize-btn" title="Customize your daily goals">⚙️ Customize</button>
+        </div>
+        
+        <div class="dg-goals-list" id="dg-goals-list">
+          <!-- Goal: Score Titles -->
+          <div class="dg-goal-item" data-goal="score">
+            <div class="dg-goal-icon">📝</div>
+            <div class="dg-goal-content">
+              <div class="dg-goal-label">Score <span class="dg-goal-target" id="dg-score-target">5</span> titles</div>
+              <div class="dg-goal-progress-bar">
+                <div class="dg-goal-fill" id="dg-score-fill"></div>
+              </div>
+              <div class="dg-goal-counts">
+                <span class="dg-current" id="dg-score-current">0</span> / <span id="dg-score-max">5</span>
+              </div>
+            </div>
+            <div class="dg-goal-status" id="dg-score-status">
+              <span class="dg-status-icon">○</span>
+            </div>
+          </div>
+          
+          <!-- Goal: Save to Swipe File -->
+          <div class="dg-goal-item" data-goal="save">
+            <div class="dg-goal-icon">⭐</div>
+            <div class="dg-goal-content">
+              <div class="dg-goal-label">Save <span class="dg-goal-target" id="dg-save-target">3</span> titles to Swipe File</div>
+              <div class="dg-goal-progress-bar">
+                <div class="dg-goal-fill" id="dg-save-fill"></div>
+              </div>
+              <div class="dg-goal-counts">
+                <span class="dg-current" id="dg-save-current">0</span> / <span id="dg-save-max">3</span>
+              </div>
+            </div>
+            <div class="dg-goal-status" id="dg-save-status">
+              <span class="dg-status-icon">○</span>
+            </div>
+          </div>
+          
+          <!-- Goal: High Score -->
+          <div class="dg-goal-item" data-goal="highscore">
+            <div class="dg-goal-icon">🏆</div>
+            <div class="dg-goal-content">
+              <div class="dg-goal-label">Score <span class="dg-goal-target" id="dg-highscore-target">80</span>+ on any title</div>
+              <div class="dg-goal-progress-bar">
+                <div class="dg-goal-fill" id="dg-highscore-fill"></div>
+              </div>
+              <div class="dg-goal-counts">
+                <span class="dg-current" id="dg-highscore-current">Best: --</span>
+              </div>
+            </div>
+            <div class="dg-goal-status" id="dg-highscore-status">
+              <span class="dg-status-icon">○</span>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Completion Message -->
+        <div class="dg-completion hidden" id="dg-completion">
+          <div class="dg-completion-icon">🎉</div>
+          <div class="dg-completion-text">All goals completed! Great work today!</div>
+        </div>
+      </div>
+      
+      <!-- Customize Goals Panel (hidden by default) -->
+      <div class="dg-customize-panel hidden" id="dg-customize-panel">
+        <h4>Customize Your Daily Goals</h4>
+        <div class="dg-customize-form">
+          <div class="dg-customize-row">
+            <label for="dg-custom-score">📝 Titles to score:</label>
+            <input type="number" id="dg-custom-score" min="1" max="50" value="5">
+          </div>
+          <div class="dg-customize-row">
+            <label for="dg-custom-save">⭐ Titles to save:</label>
+            <input type="number" id="dg-custom-save" min="1" max="20" value="3">
+          </div>
+          <div class="dg-customize-row">
+            <label for="dg-custom-highscore">🏆 Target high score:</label>
+            <input type="number" id="dg-custom-highscore" min="50" max="100" value="80">
+          </div>
+          <div class="dg-customize-actions">
+            <button class="btn secondary" id="dg-cancel-customize">Cancel</button>
+            <button class="btn primary" id="dg-save-customize">Save Goals</button>
+          </div>
+        </div>
+      </div>
+      
+      <!-- History Section -->
+      <div class="dg-history-section">
+        <div class="dg-history-header" id="dg-history-toggle">
+          <h4>📅 Recent History</h4>
+          <span class="dg-toggle-icon">▼</span>
+        </div>
+        <div class="dg-history-content hidden" id="dg-history-content">
+          <div class="dg-history-list" id="dg-history-list">
+            <!-- History items will be rendered here -->
+          </div>
+          <div class="dg-history-empty" id="dg-history-empty">
+            No history yet. Complete your first day of goals!
+          </div>
+        </div>
+      </div>
+      
+      <!-- Quick Tips -->
+      <div class="dg-tips">
+        <span class="dg-tip-icon">💡</span>
+        <span class="dg-tip-text" id="dg-tip-text">Consistent daily practice builds pattern recognition skills!</span>
       </div>
     </div>
   </div>
