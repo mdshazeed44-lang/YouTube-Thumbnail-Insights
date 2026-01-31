@@ -2156,3 +2156,38 @@ Different YouTube success metrics require different title strategies. Currently,
 - Educational: teaches WHY different elements serve different purposes
 
 Priority: HIGH — **DONE**
+
+---
+
+## ✅ Home: Market Digest 📰 (COMPLETED 2026-01-31)
+**Feature:** Weekly summary of what's happening in YouTube titles — market intelligence, not user progress
+
+Different from Weekly Progress Report (user-focused): Market Digest is MARKET-focused — what's happening in the broader YouTube title ecosystem.
+
+**Implementation:**
+- ✅ Backend API: POST `/api/market-digest` aggregates multiple data sources
+- ✅ Pattern Evolution: Shows which patterns are rising/falling this week vs last (from pattern history)
+- ✅ Rising Patterns: Patterns with 15%+ increase highlighted
+- ✅ Fading Patterns: Patterns with 15%+ decrease highlighted
+- ✅ Top Performers: Best-performing trending videos by view count
+- ✅ Outlier Highlights: Videos that significantly outperformed their channel average (3x+)
+- ✅ Competitor Summary: New videos from tracked channels, best performer highlighted
+- ✅ Key Insights: AI-generated observations based on the data (pattern surges, outlier finds, competitor activity)
+- ✅ Recommendations: Actionable advice prioritized by impact (high/medium/low)
+- ✅ Summary Stats: Trending analyzed, outliers found, rising/fading pattern counts, competitor videos
+- ✅ New home card on dashboard with green gradient styling
+- ✅ Full modal view with all sections
+- ✅ Copy Summary button exports digest as plain text
+- ✅ Empty state guidance when no data loaded
+- ✅ Command Palette integration (⌘K → "Market Digest")
+- ✅ Mobile responsive design
+- ✅ Dark mode support
+
+**Why this matters:**
+- Users need to understand what's happening in the market, not just their own progress
+- Pattern evolution helps identify what's working RIGHT NOW
+- Outlier highlights surface the best titles to study
+- Competitor activity keeps users informed about their competitive landscape
+- Actionable recommendations based on real market data
+
+Priority: MEDIUM — **DONE**

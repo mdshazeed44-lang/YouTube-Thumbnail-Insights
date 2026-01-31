@@ -22370,6 +22370,244 @@ app.post('/api/goal-optimizer', express.json(), (req, res) => {
   });
 });
 
+// ========================================
+// MARKET DIGEST - Weekly YouTube Title Trends Summary
+// ========================================
+app.post('/api/market-digest', express.json(), (req, res) => {
+  try {
+    const { 
+      patternHistory = {},
+      recentTrending = [],
+      outlierData = [],
+      competitorActivity = [],
+      archivedDates = []
+    } = req.body;
+    
+    const now = new Date();
+    const oneWeekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+    
+    // ========== PATTERN EVOLUTION ==========
+    const patternEvolution = [];
+    const patterns = ['emoji', 'numbers', 'questions', 'caps', 'brackets', 'howTo', 'listicle', 'colons'];
+    const patternLabels = {
+      emoji: '😀 Emojis',
+      numbers: '🔢 Numbers', 
+      questions: '❓ Questions',
+      caps: '🔠 ALL CAPS',
+      brackets: '[ ] Brackets',
+      howTo: '📚 How-To',
+      listicle: '📋 Listicles',
+      colons: '➡️ Colons'
+    };
+    
+    // Get this week's pattern data vs last week
+    const sortedDates = Object.keys(patternHistory).sort().reverse();
+    const thisWeekData = sortedDates.length > 0 ? patternHistory[sortedDates[0]] : null;
+    const lastWeekData = sortedDates.length > 6 ? patternHistory[sortedDates[6]] : null;
+    
+    if (thisWeekData) {
+      patterns.forEach(p => {
+        const current = thisWeekData[p] || 0;
+        const previous = lastWeekData ? (lastWeekData[p] || 0) : current;
+        const change = previous > 0 ? Math.round((current - previous) / previous * 100) : 0;
+        
+        let trend = 'stable';
+        if (change >= 15) trend = 'rising';
+        else if (change <= -15) trend = 'falling';
+        
+        patternEvolution.push({
+          pattern: p,
+          label: patternLabels[p],
+          current: Math.round(current),
+          previous: Math.round(previous),
+          change,
+          trend
+        });
+      });
+    }
+    
+    // Sort by change magnitude
+    const risingPatterns = patternEvolution.filter(p => p.trend === 'rising').sort((a, b) => b.change - a.change);
+    const fallingPatterns = patternEvolution.filter(p => p.trend === 'falling').sort((a, b) => a.change - b.change);
+    
+    // ========== TOP PERFORMERS ==========
+    const topPerformers = [];
+    
+    // Sort by views and get top 5
+    const sortedByViews = [...recentTrending].sort((a, b) => (b.viewCount || 0) - (a.viewCount || 0));
+    sortedByViews.slice(0, 5).forEach((v, i) => {
+      topPerformers.push({
+        rank: i + 1,
+        title: v.title,
+        channel: v.channelTitle,
+        views: v.viewCount || 0,
+        videoId: v.id
+      });
+    });
+    
+    // ========== OUTLIER HIGHLIGHTS ==========
+    const outlierHighlights = [];
+    
+    // Get top outliers (3x+ channel average)
+    const significantOutliers = outlierData
+      .filter(o => o.multiplier >= 3)
+      .sort((a, b) => b.multiplier - a.multiplier)
+      .slice(0, 5);
+    
+    significantOutliers.forEach(o => {
+      outlierHighlights.push({
+        title: o.title,
+        channel: o.channelTitle,
+        multiplier: o.multiplier,
+        tier: o.tier,
+        videoId: o.videoId
+      });
+    });
+    
+    // ========== COMPETITOR SUMMARY ==========
+    const competitorSummary = {
+      totalNewVideos: competitorActivity.length,
+      channels: [],
+      bestPerformer: null
+    };
+    
+    // Group by channel
+    const byChannel = {};
+    competitorActivity.forEach(v => {
+      if (!byChannel[v.channelTitle]) {
+        byChannel[v.channelTitle] = { name: v.channelTitle, videos: [] };
+      }
+      byChannel[v.channelTitle].videos.push(v);
+    });
+    
+    Object.values(byChannel).forEach(ch => {
+      competitorSummary.channels.push({
+        name: ch.name,
+        videoCount: ch.videos.length,
+        topVideo: ch.videos.sort((a, b) => (b.viewCount || 0) - (a.viewCount || 0))[0]
+      });
+    });
+    
+    // Best performing competitor video
+    if (competitorActivity.length > 0) {
+      const best = competitorActivity.sort((a, b) => (b.viewCount || 0) - (a.viewCount || 0))[0];
+      competitorSummary.bestPerformer = {
+        title: best.title,
+        channel: best.channelTitle,
+        views: best.viewCount || 0,
+        videoId: best.videoId || best.id
+      };
+    }
+    
+    // ========== KEY INSIGHTS ==========
+    const insights = [];
+    
+    // Pattern insights
+    if (risingPatterns.length > 0) {
+      insights.push({
+        type: 'rising',
+        icon: '📈',
+        text: `${risingPatterns[0].label} is surging (+${risingPatterns[0].change}% this week) — consider using it more!`
+      });
+    }
+    
+    if (fallingPatterns.length > 0) {
+      insights.push({
+        type: 'falling',
+        icon: '📉',
+        text: `${fallingPatterns[0].label} is cooling off (${fallingPatterns[0].change}%) — might be getting oversaturated`
+      });
+    }
+    
+    // Outlier insight
+    if (outlierHighlights.length > 0) {
+      const topOutlier = outlierHighlights[0];
+      insights.push({
+        type: 'outlier',
+        icon: '🚀',
+        text: `"${topOutlier.title.slice(0, 40)}..." got ${topOutlier.multiplier.toFixed(1)}x its channel's average — study this title!`
+      });
+    }
+    
+    // Competitor insight
+    if (competitorSummary.totalNewVideos > 0) {
+      insights.push({
+        type: 'competitor',
+        icon: '👀',
+        text: `Your tracked competitors posted ${competitorSummary.totalNewVideos} new video${competitorSummary.totalNewVideos > 1 ? 's' : ''} this week`
+      });
+    }
+    
+    // Archive insight
+    if (archivedDates.length > 0) {
+      insights.push({
+        type: 'archive',
+        icon: '📚',
+        text: `You have ${archivedDates.length} days of trending data archived for historical analysis`
+      });
+    }
+    
+    // ========== RECOMMENDATIONS ==========
+    const recommendations = [];
+    
+    if (risingPatterns.length > 0) {
+      recommendations.push({
+        icon: '🎯',
+        text: `Ride the wave: Try incorporating ${risingPatterns[0].label.split(' ')[1]} into your next titles`,
+        priority: 'high'
+      });
+    }
+    
+    if (outlierHighlights.length > 0) {
+      recommendations.push({
+        icon: '🔍',
+        text: `Study the ${outlierHighlights.length} outlier title${outlierHighlights.length > 1 ? 's' : ''} — they cracked the code`,
+        priority: 'high'
+      });
+    }
+    
+    if (fallingPatterns.length > 0) {
+      recommendations.push({
+        icon: '⚠️',
+        text: `Be cautious with ${fallingPatterns[0].label.split(' ')[1]} — viewers may be experiencing fatigue`,
+        priority: 'medium'
+      });
+    }
+    
+    recommendations.push({
+      icon: '💡',
+      text: 'Keep scoring titles daily to track your own patterns against market trends',
+      priority: 'low'
+    });
+    
+    // ========== SUMMARY STATS ==========
+    const summary = {
+      trendingAnalyzed: recentTrending.length,
+      outliersFound: outlierHighlights.length,
+      risingPatterns: risingPatterns.length,
+      fallingPatterns: fallingPatterns.length,
+      competitorVideos: competitorSummary.totalNewVideos,
+      weekOf: now.toISOString().split('T')[0]
+    };
+    
+    res.json({
+      summary,
+      patternEvolution,
+      risingPatterns,
+      fallingPatterns,
+      topPerformers,
+      outlierHighlights,
+      competitorSummary,
+      insights,
+      recommendations
+    });
+    
+  } catch (err) {
+    console.error('Market digest error:', err);
+    res.status(500).json({ error: 'Failed to generate market digest' });
+  }
+});
+
 // Serve the dashboard
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));

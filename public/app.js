@@ -75,6 +75,7 @@ class TitleAnalyzer {
     this.setupActivityMonitor();
     this.setupPollGenerator();
     this.setupCheatSheetListeners();
+    this.setupMarketDigestListeners();
     this.setupNotifications();
     this.setupArchive();
     this.setupFormulaLeaderboard();
@@ -1071,6 +1072,330 @@ ${tips}
       if (e.key === 'Escape' && !document.getElementById('cheatsheet-modal').classList.contains('hidden')) {
         document.getElementById('cheatsheet-modal').classList.add('hidden');
       }
+    });
+  }
+
+  // ===== Market Digest =====
+  setupMarketDigestListeners() {
+    // Generate button on home card
+    document.getElementById('generate-digest-btn')?.addEventListener('click', () => {
+      this.showMarketDigest();
+    });
+  }
+  
+  async showMarketDigest() {
+    try {
+      // Gather data from various sources
+      const patternHistory = JSON.parse(localStorage.getItem('yta_pattern_history') || '{}');
+      const competitorActivity = this.recentCompetitorVideos || [];
+      const outlierData = this.videos?.filter(v => v.outlierMultiplier && v.outlierMultiplier >= 2) || [];
+      const archivedDates = JSON.parse(localStorage.getItem('yta_archive_dates') || '[]');
+      
+      // Format outlier data
+      const formattedOutliers = outlierData.map(v => ({
+        title: v.title,
+        channelTitle: v.channelTitle,
+        multiplier: v.outlierMultiplier,
+        tier: v.outlierTier,
+        videoId: v.id
+      }));
+      
+      // Fetch digest from API
+      const res = await fetch('/api/market-digest', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          patternHistory,
+          recentTrending: this.videos || [],
+          outlierData: formattedOutliers,
+          competitorActivity,
+          archivedDates
+        })
+      });
+      
+      if (!res.ok) throw new Error('Failed to generate market digest');
+      
+      const data = await res.json();
+      this.renderMarketDigestModal(data);
+      
+      // Track achievement
+      window.achievementTracker?.track('marketDigestViewed');
+      
+    } catch (e) {
+      console.error('Market digest error:', e);
+      this.toast('Failed to generate market digest. Load trending data first!', 'error');
+    }
+  }
+  
+  renderMarketDigestModal(data) {
+    // Remove existing modal if any
+    document.getElementById('market-digest-modal')?.remove();
+    
+    const { summary, risingPatterns, fallingPatterns, topPerformers, outlierHighlights, insights, recommendations, competitorSummary } = data;
+    
+    // Build modal HTML
+    const modal = document.createElement('div');
+    modal.id = 'market-digest-modal';
+    modal.className = 'modal-overlay market-digest-modal';
+    
+    modal.innerHTML = `
+      <div class="modal-content">
+        <div class="digest-modal-header">
+          <h2>📰 Market Digest</h2>
+          <button class="digest-modal-close" id="close-digest">✕ Close</button>
+        </div>
+        
+        <div class="digest-modal-body">
+          ${this.renderDigestContent(data)}
+        </div>
+        
+        <div class="digest-modal-footer">
+          <span class="digest-footer-date">Week of ${summary.weekOf}</span>
+          <div class="digest-footer-actions">
+            <button class="btn secondary" id="copy-digest">📋 Copy Summary</button>
+          </div>
+        </div>
+      </div>
+    `;
+    
+    document.body.appendChild(modal);
+    
+    // Event listeners
+    document.getElementById('close-digest').addEventListener('click', () => modal.remove());
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) modal.remove();
+    });
+    
+    document.getElementById('copy-digest').addEventListener('click', () => {
+      this.copyDigestSummary(data);
+    });
+    
+    document.addEventListener('keydown', function escHandler(e) {
+      if (e.key === 'Escape') {
+        modal.remove();
+        document.removeEventListener('keydown', escHandler);
+      }
+    });
+  }
+  
+  renderDigestContent(data) {
+    const { summary, risingPatterns, fallingPatterns, topPerformers, outlierHighlights, insights, recommendations, competitorSummary } = data;
+    
+    // Check if we have any data
+    if (!topPerformers?.length && !risingPatterns?.length && !fallingPatterns?.length) {
+      return `
+        <div class="digest-empty-state">
+          <div class="empty-icon">📰</div>
+          <h3>No Market Data Yet</h3>
+          <p>Load trending videos first to generate your market digest.</p>
+          <p>Go to the <strong>Trending</strong> tab and click <strong>Refresh</strong>.</p>
+        </div>
+      `;
+    }
+    
+    let html = '';
+    
+    // Summary stats
+    html += `
+      <div class="digest-summary">
+        <div class="digest-stat">
+          <div class="digest-stat-value">${summary.trendingAnalyzed || 0}</div>
+          <div class="digest-stat-label">Trending Analyzed</div>
+        </div>
+        <div class="digest-stat">
+          <div class="digest-stat-value">${summary.outliersFound || 0}</div>
+          <div class="digest-stat-label">Outliers Found</div>
+        </div>
+        <div class="digest-stat">
+          <div class="digest-stat-value">${summary.risingPatterns || 0}</div>
+          <div class="digest-stat-label">Rising Patterns</div>
+        </div>
+        <div class="digest-stat">
+          <div class="digest-stat-value">${summary.fallingPatterns || 0}</div>
+          <div class="digest-stat-label">Fading Patterns</div>
+        </div>
+        <div class="digest-stat">
+          <div class="digest-stat-value">${summary.competitorVideos || 0}</div>
+          <div class="digest-stat-label">Competitor Videos</div>
+        </div>
+      </div>
+    `;
+    
+    // Key Insights
+    if (insights?.length > 0) {
+      html += `
+        <div class="digest-section">
+          <h3>💡 Key Insights</h3>
+          <div class="digest-insights-list">
+            ${insights.map(i => `
+              <div class="digest-insight-item">
+                <span class="digest-insight-icon">${i.icon}</span>
+                <span class="digest-insight-text">${i.text}</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+    
+    // Pattern Evolution
+    if (risingPatterns?.length > 0 || fallingPatterns?.length > 0) {
+      html += `
+        <div class="digest-section">
+          <h3>📊 Pattern Evolution</h3>
+          <div class="digest-patterns-grid">
+            <div class="digest-pattern-col">
+              <h4>📈 Rising This Week</h4>
+              ${risingPatterns.length > 0 ? risingPatterns.map(p => `
+                <div class="digest-pattern-item rising">
+                  <span class="digest-pattern-name">${p.label}</span>
+                  <span class="digest-pattern-change positive">+${p.change}%</span>
+                </div>
+              `).join('') : '<p style="color: #94a3b8; font-size: 0.85rem;">No patterns rising significantly</p>'}
+            </div>
+            <div class="digest-pattern-col">
+              <h4>📉 Fading This Week</h4>
+              ${fallingPatterns.length > 0 ? fallingPatterns.map(p => `
+                <div class="digest-pattern-item falling">
+                  <span class="digest-pattern-name">${p.label}</span>
+                  <span class="digest-pattern-change negative">${p.change}%</span>
+                </div>
+              `).join('') : '<p style="color: #94a3b8; font-size: 0.85rem;">No patterns fading significantly</p>'}
+            </div>
+          </div>
+        </div>
+      `;
+    }
+    
+    // Top Performers
+    if (topPerformers?.length > 0) {
+      html += `
+        <div class="digest-section">
+          <h3>🏆 Top Performers This Week</h3>
+          <div class="digest-performers-list">
+            ${topPerformers.slice(0, 5).map(p => `
+              <div class="digest-performer-item" data-video-id="${p.videoId}">
+                <span class="digest-performer-rank">#${p.rank}</span>
+                <div class="digest-performer-info">
+                  <div class="digest-performer-title" title="${this.escapeHtml(p.title)}">${this.escapeHtml(p.title)}</div>
+                  <div class="digest-performer-meta">
+                    ${this.escapeHtml(p.channel)} • <span class="digest-performer-views">${this.formatNumber(p.views)} views</span>
+                  </div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+    
+    // Outlier Highlights
+    if (outlierHighlights?.length > 0) {
+      html += `
+        <div class="digest-section">
+          <h3>🚀 Outlier Highlights</h3>
+          <p style="color: #64748b; font-size: 0.85rem; margin-bottom: 12px;">Titles that significantly outperformed their channel's average</p>
+          <div class="digest-outliers-list">
+            ${outlierHighlights.map(o => `
+              <div class="digest-outlier-item" data-video-id="${o.videoId}">
+                <span class="digest-outlier-badge">${o.multiplier.toFixed(1)}x avg</span>
+                <div class="digest-outlier-info">
+                  <div class="digest-outlier-title" title="${this.escapeHtml(o.title)}">${this.escapeHtml(o.title)}</div>
+                  <div class="digest-outlier-channel">${this.escapeHtml(o.channel)}</div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+    
+    // Competitor Summary
+    if (competitorSummary?.totalNewVideos > 0) {
+      html += `
+        <div class="digest-section">
+          <h3>👀 Competitor Activity</h3>
+          <p style="color: #64748b; font-size: 0.85rem; margin-bottom: 12px;">${competitorSummary.totalNewVideos} new videos from ${competitorSummary.channels.length} tracked channel${competitorSummary.channels.length > 1 ? 's' : ''}</p>
+          ${competitorSummary.bestPerformer ? `
+            <div class="digest-performer-item" style="background: linear-gradient(90deg, rgba(234, 179, 8, 0.1), transparent); border-left: 3px solid #eab308;">
+              <span class="digest-performer-rank">👑</span>
+              <div class="digest-performer-info">
+                <div class="digest-performer-title">${this.escapeHtml(competitorSummary.bestPerformer.title)}</div>
+                <div class="digest-performer-meta">
+                  ${this.escapeHtml(competitorSummary.bestPerformer.channel)} • <span class="digest-performer-views">${this.formatNumber(competitorSummary.bestPerformer.views)} views</span>
+                </div>
+              </div>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+    
+    // Recommendations
+    if (recommendations?.length > 0) {
+      html += `
+        <div class="digest-section">
+          <h3>🎯 Recommendations</h3>
+          <div class="digest-recommendations-list">
+            ${recommendations.map(r => `
+              <div class="digest-recommendation-item ${r.priority}">
+                <span class="digest-recommendation-icon">${r.icon}</span>
+                <span class="digest-recommendation-text">${r.text}</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+    
+    return html;
+  }
+  
+  copyDigestSummary(data) {
+    const { summary, risingPatterns, fallingPatterns, insights, recommendations } = data;
+    
+    let text = `📰 MARKET DIGEST - Week of ${summary.weekOf}\n\n`;
+    
+    text += `📊 SUMMARY\n`;
+    text += `• ${summary.trendingAnalyzed} trending videos analyzed\n`;
+    text += `• ${summary.outliersFound} outliers found\n`;
+    text += `• ${summary.risingPatterns} rising patterns, ${summary.fallingPatterns} fading\n\n`;
+    
+    if (insights?.length > 0) {
+      text += `💡 KEY INSIGHTS\n`;
+      insights.forEach(i => {
+        text += `• ${i.text}\n`;
+      });
+      text += `\n`;
+    }
+    
+    if (risingPatterns?.length > 0) {
+      text += `📈 RISING PATTERNS\n`;
+      risingPatterns.forEach(p => {
+        text += `• ${p.label}: +${p.change}%\n`;
+      });
+      text += `\n`;
+    }
+    
+    if (fallingPatterns?.length > 0) {
+      text += `📉 FADING PATTERNS\n`;
+      fallingPatterns.forEach(p => {
+        text += `• ${p.label}: ${p.change}%\n`;
+      });
+      text += `\n`;
+    }
+    
+    if (recommendations?.length > 0) {
+      text += `🎯 RECOMMENDATIONS\n`;
+      recommendations.forEach(r => {
+        text += `• ${r.text}\n`;
+      });
+    }
+    
+    navigator.clipboard.writeText(text).then(() => {
+      this.toast('Digest summary copied!', 'success');
+    }).catch(() => {
+      this.toast('Failed to copy', 'error');
     });
   }
 
@@ -2487,6 +2812,7 @@ ${tips}
       { id: 'tool-weekly-report', name: 'Weekly Progress Report', desc: 'View your weekly title creation summary', icon: '📈', category: 'Quick Tools', action: () => this.showWeeklyReport() },
       { id: 'tool-session-summary', name: 'Session Summary', desc: 'See what you accomplished this session', icon: '📋', category: 'Quick Tools', action: () => this.showSessionSummary() },
       { id: 'tool-cheatsheet', name: 'Title Cheat Sheet', desc: 'Generate a personalized quick-reference card', icon: '📋', category: 'Quick Tools', action: () => this.generateCheatSheet() },
+      { id: 'tool-market-digest', name: 'Market Digest', desc: 'See what\'s happening in YouTube titles this week', icon: '📰', category: 'Quick Tools', action: () => this.showMarketDigest() },
       { id: 'tool-activity-heatmap', name: 'Activity Heatmap', desc: 'View your title-scoring activity over time', icon: '🗓️', category: 'Quick Tools', action: () => { this.switchTab('scorer'); this.showActivityHeatmap(); } },
       { id: 'tool-personal-best', name: 'View Personal Best', desc: 'See your all-time highest title score', icon: '🏆', category: 'Quick Tools', action: () => this.showPersonalBestInfo() },
       { id: 'tool-undo', name: 'Undo Title Edit', desc: 'Revert to previous title version', icon: '↶', category: 'Quick Tools', shortcut: ['⌘', 'Z'], action: () => { this.switchTab('scorer'); this.undoTitleInput(); } },
