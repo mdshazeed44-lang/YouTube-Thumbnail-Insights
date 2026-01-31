@@ -261,6 +261,103 @@
 
       <!-- Analysis Tab -->
       <section id="analysis" class="tab-content">
+        <!-- Topic Research Section -->
+        <div class="topic-research-card">
+          <div class="topic-research-header">
+            <div>
+              <h3>🔍 Topic Title Research</h3>
+              <p class="section-desc">Discover what titles work best for any topic — analyze top-performing videos to find winning patterns</p>
+            </div>
+          </div>
+          
+          <div class="topic-research-input">
+            <input type="text" id="topic-research-query" placeholder="Enter a topic (e.g., 'productivity tips', 'gaming setup', 'cooking recipes')" class="topic-input">
+            <select id="topic-research-order" class="topic-order-select" title="Sort search results">
+              <option value="viewCount">Top Views</option>
+              <option value="relevance">Most Relevant</option>
+              <option value="date">Most Recent</option>
+            </select>
+            <button id="topic-research-btn" class="btn primary">
+              <span class="btn-text">🔬 Research Topic</span>
+              <span class="spinner hidden"></span>
+            </button>
+          </div>
+          
+          <div id="topic-research-empty" class="topic-research-empty">
+            <div class="empty-icon">🎯</div>
+            <p>Enter any topic to see what titles are working right now</p>
+            <div class="topic-suggestions">
+              <span class="suggestion-label">Try:</span>
+              <button class="topic-suggestion" data-topic="iPhone review">iPhone review</button>
+              <button class="topic-suggestion" data-topic="productivity tips">productivity tips</button>
+              <button class="topic-suggestion" data-topic="beginner workout">beginner workout</button>
+              <button class="topic-suggestion" data-topic="budget travel">budget travel</button>
+            </div>
+          </div>
+          
+          <div id="topic-research-loading" class="topic-research-loading hidden">
+            <div class="spinner-large"></div>
+            <p>Analyzing titles for this topic...</p>
+          </div>
+          
+          <div id="topic-research-results" class="topic-research-results hidden">
+            <div class="topic-results-header">
+              <h4>📊 Results for "<span id="topic-results-query">topic</span>"</h4>
+              <span class="topic-results-count"><span id="topic-video-count">0</span> videos analyzed</span>
+            </div>
+            
+            <!-- Quick Stats -->
+            <div class="topic-stats-grid">
+              <div class="topic-stat">
+                <span class="topic-stat-value" id="topic-avg-length">0</span>
+                <span class="topic-stat-label">Avg Title Length</span>
+              </div>
+              <div class="topic-stat">
+                <span class="topic-stat-value" id="topic-emoji-pct">0%</span>
+                <span class="topic-stat-label">Use Emojis</span>
+              </div>
+              <div class="topic-stat">
+                <span class="topic-stat-value" id="topic-number-pct">0%</span>
+                <span class="topic-stat-label">Have Numbers</span>
+              </div>
+              <div class="topic-stat">
+                <span class="topic-stat-value" id="topic-question-pct">0%</span>
+                <span class="topic-stat-label">Questions</span>
+              </div>
+              <div class="topic-stat">
+                <span class="topic-stat-value" id="topic-avg-score">0</span>
+                <span class="topic-stat-label">Avg Score</span>
+              </div>
+            </div>
+            
+            <!-- Winning Patterns -->
+            <div class="topic-patterns-section">
+              <h5>🏆 Winning Patterns for This Topic</h5>
+              <div id="topic-patterns" class="topic-patterns-list"></div>
+            </div>
+            
+            <!-- Common Words -->
+            <div class="topic-words-section">
+              <h5>🔤 Most Used Words</h5>
+              <div id="topic-common-words" class="topic-word-cloud"></div>
+            </div>
+            
+            <!-- Recommendations -->
+            <div class="topic-recommendations-section">
+              <h5>💡 Title Recommendations for This Topic</h5>
+              <div id="topic-recommendations" class="topic-recommendations"></div>
+            </div>
+            
+            <!-- Top Titles -->
+            <div class="topic-titles-section">
+              <h5>📺 Top Titles for "<span id="topic-titles-query">topic</span>"</h5>
+              <div id="topic-titles-list" class="topic-titles-list"></div>
+            </div>
+          </div>
+        </div>
+        
+        <hr class="analysis-divider">
+        
         <div class="analysis-header">
           <p class="analysis-info">Analyzing <span id="analysis-count">0</span> trending titles</p>
           <button id="run-analysis" class="btn primary">Run Analysis</button>

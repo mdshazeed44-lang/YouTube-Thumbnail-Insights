@@ -1268,6 +1268,9 @@ class TitleAnalyzer {
     this.setupHeatmapControls();
     document.getElementById('batch-score').addEventListener('click', () => this.batchScoreTitles());
 
+    // Topic Research
+    this.setupTopicResearch();
+
     // Cross-niche
     document.getElementById('scan-niches').addEventListener('click', () => this.scanNiches());
     document.getElementById('filter-niche').addEventListener('change', () => this.filterScannedTitles());
@@ -2114,6 +2117,217 @@ class TitleAnalyzer {
     }
   }
 
+  // ============================================
+  // TOPIC TITLE RESEARCH
+  // ============================================
+  
+  setupTopicResearch() {
+    const researchBtn = document.getElementById('topic-research-btn');
+    const queryInput = document.getElementById('topic-research-query');
+    
+    if (!researchBtn || !queryInput) return;
+    
+    // Main research button
+    researchBtn.addEventListener('click', () => this.runTopicResearch());
+    
+    // Enter key to search
+    queryInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') {
+        this.runTopicResearch();
+      }
+    });
+    
+    // Suggestion buttons
+    document.querySelectorAll('.topic-suggestion').forEach(btn => {
+      btn.addEventListener('click', () => {
+        queryInput.value = btn.dataset.topic;
+        this.runTopicResearch();
+      });
+    });
+  }
+  
+  async runTopicResearch() {
+    const queryInput = document.getElementById('topic-research-query');
+    const orderSelect = document.getElementById('topic-research-order');
+    const query = queryInput.value.trim();
+    
+    if (!query) {
+      this.toast('Enter a topic to research', 'error');
+      return;
+    }
+    
+    const btn = document.getElementById('topic-research-btn');
+    const emptyState = document.getElementById('topic-research-empty');
+    const loadingState = document.getElementById('topic-research-loading');
+    const resultsState = document.getElementById('topic-research-results');
+    
+    // Show loading
+    btn.disabled = true;
+    btn.querySelector('.btn-text').textContent = 'Researching...';
+    btn.querySelector('.spinner').classList.remove('hidden');
+    emptyState.classList.add('hidden');
+    resultsState.classList.add('hidden');
+    loadingState.classList.remove('hidden');
+    
+    try {
+      const order = orderSelect?.value || 'viewCount';
+      const res = await fetch(`/api/topic-research?q=${encodeURIComponent(query)}&order=${order}&limit=30`);
+      const data = await res.json();
+      
+      if (data.error) {
+        this.toast('Research failed: ' + data.error, 'error');
+        emptyState.classList.remove('hidden');
+        return;
+      }
+      
+      if (!data.videos || data.videos.length === 0) {
+        this.toast('No videos found for this topic', 'error');
+        emptyState.classList.remove('hidden');
+        return;
+      }
+      
+      this.renderTopicResearchResults(data);
+      resultsState.classList.remove('hidden');
+      
+    } catch (e) {
+      console.error('Topic research failed:', e);
+      this.toast('Research failed. Check console.', 'error');
+      emptyState.classList.remove('hidden');
+    } finally {
+      loadingState.classList.add('hidden');
+      btn.disabled = false;
+      btn.querySelector('.btn-text').textContent = '🔬 Research Topic';
+      btn.querySelector('.spinner').classList.add('hidden');
+    }
+  }
+  
+  renderTopicResearchResults(data) {
+    const { query, videos, analysis, totalVideos } = data;
+    
+    // Update header
+    document.getElementById('topic-results-query').textContent = query;
+    document.getElementById('topic-titles-query').textContent = query;
+    document.getElementById('topic-video-count').textContent = totalVideos;
+    
+    if (analysis) {
+      // Stats
+      document.getElementById('topic-avg-length').textContent = analysis.stats.avgLength;
+      document.getElementById('topic-emoji-pct').textContent = analysis.stats.emojiPct + '%';
+      document.getElementById('topic-number-pct').textContent = analysis.stats.numberPct + '%';
+      document.getElementById('topic-question-pct').textContent = analysis.stats.questionPct + '%';
+      
+      // Calculate average score
+      const avgScore = videos.length > 0 
+        ? Math.round(videos.reduce((sum, v) => sum + v.score, 0) / videos.length)
+        : 0;
+      document.getElementById('topic-avg-score').textContent = avgScore;
+      
+      // Winning patterns
+      const patternsContainer = document.getElementById('topic-patterns');
+      if (analysis.winningPatterns.length > 0) {
+        patternsContainer.innerHTML = analysis.winningPatterns.map(p => `
+          <div class="topic-pattern-item">
+            <div class="topic-pattern-name">
+              <span>${p.icon}</span>
+              <span>${p.pattern}</span>
+            </div>
+            <div class="topic-pattern-pct">${p.pct}% of top videos</div>
+            <div class="topic-pattern-tip">${p.tip}</div>
+          </div>
+        `).join('');
+      } else {
+        patternsContainer.innerHTML = '<p class="no-patterns">No dominant patterns found — try different approaches!</p>';
+      }
+      
+      // Common words
+      const wordsContainer = document.getElementById('topic-common-words');
+      if (analysis.commonWords.length > 0) {
+        wordsContainer.innerHTML = analysis.commonWords.map(w => `
+          <span class="topic-word" data-word="${w.word}" title="Used in ${w.pct}% of titles">
+            ${w.word}<span class="word-count">(${w.count})</span>
+          </span>
+        `).join('');
+        
+        // Click to add to scorer
+        wordsContainer.querySelectorAll('.topic-word').forEach(el => {
+          el.addEventListener('click', () => {
+            const word = el.dataset.word;
+            const titleInput = document.getElementById('title-input');
+            if (titleInput.value.trim()) {
+              titleInput.value += ' ' + word;
+            } else {
+              titleInput.value = word;
+            }
+            this.switchToTab('scorer');
+            this.toast(`Added "${word}" to your title`, 'success');
+          });
+        });
+      } else {
+        wordsContainer.innerHTML = '<p class="no-words">No common words found</p>';
+      }
+      
+      // Recommendations
+      const recsContainer = document.getElementById('topic-recommendations');
+      if (analysis.recommendations.length > 0) {
+        recsContainer.innerHTML = analysis.recommendations.map(r => `
+          <div class="topic-recommendation ${r.type}">
+            <span class="topic-recommendation-icon">${r.icon}</span>
+            <span class="topic-recommendation-text">${r.text}</span>
+          </div>
+        `).join('');
+      } else {
+        recsContainer.innerHTML = '<p>No specific recommendations</p>';
+      }
+    }
+    
+    // Top titles list
+    const titlesContainer = document.getElementById('topic-titles-list');
+    titlesContainer.innerHTML = videos.slice(0, 15).map(v => `
+      <div class="topic-title-item" data-id="${v.id}">
+        <img src="${v.thumbnail}" alt="" class="topic-title-thumbnail" loading="lazy">
+        <div class="topic-title-info">
+          <div class="topic-title-text" data-title="${this.escapeHtml(v.title)}">${v.title}</div>
+          <div class="topic-title-meta">
+            <span>${v.channelTitle}</span>
+            <span>${this.formatNumber(v.views)} views</span>
+            <span>${this.formatRelativeDate(v.publishedAt)}</span>
+          </div>
+        </div>
+        <div class="topic-title-actions">
+          <span class="topic-title-score">${v.score}</span>
+          <button class="topic-title-btn use-title-btn" title="Use in Scorer">✨</button>
+          <button class="topic-title-btn save-title-btn" title="Save to Swipe File">⭐</button>
+        </div>
+      </div>
+    `).join('');
+    
+    // Add event listeners for title actions
+    titlesContainer.querySelectorAll('.topic-title-item').forEach(item => {
+      const titleText = item.querySelector('.topic-title-text');
+      const title = titleText.dataset.title;
+      
+      // Click title to use in scorer
+      titleText.addEventListener('click', () => {
+        document.getElementById('title-input').value = title;
+        this.switchToTab('scorer');
+        this.toast('Title loaded into Scorer', 'success');
+      });
+      
+      // Use button
+      item.querySelector('.use-title-btn').addEventListener('click', () => {
+        document.getElementById('title-input').value = title;
+        this.switchToTab('scorer');
+        this.toast('Title loaded into Scorer', 'success');
+      });
+      
+      // Save button
+      item.querySelector('.save-title-btn').addEventListener('click', () => {
+        this.addToSwipeFile(title);
+        this.toast('Saved to Swipe File!', 'success');
+      });
+    });
+  }
+  
   async scoreTitle() {
     const input = document.getElementById('title-input');
     const title = input.value.trim();
@@ -7768,16 +7982,25 @@ Scored with YouTube Title Analyzer`;
     return num.toString();
   }
 
+  formatRelativeDate(dateStr) {
+    if (!dateStr) return '';
+    const date = new Date(dateStr);
+    const now = new Date();
+    const diff = now - date;
+    const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+    
+    if (days === 0) return 'Today';
+    if (days === 1) return 'Yesterday';
+    if (days < 7) return `${days} days ago`;
+    if (days < 30) return `${Math.floor(days / 7)} weeks ago`;
+    if (days < 365) return `${Math.floor(days / 30)} months ago`;
+    return `${Math.floor(days / 365)} years ago`;
+  }
+
   calcEngagement(views, likes) {
     if (!views || views === 0) return '0%';
     const rate = (likes / views) * 100;
     return rate.toFixed(1) + '%';
-  }
-
-  escapeHtml(text) {
-    const div = document.createElement('div');
-    div.textContent = text;
-    return div.innerHTML;
   }
 
   // Heatmap Grid

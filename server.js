@@ -1161,6 +1161,249 @@ app.get('/api/search', async (req, res) => {
 });
 
 // ============================================
+// TOPIC TITLE RESEARCH
+// ============================================
+
+// Research what titles work best for a specific topic
+app.get('/api/topic-research', async (req, res) => {
+  try {
+    if (!YOUTUBE_API_KEY) {
+      return res.status(500).json({ error: 'YouTube API key not configured' });
+    }
+
+    const query = req.query.q;
+    if (!query || query.trim().length === 0) {
+      return res.status(400).json({ error: 'Query parameter q is required' });
+    }
+
+    const maxResults = Math.min(parseInt(req.query.limit) || 30, 50);
+    const order = req.query.order || 'viewCount'; // viewCount, date, relevance
+
+    // Search for videos on this topic
+    const searchUrl = `${YOUTUBE_API_BASE}/search?part=snippet&type=video&q=${encodeURIComponent(query)}&maxResults=${maxResults}&order=${order}&key=${YOUTUBE_API_KEY}`;
+    
+    trackQuota('search.list');
+    const searchResponse = await fetch(searchUrl);
+    const searchData = await searchResponse.json();
+
+    if (searchData.error) {
+      return res.status(400).json({ error: searchData.error.message });
+    }
+
+    if (!searchData.items || searchData.items.length === 0) {
+      return res.json({ 
+        query, 
+        videos: [], 
+        analysis: null,
+        message: 'No videos found for this topic' 
+      });
+    }
+
+    // Get video IDs for detailed stats
+    const videoIds = searchData.items.map(item => item.id.videoId).join(',');
+    const videosUrl = `${YOUTUBE_API_BASE}/videos?part=statistics,snippet&id=${videoIds}&key=${YOUTUBE_API_KEY}`;
+    
+    trackQuota('videos.list');
+    const videosResponse = await fetch(videosUrl);
+    const videosData = await videosResponse.json();
+
+    // Process videos with full stats
+    const videos = videosData.items.map(item => ({
+      id: item.id,
+      title: item.snippet.title,
+      channelTitle: item.snippet.channelTitle,
+      channelId: item.snippet.channelId,
+      publishedAt: item.snippet.publishedAt,
+      thumbnail: item.snippet.thumbnails.medium?.url || item.snippet.thumbnails.default?.url,
+      views: parseInt(item.statistics?.viewCount || 0),
+      likes: parseInt(item.statistics?.likeCount || 0),
+      comments: parseInt(item.statistics?.commentCount || 0)
+    }));
+
+    // Analyze titles
+    const titles = videos.map(v => v.title);
+    const analysis = analyzeTopicTitles(titles, query);
+
+    // Score each video's title
+    const videosWithScores = videos.map(v => ({
+      ...v,
+      score: scoreTitle(v.title).score
+    })).sort((a, b) => b.views - a.views);
+
+    res.json({
+      query,
+      videos: videosWithScores,
+      analysis,
+      totalVideos: videos.length
+    });
+
+  } catch (error) {
+    console.error('Topic research error:', error);
+    res.status(500).json({ error: 'Failed to research topic' });
+  }
+});
+
+// Analyze titles for a specific topic
+function analyzeTopicTitles(titles, topic) {
+  if (!titles || titles.length === 0) {
+    return null;
+  }
+
+  const topicLower = topic.toLowerCase();
+  const topicWords = topicLower.split(/\s+/).filter(w => w.length > 2);
+  
+  // Basic stats
+  const lengths = titles.map(t => t.length);
+  const avgLength = Math.round(lengths.reduce((a, b) => a + b, 0) / lengths.length);
+  const wordCounts = titles.map(t => t.split(/\s+/).length);
+  const avgWords = Math.round(wordCounts.reduce((a, b) => a + b, 0) / wordCounts.length);
+  
+  // Pattern detection
+  let hasEmoji = 0, hasNumber = 0, hasQuestion = 0, hasBrackets = 0;
+  let hasHowTo = 0, hasListicle = 0, hasPowerWord = 0;
+  
+  const powerWords = ['ultimate', 'secret', 'amazing', 'incredible', 'shocking', 'revealed', 'proven', 
+    'best', 'worst', 'top', 'first', 'last', 'only', 'new', 'free', 'easy', 'simple', 
+    'fast', 'quick', 'complete', 'essential', 'powerful', 'insane', 'crazy', 'epic'];
+  
+  // Word frequency (excluding common stopwords and topic words)
+  const stopwords = new Set(['the', 'a', 'an', 'is', 'are', 'was', 'were', 'be', 'been', 'being', 
+    'have', 'has', 'had', 'do', 'does', 'did', 'will', 'would', 'could', 'should', 'may', 'might',
+    'to', 'of', 'in', 'for', 'on', 'with', 'at', 'by', 'from', 'as', 'into', 'through', 'and', 
+    'but', 'or', 'nor', 'so', 'yet', 'both', 'either', 'neither', 'not', 'only', 'own', 'same', 
+    'than', 'too', 'very', 'just', 'can', 'it', 'its', 'this', 'that', 'these', 'those', 'i', 
+    'me', 'my', 'you', 'your', 'he', 'she', 'we', 'they', 'his', 'her', 'our', 'their', 'what',
+    'which', 'who', 'how', 'when', 'where', 'why', 'all', 'each', 'every', 'no', 'any', 'some']);
+  
+  const wordFreq = {};
+  const openingWords = {};
+  const patterns = [];
+  
+  titles.forEach(title => {
+    const lower = title.toLowerCase();
+    const words = lower.replace(/[^\w\s]/g, ' ').split(/\s+/).filter(w => w.length > 2);
+    
+    // Pattern checks
+    if (/[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/gu.test(title)) hasEmoji++;
+    if (/\d+/.test(title)) hasNumber++;
+    if (title.includes('?')) hasQuestion++;
+    if (/[\[\(].+[\]\)]/.test(title)) hasBrackets++;
+    if (/^how\s+to\b/i.test(title)) hasHowTo++;
+    if (/^\d+\s+(ways?|tips?|tricks?|things?|reasons?|steps?|secrets?|hacks?)/i.test(title)) hasListicle++;
+    if (powerWords.some(w => lower.includes(w))) hasPowerWord++;
+    
+    // Track opening word
+    if (words.length > 0) {
+      const opener = words[0];
+      openingWords[opener] = (openingWords[opener] || 0) + 1;
+    }
+    
+    // Word frequency (excluding stopwords and topic words)
+    words.forEach(word => {
+      if (!stopwords.has(word) && !topicWords.includes(word) && word.length > 2) {
+        wordFreq[word] = (wordFreq[word] || 0) + 1;
+      }
+    });
+  });
+  
+  // Calculate percentages
+  const total = titles.length;
+  const emojiPct = Math.round((hasEmoji / total) * 100);
+  const numberPct = Math.round((hasNumber / total) * 100);
+  const questionPct = Math.round((hasQuestion / total) * 100);
+  const bracketsPct = Math.round((hasBrackets / total) * 100);
+  const howToPct = Math.round((hasHowTo / total) * 100);
+  const listiclePct = Math.round((hasListicle / total) * 100);
+  const powerWordPct = Math.round((hasPowerWord / total) * 100);
+  
+  // Find winning patterns
+  const winningPatterns = [];
+  if (howToPct >= 15) winningPatterns.push({ pattern: 'How-To Format', pct: howToPct, icon: '📖', tip: `"How to ${topic}" works well - ${howToPct}% of top videos use this` });
+  if (listiclePct >= 15) winningPatterns.push({ pattern: 'Listicle Format', pct: listiclePct, icon: '📝', tip: `"X Tips/Ways" format is popular - ${listiclePct}% use numbered lists` });
+  if (questionPct >= 20) winningPatterns.push({ pattern: 'Question Format', pct: questionPct, icon: '❓', tip: `Questions drive curiosity - ${questionPct}% ask a question` });
+  if (numberPct >= 30) winningPatterns.push({ pattern: 'Numbers in Title', pct: numberPct, icon: '🔢', tip: `Specific numbers add credibility - ${numberPct}% include numbers` });
+  if (emojiPct >= 20) winningPatterns.push({ pattern: 'Emoji Usage', pct: emojiPct, icon: '😊', tip: `Emojis grab attention - ${emojiPct}% use them for this topic` });
+  if (bracketsPct >= 15) winningPatterns.push({ pattern: 'Brackets/Tags', pct: bracketsPct, icon: '🏷️', tip: `[Brackets] add context - ${bracketsPct}% use them` });
+  if (powerWordPct >= 40) winningPatterns.push({ pattern: 'Power Words', pct: powerWordPct, icon: '💪', tip: `Strong adjectives work - ${powerWordPct}% use power words` });
+  
+  // Sort patterns by effectiveness
+  winningPatterns.sort((a, b) => b.pct - a.pct);
+  
+  // Get top common words (not stopwords, not topic words)
+  const commonWords = Object.entries(wordFreq)
+    .filter(([word, count]) => count >= 2)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 15)
+    .map(([word, count]) => ({ word, count, pct: Math.round((count / total) * 100) }));
+  
+  // Top opening words
+  const topOpeners = Object.entries(openingWords)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 5)
+    .map(([word, count]) => ({ word, count, pct: Math.round((count / total) * 100) }));
+  
+  // Generate recommendations
+  const recommendations = [];
+  
+  if (howToPct >= 20) {
+    recommendations.push({ icon: '✅', text: `Use "How to" format - it's proven for ${topic}`, type: 'positive' });
+  } else if (howToPct < 10 && !winningPatterns.find(p => p.pattern.includes('Listicle'))) {
+    recommendations.push({ icon: '💡', text: `Consider "How to" format - tutorial content performs well`, type: 'suggestion' });
+  }
+  
+  if (avgLength >= 40 && avgLength <= 60) {
+    recommendations.push({ icon: '📏', text: `Aim for ${avgLength-5} to ${avgLength+5} characters - that's the sweet spot for ${topic}`, type: 'positive' });
+  } else if (avgLength < 40) {
+    recommendations.push({ icon: '📏', text: `Keep titles concise (around ${avgLength} chars work best for this topic)`, type: 'suggestion' });
+  }
+  
+  if (numberPct >= 40) {
+    recommendations.push({ icon: '🔢', text: `Include specific numbers - ${numberPct}% of top titles use them`, type: 'positive' });
+  }
+  
+  if (powerWordPct >= 40) {
+    const samplePowerWords = powerWords.filter(w => 
+      titles.some(t => t.toLowerCase().includes(w))
+    ).slice(0, 3);
+    if (samplePowerWords.length > 0) {
+      recommendations.push({ icon: '💪', text: `Use power words like: ${samplePowerWords.join(', ')}`, type: 'suggestion' });
+    }
+  }
+  
+  if (commonWords.length > 0) {
+    const topWords = commonWords.slice(0, 3).map(w => w.word);
+    recommendations.push({ icon: '🔤', text: `Consider including: ${topWords.join(', ')} - commonly used in top titles`, type: 'suggestion' });
+  }
+  
+  if (questionPct >= 25) {
+    recommendations.push({ icon: '❓', text: `Questions work well for ${topic} - consider framing as a question`, type: 'suggestion' });
+  }
+  
+  // If no strong patterns found, give general advice
+  if (winningPatterns.length === 0) {
+    recommendations.push({ icon: '💡', text: `No dominant pattern - experiment with different formats`, type: 'neutral' });
+  }
+  
+  return {
+    stats: {
+      avgLength,
+      avgWords,
+      emojiPct,
+      numberPct,
+      questionPct,
+      bracketsPct,
+      howToPct,
+      listiclePct,
+      powerWordPct
+    },
+    winningPatterns,
+    commonWords,
+    topOpeners,
+    recommendations
+  };
+}
+
+// ============================================
 // CROSS-NICHE TITLE MINING
 // ============================================
 
