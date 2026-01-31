@@ -1,5 +1,22 @@
 # YouTube Title Analyzer - Backlog
 
+## ✅ Title of the Day (COMPLETED 2026-01-31)
+- ✅ Daily featured title banner on Trending tab
+- ✅ Intelligent selection algorithm prioritizing educational value (optimal length, pattern usage, engagement rate, power words, front-loading)
+- ✅ Date-seeded selection for consistent "title of the day" across sessions
+- ✅ "Why This Works" breakdown with up to 4 educational reasons
+- ✅ Bold highlights for key concepts (optimal length, specific numbers, question hook, power words, etc.)
+- ✅ Pattern badges showing techniques used (Numbers, Question, Power Words, How-To, Brackets, Emoji, CAPS, Structure, Timely)
+- ✅ Channel name and view count display
+- ✅ Quick actions: Score It, Save to Swipe File, Copy, Watch on YouTube
+- ✅ Dismissible per day (resets automatically next day)
+- ✅ Animated golden banner with sparkle effect on icon
+- ✅ Educational tip footer
+- ✅ Command Palette integration (⌘K → "Title of the Day")
+- ✅ Dark/light mode support
+- ✅ Mobile responsive design
+- Priority: MEDIUM — **DONE** — Helps users develop pattern recognition instincts by studying one great title daily
+
 ## ✅ My Published Titles Tracker (COMPLETED 2026-01-31)
 - ✅ Collapsible "My Published Titles" panel in Scorer tab
 - ✅ Mark current scored title as "Published" with optional video URL

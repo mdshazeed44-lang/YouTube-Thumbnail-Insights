@@ -469,6 +469,7 @@ class TitleAnalyzer {
       { id: 'history-search', name: 'Search Score History', desc: 'Focus the history search box', icon: '🔍', category: 'Quick Tools', action: () => { this.switchTab('scorer'); document.getElementById('history-search')?.focus(); this.scrollToSection('history'); } },
       { id: 'tool-deja-vu', name: 'Check Déjà Vu', desc: 'Manually check if current title is similar to history', icon: '🔮', category: 'Quick Tools', action: () => { this.switchTab('scorer'); const input = document.getElementById('title-input'); if (input?.value) { this.dejaVuDismissed = null; this.performDejaVuCheck(input.value); this.toast('Déjà Vu check complete', 'info'); } else { this.toast('Enter a title first', 'error'); } } },
       { id: 'tool-starter', name: 'Title Inspiration', desc: 'Show inspiration panel with trending patterns and your best titles', icon: '💡', category: 'Quick Tools', action: () => { this.switchTab('scorer'); this.showStarterPanel(); document.getElementById('title-input')?.focus(); } },
+      { id: 'tool-totd', name: 'Title of the Day', desc: 'View today\'s featured title with educational breakdown', icon: '🌟', category: 'Quick Tools', action: () => { this.switchTab('trending'); localStorage.removeItem('yta_totd_dismissed'); this.updateTitleOfDay(); document.getElementById('title-of-day')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); } },
     ];
     
     // Setup event listeners
@@ -2024,6 +2025,9 @@ class TitleAnalyzer {
       // Update starter panel with fresh trending data
       this.populateStarterPanel();
       
+      // Update Title of the Day
+      this.updateTitleOfDay();
+      
       document.getElementById('last-updated').textContent = 
         new Date().toLocaleTimeString();
       
@@ -2795,6 +2799,278 @@ class TitleAnalyzer {
     this.updatePatternTrends();
     this.updatePatternForecast();
     this.updatePatternCombos();
+  }
+
+  // ============================================
+  // TITLE OF THE DAY
+  // ============================================
+  
+  updateTitleOfDay() {
+    const container = document.getElementById('title-of-day');
+    if (!container) return;
+    
+    // Check if dismissed today
+    const today = new Date().toDateString();
+    const dismissed = localStorage.getItem('yta_totd_dismissed');
+    if (dismissed === today) {
+      container.classList.add('hidden');
+      return;
+    }
+    
+    if (this.videos.length < 10) {
+      container.classList.add('hidden');
+      return;
+    }
+    
+    // Select the "Title of the Day" - an educational, well-crafted title
+    const selectedVideo = this.selectTitleOfDay();
+    if (!selectedVideo) {
+      container.classList.add('hidden');
+      return;
+    }
+    
+    // Store for actions
+    this.titleOfDayVideo = selectedVideo;
+    
+    // Populate the UI
+    document.getElementById('totd-title').textContent = selectedVideo.title;
+    document.getElementById('totd-channel').textContent = selectedVideo.channelTitle || 'Unknown Channel';
+    document.getElementById('totd-views').textContent = this.formatNumber(selectedVideo.viewCount) + ' views';
+    
+    // Generate educational breakdown
+    const analysis = this.analyzeTitleOfDay(selectedVideo.title);
+    
+    const reasonsEl = document.getElementById('totd-reasons');
+    reasonsEl.innerHTML = analysis.reasons.map(r => `<li>${r}</li>`).join('');
+    
+    const patternsEl = document.getElementById('totd-patterns');
+    if (analysis.patterns.length > 0) {
+      patternsEl.innerHTML = analysis.patterns
+        .map(p => `<span class="totd-pattern-badge">${p}</span>`)
+        .join('');
+    } else {
+      patternsEl.textContent = 'Clean & simple';
+    }
+    
+    // Wire up action buttons (only once)
+    if (!this.totdButtonsBound) {
+      this.totdButtonsBound = true;
+      
+      document.getElementById('dismiss-totd')?.addEventListener('click', () => {
+        localStorage.setItem('yta_totd_dismissed', new Date().toDateString());
+        container.classList.add('hidden');
+        this.toast('Title of the Day dismissed', 'info');
+      });
+      
+      document.getElementById('totd-score')?.addEventListener('click', () => {
+        if (this.titleOfDayVideo) {
+          this.switchTab('scorer');
+          const input = document.getElementById('title-input');
+          if (input) {
+            input.value = this.titleOfDayVideo.title;
+            input.dispatchEvent(new Event('input'));
+            this.scoreTitle();
+            this.toast('Analyzing Title of the Day', 'success');
+          }
+        }
+      });
+      
+      document.getElementById('totd-save')?.addEventListener('click', () => {
+        if (this.titleOfDayVideo) {
+          this.addToSwipeFile(this.titleOfDayVideo.title, 'Title of the Day');
+          this.toast('Saved to Swipe File', 'success');
+        }
+      });
+      
+      document.getElementById('totd-copy')?.addEventListener('click', () => {
+        if (this.titleOfDayVideo) {
+          navigator.clipboard.writeText(this.titleOfDayVideo.title).then(() => {
+            this.toast('Title copied!', 'success');
+          });
+        }
+      });
+      
+      document.getElementById('totd-watch')?.addEventListener('click', () => {
+        if (this.titleOfDayVideo) {
+          window.open(`https://www.youtube.com/watch?v=${this.titleOfDayVideo.id}`, '_blank');
+        }
+      });
+    }
+    
+    container.classList.remove('hidden');
+  }
+  
+  selectTitleOfDay() {
+    // Score each video for "educational value" as Title of the Day
+    // We want titles that demonstrate multiple good practices
+    const scored = this.videos.map(video => {
+      let score = 0;
+      const title = video.title;
+      
+      // Length in optimal range (40-60 chars)
+      if (title.length >= 40 && title.length <= 60) score += 3;
+      else if (title.length >= 35 && title.length <= 70) score += 1;
+      
+      // Has a number (specificity)
+      if (/\d/.test(title)) score += 2;
+      
+      // Question format (curiosity)
+      if (title.includes('?')) score += 2;
+      
+      // Power words
+      const powerWords = /\b(secret|amazing|incredible|ultimate|complete|perfect|essential|powerful|proven|best|worst|must|never|always|finally|shocking|insane|crazy|epic|genius|brilliant)\b/i;
+      if (powerWords.test(title)) score += 2;
+      
+      // How-To format (educational)
+      if (/\bhow\s+to\b/i.test(title)) score += 2;
+      
+      // Uses brackets/parentheses (clarity)
+      if (/[\[\(]/.test(title)) score += 1;
+      
+      // Strategic emoji (1-2 only)
+      const emojiRegex = /[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/gu;
+      const emojis = title.match(emojiRegex) || [];
+      if (emojis.length === 1 || emojis.length === 2) score += 1;
+      
+      // Caps for emphasis (but not all caps)
+      const capsWords = title.match(/\b[A-Z]{2,}\b/g) || [];
+      if (capsWords.length === 1) score += 1;
+      if (capsWords.length > 3) score -= 2; // Too clickbaity
+      
+      // Engagement rate bonus
+      if (video.viewCount > 0 && video.likeCount > 0) {
+        const engagement = video.likeCount / video.viewCount;
+        if (engagement > 0.04) score += 2; // 4%+ engagement is excellent
+        else if (engagement > 0.02) score += 1;
+      }
+      
+      // Views bonus (not too small, not relying only on channel size)
+      if (video.viewCount > 100000) score += 1;
+      if (video.viewCount > 1000000) score += 1;
+      
+      // Front-loaded keyword check (first 30 chars should have substance)
+      const first30 = title.slice(0, 30).toLowerCase();
+      if (/\d|how|why|what|top|best|I|you/.test(first30)) score += 1;
+      
+      return { video, score };
+    });
+    
+    // Sort by score and pick from top 5 (add some variety)
+    scored.sort((a, b) => b.score - a.score);
+    const topCandidates = scored.slice(0, 5);
+    
+    // Use date-based seed for consistent "title of the day"
+    const today = new Date().toDateString();
+    const seed = this.hashString(today);
+    const index = seed % topCandidates.length;
+    
+    return topCandidates[index]?.video;
+  }
+  
+  hashString(str) {
+    let hash = 0;
+    for (let i = 0; i < str.length; i++) {
+      const char = str.charCodeAt(i);
+      hash = ((hash << 5) - hash) + char;
+      hash = hash & hash; // Convert to 32bit integer
+    }
+    return Math.abs(hash);
+  }
+  
+  analyzeTitleOfDay(title) {
+    const reasons = [];
+    const patterns = [];
+    
+    // Length analysis
+    if (title.length >= 40 && title.length <= 60) {
+      reasons.push(`<strong>Optimal length</strong> (${title.length} chars) — fits well in search results without truncation`);
+    } else if (title.length < 40) {
+      reasons.push(`<strong>Concise</strong> (${title.length} chars) — short titles can work if punchy enough`);
+    }
+    
+    // Number analysis
+    const numbers = title.match(/\d+/g);
+    if (numbers) {
+      reasons.push(`<strong>Specific numbers</strong> (${numbers.join(', ')}) — creates credibility and sets expectations`);
+      patterns.push('Numbers');
+    }
+    
+    // Question analysis
+    if (title.includes('?')) {
+      reasons.push(`<strong>Question hook</strong> — activates curiosity and makes viewers want to know the answer`);
+      patterns.push('Question');
+    }
+    
+    // Power words
+    const powerMatches = title.match(/\b(secret|amazing|incredible|ultimate|complete|perfect|essential|powerful|proven|best|worst|must|never|always|finally|shocking|insane|crazy|epic|genius|brilliant)\b/gi);
+    if (powerMatches) {
+      reasons.push(`<strong>Power word${powerMatches.length > 1 ? 's' : ''}</strong> ("${powerMatches.slice(0, 2).join('", "')}") — triggers emotional response`);
+      patterns.push('Power Words');
+    }
+    
+    // How-To
+    if (/\bhow\s+to\b/i.test(title)) {
+      reasons.push(`<strong>How-To format</strong> — signals clear value and educational content`);
+      patterns.push('How-To');
+    }
+    
+    // Listicle
+    if (/^\d+\s+|top\s+\d+/i.test(title)) {
+      reasons.push(`<strong>Listicle format</strong> — numbers at start grab attention and set scope`);
+      patterns.push('Listicle');
+    }
+    
+    // Brackets
+    if (/\[([^\]]+)\]/.test(title)) {
+      const bracket = title.match(/\[([^\]]+)\]/)[1];
+      reasons.push(`<strong>Bracket tag</strong> [${bracket}] — adds context without cluttering the hook`);
+      patterns.push('Brackets');
+    } else if (/\(([^)]+)\)/.test(title)) {
+      const paren = title.match(/\(([^)]+)\)/)[1];
+      reasons.push(`<strong>Parenthetical</strong> (${paren}) — adds specificity as secondary info`);
+      patterns.push('Parentheses');
+    }
+    
+    // Emoji
+    const emojiRegex = /[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/gu;
+    const emojis = title.match(emojiRegex) || [];
+    if (emojis.length === 1 || emojis.length === 2) {
+      reasons.push(`<strong>Strategic emoji</strong> (${emojis.join('')}) — adds visual interest without looking spammy`);
+      patterns.push('Emoji');
+    }
+    
+    // CAPS
+    const capsWords = title.match(/\b[A-Z]{2,}\b/g) || [];
+    if (capsWords.length === 1) {
+      reasons.push(`<strong>Emphasis caps</strong> (${capsWords[0]}) — draws eye to key word`);
+      patterns.push('CAPS');
+    }
+    
+    // Front-loading
+    const firstWord = title.split(/\s+/)[0].toLowerCase();
+    if (['how', 'why', 'what', 'top', 'best', 'i', 'my', 'the'].includes(firstWord) || /^\d/.test(firstWord)) {
+      reasons.push(`<strong>Strong opener</strong> — "${title.split(' ').slice(0, 3).join(' ')}" hooks immediately`);
+    }
+    
+    // Colon/pipe structure
+    if (/[:|]/.test(title)) {
+      reasons.push(`<strong>Structured format</strong> — colon/pipe separates hook from detail`);
+      patterns.push('Structure');
+    }
+    
+    // Urgency/FOMO
+    if (/\b(now|today|2024|2025|new|just|breaking|finally)\b/i.test(title)) {
+      reasons.push(`<strong>Timeliness signal</strong> — creates urgency or relevance`);
+      patterns.push('Timely');
+    }
+    
+    // If no specific reasons, add generic analysis
+    if (reasons.length === 0) {
+      reasons.push(`<strong>Clean simplicity</strong> — sometimes less is more`);
+      reasons.push(`<strong>Clear value proposition</strong> — viewer knows what they'll get`);
+    }
+    
+    return { reasons: reasons.slice(0, 4), patterns: patterns.slice(0, 4) };
   }
 
   // ============================================

@@ -28386,3 +28386,231 @@ select:focus {
     justify-content: center;
   }
 }
+
+/* ========================================
+   Title of the Day
+   ======================================== */
+
+.title-of-day {
+  background: linear-gradient(135deg, rgba(251, 191, 36, 0.15), rgba(245, 158, 11, 0.1));
+  border: 2px solid rgba(251, 191, 36, 0.4);
+  border-radius: 16px;
+  padding: 1.25rem;
+  margin-bottom: 1.5rem;
+  position: relative;
+  overflow: hidden;
+}
+
+.title-of-day::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #fbbf24, #f59e0b, #d97706);
+}
+
+.totd-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+.totd-badge {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.totd-icon {
+  font-size: 1.5rem;
+  animation: totd-sparkle 2s ease-in-out infinite;
+}
+
+@keyframes totd-sparkle {
+  0%, 100% { transform: scale(1) rotate(0deg); }
+  25% { transform: scale(1.1) rotate(-5deg); }
+  50% { transform: scale(1) rotate(0deg); }
+  75% { transform: scale(1.1) rotate(5deg); }
+}
+
+.totd-label {
+  font-weight: 700;
+  font-size: 0.9rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #d97706;
+}
+
+.totd-dismiss {
+  background: transparent;
+  border: none;
+  color: var(--text-tertiary);
+  cursor: pointer;
+  padding: 0.25rem;
+  border-radius: 4px;
+  font-size: 1rem;
+  transition: all 0.2s;
+}
+
+.totd-dismiss:hover {
+  background: rgba(0, 0, 0, 0.1);
+  color: var(--text-secondary);
+}
+
+.totd-content {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.totd-title-section {
+  background: var(--bg-secondary);
+  border-radius: 12px;
+  padding: 1rem;
+}
+
+.totd-title {
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin: 0 0 0.5rem 0;
+  line-height: 1.4;
+}
+
+.totd-meta {
+  display: flex;
+  gap: 1rem;
+  font-size: 0.85rem;
+  color: var(--text-tertiary);
+}
+
+.totd-channel {
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.totd-views {
+  color: #10b981;
+  font-weight: 500;
+}
+
+.totd-analysis {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 1rem;
+  align-items: start;
+}
+
+.totd-why h4 {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #d97706;
+  margin: 0 0 0.5rem 0;
+}
+
+.totd-reasons {
+  margin: 0;
+  padding-left: 1.25rem;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.totd-reasons li {
+  line-height: 1.4;
+}
+
+.totd-patterns {
+  text-align: right;
+}
+
+.totd-patterns-label {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--text-tertiary);
+  margin-bottom: 0.4rem;
+}
+
+.totd-pattern-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  justify-content: flex-end;
+}
+
+.totd-pattern-badge {
+  background: rgba(251, 191, 36, 0.2);
+  color: #d97706;
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.totd-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.totd-actions .btn-small {
+  padding: 0.4rem 0.75rem;
+  font-size: 0.8rem;
+}
+
+.totd-footer {
+  border-top: 1px solid rgba(251, 191, 36, 0.2);
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+}
+
+.totd-tip {
+  font-size: 0.8rem;
+  color: var(--text-tertiary);
+  font-style: italic;
+}
+
+/* Light mode */
+[data-theme="light"] .title-of-day {
+  background: linear-gradient(135deg, rgba(251, 191, 36, 0.12), rgba(245, 158, 11, 0.08));
+  border-color: rgba(245, 158, 11, 0.35);
+}
+
+[data-theme="light"] .totd-title-section {
+  background: #fffbeb;
+}
+
+[data-theme="light"] .totd-pattern-badge {
+  background: rgba(245, 158, 11, 0.15);
+  color: #b45309;
+}
+
+/* Mobile responsive */
+@media (max-width: 768px) {
+  .totd-analysis {
+    grid-template-columns: 1fr;
+  }
+  
+  .totd-patterns {
+    text-align: left;
+  }
+  
+  .totd-pattern-badges {
+    justify-content: flex-start;
+  }
+  
+  .totd-actions {
+    justify-content: stretch;
+  }
+  
+  .totd-actions .btn-small {
+    flex: 1;
+    justify-content: center;
+  }
+}
