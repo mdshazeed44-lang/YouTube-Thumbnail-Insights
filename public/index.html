@@ -1459,6 +1459,89 @@
         
         <hr class="analysis-divider">
         
+        <!-- Category Pattern Comparison -->
+        <div class="category-comparison-card">
+          <div class="category-comp-header">
+            <div>
+              <h3>📊 Category Pattern Comparison</h3>
+              <p class="section-desc">Compare title patterns across YouTube categories — see how Gaming differs from Education, Tech, and more</p>
+            </div>
+          </div>
+          
+          <div class="category-comp-controls">
+            <div class="category-selector">
+              <label>Compare categories:</label>
+              <div class="category-checkboxes" id="category-comp-checkboxes">
+                <label><input type="checkbox" value="20" checked> 🎮 Gaming</label>
+                <label><input type="checkbox" value="27" checked> 📚 Education</label>
+                <label><input type="checkbox" value="28" checked> 🔬 Science & Tech</label>
+                <label><input type="checkbox" value="24"> 🎭 Entertainment</label>
+                <label><input type="checkbox" value="10"> 🎵 Music</label>
+                <label><input type="checkbox" value="22"> 👤 People & Blogs</label>
+                <label><input type="checkbox" value="17"> ⚽ Sports</label>
+                <label><input type="checkbox" value="26"> 💅 Howto & Style</label>
+                <label><input type="checkbox" value="23"> 😂 Comedy</label>
+                <label><input type="checkbox" value="25"> 📰 News & Politics</label>
+                <label><input type="checkbox" value="1"> 🎬 Film & Animation</label>
+                <label><input type="checkbox" value="19"> ✈️ Travel & Events</label>
+              </div>
+            </div>
+            <button id="compare-categories-btn" class="btn primary category-compare-btn">
+              <span class="btn-text">📊 Compare Categories</span>
+              <span class="spinner hidden"></span>
+            </button>
+          </div>
+          
+          <div id="category-comp-empty" class="category-comp-empty">
+            <div class="empty-icon">📁</div>
+            <p>Select categories and compare to discover cross-niche patterns you can borrow</p>
+            <div class="category-use-cases">
+              <span class="use-case">🔄 Cross-pollinate ideas</span>
+              <span class="use-case">🎯 Niche-specific strategies</span>
+              <span class="use-case">📈 Find what works where</span>
+            </div>
+          </div>
+          
+          <div id="category-comp-loading" class="category-comp-loading hidden">
+            <div class="spinner-large"></div>
+            <p>Fetching trending data from multiple categories...</p>
+          </div>
+          
+          <div id="category-comp-results" class="category-comp-results hidden">
+            <!-- Key Insights -->
+            <div class="category-insights-section">
+              <h4>💡 Key Category Differences</h4>
+              <div id="category-comp-insights" class="category-insights-list"></div>
+            </div>
+            
+            <!-- Recommendations -->
+            <div class="category-recommendations-section" id="category-recommendations-section">
+              <h4>🎯 Strategic Recommendations</h4>
+              <div id="category-recommendations" class="category-recommendations"></div>
+            </div>
+            
+            <!-- Pattern Comparison Chart -->
+            <div class="category-chart-section">
+              <h4>📊 Pattern Comparison by Category</h4>
+              <div id="category-comp-chart" class="category-comp-chart"></div>
+            </div>
+            
+            <!-- Category Profiles -->
+            <div class="category-profiles-section">
+              <h4>📁 Category Profiles</h4>
+              <div id="category-profiles" class="category-profiles-grid"></div>
+            </div>
+            
+            <!-- Unique Category Traits -->
+            <div class="category-traits-section">
+              <h4>⭐ Unique Category Characteristics</h4>
+              <div id="category-traits" class="category-traits-list"></div>
+            </div>
+          </div>
+        </div>
+        
+        <hr class="analysis-divider">
+        
         <div class="analysis-header">
           <p class="analysis-info">Analyzing <span id="analysis-count">0</span> trending titles</p>
           <button id="run-analysis" class="btn primary">Run Analysis</button>

@@ -28467,6 +28467,465 @@ select:focus {
   }
 }
 
+/* ============================================
+   CATEGORY PATTERN COMPARISON
+   ============================================ */
+.category-comparison-card {
+  background: var(--card-bg);
+  border-radius: 12px;
+  padding: 1.5rem;
+  margin-bottom: 1.5rem;
+  border: 1px solid var(--border);
+}
+
+.category-comp-header {
+  margin-bottom: 1rem;
+}
+
+.category-comp-header h3 {
+  font-size: 1.2rem;
+  margin: 0 0 0.25rem;
+  background: linear-gradient(135deg, #10b981, #059669);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.category-comp-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: flex-end;
+  margin-bottom: 1rem;
+}
+
+.category-selector {
+  flex: 1;
+  min-width: 300px;
+}
+
+.category-selector > label {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  margin-bottom: 0.5rem;
+}
+
+.category-checkboxes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.category-checkboxes label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.35rem 0.6rem;
+  background: var(--bg-secondary);
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.8rem;
+  transition: all 0.2s;
+  border: 1px solid transparent;
+}
+
+.category-checkboxes label:has(input:checked) {
+  background: rgba(16, 185, 129, 0.15);
+  border-color: #10b981;
+}
+
+.category-checkboxes input[type="checkbox"] {
+  margin: 0;
+  cursor: pointer;
+}
+
+.category-compare-btn {
+  background: linear-gradient(135deg, #10b981, #059669) !important;
+}
+
+.category-compare-btn:hover {
+  background: linear-gradient(135deg, #059669, #047857) !important;
+}
+
+.category-comp-empty {
+  text-align: center;
+  padding: 2rem;
+  color: var(--text-secondary);
+}
+
+.category-comp-empty .empty-icon {
+  font-size: 3rem;
+  margin-bottom: 0.5rem;
+}
+
+.category-use-cases {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.category-use-cases .use-case {
+  padding: 0.4rem 0.8rem;
+  background: var(--bg-secondary);
+  border-radius: 20px;
+  font-size: 0.8rem;
+}
+
+.category-comp-loading {
+  text-align: center;
+  padding: 3rem;
+}
+
+.category-comp-loading p {
+  margin-top: 1rem;
+  color: var(--text-secondary);
+}
+
+.category-comp-results {
+  margin-top: 1.5rem;
+}
+
+/* Category Insights */
+.category-insights-section {
+  margin-bottom: 1.5rem;
+}
+
+.category-insights-section h4 {
+  font-size: 1rem;
+  margin: 0 0 0.75rem;
+}
+
+.category-insights-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.category-insight {
+  padding: 0.75rem 1rem;
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(5, 150, 105, 0.1));
+  border-radius: 8px;
+  border-left: 3px solid #10b981;
+  font-size: 0.9rem;
+}
+
+.category-insight .insight-pattern {
+  font-weight: 600;
+  color: #10b981;
+}
+
+.category-insight .insight-high {
+  color: #10b981;
+  font-weight: 500;
+}
+
+.category-insight .insight-low {
+  color: #f59e0b;
+  font-weight: 500;
+}
+
+/* Category Recommendations */
+.category-recommendations-section {
+  margin-bottom: 1.5rem;
+  padding: 1rem;
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.08), rgba(5, 150, 105, 0.04));
+  border-radius: 10px;
+  border: 1px solid rgba(16, 185, 129, 0.2);
+}
+
+.category-recommendations-section h4 {
+  font-size: 1rem;
+  margin: 0 0 0.75rem;
+  color: #10b981;
+}
+
+.category-recommendations {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.category-recommendation {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  background: var(--card-bg);
+  border-radius: 6px;
+  font-size: 0.85rem;
+}
+
+.category-recommendation .rec-icon {
+  flex-shrink: 0;
+}
+
+/* Category Chart */
+.category-chart-section {
+  margin-bottom: 1.5rem;
+}
+
+.category-chart-section h4 {
+  font-size: 1rem;
+  margin: 0 0 0.75rem;
+}
+
+.category-comp-chart {
+  overflow-x: auto;
+}
+
+.category-chart-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.category-chart-table th,
+.category-chart-table td {
+  padding: 0.6rem 0.8rem;
+  text-align: center;
+  border-bottom: 1px solid var(--border);
+}
+
+.category-chart-table th {
+  background: var(--bg-secondary);
+  font-weight: 600;
+  position: sticky;
+  top: 0;
+  white-space: nowrap;
+}
+
+.category-chart-table th:first-child,
+.category-chart-table td:first-child {
+  text-align: left;
+  font-weight: 500;
+}
+
+.category-chart-table td {
+  position: relative;
+}
+
+.category-value {
+  display: inline-block;
+  padding: 0.25rem 0.5rem;
+  border-radius: 4px;
+  min-width: 45px;
+  font-weight: 500;
+}
+
+.category-value.high {
+  background: rgba(16, 185, 129, 0.2);
+  color: #10b981;
+}
+
+.category-value.medium {
+  background: rgba(245, 158, 11, 0.2);
+  color: #f59e0b;
+}
+
+.category-value.low {
+  background: rgba(107, 114, 128, 0.15);
+  color: var(--text-secondary);
+}
+
+.category-value.highest {
+  background: rgba(16, 185, 129, 0.3);
+  color: #059669;
+  font-weight: 700;
+}
+
+/* Category Profiles */
+.category-profiles-section {
+  margin-bottom: 1.5rem;
+}
+
+.category-profiles-section h4 {
+  font-size: 1rem;
+  margin: 0 0 0.75rem;
+}
+
+.category-profiles-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 1rem;
+}
+
+.category-profile-card {
+  background: var(--bg-secondary);
+  border-radius: 10px;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  transition: border-color 0.2s;
+}
+
+.category-profile-card:hover {
+  border-color: #10b981;
+}
+
+.category-profile-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.category-profile-name {
+  font-weight: 600;
+  font-size: 1rem;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.category-profile-emoji {
+  font-size: 1.2rem;
+}
+
+.category-profile-count {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  background: var(--card-bg);
+  padding: 0.2rem 0.5rem;
+  border-radius: 10px;
+}
+
+.category-profile-patterns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 0.75rem;
+}
+
+.category-pattern-badge {
+  font-size: 0.7rem;
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
+  background: rgba(16, 185, 129, 0.1);
+  color: #10b981;
+}
+
+.category-pattern-badge.highlight {
+  background: #10b981;
+  color: white;
+}
+
+.category-profile-top {
+  margin-top: 0.5rem;
+}
+
+.category-profile-top-label {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  margin-bottom: 0.25rem;
+}
+
+.category-profile-top-title {
+  font-size: 0.8rem;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.category-profile-top-title:hover {
+  color: #10b981;
+}
+
+/* Category Traits */
+.category-traits-section h4 {
+  font-size: 1rem;
+  margin: 0 0 0.75rem;
+}
+
+.category-traits-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.category-trait-card {
+  display: flex;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  background: var(--bg-secondary);
+  border-radius: 8px;
+  align-items: flex-start;
+}
+
+.category-trait-name {
+  font-weight: 600;
+  min-width: 140px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.category-trait-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.category-trait-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem 0.6rem;
+  border-radius: 4px;
+  font-size: 0.8rem;
+}
+
+.category-trait-item.more {
+  background: rgba(16, 185, 129, 0.15);
+  color: #10b981;
+}
+
+.category-trait-item.less {
+  background: rgba(239, 68, 68, 0.15);
+  color: #ef4444;
+}
+
+.category-trait-diff {
+  font-size: 0.7rem;
+  opacity: 0.8;
+}
+
+/* Category comparison mobile responsive */
+@media (max-width: 768px) {
+  .category-comp-controls {
+    flex-direction: column;
+  }
+  
+  .category-selector {
+    min-width: auto;
+    width: 100%;
+  }
+  
+  .category-profiles-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .category-trait-card {
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  
+  .category-trait-name {
+    min-width: auto;
+  }
+  
+  .category-chart-table th,
+  .category-chart-table td {
+    padding: 0.4rem 0.5rem;
+    font-size: 0.75rem;
+  }
+}
+
 /* Smart Emoji Picker */
 .emoji-picker-section {
   margin-top: 1.5rem;

@@ -36786,6 +36786,333 @@ https://github.com/youtube-title-analyzer
 })();
 
 // ============================================
+// CATEGORY PATTERN COMPARISON
+// ============================================
+(function() {
+  'use strict';
+  
+  const patternLabels = {
+    questions: '❓ Questions',
+    numbers: '🔢 Numbers',
+    emojis: '😀 Emojis',
+    howTo: '📚 How-To',
+    listicle: '📋 Listicles',
+    caps: '🔠 ALL CAPS',
+    brackets: '【】 Brackets',
+    colons: ': Colons',
+    stories: '📖 Stories',
+    challenges: '🎯 Challenges',
+    urgency: '⚡ Urgency',
+    secrets: '🔮 Secrets',
+    avgLength: '📏 Avg Length'
+  };
+  
+  let categoryComparisonData = null;
+  
+  async function compareCategories() {
+    const checkboxes = document.querySelectorAll('#category-comp-checkboxes input:checked');
+    const categories = Array.from(checkboxes).map(cb => cb.value);
+    
+    if (categories.length < 2) {
+      showCategoryToast('Please select at least 2 categories to compare', 'warning');
+      return;
+    }
+    
+    if (categories.length > 5) {
+      showCategoryToast('Maximum 5 categories at a time', 'warning');
+      return;
+    }
+    
+    const btn = document.getElementById('compare-categories-btn');
+    const emptyState = document.getElementById('category-comp-empty');
+    const loading = document.getElementById('category-comp-loading');
+    const results = document.getElementById('category-comp-results');
+    
+    // Show loading
+    btn.querySelector('.btn-text').textContent = 'Comparing...';
+    btn.querySelector('.spinner').classList.remove('hidden');
+    btn.disabled = true;
+    emptyState.classList.add('hidden');
+    loading.classList.remove('hidden');
+    results.classList.add('hidden');
+    
+    try {
+      const response = await fetch(`/api/category-comparison?categories=${categories.join(',')}`);
+      const data = await response.json();
+      
+      if (data.error) {
+        throw new Error(data.error);
+      }
+      
+      categoryComparisonData = data;
+      renderCategoryResults(data);
+      results.classList.remove('hidden');
+      
+      // Track achievement
+      if (window.Achievements) {
+        window.Achievements.trackFeature('category-comparison');
+      }
+      
+      showCategoryToast(`Compared ${Object.keys(data.categories).length} categories!`, 'success');
+      
+    } catch (error) {
+      console.error('Category comparison error:', error);
+      showCategoryToast('Failed to compare categories: ' + error.message, 'error');
+      emptyState.classList.remove('hidden');
+    } finally {
+      btn.querySelector('.btn-text').textContent = '📊 Compare Categories';
+      btn.querySelector('.spinner').classList.add('hidden');
+      btn.disabled = false;
+      loading.classList.add('hidden');
+    }
+  }
+  
+  function renderCategoryResults(data) {
+    renderCategoryInsights(data.insights);
+    renderCategoryRecommendations(data.recommendations);
+    renderCategoryChart(data.categories, data.patterns);
+    renderCategoryProfiles(data.categories);
+    renderCategoryTraits(data.uniqueFinds);
+  }
+  
+  function renderCategoryInsights(insights) {
+    const container = document.getElementById('category-comp-insights');
+    
+    if (!insights || insights.length === 0) {
+      container.innerHTML = '<p class="no-data">No significant category differences detected</p>';
+      return;
+    }
+    
+    container.innerHTML = insights.slice(0, 5).map(insight => `
+      <div class="category-insight">
+        <span class="insight-pattern">${patternLabels[insight.pattern] || insight.pattern}</span>: 
+        <span class="insight-high">${insight.highValue}%</span> in ${getCategoryDisplayName(insight.highCategory)} vs 
+        <span class="insight-low">${insight.lowValue}%</span> in ${getCategoryDisplayName(insight.lowCategory)}
+        <span style="color: var(--text-secondary); font-size: 0.8rem;"> (${insight.spread}% spread)</span>
+      </div>
+    `).join('');
+  }
+  
+  function renderCategoryRecommendations(recommendations) {
+    const section = document.getElementById('category-recommendations-section');
+    const container = document.getElementById('category-recommendations');
+    
+    if (!recommendations || recommendations.length === 0) {
+      section.style.display = 'none';
+      return;
+    }
+    
+    section.style.display = 'block';
+    container.innerHTML = recommendations.map(rec => `
+      <div class="category-recommendation">
+        <span class="rec-icon">${rec.icon}</span>
+        <span>${rec.text}</span>
+      </div>
+    `).join('');
+  }
+  
+  function renderCategoryChart(categories, patterns) {
+    const container = document.getElementById('category-comp-chart');
+    const categoryIds = Object.keys(categories);
+    
+    // Filter out avgLength for the chart (different scale)
+    const patternKeys = Object.keys(patterns).filter(p => p !== 'avgLength');
+    
+    // Find max values for each pattern
+    const maxPerPattern = {};
+    for (const pattern of patternKeys) {
+      const values = Object.values(patterns[pattern].categories);
+      maxPerPattern[pattern] = values.length > 0 ? Math.max(...values) : 0;
+    }
+    
+    let html = `
+      <table class="category-chart-table">
+        <thead>
+          <tr>
+            <th>Pattern</th>
+            ${categoryIds.map(id => `<th>${categories[id].emoji} ${categories[id].name.split(' ')[0]}</th>`).join('')}
+          </tr>
+        </thead>
+        <tbody>
+    `;
+    
+    for (const pattern of patternKeys) {
+      html += `<tr>
+        <td>${patternLabels[pattern] || pattern}</td>
+        ${categoryIds.map(id => {
+          const value = patterns[pattern].categories[id] || 0;
+          const isMax = value === maxPerPattern[pattern] && value > 0;
+          const level = value >= 40 ? 'high' : value >= 20 ? 'medium' : 'low';
+          return `<td><span class="category-value ${isMax ? 'highest' : level}">${value}%</span></td>`;
+        }).join('')}
+      </tr>`;
+    }
+    
+    // Add avgLength row
+    if (patterns.avgLength) {
+      const avgLengthMax = Math.max(...Object.values(patterns.avgLength.categories || {}));
+      html += `<tr>
+        <td>${patternLabels.avgLength}</td>
+        ${categoryIds.map(id => {
+          const value = patterns.avgLength.categories[id] || 0;
+          const isMax = value === avgLengthMax;
+          return `<td><span class="category-value ${isMax ? 'highest' : ''}">${value}</span></td>`;
+        }).join('')}
+      </tr>`;
+    }
+    
+    html += '</tbody></table>';
+    container.innerHTML = html;
+  }
+  
+  function renderCategoryProfiles(categories) {
+    const container = document.getElementById('category-profiles');
+    
+    container.innerHTML = Object.entries(categories).map(([id, data]) => {
+      const patterns = data.patterns;
+      // Find top 3 patterns
+      const topPatterns = Object.entries(patterns)
+        .filter(([k]) => k !== 'avgLength')
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 4);
+      
+      const topTitle = data.topTitles?.[0];
+      
+      return `
+        <div class="category-profile-card">
+          <div class="category-profile-header">
+            <span class="category-profile-name">
+              <span class="category-profile-emoji">${data.emoji}</span>
+              ${data.name}
+            </span>
+            <span class="category-profile-count">${data.videoCount} videos</span>
+          </div>
+          <div class="category-profile-patterns">
+            ${topPatterns.map(([p, v], i) => `
+              <span class="category-pattern-badge ${i === 0 ? 'highlight' : ''}">${patternLabels[p]?.split(' ')[1] || p} ${v}%</span>
+            `).join('')}
+          </div>
+          ${topTitle ? `
+            <div class="category-profile-top">
+              <div class="category-profile-top-label">#1 in category:</div>
+              <div class="category-profile-top-title" 
+                   onclick="window.useInScorer && window.useInScorer('${escapeCategoryHtml(topTitle.title)}')"
+                   title="${escapeCategoryHtml(topTitle.title)} — ${formatCategoryViews(topTitle.views)} views">
+                ${escapeCategoryHtml(topTitle.title.length > 50 ? topTitle.title.substring(0, 50) + '...' : topTitle.title)}
+              </div>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }).join('');
+  }
+  
+  function renderCategoryTraits(uniqueFinds) {
+    const container = document.getElementById('category-traits');
+    
+    if (!uniqueFinds || uniqueFinds.length === 0) {
+      container.innerHTML = '<p class="no-data">All categories show similar patterns</p>';
+      return;
+    }
+    
+    container.innerHTML = uniqueFinds.map(find => `
+      <div class="category-trait-card">
+        <span class="category-trait-name">
+          <span>${find.categoryEmoji}</span>
+          ${find.categoryName}
+        </span>
+        <div class="category-trait-items">
+          ${find.traits.map(t => `
+            <span class="category-trait-item ${t.direction}">
+              ${t.label?.split(' ')[1] || t.pattern}
+              <span class="category-trait-diff">${t.direction === 'more' ? '+' : ''}${t.diff}%</span>
+            </span>
+          `).join('')}
+        </div>
+      </div>
+    `).join('');
+  }
+  
+  function getCategoryDisplayName(categoryId) {
+    if (!categoryComparisonData) return categoryId;
+    const cat = categoryComparisonData.categories[categoryId];
+    return cat ? `${cat.emoji} ${cat.name}` : categoryId;
+  }
+  
+  function escapeCategoryHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML.replace(/'/g, "\\'").replace(/"/g, '\\"');
+  }
+  
+  function formatCategoryViews(views) {
+    if (!views) return '0';
+    if (views >= 1000000) return (views / 1000000).toFixed(1) + 'M';
+    if (views >= 1000) return (views / 1000).toFixed(1) + 'K';
+    return views.toString();
+  }
+  
+  function showCategoryToast(message, type = 'info') {
+    if (window.showToast) {
+      window.showToast(message, type);
+    } else {
+      alert(message);
+    }
+  }
+  
+  // Initialize
+  function init() {
+    const btn = document.getElementById('compare-categories-btn');
+    if (btn) {
+      btn.addEventListener('click', compareCategories);
+    }
+    
+    // Add to command palette
+    if (window.commandPaletteCommands) {
+      window.commandPaletteCommands.push({
+        id: 'category-comparison',
+        name: 'Category Pattern Comparison',
+        shortcut: '',
+        category: 'Analysis',
+        action: () => {
+          // Switch to analysis tab
+          document.querySelector('[data-tab="analysis"]')?.click();
+          // Scroll to the section
+          setTimeout(() => {
+            document.querySelector('.category-comparison-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }, 100);
+        }
+      });
+      
+      window.commandPaletteCommands.push({
+        id: 'compare-gaming-vs-education',
+        name: 'Compare Gaming vs Education Patterns',
+        shortcut: '',
+        category: 'Analysis',
+        action: () => {
+          document.querySelector('[data-tab="analysis"]')?.click();
+          setTimeout(() => {
+            // Select Gaming and Education
+            document.querySelectorAll('#category-comp-checkboxes input').forEach(cb => {
+              cb.checked = ['20', '27'].includes(cb.value);
+            });
+            document.getElementById('compare-categories-btn')?.click();
+          }, 100);
+        }
+      });
+    }
+    
+    console.log('📊 Category Pattern Comparison loaded');
+  }
+  
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+
+// ============================================
 // PATTERN RECOGNITION QUIZ
 // ============================================
 (function() {

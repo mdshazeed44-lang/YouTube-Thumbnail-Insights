@@ -1,5 +1,43 @@
 # YouTube Title Analyzer - Backlog
 
+## ✅ Analysis: Category Pattern Comparison 📊 (COMPLETED 2026-01-31)
+**Feature:** Compare title patterns across different YouTube categories (Gaming vs Education vs Tech vs Entertainment)
+
+While Regional Pattern Comparison shows how patterns differ by country, Category Pattern Comparison shows how patterns differ by content type. This helps creators:
+- Understand what works in specific niches
+- Cross-pollinate strategies from other categories
+- Identify which patterns are category-specific vs universal
+
+**Implementation:**
+- ✅ Backend API: GET `/api/category-comparison?categories=20,27,28,24`
+- ✅ Fetches trending for each selected category (max 5 at once)
+- ✅ 15 YouTube categories supported: Gaming, Education, Science & Tech, Entertainment, Music, People & Blogs, Sports, Howto & Style, Comedy, News & Politics, Film & Animation, Travel & Events, Pets & Animals, Autos & Vehicles, Nonprofits
+- ✅ Pattern analysis for 12 patterns: questions, numbers, emojis, how-to, listicles, ALL CAPS, brackets, colons, stories, challenges, urgency, secrets, avg length
+- ✅ Key insights showing biggest category differences with % spreads
+- ✅ Strategic recommendations based on analysis (which patterns to borrow, underutilized patterns)
+- ✅ Visual comparison chart table with highest values highlighted
+- ✅ Category profile cards showing top patterns and #1 trending title per category
+- ✅ Unique category characteristics (what each category does more/less than average)
+- ✅ Click any title to use in Scorer
+- ✅ Checkbox selector for categories with visual selected state (green theme)
+- ✅ Loading state with spinner, empty state with use cases
+- ✅ Caching (15 min) to reduce API calls
+- ✅ Command Palette integration (⌘K → "Category Pattern Comparison", "Compare Gaming vs Education Patterns")
+- ✅ Achievement tracking for feature usage
+- ✅ Green gradient theme (distinct from regional purple theme)
+- ✅ Mobile responsive design
+- ✅ Dark mode support
+
+**Why this matters:**
+- Different categories have very different title conventions (Gaming uses 58% CAPS vs Tech's 18%)
+- Cross-category learning reveals patterns that transfer between niches
+- Helps creators entering new categories understand niche expectations
+- Complements Regional Comparison — together they answer "what works WHERE and for WHAT"
+
+Priority: MEDIUM — **DONE**
+
+---
+
 ## ✅ Trending: Research View Presets 🔬 (COMPLETED 2026-01-31)
 **Feature:** Save complete filter configurations as named presets for quick research workflow switching
 

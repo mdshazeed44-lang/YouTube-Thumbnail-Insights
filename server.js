@@ -10950,6 +10950,222 @@ function patternLabel(pattern) {
   return labels[pattern] || pattern;
 }
 
+// ============================================
+// CATEGORY PATTERN COMPARISON
+// ============================================
+
+// YouTube category metadata
+const categoryMeta = {
+  '1': { name: 'Film & Animation', emoji: '🎬', color: '#e74c3c' },
+  '2': { name: 'Autos & Vehicles', emoji: '🚗', color: '#e67e22' },
+  '10': { name: 'Music', emoji: '🎵', color: '#9b59b6' },
+  '15': { name: 'Pets & Animals', emoji: '🐾', color: '#f39c12' },
+  '17': { name: 'Sports', emoji: '⚽', color: '#27ae60' },
+  '19': { name: 'Travel & Events', emoji: '✈️', color: '#3498db' },
+  '20': { name: 'Gaming', emoji: '🎮', color: '#e74c3c' },
+  '22': { name: 'People & Blogs', emoji: '👤', color: '#1abc9c' },
+  '23': { name: 'Comedy', emoji: '😂', color: '#f1c40f' },
+  '24': { name: 'Entertainment', emoji: '🎭', color: '#e91e63' },
+  '25': { name: 'News & Politics', emoji: '📰', color: '#607d8b' },
+  '26': { name: 'Howto & Style', emoji: '💅', color: '#ff69b4' },
+  '27': { name: 'Education', emoji: '📚', color: '#2196f3' },
+  '28': { name: 'Science & Tech', emoji: '🔬', color: '#00bcd4' },
+  '29': { name: 'Nonprofits & Activism', emoji: '💚', color: '#4caf50' }
+};
+
+app.get('/api/category-comparison', async (req, res) => {
+  try {
+    if (!YOUTUBE_API_KEY) {
+      return res.status(500).json({ error: 'YouTube API key not configured' });
+    }
+
+    const categoriesParam = req.query.categories || '20,27,28,24'; // Default: Gaming, Education, Science & Tech, Entertainment
+    const categories = categoriesParam.split(',').slice(0, 5); // Max 5 categories
+    const region = req.query.region || 'US';
+    
+    const results = {};
+    const errors = [];
+    
+    // Fetch trending from each category (in parallel)
+    await Promise.all(categories.map(async (categoryId) => {
+      try {
+        const cacheKey = `${region}-${categoryId}`;
+        const now = Date.now();
+        
+        // Check cache first
+        if (cache.trending[cacheKey] && (now - cache.trending[cacheKey].timestamp) < CACHE_DURATION) {
+          results[categoryId] = cache.trending[cacheKey].data.videos;
+          return;
+        }
+        
+        const url = `${YOUTUBE_API_BASE}/videos?part=snippet,statistics&chart=mostPopular&regionCode=${region}&videoCategoryId=${categoryId}&maxResults=50&key=${YOUTUBE_API_KEY}`;
+        
+        trackQuota('videos.list');
+        const response = await fetch(url);
+        const data = await response.json();
+        
+        if (data.error) {
+          errors.push({ category: categoryId, error: data.error.message });
+          return;
+        }
+        
+        const videos = (data.items || []).map(item => ({
+          id: item.id,
+          title: item.snippet.title,
+          channelTitle: item.snippet.channelTitle,
+          viewCount: parseInt(item.statistics.viewCount) || 0
+        }));
+        
+        // Cache it
+        cache.trending[cacheKey] = {
+          timestamp: now,
+          data: { videos, region, category: categoryId }
+        };
+        
+        results[categoryId] = videos;
+      } catch (e) {
+        errors.push({ category: categoryId, error: e.message });
+      }
+    }));
+    
+    // Analyze patterns for each category
+    const analysis = {};
+    const allPatterns = {};
+    
+    for (const [categoryId, videos] of Object.entries(results)) {
+      if (!videos || videos.length === 0) continue;
+      
+      const meta = categoryMeta[categoryId] || { name: `Category ${categoryId}`, emoji: '📁', color: '#666' };
+      const patterns = analyzeRegionalPatterns(videos); // Reuse the same pattern analysis
+      
+      analysis[categoryId] = {
+        id: categoryId,
+        name: meta.name,
+        emoji: meta.emoji,
+        color: meta.color,
+        videoCount: videos.length,
+        patterns,
+        topTitles: videos.slice(0, 5).map(v => ({ 
+          title: v.title, 
+          views: v.viewCount,
+          channel: v.channelTitle
+        }))
+      };
+      
+      // Aggregate patterns for comparison
+      for (const [pattern, value] of Object.entries(patterns)) {
+        if (!allPatterns[pattern]) {
+          allPatterns[pattern] = { categories: {}, min: 100, max: 0, avg: 0 };
+        }
+        allPatterns[pattern].categories[categoryId] = value;
+        if (value < allPatterns[pattern].min) allPatterns[pattern].min = value;
+        if (value > allPatterns[pattern].max) allPatterns[pattern].max = value;
+      }
+    }
+    
+    // Calculate averages and find significant differences
+    const insights = [];
+    
+    for (const [pattern, data] of Object.entries(allPatterns)) {
+      const values = Object.values(data.categories);
+      data.avg = values.length > 0 ? values.reduce((a, b) => a + b, 0) / values.length : 0;
+      data.spread = data.max - data.min;
+      
+      // Find outliers (categories significantly different from average)
+      if (data.spread > 15) { // 15% spread is significant
+        const entries = Object.entries(data.categories);
+        const highest = entries.sort((a, b) => b[1] - a[1])[0];
+        const lowest = entries.sort((a, b) => a[1] - b[1])[0];
+        
+        const highMeta = categoryMeta[highest[0]] || { name: highest[0], emoji: '📁' };
+        const lowMeta = categoryMeta[lowest[0]] || { name: lowest[0], emoji: '📁' };
+        
+        insights.push({
+          pattern,
+          type: 'category_difference',
+          message: `${patternLabel(pattern)}: ${highMeta.emoji} ${highMeta.name} leads at ${highest[1]}%, while ${lowMeta.emoji} ${lowMeta.name} uses only ${lowest[1]}%`,
+          highCategory: highest[0],
+          highValue: highest[1],
+          lowCategory: lowest[0],
+          lowValue: lowest[1],
+          spread: data.spread
+        });
+      }
+    }
+    
+    // Sort insights by spread (most significant first)
+    insights.sort((a, b) => b.spread - a.spread);
+    
+    // Find unique category characteristics
+    const uniqueFinds = [];
+    for (const [categoryId, data] of Object.entries(analysis)) {
+      const uniquePatterns = [];
+      for (const [pattern, value] of Object.entries(data.patterns)) {
+        const avg = allPatterns[pattern]?.avg || 0;
+        const diff = value - avg;
+        if (Math.abs(diff) > 10) {
+          uniquePatterns.push({
+            pattern,
+            label: patternLabel(pattern),
+            value,
+            diff: Math.round(diff),
+            direction: diff > 0 ? 'more' : 'less'
+          });
+        }
+      }
+      if (uniquePatterns.length > 0) {
+        const meta = categoryMeta[categoryId] || { name: categoryId, emoji: '📁' };
+        uniqueFinds.push({
+          categoryId,
+          categoryName: meta.name,
+          categoryEmoji: meta.emoji,
+          traits: uniquePatterns.sort((a, b) => Math.abs(b.diff) - Math.abs(a.diff)).slice(0, 3)
+        });
+      }
+    }
+    
+    // Generate strategic recommendations
+    const recommendations = [];
+    if (insights.length > 0) {
+      const topInsight = insights[0];
+      const highMeta = categoryMeta[topInsight.highCategory] || { name: topInsight.highCategory };
+      recommendations.push({
+        icon: '💡',
+        text: `Borrow from ${highMeta.name}: they excel at ${patternLabel(topInsight.pattern).split(' ')[1]} (${topInsight.highValue}% vs ${Math.round(allPatterns[topInsight.pattern].avg)}% avg)`
+      });
+    }
+    
+    // Find underutilized patterns
+    const avgPatterns = Object.entries(allPatterns)
+      .filter(([p]) => p !== 'avgLength')
+      .map(([pattern, data]) => ({ pattern, avg: data.avg }))
+      .sort((a, b) => a.avg - b.avg);
+    
+    if (avgPatterns.length > 0 && avgPatterns[0].avg < 20) {
+      recommendations.push({
+        icon: '🎯',
+        text: `${patternLabel(avgPatterns[0].pattern)} is underused across all categories (${avgPatterns[0].avg}%) — opportunity to stand out!`
+      });
+    }
+    
+    res.json({
+      categories: analysis,
+      patterns: allPatterns,
+      insights: insights.slice(0, 8),
+      uniqueFinds,
+      recommendations,
+      region,
+      availableCategories: categoryMeta,
+      fetchedAt: new Date().toISOString(),
+      errors: errors.length > 0 ? errors : undefined
+    });
+    
+  } catch (error) {
+    console.error('Category comparison error:', error);
+    res.status(500).json({ error: 'Failed to fetch category comparison' });
+  }
+});
+
 // Track a channel
 app.post('/api/channels/track', express.json(), async (req, res) => {
   try {
