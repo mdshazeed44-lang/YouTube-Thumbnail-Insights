@@ -55,6 +55,7 @@ class TitleAnalyzer {
     this.setupCompareStack();
     this.setupActivityMonitor();
     this.setupPollGenerator();
+    this.setupCheatSheetListeners();
     await this.checkApiStatus();
     await this.loadRegions();
     await this.loadCategories();
@@ -545,6 +546,285 @@ class TitleAnalyzer {
     return md;
   }
 
+  // Title Cheat Sheet Generator
+  async generateCheatSheet() {
+    const modal = document.getElementById('cheatsheet-modal');
+    if (!modal) return;
+    
+    modal.classList.remove('hidden');
+    
+    // Set current date
+    const now = new Date();
+    const dateStr = now.toLocaleDateString('en-US', { 
+      weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' 
+    });
+    document.getElementById('cheatsheet-date').textContent = dateStr;
+    document.getElementById('cheatsheet-footer-date').textContent = dateStr;
+    
+    try {
+      // Fetch cheat sheet data from API
+      const scoreHistory = JSON.parse(localStorage.getItem('yta_score_history') || '[]');
+      
+      const res = await fetch('/api/cheat-sheet', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          scoreHistory,
+          trendingData: window.app?.videos || []
+        })
+      });
+      
+      if (!res.ok) throw new Error('Failed to generate cheat sheet');
+      
+      const data = await res.json();
+      this.renderCheatSheet(data);
+      
+      // Track achievement
+      window.achievementTracker?.track('cheatSheetGenerated');
+      
+    } catch (e) {
+      console.error('Cheat sheet error:', e);
+      this.toast('Failed to generate cheat sheet', 'error');
+      modal.classList.add('hidden');
+    }
+  }
+  
+  renderCheatSheet(data) {
+    // Your Best Patterns
+    const yourPatternsEl = document.getElementById('cheatsheet-your-patterns');
+    if (data.yourPatterns.length > 0) {
+      yourPatternsEl.innerHTML = data.yourPatterns.map(p => `
+        <div class="cheatsheet-pattern-item">
+          <span class="pattern-name">${p.icon} ${p.name}</span>
+          <span class="pattern-stat good">${p.avgScore} avg</span>
+        </div>
+      `).join('');
+    } else {
+      yourPatternsEl.innerHTML = `
+        <p style="color: #6b7280; font-size: 0.85rem; font-style: italic;">
+          Score more titles to discover your best patterns!
+        </p>
+      `;
+    }
+    
+    // Hot Right Now
+    const hotNowEl = document.getElementById('cheatsheet-hot-now');
+    if (data.hotNow.length > 0) {
+      hotNowEl.innerHTML = data.hotNow.map(p => `
+        <div class="cheatsheet-pattern-item">
+          <span class="pattern-name">${p.icon} ${p.name}</span>
+          <span class="pattern-stat hot">${p.percentage}%</span>
+        </div>
+      `).join('');
+    } else {
+      hotNowEl.innerHTML = `
+        <p style="color: #6b7280; font-size: 0.85rem; font-style: italic;">
+          Load trending data to see what's hot!
+        </p>
+      `;
+    }
+    
+    // Blind Spots
+    const blindSpotsEl = document.getElementById('cheatsheet-blind-spots');
+    if (data.blindSpots.length > 0) {
+      blindSpotsEl.innerHTML = data.blindSpots.map(p => `
+        <div class="cheatsheet-pattern-item">
+          <span class="pattern-name">${p.icon} ${p.name}</span>
+          <span class="pattern-stat" style="background: #dbeafe; color: #1d4ed8;">Try it!</span>
+        </div>
+      `).join('');
+    } else {
+      blindSpotsEl.innerHTML = `
+        <p style="color: #6b7280; font-size: 0.85rem; font-style: italic;">
+          You're using all the patterns! Great job!
+        </p>
+      `;
+    }
+    
+    // Power Words
+    const powerWordsEl = document.getElementById('cheatsheet-power-words');
+    powerWordsEl.innerHTML = `
+      <div class="power-words-grid">
+        ${data.powerWords.map(w => `<span class="power-word-tag">${w}</span>`).join('')}
+      </div>
+    `;
+    
+    // Quick Templates
+    const templatesEl = document.getElementById('cheatsheet-templates');
+    templatesEl.innerHTML = data.templates.map(t => `
+      <div class="template-item">${t}</div>
+    `).join('');
+    
+    // Quick Tips
+    const tipsEl = document.getElementById('cheatsheet-tips');
+    tipsEl.innerHTML = data.tips.map(t => `
+      <div class="tip-item">
+        <span class="tip-icon">${t.icon}</span>
+        <span>${t.text}</span>
+      </div>
+    `).join('');
+  }
+  
+  copyCheatSheet() {
+    const data = this.getCheatSheetTextData();
+    navigator.clipboard.writeText(data).then(() => {
+      this.toast('Cheat sheet copied to clipboard!', 'success');
+    });
+  }
+  
+  downloadCheatSheetMarkdown() {
+    const data = this.getCheatSheetMarkdown();
+    const blob = new Blob([data], { type: 'text/markdown' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `title-cheat-sheet-${new Date().toISOString().split('T')[0]}.md`;
+    a.click();
+    URL.revokeObjectURL(url);
+    this.toast('Cheat sheet downloaded!', 'success');
+  }
+  
+  async downloadCheatSheetImage() {
+    const element = document.getElementById('cheatsheet-printable');
+    if (!element || typeof html2canvas === 'undefined') {
+      this.toast('Image export not available', 'error');
+      return;
+    }
+    
+    try {
+      this.toast('Generating image...', 'info');
+      const canvas = await html2canvas(element, {
+        backgroundColor: '#ffffff',
+        scale: 2
+      });
+      
+      const url = canvas.toDataURL('image/png');
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `title-cheat-sheet-${new Date().toISOString().split('T')[0]}.png`;
+      a.click();
+      this.toast('Image saved!', 'success');
+    } catch (e) {
+      console.error('Image export error:', e);
+      this.toast('Failed to export image', 'error');
+    }
+  }
+  
+  printCheatSheet() {
+    window.print();
+  }
+  
+  getCheatSheetTextData() {
+    const yourPatterns = document.getElementById('cheatsheet-your-patterns').innerText;
+    const hotNow = document.getElementById('cheatsheet-hot-now').innerText;
+    const blindSpots = document.getElementById('cheatsheet-blind-spots').innerText;
+    const powerWords = document.getElementById('cheatsheet-power-words').innerText;
+    const templates = document.getElementById('cheatsheet-templates').innerText;
+    const tips = document.getElementById('cheatsheet-tips').innerText;
+    
+    return `🎬 YouTube Title Cheat Sheet
+Generated: ${new Date().toLocaleDateString()}
+
+📊 YOUR BEST PATTERNS
+${yourPatterns}
+
+🔥 HOT RIGHT NOW
+${hotNow}
+
+🎯 PATTERNS TO TRY
+${blindSpots}
+
+💪 POWER WORDS
+${powerWords}
+
+📝 QUICK TEMPLATES
+${templates}
+
+💡 QUICK TIPS
+${tips}
+
+---
+Generated by YouTube Title Analyzer`;
+  }
+  
+  getCheatSheetMarkdown() {
+    const yourPatterns = document.getElementById('cheatsheet-your-patterns').innerText;
+    const hotNow = document.getElementById('cheatsheet-hot-now').innerText;
+    const blindSpots = document.getElementById('cheatsheet-blind-spots').innerText;
+    const powerWords = document.getElementById('cheatsheet-power-words').innerText;
+    const templates = document.getElementById('cheatsheet-templates').innerText;
+    const tips = document.getElementById('cheatsheet-tips').innerText;
+    
+    return `# 🎬 YouTube Title Cheat Sheet
+
+*Generated: ${new Date().toLocaleDateString()}*
+
+## 📊 Your Best Patterns
+${yourPatterns}
+
+## 🔥 Hot Right Now
+${hotNow}
+
+## 🎯 Patterns to Try
+${blindSpots}
+
+## 💪 Power Words
+${powerWords}
+
+## 📝 Quick Templates
+\`\`\`
+${templates}
+\`\`\`
+
+## 💡 Quick Tips
+${tips}
+
+---
+*Generated by YouTube Title Analyzer*`;
+  }
+  
+  setupCheatSheetListeners() {
+    // Generate button on home card
+    document.getElementById('generate-cheatsheet-btn')?.addEventListener('click', () => {
+      this.generateCheatSheet();
+    });
+    
+    // Modal controls
+    document.getElementById('close-cheatsheet')?.addEventListener('click', () => {
+      document.getElementById('cheatsheet-modal').classList.add('hidden');
+    });
+    
+    document.getElementById('copy-cheatsheet')?.addEventListener('click', () => {
+      this.copyCheatSheet();
+    });
+    
+    document.getElementById('download-cheatsheet-md')?.addEventListener('click', () => {
+      this.downloadCheatSheetMarkdown();
+    });
+    
+    document.getElementById('download-cheatsheet-img')?.addEventListener('click', () => {
+      this.downloadCheatSheetImage();
+    });
+    
+    document.getElementById('print-cheatsheet')?.addEventListener('click', () => {
+      this.printCheatSheet();
+    });
+    
+    // Close on backdrop click
+    document.getElementById('cheatsheet-modal')?.addEventListener('click', (e) => {
+      if (e.target.id === 'cheatsheet-modal') {
+        document.getElementById('cheatsheet-modal').classList.add('hidden');
+      }
+    });
+    
+    // Close on Escape
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !document.getElementById('cheatsheet-modal').classList.contains('hidden')) {
+        document.getElementById('cheatsheet-modal').classList.add('hidden');
+      }
+    });
+  }
+
   // Keyboard shortcuts
   setupKeyboardShortcuts() {
     document.addEventListener('keydown', (e) => {
@@ -783,6 +1063,7 @@ class TitleAnalyzer {
       { id: 'perf-clear', name: 'Clear Performance Filter', desc: 'Show all cross-niche titles', icon: '✖️', category: 'Performance Filter', action: () => { this.switchTab('crossniche'); this.setPerformanceFilter(''); } },
       { id: 'tool-quota', name: 'Check API Quota', desc: 'View YouTube API usage', icon: '📊', category: 'Quick Tools', action: () => this.showQuotaDetails?.() || this.toast('Quota info in header', 'info') },
       { id: 'tool-weekly-report', name: 'Weekly Progress Report', desc: 'View your weekly title creation summary', icon: '📈', category: 'Quick Tools', action: () => this.showWeeklyReport() },
+      { id: 'tool-cheatsheet', name: 'Title Cheat Sheet', desc: 'Generate a personalized quick-reference card', icon: '📋', category: 'Quick Tools', action: () => this.generateCheatSheet() },
       { id: 'tool-activity-heatmap', name: 'Activity Heatmap', desc: 'View your title-scoring activity over time', icon: '🗓️', category: 'Quick Tools', action: () => { this.switchTab('scorer'); this.showActivityHeatmap(); } },
       { id: 'tool-personal-best', name: 'View Personal Best', desc: 'See your all-time highest title score', icon: '🏆', category: 'Quick Tools', action: () => this.showPersonalBestInfo() },
       { id: 'tool-undo', name: 'Undo Title Edit', desc: 'Revert to previous title version', icon: '↶', category: 'Quick Tools', shortcut: ['⌘', 'Z'], action: () => { this.switchTab('scorer'); this.undoTitleInput(); } },

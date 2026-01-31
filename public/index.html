@@ -195,6 +195,24 @@
                 <button class="btn primary challenge-start-btn" id="start-challenge-btn">Start Challenge →</button>
               </div>
             </div>
+
+            <!-- Title Cheat Sheet Card -->
+            <div class="home-card cheatsheet-card">
+              <div class="card-header">
+                <h3>📋 Title Cheat Sheet</h3>
+                <span class="card-badge cheatsheet-badge">Personalized</span>
+              </div>
+              <div class="card-content" id="cheatsheet-content">
+                <p class="cheatsheet-desc">Generate a personalized quick-reference card with your best patterns, current trends, and power words.</p>
+                <div class="cheatsheet-preview">
+                  <div class="preview-item">📊 Your top patterns</div>
+                  <div class="preview-item">🔥 Current hot trends</div>
+                  <div class="preview-item">🎯 Blind spots to try</div>
+                  <div class="preview-item">💪 Power words that work</div>
+                </div>
+                <button class="btn primary cheatsheet-btn" id="generate-cheatsheet-btn">📋 Generate Cheat Sheet</button>
+              </div>
+            </div>
           </div>
 
           <div class="home-footer">
@@ -6741,6 +6759,107 @@
 
       <div class="global-search-hint">
         <kbd>↑</kbd> / <kbd>↓</kbd> navigate • <kbd>Enter</kbd> use in Scorer • <kbd>Esc</kbd> close
+      </div>
+    </div>
+  </div>
+
+  <!-- Title Cheat Sheet Modal -->
+  <div id="cheatsheet-modal" class="modal hidden">
+    <div class="modal-content cheatsheet-modal-content">
+      <div class="modal-header cheatsheet-modal-header">
+        <h2>📋 Your Title Cheat Sheet</h2>
+        <div class="cheatsheet-header-actions">
+          <button class="btn-icon" id="copy-cheatsheet" title="Copy as text">📋</button>
+          <button class="btn-icon" id="download-cheatsheet-md" title="Download as Markdown">📝</button>
+          <button class="btn-icon" id="download-cheatsheet-img" title="Save as Image">🖼️</button>
+          <button class="btn-icon" id="print-cheatsheet" title="Print">🖨️</button>
+          <button class="modal-close" id="close-cheatsheet">×</button>
+        </div>
+      </div>
+      
+      <div class="cheatsheet-wrapper" id="cheatsheet-wrapper">
+        <div class="cheatsheet-content" id="cheatsheet-printable">
+          <div class="cheatsheet-title-row">
+            <h1 class="cheatsheet-main-title">🎬 YouTube Title Cheat Sheet</h1>
+            <p class="cheatsheet-date" id="cheatsheet-date"></p>
+          </div>
+
+          <div class="cheatsheet-grid">
+            <!-- Your Best Patterns -->
+            <div class="cheatsheet-section your-patterns">
+              <div class="section-header">
+                <span class="section-icon">📊</span>
+                <h3>Your Best Patterns</h3>
+              </div>
+              <div class="section-content" id="cheatsheet-your-patterns">
+                <div class="loading-placeholder">Analyzing your history...</div>
+              </div>
+            </div>
+
+            <!-- Hot Right Now -->
+            <div class="cheatsheet-section hot-now">
+              <div class="section-header">
+                <span class="section-icon">🔥</span>
+                <h3>Hot Right Now</h3>
+              </div>
+              <div class="section-content" id="cheatsheet-hot-now">
+                <div class="loading-placeholder">Loading trending patterns...</div>
+              </div>
+            </div>
+
+            <!-- Blind Spots -->
+            <div class="cheatsheet-section blind-spots">
+              <div class="section-header">
+                <span class="section-icon">🎯</span>
+                <h3>Patterns to Try</h3>
+              </div>
+              <div class="section-content" id="cheatsheet-blind-spots">
+                <div class="loading-placeholder">Finding opportunities...</div>
+              </div>
+            </div>
+
+            <!-- Power Words -->
+            <div class="cheatsheet-section power-words">
+              <div class="section-header">
+                <span class="section-icon">💪</span>
+                <h3>Power Words</h3>
+              </div>
+              <div class="section-content" id="cheatsheet-power-words">
+                <div class="loading-placeholder">Compiling power words...</div>
+              </div>
+            </div>
+
+            <!-- Quick Templates -->
+            <div class="cheatsheet-section quick-templates">
+              <div class="section-header">
+                <span class="section-icon">📝</span>
+                <h3>Quick Templates</h3>
+              </div>
+              <div class="section-content" id="cheatsheet-templates">
+                <div class="loading-placeholder">Selecting templates...</div>
+              </div>
+            </div>
+
+            <!-- Quick Tips -->
+            <div class="cheatsheet-section quick-tips">
+              <div class="section-header">
+                <span class="section-icon">💡</span>
+                <h3>Quick Tips</h3>
+              </div>
+              <div class="section-content" id="cheatsheet-tips">
+                <div class="loading-placeholder">Generating tips...</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="cheatsheet-footer">
+            <p>Generated by YouTube Title Analyzer • <span id="cheatsheet-footer-date"></span></p>
+          </div>
+        </div>
+      </div>
+
+      <div class="cheatsheet-modal-footer">
+        <p class="cheatsheet-hint">💡 Print this or save as an image to keep by your desk while creating titles!</p>
       </div>
     </div>
   </div>

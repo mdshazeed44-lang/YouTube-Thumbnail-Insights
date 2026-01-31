@@ -15742,6 +15742,179 @@ app.post('/api/copy-analysis', express.json(), (req, res) => {
 });
 
 // ============================================
+// TITLE CHEAT SHEET GENERATOR
+// ============================================
+app.post('/api/cheat-sheet', express.json(), (req, res) => {
+  try {
+    const { scoreHistory = [], trendingData = [] } = req.body;
+    
+    // Pattern definitions
+    const patternDefs = {
+      numbers: { name: 'Numbers', icon: '🔢', test: (t) => /\d/.test(t) },
+      questions: { name: 'Questions', icon: '❓', test: (t) => /\?/.test(t) },
+      emojis: { name: 'Emojis', icon: '😊', test: (t) => /[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]/u.test(t) },
+      howTo: { name: 'How-To', icon: '📖', test: (t) => /how\s+to/i.test(t) },
+      listicle: { name: 'Listicles', icon: '📋', test: (t) => /^\d+\s+(things?|ways?|tips?|tricks?|reasons?)/i.test(t) },
+      brackets: { name: 'Brackets', icon: '📌', test: (t) => /[\[\(].*[\]\)]/.test(t) },
+      caps: { name: 'ALL CAPS', icon: '🔠', test: (t) => /[A-Z]{4,}/.test(t) },
+      personal: { name: 'Personal (I/My)', icon: '👤', test: (t) => /\b(i|my|me)\b/i.test(t) },
+      urgency: { name: 'Urgency', icon: '⏰', test: (t) => /\b(now|today|must|need|don't miss|hurry)\b/i.test(t) },
+      secrets: { name: 'Secrets/Reveal', icon: '🔮', test: (t) => /\b(secret|reveal|truth|hidden|exposed)\b/i.test(t) }
+    };
+    
+    // Analyze user's best patterns from history
+    const patternScores = {};
+    Object.keys(patternDefs).forEach(p => {
+      patternScores[p] = { scores: [], count: 0 };
+    });
+    
+    scoreHistory.forEach(h => {
+      const title = h.title || '';
+      const score = h.score || 0;
+      Object.entries(patternDefs).forEach(([key, def]) => {
+        if (def.test(title)) {
+          patternScores[key].scores.push(score);
+          patternScores[key].count++;
+        }
+      });
+    });
+    
+    // Calculate average scores per pattern
+    const yourPatterns = Object.entries(patternScores)
+      .filter(([_, data]) => data.count >= 2) // Need at least 2 uses
+      .map(([key, data]) => ({
+        key,
+        name: patternDefs[key].name,
+        icon: patternDefs[key].icon,
+        avgScore: Math.round(data.scores.reduce((a, b) => a + b, 0) / data.scores.length),
+        count: data.count
+      }))
+      .sort((a, b) => b.avgScore - a.avgScore)
+      .slice(0, 5);
+    
+    // Analyze trending patterns
+    const trendingPatternCounts = {};
+    Object.keys(patternDefs).forEach(p => {
+      trendingPatternCounts[p] = 0;
+    });
+    
+    trendingData.forEach(v => {
+      const title = v.title || '';
+      Object.entries(patternDefs).forEach(([key, def]) => {
+        if (def.test(title)) {
+          trendingPatternCounts[key]++;
+        }
+      });
+    });
+    
+    const totalTrending = trendingData.length || 1;
+    const hotNow = Object.entries(trendingPatternCounts)
+      .map(([key, count]) => ({
+        key,
+        name: patternDefs[key].name,
+        icon: patternDefs[key].icon,
+        percentage: Math.round(count / totalTrending * 100),
+        count
+      }))
+      .filter(p => p.percentage >= 10)
+      .sort((a, b) => b.percentage - a.percentage)
+      .slice(0, 5);
+    
+    // Find blind spots (patterns in trending but not used by user)
+    const userPatternKeys = new Set(yourPatterns.map(p => p.key));
+    const blindSpots = hotNow
+      .filter(p => !userPatternKeys.has(p.key) && p.percentage >= 15)
+      .slice(0, 4)
+      .map(p => ({
+        name: p.name,
+        icon: p.icon,
+        reason: `${p.percentage}% of trending use this`
+      }));
+    
+    // If no trending-based blind spots, use pattern scoring
+    if (blindSpots.length < 2 && scoreHistory.length >= 5) {
+      const unusedPatterns = Object.entries(patternScores)
+        .filter(([key, data]) => data.count < 2)
+        .slice(0, 4 - blindSpots.length)
+        .map(([key]) => ({
+          name: patternDefs[key].name,
+          icon: patternDefs[key].icon,
+          reason: 'You rarely use this'
+        }));
+      blindSpots.push(...unusedPatterns);
+    }
+    
+    // Power words that work
+    const powerWords = [
+      'FREE', 'NEW', 'NOW', 'HOW', 'WHY',
+      'SECRET', 'BEST', 'EASY', 'FAST', 'ULTIMATE',
+      'PROVEN', 'SIMPLE', 'AMAZING', 'SHOCKING', 'FINALLY',
+      'TRUTH', 'HACK', 'MISTAKE', 'NEVER', 'ALWAYS'
+    ];
+    
+    // Quick templates based on what works
+    const templates = [
+      'How To [TOPIC] in [TIME] (Without [OBSTACLE])',
+      '[NUMBER] [TOPIC] Tips That Will [BENEFIT]',
+      'I [ACTION] for [TIME] — Here\'s What Happened',
+      'Why [COMMON BELIEF] Is Wrong (And What To Do Instead)',
+      'The [ADJECTIVE] [TOPIC] Guide for [AUDIENCE]',
+      '[TOPIC] vs [TOPIC]: Which Is Actually Better?'
+    ];
+    
+    // Quick tips based on analysis
+    const tips = [];
+    
+    // Personalized tips based on history
+    if (yourPatterns.length > 0 && yourPatterns[0].avgScore >= 75) {
+      tips.push({
+        icon: '⭐',
+        text: `Your ${yourPatterns[0].name.toLowerCase()} titles average ${yourPatterns[0].avgScore} — keep using them!`
+      });
+    }
+    
+    if (hotNow.length > 0 && hotNow[0].percentage >= 30) {
+      tips.push({
+        icon: '🔥',
+        text: `${hotNow[0].name} appear in ${hotNow[0].percentage}% of trending titles right now.`
+      });
+    }
+    
+    if (blindSpots.length > 0) {
+      tips.push({
+        icon: '💡',
+        text: `Try adding ${blindSpots[0].name.toLowerCase()} — ${blindSpots[0].reason}.`
+      });
+    }
+    
+    // Standard best practices
+    tips.push(
+      { icon: '📏', text: 'Keep titles 40-60 characters for optimal display across all surfaces.' },
+      { icon: '🎯', text: 'Front-load important keywords in the first 40 characters.' },
+      { icon: '🔢', text: 'Specific numbers (like 7 or 23) perform better than round numbers.' },
+      { icon: '❓', text: 'Questions create curiosity gaps that drive clicks.' }
+    );
+    
+    // Limit tips
+    const finalTips = tips.slice(0, 6);
+    
+    res.json({
+      yourPatterns,
+      hotNow,
+      blindSpots,
+      powerWords,
+      templates,
+      tips: finalTips,
+      generatedAt: new Date().toISOString()
+    });
+    
+  } catch (e) {
+    console.error('Cheat sheet error:', e);
+    res.status(500).json({ error: 'Failed to generate cheat sheet' });
+  }
+});
+
+// ============================================
 // TITLE TEST AUDIENCE - Persona-based feedback
 // ============================================
 app.post('/api/test-audience', express.json(), (req, res) => {
