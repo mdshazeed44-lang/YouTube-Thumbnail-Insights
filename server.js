@@ -9039,6 +9039,98 @@ app.get('/api/channels/tracked', (req, res) => {
   res.json({ channels: trackedChannels });
 });
 
+// Get recent activity from all tracked channels (videos from last 48h)
+app.get('/api/channels/recent-activity', async (req, res) => {
+  try {
+    if (!YOUTUBE_API_KEY) {
+      return res.status(500).json({ error: 'YouTube API key not configured' });
+    }
+
+    if (trackedChannels.length === 0) {
+      return res.json({ recentVideos: [], channelsChecked: 0 });
+    }
+
+    const hoursBack = parseInt(req.query.hours) || 48;
+    const cutoffDate = new Date(Date.now() - hoursBack * 60 * 60 * 1000);
+    const recentVideos = [];
+
+    // Limit to first 10 tracked channels to conserve quota
+    const channelsToCheck = trackedChannels.slice(0, 10);
+
+    for (const channel of channelsToCheck) {
+      try {
+        // Get channel's uploads playlist
+        const channelUrl = `${YOUTUBE_API_BASE}/channels?part=contentDetails&id=${channel.id}&key=${YOUTUBE_API_KEY}`;
+        trackQuota('channels.list');
+        const channelRes = await fetch(channelUrl);
+        const channelData = await channelRes.json();
+
+        if (!channelData.items || channelData.items.length === 0) continue;
+
+        const uploadsPlaylistId = channelData.items[0].contentDetails.relatedPlaylists.uploads;
+
+        // Get recent videos (just 5 per channel to conserve quota)
+        const videosUrl = `${YOUTUBE_API_BASE}/playlistItems?part=snippet&playlistId=${uploadsPlaylistId}&maxResults=5&key=${YOUTUBE_API_KEY}`;
+        trackQuota('playlistItems.list');
+        const videosRes = await fetch(videosUrl);
+        const videosData = await videosRes.json();
+
+        if (videosData.error || !videosData.items) continue;
+
+        // Get video statistics
+        const videoIds = videosData.items.map(v => v.snippet.resourceId.videoId).join(',');
+        if (!videoIds) continue;
+
+        const statsUrl = `${YOUTUBE_API_BASE}/videos?part=statistics&id=${videoIds}&key=${YOUTUBE_API_KEY}`;
+        trackQuota('videos.list');
+        const statsRes = await fetch(statsUrl);
+        const statsData = await statsRes.json();
+
+        const statsMap = {};
+        (statsData.items || []).forEach(v => {
+          statsMap[v.id] = v.statistics;
+        });
+
+        // Filter to recent videos only
+        for (const item of videosData.items) {
+          const publishedAt = new Date(item.snippet.publishedAt);
+          if (publishedAt >= cutoffDate) {
+            const videoId = item.snippet.resourceId.videoId;
+            const stats = statsMap[videoId] || {};
+            recentVideos.push({
+              id: videoId,
+              title: item.snippet.title,
+              publishedAt: item.snippet.publishedAt,
+              thumbnail: item.snippet.thumbnails.medium?.url || item.snippet.thumbnails.default?.url,
+              viewCount: parseInt(stats.viewCount) || 0,
+              likeCount: parseInt(stats.likeCount) || 0,
+              commentCount: parseInt(stats.commentCount) || 0,
+              channelId: channel.id,
+              channelTitle: channel.title,
+              channelThumbnail: channel.thumbnail
+            });
+          }
+        }
+      } catch (e) {
+        console.error(`Error checking channel ${channel.id}:`, e.message);
+      }
+    }
+
+    // Sort by publish date (newest first)
+    recentVideos.sort((a, b) => new Date(b.publishedAt) - new Date(a.publishedAt));
+
+    res.json({
+      recentVideos,
+      channelsChecked: channelsToCheck.length,
+      totalTracked: trackedChannels.length,
+      cutoffTime: cutoffDate.toISOString()
+    });
+  } catch (error) {
+    console.error('Recent activity error:', error);
+    res.status(500).json({ error: 'Failed to check recent activity' });
+  }
+});
+
 // Get all title changes (A/B tests detected)
 app.get('/api/channels/title-changes', (req, res) => {
   const allChanges = trackedChannels

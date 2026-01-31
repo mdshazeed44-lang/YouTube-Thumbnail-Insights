@@ -26,6 +26,9 @@ class TitleAnalyzer {
     // Swipe File bulk selection
     this.bulkSelectMode = false;
     this.selectedSwipeItems = new Set();
+    // Competitor Activity Monitor
+    this.seenActivityVideos = JSON.parse(localStorage.getItem('yta_seen_activity') || '[]');
+    this.activityLoaded = false;
     this.init();
   }
 
@@ -46,6 +49,7 @@ class TitleAnalyzer {
     this.restoreTitleDraft();
     this.setupFocusMode();
     this.setupCompareStack();
+    this.setupActivityMonitor();
     await this.checkApiStatus();
     await this.loadRegions();
     await this.loadCategories();
@@ -693,6 +697,8 @@ class TitleAnalyzer {
       
       // Actions - Tracker
       { id: 'action-niche-gaps', name: 'Analyze Niche Gaps', desc: 'Find untapped patterns your competitors aren\'t using', icon: '🎯', category: 'Actions', action: () => { this.switchTab('tracker'); this.analyzeNicheGaps(); } },
+      { id: 'action-competitor-activity', name: 'Check Competitor Activity', desc: 'See new videos from tracked channels', icon: '🔔', category: 'Actions', action: () => { this.switchTab('tracker'); this.checkCompetitorActivity(); document.getElementById('activity-monitor')?.classList.remove('collapsed'); } },
+      { id: 'action-mark-activity-seen', name: 'Mark All Activity Seen', desc: 'Mark all competitor videos as seen', icon: '✓', category: 'Actions', action: () => { this.markAllActivitySeen(); } },
       
       // Actions - Cross-Niche
       { id: 'action-scan-niches', name: 'Scan All Niches', desc: 'Discover viral patterns across categories', icon: '🔍', category: 'Actions', action: () => { this.switchTab('crossniche'); document.getElementById('scan-cross-niche')?.click(); } },
@@ -9906,6 +9912,7 @@ class TitleAnalyzer {
         titleEvolution: JSON.parse(localStorage.getItem('yta_title_evolution') || 'null'),
         patternHistory: JSON.parse(localStorage.getItem('yta_pattern_history') || '{}'),
         myTemplates: JSON.parse(localStorage.getItem('yta_my_templates') || '[]'),
+        seenActivity: JSON.parse(localStorage.getItem('yta_seen_activity') || '[]'),
         onboarded: localStorage.getItem('yta_onboarded')
       };
       
@@ -10041,6 +10048,7 @@ class TitleAnalyzer {
         if (local.titleEvolution) localStorage.setItem('yta_title_evolution', JSON.stringify(local.titleEvolution));
         if (local.patternHistory) localStorage.setItem('yta_pattern_history', JSON.stringify(local.patternHistory));
         if (local.myTemplates) localStorage.setItem('yta_my_templates', JSON.stringify(local.myTemplates));
+        if (local.seenActivity) localStorage.setItem('yta_seen_activity', JSON.stringify(local.seenActivity));
         imported.local++;
       } else {
         // Merge mode: combine data
@@ -17971,6 +17979,264 @@ Scored with YouTube Title Analyzer`;
         }
       });
     });
+  }
+
+  // ============================================
+  // COMPETITOR ACTIVITY MONITOR
+  // ============================================
+
+  setupActivityMonitor() {
+    const toggle = document.getElementById('activity-monitor-toggle');
+    const refreshBtn = document.getElementById('refresh-activity');
+    const markAllSeenBtn = document.getElementById('mark-all-seen');
+    const monitor = document.getElementById('activity-monitor');
+
+    // Toggle expand/collapse
+    toggle?.addEventListener('click', (e) => {
+      if (e.target.closest('.activity-refresh')) return;
+      monitor.classList.toggle('collapsed');
+      
+      // Auto-load activity when first expanded
+      if (!monitor.classList.contains('collapsed') && !this.activityLoaded) {
+        this.checkCompetitorActivity();
+      }
+    });
+
+    // Refresh button
+    refreshBtn?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      this.checkCompetitorActivity();
+    });
+
+    // Mark all seen
+    markAllSeenBtn?.addEventListener('click', () => {
+      this.markAllActivitySeen();
+    });
+
+    // Also check when switching to Tracker tab
+    document.querySelector('[data-tab="tracker"]')?.addEventListener('click', () => {
+      if (!this.activityLoaded && this.trackedChannels?.length > 0) {
+        setTimeout(() => this.checkCompetitorActivity(), 500);
+      }
+    });
+  }
+
+  async checkCompetitorActivity() {
+    const loading = document.getElementById('activity-loading');
+    const empty = document.getElementById('activity-empty');
+    const noChannels = document.getElementById('activity-no-channels');
+    const list = document.getElementById('activity-list');
+    const footer = document.getElementById('activity-footer');
+    const status = document.getElementById('activity-status');
+    const refreshBtn = document.getElementById('refresh-activity');
+    const monitor = document.getElementById('activity-monitor');
+    const badge = document.getElementById('activity-badge');
+
+    // Check if we have tracked channels
+    if (!this.trackedChannels || this.trackedChannels.length === 0) {
+      loading?.classList.add('hidden');
+      empty?.classList.add('hidden');
+      noChannels?.classList.remove('hidden');
+      list.innerHTML = '';
+      footer?.classList.add('hidden');
+      status.textContent = 'No channels tracked';
+      return;
+    }
+
+    // Show loading
+    loading?.classList.remove('hidden');
+    empty?.classList.add('hidden');
+    noChannels?.classList.add('hidden');
+    list.innerHTML = '';
+    footer?.classList.add('hidden');
+    refreshBtn?.classList.add('loading');
+    status.textContent = 'Checking...';
+
+    try {
+      const res = await fetch('/api/channels/recent-activity?hours=48');
+      const data = await res.json();
+
+      this.activityLoaded = true;
+      loading?.classList.add('hidden');
+      refreshBtn?.classList.remove('loading');
+
+      if (data.error) {
+        status.textContent = 'Error checking';
+        this.toast('Failed to check activity: ' + data.error, 'error');
+        return;
+      }
+
+      const videos = data.recentVideos || [];
+      
+      if (videos.length === 0) {
+        empty?.classList.remove('hidden');
+        status.textContent = 'No new videos';
+        badge?.classList.add('hidden');
+        monitor?.classList.remove('has-new');
+        return;
+      }
+
+      // Count unseen videos
+      const unseenCount = videos.filter(v => !this.seenActivityVideos.includes(v.id)).length;
+      
+      // Update badge
+      if (unseenCount > 0) {
+        badge.textContent = unseenCount;
+        badge?.classList.remove('hidden');
+        monitor?.classList.add('has-new');
+      } else {
+        badge?.classList.add('hidden');
+        monitor?.classList.remove('has-new');
+      }
+
+      // Update status
+      status.textContent = `${videos.length} video${videos.length !== 1 ? 's' : ''} found`;
+
+      // Render activity list
+      this.renderActivityList(videos);
+
+      // Show footer
+      const checkedInfo = document.getElementById('activity-checked-info');
+      checkedInfo.textContent = `Checked ${data.channelsChecked} of ${data.totalTracked} channels`;
+      footer?.classList.remove('hidden');
+
+    } catch (e) {
+      console.error('Activity check failed:', e);
+      loading?.classList.add('hidden');
+      refreshBtn?.classList.remove('loading');
+      status.textContent = 'Error';
+      this.toast('Failed to check competitor activity', 'error');
+    }
+  }
+
+  renderActivityList(videos) {
+    const list = document.getElementById('activity-list');
+    
+    list.innerHTML = videos.map(v => {
+      const isSeen = this.seenActivityVideos.includes(v.id);
+      const publishedAgo = this.timeAgo(new Date(v.publishedAt));
+      const isNew = !isSeen && (Date.now() - new Date(v.publishedAt)) < 24 * 60 * 60 * 1000;
+      
+      return `
+        <div class="activity-item ${isSeen ? 'seen' : ''}" data-video-id="${v.id}">
+          <img class="activity-thumbnail" src="${v.thumbnail}" alt="" loading="lazy">
+          <div class="activity-info">
+            <div class="activity-channel">
+              <img class="activity-channel-thumb" src="${v.channelThumbnail}" alt="">
+              <span class="activity-channel-name">${this.escapeHtml(v.channelTitle)}</span>
+            </div>
+            <div class="activity-title">${this.escapeHtml(v.title)}</div>
+            <div class="activity-meta">
+              ${isNew ? '<span class="activity-new-badge">New</span>' : ''}
+              <span>📅 ${publishedAgo}</span>
+              <span>👁️ ${this.formatNumber(v.viewCount)}</span>
+              ${v.likeCount ? `<span>👍 ${this.formatNumber(v.likeCount)}</span>` : ''}
+            </div>
+          </div>
+          <div class="activity-actions">
+            <button class="btn-activity-score" data-title="${this.escapeHtml(v.title)}" title="Score this title">✨</button>
+            <button class="btn-activity-save" data-title="${this.escapeHtml(v.title)}" data-channel="${this.escapeHtml(v.channelTitle)}" title="Save to Swipe File">💾</button>
+            <button class="btn-activity-watch" data-video-id="${v.id}" title="Watch on YouTube">▶️</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    // Wire up action buttons
+    list.querySelectorAll('.btn-activity-score').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const title = btn.dataset.title;
+        const videoId = btn.closest('.activity-item').dataset.videoId;
+        this.markActivitySeen(videoId);
+        this.switchTab('scorer');
+        document.getElementById('title-input').value = title;
+        this.scoreTitle();
+      });
+    });
+
+    list.querySelectorAll('.btn-activity-save').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const title = btn.dataset.title;
+        const channel = btn.dataset.channel;
+        const videoId = btn.closest('.activity-item').dataset.videoId;
+        this.markActivitySeen(videoId);
+        this.addToSwipeFile(title, `Competitor: ${channel}`);
+        this.toast('Saved to Swipe File', 'success');
+      });
+    });
+
+    list.querySelectorAll('.btn-activity-watch').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const videoId = btn.dataset.videoId;
+        this.markActivitySeen(videoId);
+        window.open(`https://youtube.com/watch?v=${videoId}`, '_blank');
+      });
+    });
+
+    // Click on item to mark as seen and watch
+    list.querySelectorAll('.activity-item').forEach(item => {
+      item.addEventListener('click', () => {
+        const videoId = item.dataset.videoId;
+        this.markActivitySeen(videoId);
+        window.open(`https://youtube.com/watch?v=${videoId}`, '_blank');
+      });
+    });
+  }
+
+  markActivitySeen(videoId) {
+    if (!this.seenActivityVideos.includes(videoId)) {
+      this.seenActivityVideos.push(videoId);
+      // Keep last 200 seen videos
+      if (this.seenActivityVideos.length > 200) {
+        this.seenActivityVideos = this.seenActivityVideos.slice(-200);
+      }
+      localStorage.setItem('yta_seen_activity', JSON.stringify(this.seenActivityVideos));
+      
+      // Update UI
+      const item = document.querySelector(`.activity-item[data-video-id="${videoId}"]`);
+      item?.classList.add('seen');
+      
+      this.updateActivityBadge();
+    }
+  }
+
+  markAllActivitySeen() {
+    const items = document.querySelectorAll('.activity-item:not(.seen)');
+    items.forEach(item => {
+      const videoId = item.dataset.videoId;
+      if (!this.seenActivityVideos.includes(videoId)) {
+        this.seenActivityVideos.push(videoId);
+      }
+      item.classList.add('seen');
+    });
+    
+    // Keep last 200 seen videos
+    if (this.seenActivityVideos.length > 200) {
+      this.seenActivityVideos = this.seenActivityVideos.slice(-200);
+    }
+    localStorage.setItem('yta_seen_activity', JSON.stringify(this.seenActivityVideos));
+    
+    this.updateActivityBadge();
+    this.toast('All marked as seen', 'success');
+  }
+
+  updateActivityBadge() {
+    const badge = document.getElementById('activity-badge');
+    const monitor = document.getElementById('activity-monitor');
+    const items = document.querySelectorAll('.activity-item:not(.seen)');
+    const unseenCount = items.length;
+    
+    if (unseenCount > 0) {
+      badge.textContent = unseenCount;
+      badge?.classList.remove('hidden');
+      monitor?.classList.add('has-new');
+    } else {
+      badge?.classList.add('hidden');
+      monitor?.classList.remove('has-new');
+    }
   }
 
   async loadTrackedChannels() {

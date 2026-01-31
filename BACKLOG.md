@@ -1,5 +1,27 @@
 # YouTube Title Analyzer - Backlog
 
+## ✅ Tracker: Competitor Activity Monitor (COMPLETED 2026-01-31)
+- ✅ Collapsible alert panel at top of Tracker tab showing new videos from tracked channels
+- ✅ Checks for videos published in last 48 hours across all tracked channels (up to 10)
+- ✅ Shows notification badge with count of unseen new videos
+- ✅ Visual highlighting for new/unseen videos (amber/gold pulse animation when new)
+- ✅ Activity item cards with: thumbnail, channel name, title, publish time (relative), views, likes
+- ✅ "New" badge for videos published in last 24 hours
+- ✅ Quick actions per video: Score title (✨), Save to Swipe File (💾), Watch on YouTube (▶️)
+- ✅ Click anywhere on item to mark as seen and open video
+- ✅ "Mark All Seen" button to clear all unseen notifications
+- ✅ Seen videos persisted in localStorage (max 200, for returning users)
+- ✅ Auto-loads when Tracker tab is first opened or panel expanded
+- ✅ Refresh button with loading animation to manually check for new activity
+- ✅ Footer showing "Checked X of Y channels" for transparency
+- ✅ Empty states for: no new videos, no tracked channels
+- ✅ Included in full app backup/restore system
+- ✅ API endpoint GET /api/channels/recent-activity with configurable hours param
+- ✅ Command Palette integration (⌘K → "Check Competitor Activity", "Mark All Activity Seen")
+- ✅ Mobile responsive design with stacked layout
+- ✅ Dark mode support with appropriate color adjustments
+- Priority: MEDIUM — **DONE** — Know when competitors post new videos without manually checking each channel. Get alerts for new uploads and quickly score/save/watch them.
+
 ## ✅ Trending: Why Trending? Explainer (COMPLETED 2026-01-31)
 - ✅ Click 💡 button on any trending video card to analyze why it's trending
 - ✅ Title quality analysis with score (0-100) and grade (A+ to F)

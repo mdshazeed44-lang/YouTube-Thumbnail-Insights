@@ -4707,6 +4707,43 @@
       <!-- Tracker Tab -->
       <section id="tracker" class="tab-content">
         <div class="tracker-container">
+          <!-- Competitor Activity Monitor -->
+          <div id="activity-monitor" class="activity-monitor collapsed">
+            <div class="activity-monitor-header" id="activity-monitor-toggle">
+              <div class="activity-header-left">
+                <span class="activity-icon">🔔</span>
+                <h3>Competitor Activity</h3>
+                <span id="activity-badge" class="activity-badge hidden">0</span>
+              </div>
+              <div class="activity-header-right">
+                <span id="activity-status" class="activity-status">Click to check</span>
+                <button id="refresh-activity" class="btn-icon activity-refresh" title="Check for new videos">🔄</button>
+                <span class="activity-chevron">▼</span>
+              </div>
+            </div>
+            <div class="activity-monitor-content" id="activity-content">
+              <div id="activity-loading" class="activity-loading hidden">
+                <div class="loading-spinner"></div>
+                <span>Checking tracked channels for new videos...</span>
+              </div>
+              <div id="activity-empty" class="activity-empty hidden">
+                <p>📭 No new videos from tracked channels in the last 48 hours.</p>
+                <p class="activity-hint">Your competitors have been quiet! Check back later.</p>
+              </div>
+              <div id="activity-no-channels" class="activity-empty hidden">
+                <p>👀 No channels tracked yet.</p>
+                <p class="activity-hint">Search and add channels below to monitor their activity.</p>
+              </div>
+              <div id="activity-list" class="activity-list">
+                <!-- Recent videos will be rendered here -->
+              </div>
+              <div id="activity-footer" class="activity-footer hidden">
+                <span id="activity-checked-info">Checked 0 channels</span>
+                <button id="mark-all-seen" class="btn secondary small">✓ Mark All Seen</button>
+              </div>
+            </div>
+          </div>
+
           <!-- Search Section -->
           <div class="tracker-search">
             <h2>👀 Competitor Tracker</h2>
