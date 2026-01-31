@@ -25,6 +25,7 @@
 - ✅ Undo/Redo for title input (buttons + keyboard shortcuts)
 
 ## Completed Recently
+- ✅ Scorer: YouTube Shorts Optimizer — dedicated analysis for short-form video titles (Shorts-specific scoring with optimal 30-50 char range vs long-form 40-60, hashtag analysis with #shorts detection and niche suggestions, hook detection for POV/series/challenge formats, mobile-first readability, trending Shorts pattern detection, scroll-stop potential rating, one-click apply suggested optimized versions, click-to-add hashtags from suggestions)
 - ✅ Scorer: Quick Video Lookup — paste any YouTube URL to fetch real video stats (views, likes, comments, engagement rate), see performance badge (Viral/Excellent/Good/Average/Low), auto-load title into scorer for full analysis, save to Swipe File, Command Palette integration (⌘K → "Analyze from URL")
 - ✅ Analysis: Topic Title Research — enter any topic to discover what titles work best (searches YouTube, analyzes top results for patterns/stats/recommendations, displays winning patterns with percentages, common words cloud, actionable recommendations, top-performing titles with scores, click-to-use in Scorer, save to Swipe File)
 - ✅ Scorer: Undo/Redo - Undo/redo buttons (↶/↷) next to character count, Ctrl+Z/Ctrl+Shift+Z keyboard shortcuts, debounced state tracking (500ms), max 50 undo states, Command Palette integration, updates health indicator and YouTube preview on undo/redo
