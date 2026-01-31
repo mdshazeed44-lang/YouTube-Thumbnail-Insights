@@ -374,6 +374,7 @@ class TitleAnalyzer {
       { id: 'action-brainstorm', name: 'Brainstorm Titles', desc: 'Generate title ideas for a topic', icon: '💡', category: 'Actions', action: () => { this.switchTab('scorer'); this.scrollToSection('brainstormer-section'); } },
       { id: 'action-templates', name: 'Browse Templates', desc: 'View proven title templates', icon: '📝', category: 'Actions', action: () => { this.switchTab('scorer'); this.scrollToSection('templates-section'); } },
       { id: 'action-hooks', name: 'Browse Hooks', desc: 'Find powerful opening hooks', icon: '🪝', category: 'Actions', action: () => { this.switchTab('scorer'); this.scrollToSection('hooks-library-section'); } },
+      { id: 'action-platform-adapt', name: 'Adapt for Other Platforms', desc: 'Optimize title for TikTok, Instagram, LinkedIn, etc.', icon: '🌐', category: 'Actions', action: () => { this.switchTab('scorer'); this.scrollToSection('platform-adaptor-section'); } },
       
       // Actions - Cross-Niche
       { id: 'action-scan-niches', name: 'Scan All Niches', desc: 'Discover viral patterns across categories', icon: '🔍', category: 'Actions', action: () => { this.switchTab('crossniche'); document.getElementById('scan-cross-niche')?.click(); } },
@@ -2427,6 +2428,9 @@ class TitleAnalyzer {
       
       // Fetch and display YouTube Shorts Optimization
       this.fetchShortsOptimize(title);
+      
+      // Fetch and display Multi-Platform Adaptation
+      this.fetchPlatformAdapt(title);
       
       // Fetch and display Style-Aware analysis (if channel selected)
       this.fetchStyleMatch(title);
@@ -4935,6 +4939,165 @@ class TitleAnalyzer {
         patternsSection.classList.add('hidden');
       }
     }
+  }
+
+  // ============================================
+  // MULTI-PLATFORM TITLE ADAPTOR
+  // ============================================
+
+  async fetchPlatformAdapt(title) {
+    const section = document.getElementById('platform-adaptor-section');
+    if (!section) return;
+
+    try {
+      const res = await fetch('/api/platform-adapt', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title })
+      });
+
+      const data = await res.json();
+
+      if (data.error) {
+        section.classList.add('hidden');
+        return;
+      }
+
+      this.renderPlatformAdapt(data);
+      this.storeAnalysisResult('platformAdapt', data);
+      section.classList.remove('hidden');
+
+    } catch (e) {
+      console.error('Platform adapt fetch failed:', e);
+      section.classList.add('hidden');
+    }
+  }
+
+  renderPlatformAdapt(data) {
+    const section = document.getElementById('platform-adaptor-section');
+    if (!section || !data || !data.platforms) return;
+
+    // Update best fit
+    const bestFitEl = document.getElementById('best-fit-platform');
+    if (bestFitEl && data.summary?.bestFit) {
+      const bestPlatform = data.platforms[data.summary.bestFit];
+      if (bestPlatform) {
+        bestFitEl.textContent = `${bestPlatform.icon} ${bestPlatform.platformName} (${bestPlatform.score}/100)`;
+      }
+    }
+
+    // Render each platform card
+    const platforms = ['tiktok', 'instagram', 'twitter', 'linkedin', 'facebook'];
+    
+    platforms.forEach(platform => {
+      const platformData = data.platforms[platform];
+      if (!platformData) return;
+
+      // Update score badge
+      const scoreEl = document.getElementById(`${platform}-score`);
+      if (scoreEl) {
+        scoreEl.textContent = `${platformData.score}/100`;
+        scoreEl.className = 'platform-score-badge';
+        if (platformData.score >= 85) scoreEl.classList.add('excellent');
+        else if (platformData.score >= 70) scoreEl.classList.add('good');
+        else if (platformData.score >= 55) scoreEl.classList.add('fair');
+        else scoreEl.classList.add('needs-work');
+      }
+
+      // Update adapted title
+      const adaptedEl = document.getElementById(`${platform}-adapted`);
+      if (adaptedEl) {
+        adaptedEl.textContent = platformData.adapted;
+      }
+
+      // Update char count
+      const charsEl = document.getElementById(`${platform}-chars`);
+      if (charsEl) {
+        charsEl.textContent = platformData.charCount;
+        const parent = charsEl.parentElement;
+        if (parent) {
+          parent.style.color = platformData.isWithinOptimal ? 'var(--text-muted)' : '#f59e0b';
+        }
+      }
+
+      // Render changes
+      const changesEl = document.getElementById(`${platform}-changes`);
+      if (changesEl && platformData.changes && platformData.changes.length > 0) {
+        changesEl.innerHTML = platformData.changes.map(c => `
+          <div class="platform-change" data-type="${c.type}">
+            <span class="platform-change-icon">${c.type === 'suggestion' ? '💡' : c.type === 'removed' ? '🗑️' : c.type === 'shortened' ? '✂️' : '🔄'}</span>
+            <span>${this.escapeHtml(c.detail)}</span>
+          </div>
+        `).join('');
+        changesEl.classList.remove('hidden');
+      } else if (changesEl) {
+        changesEl.classList.add('hidden');
+      }
+
+      // Render variations
+      const variationsEl = document.getElementById(`${platform}-variations`);
+      if (variationsEl && platformData.variations && platformData.variations.length > 0) {
+        const listEl = variationsEl.querySelector('.variations-list');
+        if (listEl) {
+          listEl.innerHTML = platformData.variations.map(v => `
+            <div class="platform-variation" data-text="${this.escapeHtml(v.text)}">
+              <div>${this.escapeHtml(v.text)}</div>
+              <div class="platform-variation-reason">${this.escapeHtml(v.reason)}</div>
+            </div>
+          `).join('');
+
+          // Add click handlers for variations
+          listEl.querySelectorAll('.platform-variation').forEach(varEl => {
+            varEl.addEventListener('click', () => {
+              const text = varEl.dataset.text;
+              const input = document.getElementById('title-input');
+              if (input && text) {
+                input.value = text;
+                input.dispatchEvent(new Event('input'));
+                this.showToast('Applied variation!', 'success');
+              }
+            });
+          });
+        }
+        variationsEl.classList.remove('hidden');
+      } else if (variationsEl) {
+        variationsEl.classList.add('hidden');
+      }
+
+      // Update hashtags if available
+      const hashtagsEl = document.querySelector(`.platform-card[data-platform="${platform}"] .platform-hashtags`);
+      if (hashtagsEl && platformData.suggestedHashtags && platformData.suggestedHashtags.length > 0) {
+        const chipsHtml = platformData.suggestedHashtags.map(h => 
+          `<span class="hashtag-chip small clickable" data-hashtag="${this.escapeHtml(h)}">${this.escapeHtml(h)}</span>`
+        ).join('');
+        hashtagsEl.innerHTML = `<span class="hashtags-label">Suggested:</span>${chipsHtml}`;
+        
+        // Add click handlers for hashtags
+        hashtagsEl.querySelectorAll('.hashtag-chip.clickable').forEach(chip => {
+          chip.addEventListener('click', () => {
+            const hashtag = chip.dataset.hashtag;
+            navigator.clipboard.writeText(hashtag).then(() => {
+              this.showToast(`Copied ${hashtag}!`, 'success');
+            });
+          });
+        });
+      }
+    });
+
+    // Setup copy buttons
+    section.querySelectorAll('.platform-copy-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const platform = btn.dataset.platform;
+        const platformData = data.platforms[platform];
+        if (platformData) {
+          navigator.clipboard.writeText(platformData.adapted).then(() => {
+            this.showToast(`Copied ${platformData.platformName} title!`, 'success');
+            btn.textContent = '✓ Copied!';
+            setTimeout(() => { btn.textContent = '📋 Copy'; }, 1500);
+          });
+        }
+      });
+    });
   }
 
   // ============================================

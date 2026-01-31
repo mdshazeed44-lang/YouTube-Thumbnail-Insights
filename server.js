@@ -6110,6 +6110,418 @@ function rewriteTitle(original, style = 'all') {
 }
 
 // ============================================
+// MULTI-PLATFORM TITLE ADAPTOR
+// ============================================
+// Adapts YouTube titles for TikTok, Instagram, LinkedIn, Twitter, and Facebook
+
+const PLATFORM_SPECS = {
+  tiktok: {
+    name: 'TikTok',
+    icon: '🎵',
+    maxLength: 150,
+    optimalLength: { min: 20, max: 80 },
+    hashtagLimit: 5,
+    characteristics: ['casual', 'trendy', 'emoji-friendly', 'hook-first'],
+    commonHashtags: ['#fyp', '#foryou', '#viral', '#trending', '#tiktokviral'],
+    toneShift: 'more casual and trendy',
+  },
+  instagram: {
+    name: 'Instagram Reels',
+    icon: '📸',
+    maxLength: 2200, // caption limit
+    optimalLength: { min: 30, max: 125 },
+    hashtagLimit: 30, // but 3-5 in caption is best
+    characteristics: ['aesthetic', 'emoji-rich', 'question-engaging', 'call-to-action'],
+    commonHashtags: ['#reels', '#reelsviral', '#instagood', '#explore', '#trending'],
+    toneShift: 'aesthetic and engaging',
+  },
+  twitter: {
+    name: 'Twitter/X',
+    icon: '𝕏',
+    maxLength: 280,
+    optimalLength: { min: 40, max: 120 },
+    hashtagLimit: 2,
+    characteristics: ['concise', 'punchy', 'conversational', 'thread-friendly'],
+    commonHashtags: [],
+    toneShift: 'conversational and shareable',
+  },
+  linkedin: {
+    name: 'LinkedIn',
+    icon: '💼',
+    maxLength: 700, // first line visible
+    optimalLength: { min: 50, max: 150 },
+    hashtagLimit: 5,
+    characteristics: ['professional', 'value-driven', 'insight-focused', 'credibility'],
+    commonHashtags: ['#leadership', '#productivity', '#learning', '#career', '#growth'],
+    toneShift: 'professional and insightful',
+  },
+  facebook: {
+    name: 'Facebook',
+    icon: '📘',
+    maxLength: 500,
+    optimalLength: { min: 40, max: 150 },
+    hashtagLimit: 3,
+    characteristics: ['relatable', 'shareable', 'emotional', 'community-focused'],
+    commonHashtags: [],
+    toneShift: 'relatable and shareable',
+  }
+};
+
+function adaptTitleForPlatform(title, platform) {
+  const spec = PLATFORM_SPECS[platform];
+  if (!spec) return null;
+
+  const lower = title.toLowerCase();
+  const words = title.split(/\s+/).filter(w => w.length > 0);
+  let adapted = title;
+  const changes = [];
+  let score = 70; // Base score
+
+  // Remove YouTube-specific elements
+  const ytPatterns = ['#shorts', '#short', '#youtube', '| full video', '(full video)', '[full video]'];
+  ytPatterns.forEach(p => {
+    if (lower.includes(p.toLowerCase())) {
+      adapted = adapted.replace(new RegExp(p.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi'), '').trim();
+      changes.push({ type: 'removed', detail: `Removed YouTube-specific: ${p}` });
+    }
+  });
+
+  // Platform-specific adaptations
+  switch (platform) {
+    case 'tiktok':
+      adapted = adaptForTikTok(adapted, changes);
+      break;
+    case 'instagram':
+      adapted = adaptForInstagram(adapted, changes);
+      break;
+    case 'twitter':
+      adapted = adaptForTwitter(adapted, changes);
+      break;
+    case 'linkedin':
+      adapted = adaptForLinkedIn(adapted, changes);
+      break;
+    case 'facebook':
+      adapted = adaptForFacebook(adapted, changes);
+      break;
+  }
+
+  // Clean up double spaces
+  adapted = adapted.replace(/\s+/g, ' ').trim();
+
+  // Calculate platform fit score
+  score = calculatePlatformScore(adapted, spec);
+
+  // Generate variations
+  const variations = generatePlatformVariations(title, platform, spec);
+
+  return {
+    platform,
+    platformName: spec.name,
+    icon: spec.icon,
+    original: title,
+    adapted,
+    changes,
+    score,
+    scoreLabel: score >= 85 ? 'Excellent' : score >= 70 ? 'Good' : score >= 55 ? 'Fair' : 'Needs Work',
+    charCount: adapted.length,
+    optimal: spec.optimalLength,
+    maxLength: spec.maxLength,
+    isWithinOptimal: adapted.length >= spec.optimalLength.min && adapted.length <= spec.optimalLength.max,
+    suggestedHashtags: spec.commonHashtags.slice(0, 3),
+    characteristics: spec.characteristics,
+    variations
+  };
+}
+
+function adaptForTikTok(title, changes) {
+  let adapted = title;
+
+  // Make more casual - remove overly formal words
+  const formalToTikTok = {
+    'tutorial': 'hack',
+    'guide': 'tips',
+    'discover': 'check out',
+    'learn': 'try',
+    'incredible': 'insane',
+    'amazing': 'crazy',
+    'important': 'need to know',
+  };
+
+  Object.entries(formalToTikTok).forEach(([formal, tiktok]) => {
+    if (adapted.toLowerCase().includes(formal)) {
+      adapted = adapted.replace(new RegExp(formal, 'gi'), tiktok);
+      changes.push({ type: 'tiktok', detail: `"${formal}" → "${tiktok}" (TikTok style)` });
+    }
+  });
+
+  // Add hook if missing
+  if (!adapted.toLowerCase().startsWith('pov') && 
+      !adapted.toLowerCase().startsWith('wait') && 
+      !adapted.toLowerCase().startsWith('this')) {
+    // Don't auto-add, but note it
+    if (!changes.some(c => c.detail.includes('hook'))) {
+      changes.push({ type: 'suggestion', detail: 'Consider starting with "POV:", "Wait for it", or "This is"' });
+    }
+  }
+
+  // Shorten if too long
+  if (adapted.length > 80) {
+    const shortened = adapted.split(' ').slice(0, 10).join(' ');
+    if (shortened.length < adapted.length) {
+      adapted = shortened + '...';
+      changes.push({ type: 'shortened', detail: 'Shortened for TikTok scroll' });
+    }
+  }
+
+  return adapted;
+}
+
+function adaptForInstagram(title, changes) {
+  let adapted = title;
+
+  // Add engaging question if it's a statement
+  if (!adapted.includes('?') && !adapted.includes('!')) {
+    changes.push({ type: 'suggestion', detail: 'Consider adding a question or call-to-action for engagement' });
+  }
+
+  // Instagram loves emojis - ensure at least one if none present
+  const emojiRegex = /[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/gu;
+  if (!emojiRegex.test(adapted)) {
+    changes.push({ type: 'suggestion', detail: 'Add 1-3 emojis for Instagram visual appeal' });
+  }
+
+  // Add line break for readability if long
+  if (adapted.length > 80 && !adapted.includes('\n')) {
+    const midPoint = Math.floor(adapted.length / 2);
+    const spaceNearMid = adapted.indexOf(' ', midPoint);
+    if (spaceNearMid > 0) {
+      adapted = adapted.substring(0, spaceNearMid) + '\n' + adapted.substring(spaceNearMid + 1);
+      changes.push({ type: 'formatted', detail: 'Added line break for readability' });
+    }
+  }
+
+  return adapted;
+}
+
+function adaptForTwitter(title, changes) {
+  let adapted = title;
+
+  // Twitter is all about being concise and conversational
+  // Remove brackets and parentheses content
+  const bracketContent = adapted.match(/\[.*?\]|\(.*?\)/g);
+  if (bracketContent) {
+    bracketContent.forEach(bc => {
+      adapted = adapted.replace(bc, '').trim();
+      changes.push({ type: 'removed', detail: `Removed brackets: ${bc}` });
+    });
+  }
+
+  // Shorten to tweet-friendly length
+  if (adapted.length > 120) {
+    const shortened = adapted.split(' ').slice(0, 15).join(' ');
+    adapted = shortened.endsWith('.') || shortened.endsWith('!') || shortened.endsWith('?') 
+      ? shortened 
+      : shortened + '...';
+    changes.push({ type: 'shortened', detail: 'Shortened for Twitter engagement' });
+  }
+
+  // Make conversational
+  if (!adapted.includes('?') && adapted.length < 100) {
+    changes.push({ type: 'suggestion', detail: 'Consider making it a question or adding opinion for engagement' });
+  }
+
+  return adapted;
+}
+
+function adaptForLinkedIn(title, changes) {
+  let adapted = title;
+
+  // LinkedIn prefers professional, value-driven content
+  // Remove excessive emojis (keep max 1-2)
+  const emojiRegex = /[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/gu;
+  const emojis = adapted.match(emojiRegex) || [];
+  if (emojis.length > 2) {
+    let count = 0;
+    adapted = adapted.replace(emojiRegex, (match) => {
+      count++;
+      return count <= 1 ? match : '';
+    });
+    changes.push({ type: 'professional', detail: 'Reduced emojis for professional tone' });
+  }
+
+  // Remove clickbait words
+  const clickbaitWords = ['insane', 'crazy', 'mind-blown', 'omg', 'wtf', 'lol'];
+  clickbaitWords.forEach(word => {
+    if (adapted.toLowerCase().includes(word)) {
+      adapted = adapted.replace(new RegExp(word, 'gi'), '').trim();
+      changes.push({ type: 'professional', detail: `Removed casual word: ${word}` });
+    }
+  });
+
+  // Add professional framing
+  const valueWords = ['insights', 'learned', 'strategy', 'framework', 'lessons', 'approach'];
+  const hasValueWord = valueWords.some(w => adapted.toLowerCase().includes(w));
+  if (!hasValueWord) {
+    changes.push({ type: 'suggestion', detail: 'Consider adding insight/lesson framing for LinkedIn' });
+  }
+
+  // Clean up ALL CAPS (except acronyms)
+  adapted = adapted.replace(/\b[A-Z]{4,}\b/g, match => {
+    const common = ['CEO', 'CFO', 'API', 'ROI', 'KPI', 'SEO', 'B2B', 'B2C', 'SaaS', 'AI', 'ML'];
+    if (common.includes(match)) return match;
+    changes.push({ type: 'professional', detail: `Converted CAPS: ${match}` });
+    return match.charAt(0) + match.slice(1).toLowerCase();
+  });
+
+  return adapted;
+}
+
+function adaptForFacebook(title, changes) {
+  let adapted = title;
+
+  // Facebook is about relatability and sharing
+  // Keep emojis but not excessive
+  const emojiRegex = /[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/gu;
+  const emojis = adapted.match(emojiRegex) || [];
+  if (emojis.length > 3) {
+    let count = 0;
+    adapted = adapted.replace(emojiRegex, (match) => {
+      count++;
+      return count <= 2 ? match : '';
+    });
+    changes.push({ type: 'cleaned', detail: 'Reduced emojis for Facebook' });
+  }
+
+  // Facebook loves relatable content
+  const relatableStarters = ['ever wonder', 'you know when', 'we\'ve all', 'that moment when'];
+  const hasRelatable = relatableStarters.some(s => adapted.toLowerCase().includes(s));
+  if (!hasRelatable && !adapted.includes('?')) {
+    changes.push({ type: 'suggestion', detail: 'Consider making it relatable or asking a question' });
+  }
+
+  // Optimal Facebook length
+  if (adapted.length > 150) {
+    changes.push({ type: 'suggestion', detail: 'Consider shortening — Facebook shows ~125 chars before truncation' });
+  }
+
+  return adapted;
+}
+
+function calculatePlatformScore(title, spec) {
+  let score = 70;
+
+  // Length scoring
+  const len = title.length;
+  if (len >= spec.optimalLength.min && len <= spec.optimalLength.max) {
+    score += 15;
+  } else if (len < spec.optimalLength.min) {
+    score -= 5;
+  } else if (len > spec.optimalLength.max) {
+    score -= Math.min(15, Math.floor((len - spec.optimalLength.max) / 20) * 5);
+  }
+
+  // Emoji check
+  const emojiRegex = /[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/gu;
+  const emojis = title.match(emojiRegex) || [];
+  if (spec.characteristics.includes('emoji-friendly') || spec.characteristics.includes('emoji-rich')) {
+    if (emojis.length >= 1 && emojis.length <= 3) score += 10;
+  } else {
+    if (emojis.length <= 2) score += 5;
+    if (emojis.length > 3) score -= 5;
+  }
+
+  // Engagement elements
+  if (title.includes('?')) score += 5;
+  if (title.includes('!')) score += 3;
+
+  // Hook check
+  const hookStarters = ['how', 'why', 'what', 'when', 'this', 'here', 'the', 'my', 'i'];
+  const firstWord = title.split(' ')[0]?.toLowerCase();
+  if (hookStarters.includes(firstWord)) score += 5;
+
+  // Cap at 100
+  return Math.min(100, Math.max(0, score));
+}
+
+function generatePlatformVariations(title, platform, spec) {
+  const variations = [];
+  const cleanTitle = title.replace(/#\w+/g, '').trim();
+
+  switch (platform) {
+    case 'tiktok':
+      variations.push({ text: `POV: ${cleanTitle}`, reason: 'POV hook for relatability' });
+      variations.push({ text: `Wait for it... ${cleanTitle.substring(0, 50)}`, reason: 'Anticipation hook' });
+      if (cleanTitle.length > 30) {
+        variations.push({ text: cleanTitle.split(' ').slice(0, 8).join(' ') + ' 🤯 #fyp', reason: 'Short + trending hashtag' });
+      }
+      break;
+
+    case 'instagram':
+      variations.push({ text: `✨ ${cleanTitle} ✨\n\nSave this for later! 🔖`, reason: 'Aesthetic + CTA' });
+      variations.push({ text: `${cleanTitle} 👇\n\nDouble tap if you agree!`, reason: 'Engagement CTA' });
+      variations.push({ text: `Can we talk about ${cleanTitle.toLowerCase()}? 💭`, reason: 'Conversational' });
+      break;
+
+    case 'twitter':
+      variations.push({ text: `Thread: ${cleanTitle} 🧵`, reason: 'Thread format' });
+      variations.push({ text: `Hot take: ${cleanTitle}`, reason: 'Opinion hook' });
+      if (cleanTitle.length < 200) {
+        variations.push({ text: `${cleanTitle}\n\nThoughts? 👇`, reason: 'Discussion starter' });
+      }
+      break;
+
+    case 'linkedin':
+      variations.push({ text: `Here's what I learned about ${cleanTitle.toLowerCase()}:`, reason: 'Learning frame' });
+      variations.push({ text: `${cleanTitle}\n\n3 key takeaways in the comments 👇`, reason: 'Value promise' });
+      variations.push({ text: `Unpopular opinion: ${cleanTitle}`, reason: 'Engagement hook' });
+      break;
+
+    case 'facebook':
+      variations.push({ text: `You won't believe ${cleanTitle.toLowerCase()} 😱`, reason: 'Curiosity hook' });
+      variations.push({ text: `${cleanTitle}\n\nTag someone who needs to see this!`, reason: 'Share CTA' });
+      variations.push({ text: `Can anyone relate to ${cleanTitle.toLowerCase()}? 🙋`, reason: 'Community question' });
+      break;
+  }
+
+  return variations.slice(0, 3);
+}
+
+// Multi-Platform Adaptor API endpoint
+app.post('/api/platform-adapt', express.json(), (req, res) => {
+  try {
+    const { title, platforms } = req.body;
+
+    if (!title || typeof title !== 'string') {
+      return res.status(400).json({ error: 'title string is required' });
+    }
+
+    const targetPlatforms = platforms || ['tiktok', 'instagram', 'twitter', 'linkedin', 'facebook'];
+    const results = {};
+
+    targetPlatforms.forEach(platform => {
+      if (PLATFORM_SPECS[platform]) {
+        results[platform] = adaptTitleForPlatform(title, platform);
+      }
+    });
+
+    res.json({
+      original: title,
+      platforms: results,
+      summary: {
+        bestFit: Object.entries(results)
+          .sort((a, b) => b[1].score - a[1].score)[0]?.[0] || null,
+        scores: Object.fromEntries(
+          Object.entries(results).map(([p, r]) => [p, r.score])
+        )
+      }
+    });
+  } catch (error) {
+    console.error('Platform adapt error:', error);
+    res.status(500).json({ error: 'Platform adaptation failed' });
+  }
+});
+
+// ============================================
 // TITLE BRAINSTORMER - Topic to Complete Titles
 // ============================================
 
