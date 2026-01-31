@@ -16739,6 +16739,420 @@ app.post('/api/swipe-health', express.json(), (req, res) => {
   }
 });
 
+// YouTube Context Optimizer - analyze title performance in different YouTube contexts
+app.post('/api/context-optimizer', express.json(), (req, res) => {
+  try {
+    const { title } = req.body;
+    
+    if (!title || typeof title !== 'string') {
+      return res.status(400).json({ error: 'title string required' });
+    }
+    
+    const cleanTitle = title.trim();
+    const lowerTitle = cleanTitle.toLowerCase();
+    const len = cleanTitle.length;
+    
+    // Helper functions
+    const hasEmoji = /[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/u.test(cleanTitle);
+    const hasNumber = /\d/.test(cleanTitle);
+    const hasQuestion = cleanTitle.includes('?');
+    const hasBrackets = /[\[\(]/.test(cleanTitle);
+    const hasCaps = /[A-Z]{3,}/.test(cleanTitle);
+    const hasYear = /20\d{2}/.test(cleanTitle);
+    const hasColon = cleanTitle.includes(':') || cleanTitle.includes('|');
+    const hasHowTo = lowerTitle.startsWith('how to') || lowerTitle.includes('how to ');
+    
+    const curiosityWords = ['secret', 'revealed', 'truth', 'actually', 'really', 'why', 'shocking', 'never', 'finally', 'hidden'];
+    const hasCuriosity = curiosityWords.some(w => lowerTitle.includes(w));
+    
+    const urgencyWords = ['now', 'today', 'must', 'before', 'don\'t miss', 'hurry', 'limited', 'last chance', 'urgent'];
+    const hasUrgency = urgencyWords.some(w => lowerTitle.includes(w));
+    
+    const powerWords = ['ultimate', 'best', 'amazing', 'incredible', 'insane', 'epic', 'perfect', 'complete', 'essential', 'game-changer'];
+    const hasPowerWords = powerWords.some(w => lowerTitle.includes(w));
+    
+    const firstWord = cleanTitle.split(' ')[0].toLowerCase();
+    const strongOpeners = ['how', 'why', 'what', 'i', 'the', 'this', 'my', 'stop', 'don\'t', 'watch'];
+    const hasStrongOpener = strongOpeners.includes(firstWord) || /^\d/.test(cleanTitle);
+    
+    // Truncation points for different contexts
+    const truncationPoints = {
+      mobile: 40,
+      search: 48,
+      suggested: 55,
+      notification: 35
+    };
+    
+    // Calculate words and syllables for scanability
+    const words = cleanTitle.split(/\s+/).filter(w => w.length > 0);
+    const avgWordLength = cleanTitle.replace(/\s/g, '').length / words.length;
+    const isScannable = avgWordLength < 6 && words.length <= 10;
+    
+    // Check front-loading (key info in first 40 chars)
+    const first40 = cleanTitle.substring(0, 40);
+    const frontLoaded = hasNumber || hasHowTo || /^\d/.test(cleanTitle) || 
+                       ['why', 'how', 'what', 'i ', 'my '].some(w => lowerTitle.startsWith(w));
+    
+    // ==================
+    // CONTEXT ANALYSIS
+    // ==================
+    
+    const contexts = [];
+    
+    // 1. 🔍 SEARCH RESULTS
+    const searchFactors = [];
+    let searchScore = 50;
+    
+    // Front-loading is crucial for search (most important)
+    if (frontLoaded) { searchScore += 15; searchFactors.push({ good: true, text: 'Key terms front-loaded' }); }
+    else { searchFactors.push({ good: false, text: 'Front-load important keywords' }); }
+    
+    // Length: 48-60 chars ideal for search
+    if (len >= 45 && len <= 60) { searchScore += 10; searchFactors.push({ good: true, text: 'Optimal length for search visibility' }); }
+    else if (len > 70) { searchScore -= 10; searchFactors.push({ good: false, text: `Truncated after ~60 chars in search` }); }
+    else if (len < 35) { searchFactors.push({ good: false, text: 'Longer titles rank better in search' }); }
+    
+    // How-to format is search-friendly
+    if (hasHowTo) { searchScore += 10; searchFactors.push({ good: true, text: '"How to" matches search intent' }); }
+    
+    // Year adds freshness signal
+    if (hasYear) { searchScore += 8; searchFactors.push({ good: true, text: 'Year signals fresh content' }); }
+    
+    // Numbers improve search CTR
+    if (hasNumber) { searchScore += 5; searchFactors.push({ good: true, text: 'Numbers increase search CTR' }); }
+    
+    // Brackets add context
+    if (hasBrackets) { searchScore += 5; searchFactors.push({ good: true, text: 'Brackets add context cues' }); }
+    
+    // Question format can match queries
+    if (hasQuestion) { searchScore += 5; searchFactors.push({ good: true, text: 'Questions match natural queries' }); }
+    
+    // Colon structure helps SEO
+    if (hasColon) { searchScore += 5; searchFactors.push({ good: true, text: 'Structured format aids SEO' }); }
+    
+    // Emoji can help or hurt search
+    if (hasEmoji) { searchFactors.push({ good: null, text: 'Emoji: good for CTR, neutral for ranking' }); }
+    
+    // Generate search-optimized version
+    let searchOptimized = cleanTitle;
+    if (!frontLoaded && words.length > 3) {
+      // Try moving important info forward
+      const keyTerms = words.filter(w => w.length > 4 && !['with', 'that', 'this', 'from', 'what', 'your'].includes(w.toLowerCase()));
+      if (keyTerms.length > 0 && !cleanTitle.toLowerCase().startsWith(keyTerms[0].toLowerCase())) {
+        searchOptimized = cleanTitle; // Keep as-is, suggest manually
+      }
+    }
+    if (!hasYear && len < 60) {
+      searchOptimized = cleanTitle.includes(')') ? cleanTitle.replace(/\)([^)]*)$/, ` ${new Date().getFullYear()})$1`) : `${cleanTitle} (${new Date().getFullYear()})`;
+    }
+    if (!hasHowTo && !hasNumber && !frontLoaded && searchScore < 65) {
+      searchOptimized = `How to ${cleanTitle.charAt(0).toLowerCase() + cleanTitle.slice(1)}`;
+    }
+    
+    contexts.push({
+      id: 'search',
+      name: '🔍 Search Results',
+      description: 'When viewers search for your topic',
+      score: Math.min(100, Math.max(0, searchScore)),
+      factors: searchFactors.slice(0, 5),
+      optimized: searchOptimized !== cleanTitle ? searchOptimized : null,
+      truncatesAt: truncationPoints.search,
+      truncated: len > truncationPoints.search
+    });
+    
+    // 2. 📺 SUGGESTED VIDEOS
+    const suggestedFactors = [];
+    let suggestedScore = 50;
+    
+    // Curiosity is KING for suggested
+    if (hasCuriosity) { suggestedScore += 15; suggestedFactors.push({ good: true, text: 'Curiosity hook increases click rate' }); }
+    else { suggestedFactors.push({ good: false, text: 'Add curiosity (why, secret, truth)' }); }
+    
+    // Strong opener catches attention
+    if (hasStrongOpener) { suggestedScore += 10; suggestedFactors.push({ good: true, text: 'Strong opening word' }); }
+    else { suggestedFactors.push({ good: false, text: 'Start with attention-grabbing word' }); }
+    
+    // Emoji helps stand out in suggested
+    if (hasEmoji) { suggestedScore += 8; suggestedFactors.push({ good: true, text: 'Emoji helps stand out visually' }); }
+    
+    // Power words drive clicks
+    if (hasPowerWords) { suggestedScore += 10; suggestedFactors.push({ good: true, text: 'Power words boost CTR' }); }
+    
+    // Question creates open loop
+    if (hasQuestion) { suggestedScore += 8; suggestedFactors.push({ good: true, text: 'Question creates curiosity gap' }); }
+    
+    // Numbers promise clear value
+    if (hasNumber) { suggestedScore += 5; suggestedFactors.push({ good: true, text: 'Numbers signal clear value' }); }
+    
+    // CAPS for emphasis
+    if (hasCaps && cleanTitle !== cleanTitle.toUpperCase()) { suggestedScore += 3; suggestedFactors.push({ good: true, text: 'Strategic CAPS adds emphasis' }); }
+    
+    // Length: 40-55 chars sweet spot for suggested
+    if (len >= 40 && len <= 55) { suggestedScore += 5; }
+    else if (len > 65) { suggestedScore -= 5; suggestedFactors.push({ good: false, text: 'May be truncated in suggested sidebar' }); }
+    
+    let suggestedOptimized = cleanTitle;
+    if (!hasCuriosity && !hasQuestion && suggestedScore < 70) {
+      if (cleanTitle.endsWith('?')) {
+        suggestedOptimized = cleanTitle;
+      } else {
+        suggestedOptimized = `Why ${cleanTitle.charAt(0).toLowerCase() + cleanTitle.slice(1)}...`;
+      }
+    }
+    if (!hasEmoji && len < 55) {
+      suggestedOptimized = suggestedOptimized + ' 🔥';
+    }
+    
+    contexts.push({
+      id: 'suggested',
+      name: '📺 Suggested Videos',
+      description: 'Sidebar recommendations while watching',
+      score: Math.min(100, Math.max(0, suggestedScore)),
+      factors: suggestedFactors.slice(0, 5),
+      optimized: suggestedOptimized !== cleanTitle ? suggestedOptimized : null,
+      truncatesAt: truncationPoints.suggested,
+      truncated: len > truncationPoints.suggested
+    });
+    
+    // 3. 📱 MOBILE FEED
+    const mobileFactors = [];
+    let mobileScore = 50;
+    
+    // Truncation is the biggest issue on mobile
+    if (len <= 40) { 
+      mobileScore += 15; 
+      mobileFactors.push({ good: true, text: 'Fully visible on mobile' }); 
+    } else if (len <= 50) {
+      mobileScore += 5;
+      mobileFactors.push({ good: null, text: 'Slightly truncated on mobile' });
+    } else {
+      mobileScore -= 10;
+      mobileFactors.push({ good: false, text: `Truncated at ~40 chars on mobile (showing: "${first40}...")` });
+    }
+    
+    // First 40 chars must hook
+    const first40HasHook = hasStrongOpener || hasCuriosity || hasNumber || hasEmoji;
+    if (first40HasHook) { 
+      mobileScore += 10; 
+      mobileFactors.push({ good: true, text: 'Hook appears before truncation' }); 
+    } else {
+      mobileFactors.push({ good: false, text: 'Put hooks in first 40 chars' });
+    }
+    
+    // Scanability for quick browsing
+    if (isScannable) { 
+      mobileScore += 10; 
+      mobileFactors.push({ good: true, text: 'Easy to scan while scrolling' }); 
+    } else if (avgWordLength > 7) {
+      mobileFactors.push({ good: false, text: 'Use shorter, punchier words' });
+    }
+    
+    // Emoji works great on mobile
+    if (hasEmoji) { mobileScore += 8; mobileFactors.push({ good: true, text: 'Emoji catches eye while scrolling' }); }
+    
+    // Numbers are quick to process
+    if (hasNumber) { mobileScore += 5; mobileFactors.push({ good: true, text: 'Numbers are easy to scan' }); }
+    
+    // Power words for thumb-stopping
+    if (hasPowerWords) { mobileScore += 5; mobileFactors.push({ good: true, text: 'Power words stop the scroll' }); }
+    
+    let mobileOptimized = cleanTitle;
+    if (len > 45) {
+      // Shorten for mobile while keeping hooks
+      const shortened = words.slice(0, Math.min(7, words.length)).join(' ');
+      if (shortened.length >= 30 && shortened.length <= 45) {
+        mobileOptimized = shortened;
+      }
+    }
+    if (!hasEmoji && mobileOptimized.length < 45) {
+      mobileOptimized = '🔥 ' + mobileOptimized;
+    }
+    
+    contexts.push({
+      id: 'mobile',
+      name: '📱 Mobile Feed',
+      description: 'YouTube app home feed on phones',
+      score: Math.min(100, Math.max(0, mobileScore)),
+      factors: mobileFactors.slice(0, 5),
+      optimized: mobileOptimized !== cleanTitle ? mobileOptimized : null,
+      truncatesAt: truncationPoints.mobile,
+      truncated: len > truncationPoints.mobile
+    });
+    
+    // 4. 🔔 NOTIFICATIONS
+    const notificationFactors = [];
+    let notificationScore = 50;
+    
+    // Super short matters most (35 chars)
+    if (len <= 35) { 
+      notificationScore += 15; 
+      notificationFactors.push({ good: true, text: 'Fits in notification preview' }); 
+    } else if (len <= 45) {
+      notificationScore += 5;
+      notificationFactors.push({ good: null, text: 'Slightly truncated in notifications' });
+    } else {
+      notificationScore -= 10;
+      const first35 = cleanTitle.substring(0, 35);
+      notificationFactors.push({ good: false, text: `Truncated: "${first35}..."` });
+    }
+    
+    // Urgency drives immediate action
+    if (hasUrgency) { 
+      notificationScore += 15; 
+      notificationFactors.push({ good: true, text: 'Urgency drives immediate clicks' }); 
+    } else {
+      notificationFactors.push({ good: false, text: 'Add urgency (now, today, must watch)' });
+    }
+    
+    // FOMO works great for notifications
+    const fomoWords = ['miss', 'before', 'gone', 'limited', 'only', 'exclusive', 'first'];
+    const hasFomo = fomoWords.some(w => lowerTitle.includes(w));
+    if (hasFomo) { notificationScore += 10; notificationFactors.push({ good: true, text: 'FOMO trigger for quick action' }); }
+    
+    // Emoji catches attention in notification shade
+    if (hasEmoji) { notificationScore += 8; notificationFactors.push({ good: true, text: 'Emoji stands out in notifications' }); }
+    
+    // Exclamation for urgency tone
+    if (cleanTitle.includes('!')) { notificationScore += 5; notificationFactors.push({ good: true, text: 'Exclamation adds urgency' }); }
+    
+    // Personal tone works in notifications
+    if (lowerTitle.startsWith('i ') || lowerTitle.includes(' i ') || lowerTitle.includes('my ')) {
+      notificationScore += 5;
+      notificationFactors.push({ good: true, text: 'Personal tone feels like a message' });
+    }
+    
+    let notificationOptimized = cleanTitle;
+    if (!hasUrgency && !hasFomo) {
+      notificationOptimized = cleanTitle.length > 30 
+        ? `🚨 ${words.slice(0, 5).join(' ')}!` 
+        : `🚨 ${cleanTitle}!`;
+    }
+    if (notificationOptimized.length > 40) {
+      notificationOptimized = notificationOptimized.substring(0, 37) + '...';
+    }
+    
+    contexts.push({
+      id: 'notifications',
+      name: '🔔 Notifications',
+      description: 'Push notifications to subscribers',
+      score: Math.min(100, Math.max(0, notificationScore)),
+      factors: notificationFactors.slice(0, 5),
+      optimized: notificationOptimized !== cleanTitle ? notificationOptimized : null,
+      truncatesAt: truncationPoints.notification,
+      truncated: len > truncationPoints.notification
+    });
+    
+    // 5. 🏠 HOMEPAGE BROWSE
+    const homepageFactors = [];
+    let homepageScore = 50;
+    
+    // Clear topic signal
+    const topicWords = ['how', 'what', 'why', 'review', 'vs', 'guide', 'tutorial', 'tips', 'best'];
+    const hasClearTopic = topicWords.some(w => lowerTitle.includes(w)) || hasNumber;
+    if (hasClearTopic) { 
+      homepageScore += 12; 
+      homepageFactors.push({ good: true, text: 'Topic is immediately clear' }); 
+    } else {
+      homepageFactors.push({ good: false, text: 'Make topic obvious at a glance' });
+    }
+    
+    // Length: 45-60 is sweet spot for homepage
+    if (len >= 40 && len <= 60) { 
+      homepageScore += 10; 
+      homepageFactors.push({ good: true, text: 'Good length for homepage cards' }); 
+    } else if (len > 70) {
+      homepageFactors.push({ good: false, text: 'May wrap awkwardly on homepage' });
+    } else if (len < 30) {
+      homepageFactors.push({ good: false, text: 'Too short - add more context' });
+    }
+    
+    // Broad appeal for browse
+    const nicheWords = ['explained', 'for beginners', 'step by step', 'complete', 'full'];
+    const hasBroadAppeal = nicheWords.some(w => lowerTitle.includes(w));
+    if (hasBroadAppeal) { homepageScore += 8; homepageFactors.push({ good: true, text: 'Signals accessibility to new viewers' }); }
+    
+    // Brackets add context
+    if (hasBrackets) { homepageScore += 5; homepageFactors.push({ good: true, text: 'Brackets clarify content type' }); }
+    
+    // Numbers promise concrete value
+    if (hasNumber) { homepageScore += 5; homepageFactors.push({ good: true, text: 'Numbers signal clear takeaways' }); }
+    
+    // Power words help stand out
+    if (hasPowerWords) { homepageScore += 5; homepageFactors.push({ good: true, text: 'Power words catch browsing attention' }); }
+    
+    // Emoji helps in browse mode
+    if (hasEmoji) { homepageScore += 5; homepageFactors.push({ good: true, text: 'Emoji adds visual interest' }); }
+    
+    // Year shows freshness
+    if (hasYear) { homepageScore += 5; homepageFactors.push({ good: true, text: 'Year signals fresh content' }); }
+    
+    let homepageOptimized = cleanTitle;
+    if (!hasClearTopic && !hasBrackets && !hasHowTo) {
+      if (cleanTitle.length < 55) {
+        homepageOptimized = `${cleanTitle} [Complete Guide]`;
+      }
+    }
+    
+    contexts.push({
+      id: 'homepage',
+      name: '🏠 Homepage Browse',
+      description: 'YouTube homepage recommendations',
+      score: Math.min(100, Math.max(0, homepageScore)),
+      factors: homepageFactors.slice(0, 5),
+      optimized: homepageOptimized !== cleanTitle ? homepageOptimized : null,
+      truncatesAt: 70, // Homepage shows more
+      truncated: len > 70
+    });
+    
+    // Calculate overall context score (weighted average)
+    const weights = { search: 0.25, suggested: 0.25, mobile: 0.20, notifications: 0.15, homepage: 0.15 };
+    const overallScore = Math.round(
+      contexts.reduce((sum, ctx) => sum + (ctx.score * weights[ctx.id]), 0)
+    );
+    
+    // Find best and worst contexts
+    const sortedContexts = [...contexts].sort((a, b) => b.score - a.score);
+    const bestContext = sortedContexts[0];
+    const worstContext = sortedContexts[sortedContexts.length - 1];
+    
+    // Generate overall insights
+    const insights = [];
+    if (overallScore >= 75) {
+      insights.push('✨ This title works well across all YouTube contexts!');
+    } else if (overallScore >= 60) {
+      insights.push(`📈 Good overall, but optimize for ${worstContext.name} to improve reach.`);
+    } else {
+      insights.push(`⚠️ Consider the ${bestContext.name}-optimized version for better performance.`);
+    }
+    
+    // Context-specific advice
+    if (searchScore < 60 && suggestedScore >= 70) {
+      insights.push('💡 Great for suggested videos, but add keywords for search discovery.');
+    }
+    if (mobileScore < 60) {
+      insights.push('📱 Mobile viewers see truncated titles — put hooks in first 40 chars.');
+    }
+    if (notificationScore < 60 && len > 45) {
+      insights.push('🔔 Subscribers will see a cut-off notification — consider a shorter version for uploads.');
+    }
+    
+    res.json({
+      title: cleanTitle,
+      overallScore,
+      bestContext: { id: bestContext.id, name: bestContext.name, score: bestContext.score },
+      worstContext: { id: worstContext.id, name: worstContext.name, score: worstContext.score },
+      contexts,
+      insights,
+      characterCount: len,
+      analyzedAt: new Date().toISOString()
+    });
+    
+  } catch (error) {
+    console.error('Context optimizer error:', error);
+    res.status(500).json({ error: 'Failed to analyze title contexts' });
+  }
+});
+
 // Serve the dashboard
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));

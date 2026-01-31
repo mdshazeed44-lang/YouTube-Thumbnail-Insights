@@ -1406,3 +1406,25 @@ Priority: MEDIUM — **DONE** — Streamlines the final step of YouTube upload w
 - ✅ Mobile responsive design
 - ✅ Dark mode support
 Priority: MEDIUM — **DONE** — Provides clear, actionable guidance for improving titles — instead of just seeing a score and vague suggestions, users get a concrete step-by-step plan with one-click implementation.
+
+## ✅ Scorer: YouTube Context Optimizer 🎯 (COMPLETED 2026-01-31)
+**Feature:** Analyze how your title performs across different YouTube discovery contexts
+
+- ✅ New collapsible panel in Scorer tab after scoring
+- ✅ 5 context analysis cards: Search Results, Suggested Videos, Mobile Feed, Notifications, Homepage Browse
+- ✅ Each context shows fit score 0-100 with color-coded progress bar
+- ✅ Factors analysis per context (what works, what doesn't)
+- ✅ Context-specific truncation warnings with actual character limits
+- ✅ Auto-generated optimized title versions per context
+- ✅ One-click Apply and Copy buttons for optimized versions
+- ✅ Overall weighted score across all contexts
+- ✅ Best/worst context identification
+- ✅ Actionable insights panel
+- ✅ API endpoint POST /api/context-optimizer
+- ✅ Truncation thresholds: Search 48, Suggested 55, Mobile 40, Notifications 35, Homepage 70
+- ✅ Weighting: Search 25%, Suggested 25%, Mobile 20%, Notifications 15%, Homepage 15%
+- ✅ Factors analyzed: front-loading, curiosity words, urgency words, power words, questions, emoji, year, brackets, CAPS, how-to, colons, scanability
+- ✅ Command Palette integration (⌘K → "Context Optimizer")
+- ✅ Mobile responsive design
+- ✅ Dark mode support
+Priority: HIGH — **DONE** — Different YouTube surfaces have different requirements. A title that crushes in search might fail in notifications. Helps creators optimize for their primary discovery channel or find the best all-around title.

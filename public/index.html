@@ -2273,6 +2273,58 @@
               <span class="meta-tag" id="meta-number">No number</span>
             </div>
 
+            <!-- YouTube Context Optimizer -->
+            <div id="context-optimizer-section" class="context-optimizer-section collapsible-section hidden">
+              <div class="context-optimizer-header section-header" onclick="app.toggleSection('context-optimizer-body')">
+                <div class="header-left">
+                  <span class="section-icon">🎯</span>
+                  <h4>Context Optimizer</h4>
+                  <span class="section-subtitle">How your title performs in different YouTube contexts</span>
+                </div>
+                <div class="header-right">
+                  <span id="context-overall-badge" class="context-overall-badge hidden">75</span>
+                  <span class="collapse-icon">▼</span>
+                </div>
+              </div>
+              <div id="context-optimizer-body" class="section-body">
+                <div id="context-optimizer-loading" class="context-loading hidden">
+                  <div class="loading-spinner"></div>
+                  <span>Analyzing contexts...</span>
+                </div>
+                <div id="context-optimizer-content" class="context-optimizer-content">
+                  <!-- Overall Score -->
+                  <div class="context-summary">
+                    <div class="context-overall-score">
+                      <div class="overall-ring">
+                        <span class="overall-value" id="context-overall-score">--</span>
+                        <span class="overall-label">Overall</span>
+                      </div>
+                    </div>
+                    <div class="context-best-worst">
+                      <div class="best-context">
+                        <span class="bw-label">Best fit:</span>
+                        <span class="bw-value" id="context-best">--</span>
+                      </div>
+                      <div class="worst-context">
+                        <span class="bw-label">Needs work:</span>
+                        <span class="bw-value" id="context-worst">--</span>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <!-- Context Cards Grid -->
+                  <div class="context-cards-grid" id="context-cards-grid">
+                    <!-- Context cards will be rendered here -->
+                  </div>
+                  
+                  <!-- Insights -->
+                  <div class="context-insights" id="context-insights">
+                    <!-- Insights will be rendered here -->
+                  </div>
+                </div>
+              </div>
+            </div>
+
             <!-- Smart Emoji Picker -->
             <div id="emoji-picker-section" class="emoji-picker-section hidden">
               <h4>😀 Smart Emoji Picker</h4>

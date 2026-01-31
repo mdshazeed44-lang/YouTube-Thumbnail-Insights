@@ -2975,6 +2975,9 @@ ${tips}
     // Setup roadmap toggle
     this.initRoadmapToggle();
     
+    // Setup context optimizer
+    this.initContextOptimizer();
+    
     // Enter to score
     titleInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && !e.shiftKey) {
@@ -6248,6 +6251,9 @@ ${tips}
         document.getElementById('roadmap-section')?.classList.add('hidden');
       }
       
+      // Fetch and display YouTube Context Optimizer
+      this.fetchContextOptimizer(title);
+      
       // Show Market Scout section (user can click to scout)
       const marketScoutSection = document.getElementById('market-scout-section');
       if (marketScoutSection) marketScoutSection.classList.remove('hidden');
@@ -7314,6 +7320,164 @@ ${tips}
           }
         }
       );
+    }
+  }
+
+  // YouTube Context Optimizer
+  async fetchContextOptimizer(title) {
+    const section = document.getElementById('context-optimizer-section');
+    if (!section || !title) return;
+    
+    const loading = document.getElementById('context-optimizer-loading');
+    const content = document.getElementById('context-optimizer-content');
+    const badge = document.getElementById('context-overall-badge');
+    
+    try {
+      section.classList.remove('hidden');
+      loading?.classList.remove('hidden');
+      content?.classList.add('hidden');
+      
+      const res = await fetch('/api/context-optimizer', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title })
+      });
+      
+      const data = await res.json();
+      
+      if (data.error) {
+        section.classList.add('hidden');
+        return;
+      }
+      
+      this.renderContextOptimizer(data);
+      
+      // Update badge
+      if (badge) {
+        badge.textContent = data.overallScore;
+        badge.classList.remove('hidden');
+      }
+      
+      loading?.classList.add('hidden');
+      content?.classList.remove('hidden');
+      
+      // Track achievement
+      this.trackAchievement('contextOptimizerUsed');
+      
+    } catch (e) {
+      console.error('Context optimizer fetch failed:', e);
+      section.classList.add('hidden');
+    }
+  }
+  
+  renderContextOptimizer(data) {
+    if (!data) return;
+    
+    // Update overall score
+    document.getElementById('context-overall-score').textContent = data.overallScore;
+    
+    // Update best/worst
+    document.getElementById('context-best').textContent = `${data.bestContext.name} (${data.bestContext.score})`;
+    document.getElementById('context-worst').textContent = `${data.worstContext.name} (${data.worstContext.score})`;
+    
+    // Render context cards
+    const grid = document.getElementById('context-cards-grid');
+    if (grid) {
+      grid.innerHTML = data.contexts.map(ctx => {
+        const scoreClass = ctx.score >= 75 ? 'excellent' : ctx.score >= 60 ? 'good' : ctx.score >= 45 ? 'fair' : 'poor';
+        
+        return `
+          <div class="context-card" data-context="${ctx.id}">
+            <div class="context-card-header">
+              <div class="context-card-title">
+                <span>${ctx.name}</span>
+                <span class="context-card-desc">${ctx.description}</span>
+              </div>
+              <div class="context-card-score">
+                <span class="context-score-value">${ctx.score}</span>
+                <div class="context-score-bar">
+                  <div class="context-score-fill ${scoreClass}" style="width: ${ctx.score}%"></div>
+                </div>
+              </div>
+            </div>
+            <div class="context-card-body">
+              ${ctx.truncated ? `
+                <div class="truncation-warning">
+                  ⚠️ Truncated at ~${ctx.truncatesAt} chars in this context
+                </div>
+              ` : ''}
+              <div class="context-factors">
+                ${ctx.factors.map(f => `
+                  <div class="context-factor">
+                    <span class="factor-icon ${f.good === true ? 'factor-good' : f.good === false ? 'factor-bad' : 'factor-neutral'}">
+                      ${f.good === true ? '✓' : f.good === false ? '✗' : '○'}
+                    </span>
+                    <span class="factor-text">${f.text}</span>
+                  </div>
+                `).join('')}
+              </div>
+              ${ctx.optimized ? `
+                <div class="context-optimized">
+                  <div class="optimized-label">
+                    <span>✨</span> Optimized for ${ctx.name.replace(/^[^\s]+\s/, '')}:
+                  </div>
+                  <div class="optimized-title">
+                    <code>${this.escapeHtml(ctx.optimized)}</code>
+                    <div class="optimized-actions">
+                      <button class="optimized-btn" onclick="navigator.clipboard.writeText('${this.escapeHtml(ctx.optimized).replace(/'/g, "\\'")}'); app.toast('Copied!', 'success');" title="Copy">📋</button>
+                      <button class="optimized-btn apply" onclick="document.getElementById('title-input').value = '${this.escapeHtml(ctx.optimized).replace(/'/g, "\\'")}'; document.getElementById('char-count').textContent = ${ctx.optimized.length}; app.toast('Applied! Click Score to re-analyze.', 'success');" title="Use this version">✓ Apply</button>
+                    </div>
+                  </div>
+                </div>
+              ` : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+    
+    // Render insights
+    const insightsEl = document.getElementById('context-insights');
+    if (insightsEl && data.insights && data.insights.length > 0) {
+      insightsEl.innerHTML = data.insights.map(insight => `
+        <div class="context-insight">
+          <span class="insight-icon">${insight.startsWith('✨') ? '' : insight.startsWith('📈') ? '' : insight.startsWith('⚠️') ? '' : '💡'}</span>
+          <span>${insight}</span>
+        </div>
+      `).join('');
+      insightsEl.classList.remove('hidden');
+    } else {
+      insightsEl?.classList.add('hidden');
+    }
+  }
+  
+  initContextOptimizer() {
+    // Add to command palette
+    if (this.commands) {
+      this.commands.push({
+        id: 'context-optimizer',
+        name: 'Context Optimizer',
+        desc: 'See how your title performs in Search, Suggested, Mobile, Notifications, and Homepage',
+        icon: '🎯',
+        category: 'Quick Tools',
+        action: () => {
+          this.switchTab('scorer');
+          const section = document.getElementById('context-optimizer-section');
+          if (section && !section.classList.contains('hidden')) {
+            section.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          } else {
+            const title = document.getElementById('title-input')?.value?.trim();
+            if (title) {
+              this.fetchContextOptimizer(title);
+              setTimeout(() => {
+                document.getElementById('context-optimizer-section')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              }, 300);
+            } else {
+              this.toast('Enter a title first to analyze contexts', 'info');
+            }
+          }
+        }
+      });
     }
   }
 
