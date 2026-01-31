@@ -14,6 +14,7 @@
 - ✅ Playlist Title Analyzer (analyze any YouTube playlist)
 - ✅ Niche Pattern Gap Analyzer (find untapped patterns in your niche)
 - ✅ Trending Channel Outlier Scanner (find videos outperforming their channel average)
+- ✅ Personal Pattern Coach (personalized recommendations based on your title history vs trending)
 - Browser extension (future - significant effort)
 - Email digest of trending titles (future - needs email service)
 
@@ -231,6 +232,7 @@
 - ✅ Undo/Redo for title input (buttons + keyboard shortcuts)
 
 ## Completed Recently
+- ✅ Scorer: Personal Pattern Coach — personalized recommendations based on YOUR title history vs trending patterns! 🎓 Collapsible panel compares 12 patterns (questions, numbers, emojis, how-to, brackets, caps, listicle, length, urgency, power words, personal "I") to trending video averages. Visual comparison bars (purple = yours, pink = trending). Identifies "blind spots" — patterns trending videos use that you rarely do. Detects "overused" patterns. Generates 3-5 personalized tips with explanations and "Try It" action buttons that load example templates. "Apply Random Tip" button. Caches trending patterns for 30 mins. Requires 5+ scored titles to unlock. Command Palette integration (⌘K → "Personal Pattern Coach", "Refresh Pattern Analysis"). Dark mode support, mobile responsive.
 - ✅ Scorer: Auto-Score on Paste — instant analysis when pasting titles! Paste any title (10+ chars) and it auto-scores immediately, saving a click. Toggle switch (⚡ Auto-score paste) in scorer input area for quick enable/disable. Animated "⚡ Auto-scoring..." indicator with pulse effect. Toast notification confirms auto-scored. Enabled by default, preference persists in localStorage. Hidden on mobile (use Command Palette instead). Command Palette integration (⌘K → "Toggle Auto-Score on Paste"). Speeds up competitor analysis workflow.
 - ✅ Scorer: Title Draft Persistence — auto-save working title to localStorage (debounced 500ms to avoid excessive writes), restores draft on page load with "from X ago" notification, visual "💾 Draft saved" indicator badge with quick-clear button (✕), draft expires after 7 days to avoid stale content, Command Palette integration (⌘K → "Clear Title Draft"), mobile-responsive indicator styling, prevents losing work on accidental refresh, tab switch, or session close
 - ✅ Trending: Viral Pattern Badges — each trending title now displays which proven viral patterns it uses (20+ patterns: How-To, Listicle, Challenge, Vs, Tutorial, Review, Story, Secret, Warning, Reaction, Transform, News, Urgency, FOMO, etc.), pattern filter dropdown to filter by specific format type, Command Palette integration for quick filtering (⌘K → "Show How-To Titles" / "Show Listicle Titles" / etc.), colored badges with distinct styling per pattern category, makes viral patterns instantly recognizable at a glance
