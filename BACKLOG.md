@@ -1076,23 +1076,23 @@ Keep the tool 100% focused on YouTube titles.
 
 ---
 
-## 🔄 IN PROGRESS: Scorer: Title Test Audience 👥
+## ✅ Scorer: Title Test Audience 👥 (COMPLETED 2026-01-31)
 **Feature:** Simulate how different viewer personas would react to your title
 
-- [ ] 5 viewer personas with distinct personalities:
+- ✅ 5 viewer personas with distinct personalities:
   - 🧐 The Skeptic: "Why should I believe this?" — questions claims, looks for proof
   - 📱 The Casual Browser: "Worth my time?" — scrolling feed, easily distracted
   - ❤️ The Superfan: "How excited am I?" — already interested in the topic
   - 🎓 The Expert: "Is this credible?" — knowledgeable, spots BS quickly
   - ⏰ The Busy Person: "Quick payoff?" — limited time, needs clear value
-- [ ] Each persona gives: click probability (0-100%), specific feedback quote, emotional reaction
-- [ ] Overall "Audience Approval" score averaging all personas
-- [ ] Visual persona cards with avatars, reactions, and feedback
-- [ ] Identifies which persona types the title works best/worst for
-- [ ] Suggestions based on lowest-scoring personas
-- [ ] API endpoint: POST /api/test-audience
-- [ ] Collapsible section in Scorer tab (after score results)
-- [ ] Command Palette integration (⌘K → "Test Audience")
-- [ ] Mobile responsive design
-- [ ] Dark mode support
-- Priority: MEDIUM — Helps creators understand how different viewer mindsets perceive their titles
+- ✅ Each persona gives: click probability (0-100%), specific feedback quote, emotional reaction
+- ✅ Overall "Audience Approval" score averaging all personas
+- ✅ Visual persona cards with avatars, reactions, and feedback
+- ✅ Identifies which persona types the title works best/worst for
+- ✅ Suggestions based on lowest-scoring personas
+- ✅ API endpoint: POST /api/test-audience
+- ✅ Collapsible section in Scorer tab (after Score Story)
+- ✅ Command Palette integration (⌘K → "Test Audience")
+- ✅ Mobile responsive design
+- ✅ Dark mode support
+- Priority: MEDIUM — **DONE** — Helps creators understand how different viewer mindsets perceive their titles
