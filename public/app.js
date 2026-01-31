@@ -197,6 +197,15 @@ class TitleAnalyzer {
         this.showQuotaDetails();
       });
     }
+    
+    // Make weekly report button clickable
+    const weeklyBtn = document.getElementById('status-weekly-report');
+    if (weeklyBtn && !weeklyBtn.dataset.bound) {
+      weeklyBtn.dataset.bound = 'true';
+      weeklyBtn.addEventListener('click', () => {
+        this.showWeeklyReport();
+      });
+    }
   }
   
   async showQuotaDetails() {
@@ -266,6 +275,262 @@ class TitleAnalyzer {
     } catch (e) {
       this.toast('Failed to load quota details', 'error');
     }
+  }
+
+  // Weekly Progress Report
+  async showWeeklyReport() {
+    try {
+      // Gather data from localStorage
+      const scoreHistory = JSON.parse(localStorage.getItem('yta_score_history') || '[]');
+      const achievementsData = JSON.parse(localStorage.getItem('yta_achievements') || '{}');
+      
+      const res = await fetch('/api/weekly-report', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          scoreHistory,
+          achievements: achievementsData
+        })
+      });
+      
+      if (!res.ok) throw new Error('Failed to generate report');
+      const { report } = await res.json();
+      
+      // Pattern name mapping
+      const patternNames = {
+        numbers: '🔢 Numbers',
+        questions: '❓ Questions',
+        emojis: '😊 Emojis',
+        howTo: '📖 How-To',
+        listicle: '📋 Listicle',
+        brackets: '📌 Brackets',
+        caps: '🔠 ALL CAPS'
+      };
+      
+      // Trend emoji
+      const trendEmoji = {
+        improving: '📈',
+        declining: '📉',
+        stable: '➡️'
+      };
+      
+      const modal = document.createElement('div');
+      modal.className = 'modal-overlay weekly-report-modal';
+      modal.innerHTML = `
+        <div class="modal-content weekly-report-content">
+          <div class="modal-header">
+            <h3>📊 Weekly Progress Report</h3>
+            <button class="modal-close">×</button>
+          </div>
+          <div class="modal-body">
+            <div class="report-period">
+              <span>📅 ${report.week.start} → ${report.week.end}</span>
+            </div>
+            
+            <div class="report-stats-grid">
+              <div class="report-stat-card">
+                <div class="stat-icon">✨</div>
+                <div class="stat-value">${report.titlesScored.thisWeek}</div>
+                <div class="stat-label">Titles Scored</div>
+                <div class="stat-change ${report.titlesScored.change >= 0 ? 'positive' : 'negative'}">
+                  ${report.titlesScored.change >= 0 ? '+' : ''}${report.titlesScored.change} vs last week
+                </div>
+              </div>
+              
+              <div class="report-stat-card">
+                <div class="stat-icon">${trendEmoji[report.avgScore.trend]}</div>
+                <div class="stat-value">${report.avgScore.thisWeek || '--'}</div>
+                <div class="stat-label">Avg Score</div>
+                <div class="stat-change ${report.avgScore.change >= 0 ? 'positive' : 'negative'}">
+                  ${report.avgScore.change >= 0 ? '+' : ''}${report.avgScore.change} pts ${report.avgScore.trend}
+                </div>
+              </div>
+              
+              <div class="report-stat-card">
+                <div class="stat-icon">🏆</div>
+                <div class="stat-value">${report.bestTitle ? report.bestTitle.score : '--'}</div>
+                <div class="stat-label">Best Score</div>
+                ${report.bestTitle ? `<div class="stat-subtitle" title="${this.escapeHtml(report.bestTitle.title)}">"${report.bestTitle.title.substring(0, 25)}..."</div>` : ''}
+              </div>
+              
+              <div class="report-stat-card">
+                <div class="stat-icon">🎖️</div>
+                <div class="stat-value">${report.achievements.rank}</div>
+                <div class="stat-label">Current Rank</div>
+                <div class="stat-subtitle">${report.achievements.points} pts • ${report.achievements.unlocked} unlocked</div>
+              </div>
+            </div>
+            
+            ${report.titlesScored.thisWeek > 0 ? `
+              <div class="report-section">
+                <h4>📊 Grade Distribution</h4>
+                <div class="grade-distribution">
+                  ${Object.entries(report.gradeDistribution).map(([grade, count]) => `
+                    <div class="grade-bar-item">
+                      <span class="grade-label">${grade}</span>
+                      <div class="grade-bar-track">
+                        <div class="grade-bar-fill grade-${grade.replace('+', 'plus')}" 
+                             style="width: ${report.titlesScored.thisWeek > 0 ? (count / report.titlesScored.thisWeek * 100) : 0}%"></div>
+                      </div>
+                      <span class="grade-count">${count}</span>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            ` : ''}
+            
+            ${report.mostUsedPatterns.length > 0 ? `
+              <div class="report-section">
+                <h4>🎨 Your Top Patterns</h4>
+                <div class="pattern-list">
+                  ${report.mostUsedPatterns.map(p => `
+                    <div class="pattern-item">
+                      <span class="pattern-name">${patternNames[p.pattern] || p.pattern}</span>
+                      <span class="pattern-stats">${p.count} titles (${p.percentage}%)</span>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            ` : ''}
+            
+            ${report.blindSpots.length > 0 && report.titlesScored.thisWeek >= 3 ? `
+              <div class="report-section">
+                <h4>🔍 Patterns to Try</h4>
+                <div class="blindspot-list">
+                  ${report.blindSpots.map(p => `
+                    <span class="blindspot-tag">${patternNames[p] || p}</span>
+                  `).join('')}
+                </div>
+                <p class="report-hint">These patterns are underused in your titles — experiment with them!</p>
+              </div>
+            ` : ''}
+            
+            ${report.insights.length > 0 ? `
+              <div class="report-section">
+                <h4>💡 Insights</h4>
+                <div class="insights-list">
+                  ${report.insights.map(i => `<div class="insight-item">${i}</div>`).join('')}
+                </div>
+              </div>
+            ` : ''}
+            
+            ${report.recommendations.length > 0 ? `
+              <div class="report-section">
+                <h4>🎯 Recommendations</h4>
+                <div class="recommendations-list">
+                  ${report.recommendations.map(r => `
+                    <div class="recommendation-item">
+                      <span class="rec-icon">${r.icon}</span>
+                      <span class="rec-text">${r.text}</span>
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            ` : ''}
+            
+            <div class="report-actions">
+              <button class="btn btn-secondary" id="export-weekly-report">📄 Export as Markdown</button>
+              <button class="btn btn-primary" id="close-weekly-report">Got it!</button>
+            </div>
+          </div>
+        </div>
+      `;
+      
+      document.body.appendChild(modal);
+      
+      // Export handler
+      modal.querySelector('#export-weekly-report').addEventListener('click', () => {
+        const md = this.generateWeeklyReportMarkdown(report);
+        this.downloadFile(md, `weekly-report-${report.week.end}.md`, 'text/markdown');
+        this.toast('Report exported!', 'success');
+      });
+      
+      // Close handlers
+      modal.querySelector('.modal-close').addEventListener('click', () => modal.remove());
+      modal.querySelector('#close-weekly-report').addEventListener('click', () => modal.remove());
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) modal.remove();
+      });
+      
+      // Escape to close
+      const escHandler = (e) => {
+        if (e.key === 'Escape') {
+          modal.remove();
+          document.removeEventListener('keydown', escHandler);
+        }
+      };
+      document.addEventListener('keydown', escHandler);
+      
+      // Animate in
+      requestAnimationFrame(() => modal.classList.add('active'));
+      
+      // Track achievement
+      window.achievementTracker?.track('weeklyReportViewed');
+      
+    } catch (e) {
+      console.error('Weekly report error:', e);
+      this.toast('Failed to generate weekly report', 'error');
+    }
+  }
+  
+  generateWeeklyReportMarkdown(report) {
+    const patternNames = {
+      numbers: 'Numbers', questions: 'Questions', emojis: 'Emojis',
+      howTo: 'How-To', listicle: 'Listicle', brackets: 'Brackets', caps: 'ALL CAPS'
+    };
+    
+    let md = `# Weekly Progress Report\n\n`;
+    md += `**Period:** ${report.week.start} → ${report.week.end}\n`;
+    md += `**Generated:** ${new Date(report.generatedAt).toLocaleString()}\n\n`;
+    
+    md += `## 📊 Summary\n\n`;
+    md += `| Metric | This Week | Last Week | Change |\n`;
+    md += `|--------|-----------|-----------|--------|\n`;
+    md += `| Titles Scored | ${report.titlesScored.thisWeek} | ${report.titlesScored.lastWeek} | ${report.titlesScored.change >= 0 ? '+' : ''}${report.titlesScored.change} |\n`;
+    md += `| Average Score | ${report.avgScore.thisWeek} | ${report.avgScore.lastWeek} | ${report.avgScore.change >= 0 ? '+' : ''}${report.avgScore.change} (${report.avgScore.trend}) |\n\n`;
+    
+    if (report.bestTitle) {
+      md += `## 🏆 Best Title\n\n`;
+      md += `> "${report.bestTitle.title}"\n\n`;
+      md += `**Score:** ${report.bestTitle.score}/100\n\n`;
+    }
+    
+    if (report.mostUsedPatterns.length > 0) {
+      md += `## 🎨 Top Patterns Used\n\n`;
+      report.mostUsedPatterns.forEach(p => {
+        md += `- **${patternNames[p.pattern] || p.pattern}**: ${p.count} titles (${p.percentage}%)\n`;
+      });
+      md += '\n';
+    }
+    
+    if (report.blindSpots.length > 0) {
+      md += `## 🔍 Patterns to Explore\n\n`;
+      md += report.blindSpots.map(p => patternNames[p] || p).join(', ') + '\n\n';
+    }
+    
+    if (Object.values(report.gradeDistribution).some(v => v > 0)) {
+      md += `## 📈 Grade Distribution\n\n`;
+      Object.entries(report.gradeDistribution).forEach(([grade, count]) => {
+        if (count > 0) md += `- **${grade}**: ${count} title${count > 1 ? 's' : ''}\n`;
+      });
+      md += '\n';
+    }
+    
+    if (report.insights.length > 0) {
+      md += `## 💡 Insights\n\n`;
+      report.insights.forEach(i => md += `- ${i}\n`);
+      md += '\n';
+    }
+    
+    if (report.recommendations.length > 0) {
+      md += `## 🎯 Recommendations\n\n`;
+      report.recommendations.forEach(r => md += `- ${r.icon} ${r.text}\n`);
+      md += '\n';
+    }
+    
+    md += `---\n*Generated by YouTube Title Analyzer*\n`;
+    
+    return md;
   }
 
   // Keyboard shortcuts
@@ -478,6 +743,7 @@ class TitleAnalyzer {
       { id: 'perf-top3', name: 'Show Category Top 3', desc: 'Filter cross-niche to top 3 videos per category', icon: '🏆', category: 'Performance Filter', action: () => { this.switchTab('crossniche'); this.setPerformanceFilter('top3'); } },
       { id: 'perf-clear', name: 'Clear Performance Filter', desc: 'Show all cross-niche titles', icon: '✖️', category: 'Performance Filter', action: () => { this.switchTab('crossniche'); this.setPerformanceFilter(''); } },
       { id: 'tool-quota', name: 'Check API Quota', desc: 'View YouTube API usage', icon: '📊', category: 'Quick Tools', action: () => this.showQuotaDetails?.() || this.toast('Quota info in header', 'info') },
+      { id: 'tool-weekly-report', name: 'Weekly Progress Report', desc: 'View your weekly title creation summary', icon: '📈', category: 'Quick Tools', action: () => this.showWeeklyReport() },
       { id: 'tool-undo', name: 'Undo Title Edit', desc: 'Revert to previous title version', icon: '↶', category: 'Quick Tools', shortcut: ['⌘', 'Z'], action: () => { this.switchTab('scorer'); this.undoTitleInput(); } },
       { id: 'tool-redo', name: 'Redo Title Edit', desc: 'Restore undone title version', icon: '↷', category: 'Quick Tools', shortcut: ['⌘', '⇧', 'Z'], action: () => { this.switchTab('scorer'); this.redoTitleInput(); } },
       { id: 'tool-clear-draft', name: 'Clear Title Draft', desc: 'Clear the saved title draft', icon: '🗑️', category: 'Quick Tools', action: () => { this.switchTab('scorer'); const input = document.getElementById('title-input'); if (input) { input.value = ''; input.dispatchEvent(new Event('input')); } this.clearTitleDraft(); this.toast('Draft cleared', 'info'); } },

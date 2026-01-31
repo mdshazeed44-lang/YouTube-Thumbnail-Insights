@@ -14477,6 +14477,231 @@ function generateScoreStory(title, data) {
   return parts.join(' ');
 }
 
+// ============================================
+// WEEKLY PROGRESS REPORT
+// ============================================
+
+app.post('/api/weekly-report', express.json(), (req, res) => {
+  try {
+    const { scoreHistory = [], achievements = {}, previousWeekData = null } = req.body;
+    
+    const now = new Date();
+    const oneWeekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+    const twoWeeksAgo = new Date(now.getTime() - 14 * 24 * 60 * 60 * 1000);
+    
+    // Filter entries by week
+    const thisWeek = scoreHistory.filter(h => {
+      const ts = h.at || h.timestamp;
+      if (!ts) return false;
+      const date = new Date(ts);
+      return date >= oneWeekAgo && date <= now;
+    });
+    
+    const lastWeek = scoreHistory.filter(h => {
+      const ts = h.at || h.timestamp;
+      if (!ts) return false;
+      const date = new Date(ts);
+      return date >= twoWeeksAgo && date < oneWeekAgo;
+    });
+    
+    // Calculate stats for this week
+    const titlesScoredThisWeek = thisWeek.length;
+    const titlesScoredLastWeek = lastWeek.length;
+    
+    const avgScoreThisWeek = thisWeek.length > 0 
+      ? Math.round(thisWeek.reduce((sum, h) => sum + (h.score || 0), 0) / thisWeek.length)
+      : 0;
+    const avgScoreLastWeek = lastWeek.length > 0 
+      ? Math.round(lastWeek.reduce((sum, h) => sum + (h.score || 0), 0) / lastWeek.length)
+      : 0;
+    
+    // Score trend
+    let scoreTrend = 'stable';
+    let scoreTrendDelta = 0;
+    if (avgScoreLastWeek > 0 && avgScoreThisWeek > 0) {
+      scoreTrendDelta = avgScoreThisWeek - avgScoreLastWeek;
+      if (scoreTrendDelta >= 5) scoreTrend = 'improving';
+      else if (scoreTrendDelta <= -5) scoreTrend = 'declining';
+    }
+    
+    // Find best title of the week
+    let bestTitle = null;
+    if (thisWeek.length > 0) {
+      const best = thisWeek.reduce((best, h) => (!best || h.score > best.score) ? h : best, null);
+      if (best) {
+        bestTitle = {
+          title: best.title,
+          score: best.score,
+          scoredAt: best.at || best.timestamp
+        };
+      }
+    }
+    
+    // Pattern analysis
+    const patternCounts = {
+      numbers: 0,
+      questions: 0,
+      emojis: 0,
+      howTo: 0,
+      listicle: 0,
+      brackets: 0,
+      caps: 0
+    };
+    
+    thisWeek.forEach(h => {
+      const title = h.title || '';
+      if (/\d/.test(title)) patternCounts.numbers++;
+      if (/\?/.test(title)) patternCounts.questions++;
+      if (/[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/u.test(title)) patternCounts.emojis++;
+      if (/how\s+to/i.test(title)) patternCounts.howTo++;
+      if (/^\d+\s+(things?|ways?|tips?|tricks?|reasons?)/i.test(title)) patternCounts.listicle++;
+      if (/[\[\(].*[\]\)]/.test(title)) patternCounts.brackets++;
+      if (/[A-Z]{3,}/.test(title)) patternCounts.caps++;
+    });
+    
+    // Most used patterns
+    const mostUsedPatterns = Object.entries(patternCounts)
+      .filter(([_, count]) => count > 0)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3)
+      .map(([pattern, count]) => ({
+        pattern,
+        count,
+        percentage: thisWeek.length > 0 ? Math.round(count / thisWeek.length * 100) : 0
+      }));
+    
+    // Least used patterns (blind spots)
+    const blindSpots = Object.entries(patternCounts)
+      .filter(([_, count]) => count === 0 || (thisWeek.length > 0 && count / thisWeek.length < 0.2))
+      .slice(0, 3)
+      .map(([pattern]) => pattern);
+    
+    // Score distribution
+    const gradeDistribution = {
+      'A+': thisWeek.filter(h => h.score >= 90).length,
+      'A': thisWeek.filter(h => h.score >= 80 && h.score < 90).length,
+      'B': thisWeek.filter(h => h.score >= 70 && h.score < 80).length,
+      'C': thisWeek.filter(h => h.score >= 60 && h.score < 70).length,
+      'D': thisWeek.filter(h => h.score >= 50 && h.score < 60).length,
+      'F': thisWeek.filter(h => h.score < 50).length
+    };
+    
+    // Achievement progress
+    const unlockCount = achievements.unlocked?.length || 0;
+    const totalPoints = achievements.totalPoints || 0;
+    const rank = achievements.rank || 'Novice';
+    
+    // Generate personalized recommendations
+    const recommendations = [];
+    
+    if (titlesScoredThisWeek < 5) {
+      recommendations.push({
+        icon: '🎯',
+        text: 'Try to score at least 5 titles this week to build your skills and unlock more achievements.'
+      });
+    }
+    
+    if (avgScoreThisWeek > 0 && avgScoreThisWeek < 70) {
+      recommendations.push({
+        icon: '📈',
+        text: 'Focus on adding numbers and questions to boost your average score above 70.'
+      });
+    }
+    
+    if (blindSpots.includes('numbers') && thisWeek.length >= 3) {
+      recommendations.push({
+        icon: '🔢',
+        text: 'Try including specific numbers in your titles — they\'re proven to increase CTR.'
+      });
+    }
+    
+    if (blindSpots.includes('questions') && thisWeek.length >= 3) {
+      recommendations.push({
+        icon: '❓',
+        text: 'Experiment with question-based titles to create curiosity and drive more clicks.'
+      });
+    }
+    
+    if (scoreTrend === 'declining') {
+      recommendations.push({
+        icon: '💪',
+        text: 'Your scores dipped this week. Try using the Title Brainstormer or Templates for inspiration.'
+      });
+    }
+    
+    if (scoreTrend === 'improving') {
+      recommendations.push({
+        icon: '🚀',
+        text: 'Great momentum! Keep experimenting with patterns that work and try the Daily Challenge.'
+      });
+    }
+    
+    if (gradeDistribution['A+'] === 0 && thisWeek.length >= 5) {
+      recommendations.push({
+        icon: '🏆',
+        text: 'Challenge yourself to hit 90+ on at least one title — use the What If Simulator to optimize.'
+      });
+    }
+    
+    // Generate insights
+    const insights = [];
+    
+    if (titlesScoredThisWeek > titlesScoredLastWeek && titlesScoredLastWeek > 0) {
+      const increase = Math.round((titlesScoredThisWeek - titlesScoredLastWeek) / titlesScoredLastWeek * 100);
+      insights.push(`📈 You scored ${increase}% more titles this week — great consistency!`);
+    }
+    
+    if (bestTitle && bestTitle.score >= 85) {
+      insights.push(`🌟 Your best title scored ${bestTitle.score}/100 — that's in the top tier!`);
+    }
+    
+    if (gradeDistribution['A+'] + gradeDistribution['A'] > thisWeek.length / 2 && thisWeek.length >= 3) {
+      insights.push(`💎 Over half your titles scored A or higher — you're mastering the craft!`);
+    }
+    
+    if (mostUsedPatterns.length > 0 && mostUsedPatterns[0].percentage >= 60) {
+      insights.push(`🎨 You favor the "${mostUsedPatterns[0].pattern}" pattern — consider diversifying!`);
+    }
+    
+    // Summary stats
+    const summary = {
+      week: {
+        start: oneWeekAgo.toISOString().split('T')[0],
+        end: now.toISOString().split('T')[0]
+      },
+      titlesScored: {
+        thisWeek: titlesScoredThisWeek,
+        lastWeek: titlesScoredLastWeek,
+        change: titlesScoredThisWeek - titlesScoredLastWeek
+      },
+      avgScore: {
+        thisWeek: avgScoreThisWeek,
+        lastWeek: avgScoreLastWeek,
+        trend: scoreTrend,
+        change: scoreTrendDelta
+      },
+      bestTitle,
+      mostUsedPatterns,
+      blindSpots,
+      gradeDistribution,
+      achievements: {
+        unlocked: unlockCount,
+        points: totalPoints,
+        rank
+      },
+      recommendations: recommendations.slice(0, 4),
+      insights: insights.slice(0, 3),
+      generatedAt: new Date().toISOString()
+    };
+    
+    res.json({ success: true, report: summary });
+    
+  } catch (error) {
+    console.error('Weekly report error:', error);
+    res.status(500).json({ error: 'Failed to generate weekly report' });
+  }
+});
+
 // Serve the dashboard
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));

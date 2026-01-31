@@ -290,6 +290,28 @@
 - ✅ Dark mode support
 - Priority: MEDIUM — **DONE**
 
+## ✅ Weekly Progress Report (COMPLETED 2026-01-31)
+
+**Personal analytics summary for your title creation journey:**
+- ✅ Summary of titles scored this week vs last week with change indicators
+- ✅ Average score trend (improving/declining/stable) with delta points
+- ✅ Most used patterns in your titles with percentages
+- ✅ Best title of the week with score and preview
+- ✅ Achievement progress (rank, points, unlocks count)
+- ✅ Grade distribution visualization (A+ through F with colored bars)
+- ✅ Patterns to try (blind spots) — underused patterns highlighted
+- ✅ Personalized insights based on your activity (up to 3)
+- ✅ Actionable recommendations for next week (up to 4)
+- ✅ Accessible via Command Palette (⌘K → "Weekly Progress Report")
+- ✅ Accessible via 📈 "Weekly" button in status bar
+- ✅ Exportable as markdown for journaling
+- ✅ Week-over-week comparison with visual indicators
+- ✅ Mobile responsive design
+- ✅ Dark mode support
+Priority: MEDIUM — **DONE** — Helps users track their growth, identify patterns, and stay motivated
+
+---
+
 ## Feature Ideas
 - ✅ Export titles to CSV
 - ✅ Dark/light mode toggle
