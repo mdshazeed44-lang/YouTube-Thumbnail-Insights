@@ -1043,6 +1043,7 @@
               <button id="compare-btn" class="btn secondary">Compare Two</button>
               <button id="vs-trending" class="btn secondary" title="Compare against trending">vs Trending</button>
               <button id="batch-score-btn" class="btn secondary" title="Score multiple titles">📋 Batch</button>
+              <button id="tournament-btn" class="btn secondary" title="Battle Royale: find the best title">🏆 Tournament</button>
               <button id="decode-btn" class="btn secondary" title="Analyze title components">🔬 Decode</button>
               <button id="rewrite-btn" class="btn secondary" title="Rewrite with popular patterns">✏️ Rewrite</button>
               <button id="find-similar-btn" class="btn secondary" title="Find similar trending titles">🔍 Similar</button>
@@ -3911,6 +3912,133 @@
       
       <div class="quick-score-footer">
         <kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> to toggle
+      </div>
+    </div>
+  </div>
+
+  <!-- Title Tournament Modal -->
+  <div id="tournament-modal" class="modal hidden">
+    <div class="modal-content tournament-modal-content">
+      <div class="modal-header">
+        <h3>🏆 Title Tournament</h3>
+        <button class="modal-close" id="close-tournament">×</button>
+      </div>
+      
+      <div class="tournament-body">
+        <!-- Setup Phase -->
+        <div id="tournament-setup" class="tournament-phase">
+          <p class="tournament-desc">Add titles to compete in a bracket-style tournament. The highest-scoring title wins each battle!</p>
+          
+          <div class="tournament-input-section">
+            <textarea id="tournament-titles-input" placeholder="Enter titles (one per line)...&#10;Example:&#10;How I Made $10K in 30 Days&#10;The Secret to Making Money Online&#10;I Tried Making $10,000 — Here's What Happened" rows="6"></textarea>
+            
+            <div class="tournament-input-actions">
+              <button id="load-from-swipe" class="btn secondary btn-small">📚 Load from Swipe File</button>
+              <button id="load-from-history" class="btn secondary btn-small">📝 Load from Score History</button>
+              <button id="add-sample-titles" class="btn secondary btn-small">🎲 Add Samples</button>
+            </div>
+          </div>
+          
+          <div class="tournament-preview">
+            <h4>Contestants (<span id="tournament-count">0</span>)</h4>
+            <div id="tournament-contestants" class="tournament-contestants">
+              <div class="empty-state">Add at least 2 titles to start</div>
+            </div>
+          </div>
+          
+          <div class="tournament-start-section">
+            <div class="tournament-options">
+              <label class="tournament-option">
+                <input type="checkbox" id="tournament-shuffle" checked>
+                <span>Shuffle order</span>
+              </label>
+            </div>
+            <button id="start-tournament" class="btn primary" disabled>🏁 Start Tournament</button>
+          </div>
+        </div>
+        
+        <!-- Battle Phase -->
+        <div id="tournament-battle" class="tournament-phase hidden">
+          <div class="tournament-progress">
+            <span class="round-label">Round <span id="tournament-round">1</span></span>
+            <span class="battle-label">Battle <span id="tournament-battle-num">1</span>/<span id="tournament-battles-total">1</span></span>
+          </div>
+          
+          <div class="battle-arena">
+            <div class="battle-contestant left" id="battle-left">
+              <div class="contestant-title" id="battle-title-left">Title A</div>
+              <div class="contestant-score hidden" id="battle-score-left">
+                <span class="score-num">0</span>
+                <span class="score-grade">-</span>
+              </div>
+              <div class="contestant-factors hidden" id="battle-factors-left"></div>
+            </div>
+            
+            <div class="battle-vs">
+              <span class="vs-icon">⚔️</span>
+              <span class="vs-text">VS</span>
+            </div>
+            
+            <div class="battle-contestant right" id="battle-right">
+              <div class="contestant-title" id="battle-title-right">Title B</div>
+              <div class="contestant-score hidden" id="battle-score-right">
+                <span class="score-num">0</span>
+                <span class="score-grade">-</span>
+              </div>
+              <div class="contestant-factors hidden" id="battle-factors-right"></div>
+            </div>
+          </div>
+          
+          <div class="battle-actions">
+            <button id="battle-fight" class="btn primary battle-btn">⚔️ Fight!</button>
+            <button id="battle-next" class="btn primary battle-btn hidden">Next Battle →</button>
+          </div>
+          
+          <div class="battle-winner hidden" id="battle-winner">
+            <span class="winner-icon">👑</span>
+            <span class="winner-text" id="winner-text">Winner!</span>
+          </div>
+        </div>
+        
+        <!-- Results Phase -->
+        <div id="tournament-results" class="tournament-phase hidden">
+          <div class="tournament-champion">
+            <div class="champion-crown">👑</div>
+            <h3>Tournament Champion!</h3>
+            <div class="champion-title" id="champion-title">Winning Title</div>
+            <div class="champion-score">
+              <span class="champion-score-num" id="champion-score">0</span>
+              <span class="champion-grade" id="champion-grade">A</span>
+            </div>
+          </div>
+          
+          <div class="tournament-bracket-results">
+            <h4>📊 Full Results</h4>
+            <div id="tournament-final-bracket" class="final-bracket"></div>
+          </div>
+          
+          <div class="tournament-stats">
+            <div class="stat-item">
+              <span class="stat-label">Contestants</span>
+              <span class="stat-value" id="stats-contestants">0</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">Battles</span>
+              <span class="stat-value" id="stats-battles">0</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-label">Average Score</span>
+              <span class="stat-value" id="stats-avg">0</span>
+            </div>
+          </div>
+          
+          <div class="tournament-result-actions">
+            <button id="use-champion" class="btn primary">✨ Score Champion</button>
+            <button id="save-champion" class="btn secondary">⭐ Save to Swipe File</button>
+            <button id="copy-champion" class="btn secondary">📋 Copy</button>
+            <button id="restart-tournament" class="btn secondary">🔄 New Tournament</button>
+          </div>
+        </div>
       </div>
     </div>
   </div>

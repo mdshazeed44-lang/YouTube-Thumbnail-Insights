@@ -329,6 +329,7 @@ class TitleAnalyzer {
         this.hideShortcuts();
         this.hideCompareMode();
         this.hideCommandPalette();
+        this.closeTournamentModal?.();
       }
     });
     
@@ -381,6 +382,7 @@ class TitleAnalyzer {
       { id: 'action-hooks', name: 'Browse Hooks', desc: 'Find powerful opening hooks', icon: '🪝', category: 'Actions', action: () => { this.switchTab('scorer'); this.scrollToSection('hooks-library-section'); } },
       { id: 'action-platform-adapt', name: 'Adapt for Other Platforms', desc: 'Optimize title for TikTok, Instagram, LinkedIn, etc.', icon: '🌐', category: 'Actions', action: () => { this.switchTab('scorer'); this.scrollToSection('platform-adaptor-section'); } },
       { id: 'action-bulk-import', name: 'Bulk Import & Score', desc: 'Import and score up to 50 titles at once', icon: '📋', category: 'Actions', action: () => { this.switchTab('scorer'); this.showBatchScoreModal(); } },
+      { id: 'action-tournament', name: 'Title Tournament', desc: 'Battle Royale: find the best title through bracket competition', icon: '🏆', category: 'Actions', action: () => { this.switchTab('scorer'); this.showTournamentModal(); } },
       { id: 'action-keyword-discovery', name: 'Keyword Discovery', desc: 'Find what people actually search on YouTube', icon: '🔍', category: 'Actions', action: () => this.openKeywordDiscovery() },
       
       // Actions - Cross-Niche
@@ -1510,6 +1512,9 @@ class TitleAnalyzer {
 
     // Grade Report Card
     this.setupGradeReport();
+    
+    // Title Tournament
+    this.setupTournament();
   }
 
   async checkApiStatus() {
@@ -12942,6 +12947,573 @@ ${scores.map(s => `| ${s.title.substring(0, 50)}${s.title.length > 50 ? '...' : 
       this.copyGradeReport();
       this.toast('Image export requires html2canvas. Copied text instead.', 'info');
     }
+  }
+
+  // ============================================
+  // TITLE TOURNAMENT
+  // ============================================
+  
+  setupTournament() {
+    this.tournamentState = {
+      titles: [],
+      bracket: [],
+      currentRound: 0,
+      currentBattle: 0,
+      results: [],
+      scores: new Map()
+    };
+    
+    // Button to open tournament
+    document.getElementById('tournament-btn')?.addEventListener('click', () => this.showTournamentModal());
+    
+    // Close modal
+    document.getElementById('close-tournament')?.addEventListener('click', () => this.closeTournamentModal());
+    
+    // Input handling
+    document.getElementById('tournament-titles-input')?.addEventListener('input', () => this.updateTournamentPreview());
+    
+    // Load buttons
+    document.getElementById('load-from-swipe')?.addEventListener('click', () => this.loadTournamentFromSwipe());
+    document.getElementById('load-from-history')?.addEventListener('click', () => this.loadTournamentFromHistory());
+    document.getElementById('add-sample-titles')?.addEventListener('click', () => this.addSampleTournamentTitles());
+    
+    // Start tournament
+    document.getElementById('start-tournament')?.addEventListener('click', () => this.startTournament());
+    
+    // Battle actions
+    document.getElementById('battle-fight')?.addEventListener('click', () => this.runBattle());
+    document.getElementById('battle-next')?.addEventListener('click', () => this.nextBattle());
+    
+    // Result actions
+    document.getElementById('use-champion')?.addEventListener('click', () => this.useChampion());
+    document.getElementById('save-champion')?.addEventListener('click', () => this.saveChampion());
+    document.getElementById('copy-champion')?.addEventListener('click', () => this.copyChampion());
+    document.getElementById('restart-tournament')?.addEventListener('click', () => this.restartTournament());
+    
+    // Close on overlay click
+    document.getElementById('tournament-modal')?.addEventListener('click', (e) => {
+      if (e.target.id === 'tournament-modal') this.closeTournamentModal();
+    });
+  }
+  
+  showTournamentModal() {
+    const modal = document.getElementById('tournament-modal');
+    if (!modal) return;
+    
+    // Reset to setup phase
+    this.resetTournament();
+    modal.classList.remove('hidden');
+    document.getElementById('tournament-titles-input')?.focus();
+  }
+  
+  closeTournamentModal() {
+    document.getElementById('tournament-modal')?.classList.add('hidden');
+  }
+  
+  resetTournament() {
+    this.tournamentState = {
+      titles: [],
+      bracket: [],
+      currentRound: 0,
+      currentBattle: 0,
+      results: [],
+      scores: new Map()
+    };
+    
+    // Show setup, hide others
+    document.getElementById('tournament-setup')?.classList.remove('hidden');
+    document.getElementById('tournament-battle')?.classList.add('hidden');
+    document.getElementById('tournament-results')?.classList.add('hidden');
+    
+    // Clear input
+    const input = document.getElementById('tournament-titles-input');
+    if (input) input.value = '';
+    
+    this.updateTournamentPreview();
+  }
+  
+  updateTournamentPreview() {
+    const input = document.getElementById('tournament-titles-input');
+    const container = document.getElementById('tournament-contestants');
+    const countEl = document.getElementById('tournament-count');
+    const startBtn = document.getElementById('start-tournament');
+    
+    if (!input || !container) return;
+    
+    const titles = input.value
+      .split('\n')
+      .map(t => t.trim())
+      .filter(t => t.length > 0);
+    
+    this.tournamentState.titles = titles;
+    
+    if (countEl) countEl.textContent = titles.length;
+    
+    if (titles.length === 0) {
+      container.innerHTML = '<div class="empty-state">Add at least 2 titles to start</div>';
+      if (startBtn) startBtn.disabled = true;
+      return;
+    }
+    
+    container.innerHTML = titles.map((t, i) => `
+      <div class="contestant-item">
+        <span class="contestant-num">#${i + 1}</span>
+        <span class="contestant-text">${this.escapeHtml(t)}</span>
+        <button class="remove-contestant" data-index="${i}" title="Remove">×</button>
+      </div>
+    `).join('');
+    
+    // Add remove handlers
+    container.querySelectorAll('.remove-contestant').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        const idx = parseInt(e.target.dataset.index);
+        const lines = input.value.split('\n').filter(l => l.trim());
+        lines.splice(idx, 1);
+        input.value = lines.join('\n');
+        this.updateTournamentPreview();
+      });
+    });
+    
+    if (startBtn) startBtn.disabled = titles.length < 2;
+  }
+  
+  loadTournamentFromSwipe() {
+    // Get swipe file titles
+    let titles = [];
+    const swipeDataV2 = localStorage.getItem('yta_favorites_v2');
+    if (swipeDataV2) {
+      const parsed = JSON.parse(swipeDataV2);
+      titles = (parsed.titles || []).map(t => t.title || t);
+    } else {
+      const oldSwipe = JSON.parse(localStorage.getItem('yta_swipefile') || '[]');
+      titles = oldSwipe.map(t => typeof t === 'string' ? t : t.title);
+    }
+    
+    if (titles.length === 0) {
+      this.toast('No titles in Swipe File', 'info');
+      return;
+    }
+    
+    const input = document.getElementById('tournament-titles-input');
+    if (input) {
+      const existing = input.value.trim();
+      input.value = existing ? existing + '\n' + titles.join('\n') : titles.join('\n');
+      this.updateTournamentPreview();
+      this.toast(`Loaded ${titles.length} titles from Swipe File`, 'success');
+    }
+  }
+  
+  loadTournamentFromHistory() {
+    const history = JSON.parse(localStorage.getItem('yta_score_history') || '[]');
+    const titles = history.slice(0, 20).map(h => h.title);
+    
+    if (titles.length === 0) {
+      this.toast('No titles in score history', 'info');
+      return;
+    }
+    
+    const input = document.getElementById('tournament-titles-input');
+    if (input) {
+      const existing = input.value.trim();
+      input.value = existing ? existing + '\n' + titles.join('\n') : titles.join('\n');
+      this.updateTournamentPreview();
+      this.toast(`Loaded ${titles.length} titles from history`, 'success');
+    }
+  }
+  
+  addSampleTournamentTitles() {
+    const samples = [
+      "I Tried Living Like a Billionaire for 30 Days",
+      "The Secret Morning Routine That Changed My Life",
+      "Why 99% of People Will Never Be Successful",
+      "I Asked 100 Millionaires for Their Best Advice",
+      "5 Things Rich People Never Tell You About Money",
+      "This Simple Trick Doubled My Productivity",
+      "What Happens When You Wake Up at 4AM for a Month",
+      "The Truth About Making Money Online in 2024"
+    ];
+    
+    const input = document.getElementById('tournament-titles-input');
+    if (input) {
+      const existing = input.value.trim();
+      input.value = existing ? existing + '\n' + samples.join('\n') : samples.join('\n');
+      this.updateTournamentPreview();
+      this.toast('Added sample titles', 'success');
+    }
+  }
+  
+  startTournament() {
+    let titles = [...this.tournamentState.titles];
+    
+    if (titles.length < 2) {
+      this.toast('Need at least 2 titles', 'error');
+      return;
+    }
+    
+    // Shuffle if checked
+    const shuffle = document.getElementById('tournament-shuffle')?.checked;
+    if (shuffle) {
+      titles = this.shuffleArray(titles);
+    }
+    
+    // Pad to power of 2 for clean brackets (or handle byes)
+    // For simplicity, we'll just do single elimination with potential byes
+    this.tournamentState.titles = titles;
+    this.tournamentState.currentRound = 1;
+    this.tournamentState.currentBattle = 0;
+    this.tournamentState.results = [];
+    this.tournamentState.scores = new Map();
+    
+    // Create initial bracket
+    this.createBracket();
+    
+    // Show battle phase
+    document.getElementById('tournament-setup')?.classList.add('hidden');
+    document.getElementById('tournament-battle')?.classList.remove('hidden');
+    
+    this.showCurrentBattle();
+  }
+  
+  shuffleArray(arr) {
+    const shuffled = [...arr];
+    for (let i = shuffled.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+    }
+    return shuffled;
+  }
+  
+  createBracket() {
+    const titles = this.tournamentState.titles;
+    
+    // Create pairs for first round
+    const battles = [];
+    for (let i = 0; i < titles.length; i += 2) {
+      if (i + 1 < titles.length) {
+        battles.push({ left: titles[i], right: titles[i + 1], winner: null, leftScore: null, rightScore: null });
+      } else {
+        // Bye - auto-advance
+        battles.push({ left: titles[i], right: null, winner: titles[i], leftScore: null, rightScore: null, bye: true });
+      }
+    }
+    
+    this.tournamentState.bracket = [battles];
+    this.tournamentState.currentBattle = 0;
+    
+    // Count total battles (excluding byes)
+    const totalBattles = battles.filter(b => !b.bye).length;
+    document.getElementById('tournament-battles-total').textContent = totalBattles || 1;
+  }
+  
+  showCurrentBattle() {
+    const round = this.tournamentState.bracket[this.tournamentState.currentRound - 1];
+    if (!round) return;
+    
+    // Find next non-bye, non-completed battle
+    let battle = null;
+    let battleIdx = this.tournamentState.currentBattle;
+    
+    while (battleIdx < round.length) {
+      if (!round[battleIdx].bye && !round[battleIdx].winner) {
+        battle = round[battleIdx];
+        break;
+      }
+      battleIdx++;
+    }
+    
+    if (!battle) {
+      // Round complete - advance or finish
+      this.advanceRound();
+      return;
+    }
+    
+    this.tournamentState.currentBattle = battleIdx;
+    
+    // Update UI
+    document.getElementById('tournament-round').textContent = this.tournamentState.currentRound;
+    
+    // Count which battle this is (excluding byes)
+    const completedBattles = round.slice(0, battleIdx).filter(b => !b.bye).length;
+    document.getElementById('tournament-battle-num').textContent = completedBattles + 1;
+    
+    // Reset contestant displays
+    const leftEl = document.getElementById('battle-left');
+    const rightEl = document.getElementById('battle-right');
+    
+    leftEl?.classList.remove('winner', 'loser');
+    rightEl?.classList.remove('winner', 'loser');
+    
+    document.getElementById('battle-title-left').textContent = battle.left;
+    document.getElementById('battle-title-right').textContent = battle.right;
+    
+    document.getElementById('battle-score-left')?.classList.add('hidden');
+    document.getElementById('battle-score-right')?.classList.add('hidden');
+    document.getElementById('battle-factors-left')?.classList.add('hidden');
+    document.getElementById('battle-factors-right')?.classList.add('hidden');
+    
+    document.getElementById('battle-winner')?.classList.add('hidden');
+    document.getElementById('battle-fight')?.classList.remove('hidden');
+    document.getElementById('battle-next')?.classList.add('hidden');
+  }
+  
+  async runBattle() {
+    const round = this.tournamentState.bracket[this.tournamentState.currentRound - 1];
+    const battle = round[this.tournamentState.currentBattle];
+    
+    if (!battle || battle.winner) return;
+    
+    const btn = document.getElementById('battle-fight');
+    btn.disabled = true;
+    btn.textContent = '⚔️ Fighting...';
+    
+    try {
+      // Score both titles
+      const [scoreLeft, scoreRight] = await Promise.all([
+        this.fetchScore(battle.left),
+        this.fetchScore(battle.right)
+      ]);
+      
+      battle.leftScore = scoreLeft.score;
+      battle.rightScore = scoreRight.score;
+      
+      // Store scores
+      this.tournamentState.scores.set(battle.left, scoreLeft);
+      this.tournamentState.scores.set(battle.right, scoreRight);
+      
+      // Determine winner
+      battle.winner = scoreLeft.score >= scoreRight.score ? battle.left : battle.right;
+      const leftWins = battle.winner === battle.left;
+      
+      // Animate results
+      this.showBattleScores(scoreLeft, scoreRight, leftWins);
+      
+      // Record result
+      this.tournamentState.results.push({
+        round: this.tournamentState.currentRound,
+        left: battle.left,
+        right: battle.right,
+        leftScore: scoreLeft.score,
+        rightScore: scoreRight.score,
+        winner: battle.winner
+      });
+      
+    } catch (e) {
+      console.error('Battle error:', e);
+      this.toast('Error scoring titles', 'error');
+      btn.disabled = false;
+      btn.textContent = '⚔️ Fight!';
+    }
+  }
+  
+  async fetchScore(title) {
+    // Check cache first
+    if (this.tournamentState.scores.has(title)) {
+      return this.tournamentState.scores.get(title);
+    }
+    
+    const res = await fetch('/api/score', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title })
+    });
+    
+    if (!res.ok) throw new Error('Score failed');
+    return res.json();
+  }
+  
+  showBattleScores(scoreLeft, scoreRight, leftWins) {
+    // Show scores
+    const scoreLeftEl = document.getElementById('battle-score-left');
+    const scoreRightEl = document.getElementById('battle-score-right');
+    
+    scoreLeftEl?.classList.remove('hidden');
+    scoreRightEl?.classList.remove('hidden');
+    
+    scoreLeftEl.querySelector('.score-num').textContent = scoreLeft.score;
+    scoreLeftEl.querySelector('.score-grade').textContent = this.getLetterGrade(scoreLeft.score);
+    
+    scoreRightEl.querySelector('.score-num').textContent = scoreRight.score;
+    scoreRightEl.querySelector('.score-grade').textContent = this.getLetterGrade(scoreRight.score);
+    
+    // Show key factors
+    const factorsLeftEl = document.getElementById('battle-factors-left');
+    const factorsRightEl = document.getElementById('battle-factors-right');
+    
+    factorsLeftEl?.classList.remove('hidden');
+    factorsRightEl?.classList.remove('hidden');
+    
+    factorsLeftEl.innerHTML = this.renderBattleFactors(scoreLeft);
+    factorsRightEl.innerHTML = this.renderBattleFactors(scoreRight);
+    
+    // Mark winner/loser
+    const leftEl = document.getElementById('battle-left');
+    const rightEl = document.getElementById('battle-right');
+    
+    if (leftWins) {
+      leftEl?.classList.add('winner');
+      rightEl?.classList.add('loser');
+    } else {
+      leftEl?.classList.add('loser');
+      rightEl?.classList.add('winner');
+    }
+    
+    // Show winner banner
+    const winnerEl = document.getElementById('battle-winner');
+    const winnerText = document.getElementById('winner-text');
+    winnerEl?.classList.remove('hidden');
+    winnerText.textContent = `${leftWins ? 'Left' : 'Right'} wins with ${leftWins ? scoreLeft.score : scoreRight.score} points!`;
+    
+    // Update buttons
+    document.getElementById('battle-fight')?.classList.add('hidden');
+    document.getElementById('battle-next')?.classList.remove('hidden');
+  }
+  
+  renderBattleFactors(score) {
+    const factors = [];
+    if (score.length?.points) factors.push(`Length: +${score.length.points}`);
+    if (score.hasNumbers) factors.push('Numbers ✓');
+    if (score.hasQuestion) factors.push('Question ✓');
+    if (score.hasEmoji) factors.push('Emoji ✓');
+    if (score.powerWords?.length) factors.push(`Power words: ${score.powerWords.length}`);
+    
+    return factors.slice(0, 4).map(f => `<span class="factor">${f}</span>`).join('');
+  }
+  
+  nextBattle() {
+    this.tournamentState.currentBattle++;
+    this.showCurrentBattle();
+  }
+  
+  advanceRound() {
+    const currentRound = this.tournamentState.bracket[this.tournamentState.currentRound - 1];
+    const winners = currentRound.map(b => b.winner).filter(w => w);
+    
+    if (winners.length === 1) {
+      // Tournament complete!
+      this.showTournamentResults(winners[0]);
+      return;
+    }
+    
+    // Create next round
+    const nextBattles = [];
+    for (let i = 0; i < winners.length; i += 2) {
+      if (i + 1 < winners.length) {
+        nextBattles.push({ left: winners[i], right: winners[i + 1], winner: null, leftScore: null, rightScore: null });
+      } else {
+        // Bye
+        nextBattles.push({ left: winners[i], right: null, winner: winners[i], leftScore: null, rightScore: null, bye: true });
+      }
+    }
+    
+    this.tournamentState.bracket.push(nextBattles);
+    this.tournamentState.currentRound++;
+    this.tournamentState.currentBattle = 0;
+    
+    // Update total battles
+    const totalBattles = nextBattles.filter(b => !b.bye).length;
+    document.getElementById('tournament-battles-total').textContent = totalBattles || 1;
+    
+    this.showCurrentBattle();
+  }
+  
+  showTournamentResults(champion) {
+    const championScore = this.tournamentState.scores.get(champion);
+    
+    // Switch to results phase
+    document.getElementById('tournament-battle')?.classList.add('hidden');
+    document.getElementById('tournament-results')?.classList.remove('hidden');
+    
+    // Show champion
+    document.getElementById('champion-title').textContent = champion;
+    document.getElementById('champion-score').textContent = championScore?.score || '?';
+    document.getElementById('champion-grade').textContent = championScore ? this.getLetterGrade(championScore.score) : '?';
+    
+    // Render bracket history
+    this.renderFinalBracket();
+    
+    // Stats
+    const allScores = Array.from(this.tournamentState.scores.values()).map(s => s.score);
+    const avgScore = allScores.length ? Math.round(allScores.reduce((a, b) => a + b, 0) / allScores.length) : 0;
+    
+    document.getElementById('stats-contestants').textContent = this.tournamentState.titles.length;
+    document.getElementById('stats-battles').textContent = this.tournamentState.results.length;
+    document.getElementById('stats-avg').textContent = avgScore;
+  }
+  
+  renderFinalBracket() {
+    const container = document.getElementById('tournament-final-bracket');
+    if (!container) return;
+    
+    let html = '';
+    
+    this.tournamentState.bracket.forEach((round, roundIdx) => {
+      const roundLabel = roundIdx === this.tournamentState.bracket.length - 1 ? 'Final' : 
+                        roundIdx === this.tournamentState.bracket.length - 2 ? 'Semi-Final' : 
+                        `Round ${roundIdx + 1}`;
+      
+      html += `<div class="bracket-round">
+        <div class="bracket-round-label">${roundLabel}</div>`;
+      
+      round.forEach(battle => {
+        if (battle.bye) {
+          html += `<div class="bracket-battle">
+            <span class="bracket-title winner">${this.escapeHtml(battle.left)}</span>
+            <span class="bracket-vs">BYE</span>
+          </div>`;
+        } else {
+          const leftWins = battle.winner === battle.left;
+          html += `<div class="bracket-battle">
+            <span class="bracket-title ${leftWins ? 'winner' : 'loser'}">${this.escapeHtml(battle.left)}</span>
+            <span class="bracket-score ${leftWins ? 'winner' : 'loser'}">${battle.leftScore || '?'}</span>
+            <span class="bracket-vs">vs</span>
+            <span class="bracket-score ${!leftWins ? 'winner' : 'loser'}">${battle.rightScore || '?'}</span>
+            <span class="bracket-title ${!leftWins ? 'winner' : 'loser'}">${this.escapeHtml(battle.right)}</span>
+          </div>`;
+        }
+      });
+      
+      html += '</div>';
+    });
+    
+    container.innerHTML = html;
+  }
+  
+  useChampion() {
+    const champion = document.getElementById('champion-title')?.textContent;
+    if (!champion) return;
+    
+    this.closeTournamentModal();
+    this.switchTab('scorer');
+    
+    const input = document.getElementById('title-input');
+    if (input) {
+      input.value = champion;
+      input.dispatchEvent(new Event('input'));
+      this.toast('Champion loaded into scorer', 'success');
+    }
+  }
+  
+  saveChampion() {
+    const champion = document.getElementById('champion-title')?.textContent;
+    const score = parseInt(document.getElementById('champion-score')?.textContent) || null;
+    
+    if (!champion) return;
+    
+    this.addToSwipeFile(champion, 'Tournament Champion 🏆', score);
+    this.toast('Champion saved to Swipe File!', 'success');
+  }
+  
+  copyChampion() {
+    const champion = document.getElementById('champion-title')?.textContent;
+    if (!champion) return;
+    
+    navigator.clipboard.writeText(champion).then(() => {
+      this.toast('Champion copied!', 'success');
+    });
+  }
+  
+  restartTournament() {
+    this.resetTournament();
   }
 }
 

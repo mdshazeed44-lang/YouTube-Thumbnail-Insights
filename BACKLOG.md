@@ -10,6 +10,24 @@
 - Browser extension (future - significant effort)
 - Email digest of trending titles (future - needs email service)
 
+## ✅ Title Tournament Mode (COMPLETED 2026-01-31)
+- ✅ Bracket-style elimination to find the best title from multiple options
+- ✅ Add titles manually, from Swipe File, or from Score History
+- ✅ Optional shuffle for randomized bracket seeding
+- ✅ Head-to-head battles with live scoring and factor breakdowns
+- ✅ Winner/loser visual animations
+- ✅ Round progression (Round 1 → Semi-Final → Final)
+- ✅ Handles odd numbers with automatic byes
+- ✅ Full bracket results view showing all battles
+- ✅ Champion crowning with animated celebration
+- ✅ Tournament stats (contestants, battles, average score)
+- ✅ One-click actions: use champion in Scorer, save to Swipe File, copy
+- ✅ Sample titles button for demo/testing
+- ✅ Command Palette integration (⌘K → "Title Tournament")
+- ✅ Escape key to close modal
+- ✅ Mobile responsive design
+- Priority: MEDIUM — **DONE**
+
 ## ✅ Description & Tags Generator (COMPLETED 2026-01-31)
 - ✅ Generate complete YouTube video descriptions from titles
 - ✅ Content-type aware descriptions (tutorial, review, listicle, story, challenge, explainer, etc.)
