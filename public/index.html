@@ -829,6 +829,41 @@
               </div>
             </div>
             
+            <!-- YouTube Search Autocomplete Tool -->
+            <div class="autocomplete-tool" id="autocomplete-tool">
+              <button id="toggle-autocomplete" class="autocomplete-toggle">
+                <span class="toggle-icon">🔍</span>
+                <span>Keyword Discovery</span>
+                <span class="toggle-arrow">▼</span>
+              </button>
+              
+              <div id="autocomplete-panel" class="autocomplete-panel hidden">
+                <div class="autocomplete-intro">
+                  <p>Discover what people are <strong>actually searching</strong> on YouTube. Enter a topic to see real search suggestions.</p>
+                </div>
+                
+                <div class="autocomplete-search">
+                  <input type="text" id="autocomplete-input" placeholder="Enter a topic (e.g., 'how to edit videos')" autocomplete="off">
+                  <button id="autocomplete-search-btn" class="btn-autocomplete-search">Search</button>
+                </div>
+                
+                <div class="autocomplete-results" id="autocomplete-results">
+                  <div class="autocomplete-empty">
+                    <span>💡 Try searching for your video topic to discover keywords people are searching for</span>
+                  </div>
+                </div>
+                
+                <div class="autocomplete-actions hidden" id="autocomplete-actions">
+                  <button id="autocomplete-copy-all" class="btn-small">📋 Copy All</button>
+                  <button id="autocomplete-expand" class="btn-small">🔄 Expand Results</button>
+                </div>
+                
+                <div class="autocomplete-tip">
+                  <strong>Pro tip:</strong> Click any suggestion to add it to your title. Use these exact phrases — they're what viewers type!
+                </div>
+              </div>
+            </div>
+            
             <!-- Title Evolution Tracker -->
             <div class="evolution-tracker" id="evolution-tracker">
               <div class="evolution-header">

@@ -1700,6 +1700,56 @@ app.get('/api/regions', (req, res) => {
   ]);
 });
 
+// ============================================
+// YOUTUBE SEARCH AUTOCOMPLETE
+// ============================================
+
+// Fetch YouTube search autocomplete suggestions (no API key needed)
+app.get('/api/autocomplete', async (req, res) => {
+  try {
+    const { q } = req.query;
+    
+    if (!q || q.trim().length === 0) {
+      return res.json({ suggestions: [] });
+    }
+
+    // YouTube's unofficial autocomplete endpoint
+    const url = `https://suggestqueries-clients6.youtube.com/complete/search?client=youtube&hl=en&gl=us&gs_ri=youtube&ds=yt&q=${encodeURIComponent(q)}`;
+    
+    const response = await fetch(url, {
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+      }
+    });
+    
+    const text = await response.text();
+    
+    // Response is JSONP-like: window.google.ac.h([...])
+    // Extract the JSON array from it
+    const match = text.match(/\[.*\]/s);
+    if (!match) {
+      return res.json({ suggestions: [] });
+    }
+    
+    const data = JSON.parse(match[0]);
+    
+    // data[1] contains suggestion arrays like [["suggestion", 0, [512,433]]]
+    const suggestions = (data[1] || []).map(item => {
+      const suggestion = item[0];
+      // Clean up any HTML formatting YouTube might add
+      return suggestion.replace(/<\/?b>/g, '').trim();
+    }).filter(s => s && s.length > 0);
+
+    res.json({
+      query: q,
+      suggestions: suggestions.slice(0, 15) // Limit to 15 suggestions
+    });
+  } catch (error) {
+    console.error('Autocomplete error:', error);
+    res.json({ suggestions: [] }); // Return empty on error, don't break the flow
+  }
+});
+
 // Analyze titles for patterns (with optional recency weighting)
 app.post('/api/analyze', express.json(), (req, res) => {
   try {

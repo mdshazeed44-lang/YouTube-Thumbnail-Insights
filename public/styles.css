@@ -19263,3 +19263,302 @@ select:focus {
     height: 18px;
   }
 }
+
+/* ============================================
+   YOUTUBE SEARCH AUTOCOMPLETE TOOL
+   ============================================ */
+
+.autocomplete-tool {
+  margin: 1rem 0;
+}
+
+.autocomplete-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.75rem 1rem;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font-size: 0.95rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.autocomplete-toggle:hover {
+  background: var(--bg-tertiary);
+  border-color: var(--accent);
+}
+
+.autocomplete-toggle .toggle-icon {
+  font-size: 1.1rem;
+}
+
+.autocomplete-toggle .toggle-arrow {
+  margin-left: auto;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  transition: transform 0.2s ease;
+}
+
+.autocomplete-toggle.active .toggle-arrow {
+  transform: rotate(180deg);
+}
+
+.autocomplete-panel {
+  padding: 1rem;
+  margin-top: 0.5rem;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  animation: slideDown 0.2s ease;
+}
+
+.autocomplete-panel.hidden {
+  display: none;
+}
+
+.autocomplete-intro {
+  margin-bottom: 1rem;
+  padding: 0.75rem;
+  background: linear-gradient(135deg, rgba(255, 0, 0, 0.05), rgba(255, 100, 100, 0.05));
+  border-radius: 6px;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+
+.autocomplete-intro p {
+  margin: 0;
+  line-height: 1.5;
+}
+
+.autocomplete-search {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+#autocomplete-input {
+  flex: 1;
+  padding: 0.75rem 1rem;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--text);
+  font-size: 0.95rem;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+#autocomplete-input:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(255, 0, 0, 0.1);
+}
+
+#autocomplete-input::placeholder {
+  color: var(--text-muted);
+}
+
+.btn-autocomplete-search {
+  padding: 0.75rem 1.25rem;
+  background: var(--accent);
+  border: none;
+  border-radius: 6px;
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  white-space: nowrap;
+}
+
+.btn-autocomplete-search:hover {
+  background: var(--accent-hover);
+  transform: translateY(-1px);
+}
+
+.btn-autocomplete-search:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none;
+}
+
+.autocomplete-results {
+  min-height: 60px;
+  margin-bottom: 0.75rem;
+}
+
+.autocomplete-empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  background: var(--bg-secondary);
+  border-radius: 6px;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.autocomplete-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 2rem;
+  color: var(--text-muted);
+}
+
+.autocomplete-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.autocomplete-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.6rem 0.9rem;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.autocomplete-item:hover {
+  background: var(--bg-tertiary);
+  border-color: var(--accent);
+  transform: translateX(4px);
+}
+
+.autocomplete-item .suggestion-text {
+  flex: 1;
+  font-size: 0.95rem;
+  color: var(--text);
+}
+
+.autocomplete-item .suggestion-text mark {
+  background: rgba(255, 200, 0, 0.3);
+  color: inherit;
+  padding: 0.1em 0.2em;
+  border-radius: 3px;
+}
+
+.autocomplete-item .suggestion-actions {
+  display: flex;
+  gap: 0.3rem;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+.autocomplete-item:hover .suggestion-actions {
+  opacity: 1;
+}
+
+.suggestion-btn {
+  padding: 0.25rem 0.5rem;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.suggestion-btn:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: white;
+}
+
+.autocomplete-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.autocomplete-actions.hidden {
+  display: none;
+}
+
+.autocomplete-tip {
+  padding: 0.6rem 0.8rem;
+  background: rgba(255, 200, 0, 0.1);
+  border: 1px dashed rgba(255, 200, 0, 0.3);
+  border-radius: 6px;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.autocomplete-tip strong {
+  color: var(--accent);
+}
+
+/* Related searches section */
+.autocomplete-related {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+
+.autocomplete-related-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.related-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.related-chip {
+  padding: 0.35rem 0.7rem;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.related-chip:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: white;
+}
+
+/* Mobile responsive */
+@media (max-width: 640px) {
+  .autocomplete-search {
+    flex-direction: column;
+  }
+  
+  .btn-autocomplete-search {
+    width: 100%;
+  }
+  
+  .autocomplete-item {
+    padding: 0.5rem 0.75rem;
+  }
+  
+  .autocomplete-item .suggestion-actions {
+    opacity: 1;
+  }
+  
+  .suggestion-btn {
+    font-size: 0.7rem;
+    padding: 0.2rem 0.4rem;
+  }
+}

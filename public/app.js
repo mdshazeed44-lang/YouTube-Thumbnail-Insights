@@ -28,6 +28,7 @@ class TitleAnalyzer {
     this.setupYouTubePreview();
     this.setupUndoRedo();
     this.setupVideoLookup();
+    this.setupAutocomplete();
     this.restoreTitleDraft();
     await this.checkApiStatus();
     await this.loadRegions();
@@ -379,6 +380,7 @@ class TitleAnalyzer {
       { id: 'action-hooks', name: 'Browse Hooks', desc: 'Find powerful opening hooks', icon: '🪝', category: 'Actions', action: () => { this.switchTab('scorer'); this.scrollToSection('hooks-library-section'); } },
       { id: 'action-platform-adapt', name: 'Adapt for Other Platforms', desc: 'Optimize title for TikTok, Instagram, LinkedIn, etc.', icon: '🌐', category: 'Actions', action: () => { this.switchTab('scorer'); this.scrollToSection('platform-adaptor-section'); } },
       { id: 'action-bulk-import', name: 'Bulk Import & Score', desc: 'Import and score up to 50 titles at once', icon: '📋', category: 'Actions', action: () => { this.switchTab('scorer'); this.showBatchScoreModal(); } },
+      { id: 'action-keyword-discovery', name: 'Keyword Discovery', desc: 'Find what people actually search on YouTube', icon: '🔍', category: 'Actions', action: () => this.openKeywordDiscovery() },
       
       // Actions - Cross-Niche
       { id: 'action-scan-niches', name: 'Scan All Niches', desc: 'Discover viral patterns across categories', icon: '🔍', category: 'Actions', action: () => { this.switchTab('crossniche'); document.getElementById('scan-cross-niche')?.click(); } },
@@ -11110,6 +11112,341 @@ Scored with YouTube Title Analyzer`;
     setTimeout(() => {
       urlInput?.focus();
     }, 100);
+  }
+
+  // ============================================
+  // YOUTUBE SEARCH AUTOCOMPLETE
+  // ============================================
+  
+  setupAutocomplete() {
+    const toggleBtn = document.getElementById('toggle-autocomplete');
+    const panel = document.getElementById('autocomplete-panel');
+    const searchBtn = document.getElementById('autocomplete-search-btn');
+    const input = document.getElementById('autocomplete-input');
+    const copyAllBtn = document.getElementById('autocomplete-copy-all');
+    const expandBtn = document.getElementById('autocomplete-expand');
+    
+    if (!toggleBtn || !panel) return;
+    
+    // Store last suggestions for expand functionality
+    this.lastAutocompleteSuggestions = [];
+    this.autocompleteQuery = '';
+    
+    // Toggle panel
+    toggleBtn.addEventListener('click', () => {
+      panel.classList.toggle('hidden');
+      toggleBtn.classList.toggle('active');
+      
+      // Focus input when opening
+      if (!panel.classList.contains('hidden')) {
+        setTimeout(() => input?.focus(), 100);
+      }
+    });
+    
+    // Search button
+    if (searchBtn && input) {
+      searchBtn.addEventListener('click', () => this.searchAutocomplete());
+      
+      // Also search on Enter key
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          this.searchAutocomplete();
+        }
+      });
+      
+      // Debounced live search as user types (optional)
+      let debounceTimer = null;
+      input.addEventListener('input', () => {
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(() => {
+          if (input.value.trim().length >= 3) {
+            this.searchAutocomplete();
+          }
+        }, 500);
+      });
+    }
+    
+    // Copy all suggestions
+    if (copyAllBtn) {
+      copyAllBtn.addEventListener('click', () => this.copyAllAutocompleteSuggestions());
+    }
+    
+    // Expand results (search with variations)
+    if (expandBtn) {
+      expandBtn.addEventListener('click', () => this.expandAutocompleteResults());
+    }
+  }
+  
+  async searchAutocomplete() {
+    const input = document.getElementById('autocomplete-input');
+    const searchBtn = document.getElementById('autocomplete-search-btn');
+    const resultsDiv = document.getElementById('autocomplete-results');
+    const actionsDiv = document.getElementById('autocomplete-actions');
+    
+    const query = input?.value.trim();
+    
+    if (!query || query.length < 2) {
+      resultsDiv.innerHTML = '<div class="autocomplete-empty"><span>Please enter at least 2 characters</span></div>';
+      return;
+    }
+    
+    // Store for expand functionality
+    this.autocompleteQuery = query;
+    
+    // Show loading
+    searchBtn.disabled = true;
+    searchBtn.textContent = 'Searching...';
+    resultsDiv.innerHTML = '<div class="autocomplete-loading"><span class="spinner-small"></span> Fetching suggestions...</div>';
+    
+    try {
+      const res = await fetch(`/api/autocomplete?q=${encodeURIComponent(query)}`);
+      const data = await res.json();
+      
+      if (data.suggestions && data.suggestions.length > 0) {
+        this.lastAutocompleteSuggestions = data.suggestions;
+        this.renderAutocompleteSuggestions(data.suggestions, query);
+        actionsDiv.classList.remove('hidden');
+      } else {
+        this.lastAutocompleteSuggestions = [];
+        resultsDiv.innerHTML = `
+          <div class="autocomplete-empty">
+            <span>No suggestions found for "${this.escapeHtml(query)}". Try a different or broader topic.</span>
+          </div>
+        `;
+        actionsDiv.classList.add('hidden');
+      }
+      
+    } catch (error) {
+      console.error('Autocomplete error:', error);
+      resultsDiv.innerHTML = '<div class="autocomplete-empty"><span>Failed to fetch suggestions. Please try again.</span></div>';
+      actionsDiv.classList.add('hidden');
+    } finally {
+      searchBtn.disabled = false;
+      searchBtn.textContent = 'Search';
+    }
+  }
+  
+  renderAutocompleteSuggestions(suggestions, query) {
+    const resultsDiv = document.getElementById('autocomplete-results');
+    
+    // Highlight the query in suggestions
+    const highlight = (text, q) => {
+      const regex = new RegExp(`(${q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
+      return text.replace(regex, '<mark>$1</mark>');
+    };
+    
+    const html = `
+      <div class="autocomplete-list">
+        ${suggestions.map((s, i) => `
+          <div class="autocomplete-item" data-suggestion="${this.escapeHtml(s)}" style="animation-delay: ${i * 0.03}s">
+            <span class="suggestion-text">${highlight(this.escapeHtml(s), query)}</span>
+            <div class="suggestion-actions">
+              <button class="suggestion-btn use-btn" data-suggestion="${this.escapeHtml(s)}" title="Use in title">✨ Use</button>
+              <button class="suggestion-btn copy-btn" data-suggestion="${this.escapeHtml(s)}" title="Copy">📋</button>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+      
+      <div class="autocomplete-related">
+        <div class="autocomplete-related-title">
+          <span>💡</span>
+          <span>Try these variations:</span>
+        </div>
+        <div class="related-chips">
+          ${this.generateRelatedChips(query).map(chip => `
+            <button class="related-chip" data-query="${this.escapeHtml(chip)}">${this.escapeHtml(chip)}</button>
+          `).join('')}
+        </div>
+      </div>
+    `;
+    
+    resultsDiv.innerHTML = html;
+    
+    // Add click handlers for suggestions
+    resultsDiv.querySelectorAll('.autocomplete-item').forEach(item => {
+      item.addEventListener('click', (e) => {
+        if (!e.target.classList.contains('suggestion-btn')) {
+          this.useAutocompleteSuggestion(item.dataset.suggestion);
+        }
+      });
+    });
+    
+    // Use button handlers
+    resultsDiv.querySelectorAll('.use-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.useAutocompleteSuggestion(btn.dataset.suggestion);
+      });
+    });
+    
+    // Copy button handlers
+    resultsDiv.querySelectorAll('.copy-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        navigator.clipboard.writeText(btn.dataset.suggestion).then(() => {
+          this.toast('Copied!', 'success');
+        });
+      });
+    });
+    
+    // Related chip handlers
+    resultsDiv.querySelectorAll('.related-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        const input = document.getElementById('autocomplete-input');
+        input.value = chip.dataset.query;
+        this.searchAutocomplete();
+      });
+    });
+  }
+  
+  generateRelatedChips(query) {
+    const chips = [];
+    const q = query.toLowerCase();
+    
+    // Add common YouTube modifiers
+    const modifiers = [
+      `${query} tutorial`,
+      `${query} for beginners`,
+      `${query} 2025`,
+      `how to ${query}`,
+      `best ${query}`,
+      `${query} tips`,
+      `${query} review`
+    ];
+    
+    // Filter out ones that are too similar to the original or too long
+    return modifiers
+      .filter(m => m.toLowerCase() !== q && m.length <= 40)
+      .slice(0, 5);
+  }
+  
+  useAutocompleteSuggestion(suggestion) {
+    const input = document.getElementById('title-input');
+    
+    if (input) {
+      // If there's existing text, offer to append or replace
+      if (input.value.trim()) {
+        // Smart insertion: add to existing title
+        const currentTitle = input.value.trim();
+        
+        // Check if suggestion is already in the title
+        if (currentTitle.toLowerCase().includes(suggestion.toLowerCase())) {
+          this.toast('This phrase is already in your title', 'info');
+          return;
+        }
+        
+        // Use the suggestion as the title (most common use case)
+        input.value = suggestion;
+      } else {
+        input.value = suggestion;
+      }
+      
+      // Update character count
+      document.getElementById('char-count').textContent = input.value.length;
+      
+      // Update health indicator
+      this.updateTitleHealth(input.value);
+      
+      // Update YouTube preview
+      this.updateYouTubePreview(input.value);
+      
+      // Track in undo history
+      this.pushUndoState(input.value);
+      
+      // Focus the input
+      input.focus();
+      
+      this.toast('Keyword added to title!', 'success');
+    }
+  }
+  
+  copyAllAutocompleteSuggestions() {
+    if (this.lastAutocompleteSuggestions.length === 0) {
+      this.toast('No suggestions to copy', 'error');
+      return;
+    }
+    
+    const text = this.lastAutocompleteSuggestions.join('\n');
+    navigator.clipboard.writeText(text).then(() => {
+      this.toast(`Copied ${this.lastAutocompleteSuggestions.length} suggestions!`, 'success');
+    }).catch(() => {
+      this.toast('Copy failed', 'error');
+    });
+  }
+  
+  async expandAutocompleteResults() {
+    if (!this.autocompleteQuery) return;
+    
+    const query = this.autocompleteQuery;
+    const resultsDiv = document.getElementById('autocomplete-results');
+    const expandBtn = document.getElementById('autocomplete-expand');
+    
+    // Show loading
+    expandBtn.disabled = true;
+    expandBtn.textContent = '🔄 Expanding...';
+    
+    try {
+      // Search for variations
+      const variations = [
+        query,
+        `${query} how`,
+        `${query} why`,
+        `${query} best`,
+        `${query} top`,
+        `${query} vs`
+      ];
+      
+      const allSuggestions = new Set();
+      
+      for (const v of variations) {
+        try {
+          const res = await fetch(`/api/autocomplete?q=${encodeURIComponent(v)}`);
+          const data = await res.json();
+          if (data.suggestions) {
+            data.suggestions.forEach(s => allSuggestions.add(s));
+          }
+        } catch (e) {
+          // Continue with other variations
+        }
+      }
+      
+      const uniqueSuggestions = Array.from(allSuggestions).slice(0, 30);
+      
+      if (uniqueSuggestions.length > this.lastAutocompleteSuggestions.length) {
+        this.lastAutocompleteSuggestions = uniqueSuggestions;
+        this.renderAutocompleteSuggestions(uniqueSuggestions, query);
+        this.toast(`Expanded to ${uniqueSuggestions.length} suggestions!`, 'success');
+      } else {
+        this.toast('No additional suggestions found', 'info');
+      }
+      
+    } catch (error) {
+      this.toast('Failed to expand results', 'error');
+    } finally {
+      expandBtn.disabled = false;
+      expandBtn.textContent = '🔄 Expand Results';
+    }
+  }
+  
+  openKeywordDiscovery() {
+    const panel = document.getElementById('autocomplete-panel');
+    const toggleBtn = document.getElementById('toggle-autocomplete');
+    const input = document.getElementById('autocomplete-input');
+    
+    // Switch to scorer tab first
+    this.switchTab('scorer');
+    
+    // Open the panel if closed
+    if (panel && panel.classList.contains('hidden')) {
+      panel.classList.remove('hidden');
+      toggleBtn?.classList.add('active');
+    }
+    
+    // Focus the input
+    setTimeout(() => {
+      input?.focus();
+    }, 200);
   }
 
   // Tracker methods

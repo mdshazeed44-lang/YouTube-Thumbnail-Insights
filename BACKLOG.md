@@ -10,6 +10,19 @@
 - Browser extension (future - significant effort)
 - Email digest of trending titles (future - needs email service)
 
+## ✅ COMPLETED: YouTube Search Autocomplete Tool (Keyword Discovery)
+- ✅ Enter topic/keyword → fetch YouTube autocomplete suggestions (what people actually search)
+- ✅ Shows trending search queries related to your topic
+- ✅ Click suggestions to insert into title or use as inspiration  
+- ✅ Discover long-tail keywords people are actually typing
+- ✅ Expand results feature (searches variations like "how to X", "best X", etc.)
+- ✅ Copy all suggestions to clipboard
+- ✅ Related search variations (quick chips for "X tutorial", "X for beginners", etc.)
+- ✅ Command Palette integration (⌘K → "Keyword Discovery")
+- ✅ Live search as you type (debounced)
+- ✅ NO API KEY REQUIRED — uses YouTube's public autocomplete endpoint
+- Priority: HIGH — **DONE 2026-01-31**
+
 ## Improvements
 - ✅ Title comparison mode (score two titles side-by-side)
 - ✅ Save/load score history (localStorage)
