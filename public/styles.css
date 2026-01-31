@@ -48395,3 +48395,389 @@ body.dark-mode .search-result-item.selected {
     display: none;
   }
 }
+
+/* ============================================
+   Session Summary Modal
+   ============================================ */
+.session-summary-modal-content {
+  max-width: 480px;
+  width: 90%;
+}
+
+.session-summary-header {
+  background: linear-gradient(135deg, #7c3aed, #a855f7);
+  color: white;
+  border-radius: 8px 8px 0 0;
+  padding: 1rem 1.5rem;
+}
+
+.session-summary-header h3 {
+  margin: 0;
+  color: white;
+}
+
+.session-summary-header .modal-close {
+  color: white;
+}
+
+.session-summary-body {
+  padding: 1.5rem;
+  max-height: 70vh;
+  overflow-y: auto;
+}
+
+.session-summary-loading {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 3rem 1rem;
+}
+
+.session-summary-loading p {
+  margin-top: 1rem;
+  color: #666;
+}
+
+[data-theme="dark"] .session-summary-loading p {
+  color: #9ca3af;
+}
+
+/* Time & Duration */
+.session-time-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1.25rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px dashed #e5e7eb;
+}
+
+[data-theme="dark"] .session-time-row {
+  border-color: #374151;
+}
+
+.session-duration-badge {
+  background: linear-gradient(135deg, #7c3aed, #a855f7);
+  color: white;
+  padding: 0.35rem 0.75rem;
+  border-radius: 20px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.session-time-label {
+  color: #6b7280;
+  font-size: 0.8rem;
+}
+
+[data-theme="dark"] .session-time-label {
+  color: #9ca3af;
+}
+
+/* Stats Grid */
+.session-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+}
+
+.session-stat-card {
+  background: #f9fafb;
+  border-radius: 8px;
+  padding: 0.75rem;
+  text-align: center;
+}
+
+[data-theme="dark"] .session-stat-card {
+  background: #1f2937;
+}
+
+.session-stat-value {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #7c3aed;
+}
+
+[data-theme="dark"] .session-stat-value {
+  color: #a78bfa;
+}
+
+.session-stat-label {
+  font-size: 0.7rem;
+  color: #6b7280;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+[data-theme="dark"] .session-stat-label {
+  color: #9ca3af;
+}
+
+/* Best Title */
+.session-best-title {
+  background: linear-gradient(135deg, #fefce8, #fef9c3);
+  border: 1px solid #fde047;
+  border-radius: 10px;
+  padding: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+[data-theme="dark"] .session-best-title {
+  background: linear-gradient(135deg, #422006, #451a03);
+  border-color: #f59e0b;
+}
+
+.session-best-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.session-best-trophy {
+  font-size: 1.25rem;
+}
+
+.session-best-label {
+  font-weight: 600;
+  color: #92400e;
+  font-size: 0.85rem;
+}
+
+[data-theme="dark"] .session-best-label {
+  color: #fcd34d;
+}
+
+.session-best-score {
+  background: #f59e0b;
+  color: white;
+  padding: 0.15rem 0.4rem;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.session-best-text {
+  font-size: 0.95rem;
+  color: #78350f;
+  line-height: 1.4;
+  word-break: break-word;
+}
+
+[data-theme="dark"] .session-best-text {
+  color: #fde68a;
+}
+
+/* Patterns Used */
+.session-patterns {
+  margin-bottom: 1.25rem;
+}
+
+.session-patterns-header {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #374151;
+  margin-bottom: 0.5rem;
+}
+
+[data-theme="dark"] .session-patterns-header {
+  color: #d1d5db;
+}
+
+.session-patterns-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.session-pattern-tag {
+  background: #f3f4f6;
+  color: #6b7280;
+  padding: 0.3rem 0.6rem;
+  border-radius: 20px;
+  font-size: 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+[data-theme="dark"] .session-pattern-tag {
+  background: #374151;
+  color: #d1d5db;
+}
+
+.session-pattern-count {
+  background: #7c3aed;
+  color: white;
+  padding: 0.1rem 0.35rem;
+  border-radius: 10px;
+  font-size: 0.65rem;
+  font-weight: 600;
+}
+
+/* Insights */
+.session-insights {
+  margin-bottom: 1.25rem;
+}
+
+.session-insight-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.5rem 0;
+}
+
+.session-insight-icon {
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+
+.session-insight-text {
+  font-size: 0.85rem;
+  color: #374151;
+  line-height: 1.4;
+}
+
+[data-theme="dark"] .session-insight-text {
+  color: #d1d5db;
+}
+
+/* Features Used */
+.session-features {
+  margin-bottom: 1.25rem;
+}
+
+.session-features-header {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #374151;
+  margin-bottom: 0.5rem;
+}
+
+[data-theme="dark"] .session-features-header {
+  color: #d1d5db;
+}
+
+.session-features-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.session-feature-chip {
+  background: linear-gradient(135deg, #ede9fe, #ddd6fe);
+  color: #6d28d9;
+  padding: 0.25rem 0.6rem;
+  border-radius: 4px;
+  font-size: 0.75rem;
+}
+
+[data-theme="dark"] .session-feature-chip {
+  background: linear-gradient(135deg, #4c1d95, #5b21b6);
+  color: #c4b5fd;
+}
+
+/* Encouragement */
+.session-encouragement {
+  background: linear-gradient(135deg, #f0fdf4, #dcfce7);
+  border: 1px solid #86efac;
+  border-radius: 10px;
+  padding: 1rem;
+  text-align: center;
+}
+
+[data-theme="dark"] .session-encouragement {
+  background: linear-gradient(135deg, #052e16, #14532d);
+  border-color: #22c55e;
+}
+
+.session-encouragement-text {
+  font-size: 0.95rem;
+  color: #166534;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+[data-theme="dark"] .session-encouragement-text {
+  color: #86efac;
+}
+
+/* Comparison to history */
+.session-comparison {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+  font-size: 0.75rem;
+  color: #6b7280;
+}
+
+[data-theme="dark"] .session-comparison {
+  color: #9ca3af;
+}
+
+.session-comparison-above {
+  color: #16a34a;
+}
+
+.session-comparison-below {
+  color: #dc2626;
+}
+
+/* Empty State */
+.session-empty {
+  text-align: center;
+  padding: 2rem 1rem;
+}
+
+.session-empty-icon {
+  font-size: 3rem;
+  margin-bottom: 1rem;
+}
+
+.session-empty-title {
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: #374151;
+  margin-bottom: 0.5rem;
+}
+
+[data-theme="dark"] .session-empty-title {
+  color: #d1d5db;
+}
+
+.session-empty-text {
+  color: #6b7280;
+  font-size: 0.9rem;
+  margin-bottom: 1rem;
+}
+
+[data-theme="dark"] .session-empty-text {
+  color: #9ca3af;
+}
+
+/* Footer */
+.session-summary-footer {
+  border-top: 1px solid #e5e7eb;
+  padding: 1rem 1.5rem;
+  display: flex;
+  justify-content: center;
+}
+
+[data-theme="dark"] .session-summary-footer {
+  border-color: #374151;
+}
+
+/* Mobile */
+@media (max-width: 480px) {
+  .session-stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  
+  .session-summary-body {
+    padding: 1rem;
+  }
+}

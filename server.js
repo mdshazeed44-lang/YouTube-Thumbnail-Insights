@@ -21176,6 +21176,159 @@ app.get('/api/niches', (req, res) => {
 });
 
 // ============================================
+// SESSION SUMMARY API
+// ============================================
+
+// Generate session summary based on user activity
+app.post('/api/session-summary', express.json(), (req, res) => {
+  try {
+    const { 
+      sessionTitles = [], // Titles scored this session
+      sessionStart,       // When session started
+      featuresUsed = [],  // Features/tools used
+      tabsVisited = [],   // Tabs visited
+      bestScore = null,   // Best score this session
+      swipeFileSaves = 0, // Titles saved to swipe file this session
+      totalScoreHistory = [] // Full score history for comparison
+    } = req.body;
+    
+    const now = Date.now();
+    const sessionDuration = sessionStart ? Math.round((now - sessionStart) / 1000 / 60) : 0; // minutes
+    
+    // Calculate session stats
+    const titlesScored = sessionTitles.length;
+    const avgScore = titlesScored > 0 
+      ? Math.round(sessionTitles.reduce((sum, t) => sum + (t.score || 0), 0) / titlesScored)
+      : 0;
+    
+    // Find best title this session
+    let bestTitle = null;
+    if (sessionTitles.length > 0) {
+      bestTitle = sessionTitles.reduce((best, t) => 
+        (t.score || 0) > (best?.score || 0) ? t : best, sessionTitles[0]);
+    }
+    
+    // Detect patterns used this session
+    const patternsUsed = {};
+    sessionTitles.forEach(t => {
+      const title = t.title || '';
+      if (/^\d+\s/i.test(title) || /\s\d+\s/i.test(title)) patternsUsed['Numbers'] = (patternsUsed['Numbers'] || 0) + 1;
+      if (/\?$/.test(title)) patternsUsed['Questions'] = (patternsUsed['Questions'] || 0) + 1;
+      if (/how\s*to/i.test(title)) patternsUsed['How-To'] = (patternsUsed['How-To'] || 0) + 1;
+      if (/[\u{1F300}-\u{1F9FF}]/u.test(title)) patternsUsed['Emojis'] = (patternsUsed['Emojis'] || 0) + 1;
+      if (/\[|\]/i.test(title)) patternsUsed['Brackets'] = (patternsUsed['Brackets'] || 0) + 1;
+      if (/why\s/i.test(title)) patternsUsed['Why'] = (patternsUsed['Why'] || 0) + 1;
+      if (/secret|reveal/i.test(title)) patternsUsed['Reveal'] = (patternsUsed['Reveal'] || 0) + 1;
+      if (/\bI\b.*\b(tried|tested|did)\b/i.test(title)) patternsUsed['Personal'] = (patternsUsed['Personal'] || 0) + 1;
+    });
+    
+    // Sort patterns by usage
+    const topPatterns = Object.entries(patternsUsed)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5)
+      .map(([pattern, count]) => ({ pattern, count }));
+    
+    // Calculate productivity metrics
+    const titlesPerMinute = sessionDuration > 0 ? (titlesScored / sessionDuration).toFixed(2) : 0;
+    const productivity = sessionDuration >= 5 
+      ? (titlesScored >= 10 ? 'high' : titlesScored >= 5 ? 'medium' : 'low')
+      : 'warming-up';
+    
+    // Compare to historical average
+    let comparisonToHistory = null;
+    if (totalScoreHistory.length >= 5 && titlesScored > 0) {
+      const historicalAvg = totalScoreHistory.reduce((sum, t) => sum + (t.score || 0), 0) / totalScoreHistory.length;
+      const diff = avgScore - historicalAvg;
+      comparisonToHistory = {
+        historicalAvg: Math.round(historicalAvg),
+        diff: Math.round(diff),
+        trend: diff > 5 ? 'above' : diff < -5 ? 'below' : 'matching'
+      };
+    }
+    
+    // Generate insights
+    const insights = [];
+    
+    if (titlesScored === 0) {
+      insights.push({ type: 'encourage', text: "Ready to start? Score your first title!" });
+    } else if (titlesScored >= 10) {
+      insights.push({ type: 'celebrate', text: `Power session! You've analyzed ${titlesScored} titles.` });
+    } else if (titlesScored >= 5) {
+      insights.push({ type: 'good', text: "Solid progress! Keep experimenting." });
+    } else {
+      insights.push({ type: 'tip', text: "Try scoring a few more titles to find your best one." });
+    }
+    
+    if (bestScore >= 90) {
+      insights.push({ type: 'celebrate', text: `🎉 You hit ${bestScore}! That's an A+ title.` });
+    } else if (bestScore >= 80) {
+      insights.push({ type: 'good', text: `Great work! ${bestScore} is a strong score.` });
+    } else if (bestScore >= 70 && titlesScored >= 3) {
+      insights.push({ type: 'tip', text: "You're close to 80+! Try adding numbers or power words." });
+    }
+    
+    if (topPatterns.length > 0) {
+      const topPattern = topPatterns[0].pattern;
+      insights.push({ type: 'pattern', text: `Your go-to pattern: ${topPattern}` });
+    }
+    
+    if (swipeFileSaves > 0) {
+      insights.push({ type: 'good', text: `Saved ${swipeFileSaves} title${swipeFileSaves > 1 ? 's' : ''} for later!` });
+    }
+    
+    if (comparisonToHistory?.trend === 'above') {
+      insights.push({ type: 'celebrate', text: `Scoring ${comparisonToHistory.diff}+ points above your average!` });
+    }
+    
+    // Generate encouragement based on performance
+    let encouragement = "";
+    if (titlesScored === 0) {
+      encouragement = "Your next great title is waiting to be discovered. Let's go! 🚀";
+    } else if (avgScore >= 85) {
+      encouragement = "You're on fire today! These titles are going to crush it. 🔥";
+    } else if (avgScore >= 75) {
+      encouragement = "Great session! Your title instincts are sharpening. Keep it up! 💪";
+    } else if (avgScore >= 65) {
+      encouragement = "Good progress! Each title you score teaches you something new. 📈";
+    } else {
+      encouragement = "Every expert was once a beginner. Keep experimenting! 🌱";
+    }
+    
+    // Feature usage highlights
+    const featureHighlights = [];
+    if (featuresUsed.includes('wizard')) featureHighlights.push('Title Wizard');
+    if (featuresUsed.includes('rapidfire')) featureHighlights.push('Rapid Fire Mode');
+    if (featuresUsed.includes('tournament')) featureHighlights.push('Title Tournament');
+    if (featuresUsed.includes('brainstorm')) featureHighlights.push('Brainstormer');
+    if (featuresUsed.includes('dna')) featureHighlights.push('DNA Extractor');
+    if (featuresUsed.includes('crossniche')) featureHighlights.push('Cross-Niche Mining');
+    if (featuresUsed.includes('outliers')) featureHighlights.push('Outlier Scanner');
+    
+    res.json({
+      sessionDuration,
+      titlesScored,
+      avgScore,
+      bestScore,
+      bestTitle: bestTitle ? { title: bestTitle.title, score: bestTitle.score } : null,
+      swipeFileSaves,
+      topPatterns,
+      productivity,
+      titlesPerMinute: parseFloat(titlesPerMinute),
+      comparisonToHistory,
+      insights,
+      encouragement,
+      featureHighlights,
+      tabsVisited: [...new Set(tabsVisited)],
+      featuresUsed: featureHighlights.length > 0 ? featureHighlights : ['Basic Scoring']
+    });
+    
+  } catch (error) {
+    console.error('Session summary error:', error);
+    res.status(500).json({ error: 'Failed to generate session summary' });
+  }
+});
+
+// ============================================
 // KEYWORD SPOTLIGHT TRACKER API
 // ============================================
 

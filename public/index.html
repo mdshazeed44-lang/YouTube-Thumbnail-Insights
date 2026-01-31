@@ -6871,6 +6871,11 @@
           <span class="status-label">Weekly</span>
         </button>
         
+        <button class="status-section status-btn" id="status-session-summary" title="View Session Summary">
+          <span class="status-icon">📋</span>
+          <span class="status-label">Session</span>
+        </button>
+        
         <div class="status-divider"></div>
         
         <button class="status-section status-btn daily-goals-btn" id="status-daily-goals" title="Daily Goals & Streaks">
@@ -6991,6 +6996,26 @@
         <div class="shortcut"><kbd>Esc</kbd> <span>Close panels/modals</span></div>
         <div class="shortcut"><kbd>/</kbd> <span>Focus filter (trending)</span></div>
         <div class="shortcut"><kbd>?</kbd> <span>Show this help</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Session Summary Modal -->
+  <div id="session-summary-modal" class="modal hidden">
+    <div class="modal-content session-summary-modal-content">
+      <div class="modal-header session-summary-header">
+        <h3>📋 Session Summary</h3>
+        <button class="modal-close" id="close-session-summary">×</button>
+      </div>
+      <div class="session-summary-body" id="session-summary-body">
+        <!-- Content populated by JS -->
+        <div class="session-summary-loading">
+          <div class="loading-spinner"></div>
+          <p>Generating summary...</p>
+        </div>
+      </div>
+      <div class="modal-footer session-summary-footer">
+        <button id="session-summary-continue" class="btn primary">Keep Going 🚀</button>
       </div>
     </div>
   </div>
