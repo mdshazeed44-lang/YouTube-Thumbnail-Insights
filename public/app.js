@@ -648,6 +648,11 @@ class TitleAnalyzer {
       document.getElementById('export-crossniche').disabled = false;
       this.toast(`Scanned ${data.videos.length} titles across ${categories.length} niches`, 'success');
       
+      // Track achievement
+      if (window.achievementTracker) {
+        window.achievementTracker.trackCrossNiche();
+      }
+      
       // Refresh quota after API call
       this.refreshQuota();
 
@@ -6560,6 +6565,11 @@ class TitleAnalyzer {
     
     this.saveFavorites();
     this.updateStatusBar();
+    
+    // Track achievement
+    if (window.achievementTracker) {
+      window.achievementTracker.trackSwipeFileSave();
+    }
     return true;
   }
 
@@ -6944,6 +6954,11 @@ class TitleAnalyzer {
 
     this.saveScoreHistory();
     this.renderScoreHistory();
+    
+    // Track achievement
+    if (window.achievementTracker) {
+      window.achievementTracker.trackScore(scoreResult.score, scoreResult.title);
+    }
   }
 
   clearScoreHistory() {
@@ -7309,6 +7324,11 @@ Why Nobody Talks About This Secret Trick" rows="8"></textarea>
         this.renderBulkResults(modal, bulkScores, currentSort, currentFilter);
         resultsDiv.classList.remove('hidden');
         this.toast(`Scored ${bulkScores.length} titles!`, 'success');
+        
+        // Track achievement (only if 10+ titles)
+        if (bulkScores.length >= 10 && window.achievementTracker) {
+          window.achievementTracker.trackBulkScore();
+        }
 
       } catch (e) {
         console.error('Bulk scoring failed:', e);
@@ -8107,6 +8127,11 @@ Scored with YouTube Title Analyzer`;
 
       this.renderComparison(resA, resB);
       document.getElementById('compare-results').classList.remove('hidden');
+      
+      // Track achievement
+      if (window.achievementTracker) {
+        window.achievementTracker.trackComparison();
+      }
 
     } catch (e) {
       console.error('Comparison failed:', e);
@@ -11192,6 +11217,14 @@ Scored with YouTube Title Analyzer`;
       // Display results
       this.displayBeatTitleResults(data);
       
+      // Track achievement (they "beat" a competitor if any variation scores higher)
+      if (window.achievementTracker && data.variations) {
+        const bestVariation = Math.max(...data.variations.map(v => v.score || 0));
+        if (bestVariation > (data.original?.score || 0)) {
+          window.achievementTracker.trackCompetitorBeaten();
+        }
+      }
+      
     } catch (error) {
       console.error('Beat title error:', error);
       this.toast('Failed to analyze competitor', 'error');
@@ -11818,6 +11851,11 @@ Scored with YouTube Title Analyzer`;
       btn.textContent = '✓ Tracked';
       btn.classList.add('tracked');
       this.loadTrackedChannels();
+      
+      // Track achievement
+      if (window.achievementTracker) {
+        window.achievementTracker.trackChannelTrack();
+      }
 
     } catch (e) {
       console.error('Track channel failed:', e);
@@ -13480,6 +13518,11 @@ ${scores.map(s => `| ${s.title.substring(0, 50)}${s.title.length > 50 ? '...' : 
     document.getElementById('stats-contestants').textContent = this.tournamentState.titles.length;
     document.getElementById('stats-battles').textContent = this.tournamentState.results.length;
     document.getElementById('stats-avg').textContent = avgScore;
+    
+    // Track achievement
+    if (window.achievementTracker) {
+      window.achievementTracker.trackTournament(this.tournamentState.titles.length);
+    }
   }
   
   renderFinalBracket() {
@@ -13904,6 +13947,11 @@ function initOnboarding() {
       
       displayGeneratedTitles(generatedTitles);
       titlesSection.classList.remove('hidden');
+      
+      // Track achievement
+      if (window.achievementTracker) {
+        window.achievementTracker.trackGenerator();
+      }
 
     } catch (error) {
       console.error('Title generation error:', error);
@@ -14267,6 +14315,11 @@ window.addEventListener('appinstalled', () => {
       progressFill.style.width = '100%';
       progressStatus.textContent = 'Complete!';
       progressDetail.textContent = `Found ${currentData.videos.length} videos`;
+      
+      // Track achievement
+      if (window.achievementTracker) {
+        window.achievementTracker.trackOptimizer();
+      }
       
       // Display results after a brief delay
       setTimeout(() => {
@@ -16050,6 +16103,15 @@ window.addEventListener('appinstalled', () => {
       saveChallengeData();
       updateChallengeStats();
       
+      // Track achievement
+      if (window.achievementTracker) {
+        window.achievementTracker.trackChallenge(
+          result.passed,
+          result.stars,
+          challengeData.currentStreak
+        );
+      }
+      
       // Show result
       renderResult(result, score);
       
@@ -16212,4 +16274,623 @@ window.addEventListener('appinstalled', () => {
   updateChallengeStats();
   
   console.log('🎯 Daily Title Challenge loaded');
+})();
+
+// ============================================
+// ACHIEVEMENTS SYSTEM
+// ============================================
+(function() {
+  'use strict';
+  
+  const STORAGE_KEY = 'yta_achievements';
+  
+  // Achievement definitions with tiers
+  const ACHIEVEMENTS = [
+    // Scoring achievements
+    { id: 'first_score', name: 'First Steps', desc: 'Score your first title', icon: '🌱', points: 5, rarity: 'common', category: 'scoring', check: (d) => d.titlesScored >= 1 },
+    { id: 'score_10', name: 'Getting Warmed Up', desc: 'Score 10 titles', icon: '📝', points: 10, rarity: 'common', category: 'scoring', check: (d) => d.titlesScored >= 10 },
+    { id: 'score_50', name: 'Title Apprentice', desc: 'Score 50 titles', icon: '📋', points: 25, rarity: 'uncommon', category: 'scoring', check: (d) => d.titlesScored >= 50 },
+    { id: 'score_100', name: 'Century Club', desc: 'Score 100 titles', icon: '💯', points: 50, rarity: 'rare', category: 'scoring', check: (d) => d.titlesScored >= 100 },
+    { id: 'score_250', name: 'Title Master', desc: 'Score 250 titles', icon: '🎓', points: 100, rarity: 'epic', category: 'scoring', check: (d) => d.titlesScored >= 250 },
+    { id: 'score_500', name: 'Title Grandmaster', desc: 'Score 500 titles', icon: '👑', points: 200, rarity: 'legendary', category: 'scoring', check: (d) => d.titlesScored >= 500 },
+    
+    // High score achievements
+    { id: 'score_70', name: 'Above Average', desc: 'Get a score of 70+', icon: '📈', points: 10, rarity: 'common', category: 'quality', check: (d) => d.highestScore >= 70 },
+    { id: 'score_80', name: 'Great Title', desc: 'Get a score of 80+', icon: '⭐', points: 20, rarity: 'uncommon', category: 'quality', check: (d) => d.highestScore >= 80 },
+    { id: 'score_90', name: 'Outstanding Title', desc: 'Get a score of 90+', icon: '🌟', points: 50, rarity: 'rare', category: 'quality', check: (d) => d.highestScore >= 90 },
+    { id: 'score_95', name: 'Near Perfect', desc: 'Get a score of 95+', icon: '💎', points: 100, rarity: 'epic', category: 'quality', check: (d) => d.highestScore >= 95 },
+    { id: 'score_100_perfect', name: 'Perfection', desc: 'Get a perfect 100 score', icon: '🏆', points: 250, rarity: 'legendary', category: 'quality', check: (d) => d.highestScore >= 100 },
+    
+    // Pattern achievements
+    { id: 'pattern_emoji', name: 'Emoji Enthusiast', desc: 'Score 10 titles with emojis', icon: '😀', points: 15, rarity: 'common', category: 'patterns', check: (d) => d.patterns.emoji >= 10 },
+    { id: 'pattern_numbers', name: 'Numbers Game', desc: 'Score 10 titles with numbers', icon: '🔢', points: 15, rarity: 'common', category: 'patterns', check: (d) => d.patterns.numbers >= 10 },
+    { id: 'pattern_questions', name: 'Curious Mind', desc: 'Score 10 question titles', icon: '❓', points: 15, rarity: 'common', category: 'patterns', check: (d) => d.patterns.questions >= 10 },
+    { id: 'pattern_howto', name: 'Tutorial Creator', desc: 'Score 10 how-to titles', icon: '📚', points: 20, rarity: 'uncommon', category: 'patterns', check: (d) => d.patterns.howTo >= 10 },
+    { id: 'pattern_listicle', name: 'List Master', desc: 'Score 10 listicle titles', icon: '📋', points: 20, rarity: 'uncommon', category: 'patterns', check: (d) => d.patterns.listicle >= 10 },
+    { id: 'pattern_all', name: 'Pattern Polyglot', desc: 'Use all 5 main patterns', icon: '🎨', points: 50, rarity: 'rare', category: 'patterns', check: (d) => d.patterns.emoji >= 1 && d.patterns.numbers >= 1 && d.patterns.questions >= 1 && d.patterns.howTo >= 1 && d.patterns.listicle >= 1 },
+    
+    // Feature exploration achievements
+    { id: 'use_swipefile', name: 'Collector', desc: 'Save 5 titles to Swipe File', icon: '📚', points: 10, rarity: 'common', category: 'explorer', check: (d) => d.swipeFileSaved >= 5 },
+    { id: 'use_swipefile_pro', name: 'Title Hoarder', desc: 'Save 25 titles to Swipe File', icon: '🗄️', points: 30, rarity: 'uncommon', category: 'explorer', check: (d) => d.swipeFileSaved >= 25 },
+    { id: 'track_channel', name: 'Spy Mode', desc: 'Track your first channel', icon: '👀', points: 10, rarity: 'common', category: 'explorer', check: (d) => d.channelsTracked >= 1 },
+    { id: 'track_5_channels', name: 'Competitive Intel', desc: 'Track 5 channels', icon: '🔍', points: 25, rarity: 'uncommon', category: 'explorer', check: (d) => d.channelsTracked >= 5 },
+    { id: 'use_comparison', name: 'A/B Tester', desc: 'Compare two titles', icon: '⚖️', points: 10, rarity: 'common', category: 'explorer', check: (d) => d.comparisonsRun >= 1 },
+    { id: 'use_crossniche', name: 'Cross-Pollinator', desc: 'Explore cross-niche patterns', icon: '🌐', points: 10, rarity: 'common', category: 'explorer', check: (d) => d.crossNicheUsed >= 1 },
+    { id: 'use_generator', name: 'Content Machine', desc: 'Generate titles from a transcript', icon: '🎬', points: 15, rarity: 'uncommon', category: 'explorer', check: (d) => d.generatorUsed >= 1 },
+    { id: 'use_optimizer', name: 'Resurrection Artist', desc: 'Use the title optimizer on a channel', icon: '🔧', points: 20, rarity: 'uncommon', category: 'explorer', check: (d) => d.optimizerUsed >= 1 },
+    { id: 'use_bulk', name: 'Efficiency Expert', desc: 'Bulk score 10+ titles at once', icon: '📊', points: 15, rarity: 'uncommon', category: 'explorer', check: (d) => d.bulkScoreUsed >= 1 },
+    
+    // Challenge achievements
+    { id: 'challenge_first', name: 'Challenger', desc: 'Complete your first daily challenge', icon: '🎯', points: 15, rarity: 'common', category: 'challenges', check: (d) => d.challengesCompleted >= 1 },
+    { id: 'challenge_5', name: 'Challenge Accepted', desc: 'Complete 5 daily challenges', icon: '🏅', points: 30, rarity: 'uncommon', category: 'challenges', check: (d) => d.challengesCompleted >= 5 },
+    { id: 'challenge_streak_3', name: 'On a Roll', desc: 'Get a 3-day challenge streak', icon: '🔥', points: 25, rarity: 'uncommon', category: 'challenges', check: (d) => d.challengeStreak >= 3 },
+    { id: 'challenge_streak_7', name: 'Weekly Warrior', desc: 'Get a 7-day challenge streak', icon: '💪', points: 75, rarity: 'rare', category: 'challenges', check: (d) => d.challengeStreak >= 7 },
+    { id: 'challenge_3_stars', name: 'Star Performer', desc: 'Get 3 stars on a challenge', icon: '⭐', points: 30, rarity: 'uncommon', category: 'challenges', check: (d) => d.threeStarChallenges >= 1 },
+    { id: 'challenge_10_stars', name: 'Constellation', desc: 'Get 3 stars on 10 challenges', icon: '🌟', points: 100, rarity: 'epic', category: 'challenges', check: (d) => d.threeStarChallenges >= 10 },
+    
+    // Tournament achievements  
+    { id: 'tournament_first', name: 'Tournament Entry', desc: 'Complete your first title tournament', icon: '🏟️', points: 15, rarity: 'common', category: 'tournaments', check: (d) => d.tournamentsCompleted >= 1 },
+    { id: 'tournament_5', name: 'Tournament Regular', desc: 'Complete 5 tournaments', icon: '🎖️', points: 40, rarity: 'uncommon', category: 'tournaments', check: (d) => d.tournamentsCompleted >= 5 },
+    { id: 'tournament_large', name: 'Battle Royale', desc: 'Run a tournament with 8+ titles', icon: '⚔️', points: 25, rarity: 'rare', category: 'tournaments', check: (d) => d.largeTournaments >= 1 },
+    
+    // Special achievements
+    { id: 'night_owl', name: 'Night Owl', desc: 'Score a title between midnight and 5am', icon: '🦉', points: 20, rarity: 'uncommon', category: 'special', check: (d) => d.nightOwl >= 1 },
+    { id: 'early_bird', name: 'Early Bird', desc: 'Score a title between 5am and 7am', icon: '🐦', points: 20, rarity: 'uncommon', category: 'special', check: (d) => d.earlyBird >= 1 },
+    { id: 'weekend_warrior', name: 'Weekend Warrior', desc: 'Score titles on 3 consecutive weekends', icon: '🎉', points: 30, rarity: 'rare', category: 'special', check: (d) => d.weekendStreak >= 3 },
+    { id: 'power_user', name: 'Power User', desc: 'Use 10 different features in one session', icon: '⚡', points: 50, rarity: 'rare', category: 'special', check: (d) => d.featuresUsedInSession >= 10 },
+    { id: 'improvement_10', name: 'Growth Mindset', desc: 'Improve a title by 10+ points', icon: '📈', points: 20, rarity: 'uncommon', category: 'special', check: (d) => d.biggestImprovement >= 10 },
+    { id: 'improvement_20', name: 'Transformation', desc: 'Improve a title by 20+ points', icon: '🚀', points: 50, rarity: 'rare', category: 'special', check: (d) => d.biggestImprovement >= 20 },
+    { id: 'beat_competitor', name: 'Competitor Crusher', desc: 'Generate a title that beats a competitor\'s', icon: '💥', points: 25, rarity: 'uncommon', category: 'special', check: (d) => d.competitorBeaten >= 1 },
+    { id: 'viral_pattern', name: 'Viral Visionary', desc: 'Score 90+ on a title using a trending pattern', icon: '🌊', points: 40, rarity: 'rare', category: 'special', check: (d) => d.viralPatternHits >= 1 },
+    
+    // Ultimate achievements
+    { id: 'completionist', name: 'Completionist', desc: 'Unlock 30 achievements', icon: '🎖️', points: 150, rarity: 'epic', category: 'meta', check: (d) => d.achievementsUnlocked >= 30 },
+    { id: 'title_legend', name: 'Title Legend', desc: 'Reach 1000 achievement points', icon: '👑', points: 0, rarity: 'legendary', category: 'meta', check: (d) => d.totalPoints >= 1000 },
+  ];
+  
+  // Rank progression
+  const RANKS = [
+    { name: 'Novice', minPoints: 0, icon: '🌱' },
+    { name: 'Apprentice', minPoints: 50, icon: '📝' },
+    { name: 'Journeyman', minPoints: 150, icon: '📋' },
+    { name: 'Expert', minPoints: 300, icon: '⭐' },
+    { name: 'Master', minPoints: 500, icon: '🎓' },
+    { name: 'Grandmaster', minPoints: 800, icon: '💎' },
+    { name: 'Legend', minPoints: 1200, icon: '👑' },
+  ];
+  
+  // Load achievement data
+  let achievementData = loadData();
+  let sessionFeatures = new Set();
+  
+  function loadData() {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved) {
+        return JSON.parse(saved);
+      }
+    } catch (e) {
+      console.error('Failed to load achievements:', e);
+    }
+    return getDefaultData();
+  }
+  
+  function getDefaultData() {
+    return {
+      unlocked: {},
+      stats: {
+        titlesScored: 0,
+        highestScore: 0,
+        swipeFileSaved: 0,
+        channelsTracked: 0,
+        comparisonsRun: 0,
+        crossNicheUsed: 0,
+        generatorUsed: 0,
+        optimizerUsed: 0,
+        bulkScoreUsed: 0,
+        challengesCompleted: 0,
+        challengeStreak: 0,
+        threeStarChallenges: 0,
+        tournamentsCompleted: 0,
+        largeTournaments: 0,
+        nightOwl: 0,
+        earlyBird: 0,
+        weekendStreak: 0,
+        featuresUsedInSession: 0,
+        biggestImprovement: 0,
+        competitorBeaten: 0,
+        viralPatternHits: 0,
+        achievementsUnlocked: 0,
+        totalPoints: 0,
+        patterns: {
+          emoji: 0,
+          numbers: 0,
+          questions: 0,
+          howTo: 0,
+          listicle: 0
+        }
+      },
+      lastWeekendScored: null
+    };
+  }
+  
+  function saveData() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(achievementData));
+    } catch (e) {
+      console.error('Failed to save achievements:', e);
+    }
+  }
+  
+  function getRank(points) {
+    let rank = RANKS[0];
+    for (const r of RANKS) {
+      if (points >= r.minPoints) {
+        rank = r;
+      }
+    }
+    return rank;
+  }
+  
+  function getNextRank(points) {
+    for (const r of RANKS) {
+      if (r.minPoints > points) {
+        return r;
+      }
+    }
+    return null;
+  }
+  
+  function checkAchievements() {
+    const newUnlocks = [];
+    const checkData = {
+      ...achievementData.stats,
+      patterns: achievementData.stats.patterns,
+      achievementsUnlocked: Object.keys(achievementData.unlocked).length,
+      totalPoints: calculatePoints()
+    };
+    
+    for (const ach of ACHIEVEMENTS) {
+      if (!achievementData.unlocked[ach.id] && ach.check(checkData)) {
+        achievementData.unlocked[ach.id] = {
+          date: new Date().toISOString(),
+          points: ach.points
+        };
+        newUnlocks.push(ach);
+      }
+    }
+    
+    if (newUnlocks.length > 0) {
+      achievementData.stats.achievementsUnlocked = Object.keys(achievementData.unlocked).length;
+      achievementData.stats.totalPoints = calculatePoints();
+      saveData();
+      
+      // Show notifications for each new unlock
+      newUnlocks.forEach((ach, i) => {
+        setTimeout(() => showAchievementToast(ach), i * 3500);
+      });
+      
+      updateBadgeCount();
+    }
+    
+    return newUnlocks;
+  }
+  
+  function calculatePoints() {
+    let points = 0;
+    for (const id in achievementData.unlocked) {
+      const ach = ACHIEVEMENTS.find(a => a.id === id);
+      if (ach) {
+        points += ach.points;
+      }
+    }
+    return points;
+  }
+  
+  function showAchievementToast(achievement) {
+    // Remove existing toast if any
+    const existing = document.querySelector('.achievement-toast');
+    if (existing) existing.remove();
+    
+    const toast = document.createElement('div');
+    toast.className = 'achievement-toast';
+    toast.innerHTML = `
+      <button class="achievement-toast-close">&times;</button>
+      <div class="achievement-toast-icon">${achievement.icon}</div>
+      <div class="achievement-toast-content">
+        <div class="achievement-toast-label">🏆 Achievement Unlocked!</div>
+        <div class="achievement-toast-name">${achievement.name}</div>
+        <div class="achievement-toast-desc">${achievement.desc}</div>
+        <div class="achievement-toast-points">+${achievement.points} points</div>
+      </div>
+    `;
+    
+    document.body.appendChild(toast);
+    
+    // Play a subtle sound effect if available
+    try {
+      const audio = new Audio('data:audio/wav;base64,UklGRl9vT19teleaW1pZWVlZWVmYmJiYm5ubm5ycnJycnZ2dnZ6enp6fn5+foKCgoKGhoaKioqKjo6OkpKSk');
+      audio.volume = 0.3;
+      audio.play().catch(() => {}); // Ignore autoplay restrictions
+    } catch (e) {}
+    
+    // Close button
+    toast.querySelector('.achievement-toast-close').addEventListener('click', () => {
+      toast.style.animation = 'achievement-slide-in 0.3s ease reverse';
+      setTimeout(() => toast.remove(), 300);
+    });
+    
+    // Auto dismiss
+    setTimeout(() => {
+      if (toast.parentNode) {
+        toast.style.animation = 'achievement-slide-in 0.3s ease reverse';
+        setTimeout(() => toast.remove(), 300);
+      }
+    }, 5000);
+  }
+  
+  function updateBadgeCount() {
+    const btn = document.getElementById('achievements-btn');
+    if (!btn) return;
+    
+    const unlockedCount = Object.keys(achievementData.unlocked).length;
+    let badge = btn.querySelector('.badge-count');
+    
+    if (unlockedCount > 0) {
+      if (!badge) {
+        badge = document.createElement('span');
+        badge.className = 'badge-count';
+        btn.appendChild(badge);
+      }
+      badge.textContent = unlockedCount;
+    } else if (badge) {
+      badge.remove();
+    }
+  }
+  
+  function renderAchievementsModal(filter = 'all') {
+    const list = document.getElementById('achievements-list');
+    if (!list) return;
+    
+    const points = calculatePoints();
+    const rank = getRank(points);
+    const nextRank = getNextRank(points);
+    
+    // Update stats
+    document.getElementById('ach-unlocked-count').textContent = Object.keys(achievementData.unlocked).length;
+    document.getElementById('ach-total-count').textContent = ACHIEVEMENTS.length;
+    document.getElementById('ach-points').textContent = points;
+    document.getElementById('ach-level').textContent = `${rank.icon} ${rank.name}`;
+    
+    // Update progress bar
+    const progressFill = document.getElementById('ach-progress-fill');
+    const progressText = document.getElementById('ach-progress-text');
+    
+    if (nextRank) {
+      const prevRankPoints = rank.minPoints;
+      const progress = ((points - prevRankPoints) / (nextRank.minPoints - prevRankPoints)) * 100;
+      progressFill.style.width = `${Math.min(100, progress)}%`;
+      progressText.textContent = `${points} / ${nextRank.minPoints} points to ${nextRank.name}`;
+    } else {
+      progressFill.style.width = '100%';
+      progressText.textContent = `Max rank achieved! (${points} points)`;
+    }
+    
+    // Filter achievements
+    let filtered = ACHIEVEMENTS;
+    if (filter === 'unlocked') {
+      filtered = ACHIEVEMENTS.filter(a => achievementData.unlocked[a.id]);
+    } else if (filter === 'locked') {
+      filtered = ACHIEVEMENTS.filter(a => !achievementData.unlocked[a.id]);
+    } else if (filter === 'rare') {
+      filtered = ACHIEVEMENTS.filter(a => ['rare', 'epic', 'legendary'].includes(a.rarity));
+    }
+    
+    // Render achievements
+    list.innerHTML = filtered.map(ach => {
+      const unlocked = achievementData.unlocked[ach.id];
+      const progress = getAchievementProgress(ach);
+      
+      return `
+        <div class="achievement-card ${unlocked ? 'unlocked' : 'locked'}">
+          <div class="achievement-icon">${ach.icon}</div>
+          <div class="achievement-info">
+            <div class="achievement-header">
+              <span class="achievement-name">${ach.name}</span>
+              <span class="achievement-rarity ${ach.rarity}">${ach.rarity}</span>
+            </div>
+            <div class="achievement-desc">${ach.desc}</div>
+            ${progress && !unlocked ? `
+              <div class="achievement-progress">
+                <div class="achievement-progress-bar">
+                  <div class="achievement-progress-fill" style="width: ${progress.percent}%"></div>
+                </div>
+                <div class="achievement-progress-text">${progress.current} / ${progress.target}</div>
+              </div>
+            ` : ''}
+            <div class="achievement-footer">
+              <span class="achievement-points">${ach.points} pts</span>
+              ${unlocked ? `<span class="achievement-date">Unlocked ${formatDate(unlocked.date)}</span>` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+  
+  function getAchievementProgress(ach) {
+    const stats = achievementData.stats;
+    
+    // Define progress trackers for specific achievements
+    const progressMap = {
+      'score_10': { current: stats.titlesScored, target: 10 },
+      'score_50': { current: stats.titlesScored, target: 50 },
+      'score_100': { current: stats.titlesScored, target: 100 },
+      'score_250': { current: stats.titlesScored, target: 250 },
+      'score_500': { current: stats.titlesScored, target: 500 },
+      'pattern_emoji': { current: stats.patterns.emoji, target: 10 },
+      'pattern_numbers': { current: stats.patterns.numbers, target: 10 },
+      'pattern_questions': { current: stats.patterns.questions, target: 10 },
+      'pattern_howto': { current: stats.patterns.howTo, target: 10 },
+      'pattern_listicle': { current: stats.patterns.listicle, target: 10 },
+      'use_swipefile': { current: stats.swipeFileSaved, target: 5 },
+      'use_swipefile_pro': { current: stats.swipeFileSaved, target: 25 },
+      'track_5_channels': { current: stats.channelsTracked, target: 5 },
+      'challenge_5': { current: stats.challengesCompleted, target: 5 },
+      'challenge_streak_3': { current: stats.challengeStreak, target: 3 },
+      'challenge_streak_7': { current: stats.challengeStreak, target: 7 },
+      'challenge_10_stars': { current: stats.threeStarChallenges, target: 10 },
+      'tournament_5': { current: stats.tournamentsCompleted, target: 5 },
+      'completionist': { current: Object.keys(achievementData.unlocked).length, target: 30 },
+      'title_legend': { current: calculatePoints(), target: 1000 },
+    };
+    
+    const p = progressMap[ach.id];
+    if (!p) return null;
+    
+    return {
+      current: Math.min(p.current, p.target),
+      target: p.target,
+      percent: Math.min(100, (p.current / p.target) * 100)
+    };
+  }
+  
+  function formatDate(isoDate) {
+    const date = new Date(isoDate);
+    const now = new Date();
+    const diffDays = Math.floor((now - date) / (1000 * 60 * 60 * 24));
+    
+    if (diffDays === 0) return 'Today';
+    if (diffDays === 1) return 'Yesterday';
+    if (diffDays < 7) return `${diffDays} days ago`;
+    
+    return date.toLocaleDateString();
+  }
+  
+  // Public API for tracking events
+  window.achievementTracker = {
+    trackScore: function(score, title) {
+      achievementData.stats.titlesScored++;
+      if (score > achievementData.stats.highestScore) {
+        achievementData.stats.highestScore = score;
+      }
+      
+      // Track patterns
+      if (/[\u{1F300}-\u{1F9FF}]/u.test(title)) achievementData.stats.patterns.emoji++;
+      if (/\d/.test(title)) achievementData.stats.patterns.numbers++;
+      if (/\?/.test(title)) achievementData.stats.patterns.questions++;
+      if (/\bhow\s+to\b/i.test(title)) achievementData.stats.patterns.howTo++;
+      if (/^\d+\s+/i.test(title) || /\btop\s+\d+/i.test(title)) achievementData.stats.patterns.listicle++;
+      
+      // Time-based achievements
+      const hour = new Date().getHours();
+      if (hour >= 0 && hour < 5) achievementData.stats.nightOwl++;
+      if (hour >= 5 && hour < 7) achievementData.stats.earlyBird++;
+      
+      // Weekend tracking
+      const day = new Date().getDay();
+      if (day === 0 || day === 6) {
+        const weekNum = getWeekNumber(new Date());
+        if (achievementData.lastWeekendScored !== weekNum) {
+          if (achievementData.lastWeekendScored === weekNum - 1) {
+            achievementData.stats.weekendStreak++;
+          } else {
+            achievementData.stats.weekendStreak = 1;
+          }
+          achievementData.lastWeekendScored = weekNum;
+        }
+      }
+      
+      sessionFeatures.add('score');
+      achievementData.stats.featuresUsedInSession = sessionFeatures.size;
+      
+      saveData();
+      checkAchievements();
+    },
+    
+    trackSwipeFileSave: function() {
+      achievementData.stats.swipeFileSaved++;
+      sessionFeatures.add('swipefile');
+      achievementData.stats.featuresUsedInSession = sessionFeatures.size;
+      saveData();
+      checkAchievements();
+    },
+    
+    trackChannelTrack: function() {
+      achievementData.stats.channelsTracked++;
+      sessionFeatures.add('tracker');
+      achievementData.stats.featuresUsedInSession = sessionFeatures.size;
+      saveData();
+      checkAchievements();
+    },
+    
+    trackComparison: function() {
+      achievementData.stats.comparisonsRun++;
+      sessionFeatures.add('comparison');
+      achievementData.stats.featuresUsedInSession = sessionFeatures.size;
+      saveData();
+      checkAchievements();
+    },
+    
+    trackCrossNiche: function() {
+      achievementData.stats.crossNicheUsed++;
+      sessionFeatures.add('crossniche');
+      achievementData.stats.featuresUsedInSession = sessionFeatures.size;
+      saveData();
+      checkAchievements();
+    },
+    
+    trackGenerator: function() {
+      achievementData.stats.generatorUsed++;
+      sessionFeatures.add('generator');
+      achievementData.stats.featuresUsedInSession = sessionFeatures.size;
+      saveData();
+      checkAchievements();
+    },
+    
+    trackOptimizer: function() {
+      achievementData.stats.optimizerUsed++;
+      sessionFeatures.add('optimizer');
+      achievementData.stats.featuresUsedInSession = sessionFeatures.size;
+      saveData();
+      checkAchievements();
+    },
+    
+    trackBulkScore: function() {
+      achievementData.stats.bulkScoreUsed++;
+      sessionFeatures.add('bulk');
+      achievementData.stats.featuresUsedInSession = sessionFeatures.size;
+      saveData();
+      checkAchievements();
+    },
+    
+    trackChallenge: function(passed, stars, streak) {
+      if (passed) {
+        achievementData.stats.challengesCompleted++;
+        if (streak > achievementData.stats.challengeStreak) {
+          achievementData.stats.challengeStreak = streak;
+        }
+        if (stars >= 3) {
+          achievementData.stats.threeStarChallenges++;
+        }
+      }
+      sessionFeatures.add('challenge');
+      achievementData.stats.featuresUsedInSession = sessionFeatures.size;
+      saveData();
+      checkAchievements();
+    },
+    
+    trackTournament: function(titleCount) {
+      achievementData.stats.tournamentsCompleted++;
+      if (titleCount >= 8) {
+        achievementData.stats.largeTournaments++;
+      }
+      sessionFeatures.add('tournament');
+      achievementData.stats.featuresUsedInSession = sessionFeatures.size;
+      saveData();
+      checkAchievements();
+    },
+    
+    trackImprovement: function(improvement) {
+      if (improvement > achievementData.stats.biggestImprovement) {
+        achievementData.stats.biggestImprovement = improvement;
+      }
+      saveData();
+      checkAchievements();
+    },
+    
+    trackCompetitorBeaten: function() {
+      achievementData.stats.competitorBeaten++;
+      sessionFeatures.add('beat');
+      achievementData.stats.featuresUsedInSession = sessionFeatures.size;
+      saveData();
+      checkAchievements();
+    },
+    
+    trackViralPattern: function(score) {
+      if (score >= 90) {
+        achievementData.stats.viralPatternHits++;
+        saveData();
+        checkAchievements();
+      }
+    },
+    
+    trackFeature: function(feature) {
+      sessionFeatures.add(feature);
+      achievementData.stats.featuresUsedInSession = sessionFeatures.size;
+      saveData();
+      checkAchievements();
+    }
+  };
+  
+  function getWeekNumber(date) {
+    const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
+    const dayNum = d.getUTCDay() || 7;
+    d.setUTCDate(d.getUTCDate() + 4 - dayNum);
+    const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
+    return Math.ceil((((d - yearStart) / 86400000) + 1) / 7);
+  }
+  
+  // Initialize UI
+  function init() {
+    // Button click
+    const btn = document.getElementById('achievements-btn');
+    const modal = document.getElementById('achievements-modal');
+    const closeBtn = document.getElementById('close-achievements');
+    
+    if (btn && modal) {
+      btn.addEventListener('click', () => {
+        modal.classList.remove('hidden');
+        renderAchievementsModal();
+      });
+    }
+    
+    if (closeBtn && modal) {
+      closeBtn.addEventListener('click', () => modal.classList.add('hidden'));
+    }
+    
+    if (modal) {
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) modal.classList.add('hidden');
+      });
+    }
+    
+    // Filter buttons
+    document.querySelectorAll('.ach-filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.ach-filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderAchievementsModal(btn.dataset.filter);
+      });
+    });
+    
+    // Update badge
+    updateBadgeCount();
+    
+    // Add to command palette
+    if (window.commandPaletteCommands) {
+      window.commandPaletteCommands.push({
+        id: 'achievements',
+        name: 'View Achievements',
+        shortcut: '',
+        category: 'Quick Tools',
+        action: () => {
+          document.getElementById('achievements-modal')?.classList.remove('hidden');
+          renderAchievementsModal();
+        }
+      });
+    }
+    
+    // Check achievements on load (for any that should have been unlocked)
+    setTimeout(checkAchievements, 1000);
+    
+    console.log('🏆 Achievements system loaded');
+  }
+  
+  // Wait for DOM
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
 })();

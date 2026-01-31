@@ -20,6 +20,7 @@
       <div class="header-top">
         <h1>📊 YouTube Title Analyzer</h1>
         <div class="header-controls">
+          <button id="achievements-btn" class="btn-icon achievements-btn" title="Achievements">🏆</button>
           <button id="install-btn" class="btn-icon install-btn hidden" title="Install App">📲</button>
           <div id="quota-meter" class="quota-meter hidden" title="YouTube API quota usage today">
             <div class="quota-bar">
@@ -4154,6 +4155,47 @@
             <button id="restart-tournament" class="btn secondary">🔄 New Tournament</button>
           </div>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Achievements Modal -->
+  <div id="achievements-modal" class="modal achievements-modal hidden">
+    <div class="modal-content achievements-modal-content">
+      <div class="modal-header">
+        <h2>🏆 Achievements</h2>
+        <button id="close-achievements" class="close-btn">&times;</button>
+      </div>
+      <div class="achievements-stats-row">
+        <div class="achievement-stat">
+          <span class="stat-value" id="ach-unlocked-count">0</span>
+          <span class="stat-label">Unlocked</span>
+        </div>
+        <div class="achievement-stat">
+          <span class="stat-value" id="ach-total-count">0</span>
+          <span class="stat-label">Total</span>
+        </div>
+        <div class="achievement-stat">
+          <span class="stat-value" id="ach-points">0</span>
+          <span class="stat-label">Points</span>
+        </div>
+        <div class="achievement-stat mastery">
+          <span class="stat-value" id="ach-level">Novice</span>
+          <span class="stat-label">Rank</span>
+        </div>
+      </div>
+      <div class="achievements-progress-bar">
+        <div class="progress-fill" id="ach-progress-fill"></div>
+        <span class="progress-text" id="ach-progress-text">0 / 100 points to next rank</span>
+      </div>
+      <div class="achievements-filter">
+        <button class="ach-filter-btn active" data-filter="all">All</button>
+        <button class="ach-filter-btn" data-filter="unlocked">✓ Unlocked</button>
+        <button class="ach-filter-btn" data-filter="locked">🔒 Locked</button>
+        <button class="ach-filter-btn" data-filter="rare">⭐ Rare</button>
+      </div>
+      <div id="achievements-list" class="achievements-list">
+        <!-- Achievements will be rendered here -->
       </div>
     </div>
   </div>

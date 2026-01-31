@@ -9,8 +9,27 @@
 - ✅ Full data backup & restore (export/import all data)
 - ✅ Daily Title Challenge (gamified practice system)
 - ✅ Trending Freshness Filter (filter by publish time)
+- ✅ Achievement System (gamification with badges, points, ranks)
 - Browser extension (future - significant effort)
 - Email digest of trending titles (future - needs email service)
+
+## ✅ Achievement System (COMPLETED 2026-01-31)
+- ✅ 40+ achievements across 7 categories (Scoring, Quality, Patterns, Explorer, Challenges, Tournaments, Special)
+- ✅ Points system with rank progression (Novice → Apprentice → Journeyman → Expert → Master → Grandmaster → Legend)
+- ✅ Rarity tiers (common/uncommon/rare/epic/legendary) with distinct styling
+- ✅ Progress tracking for multi-step achievements (shows X/Y progress bars)
+- ✅ Animated unlock toasts with celebration effects
+- ✅ Achievements modal accessible via 🏆 button in header
+- ✅ Badge counter on achievements button showing total unlocked
+- ✅ Filter achievements by: All, Unlocked, Locked, Rare
+- ✅ Command Palette integration (⌘K → "View Achievements")
+- ✅ Tracks: titles scored, high scores (70/80/90/95/100), pattern usage, features explored
+- ✅ Time-based achievements (Night Owl 12am-5am, Early Bird 5am-7am, Weekend Warrior)
+- ✅ Challenge/tournament achievements (streaks, 3-star performances)
+- ✅ Special achievements (improvement tracking, competitor beats, power user)
+- ✅ Meta achievements (Completionist at 30 unlocks, Title Legend at 1000 points)
+- ✅ LocalStorage persistence
+- Priority: MEDIUM — **DONE**
 
 ## ✅ Trending Freshness Filter (COMPLETED 2026-01-31)
 - ✅ New dropdown in Trending tab controls to filter by publish time
