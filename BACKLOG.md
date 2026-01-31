@@ -1,5 +1,34 @@
 # YouTube Title Analyzer - Backlog
 
+## ✅ Dashboard: Title Cheat Sheet Generator 📋 (COMPLETED 2026-01-31)
+**Feature:** Personalized quick-reference card for YouTube title creation
+
+- ✅ New card on Home dashboard with cheat sheet preview
+- ✅ "Generate Cheat Sheet" button opens comprehensive reference card modal
+- ✅ Six sections: Your Best Patterns, Hot Right Now, Patterns to Try, Power Words, Quick Templates, Quick Tips
+- ✅ Your Best Patterns: analyzes score history to find which patterns yield your highest scores
+- ✅ Hot Right Now: shows trending patterns with percentages from current trending data
+- ✅ Patterns to Try (Blind Spots): patterns working in trending that you rarely use
+- ✅ Power Words: 20 proven CTR-boosting words (FREE, NEW, SECRET, etc.)
+- ✅ Quick Templates: 6 battle-tested formulas with [PLACEHOLDER] syntax
+- ✅ Quick Tips: personalized tips based on your history + universal best practices
+- ✅ Export: Copy to clipboard as text
+- ✅ Export: Download as Markdown (.md file)
+- ✅ Export: Save as PNG image (html2canvas for high-quality screenshot)
+- ✅ Export: Print directly (print-optimized CSS)
+- ✅ API endpoint POST /api/cheat-sheet
+- ✅ Personalized tips based on your patterns (e.g., "Your listicle titles average 82 — keep using them!")
+- ✅ Date-stamped header and footer
+- ✅ Golden flashcard design optimized for printing
+- ✅ Print-specific CSS hides modal chrome
+- ✅ Command Palette integration (⌘K → "Title Cheat Sheet")
+- ✅ Escape to close, click backdrop to dismiss
+- ✅ Mobile responsive design
+- ✅ Dark mode support (white background preserved for print/export)
+Priority: MEDIUM — **DONE** — Perfect for creators who want a physical reference card at their desk while brainstorming titles!
+
+---
+
 ## ✅ Trending: Heat Score 🔥 (COMPLETED 2026-01-31)
 **Feature:** Unified metric combining velocity, outlier status, and title quality to surface the best titles to study
 
