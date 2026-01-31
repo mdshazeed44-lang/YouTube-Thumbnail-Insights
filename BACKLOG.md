@@ -1,5 +1,43 @@
 # YouTube Title Analyzer - Backlog
 
+## ✅ Tracker: A/B Test Significance Calculator 🧮 (COMPLETED 2026-01-31)
+**Feature:** Calculate if your title A/B test results are statistically significant
+
+- ✅ New collapsible section in Tracker tab (after A/B Test Tracker)
+- ✅ Input fields for Version A (Control) and Version B (Test):
+  - Impressions count
+  - Clicks count
+  - Auto-calculated CTR display (updates as you type)
+- ✅ Visual version cards with colored badges (Control/Test)
+- ✅ Calculate button triggers full statistical analysis
+- ✅ Reset button clears all inputs
+- ✅ Load Example button populates realistic sample data
+- ✅ Results panel showing:
+  - Verdict banner (Significant/Not Significant/Needs More Data/Inconclusive)
+  - Confidence level percentage
+  - CTR lift percentage (colored green/red based on direction)
+  - P-value (scientific notation for very small values)
+  - Z-score
+- ✅ Statistical calculations:
+  - Pooled CTR calculation
+  - Standard error using two-proportion z-test formula
+  - Z-score calculation
+  - Two-tailed p-value using normal CDF approximation
+  - Minimum sample size estimation for 5% difference at 95% confidence
+- ✅ Interpretation section explaining results in plain English
+- ✅ Recommendation section with actionable advice based on result type
+- ✅ Sample size advice showing if more data is needed
+- ✅ Help accordion with instructions on:
+  - Where to get impressions/clicks from YouTube Studio
+  - How to interpret confidence levels
+  - Tips for running effective A/B tests
+- ✅ Command Palette integration (⌘K → "A/B Significance Calculator", "Calculate A/B Test Significance")
+- ✅ Mobile responsive design (stacked layout on small screens)
+- ✅ Dark mode support
+- Priority: MEDIUM — **DONE** — Essential tool for creators who run title A/B tests. Removes guesswork by providing statistical rigor to determine if changes are actually working.
+
+---
+
 ## ✅ UX: Notifications Center (COMPLETED 2026-01-31)
 **Feature:** Centralized hub for alerts, insights, and activity updates
 

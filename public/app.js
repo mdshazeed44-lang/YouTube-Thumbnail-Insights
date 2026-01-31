@@ -3182,6 +3182,9 @@ ${tips}
     
     // Tournament History
     this.setupTournamentHistory();
+    
+    // A/B Test Significance Calculator
+    this.setupABSignificanceCalculator();
   }
 
   async checkApiStatus() {
@@ -21821,6 +21824,334 @@ Scored with YouTube Title Analyzer`;
     }
     
     return insights.slice(0, 6);
+  }
+
+  // ============================================
+  // A/B TEST SIGNIFICANCE CALCULATOR
+  // ============================================
+
+  setupABSignificanceCalculator() {
+    const section = document.getElementById('ab-significance-section');
+    const toggle = document.getElementById('ab-sig-toggle');
+    const content = document.getElementById('ab-sig-content');
+    const calculateBtn = document.getElementById('calculate-significance');
+    const resetBtn = document.getElementById('ab-sig-reset');
+    const exampleBtn = document.getElementById('ab-sig-example');
+    
+    // Collapsible toggle
+    toggle?.addEventListener('click', () => {
+      section?.classList.toggle('collapsed');
+    });
+    
+    // Auto-calculate CTR on input change
+    const inputs = ['ab-a-impressions', 'ab-a-clicks', 'ab-b-impressions', 'ab-b-clicks'];
+    inputs.forEach(id => {
+      document.getElementById(id)?.addEventListener('input', () => this.updateABCTRDisplays());
+    });
+    
+    // Calculate button
+    calculateBtn?.addEventListener('click', () => this.calculateABSignificance());
+    
+    // Reset button
+    resetBtn?.addEventListener('click', () => this.resetABCalculator());
+    
+    // Example button
+    exampleBtn?.addEventListener('click', () => this.loadABExample());
+    
+    // Register command palette commands
+    if (window.commandPaletteCommands) {
+      window.commandPaletteCommands.push({
+        id: 'ab-significance-calculator',
+        title: 'A/B Significance Calculator',
+        category: 'Quick Tools',
+        shortcut: null,
+        action: () => {
+          window.app?.switchToTab('tracker');
+          document.getElementById('ab-significance-section')?.classList.remove('collapsed');
+          setTimeout(() => {
+            document.getElementById('ab-significance-section')?.scrollIntoView({ behavior: 'smooth' });
+          }, 100);
+        }
+      });
+      window.commandPaletteCommands.push({
+        id: 'calculate-ab-significance',
+        title: 'Calculate A/B Test Significance',
+        category: 'Actions',
+        shortcut: null,
+        action: () => {
+          window.app?.switchToTab('tracker');
+          document.getElementById('ab-significance-section')?.classList.remove('collapsed');
+          setTimeout(() => {
+            document.getElementById('ab-significance-section')?.scrollIntoView({ behavior: 'smooth' });
+            document.getElementById('ab-a-impressions')?.focus();
+          }, 100);
+        }
+      });
+    }
+  }
+
+  updateABCTRDisplays() {
+    const aImpressions = parseInt(document.getElementById('ab-a-impressions')?.value) || 0;
+    const aClicks = parseInt(document.getElementById('ab-a-clicks')?.value) || 0;
+    const bImpressions = parseInt(document.getElementById('ab-b-impressions')?.value) || 0;
+    const bClicks = parseInt(document.getElementById('ab-b-clicks')?.value) || 0;
+    
+    const aCtr = aImpressions > 0 ? ((aClicks / aImpressions) * 100).toFixed(2) : '—';
+    const bCtr = bImpressions > 0 ? ((bClicks / bImpressions) * 100).toFixed(2) : '—';
+    
+    const aCtrEl = document.getElementById('ab-a-ctr');
+    const bCtrEl = document.getElementById('ab-b-ctr');
+    
+    if (aCtrEl) aCtrEl.textContent = aCtr === '—' ? '—%' : `${aCtr}%`;
+    if (bCtrEl) bCtrEl.textContent = bCtr === '—' ? '—%' : `${bCtr}%`;
+  }
+
+  resetABCalculator() {
+    ['ab-a-impressions', 'ab-a-clicks', 'ab-b-impressions', 'ab-b-clicks'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.value = '';
+    });
+    
+    this.updateABCTRDisplays();
+    document.getElementById('ab-sig-results')?.classList.add('hidden');
+  }
+
+  loadABExample() {
+    // Load a realistic example
+    document.getElementById('ab-a-impressions').value = 10000;
+    document.getElementById('ab-a-clicks').value = 520;
+    document.getElementById('ab-b-impressions').value = 10000;
+    document.getElementById('ab-b-clicks').value = 680;
+    
+    this.updateABCTRDisplays();
+    this.calculateABSignificance();
+  }
+
+  calculateABSignificance() {
+    const aImpressions = parseInt(document.getElementById('ab-a-impressions')?.value) || 0;
+    const aClicks = parseInt(document.getElementById('ab-a-clicks')?.value) || 0;
+    const bImpressions = parseInt(document.getElementById('ab-b-impressions')?.value) || 0;
+    const bClicks = parseInt(document.getElementById('ab-b-clicks')?.value) || 0;
+    
+    // Validation
+    if (aImpressions === 0 || bImpressions === 0) {
+      this.toast('Please enter impressions for both versions', 'error');
+      return;
+    }
+    
+    if (aClicks > aImpressions || bClicks > bImpressions) {
+      this.toast('Clicks cannot exceed impressions', 'error');
+      return;
+    }
+    
+    // Calculate CTRs
+    const ctrA = aClicks / aImpressions;
+    const ctrB = bClicks / bImpressions;
+    
+    // Calculate pooled CTR for standard error
+    const pooledCtr = (aClicks + bClicks) / (aImpressions + bImpressions);
+    
+    // Standard Error calculation
+    const standardError = Math.sqrt(
+      pooledCtr * (1 - pooledCtr) * (1/aImpressions + 1/bImpressions)
+    );
+    
+    // Z-score
+    const zScore = standardError > 0 ? (ctrB - ctrA) / standardError : 0;
+    
+    // P-value (two-tailed)
+    const pValue = 2 * (1 - this.normalCDF(Math.abs(zScore)));
+    
+    // Confidence level
+    const confidence = (1 - pValue) * 100;
+    
+    // CTR lift
+    const lift = ctrA > 0 ? ((ctrB - ctrA) / ctrA) * 100 : 0;
+    
+    // Determine significance
+    const isSignificant = pValue < 0.05;
+    const isSuggestive = pValue < 0.1;
+    const needsMoreData = aImpressions < 1000 || bImpressions < 1000;
+    
+    // Minimum sample size for 5% difference at 95% confidence
+    const minSampleSize = Math.ceil(
+      2 * Math.pow(1.96, 2) * pooledCtr * (1 - pooledCtr) / Math.pow(0.05 * pooledCtr, 2)
+    );
+    
+    // Render results
+    this.renderABSignificanceResults({
+      ctrA: ctrA * 100,
+      ctrB: ctrB * 100,
+      lift,
+      zScore,
+      pValue,
+      confidence,
+      isSignificant,
+      isSuggestive,
+      needsMoreData,
+      aImpressions,
+      bImpressions,
+      minSampleSize,
+      winner: ctrB > ctrA ? 'B' : (ctrA > ctrB ? 'A' : 'neither')
+    });
+    
+    // Track achievement
+    if (window.achievementTracker) {
+      window.achievementTracker.trackFeatureUse('ab-significance-calculator');
+    }
+    
+    document.getElementById('ab-sig-results')?.classList.remove('hidden');
+  }
+
+  // Normal CDF approximation for p-value calculation
+  normalCDF(x) {
+    const a1 =  0.254829592;
+    const a2 = -0.284496736;
+    const a3 =  1.421413741;
+    const a4 = -1.453152027;
+    const a5 =  1.061405429;
+    const p  =  0.3275911;
+    
+    const sign = x < 0 ? -1 : 1;
+    x = Math.abs(x) / Math.sqrt(2);
+    
+    const t = 1.0 / (1.0 + p * x);
+    const y = 1.0 - (((((a5 * t + a4) * t) + a3) * t + a2) * t + a1) * t * Math.exp(-x * x);
+    
+    return 0.5 * (1.0 + sign * y);
+  }
+
+  renderABSignificanceResults(results) {
+    const {
+      ctrA, ctrB, lift, zScore, pValue, confidence,
+      isSignificant, isSuggestive, needsMoreData,
+      aImpressions, bImpressions, minSampleSize, winner
+    } = results;
+    
+    const verdict = document.getElementById('sig-verdict');
+    const verdictIcon = document.getElementById('verdict-icon');
+    const verdictHeadline = document.getElementById('verdict-headline');
+    const verdictDetail = document.getElementById('verdict-detail');
+    
+    // Clear previous classes
+    verdict.classList.remove('significant', 'not-significant', 'needs-more-data', 'inconclusive');
+    
+    // Determine verdict
+    if (needsMoreData) {
+      verdict.classList.add('needs-more-data');
+      verdictIcon.textContent = '📊';
+      verdictHeadline.textContent = 'Need More Data';
+      verdictDetail.textContent = 'Run the test longer to reach statistical significance';
+    } else if (isSignificant) {
+      verdict.classList.add('significant');
+      verdictIcon.textContent = '✅';
+      verdictHeadline.textContent = `Version ${winner} Wins!`;
+      verdictDetail.textContent = `${confidence.toFixed(1)}% confidence that ${winner === 'B' ? 'the new title' : 'the original title'} performs better`;
+    } else if (isSuggestive) {
+      verdict.classList.add('not-significant');
+      verdictIcon.textContent = '⚠️';
+      verdictHeadline.textContent = 'Suggestive but Not Conclusive';
+      verdictDetail.textContent = 'There\'s a trend but not enough evidence to be sure';
+    } else if (Math.abs(lift) < 5) {
+      verdict.classList.add('inconclusive');
+      verdictIcon.textContent = '≈';
+      verdictHeadline.textContent = 'No Meaningful Difference';
+      verdictDetail.textContent = 'Both titles are performing similarly';
+    } else {
+      verdict.classList.add('not-significant');
+      verdictIcon.textContent = '❓';
+      verdictHeadline.textContent = 'Not Statistically Significant';
+      verdictDetail.textContent = 'Can\'t confidently say one is better than the other';
+    }
+    
+    // Update metrics
+    document.getElementById('sig-confidence').textContent = `${confidence.toFixed(1)}%`;
+    document.getElementById('sig-lift').textContent = `${lift >= 0 ? '+' : ''}${lift.toFixed(1)}%`;
+    document.getElementById('sig-p-value').textContent = pValue < 0.001 ? '<0.001' : pValue.toFixed(4);
+    document.getElementById('sig-z-score').textContent = zScore.toFixed(2);
+    
+    // Update lift color
+    const liftEl = document.getElementById('sig-lift');
+    liftEl.style.color = lift > 0 ? '#00b894' : (lift < 0 ? '#e74c3c' : 'var(--text-secondary)');
+    
+    // Interpretation
+    const interpEl = document.getElementById('sig-interpretation');
+    interpEl.innerHTML = `
+      <h5>📖 What This Means</h5>
+      <p>
+        Version A has a <strong>${ctrA.toFixed(2)}%</strong> CTR and Version B has a <strong>${ctrB.toFixed(2)}%</strong> CTR.
+        ${lift >= 0 
+          ? `Version B is performing <strong>${Math.abs(lift).toFixed(1)}% better</strong> than Version A.`
+          : `Version A is performing <strong>${Math.abs(lift).toFixed(1)}% better</strong> than Version B.`
+        }
+        ${isSignificant 
+          ? `This difference is <strong>statistically significant</strong> (p=${pValue.toFixed(4)}), meaning it's very unlikely to be due to random chance.`
+          : pValue < 0.1
+            ? `This difference is <strong>suggestive</strong> (p=${pValue.toFixed(4)}) but not yet statistically significant at the 95% level.`
+            : `This difference is <strong>not statistically significant</strong> (p=${pValue.toFixed(4)}), meaning it could be due to random variation.`
+        }
+      </p>
+    `;
+    
+    // Recommendation
+    const recEl = document.getElementById('sig-recommendation');
+    if (isSignificant) {
+      recEl.classList.remove('caution');
+      recEl.innerHTML = `
+        <h5>💡 Recommendation</h5>
+        <p>
+          ${winner === 'B' 
+            ? 'You can confidently adopt <strong>Version B</strong> as your new title. The data shows it will likely outperform the original.'
+            : 'The original <strong>Version A</strong> is performing better. Consider keeping it or testing a different variant.'
+          }
+        </p>
+      `;
+    } else if (needsMoreData) {
+      recEl.classList.add('caution');
+      recEl.innerHTML = `
+        <h5>⏳ Recommendation</h5>
+        <p>
+          Keep running the test! You need at least <strong>~${minSampleSize.toLocaleString()} impressions</strong> per version 
+          to detect a 5% difference with 95% confidence. Current: A has ${aImpressions.toLocaleString()}, B has ${bImpressions.toLocaleString()}.
+        </p>
+      `;
+    } else {
+      recEl.classList.add('caution');
+      recEl.innerHTML = `
+        <h5>⚖️ Recommendation</h5>
+        <p>
+          ${Math.abs(lift) < 5
+            ? 'The titles are performing similarly. Consider making a bigger change to Version B, or choose based on other factors (brand voice, clarity, etc.).'
+            : 'Continue gathering data to reach statistical significance, or try a title with more dramatic differences.'
+          }
+        </p>
+      `;
+    }
+    
+    // Sample size advice
+    const sampleEl = document.getElementById('sig-sample-size');
+    const currentTotal = aImpressions + bImpressions;
+    const neededTotal = minSampleSize * 2;
+    
+    if (isSignificant) {
+      sampleEl.innerHTML = `
+        <strong>✓ Sufficient Data:</strong> Your sample size of ${currentTotal.toLocaleString()} total impressions 
+        is enough to detect this ${Math.abs(lift).toFixed(1)}% difference with high confidence.
+      `;
+    } else if (currentTotal < neededTotal) {
+      const daysNeeded = Math.ceil((neededTotal - currentTotal) / (currentTotal / 7)); // rough estimate
+      sampleEl.innerHTML = `
+        <strong>📈 Sample Size Needed:</strong> To detect a 5% CTR difference at 95% confidence, 
+        you'd need approximately <strong>${neededTotal.toLocaleString()} total impressions</strong> 
+        (${minSampleSize.toLocaleString()} per version). 
+        ${currentTotal > 0 ? `At current rate, that's roughly ${daysNeeded > 0 ? daysNeeded : 'a few'} more days of testing.` : ''}
+      `;
+    } else {
+      sampleEl.innerHTML = `
+        <strong>📊 Good Sample Size:</strong> You have ${currentTotal.toLocaleString()} impressions, 
+        which is solid. The test simply isn't showing a significant difference between the titles.
+      `;
+    }
   }
 
   // ============================================

@@ -5301,6 +5301,136 @@
             </div>
           </div>
 
+          <!-- A/B Test Significance Calculator -->
+          <div id="ab-significance-section" class="ab-significance-section">
+            <div class="section-header collapsible" id="ab-sig-toggle">
+              <h3>🧮 A/B Test Significance Calculator</h3>
+              <span class="section-chevron">▼</span>
+            </div>
+            <p class="section-desc">Calculate if your title A/B test results are statistically significant. Input your impressions and clicks for each version.</p>
+            
+            <div class="ab-sig-content" id="ab-sig-content">
+              <div class="ab-sig-form">
+                <div class="ab-sig-version ab-version-a">
+                  <div class="version-header">
+                    <span class="version-label">Version A (Original)</span>
+                    <span class="version-badge badge-a">Control</span>
+                  </div>
+                  <div class="version-inputs">
+                    <div class="input-group">
+                      <label for="ab-a-impressions">Impressions</label>
+                      <input type="number" id="ab-a-impressions" placeholder="e.g., 10000" min="0">
+                    </div>
+                    <div class="input-group">
+                      <label for="ab-a-clicks">Clicks</label>
+                      <input type="number" id="ab-a-clicks" placeholder="e.g., 500" min="0">
+                    </div>
+                    <div class="ctr-display">
+                      <span class="ctr-label">CTR:</span>
+                      <span class="ctr-value" id="ab-a-ctr">—%</span>
+                    </div>
+                  </div>
+                </div>
+                
+                <div class="ab-sig-vs">VS</div>
+                
+                <div class="ab-sig-version ab-version-b">
+                  <div class="version-header">
+                    <span class="version-label">Version B (Variant)</span>
+                    <span class="version-badge badge-b">Test</span>
+                  </div>
+                  <div class="version-inputs">
+                    <div class="input-group">
+                      <label for="ab-b-impressions">Impressions</label>
+                      <input type="number" id="ab-b-impressions" placeholder="e.g., 10000" min="0">
+                    </div>
+                    <div class="input-group">
+                      <label for="ab-b-clicks">Clicks</label>
+                      <input type="number" id="ab-b-clicks" placeholder="e.g., 600" min="0">
+                    </div>
+                    <div class="ctr-display">
+                      <span class="ctr-label">CTR:</span>
+                      <span class="ctr-value" id="ab-b-ctr">—%</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              
+              <div class="ab-sig-actions">
+                <button id="calculate-significance" class="btn primary">🧮 Calculate Significance</button>
+                <button id="ab-sig-reset" class="btn secondary">↺ Reset</button>
+                <button id="ab-sig-example" class="btn secondary">📝 Load Example</button>
+              </div>
+              
+              <div id="ab-sig-results" class="ab-sig-results hidden">
+                <div class="sig-verdict" id="sig-verdict">
+                  <div class="verdict-icon" id="verdict-icon">✓</div>
+                  <div class="verdict-text">
+                    <span class="verdict-headline" id="verdict-headline">Result</span>
+                    <span class="verdict-detail" id="verdict-detail">Details here</span>
+                  </div>
+                </div>
+                
+                <div class="sig-metrics">
+                  <div class="sig-metric">
+                    <span class="metric-value" id="sig-confidence">—%</span>
+                    <span class="metric-label">Confidence Level</span>
+                  </div>
+                  <div class="sig-metric">
+                    <span class="metric-value" id="sig-lift">—%</span>
+                    <span class="metric-label">CTR Lift</span>
+                  </div>
+                  <div class="sig-metric">
+                    <span class="metric-value" id="sig-p-value">—</span>
+                    <span class="metric-label">P-Value</span>
+                  </div>
+                  <div class="sig-metric">
+                    <span class="metric-value" id="sig-z-score">—</span>
+                    <span class="metric-label">Z-Score</span>
+                  </div>
+                </div>
+                
+                <div class="sig-interpretation" id="sig-interpretation">
+                  <!-- Interpretation text -->
+                </div>
+                
+                <div class="sig-recommendation" id="sig-recommendation">
+                  <!-- Recommendation -->
+                </div>
+                
+                <div class="sig-sample-size" id="sig-sample-size">
+                  <!-- Sample size advice -->
+                </div>
+              </div>
+              
+              <div class="ab-sig-help">
+                <details>
+                  <summary>ℹ️ How to use this calculator</summary>
+                  <div class="help-content">
+                    <p><strong>Where to get these numbers:</strong></p>
+                    <ul>
+                      <li>Go to YouTube Studio → Analytics → Reach → Click through rate</li>
+                      <li>Note your impressions and clicks before changing the title</li>
+                      <li>After running the test, note the new impressions and clicks</li>
+                    </ul>
+                    <p><strong>Interpreting results:</strong></p>
+                    <ul>
+                      <li><strong>95%+ confidence:</strong> Strong evidence the change made a difference</li>
+                      <li><strong>90-95% confidence:</strong> Suggestive but not conclusive</li>
+                      <li><strong>Below 90%:</strong> Need more data or difference is too small</li>
+                    </ul>
+                    <p><strong>Tips:</strong></p>
+                    <ul>
+                      <li>Run tests for at least 1-2 weeks to get enough data</li>
+                      <li>Aim for at least 1,000 impressions per version</li>
+                      <li>Bigger differences need less data to be significant</li>
+                    </ul>
+                  </div>
+                </details>
+              </div>
+            </div>
+          </div>
+
           <!-- Competitor Comparison Matrix -->
           <div id="competitor-compare-section" class="competitor-compare-section">
             <div class="section-header">

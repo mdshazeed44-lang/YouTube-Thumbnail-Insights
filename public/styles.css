@@ -34493,6 +34493,410 @@ select:focus {
 }
 
 /* ============================================
+   A/B TEST SIGNIFICANCE CALCULATOR
+   ============================================ */
+
+.ab-significance-section {
+  background: var(--bg-secondary);
+  border-radius: 12px;
+  padding: 1.5rem;
+  margin-bottom: 1.5rem;
+  border: 1px solid var(--border);
+}
+
+.ab-significance-section .section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: pointer;
+  user-select: none;
+  margin-bottom: 0.5rem;
+}
+
+.ab-significance-section .section-header h3 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.ab-significance-section .section-chevron {
+  transition: transform 0.2s;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.ab-significance-section.collapsed .section-chevron {
+  transform: rotate(-90deg);
+}
+
+.ab-significance-section.collapsed .ab-sig-content {
+  display: none;
+}
+
+.ab-sig-content {
+  margin-top: 1rem;
+}
+
+.ab-sig-form {
+  display: flex;
+  gap: 1rem;
+  align-items: stretch;
+  margin-bottom: 1.5rem;
+}
+
+.ab-sig-version {
+  flex: 1;
+  background: var(--bg-tertiary);
+  border-radius: 12px;
+  padding: 1.25rem;
+  border: 2px solid transparent;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.ab-sig-version:hover {
+  border-color: var(--primary);
+}
+
+.ab-version-a {
+  border-color: rgba(108, 92, 231, 0.3);
+}
+
+.ab-version-b {
+  border-color: rgba(0, 184, 148, 0.3);
+}
+
+.version-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+.version-label {
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.version-badge {
+  font-size: 0.7rem;
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.badge-a {
+  background: linear-gradient(135deg, rgba(108, 92, 231, 0.2), rgba(108, 92, 231, 0.1));
+  color: #6c5ce7;
+}
+
+.badge-b {
+  background: linear-gradient(135deg, rgba(0, 184, 148, 0.2), rgba(0, 184, 148, 0.1));
+  color: #00b894;
+}
+
+.version-inputs {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.ab-sig-version .input-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.ab-sig-version .input-group label {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.ab-sig-version .input-group input {
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-size: 1rem;
+  transition: border-color 0.2s;
+}
+
+.ab-sig-version .input-group input:focus {
+  outline: none;
+  border-color: var(--primary);
+}
+
+.ctr-display {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.6rem 0.8rem;
+  background: var(--bg-primary);
+  border-radius: 8px;
+  margin-top: 0.5rem;
+}
+
+.ctr-label {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.ctr-value {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.ab-sig-vs {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  padding: 0 0.5rem;
+}
+
+.ab-sig-actions {
+  display: flex;
+  gap: 0.75rem;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-bottom: 1.5rem;
+}
+
+.ab-sig-actions .btn.primary {
+  background: linear-gradient(135deg, #6c5ce7, #a29bfe);
+  padding: 0.75rem 1.5rem;
+  font-size: 1rem;
+}
+
+.ab-sig-results {
+  background: var(--bg-tertiary);
+  border-radius: 12px;
+  padding: 1.5rem;
+  animation: fadeIn 0.3s ease;
+}
+
+.sig-verdict {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1rem 1.5rem;
+  border-radius: 12px;
+  margin-bottom: 1.5rem;
+}
+
+.sig-verdict.significant {
+  background: linear-gradient(135deg, rgba(0, 184, 148, 0.15), rgba(0, 184, 148, 0.05));
+  border: 1px solid rgba(0, 184, 148, 0.3);
+}
+
+.sig-verdict.not-significant {
+  background: linear-gradient(135deg, rgba(253, 203, 110, 0.15), rgba(253, 203, 110, 0.05));
+  border: 1px solid rgba(253, 203, 110, 0.3);
+}
+
+.sig-verdict.needs-more-data {
+  background: linear-gradient(135deg, rgba(116, 185, 255, 0.15), rgba(116, 185, 255, 0.05));
+  border: 1px solid rgba(116, 185, 255, 0.3);
+}
+
+.sig-verdict.inconclusive {
+  background: linear-gradient(135deg, rgba(178, 190, 195, 0.15), rgba(178, 190, 195, 0.05));
+  border: 1px solid rgba(178, 190, 195, 0.3);
+}
+
+.verdict-icon {
+  font-size: 2.5rem;
+}
+
+.verdict-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.verdict-headline {
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.sig-verdict.significant .verdict-headline {
+  color: #00b894;
+}
+
+.sig-verdict.not-significant .verdict-headline {
+  color: #fdcb6e;
+}
+
+.sig-verdict.needs-more-data .verdict-headline {
+  color: #74b9ff;
+}
+
+.verdict-detail {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+
+.sig-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.sig-metric {
+  text-align: center;
+  padding: 1rem;
+  background: var(--bg-primary);
+  border-radius: 10px;
+  border: 1px solid var(--border);
+}
+
+.sig-metric .metric-value {
+  display: block;
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--primary);
+  margin-bottom: 0.25rem;
+}
+
+.sig-metric .metric-label {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.sig-interpretation {
+  background: var(--bg-primary);
+  border-radius: 10px;
+  padding: 1rem 1.25rem;
+  margin-bottom: 1rem;
+  border-left: 4px solid var(--primary);
+}
+
+.sig-interpretation h5 {
+  margin: 0 0 0.5rem 0;
+  font-size: 0.9rem;
+  color: var(--primary);
+}
+
+.sig-interpretation p {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.sig-recommendation {
+  background: linear-gradient(135deg, rgba(0, 184, 148, 0.1), rgba(0, 184, 148, 0.05));
+  border-radius: 10px;
+  padding: 1rem 1.25rem;
+  margin-bottom: 1rem;
+  border-left: 4px solid #00b894;
+}
+
+.sig-recommendation h5 {
+  margin: 0 0 0.5rem 0;
+  font-size: 0.9rem;
+  color: #00b894;
+}
+
+.sig-recommendation p {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.sig-recommendation.caution {
+  background: linear-gradient(135deg, rgba(253, 203, 110, 0.1), rgba(253, 203, 110, 0.05));
+  border-left-color: #fdcb6e;
+}
+
+.sig-recommendation.caution h5 {
+  color: #fdcb6e;
+}
+
+.sig-sample-size {
+  background: var(--bg-primary);
+  border-radius: 10px;
+  padding: 1rem 1.25rem;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  border: 1px dashed var(--border);
+}
+
+.sig-sample-size strong {
+  color: var(--text-primary);
+}
+
+.ab-sig-help {
+  margin-top: 1rem;
+}
+
+.ab-sig-help details {
+  background: var(--bg-tertiary);
+  border-radius: 8px;
+  border: 1px solid var(--border);
+}
+
+.ab-sig-help summary {
+  padding: 0.75rem 1rem;
+  cursor: pointer;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  user-select: none;
+}
+
+.ab-sig-help summary:hover {
+  color: var(--text-primary);
+}
+
+.ab-sig-help .help-content {
+  padding: 0 1rem 1rem 1rem;
+  font-size: 0.85rem;
+  line-height: 1.6;
+}
+
+.ab-sig-help .help-content p {
+  margin: 0.75rem 0;
+}
+
+.ab-sig-help .help-content ul {
+  margin: 0.5rem 0;
+  padding-left: 1.25rem;
+}
+
+.ab-sig-help .help-content li {
+  margin: 0.35rem 0;
+}
+
+@media (max-width: 768px) {
+  .ab-sig-form {
+    flex-direction: column;
+  }
+  
+  .ab-sig-vs {
+    padding: 0.5rem 0;
+  }
+  
+  .sig-metrics {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  
+  .ab-sig-actions {
+    flex-direction: column;
+  }
+  
+  .ab-sig-actions .btn {
+    width: 100%;
+  }
+}
+
+/* ============================================
    COMPETITOR COMPARISON MATRIX
    ============================================ */
 
