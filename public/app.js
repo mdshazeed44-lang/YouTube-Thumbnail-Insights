@@ -3385,6 +3385,9 @@ ${tips}
     // Setup controlled title lab
     this.initTitleLab();
     
+    // Setup thumbnail preview
+    this.initThumbnailPreview();
+    
     // Enter to score
     titleInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && !e.shiftKey) {
@@ -6978,6 +6981,9 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
       // Fetch and display Thumbnail Synergy advice
       this.fetchThumbnailSynergy(title);
       
+      // Update Thumbnail Visual Preview with new title
+      this.regenerateThumbnailPreviews();
+      
       // Fetch and display SEO analysis
       this.fetchSEO(title);
       
@@ -8870,6 +8876,371 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
         </div>
       `).join('');
     }
+  }
+
+  // ========================================
+  // TITLE + THUMBNAIL VISUAL PREVIEW
+  // ========================================
+  
+  initThumbnailPreview() {
+    const fileInput = document.getElementById('thumbnail-file-input');
+    const dropZone = document.getElementById('thumbnail-drop-zone');
+    const urlInput = document.getElementById('thumbnail-url-input');
+    
+    if (!fileInput || !dropZone) return;
+    
+    // File input change
+    fileInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (file) {
+        this.loadThumbnailFile(file);
+      }
+    });
+    
+    // Drag and drop
+    dropZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropZone.classList.add('drag-over');
+    });
+    
+    dropZone.addEventListener('dragleave', () => {
+      dropZone.classList.remove('drag-over');
+    });
+    
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('drag-over');
+      const file = e.dataTransfer.files[0];
+      if (file && file.type.startsWith('image/')) {
+        this.loadThumbnailFile(file);
+      }
+    });
+    
+    // URL paste detection
+    if (urlInput) {
+      urlInput.addEventListener('paste', (e) => {
+        setTimeout(() => {
+          const url = urlInput.value.trim();
+          if (url && (url.startsWith('http://') || url.startsWith('https://'))) {
+            this.loadThumbnailFromUrlValue(url);
+          }
+        }, 100);
+      });
+    }
+    
+    // Settings change listeners
+    ['preview-channel-name', 'preview-duration', 'preview-views', 'preview-theme'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.addEventListener('input', () => this.regenerateThumbnailPreviews());
+        el.addEventListener('change', () => this.regenerateThumbnailPreviews());
+      }
+    });
+    
+    // Load saved thumbnail if exists
+    const savedThumb = localStorage.getItem('yta_thumbnail_preview_url');
+    if (savedThumb) {
+      this.thumbnailPreviewUrl = savedThumb;
+      this.regenerateThumbnailPreviews();
+    }
+    
+    // Restore collapsed state
+    const collapsed = localStorage.getItem('yta_thumbnail_preview_collapsed') !== 'false';
+    const section = document.getElementById('thumbnail-preview-section');
+    const content = document.getElementById('thumbnail-preview-content');
+    if (section && content) {
+      if (!collapsed) {
+        section.classList.add('expanded');
+        content.style.display = 'block';
+      }
+    }
+    
+    // Add Command Palette integration
+    if (window.commandPaletteCommands) {
+      window.commandPaletteCommands.push({
+        id: 'tool-thumbnail-preview',
+        name: 'Thumbnail Preview',
+        desc: 'See how your title and thumbnail look together',
+        icon: '📸',
+        category: 'Quick Tools',
+        action: () => {
+          this.switchTab('scorer');
+          const section = document.getElementById('thumbnail-preview-section');
+          const content = document.getElementById('thumbnail-preview-content');
+          if (section && content) {
+            section.classList.add('expanded');
+            content.style.display = 'block';
+            localStorage.setItem('yta_thumbnail_preview_collapsed', 'false');
+            this.regenerateThumbnailPreviews();
+            section.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+        }
+      });
+      window.commandPaletteCommands.push({
+        id: 'action-clear-thumbnail',
+        name: 'Clear Thumbnail Preview',
+        desc: 'Remove the loaded thumbnail',
+        icon: '🗑️',
+        category: 'Actions',
+        action: () => {
+          this.clearThumbnailPreviewData();
+        }
+      });
+      window.commandPaletteCommands.push({
+        id: 'action-sample-thumbnail',
+        name: 'Load Sample Thumbnail',
+        desc: 'Load a sample thumbnail for testing',
+        icon: '🎨',
+        category: 'Actions',
+        action: () => {
+          this.loadSampleThumbnailImage();
+        }
+      });
+    }
+    
+    console.log('📸 Thumbnail Preview initialized');
+  }
+  
+  loadThumbnailFile(file) {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      this.thumbnailPreviewUrl = e.target.result;
+      localStorage.setItem('yta_thumbnail_preview_url', this.thumbnailPreviewUrl);
+      this.regenerateThumbnailPreviews();
+      this.showToast('Thumbnail loaded!', 'success');
+    };
+    reader.readAsDataURL(file);
+  }
+  
+  loadThumbnailFromUrlValue(url) {
+    // Test if URL is valid image
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      this.thumbnailPreviewUrl = url;
+      localStorage.setItem('yta_thumbnail_preview_url', url);
+      this.regenerateThumbnailPreviews();
+      this.showToast('Thumbnail loaded from URL!', 'success');
+    };
+    img.onerror = () => {
+      this.showToast('Could not load image from URL', 'error');
+    };
+    img.src = url;
+  }
+  
+  regenerateThumbnailPreviews() {
+    const container = document.getElementById('preview-contexts');
+    const feedbackEl = document.getElementById('preview-feedback');
+    const actionsEl = document.getElementById('preview-actions');
+    const clearBtn = document.getElementById('clear-thumbnail-btn');
+    
+    if (!container || !this.thumbnailPreviewUrl) {
+      if (container) {
+        container.innerHTML = `
+          <div class="preview-placeholder">
+            <span class="placeholder-icon">📸</span>
+            <p>Upload or paste a thumbnail to see previews</p>
+          </div>
+        `;
+      }
+      if (feedbackEl) feedbackEl.classList.add('hidden');
+      if (actionsEl) actionsEl.classList.add('hidden');
+      if (clearBtn) clearBtn.style.display = 'none';
+      return;
+    }
+    
+    // Get current title from scorer input
+    const titleInput = document.getElementById('title-input');
+    const title = titleInput?.value?.trim() || 'Your Video Title Goes Here';
+    
+    // Get settings
+    const channelName = document.getElementById('preview-channel-name')?.value || 'Your Channel';
+    const duration = document.getElementById('preview-duration')?.value || '10:24';
+    const views = document.getElementById('preview-views')?.value || '1.2M views';
+    const theme = document.getElementById('preview-theme')?.value || 'light';
+    const themeClass = theme === 'dark' ? '' : 'light-theme';
+    
+    // Channel initial
+    const channelInitial = channelName.charAt(0).toUpperCase();
+    
+    // Truncation points for different contexts
+    const truncationPoints = {
+      search: 60,
+      suggested: 48,
+      mobile: 55,
+      homepage: 65
+    };
+    
+    // Render title with truncation highlighting
+    const renderTitle = (title, maxLen) => {
+      if (title.length <= maxLen) {
+        return this.escapeHtml(title);
+      }
+      const visible = this.escapeHtml(title.substring(0, maxLen));
+      const truncated = this.escapeHtml(title.substring(maxLen));
+      return `${visible}<span class="truncated">${truncated}</span>`;
+    };
+    
+    container.innerHTML = `
+      <div class="preview-context-card ${themeClass}">
+        <div class="context-label">🔍 Search Results</div>
+        <div class="yt-preview-frame search">
+          <div class="yt-thumbnail-wrapper">
+            <img src="${this.thumbnailPreviewUrl}" alt="Thumbnail">
+            <span class="yt-duration">${this.escapeHtml(duration)}</span>
+          </div>
+          <div class="yt-info">
+            <div class="yt-text-info">
+              <div class="yt-title">${renderTitle(title, truncationPoints.search)}</div>
+              <div class="yt-channel">${this.escapeHtml(channelName)}</div>
+              <div class="yt-meta">${this.escapeHtml(views)} • 2 days ago</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <div class="preview-context-card ${themeClass}">
+        <div class="context-label">📺 Suggested Videos</div>
+        <div class="yt-preview-frame suggested">
+          <div class="yt-thumbnail-wrapper">
+            <img src="${this.thumbnailPreviewUrl}" alt="Thumbnail">
+            <span class="yt-duration">${this.escapeHtml(duration)}</span>
+          </div>
+          <div class="yt-info">
+            <div class="yt-text-info">
+              <div class="yt-title">${renderTitle(title, truncationPoints.suggested)}</div>
+              <div class="yt-channel">${this.escapeHtml(channelName)}</div>
+              <div class="yt-meta">${this.escapeHtml(views)}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <div class="preview-context-card ${themeClass}">
+        <div class="context-label">📱 Mobile Feed</div>
+        <div class="yt-preview-frame mobile">
+          <div class="yt-thumbnail-wrapper">
+            <img src="${this.thumbnailPreviewUrl}" alt="Thumbnail">
+            <span class="yt-duration">${this.escapeHtml(duration)}</span>
+          </div>
+          <div class="yt-info">
+            <div class="yt-channel-avatar">${channelInitial}</div>
+            <div class="yt-text-info">
+              <div class="yt-title">${renderTitle(title, truncationPoints.mobile)}</div>
+              <div class="yt-channel">${this.escapeHtml(channelName)}</div>
+              <div class="yt-meta">${this.escapeHtml(views)} • 2d ago</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <div class="preview-context-card ${themeClass}">
+        <div class="context-label">🏠 Homepage</div>
+        <div class="yt-preview-frame homepage">
+          <div class="yt-thumbnail-wrapper">
+            <img src="${this.thumbnailPreviewUrl}" alt="Thumbnail">
+            <span class="yt-duration">${this.escapeHtml(duration)}</span>
+          </div>
+          <div class="yt-info">
+            <div class="yt-channel-avatar">${channelInitial}</div>
+            <div class="yt-text-info">
+              <div class="yt-title">${renderTitle(title, truncationPoints.homepage)}</div>
+              <div class="yt-channel">${this.escapeHtml(channelName)} <span style="opacity: 0.6">☑️</span></div>
+              <div class="yt-meta">${this.escapeHtml(views)} • 2 days ago</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+    
+    // Generate feedback
+    if (feedbackEl) {
+      const feedback = [];
+      
+      // Title length checks
+      if (title.length > truncationPoints.mobile) {
+        feedback.push(`<span class="feedback-warning">⚠️ Title truncates on mobile (${title.length}/${truncationPoints.mobile} chars)</span>`);
+      }
+      if (title.length > truncationPoints.suggested) {
+        feedback.push(`<span class="feedback-warning">⚠️ Title truncates in suggested videos (${title.length}/${truncationPoints.suggested} chars)</span>`);
+      }
+      if (title.length <= 60 && title.length >= 40) {
+        feedback.push(`<span class="feedback-good">✓ Good title length (${title.length} chars)</span>`);
+      }
+      
+      // General tips
+      feedback.push(`<span class="feedback-tip">💡 Tip: Make sure text on thumbnail is readable at small sizes</span>`);
+      
+      const feedbackContent = document.getElementById('preview-feedback-content');
+      if (feedbackContent) {
+        feedbackContent.innerHTML = feedback.join('<br>');
+      }
+      feedbackEl.classList.remove('hidden');
+    }
+    
+    if (actionsEl) actionsEl.classList.remove('hidden');
+    if (clearBtn) clearBtn.style.display = 'inline-flex';
+  }
+  
+  async downloadThumbnailPreviewImage() {
+    const container = document.getElementById('preview-contexts');
+    if (!container || typeof html2canvas === 'undefined') {
+      this.showToast('Could not generate preview image', 'error');
+      return;
+    }
+    
+    try {
+      const canvas = await html2canvas(container, {
+        backgroundColor: null,
+        scale: 2
+      });
+      
+      const link = document.createElement('a');
+      link.download = 'title-thumbnail-preview.png';
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      
+      this.showToast('Preview downloaded!', 'success');
+    } catch (e) {
+      console.error('Download failed:', e);
+      this.showToast('Download failed', 'error');
+    }
+  }
+  
+  clearThumbnailPreviewData() {
+    this.thumbnailPreviewUrl = null;
+    localStorage.removeItem('yta_thumbnail_preview_url');
+    this.regenerateThumbnailPreviews();
+    this.showToast('Thumbnail cleared', 'info');
+  }
+  
+  loadSampleThumbnailImage() {
+    // Generate a colorful sample thumbnail using canvas
+    const canvas = document.createElement('canvas');
+    canvas.width = 1280;
+    canvas.height = 720;
+    const ctx = canvas.getContext('2d');
+    
+    // Gradient background
+    const gradient = ctx.createLinearGradient(0, 0, canvas.width, canvas.height);
+    gradient.addColorStop(0, '#ec4899');
+    gradient.addColorStop(0.5, '#8b5cf6');
+    gradient.addColorStop(1, '#3b82f6');
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    
+    // Add sample text
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 80px Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('SAMPLE', canvas.width / 2, canvas.height / 2 - 30);
+    ctx.font = '60px Arial, sans-serif';
+    ctx.fillText('THUMBNAIL', canvas.width / 2, canvas.height / 2 + 50);
+    
+    this.thumbnailPreviewUrl = canvas.toDataURL('image/png');
+    localStorage.setItem('yta_thumbnail_preview_url', this.thumbnailPreviewUrl);
+    this.regenerateThumbnailPreviews();
+    this.showToast('Sample thumbnail loaded!', 'success');
   }
 
   // SEO & Searchability Analysis
@@ -30060,6 +30431,64 @@ if ('serviceWorker' in navigator) {
         console.log('SW registration failed:', error);
       });
   });
+}
+
+// ============================================
+// THUMBNAIL PREVIEW GLOBAL FUNCTIONS
+// ============================================
+
+function toggleThumbnailPreview() {
+  const section = document.getElementById('thumbnail-preview-section');
+  const content = document.getElementById('thumbnail-preview-content');
+  if (!section || !content) return;
+  
+  const isExpanded = section.classList.contains('expanded');
+  
+  if (isExpanded) {
+    section.classList.remove('expanded');
+    content.style.display = 'none';
+    localStorage.setItem('yta_thumbnail_preview_collapsed', 'true');
+  } else {
+    section.classList.add('expanded');
+    content.style.display = 'block';
+    localStorage.setItem('yta_thumbnail_preview_collapsed', 'false');
+    // Regenerate previews when opening
+    if (window.analyzer) {
+      window.analyzer.regenerateThumbnailPreviews();
+    }
+  }
+}
+
+function loadThumbnailFromUrl() {
+  const urlInput = document.getElementById('thumbnail-url-input');
+  const url = urlInput?.value?.trim();
+  if (url && window.analyzer) {
+    window.analyzer.loadThumbnailFromUrlValue(url);
+  }
+}
+
+function loadSampleThumbnail() {
+  if (window.analyzer) {
+    window.analyzer.loadSampleThumbnailImage();
+  }
+}
+
+function clearThumbnailPreview() {
+  if (window.analyzer) {
+    window.analyzer.clearThumbnailPreviewData();
+  }
+}
+
+function downloadThumbnailPreview() {
+  if (window.analyzer) {
+    window.analyzer.downloadThumbnailPreviewImage();
+  }
+}
+
+function regeneratePreviews() {
+  if (window.analyzer) {
+    window.analyzer.regenerateThumbnailPreviews();
+  }
 }
 
 // PWA Install Prompt

@@ -1713,3 +1713,34 @@ Priority: MEDIUM — **DONE** — Helps creators understand their word choice pa
 - ✅ Mobile responsive design with simplified keyboard hints
 - ✅ Dark mode support
 Priority: HIGH — **DONE** — Like having a YouTube title expert co-writing with you. Solves the "I know how to START but not how to END" problem that most creators face.
+
+---
+
+## ✅ Scorer: Title + Thumbnail Visual Preview 📸 (COMPLETED 2026-01-31)
+**Feature:** See your title and thumbnail together as they appear on YouTube
+
+Thumbnail Synergy Advisor gives text suggestions, but creators need to **SEE** how their title + thumbnail work together visually before publishing.
+
+**Implementation:**
+- ✅ Upload thumbnail image (drag-drop or file picker) or paste URL
+- ✅ Show title + thumbnail in YouTube-style frames for multiple contexts:
+  - Search Results (320x180 thumbnail, title with truncation at 60 chars)
+  - Suggested Videos (168x94 thumbnail, compact title with truncation at 48 chars)
+  - Mobile Feed (full-width, larger thumbnail, truncation at 55 chars)
+  - Homepage Browse (medium thumbnail, title preview with truncation at 65 chars)
+- ✅ Include truncation markers showing where title gets cut (red dashed underline)
+- ✅ Editable channel name with avatar initial mockup
+- ✅ View count placeholder with realistic formatting
+- ✅ Duration badge overlay on thumbnail
+- ✅ Toggle between light/dark YouTube themes
+- ✅ "Download Preview" button to save mockup as image (uses html2canvas)
+- ✅ Quick feedback indicators (truncation warnings, good length confirmation, tips)
+- ✅ Sample thumbnail generator for testing (gradient with "SAMPLE THUMBNAIL" text)
+- ✅ Persistent thumbnail storage in localStorage (survives page refresh)
+- ✅ Auto-updates when title is scored
+- ✅ Collapsible panel with state persistence
+- ✅ Command Palette integration (⌘K → "Thumbnail Preview", "Clear Thumbnail Preview", "Load Sample Thumbnail")
+- ✅ Mobile responsive design (stacked layouts on small screens)
+- ✅ Dark mode support
+
+Priority: MEDIUM — **DONE** — Helps creators verify title + thumbnail synergy visually before publishing

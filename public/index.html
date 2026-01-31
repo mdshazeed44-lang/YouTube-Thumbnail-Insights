@@ -3083,6 +3083,66 @@
             </div>
           </div>
 
+          <!-- Title + Thumbnail Visual Preview -->
+          <div id="thumbnail-preview-section" class="thumbnail-preview-section collapsible-section">
+            <button class="collapsible-toggle" onclick="toggleThumbnailPreview()">
+              <span class="toggle-icon">▶</span>
+              <h4>📸 Title + Thumbnail Preview</h4>
+              <span class="toggle-hint">See how your title and thumbnail look together on YouTube</span>
+            </button>
+            <div class="collapsible-content" id="thumbnail-preview-content" style="display: none;">
+              <div class="thumbnail-upload-area">
+                <div class="upload-zone" id="thumbnail-drop-zone">
+                  <input type="file" id="thumbnail-file-input" accept="image/*" hidden>
+                  <input type="url" id="thumbnail-url-input" class="thumbnail-url-input" placeholder="Paste thumbnail URL or drop image here...">
+                  <div class="upload-actions">
+                    <button class="btn-small" onclick="document.getElementById('thumbnail-file-input').click()">📂 Upload Image</button>
+                    <button class="btn-small" onclick="loadThumbnailFromUrl()">🔗 Load URL</button>
+                    <button class="btn-small btn-secondary" onclick="loadSampleThumbnail()">🎨 Sample</button>
+                    <button class="btn-small btn-secondary" id="clear-thumbnail-btn" onclick="clearThumbnailPreview()" style="display: none;">✕ Clear</button>
+                  </div>
+                </div>
+                <div class="preview-settings">
+                  <div class="setting-group">
+                    <label>Channel Name:</label>
+                    <input type="text" id="preview-channel-name" value="Your Channel" placeholder="Channel name">
+                  </div>
+                  <div class="setting-group">
+                    <label>Duration:</label>
+                    <input type="text" id="preview-duration" value="10:24" placeholder="10:24">
+                  </div>
+                  <div class="setting-group">
+                    <label>Views:</label>
+                    <input type="text" id="preview-views" value="1.2M views" placeholder="1.2M views">
+                  </div>
+                  <div class="setting-group">
+                    <label>Theme:</label>
+                    <select id="preview-theme">
+                      <option value="light">☀️ Light</option>
+                      <option value="dark">🌙 Dark</option>
+                    </select>
+                  </div>
+                </div>
+              </div>
+              
+              <div class="preview-contexts" id="preview-contexts">
+                <div class="preview-placeholder">
+                  <span class="placeholder-icon">📸</span>
+                  <p>Upload or paste a thumbnail to see previews</p>
+                </div>
+              </div>
+              
+              <div class="preview-feedback hidden" id="preview-feedback">
+                <div class="feedback-item" id="preview-feedback-content"></div>
+              </div>
+              
+              <div class="preview-actions hidden" id="preview-actions">
+                <button class="btn-small" onclick="downloadThumbnailPreview()">📥 Download Preview</button>
+                <button class="btn-small" onclick="regeneratePreviews()">🔄 Refresh</button>
+              </div>
+            </div>
+          </div>
+
           <!-- SEO & Searchability Analysis -->
           <div id="seo-section" class="seo-section hidden">
             <h4>🔍 SEO & Searchability</h4>
