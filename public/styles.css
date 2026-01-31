@@ -22090,6 +22090,400 @@ select:focus {
 }
 
 /* ============================================
+   PERSONAL PATTERN COACH
+   ============================================ */
+
+.pattern-coach-panel {
+  background: linear-gradient(135deg, var(--card-bg) 0%, rgba(138, 43, 226, 0.05) 100%);
+  border: 1px solid rgba(138, 43, 226, 0.2);
+  border-radius: 16px;
+  margin-bottom: 1.5rem;
+  overflow: hidden;
+}
+
+.coach-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem 1.25rem;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.coach-header:hover {
+  background: rgba(138, 43, 226, 0.08);
+}
+
+.coach-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.coach-icon {
+  font-size: 1.25rem;
+}
+
+.coach-title {
+  font-weight: 700;
+  font-size: 1.1rem;
+  color: var(--text-primary);
+}
+
+.coach-badge {
+  background: linear-gradient(135deg, #8b5cf6, #6366f1);
+  color: white;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.25rem 0.6rem;
+  border-radius: 12px;
+}
+
+.coach-toggle-arrow {
+  color: var(--text-secondary);
+  transition: transform 0.3s;
+}
+
+.pattern-coach-panel.expanded .coach-toggle-arrow {
+  transform: rotate(180deg);
+}
+
+.coach-content {
+  padding: 1.25rem;
+  border-top: 1px solid var(--border-color);
+}
+
+.coach-content.hidden {
+  display: none;
+}
+
+.coach-intro {
+  margin-bottom: 1rem;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.coach-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 2rem;
+  color: var(--text-secondary);
+}
+
+.coach-loading.hidden {
+  display: none;
+}
+
+.coach-empty {
+  text-align: center;
+  padding: 2rem;
+}
+
+.coach-empty.hidden {
+  display: none;
+}
+
+.coach-empty-icon {
+  font-size: 2.5rem;
+  display: block;
+  margin-bottom: 0.75rem;
+}
+
+.coach-empty p {
+  color: var(--text-primary);
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+}
+
+.coach-empty-hint {
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}
+
+.coach-analysis.hidden {
+  display: none;
+}
+
+.coach-section {
+  margin-bottom: 1.5rem;
+}
+
+.coach-section:last-of-type {
+  margin-bottom: 1rem;
+}
+
+.coach-section-title {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 0.75rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.coach-section-desc {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  margin-bottom: 0.75rem;
+}
+
+/* Comparison Grid */
+.coach-comparison-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.coach-comparison-row {
+  display: grid;
+  grid-template-columns: 120px 1fr 60px 60px;
+  gap: 0.75rem;
+  align-items: center;
+  padding: 0.5rem 0;
+}
+
+.coach-pattern-label {
+  font-size: 0.85rem;
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+.coach-bar-container {
+  position: relative;
+  height: 24px;
+  background: var(--bg-secondary);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.coach-bar-yours {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 50%;
+  background: linear-gradient(90deg, #8b5cf6, #6366f1);
+  border-radius: 12px 12px 0 0;
+  transition: width 0.5s ease-out;
+}
+
+.coach-bar-trending {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 50%;
+  background: linear-gradient(90deg, #f43f5e, #ec4899);
+  border-radius: 0 0 12px 12px;
+  transition: width 0.5s ease-out;
+}
+
+.coach-value {
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.coach-value.yours {
+  color: #8b5cf6;
+}
+
+.coach-value.trending {
+  color: #f43f5e;
+}
+
+.coach-bar-legend {
+  display: flex;
+  justify-content: center;
+  gap: 1.5rem;
+  margin-top: 0.5rem;
+  font-size: 0.75rem;
+}
+
+.coach-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.coach-legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.coach-legend-dot.yours {
+  background: linear-gradient(135deg, #8b5cf6, #6366f1);
+}
+
+.coach-legend-dot.trending {
+  background: linear-gradient(135deg, #f43f5e, #ec4899);
+}
+
+/* Tips List */
+.coach-tips-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.coach-tip {
+  display: flex;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  background: var(--bg-secondary);
+  border-radius: 10px;
+  border-left: 4px solid #8b5cf6;
+}
+
+.coach-tip-icon {
+  font-size: 1.25rem;
+  flex-shrink: 0;
+}
+
+.coach-tip-content {
+  flex: 1;
+}
+
+.coach-tip-text {
+  font-size: 0.9rem;
+  color: var(--text-primary);
+  margin-bottom: 0.25rem;
+}
+
+.coach-tip-reason {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.coach-tip-action {
+  background: rgba(139, 92, 246, 0.15);
+  border: none;
+  color: #8b5cf6;
+  padding: 0.35rem 0.75rem;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.8rem;
+  font-weight: 600;
+  align-self: center;
+  transition: background 0.2s;
+}
+
+.coach-tip-action:hover {
+  background: rgba(139, 92, 246, 0.25);
+}
+
+/* Blind Spots & Overused */
+.coach-blindspots,
+.coach-overused {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.coach-pattern-tag {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.75rem;
+  border-radius: 20px;
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.coach-pattern-tag.blindspot {
+  background: rgba(34, 197, 94, 0.15);
+  color: #22c55e;
+  border: 1px solid rgba(34, 197, 94, 0.3);
+}
+
+.coach-pattern-tag.overused {
+  background: rgba(249, 115, 22, 0.15);
+  color: #f97316;
+  border: 1px solid rgba(249, 115, 22, 0.3);
+}
+
+.coach-pattern-diff {
+  font-size: 0.75rem;
+  opacity: 0.8;
+}
+
+.coach-empty-section {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  font-style: italic;
+  padding: 0.5rem 0;
+}
+
+/* Coach Actions */
+.coach-actions {
+  display: flex;
+  gap: 0.75rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border-color);
+}
+
+.coach-actions .btn {
+  flex: 1;
+}
+
+/* Mobile responsive */
+@media (max-width: 600px) {
+  .pattern-coach-panel {
+    margin-bottom: 1rem;
+    border-radius: 12px;
+  }
+  
+  .coach-header {
+    padding: 0.85rem 1rem;
+  }
+  
+  .coach-title {
+    font-size: 1rem;
+  }
+  
+  .coach-content {
+    padding: 1rem;
+  }
+  
+  .coach-comparison-row {
+    grid-template-columns: 90px 1fr 50px 50px;
+    gap: 0.5rem;
+  }
+  
+  .coach-pattern-label {
+    font-size: 0.8rem;
+  }
+  
+  .coach-actions {
+    flex-direction: column;
+  }
+  
+  .coach-tips-list {
+    gap: 0.5rem;
+  }
+  
+  .coach-tip {
+    padding: 0.6rem 0.75rem;
+  }
+}
+
+/* Dark mode adjustments */
+[data-theme="dark"] .pattern-coach-panel {
+  background: linear-gradient(135deg, var(--card-bg) 0%, rgba(138, 43, 226, 0.08) 100%);
+}
+
+[data-theme="dark"] .coach-bar-container {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+[data-theme="dark"] .coach-tip {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+/* ============================================
    ACHIEVEMENTS SYSTEM
    ============================================ */
 

@@ -915,6 +915,71 @@
           </div>
         </div>
         
+        <!-- Personal Pattern Coach -->
+        <div id="pattern-coach-panel" class="pattern-coach-panel">
+          <div class="coach-header" id="coach-header-toggle">
+            <div class="coach-title-row">
+              <span class="coach-icon">🎓</span>
+              <span class="coach-title">Personal Pattern Coach</span>
+              <span class="coach-badge" id="coach-tips-count" title="Personalized tips">0 tips</span>
+            </div>
+            <span class="coach-toggle-arrow">▼</span>
+          </div>
+          
+          <div id="coach-content" class="coach-content hidden">
+            <div class="coach-intro">
+              <p>Compare your title habits to what's working in trending videos. Get personalized recommendations to level up.</p>
+            </div>
+            
+            <div class="coach-loading hidden" id="coach-loading">
+              <span class="spinner-small"></span> Analyzing your patterns...
+            </div>
+            
+            <div class="coach-empty hidden" id="coach-empty">
+              <span class="coach-empty-icon">📊</span>
+              <p>Score at least 5 titles to unlock personalized coaching insights.</p>
+              <span class="coach-empty-hint">Your title patterns will be compared against what's working in trending videos.</span>
+            </div>
+            
+            <div class="coach-analysis hidden" id="coach-analysis">
+              <div class="coach-section">
+                <h4 class="coach-section-title">📊 Your Patterns vs Trending</h4>
+                <div class="coach-comparison-grid" id="coach-comparison-grid">
+                  <!-- Pattern comparison bars will be rendered here -->
+                </div>
+              </div>
+              
+              <div class="coach-section">
+                <h4 class="coach-section-title">💡 Personalized Tips</h4>
+                <div class="coach-tips-list" id="coach-tips-list">
+                  <!-- Tips will be rendered here -->
+                </div>
+              </div>
+              
+              <div class="coach-section">
+                <h4 class="coach-section-title">🔍 Blind Spots</h4>
+                <p class="coach-section-desc">Patterns that work well but you rarely use:</p>
+                <div class="coach-blindspots" id="coach-blindspots">
+                  <!-- Blind spots will be rendered here -->
+                </div>
+              </div>
+              
+              <div class="coach-section">
+                <h4 class="coach-section-title">⚠️ Overused Patterns</h4>
+                <p class="coach-section-desc">Patterns you use more than trending average:</p>
+                <div class="coach-overused" id="coach-overused">
+                  <!-- Overused patterns will be rendered here -->
+                </div>
+              </div>
+              
+              <div class="coach-actions">
+                <button id="refresh-coach-btn" class="btn secondary">🔄 Refresh Analysis</button>
+                <button id="coach-apply-tip-btn" class="btn primary">✨ Apply Random Tip</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        
         <div class="scorer-container">
           <div class="scorer-input-section">
             <h2>✨ Title Scorer</h2>

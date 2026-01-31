@@ -17152,6 +17152,564 @@ window.addEventListener('appinstalled', () => {
 })();
 
 // ============================================
+// PERSONAL PATTERN COACH
+// ============================================
+(function() {
+  'use strict';
+  
+  const COACH_STORAGE_KEY = 'yta_pattern_coach';
+  const MIN_TITLES_FOR_ANALYSIS = 5;
+  
+  // Elements
+  const coachPanel = document.getElementById('pattern-coach-panel');
+  const coachHeader = document.getElementById('coach-header-toggle');
+  const coachContent = document.getElementById('coach-content');
+  const coachLoading = document.getElementById('coach-loading');
+  const coachEmpty = document.getElementById('coach-empty');
+  const coachAnalysis = document.getElementById('coach-analysis');
+  const coachComparisonGrid = document.getElementById('coach-comparison-grid');
+  const coachTipsList = document.getElementById('coach-tips-list');
+  const coachBlindspots = document.getElementById('coach-blindspots');
+  const coachOverused = document.getElementById('coach-overused');
+  const coachTipsCount = document.getElementById('coach-tips-count');
+  const refreshCoachBtn = document.getElementById('refresh-coach-btn');
+  const applyTipBtn = document.getElementById('coach-apply-tip-btn');
+  
+  let coachData = loadCoachData();
+  let currentAnalysis = null;
+  let trendingPatterns = null;
+  
+  function loadCoachData() {
+    try {
+      const saved = localStorage.getItem(COACH_STORAGE_KEY);
+      if (saved) return JSON.parse(saved);
+    } catch (e) {
+      console.error('Failed to load coach data:', e);
+    }
+    return { collapsed: true, lastAnalysis: null };
+  }
+  
+  function saveCoachData() {
+    try {
+      localStorage.setItem(COACH_STORAGE_KEY, JSON.stringify(coachData));
+    } catch (e) {
+      console.error('Failed to save coach data:', e);
+    }
+  }
+  
+  // Toggle panel
+  if (coachHeader) {
+    coachHeader.addEventListener('click', () => {
+      const isHidden = coachContent.classList.contains('hidden');
+      coachContent.classList.toggle('hidden');
+      coachPanel.classList.toggle('expanded', isHidden);
+      coachData.collapsed = !isHidden;
+      saveCoachData();
+      
+      if (isHidden) {
+        analyzePatterns();
+      }
+    });
+  }
+  
+  // Restore collapse state
+  if (coachData.collapsed === false && coachContent) {
+    coachContent.classList.remove('hidden');
+    coachPanel?.classList.add('expanded');
+    setTimeout(() => analyzePatterns(), 500);
+  }
+  
+  // Pattern definitions
+  const PATTERNS = {
+    questions: {
+      label: '❓ Questions',
+      detect: (title) => /\?$/.test(title),
+      tip: 'Try ending your title with a question to spark curiosity.',
+      example: 'Why [Topic] Actually Works?'
+    },
+    numbers: {
+      label: '🔢 Numbers',
+      detect: (title) => /\d/.test(title),
+      tip: 'Add specific numbers for credibility (e.g., "7 Ways", "in 30 Days").',
+      example: '5 [Topic] Tips That Changed Everything'
+    },
+    emojis: {
+      label: '😊 Emojis',
+      detect: (title) => /[\u{1F600}-\u{1F64F}\u{1F300}-\u{1F5FF}\u{1F680}-\u{1F6FF}\u{1F1E0}-\u{1F1FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/u.test(title),
+      tip: 'Emojis can boost visibility on mobile feeds. Use sparingly.',
+      example: '🔥 [Topic] You Need to See'
+    },
+    howTo: {
+      label: '📚 How-To',
+      detect: (title) => /^how\s+to/i.test(title),
+      tip: 'How-To titles perform well for tutorial content.',
+      example: 'How to [Action] (Step by Step)'
+    },
+    brackets: {
+      label: '【】 Brackets',
+      detect: (title) => /[\[\]【】\(\)]/.test(title),
+      tip: 'Brackets add context quickly: [Tutorial], (2024), [FREE].',
+      example: '[Beginner Guide] How to [Topic]'
+    },
+    caps: {
+      label: '🔠 ALL CAPS',
+      detect: (title) => /\b[A-Z]{3,}\b/.test(title),
+      tip: 'Strategic caps draw attention. Don\'t overuse.',
+      example: 'This ACTUALLY Works for [Topic]'
+    },
+    listicle: {
+      label: '📋 Listicle',
+      detect: (title) => /^\d+\s/i.test(title),
+      tip: 'Start with a number for listicle format.',
+      example: '10 Things About [Topic] Nobody Tells You'
+    },
+    shortTitle: {
+      label: '📐 Short (<45)',
+      detect: (title) => title.length < 45,
+      tip: 'Short titles work well for mobile. Easy to read at a glance.',
+      example: 'Keep it punchy and direct'
+    },
+    longTitle: {
+      label: '📏 Long (>60)',
+      detect: (title) => title.length > 60,
+      tip: 'Longer titles can include more keywords for search.',
+      example: 'Add context, keywords, or qualifiers'
+    },
+    urgency: {
+      label: '⏰ Urgency',
+      detect: (title) => /\b(now|today|immediately|urgent|breaking|just|finally)\b/i.test(title),
+      tip: 'Urgency words can boost CTR but avoid overuse.',
+      example: 'You Need to See This NOW'
+    },
+    power: {
+      label: '💥 Power Words',
+      detect: (title) => /\b(ultimate|incredible|amazing|insane|shocking|secret|proven|guaranteed)\b/i.test(title),
+      tip: 'Power words evoke emotion and grab attention.',
+      example: 'The ULTIMATE Guide to [Topic]'
+    },
+    personal: {
+      label: '👤 Personal "I"',
+      detect: (title) => /\bI\s/i.test(title) || /^I\b/i.test(title),
+      tip: 'Personal titles build connection: "I Tried...", "I Made..."',
+      example: 'I Tried [Topic] for 30 Days'
+    }
+  };
+  
+  async function analyzePatterns() {
+    if (!coachLoading || !coachEmpty || !coachAnalysis) return;
+    
+    // Get user's score history
+    const history = getScoreHistory();
+    
+    if (history.length < MIN_TITLES_FOR_ANALYSIS) {
+      coachLoading.classList.add('hidden');
+      coachEmpty.classList.remove('hidden');
+      coachAnalysis.classList.add('hidden');
+      coachTipsCount.textContent = '0 tips';
+      return;
+    }
+    
+    coachLoading.classList.remove('hidden');
+    coachEmpty.classList.add('hidden');
+    coachAnalysis.classList.add('hidden');
+    
+    try {
+      // Get trending patterns (from cache or fetch)
+      await fetchTrendingPatterns();
+      
+      // Analyze user patterns
+      const userPatterns = analyzeUserPatterns(history);
+      
+      // Generate comparison and tips
+      currentAnalysis = generateAnalysis(userPatterns, trendingPatterns);
+      
+      // Render results
+      renderAnalysis(currentAnalysis);
+      
+      coachLoading.classList.add('hidden');
+      coachAnalysis.classList.remove('hidden');
+      
+    } catch (error) {
+      console.error('Coach analysis error:', error);
+      coachLoading.classList.add('hidden');
+      coachEmpty.classList.remove('hidden');
+      coachEmpty.querySelector('p').textContent = 'Unable to analyze patterns. Try again later.';
+    }
+  }
+  
+  function getScoreHistory() {
+    try {
+      const saved = localStorage.getItem('yta_score_history');
+      if (saved) return JSON.parse(saved);
+    } catch (e) {}
+    return [];
+  }
+  
+  async function fetchTrendingPatterns() {
+    // Check cache (refresh every 30 minutes)
+    const cacheKey = 'yta_trending_patterns_cache';
+    const cached = localStorage.getItem(cacheKey);
+    if (cached) {
+      try {
+        const data = JSON.parse(cached);
+        if (Date.now() - data.timestamp < 30 * 60 * 1000) {
+          trendingPatterns = data.patterns;
+          return;
+        }
+      } catch (e) {}
+    }
+    
+    // Try to get from current videos in app
+    if (window.app && window.app.videos && window.app.videos.length > 0) {
+      trendingPatterns = analyzeUserPatterns(
+        window.app.videos.map(v => ({ title: v.title }))
+      );
+    } else {
+      // Fetch from API
+      try {
+        const res = await fetch('/api/trending?limit=50');
+        if (res.ok) {
+          const data = await res.json();
+          if (data.videos && data.videos.length > 0) {
+            trendingPatterns = analyzeUserPatterns(
+              data.videos.map(v => ({ title: v.title }))
+            );
+          }
+        }
+      } catch (e) {
+        console.error('Failed to fetch trending for coach:', e);
+      }
+    }
+    
+    // Fallback to reasonable defaults if no data
+    if (!trendingPatterns) {
+      trendingPatterns = {
+        questions: 15,
+        numbers: 35,
+        emojis: 25,
+        howTo: 20,
+        brackets: 30,
+        caps: 40,
+        listicle: 25,
+        shortTitle: 30,
+        longTitle: 20,
+        urgency: 15,
+        power: 30,
+        personal: 10
+      };
+    }
+    
+    // Cache it
+    localStorage.setItem(cacheKey, JSON.stringify({
+      timestamp: Date.now(),
+      patterns: trendingPatterns
+    }));
+  }
+  
+  function analyzeUserPatterns(history) {
+    const results = {};
+    const total = history.length;
+    
+    for (const [key, pattern] of Object.entries(PATTERNS)) {
+      const count = history.filter(h => pattern.detect(h.title)).length;
+      results[key] = Math.round((count / total) * 100);
+    }
+    
+    return results;
+  }
+  
+  function generateAnalysis(userPatterns, trendingPatterns) {
+    const tips = [];
+    const blindspots = [];
+    const overused = [];
+    const comparison = [];
+    
+    for (const [key, pattern] of Object.entries(PATTERNS)) {
+      const userPct = userPatterns[key] || 0;
+      const trendPct = trendingPatterns[key] || 0;
+      const diff = userPct - trendPct;
+      
+      comparison.push({
+        key,
+        label: pattern.label,
+        userPct,
+        trendPct,
+        diff
+      });
+      
+      // Blind spot: trending uses it significantly more than user
+      if (diff < -15 && trendPct > 20) {
+        blindspots.push({
+          key,
+          label: pattern.label,
+          diff: Math.abs(diff),
+          trendPct
+        });
+        
+        // Generate tip for blind spots
+        tips.push({
+          icon: '💡',
+          text: pattern.tip,
+          reason: `Trending videos use this ${Math.abs(diff)}% more than you`,
+          action: pattern.example,
+          priority: 'high'
+        });
+      }
+      
+      // Overused: user uses it significantly more than trending
+      if (diff > 20) {
+        overused.push({
+          key,
+          label: pattern.label,
+          diff,
+          userPct
+        });
+        
+        // Warning tip for overused
+        if (diff > 30) {
+          tips.push({
+            icon: '⚠️',
+            text: `You might be overusing ${pattern.label.split(' ')[1] || pattern.label}. Try varying your approach.`,
+            reason: `You use this ${diff}% more than trending average`,
+            priority: 'medium'
+          });
+        }
+      }
+    }
+    
+    // Add general tips based on analysis
+    const avgScore = getAverageScore();
+    if (avgScore && avgScore < 70) {
+      tips.push({
+        icon: '📈',
+        text: 'Focus on titles that hit 3+ elements: hook, specificity, and emotion.',
+        reason: `Your average score is ${avgScore} — aiming for 75+ will improve CTR`,
+        priority: 'high'
+      });
+    }
+    
+    // Sort tips by priority
+    tips.sort((a, b) => {
+      const order = { high: 0, medium: 1, low: 2 };
+      return (order[a.priority] || 2) - (order[b.priority] || 2);
+    });
+    
+    return { tips: tips.slice(0, 5), blindspots, overused, comparison };
+  }
+  
+  function getAverageScore() {
+    const history = getScoreHistory();
+    if (history.length === 0) return null;
+    const sum = history.reduce((acc, h) => acc + (h.score || 0), 0);
+    return Math.round(sum / history.length);
+  }
+  
+  function renderAnalysis(analysis) {
+    // Update tip count
+    coachTipsCount.textContent = `${analysis.tips.length} tips`;
+    
+    // Render comparison grid
+    renderComparisonGrid(analysis.comparison);
+    
+    // Render tips
+    renderTips(analysis.tips);
+    
+    // Render blind spots
+    renderBlindspots(analysis.blindspots);
+    
+    // Render overused
+    renderOverused(analysis.overused);
+  }
+  
+  function renderComparisonGrid(comparison) {
+    if (!coachComparisonGrid) return;
+    
+    // Sort by difference
+    const sorted = [...comparison].sort((a, b) => Math.abs(b.diff) - Math.abs(a.diff)).slice(0, 6);
+    
+    let html = sorted.map(c => `
+      <div class="coach-comparison-row">
+        <span class="coach-pattern-label">${c.label}</span>
+        <div class="coach-bar-container">
+          <div class="coach-bar-yours" style="width: ${Math.min(c.userPct, 100)}%"></div>
+          <div class="coach-bar-trending" style="width: ${Math.min(c.trendPct, 100)}%"></div>
+        </div>
+        <span class="coach-value yours">${c.userPct}%</span>
+        <span class="coach-value trending">${c.trendPct}%</span>
+      </div>
+    `).join('');
+    
+    html += `
+      <div class="coach-bar-legend">
+        <span class="coach-legend-item"><span class="coach-legend-dot yours"></span> Your titles</span>
+        <span class="coach-legend-item"><span class="coach-legend-dot trending"></span> Trending avg</span>
+      </div>
+    `;
+    
+    coachComparisonGrid.innerHTML = html;
+  }
+  
+  function renderTips(tips) {
+    if (!coachTipsList) return;
+    
+    if (tips.length === 0) {
+      coachTipsList.innerHTML = '<div class="coach-empty-section">Your patterns are well-balanced! Keep experimenting.</div>';
+      return;
+    }
+    
+    coachTipsList.innerHTML = tips.map((tip, idx) => `
+      <div class="coach-tip" data-tip-idx="${idx}">
+        <span class="coach-tip-icon">${tip.icon}</span>
+        <div class="coach-tip-content">
+          <div class="coach-tip-text">${tip.text}</div>
+          <div class="coach-tip-reason">${tip.reason}</div>
+        </div>
+        ${tip.action ? `<button class="coach-tip-action" data-example="${escapeHtml(tip.action)}">Try It</button>` : ''}
+      </div>
+    `).join('');
+    
+    // Wire up action buttons
+    coachTipsList.querySelectorAll('.coach-tip-action').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const example = btn.dataset.example;
+        if (example) {
+          const titleInput = document.getElementById('title-input');
+          if (titleInput) {
+            titleInput.value = example;
+            titleInput.dispatchEvent(new Event('input', { bubbles: true }));
+            showToast('Example loaded! Customize it with your topic.', 'success');
+          }
+        }
+      });
+    });
+  }
+  
+  function renderBlindspots(blindspots) {
+    if (!coachBlindspots) return;
+    
+    if (blindspots.length === 0) {
+      coachBlindspots.innerHTML = '<div class="coach-empty-section">No significant blind spots detected. Nice variety!</div>';
+      return;
+    }
+    
+    coachBlindspots.innerHTML = blindspots.slice(0, 4).map(b => `
+      <span class="coach-pattern-tag blindspot">
+        ${b.label}
+        <span class="coach-pattern-diff">−${b.diff}%</span>
+      </span>
+    `).join('');
+  }
+  
+  function renderOverused(overused) {
+    if (!coachOverused) return;
+    
+    if (overused.length === 0) {
+      coachOverused.innerHTML = '<div class="coach-empty-section">No overused patterns. Good balance!</div>';
+      return;
+    }
+    
+    coachOverused.innerHTML = overused.slice(0, 4).map(o => `
+      <span class="coach-pattern-tag overused">
+        ${o.label}
+        <span class="coach-pattern-diff">+${o.diff}%</span>
+      </span>
+    `).join('');
+  }
+  
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+  
+  function showToast(message, type = 'info') {
+    if (window.app && window.app.toast) {
+      window.app.toast(message, type);
+    } else {
+      // Fallback
+      const toast = document.createElement('div');
+      toast.className = `toast ${type}`;
+      toast.textContent = message;
+      toast.style.cssText = 'position:fixed;bottom:20px;right:20px;padding:12px 20px;border-radius:8px;background:#333;color:#fff;z-index:9999;';
+      document.body.appendChild(toast);
+      setTimeout(() => toast.remove(), 3000);
+    }
+  }
+  
+  // Refresh button
+  if (refreshCoachBtn) {
+    refreshCoachBtn.addEventListener('click', () => {
+      // Clear cache to force fresh analysis
+      localStorage.removeItem('yta_trending_patterns_cache');
+      analyzePatterns();
+    });
+  }
+  
+  // Apply random tip button
+  if (applyTipBtn) {
+    applyTipBtn.addEventListener('click', () => {
+      if (currentAnalysis && currentAnalysis.tips.length > 0) {
+        const tipsWithActions = currentAnalysis.tips.filter(t => t.action);
+        if (tipsWithActions.length > 0) {
+          const randomTip = tipsWithActions[Math.floor(Math.random() * tipsWithActions.length)];
+          const titleInput = document.getElementById('title-input');
+          if (titleInput) {
+            titleInput.value = randomTip.action;
+            titleInput.dispatchEvent(new Event('input', { bubbles: true }));
+            showToast('Random tip applied! Customize it with your topic.', 'success');
+          }
+        } else {
+          showToast('No actionable tips available right now.', 'info');
+        }
+      }
+    });
+  }
+  
+  // Register with Command Palette
+  if (window.commandPaletteCommands) {
+    window.commandPaletteCommands.push({
+      id: 'pattern-coach',
+      name: 'Personal Pattern Coach',
+      category: 'Quick Tools',
+      shortcut: '',
+      action: () => {
+        // Switch to scorer tab and open coach
+        const scorerTab = document.querySelector('[data-tab="scorer"]');
+        if (scorerTab) scorerTab.click();
+        
+        setTimeout(() => {
+          if (coachContent && coachContent.classList.contains('hidden')) {
+            coachHeader?.click();
+          }
+          coachPanel?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 100);
+      }
+    });
+    
+    window.commandPaletteCommands.push({
+      id: 'refresh-coach',
+      name: 'Refresh Pattern Analysis',
+      category: 'Quick Tools',
+      shortcut: '',
+      action: () => {
+        const scorerTab = document.querySelector('[data-tab="scorer"]');
+        if (scorerTab) scorerTab.click();
+        
+        setTimeout(() => {
+          if (coachContent && coachContent.classList.contains('hidden')) {
+            coachHeader?.click();
+          }
+          localStorage.removeItem('yta_trending_patterns_cache');
+          analyzePatterns();
+        }, 100);
+      }
+    });
+  }
+  
+  console.log('🎓 Personal Pattern Coach loaded');
+})();
+
+// ============================================
 // DAILY TITLE CHALLENGE
 // ============================================
 (function() {
