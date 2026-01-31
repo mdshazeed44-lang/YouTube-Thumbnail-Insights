@@ -1,5 +1,22 @@
 # YouTube Title Analyzer - Backlog
 
+## ✅ Scorer: Focus Mode (COMPLETED 2026-01-31)
+- ✅ Full-screen overlay with minimal UI for distraction-free title crafting
+- ✅ Real-time scoring as you type (debounced 400ms)
+- ✅ Visual score ring with animated fill and grade badge (A+ to F)
+- ✅ Character count bar with truncation markers (📱 Mobile 40, 🔍 Search 48, ✓ Optimal 60)
+- ✅ Mini breakdown bars for Length, Hooks, Clarity, Power metrics
+- ✅ Session timer tracking writing duration
+- ✅ Smart contextual tips based on score and suggestions
+- ✅ Quick actions: Save to Swipe File, Copy to clipboard, Full Analysis (exits to Scorer)
+- ✅ Keyboard shortcuts: ⌘⇧F to toggle (global), Escape to close, Ctrl+Enter to save, Ctrl+Shift+C to copy
+- ✅ Purple gradient 🧘 Focus button in Scorer actions bar
+- ✅ Transfers title from main Scorer input when opening
+- ✅ Command Palette integration (⌘K → "Focus Mode")
+- ✅ Dark/light mode support
+- ✅ Mobile responsive design
+- Priority: MEDIUM — **DONE** — Perfect for when you want to craft the perfect title without distractions
+
 ## ✅ Scorer: Title Anatomy Visualizer (COMPLETED 2026-01-31)
 - ✅ Collapsible panel in Scorer tab showing visual breakdown of title structure
 - ✅ Color-coded word classification: Hook (purple), Subject (green), Specificity (pink), Emotion (orange/yellow), Format (blue), Context (teal), Neutral (gray)
