@@ -1,5 +1,24 @@
 # YouTube Title Analyzer - Backlog
 
+## ✅ Title Market Scout (COMPLETED 2026-01-31)
+- ✅ Search YouTube for videos with similar titles to analyze competitive landscape
+- ✅ Saturation meter (0-100) with visual slider showing market competition
+- ✅ Saturation levels: low/medium/high/very-high with corresponding opportunity ratings
+- ✅ Key metrics dashboard: competitor count, avg views, top video views, similar title count
+- ✅ Competitive insights: view analysis, similarity warnings, recency trends
+- ✅ Differentiation opportunities: year tags, numbers, questions, how-to formats, brackets
+- ✅ One-click apply for differentiation suggestions
+- ✅ Strategic recommendations based on saturation level
+- ✅ Top 15 competitors with title similarity scores (Jaccard + phrase matching)
+- ✅ One-click actions: use competitor title, copy, watch on YouTube
+- ✅ Collapsible section with toggle
+- ✅ Achievement tracking (Market Scout badge)
+- ✅ API endpoint: GET /api/market-scout?title= (uses 101 quota: search + video stats)
+- ✅ Command Palette integration (⌘K → "Title Market Scout")
+- ✅ Mobile responsive design
+- ✅ Dark mode support
+- Priority: MEDIUM — **DONE**
+
 ## ✅ Seasonality & Timing Advisor (COMPLETED 2026-01-31)
 - ✅ Comprehensive seasonal calendar with 30+ major holidays/events (New Year, Valentine's, Super Bowl, Halloween, Christmas, etc.)
 - ✅ Seasonal context detection (Winter, Spring, Summer, Fall) with relevant keywords
