@@ -51,6 +51,29 @@ Priority: HIGH — **DONE** — Makes the app immediately actionable instead of 
 
 ---
 
+## ✅ Dashboard: Trending Now Snapshot 🔥 (COMPLETED 2026-01-31)
+**Feature:** Quick view of what patterns are currently hot in trending without leaving the Home tab
+
+- ✅ New card on Home dashboard showing trending pattern stats
+- ✅ 5 key metrics: Emoji %, Numbers %, Questions %, CAPS %, Brackets %
+- ✅ Trend indicators (📈 rising / 📉 falling) based on 7-day pattern history
+- ✅ Hot Formats section showing most common content types (How-To, Listicle, etc.)
+- ✅ Click patterns to navigate to Trending with that filter applied
+- ✅ Top Trending Word banner with usage count
+- ✅ Click top word to use in Scorer
+- ✅ Action buttons: Explore Trending, Deep Analysis
+- ✅ Pattern trend calculation vs 7-day moving average (20% threshold)
+- ✅ Empty state with "Load Trending" prompt when no data
+- ✅ Dynamic video count badge
+- ✅ Command Palette integration (⌘K → "Trending Snapshot")
+- ✅ Spans 2 columns on desktop grid
+- ✅ Red/orange gradient theme matching trending feature
+- ✅ Mobile responsive (single column, 3 stats per row)
+- ✅ Dark mode support
+Priority: MEDIUM — **DONE** — Get quick insights on what's working RIGHT NOW without tab switching
+
+---
+
 ## ✅ Scorer: Activity Heatmap 🗓️ (COMPLETED 2026-01-31)
 **Feature:** GitHub-style contribution graph showing title-scoring activity over time
 

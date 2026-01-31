@@ -29337,6 +29337,7 @@ window.addEventListener('appinstalled', () => {
     await Promise.all([
       loadQuickActions(),
       loadPerformanceCard(),
+      loadTrendingSnapshot(),
       loadGoalsCard(),
       loadBlindSpotsCard(),
       loadCompetitorCard(),
@@ -29572,6 +29573,176 @@ window.addEventListener('appinstalled', () => {
         `;
       } catch {}
     }
+  }
+  
+  async function loadTrendingSnapshot() {
+    const content = document.getElementById('trending-snapshot-content');
+    const countBadge = document.getElementById('trending-snapshot-count');
+    if (!content) return;
+    
+    // Get trending data from the main app
+    const videos = window.app?.videos || [];
+    
+    if (videos.length === 0) {
+      // No trending data loaded yet
+      content.innerHTML = `
+        <div class="no-trending-data">
+          <span class="empty-icon">📊</span>
+          <p>Trending data not loaded yet</p>
+          <button class="btn primary" onclick="window.app?.switchTab('trending')">
+            Load Trending →
+          </button>
+        </div>
+      `;
+      if (countBadge) countBadge.textContent = '0 videos';
+      return;
+    }
+    
+    // Update badge
+    if (countBadge) countBadge.textContent = `${videos.length} videos`;
+    
+    // Calculate pattern stats
+    const stats = {
+      emoji: videos.filter(v => /[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]/u.test(v.title)).length,
+      number: videos.filter(v => /\d/.test(v.title)).length,
+      question: videos.filter(v => v.title.includes('?')).length,
+      caps: videos.filter(v => /\b[A-Z]{2,}\b/.test(v.title)).length,
+      brackets: videos.filter(v => /[\[\(]/.test(v.title)).length
+    };
+    
+    const pcts = {
+      emoji: Math.round((stats.emoji / videos.length) * 100),
+      number: Math.round((stats.number / videos.length) * 100),
+      question: Math.round((stats.question / videos.length) * 100),
+      caps: Math.round((stats.caps / videos.length) * 100),
+      brackets: Math.round((stats.brackets / videos.length) * 100)
+    };
+    
+    // Get pattern history for trends
+    const region = document.getElementById('region')?.value || 'US';
+    let trends = {};
+    try {
+      const historyKey = `yta_pattern_history_${region}`;
+      const history = JSON.parse(localStorage.getItem(historyKey) || '[]');
+      if (history.length >= 2) {
+        const recent = history.slice(-7);
+        const avgPcts = {};
+        ['emoji', 'number', 'question', 'caps', 'brackets'].forEach(key => {
+          const patternKey = key === 'number' ? 'numbers' : key === 'question' ? 'questions' : key;
+          const values = recent.map(h => h[patternKey] || 0).filter(v => v > 0);
+          if (values.length > 0) {
+            avgPcts[key] = values.reduce((a, b) => a + b, 0) / values.length;
+          }
+        });
+        
+        // Determine trend direction (20% threshold)
+        Object.keys(pcts).forEach(key => {
+          const avg = avgPcts[key];
+          if (avg !== undefined) {
+            const diff = pcts[key] - avg;
+            const threshold = avg * 0.2;
+            if (diff > threshold) trends[key] = 'rising';
+            else if (diff < -threshold) trends[key] = 'falling';
+            else trends[key] = 'stable';
+          }
+        });
+      }
+    } catch {}
+    
+    // Get top word
+    const stopWords = new Set(['the', 'a', 'an', 'and', 'or', 'but', 'in', 'on', 'at', 'to', 'for', 'of', 'with', 'is', 'it', 'this', 'that', 'i', 'you', 'my', 'new', 'how', 'why', 'what', 'who', 'when', 'where', 'are', 'was', 'been', 'be', 'have', 'has', 'had', 'do', 'does', 'did', 'will', 'would', 'could', 'should', 'may', 'might', 'must', 'can', 'just', 'now', 'so', 'up', 'out', 'if', 'about', 'into', 'than', 'then', 'its', 'his', 'her', 'their', 'our', 'your', 'all', 'any', 'both', 'each', 'more', 'most', 'other', 'some', 'such', 'no', 'not', 'only', 'same', 'also', 'very', 'after', 'before', 'being', 'over', 'under', 'again', 'further', 'once']);
+    const wordFreq = {};
+    videos.forEach(v => {
+      const words = v.title.toLowerCase().replace(/[^\w\s]/g, ' ').split(/\s+/);
+      words.forEach(w => {
+        if (w.length > 2 && !stopWords.has(w)) {
+          wordFreq[w] = (wordFreq[w] || 0) + 1;
+        }
+      });
+    });
+    const topWords = Object.entries(wordFreq).sort((a, b) => b[1] - a[1]).slice(0, 3);
+    const topWord = topWords[0];
+    
+    // Detect hot patterns (format types)
+    const patternCounts = {
+      'How-To': videos.filter(v => /\b(how to|how i|tutorial)\b/i.test(v.title)).length,
+      'Listicle': videos.filter(v => /^\d+\s|\b\d+\s+(ways|tips|things|reasons|steps|tricks|secrets|facts|ideas|hacks|mistakes)\b/i.test(v.title)).length,
+      'Question': videos.filter(v => v.title.includes('?')).length,
+      'Challenge': videos.filter(v => /\b(challenge|vs|versus|battle)\b/i.test(v.title)).length,
+      'Story': videos.filter(v => /\b(story|i tried|i spent|i did|i went|i made|day in|my first)\b/i.test(v.title)).length,
+      'Reveal': videos.filter(v => /\b(reveal|secret|truth|exposed|finally)\b/i.test(v.title)).length
+    };
+    
+    const hotPatterns = Object.entries(patternCounts)
+      .filter(([_, count]) => count >= 3)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 4);
+    
+    // Generate trend icon
+    function getTrendIcon(key) {
+      const trend = trends[key];
+      if (trend === 'rising') return '<span class="snapshot-stat-trend rising">📈</span>';
+      if (trend === 'falling') return '<span class="snapshot-stat-trend falling">📉</span>';
+      return '';
+    }
+    
+    // Build HTML
+    content.innerHTML = `
+      <div class="trending-snapshot-stats">
+        <div class="snapshot-stat">
+          <span class="snapshot-stat-value">${pcts.emoji}%</span>
+          <span class="snapshot-stat-label">Emoji ${getTrendIcon('emoji')}</span>
+        </div>
+        <div class="snapshot-stat">
+          <span class="snapshot-stat-value">${pcts.number}%</span>
+          <span class="snapshot-stat-label">Numbers ${getTrendIcon('number')}</span>
+        </div>
+        <div class="snapshot-stat">
+          <span class="snapshot-stat-value">${pcts.question}%</span>
+          <span class="snapshot-stat-label">Questions ${getTrendIcon('question')}</span>
+        </div>
+        <div class="snapshot-stat">
+          <span class="snapshot-stat-value">${pcts.caps}%</span>
+          <span class="snapshot-stat-label">CAPS ${getTrendIcon('caps')}</span>
+        </div>
+        <div class="snapshot-stat">
+          <span class="snapshot-stat-value">${pcts.brackets}%</span>
+          <span class="snapshot-stat-label">Brackets ${getTrendIcon('brackets')}</span>
+        </div>
+      </div>
+      
+      ${hotPatterns.length > 0 ? `
+        <div class="trending-snapshot-hot">
+          <strong style="font-size: 0.85rem; color: var(--text-secondary);">🔥 Hot Formats:</strong>
+          <div class="hot-patterns">
+            ${hotPatterns.map(([pattern, count]) => `
+              <span class="hot-pattern-tag" onclick="window.app?.switchTab('trending'); setTimeout(() => window.app?.setPatternFilter?.('${pattern.toLowerCase()}'), 100)">
+                ${pattern} <span style="opacity: 0.7">(${count})</span>
+              </span>
+            `).join('')}
+          </div>
+        </div>
+      ` : ''}
+      
+      ${topWord ? `
+        <div class="trending-snapshot-top" onclick="window.app?.switchTab('scorer'); setTimeout(() => { const input = document.getElementById('title-input'); if (input) { input.value = '${topWord[0].charAt(0).toUpperCase() + topWord[0].slice(1)}'; input.focus(); } }, 100)">
+          <span class="top-word-badge">"${topWord[0]}"</span>
+          <div class="top-word-info">
+            <strong>Top Trending Word</strong>
+            <span>Used in ${topWord[1]} of ${videos.length} titles • Click to use</span>
+          </div>
+        </div>
+      ` : ''}
+      
+      <div class="trending-snapshot-actions">
+        <button class="snapshot-action-btn primary" onclick="window.app?.switchTab('trending')">
+          🔥 Explore Trending
+        </button>
+        <button class="snapshot-action-btn secondary" onclick="window.app?.switchTab('analysis')">
+          📊 Deep Analysis
+        </button>
+      </div>
+    `;
   }
   
   async function loadGoalsCard() {
@@ -30114,6 +30285,21 @@ window.addEventListener('appinstalled', () => {
         action: () => {
           window.app?.switchTab('home');
           loadDashboard();
+        }
+      });
+      window.commandPaletteCommands.push({
+        id: 'trending-snapshot',
+        name: 'Trending Snapshot',
+        desc: 'See what patterns are hot right now',
+        icon: '🔥',
+        category: 'Quick Tools',
+        action: () => {
+          window.app?.switchTab('home');
+          loadDashboard();
+          // Scroll to trending snapshot card
+          setTimeout(() => {
+            document.querySelector('.trending-snapshot-card')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }, 100);
         }
       });
     }
