@@ -23,6 +23,9 @@ class TitleAnalyzer {
     // Title score cache for sort-by-score
     this.titleScoreCache = {};
     this.isScoringTrending = false;
+    // Swipe File bulk selection
+    this.bulkSelectMode = false;
+    this.selectedSwipeItems = new Set();
     this.init();
   }
 
@@ -758,6 +761,11 @@ class TitleAnalyzer {
       { id: 'swipe-filter-questions', name: 'Filter: Question Titles', desc: 'Show only Question pattern titles in Swipe File', icon: '❓', category: 'Swipe File', action: () => { this.switchTab('swipefile'); this.setSwipePatternFilter('question'); } },
       { id: 'swipe-filter-numbers', name: 'Filter: Titles with Numbers', desc: 'Show only titles with numbers in Swipe File', icon: '🔢', category: 'Swipe File', action: () => { this.switchTab('swipefile'); this.setSwipePatternFilter('number'); } },
       { id: 'swipe-filter-clear', name: 'Clear Pattern Filter', desc: 'Show all titles in Swipe File', icon: '🎯', category: 'Swipe File', action: () => { this.switchTab('swipefile'); this.setSwipePatternFilter('all'); } },
+      { id: 'swipe-bulk-select', name: 'Select Multiple Titles', desc: 'Enter bulk selection mode in Swipe File', icon: '☑️', category: 'Swipe File', action: () => { this.switchTab('swipefile'); if (!this.bulkSelectMode) this.toggleBulkSelectMode(); } },
+      { id: 'swipe-select-all', name: 'Select All in Swipe File', desc: 'Select all visible titles for bulk operations', icon: '✅', category: 'Swipe File', action: () => { this.switchTab('swipefile'); if (!this.bulkSelectMode) this.toggleBulkSelectMode(); this.selectAllSwipeItems(true); } },
+      { id: 'swipe-bulk-delete', name: 'Delete Selected Titles', desc: 'Remove all selected titles from Swipe File', icon: '🗑️', category: 'Swipe File', action: () => { if (this.bulkSelectMode && this.selectedSwipeItems.size > 0) this.bulkDeleteSelected(); else this.toast('Select titles first (☑️ Select)', 'error'); } },
+      { id: 'swipe-bulk-copy', name: 'Copy Selected Titles', desc: 'Copy all selected titles to clipboard', icon: '📋', category: 'Swipe File', action: () => { if (this.bulkSelectMode && this.selectedSwipeItems.size > 0) this.bulkCopySelected(); else this.toast('Select titles first (☑️ Select)', 'error'); } },
+      { id: 'swipe-bulk-export', name: 'Export Selected Titles', desc: 'Export selected titles as markdown file', icon: '📥', category: 'Swipe File', action: () => { if (this.bulkSelectMode && this.selectedSwipeItems.size > 0) this.bulkExportSelected(); else this.toast('Select titles first (☑️ Select)', 'error'); } },
       
       // Backup & Restore
       { id: 'backup-open', name: 'Backup & Restore', desc: 'Export or import all your data', icon: '💾', category: 'Data', action: () => this.showBackupModal() },
@@ -8882,6 +8890,250 @@ class TitleAnalyzer {
         btn.textContent = grid.classList.contains('collapsed') ? '▶' : '▼';
       }
     });
+    
+    // Bulk selection mode
+    document.getElementById('toggle-bulk-select')?.addEventListener('click', () => this.toggleBulkSelectMode());
+    document.getElementById('swipefile-select-all')?.addEventListener('change', (e) => this.selectAllSwipeItems(e.target.checked));
+    document.getElementById('bulk-copy-btn')?.addEventListener('click', () => this.bulkCopySelected());
+    document.getElementById('bulk-move-btn')?.addEventListener('click', () => this.bulkMoveSelected());
+    document.getElementById('bulk-export-btn')?.addEventListener('click', () => this.bulkExportSelected());
+    document.getElementById('bulk-delete-btn')?.addEventListener('click', () => this.bulkDeleteSelected());
+    document.getElementById('bulk-cancel-btn')?.addEventListener('click', () => this.exitBulkSelectMode());
+  }
+  
+  // Toggle bulk selection mode
+  toggleBulkSelectMode() {
+    this.bulkSelectMode = !this.bulkSelectMode;
+    this.selectedSwipeItems.clear();
+    
+    const toolbar = document.getElementById('swipefile-bulk-toolbar');
+    const toggleBtn = document.getElementById('toggle-bulk-select');
+    
+    if (this.bulkSelectMode) {
+      toolbar?.classList.remove('hidden');
+      if (toggleBtn) toggleBtn.textContent = '✕ Cancel';
+    } else {
+      toolbar?.classList.add('hidden');
+      if (toggleBtn) toggleBtn.textContent = '☑️ Select';
+    }
+    
+    this.updateBulkCount();
+    this.renderSwipeFile();
+  }
+  
+  // Exit bulk select mode
+  exitBulkSelectMode() {
+    this.bulkSelectMode = false;
+    this.selectedSwipeItems.clear();
+    
+    const toolbar = document.getElementById('swipefile-bulk-toolbar');
+    const toggleBtn = document.getElementById('toggle-bulk-select');
+    
+    toolbar?.classList.add('hidden');
+    if (toggleBtn) toggleBtn.textContent = '☑️ Select';
+    document.getElementById('swipefile-select-all').checked = false;
+    
+    this.updateBulkCount();
+    this.renderSwipeFile();
+  }
+  
+  // Update bulk selection count
+  updateBulkCount() {
+    const countEl = document.getElementById('bulk-selected-count');
+    if (countEl) {
+      countEl.textContent = this.selectedSwipeItems.size;
+    }
+    
+    // Update select all checkbox state
+    const selectAllCheckbox = document.getElementById('swipefile-select-all');
+    if (selectAllCheckbox && this.favorites.length > 0) {
+      selectAllCheckbox.checked = this.selectedSwipeItems.size === this.favorites.length;
+      selectAllCheckbox.indeterminate = this.selectedSwipeItems.size > 0 && this.selectedSwipeItems.size < this.favorites.length;
+    }
+  }
+  
+  // Toggle individual item selection
+  toggleSwipeItemSelection(index) {
+    if (this.selectedSwipeItems.has(index)) {
+      this.selectedSwipeItems.delete(index);
+    } else {
+      this.selectedSwipeItems.add(index);
+    }
+    this.updateBulkCount();
+    
+    // Update UI for this item
+    const item = document.querySelector(`.swipefile-item[data-index="${index}"]`);
+    if (item) {
+      item.classList.toggle('selected', this.selectedSwipeItems.has(index));
+      const checkbox = item.querySelector('.item-checkbox');
+      if (checkbox) checkbox.checked = this.selectedSwipeItems.has(index);
+    }
+  }
+  
+  // Select/deselect all items
+  selectAllSwipeItems(select) {
+    this.selectedSwipeItems.clear();
+    
+    if (select) {
+      // Get filtered items if filters are active
+      let filtered = this.favorites;
+      const searchQuery = document.getElementById('swipefile-search')?.value.toLowerCase() || '';
+      
+      if (this.currentSwipeFolder !== 'all') {
+        filtered = filtered.filter(f => (f.folder || 'Uncategorized') === this.currentSwipeFolder);
+      }
+      if (searchQuery) {
+        filtered = filtered.filter(f => 
+          f.title.toLowerCase().includes(searchQuery) ||
+          (f.notes && f.notes.toLowerCase().includes(searchQuery))
+        );
+      }
+      if (this.currentSwipePattern && this.currentSwipePattern !== 'all') {
+        filtered = filtered.filter(f => {
+          const patterns = this.getSwipePatterns(f.title);
+          return patterns.some(p => p.type === this.currentSwipePattern);
+        });
+      }
+      
+      // Select all filtered items by their original index
+      filtered.forEach(item => {
+        const idx = this.favorites.indexOf(item);
+        if (idx !== -1) this.selectedSwipeItems.add(idx);
+      });
+    }
+    
+    this.updateBulkCount();
+    this.renderSwipeFile();
+  }
+  
+  // Bulk copy selected titles
+  bulkCopySelected() {
+    if (this.selectedSwipeItems.size === 0) {
+      this.toast('No titles selected', 'error');
+      return;
+    }
+    
+    const titles = Array.from(this.selectedSwipeItems)
+      .map(idx => this.favorites[idx]?.title)
+      .filter(Boolean)
+      .join('\n');
+    
+    navigator.clipboard.writeText(titles).then(() => {
+      this.toast(`Copied ${this.selectedSwipeItems.size} titles to clipboard`, 'success');
+    }).catch(() => {
+      this.toast('Failed to copy', 'error');
+    });
+  }
+  
+  // Bulk move selected titles to folder
+  bulkMoveSelected() {
+    if (this.selectedSwipeItems.size === 0) {
+      this.toast('No titles selected', 'error');
+      return;
+    }
+    
+    // Create modal
+    const overlay = document.createElement('div');
+    overlay.className = 'bulk-overlay';
+    
+    const modal = document.createElement('div');
+    modal.className = 'bulk-move-modal';
+    modal.innerHTML = `
+      <h3>📁 Move ${this.selectedSwipeItems.size} titles to folder</h3>
+      <select id="bulk-move-folder">
+        ${this.folders.map(f => `<option value="${f}">${f}</option>`).join('')}
+      </select>
+      <div class="modal-actions">
+        <button class="btn secondary" id="bulk-move-cancel">Cancel</button>
+        <button class="btn primary" id="bulk-move-confirm">Move</button>
+      </div>
+    `;
+    
+    document.body.appendChild(overlay);
+    document.body.appendChild(modal);
+    
+    // Handlers
+    const close = () => {
+      overlay.remove();
+      modal.remove();
+    };
+    
+    overlay.addEventListener('click', close);
+    modal.querySelector('#bulk-move-cancel').addEventListener('click', close);
+    modal.querySelector('#bulk-move-confirm').addEventListener('click', () => {
+      const folder = modal.querySelector('#bulk-move-folder').value;
+      
+      Array.from(this.selectedSwipeItems).forEach(idx => {
+        if (this.favorites[idx]) {
+          this.favorites[idx].folder = folder;
+        }
+      });
+      
+      this.saveFavorites();
+      this.toast(`Moved ${this.selectedSwipeItems.size} titles to ${folder}`, 'success');
+      close();
+      this.exitBulkSelectMode();
+    });
+  }
+  
+  // Bulk export selected titles
+  bulkExportSelected() {
+    if (this.selectedSwipeItems.size === 0) {
+      this.toast('No titles selected', 'error');
+      return;
+    }
+    
+    const selectedItems = Array.from(this.selectedSwipeItems)
+      .map(idx => this.favorites[idx])
+      .filter(Boolean);
+    
+    // Group by folder
+    const byFolder = {};
+    selectedItems.forEach(item => {
+      const folder = item.folder || 'Uncategorized';
+      if (!byFolder[folder]) byFolder[folder] = [];
+      byFolder[folder].push(item);
+    });
+    
+    let text = '# Selected Titles Export\n\n';
+    text += `*Exported ${new Date().toLocaleDateString()} — ${selectedItems.length} titles*\n\n`;
+    
+    Object.entries(byFolder).forEach(([folder, items]) => {
+      text += `## ${folder}\n\n`;
+      items.forEach(item => {
+        text += `- ${item.title}`;
+        if (item.notes) text += `\n  💭 ${item.notes}`;
+        if (item.source) text += `\n  📍 Source: ${item.source}`;
+        text += '\n';
+      });
+      text += '\n';
+    });
+    
+    this.downloadFile(text, `selected-titles-${Date.now()}.md`, 'text/markdown');
+    this.toast(`Exported ${selectedItems.length} titles`, 'success');
+  }
+  
+  // Bulk delete selected titles
+  bulkDeleteSelected() {
+    if (this.selectedSwipeItems.size === 0) {
+      this.toast('No titles selected', 'error');
+      return;
+    }
+    
+    if (!confirm(`Delete ${this.selectedSwipeItems.size} selected titles? This cannot be undone.`)) {
+      return;
+    }
+    
+    // Sort indices in descending order to delete from end first
+    const sortedIndices = Array.from(this.selectedSwipeItems).sort((a, b) => b - a);
+    
+    sortedIndices.forEach(idx => {
+      this.favorites.splice(idx, 1);
+    });
+    
+    this.saveFavorites();
+    this.toast(`Deleted ${sortedIndices.length} titles`, 'success');
+    this.exitBulkSelectMode();
   }
   
   // Get patterns for a title (simplified version of getTitleBadges)
@@ -9126,9 +9378,18 @@ class TitleAnalyzer {
         ? `<div class="swipe-patterns">${patterns.map(p => `<span class="swipe-pattern-badge ${p.type}">${p.label}</span>`).join('')}</div>`
         : '';
       
+      // Bulk selection checkbox
+      const isSelected = this.selectedSwipeItems.has(actualIndex);
+      const checkboxHtml = this.bulkSelectMode 
+        ? `<input type="checkbox" class="item-checkbox" data-index="${actualIndex}" ${isSelected ? 'checked' : ''}>`
+        : '';
+      const bulkClass = this.bulkSelectMode ? 'bulk-mode' : '';
+      const selectedClass = isSelected ? 'selected' : '';
+      
       return `
-        <div class="swipefile-item ${hasNotes ? 'has-notes' : ''}">
+        <div class="swipefile-item ${hasNotes ? 'has-notes' : ''} ${bulkClass} ${selectedClass}" data-index="${actualIndex}">
           <div class="swipe-main">
+            ${checkboxHtml}
             <span class="title-text">${this.escapeHtml(item.title)}</span>
             ${sourceText}
             ${patternsHtml}
@@ -9182,6 +9443,27 @@ class TitleAnalyzer {
         this.showNoteEditor(idx, btn);
       });
     });
+    
+    // Bulk selection checkbox handlers
+    if (this.bulkSelectMode) {
+      list.querySelectorAll('.item-checkbox').forEach(checkbox => {
+        checkbox.addEventListener('change', (e) => {
+          e.stopPropagation();
+          const idx = parseInt(checkbox.dataset.index);
+          this.toggleSwipeItemSelection(idx);
+        });
+      });
+      
+      // Click on item row to toggle (when in bulk mode)
+      list.querySelectorAll('.swipefile-item.bulk-mode').forEach(item => {
+        item.addEventListener('click', (e) => {
+          // Don't toggle if clicking on interactive elements
+          if (e.target.closest('button, select, input, a, .note-editor')) return;
+          const idx = parseInt(item.dataset.index);
+          this.toggleSwipeItemSelection(idx);
+        });
+      });
+    }
   }
 
   // Show inline note editor

@@ -1,5 +1,22 @@
 # YouTube Title Analyzer - Backlog
 
+## ✅ Swipe File: Bulk Selection & Operations (COMPLETED 2026-01-31)
+- ✅ Checkbox on each swipe file item for multi-select
+- ✅ "Select All" checkbox in bulk toolbar
+- ✅ Selected count indicator with visual badge
+- ✅ Bulk actions: Delete Selected, Move to Folder, Export Selected (Markdown), Copy All Selected
+- ✅ Visual highlight for selected items (purple gradient, left border)
+- ✅ Click row to toggle selection when in bulk mode
+- ✅ Confirmation modal for bulk delete
+- ✅ Works with existing folder and pattern filters (select within filtered view)
+- ✅ Command Palette integration (⌘K → "Select Multiple Titles", "Select All in Swipe File", "Delete Selected Titles", "Copy Selected Titles", "Export Selected Titles")
+- ✅ Toggle button to enter/exit bulk mode (☑️ Select button)
+- ✅ Cancel button to exit bulk mode and clear selection
+- ✅ Move to folder modal with folder dropdown
+- ✅ Mobile responsive (touch-friendly checkboxes and toolbar)
+- ✅ Dark mode support
+- Priority: MEDIUM — **DONE** — When you have 50+ saved titles, managing them one-by-one is tedious. Bulk operations make swipe file management efficient.
+
 ## ✅ Scorer: Niche Template Packs (COMPLETED 2026-01-31)
 - ✅ 10 niche categories: Gaming, Tech, Finance, Cooking, Fitness, Education, Vlogs, Music, Beauty, DIY/Crafts
 - ✅ 10-12 curated templates per niche (120+ total templates)

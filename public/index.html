@@ -4649,8 +4649,27 @@
           </div>
           <div class="swipefile-right-controls">
             <input type="text" id="swipefile-search" placeholder="🔍 Search titles & notes..." class="filter-input-small">
+            <button id="toggle-bulk-select" class="btn secondary" title="Select multiple titles">☑️ Select</button>
             <button id="export-swipefile" class="btn secondary">📥 Export</button>
             <button id="clear-swipefile" class="btn secondary">🗑️ Clear All</button>
+          </div>
+        </div>
+
+        <!-- Bulk Selection Toolbar -->
+        <div class="swipefile-bulk-toolbar hidden" id="swipefile-bulk-toolbar">
+          <div class="bulk-left">
+            <label class="bulk-select-all">
+              <input type="checkbox" id="swipefile-select-all">
+              <span>Select All</span>
+            </label>
+            <span class="bulk-count"><span id="bulk-selected-count">0</span> selected</span>
+          </div>
+          <div class="bulk-actions">
+            <button id="bulk-copy-btn" class="btn-small secondary" title="Copy selected titles">📋 Copy</button>
+            <button id="bulk-move-btn" class="btn-small secondary" title="Move to folder">📁 Move</button>
+            <button id="bulk-export-btn" class="btn-small secondary" title="Export selected">📥 Export</button>
+            <button id="bulk-delete-btn" class="btn-small danger" title="Delete selected">🗑️ Delete</button>
+            <button id="bulk-cancel-btn" class="btn-small" title="Cancel selection">✕ Cancel</button>
           </div>
         </div>
 
