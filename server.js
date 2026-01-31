@@ -13605,6 +13605,466 @@ function analyzePlaylistTitles(titles, videos) {
   };
 }
 
+// ==================== OUTLIER SUCCESS DECODER ====================
+// Analyzes WHY an outlier video performed well by comparing its title to channel patterns
+app.post('/api/outlier/decode', express.json(), async (req, res) => {
+  try {
+    const { title, channelId, videoViews, channelAvgViews, multiplier } = req.body;
+    
+    if (!title || !channelId) {
+      return res.status(400).json({ error: 'Title and channelId are required' });
+    }
+    
+    // Get channel's recent video titles for comparison
+    let channelTitles = [];
+    
+    if (YOUTUBE_API_KEY) {
+      try {
+        // Check cache first
+        const cacheKey = `channel_titles_${channelId}`;
+        const now = Date.now();
+        
+        if (channelStatsCache[cacheKey] && (now - channelStatsCache[cacheKey].timestamp) < 1800000) {
+          channelTitles = channelStatsCache[cacheKey].titles;
+        } else {
+          // Fetch channel's uploads playlist
+          const channelUrl = `${YOUTUBE_API_BASE}/channels?part=contentDetails&id=${channelId}&key=${YOUTUBE_API_KEY}`;
+          trackQuota('channels.list');
+          const channelRes = await fetch(channelUrl);
+          const channelData = await channelRes.json();
+          
+          if (channelData.items && channelData.items[0]) {
+            const uploadsPlaylistId = channelData.items[0].contentDetails.relatedPlaylists.uploads;
+            
+            // Get recent 30 videos
+            const playlistUrl = `${YOUTUBE_API_BASE}/playlistItems?part=snippet&playlistId=${uploadsPlaylistId}&maxResults=30&key=${YOUTUBE_API_KEY}`;
+            trackQuota('playlistItems.list');
+            const playlistRes = await fetch(playlistUrl);
+            const playlistData = await playlistRes.json();
+            
+            if (playlistData.items) {
+              channelTitles = playlistData.items.map(v => v.snippet.title);
+              
+              // Cache titles
+              channelStatsCache[cacheKey] = {
+                timestamp: now,
+                titles: channelTitles
+              };
+            }
+          }
+        }
+      } catch (err) {
+        console.error('Error fetching channel titles:', err.message);
+      }
+    }
+    
+    // Analyze the outlier title vs channel patterns
+    const analysis = decodeOutlierSuccess(title, channelTitles, videoViews, channelAvgViews, multiplier);
+    
+    res.json(analysis);
+  } catch (error) {
+    console.error('Outlier decode error:', error);
+    res.status(500).json({ error: 'Failed to decode outlier' });
+  }
+});
+
+// Decode why an outlier title succeeded
+function decodeOutlierSuccess(outlierTitle, channelTitles, videoViews, channelAvgViews, multiplier) {
+  const lower = outlierTitle.toLowerCase();
+  
+  // Calculate channel's typical patterns
+  const channelPatterns = analyzeChannelPatterns(channelTitles);
+  
+  // Analyze the outlier title's patterns
+  const outlierPatterns = {
+    hasEmoji: /[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/gu.test(outlierTitle),
+    hasNumber: /\d+/.test(outlierTitle),
+    hasQuestion: outlierTitle.includes('?'),
+    hasBrackets: /[\[\(].+[\]\)]/.test(outlierTitle),
+    hasCaps: /[A-Z]{3,}/.test(outlierTitle),
+    hasHowTo: /^how\s+to\b/i.test(outlierTitle),
+    hasListicle: /^\d+\s+(ways?|tips?|tricks?|things?|reasons?|steps?|secrets?|hacks?)/i.test(outlierTitle),
+    hasColon: outlierTitle.includes(':') || outlierTitle.includes('|'),
+    hasUrgency: /\b(now|today|urgent|hurry|limited|last|final|ends?|before)\b/i.test(outlierTitle),
+    hasPowerWords: countPowerWords(outlierTitle) > 0,
+    hasPersonal: /\b(i|my|me|we|our)\b/i.test(outlierTitle),
+    hasChallenge: /\bchallenge\b/i.test(outlierTitle),
+    hasSecret: /\b(secret|revealed|hidden|truth)\b/i.test(outlierTitle),
+    hasControversy: /\b(why|actually|wrong|lie|truth|exposed|honest)\b/i.test(outlierTitle),
+    length: outlierTitle.length,
+    wordCount: outlierTitle.split(/\s+/).length
+  };
+  
+  // Find differences from channel norms
+  const differences = [];
+  const insights = [];
+  
+  // Check each pattern for deviation from channel norm
+  if (outlierPatterns.hasEmoji && channelPatterns.emojiRate < 30) {
+    differences.push({
+      factor: 'Added Emoji',
+      found: true,
+      channelRate: `${channelPatterns.emojiRate}%`,
+      unusual: true,
+      insight: `This channel rarely uses emojis (${channelPatterns.emojiRate}% of titles), but this title did. Emojis increase visibility and emotional appeal in crowded feeds.`
+    });
+  }
+  
+  if (outlierPatterns.hasNumber && channelPatterns.numberRate < 30) {
+    differences.push({
+      factor: 'Used Numbers',
+      found: true,
+      channelRate: `${channelPatterns.numberRate}%`,
+      unusual: true,
+      insight: `Only ${channelPatterns.numberRate}% of this channel's titles use numbers, but this one does. Specific numbers create concrete expectations and signal value.`
+    });
+  }
+  
+  if (outlierPatterns.hasQuestion && channelPatterns.questionRate < 20) {
+    differences.push({
+      factor: 'Question Format',
+      found: true,
+      channelRate: `${channelPatterns.questionRate}%`,
+      unusual: true,
+      insight: `Questions are rare for this channel (${channelPatterns.questionRate}%), but this title asks one. Questions create open loops that viewers need to close by clicking.`
+    });
+  }
+  
+  if (outlierPatterns.hasHowTo && channelPatterns.howToRate < 20) {
+    differences.push({
+      factor: 'How-To Format',
+      found: true,
+      channelRate: `${channelPatterns.howToRate}%`,
+      unusual: true,
+      insight: `How-to titles are uncommon here (${channelPatterns.howToRate}%), but this one uses it. How-to signals direct value and matches search intent.`
+    });
+  }
+  
+  if (outlierPatterns.hasListicle && channelPatterns.listicleRate < 15) {
+    differences.push({
+      factor: 'Listicle Format',
+      found: true,
+      channelRate: `${channelPatterns.listicleRate}%`,
+      unusual: true,
+      insight: `Listicles are rare for this creator (${channelPatterns.listicleRate}%), but this title is one. Numbered lists promise structured value and quick consumption.`
+    });
+  }
+  
+  if (outlierPatterns.hasBrackets && channelPatterns.bracketRate < 25) {
+    differences.push({
+      factor: 'Brackets/Parentheses',
+      found: true,
+      channelRate: `${channelPatterns.bracketRate}%`,
+      unusual: true,
+      insight: `Brackets are uncommon (${channelPatterns.bracketRate}%), but used here. Brackets create visual hierarchy and add context that increases perceived value.`
+    });
+  }
+  
+  if (outlierPatterns.hasCaps && channelPatterns.capsRate < 20) {
+    differences.push({
+      factor: 'CAPS Emphasis',
+      found: true,
+      channelRate: `${channelPatterns.capsRate}%`,
+      unusual: true,
+      insight: `This channel rarely uses CAPS (${channelPatterns.capsRate}%), but this title does. Strategic caps create emphasis and urgency that grabs attention.`
+    });
+  }
+  
+  if (outlierPatterns.hasSecret && channelPatterns.secretRate < 10) {
+    differences.push({
+      factor: 'Secret/Reveal Hook',
+      found: true,
+      channelRate: `${channelPatterns.secretRate}%`,
+      unusual: true,
+      insight: `Secret/reveal language is rare (${channelPatterns.secretRate}%), but used here. This triggers curiosity and FOMO—viewers need to know what's hidden.`
+    });
+  }
+  
+  if (outlierPatterns.hasControversy && channelPatterns.controversyRate < 15) {
+    differences.push({
+      factor: 'Controversy/Truth Hook',
+      found: true,
+      channelRate: `${channelPatterns.controversyRate}%`,
+      unusual: true,
+      insight: `Controversy language is uncommon (${channelPatterns.controversyRate}%), but this title uses it. "Why," "actually," "truth" challenge assumptions and demand attention.`
+    });
+  }
+  
+  if (outlierPatterns.hasUrgency && channelPatterns.urgencyRate < 15) {
+    differences.push({
+      factor: 'Urgency/Timeliness',
+      found: true,
+      channelRate: `${channelPatterns.urgencyRate}%`,
+      unusual: true,
+      insight: `Urgency words are rare (${channelPatterns.urgencyRate}%), but this title creates time pressure. Urgency triggers fear of missing out.`
+    });
+  }
+  
+  // Length analysis
+  const lengthDiff = Math.abs(outlierPatterns.length - channelPatterns.avgLength);
+  if (lengthDiff > 15) {
+    const shorter = outlierPatterns.length < channelPatterns.avgLength;
+    differences.push({
+      factor: shorter ? 'Shorter Than Usual' : 'Longer Than Usual',
+      found: true,
+      thisLength: outlierPatterns.length,
+      channelAvg: Math.round(channelPatterns.avgLength),
+      unusual: true,
+      insight: shorter 
+        ? `At ${outlierPatterns.length} chars vs the usual ${Math.round(channelPatterns.avgLength)}, this title is notably shorter. Concise titles read faster and create curiosity through what's NOT said.`
+        : `At ${outlierPatterns.length} chars vs the usual ${Math.round(channelPatterns.avgLength)}, this title is longer. The extra detail may provide more search keywords or promise more value.`
+    });
+  }
+  
+  // Identify power words in the outlier
+  const powerWordsFound = findPowerWords(outlierTitle);
+  if (powerWordsFound.length > 0) {
+    differences.push({
+      factor: 'Power Words',
+      found: true,
+      words: powerWordsFound,
+      unusual: false,
+      insight: `Contains power words: "${powerWordsFound.join('", "')}". These emotionally charged words trigger psychological responses and increase clicks.`
+    });
+  }
+  
+  // Identify unique words not commonly in channel titles
+  const uniqueWords = findUniqueWords(outlierTitle, channelTitles);
+  if (uniqueWords.length > 0) {
+    differences.push({
+      factor: 'Unusual Vocabulary',
+      found: true,
+      words: uniqueWords.slice(0, 5),
+      unusual: true,
+      insight: `Uses uncommon words for this channel: "${uniqueWords.slice(0, 5).join('", "')}". Novel vocabulary stands out in subscriber feeds.`
+    });
+  }
+  
+  // Analyze opener
+  const opener = getOpener(outlierTitle);
+  if (opener && channelPatterns.commonOpeners && !channelPatterns.commonOpeners.includes(opener.toLowerCase())) {
+    differences.push({
+      factor: 'Unusual Opener',
+      found: true,
+      opener: opener,
+      usual: channelPatterns.commonOpeners.slice(0, 3).join(', ') || 'varies',
+      unusual: true,
+      insight: `Opens with "${opener}" instead of typical openers like "${channelPatterns.commonOpeners.slice(0, 3).join('", "')}". A fresh opening pattern breaks expectations.`
+    });
+  }
+  
+  // Generate success factors summary
+  const successFactors = [];
+  
+  if (differences.filter(d => d.unusual).length >= 3) {
+    successFactors.push('Multiple pattern breaks from channel norm — title stood out as different');
+  }
+  if (differences.filter(d => d.unusual).length >= 1) {
+    successFactors.push('Pattern break from typical channel style created novelty');
+  }
+  if (outlierPatterns.hasQuestion) {
+    successFactors.push('Question format creates open curiosity loop');
+  }
+  if (outlierPatterns.hasSecret || outlierPatterns.hasControversy) {
+    successFactors.push('Curiosity/controversy hook demands attention');
+  }
+  if (powerWordsFound.length >= 2) {
+    successFactors.push('Strong emotional trigger words');
+  }
+  if (outlierPatterns.hasNumber) {
+    successFactors.push('Specific numbers signal concrete value');
+  }
+  if (outlierPatterns.hasUrgency) {
+    successFactors.push('Urgency triggers fear of missing out');
+  }
+  
+  // Generate actionable takeaways
+  const takeaways = [];
+  differences.filter(d => d.unusual).forEach(diff => {
+    switch(diff.factor) {
+      case 'Question Format':
+        takeaways.push('Try more question-based titles to create curiosity gaps');
+        break;
+      case 'Used Numbers':
+        takeaways.push('Add specific numbers to signal concrete value');
+        break;
+      case 'Added Emoji':
+        takeaways.push('Test adding 1-2 relevant emojis for visual pop');
+        break;
+      case 'Brackets/Parentheses':
+        takeaways.push('Use [brackets] to add context or credibility markers');
+        break;
+      case 'CAPS Emphasis':
+        takeaways.push('Strategically CAPITALIZE 1-2 key words');
+        break;
+      case 'Secret/Reveal Hook':
+        takeaways.push('Frame content as insider knowledge or revelations');
+        break;
+      case 'Controversy/Truth Hook':
+        takeaways.push('Challenge assumptions or promise hidden truths');
+        break;
+      case 'How-To Format':
+        takeaways.push('Format tutorials as "How to [Outcome]" for search intent');
+        break;
+      case 'Shorter Than Usual':
+        takeaways.push('Test shorter, punchier titles that create mystery');
+        break;
+      case 'Longer Than Usual':
+        takeaways.push('Add detail when it increases perceived value');
+        break;
+    }
+  });
+  
+  return {
+    title: outlierTitle,
+    multiplier: multiplier || (videoViews && channelAvgViews ? Math.round((videoViews / channelAvgViews) * 10) / 10 : null),
+    videoViews,
+    channelAvgViews,
+    channelSampleSize: channelTitles.length,
+    differences: differences.filter(d => d.unusual || d.factor === 'Power Words'),
+    successFactors,
+    takeaways: [...new Set(takeaways)], // dedupe
+    channelPatterns: {
+      avgLength: Math.round(channelPatterns.avgLength),
+      emojiRate: channelPatterns.emojiRate,
+      numberRate: channelPatterns.numberRate,
+      questionRate: channelPatterns.questionRate
+    }
+  };
+}
+
+// Analyze a channel's typical title patterns
+function analyzeChannelPatterns(titles) {
+  if (!titles || titles.length === 0) {
+    return {
+      avgLength: 50,
+      emojiRate: 20,
+      numberRate: 30,
+      questionRate: 15,
+      bracketRate: 20,
+      capsRate: 15,
+      howToRate: 10,
+      listicleRate: 10,
+      secretRate: 5,
+      controversyRate: 10,
+      urgencyRate: 10,
+      commonOpeners: []
+    };
+  }
+  
+  let hasEmoji = 0, hasNumber = 0, hasQuestion = 0, hasBrackets = 0, hasCaps = 0;
+  let hasHowTo = 0, hasListicle = 0, hasSecret = 0, hasControversy = 0, hasUrgency = 0;
+  let totalLength = 0;
+  const openerCounts = {};
+  
+  titles.forEach(title => {
+    totalLength += title.length;
+    
+    if (/[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/gu.test(title)) hasEmoji++;
+    if (/\d+/.test(title)) hasNumber++;
+    if (title.includes('?')) hasQuestion++;
+    if (/[\[\(].+[\]\)]/.test(title)) hasBrackets++;
+    if (/[A-Z]{3,}/.test(title)) hasCaps++;
+    if (/^how\s+to\b/i.test(title)) hasHowTo++;
+    if (/^\d+\s+(ways?|tips?|tricks?|things?|reasons?|steps?|secrets?|hacks?)/i.test(title)) hasListicle++;
+    if (/\b(secret|revealed|hidden|truth)\b/i.test(title)) hasSecret++;
+    if (/\b(why|actually|wrong|lie|truth|exposed|honest)\b/i.test(title)) hasControversy++;
+    if (/\b(now|today|urgent|hurry|limited|last|final|ends?|before)\b/i.test(title)) hasUrgency++;
+    
+    // Track openers
+    const opener = getOpener(title);
+    if (opener) {
+      const op = opener.toLowerCase();
+      openerCounts[op] = (openerCounts[op] || 0) + 1;
+    }
+  });
+  
+  const total = titles.length;
+  const commonOpeners = Object.entries(openerCounts)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 5)
+    .map(([word]) => word);
+  
+  return {
+    avgLength: totalLength / total,
+    emojiRate: Math.round((hasEmoji / total) * 100),
+    numberRate: Math.round((hasNumber / total) * 100),
+    questionRate: Math.round((hasQuestion / total) * 100),
+    bracketRate: Math.round((hasBrackets / total) * 100),
+    capsRate: Math.round((hasCaps / total) * 100),
+    howToRate: Math.round((hasHowTo / total) * 100),
+    listicleRate: Math.round((hasListicle / total) * 100),
+    secretRate: Math.round((hasSecret / total) * 100),
+    controversyRate: Math.round((hasControversy / total) * 100),
+    urgencyRate: Math.round((hasUrgency / total) * 100),
+    commonOpeners
+  };
+}
+
+// Count power words in a title
+function countPowerWords(title) {
+  const powerWords = ['ultimate', 'secret', 'amazing', 'incredible', 'shocking', 'revealed', 'proven', 
+    'best', 'worst', 'top', 'first', 'last', 'only', 'new', 'free', 'easy', 'simple', 
+    'fast', 'quick', 'complete', 'essential', 'powerful', 'insane', 'crazy', 'epic',
+    'mind-blowing', 'unbelievable', 'guaranteed', 'instantly', 'exclusive', 'rare',
+    'massive', 'huge', 'tiny', 'perfect', 'genius', 'brilliant', 'legendary'];
+  const lower = title.toLowerCase();
+  return powerWords.filter(w => lower.includes(w)).length;
+}
+
+// Find specific power words in title
+function findPowerWords(title) {
+  const powerWords = ['ultimate', 'secret', 'amazing', 'incredible', 'shocking', 'revealed', 'proven', 
+    'best', 'worst', 'top', 'first', 'last', 'only', 'new', 'free', 'easy', 'simple', 
+    'fast', 'quick', 'complete', 'essential', 'powerful', 'insane', 'crazy', 'epic',
+    'mind-blowing', 'unbelievable', 'guaranteed', 'instantly', 'exclusive', 'rare',
+    'massive', 'huge', 'tiny', 'perfect', 'genius', 'brilliant', 'legendary'];
+  const lower = title.toLowerCase();
+  return powerWords.filter(w => lower.includes(w));
+}
+
+// Find unique words in outlier not commonly used in channel
+function findUniqueWords(outlierTitle, channelTitles) {
+  const stopwords = new Set(['the', 'a', 'an', 'is', 'are', 'was', 'were', 'be', 'been', 'being', 
+    'have', 'has', 'had', 'do', 'does', 'did', 'will', 'would', 'could', 'should', 'may', 'might',
+    'to', 'of', 'in', 'for', 'on', 'with', 'at', 'by', 'from', 'as', 'into', 'through', 'and', 
+    'but', 'or', 'nor', 'so', 'yet', 'both', 'either', 'neither', 'not', 'only', 'own', 'same', 
+    'than', 'too', 'very', 'just', 'can', 'it', 'its', 'this', 'that', 'these', 'those', 'i', 
+    'me', 'my', 'you', 'your', 'he', 'she', 'we', 'they', 'his', 'her', 'our', 'their', 'what',
+    'which', 'who', 'how', 'when', 'where', 'why', 'all', 'each', 'every', 'no', 'any', 'some']);
+  
+  // Get all words from channel titles
+  const channelWords = new Set();
+  channelTitles.forEach(title => {
+    const words = title.toLowerCase().replace(/[^\w\s]/g, ' ').split(/\s+/);
+    words.forEach(w => {
+      if (w.length > 2 && !stopwords.has(w)) {
+        channelWords.add(w);
+      }
+    });
+  });
+  
+  // Find words in outlier that aren't in channel vocabulary
+  const outlierWords = outlierTitle.toLowerCase().replace(/[^\w\s]/g, ' ').split(/\s+/);
+  const uniqueWords = outlierWords.filter(w => w.length > 2 && !stopwords.has(w) && !channelWords.has(w));
+  
+  return uniqueWords;
+}
+
+// Get the opening word(s) of a title
+function getOpener(title) {
+  const words = title.replace(/^[^\w]+/, '').split(/\s+/);
+  if (words.length === 0) return null;
+  
+  // Check for two-word openers like "How To", "Why I", etc.
+  const twoWord = words.slice(0, 2).join(' ').toLowerCase();
+  if (['how to', 'why i', 'why you', 'what if', 'i tried', 'i tested'].includes(twoWord)) {
+    return words.slice(0, 2).join(' ');
+  }
+  
+  return words[0];
+}
+
 // Serve the dashboard
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));

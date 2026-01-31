@@ -1,5 +1,21 @@
 # YouTube Title Analyzer - Backlog
 
+## ✅ Trending: Outlier Success Decoder (COMPLETED 2026-01-31)
+- ✅ Decode button (🔍) appears on outlier video cards after running Scan Outliers
+- ✅ Fetches channel's recent 30 video titles for comparison (cached 30 minutes)
+- ✅ Analyzes 10+ pattern dimensions: emoji, numbers, questions, brackets, CAPS, how-to, listicle, secret/reveal, controversy, urgency, length
+- ✅ Identifies what's UNUSUAL vs channel norm with specific percentages
+- ✅ Detects power words and unique vocabulary not in channel's typical titles
+- ✅ Identifies unusual opening words/phrases
+- ✅ Success factors explaining WHY the differences worked psychologically
+- ✅ Actionable takeaways list with specific recommendations
+- ✅ Channel pattern baseline display (sample size, avg length, emoji%, number%, question%)
+- ✅ One-click actions: Score This Title, Copy Title
+- ✅ Modal UI with loading state, responsive design, dark mode support
+- ✅ API endpoint: POST /api/outlier/decode
+- ✅ CSS styling for decode modal, difference items, success factors, takeaways
+- Priority: HIGH — **DONE** — The gold signal for learning: not just THAT a title outperformed, but WHY
+
 ## ✅ Trending Velocity Analyzer (COMPLETED 2026-01-31)
 - ✅ Calculate views-per-hour growth rate for each trending video
 - ✅ Velocity tiers: Rocket (100K+/hr), Fast (50K+/hr), Growing (10K+/hr), Steady (<10K/hr)

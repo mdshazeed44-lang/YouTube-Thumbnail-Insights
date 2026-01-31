@@ -2099,6 +2099,7 @@ class TitleAnalyzer {
                 </a>
                 ${velocityBadge.html}
                 ${outlierBadge.html}
+                ${outlierBadge.html ? `<button class="btn-decode-outlier" data-video-id="${video.id}" data-title="${this.escapeHtml(video.title)}" data-channel-id="${video.channelId}" data-views="${video.viewCount}" title="Why did this title outperform?">🔍</button>` : ''}
                 <button class="btn-copy" data-title="${this.escapeHtml(video.title)}" title="Copy title">📋</button>
                 <button class="btn-copy-variations" data-title="${this.escapeHtml(video.title)}" title="Copy with A/B variations">📋+</button>
                 <button class="btn-quick-score" data-title="${this.escapeHtml(video.title)}" title="Score this title">✨</button>
@@ -2163,6 +2164,19 @@ class TitleAnalyzer {
         e.preventDefault();
         e.stopPropagation();
         this.stealTitleFormat(btn.dataset.title);
+      });
+    });
+    
+    // Add decode outlier handlers
+    videoList.querySelectorAll('.btn-decode-outlier').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const videoId = btn.dataset.videoId;
+        const title = btn.dataset.title;
+        const channelId = btn.dataset.channelId;
+        const views = parseInt(btn.dataset.views) || 0;
+        this.decodeOutlierSuccess(videoId, title, channelId, views);
       });
     });
   }
@@ -2344,6 +2358,171 @@ class TitleAnalyzer {
     if (title !== title.toUpperCase()) score += 1;
     
     return score;
+  }
+
+  // Decode why an outlier title outperformed - shows what made it different
+  async decodeOutlierSuccess(videoId, title, channelId, views) {
+    // Get outlier data
+    const outlierInfo = this.outlierData ? this.outlierData[videoId] : null;
+    if (!outlierInfo) {
+      this.toast('Outlier data not available', 'error');
+      return;
+    }
+    
+    // Show loading modal
+    const modal = document.createElement('div');
+    modal.className = 'modal';
+    modal.innerHTML = `
+      <div class="outlier-decode-modal">
+        <div class="modal-header">
+          <h3>🔍 Why This Title Worked</h3>
+          <button class="modal-close">&times;</button>
+        </div>
+        <div class="outlier-decode-content">
+          <div class="loading-spinner">
+            <div class="spinner"></div>
+            <p>Analyzing title patterns...</p>
+          </div>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(modal);
+    
+    // Close handlers
+    modal.querySelector('.modal-close').addEventListener('click', () => modal.remove());
+    modal.addEventListener('click', (e) => { if (e.target === modal) modal.remove(); });
+    
+    try {
+      const response = await fetch('/api/outlier/decode', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title,
+          channelId,
+          videoViews: outlierInfo.videoViews,
+          channelAvgViews: outlierInfo.channelAvgViews,
+          multiplier: outlierInfo.multiplier
+        })
+      });
+      
+      if (!response.ok) throw new Error('Failed to decode outlier');
+      
+      const analysis = await response.json();
+      this.renderOutlierDecodeResults(modal, analysis, title);
+      
+    } catch (error) {
+      console.error('Outlier decode error:', error);
+      modal.querySelector('.outlier-decode-content').innerHTML = `
+        <div class="error-message">
+          <p>❌ Failed to analyze outlier</p>
+          <p class="error-detail">${error.message}</p>
+        </div>
+      `;
+    }
+  }
+  
+  // Render the outlier decode results in the modal
+  renderOutlierDecodeResults(modal, analysis, title) {
+    const content = modal.querySelector('.outlier-decode-content');
+    
+    // Calculate tier emoji
+    const tierEmoji = analysis.multiplier >= 10 ? '🚀' : 
+                      analysis.multiplier >= 5 ? '💎' :
+                      analysis.multiplier >= 3 ? '⚡' : '🔥';
+    
+    content.innerHTML = `
+      <div class="outlier-decode-results">
+        <div class="outlier-title-banner">
+          <div class="outlier-title-text">"${this.escapeHtml(title)}"</div>
+          <div class="outlier-performance">
+            <span class="outlier-multiplier-badge ${analysis.multiplier >= 5 ? 'mega' : analysis.multiplier >= 3 ? 'strong' : 'normal'}">
+              ${tierEmoji} ${analysis.multiplier}x channel average
+            </span>
+            <div class="outlier-views-compare">
+              ${this.formatNumber(analysis.videoViews)} views vs ${this.formatNumber(analysis.channelAvgViews)} avg
+            </div>
+          </div>
+        </div>
+        
+        ${analysis.differences.length > 0 ? `
+          <div class="decode-section">
+            <h4>🎯 What Made This Title Different</h4>
+            <div class="differences-list">
+              ${analysis.differences.map(diff => `
+                <div class="difference-item ${diff.unusual ? 'unusual' : ''}">
+                  <div class="diff-header">
+                    <span class="diff-factor">${diff.factor}</span>
+                    ${diff.channelRate ? `<span class="diff-stat">Channel only uses this ${diff.channelRate} of the time</span>` : ''}
+                    ${diff.words ? `<span class="diff-words">${diff.words.join(', ')}</span>` : ''}
+                  </div>
+                  <p class="diff-insight">${diff.insight}</p>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        ` : `
+          <div class="decode-section">
+            <h4>🎯 Analysis</h4>
+            <p class="no-differences">This title follows the channel's typical patterns. Its success may be due to the topic, timing, or thumbnail rather than title structure.</p>
+          </div>
+        `}
+        
+        ${analysis.successFactors.length > 0 ? `
+          <div class="decode-section">
+            <h4>✨ Success Factors</h4>
+            <ul class="success-factors-list">
+              ${analysis.successFactors.map(f => `<li>${f}</li>`).join('')}
+            </ul>
+          </div>
+        ` : ''}
+        
+        ${analysis.takeaways.length > 0 ? `
+          <div class="decode-section">
+            <h4>💡 Actionable Takeaways</h4>
+            <div class="takeaways-list">
+              ${analysis.takeaways.map(t => `
+                <div class="takeaway-item">
+                  <span class="takeaway-bullet">→</span>
+                  ${t}
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        ` : ''}
+        
+        <div class="decode-section channel-patterns-summary">
+          <h4>📊 Channel Pattern Baseline</h4>
+          <p class="baseline-note">Based on ${analysis.channelSampleSize} recent videos</p>
+          <div class="pattern-baseline-grid">
+            <div class="pattern-stat">
+              <span class="stat-label">Avg Length</span>
+              <span class="stat-value">${analysis.channelPatterns.avgLength} chars</span>
+            </div>
+            <div class="pattern-stat">
+              <span class="stat-label">Emoji Use</span>
+              <span class="stat-value">${analysis.channelPatterns.emojiRate}%</span>
+            </div>
+            <div class="pattern-stat">
+              <span class="stat-label">Numbers</span>
+              <span class="stat-value">${analysis.channelPatterns.numberRate}%</span>
+            </div>
+            <div class="pattern-stat">
+              <span class="stat-label">Questions</span>
+              <span class="stat-value">${analysis.channelPatterns.questionRate}%</span>
+            </div>
+          </div>
+        </div>
+        
+        <div class="decode-actions">
+          <button class="btn primary" onclick="this.closest('.modal').remove(); document.querySelector('[data-tab=\\'scorer\\']').click(); document.getElementById('title-input').value='${this.escapeHtml(title).replace(/'/g, "\\'")}'; document.getElementById('char-count').textContent='${title.length}';">
+            ✨ Score This Title
+          </button>
+          <button class="btn secondary" onclick="navigator.clipboard.writeText('${this.escapeHtml(title).replace(/'/g, "\\'")}'); this.textContent='Copied!'; setTimeout(() => this.textContent='📋 Copy Title', 1500);">
+            📋 Copy Title
+          </button>
+        </div>
+      </div>
+    `;
   }
 
   getTitleBadges(title) {
