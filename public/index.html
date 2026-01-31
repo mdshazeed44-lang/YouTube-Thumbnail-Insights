@@ -2190,6 +2190,82 @@
               </div>
             </div>
 
+            <!-- Score Improvement Roadmap -->
+            <div id="roadmap-section" class="roadmap-section hidden">
+              <div class="roadmap-header">
+                <div class="roadmap-title-row">
+                  <h4>🗺️ Score Improvement Roadmap</h4>
+                  <button id="roadmap-toggle" class="btn-icon roadmap-collapse" title="Collapse/Expand">▼</button>
+                </div>
+                <p class="section-desc">Step-by-step action plan to reach your target score</p>
+              </div>
+              
+              <div class="roadmap-content" id="roadmap-content">
+                <!-- Progress visualization -->
+                <div class="roadmap-progress">
+                  <div class="progress-bar-container">
+                    <div class="progress-labels">
+                      <span class="progress-start" id="roadmap-start-score">0</span>
+                      <span class="progress-target" id="roadmap-target-label">Target: 85</span>
+                      <span class="progress-end" id="roadmap-end-score">100</span>
+                    </div>
+                    <div class="roadmap-progress-bar">
+                      <div class="progress-current" id="roadmap-current-fill"></div>
+                      <div class="progress-potential" id="roadmap-potential-fill"></div>
+                      <div class="progress-target-marker" id="roadmap-target-marker"></div>
+                    </div>
+                  </div>
+                  <div class="roadmap-summary-stats">
+                    <div class="summary-stat">
+                      <span class="stat-value" id="roadmap-current">--</span>
+                      <span class="stat-label">Current</span>
+                    </div>
+                    <div class="summary-stat potential">
+                      <span class="stat-value" id="roadmap-potential">--</span>
+                      <span class="stat-label">Potential</span>
+                    </div>
+                    <div class="summary-stat gain">
+                      <span class="stat-value" id="roadmap-gain">+0</span>
+                      <span class="stat-label">Gain</span>
+                    </div>
+                    <div class="summary-stat steps">
+                      <span class="stat-value" id="roadmap-steps">0</span>
+                      <span class="stat-label">Steps</span>
+                    </div>
+                  </div>
+                </div>
+                
+                <!-- Roadmap steps list -->
+                <div class="roadmap-steps" id="roadmap-steps-list">
+                  <!-- Steps will be rendered here -->
+                </div>
+                
+                <!-- Quick wins highlight -->
+                <div class="roadmap-quickwins" id="roadmap-quickwins">
+                  <h5>⚡ Quick Wins (Highest Impact)</h5>
+                  <div class="quickwins-list" id="quickwins-list">
+                    <!-- Quick wins will be rendered here -->
+                  </div>
+                </div>
+                
+                <!-- Summary message -->
+                <div class="roadmap-summary-message" id="roadmap-message">
+                  <span class="message-icon">💡</span>
+                  <span class="message-text" id="roadmap-message-text">Complete all steps to maximize your title's performance.</span>
+                </div>
+              </div>
+              
+              <!-- At-target celebration (shown when score is already high) -->
+              <div class="roadmap-celebration hidden" id="roadmap-celebration">
+                <div class="celebration-icon">🎉</div>
+                <h5>Your title is already performing well!</h5>
+                <p id="celebration-message">You've met your target score.</p>
+                <div class="celebration-tips" id="celebration-tips">
+                  <!-- Tips for high-scoring titles -->
+                </div>
+              </div>
+            </div>
+
             <div class="meta-tags">
               <span class="meta-tag" id="meta-chars">0 chars</span>
               <span class="meta-tag" id="meta-words">0 words</span>

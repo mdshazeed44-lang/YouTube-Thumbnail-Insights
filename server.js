@@ -3216,6 +3216,312 @@ app.get('/api/score/presets', (req, res) => {
 });
 
 // ============================================
+// SCORE IMPROVEMENT ROADMAP
+// ============================================
+
+app.post('/api/score-roadmap', express.json(), (req, res) => {
+  try {
+    const { title, targetScore = 85 } = req.body;
+    
+    if (!title || typeof title !== 'string' || title.trim().length < 3) {
+      return res.status(400).json({ error: 'Valid title is required (min 3 characters)' });
+    }
+    
+    const cleanTitle = title.trim();
+    const currentResult = scoreTitle(cleanTitle);
+    const currentScore = currentResult.score;
+    
+    // If already at or above target, provide different feedback
+    if (currentScore >= targetScore) {
+      return res.json({
+        currentTitle: cleanTitle,
+        currentScore,
+        currentGrade: currentResult.grade,
+        atTarget: true,
+        message: `Great job! Your title already scores ${currentScore}/100, which meets or exceeds your target of ${targetScore}.`,
+        roadmap: [],
+        celebrationTips: [
+          'Consider A/B testing this against a variation',
+          'Save this title to your Swipe File for future reference',
+          'Use this title structure as a template for similar content'
+        ]
+      });
+    }
+    
+    const lowerTitle = cleanTitle.toLowerCase();
+    const roadmap = [];
+    let runningTitle = cleanTitle;
+    let runningScore = currentScore;
+    
+    // Analyze what's missing and build improvement steps
+    const improvements = [];
+    
+    // Check length
+    const len = cleanTitle.length;
+    if (len < 40) {
+      improvements.push({
+        priority: 1,
+        category: 'length',
+        icon: '📏',
+        issue: 'Title is too short',
+        action: 'Expand to 40-60 characters for optimal YouTube display',
+        estimatedGain: 10,
+        examples: [
+          `${cleanTitle} - Complete Guide`,
+          `${cleanTitle} (Step by Step)`,
+          `${cleanTitle}: What You Need to Know`
+        ]
+      });
+    } else if (len > 70) {
+      improvements.push({
+        priority: 1,
+        category: 'length',
+        icon: '✂️',
+        issue: 'Title may get truncated',
+        action: 'Shorten to under 60 characters',
+        estimatedGain: 5,
+        examples: [cleanTitle.substring(0, 55) + '...']
+      });
+    }
+    
+    // Check for numbers
+    const hasNumber = /\d/.test(cleanTitle);
+    if (!hasNumber) {
+      improvements.push({
+        priority: 2,
+        category: 'specificity',
+        icon: '🔢',
+        issue: 'No specific numbers',
+        action: 'Add a number for specificity and credibility',
+        estimatedGain: 10,
+        examples: [
+          `5 ${cleanTitle}`,
+          `${cleanTitle} in 7 Steps`,
+          `${cleanTitle} (10X Results)`
+        ]
+      });
+    }
+    
+    // Check for power words
+    const powerWords = ['ultimate', 'secret', 'amazing', 'incredible', 'shocking', 'revealed', 'proven', 
+      'best', 'worst', 'top', 'first', 'last', 'only', 'new', 'free', 'easy', 'simple', 
+      'fast', 'quick', 'complete', 'essential', 'powerful', 'insane', 'crazy', 'epic'];
+    const hasPowerWord = powerWords.some(w => lowerTitle.includes(w));
+    if (!hasPowerWord) {
+      improvements.push({
+        priority: 2,
+        category: 'hooks',
+        icon: '⚡',
+        issue: 'Missing power words',
+        action: 'Add a high-impact word that triggers emotion',
+        estimatedGain: 10,
+        examples: [
+          `The ULTIMATE ${cleanTitle}`,
+          `${cleanTitle} (REVEALED)`,
+          `INSANE ${cleanTitle}`
+        ]
+      });
+    }
+    
+    // Check for curiosity hooks
+    const curiosityPatterns = [/why\s/i, /how\s/i, /what\s/i, /secret/i, /truth/i, /reveal/i, /hidden/i];
+    const hasCuriosity = curiosityPatterns.some(p => p.test(cleanTitle));
+    if (!hasCuriosity) {
+      improvements.push({
+        priority: 3,
+        category: 'hooks',
+        icon: '🎣',
+        issue: 'No curiosity hook',
+        action: 'Add a pattern that creates intrigue',
+        estimatedGain: 10,
+        examples: [
+          `Why ${cleanTitle} Works`,
+          `How To ${cleanTitle}`,
+          `What ${cleanTitle} Really Means`,
+          `The Truth About ${cleanTitle}`
+        ]
+      });
+    }
+    
+    // Check for question format
+    const hasQuestion = cleanTitle.includes('?');
+    if (!hasQuestion && !hasCuriosity) {
+      improvements.push({
+        priority: 4,
+        category: 'hooks',
+        icon: '❓',
+        issue: 'Not a question',
+        action: 'Questions increase click-through by creating open loops',
+        estimatedGain: 8,
+        examples: [
+          `${cleanTitle}?`,
+          `Is ${cleanTitle} Worth It?`,
+          `Does ${cleanTitle} Actually Work?`
+        ]
+      });
+    }
+    
+    // Check for emoji
+    const hasEmoji = /[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/u.test(cleanTitle);
+    if (!hasEmoji) {
+      improvements.push({
+        priority: 5,
+        category: 'visual',
+        icon: '😀',
+        issue: 'No emoji',
+        action: 'Add 1-2 relevant emojis for visual pop',
+        estimatedGain: 5,
+        examples: [
+          `${cleanTitle} 🔥`,
+          `🚀 ${cleanTitle}`,
+          `${cleanTitle} ✨`
+        ]
+      });
+    }
+    
+    // Check for brackets
+    const hasBrackets = /[\[\(].*[\]\)]/.test(cleanTitle);
+    if (!hasBrackets && len < 55) {
+      improvements.push({
+        priority: 5,
+        category: 'structure',
+        icon: '📎',
+        issue: 'No bracketed context',
+        action: 'Add brackets for extra context or credibility',
+        estimatedGain: 5,
+        examples: [
+          `${cleanTitle} [Full Guide]`,
+          `${cleanTitle} (2026)`,
+          `${cleanTitle} [Watch This]`
+        ]
+      });
+    }
+    
+    // Check for year reference
+    const hasYear = /20\d{2}/.test(cleanTitle);
+    if (!hasYear && !hasBrackets) {
+      improvements.push({
+        priority: 6,
+        category: 'timing',
+        icon: '📅',
+        issue: 'No year reference',
+        action: 'Adding current year signals fresh content',
+        estimatedGain: 3,
+        examples: [
+          `${cleanTitle} (2026)`,
+          `${cleanTitle} | 2026 Edition`,
+          `${cleanTitle} - Updated 2026`
+        ]
+      });
+    }
+    
+    // Check for colon/structure
+    const hasColon = cleanTitle.includes(':') || cleanTitle.includes('|');
+    if (!hasColon && len > 25 && len < 50) {
+      improvements.push({
+        priority: 6,
+        category: 'structure',
+        icon: '📝',
+        issue: 'No clear structure',
+        action: 'Add colon or pipe for topic:detail format',
+        estimatedGain: 3,
+        examples: [
+          cleanTitle.replace(/(\s+)(\w+)$/, ': $2'),
+          `${cleanTitle}: Complete Breakdown`
+        ]
+      });
+    }
+    
+    // Sort by priority and estimated gain
+    improvements.sort((a, b) => {
+      if (a.priority !== b.priority) return a.priority - b.priority;
+      return b.estimatedGain - a.estimatedGain;
+    });
+    
+    // Build the roadmap with running totals
+    let accumulatedGain = 0;
+    let stepNumber = 1;
+    
+    for (const imp of improvements) {
+      // Test an actual improvement
+      const testTitle = imp.examples[0];
+      const testResult = scoreTitle(testTitle);
+      const actualGain = testResult.score - runningScore;
+      
+      if (actualGain > 0) {
+        accumulatedGain += actualGain;
+        const projectedScore = Math.min(100, currentScore + accumulatedGain);
+        
+        roadmap.push({
+          step: stepNumber++,
+          category: imp.category,
+          icon: imp.icon,
+          issue: imp.issue,
+          action: imp.action,
+          actualGain,
+          runningTotal: projectedScore,
+          examples: imp.examples,
+          applied: testTitle
+        });
+        
+        runningTitle = testTitle;
+        runningScore = testResult.score;
+        
+        // Stop if we've reached the target
+        if (projectedScore >= targetScore) {
+          break;
+        }
+      }
+    }
+    
+    // Calculate final potential
+    const finalPotentialScore = Math.min(100, currentScore + accumulatedGain);
+    const gapToTarget = targetScore - currentScore;
+    const gapClosed = accumulatedGain;
+    const progressPercent = Math.min(100, Math.round((gapClosed / gapToTarget) * 100));
+    
+    // Generate summary message
+    let summaryMessage = '';
+    if (finalPotentialScore >= targetScore) {
+      summaryMessage = `Following this ${roadmap.length}-step roadmap can boost your score from ${currentScore} to ${finalPotentialScore}, exceeding your target of ${targetScore}!`;
+    } else {
+      summaryMessage = `This roadmap can improve your score from ${currentScore} to ${finalPotentialScore}. You may need more significant rewrites to reach ${targetScore}.`;
+    }
+    
+    // Quick wins (top 3 with highest gain)
+    const quickWins = [...roadmap].sort((a, b) => b.actualGain - a.actualGain).slice(0, 3);
+    
+    res.json({
+      currentTitle: cleanTitle,
+      currentScore,
+      currentGrade: currentResult.grade,
+      targetScore,
+      atTarget: false,
+      roadmap,
+      quickWins,
+      summary: {
+        message: summaryMessage,
+        stepsRequired: roadmap.length,
+        totalPotentialGain: accumulatedGain,
+        finalPotentialScore,
+        progressToTarget: progressPercent,
+        gapRemaining: Math.max(0, targetScore - finalPotentialScore)
+      },
+      visualization: {
+        startScore: currentScore,
+        endScore: finalPotentialScore,
+        targetScore,
+        steps: roadmap.map(r => ({ step: r.step, score: r.runningTotal }))
+      }
+    });
+    
+  } catch (error) {
+    console.error('Score roadmap error:', error);
+    res.status(500).json({ error: 'Failed to generate improvement roadmap' });
+  }
+});
+
+// ============================================
 // TITLE ORIGINALITY ANALYZER
 // ============================================
 

@@ -2972,6 +2972,9 @@ ${tips}
     this.setupDejaVuBanner();
     this.setupTitleStarterPanel();
     
+    // Setup roadmap toggle
+    this.initRoadmapToggle();
+    
     // Enter to score
     titleInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && !e.shiftKey) {
@@ -6238,6 +6241,13 @@ ${tips}
       // Fetch and display Test Audience (persona-based feedback)
       this.fetchTestAudience(title);
       
+      // Fetch and display Score Improvement Roadmap (only if score is below threshold)
+      if (data.score < 85) {
+        this.fetchScoreRoadmap(title, data.score);
+      } else {
+        document.getElementById('roadmap-section')?.classList.add('hidden');
+      }
+      
       // Show Market Scout section (user can click to scout)
       const marketScoutSection = document.getElementById('market-scout-section');
       if (marketScoutSection) marketScoutSection.classList.remove('hidden');
@@ -7111,6 +7121,200 @@ ${tips}
       item.classList.remove('applying');
       this.toast('Title updated! Re-scored.', 'success');
     }, 300);
+  }
+
+  // Score Improvement Roadmap
+  async fetchScoreRoadmap(title, currentScore) {
+    const section = document.getElementById('roadmap-section');
+    if (!section || !title) return;
+    
+    try {
+      // Calculate target score (at least 85 or 15 points above current)
+      const targetScore = Math.max(85, currentScore + 15);
+      
+      const res = await fetch('/api/score-roadmap', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, targetScore })
+      });
+      
+      const data = await res.json();
+      
+      if (data.error) {
+        section.classList.add('hidden');
+        return;
+      }
+      
+      // Check if already at target
+      if (data.atTarget) {
+        this.renderRoadmapCelebration(data);
+        section.classList.remove('hidden');
+        return;
+      }
+      
+      // Render the roadmap
+      this.renderScoreRoadmap(data);
+      section.classList.remove('hidden');
+      
+    } catch (e) {
+      console.error('Roadmap fetch failed:', e);
+      section.classList.add('hidden');
+    }
+  }
+  
+  renderScoreRoadmap(data) {
+    const content = document.getElementById('roadmap-content');
+    const celebration = document.getElementById('roadmap-celebration');
+    const stepsList = document.getElementById('roadmap-steps-list');
+    const quickwinsList = document.getElementById('quickwins-list');
+    
+    // Show content, hide celebration
+    content.classList.remove('hidden');
+    celebration.classList.add('hidden');
+    
+    // Update progress bar
+    const currentFill = document.getElementById('roadmap-current-fill');
+    const potentialFill = document.getElementById('roadmap-potential-fill');
+    const targetMarker = document.getElementById('roadmap-target-marker');
+    
+    const current = data.currentScore;
+    const potential = data.summary.finalPotentialScore;
+    const target = data.targetScore;
+    
+    currentFill.style.width = `${current}%`;
+    potentialFill.style.left = `${current}%`;
+    potentialFill.style.width = `${potential - current}%`;
+    targetMarker.style.left = `${target}%`;
+    
+    // Update stats
+    document.getElementById('roadmap-start-score').textContent = current;
+    document.getElementById('roadmap-target-label').textContent = `Target: ${target}`;
+    document.getElementById('roadmap-current').textContent = current;
+    document.getElementById('roadmap-potential').textContent = potential;
+    document.getElementById('roadmap-gain').textContent = `+${data.summary.totalPotentialGain}`;
+    document.getElementById('roadmap-steps').textContent = data.summary.stepsRequired;
+    
+    // Render steps
+    stepsList.innerHTML = data.roadmap.map(step => `
+      <div class="roadmap-step" data-step="${step.step}">
+        <div class="step-number">${step.step}</div>
+        <div class="step-content">
+          <div class="step-header">
+            <span class="step-icon">${step.icon}</span>
+            <span class="step-issue">${step.issue}</span>
+            <span class="step-category">${step.category}</span>
+          </div>
+          <div class="step-action">${step.action}</div>
+          <div class="step-examples">
+            ${step.examples.slice(0, 3).map(ex => `
+              <span class="step-example" data-title="${this.escapeHtml(ex)}">${this.truncate(ex, 40)}</span>
+            `).join('')}
+          </div>
+        </div>
+        <div class="step-metrics">
+          <span class="step-gain">+${step.actualGain}</span>
+          <span class="step-running-total">→ <strong>${step.runningTotal}</strong></span>
+        </div>
+      </div>
+    `).join('');
+    
+    // Add click handlers to examples
+    stepsList.querySelectorAll('.step-example').forEach(ex => {
+      ex.addEventListener('click', () => this.applyRoadmapExample(ex.dataset.title));
+    });
+    
+    // Render quick wins
+    const quickwins = data.quickWins || [];
+    if (quickwins.length > 0) {
+      document.getElementById('roadmap-quickwins').classList.remove('hidden');
+      quickwinsList.innerHTML = quickwins.map(qw => `
+        <div class="quickwin-item" data-title="${this.escapeHtml(qw.examples[0])}">
+          <span class="quickwin-icon">${qw.icon}</span>
+          <span class="quickwin-text">${qw.issue}</span>
+          <span class="quickwin-gain">+${qw.actualGain}</span>
+        </div>
+      `).join('');
+      
+      // Add click handlers
+      quickwinsList.querySelectorAll('.quickwin-item').forEach(item => {
+        item.addEventListener('click', () => this.applyRoadmapExample(item.dataset.title));
+      });
+    } else {
+      document.getElementById('roadmap-quickwins').classList.add('hidden');
+    }
+    
+    // Update summary message
+    document.getElementById('roadmap-message-text').textContent = data.summary.message;
+  }
+  
+  renderRoadmapCelebration(data) {
+    const content = document.getElementById('roadmap-content');
+    const celebration = document.getElementById('roadmap-celebration');
+    
+    // Hide content, show celebration
+    content.classList.add('hidden');
+    celebration.classList.remove('hidden');
+    
+    document.getElementById('celebration-message').textContent = data.message;
+    
+    const tipsContainer = document.getElementById('celebration-tips');
+    if (data.celebrationTips && data.celebrationTips.length > 0) {
+      tipsContainer.innerHTML = data.celebrationTips.map(tip => `
+        <div class="celebration-tip">${tip}</div>
+      `).join('');
+    }
+  }
+  
+  async applyRoadmapExample(newTitle) {
+    if (!newTitle) return;
+    
+    // Update input field
+    const input = document.getElementById('title-input');
+    input.value = newTitle;
+    
+    // Update char count
+    document.getElementById('char-count').textContent = newTitle.length;
+    
+    // Re-score the title
+    await this.scoreTitle();
+    this.toast('Title updated from roadmap! Re-scored.', 'success');
+    
+    // Track achievement
+    this.trackAchievement('roadmapUsed');
+  }
+  
+  initRoadmapToggle() {
+    const toggleBtn = document.getElementById('roadmap-toggle');
+    const content = document.getElementById('roadmap-content');
+    
+    if (toggleBtn && content) {
+      toggleBtn.addEventListener('click', () => {
+        toggleBtn.classList.toggle('collapsed');
+        content.classList.toggle('collapsed');
+      });
+    }
+    
+    // Add to command palette
+    if (this.commands) {
+      this.commands.push(
+        {
+          id: 'roadmap-view',
+          name: 'Score Improvement Roadmap',
+          desc: 'View step-by-step plan to improve title score',
+          icon: '🗺️',
+          category: 'Quick Tools',
+          action: () => {
+            this.switchTab('scorer');
+            const section = document.getElementById('roadmap-section');
+            if (section && !section.classList.contains('hidden')) {
+              section.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            } else {
+              this.toast('Score a title first to see the improvement roadmap', 'info');
+            }
+          }
+        }
+      );
+    }
   }
 
   // Originality Analysis

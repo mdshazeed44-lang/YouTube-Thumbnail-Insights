@@ -1382,3 +1382,27 @@ Priority: MEDIUM — **DONE** — Helps creators plan their content pipeline by 
 - ✅ Mobile responsive design (stacked buttons, smaller preview text)
 - ✅ Dark mode support
 Priority: MEDIUM — **DONE** — Streamlines the final step of YouTube upload workflow. Instead of copying title, description, tags, and hashtags separately, get everything in one click. Perfect for content calendars, team handoffs, or having metadata ready during upload.
+
+## ✅ Scorer: Score Improvement Roadmap 🗺️ (COMPLETED 2026-01-31)
+**Feature:** Step-by-step action plan showing exactly how to improve a title's score
+
+- ✅ New collapsible panel in Scorer tab (appears after scoring titles below 85)
+- ✅ Visual progress bar showing: current score → potential score → target marker (🎯)
+- ✅ Summary stats: current score, potential score, total gain, steps required
+- ✅ Prioritized roadmap steps with numbered steps
+- ✅ Each step shows: icon, issue identified, category badge, action to take
+- ✅ Multiple example fixes per step (click to instantly apply)
+- ✅ Actual point gains calculated and displayed per step (+10 → 65)
+- ✅ Running totals show score progression through the roadmap
+- ✅ Quick Wins section highlights highest-impact improvements
+- ✅ Summary message with context about reaching target score
+- ✅ Celebration state for high-scoring titles (85+) with tips
+- ✅ Improvements detected: length, numbers, power words, curiosity hooks, questions, emoji, brackets, year reference, colon structure
+- ✅ API endpoint POST /api/score-roadmap with example generation
+- ✅ Collapsible toggle with state persistence
+- ✅ Command Palette integration (⌘K → "Score Improvement Roadmap")
+- ✅ Achievement tracking integration
+- ✅ Purple gradient theme matching app
+- ✅ Mobile responsive design
+- ✅ Dark mode support
+Priority: MEDIUM — **DONE** — Provides clear, actionable guidance for improving titles — instead of just seeing a score and vague suggestions, users get a concrete step-by-step plan with one-click implementation.
