@@ -8563,6 +8563,247 @@ app.get('/api/video/:videoId', async (req, res) => {
   }
 });
 
+// ============================================
+// BEAT THIS TITLE - COMPETITOR ANALYSIS
+// ============================================
+app.post('/api/beat-title', express.json(), (req, res) => {
+  const { title, niche } = req.body;
+  
+  if (!title || typeof title !== 'string' || title.trim().length === 0) {
+    return res.status(400).json({ error: 'Title is required' });
+  }
+  
+  try {
+    // Score the original competitor title
+    const originalScore = scoreTitle(title, niche);
+    
+    // Analyze weaknesses
+    const weaknesses = analyzeWeaknesses(title, originalScore);
+    
+    // Generate beating variations
+    const variations = generateBeatingVariations(title, originalScore, weaknesses, niche);
+    
+    res.json({
+      original: {
+        title: title.trim(),
+        score: originalScore.score
+      },
+      weaknesses,
+      variations
+    });
+  } catch (error) {
+    console.error('Beat title error:', error);
+    res.status(500).json({ error: 'Failed to analyze competitor title' });
+  }
+});
+
+// Analyze weaknesses in a competitor title
+function analyzeWeaknesses(title, scoreResult) {
+  const weaknesses = [];
+  const lowerTitle = title.toLowerCase();
+  
+  // Length issues
+  if (title.length < 35) {
+    weaknesses.push('Too short — misses opportunity for specificity and hooks');
+  } else if (title.length > 70) {
+    weaknesses.push('Too long — will be truncated on mobile and notifications');
+  }
+  
+  // Missing hooks
+  const hasNumber = /\d/.test(title);
+  const hasQuestion = /\?/.test(title);
+  const hasEmoji = /[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/u.test(title);
+  const hasPowerWord = /secret|truth|revealed|shocking|amazing|ultimate|essential|never|always|must|proven|guaranteed|instant|simple|easy|fast|best|worst|first|last|only|free|new/i.test(title);
+  const hasCuriosityGap = /why|how|what|discover|learn|find out|the reason|here's|this is/i.test(lowerTitle);
+  const hasBrackets = /[\[\(].*[\]\)]/.test(title);
+  
+  if (!hasNumber) {
+    weaknesses.push('No specific numbers — add data points (7 ways, 3 mistakes, 24 hours)');
+  }
+  if (!hasQuestion && !hasCuriosityGap) {
+    weaknesses.push('No curiosity trigger — add a question or mystery element');
+  }
+  if (!hasEmoji && title.length < 50) {
+    weaknesses.push('No emoji — visual hooks grab attention in crowded feeds');
+  }
+  if (!hasPowerWord) {
+    weaknesses.push('Missing power words — add emotional triggers (amazing, shocking, essential)');
+  }
+  if (!hasBrackets) {
+    weaknesses.push('No brackets/parentheses — these boost CTR by adding context [PROVEN]');
+  }
+  
+  // Structure issues
+  const words = title.split(/\s+/);
+  const firstWord = words[0]?.toLowerCase() || '';
+  const weakOpeners = ['the', 'a', 'an', 'my', 'our', 'this', 'that', 'i', 'we'];
+  if (weakOpeners.includes(firstWord)) {
+    weaknesses.push(`Weak opener "${words[0]}" — start with action verb or hook word`);
+  }
+  
+  // All caps abuse or no emphasis
+  const capsWords = title.split(/\s+/).filter(w => w === w.toUpperCase() && w.length > 2 && /[A-Z]/.test(w));
+  if (capsWords.length === 0 && title.length > 40) {
+    weaknesses.push('No emphasis — strategic CAPS on 1-2 key words adds punch');
+  } else if (capsWords.length > 3) {
+    weaknesses.push('Too much CAPS — looks spammy, limit to 1-2 key words');
+  }
+  
+  // Vague/generic language
+  const vagueWords = ['stuff', 'things', 'something', 'everything', 'various', 'different', 'many', 'some', 'certain'];
+  const hasVague = vagueWords.some(w => lowerTitle.includes(w));
+  if (hasVague) {
+    weaknesses.push('Vague language detected — be specific about what viewers will get');
+  }
+  
+  // Limit to top 5 most impactful
+  return weaknesses.slice(0, 5);
+}
+
+// Generate variations designed to beat the competitor
+function generateBeatingVariations(originalTitle, originalScore, weaknesses, niche) {
+  const variations = [];
+  const words = originalTitle.split(/\s+/);
+  const lowerTitle = originalTitle.toLowerCase();
+  
+  // Extract topic/subject from title
+  const stopWords = ['the', 'a', 'an', 'and', 'or', 'but', 'in', 'on', 'at', 'to', 'for', 'of', 'with', 'by', 'is', 'are', 'was', 'were', 'be', 'been', 'being', 'have', 'has', 'had', 'do', 'does', 'did', 'will', 'would', 'could', 'should', 'may', 'might', 'can', 'this', 'that', 'these', 'those', 'my', 'your', 'his', 'her', 'its', 'our', 'their', 'i', 'you', 'he', 'she', 'it', 'we', 'they'];
+  const keyWords = words.filter(w => !stopWords.includes(w.toLowerCase()) && w.length > 2);
+  const topic = keyWords.slice(0, 4).join(' ');
+  
+  // Power word banks for different improvements
+  const powerStarts = ['STOP', 'WARNING:', 'NEVER', "DON'T", 'Why', 'How', 'The REAL', 'SHOCKING:', 'Finally:', 'SECRET:'];
+  const powerAdds = ['(MUST WATCH)', '[PROVEN]', '(Real Results)', '[2024 UPDATE]', '(Changed My Life)', '[HONEST REVIEW]', '(No BS)', '[EXPOSED]'];
+  const emotionalTriggers = ['actually works', 'nobody tells you', 'changed everything', 'the truth about', 'that actually works', 'you need to know', 'before it\'s too late'];
+  
+  // Strategy 1: Add number + power word
+  if (!/\d/.test(originalTitle)) {
+    const num = Math.floor(Math.random() * 5) + 5; // 5-9
+    const variation = `${num} ${topic} Tips That ${emotionalTriggers[Math.floor(Math.random() * emotionalTriggers.length)]}`;
+    const score = scoreTitle(variation, niche);
+    if (score.score > originalScore.score) {
+      variations.push({
+        title: variation,
+        score: score.score,
+        improvement: '+' + (score.score - originalScore.score) + ' pts',
+        reason: 'Added specific number + emotional hook'
+      });
+    }
+  }
+  
+  // Strategy 2: Question format with curiosity
+  if (!/\?/.test(originalTitle)) {
+    const questionStarts = ['Why Does', 'What Makes', 'How Can', 'Is This Why', 'Did You Know'];
+    const qStart = questionStarts[Math.floor(Math.random() * questionStarts.length)];
+    const variation = `${qStart} ${topic} ${emotionalTriggers[1]}?`;
+    const score = scoreTitle(variation, niche);
+    if (score.score > originalScore.score) {
+      variations.push({
+        title: variation,
+        score: score.score,
+        improvement: '+' + (score.score - originalScore.score) + ' pts',
+        reason: 'Question format creates curiosity gap'
+      });
+    }
+  }
+  
+  // Strategy 3: Add brackets for context
+  if (!/[\[\(]/.test(originalTitle)) {
+    const bracket = powerAdds[Math.floor(Math.random() * powerAdds.length)];
+    let variation = originalTitle.trim();
+    if (variation.length + bracket.length <= 80) {
+      variation = variation + ' ' + bracket;
+      const score = scoreTitle(variation, niche);
+      if (score.score > originalScore.score) {
+        variations.push({
+          title: variation,
+          score: score.score,
+          improvement: '+' + (score.score - originalScore.score) + ' pts',
+          reason: 'Brackets add credibility and context'
+        });
+      }
+    }
+  }
+  
+  // Strategy 4: Power opener
+  const firstWord = words[0]?.toLowerCase() || '';
+  const weakOpeners = ['the', 'a', 'an', 'my', 'our', 'this', 'that', 'i', 'we'];
+  if (weakOpeners.includes(firstWord)) {
+    const powerStart = powerStarts[Math.floor(Math.random() * powerStarts.length)];
+    const rest = words.slice(1).join(' ');
+    const variation = `${powerStart} ${rest}`;
+    const score = scoreTitle(variation, niche);
+    if (score.score > originalScore.score) {
+      variations.push({
+        title: variation,
+        score: score.score,
+        improvement: '+' + (score.score - originalScore.score) + ' pts',
+        reason: 'Stronger opener grabs immediate attention'
+      });
+    }
+  }
+  
+  // Strategy 5: How-to transformation
+  if (!/how to/i.test(originalTitle)) {
+    const variation = `How to ${topic} (Step-by-Step Guide)`;
+    const score = scoreTitle(variation, niche);
+    if (score.score > originalScore.score) {
+      variations.push({
+        title: variation,
+        score: score.score,
+        improvement: '+' + (score.score - originalScore.score) + ' pts',
+        reason: 'How-to format is highly searchable'
+      });
+    }
+  }
+  
+  // Strategy 6: Add emoji (if none)
+  if (!/[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/u.test(originalTitle)) {
+    const emojis = ['🔥', '⚡', '💡', '🚀', '✨', '🎯', '💪', '🏆'];
+    const emoji = emojis[Math.floor(Math.random() * emojis.length)];
+    const variation = `${emoji} ${originalTitle}`;
+    const score = scoreTitle(variation, niche);
+    if (score.score > originalScore.score) {
+      variations.push({
+        title: variation,
+        score: score.score,
+        improvement: '+' + (score.score - originalScore.score) + ' pts',
+        reason: 'Emoji adds visual hook in feed'
+      });
+    }
+  }
+  
+  // Strategy 7: Controversy/Warning angle
+  const variation7 = `Why ${topic} is a HUGE Mistake (and What to Do Instead)`;
+  const score7 = scoreTitle(variation7, niche);
+  if (score7.score > originalScore.score) {
+    variations.push({
+      title: variation7,
+      score: score7.score,
+      improvement: '+' + (score7.score - originalScore.score) + ' pts',
+      reason: 'Controversy angle drives clicks'
+    });
+  }
+  
+  // Strategy 8: "I Tried X" personal angle
+  if (!/\bi\b/i.test(originalTitle)) {
+    const variation = `I Tried ${topic} for 30 Days — Here's What Happened`;
+    const score = scoreTitle(variation, niche);
+    if (score.score > originalScore.score) {
+      variations.push({
+        title: variation,
+        score: score.score,
+        improvement: '+' + (score.score - originalScore.score) + ' pts',
+        reason: 'Personal experiment format is engaging'
+      });
+    }
+  }
+  
+  // Sort by score (highest first) and take top 5
+  variations.sort((a, b) => b.score - a.score);
+  return variations.slice(0, 5);
+}
+
 // API endpoint: Fetch transcript
 app.get('/api/transcript/:videoId', async (req, res) => {
   const { videoId } = req.params;

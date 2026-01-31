@@ -10,6 +10,20 @@
 - Browser extension (future - significant effort)
 - Email digest of trending titles (future - needs email service)
 
+## ✅ Beat This Title - Competitor Intelligence (COMPLETED 2026-01-31)
+- ✅ Analyze any competitor's YouTube video via URL
+- ✅ Identify competitor title weaknesses (missing numbers, no curiosity gap, weak opener, etc.)
+- ✅ Generate 5 higher-scoring title alternatives designed to outperform
+- ✅ Each variation shows score improvement delta (+12 pts)
+- ✅ Uses proven patterns: How-to, Question, Controversy, Personal experiment, etc.
+- ✅ One-click to use variation in scorer
+- ✅ One-click copy to clipboard
+- ✅ One-click save to Swipe File
+- ✅ Integrated into existing Video Lookup panel (⚔️ Beat This Title button)
+- ✅ Backend API generates context-aware variations
+- ✅ Command Palette integration (⌘K → "Beat a Competitor Title")
+- Priority: HIGH — **DONE**
+
 ## ✅ Floating Quick Score Widget (COMPLETED 2026-01-31)
 - ✅ Floating button (⚡) in bottom-right corner, accessible from any tab
 - ✅ Click to expand mini-scorer overlay

@@ -374,6 +374,7 @@ class TitleAnalyzer {
       // Actions - Scorer
       { id: 'action-score', name: 'Score a Title', desc: 'Analyze and score your title idea', icon: '💯', category: 'Actions', action: () => { this.switchTab('scorer'); document.getElementById('title-input')?.focus(); } },
       { id: 'action-video-lookup', name: 'Analyze from YouTube URL', desc: 'Fetch and analyze any video\'s title', icon: '🔗', category: 'Actions', action: () => { this.switchTab('scorer'); this.openVideoLookup(); } },
+      { id: 'action-beat-title', name: 'Beat a Competitor Title', desc: 'Generate titles to outperform competitors', icon: '⚔️', category: 'Actions', action: () => { this.switchTab('scorer'); this.openVideoLookup(); this.toast('Paste competitor URL, fetch, then click "Beat This Title"', 'info'); } },
       { id: 'action-compare', name: 'Compare Two Titles', desc: 'A/B test two title variations', icon: '⚖️', category: 'Actions', action: () => { this.switchTab('scorer'); this.showCompareMode?.(); } },
       { id: 'action-brainstorm', name: 'Brainstorm Titles', desc: 'Generate title ideas for a topic', icon: '💡', category: 'Actions', action: () => { this.switchTab('scorer'); this.scrollToSection('brainstormer-section'); } },
       { id: 'action-templates', name: 'Browse Templates', desc: 'View proven title templates', icon: '📝', category: 'Actions', action: () => { this.switchTab('scorer'); this.scrollToSection('templates-section'); } },
@@ -10869,6 +10870,11 @@ Scored with YouTube Title Analyzer`;
     document.getElementById('copy-lookup-title')?.addEventListener('click', () => {
       this.copyLookupTitle();
     });
+    
+    // Beat This Title button
+    document.getElementById('beat-title-btn')?.addEventListener('click', () => {
+      this.beatThisTitle();
+    });
   }
   
   extractVideoId(url) {
@@ -11095,6 +11101,238 @@ Scored with YouTube Title Analyzer`;
     }).catch(() => {
       this.toast('Copy failed', 'error');
     });
+  }
+  
+  // ============================================
+  // BEAT THIS TITLE - COMPETITOR ANALYSIS
+  // ============================================
+  
+  async beatThisTitle() {
+    if (!this.lookupVideoData) {
+      this.toast('Fetch a video first', 'error');
+      return;
+    }
+    
+    const title = this.lookupVideoData.title;
+    const resultsDiv = document.getElementById('beat-title-results');
+    const beatBtn = document.getElementById('beat-title-btn');
+    
+    // Get selected niche
+    const niche = document.getElementById('target-niche')?.value || null;
+    
+    // Show loading
+    beatBtn.disabled = true;
+    beatBtn.textContent = '⏳ Analyzing...';
+    resultsDiv.classList.remove('hidden');
+    resultsDiv.classList.add('loading');
+    resultsDiv.innerHTML = '';
+    
+    try {
+      const res = await fetch('/api/beat-title', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, niche })
+      });
+      
+      const data = await res.json();
+      
+      if (data.error) {
+        this.toast(data.error, 'error');
+        resultsDiv.classList.add('hidden');
+        return;
+      }
+      
+      // Display results
+      this.displayBeatTitleResults(data);
+      
+    } catch (error) {
+      console.error('Beat title error:', error);
+      this.toast('Failed to analyze competitor', 'error');
+      resultsDiv.classList.add('hidden');
+    } finally {
+      beatBtn.disabled = false;
+      beatBtn.textContent = '⚔️ Beat This Title';
+      resultsDiv.classList.remove('loading');
+    }
+  }
+  
+  displayBeatTitleResults(data) {
+    const resultsDiv = document.getElementById('beat-title-results');
+    const { original, weaknesses, variations } = data;
+    
+    let html = `
+      <div class="beat-title-header">
+        <h4>⚔️ Competitor Beater Titles</h4>
+        <span class="beat-score-badge" id="beat-original-score">Original: ${original.score}/100</span>
+      </div>
+    `;
+    
+    // Weaknesses section
+    if (weaknesses && weaknesses.length > 0) {
+      html += `
+        <div class="beat-analysis">
+          <div class="beat-weaknesses">
+            <h5>🎯 Competitor Weaknesses to Exploit</h5>
+            <ul id="beat-weaknesses-list">
+              ${weaknesses.map(w => `<li>${w}</li>`).join('')}
+            </ul>
+          </div>
+        </div>
+      `;
+    }
+    
+    // Variations section
+    if (variations && variations.length > 0) {
+      html += `
+        <div class="beat-variations">
+          <h5>✨ Higher-Scoring Alternatives (${variations.length})</h5>
+          <div id="beat-variations-list" class="beat-variations-list">
+            ${variations.map((v, i) => this.renderBeatVariation(v, i)).join('')}
+          </div>
+        </div>
+      `;
+    } else {
+      html += `
+        <div class="beat-variations">
+          <h5>✨ Alternatives</h5>
+          <p style="color: var(--text-muted); font-size: 0.9rem; padding: 1rem;">
+            This title is already well-optimized! Try manual improvements using the suggestions above.
+          </p>
+        </div>
+      `;
+    }
+    
+    // Tip
+    html += `
+      <div class="beat-tip">
+        <span class="tip-icon">💡</span>
+        <span>Click any title to use it in the scorer, or customize it to match your content.</span>
+      </div>
+    `;
+    
+    resultsDiv.innerHTML = html;
+    
+    // Add event listeners
+    this.setupBeatVariationListeners();
+  }
+  
+  renderBeatVariation(variation, index) {
+    const scoreClass = variation.score >= 85 ? 'excellent' : (variation.score >= 70 ? 'good' : '');
+    
+    return `
+      <div class="beat-variation-card" data-title="${this.escapeHtml(variation.title)}">
+        <div class="beat-variation-score ${scoreClass}">
+          <span class="score-num">${variation.score}</span>
+          <span class="score-diff">${variation.improvement}</span>
+        </div>
+        <div class="beat-variation-content">
+          <div class="beat-variation-title">${this.escapeHtml(variation.title)}</div>
+          <div class="beat-variation-reason">${variation.reason}</div>
+        </div>
+        <div class="beat-variation-actions">
+          <button class="beat-use-btn" title="Use this title">✨</button>
+          <button class="beat-copy-btn" title="Copy to clipboard">📋</button>
+          <button class="beat-save-btn" title="Save to Swipe File">💾</button>
+        </div>
+      </div>
+    `;
+  }
+  
+  setupBeatVariationListeners() {
+    // Click on card to use title
+    document.querySelectorAll('.beat-variation-card').forEach(card => {
+      card.addEventListener('click', (e) => {
+        // Don't trigger if clicking a button
+        if (e.target.tagName === 'BUTTON') return;
+        
+        const title = card.dataset.title;
+        this.useBeatTitle(title);
+      });
+    });
+    
+    // Use button
+    document.querySelectorAll('.beat-use-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const card = btn.closest('.beat-variation-card');
+        const title = card.dataset.title;
+        this.useBeatTitle(title);
+      });
+    });
+    
+    // Copy button
+    document.querySelectorAll('.beat-copy-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const card = btn.closest('.beat-variation-card');
+        const title = card.dataset.title;
+        navigator.clipboard.writeText(title).then(() => {
+          this.toast('Title copied!', 'success');
+        });
+      });
+    });
+    
+    // Save button
+    document.querySelectorAll('.beat-save-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const card = btn.closest('.beat-variation-card');
+        const title = card.dataset.title;
+        this.saveBeatTitle(title);
+      });
+    });
+  }
+  
+  useBeatTitle(title) {
+    // Set the title in the scorer input
+    const titleInput = document.getElementById('title-input');
+    if (titleInput) {
+      titleInput.value = title;
+      titleInput.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    
+    // Close the beat results panel (optional - user might want to see it still)
+    // document.getElementById('beat-title-results')?.classList.add('hidden');
+    
+    this.toast('Title loaded! Click "Score Title" to analyze', 'success');
+    
+    // Scroll to scorer input
+    titleInput?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+  
+  saveBeatTitle(title) {
+    const swipeFile = JSON.parse(localStorage.getItem('yta_swipe_file') || '{"titles":[],"folders":[]}');
+    
+    // Check if already saved
+    const exists = swipeFile.titles?.some(t => 
+      (typeof t === 'string' ? t : t.title) === title
+    );
+    
+    if (exists) {
+      this.toast('Already in Swipe File', 'info');
+      return;
+    }
+    
+    // Add with metadata
+    const titleObj = {
+      title: title,
+      source: 'Beat Title Generator',
+      savedAt: new Date().toISOString()
+    };
+    
+    swipeFile.titles = swipeFile.titles || [];
+    swipeFile.titles.push(titleObj);
+    localStorage.setItem('yta_swipe_file', JSON.stringify(swipeFile));
+    
+    this.toast('Saved to Swipe File!', 'success');
+    this.updateStatusBar();
+  }
+  
+  escapeHtml(str) {
+    if (!str) return '';
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
   }
   
   openVideoLookup() {
