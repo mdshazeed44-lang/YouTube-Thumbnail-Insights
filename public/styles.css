@@ -25231,6 +25231,52 @@ select:focus {
 }
 
 /* ======================================
+   TRACKED CHANNEL BADGES - Show when a trending video is from a tracked channel
+   ====================================== */
+
+.tracked-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  margin-left: 0.5rem;
+  background: linear-gradient(135deg, #f59e0b 0%, #fbbf24 100%);
+  color: #1f2937;
+  animation: tracked-pulse 2s ease-in-out infinite;
+}
+
+@keyframes tracked-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.85; transform: scale(1.02); }
+}
+
+/* Video card with tracked channel highlighting */
+.video-card.tracked-channel-video {
+  border-left: 3px solid #f59e0b;
+  background: linear-gradient(90deg, rgba(245, 158, 11, 0.08) 0%, transparent 20%);
+}
+
+/* Tracked filter styling */
+.tracked-filter {
+  min-width: 150px;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .tracked-badge {
+    font-size: 0.6rem;
+    padding: 0.15rem 0.35rem;
+  }
+  
+  .tracked-filter {
+    min-width: 130px;
+  }
+}
+
+/* ======================================
    DÉJÀ VU DETECTOR - Similar title detection
    ====================================== */
 

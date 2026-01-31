@@ -1,5 +1,19 @@
 # YouTube Title Analyzer - Backlog
 
+## ✅ Trending: Tracked Channel Badges (COMPLETED 2026-01-31)
+- ✅ "👀 Tracked" badge appears on trending video cards from tracked channels
+- ✅ Visual highlighting for tracked channel videos (amber/gold left border + gradient background)
+- ✅ isChannelTracked() helper method checks if video's channel is in Tracker
+- ✅ New filter dropdown: "Tracked Only" shows only your competitors, "New Channels" shows channels not tracked
+- ✅ setTrackedFilter() method for programmatic access
+- ✅ Filter integrates with existing text/pattern/age/outlier/velocity filters
+- ✅ Command Palette integration (⌘K → "Show Tracked Channels Only", "Show New Channels Only", "Clear Channel Filter")
+- ✅ Pulse animation on badge for subtle attention
+- ✅ CSS styling with amber/gold theme matching app design
+- ✅ Mobile responsive design
+- ✅ Dark mode support
+- Priority: MEDIUM — **DONE** — Connects Tracker and Trending features: instantly see which trending videos are from your tracked competitors without switching tabs. Also helps discover new channels worth following by filtering to "New Channels".
+
 ## ✅ Swipe File: Bulk Selection & Operations (COMPLETED 2026-01-31)
 - ✅ Checkbox on each swipe file item for multi-select
 - ✅ "Select All" checkbox in bulk toolbar

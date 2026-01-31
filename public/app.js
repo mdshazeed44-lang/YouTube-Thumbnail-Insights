@@ -732,6 +732,10 @@ class TitleAnalyzer {
       { id: 'velocity-growing', name: 'Show Growing (10K+/hr)', desc: 'Filter to videos growing at 10K+ views/hour', icon: '📈', category: 'Velocity Filter', action: () => { this.switchTab('trending'); this.setVelocityFilter('growing'); } },
       { id: 'velocity-fresh', name: 'Show Fresh Videos', desc: 'Filter to videos less than 24 hours old', icon: '🆕', category: 'Velocity Filter', action: () => { this.switchTab('trending'); this.setVelocityFilter('fresh'); } },
       { id: 'velocity-clear', name: 'Clear Velocity Filter', desc: 'Show all videos (remove velocity filter)', icon: '✖️', category: 'Velocity Filter', action: () => { this.switchTab('trending'); this.setVelocityFilter(''); } },
+      // Tracked Channel Filter commands
+      { id: 'tracked-only', name: 'Show Tracked Channels Only', desc: 'Filter to videos from channels you\'re tracking', icon: '👀', category: 'Channel Filter', action: () => { this.switchTab('trending'); this.setTrackedFilter('tracked'); } },
+      { id: 'tracked-new', name: 'Show New Channels Only', desc: 'Filter to videos from channels you\'re NOT tracking', icon: '🆕', category: 'Channel Filter', action: () => { this.switchTab('trending'); this.setTrackedFilter('not-tracked'); } },
+      { id: 'tracked-clear', name: 'Clear Channel Filter', desc: 'Show all channels (remove tracked filter)', icon: '✖️', category: 'Channel Filter', action: () => { this.switchTab('trending'); this.setTrackedFilter(''); } },
       { id: 'sort-velocity', name: 'Sort by Velocity', desc: 'Sort trending videos by views per hour', icon: '🚀', category: 'Sorting', action: () => { this.switchTab('trending'); document.getElementById('sort-by').value = 'velocity'; this.sortAndRenderVideos(); this.toast('Sorted by velocity', 'info'); } },
       { id: 'sort-title-score', name: 'Sort by Title Score', desc: 'Sort trending videos by their title quality score', icon: '✨', category: 'Sorting', action: () => { this.switchTab('trending'); this.setSortByTitleScore(); } },
       // Pattern Trends commands
@@ -1607,9 +1611,10 @@ class TitleAnalyzer {
     const ageFilter = document.getElementById('age-filter')?.value || '';
     const outlierFilter = document.getElementById('outlier-filter')?.value || '';
     const velocityFilter = document.getElementById('velocity-filter')?.value || '';
+    const trackedFilter = document.getElementById('tracked-filter')?.value || '';
     
     // If no filters, show all sorted
-    if (!textQuery.trim() && !patternFilter && !ageFilter && !outlierFilter && !velocityFilter) {
+    if (!textQuery.trim() && !patternFilter && !ageFilter && !outlierFilter && !velocityFilter && !trackedFilter) {
       this.sortAndRenderVideos();
       return;
     }
@@ -1695,11 +1700,20 @@ class TitleAnalyzer {
       }
     }
     
+    // Apply tracked channel filter
+    if (trackedFilter) {
+      if (trackedFilter === 'tracked') {
+        filtered = filtered.filter(v => this.isChannelTracked(v.channelId));
+      } else if (trackedFilter === 'not-tracked') {
+        filtered = filtered.filter(v => !this.isChannelTracked(v.channelId));
+      }
+    }
+    
     this.renderVideos(filtered);
     
     // Update count display
     const countEl = document.getElementById('video-count');
-    if (countEl && (textQuery.trim() || patternFilter || ageFilter || outlierFilter || velocityFilter)) {
+    if (countEl && (textQuery.trim() || patternFilter || ageFilter || outlierFilter || velocityFilter || trackedFilter)) {
       countEl.textContent = `${filtered.length} / ${this.videos.length}`;
     }
   }
@@ -2098,6 +2112,7 @@ class TitleAnalyzer {
     document.getElementById('age-filter').addEventListener('change', () => this.filterVideos());
     document.getElementById('outlier-filter').addEventListener('change', () => this.filterVideos());
     document.getElementById('velocity-filter').addEventListener('change', () => this.filterVideos());
+    document.getElementById('tracked-filter').addEventListener('change', () => this.filterVideos());
 
     // Outlier scanner
     document.getElementById('scan-outliers').addEventListener('click', () => this.scanTrendingOutliers());
@@ -2528,8 +2543,11 @@ class TitleAnalyzer {
         : { html: '', class: '' };
 
       const isFavorite = this.isFavorite(video.title);
+      const isTracked = this.isChannelTracked(video.channelId);
+      const trackedBadge = isTracked ? '<span class="tracked-badge" title="You\'re tracking this channel">👀 Tracked</span>' : '';
+      const trackedClass = isTracked ? 'tracked-channel-video' : '';
       return `
-        <div class="video-card fade-in ${isBest ? 'best-title' : ''} ${outlierClass} ${velocityClass} ${scoreBadge.class}" style="animation-delay: ${i * 0.05}s">
+        <div class="video-card fade-in ${isBest ? 'best-title' : ''} ${outlierClass} ${velocityClass} ${scoreBadge.class} ${trackedClass}" style="animation-delay: ${i * 0.05}s">
           <img class="video-thumbnail" 
                src="${video.thumbnail}" 
                alt="${this.escapeHtml(video.title)}"
@@ -2540,6 +2558,7 @@ class TitleAnalyzer {
                 <a href="https://youtube.com/watch?v=${video.id}" target="_blank" rel="noopener">
                   ${this.escapeHtml(video.title)}
                 </a>
+                ${trackedBadge}
                 ${scoreBadge.html}
                 ${velocityBadge.html}
                 ${outlierBadge.html}
@@ -9986,6 +10005,14 @@ class TitleAnalyzer {
 
   isFavorite(title) {
     return (this.favorites || []).some(f => f.title === title);
+  }
+
+  // Check if a channel is in the tracked channels list
+  isChannelTracked(channelId) {
+    if (!channelId || !this.trackedChannels || this.trackedChannels.length === 0) {
+      return false;
+    }
+    return this.trackedChannels.some(ch => ch.id === channelId);
   }
 
   toggleFavorite(title, btn) {
@@ -18080,6 +18107,24 @@ Scored with YouTube Title Analyzer`;
         this.toast(`Showing ${labels[velocityValue] || velocityValue} videos`, 'info');
       } else {
         this.toast('Velocity filter cleared', 'info');
+      }
+    }
+  }
+
+  // Set tracked channel filter programmatically (from Command Palette)
+  setTrackedFilter(filterValue) {
+    const select = document.getElementById('tracked-filter');
+    if (select) {
+      select.value = filterValue;
+      this.filterVideos();
+      if (filterValue) {
+        const labels = { 
+          'tracked': 'tracked channels only',
+          'not-tracked': 'new (untracked) channels only'
+        };
+        this.toast(`Showing ${labels[filterValue] || filterValue}`, 'info');
+      } else {
+        this.toast('Tracked filter cleared', 'info');
       }
     }
   }
