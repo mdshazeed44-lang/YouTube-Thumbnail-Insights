@@ -29,6 +29,7 @@ class TitleAnalyzer {
     this.setupUndoRedo();
     this.setupVideoLookup();
     this.setupAutocomplete();
+    this.setupPreflightChecklist();
     this.restoreTitleDraft();
     await this.checkApiStatus();
     await this.loadRegions();
@@ -2882,6 +2883,10 @@ class TitleAnalyzer {
     
     // Freshness & Longevity analysis
     this.renderFreshness(data.freshness);
+    
+    // Update Pre-Flight Checklist
+    const titleInput = document.getElementById('title-input');
+    this.updatePreflightChecklist(titleInput?.value || '', data);
   }
 
   renderFreshness(freshness) {
@@ -13599,6 +13604,414 @@ ${scores.map(s => `| ${s.title.substring(0, 50)}${s.title.length > 50 ? '...' : 
   
   restartTournament() {
     this.resetTournament();
+  }
+
+  // ============================================
+  // PRE-FLIGHT CHECKLIST
+  // ============================================
+  
+  setupPreflightChecklist() {
+    this.preflightState = {
+      title: '',
+      score: null,
+      autoChecks: {
+        length: { pass: false, detail: '—' },
+        score: { pass: false, detail: '—' },
+        truncation: { pass: false, detail: '—' },
+        hook: { pass: false, detail: '—' },
+        frontload: { pass: false, detail: '—' },
+        readability: { pass: false, detail: '—' },
+        clickbait: { pass: false, detail: '—' }
+      },
+      manualChecks: {
+        thumbnail: false,
+        competitors: false,
+        search: false,
+        description: false,
+        promise: false
+      }
+    };
+    
+    // Load saved manual checks
+    const saved = localStorage.getItem('yta_preflight_manual');
+    if (saved) {
+      try {
+        this.preflightState.manualChecks = JSON.parse(saved);
+      } catch (e) {}
+    }
+    
+    // Toggle panel
+    const headerToggle = document.getElementById('preflight-header-toggle');
+    const content = document.getElementById('preflight-content');
+    const checklist = document.getElementById('preflight-checklist');
+    
+    // Load collapsed state
+    const isCollapsed = localStorage.getItem('yta_preflight_collapsed') === 'true';
+    if (!isCollapsed) {
+      content.classList.remove('hidden');
+      checklist.classList.add('expanded');
+    }
+    
+    headerToggle?.addEventListener('click', () => {
+      content.classList.toggle('hidden');
+      checklist.classList.toggle('expanded');
+      localStorage.setItem('yta_preflight_collapsed', content.classList.contains('hidden'));
+    });
+    
+    // Manual check handlers
+    document.querySelectorAll('.preflight-manual-check').forEach(checkbox => {
+      const key = checkbox.id.replace('manual-', '');
+      checkbox.checked = this.preflightState.manualChecks[key] || false;
+      
+      // Update visual state
+      const item = checkbox.closest('.preflight-item');
+      if (checkbox.checked) item?.classList.add('checked');
+      
+      checkbox.addEventListener('change', () => {
+        this.preflightState.manualChecks[key] = checkbox.checked;
+        const item = checkbox.closest('.preflight-item');
+        item?.classList.toggle('checked', checkbox.checked);
+        localStorage.setItem('yta_preflight_manual', JSON.stringify(this.preflightState.manualChecks));
+        this.updatePreflightSummary();
+      });
+    });
+    
+    // Reset button
+    document.getElementById('preflight-reset')?.addEventListener('click', () => {
+      // Reset manual checks
+      Object.keys(this.preflightState.manualChecks).forEach(key => {
+        this.preflightState.manualChecks[key] = false;
+        const checkbox = document.getElementById(`manual-${key}`);
+        if (checkbox) checkbox.checked = false;
+        checkbox?.closest('.preflight-item')?.classList.remove('checked');
+      });
+      
+      // Clear notes
+      const notes = document.getElementById('preflight-notes');
+      if (notes) notes.value = '';
+      
+      localStorage.setItem('yta_preflight_manual', JSON.stringify(this.preflightState.manualChecks));
+      this.updatePreflightSummary();
+      this.toast('Pre-flight checks reset', 'info');
+    });
+    
+    // Copy report button
+    document.getElementById('preflight-copy-report')?.addEventListener('click', () => {
+      this.copyPreflightReport();
+    });
+    
+    // Update initial state
+    this.updatePreflightSummary();
+    
+    // Add to command palette
+    this.addPreflightToCommandPalette();
+  }
+  
+  updatePreflightChecklist(title, scoreResult) {
+    if (!title || title.trim().length === 0) {
+      // Reset to default state
+      this.preflightState.title = '';
+      this.preflightState.score = null;
+      Object.keys(this.preflightState.autoChecks).forEach(key => {
+        this.preflightState.autoChecks[key] = { pass: false, detail: '—' };
+      });
+      this.renderPreflightAutoChecks();
+      this.updatePreflightSummary();
+      return;
+    }
+    
+    this.preflightState.title = title;
+    this.preflightState.score = scoreResult?.score || null;
+    
+    const len = title.length;
+    const score = scoreResult?.score || 0;
+    
+    // Check 1: Length (40-60 optimal)
+    if (len >= 40 && len <= 60) {
+      this.preflightState.autoChecks.length = { pass: true, detail: `${len} chars ✓` };
+    } else if (len >= 30 && len <= 70) {
+      this.preflightState.autoChecks.length = { pass: 'warn', detail: `${len} chars (aim for 40-60)` };
+    } else {
+      this.preflightState.autoChecks.length = { pass: false, detail: `${len} chars (too ${len < 30 ? 'short' : 'long'})` };
+    }
+    
+    // Check 2: Score (70+ recommended)
+    if (score >= 70) {
+      this.preflightState.autoChecks.score = { pass: true, detail: `${score}/100 ✓` };
+    } else if (score >= 50) {
+      this.preflightState.autoChecks.score = { pass: 'warn', detail: `${score}/100 (aim for 70+)` };
+    } else {
+      this.preflightState.autoChecks.score = { pass: false, detail: `${score}/100 (needs work)` };
+    }
+    
+    // Check 3: Truncation (search ~60, mobile ~45)
+    const searchTrunc = len <= 60;
+    const mobileTrunc = len <= 45;
+    if (searchTrunc && mobileTrunc) {
+      this.preflightState.autoChecks.truncation = { pass: true, detail: 'Full visibility ✓' };
+    } else if (searchTrunc) {
+      this.preflightState.autoChecks.truncation = { pass: 'warn', detail: 'Truncated on mobile' };
+    } else {
+      this.preflightState.autoChecks.truncation = { pass: false, detail: 'Truncated in search' };
+    }
+    
+    // Check 4: Hook element (question, number, power word, emoji)
+    const hasQuestion = title.includes('?');
+    const hasNumber = /\d/.test(title);
+    const hasPowerWord = ['ultimate', 'secret', 'amazing', 'incredible', 'shocking', 'revealed', 
+      'proven', 'best', 'worst', 'top', 'insane', 'crazy', 'epic', 'hidden', 'truth', 
+      'finally', 'urgent', 'warning', 'breaking'].some(w => title.toLowerCase().includes(w));
+    const hasEmoji = /[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/u.test(title);
+    const hasCuriosity = /why|how|what|who|when|where/i.test(title);
+    
+    const hooks = [];
+    if (hasQuestion) hooks.push('❓');
+    if (hasNumber) hooks.push('🔢');
+    if (hasPowerWord) hooks.push('⚡');
+    if (hasEmoji) hooks.push('😀');
+    if (hasCuriosity) hooks.push('🤔');
+    
+    if (hooks.length >= 2) {
+      this.preflightState.autoChecks.hook = { pass: true, detail: hooks.join(' ') + ' ✓' };
+    } else if (hooks.length === 1) {
+      this.preflightState.autoChecks.hook = { pass: 'warn', detail: hooks.join(' ') + ' (add more)' };
+    } else {
+      this.preflightState.autoChecks.hook = { pass: false, detail: 'No hooks detected' };
+    }
+    
+    // Check 5: Front-loading (important words in first 40 chars)
+    const first40 = title.substring(0, 40).toLowerCase();
+    const words = title.toLowerCase().split(/\s+/).filter(w => w.length > 3);
+    const importantInFront = words.slice(0, 3).some(w => 
+      first40.includes(w) && !['this', 'that', 'with', 'from', 'your', 'will', 'have', 'into'].includes(w)
+    );
+    const startsStrong = /^(how|why|what|the|\d+|top|best|worst|new|my|i\s)/i.test(title);
+    
+    if (startsStrong || importantInFront) {
+      this.preflightState.autoChecks.frontload = { pass: true, detail: 'Strong opener ✓' };
+    } else {
+      this.preflightState.autoChecks.frontload = { pass: 'warn', detail: 'Consider front-loading' };
+    }
+    
+    // Check 6: Readability
+    const wordCount = title.split(/\s+/).length;
+    const avgWordLen = title.replace(/\s+/g, '').length / wordCount;
+    const hasComplexPunct = /[;:].*[;:]|\.{3,}/.test(title);
+    
+    if (avgWordLen <= 6 && wordCount >= 3 && wordCount <= 12 && !hasComplexPunct) {
+      this.preflightState.autoChecks.readability = { pass: true, detail: 'Easy to scan ✓' };
+    } else if (avgWordLen > 8 || wordCount > 15) {
+      this.preflightState.autoChecks.readability = { pass: false, detail: 'Too complex' };
+    } else {
+      this.preflightState.autoChecks.readability = { pass: 'warn', detail: 'Could be simpler' };
+    }
+    
+    // Check 7: Clickbait level (should be authentic)
+    const clickbaitSignals = [
+      /\bAMAZING\b/i, /\bSHOCKING\b/i, /\bUNBELIEVABLE\b/i, /\bINSANE\b/i,
+      /you won't believe/i, /what happens next/i, /gone wrong/i, /went viral/i,
+      /!!!/, /\?{2,}/, /😱{2,}/, /🔥{2,}/
+    ];
+    const clickbaitCount = clickbaitSignals.filter(p => p.test(title)).length;
+    const capsWords = (title.match(/\b[A-Z]{3,}\b/g) || []).length;
+    
+    if (clickbaitCount === 0 && capsWords <= 1) {
+      this.preflightState.autoChecks.clickbait = { pass: true, detail: 'Authentic ✓' };
+    } else if (clickbaitCount <= 1 && capsWords <= 2) {
+      this.preflightState.autoChecks.clickbait = { pass: 'warn', detail: 'Slightly clickbait-y' };
+    } else {
+      this.preflightState.autoChecks.clickbait = { pass: false, detail: 'Too clickbait-y' };
+    }
+    
+    this.renderPreflightAutoChecks();
+    this.updatePreflightSummary();
+  }
+  
+  renderPreflightAutoChecks() {
+    const checks = this.preflightState.autoChecks;
+    
+    Object.keys(checks).forEach(key => {
+      const item = document.querySelector(`.preflight-item[data-check="${key}"]`);
+      const checkbox = document.getElementById(`check-${key}`);
+      const detail = document.getElementById(`detail-${key}`);
+      
+      if (!item || !checkbox || !detail) return;
+      
+      // Remove all states
+      item.classList.remove('pass', 'fail', 'warn');
+      
+      const check = checks[key];
+      if (check.pass === true) {
+        item.classList.add('pass');
+        checkbox.textContent = '✓';
+      } else if (check.pass === 'warn') {
+        item.classList.add('warn');
+        checkbox.textContent = '⚠';
+      } else {
+        item.classList.add('fail');
+        checkbox.textContent = '✗';
+      }
+      
+      detail.textContent = check.detail;
+    });
+  }
+  
+  updatePreflightSummary() {
+    const checks = this.preflightState.autoChecks;
+    const manual = this.preflightState.manualChecks;
+    
+    // Count passes
+    const autoTotal = Object.keys(checks).length;
+    const autoPasses = Object.values(checks).filter(c => c.pass === true).length;
+    const autoWarns = Object.values(checks).filter(c => c.pass === 'warn').length;
+    
+    const manualTotal = Object.keys(manual).length;
+    const manualPasses = Object.values(manual).filter(v => v).length;
+    
+    const totalChecks = autoTotal + manualTotal;
+    const totalPasses = autoPasses + manualPasses;
+    
+    // Update status badge
+    const status = document.getElementById('preflight-status');
+    if (status) {
+      status.textContent = `${totalPasses}/${totalChecks} ✓`;
+      status.classList.remove('ready', 'warning');
+      if (totalPasses === totalChecks) {
+        status.classList.add('ready');
+      } else if (totalPasses >= totalChecks * 0.7) {
+        status.classList.add('warning');
+      }
+    }
+    
+    // Update summary
+    const summary = document.getElementById('preflight-summary');
+    const summaryIcon = document.getElementById('summary-icon');
+    const summaryText = document.getElementById('summary-text');
+    
+    if (!this.preflightState.title) {
+      summary?.classList.remove('ready', 'warning', 'error');
+      if (summaryIcon) summaryIcon.textContent = '⏳';
+      if (summaryText) summaryText.textContent = 'Score a title to run pre-flight checks';
+    } else if (totalPasses === totalChecks) {
+      summary?.classList.remove('warning', 'error');
+      summary?.classList.add('ready');
+      if (summaryIcon) summaryIcon.textContent = '✅';
+      if (summaryText) summaryText.textContent = 'All clear! Ready to publish';
+    } else if (autoPasses === autoTotal && manualPasses < manualTotal) {
+      summary?.classList.remove('ready', 'error');
+      summary?.classList.add('warning');
+      if (summaryIcon) summaryIcon.textContent = '📋';
+      if (summaryText) summaryText.textContent = `Auto-checks pass! ${manualTotal - manualPasses} manual check(s) remaining`;
+    } else if (autoPasses >= autoTotal * 0.7) {
+      summary?.classList.remove('ready', 'error');
+      summary?.classList.add('warning');
+      if (summaryIcon) summaryIcon.textContent = '⚠️';
+      if (summaryText) summaryText.textContent = `${autoTotal - autoPasses} auto-check(s) need attention`;
+    } else {
+      summary?.classList.remove('ready', 'warning');
+      summary?.classList.add('error');
+      if (summaryIcon) summaryIcon.textContent = '🚨';
+      if (summaryText) summaryText.textContent = 'Multiple issues detected — review before publishing';
+    }
+  }
+  
+  copyPreflightReport() {
+    const title = this.preflightState.title;
+    const score = this.preflightState.score;
+    const checks = this.preflightState.autoChecks;
+    const manual = this.preflightState.manualChecks;
+    const notes = document.getElementById('preflight-notes')?.value || '';
+    
+    if (!title) {
+      this.toast('No title to report', 'error');
+      return;
+    }
+    
+    let report = `✈️ PRE-FLIGHT CHECKLIST REPORT\n`;
+    report += `═══════════════════════════════\n\n`;
+    report += `📝 Title: ${title}\n`;
+    report += `⭐ Score: ${score || 'N/A'}/100\n\n`;
+    
+    report += `🤖 AUTO-CHECKS\n`;
+    report += `───────────────\n`;
+    Object.entries(checks).forEach(([key, val]) => {
+      const icon = val.pass === true ? '✓' : val.pass === 'warn' ? '⚠' : '✗';
+      const labels = {
+        length: 'Title Length',
+        score: 'Score Threshold',
+        truncation: 'Truncation',
+        hook: 'Hook Elements',
+        frontload: 'Keywords Front-loaded',
+        readability: 'Readability',
+        clickbait: 'Authenticity'
+      };
+      report += `${icon} ${labels[key]}: ${val.detail}\n`;
+    });
+    
+    report += `\n✋ MANUAL CHECKS\n`;
+    report += `───────────────\n`;
+    const manualLabels = {
+      thumbnail: 'Thumbnail synergy',
+      competitors: 'Competitor titles checked',
+      search: 'Search keywords verified',
+      description: 'Description & tags ready',
+      promise: 'Title matches content'
+    };
+    Object.entries(manual).forEach(([key, val]) => {
+      report += `${val ? '✓' : '○'} ${manualLabels[key]}\n`;
+    });
+    
+    if (notes.trim()) {
+      report += `\n📝 NOTES\n`;
+      report += `───────────────\n`;
+      report += notes + '\n';
+    }
+    
+    report += `\n───────────────\n`;
+    report += `Generated by YouTube Title Analyzer`;
+    
+    navigator.clipboard.writeText(report).then(() => {
+      this.toast('Pre-flight report copied!', 'success');
+    });
+  }
+  
+  addPreflightToCommandPalette() {
+    // Add command palette integration
+    if (this.commands) {
+      this.commands.push(
+        { 
+          id: 'preflight-open', 
+          name: 'Open Pre-Flight Checklist', 
+          desc: 'View pre-publish checklist', 
+          icon: '✈️', 
+          category: 'Quick Tools', 
+          action: () => {
+            this.switchTab('scorer');
+            const content = document.getElementById('preflight-content');
+            const checklist = document.getElementById('preflight-checklist');
+            content?.classList.remove('hidden');
+            checklist?.classList.add('expanded');
+            checklist?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+        },
+        { 
+          id: 'preflight-copy', 
+          name: 'Copy Pre-Flight Report', 
+          desc: 'Copy checklist report to clipboard', 
+          icon: '📋', 
+          category: 'Quick Tools', 
+          action: () => this.copyPreflightReport()
+        },
+        { 
+          id: 'preflight-reset', 
+          name: 'Reset Pre-Flight Checks', 
+          desc: 'Clear all manual checks', 
+          icon: '🔄', 
+          category: 'Quick Tools', 
+          action: () => document.getElementById('preflight-reset')?.click()
+        }
+      );
+    }
   }
 }
 

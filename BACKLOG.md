@@ -10,8 +10,23 @@
 - ✅ Daily Title Challenge (gamified practice system)
 - ✅ Trending Freshness Filter (filter by publish time)
 - ✅ Achievement System (gamification with badges, points, ranks)
+- ✅ Pre-Flight Checklist (final validation before publishing)
 - Browser extension (future - significant effort)
 - Email digest of trending titles (future - needs email service)
+
+## ✅ Pre-Flight Checklist (COMPLETED 2026-01-31)
+- ✅ Collapsible panel at bottom of Scorer tab
+- ✅ Auto-checks updated on score (7 items): title length, score threshold, truncation, hooks, front-loading, readability, authenticity
+- ✅ Manual checklist (5 items): thumbnail synergy, competitor check, search keywords, description/tags ready, title-content promise match
+- ✅ Pass/warn/fail visual indicators with detailed feedback
+- ✅ Status badge showing X/12 ✓ progress
+- ✅ Notes section for personal reminders
+- ✅ Copy full report to clipboard for team sharing
+- ✅ Persistent manual checks in localStorage
+- ✅ Collapse state persistence
+- ✅ Command Palette integration (⌘K → "Open Pre-Flight Checklist", "Copy Pre-Flight Report", "Reset Pre-Flight Checks")
+- ✅ Mobile responsive
+- Priority: MEDIUM — **DONE**
 
 ## ✅ Achievement System (COMPLETED 2026-01-31)
 - ✅ 40+ achievements across 7 categories (Scoring, Quality, Patterns, Explorer, Challenges, Tournaments, Special)

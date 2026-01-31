@@ -3275,6 +3275,117 @@
             </div>
           </div>
         </div>
+
+        <!-- Pre-Flight Checklist -->
+        <div class="preflight-checklist" id="preflight-checklist">
+          <div class="preflight-header" id="preflight-header-toggle">
+            <div class="preflight-title-row">
+              <span class="preflight-icon">✈️</span>
+              <span class="preflight-title">Pre-Flight Checklist</span>
+              <span class="preflight-status" id="preflight-status">0/0 ✓</span>
+            </div>
+            <span class="preflight-toggle-arrow">▼</span>
+          </div>
+          
+          <div id="preflight-content" class="preflight-content hidden">
+            <p class="preflight-intro">Final checks before publishing your video. Green = ready, Red = needs attention.</p>
+            
+            <div class="preflight-sections">
+              <!-- Auto-Checked Items -->
+              <div class="preflight-section">
+                <h4 class="preflight-section-title">🤖 Auto-Checked</h4>
+                <div class="preflight-items" id="preflight-auto-items">
+                  <div class="preflight-item" data-check="length">
+                    <span class="preflight-checkbox" id="check-length">○</span>
+                    <span class="preflight-label">Title length optimal (40-60 chars)</span>
+                    <span class="preflight-detail" id="detail-length">—</span>
+                  </div>
+                  <div class="preflight-item" data-check="score">
+                    <span class="preflight-checkbox" id="check-score">○</span>
+                    <span class="preflight-label">Score above 70</span>
+                    <span class="preflight-detail" id="detail-score">—</span>
+                  </div>
+                  <div class="preflight-item" data-check="truncation">
+                    <span class="preflight-checkbox" id="check-truncation">○</span>
+                    <span class="preflight-label">No truncation in search/mobile</span>
+                    <span class="preflight-detail" id="detail-truncation">—</span>
+                  </div>
+                  <div class="preflight-item" data-check="hook">
+                    <span class="preflight-checkbox" id="check-hook">○</span>
+                    <span class="preflight-label">Contains hook element</span>
+                    <span class="preflight-detail" id="detail-hook">—</span>
+                  </div>
+                  <div class="preflight-item" data-check="frontload">
+                    <span class="preflight-checkbox" id="check-frontload">○</span>
+                    <span class="preflight-label">Keywords front-loaded</span>
+                    <span class="preflight-detail" id="detail-frontload">—</span>
+                  </div>
+                  <div class="preflight-item" data-check="readability">
+                    <span class="preflight-checkbox" id="check-readability">○</span>
+                    <span class="preflight-label">Easy to read & understand</span>
+                    <span class="preflight-detail" id="detail-readability">—</span>
+                  </div>
+                  <div class="preflight-item" data-check="clickbait">
+                    <span class="preflight-checkbox" id="check-clickbait">○</span>
+                    <span class="preflight-label">Authentic (not overly clickbait)</span>
+                    <span class="preflight-detail" id="detail-clickbait">—</span>
+                  </div>
+                </div>
+              </div>
+              
+              <!-- Manual Checks -->
+              <div class="preflight-section">
+                <h4 class="preflight-section-title">✋ Manual Checks</h4>
+                <div class="preflight-items" id="preflight-manual-items">
+                  <div class="preflight-item manual" data-check="thumbnail">
+                    <input type="checkbox" class="preflight-manual-check" id="manual-thumbnail">
+                    <label for="manual-thumbnail" class="preflight-label">Thumbnail synergy verified</label>
+                    <span class="preflight-hint">Title complements thumbnail visually</span>
+                  </div>
+                  <div class="preflight-item manual" data-check="competitors">
+                    <input type="checkbox" class="preflight-manual-check" id="manual-competitors">
+                    <label for="manual-competitors" class="preflight-label">Checked competitor titles</label>
+                    <span class="preflight-hint">Stands out from similar videos</span>
+                  </div>
+                  <div class="preflight-item manual" data-check="search">
+                    <input type="checkbox" class="preflight-manual-check" id="manual-search">
+                    <label for="manual-search" class="preflight-label">Searched target keywords</label>
+                    <span class="preflight-hint">Verified search competition</span>
+                  </div>
+                  <div class="preflight-item manual" data-check="description">
+                    <input type="checkbox" class="preflight-manual-check" id="manual-description">
+                    <label for="manual-description" class="preflight-label">Description & tags ready</label>
+                    <span class="preflight-hint">Metadata prepared for upload</span>
+                  </div>
+                  <div class="preflight-item manual" data-check="promise">
+                    <input type="checkbox" class="preflight-manual-check" id="manual-promise">
+                    <label for="manual-promise" class="preflight-label">Title promise matches content</label>
+                    <span class="preflight-hint">Video delivers what title promises</span>
+                  </div>
+                </div>
+              </div>
+              
+              <!-- Custom Notes -->
+              <div class="preflight-section">
+                <h4 class="preflight-section-title">📝 Notes</h4>
+                <div class="preflight-notes">
+                  <textarea id="preflight-notes" placeholder="Add personal notes or reminders for this title..." rows="2"></textarea>
+                </div>
+              </div>
+            </div>
+            
+            <div class="preflight-footer">
+              <div class="preflight-summary" id="preflight-summary">
+                <span class="summary-icon" id="summary-icon">⏳</span>
+                <span class="summary-text" id="summary-text">Score a title to run pre-flight checks</span>
+              </div>
+              <div class="preflight-actions">
+                <button id="preflight-reset" class="btn-small secondary">Reset Checks</button>
+                <button id="preflight-copy-report" class="btn-small secondary">📋 Copy Report</button>
+              </div>
+            </div>
+          </div>
+        </div>
       </section>
 
       <!-- Generator Tab -->
