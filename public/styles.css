@@ -19265,6 +19265,108 @@ select:focus {
 }
 
 /* ============================================
+   AUTO-SCORE ON PASTE INDICATOR
+   ============================================ */
+
+.auto-score-indicator {
+  position: absolute;
+  top: -30px;
+  left: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.25rem 0.6rem;
+  background: linear-gradient(135deg, var(--accent), #9333ea);
+  border-radius: 12px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: white;
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(4px);
+  transition: opacity 0.2s ease, visibility 0.2s ease, transform 0.2s ease;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(147, 51, 234, 0.3);
+}
+
+.auto-score-indicator.active {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+  animation: auto-score-pulse 1.5s ease-out;
+}
+
+@keyframes auto-score-pulse {
+  0% {
+    opacity: 0;
+    transform: translateY(4px) scale(0.95);
+  }
+  15% {
+    opacity: 1;
+    transform: translateY(0) scale(1.02);
+  }
+  30% {
+    transform: translateY(0) scale(1);
+  }
+  85% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+/* Auto-score toggle switch */
+.auto-score-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  cursor: pointer;
+  user-select: none;
+  margin-left: 0.5rem;
+  padding: 0.25rem 0.5rem;
+  border-radius: 6px;
+  transition: background 0.2s ease;
+}
+
+.auto-score-toggle:hover {
+  background: var(--bg-tertiary);
+}
+
+.auto-score-toggle input[type="checkbox"] {
+  display: none;
+}
+
+.auto-score-toggle .toggle-label {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  transition: color 0.2s ease;
+}
+
+.auto-score-toggle input[type="checkbox"]:checked + .toggle-label {
+  color: var(--accent);
+}
+
+.auto-score-toggle input[type="checkbox"]:not(:checked) + .toggle-label {
+  opacity: 0.6;
+}
+
+/* Mobile adjustments */
+@media (max-width: 640px) {
+  .auto-score-indicator {
+    top: -26px;
+    font-size: 0.7rem;
+    padding: 0.2rem 0.5rem;
+  }
+  
+  .auto-score-toggle {
+    display: none; /* Hide on mobile to save space, use command palette instead */
+  }
+}
+
+/* ============================================
    YOUTUBE SEARCH AUTOCOMPLETE TOOL
    ============================================ */
 

@@ -411,6 +411,7 @@ class TitleAnalyzer {
       { id: 'tool-undo', name: 'Undo Title Edit', desc: 'Revert to previous title version', icon: '↶', category: 'Quick Tools', shortcut: ['⌘', 'Z'], action: () => { this.switchTab('scorer'); this.undoTitleInput(); } },
       { id: 'tool-redo', name: 'Redo Title Edit', desc: 'Restore undone title version', icon: '↷', category: 'Quick Tools', shortcut: ['⌘', '⇧', 'Z'], action: () => { this.switchTab('scorer'); this.redoTitleInput(); } },
       { id: 'tool-clear-draft', name: 'Clear Title Draft', desc: 'Clear the saved title draft', icon: '🗑️', category: 'Quick Tools', action: () => { this.switchTab('scorer'); const input = document.getElementById('title-input'); if (input) { input.value = ''; input.dispatchEvent(new Event('input')); } this.clearTitleDraft(); this.toast('Draft cleared', 'info'); } },
+      { id: 'tool-auto-score-paste', name: 'Toggle Auto-Score on Paste', desc: this.autoScoreOnPaste ? 'Currently ON - Click to disable' : 'Currently OFF - Click to enable', icon: '⚡', category: 'Quick Tools', action: () => this.toggleAutoScoreOnPaste() },
       
       // Swipe File
       { id: 'swipe-new-folder', name: 'Create Swipe Folder', desc: 'Create a new folder in Swipe File', icon: '📁', category: 'Swipe File', action: () => { this.switchTab('swipefile'); document.getElementById('create-folder-btn')?.click(); } },
@@ -1441,6 +1442,39 @@ class TitleAnalyzer {
         e.preventDefault();
         this.scoreTitle();
       }
+    });
+    
+    // Auto-Score on Paste
+    this.autoScoreOnPaste = localStorage.getItem('yta_auto_score_paste') !== 'false'; // enabled by default
+    
+    // Setup the toggle checkbox
+    const autoScoreToggle = document.getElementById('auto-score-toggle');
+    if (autoScoreToggle) {
+      autoScoreToggle.checked = this.autoScoreOnPaste;
+      autoScoreToggle.addEventListener('change', () => {
+        this.autoScoreOnPaste = autoScoreToggle.checked;
+        localStorage.setItem('yta_auto_score_paste', this.autoScoreOnPaste.toString());
+        this.toast(
+          this.autoScoreOnPaste 
+            ? '⚡ Auto-Score on Paste: ON' 
+            : '⚡ Auto-Score on Paste: OFF',
+          'info'
+        );
+      });
+    }
+    
+    titleInput.addEventListener('paste', (e) => {
+      if (!this.autoScoreOnPaste) return;
+      
+      // Wait for paste to complete, then score
+      setTimeout(() => {
+        const value = titleInput.value.trim();
+        if (value.length >= 10) { // Only auto-score if meaningful content
+          this.showAutoScoreIndicator();
+          this.scoreTitle();
+          this.toast('⚡ Auto-scored pasted title', 'info');
+        }
+      }, 100);
     });
     
     // Export controls
@@ -10884,6 +10918,60 @@ Scored with YouTube Title Analyzer`;
       indicator.classList.add('visible');
     } else {
       indicator.classList.remove('visible');
+    }
+  }
+
+  // ============================================
+  // AUTO-SCORE ON PASTE
+  // ============================================
+
+  toggleAutoScoreOnPaste() {
+    this.autoScoreOnPaste = !this.autoScoreOnPaste;
+    localStorage.setItem('yta_auto_score_paste', this.autoScoreOnPaste.toString());
+    
+    // Update command palette description
+    const cmd = this.commands?.find(c => c.id === 'tool-auto-score-paste');
+    if (cmd) {
+      cmd.desc = this.autoScoreOnPaste ? 'Currently ON - Click to disable' : 'Currently OFF - Click to enable';
+    }
+    
+    // Show visual feedback
+    this.toast(
+      this.autoScoreOnPaste 
+        ? '⚡ Auto-Score on Paste: ON' 
+        : '⚡ Auto-Score on Paste: OFF',
+      'info'
+    );
+    
+    // Update indicator
+    this.updateAutoScoreIndicator();
+  }
+
+  showAutoScoreIndicator() {
+    // Show a brief flash indicator when auto-scoring
+    let indicator = document.getElementById('auto-score-indicator');
+    
+    if (!indicator) {
+      indicator = document.createElement('div');
+      indicator.id = 'auto-score-indicator';
+      indicator.className = 'auto-score-indicator';
+      indicator.innerHTML = '⚡ Auto-scoring...';
+      
+      const inputWrapper = document.querySelector('.title-input-wrapper');
+      if (inputWrapper) {
+        inputWrapper.appendChild(indicator);
+      }
+    }
+    
+    indicator.classList.add('active');
+    setTimeout(() => indicator.classList.remove('active'), 1500);
+  }
+
+  updateAutoScoreIndicator() {
+    // Update the settings toggle indicator if it exists
+    const settingsToggle = document.getElementById('auto-score-toggle');
+    if (settingsToggle) {
+      settingsToggle.checked = this.autoScoreOnPaste;
     }
   }
 
