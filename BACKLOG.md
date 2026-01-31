@@ -1,5 +1,33 @@
 # YouTube Title Analyzer - Backlog
 
+## ✅ Trending: Channel Size Analysis 📊 (COMPLETED 2026-01-31)
+**Feature:** Analyze title patterns by channel subscriber size brackets to understand what works at different stages
+
+- ✅ Backend API: POST `/api/trending/channel-size-analysis` — fetches subscriber counts and groups videos
+- ✅ Four size brackets: Small (<100K), Medium (100K-1M), Large (1M-10M), Mega (10M+)
+- ✅ Pattern analysis per bracket: questions %, numbers %, emojis %, how-to %, personal %, brackets %, CAPS %, urgency %, secret/reveal %
+- ✅ Average views and average title length per bracket
+- ✅ Top 5 performing titles per bracket with click-to-load in Scorer
+- ✅ Insights generator: compares patterns across brackets, identifies what small vs large channels do differently
+- ✅ Strategy insights: "Small channels lean on personal stories more" / "Mega channels use fewer emojis"
+- ✅ Summary stats: total videos analyzed, unique channels, brackets with data
+- ✅ 📊 "Channel Size" button in Trending filter bar with purple gradient
+- ✅ Collapsible panel with bracket cards showing pattern bars and top titles
+- ✅ Demo mode support when no API key configured
+- ✅ Command Palette integration (⌘K → "Channel Size Analysis", "Analyze Channel Sizes Now")
+- ✅ Mobile responsive design
+- ✅ Dark mode support
+
+**Why this matters:**
+- Different channel sizes need different title strategies
+- Small channels need stronger hooks to compete; large channels rely on brand recognition
+- Understanding size-based patterns helps creators choose the right approach for their growth stage
+- Reveals which patterns correlate with success at each subscriber level
+
+Priority: MEDIUM — **DONE**
+
+---
+
 ## ✅ UX: Session Summary Modal 📋 (COMPLETED 2026-01-31)
 **Feature:** Session wrap-up showing what you accomplished in the current browser session
 

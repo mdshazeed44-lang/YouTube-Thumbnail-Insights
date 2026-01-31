@@ -40154,3 +40154,727 @@ https://github.com/youtube-title-analyzer
     init();
   }
 })();
+
+// ============================================
+// TITLE MASHUP GENERATOR
+// ============================================
+(function() {
+  let isExpanded = localStorage.getItem('yta_mashup_expanded') !== 'false';
+  let currentSource = 'manual';
+  let selectedTitles = [];
+  const MAX_TITLES = 4;
+  
+  function init() {
+    const body = document.getElementById('mashup-body');
+    const toggle = document.getElementById('mashup-toggle');
+    
+    // Set initial state
+    if (!isExpanded) {
+      body?.classList.add('collapsed');
+      toggle.textContent = '▶';
+    }
+    
+    // Setup input listeners
+    for (let i = 1; i <= 4; i++) {
+      const input = document.getElementById(`mashup-title-${i}`);
+      if (input) {
+        input.addEventListener('input', updateGenerateButton);
+      }
+    }
+    
+    // Check generate button state initially
+    updateGenerateButton();
+  }
+  
+  function toggle() {
+    const body = document.getElementById('mashup-body');
+    const toggleIcon = document.getElementById('mashup-toggle');
+    
+    isExpanded = !isExpanded;
+    localStorage.setItem('yta_mashup_expanded', isExpanded);
+    
+    if (isExpanded) {
+      body?.classList.remove('collapsed');
+      toggleIcon.textContent = '▼';
+    } else {
+      body?.classList.add('collapsed');
+      toggleIcon.textContent = '▶';
+    }
+  }
+  
+  function setSource(source) {
+    currentSource = source;
+    
+    // Update button states
+    document.querySelectorAll('.mashup-source-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.source === source);
+    });
+    
+    // Show/hide sections
+    const manualSection = document.getElementById('mashup-manual-input');
+    const selectSection = document.getElementById('mashup-select-input');
+    
+    if (source === 'manual') {
+      manualSection?.classList.remove('hidden');
+      selectSection?.classList.add('hidden');
+    } else {
+      manualSection?.classList.add('hidden');
+      selectSection?.classList.remove('hidden');
+      loadSelectList(source);
+    }
+    
+    updateGenerateButton();
+  }
+  
+  function loadSelectList(source) {
+    const listEl = document.getElementById('mashup-select-list');
+    if (!listEl) return;
+    
+    let items = [];
+    
+    if (source === 'history') {
+      const history = JSON.parse(localStorage.getItem('yta_score_history') || '[]');
+      items = history.slice(0, 50).map((h, i) => ({
+        id: `history-${i}`,
+        title: h.title,
+        score: h.score,
+        grade: h.grade
+      }));
+    } else if (source === 'swipe') {
+      const swipeFile = JSON.parse(localStorage.getItem('yta_favorites') || '[]');
+      items = swipeFile.slice(0, 50).map((f, i) => ({
+        id: `swipe-${i}`,
+        title: f.title || f,
+        score: null,
+        grade: null
+      }));
+    }
+    
+    if (items.length === 0) {
+      listEl.innerHTML = `<div class="mashup-select-empty">No ${source === 'history' ? 'score history' : 'saved titles'} found</div>`;
+      return;
+    }
+    
+    listEl.innerHTML = items.map(item => `
+      <div class="mashup-select-item${selectedTitles.includes(item.title) ? ' selected' : ''}" 
+           data-title="${escapeHtml(item.title)}"
+           onclick="window.mashupGenerator.toggleSelect('${escapeHtml(item.title).replace(/'/g, "\\'")}')">
+        <div class="mashup-select-checkbox">${selectedTitles.includes(item.title) ? '✓' : ''}</div>
+        <span class="mashup-select-title">${escapeHtml(item.title)}</span>
+        ${item.score ? `<span class="mashup-select-score">${item.score}</span>` : ''}
+      </div>
+    `).join('');
+    
+    updateSelectedCount();
+  }
+  
+  function toggleSelect(title) {
+    const idx = selectedTitles.indexOf(title);
+    
+    if (idx >= 0) {
+      selectedTitles.splice(idx, 1);
+    } else if (selectedTitles.length < MAX_TITLES) {
+      selectedTitles.push(title);
+    } else {
+      window.analyzer?.toast('Maximum 4 titles allowed', 'warning');
+      return;
+    }
+    
+    // Update UI
+    document.querySelectorAll('.mashup-select-item').forEach(el => {
+      const itemTitle = el.dataset.title;
+      const isSelected = selectedTitles.includes(itemTitle);
+      el.classList.toggle('selected', isSelected);
+      el.querySelector('.mashup-select-checkbox').textContent = isSelected ? '✓' : '';
+    });
+    
+    updateSelectedCount();
+    updateGenerateButton();
+  }
+  
+  function updateSelectedCount() {
+    const countEl = document.getElementById('mashup-selected-count');
+    if (countEl) countEl.textContent = selectedTitles.length;
+  }
+  
+  function clearSelection() {
+    selectedTitles = [];
+    loadSelectList(currentSource);
+    updateGenerateButton();
+  }
+  
+  function getManualTitles() {
+    const titles = [];
+    for (let i = 1; i <= 4; i++) {
+      const input = document.getElementById(`mashup-title-${i}`);
+      if (input?.value?.trim()) {
+        titles.push(input.value.trim());
+      }
+    }
+    return titles;
+  }
+  
+  function clearManualInputs() {
+    for (let i = 1; i <= 4; i++) {
+      const input = document.getElementById(`mashup-title-${i}`);
+      if (input) input.value = '';
+    }
+    updateGenerateButton();
+  }
+  
+  function addCurrentTitle() {
+    const titleInput = document.getElementById('title-input');
+    const currentTitle = titleInput?.value?.trim();
+    
+    if (!currentTitle) {
+      window.analyzer?.toast('No title in scorer to add', 'warning');
+      return;
+    }
+    
+    // Find first empty input
+    for (let i = 1; i <= 4; i++) {
+      const input = document.getElementById(`mashup-title-${i}`);
+      if (input && !input.value.trim()) {
+        input.value = currentTitle;
+        updateGenerateButton();
+        window.analyzer?.toast('Added current title!', 'success');
+        return;
+      }
+    }
+    
+    window.analyzer?.toast('All slots filled', 'warning');
+  }
+  
+  function updateGenerateButton() {
+    const btn = document.getElementById('generate-mashups-btn');
+    if (!btn) return;
+    
+    let titleCount = 0;
+    if (currentSource === 'manual') {
+      titleCount = getManualTitles().length;
+    } else {
+      titleCount = selectedTitles.length;
+    }
+    
+    btn.disabled = titleCount < 2;
+  }
+  
+  async function generate() {
+    const titles = currentSource === 'manual' ? getManualTitles() : selectedTitles;
+    
+    if (titles.length < 2) {
+      window.analyzer?.toast('Select at least 2 titles', 'warning');
+      return;
+    }
+    
+    const loading = document.getElementById('mashup-loading');
+    const results = document.getElementById('mashup-results');
+    
+    loading?.classList.remove('hidden');
+    results?.classList.add('hidden');
+    
+    try {
+      const res = await fetch('/api/title-mashup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ titles })
+      });
+      
+      const data = await res.json();
+      
+      if (data.error) {
+        throw new Error(data.error);
+      }
+      
+      renderResults(data);
+      
+      // Track achievement
+      if (window.analyzer?.trackAchievement) {
+        window.analyzer.trackAchievement('mashup_generate');
+      }
+      
+    } catch (e) {
+      console.error('Mashup generation failed:', e);
+      window.analyzer?.toast('Failed to generate mashups', 'error');
+    } finally {
+      loading?.classList.add('hidden');
+    }
+  }
+  
+  function renderResults(data) {
+    const results = document.getElementById('mashup-results');
+    if (!results) return;
+    
+    results.classList.remove('hidden');
+    
+    // Render elements extracted
+    const elementsEl = document.getElementById('mashup-elements');
+    if (elementsEl) {
+      const elementTags = [];
+      
+      data.elements.hooks?.forEach(h => {
+        elementTags.push(`<span class="mashup-element-tag hook">🎣 ${escapeHtml(h)}</span>`);
+      });
+      data.elements.powerWords?.forEach(w => {
+        elementTags.push(`<span class="mashup-element-tag power">⚡ ${escapeHtml(w)}</span>`);
+      });
+      data.elements.numbers?.forEach(n => {
+        elementTags.push(`<span class="mashup-element-tag number">🔢 ${n}</span>`);
+      });
+      data.elements.topics?.slice(0, 5).forEach(t => {
+        elementTags.push(`<span class="mashup-element-tag topic">📌 ${escapeHtml(t)}</span>`);
+      });
+      data.elements.emojis?.forEach(e => {
+        elementTags.push(`<span class="mashup-element-tag emoji">${e}</span>`);
+      });
+      
+      elementsEl.innerHTML = elementTags.join('') || '<span class="mashup-element-tag">No special elements found</span>';
+    }
+    
+    // Render insights
+    const insightsEl = document.getElementById('mashup-insights');
+    if (insightsEl && data.insights?.length) {
+      insightsEl.innerHTML = data.insights.map(insight => `
+        <div class="mashup-insight">
+          <span class="mashup-insight-icon">${insight.icon}</span>
+          <span>${escapeHtml(insight.text)}</span>
+        </div>
+      `).join('');
+    } else if (insightsEl) {
+      insightsEl.innerHTML = '';
+    }
+    
+    // Update summary
+    const summaryEl = document.getElementById('mashup-summary');
+    if (summaryEl) {
+      summaryEl.textContent = `${data.mashups.length} titles • Avg: ${data.summary.avgScore}`;
+    }
+    
+    // Render mashup cards
+    const listEl = document.getElementById('mashup-list');
+    if (listEl) {
+      listEl.innerHTML = data.mashups.map(mashup => {
+        const gradeClass = getGradeClass(mashup.grade);
+        return `
+          <div class="mashup-card${mashup.isBest ? ' best' : ''}">
+            <div class="mashup-card-header">
+              <div class="mashup-card-title">
+                ${escapeHtml(mashup.title)}
+                ${mashup.isBest ? '<span class="mashup-best-badge">🏆 Best</span>' : ''}
+              </div>
+              <div class="mashup-card-score">
+                <span class="mashup-score-value">${mashup.score}</span>
+                <span class="mashup-score-grade ${gradeClass}">${mashup.grade}</span>
+              </div>
+            </div>
+            <div class="mashup-card-meta">
+              <span class="mashup-strategy-badge">🎯 ${escapeHtml(mashup.strategy)}</span>
+            </div>
+            <div class="mashup-card-elements">
+              ${mashup.elements.map(e => escapeHtml(e)).join(' • ')}
+            </div>
+            <div class="mashup-card-reasoning">${escapeHtml(mashup.reasoning)}</div>
+            <div class="mashup-card-actions">
+              <button class="btn secondary btn-small" onclick="window.mashupGenerator.useTitle('${escapeHtml(mashup.title).replace(/'/g, "\\'")}')">✨ Use</button>
+              <button class="btn secondary btn-small" onclick="window.analyzer?.copyToClipboard('${escapeHtml(mashup.title).replace(/'/g, "\\'")}')">📋 Copy</button>
+              <button class="btn secondary btn-small" onclick="window.analyzer?.addToSwipeFile('${escapeHtml(mashup.title).replace(/'/g, "\\'")}', 'Title Mashup')">💾 Save</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+    
+    // Scroll to results
+    results.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+  
+  function useTitle(title) {
+    const titleInput = document.getElementById('title-input');
+    if (titleInput) {
+      titleInput.value = title;
+      window.analyzer?.scoreTitle?.();
+      window.analyzer?.toast('Loaded title into scorer!', 'success');
+    }
+  }
+  
+  function getGradeClass(grade) {
+    if (!grade) return '';
+    if (grade === 'A+') return 'grade-a-plus';
+    return `grade-${grade.toLowerCase().replace('+', '-plus').replace('-', '-minus')}`;
+  }
+  
+  function escapeHtml(str) {
+    if (!str) return '';
+    return str
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
+  }
+  
+  // Command Palette integration
+  if (window.commandPaletteCommands) {
+    window.commandPaletteCommands.push({
+      id: 'title-mashup',
+      name: 'Title Mashup Generator',
+      desc: 'Combine elements from multiple titles into new hybrids',
+      icon: '🔀',
+      category: 'Quick Tools',
+      action: () => {
+        document.querySelector('[data-tab="scorer"]')?.click();
+        setTimeout(() => {
+          const section = document.getElementById('title-mashup-section');
+          if (section) {
+            if (!isExpanded) toggle();
+            section.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+        }, 100);
+      }
+    });
+  }
+  
+  // Expose API
+  window.mashupGenerator = {
+    toggle,
+    setSource,
+    toggleSelect,
+    clearSelection,
+    clearManualInputs,
+    addCurrentTitle,
+    generate,
+    useTitle
+  };
+  
+  // Init on load
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+  
+  console.log('🔀 Title Mashup Generator loaded');
+})();
+
+// ============================================
+// CHANNEL SIZE ANALYSIS 📊
+// ============================================
+(function() {
+  let panel = null;
+  let bracketsContainer = null;
+  let insightsContainer = null;
+  let summaryContainer = null;
+  let isPanelOpen = false;
+  let analysisData = null;
+  let isAnalyzing = false;
+  
+  function formatViews(num) {
+    if (!num) return '0';
+    if (num >= 1000000000) return (num / 1000000000).toFixed(1) + 'B';
+    if (num >= 1000000) return (num / 1000000).toFixed(1) + 'M';
+    if (num >= 1000) return (num / 1000).toFixed(1) + 'K';
+    return num.toString();
+  }
+  
+  function escapeHtml(str) {
+    if (!str) return '';
+    return str
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
+  }
+  
+  // Toggle panel
+  function togglePanel(forceState) {
+    if (!panel) return;
+    
+    isPanelOpen = forceState !== undefined ? forceState : !isPanelOpen;
+    panel.classList.toggle('hidden', !isPanelOpen);
+    
+    const btn = document.getElementById('toggle-channel-size-panel');
+    if (btn) {
+      btn.classList.toggle('active', isPanelOpen);
+    }
+  }
+  
+  // Analyze channel sizes
+  async function analyzeChannelSizes() {
+    if (isAnalyzing) return;
+    
+    const videos = window.analyzer?.getVideos?.() || [];
+    if (videos.length === 0) {
+      if (window.showToast) window.showToast('Load trending videos first', 'warning');
+      return;
+    }
+    
+    isAnalyzing = true;
+    
+    // Show loading state
+    if (bracketsContainer) {
+      bracketsContainer.innerHTML = '<div class="channel-size-loading">🔍 Analyzing channel subscriber data...</div>';
+    }
+    if (insightsContainer) {
+      insightsContainer.innerHTML = '';
+    }
+    
+    try {
+      const response = await fetch('/api/trending/channel-size-analysis', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ videos })
+      });
+      
+      if (!response.ok) {
+        throw new Error('Analysis failed');
+      }
+      
+      analysisData = await response.json();
+      renderResults();
+      
+      // Update badge
+      const badge = document.getElementById('channel-size-badge');
+      if (badge) {
+        badge.textContent = `${analysisData.summary?.totalAnalyzed || 0} analyzed`;
+      }
+      
+      // Track achievement
+      if (window.trackAchievement) {
+        window.trackAchievement('channel_size_analysis');
+      }
+      
+      if (window.showToast) {
+        window.showToast(`Analyzed ${analysisData.summary?.totalAnalyzed || 0} videos across ${analysisData.summary?.bracketsWithData || 0} size brackets`, 'success');
+      }
+      
+    } catch (error) {
+      console.error('Channel size analysis error:', error);
+      if (bracketsContainer) {
+        bracketsContainer.innerHTML = '<div class="bracket-empty">❌ Failed to analyze channel sizes. Please try again.</div>';
+      }
+      if (window.showToast) window.showToast('Analysis failed', 'error');
+    } finally {
+      isAnalyzing = false;
+    }
+  }
+  
+  // Render the analysis results
+  function renderResults() {
+    if (!analysisData || !bracketsContainer) return;
+    
+    // Update summary
+    if (summaryContainer) {
+      const totalEl = document.getElementById('cs-total-analyzed');
+      const channelsEl = document.getElementById('cs-channels-count');
+      const bracketsEl = document.getElementById('cs-brackets-count');
+      
+      if (totalEl) totalEl.textContent = analysisData.summary?.totalAnalyzed || '-';
+      if (channelsEl) channelsEl.textContent = analysisData.summary?.channelsAnalyzed || '-';
+      if (bracketsEl) bracketsEl.textContent = analysisData.summary?.bracketsWithData || '-';
+    }
+    
+    // Render bracket cards
+    const brackets = analysisData.brackets || {};
+    const bracketOrder = ['small', 'medium', 'large', 'mega'];
+    
+    let html = '';
+    bracketOrder.forEach(key => {
+      const b = brackets[key];
+      if (!b || b.videoCount === 0) return;
+      
+      html += renderBracketCard(b);
+    });
+    
+    if (html === '') {
+      html = '<div class="bracket-empty">No videos found in any size bracket. Try loading more trending videos.</div>';
+    }
+    
+    bracketsContainer.innerHTML = html;
+    
+    // Render insights
+    if (insightsContainer && analysisData.insights && analysisData.insights.length > 0) {
+      const insightIcons = {
+        comparison: '📊',
+        strategy: '💡',
+        length: '📏',
+        tip: '🎯'
+      };
+      
+      insightsContainer.innerHTML = analysisData.insights.map(insight => `
+        <div class="channel-size-insight insight-${insight.type}">
+          <span class="channel-size-insight-icon">${insightIcons[insight.type] || '💡'}</span>
+          <span>${escapeHtml(insight.message)}</span>
+        </div>
+      `).join('');
+    }
+  }
+  
+  function renderBracketCard(bracket) {
+    const patterns = bracket.patterns || {};
+    
+    // Top patterns to show
+    const patternLabels = {
+      questions: 'Questions',
+      numbers: 'Numbers',
+      emojis: 'Emojis',
+      howTo: 'How-To',
+      personal: 'Personal',
+      brackets: 'Brackets',
+      caps: 'CAPS',
+      urgency: 'Urgency',
+      secret: 'Secret/Reveal'
+    };
+    
+    // Get top 5 patterns by value
+    const topPatterns = Object.entries(patterns)
+      .filter(([key]) => patternLabels[key])
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5);
+    
+    const patternBarsHtml = topPatterns.map(([key, value]) => `
+      <div class="bracket-pattern-bar">
+        <span class="bracket-pattern-label">${patternLabels[key]}</span>
+        <div class="bracket-pattern-track">
+          <div class="bracket-pattern-fill" style="width: ${Math.min(value, 100)}%"></div>
+        </div>
+        <span class="bracket-pattern-value">${value}%</span>
+      </div>
+    `).join('');
+    
+    // Top titles
+    const topTitlesHtml = (bracket.topTitles || []).slice(0, 3).map(t => `
+      <div class="bracket-top-title-item" onclick="window.channelSizeAnalysis.loadTitle('${escapeHtml(t.title).replace(/'/g, "\\'")}')">
+        <span class="bracket-top-title-text">${escapeHtml(t.title)}</span>
+        <span class="bracket-top-title-views">${formatViews(t.views)}</span>
+      </div>
+    `).join('');
+    
+    return `
+      <div class="bracket-card">
+        <div class="bracket-card-header">
+          <div class="bracket-card-title">
+            <span class="bracket-card-emoji">${bracket.emoji}</span>
+            <span class="bracket-card-name">${bracket.label}</span>
+          </div>
+          <span class="bracket-card-count">${bracket.videoCount} videos</span>
+        </div>
+        <div class="bracket-card-desc">${bracket.description}</div>
+        
+        <div class="bracket-card-stats">
+          <div class="bracket-mini-stat">
+            <span class="bracket-mini-stat-value">${formatViews(bracket.avgViews)}</span>
+            <span class="bracket-mini-stat-label">Avg Views</span>
+          </div>
+          <div class="bracket-mini-stat">
+            <span class="bracket-mini-stat-value">${bracket.avgLength}</span>
+            <span class="bracket-mini-stat-label">Avg Length</span>
+          </div>
+        </div>
+        
+        <div class="bracket-patterns">
+          <div class="bracket-patterns-title">Top Patterns</div>
+          ${patternBarsHtml}
+        </div>
+        
+        ${topTitlesHtml ? `
+          <div class="bracket-top-titles">
+            <div class="bracket-top-titles-header">Top Titles</div>
+            ${topTitlesHtml}
+          </div>
+        ` : ''}
+      </div>
+    `;
+  }
+  
+  function loadTitle(title) {
+    const titleInput = document.getElementById('title-input');
+    if (titleInput) {
+      titleInput.value = title;
+      window.analyzer?.scoreTitle?.();
+      window.analyzer?.toast?.('Loaded title into scorer!', 'success');
+      document.querySelector('[data-tab="scorer"]')?.click();
+    }
+  }
+  
+  // Initialize
+  function init() {
+    panel = document.getElementById('channel-size-panel');
+    bracketsContainer = document.getElementById('channel-size-brackets');
+    insightsContainer = document.getElementById('channel-size-insights');
+    summaryContainer = document.getElementById('channel-size-summary');
+    
+    if (!panel) {
+      console.log('Channel size panel not found');
+      return;
+    }
+    
+    // Toggle button
+    const toggleBtn = document.getElementById('toggle-channel-size-panel');
+    if (toggleBtn) {
+      toggleBtn.addEventListener('click', () => togglePanel());
+    }
+    
+    // Close button
+    const closeBtn = document.getElementById('toggle-channel-size-close');
+    if (closeBtn) {
+      closeBtn.addEventListener('click', () => togglePanel(false));
+    }
+    
+    // Analyze button
+    const analyzeBtn = document.getElementById('scan-channel-sizes');
+    if (analyzeBtn) {
+      analyzeBtn.addEventListener('click', analyzeChannelSizes);
+    }
+    
+    console.log('📊 Channel Size Analysis initialized');
+  }
+  
+  // Command Palette integration
+  if (window.commandPaletteCommands) {
+    window.commandPaletteCommands.push({
+      id: 'channel-size-analysis',
+      name: 'Channel Size Analysis',
+      desc: 'Analyze title patterns by channel subscriber size',
+      icon: '📊',
+      category: 'Trending',
+      action: () => {
+        document.querySelector('[data-tab="trending"]')?.click();
+        setTimeout(() => {
+          togglePanel(true);
+        }, 100);
+      }
+    });
+    
+    window.commandPaletteCommands.push({
+      id: 'analyze-channel-sizes',
+      name: 'Analyze Channel Sizes Now',
+      desc: 'Run channel size analysis on current trending',
+      icon: '🔍',
+      category: 'Trending',
+      action: () => {
+        document.querySelector('[data-tab="trending"]')?.click();
+        setTimeout(() => {
+          togglePanel(true);
+          setTimeout(() => analyzeChannelSizes(), 200);
+        }, 100);
+      }
+    });
+  }
+  
+  // Expose API
+  window.channelSizeAnalysis = {
+    toggle: togglePanel,
+    analyze: analyzeChannelSizes,
+    loadTitle
+  };
+  
+  // Init on load
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+  
+  console.log('📊 Channel Size Analysis loaded');
+})();

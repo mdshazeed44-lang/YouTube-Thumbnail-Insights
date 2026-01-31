@@ -368,6 +368,7 @@
           <button id="scan-rising-btn" class="btn secondary rising-btn" title="Find small channels that made it to trending">🌟 Rising</button>
           <button id="toggle-archive-panel" class="btn secondary archive-btn" title="Browse historical trending data">📚 Archive</button>
           <button id="toggle-formula-leaderboard" class="btn secondary formula-leaderboard-btn" title="See which title formulas are performing best">🏅 Formulas</button>
+          <button id="toggle-channel-size-panel" class="btn secondary channel-size-btn" title="Analyze title patterns by channel subscriber size">📊 Channel Size</button>
           <button id="toggle-keyword-spotlight" class="btn secondary keyword-spotlight-btn" title="Track keywords you care about">🔑 Keywords</button>
           <button id="show-shortcuts" class="btn secondary" title="Keyboard shortcuts">⌨️</button>
         </div>
@@ -929,6 +930,46 @@
           
           <div class="keyword-spot-footer">
             <span class="keyword-spot-tip">💡 Keywords with 50%+ surge are marked as "Hot" — act fast!</span>
+          </div>
+        </div>
+
+        <!-- Channel Size Analysis Panel -->
+        <div id="channel-size-panel" class="channel-size-panel hidden">
+          <div class="channel-size-header">
+            <div class="channel-size-title-row">
+              <h3>📊 Channel Size Analysis</h3>
+              <span class="channel-size-badge" id="channel-size-badge">0 analyzed</span>
+            </div>
+            <div class="channel-size-actions">
+              <button id="scan-channel-sizes" class="btn primary btn-small" title="Analyze channel sizes">🔍 Analyze</button>
+              <button id="toggle-channel-size-close" class="btn-small secondary">Hide</button>
+            </div>
+          </div>
+          <p class="channel-size-desc">Discover what title patterns work at different channel sizes: <strong>Small</strong> (&lt;100K), <strong>Medium</strong> (100K-1M), <strong>Large</strong> (1M-10M), <strong>Mega</strong> (10M+).</p>
+          
+          <div class="channel-size-summary" id="channel-size-summary">
+            <div class="channel-size-stat">
+              <span class="channel-size-stat-value" id="cs-total-analyzed">-</span>
+              <span class="channel-size-stat-label">Videos Analyzed</span>
+            </div>
+            <div class="channel-size-stat">
+              <span class="channel-size-stat-value" id="cs-channels-count">-</span>
+              <span class="channel-size-stat-label">Unique Channels</span>
+            </div>
+            <div class="channel-size-stat highlight">
+              <span class="channel-size-stat-value" id="cs-brackets-count">-</span>
+              <span class="channel-size-stat-label">Size Brackets</span>
+            </div>
+          </div>
+
+          <div class="channel-size-brackets" id="channel-size-brackets">
+            <div class="channel-size-loading">🔍 Click "Analyze" to examine title patterns by channel size...</div>
+          </div>
+          
+          <div class="channel-size-insights" id="channel-size-insights"></div>
+          
+          <div class="channel-size-footer">
+            <span class="channel-size-tip">💡 Understanding size-based patterns helps you choose the right title style for your channel's stage</span>
           </div>
         </div>
 
@@ -2971,6 +3012,106 @@
                       <span class="stat-value" id="lab-tests-recommended">0</span>
                       <span class="stat-label">Tests</span>
                     </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Title Mashup Generator -->
+            <div id="title-mashup-section" class="title-mashup-section collapsible-section">
+              <div class="section-header mashup-header" onclick="window.mashupGenerator?.toggle()">
+                <div class="section-header-left">
+                  <span class="section-icon">🔀</span>
+                  <div>
+                    <span class="section-title">Title Mashup Generator</span>
+                    <span class="section-subtitle">Combine the best elements from multiple titles</span>
+                  </div>
+                </div>
+                <span class="section-toggle" id="mashup-toggle">▼</span>
+              </div>
+              <div id="mashup-body" class="section-body">
+                <p class="section-desc">Select 2-4 titles to combine their strongest elements into new hybrid titles</p>
+                
+                <!-- Title Input Mode Toggle -->
+                <div class="mashup-source-toggle">
+                  <button class="mashup-source-btn active" data-source="manual" onclick="window.mashupGenerator?.setSource('manual')">✏️ Enter Manually</button>
+                  <button class="mashup-source-btn" data-source="history" onclick="window.mashupGenerator?.setSource('history')">📊 From History</button>
+                  <button class="mashup-source-btn" data-source="swipe" onclick="window.mashupGenerator?.setSource('swipe')">📚 From Swipe File</button>
+                </div>
+                
+                <!-- Manual Input Mode -->
+                <div id="mashup-manual-input" class="mashup-input-section">
+                  <div class="mashup-title-inputs">
+                    <div class="mashup-input-row">
+                      <span class="mashup-input-num">1</span>
+                      <input type="text" class="mashup-input" id="mashup-title-1" placeholder="Enter first title..." maxlength="100">
+                    </div>
+                    <div class="mashup-input-row">
+                      <span class="mashup-input-num">2</span>
+                      <input type="text" class="mashup-input" id="mashup-title-2" placeholder="Enter second title..." maxlength="100">
+                    </div>
+                    <div class="mashup-input-row">
+                      <span class="mashup-input-num">3</span>
+                      <input type="text" class="mashup-input" id="mashup-title-3" placeholder="Enter third title (optional)..." maxlength="100">
+                    </div>
+                    <div class="mashup-input-row">
+                      <span class="mashup-input-num">4</span>
+                      <input type="text" class="mashup-input" id="mashup-title-4" placeholder="Enter fourth title (optional)..." maxlength="100">
+                    </div>
+                  </div>
+                  <div class="mashup-manual-actions">
+                    <button class="btn secondary btn-small" onclick="window.mashupGenerator?.addCurrentTitle()" title="Add current scorer title">➕ Add Current Title</button>
+                    <button class="btn secondary btn-small" onclick="window.mashupGenerator?.clearManualInputs()" title="Clear all inputs">🗑️ Clear All</button>
+                  </div>
+                </div>
+                
+                <!-- History/Swipe Selection Mode -->
+                <div id="mashup-select-input" class="mashup-input-section hidden">
+                  <div class="mashup-select-header">
+                    <span class="mashup-select-count">Selected: <strong id="mashup-selected-count">0</strong>/4</span>
+                    <button class="btn secondary btn-small" onclick="window.mashupGenerator?.clearSelection()">Clear Selection</button>
+                  </div>
+                  <div class="mashup-select-list" id="mashup-select-list">
+                    <div class="mashup-select-empty">Loading titles...</div>
+                  </div>
+                </div>
+                
+                <!-- Generate Button -->
+                <div class="mashup-actions">
+                  <button id="generate-mashups-btn" class="btn primary mashup-generate-btn" onclick="window.mashupGenerator?.generate()" disabled>
+                    <span class="btn-icon">🔀</span>
+                    <span>Generate Mashups</span>
+                  </button>
+                </div>
+                
+                <!-- Loading State -->
+                <div id="mashup-loading" class="mashup-loading hidden">
+                  <div class="loading-spinner"></div>
+                  <span>Analyzing and combining elements...</span>
+                </div>
+                
+                <!-- Results Section -->
+                <div id="mashup-results" class="mashup-results hidden">
+                  <!-- Elements Extracted Banner -->
+                  <div class="mashup-elements-banner">
+                    <h4>🧩 Elements Extracted</h4>
+                    <div class="mashup-elements-grid" id="mashup-elements">
+                      <!-- Elements will be rendered here -->
+                    </div>
+                  </div>
+                  
+                  <!-- Insights -->
+                  <div class="mashup-insights" id="mashup-insights">
+                    <!-- Insights will be rendered here -->
+                  </div>
+                  
+                  <!-- Generated Mashups -->
+                  <div class="mashup-list-header">
+                    <h4>✨ Generated Mashups</h4>
+                    <span class="mashup-summary" id="mashup-summary">0 titles • Avg: 0</span>
+                  </div>
+                  <div class="mashup-list" id="mashup-list">
+                    <!-- Mashup cards will be rendered here -->
                   </div>
                 </div>
               </div>

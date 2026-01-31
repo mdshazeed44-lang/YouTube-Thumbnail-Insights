@@ -20510,6 +20510,314 @@ app.post('/api/trending/formula-leaderboard', express.json(), (req, res) => {
 });
 
 // ============================================
+// CHANNEL SIZE ANALYSIS 📊
+// ============================================
+
+// Analyze title patterns by channel subscriber brackets
+app.post('/api/trending/channel-size-analysis', express.json(), async (req, res) => {
+  try {
+    const { videos } = req.body;
+    
+    if (!videos || !Array.isArray(videos) || videos.length === 0) {
+      return res.status(400).json({ error: 'Videos array is required' });
+    }
+    
+    // Size brackets definition
+    const sizeBrackets = {
+      small: { min: 0, max: 100000, label: 'Small', emoji: '🌱', description: 'Under 100K subs' },
+      medium: { min: 100000, max: 1000000, label: 'Medium', emoji: '🌿', description: '100K - 1M subs' },
+      large: { min: 1000000, max: 10000000, label: 'Large', emoji: '🌳', description: '1M - 10M subs' },
+      mega: { min: 10000000, max: Infinity, label: 'Mega', emoji: '🏔️', description: '10M+ subs' }
+    };
+    
+    // Pattern detection functions (reuse from elsewhere)
+    const detectPatterns = (title) => {
+      const patterns = {};
+      const t = title || '';
+      
+      patterns.hasQuestion = t.includes('?') || /^(why|what|how|who|when|where|is|are|can|does|do|will|should)\b/i.test(t);
+      patterns.hasNumber = /\d/.test(t);
+      patterns.hasEmoji = /[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]/u.test(t);
+      patterns.hasHowTo = /^how\s+(to|i)\b/i.test(t);
+      patterns.hasBrackets = /[\[\](){}]/.test(t);
+      patterns.hasCAPS = /[A-Z]{3,}/.test(t);
+      patterns.hasListicle = /^\d+\s|\b\d+\s+(ways|tips|things|reasons|steps|tricks|secrets|facts|ideas|hacks)\b/i.test(t);
+      patterns.hasChallenge = /\b(challenge|tried|tested|experiment|for\s+\d+\s+(days?|hours?))\b/i.test(t);
+      patterns.hasVersus = /\bvs\.?\b|\bversus\b/i.test(t);
+      patterns.hasColon = t.includes(':') || t.includes('|');
+      patterns.hasUrgency = /\b(now|today|hurry|limited|must|need\s+to|have\s+to|immediately|urgent)\b/i.test(t);
+      patterns.hasSecret = /\b(secret|hidden|truth|exposed|revealed|nobody|no\s+one)\b/i.test(t);
+      patterns.hasPersonal = /^(i|my)\s/i.test(t);
+      patterns.hasYear = /\b20(2[4-9]|[3-9]\d)\b/.test(t);
+      patterns.length = t.length;
+      
+      return patterns;
+    };
+    
+    if (!YOUTUBE_API_KEY) {
+      // Demo mode - return simulated data
+      const demoBrackets = {};
+      Object.keys(sizeBrackets).forEach(key => {
+        demoBrackets[key] = {
+          ...sizeBrackets[key],
+          key,
+          videoCount: Math.floor(Math.random() * 15) + 5,
+          avgViews: Math.floor(Math.random() * 5000000) + 100000,
+          patterns: {
+            questions: Math.floor(Math.random() * 40) + 10,
+            numbers: Math.floor(Math.random() * 50) + 20,
+            emojis: Math.floor(Math.random() * 30) + 5,
+            howTo: Math.floor(Math.random() * 25) + 5,
+            brackets: Math.floor(Math.random() * 35) + 10,
+            caps: Math.floor(Math.random() * 20) + 5,
+            listicle: Math.floor(Math.random() * 30) + 10,
+            personal: Math.floor(Math.random() * 25) + 10,
+            urgency: Math.floor(Math.random() * 15) + 2,
+            secret: Math.floor(Math.random() * 15) + 2
+          },
+          avgLength: Math.floor(Math.random() * 20) + 40,
+          topTitles: videos.slice(0, 3).map(v => ({ title: v.title, views: v.viewCount, channelTitle: v.channelTitle }))
+        };
+      });
+      
+      return res.json({
+        brackets: demoBrackets,
+        insights: [
+          { type: 'tip', message: 'Small channels use more questions (40%) compared to mega channels (20%)' },
+          { type: 'trend', message: 'Personal "I tried..." format is most common among small channels' },
+          { type: 'insight', message: 'Large channels rely less on hooks - their brand does the work' }
+        ],
+        summary: {
+          totalAnalyzed: videos.length,
+          bracketsWithData: 4
+        },
+        demoMode: true
+      });
+    }
+    
+    // Get unique channel IDs
+    const channelIds = [...new Set(videos.map(v => v.channelId).filter(Boolean))];
+    
+    if (channelIds.length === 0) {
+      return res.json({ brackets: {}, insights: [], summary: { totalAnalyzed: 0, bracketsWithData: 0 } });
+    }
+    
+    // Batch fetch channel subscriber counts (up to 50 per request)
+    const channelStats = {};
+    const batches = [];
+    for (let i = 0; i < channelIds.length; i += 50) {
+      batches.push(channelIds.slice(i, i + 50));
+    }
+    
+    for (const batch of batches) {
+      const url = `${YOUTUBE_API_BASE}/channels?part=statistics&id=${batch.join(',')}&key=${YOUTUBE_API_KEY}`;
+      trackQuota('channels.list');
+      const response = await fetch(url);
+      const data = await response.json();
+      
+      if (data.items) {
+        data.items.forEach(ch => {
+          channelStats[ch.id] = parseInt(ch.statistics.subscriberCount) || 0;
+        });
+      }
+    }
+    
+    // Group videos by channel size bracket
+    const bracketData = {};
+    Object.keys(sizeBrackets).forEach(key => {
+      bracketData[key] = {
+        ...sizeBrackets[key],
+        key,
+        videos: [],
+        patterns: {
+          questions: 0, numbers: 0, emojis: 0, howTo: 0, brackets: 0,
+          caps: 0, listicle: 0, personal: 0, urgency: 0, secret: 0, challenge: 0,
+          versus: 0, colon: 0, year: 0
+        },
+        totalLength: 0,
+        totalViews: 0
+      };
+    });
+    
+    // Categorize each video
+    videos.forEach(video => {
+      const subs = channelStats[video.channelId];
+      if (subs === undefined) return; // Skip if no channel data
+      
+      let bracket = null;
+      for (const [key, def] of Object.entries(sizeBrackets)) {
+        if (subs >= def.min && subs < def.max) {
+          bracket = key;
+          break;
+        }
+      }
+      
+      if (!bracket) return;
+      
+      const patterns = detectPatterns(video.title);
+      const bd = bracketData[bracket];
+      
+      bd.videos.push({
+        title: video.title,
+        views: parseInt(video.viewCount) || 0,
+        channelTitle: video.channelTitle,
+        subscriberCount: subs,
+        videoId: video.id
+      });
+      
+      // Accumulate pattern counts
+      if (patterns.hasQuestion) bd.patterns.questions++;
+      if (patterns.hasNumber) bd.patterns.numbers++;
+      if (patterns.hasEmoji) bd.patterns.emojis++;
+      if (patterns.hasHowTo) bd.patterns.howTo++;
+      if (patterns.hasBrackets) bd.patterns.brackets++;
+      if (patterns.hasCAPS) bd.patterns.caps++;
+      if (patterns.hasListicle) bd.patterns.listicle++;
+      if (patterns.hasPersonal) bd.patterns.personal++;
+      if (patterns.hasUrgency) bd.patterns.urgency++;
+      if (patterns.hasSecret) bd.patterns.secret++;
+      if (patterns.hasChallenge) bd.patterns.challenge++;
+      if (patterns.hasVersus) bd.patterns.versus++;
+      if (patterns.hasColon) bd.patterns.colon++;
+      if (patterns.hasYear) bd.patterns.year++;
+      
+      bd.totalLength += patterns.length;
+      bd.totalViews += parseInt(video.viewCount) || 0;
+    });
+    
+    // Calculate final stats for each bracket
+    const result = {};
+    Object.keys(bracketData).forEach(key => {
+      const bd = bracketData[key];
+      const count = bd.videos.length;
+      
+      if (count === 0) {
+        result[key] = { ...bd, videoCount: 0, patterns: {}, avgViews: 0, avgLength: 0, topTitles: [] };
+        return;
+      }
+      
+      // Convert pattern counts to percentages
+      const patternPcts = {};
+      Object.keys(bd.patterns).forEach(p => {
+        patternPcts[p] = Math.round((bd.patterns[p] / count) * 100);
+      });
+      
+      // Sort videos by views and get top 5
+      const topTitles = [...bd.videos]
+        .sort((a, b) => b.views - a.views)
+        .slice(0, 5)
+        .map(v => ({ title: v.title, views: v.views, channelTitle: v.channelTitle, subscriberCount: v.subscriberCount }));
+      
+      result[key] = {
+        key,
+        label: bd.label,
+        emoji: bd.emoji,
+        description: bd.description,
+        videoCount: count,
+        avgViews: Math.round(bd.totalViews / count),
+        avgLength: Math.round(bd.totalLength / count),
+        patterns: patternPcts,
+        topTitles
+      };
+    });
+    
+    // Generate insights by comparing brackets
+    const insights = [];
+    const bracketsWithData = Object.values(result).filter(b => b.videoCount > 0);
+    
+    if (bracketsWithData.length >= 2) {
+      // Find pattern differences
+      const patternKeys = ['questions', 'numbers', 'emojis', 'howTo', 'personal', 'brackets', 'caps', 'urgency', 'secret', 'challenge'];
+      
+      patternKeys.forEach(pattern => {
+        const values = bracketsWithData.map(b => ({ bracket: b.label, value: b.patterns[pattern] || 0 }));
+        const max = values.reduce((a, b) => a.value > b.value ? a : b);
+        const min = values.reduce((a, b) => a.value < b.value ? a : b);
+        const diff = max.value - min.value;
+        
+        if (diff >= 15) {
+          const patternName = {
+            questions: 'questions', numbers: 'numbers', emojis: 'emojis', 
+            howTo: 'How-To format', personal: 'personal "I/My" format',
+            brackets: 'brackets', caps: 'CAPS', urgency: 'urgency words',
+            secret: 'secret/reveal hooks', challenge: 'challenge format'
+          }[pattern] || pattern;
+          
+          insights.push({
+            type: 'comparison',
+            pattern,
+            message: `${max.bracket} channels use ${patternName} ${diff}% more than ${min.bracket} channels (${max.value}% vs ${min.value}%)`
+          });
+        }
+      });
+      
+      // Length insights
+      const lengths = bracketsWithData.map(b => ({ bracket: b.label, value: b.avgLength }));
+      const longestBracket = lengths.reduce((a, b) => a.value > b.value ? a : b);
+      const shortestBracket = lengths.reduce((a, b) => a.value < b.value ? a : b);
+      
+      if (longestBracket.value - shortestBracket.value >= 5) {
+        insights.push({
+          type: 'length',
+          message: `${longestBracket.bracket} channels use longer titles (avg ${longestBracket.value} chars) vs ${shortestBracket.bracket} (${shortestBracket.value} chars)`
+        });
+      }
+      
+      // Strategy insights based on small vs large differences
+      const small = result.small;
+      const mega = result.mega;
+      
+      if (small && mega && small.videoCount > 0 && mega.videoCount > 0) {
+        if (small.patterns.personal > mega.patterns.personal + 10) {
+          insights.push({
+            type: 'strategy',
+            message: 'Small channels lean on personal stories ("I tried...") more than mega channels - builds connection without brand recognition'
+          });
+        }
+        if (mega.patterns.emojis < small.patterns.emojis - 5) {
+          insights.push({
+            type: 'strategy',
+            message: 'Mega channels use fewer emojis - their brand/thumbnail does the work'
+          });
+        }
+        if (small.patterns.urgency > mega.patterns.urgency + 5) {
+          insights.push({
+            type: 'strategy',
+            message: 'Small channels use more urgency words to compete for attention'
+          });
+        }
+      }
+    }
+    
+    // Add general tips if few insights generated
+    if (insights.length < 3) {
+      insights.push({
+        type: 'tip',
+        message: 'Small channels often need stronger hooks - consider questions, numbers, or personal angles to compete'
+      });
+      insights.push({
+        type: 'tip',
+        message: 'As channels grow, they can rely more on brand recognition and less on aggressive hooks'
+      });
+    }
+    
+    res.json({
+      brackets: result,
+      insights: insights.slice(0, 6), // Cap at 6 insights
+      summary: {
+        totalAnalyzed: videos.length,
+        channelsAnalyzed: channelIds.length,
+        bracketsWithData: bracketsWithData.length
+      }
+    });
+    
+  } catch (error) {
+    console.error('Channel size analysis error:', error);
+    res.status(500).json({ error: 'Failed to analyze channel sizes' });
+  }
+});
+
+// ============================================
 // RAPID FIRE MODE 🚀
 // ============================================
 
@@ -21434,6 +21742,349 @@ app.post('/api/keyword-spotlight', express.json(), (req, res) => {
     res.status(500).json({ error: 'Failed to analyze keywords' });
   }
 });
+
+// ============================================
+// TITLE MASHUP GENERATOR API
+// ============================================
+
+// Combine elements from multiple titles into new hybrid titles
+app.post('/api/title-mashup', express.json(), (req, res) => {
+  try {
+    const { titles } = req.body;
+    
+    if (!titles || !Array.isArray(titles) || titles.length < 2) {
+      return res.status(400).json({ error: 'At least 2 titles required' });
+    }
+    
+    if (titles.length > 4) {
+      return res.status(400).json({ error: 'Maximum 4 titles allowed' });
+    }
+    
+    // Analyze each title
+    const analyses = titles.map(title => analyzeForMashup(title));
+    
+    // Extract all unique elements
+    const allHooks = [...new Set(analyses.flatMap(a => a.hooks))];
+    const allPowerWords = [...new Set(analyses.flatMap(a => a.powerWords))];
+    const allNumbers = [...new Set(analyses.flatMap(a => a.numbers))];
+    const allTopics = [...new Set(analyses.flatMap(a => a.topics))];
+    const allPatterns = [...new Set(analyses.flatMap(a => a.patterns))];
+    const allBrackets = [...new Set(analyses.flatMap(a => a.brackets))];
+    const allEmojis = [...new Set(analyses.flatMap(a => a.emojis))];
+    const allFormats = [...new Set(analyses.map(a => a.format))];
+    
+    // Generate mashup titles
+    const mashups = generateMashups({
+      titles,
+      analyses,
+      hooks: allHooks,
+      powerWords: allPowerWords,
+      numbers: allNumbers,
+      topics: allTopics,
+      patterns: allPatterns,
+      brackets: allBrackets,
+      emojis: allEmojis,
+      formats: allFormats
+    });
+    
+    // Score each mashup
+    const scoredMashups = mashups.map(mashup => {
+      const scored = scoreTitle(mashup.title);
+      return {
+        ...mashup,
+        score: scored.score,
+        grade: scored.grade
+      };
+    });
+    
+    // Sort by score
+    scoredMashups.sort((a, b) => b.score - a.score);
+    
+    // Mark the best one
+    if (scoredMashups.length > 0) {
+      scoredMashups[0].isBest = true;
+    }
+    
+    // Generate insights about the combination
+    const insights = generateMashupInsights(analyses, scoredMashups);
+    
+    res.json({
+      sourceTitles: titles.map((t, i) => ({
+        title: t,
+        ...analyses[i]
+      })),
+      mashups: scoredMashups,
+      elements: {
+        hooks: allHooks,
+        powerWords: allPowerWords,
+        numbers: allNumbers,
+        topics: allTopics.slice(0, 10),
+        patterns: allPatterns,
+        emojis: allEmojis
+      },
+      insights,
+      summary: {
+        totalGenerated: scoredMashups.length,
+        bestScore: scoredMashups[0]?.score || 0,
+        avgScore: scoredMashups.length > 0 
+          ? Math.round(scoredMashups.reduce((s, m) => s + m.score, 0) / scoredMashups.length) 
+          : 0,
+        elementsExtracted: allHooks.length + allPowerWords.length + allNumbers.length + allBrackets.length
+      }
+    });
+    
+  } catch (error) {
+    console.error('Title mashup error:', error);
+    res.status(500).json({ error: 'Failed to generate mashups' });
+  }
+});
+
+function analyzeForMashup(title) {
+  const titleLower = title.toLowerCase();
+  
+  // Extract hooks (opening patterns)
+  const hooks = [];
+  if (/^how\s+(to|i)\s/i.test(title)) hooks.push(title.match(/^how\s+\w+/i)?.[0] || 'How to');
+  if (/^why\s/i.test(title)) hooks.push(title.match(/^why\s+\w+/i)?.[0] || 'Why');
+  if (/^what\s/i.test(title)) hooks.push(title.match(/^what\s+\w+/i)?.[0] || 'What');
+  if (/^i\s+(tried|tested|made|built|spent)/i.test(title)) hooks.push(title.match(/^i\s+\w+/i)?.[0] || 'I tried');
+  if (/^the\s+(truth|secret|reason)/i.test(title)) hooks.push(title.match(/^the\s+\w+/i)?.[0] || 'The truth');
+  if (/^stop\s/i.test(title)) hooks.push('Stop');
+  if (/^don't\s/i.test(title)) hooks.push("Don't");
+  if (/^\d+\s/i.test(title)) hooks.push(title.match(/^\d+/)?.[0] || '');
+  if (/^this\s/i.test(title)) hooks.push(title.match(/^this\s+\w+/i)?.[0] || 'This');
+  
+  // Extract power words
+  const powerWordList = [
+    'SECRET', 'HIDDEN', 'REVEALED', 'ULTIMATE', 'SHOCKING', 'INSANE', 'PROVEN', 
+    'GUARANTEED', 'EASY', 'SIMPLE', 'FREE', 'BEST', 'WORST', 'AMAZING', 'INCREDIBLE',
+    'FINALLY', 'NEW', 'POWERFUL', 'ESSENTIAL', 'COMPLETE', 'PERFECT', 'INSTANT',
+    'MASSIVE', 'EPIC', 'CRAZY', 'GENIUS', 'HACK', 'TRICK', 'TIP', 'MISTAKE'
+  ];
+  const powerWords = powerWordList.filter(w => titleLower.includes(w.toLowerCase()));
+  
+  // Extract numbers
+  const numbers = title.match(/\d+/g) || [];
+  
+  // Extract emojis
+  const emojis = title.match(/[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/gu) || [];
+  
+  // Extract brackets content
+  const brackets = [];
+  const bracketMatch = title.match(/[\[\(]([^\]\)]+)[\]\)]/g) || [];
+  brackets.push(...bracketMatch);
+  
+  // Extract topics (main nouns/subjects)
+  const stopWords = new Set(['the', 'a', 'an', 'to', 'in', 'on', 'at', 'for', 'of', 'and', 'or', 'but', 'is', 'are', 'was', 'were', 'i', 'you', 'how', 'why', 'what', 'this', 'that', 'my', 'your']);
+  const words = title.toLowerCase().replace(/[^\w\s]/g, ' ').split(/\s+/).filter(w => 
+    w.length > 2 && !stopWords.has(w) && !/^\d+$/.test(w)
+  );
+  const topics = [...new Set(words)].slice(0, 5);
+  
+  // Detect format
+  let format = 'statement';
+  if (/\?$/.test(title.trim())) format = 'question';
+  if (/^how\s+to/i.test(title)) format = 'how-to';
+  if (/^\d+\s/.test(title)) format = 'listicle';
+  if (/^i\s+(tried|tested|made)/i.test(title)) format = 'personal';
+  if (/vs\.?|versus/i.test(title)) format = 'comparison';
+  if (/^why\s/i.test(title)) format = 'why';
+  
+  // Detect patterns
+  const patterns = [];
+  if (/\d+/.test(title)) patterns.push('number');
+  if (/\?$/.test(title.trim())) patterns.push('question');
+  if (emojis.length > 0) patterns.push('emoji');
+  if (/[\[\(]/.test(title)) patterns.push('brackets');
+  if (/[A-Z]{3,}/.test(title)) patterns.push('caps');
+  if (/:/.test(title)) patterns.push('colon');
+  if (/20\d{2}/.test(title)) patterns.push('year');
+  
+  return {
+    hooks,
+    powerWords,
+    numbers,
+    emojis,
+    brackets,
+    topics,
+    format,
+    patterns,
+    length: title.length
+  };
+}
+
+function generateMashups({ titles, analyses, hooks, powerWords, numbers, topics, brackets, emojis, formats }) {
+  const mashups = [];
+  
+  // Get the most interesting elements
+  const primaryTopic = topics[0] || 'this';
+  const secondaryTopic = topics[1] || topics[0] || 'it';
+  const bestNumber = numbers.find(n => parseInt(n) >= 3 && parseInt(n) <= 10) || numbers[0] || '7';
+  const bestPowerWord = powerWords[0] || '';
+  const bestBracket = brackets[0] || '';
+  const bestEmoji = emojis[0] || '';
+  
+  // Strategy 1: Combine hook from one + topic from another
+  if (hooks.length > 0) {
+    const hook = hooks[0];
+    mashups.push({
+      title: `${hook} ${primaryTopic} ${bestPowerWord ? `(${bestPowerWord})` : ''}`.trim(),
+      strategy: 'Hook + Topic Fusion',
+      elements: [`Hook: "${hook}"`, `Topic: "${primaryTopic}"`, bestPowerWord ? `Power: "${bestPowerWord}"` : ''].filter(Boolean),
+      reasoning: 'Combines the opening hook from one title with the core topic from another'
+    });
+  }
+  
+  // Strategy 2: Number + Power word + Topic
+  if (numbers.length > 0 || powerWords.length > 0) {
+    const title = `${bestNumber} ${bestPowerWord || 'Amazing'} ${primaryTopic} Tips That Actually Work`;
+    mashups.push({
+      title,
+      strategy: 'Number Listicle Remix',
+      elements: [`Number: ${bestNumber}`, bestPowerWord ? `Power: "${bestPowerWord}"` : '', `Topic: "${primaryTopic}"`].filter(Boolean),
+      reasoning: 'Creates a listicle format combining numbers and power words from sources'
+    });
+  }
+  
+  // Strategy 3: Question format with combined elements
+  mashups.push({
+    title: `Why ${primaryTopic} ${bestPowerWord ? `Is ${bestPowerWord}` : 'Changes Everything'}?`,
+    strategy: 'Question Hook Remix',
+    elements: [`Topic: "${primaryTopic}"`, bestPowerWord ? `Power: "${bestPowerWord}"` : ''].filter(Boolean),
+    reasoning: 'Transforms elements into an engaging question format'
+  });
+  
+  // Strategy 4: Personal story format
+  mashups.push({
+    title: `I Tried ${primaryTopic} For ${bestNumber || '30'} Days — Here's What Happened`,
+    strategy: 'Personal Challenge Fusion',
+    elements: [`Topic: "${primaryTopic}"`, `Timeframe: ${bestNumber || '30'} days`],
+    reasoning: 'Combines topic with personal experiment format for authenticity'
+  });
+  
+  // Strategy 5: Comparison/Contrast mashup
+  if (topics.length >= 2) {
+    mashups.push({
+      title: `${topics[0]} vs ${topics[1]}: Which Is Actually Better?`,
+      strategy: 'Topic Comparison',
+      elements: [`Topic A: "${topics[0]}"`, `Topic B: "${topics[1]}"`],
+      reasoning: 'Creates comparison content from two different topics found in source titles'
+    });
+  }
+  
+  // Strategy 6: Secret/Revelation format
+  mashups.push({
+    title: `The ${bestPowerWord || 'Hidden'} Truth About ${primaryTopic} Nobody Tells You`,
+    strategy: 'Secret Revelation',
+    elements: [bestPowerWord ? `Power: "${bestPowerWord}"` : 'Hidden', `Topic: "${primaryTopic}"`],
+    reasoning: 'Creates curiosity by revealing "hidden" information about the topic'
+  });
+  
+  // Strategy 7: Warning/Negative hook
+  mashups.push({
+    title: `Stop Making This ${primaryTopic} Mistake (${bestNumber || 'Most'} People Do)`,
+    strategy: 'Warning Hook',
+    elements: [`Topic: "${primaryTopic}"`, bestNumber ? `Number: ${bestNumber}` : 'Most'],
+    reasoning: 'Creates urgency with a warning format, combining topic with fear of missing out'
+  });
+  
+  // Strategy 8: Ultimate guide format
+  if (bestBracket || brackets.length > 0) {
+    mashups.push({
+      title: `The Complete ${primaryTopic} Guide ${bestBracket || `[${new Date().getFullYear()}]`}`,
+      strategy: 'Comprehensive Guide',
+      elements: [`Topic: "${primaryTopic}"`, `Bracket: ${bestBracket || 'Year tag'}`],
+      reasoning: 'Combines topic with bracket formatting for a comprehensive guide feel'
+    });
+  }
+  
+  // Strategy 9: Emoji enhanced version
+  if (emojis.length > 0) {
+    mashups.push({
+      title: `${bestEmoji} ${bestNumber || '5'} ${primaryTopic} ${bestPowerWord || 'Secrets'} You Need to Know ${bestEmoji}`,
+      strategy: 'Emoji Enhanced',
+      elements: [`Emoji: ${bestEmoji}`, bestNumber ? `Number: ${bestNumber}` : '', `Topic: "${primaryTopic}"`].filter(Boolean),
+      reasoning: 'Adds visual appeal with emojis from source titles'
+    });
+  }
+  
+  // Strategy 10: How-to transformation
+  mashups.push({
+    title: `How to Master ${primaryTopic} in ${bestNumber || '7'} ${bestPowerWord || 'Simple'} Steps`,
+    strategy: 'Tutorial Transformation',
+    elements: [`Topic: "${primaryTopic}"`, bestNumber ? `Number: ${bestNumber}` : '7', bestPowerWord ? `Power: "${bestPowerWord}"` : 'Simple'],
+    reasoning: 'Transforms combined elements into actionable tutorial format'
+  });
+  
+  // Clean up and deduplicate
+  const cleanedMashups = mashups
+    .map(m => ({
+      ...m,
+      title: m.title
+        .replace(/\s+/g, ' ')
+        .replace(/\s*\(\s*\)/g, '')
+        .replace(/\s*\[\s*\]/g, '')
+        .trim()
+    }))
+    .filter(m => m.title.length >= 20 && m.title.length <= 80)
+    .filter((m, i, arr) => arr.findIndex(x => x.title.toLowerCase() === m.title.toLowerCase()) === i);
+  
+  return cleanedMashups;
+}
+
+function generateMashupInsights(analyses, mashups) {
+  const insights = [];
+  
+  // Check what elements were most valuable
+  const totalHooks = analyses.reduce((s, a) => s + a.hooks.length, 0);
+  const totalPowerWords = analyses.reduce((s, a) => s + a.powerWords.length, 0);
+  const totalNumbers = analyses.reduce((s, a) => s + a.numbers.length, 0);
+  
+  if (totalHooks > 0) {
+    insights.push({
+      type: 'hooks',
+      icon: '🎣',
+      text: `Found ${totalHooks} strong opening hooks across your titles — great for grabbing attention`
+    });
+  }
+  
+  if (totalPowerWords > 0) {
+    insights.push({
+      type: 'power',
+      icon: '⚡',
+      text: `Extracted ${totalPowerWords} power words that trigger emotional responses`
+    });
+  }
+  
+  if (totalNumbers > 0) {
+    insights.push({
+      type: 'numbers',
+      icon: '🔢',
+      text: `Numbers from your titles (${analyses.flatMap(a => a.numbers).join(', ')}) add specificity and credibility`
+    });
+  }
+  
+  // Best mashup insight
+  if (mashups.length > 0 && mashups[0].score >= 75) {
+    insights.push({
+      type: 'best',
+      icon: '🏆',
+      text: `Top mashup scores ${mashups[0].score} — combines the best elements from your sources`
+    });
+  }
+  
+  // Format variety insight
+  const formats = [...new Set(analyses.map(a => a.format))];
+  if (formats.length > 1) {
+    insights.push({
+      type: 'variety',
+      icon: '🎨',
+      text: `Your titles span ${formats.length} different formats (${formats.join(', ')}) — mashups explore new combinations`
+    });
+  }
+  
+  return insights;
+}
 
 // Serve the dashboard
 app.get('/', (req, res) => {
