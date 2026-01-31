@@ -368,6 +368,7 @@
           <button id="scan-rising-btn" class="btn secondary rising-btn" title="Find small channels that made it to trending">🌟 Rising</button>
           <button id="toggle-archive-panel" class="btn secondary archive-btn" title="Browse historical trending data">📚 Archive</button>
           <button id="toggle-formula-leaderboard" class="btn secondary formula-leaderboard-btn" title="See which title formulas are performing best">🏅 Formulas</button>
+          <button id="toggle-keyword-spotlight" class="btn secondary keyword-spotlight-btn" title="Track keywords you care about">🔑 Keywords</button>
           <button id="show-shortcuts" class="btn secondary" title="Keyboard shortcuts">⌨️</button>
         </div>
 
@@ -876,6 +877,58 @@
           <div class="formula-lb-footer">
             <button id="copy-all-formulas" class="btn secondary btn-small" title="Copy all templates">📋 Copy All Templates</button>
             <span class="formula-lb-tip">💡 Click any formula to load its template into the Scorer</span>
+          </div>
+        </div>
+
+        <!-- Keyword Spotlight Panel -->
+        <div id="keyword-spotlight-panel" class="keyword-spotlight-panel hidden">
+          <div class="keyword-spot-header">
+            <div class="keyword-spot-title-row">
+              <h3>🔑 Keyword Spotlight</h3>
+              <span class="keyword-spot-badge" id="keyword-spot-badge">0 tracked</span>
+            </div>
+            <div class="keyword-spot-actions">
+              <button id="refresh-keywords" class="btn-small secondary" title="Refresh analysis">🔄</button>
+              <button id="export-keyword-stats" class="btn-small secondary" title="Export keyword stats as CSV">📥</button>
+              <button id="toggle-keyword-close" class="btn-small secondary">Hide</button>
+            </div>
+          </div>
+          <p class="keyword-spot-desc">Track specific topics you care about to know when YOUR niche is trending.</p>
+          
+          <div class="keyword-spot-input-row">
+            <input type="text" id="keyword-input" class="keyword-input" placeholder="Enter a keyword to track (e.g., iPhone, budget, tutorial)" maxlength="50">
+            <button id="add-keyword" class="btn primary btn-small" title="Add keyword">➕ Track</button>
+          </div>
+          
+          <div class="keyword-spot-summary" id="keyword-spot-summary">
+            <div class="keyword-stat">
+              <span class="keyword-stat-value" id="ks-total-keywords">0</span>
+              <span class="keyword-stat-label">Tracked</span>
+            </div>
+            <div class="keyword-stat highlight">
+              <span class="keyword-stat-value" id="ks-hot-keywords">0</span>
+              <span class="keyword-stat-label">🔥 Hot Now</span>
+            </div>
+            <div class="keyword-stat">
+              <span class="keyword-stat-value" id="ks-total-matches">0</span>
+              <span class="keyword-stat-label">Total Matches</span>
+            </div>
+            <div class="keyword-stat">
+              <span class="keyword-stat-value" id="ks-avg-change">-</span>
+              <span class="keyword-stat-label">Avg Change</span>
+            </div>
+          </div>
+
+          <div class="keyword-spot-list" id="keyword-spot-list">
+            <div class="keyword-spot-empty">
+              <span class="empty-icon">🔑</span>
+              <p>No keywords tracked yet. Add a keyword above to start tracking!</p>
+              <p class="empty-tip">💡 Tip: Click any word in trending titles to quickly add it as a keyword.</p>
+            </div>
+          </div>
+          
+          <div class="keyword-spot-footer">
+            <span class="keyword-spot-tip">💡 Keywords with 50%+ surge are marked as "Hot" — act fast!</span>
           </div>
         </div>
 

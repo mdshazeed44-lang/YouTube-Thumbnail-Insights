@@ -2011,3 +2011,50 @@ Priority: MEDIUM — **DONE**
 - Encourages timely content creation aligned with trends
 
 Priority: HIGH — **DONE**
+
+---
+
+## ✅ Trending: Keyword Spotlight Tracker (COMPLETED 2026-01-31)
+**Feature:** Track specific keywords/topics you care about across trending data to know when YOUR niche is hot
+
+**Problem:** Creators want to know when their specific topic (e.g., "iPhone", "budget", "morning routine") is trending. Pattern tracking shows format trends (How-To, Listicle), but not topic trends. Niche tags are pre-defined categories. Users need custom keyword tracking.
+
+**Implementation:**
+- ✅ New "🔑 Keywords" button in Trending filter bar (amber/orange gradient styling)
+- ✅ Collapsible "Keyword Spotlight" panel with warm amber theme
+- ✅ Input to add custom keywords to track (max 10, 2-50 chars)
+- ✅ Tracked keywords stored in localStorage with history
+- ✅ For each tracked keyword, show:
+  - Current match count in trending (e.g., "iPhone: 7 videos (14%)")
+  - Percentage of trending containing this keyword
+  - Change indicator vs historical average (📈 +40% / 📉 -20% / ➡️ stable)
+  - Click to filter trending to only show videos with this keyword
+- ✅ Keywords with significant surge (50%+ above average) highlighted as "🔥 Hot Now" with pulsing animation
+- ✅ Trend classification: hot (50%+), rising (20%+), falling (-20%), stable
+- ✅ Top 3 matching videos for each keyword with view counts, click to load in Scorer
+- ✅ Historical tracking: store keyword counts per day (last 30 days)
+- ✅ Summary stats: total keywords, hot count, total matches, average change
+- ✅ Filter button on each keyword card to filter trending
+- ✅ Remove keyword with ✕ button
+- ✅ Export keyword stats as CSV
+- ✅ Notifications integration: push alert when tracked keyword spikes
+- ✅ Backend API: POST /api/keyword-spotlight (analyze keywords against trending with historical comparison)
+- ✅ Included in full backup/restore system (merge + replace modes)
+- ✅ Command Palette integration (⌘K → "Keyword Spotlight", "Add Tracked Keyword")
+- ✅ Refresh button to re-analyze keywords
+- ✅ Mobile responsive design (stacked cards on small screens)
+- ✅ Dark mode support with appropriate color adjustments
+
+**Different from existing features:**
+- Pattern tracking: tracks formats (How-To), not topics (iPhone)
+- Niche tags: pre-defined categories, not user-defined keywords
+- Text filter: temporary search, not persistent tracking with history
+- Archive: stores snapshots, but doesn't aggregate keyword-specific trends
+
+**Why this matters:**
+- Creators often have specific topics they cover (tech reviewers track "iPhone", fitness creators track "weight loss")
+- Knowing when YOUR topic is hot helps with timing content creation
+- Historical trends show seasonal patterns for specific keywords
+- Personalized intelligence that generic pattern tracking can't provide
+
+Priority: HIGH — **DONE**

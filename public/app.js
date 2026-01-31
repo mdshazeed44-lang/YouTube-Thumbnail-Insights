@@ -39417,3 +39417,487 @@ https://github.com/youtube-title-analyzer
   
   console.log('🚀 Rapid Fire Mode loaded');
 })();
+
+// ============================================
+// KEYWORD SPOTLIGHT TRACKER
+// ============================================
+(function() {
+  'use strict';
+  
+  // State
+  let trackedKeywords = [];
+  let keywordHistory = {};
+  let keywordAnalysis = null;
+  let isPanelOpen = false;
+  
+  // DOM Elements
+  let panel, keywordInput, addBtn, listContainer, summaryContainer;
+  
+  // Load from localStorage
+  function loadKeywords() {
+    try {
+      const saved = localStorage.getItem('keywordSpotlight');
+      if (saved) {
+        const data = JSON.parse(saved);
+        trackedKeywords = data.keywords || [];
+        keywordHistory = data.history || {};
+      }
+    } catch (e) {
+      console.error('Failed to load keywords:', e);
+    }
+  }
+  
+  // Save to localStorage
+  function saveKeywords() {
+    try {
+      localStorage.setItem('keywordSpotlight', JSON.stringify({
+        keywords: trackedKeywords,
+        history: keywordHistory
+      }));
+    } catch (e) {
+      console.error('Failed to save keywords:', e);
+    }
+  }
+  
+  // Update history with today's counts
+  function updateHistory(analysis) {
+    const today = new Date().toISOString().split('T')[0];
+    
+    analysis.keywords.forEach(kw => {
+      if (!keywordHistory[kw.keyword]) {
+        keywordHistory[kw.keyword] = [];
+      }
+      
+      // Only add one entry per day
+      const existingToday = keywordHistory[kw.keyword].find(h => h.date === today);
+      if (!existingToday) {
+        keywordHistory[kw.keyword].push({
+          date: today,
+          count: kw.count,
+          percentage: kw.percentage
+        });
+        
+        // Keep only last 30 days
+        if (keywordHistory[kw.keyword].length > 30) {
+          keywordHistory[kw.keyword] = keywordHistory[kw.keyword].slice(-30);
+        }
+      }
+    });
+    
+    saveKeywords();
+  }
+  
+  // Get trending videos from page
+  function getTrendingVideos() {
+    if (window.trendingVideos && Array.isArray(window.trendingVideos)) {
+      return window.trendingVideos;
+    }
+    return [];
+  }
+  
+  // Analyze keywords
+  async function analyzeKeywords() {
+    const videos = getTrendingVideos();
+    
+    if (trackedKeywords.length === 0 || videos.length === 0) {
+      keywordAnalysis = null;
+      renderKeywordList();
+      return;
+    }
+    
+    try {
+      const response = await fetch('/api/keyword-spotlight', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          keywords: trackedKeywords,
+          videos: videos,
+          historicalCounts: keywordHistory
+        })
+      });
+      
+      if (!response.ok) throw new Error('API error');
+      
+      keywordAnalysis = await response.json();
+      updateHistory(keywordAnalysis);
+      renderKeywordList();
+      updateSummary();
+      updateBadge();
+      
+      // Check for spikes and notify
+      checkForSpikes();
+      
+    } catch (error) {
+      console.error('Keyword analysis error:', error);
+      if (window.showToast) {
+        window.showToast('Failed to analyze keywords', 'error');
+      }
+    }
+  }
+  
+  // Check for keyword spikes and push notifications
+  function checkForSpikes() {
+    if (!keywordAnalysis) return;
+    
+    keywordAnalysis.keywords.forEach(kw => {
+      if (kw.isSpiking && window.pushNotification) {
+        window.pushNotification({
+          type: 'pattern',
+          title: '🔥 Keyword Spike!',
+          message: `"${kw.keyword}" is up ${kw.changePercent}% in trending!`,
+          action: () => filterByKeyword(kw.keyword)
+        });
+      }
+    });
+  }
+  
+  // Add a keyword
+  function addKeyword(keyword) {
+    keyword = keyword.trim().toLowerCase();
+    
+    if (!keyword || keyword.length < 2) {
+      if (window.showToast) window.showToast('Keyword must be at least 2 characters', 'warning');
+      return false;
+    }
+    
+    if (keyword.length > 50) {
+      if (window.showToast) window.showToast('Keyword is too long', 'warning');
+      return false;
+    }
+    
+    if (trackedKeywords.includes(keyword)) {
+      if (window.showToast) window.showToast(`"${keyword}" is already tracked`, 'warning');
+      return false;
+    }
+    
+    if (trackedKeywords.length >= 10) {
+      if (window.showToast) window.showToast('Maximum 10 keywords allowed', 'warning');
+      return false;
+    }
+    
+    trackedKeywords.push(keyword);
+    saveKeywords();
+    analyzeKeywords();
+    
+    if (window.showToast) window.showToast(`Now tracking "${keyword}"`, 'success');
+    
+    // Track achievement
+    if (window.achievementTracker && trackedKeywords.length >= 5) {
+      window.achievementTracker.checkAchievement('keyword_hunter');
+    }
+    
+    return true;
+  }
+  
+  // Remove a keyword
+  function removeKeyword(keyword) {
+    trackedKeywords = trackedKeywords.filter(k => k !== keyword);
+    delete keywordHistory[keyword];
+    saveKeywords();
+    analyzeKeywords();
+    
+    if (window.showToast) window.showToast(`Stopped tracking "${keyword}"`, 'info');
+  }
+  
+  // Filter trending to show only videos with this keyword
+  function filterByKeyword(keyword) {
+    const filterInput = document.querySelector('#title-filter');
+    if (filterInput) {
+      filterInput.value = keyword;
+      filterInput.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    
+    // Close panel to show results
+    togglePanel(false);
+    
+    if (window.showToast) window.showToast(`Filtering trending for "${keyword}"`, 'success');
+  }
+  
+  // Render keyword list
+  function renderKeywordList() {
+    if (!listContainer) return;
+    
+    if (trackedKeywords.length === 0) {
+      listContainer.innerHTML = `
+        <div class="keyword-spot-empty">
+          <span class="empty-icon">🔑</span>
+          <p>No keywords tracked yet. Add a keyword above to start tracking!</p>
+          <p class="empty-tip">💡 Tip: Click any word in trending titles to quickly add it as a keyword.</p>
+        </div>
+      `;
+      return;
+    }
+    
+    if (!keywordAnalysis) {
+      listContainer.innerHTML = `
+        <div class="keyword-spot-empty">
+          <span class="empty-icon">📊</span>
+          <p>Load trending videos to analyze your keywords.</p>
+        </div>
+      `;
+      return;
+    }
+    
+    listContainer.innerHTML = keywordAnalysis.keywords.map(kw => {
+      const trendClass = kw.trend === 'hot' ? 'hot' : kw.trend;
+      const trendIcon = kw.trend === 'hot' ? '🔥' : 
+                        kw.trend === 'rising' ? '📈' : 
+                        kw.trend === 'falling' ? '📉' : '➡️';
+      const changeText = kw.changePercent > 0 ? `+${kw.changePercent}%` : 
+                         kw.changePercent < 0 ? `${kw.changePercent}%` : 'stable';
+      
+      let matchesHtml = '';
+      if (kw.topMatches && kw.topMatches.length > 0) {
+        matchesHtml = `
+          <div class="keyword-matches">
+            <div class="keyword-matches-title">Top Matches:</div>
+            ${kw.topMatches.map(m => `
+              <div class="keyword-match-item">
+                <span class="keyword-match-title" onclick="window.loadTitleInScorer && window.loadTitleInScorer('${m.title.replace(/'/g, "\\'")}')" title="${m.title}">${m.title.substring(0, 50)}${m.title.length > 50 ? '...' : ''}</span>
+                <span class="keyword-match-views">${formatViews(m.viewCount)}</span>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+      
+      return `
+        <div class="keyword-card ${kw.isHot ? 'hot' : ''}" data-keyword="${kw.keyword}">
+          <div class="keyword-card-main" onclick="window.keywordSpotlight.filterByKeyword('${kw.keyword}')">
+            <span class="keyword-card-keyword">${kw.keyword}</span>
+            ${kw.isHot ? '<span class="keyword-hot-badge">🔥 HOT</span>' : ''}
+            <div class="keyword-card-stats">
+              <span class="keyword-card-count">${kw.count} videos (${kw.percentage}%)</span>
+              <span class="keyword-card-trend ${trendClass}">${trendIcon} ${changeText}</span>
+            </div>
+          </div>
+          <div class="keyword-card-actions">
+            <button class="keyword-card-action" onclick="window.keywordSpotlight.filterByKeyword('${kw.keyword}')" title="Filter trending">🔍</button>
+            <button class="keyword-card-action delete" onclick="window.keywordSpotlight.removeKeyword('${kw.keyword}')" title="Stop tracking">✕</button>
+          </div>
+          ${matchesHtml}
+        </div>
+      `;
+    }).join('');
+  }
+  
+  // Format views
+  function formatViews(num) {
+    if (!num) return '0';
+    if (num >= 1000000) return (num / 1000000).toFixed(1) + 'M';
+    if (num >= 1000) return (num / 1000).toFixed(1) + 'K';
+    return num.toString();
+  }
+  
+  // Update summary stats
+  function updateSummary() {
+    if (!keywordAnalysis || !summaryContainer) return;
+    
+    const s = keywordAnalysis.summary;
+    
+    document.getElementById('ks-total-keywords').textContent = s.totalKeywords;
+    document.getElementById('ks-hot-keywords').textContent = s.hotKeywords;
+    document.getElementById('ks-total-matches').textContent = s.totalMatches;
+    document.getElementById('ks-avg-change').textContent = s.avgChange > 0 ? `+${s.avgChange}%` : `${s.avgChange}%`;
+  }
+  
+  // Update badge count
+  function updateBadge() {
+    const badge = document.getElementById('keyword-spot-badge');
+    if (badge) {
+      badge.textContent = `${trackedKeywords.length} tracked`;
+    }
+  }
+  
+  // Toggle panel
+  function togglePanel(forceState) {
+    if (!panel) return;
+    
+    isPanelOpen = forceState !== undefined ? forceState : !isPanelOpen;
+    panel.classList.toggle('hidden', !isPanelOpen);
+    
+    const btn = document.getElementById('toggle-keyword-spotlight');
+    if (btn) {
+      btn.classList.toggle('active', isPanelOpen);
+    }
+    
+    if (isPanelOpen) {
+      analyzeKeywords();
+    }
+  }
+  
+  // Export keywords as CSV
+  function exportKeywordsCSV() {
+    if (!keywordAnalysis || keywordAnalysis.keywords.length === 0) {
+      if (window.showToast) window.showToast('No keyword data to export', 'warning');
+      return;
+    }
+    
+    const headers = ['Keyword', 'Count', 'Percentage', 'Trend', 'Change %', 'Historical Avg'];
+    const rows = keywordAnalysis.keywords.map(kw => [
+      kw.keyword,
+      kw.count,
+      kw.percentage,
+      kw.trend,
+      kw.changePercent,
+      kw.historicalAvg || '-'
+    ]);
+    
+    const csv = [headers, ...rows].map(row => row.join(',')).join('\n');
+    
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `keyword-spotlight-${new Date().toISOString().split('T')[0]}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    
+    if (window.showToast) window.showToast('Keyword stats exported!', 'success');
+  }
+  
+  // Initialize
+  function init() {
+    panel = document.getElementById('keyword-spotlight-panel');
+    keywordInput = document.getElementById('keyword-input');
+    addBtn = document.getElementById('add-keyword');
+    listContainer = document.getElementById('keyword-spot-list');
+    summaryContainer = document.getElementById('keyword-spot-summary');
+    
+    if (!panel) {
+      console.log('Keyword spotlight panel not found');
+      return;
+    }
+    
+    loadKeywords();
+    updateBadge();
+    
+    // Toggle button
+    const toggleBtn = document.getElementById('toggle-keyword-spotlight');
+    if (toggleBtn) {
+      toggleBtn.addEventListener('click', () => togglePanel());
+    }
+    
+    // Close button
+    const closeBtn = document.getElementById('toggle-keyword-close');
+    if (closeBtn) {
+      closeBtn.addEventListener('click', () => togglePanel(false));
+    }
+    
+    // Refresh button
+    const refreshBtn = document.getElementById('refresh-keywords');
+    if (refreshBtn) {
+      refreshBtn.addEventListener('click', () => {
+        analyzeKeywords();
+        if (window.showToast) window.showToast('Keywords refreshed!', 'success');
+      });
+    }
+    
+    // Export button
+    const exportBtn = document.getElementById('export-keyword-stats');
+    if (exportBtn) {
+      exportBtn.addEventListener('click', exportKeywordsCSV);
+    }
+    
+    // Add keyword
+    if (addBtn && keywordInput) {
+      addBtn.addEventListener('click', () => {
+        if (addKeyword(keywordInput.value)) {
+          keywordInput.value = '';
+        }
+      });
+      
+      keywordInput.addEventListener('keypress', (e) => {
+        if (e.key === 'Enter') {
+          if (addKeyword(keywordInput.value)) {
+            keywordInput.value = '';
+          }
+        }
+      });
+    }
+    
+    // Listen for trending data changes
+    document.addEventListener('trendingLoaded', () => {
+      if (isPanelOpen) {
+        analyzeKeywords();
+      }
+    });
+    
+    // Expose API for clicking words in titles
+    window.keywordSpotlight = {
+      addKeyword,
+      removeKeyword,
+      filterByKeyword,
+      getTrackedKeywords: () => [...trackedKeywords],
+      refresh: analyzeKeywords,
+      toggle: togglePanel
+    };
+    
+    // Add to backup/restore
+    if (window.backupRestore) {
+      const origExport = window.backupRestore.exportData;
+      window.backupRestore.exportData = function() {
+        const data = origExport ? origExport() : {};
+        data.keywordSpotlight = { keywords: trackedKeywords, history: keywordHistory };
+        return data;
+      };
+      
+      const origImport = window.backupRestore.importData;
+      window.backupRestore.importData = function(data, mode) {
+        if (origImport) origImport(data, mode);
+        if (data.keywordSpotlight) {
+          if (mode === 'replace') {
+            trackedKeywords = data.keywordSpotlight.keywords || [];
+            keywordHistory = data.keywordSpotlight.history || {};
+          } else {
+            // Merge
+            (data.keywordSpotlight.keywords || []).forEach(k => {
+              if (!trackedKeywords.includes(k)) trackedKeywords.push(k);
+            });
+            Object.assign(keywordHistory, data.keywordSpotlight.history || {});
+          }
+          saveKeywords();
+          updateBadge();
+          if (isPanelOpen) analyzeKeywords();
+        }
+      };
+    }
+    
+    console.log('🔑 Keyword Spotlight loaded');
+  }
+  
+  // Command Palette integration
+  if (window.commandPaletteCommands) {
+    window.commandPaletteCommands.push({
+      id: 'keyword-spotlight',
+      name: 'Keyword Spotlight',
+      desc: 'Track keywords you care about in trending',
+      icon: '🔑',
+      category: 'Quick Tools',
+      action: () => {
+        document.querySelector('[data-tab="trending"]')?.click();
+        setTimeout(() => togglePanel(true), 100);
+      }
+    }, {
+      id: 'add-tracked-keyword',
+      name: 'Add Tracked Keyword',
+      desc: 'Add a new keyword to track',
+      icon: '➕',
+      category: 'Actions',
+      action: () => {
+        document.querySelector('[data-tab="trending"]')?.click();
+        setTimeout(() => {
+          togglePanel(true);
+          document.getElementById('keyword-input')?.focus();
+        }, 150);
+      }
+    });
+  }
+  
+  // Init on load
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();

@@ -21175,6 +21175,113 @@ app.get('/api/niches', (req, res) => {
   });
 });
 
+// ============================================
+// KEYWORD SPOTLIGHT TRACKER API
+// ============================================
+
+// Analyze keywords against trending videos
+app.post('/api/keyword-spotlight', express.json(), (req, res) => {
+  try {
+    const { keywords, videos, historicalCounts } = req.body;
+    
+    if (!keywords || !Array.isArray(keywords) || keywords.length === 0) {
+      return res.status(400).json({ error: 'Keywords array required' });
+    }
+    
+    if (!videos || !Array.isArray(videos)) {
+      return res.status(400).json({ error: 'Videos array required' });
+    }
+    
+    const results = keywords.map(keyword => {
+      const keywordLower = keyword.toLowerCase();
+      
+      // Find matching videos
+      const matchingVideos = videos.filter(v => 
+        v.title.toLowerCase().includes(keywordLower)
+      );
+      
+      const count = matchingVideos.length;
+      const percentage = videos.length > 0 ? Math.round((count / videos.length) * 100) : 0;
+      
+      // Calculate historical average if provided
+      let trend = 'stable';
+      let changePercent = 0;
+      let historicalAvg = null;
+      
+      if (historicalCounts && historicalCounts[keyword]) {
+        const history = historicalCounts[keyword];
+        if (history.length >= 2) {
+          // Calculate average of historical counts (excluding today)
+          const avgCount = history.reduce((sum, h) => sum + h.count, 0) / history.length;
+          historicalAvg = Math.round(avgCount * 10) / 10;
+          
+          if (avgCount > 0) {
+            changePercent = Math.round(((count - avgCount) / avgCount) * 100);
+            
+            if (changePercent >= 50) {
+              trend = 'hot';
+            } else if (changePercent >= 20) {
+              trend = 'rising';
+            } else if (changePercent <= -20) {
+              trend = 'falling';
+            } else {
+              trend = 'stable';
+            }
+          }
+        }
+      }
+      
+      // Get top 3 matching videos
+      const topMatches = matchingVideos
+        .sort((a, b) => (b.viewCount || 0) - (a.viewCount || 0))
+        .slice(0, 3)
+        .map(v => ({
+          id: v.id,
+          title: v.title,
+          channelTitle: v.channelTitle,
+          viewCount: v.viewCount || 0
+        }));
+      
+      return {
+        keyword,
+        count,
+        percentage,
+        trend,
+        changePercent,
+        historicalAvg,
+        isHot: trend === 'hot',
+        isSpiking: changePercent >= 50,
+        topMatches
+      };
+    });
+    
+    // Sort by count (most matches first)
+    results.sort((a, b) => b.count - a.count);
+    
+    // Calculate summary stats
+    const hotKeywords = results.filter(r => r.isHot).length;
+    const totalMatches = results.reduce((sum, r) => sum + r.count, 0);
+    const avgChange = results.length > 0 
+      ? Math.round(results.reduce((sum, r) => sum + r.changePercent, 0) / results.length)
+      : 0;
+    
+    res.json({
+      keywords: results,
+      summary: {
+        totalKeywords: keywords.length,
+        hotKeywords,
+        totalMatches,
+        avgChange,
+        totalVideos: videos.length
+      }
+    });
+    
+  } catch (error) {
+    console.error('Keyword spotlight error:', error);
+    res.status(500).json({ error: 'Failed to analyze keywords' });
+  }
+});
+
 // Serve the dashboard
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
