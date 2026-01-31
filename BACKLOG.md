@@ -1,5 +1,51 @@
 # YouTube Title Analyzer - Backlog
 
+## ✅ Trending: Enhanced Export to CSV/JSON 📊 (COMPLETED 2026-01-31)
+**Feature:** Export trending data for spreadsheet analysis, archiving, or team sharing
+
+**Problem:** Users want to:
+- Analyze trending data in Excel/Google Sheets
+- Share trending insights with team members
+- Archive trending data for historical comparison
+- Import data into external tools
+
+**Implementation:**
+- ✅ "📥 CSV" and "📥 JSON" buttons in Trending filter bar
+- ✅ Export respects all active filters (exports what you see via getFilteredVideos())
+- ✅ CSV includes 25 columns:
+  - Title, Channel, Channel ID, Video ID
+  - Views, Likes, Comments, Engagement Rate (%)
+  - Publish Date, Video Age (hours), Duration
+  - Title Length, Detected Patterns (semicolon-separated)
+  - Title Score, Title Grade (from titleScoreCache)
+  - Velocity (views/hr from calculateVelocity)
+  - Outlier Multiplier (from outlierData)
+  - Heat Score (from heatScoreCache)
+  - Longevity Days (from longevityData)
+  - Has Emoji, Has Number, Has Question, Has Brackets, Has CAPS
+  - YouTube URL
+- ✅ JSON exports full structured data with nested objects:
+  - Export metadata (timestamp, region, category, counts)
+  - Active filter state captured
+  - Each video has: id, title, channel, channelId, stats (views/likes/comments/engagementRate), timing (publishedAt/ageHours/duration), titleAnalysis (length/patterns/score/grade/has flags), performance (velocity/outlierMultiplier/heatScore/longevityDays), url
+- ✅ Filename format: `trending-{region}-{category}-{date}.csv` / `.json`
+- ✅ Toast notification shows export count
+- ✅ Command Palette integration (⌘K → "Export to CSV", "Export to JSON") — already existed
+- ✅ Achievement: "Data Analyst" (export trending 3 times, 20 pts, uncommon)
+- ✅ Achievement progress tracking in modal
+- ✅ Mobile responsive (buttons visible on mobile)
+- ✅ Dark mode support (inherited from existing buttons)
+
+**Why this matters:**
+- Power users want to do deeper analysis in spreadsheets
+- Teams need to share trending insights
+- Archiving enables historical pattern analysis beyond the built-in archive feature
+- CSV is the universal data format for analysis
+
+Priority: MEDIUM — **DONE**
+
+---
+
 ## ✅ Trending: Title Formula Leaderboard 🏅 (COMPLETED 2026-01-31)
 **Feature:** Ranked view of which title formulas are performing best RIGHT NOW in trending
 

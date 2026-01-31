@@ -3301,54 +3301,217 @@ ${tips}
 
   // Export functions
   exportCSV() {
-    if (this.videos.length === 0) {
-      this.toast('No videos to export', 'error');
+    // Use filtered videos (respects all active filters)
+    const filtered = this.getFilteredVideos();
+    
+    if (filtered.length === 0) {
+      this.toast('No videos to export (check your filters)', 'error');
       return;
     }
 
-    const headers = ['Title', 'Channel', 'Views', 'Likes', 'Length', 'Has Emoji', 'Has Number', 'Has Question', 'URL'];
-    const rows = this.videos.map(v => {
-      const emojiRegex = /[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/u;
+    const emojiRegex = /[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/u;
+    
+    // Comprehensive headers
+    const headers = [
+      'Title',
+      'Channel',
+      'Channel ID',
+      'Video ID',
+      'Views',
+      'Likes',
+      'Comments',
+      'Engagement Rate (%)',
+      'Publish Date',
+      'Video Age (hours)',
+      'Duration',
+      'Title Length',
+      'Detected Patterns',
+      'Title Score',
+      'Title Grade',
+      'Velocity (views/hr)',
+      'Outlier Multiplier',
+      'Heat Score',
+      'Longevity (days)',
+      'Has Emoji',
+      'Has Number',
+      'Has Question',
+      'Has Brackets',
+      'Has CAPS',
+      'URL'
+    ];
+    
+    const rows = filtered.map(v => {
+      // Calculate derived values
+      const velocity = this.calculateVelocity(v);
+      const outlierData = this.outlierData?.[v.id];
+      const patterns = this.detectViralPatternBadges(v.title).map(p => p.label).join('; ');
+      const titleScore = this.titleScoreCache?.[v.id];
+      const heatScore = this.heatScoreCache?.[v.id];
+      const longevityData = this.longevityData?.[v.id];
+      
+      // Calculate engagement rate
+      const engagement = v.viewCount > 0 ? ((v.likeCount || 0) / v.viewCount * 100).toFixed(2) : '0';
+      
+      // Calculate video age in hours
+      let ageHours = '';
+      if (v.publishedAt) {
+        const ageMs = Date.now() - new Date(v.publishedAt).getTime();
+        ageHours = Math.round(ageMs / (1000 * 60 * 60));
+      }
+      
+      // Format publish date
+      const publishDate = v.publishedAt ? new Date(v.publishedAt).toISOString().split('T')[0] : '';
+      
+      // Helper to escape CSV values
+      const escapeCSV = (val) => {
+        if (val === null || val === undefined) return '';
+        const str = String(val);
+        if (str.includes(',') || str.includes('"') || str.includes('\n')) {
+          return `"${str.replace(/"/g, '""')}"`;
+        }
+        return str;
+      };
+      
       return [
-        `"${v.title.replace(/"/g, '""')}"`,
-        `"${v.channelTitle.replace(/"/g, '""')}"`,
-        v.viewCount,
-        v.likeCount,
+        escapeCSV(v.title),
+        escapeCSV(v.channelTitle),
+        v.channelId || '',
+        v.id,
+        v.viewCount || 0,
+        v.likeCount || 0,
+        v.commentCount || 0,
+        engagement,
+        publishDate,
+        ageHours,
+        v.duration || '',
         v.title.length,
+        escapeCSV(patterns),
+        titleScore?.score || '',
+        titleScore?.grade || '',
+        velocity !== null ? Math.round(velocity) : '',
+        outlierData?.multiplier ? outlierData.multiplier.toFixed(1) + 'x' : '',
+        heatScore?.score ? Math.round(heatScore.score) : '',
+        longevityData?.streak || '',
         emojiRegex.test(v.title) ? 'Yes' : 'No',
         /\d/.test(v.title) ? 'Yes' : 'No',
         v.title.includes('?') ? 'Yes' : 'No',
+        /[\[\](){}]/.test(v.title) ? 'Yes' : 'No',
+        /[A-Z]{3,}/.test(v.title) ? 'Yes' : 'No',
         `https://youtube.com/watch?v=${v.id}`
       ].join(',');
     });
 
     const csv = [headers.join(','), ...rows].join('\n');
-    this.downloadFile(csv, 'youtube-titles.csv', 'text/csv');
-    this.toast('Exported to CSV!', 'success');
+    
+    // Generate descriptive filename
+    const region = document.getElementById('region')?.value || 'US';
+    const category = document.getElementById('category')?.value || 'all';
+    const dateStr = new Date().toISOString().split('T')[0];
+    const filename = `trending-${region}-${category}-${dateStr}.csv`;
+    
+    this.downloadFile(csv, filename, 'text/csv');
+    this.toast(`Exported ${filtered.length} videos to CSV!`, 'success');
+    
+    // Track achievement
+    if (window.achievementTracker) {
+      window.achievementTracker.trackTrendingExport();
+    }
   }
 
   exportJSON() {
-    if (this.videos.length === 0) {
-      this.toast('No videos to export', 'error');
+    // Use filtered videos (respects all active filters)
+    const filtered = this.getFilteredVideos();
+    
+    if (filtered.length === 0) {
+      this.toast('No videos to export (check your filters)', 'error');
       return;
     }
 
+    const emojiRegex = /[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/u;
+    const region = document.getElementById('region')?.value || 'US';
+    const category = document.getElementById('category')?.value || 'all';
+    
     const data = {
       exportedAt: new Date().toISOString(),
-      count: this.videos.length,
-      videos: this.videos.map(v => ({
-        title: v.title,
-        channel: v.channelTitle,
-        views: v.viewCount,
-        likes: v.likeCount,
-        titleLength: v.title.length,
-        url: `https://youtube.com/watch?v=${v.id}`
-      }))
+      region: region,
+      category: category,
+      totalCount: this.videos.length,
+      filteredCount: filtered.length,
+      filters: {
+        text: document.getElementById('title-filter')?.value || '',
+        pattern: document.getElementById('pattern-filter')?.value || '',
+        age: document.getElementById('age-filter')?.value || '',
+        outlier: document.getElementById('outlier-filter')?.value || '',
+        velocity: document.getElementById('velocity-filter')?.value || '',
+        tracked: document.getElementById('tracked-filter')?.value || '',
+        diversity: document.getElementById('toggle-diversity')?.classList.contains('active') || false
+      },
+      videos: filtered.map(v => {
+        const velocity = this.calculateVelocity(v);
+        const outlierData = this.outlierData?.[v.id];
+        const patterns = this.detectViralPatternBadges(v.title);
+        const titleScore = this.titleScoreCache?.[v.id];
+        const heatScore = this.heatScoreCache?.[v.id];
+        const longevityData = this.longevityData?.[v.id];
+        const engagement = v.viewCount > 0 ? ((v.likeCount || 0) / v.viewCount * 100) : 0;
+        
+        let ageHours = null;
+        if (v.publishedAt) {
+          const ageMs = Date.now() - new Date(v.publishedAt).getTime();
+          ageHours = Math.round(ageMs / (1000 * 60 * 60));
+        }
+        
+        return {
+          id: v.id,
+          title: v.title,
+          channel: v.channelTitle,
+          channelId: v.channelId,
+          stats: {
+            views: v.viewCount,
+            likes: v.likeCount,
+            comments: v.commentCount || 0,
+            engagementRate: parseFloat(engagement.toFixed(2))
+          },
+          timing: {
+            publishedAt: v.publishedAt,
+            ageHours: ageHours,
+            duration: v.duration
+          },
+          titleAnalysis: {
+            length: v.title.length,
+            patterns: patterns.map(p => p.type),
+            score: titleScore?.score || null,
+            grade: titleScore?.grade || null,
+            hasEmoji: emojiRegex.test(v.title),
+            hasNumber: /\d/.test(v.title),
+            hasQuestion: v.title.includes('?'),
+            hasBrackets: /[\[\](){}]/.test(v.title),
+            hasCAPS: /[A-Z]{3,}/.test(v.title)
+          },
+          performance: {
+            velocity: velocity !== null ? Math.round(velocity) : null,
+            outlierMultiplier: outlierData?.multiplier || null,
+            heatScore: heatScore?.score ? Math.round(heatScore.score) : null,
+            longevityDays: longevityData?.streak || null
+          },
+          url: `https://youtube.com/watch?v=${v.id}`
+        };
+      })
     };
 
     const json = JSON.stringify(data, null, 2);
-    this.downloadFile(json, 'youtube-titles.json', 'application/json');
-    this.toast('Exported to JSON!', 'success');
+    
+    // Generate descriptive filename
+    const dateStr = new Date().toISOString().split('T')[0];
+    const filename = `trending-${region}-${category}-${dateStr}.json`;
+    
+    this.downloadFile(json, filename, 'application/json');
+    this.toast(`Exported ${filtered.length} videos to JSON!`, 'success');
+    
+    // Track achievement
+    if (window.achievementTracker) {
+      window.achievementTracker.trackTrendingExport();
+    }
   }
 
   downloadFile(content, filename, type) {
@@ -34110,6 +34273,7 @@ https://github.com/youtube-title-analyzer
     { id: 'poll_generated', name: 'Crowd Sourcer', desc: 'Generate an audience poll for title feedback', icon: '📊', points: 15, rarity: 'common', category: 'explorer', check: (d) => d.pollsGenerated >= 1 },
     { id: 'inspiration_seeker', name: 'Inspiration Seeker', desc: 'Review 25 titles in Random Inspiration mode', icon: '🎲', points: 25, rarity: 'uncommon', category: 'explorer', check: (d) => (d.inspirationReviewed || 0) >= 25 },
     { id: 'opportunity_seeker', name: 'Opportunity Seeker', desc: 'Act on 5 trending opportunities', icon: '🎯', points: 30, rarity: 'uncommon', category: 'explorer', check: (d) => (d.opportunitiesUsed || 0) >= 5 },
+    { id: 'data_analyst', name: 'Data Analyst', desc: 'Export trending data 3 times', icon: '📊', points: 20, rarity: 'uncommon', category: 'explorer', check: (d) => (d.trendingExports || 0) >= 3 },
     
     // Challenge achievements
     { id: 'challenge_first', name: 'Challenger', desc: 'Complete your first daily challenge', icon: '🎯', points: 15, rarity: 'common', category: 'challenges', check: (d) => d.challengesCompleted >= 1 },
@@ -34190,6 +34354,7 @@ https://github.com/youtube-title-analyzer
         outlierScansRun: 0,
         heatScoreUsed: 0,
         marketScoutUsed: 0,
+        trendingExports: 0,
         challengesCompleted: 0,
         challengeStreak: 0,
         threeStarChallenges: 0,
@@ -34443,6 +34608,7 @@ https://github.com/youtube-title-analyzer
       'use_swipefile': { current: stats.swipeFileSaved, target: 5 },
       'use_swipefile_pro': { current: stats.swipeFileSaved, target: 25 },
       'track_5_channels': { current: stats.channelsTracked, target: 5 },
+      'data_analyst': { current: stats.trendingExports || 0, target: 3 },
       'challenge_5': { current: stats.challengesCompleted, target: 5 },
       'challenge_streak_3': { current: stats.challengeStreak, target: 3 },
       'challenge_streak_7': { current: stats.challengeStreak, target: 7 },
@@ -34590,6 +34756,14 @@ https://github.com/youtube-title-analyzer
     trackHeatScore: function() {
       achievementData.stats.heatScoreUsed++;
       sessionFeatures.add('heat-analyzer');
+      achievementData.stats.featuresUsedInSession = sessionFeatures.size;
+      saveData();
+      checkAchievements();
+    },
+    
+    trackTrendingExport: function() {
+      achievementData.stats.trendingExports = (achievementData.stats.trendingExports || 0) + 1;
+      sessionFeatures.add('data_analyst');
       achievementData.stats.featuresUsedInSession = sessionFeatures.size;
       saveData();
       checkAchievements();
