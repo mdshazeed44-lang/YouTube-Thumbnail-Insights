@@ -390,7 +390,8 @@ class TitleAnalyzer {
       
       // Swipe File
       { id: 'swipe-new-folder', name: 'Create Swipe Folder', desc: 'Create a new folder in Swipe File', icon: '📁', category: 'Swipe File', action: () => { this.switchTab('swipefile'); document.getElementById('create-folder-btn')?.click(); } },
-      { id: 'swipe-export', name: 'Export Swipe File', desc: 'Export saved titles as markdown', icon: '📤', category: 'Swipe File', action: () => { this.switchTab('swipefile'); document.getElementById('export-swipefile')?.click(); } },
+      { id: 'swipe-export', name: 'Export Swipe File', desc: 'Export saved titles with notes as markdown', icon: '📤', category: 'Swipe File', action: () => { this.switchTab('swipefile'); document.getElementById('export-swipefile')?.click(); } },
+      { id: 'swipe-search', name: 'Search Swipe File', desc: 'Search titles and notes in your saved collection', icon: '🔍', category: 'Swipe File', action: () => { this.switchTab('swipefile'); document.getElementById('swipefile-search')?.focus(); } },
       
       // Backup & Restore
       { id: 'backup-open', name: 'Backup & Restore', desc: 'Export or import all your data', icon: '💾', category: 'Data', action: () => this.showBackupModal() },
@@ -5778,7 +5779,11 @@ class TitleAnalyzer {
       filtered = filtered.filter(f => (f.folder || 'Uncategorized') === this.currentSwipeFolder);
     }
     if (searchQuery) {
-      filtered = filtered.filter(f => f.title.toLowerCase().includes(searchQuery));
+      filtered = filtered.filter(f => 
+        f.title.toLowerCase().includes(searchQuery) ||
+        (f.notes && f.notes.toLowerCase().includes(searchQuery)) ||
+        (f.source && f.source.toLowerCase().includes(searchQuery))
+      );
     }
     
     // Update stats
@@ -5793,18 +5798,28 @@ class TitleAnalyzer {
 
     list.innerHTML = filtered.map((item, i) => {
       const actualIndex = this.favorites.indexOf(item);
+      const hasNotes = item.notes && item.notes.trim().length > 0;
+      const sourceText = item.source ? `<span class="swipe-source" title="Source">${this.escapeHtml(item.source)}</span>` : '';
       return `
-        <div class="swipefile-item">
-          <span class="title-text">${this.escapeHtml(item.title)}</span>
-          <div class="swipe-meta">
-            <select class="folder-select" data-index="${actualIndex}">
-              ${this.folders.map(f => `<option value="${f}" ${f === (item.folder || 'Uncategorized') ? 'selected' : ''}>${f}</option>`).join('')}
-            </select>
+        <div class="swipefile-item ${hasNotes ? 'has-notes' : ''}">
+          <div class="swipe-main">
+            <span class="title-text">${this.escapeHtml(item.title)}</span>
+            ${sourceText}
+            <div class="swipe-meta">
+              <select class="folder-select" data-index="${actualIndex}">
+                ${this.folders.map(f => `<option value="${f}" ${f === (item.folder || 'Uncategorized') ? 'selected' : ''}>${f}</option>`).join('')}
+              </select>
+            </div>
+            <div class="swipe-actions">
+              <button class="btn-note ${hasNotes ? 'has-note' : ''}" data-index="${actualIndex}" title="${hasNotes ? 'Edit note' : 'Add note'}">📝</button>
+              <button class="btn-copy" data-title="${this.escapeHtml(item.title)}">📋</button>
+              <button class="btn-quick-score" data-title="${this.escapeHtml(item.title)}">✨</button>
+              <button class="btn-remove" data-index="${actualIndex}">🗑️</button>
+            </div>
           </div>
-          <div class="swipe-actions">
-            <button class="btn-copy" data-title="${this.escapeHtml(item.title)}">📋</button>
-            <button class="btn-quick-score" data-title="${this.escapeHtml(item.title)}">✨</button>
-            <button class="btn-remove" data-index="${actualIndex}">🗑️</button>
+          <div class="swipe-notes-row ${hasNotes ? '' : 'hidden'}" data-index="${actualIndex}">
+            <span class="notes-icon">💭</span>
+            <span class="notes-text">${hasNotes ? this.escapeHtml(item.notes) : ''}</span>
           </div>
         </div>
       `;
@@ -5833,6 +5848,76 @@ class TitleAnalyzer {
         this.toast('Moved to ' + e.target.value, 'success');
       });
     });
+    // Note button handlers
+    list.querySelectorAll('.btn-note').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const idx = parseInt(btn.dataset.index);
+        this.showNoteEditor(idx, btn);
+      });
+    });
+  }
+
+  // Show inline note editor
+  showNoteEditor(index, triggerBtn) {
+    const item = this.favorites[index];
+    if (!item) return;
+    
+    // Find the swipe item container
+    const swipeItem = triggerBtn.closest('.swipefile-item');
+    if (!swipeItem) return;
+    
+    // Check if editor already open
+    if (swipeItem.querySelector('.note-editor')) {
+      return;
+    }
+    
+    // Create note editor
+    const editorDiv = document.createElement('div');
+    editorDiv.className = 'note-editor';
+    editorDiv.innerHTML = `
+      <textarea class="note-textarea" placeholder="Add a note... (why you saved this, how to use it, pattern to steal)">${item.notes || ''}</textarea>
+      <div class="note-editor-actions">
+        <button class="btn-note-save">💾 Save</button>
+        <button class="btn-note-cancel">Cancel</button>
+      </div>
+    `;
+    
+    // Insert after the swipe-main div
+    const mainDiv = swipeItem.querySelector('.swipe-main');
+    if (mainDiv) {
+      mainDiv.after(editorDiv);
+    } else {
+      swipeItem.appendChild(editorDiv);
+    }
+    
+    // Focus textarea
+    const textarea = editorDiv.querySelector('.note-textarea');
+    textarea.focus();
+    textarea.selectionStart = textarea.value.length;
+    
+    // Save handler
+    editorDiv.querySelector('.btn-note-save').addEventListener('click', () => {
+      const noteText = textarea.value.trim();
+      this.updateSwipeNote(index, noteText);
+      this.renderSwipeFile();
+      this.toast(noteText ? 'Note saved!' : 'Note cleared', 'success');
+    });
+    
+    // Cancel handler
+    editorDiv.querySelector('.btn-note-cancel').addEventListener('click', () => {
+      editorDiv.remove();
+    });
+    
+    // Ctrl+Enter to save
+    textarea.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+        e.preventDefault();
+        editorDiv.querySelector('.btn-note-save').click();
+      }
+      if (e.key === 'Escape') {
+        editorDiv.remove();
+      }
+    });
   }
 
   exportSwipeFile() {
@@ -5847,13 +5932,28 @@ class TitleAnalyzer {
     this.favorites.forEach(f => {
       const folder = f.folder || 'Uncategorized';
       if (!byFolder[folder]) byFolder[folder] = [];
-      byFolder[folder].push(f.title);
+      byFolder[folder].push({
+        title: f.title,
+        notes: f.notes || '',
+        source: f.source || ''
+      });
     });
     
     let text = '# YouTube Title Swipe File\n\n';
-    Object.entries(byFolder).forEach(([folder, titles]) => {
-      text += `## ${folder}\n`;
-      titles.forEach(t => text += `- ${t}\n`);
+    text += `*Exported ${new Date().toLocaleDateString()} — ${this.favorites.length} titles*\n\n`;
+    
+    Object.entries(byFolder).forEach(([folder, items]) => {
+      text += `## ${folder}\n\n`;
+      items.forEach(item => {
+        text += `- **${item.title}**`;
+        if (item.source) {
+          text += ` *(${item.source})*`;
+        }
+        text += '\n';
+        if (item.notes) {
+          text += `  - 💭 ${item.notes}\n`;
+        }
+      });
       text += '\n';
     });
     
@@ -6262,6 +6362,46 @@ class TitleAnalyzer {
     }
     
     this.saveFavorites();
+  }
+
+  // Add to swipe file (unified method)
+  addToSwipeFile(titleOrObj) {
+    this.loadFavorites();
+    
+    // Handle both string and object arguments
+    const titleStr = typeof titleOrObj === 'string' ? titleOrObj : titleOrObj.title;
+    const source = typeof titleOrObj === 'object' ? titleOrObj.source : null;
+    const notes = typeof titleOrObj === 'object' ? titleOrObj.notes : '';
+    
+    // Check if already exists
+    if (this.isFavorite(titleStr)) {
+      this.toast('Title already in Swipe File', 'info');
+      return false;
+    }
+    
+    // Add to favorites
+    this.favorites.unshift({
+      title: titleStr,
+      folder: 'Uncategorized',
+      addedAt: new Date().toISOString(),
+      source: source || '',
+      notes: notes || ''
+    });
+    
+    this.saveFavorites();
+    this.updateStatusBar();
+    return true;
+  }
+
+  // Update notes for a swipe file item
+  updateSwipeNote(index, notes) {
+    this.loadFavorites();
+    if (index >= 0 && index < this.favorites.length) {
+      this.favorites[index].notes = notes;
+      this.saveFavorites();
+      return true;
+    }
+    return false;
   }
 
   // Score history (localStorage)

@@ -18361,3 +18361,214 @@ select:focus {
     display: none;
   }
 }
+
+/* ============================================
+   SWIPE FILE NOTES FEATURE
+   ============================================ */
+
+.swipefile-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  border-radius: 8px;
+  background: var(--bg-secondary);
+  overflow: hidden;
+  transition: all 0.2s ease;
+}
+
+.swipefile-item.has-notes {
+  border-left: 3px solid var(--accent);
+}
+
+.swipefile-item .swipe-main {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  flex-wrap: wrap;
+}
+
+.swipefile-item .title-text {
+  flex: 1;
+  min-width: 200px;
+  font-weight: 500;
+}
+
+.swipe-source {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  background: var(--bg-tertiary);
+  padding: 0.15rem 0.5rem;
+  border-radius: 4px;
+  max-width: 180px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.swipe-actions {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.swipe-actions button {
+  padding: 0.35rem 0.5rem;
+  font-size: 0.9rem;
+  background: var(--bg-tertiary);
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.swipe-actions button:hover {
+  background: var(--bg-hover);
+  transform: scale(1.05);
+}
+
+.swipe-actions .btn-note {
+  opacity: 0.6;
+}
+
+.swipe-actions .btn-note:hover,
+.swipe-actions .btn-note.has-note {
+  opacity: 1;
+  background: rgba(255, 193, 7, 0.2);
+}
+
+/* Notes row */
+.swipe-notes-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem 0.75rem 1rem;
+  background: var(--bg-tertiary);
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  border-top: 1px solid var(--border);
+}
+
+.swipe-notes-row.hidden {
+  display: none;
+}
+
+.swipe-notes-row .notes-icon {
+  flex-shrink: 0;
+  opacity: 0.7;
+}
+
+.swipe-notes-row .notes-text {
+  flex: 1;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* Note editor */
+.note-editor {
+  padding: 0.75rem 1rem;
+  background: var(--bg-tertiary);
+  border-top: 1px solid var(--border);
+  animation: slideDown 0.2s ease;
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.note-textarea {
+  width: 100%;
+  min-height: 70px;
+  padding: 0.65rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-secondary);
+  color: var(--text);
+  font-family: inherit;
+  font-size: 0.9rem;
+  resize: vertical;
+  margin-bottom: 0.5rem;
+}
+
+.note-textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px rgba(255, 0, 0, 0.1);
+}
+
+.note-textarea::placeholder {
+  color: var(--text-muted);
+  opacity: 0.7;
+}
+
+.note-editor-actions {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: flex-end;
+}
+
+.note-editor-actions button {
+  padding: 0.4rem 0.75rem;
+  font-size: 0.85rem;
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btn-note-save {
+  background: var(--accent);
+  color: white;
+  font-weight: 500;
+}
+
+.btn-note-save:hover {
+  filter: brightness(1.1);
+}
+
+.btn-note-cancel {
+  background: var(--bg-secondary);
+  color: var(--text-muted);
+}
+
+.btn-note-cancel:hover {
+  background: var(--bg-hover);
+  color: var(--text);
+}
+
+/* Search hint for notes */
+.swipefile-controls .filter-input-small::placeholder {
+  font-size: 0.85rem;
+}
+
+/* Mobile responsive */
+@media (max-width: 768px) {
+  .swipefile-item .swipe-main {
+    padding: 0.5rem 0.75rem;
+  }
+  
+  .swipefile-item .title-text {
+    min-width: 100%;
+    margin-bottom: 0.5rem;
+  }
+  
+  .swipe-source {
+    display: none;
+  }
+  
+  .swipe-notes-row {
+    padding: 0.4rem 0.75rem 0.6rem;
+    font-size: 0.8rem;
+  }
+  
+  .note-textarea {
+    min-height: 60px;
+  }
+}
