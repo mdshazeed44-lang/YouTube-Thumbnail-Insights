@@ -69,6 +69,16 @@
               <option value="title-short">Shortest First</option>
             </select>
           </div>
+          <div class="control-group">
+            <label for="age-filter">Freshness</label>
+            <select id="age-filter" title="Filter by publish time">
+              <option value="">All Time</option>
+              <option value="24h">🔥 Last 24h</option>
+              <option value="48h">⚡ Last 48h</option>
+              <option value="7d">📅 This Week</option>
+              <option value="14d">📆 Last 2 Weeks</option>
+            </select>
+          </div>
           <button id="refresh-btn" class="btn primary">
             <span class="btn-text">Refresh</span>
             <span class="spinner hidden"></span>

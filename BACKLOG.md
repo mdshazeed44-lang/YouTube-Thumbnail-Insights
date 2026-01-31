@@ -8,8 +8,20 @@
 - ✅ Title history tracking
 - ✅ Full data backup & restore (export/import all data)
 - ✅ Daily Title Challenge (gamified practice system)
+- ✅ Trending Freshness Filter (filter by publish time)
 - Browser extension (future - significant effort)
 - Email digest of trending titles (future - needs email service)
+
+## ✅ Trending Freshness Filter (COMPLETED 2026-01-31)
+- ✅ New dropdown in Trending tab controls to filter by publish time
+- ✅ Options: All Time, Last 24h (🔥), Last 48h (⚡), This Week (📅), Last 2 Weeks (📆)
+- ✅ Integrates with existing text filter and pattern filter
+- ✅ Filter counter shows filtered/total count when active
+- ✅ Command Palette integration (⌘K → "Show Last 24 Hours" / "Show This Week" / etc.)
+- ✅ setAgeFilter() method for programmatic access
+- ✅ Demo data updated with varied publish dates for testing
+- ✅ Helps identify fresh trends vs established content
+- Priority: HIGH — **DONE**
 
 ## ✅ Daily Title Challenge (COMPLETED 2026-01-31)
 - ✅ Daily randomized topics from 45+ niches (tech, gaming, education, finance, lifestyle, etc.)

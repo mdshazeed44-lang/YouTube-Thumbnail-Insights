@@ -400,6 +400,12 @@ class TitleAnalyzer {
       { id: 'pattern-challenge', name: 'Show Challenge Titles', desc: 'Filter to challenge/experiment format titles', icon: '🧪', category: 'Pattern Filter', action: () => { this.switchTab('trending'); this.setPatternFilter('pattern-challenge'); } },
       { id: 'pattern-secret', name: 'Show Secret/Reveal Titles', desc: 'Filter to curiosity-driven format titles', icon: '🔮', category: 'Pattern Filter', action: () => { this.switchTab('trending'); this.setPatternFilter('pattern-secret'); } },
       { id: 'pattern-clear', name: 'Clear Pattern Filter', desc: 'Show all titles (remove pattern filter)', icon: '✖️', category: 'Pattern Filter', action: () => { this.switchTab('trending'); this.setPatternFilter(''); } },
+      // Age/Freshness filter commands
+      { id: 'age-24h', name: 'Show Last 24 Hours', desc: 'Filter to videos published in last 24 hours', icon: '🔥', category: 'Freshness Filter', action: () => { this.switchTab('trending'); this.setAgeFilter('24h'); } },
+      { id: 'age-48h', name: 'Show Last 48 Hours', desc: 'Filter to videos published in last 48 hours', icon: '⚡', category: 'Freshness Filter', action: () => { this.switchTab('trending'); this.setAgeFilter('48h'); } },
+      { id: 'age-7d', name: 'Show This Week', desc: 'Filter to videos published in last 7 days', icon: '📅', category: 'Freshness Filter', action: () => { this.switchTab('trending'); this.setAgeFilter('7d'); } },
+      { id: 'age-14d', name: 'Show Last 2 Weeks', desc: 'Filter to videos published in last 14 days', icon: '📆', category: 'Freshness Filter', action: () => { this.switchTab('trending'); this.setAgeFilter('14d'); } },
+      { id: 'age-clear', name: 'Clear Freshness Filter', desc: 'Show all videos (remove freshness filter)', icon: '✖️', category: 'Freshness Filter', action: () => { this.switchTab('trending'); this.setAgeFilter(''); } },
       { id: 'tool-quota', name: 'Check API Quota', desc: 'View YouTube API usage', icon: '📊', category: 'Quick Tools', action: () => this.showQuotaDetails?.() || this.toast('Quota info in header', 'info') },
       { id: 'tool-undo', name: 'Undo Title Edit', desc: 'Revert to previous title version', icon: '↶', category: 'Quick Tools', shortcut: ['⌘', 'Z'], action: () => { this.switchTab('scorer'); this.undoTitleInput(); } },
       { id: 'tool-redo', name: 'Redo Title Edit', desc: 'Restore undone title version', icon: '↷', category: 'Quick Tools', shortcut: ['⌘', '⇧', 'Z'], action: () => { this.switchTab('scorer'); this.redoTitleInput(); } },
@@ -1097,14 +1103,34 @@ class TitleAnalyzer {
   filterVideos(query = null) {
     const textQuery = query !== null ? query : (document.getElementById('title-filter')?.value || '');
     const patternFilter = document.getElementById('pattern-filter')?.value || '';
+    const ageFilter = document.getElementById('age-filter')?.value || '';
     
     // If no filters, show all sorted
-    if (!textQuery.trim() && !patternFilter) {
+    if (!textQuery.trim() && !patternFilter && !ageFilter) {
       this.sortAndRenderVideos();
       return;
     }
     
     let filtered = this.videos;
+    
+    // Apply age/freshness filter
+    if (ageFilter) {
+      const now = Date.now();
+      const ageMs = {
+        '24h': 24 * 60 * 60 * 1000,
+        '48h': 48 * 60 * 60 * 1000,
+        '7d': 7 * 24 * 60 * 60 * 1000,
+        '14d': 14 * 24 * 60 * 60 * 1000
+      };
+      const maxAge = ageMs[ageFilter];
+      if (maxAge) {
+        filtered = filtered.filter(v => {
+          if (!v.publishedAt) return true; // Include if no date
+          const publishTime = new Date(v.publishedAt).getTime();
+          return (now - publishTime) <= maxAge;
+        });
+      }
+    }
     
     // Apply text filter
     if (textQuery.trim()) {
@@ -1127,7 +1153,7 @@ class TitleAnalyzer {
     
     // Update count display
     const countEl = document.getElementById('video-count');
-    if (countEl && (textQuery.trim() || patternFilter)) {
+    if (countEl && (textQuery.trim() || patternFilter || ageFilter)) {
       countEl.textContent = `${filtered.length} / ${this.videos.length}`;
     }
   }
@@ -1142,6 +1168,21 @@ class TitleAnalyzer {
         this.toast(`Filtered by ${select.options[select.selectedIndex]?.text || patternType}`, 'info');
       } else {
         this.toast('Pattern filter cleared', 'info');
+      }
+    }
+  }
+
+  // Set age filter programmatically (from Command Palette)
+  setAgeFilter(ageValue) {
+    const select = document.getElementById('age-filter');
+    if (select) {
+      select.value = ageValue;
+      this.filterVideos();
+      if (ageValue) {
+        const labels = { '24h': 'last 24 hours', '48h': 'last 48 hours', '7d': 'this week', '14d': 'last 2 weeks' };
+        this.toast(`Showing videos from ${labels[ageValue] || ageValue}`, 'info');
+      } else {
+        this.toast('Freshness filter cleared', 'info');
       }
     }
   }
@@ -1403,6 +1444,7 @@ class TitleAnalyzer {
     // Filter
     document.getElementById('title-filter').addEventListener('input', (e) => this.filterVideos(e.target.value));
     document.getElementById('pattern-filter').addEventListener('change', () => this.filterVideos());
+    document.getElementById('age-filter').addEventListener('change', () => this.filterVideos());
 
     // Analyze trending (quick jump to analysis)
     document.getElementById('analyze-trending').addEventListener('click', () => this.analyzeTrending());
