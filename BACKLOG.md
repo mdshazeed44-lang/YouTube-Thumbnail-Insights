@@ -25,6 +25,7 @@
 - ✅ Undo/Redo for title input (buttons + keyboard shortcuts)
 
 ## Completed Recently
+- ✅ Scorer: Interactive Word Swap Tool — click any word to see instant alternatives (synonyms, power words, strong openers, specific numbers), one-click swap with live preview, context-aware suggestions based on word position, 100+ curated YouTube-optimized word alternatives, category indicators for word types, mobile-responsive popup
 - ✅ Scorer: Score History Search & Filter — search history by title text, filter by score range (90+/80+/70+/below 70), filter by grade (A+/A/B/C/D/F), export filtered results to CSV with filtered count display, Command Palette integration, mobile responsive
 - ✅ Scorer: YouTube Shorts Optimizer — dedicated analysis for short-form video titles (Shorts-specific scoring with optimal 30-50 char range vs long-form 40-60, hashtag analysis with #shorts detection and niche suggestions, hook detection for POV/series/challenge formats, mobile-first readability, trending Shorts pattern detection, scroll-stop potential rating, one-click apply suggested optimized versions, click-to-add hashtags from suggestions)
 - ✅ Scorer: Quick Video Lookup — paste any YouTube URL to fetch real video stats (views, likes, comments, engagement rate), see performance badge (Viral/Excellent/Good/Average/Low), auto-load title into scorer for full analysis, save to Swipe File, Command Palette integration (⌘K → "Analyze from URL")
