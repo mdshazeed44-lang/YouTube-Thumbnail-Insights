@@ -1845,6 +1845,7 @@
             
             <div class="scorer-actions">
               <button id="score-btn" class="btn primary">Score Title</button>
+              <button id="focus-mode-btn" class="btn secondary focus-btn" title="Distraction-free zen writing mode (⌘⇧F)">🧘 Focus</button>
               <button id="generate-btn" class="btn secondary">Generate Variations</button>
               <button id="compare-btn" class="btn secondary">Compare Two</button>
               <button id="vs-trending" class="btn secondary" title="Compare against trending">vs Trending</button>
@@ -5529,6 +5530,107 @@
       </div>
       <div id="achievements-list" class="achievements-list">
         <!-- Achievements will be rendered here -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Focus Mode Overlay -->
+  <div id="focus-mode-overlay" class="focus-mode-overlay hidden">
+    <div class="focus-mode-container">
+      <div class="focus-mode-header">
+        <div class="focus-mode-timer">
+          <span class="timer-icon">⏱️</span>
+          <span class="timer-value" id="focus-timer">0:00</span>
+        </div>
+        <div class="focus-mode-title">🧘 Focus Mode</div>
+        <button id="exit-focus-mode" class="focus-exit-btn" title="Exit (Esc)">✕</button>
+      </div>
+      
+      <div class="focus-mode-body">
+        <div class="focus-input-wrapper">
+          <textarea 
+            id="focus-title-input" 
+            class="focus-title-input" 
+            placeholder="Write your title..."
+            maxlength="100"
+            rows="2"
+          ></textarea>
+          
+          <div class="focus-char-bar">
+            <div class="focus-char-track">
+              <div class="focus-char-fill" id="focus-char-fill"></div>
+              <div class="focus-char-marker" style="left: 40%" title="Mobile truncation (40 chars)">
+                <span class="marker-line"></span>
+                <span class="marker-label">📱</span>
+              </div>
+              <div class="focus-char-marker" style="left: 48%" title="Search truncation (48 chars)">
+                <span class="marker-line"></span>
+                <span class="marker-label">🔍</span>
+              </div>
+              <div class="focus-char-marker optimal" style="left: 60%" title="Optimal max (60 chars)">
+                <span class="marker-line"></span>
+                <span class="marker-label">✓</span>
+              </div>
+            </div>
+            <div class="focus-char-count">
+              <span id="focus-char-current">0</span> / 60 chars
+            </div>
+          </div>
+        </div>
+        
+        <div class="focus-score-display">
+          <div class="focus-score-ring" id="focus-score-ring">
+            <svg viewBox="0 0 100 100">
+              <circle cx="50" cy="50" r="45" class="score-ring-bg"/>
+              <circle cx="50" cy="50" r="45" class="score-ring-fill" id="focus-ring-fill"/>
+            </svg>
+            <div class="focus-score-inner">
+              <span class="focus-score-number" id="focus-score-number">—</span>
+              <span class="focus-score-grade" id="focus-score-grade"></span>
+            </div>
+          </div>
+          <div class="focus-score-label">Title Score</div>
+        </div>
+        
+        <div class="focus-mini-breakdown" id="focus-mini-breakdown">
+          <div class="breakdown-item">
+            <span class="breakdown-label">Length</span>
+            <div class="breakdown-bar"><div class="breakdown-fill" id="focus-length-bar"></div></div>
+          </div>
+          <div class="breakdown-item">
+            <span class="breakdown-label">Hooks</span>
+            <div class="breakdown-bar"><div class="breakdown-fill" id="focus-hooks-bar"></div></div>
+          </div>
+          <div class="breakdown-item">
+            <span class="breakdown-label">Clarity</span>
+            <div class="breakdown-bar"><div class="breakdown-fill" id="focus-clarity-bar"></div></div>
+          </div>
+          <div class="breakdown-item">
+            <span class="breakdown-label">Power</span>
+            <div class="breakdown-bar"><div class="breakdown-fill" id="focus-power-bar"></div></div>
+          </div>
+        </div>
+        
+        <div class="focus-quick-tips" id="focus-quick-tips">
+          <span class="tip-icon">💡</span>
+          <span class="tip-text" id="focus-tip-text">Start typing to see your score...</span>
+        </div>
+      </div>
+      
+      <div class="focus-mode-footer">
+        <button id="focus-save-swipe" class="btn secondary" title="Save to Swipe File">
+          <span>⭐</span> Save
+        </button>
+        <button id="focus-copy" class="btn secondary" title="Copy to clipboard">
+          <span>📋</span> Copy
+        </button>
+        <button id="focus-full-analysis" class="btn primary" title="Exit and analyze in full Scorer">
+          <span>✨</span> Full Analysis
+        </button>
+      </div>
+      
+      <div class="focus-mode-hint">
+        <kbd>Esc</kbd> to exit • <kbd>Ctrl</kbd>+<kbd>Enter</kbd> to save • <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>C</kbd> to copy
       </div>
     </div>
   </div>

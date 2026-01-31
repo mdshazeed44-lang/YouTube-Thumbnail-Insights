@@ -35,6 +35,7 @@ class TitleAnalyzer {
     this.setupPreflightChecklist();
     this.setupPublishedTitles();
     this.restoreTitleDraft();
+    this.setupFocusMode();
     await this.checkApiStatus();
     await this.loadRegions();
     await this.loadCategories();
@@ -274,6 +275,17 @@ class TitleAnalyzer {
         return;
       }
       
+      // Cmd/Ctrl + Shift + F to open Focus Mode (works everywhere)
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'f') {
+        e.preventDefault();
+        if (this.focusModeOpen) {
+          this.closeFocusMode();
+        } else {
+          this.openFocusMode();
+        }
+        return;
+      }
+      
       // Handle command palette specific shortcuts when it's open
       if (this.isCommandPaletteOpen) {
         if (e.key === 'Escape') {
@@ -477,6 +489,7 @@ class TitleAnalyzer {
       { id: 'tool-starter', name: 'Title Inspiration', desc: 'Show inspiration panel with trending patterns and your best titles', icon: '💡', category: 'Quick Tools', action: () => { this.switchTab('scorer'); this.showStarterPanel(); document.getElementById('title-input')?.focus(); } },
       { id: 'tool-totd', name: 'Title of the Day', desc: 'View today\'s featured title with educational breakdown', icon: '🌟', category: 'Quick Tools', action: () => { this.switchTab('trending'); localStorage.removeItem('yta_totd_dismissed'); this.updateTitleOfDay(); document.getElementById('title-of-day')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); } },
       { id: 'tool-anatomy', name: 'Title Anatomy', desc: 'See visual breakdown of title structure and components', icon: '🧬', category: 'Quick Tools', action: () => this.openTitleAnatomy() },
+      { id: 'tool-focus-mode', name: 'Focus Mode', desc: 'Distraction-free zen writing mode for crafting titles', icon: '🧘', category: 'Quick Tools', shortcut: ['⌘', '⇧', 'F'], action: () => this.openFocusMode() },
     ];
     
     // Setup event listeners
@@ -1657,6 +1670,7 @@ class TitleAnalyzer {
     // Scorer controls
     document.getElementById('score-btn').addEventListener('click', () => this.scoreTitle());
     document.getElementById('generate-btn').addEventListener('click', () => this.generateVariations());
+    document.getElementById('focus-mode-btn')?.addEventListener('click', () => this.openFocusMode());
     
     // Market Scout
     document.getElementById('market-scout-btn')?.addEventListener('click', () => this.scoutMarket());
@@ -15518,6 +15532,373 @@ Scored with YouTube Title Analyzer`;
     setTimeout(() => {
       document.getElementById('anatomy-visualizer')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }, 200);
+  }
+
+  // ===========================================
+  // Focus Mode - Zen Writing Mode
+  // ===========================================
+  
+  setupFocusMode() {
+    this.focusModeOpen = false;
+    this.focusTimer = null;
+    this.focusTimerSeconds = 0;
+    this.focusScoreDebounce = null;
+    
+    const overlay = document.getElementById('focus-mode-overlay');
+    const input = document.getElementById('focus-title-input');
+    const exitBtn = document.getElementById('exit-focus-mode');
+    const saveBtn = document.getElementById('focus-save-swipe');
+    const copyBtn = document.getElementById('focus-copy');
+    const fullBtn = document.getElementById('focus-full-analysis');
+    
+    if (!overlay || !input) return;
+    
+    // Exit button
+    exitBtn?.addEventListener('click', () => this.closeFocusMode());
+    
+    // Escape key to close
+    overlay.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        this.closeFocusMode();
+      }
+      // Ctrl+Enter to save
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+        e.preventDefault();
+        this.focusSaveToSwipe();
+      }
+      // Ctrl+Shift+C to copy
+      if (e.key === 'c' && (e.ctrlKey || e.metaKey) && e.shiftKey) {
+        e.preventDefault();
+        this.focusCopyTitle();
+      }
+    });
+    
+    // Input events
+    input.addEventListener('input', () => {
+      this.updateFocusCharCount();
+      this.scheduleFocusScore();
+    });
+    
+    // Footer buttons
+    saveBtn?.addEventListener('click', () => this.focusSaveToSwipe());
+    copyBtn?.addEventListener('click', () => this.focusCopyTitle());
+    fullBtn?.addEventListener('click', () => this.focusFullAnalysis());
+  }
+  
+  openFocusMode() {
+    const overlay = document.getElementById('focus-mode-overlay');
+    const input = document.getElementById('focus-title-input');
+    
+    if (!overlay) return;
+    
+    // Transfer title from main scorer if present
+    const mainInput = document.getElementById('title-input');
+    if (mainInput?.value) {
+      input.value = mainInput.value;
+    } else {
+      input.value = '';
+    }
+    
+    // Reset state
+    this.focusModeOpen = true;
+    this.focusTimerSeconds = 0;
+    
+    // Show overlay
+    overlay.classList.remove('hidden');
+    
+    // Start timer
+    this.startFocusTimer();
+    
+    // Update initial state
+    this.updateFocusCharCount();
+    if (input.value) {
+      this.scoreFocusTitle();
+    } else {
+      this.resetFocusScore();
+    }
+    
+    // Focus the input
+    setTimeout(() => input.focus(), 100);
+    
+    // Achievement tracking
+    this.checkAchievement?.('focus_mode_used');
+  }
+  
+  closeFocusMode() {
+    const overlay = document.getElementById('focus-mode-overlay');
+    
+    if (!overlay) return;
+    
+    this.focusModeOpen = false;
+    overlay.classList.add('hidden');
+    
+    // Stop timer
+    this.stopFocusTimer();
+    
+    // Clear debounce
+    clearTimeout(this.focusScoreDebounce);
+  }
+  
+  startFocusTimer() {
+    this.stopFocusTimer();
+    this.focusTimerSeconds = 0;
+    this.updateFocusTimerDisplay();
+    
+    this.focusTimer = setInterval(() => {
+      this.focusTimerSeconds++;
+      this.updateFocusTimerDisplay();
+    }, 1000);
+  }
+  
+  stopFocusTimer() {
+    if (this.focusTimer) {
+      clearInterval(this.focusTimer);
+      this.focusTimer = null;
+    }
+  }
+  
+  updateFocusTimerDisplay() {
+    const display = document.getElementById('focus-timer');
+    if (!display) return;
+    
+    const minutes = Math.floor(this.focusTimerSeconds / 60);
+    const seconds = this.focusTimerSeconds % 60;
+    display.textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+  }
+  
+  updateFocusCharCount() {
+    const input = document.getElementById('focus-title-input');
+    const fill = document.getElementById('focus-char-fill');
+    const current = document.getElementById('focus-char-current');
+    
+    if (!input || !fill) return;
+    
+    const len = input.value.length;
+    const maxDisplay = 100; // max for the bar
+    const optimalMax = 60;
+    
+    current.textContent = len;
+    
+    // Calculate fill percentage (capped at 100%)
+    const fillPercent = Math.min((len / optimalMax) * 60, 100);
+    fill.style.width = `${fillPercent}%`;
+    
+    // Color based on length
+    fill.classList.remove('warning', 'danger');
+    if (len > 70) {
+      fill.classList.add('danger');
+    } else if (len > 60) {
+      fill.classList.add('warning');
+    }
+  }
+  
+  scheduleFocusScore() {
+    clearTimeout(this.focusScoreDebounce);
+    this.focusScoreDebounce = setTimeout(() => {
+      this.scoreFocusTitle();
+    }, 400);
+  }
+  
+  async scoreFocusTitle() {
+    const input = document.getElementById('focus-title-input');
+    const title = input?.value?.trim();
+    
+    if (!title || title.length < 3) {
+      this.resetFocusScore();
+      return;
+    }
+    
+    try {
+      const res = await fetch('/api/score', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title })
+      });
+      const result = await res.json();
+      
+      if (result.error) {
+        this.updateFocusTip('⚠️ Scoring error');
+        return;
+      }
+      
+      this.updateFocusScore(result);
+    } catch (e) {
+      console.error('Focus score error:', e);
+    }
+  }
+  
+  resetFocusScore() {
+    const scoreNum = document.getElementById('focus-score-number');
+    const scoreGrade = document.getElementById('focus-score-grade');
+    const ringFill = document.getElementById('focus-ring-fill');
+    
+    if (scoreNum) scoreNum.textContent = '—';
+    if (scoreGrade) {
+      scoreGrade.textContent = '';
+      scoreGrade.className = 'focus-score-grade';
+    }
+    if (ringFill) ringFill.style.strokeDashoffset = 283;
+    
+    // Reset breakdown bars
+    ['length', 'hooks', 'clarity', 'power'].forEach(key => {
+      const bar = document.getElementById(`focus-${key}-bar`);
+      if (bar) {
+        bar.style.width = '0%';
+        bar.className = 'breakdown-fill';
+      }
+    });
+    
+    this.updateFocusTip('Start typing to see your score...');
+  }
+  
+  updateFocusScore(result) {
+    const score = result.total || 0;
+    const scoreNum = document.getElementById('focus-score-number');
+    const scoreGrade = document.getElementById('focus-score-grade');
+    const ringFill = document.getElementById('focus-ring-fill');
+    
+    // Update number
+    if (scoreNum) scoreNum.textContent = score;
+    
+    // Update grade
+    const grade = this.getGrade(score);
+    if (scoreGrade) {
+      scoreGrade.textContent = grade;
+      scoreGrade.className = 'focus-score-grade grade-' + grade.toLowerCase().replace('+', '-plus');
+    }
+    
+    // Update ring (283 is circumference)
+    if (ringFill) {
+      const offset = 283 - (283 * score / 100);
+      ringFill.style.strokeDashoffset = offset;
+      
+      // Color based on score
+      if (score >= 80) {
+        ringFill.style.stroke = '#22c55e';
+      } else if (score >= 60) {
+        ringFill.style.stroke = '#3b82f6';
+      } else if (score >= 40) {
+        ringFill.style.stroke = '#f59e0b';
+      } else {
+        ringFill.style.stroke = '#ef4444';
+      }
+    }
+    
+    // Update breakdown bars
+    const factors = result.factors || {};
+    this.updateFocusBar('length', factors.length || 0, 15);
+    this.updateFocusBar('hooks', (factors.hooks || 0) + (factors.structure || 0), 20);
+    this.updateFocusBar('clarity', factors.clarity || 0, 15);
+    this.updateFocusBar('power', factors.power || 0, 15);
+    
+    // Update tip based on score
+    this.updateFocusTipFromScore(result);
+  }
+  
+  updateFocusBar(key, value, max) {
+    const bar = document.getElementById(`focus-${key}-bar`);
+    if (!bar) return;
+    
+    const percent = Math.min((value / max) * 100, 100);
+    bar.style.width = `${percent}%`;
+    
+    bar.classList.remove('good', 'medium', 'low');
+    if (percent >= 70) {
+      bar.classList.add('good');
+    } else if (percent >= 40) {
+      bar.classList.add('medium');
+    } else {
+      bar.classList.add('low');
+    }
+  }
+  
+  updateFocusTip(text) {
+    const tipText = document.getElementById('focus-tip-text');
+    if (tipText) tipText.textContent = text;
+  }
+  
+  updateFocusTipFromScore(result) {
+    const score = result.total || 0;
+    const factors = result.factors || {};
+    const warnings = result.warnings || [];
+    const suggestions = result.suggestions || [];
+    
+    // Priority: warnings first, then suggestions
+    if (warnings.length > 0) {
+      this.updateFocusTip('⚠️ ' + warnings[0]);
+      return;
+    }
+    
+    if (score >= 90) {
+      this.updateFocusTip('🎯 Excellent! This title has strong viral potential.');
+    } else if (score >= 80) {
+      this.updateFocusTip('✨ Great title! Small tweaks could make it even better.');
+    } else if (score >= 70) {
+      this.updateFocusTip('👍 Good foundation. ' + (suggestions[0] || 'Try adding a power word or number.'));
+    } else if (score >= 50) {
+      this.updateFocusTip('💡 ' + (suggestions[0] || 'Add a hook, number, or power word to boost appeal.'));
+    } else {
+      this.updateFocusTip('🔧 ' + (suggestions[0] || 'Try a hook opener like "How to" or add specific numbers.'));
+    }
+  }
+  
+  getGrade(score) {
+    if (score >= 95) return 'A+';
+    if (score >= 90) return 'A';
+    if (score >= 80) return 'B';
+    if (score >= 70) return 'C';
+    if (score >= 60) return 'D';
+    return 'F';
+  }
+  
+  focusSaveToSwipe() {
+    const input = document.getElementById('focus-title-input');
+    const title = input?.value?.trim();
+    
+    if (!title) {
+      this.toast('Enter a title first', 'error');
+      return;
+    }
+    
+    this.addToSwipeFile(title, 'Focus Mode');
+    this.toast('Saved to Swipe File! ⭐', 'success');
+  }
+  
+  focusCopyTitle() {
+    const input = document.getElementById('focus-title-input');
+    const title = input?.value?.trim();
+    
+    if (!title) {
+      this.toast('Enter a title first', 'error');
+      return;
+    }
+    
+    navigator.clipboard.writeText(title);
+    this.toast('Copied to clipboard! 📋', 'success');
+  }
+  
+  focusFullAnalysis() {
+    const input = document.getElementById('focus-title-input');
+    const title = input?.value?.trim();
+    
+    // Close focus mode
+    this.closeFocusMode();
+    
+    // Switch to scorer tab
+    this.switchTab('scorer');
+    
+    // Set the title and score
+    const mainInput = document.getElementById('title-input');
+    if (mainInput && title) {
+      mainInput.value = title;
+      mainInput.dispatchEvent(new Event('input'));
+      
+      // Trigger score
+      setTimeout(() => {
+        document.getElementById('score-btn')?.click();
+      }, 100);
+    }
   }
 
   // Tracker methods
