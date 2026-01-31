@@ -375,6 +375,7 @@ class TitleAnalyzer {
       { id: 'action-templates', name: 'Browse Templates', desc: 'View proven title templates', icon: '📝', category: 'Actions', action: () => { this.switchTab('scorer'); this.scrollToSection('templates-section'); } },
       { id: 'action-hooks', name: 'Browse Hooks', desc: 'Find powerful opening hooks', icon: '🪝', category: 'Actions', action: () => { this.switchTab('scorer'); this.scrollToSection('hooks-library-section'); } },
       { id: 'action-platform-adapt', name: 'Adapt for Other Platforms', desc: 'Optimize title for TikTok, Instagram, LinkedIn, etc.', icon: '🌐', category: 'Actions', action: () => { this.switchTab('scorer'); this.scrollToSection('platform-adaptor-section'); } },
+      { id: 'action-bulk-import', name: 'Bulk Import & Score', desc: 'Import and score up to 50 titles at once', icon: '📋', category: 'Actions', action: () => { this.switchTab('scorer'); this.showBatchScoreModal(); } },
       
       // Actions - Cross-Niche
       { id: 'action-scan-niches', name: 'Scan All Niches', desc: 'Discover viral patterns across categories', icon: '🔍', category: 'Actions', action: () => { this.switchTab('crossniche'); document.getElementById('scan-cross-niche')?.click(); } },
@@ -6910,72 +6911,468 @@ class TitleAnalyzer {
   }
 
   showBatchScoreModal() {
+    // Store bulk scores for filtering/sorting
+    let bulkScores = [];
+    let currentSort = 'score-desc';
+    let currentFilter = 'all';
+    
     const modal = document.createElement('div');
     modal.className = 'modal';
     modal.innerHTML = `
-      <div class="batch-score-modal">
-        <h3>📋 Batch Score Titles</h3>
-        <p class="section-desc">Enter one title per line (max 10)</p>
+      <div class="bulk-import-modal">
+        <div class="bulk-header">
+          <h3>📋 Bulk Title Import & Analysis</h3>
+          <button class="modal-close-btn" onclick="this.closest('.modal').remove()">✕</button>
+        </div>
+        <p class="section-desc">Import up to 50 titles — paste, upload a file, or try sample titles</p>
         
-        <textarea id="batch-titles" placeholder="Title 1
-Title 2
-Title 3
-..." rows="8"></textarea>
+        <div class="bulk-input-section">
+          <div class="bulk-input-tabs">
+            <button class="bulk-tab active" data-mode="paste">📝 Paste</button>
+            <button class="bulk-tab" data-mode="upload">📁 Upload File</button>
+          </div>
+          
+          <div class="bulk-paste-area" id="bulk-paste-area">
+            <textarea id="batch-titles" placeholder="Paste titles here, one per line...
+
+Example:
+How I Made $10,000 in One Week
+10 Mistakes Every Beginner Makes
+Why Nobody Talks About This Secret Trick" rows="8"></textarea>
+            <div class="bulk-input-footer">
+              <span id="title-count">0 titles</span>
+              <button id="load-samples" class="btn-link">Load sample titles</button>
+              <button id="clear-input" class="btn-link">Clear</button>
+            </div>
+          </div>
+          
+          <div class="bulk-upload-area hidden" id="bulk-upload-area">
+            <div class="file-drop-zone" id="file-drop-zone">
+              <div class="drop-icon">📄</div>
+              <p>Drag & drop a .txt or .csv file here</p>
+              <p class="drop-hint">or</p>
+              <input type="file" id="file-input" accept=".txt,.csv" hidden>
+              <button id="browse-btn" class="btn secondary">Browse Files</button>
+            </div>
+            <p class="file-hint">Supported: .txt (one title per line) or .csv (first column = titles)</p>
+          </div>
+        </div>
         
-        <button id="run-batch" class="btn primary">Score All</button>
+        <div class="bulk-actions">
+          <button id="run-batch" class="btn primary">🚀 Score All Titles</button>
+          <div class="bulk-progress hidden" id="bulk-progress">
+            <div class="progress-bar">
+              <div class="progress-fill" id="progress-fill"></div>
+            </div>
+            <span class="progress-text" id="progress-text">0 / 0</span>
+          </div>
+        </div>
         
-        <div id="batch-results" class="batch-results"></div>
+        <div id="bulk-results" class="bulk-results hidden">
+          <div class="bulk-stats" id="bulk-stats"></div>
+          
+          <div class="bulk-controls">
+            <div class="bulk-sort">
+              <label>Sort:</label>
+              <select id="bulk-sort">
+                <option value="score-desc">Highest Score</option>
+                <option value="score-asc">Lowest Score</option>
+                <option value="alpha">Alphabetical</option>
+                <option value="length">Length</option>
+              </select>
+            </div>
+            <div class="bulk-filter">
+              <label>Filter:</label>
+              <select id="bulk-filter">
+                <option value="all">All Scores</option>
+                <option value="90+">90+ (A+)</option>
+                <option value="80+">80+ (A/A+)</option>
+                <option value="70+">70+ (B+)</option>
+                <option value="below70">Below 70</option>
+              </select>
+            </div>
+            <input type="text" id="bulk-search" placeholder="🔍 Search..." class="bulk-search-input">
+          </div>
+          
+          <div class="bulk-export-bar">
+            <span id="filtered-count">0 titles</span>
+            <button id="export-bulk-csv" class="btn secondary btn-sm">📥 Export CSV</button>
+            <button id="copy-bulk-winners" class="btn secondary btn-sm">📋 Copy Top 5</button>
+          </div>
+          
+          <div class="bulk-table-container">
+            <table class="bulk-table" id="bulk-table">
+              <thead>
+                <tr>
+                  <th class="col-rank">#</th>
+                  <th class="col-title">Title</th>
+                  <th class="col-score">Score</th>
+                  <th class="col-grade">Grade</th>
+                  <th class="col-actions">Actions</th>
+                </tr>
+              </thead>
+              <tbody id="bulk-table-body"></tbody>
+            </table>
+          </div>
+        </div>
         
-        <button class="btn secondary" onclick="this.closest('.modal').remove()">Close</button>
+        <div class="bulk-footer">
+          <button class="btn secondary" onclick="this.closest('.modal').remove()">Close</button>
+        </div>
       </div>
     `;
 
     document.body.appendChild(modal);
     modal.addEventListener('click', (e) => { if (e.target === modal) modal.remove(); });
 
-    modal.querySelector('#run-batch').addEventListener('click', async () => {
-      const textarea = modal.querySelector('#batch-titles');
-      const titles = textarea.value.split('\n').map(t => t.trim()).filter(t => t).slice(0, 10);
+    const textarea = modal.querySelector('#batch-titles');
+    const titleCountEl = modal.querySelector('#title-count');
+    const resultsDiv = modal.querySelector('#bulk-results');
+    const progressDiv = modal.querySelector('#bulk-progress');
+    const progressFill = modal.querySelector('#progress-fill');
+    const progressText = modal.querySelector('#progress-text');
+    const runBtn = modal.querySelector('#run-batch');
+
+    // Update title count as user types
+    const updateTitleCount = () => {
+      const titles = textarea.value.split('\n').filter(t => t.trim()).length;
+      titleCountEl.textContent = `${titles} title${titles !== 1 ? 's' : ''}${titles > 50 ? ' (max 50 will be scored)' : ''}`;
+    };
+    textarea.addEventListener('input', updateTitleCount);
+
+    // Tab switching
+    modal.querySelectorAll('.bulk-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        modal.querySelectorAll('.bulk-tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        const mode = tab.dataset.mode;
+        modal.querySelector('#bulk-paste-area').classList.toggle('hidden', mode !== 'paste');
+        modal.querySelector('#bulk-upload-area').classList.toggle('hidden', mode !== 'upload');
+      });
+    });
+
+    // Load sample titles
+    modal.querySelector('#load-samples').addEventListener('click', () => {
+      const samples = [
+        'How I Made $10,000 in One Week Without Working',
+        '10 Mistakes Every Beginner Makes (And How to Fix Them)',
+        'Why Nobody Talks About This Simple Trick',
+        'I Tried the Viral Morning Routine for 30 Days',
+        'The Truth About Making Money Online in 2024',
+        'STOP Doing This If You Want to Succeed',
+        '5 Things Rich People Never Tell You',
+        'This Changed Everything for Me',
+        'Why 99% of People Will Never Understand This',
+        'The SECRET Method Top Creators Use',
+        'I Asked a Millionaire How to Get Rich (His Answer Shocked Me)',
+        'What Happened When I Quit Social Media for a Month',
+        '7 Habits That Will Transform Your Life',
+        'This ONE Thing Made Me More Productive Than Ever',
+        'The Biggest Lie You\'ve Been Told About Success'
+      ];
+      textarea.value = samples.join('\n');
+      updateTitleCount();
+      this.toast('Loaded 15 sample titles', 'success');
+    });
+
+    // Clear input
+    modal.querySelector('#clear-input').addEventListener('click', () => {
+      textarea.value = '';
+      updateTitleCount();
+    });
+
+    // File upload handling
+    const fileInput = modal.querySelector('#file-input');
+    const dropZone = modal.querySelector('#file-drop-zone');
+
+    modal.querySelector('#browse-btn').addEventListener('click', () => fileInput.click());
+
+    fileInput.addEventListener('change', (e) => this.handleBulkFileUpload(e.target.files[0], textarea, updateTitleCount, modal));
+
+    dropZone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropZone.classList.add('drag-over');
+    });
+
+    dropZone.addEventListener('dragleave', () => {
+      dropZone.classList.remove('drag-over');
+    });
+
+    dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropZone.classList.remove('drag-over');
+      const file = e.dataTransfer.files[0];
+      if (file) this.handleBulkFileUpload(file, textarea, updateTitleCount, modal);
+    });
+
+    // Run batch scoring
+    runBtn.addEventListener('click', async () => {
+      const titles = textarea.value.split('\n').map(t => t.trim()).filter(t => t).slice(0, 50);
       
       if (titles.length === 0) {
         this.toast('Enter at least one title', 'error');
         return;
       }
 
-      const resultsDiv = modal.querySelector('#batch-results');
-      resultsDiv.innerHTML = '<div class="loading">Scoring...</div>';
+      runBtn.disabled = true;
+      progressDiv.classList.remove('hidden');
+      resultsDiv.classList.add('hidden');
+      bulkScores = [];
 
       try {
-        const scores = await Promise.all(titles.map(async title => {
+        // Score titles with progress
+        for (let i = 0; i < titles.length; i++) {
           const res = await fetch('/api/score', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ title })
+            body: JSON.stringify({ title: titles[i] })
           });
-          return res.json();
-        }));
+          const score = await res.json();
+          bulkScores.push(score);
+          
+          // Update progress
+          const pct = ((i + 1) / titles.length) * 100;
+          progressFill.style.width = `${pct}%`;
+          progressText.textContent = `${i + 1} / ${titles.length}`;
+        }
 
-        // Sort by score descending
-        const ranked = scores.sort((a, b) => b.score - a.score);
+        // Show results
+        this.renderBulkResults(modal, bulkScores, currentSort, currentFilter);
+        resultsDiv.classList.remove('hidden');
+        this.toast(`Scored ${bulkScores.length} titles!`, 'success');
 
-        resultsDiv.innerHTML = `
-          <div class="batch-ranked">
-            ${ranked.map((s, i) => `
-              <div class="batch-item ${i === 0 ? 'winner' : ''}">
-                <span class="batch-rank">${i === 0 ? '🏆' : '#' + (i + 1)}</span>
-                <span class="batch-title">${this.escapeHtml(s.title.substring(0, 50))}${s.title.length > 50 ? '...' : ''}</span>
-                <span class="batch-score score-${s.grade.toLowerCase()}">${s.score}</span>
-              </div>
-            `).join('')}
-          </div>
-          <div class="batch-summary">
-            Winner: "${ranked[0].title.substring(0, 40)}..." with ${ranked[0].score}/100
-          </div>
-        `;
       } catch (e) {
-        resultsDiv.innerHTML = '<div class="warning">Scoring failed</div>';
+        console.error('Bulk scoring failed:', e);
+        this.toast('Scoring failed', 'error');
+      } finally {
+        runBtn.disabled = false;
+        progressDiv.classList.add('hidden');
+        progressFill.style.width = '0%';
       }
     });
+
+    // Sort/filter controls
+    modal.querySelector('#bulk-sort').addEventListener('change', (e) => {
+      currentSort = e.target.value;
+      this.renderBulkResults(modal, bulkScores, currentSort, currentFilter);
+    });
+
+    modal.querySelector('#bulk-filter').addEventListener('change', (e) => {
+      currentFilter = e.target.value;
+      this.renderBulkResults(modal, bulkScores, currentSort, currentFilter);
+    });
+
+    modal.querySelector('#bulk-search').addEventListener('input', (e) => {
+      this.renderBulkResults(modal, bulkScores, currentSort, currentFilter, e.target.value);
+    });
+
+    // Export CSV
+    modal.querySelector('#export-bulk-csv').addEventListener('click', () => {
+      this.exportBulkCSV(bulkScores, currentSort, currentFilter);
+    });
+
+    // Copy top 5
+    modal.querySelector('#copy-bulk-winners').addEventListener('click', () => {
+      const sorted = [...bulkScores].sort((a, b) => b.score - a.score).slice(0, 5);
+      const text = sorted.map((s, i) => `${i + 1}. ${s.title} (${s.score}/100)`).join('\n');
+      navigator.clipboard.writeText(text);
+      this.toast('Top 5 titles copied!', 'success');
+    });
+  }
+
+  handleBulkFileUpload(file, textarea, updateTitleCount, modal) {
+    if (!file) return;
+
+    const ext = file.name.split('.').pop().toLowerCase();
+    if (!['txt', 'csv'].includes(ext)) {
+      this.toast('Please upload a .txt or .csv file', 'error');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      let lines = e.target.result.split('\n').map(l => l.trim()).filter(l => l);
+      
+      // For CSV, extract first column (handle quoted values)
+      if (ext === 'csv') {
+        lines = lines.map(line => {
+          // Simple CSV parsing - handle quoted values
+          if (line.startsWith('"')) {
+            const match = line.match(/^"([^"]*)"/)
+            return match ? match[1] : line.split(',')[0];
+          }
+          return line.split(',')[0];
+        });
+        // Skip header row if it looks like a header
+        if (lines[0] && /^(title|name|headline)/i.test(lines[0])) {
+          lines = lines.slice(1);
+        }
+      }
+
+      textarea.value = lines.slice(0, 50).join('\n');
+      updateTitleCount();
+      
+      // Switch to paste tab to show content
+      modal.querySelectorAll('.bulk-tab').forEach(t => t.classList.remove('active'));
+      modal.querySelector('.bulk-tab[data-mode="paste"]').classList.add('active');
+      modal.querySelector('#bulk-paste-area').classList.remove('hidden');
+      modal.querySelector('#bulk-upload-area').classList.add('hidden');
+      
+      this.toast(`Loaded ${Math.min(lines.length, 50)} titles from ${file.name}`, 'success');
+    };
+    reader.readAsText(file);
+  }
+
+  renderBulkResults(modal, scores, sortBy, filterBy, searchTerm = '') {
+    let filtered = [...scores];
+
+    // Apply search
+    if (searchTerm) {
+      const term = searchTerm.toLowerCase();
+      filtered = filtered.filter(s => s.title.toLowerCase().includes(term));
+    }
+
+    // Apply filter
+    switch (filterBy) {
+      case '90+': filtered = filtered.filter(s => s.score >= 90); break;
+      case '80+': filtered = filtered.filter(s => s.score >= 80); break;
+      case '70+': filtered = filtered.filter(s => s.score >= 70); break;
+      case 'below70': filtered = filtered.filter(s => s.score < 70); break;
+    }
+
+    // Apply sort
+    switch (sortBy) {
+      case 'score-desc': filtered.sort((a, b) => b.score - a.score); break;
+      case 'score-asc': filtered.sort((a, b) => a.score - b.score); break;
+      case 'alpha': filtered.sort((a, b) => a.title.localeCompare(b.title)); break;
+      case 'length': filtered.sort((a, b) => a.title.length - b.title.length); break;
+    }
+
+    // Update stats
+    const statsEl = modal.querySelector('#bulk-stats');
+    const avgScore = scores.length > 0 ? Math.round(scores.reduce((sum, s) => sum + s.score, 0) / scores.length) : 0;
+    const bestTitle = [...scores].sort((a, b) => b.score - a.score)[0];
+    const worstTitle = [...scores].sort((a, b) => a.score - b.score)[0];
+    
+    const gradeDistribution = { 'A+': 0, 'A': 0, 'B': 0, 'C': 0, 'D': 0, 'F': 0 };
+    scores.forEach(s => {
+      const grade = s.grade.replace('-', '').replace('+', '+').split('-')[0];
+      if (gradeDistribution[grade] !== undefined) gradeDistribution[grade]++;
+      else if (s.score >= 90) gradeDistribution['A+']++;
+      else if (s.score >= 80) gradeDistribution['A']++;
+      else if (s.score >= 70) gradeDistribution['B']++;
+      else if (s.score >= 60) gradeDistribution['C']++;
+      else if (s.score >= 50) gradeDistribution['D']++;
+      else gradeDistribution['F']++;
+    });
+
+    statsEl.innerHTML = `
+      <div class="bulk-stat">
+        <span class="stat-value">${scores.length}</span>
+        <span class="stat-label">Titles</span>
+      </div>
+      <div class="bulk-stat">
+        <span class="stat-value">${avgScore}</span>
+        <span class="stat-label">Avg Score</span>
+      </div>
+      <div class="bulk-stat highlight">
+        <span class="stat-value">${bestTitle ? bestTitle.score : '-'}</span>
+        <span class="stat-label">Best</span>
+      </div>
+      <div class="bulk-stat">
+        <span class="stat-value">${worstTitle ? worstTitle.score : '-'}</span>
+        <span class="stat-label">Worst</span>
+      </div>
+      <div class="grade-dist">
+        ${Object.entries(gradeDistribution).filter(([g, c]) => c > 0).map(([grade, count]) => 
+          `<span class="grade-chip grade-${grade.toLowerCase().replace('+', 'plus')}">${grade}: ${count}</span>`
+        ).join('')}
+      </div>
+    `;
+
+    // Update filtered count
+    modal.querySelector('#filtered-count').textContent = `${filtered.length} of ${scores.length} titles`;
+
+    // Render table
+    const tbody = modal.querySelector('#bulk-table-body');
+    tbody.innerHTML = filtered.map((s, i) => `
+      <tr class="${i === 0 && sortBy === 'score-desc' ? 'winner-row' : ''}" data-title="${this.escapeHtml(s.title)}">
+        <td class="col-rank">${i === 0 && sortBy === 'score-desc' ? '🏆' : i + 1}</td>
+        <td class="col-title">
+          <span class="title-text" title="${this.escapeHtml(s.title)}">${this.escapeHtml(s.title)}</span>
+          <span class="title-length">${s.title.length}c</span>
+        </td>
+        <td class="col-score">
+          <span class="score-pill score-${s.grade.toLowerCase().replace('+', 'plus').replace('-', 'minus')}">${s.score}</span>
+        </td>
+        <td class="col-grade">${s.grade}</td>
+        <td class="col-actions">
+          <button class="btn-icon btn-use" title="Use in Scorer">✨</button>
+          <button class="btn-icon btn-save" title="Save to Swipe File">💾</button>
+          <button class="btn-icon btn-copy" title="Copy">📋</button>
+        </td>
+      </tr>
+    `).join('');
+
+    // Add action handlers
+    tbody.querySelectorAll('.btn-use').forEach((btn, i) => {
+      btn.addEventListener('click', () => {
+        document.getElementById('title-input').value = filtered[i].title;
+        this.updateHealthIndicator(filtered[i].title);
+        this.updateYouTubePreview(filtered[i].title);
+        modal.remove();
+        this.switchToTab('scorer');
+        this.toast('Title loaded in Scorer', 'success');
+      });
+    });
+
+    tbody.querySelectorAll('.btn-save').forEach((btn, i) => {
+      btn.addEventListener('click', () => {
+        this.addToSwipeFile(filtered[i].title, 'Bulk Import', filtered[i].score);
+        this.toast('Saved to Swipe File!', 'success');
+      });
+    });
+
+    tbody.querySelectorAll('.btn-copy').forEach((btn, i) => {
+      btn.addEventListener('click', () => {
+        navigator.clipboard.writeText(filtered[i].title);
+        this.toast('Copied!', 'success');
+      });
+    });
+  }
+
+  exportBulkCSV(scores, sortBy, filterBy) {
+    let data = [...scores];
+    
+    // Apply same sorting
+    switch (sortBy) {
+      case 'score-desc': data.sort((a, b) => b.score - a.score); break;
+      case 'score-asc': data.sort((a, b) => a.score - b.score); break;
+      case 'alpha': data.sort((a, b) => a.title.localeCompare(b.title)); break;
+      case 'length': data.sort((a, b) => a.title.length - b.title.length); break;
+    }
+
+    // Apply filter
+    switch (filterBy) {
+      case '90+': data = data.filter(s => s.score >= 90); break;
+      case '80+': data = data.filter(s => s.score >= 80); break;
+      case '70+': data = data.filter(s => s.score >= 70); break;
+      case 'below70': data = data.filter(s => s.score < 70); break;
+    }
+
+    const csvContent = 'Rank,Title,Score,Grade,Length\n' + 
+      data.map((s, i) => 
+        `${i + 1},"${s.title.replace(/"/g, '""')}",${s.score},${s.grade},${s.title.length}`
+      ).join('\n');
+
+    const blob = new Blob([csvContent], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `bulk-title-scores-${new Date().toISOString().split('T')[0]}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    this.toast('CSV exported!', 'success');
   }
 
   showTrendingComparison(userScore, trendingScores, avgScore) {
