@@ -22086,6 +22086,290 @@ function generateMashupInsights(analyses, mashups) {
   return insights;
 }
 
+// ============================================
+// TITLE GOAL OPTIMIZER 🎯
+// ============================================
+// Optimize titles for specific YouTube metrics: Views, Watch Time, Comments, Subscribers, Shares
+
+app.post('/api/goal-optimizer', express.json(), (req, res) => {
+  const { title } = req.body;
+  
+  if (!title || title.trim().length < 5) {
+    return res.status(400).json({ error: 'Title too short' });
+  }
+  
+  const cleanTitle = title.trim();
+  const words = cleanTitle.split(/\s+/);
+  const lowerTitle = cleanTitle.toLowerCase();
+  
+  // ========== DETECTION HELPERS ==========
+  const hasNumber = /\d+/.test(cleanTitle);
+  const hasQuestion = /\?/.test(cleanTitle) || /^(why|what|how|when|where|who|which|is|are|can|will|should|do|does|did)\b/i.test(cleanTitle);
+  const hasEmoji = /[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/u.test(cleanTitle);
+  const hasBrackets = /[\[\(\{].*[\]\)\}]/.test(cleanTitle);
+  const hasColons = /:/.test(cleanTitle);
+  const hasCaps = /[A-Z]{2,}/.test(cleanTitle);
+  const hasYear = /20\d{2}/.test(cleanTitle);
+  
+  // Emotional/power words
+  const powerWords = ['secret', 'truth', 'shocking', 'insane', 'crazy', 'amazing', 'incredible', 'unbelievable', 'ultimate', 'best', 'worst', 'free', 'new', 'easy', 'fast', 'simple', 'proven', 'guaranteed', 'revealed', 'hidden', 'exclusive', 'urgent', 'limited', 'now', 'finally', 'must', 'need', 'never', 'always', 'stop', 'mistake', 'warning', 'danger', 'life-changing', 'game-changer', 'revolutionary', 'breakthrough'];
+  const hasPowerWord = powerWords.some(w => lowerTitle.includes(w));
+  const powerWordCount = powerWords.filter(w => lowerTitle.includes(w)).length;
+  
+  // Curiosity words
+  const curiosityWords = ['why', 'how', 'what', 'secret', 'truth', 'revealed', 'hidden', 'unknown', 'mystery', 'discover', 'found', 'learn', 'behind', 'inside', 'real', 'actually', 'surprisingly', 'unexpected'];
+  const hasCuriosity = curiosityWords.some(w => lowerTitle.includes(w));
+  
+  // Urgency/FOMO words
+  const urgencyWords = ['now', 'today', 'immediately', 'urgent', 'limited', 'last chance', 'before', 'don\'t miss', 'hurry', 'fast', 'quick', 'soon', 'ending', 'only', 'exclusive'];
+  const hasUrgency = urgencyWords.some(w => lowerTitle.includes(w));
+  
+  // Controversial/opinion words
+  const controversyWords = ['wrong', 'mistake', 'lie', 'truth', 'actually', 'myth', 'overrated', 'underrated', 'unpopular', 'honest', 'real', 'vs', 'better', 'worse', 'stop', 'never', 'always', 'hate', 'love', 'controversial', 'debate'];
+  const hasControversy = controversyWords.some(w => lowerTitle.includes(w));
+  
+  // Call to action
+  const ctaWords = ['watch', 'see', 'check', 'try', 'do', 'make', 'learn', 'discover', 'find', 'get'];
+  const hasCTA = ctaWords.some(w => lowerTitle.includes(w));
+  
+  // Series/expertise signals
+  const seriesPatterns = /part\s*\d|ep\.?\s*\d|episode\s*\d|series|\#\d|day\s*\d|week\s*\d|vol\.?\s*\d/i.test(cleanTitle);
+  const expertiseWords = ['guide', 'tutorial', 'masterclass', 'complete', 'ultimate', 'pro', 'expert', 'advanced', 'beginner', 'course', 'class', 'lesson', 'how to', 'learn'];
+  const hasExpertise = expertiseWords.some(w => lowerTitle.includes(w));
+  
+  // Emotional impact
+  const emotionalWords = ['crying', 'emotional', 'tears', 'heartbreaking', 'heartwarming', 'inspiring', 'motivating', 'touching', 'beautiful', 'amazing', 'incredible', 'unbelievable', 'shocked', 'stunned', 'mind-blowing', 'hilarious', 'funny', 'laughing', 'scary', 'terrifying', 'satisfying'];
+  const hasEmotional = emotionalWords.some(w => lowerTitle.includes(w));
+  
+  // Quotable/shareable
+  const isQuotable = cleanTitle.length <= 60 && (hasEmotional || hasPowerWord);
+  const hasStatistic = /\d+%|\d+ (out of|in|per|every)/.test(cleanTitle);
+  
+  // Accurate expectations (anti-clickbait)
+  const clickbaitSignals = ['you won\'t believe', 'shocking', 'insane', 'gone wrong', 'exposed', 'destroyed'];
+  const hasClickbait = clickbaitSignals.some(w => lowerTitle.includes(w));
+  const hasSpecificPromise = hasNumber && (lowerTitle.includes('how') || lowerTitle.includes('tip') || lowerTitle.includes('step') || lowerTitle.includes('way'));
+  
+  // ========== GOAL SCORING ==========
+  
+  // Goal 1: MAXIMIZE VIEWS
+  let viewsScore = 40; // Base
+  const viewsFactors = [];
+  const viewsGaps = [];
+  
+  if (hasCuriosity) { viewsScore += 15; viewsFactors.push({ text: 'Curiosity hook present', impact: '+15' }); }
+  else { viewsGaps.push({ text: 'Add curiosity elements (why, how, secret, revealed)', impact: '+15' }); }
+  
+  if (hasPowerWord) { viewsScore += 10 + Math.min(powerWordCount * 3, 6); viewsFactors.push({ text: `Power words detected (${powerWordCount})`, impact: `+${10 + Math.min(powerWordCount * 3, 6)}` }); }
+  else { viewsGaps.push({ text: 'Add power words (amazing, secret, shocking, etc.)', impact: '+10' }); }
+  
+  if (hasEmoji) { viewsScore += 5; viewsFactors.push({ text: 'Emoji adds visual appeal', impact: '+5' }); }
+  else { viewsGaps.push({ text: 'Consider adding an emoji for scroll-stopping appeal', impact: '+5' }); }
+  
+  if (hasNumber) { viewsScore += 8; viewsFactors.push({ text: 'Numbers add specificity', impact: '+8' }); }
+  else { viewsGaps.push({ text: 'Add specific numbers (7 tips, 24 hours, 100K)', impact: '+8' }); }
+  
+  if (hasUrgency) { viewsScore += 8; viewsFactors.push({ text: 'Urgency/FOMO detected', impact: '+8' }); }
+  else { viewsGaps.push({ text: 'Add urgency (now, today, don\'t miss)', impact: '+8' }); }
+  
+  if (cleanTitle.length >= 40 && cleanTitle.length <= 60) { viewsScore += 5; viewsFactors.push({ text: 'Optimal length for views', impact: '+5' }); }
+  else if (cleanTitle.length < 40) { viewsGaps.push({ text: 'Slightly longer titles often get more clicks', impact: '+5' }); }
+  
+  if (hasClickbait) { viewsScore += 5; viewsFactors.push({ text: 'Sensational element present', impact: '+5' }); }
+  
+  viewsScore = Math.min(100, Math.max(0, viewsScore));
+  
+  // Goal 2: MAXIMIZE WATCH TIME
+  let watchTimeScore = 50; // Base - starts higher since less optimization needed
+  const watchTimeFactors = [];
+  const watchTimeGaps = [];
+  
+  if (hasSpecificPromise) { watchTimeScore += 15; watchTimeFactors.push({ text: 'Clear, specific value promise', impact: '+15' }); }
+  else { watchTimeGaps.push({ text: 'Make a specific promise (5 steps, 3 tips) so viewers know what to expect', impact: '+15' }); }
+  
+  if (!hasClickbait) { watchTimeScore += 10; watchTimeFactors.push({ text: 'No clickbait signals (reduces early drop-off)', impact: '+10' }); }
+  else { watchTimeGaps.push({ text: 'Remove clickbait phrases — they cause viewer disappointment and early exits', impact: '+10' }); }
+  
+  if (hasExpertise) { watchTimeScore += 8; watchTimeFactors.push({ text: 'Educational/guide format sets clear expectations', impact: '+8' }); }
+  else { watchTimeGaps.push({ text: 'Consider framing as guide/tutorial for clearer expectations', impact: '+8' }); }
+  
+  if (hasBrackets && hasYear) { watchTimeScore += 5; watchTimeFactors.push({ text: 'Year tag signals fresh, relevant content', impact: '+5' }); }
+  else if (!hasYear) { watchTimeGaps.push({ text: 'Add [2026] to signal current, up-to-date content', impact: '+5' }); }
+  
+  if (cleanTitle.length <= 55) { watchTimeScore += 5; watchTimeFactors.push({ text: 'Concise title — no false promises from truncation', impact: '+5' }); }
+  else { watchTimeGaps.push({ text: 'Shorten title to avoid truncation hiding key promises', impact: '+5' }); }
+  
+  if (!hasCaps || hasCaps && cleanTitle.match(/[A-Z]{2,}/g)?.length <= 1) { watchTimeScore += 5; watchTimeFactors.push({ text: 'Professional tone (not over-hyped)', impact: '+5' }); }
+  else { watchTimeGaps.push({ text: 'Reduce ALL CAPS — can signal low-quality content', impact: '+5' }); }
+  
+  watchTimeScore = Math.min(100, Math.max(0, watchTimeScore));
+  
+  // Goal 3: MAXIMIZE COMMENTS
+  let commentsScore = 35; // Base - harder to achieve
+  const commentsFactors = [];
+  const commentsGaps = [];
+  
+  if (hasQuestion) { commentsScore += 18; commentsFactors.push({ text: 'Question format invites responses', impact: '+18' }); }
+  else { commentsGaps.push({ text: 'Use a question format to invite viewer opinions', impact: '+18' }); }
+  
+  if (hasControversy) { commentsScore += 15; commentsFactors.push({ text: 'Controversial/opinion element drives debate', impact: '+15' }); }
+  else { commentsGaps.push({ text: 'Add opinion words (best, worst, overrated, underrated)', impact: '+15' }); }
+  
+  if (/vs\.?|versus|or|better/i.test(lowerTitle)) { commentsScore += 12; commentsFactors.push({ text: 'Comparison format creates "team" mentality', impact: '+12' }); }
+  else { commentsGaps.push({ text: 'Try "X vs Y" or "X or Y?" to spark debate', impact: '+12' }); }
+  
+  if (/rank|tier|top|best|worst|rating|review/i.test(lowerTitle)) { commentsScore += 10; commentsFactors.push({ text: 'Ranking/rating invites agreement/disagreement', impact: '+10' }); }
+  else { commentsGaps.push({ text: 'Rankings and ratings always generate "I disagree" comments', impact: '+10' }); }
+  
+  if (/you|your/i.test(lowerTitle)) { commentsScore += 5; commentsFactors.push({ text: 'Direct address engages viewer personally', impact: '+5' }); }
+  else { commentsGaps.push({ text: 'Address viewer directly ("you", "your") for engagement', impact: '+5' }); }
+  
+  if (hasCTA) { commentsScore += 5; commentsFactors.push({ text: 'Call-to-action prompts engagement', impact: '+5' }); }
+  
+  commentsScore = Math.min(100, Math.max(0, commentsScore));
+  
+  // Goal 4: MAXIMIZE SUBSCRIBERS
+  let subscribersScore = 40; // Base
+  const subscribersFactors = [];
+  const subscribersGaps = [];
+  
+  if (seriesPatterns) { subscribersScore += 20; subscribersFactors.push({ text: 'Series format encourages subscription for continuity', impact: '+20' }); }
+  else { subscribersGaps.push({ text: 'Add "Part X" or series numbering to hint at more content', impact: '+20' }); }
+  
+  if (hasExpertise) { subscribersScore += 15; subscribersFactors.push({ text: 'Expertise signals build authority', impact: '+15' }); }
+  else { subscribersGaps.push({ text: 'Position as guide/tutorial/masterclass to show expertise', impact: '+15' }); }
+  
+  if (/complete|ultimate|everything|all you need|full|comprehensive/i.test(lowerTitle)) { subscribersScore += 10; subscribersFactors.push({ text: 'Comprehensive framing shows channel value', impact: '+10' }); }
+  else { subscribersGaps.push({ text: 'Use "Complete" or "Ultimate" to show channel depth', impact: '+10' }); }
+  
+  if (hasYear) { subscribersScore += 5; subscribersFactors.push({ text: 'Year tag suggests regularly updated content', impact: '+5' }); }
+  else { subscribersGaps.push({ text: 'Add year to hint at regular content updates', impact: '+5' }); }
+  
+  if (/beginner|start|first|intro|basics|101|fundamental/i.test(lowerTitle)) { subscribersScore += 10; subscribersFactors.push({ text: 'Beginner content attracts new subscribers', impact: '+10' }); }
+  else if (/advanced|pro|expert|master/i.test(lowerTitle)) { subscribersScore += 8; subscribersFactors.push({ text: 'Advanced content retains dedicated subscribers', impact: '+8' }); }
+  
+  subscribersScore = Math.min(100, Math.max(0, subscribersScore));
+  
+  // Goal 5: MAXIMIZE SHARES
+  let sharesScore = 35; // Base - hardest to achieve
+  const sharesFactors = [];
+  const sharesGaps = [];
+  
+  if (hasEmotional) { sharesScore += 20; sharesFactors.push({ text: 'Emotional trigger encourages sharing', impact: '+20' }); }
+  else { sharesGaps.push({ text: 'Add emotional words (amazing, inspiring, hilarious, shocking)', impact: '+20' }); }
+  
+  if (isQuotable) { sharesScore += 12; sharesFactors.push({ text: 'Quotable length and phrasing', impact: '+12' }); }
+  else if (cleanTitle.length > 60) { sharesGaps.push({ text: 'Shorten for easier sharing on social media', impact: '+12' }); }
+  
+  if (hasStatistic) { sharesScore += 15; sharesFactors.push({ text: 'Statistics are highly shareable facts', impact: '+15' }); }
+  else { sharesGaps.push({ text: 'Add a surprising statistic (70% of people...)', impact: '+15' }); }
+  
+  if (/everyone|nobody|people|we|us|they/i.test(lowerTitle)) { sharesScore += 8; sharesFactors.push({ text: 'Broad appeal language for wider sharing', impact: '+8' }); }
+  else { sharesGaps.push({ text: 'Use inclusive language (everyone, people) for broader appeal', impact: '+8' }); }
+  
+  if (hasPowerWord) { sharesScore += 8; sharesFactors.push({ text: 'Power words make content sound share-worthy', impact: '+8' }); }
+  
+  if (cleanTitle.length <= 50) { sharesScore += 5; sharesFactors.push({ text: 'Short enough for Twitter/SMS sharing', impact: '+5' }); }
+  else { sharesGaps.push({ text: 'Under 50 chars works best for Twitter sharing', impact: '+5' }); }
+  
+  sharesScore = Math.min(100, Math.max(0, sharesScore));
+  
+  // ========== GENERATE VARIATIONS ==========
+  const variations = {
+    views: [],
+    watchTime: [],
+    comments: [],
+    subscribers: [],
+    shares: []
+  };
+  
+  // Extract topic from title (smarter extraction)
+  const stopWords = ['the', 'a', 'an', 'is', 'are', 'was', 'were', 'be', 'been', 'being', 'have', 'has', 'had', 'do', 'does', 'did', 'will', 'would', 'could', 'should', 'may', 'might', 'must', 'to', 'of', 'in', 'for', 'on', 'with', 'at', 'by', 'from', 'this', 'that', 'these', 'those', 'i', 'you', 'he', 'she', 'it', 'we', 'they', 'my', 'your', 'his', 'her', 'its', 'our', 'their', 'and', 'or', 'but', 'not', 'so', 'if', 'when', 'how', 'what', 'why', 'where', 'who', 'which', 'tips', 'ways', 'things', 'reasons', 'hacks', 'tricks', 'secrets', 'ideas', 'steps', 'methods'];
+  const excludeWords = [...powerWords, ...emotionalWords, 'amazing', 'incredible', 'shocking', 'insane', 'crazy', 'ultimate', 'best', 'worst'];
+  const topicWords = words.filter(w => {
+    const lower = w.toLowerCase().replace(/[^a-z]/g, '');
+    return !stopWords.includes(lower) && !excludeWords.includes(lower) && lower.length > 2 && !/^\d+$/.test(w);
+  });
+  const topic = topicWords.slice(0, 4).join(' ') || cleanTitle.split(' ').slice(0, 3).join(' ') || 'this topic';
+  
+  // Views variations
+  variations.views = [
+    { title: `The SHOCKING Truth About ${topic} Nobody Tells You`, pattern: 'Curiosity + Power Words' },
+    { title: `${topic}: Why Everyone Is Doing It Wrong`, pattern: 'Controversy Hook' },
+    { title: `I Can't Believe What Happened With ${topic}! 🤯`, pattern: 'Emotional + Emoji' }
+  ];
+  
+  // Watch Time variations  
+  variations.watchTime = [
+    { title: `${topic} Complete Guide: Everything You Need to Know [2026]`, pattern: 'Clear Value + Year' },
+    { title: `How to Master ${topic} in 5 Simple Steps`, pattern: 'Specific Promise' },
+    { title: `${topic} Tutorial for Beginners (Step-by-Step)`, pattern: 'Educational Format' }
+  ];
+  
+  // Comments variations
+  variations.comments = [
+    { title: `Is ${topic} Overrated? (Honest Opinion)`, pattern: 'Opinion Question' },
+    { title: `${topic} vs [Alternative]: Which Is Actually Better?`, pattern: 'Comparison Debate' },
+    { title: `Ranking All ${topic} Types - Do You Agree?`, pattern: 'Ranking + Engagement' }
+  ];
+  
+  // Subscribers variations
+  variations.subscribers = [
+    { title: `${topic} Series Part 1: The Fundamentals`, pattern: 'Series Format' },
+    { title: `The Ultimate ${topic} Masterclass (Beginner to Pro)`, pattern: 'Expertise Signal' },
+    { title: `Everything About ${topic} Explained (2026 Guide)`, pattern: 'Comprehensive + Year' }
+  ];
+  
+  // Shares variations
+  variations.shares = [
+    { title: `This ${topic} Fact Will Blow Your Mind 🤯`, pattern: 'Emotional + Surprise' },
+    { title: `Why 90% of People Get ${topic} Wrong`, pattern: 'Statistic Hook' },
+    { title: `The Most Amazing ${topic} Story You'll Ever Hear`, pattern: 'Superlative + Emotion' }
+  ];
+  
+  // ========== FIND BEST & WORST GOALS ==========
+  const goals = [
+    { id: 'views', name: 'Maximize Views', icon: '👁️', score: viewsScore, color: '#ff6b6b' },
+    { id: 'watchTime', name: 'Watch Time', icon: '⏱️', score: watchTimeScore, color: '#4ecdc4' },
+    { id: 'comments', name: 'Comments', icon: '💬', score: commentsScore, color: '#45b7d1' },
+    { id: 'subscribers', name: 'Subscribers', icon: '🔔', score: subscribersScore, color: '#96ceb4' },
+    { id: 'shares', name: 'Shares', icon: '🔗', score: sharesScore, color: '#dda0dd' }
+  ];
+  
+  const sortedGoals = [...goals].sort((a, b) => b.score - a.score);
+  const bestGoal = sortedGoals[0];
+  const worstGoal = sortedGoals[sortedGoals.length - 1];
+  
+  // Sweet spot calculation (good at multiple things)
+  const highScoreCount = goals.filter(g => g.score >= 70).length;
+  const sweetSpot = highScoreCount >= 3;
+  const avgScore = Math.round(goals.reduce((s, g) => s + g.score, 0) / goals.length);
+  
+  // ========== RESPONSE ==========
+  res.json({
+    title: cleanTitle,
+    goals,
+    bestGoal,
+    worstGoal,
+    sweetSpot,
+    avgScore,
+    analysis: {
+      views: { score: viewsScore, factors: viewsFactors, gaps: viewsGaps },
+      watchTime: { score: watchTimeScore, factors: watchTimeFactors, gaps: watchTimeGaps },
+      comments: { score: commentsScore, factors: commentsFactors, gaps: commentsGaps },
+      subscribers: { score: subscribersScore, factors: subscribersFactors, gaps: subscribersGaps },
+      shares: { score: sharesScore, factors: sharesFactors, gaps: sharesGaps }
+    },
+    variations,
+    insights: [
+      highScoreCount >= 3 ? { type: 'success', icon: '🎯', text: `Sweet spot! This title scores well across ${highScoreCount} goals` } : null,
+      bestGoal.score >= 80 ? { type: 'highlight', icon: bestGoal.icon, text: `Strongest for ${bestGoal.name} (${bestGoal.score}/100)` } : null,
+      worstGoal.score < 50 ? { type: 'opportunity', icon: worstGoal.icon, text: `Biggest opportunity: ${worstGoal.name} (${worstGoal.score}/100)` } : null,
+      avgScore >= 60 ? { type: 'balanced', icon: '⚖️', text: `Well-balanced title with ${avgScore} average across all goals` } : null
+    ].filter(Boolean)
+  });
+});
+
 // Serve the dashboard
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));

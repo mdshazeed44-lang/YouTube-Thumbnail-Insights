@@ -2117,3 +2117,39 @@ Priority: HIGH — **DONE**
 - Personalized intelligence that generic pattern tracking can't provide
 
 Priority: HIGH — **DONE**
+
+---
+
+## 🚧 Scorer: Title Goal Optimizer 🎯 (IN PROGRESS)
+**Feature:** Optimize titles for specific YouTube metrics/goals — views vs watch time vs comments vs subscribers vs shares
+
+Different YouTube success metrics require different title strategies. Currently, scoring is one-size-fits-all. This feature lets creators optimize for their specific objective.
+
+**Goals & Strategies:**
+1. **Maximize Views** — Broad curiosity, trending hooks, emotional triggers, FOMO, sensational elements
+2. **Maximize Watch Time** — Accurate promises, no clickbait (reduces bounce), clear value proposition, realistic expectations
+3. **Maximize Comments** — Controversy, questions, opinion-seeking, call-to-action, polarizing statements
+4. **Maximize Subscribers** — Series potential, expertise signals, "Part X" language, value consistency
+5. **Maximize Shares** — Emotional impact, surprising facts, quotable phrases, social-friendly formatting
+
+**Implementation:**
+- Backend API: POST `/api/goal-optimizer` — analyzes title against 5 different goal criteria
+- Goal-specific scoring (0-100) for each metric
+- Radar chart visualization showing title's fit across all 5 goals
+- Current strengths and gaps per goal
+- Goal-specific suggestions with one-click apply
+- Generate goal-optimized variations per metric
+- Quick goal selector (5 buttons showing best/worst fit)
+- "Sweet Spot" indicator when title scores well across multiple goals
+- New collapsible panel in Scorer tab
+- Command Palette integration (⌘K → "Goal Optimizer", "Optimize for Views", etc.)
+- Mobile responsive design
+- Dark mode support
+
+**Why this matters:**
+- Different content has different goals (viral short vs community engagement vs course promo)
+- One-size-fits-all scoring doesn't account for strategic intent
+- Helps creators align title craft with business objectives
+- Educational: teaches WHY different elements serve different purposes
+
+Priority: HIGH

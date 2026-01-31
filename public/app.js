@@ -4296,6 +4296,9 @@ ${tips}
     // Setup context optimizer
     this.initContextOptimizer();
     
+    // Setup goal optimizer
+    this.initGoalOptimizer();
+    
     // Setup burnout detector
     this.initBurnoutDetector();
     
@@ -7976,6 +7979,9 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
       // Fetch and display YouTube Context Optimizer
       this.fetchContextOptimizer(title);
       
+      // Fetch and display Goal Optimizer
+      this.fetchGoalOptimizer(title);
+      
       // Fetch and display Burnout Detector
       this.fetchBurnoutCheck(title);
       
@@ -9205,6 +9211,276 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
             }
           }
         }
+      });
+    }
+  }
+
+  // ============================================
+  // TITLE GOAL OPTIMIZER 🎯
+  // ============================================
+  
+  async fetchGoalOptimizer(title) {
+    const section = document.getElementById('goal-optimizer-section');
+    if (!section || !title) return;
+    
+    const loading = document.getElementById('goal-optimizer-loading');
+    const content = document.getElementById('goal-optimizer-content');
+    const sweetSpotBadge = document.getElementById('goal-sweetspot-badge');
+    
+    try {
+      section.classList.remove('hidden');
+      loading?.classList.remove('hidden');
+      content?.classList.add('hidden');
+      
+      const res = await fetch('/api/goal-optimizer', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title })
+      });
+      
+      const data = await res.json();
+      
+      if (data.error) {
+        section.classList.add('hidden');
+        return;
+      }
+      
+      this.goalOptimizerData = data;
+      this.renderGoalOptimizer(data);
+      
+      // Show/hide sweet spot badge
+      if (data.sweetSpot) {
+        sweetSpotBadge?.classList.remove('hidden');
+      } else {
+        sweetSpotBadge?.classList.add('hidden');
+      }
+      
+      // Track achievement
+      this.trackAchievement('goal_optimizer');
+      
+    } catch (e) {
+      console.error('Goal Optimizer failed:', e);
+      section.classList.add('hidden');
+    } finally {
+      loading?.classList.add('hidden');
+      content?.classList.remove('hidden');
+    }
+  }
+  
+  renderGoalOptimizer(data) {
+    const { goals, bestGoal, worstGoal, analysis, variations, insights } = data;
+    
+    // Best/Worst Summary
+    document.getElementById('goal-best-name').textContent = bestGoal?.name || '--';
+    document.getElementById('goal-best-score').textContent = `${bestGoal?.score || '--'}/100`;
+    document.getElementById('goal-worst-name').textContent = worstGoal?.name || '--';
+    document.getElementById('goal-worst-score').textContent = `${worstGoal?.score || '--'}/100`;
+    
+    // Render goal bars (radar alternative)
+    const barsContainer = document.getElementById('goal-bars-container');
+    if (barsContainer && goals) {
+      barsContainer.innerHTML = goals.map(goal => `
+        <div class="goal-bar-row">
+          <div class="goal-bar-label">
+            <span class="goal-bar-icon">${goal.icon}</span>
+            <span>${goal.name.split(' ')[0]}</span>
+          </div>
+          <div class="goal-bar-track">
+            <div class="goal-bar-fill" data-goal="${goal.id}" style="width: ${goal.score}%; background: ${goal.color}"></div>
+          </div>
+          <div class="goal-bar-value">${goal.score}</div>
+        </div>
+      `).join('');
+    }
+    
+    // Setup goal selector tabs
+    this.setupGoalTabs();
+    
+    // Default to showing the best goal details
+    this.showGoalDetails(bestGoal?.id || 'views');
+    
+    // Render insights
+    const insightsContainer = document.getElementById('goal-insights');
+    if (insightsContainer && insights) {
+      insightsContainer.innerHTML = insights.map(insight => `
+        <div class="goal-insight ${insight.type}">
+          <span class="goal-insight-icon">${insight.icon}</span>
+          <span>${insight.text}</span>
+        </div>
+      `).join('');
+    }
+  }
+  
+  setupGoalTabs() {
+    const tabs = document.querySelectorAll('#goal-selector .goal-tab');
+    tabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        // Update active state
+        tabs.forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        
+        // Show goal details
+        const goalId = tab.dataset.goal;
+        this.showGoalDetails(goalId);
+      });
+    });
+  }
+  
+  showGoalDetails(goalId) {
+    if (!this.goalOptimizerData) return;
+    
+    const { goals, analysis, variations } = this.goalOptimizerData;
+    const goal = goals?.find(g => g.id === goalId);
+    const goalAnalysis = analysis?.[goalId];
+    const goalVariations = variations?.[goalId] || [];
+    
+    if (!goal || !goalAnalysis) return;
+    
+    // Update header
+    document.getElementById('goal-detail-icon').textContent = goal.icon;
+    document.getElementById('goal-detail-name').textContent = goal.name;
+    document.getElementById('goal-detail-score').textContent = `${goal.score}/100`;
+    
+    // Render factors (what's working)
+    const factorsList = document.getElementById('goal-factors-list');
+    if (factorsList) {
+      if (goalAnalysis.factors?.length > 0) {
+        factorsList.innerHTML = goalAnalysis.factors.map(f => `
+          <li>
+            <span>${f.text}</span>
+            <span class="goal-impact">${f.impact}</span>
+          </li>
+        `).join('');
+        document.getElementById('goal-factors').classList.remove('hidden');
+      } else {
+        document.getElementById('goal-factors').classList.add('hidden');
+      }
+    }
+    
+    // Render gaps (opportunities)
+    const gapsList = document.getElementById('goal-gaps-list');
+    if (gapsList) {
+      if (goalAnalysis.gaps?.length > 0) {
+        gapsList.innerHTML = goalAnalysis.gaps.map(g => `
+          <li title="Click for suggestions">
+            <span>${g.text}</span>
+            <span class="goal-impact">${g.impact}</span>
+          </li>
+        `).join('');
+        document.getElementById('goal-gaps').classList.remove('hidden');
+      } else {
+        document.getElementById('goal-gaps').classList.add('hidden');
+      }
+    }
+    
+    // Render variations
+    const variationsList = document.getElementById('goal-variations-list');
+    if (variationsList) {
+      if (goalVariations.length > 0) {
+        variationsList.innerHTML = goalVariations.map(v => `
+          <div class="goal-variation-item" data-title="${this.escapeHtml(v.title)}">
+            <span class="goal-variation-title">${v.title}</span>
+            <span class="goal-variation-pattern">${v.pattern}</span>
+            <div class="goal-variation-actions">
+              <button class="goal-variation-btn use-btn" title="Use in Scorer">✨</button>
+              <button class="goal-variation-btn copy-btn" title="Copy">📋</button>
+            </div>
+          </div>
+        `).join('');
+        
+        // Add event listeners for variation buttons
+        variationsList.querySelectorAll('.goal-variation-item').forEach(item => {
+          const title = item.dataset.title;
+          
+          item.querySelector('.use-btn')?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            document.getElementById('title-input').value = title;
+            this.scoreTitle();
+            this.toast('Variation loaded!', 'success');
+          });
+          
+          item.querySelector('.copy-btn')?.addEventListener('click', (e) => {
+            e.stopPropagation();
+            navigator.clipboard.writeText(title);
+            this.toast('Copied!', 'success');
+          });
+          
+          item.addEventListener('click', () => {
+            document.getElementById('title-input').value = title;
+            this.toast('Loaded into Scorer', 'success');
+          });
+        });
+        
+        document.getElementById('goal-variations').classList.remove('hidden');
+      } else {
+        document.getElementById('goal-variations').classList.add('hidden');
+      }
+    }
+    
+    // Update active tab
+    document.querySelectorAll('#goal-selector .goal-tab').forEach(tab => {
+      tab.classList.toggle('active', tab.dataset.goal === goalId);
+    });
+  }
+  
+  initGoalOptimizer() {
+    // Add to command palette
+    if (this.commands) {
+      this.commands.push({
+        id: 'goal-optimizer',
+        name: 'Goal Optimizer',
+        desc: 'Optimize your title for Views, Watch Time, Comments, Subscribers, or Shares',
+        icon: '🎯',
+        category: 'Quick Tools',
+        action: () => {
+          this.switchTab('scorer');
+          const section = document.getElementById('goal-optimizer-section');
+          if (section && !section.classList.contains('hidden')) {
+            section.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          } else {
+            const title = document.getElementById('title-input')?.value?.trim();
+            if (title) {
+              this.fetchGoalOptimizer(title);
+              setTimeout(() => {
+                document.getElementById('goal-optimizer-section')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              }, 300);
+            } else {
+              this.toast('Enter a title first to analyze goals', 'info');
+            }
+          }
+        }
+      });
+      
+      // Add shortcut commands for each goal
+      const goalShortcuts = [
+        { id: 'views', name: 'Optimize for Views', icon: '👁️' },
+        { id: 'watchTime', name: 'Optimize for Watch Time', icon: '⏱️' },
+        { id: 'comments', name: 'Optimize for Comments', icon: '💬' },
+        { id: 'subscribers', name: 'Optimize for Subscribers', icon: '🔔' },
+        { id: 'shares', name: 'Optimize for Shares', icon: '🔗' }
+      ];
+      
+      goalShortcuts.forEach(gs => {
+        this.commands.push({
+          id: `goal-${gs.id}`,
+          name: gs.name,
+          desc: `See how to optimize your title for ${gs.name.replace('Optimize for ', '')}`,
+          icon: gs.icon,
+          category: 'Quick Tools',
+          action: () => {
+            this.switchTab('scorer');
+            const title = document.getElementById('title-input')?.value?.trim();
+            if (title) {
+              this.fetchGoalOptimizer(title);
+              setTimeout(() => {
+                this.showGoalDetails(gs.id);
+                document.getElementById('goal-optimizer-section')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              }, 500);
+            } else {
+              this.toast('Enter a title first', 'info');
+            }
+          }
+        });
       });
     }
   }

@@ -2878,6 +2878,85 @@
               </div>
             </div>
 
+            <!-- Title Goal Optimizer 🎯 -->
+            <div id="goal-optimizer-section" class="goal-optimizer-section collapsible-section hidden">
+              <div class="goal-optimizer-header section-header" onclick="app.toggleSection('goal-optimizer-body')">
+                <div class="header-left">
+                  <span class="section-icon">🎯</span>
+                  <h4>Goal Optimizer</h4>
+                  <span class="section-subtitle">Optimize for views, watch time, comments, subs, or shares</span>
+                </div>
+                <div class="header-right">
+                  <span id="goal-sweetspot-badge" class="goal-sweetspot-badge hidden">🎯 Sweet Spot</span>
+                  <span class="collapse-icon">▼</span>
+                </div>
+              </div>
+              <div id="goal-optimizer-body" class="section-body">
+                <div id="goal-optimizer-loading" class="goal-loading hidden">
+                  <div class="loading-spinner"></div>
+                  <span>Analyzing goal fit...</span>
+                </div>
+                <div id="goal-optimizer-content" class="goal-optimizer-content">
+                  <!-- Best/Worst Summary -->
+                  <div class="goal-summary" id="goal-summary">
+                    <div class="goal-best">
+                      <span class="goal-best-label">Best for:</span>
+                      <span class="goal-best-value" id="goal-best-name">--</span>
+                      <span class="goal-best-score" id="goal-best-score">--</span>
+                    </div>
+                    <div class="goal-worst">
+                      <span class="goal-worst-label">Opportunity:</span>
+                      <span class="goal-worst-value" id="goal-worst-name">--</span>
+                      <span class="goal-worst-score" id="goal-worst-score">--</span>
+                    </div>
+                  </div>
+                  
+                  <!-- Radar Chart / Goal Bars -->
+                  <div class="goal-radar" id="goal-radar">
+                    <div class="goal-bar-container" id="goal-bars-container">
+                      <!-- Goal bars will be rendered here -->
+                    </div>
+                  </div>
+                  
+                  <!-- Goal Selector Tabs -->
+                  <div class="goal-selector" id="goal-selector">
+                    <button class="goal-tab active" data-goal="views" title="Maximize Views">👁️ Views</button>
+                    <button class="goal-tab" data-goal="watchTime" title="Watch Time">⏱️ Watch</button>
+                    <button class="goal-tab" data-goal="comments" title="Comments">💬 Comments</button>
+                    <button class="goal-tab" data-goal="subscribers" title="Subscribers">🔔 Subs</button>
+                    <button class="goal-tab" data-goal="shares" title="Shares">🔗 Shares</button>
+                  </div>
+                  
+                  <!-- Goal Details Panel -->
+                  <div class="goal-details" id="goal-details">
+                    <div class="goal-detail-header" id="goal-detail-header">
+                      <span class="goal-detail-icon" id="goal-detail-icon">👁️</span>
+                      <span class="goal-detail-name" id="goal-detail-name">Maximize Views</span>
+                      <span class="goal-detail-score" id="goal-detail-score">--/100</span>
+                    </div>
+                    
+                    <div class="goal-factors" id="goal-factors">
+                      <h5>✅ Working For This Goal</h5>
+                      <ul class="goal-factors-list" id="goal-factors-list"></ul>
+                    </div>
+                    
+                    <div class="goal-gaps" id="goal-gaps">
+                      <h5>💡 To Improve This Goal</h5>
+                      <ul class="goal-gaps-list" id="goal-gaps-list"></ul>
+                    </div>
+                    
+                    <div class="goal-variations" id="goal-variations">
+                      <h5>🔄 Optimized Variations</h5>
+                      <div class="goal-variations-list" id="goal-variations-list"></div>
+                    </div>
+                  </div>
+                  
+                  <!-- Insights -->
+                  <div class="goal-insights" id="goal-insights"></div>
+                </div>
+              </div>
+            </div>
+
             <!-- Title Burnout Detector -->
             <div id="burnout-detector-section" class="burnout-detector-section collapsible-section hidden">
               <div class="burnout-detector-header section-header" onclick="app.toggleSection('burnout-detector-body')">
