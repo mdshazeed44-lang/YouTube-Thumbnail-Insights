@@ -2984,6 +2984,9 @@ ${tips}
     // Setup context optimizer
     this.initContextOptimizer();
     
+    // Setup burnout detector
+    this.initBurnoutDetector();
+    
     // Enter to score
     titleInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' && !e.shiftKey) {
@@ -6260,6 +6263,9 @@ ${tips}
       // Fetch and display YouTube Context Optimizer
       this.fetchContextOptimizer(title);
       
+      // Fetch and display Burnout Detector
+      this.fetchBurnoutCheck(title);
+      
       // Show Market Scout section (user can click to scout)
       const marketScoutSection = document.getElementById('market-scout-section');
       if (marketScoutSection) marketScoutSection.classList.remove('hidden');
@@ -7480,6 +7486,188 @@ ${tips}
               }, 300);
             } else {
               this.toast('Enter a title first to analyze contexts', 'info');
+            }
+          }
+        }
+      });
+    }
+  }
+
+  // ============================================
+  // TITLE BURNOUT DETECTOR
+  // ============================================
+  
+  async fetchBurnoutCheck(title) {
+    const section = document.getElementById('burnout-detector-section');
+    if (!section || !title) return;
+    
+    const loading = document.getElementById('burnout-loading');
+    const content = document.getElementById('burnout-content');
+    const badge = document.getElementById('burnout-freshness-badge');
+    
+    try {
+      section.classList.remove('hidden');
+      loading?.classList.remove('hidden');
+      content?.classList.add('hidden');
+      
+      // Get score history and trending data
+      const scoreHistory = this.scoreHistory || [];
+      const trendingData = this.trendingData || [];
+      
+      const res = await fetch('/api/burnout-check', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, scoreHistory, trendingData })
+      });
+      
+      const data = await res.json();
+      
+      if (data.error) {
+        section.classList.add('hidden');
+        return;
+      }
+      
+      this.renderBurnoutCheck(data);
+      
+      // Update badge
+      if (badge) {
+        badge.textContent = data.freshnessScore;
+        badge.classList.remove('hidden', 'burnout', 'moderate', 'fresh');
+        badge.classList.add(data.status);
+      }
+      
+      loading?.classList.add('hidden');
+      content?.classList.remove('hidden');
+      
+    } catch (e) {
+      console.error('Burnout check failed:', e);
+      section.classList.add('hidden');
+    }
+  }
+  
+  renderBurnoutCheck(data) {
+    if (!data) return;
+    
+    // Update freshness meter
+    const fill = document.getElementById('freshness-fill');
+    if (fill) {
+      fill.style.width = data.freshnessScore + '%';
+    }
+    
+    // Update status
+    document.getElementById('burnout-status-emoji').textContent = data.statusEmoji;
+    document.getElementById('burnout-status-text').textContent = data.statusMessage;
+    
+    // Render tips
+    const tipsEl = document.getElementById('burnout-tips');
+    if (tipsEl) {
+      if (data.tips && data.tips.length > 0) {
+        tipsEl.innerHTML = data.tips.map(tip => `
+          <div class="burnout-tip">${tip}</div>
+        `).join('');
+      } else {
+        tipsEl.innerHTML = '';
+      }
+    }
+    
+    // Render personal burnout alerts
+    const personalSection = document.getElementById('personal-burnout-section');
+    const personalAlerts = document.getElementById('personal-burnout-alerts');
+    if (personalAlerts) {
+      if (data.personalBurnout && data.personalBurnout.length > 0) {
+        personalAlerts.innerHTML = data.personalBurnout.map(alert => `
+          <div class="burnout-alert ${alert.severity}">
+            <span class="burnout-alert-icon">🔄</span>
+            <div class="burnout-alert-content">
+              <span class="burnout-alert-label">${alert.label}</span>
+              <span class="burnout-alert-message">${alert.message}</span>
+            </div>
+            <span class="burnout-alert-percent">${alert.percent}%</span>
+          </div>
+        `).join('');
+      } else {
+        personalAlerts.innerHTML = '<div class="burnout-empty">✨ No pattern burnout detected! Good variety.</div>';
+      }
+    }
+    
+    // Render trending fatigue
+    const fatigueAlerts = document.getElementById('trending-fatigue-alerts');
+    if (fatigueAlerts) {
+      if (data.trendingFatigue && data.trendingFatigue.length > 0) {
+        fatigueAlerts.innerHTML = data.trendingFatigue.map(alert => `
+          <div class="fatigue-alert ${alert.severity}">
+            <span class="fatigue-alert-icon">📉</span>
+            <div class="fatigue-alert-content">
+              <span class="fatigue-alert-label">${alert.label}</span>
+              <span class="fatigue-alert-message">${alert.message}</span>
+            </div>
+            <span class="fatigue-alert-percent">${alert.percent}%</span>
+          </div>
+        `).join('');
+      } else if (data.trendingAnalyzed > 0) {
+        fatigueAlerts.innerHTML = '<div class="burnout-empty">✅ Your title avoids oversaturated trending patterns!</div>';
+      } else {
+        fatigueAlerts.innerHTML = '<div class="burnout-empty">Load trending data to detect fatigue patterns</div>';
+      }
+    }
+    
+    // Render fresh suggestions
+    const freshSuggestions = document.getElementById('fresh-suggestions');
+    if (freshSuggestions) {
+      if (data.freshSuggestions && data.freshSuggestions.length > 0) {
+        freshSuggestions.innerHTML = data.freshSuggestions.map(sug => `
+          <div class="fresh-suggestion" title="Click to see examples">
+            <span class="fresh-suggestion-icon">✨</span>
+            <div class="fresh-suggestion-content">
+              <span class="fresh-suggestion-label">${sug.label}</span>
+              <span class="fresh-suggestion-message">${sug.message}</span>
+            </div>
+          </div>
+        `).join('');
+      } else if (data.historyAnalyzed < 5) {
+        freshSuggestions.innerHTML = '<div class="burnout-empty">Score at least 5 titles to unlock fresh suggestions</div>';
+      } else {
+        freshSuggestions.innerHTML = '<div class="burnout-empty">✅ You\'re already using good variety!</div>';
+      }
+    }
+    
+    // Update footer
+    document.getElementById('burnout-history-count').textContent = data.historyAnalyzed;
+    
+    // Add trending info if available
+    const footerEl = document.getElementById('burnout-data-source');
+    if (footerEl) {
+      let footerText = `Based on ${data.historyAnalyzed} recent titles`;
+      if (data.trendingAnalyzed > 0) {
+        footerText += ` • ${data.trendingAnalyzed} trending videos analyzed`;
+      }
+      footerEl.textContent = footerText;
+    }
+  }
+  
+  initBurnoutDetector() {
+    // Add to command palette
+    if (this.commands) {
+      this.commands.push({
+        id: 'burnout-detector',
+        name: 'Burnout Detector',
+        desc: 'Check for pattern overuse in your titles and trending fatigue',
+        icon: '🔥💨',
+        category: 'Quick Tools',
+        action: () => {
+          this.switchTab('scorer');
+          const section = document.getElementById('burnout-detector-section');
+          if (section && !section.classList.contains('hidden')) {
+            section.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          } else {
+            const title = document.getElementById('title-input')?.value?.trim();
+            if (title) {
+              this.fetchBurnoutCheck(title);
+              setTimeout(() => {
+                document.getElementById('burnout-detector-section')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              }, 300);
+            } else {
+              this.toast('Enter a title first to check burnout', 'info');
             }
           }
         }

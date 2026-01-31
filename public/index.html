@@ -2347,6 +2347,83 @@
               </div>
             </div>
 
+            <!-- Title Burnout Detector -->
+            <div id="burnout-detector-section" class="burnout-detector-section collapsible-section hidden">
+              <div class="burnout-detector-header section-header" onclick="app.toggleSection('burnout-detector-body')">
+                <div class="header-left">
+                  <span class="section-icon">🔥💨</span>
+                  <h4>Burnout Detector</h4>
+                  <span class="section-subtitle">Check for pattern overuse and stay fresh</span>
+                </div>
+                <div class="header-right">
+                  <span id="burnout-freshness-badge" class="burnout-freshness-badge hidden">--</span>
+                  <span class="collapse-icon">▼</span>
+                </div>
+              </div>
+              <div id="burnout-detector-body" class="section-body">
+                <div id="burnout-loading" class="burnout-loading hidden">
+                  <div class="loading-spinner"></div>
+                  <span>Analyzing patterns...</span>
+                </div>
+                <div id="burnout-content" class="burnout-content">
+                  <!-- Freshness Score -->
+                  <div class="burnout-summary">
+                    <div class="freshness-meter">
+                      <div class="freshness-bar">
+                        <div class="freshness-fill" id="freshness-fill" style="width: 0%"></div>
+                      </div>
+                      <div class="freshness-labels">
+                        <span>🔥 Burnout</span>
+                        <span>🍂 Moderate</span>
+                        <span>🌿 Fresh</span>
+                      </div>
+                    </div>
+                    <div class="freshness-status" id="freshness-status">
+                      <span class="status-emoji" id="burnout-status-emoji">🌿</span>
+                      <span class="status-text" id="burnout-status-text">Analyzing...</span>
+                    </div>
+                  </div>
+                  
+                  <!-- Tips -->
+                  <div class="burnout-tips" id="burnout-tips">
+                    <!-- Tips will be rendered here -->
+                  </div>
+                  
+                  <!-- Personal Burnout Alerts -->
+                  <div class="burnout-section" id="personal-burnout-section">
+                    <h5>🔄 Your Pattern Usage</h5>
+                    <p class="burnout-section-hint">Patterns you might be overusing in recent titles</p>
+                    <div class="burnout-alerts" id="personal-burnout-alerts">
+                      <div class="burnout-empty">✨ No pattern burnout detected! Good variety.</div>
+                    </div>
+                  </div>
+                  
+                  <!-- Trending Fatigue -->
+                  <div class="burnout-section" id="trending-fatigue-section">
+                    <h5>📉 Trending Fatigue</h5>
+                    <p class="burnout-section-hint">Overused patterns in trending that viewers may be tired of</p>
+                    <div class="fatigue-alerts" id="trending-fatigue-alerts">
+                      <div class="burnout-empty">Load trending data to detect fatigue patterns</div>
+                    </div>
+                  </div>
+                  
+                  <!-- Fresh Suggestions -->
+                  <div class="burnout-section" id="fresh-suggestions-section">
+                    <h5>✨ Fresh Ideas to Try</h5>
+                    <p class="burnout-section-hint">Patterns you rarely use — try something new!</p>
+                    <div class="fresh-suggestions" id="fresh-suggestions">
+                      <div class="burnout-empty">Score more titles to unlock suggestions</div>
+                    </div>
+                  </div>
+                  
+                  <!-- Data Source Info -->
+                  <div class="burnout-footer">
+                    <span id="burnout-data-source">Based on <span id="burnout-history-count">0</span> recent titles</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
             <!-- Smart Emoji Picker -->
             <div id="emoji-picker-section" class="emoji-picker-section hidden">
               <h4>😀 Smart Emoji Picker</h4>

@@ -1443,6 +1443,28 @@ Priority: MEDIUM — **DONE** — Streamlines the final step of YouTube upload w
 - ✅ Dark mode support
 Priority: MEDIUM — **DONE** — Provides clear, actionable guidance for improving titles — instead of just seeing a score and vague suggestions, users get a concrete step-by-step plan with one-click implementation.
 
+## ✅ Scorer: Title Burnout Detector 🔥💨 (COMPLETED 2026-01-31)
+**Feature:** Detect pattern overuse in your own titles and trending fatigue to stay fresh
+
+- ✅ Analyze user's scoring history for overused patterns (15 pattern types: question, number, emoji, how-to, brackets, caps, listicle, colon, urgency, power words, personal, versus, story, challenge, reveal)
+- ✅ Compare current title patterns against user's last 20 scored titles
+- ✅ Calculate "freshness score" (0-100) based on pattern variety and overuse penalties
+- ✅ Detect trending pattern fatigue (patterns appearing in 35%+ of trending = oversaturation warning)
+- ✅ Show which patterns user is overusing (50%+ usage = warning, 70%+ = high severity)
+- ✅ Personalized suggestions for fresh patterns to try (patterns user uses <20% of the time)
+- ✅ Visual freshness meter: Red (burnout, 0-59) → Yellow (moderate, 60-79) → Green (fresh, 80-100)
+- ✅ Quick tips based on analysis (pattern overuse, trending fatigue, fresh ideas)
+- ✅ Trending fatigue alerts with specific percentages
+- ✅ Word repetition detection (words appearing in 3+ recent titles)
+- ✅ API endpoint: POST /api/burnout-check
+- ✅ Collapsible section in Scorer tab with freshness badge
+- ✅ Command Palette integration (⌘K → "Burnout Detector")
+- ✅ Mobile responsive design
+- ✅ Dark mode support
+Priority: MEDIUM — **DONE** — Helps users avoid creative ruts and pattern fatigue
+
+---
+
 ## ✅ Scorer: YouTube Context Optimizer 🎯 (COMPLETED 2026-01-31)
 **Feature:** Analyze how your title performs across different YouTube discovery contexts
 

@@ -17401,6 +17401,309 @@ app.post('/api/title-cleanup', express.json(), (req, res) => {
   }
 });
 
+// ============================================
+// TITLE BURNOUT DETECTOR
+// ============================================
+// Detect pattern overuse in user's own titles and trending fatigue
+
+app.post('/api/burnout-check', express.json(), (req, res) => {
+  try {
+    const { title, scoreHistory = [], trendingData = [] } = req.body;
+    
+    if (!title || typeof title !== 'string') {
+      return res.status(400).json({ error: 'title string required' });
+    }
+    
+    const cleanTitle = title.trim();
+    const lowerTitle = cleanTitle.toLowerCase();
+    
+    // Helper to detect patterns in a title
+    function detectPatterns(t) {
+      const lower = t.toLowerCase();
+      return {
+        question: /\?/.test(t),
+        number: /\d+/.test(t),
+        emoji: /[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/u.test(t),
+        howTo: /\bhow\s+(to|i)\b/i.test(t),
+        brackets: /[\[\(]/.test(t),
+        caps: /[A-Z]{3,}/.test(t),
+        listicle: /^\d+\s|\b\d+\s+(ways|tips|tricks|reasons|things|steps|secrets|mistakes|hacks|facts|signs)/i.test(t),
+        colon: /:/.test(t),
+        urgency: /\b(now|today|must|stop|warning|alert|urgent|breaking)\b/i.test(t),
+        powerWords: /\b(secret|shocking|amazing|insane|incredible|unbelievable|crazy|mind-blowing|epic|ultimate|life-changing|game-changing)\b/i.test(t),
+        personal: /\bi\s|\bmy\b|\bme\b/i.test(t),
+        versus: /\bvs\.?\b|\bversus\b/i.test(t),
+        story: /\bstory\b|\bi\s+(tried|tested|spent|did|made|bought|lost|found|quit|started)/i.test(t),
+        challenge: /\bchallenge\b|\bhours?\b|\bdays?\b/i.test(t),
+        reveal: /\brevealed?\b|\bsecret\b|\btruth\b/i.test(t)
+      };
+    }
+    
+    // Analyze current title patterns
+    const currentPatterns = detectPatterns(cleanTitle);
+    const currentPatternList = Object.entries(currentPatterns).filter(([k, v]) => v).map(([k]) => k);
+    
+    // Extract words from current title (for word overuse check)
+    const currentWords = cleanTitle.toLowerCase()
+      .replace(/[^\w\s]/g, ' ')
+      .split(/\s+/)
+      .filter(w => w.length > 3);
+    
+    // Analyze user's history for pattern usage
+    const historyPatternCounts = {};
+    const historyWordCounts = {};
+    const recentHistory = scoreHistory.slice(0, 20); // Last 20 titles
+    
+    recentHistory.forEach(h => {
+      const patterns = detectPatterns(h.title || '');
+      Object.entries(patterns).forEach(([pattern, used]) => {
+        if (used) {
+          historyPatternCounts[pattern] = (historyPatternCounts[pattern] || 0) + 1;
+        }
+      });
+      
+      // Count words
+      const words = (h.title || '').toLowerCase()
+        .replace(/[^\w\s]/g, ' ')
+        .split(/\s+/)
+        .filter(w => w.length > 3);
+      words.forEach(w => {
+        historyWordCounts[w] = (historyWordCounts[w] || 0) + 1;
+      });
+    });
+    
+    // Calculate burnout metrics
+    const historySize = recentHistory.length;
+    const burnoutAlerts = [];
+    const personalBurnout = [];
+    const trendingFatigue = [];
+    const freshSuggestions = [];
+    
+    // Check for personal pattern overuse
+    if (historySize >= 5) {
+      const patternLabels = {
+        question: 'Question format (?)',
+        number: 'Numbers',
+        emoji: 'Emojis',
+        howTo: 'How-To format',
+        brackets: 'Brackets/Parentheses',
+        caps: 'ALL CAPS words',
+        listicle: 'Listicle format',
+        colon: 'Colons (:)',
+        urgency: 'Urgency words',
+        powerWords: 'Power words',
+        personal: 'Personal angle (I/my)',
+        versus: 'Versus/comparison',
+        story: 'Story format',
+        challenge: 'Challenge/time constraint',
+        reveal: 'Reveal/secret'
+      };
+      
+      Object.entries(historyPatternCounts).forEach(([pattern, count]) => {
+        const usageRate = count / historySize;
+        const isCurrentlyUsing = currentPatterns[pattern];
+        
+        // Alert if pattern is used in 50%+ of recent titles AND current title uses it
+        if (usageRate >= 0.5 && isCurrentlyUsing) {
+          const percent = Math.round(usageRate * 100);
+          personalBurnout.push({
+            pattern,
+            label: patternLabels[pattern] || pattern,
+            count,
+            total: historySize,
+            percent,
+            severity: usageRate >= 0.7 ? 'high' : 'medium',
+            message: `You've used "${patternLabels[pattern]}" in ${count} of your last ${historySize} titles (${percent}%)`
+          });
+        }
+      });
+      
+      // Sort by severity and percent
+      personalBurnout.sort((a, b) => {
+        if (a.severity !== b.severity) return a.severity === 'high' ? -1 : 1;
+        return b.percent - a.percent;
+      });
+      
+      // Find underused patterns (for suggestions)
+      const underusedPatterns = Object.entries(patternLabels)
+        .filter(([pattern]) => {
+          const rate = (historyPatternCounts[pattern] || 0) / historySize;
+          return rate < 0.2 && !currentPatterns[pattern];
+        })
+        .map(([pattern, label]) => ({ pattern, label }));
+      
+      if (underusedPatterns.length > 0) {
+        freshSuggestions.push(...underusedPatterns.slice(0, 3).map(p => ({
+          type: 'pattern',
+          label: p.label,
+          message: `Try "${p.label}" — you rarely use this pattern`
+        })));
+      }
+    }
+    
+    // Check for word repetition
+    currentWords.forEach(word => {
+      const count = historyWordCounts[word] || 0;
+      if (count >= 3 && historySize >= 5) {
+        burnoutAlerts.push({
+          type: 'word',
+          word,
+          count,
+          total: historySize,
+          message: `"${word}" appears in ${count} of your last ${historySize} titles`
+        });
+      }
+    });
+    
+    // Analyze trending for pattern fatigue
+    if (trendingData.length >= 10) {
+      const trendingPatternCounts = {};
+      const trendingWords = {};
+      
+      trendingData.forEach(v => {
+        const title = v.title || v.snippet?.title || '';
+        const patterns = detectPatterns(title);
+        Object.entries(patterns).forEach(([pattern, used]) => {
+          if (used) {
+            trendingPatternCounts[pattern] = (trendingPatternCounts[pattern] || 0) + 1;
+          }
+        });
+        
+        // Extract capitalized/power words
+        const powerWordMatches = title.match(/\b(SECRET|SHOCKING|INSANE|CRAZY|AMAZING|TRUTH|REVEALED|WARNING|FINALLY|ACTUALLY|LITERALLY)\b/gi);
+        if (powerWordMatches) {
+          powerWordMatches.forEach(w => {
+            const key = w.toUpperCase();
+            trendingWords[key] = (trendingWords[key] || 0) + 1;
+          });
+        }
+      });
+      
+      const trendingSize = trendingData.length;
+      const fatigueThreshold = 0.35; // 35%+ = fatigue risk
+      
+      // Check for trending pattern fatigue
+      const patternLabels = {
+        question: 'Questions',
+        emoji: 'Emojis',
+        caps: 'ALL CAPS',
+        powerWords: 'Power/hype words',
+        urgency: 'Urgency words',
+        brackets: 'Brackets'
+      };
+      
+      Object.entries(trendingPatternCounts).forEach(([pattern, count]) => {
+        const rate = count / trendingSize;
+        if (rate >= fatigueThreshold && currentPatterns[pattern]) {
+          const percent = Math.round(rate * 100);
+          trendingFatigue.push({
+            pattern,
+            label: patternLabels[pattern] || pattern,
+            percent,
+            count,
+            total: trendingSize,
+            severity: rate >= 0.5 ? 'high' : 'medium',
+            message: `"${patternLabels[pattern] || pattern}" appears in ${percent}% of trending — viewer fatigue risk`
+          });
+        }
+      });
+      
+      // Check for specific word fatigue
+      Object.entries(trendingWords).forEach(([word, count]) => {
+        const rate = count / trendingSize;
+        if (rate >= 0.1 && lowerTitle.includes(word.toLowerCase())) {
+          const percent = Math.round(rate * 100);
+          trendingFatigue.push({
+            pattern: 'word',
+            label: word,
+            percent,
+            count,
+            total: trendingSize,
+            severity: rate >= 0.15 ? 'high' : 'medium',
+            message: `"${word}" appears in ${percent}% of trending titles — consider alternatives`
+          });
+        }
+      });
+      
+      trendingFatigue.sort((a, b) => b.percent - a.percent);
+    }
+    
+    // Calculate overall freshness score
+    let freshnessScore = 100;
+    
+    // Deduct for personal burnout
+    personalBurnout.forEach(p => {
+      freshnessScore -= p.severity === 'high' ? 15 : 10;
+    });
+    
+    // Deduct for word repetition
+    burnoutAlerts.forEach(a => {
+      freshnessScore -= 5;
+    });
+    
+    // Deduct for trending fatigue
+    trendingFatigue.forEach(f => {
+      freshnessScore -= f.severity === 'high' ? 10 : 5;
+    });
+    
+    freshnessScore = Math.max(0, Math.min(100, freshnessScore));
+    
+    // Determine status
+    let status, statusEmoji, statusMessage;
+    if (freshnessScore >= 80) {
+      status = 'fresh';
+      statusEmoji = '🌿';
+      statusMessage = 'Your title is fresh! Good variety in your patterns.';
+    } else if (freshnessScore >= 60) {
+      status = 'moderate';
+      statusEmoji = '🍂';
+      statusMessage = 'Some repetition detected. Consider mixing up your patterns.';
+    } else {
+      status = 'burnout';
+      statusEmoji = '🔥💨';
+      statusMessage = 'Burnout risk! You\'re overusing certain patterns. Time to try something new.';
+    }
+    
+    // Generate tips
+    const tips = [];
+    if (personalBurnout.length > 0) {
+      const topBurnout = personalBurnout[0];
+      tips.push(`🔄 You've used ${topBurnout.label} in ${topBurnout.percent}% of recent titles — try a different format`);
+    }
+    if (trendingFatigue.length > 0) {
+      const topFatigue = trendingFatigue[0];
+      tips.push(`📉 "${topFatigue.label}" is overused in trending (${topFatigue.percent}%) — stand out by avoiding it`);
+    }
+    if (freshSuggestions.length > 0) {
+      tips.push(`✨ Fresh idea: Try "${freshSuggestions[0].label}" — you rarely use this pattern!`);
+    }
+    if (tips.length === 0 && freshnessScore >= 80) {
+      tips.push('✅ Keep up the variety! Your title patterns are well-diversified.');
+    }
+    
+    res.json({
+      title: cleanTitle,
+      freshnessScore,
+      status,
+      statusEmoji,
+      statusMessage,
+      currentPatterns: currentPatternList,
+      personalBurnout: personalBurnout.slice(0, 5),
+      trendingFatigue: trendingFatigue.slice(0, 5),
+      wordRepetition: burnoutAlerts.slice(0, 3),
+      freshSuggestions: freshSuggestions.slice(0, 3),
+      tips: tips.slice(0, 3),
+      historyAnalyzed: historySize,
+      trendingAnalyzed: trendingData.length,
+      analyzedAt: new Date().toISOString()
+    });
+    
+  } catch (error) {
+    console.error('Burnout check error:', error);
+    res.status(500).json({ error: 'Failed to analyze title burnout' });
+  }
+});
+
 // Serve the dashboard
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
