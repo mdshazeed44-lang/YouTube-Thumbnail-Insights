@@ -1047,6 +1047,7 @@
               <button id="rewrite-btn" class="btn secondary" title="Rewrite with popular patterns">✏️ Rewrite</button>
               <button id="find-similar-btn" class="btn secondary" title="Find similar trending titles">🔍 Similar</button>
               <button id="random-btn" class="btn secondary" title="Get random example title">🎲</button>
+              <button id="metadata-gen-btn" class="btn secondary" title="Generate description, tags & pinned comment">📝 Desc+Tags</button>
             </div>
           </div>
 
@@ -2941,6 +2942,108 @@
                   <div id="brief-pitfalls" class="brief-pitfalls-list"></div>
                 </div>
               </div>
+            </div>
+          </div>
+
+          <!-- Description & Tags Generator -->
+          <div id="metadata-generator" class="metadata-generator hidden">
+            <div class="section-header">
+              <h3>📝 Description & Tags Generator</h3>
+              <button id="close-metadata-gen" class="btn-icon" title="Close">✕</button>
+            </div>
+            <p class="section-desc">Generate YouTube description, tags, and pinned comment from your title</p>
+            
+            <div class="metadata-gen-options">
+              <div class="option-group">
+                <label for="metadata-channel-name">Channel Name</label>
+                <input type="text" id="metadata-channel-name" placeholder="Your Channel Name" value="My Channel">
+              </div>
+              <div class="option-group checkbox-group">
+                <label class="checkbox-label">
+                  <input type="checkbox" id="metadata-timestamps" checked>
+                  Include timestamp placeholders
+                </label>
+              </div>
+              <button id="generate-metadata-btn" class="btn primary">
+                <span class="btn-text">🔄 Generate Metadata</span>
+                <span class="spinner hidden"></span>
+              </button>
+            </div>
+            
+            <div id="metadata-results" class="metadata-results hidden">
+              <!-- Description Section -->
+              <div class="metadata-section">
+                <div class="metadata-section-header">
+                  <h4>📄 Video Description</h4>
+                  <div class="metadata-actions">
+                    <button class="btn-small secondary copy-desc-btn" title="Copy description">📋 Copy</button>
+                  </div>
+                </div>
+                <div class="description-preview">
+                  <textarea id="generated-description" class="description-textarea" rows="12" readonly></textarea>
+                </div>
+                <div class="description-tip">
+                  <span class="tip-icon">💡</span>
+                  <span>Update timestamps after editing your video! The first 2-3 lines appear in search results.</span>
+                </div>
+              </div>
+              
+              <!-- Tags Section -->
+              <div class="metadata-section">
+                <div class="metadata-section-header">
+                  <h4>🏷️ YouTube Tags</h4>
+                  <div class="metadata-actions">
+                    <button class="btn-small secondary copy-tags-btn" title="Copy tags">📋 Copy</button>
+                  </div>
+                </div>
+                <div class="tags-preview">
+                  <div class="tags-stats">
+                    <span class="tag-stat"><strong id="tags-count">0</strong> tags</span>
+                    <span class="tag-stat"><strong id="tags-chars">0</strong>/500 chars</span>
+                  </div>
+                  <div id="generated-tags" class="tags-cloud"></div>
+                </div>
+                <div class="tags-tip">
+                  <span class="tip-icon">💡</span>
+                  <span>Copy these directly into YouTube Studio. First tags are most important for SEO.</span>
+                </div>
+              </div>
+              
+              <!-- Pinned Comment Section -->
+              <div class="metadata-section">
+                <div class="metadata-section-header">
+                  <h4>📌 Pinned Comment Suggestions</h4>
+                </div>
+                <div class="pinned-comments">
+                  <div id="pinned-comment-options" class="pinned-options"></div>
+                </div>
+                <div class="pinned-tip">
+                  <span class="tip-icon">💡</span>
+                  <span id="pinned-tip-text">Pin your comment within the first hour for maximum engagement!</span>
+                </div>
+              </div>
+              
+              <!-- Hashtags Section -->
+              <div class="metadata-section">
+                <div class="metadata-section-header">
+                  <h4>#️⃣ Hashtags for Description</h4>
+                  <div class="metadata-actions">
+                    <button class="btn-small secondary copy-hashtags-btn" title="Copy hashtags">📋 Copy</button>
+                  </div>
+                </div>
+                <div class="hashtags-preview">
+                  <div id="generated-hashtags" class="hashtags-row"></div>
+                </div>
+                <div class="hashtags-tip">
+                  <span class="tip-icon">💡</span>
+                  <span>Add 3-5 hashtags at the end of your description. They appear above your title on YouTube.</span>
+                </div>
+              </div>
+            </div>
+            
+            <div class="metadata-empty" id="metadata-empty">
+              <div class="empty-icon">📝</div>
+              <p>Score a title first, then generate YouTube-ready metadata</p>
             </div>
           </div>
 

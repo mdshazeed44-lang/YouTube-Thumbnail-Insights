@@ -10926,6 +10926,400 @@ function generateRetentionHooks(contentType, keyPoints) {
   return hooks;
 }
 
+// ============================================
+// DESCRIPTION & TAGS GENERATOR
+// ============================================
+
+// Generate YouTube description, tags, and pinned comment from title
+app.post('/api/generate-metadata', (req, res) => {
+  try {
+    const { title, niche, channelName = 'Your Channel', includeTimestamps = true } = req.body;
+    
+    if (!title || title.trim().length === 0) {
+      return res.status(400).json({ error: 'Title is required' });
+    }
+    
+    const result = generateVideoMetadata(title.trim(), niche, channelName, includeTimestamps);
+    res.json(result);
+  } catch (error) {
+    console.error('Metadata generation error:', error);
+    res.status(500).json({ error: 'Failed to generate metadata' });
+  }
+});
+
+function generateVideoMetadata(title, niche, channelName, includeTimestamps) {
+  const lowerTitle = title.toLowerCase();
+  const contentType = detectContentType(title);
+  
+  // Extract key elements from title
+  const keywords = extractKeywordsFromTitle(title);
+  const mainTopic = extractMainTopic(title);
+  const promises = extractTitlePromises(title, lowerTitle);
+  
+  // Generate description
+  const description = generateDescription(title, contentType, mainTopic, keywords, channelName, includeTimestamps, promises);
+  
+  // Generate tags
+  const tags = generateYouTubeTags(title, keywords, mainTopic, niche);
+  
+  // Generate pinned comment
+  const pinnedComment = generatePinnedComment(title, contentType, mainTopic);
+  
+  // Generate hashtags for description
+  const hashtags = generateHashtags(keywords, mainTopic, niche);
+  
+  return {
+    description,
+    tags,
+    pinnedComment,
+    hashtags,
+    metadata: {
+      contentType,
+      mainTopic,
+      keywords: keywords.slice(0, 10)
+    }
+  };
+}
+
+function extractKeywordsFromTitle(title) {
+  const stopWords = new Set([
+    'the', 'a', 'an', 'and', 'or', 'but', 'in', 'on', 'at', 'to', 'for', 'of', 'with',
+    'by', 'from', 'as', 'is', 'was', 'are', 'were', 'been', 'be', 'have', 'has', 'had',
+    'do', 'does', 'did', 'will', 'would', 'could', 'should', 'may', 'might', 'must',
+    'this', 'that', 'these', 'those', 'i', 'you', 'he', 'she', 'it', 'we', 'they',
+    'my', 'your', 'his', 'her', 'its', 'our', 'their', 'what', 'which', 'who', 'whom',
+    'how', 'why', 'when', 'where', 'all', 'each', 'every', 'both', 'few', 'more', 'most',
+    'other', 'some', 'such', 'no', 'not', 'only', 'own', 'same', 'so', 'than', 'too',
+    'very', 'just', 'can', 'about', 'into', 'through', 'during', 'before', 'after',
+    'above', 'below', 'between', 'under', 'again', 'further', 'then', 'once', 'here',
+    'there', 'any', 'if', 'because', 'until', 'while', 'get', 'got', 'make', 'made',
+    'really', 'actually', 'finally', 'never', 'always', 'ever', 'still', 'now', 've'
+  ]);
+  
+  // Clean title and extract words
+  const cleanTitle = title
+    .replace(/[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/gu, '')
+    .replace(/[^\w\s'-]/g, ' ')
+    .toLowerCase();
+  
+  const words = cleanTitle.split(/\s+/).filter(w => 
+    w.length > 2 && !stopWords.has(w) && !/^\d+$/.test(w)
+  );
+  
+  // Extract phrases (2-3 word combinations)
+  const phrases = [];
+  const wordArray = cleanTitle.split(/\s+/).filter(w => w.length > 0);
+  for (let i = 0; i < wordArray.length - 1; i++) {
+    const bigram = `${wordArray[i]} ${wordArray[i + 1]}`;
+    if (!stopWords.has(wordArray[i]) || !stopWords.has(wordArray[i + 1])) {
+      phrases.push(bigram);
+    }
+    if (i < wordArray.length - 2) {
+      const trigram = `${wordArray[i]} ${wordArray[i + 1]} ${wordArray[i + 2]}`;
+      phrases.push(trigram);
+    }
+  }
+  
+  // Combine unique keywords
+  const allKeywords = [...new Set([...words, ...phrases])];
+  
+  return allKeywords;
+}
+
+function extractMainTopic(title) {
+  // Remove common patterns to find core topic
+  let topic = title
+    .replace(/[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/gu, '')
+    .replace(/^(how to|why|what|the truth about|i tried|i spent|my|we|the)/i, '')
+    .replace(/\s*(for beginners|tutorial|guide|explained|review|2024|2025|2026|\(.*?\)|\[.*?\])/gi, '')
+    .replace(/[!?|]/g, '')
+    .trim();
+  
+  // Get first meaningful phrase (3-5 words)
+  const words = topic.split(/\s+/).slice(0, 5);
+  return words.join(' ').trim() || title.substring(0, 30);
+}
+
+function generateDescription(title, contentType, mainTopic, keywords, channelName, includeTimestamps, promises) {
+  const sections = [];
+  
+  // 1. Hook/Opening Line (based on content type)
+  const hooks = {
+    tutorial: [
+      `Ready to master ${mainTopic}? This step-by-step guide has everything you need.`,
+      `Learn ${mainTopic} the easy way. No fluff, just practical steps you can follow.`,
+      `${mainTopic} made simple. By the end of this video, you'll know exactly what to do.`
+    ],
+    review: [
+      `Is ${mainTopic} worth it? I put it to the test so you don't have to.`,
+      `My honest take on ${mainTopic} after extensive testing. Here's what you need to know.`,
+      `${mainTopic} - the good, the bad, and my final verdict.`
+    ],
+    listicle: [
+      `Discover the best ${mainTopic} that actually work.`,
+      `These ${mainTopic} will change the way you think about everything.`,
+      `I've compiled the ultimate list of ${mainTopic}. Number [X] is a game-changer.`
+    ],
+    comparison: [
+      `${mainTopic} - which one comes out on top? I break it all down.`,
+      `The ultimate showdown: everything you need to know to make the right choice.`,
+      `Comparing ${mainTopic} so you can make an informed decision.`
+    ],
+    story: [
+      `This is the story of ${mainTopic}. What happened next changed everything.`,
+      `You won't believe what happened with ${mainTopic}. Here's the full story.`,
+      `${mainTopic} - a journey you need to see to believe.`
+    ],
+    challenge: [
+      `I took on ${mainTopic} and the results surprised even me.`,
+      `What happens when you commit to ${mainTopic}? I found out the hard way.`,
+      `The ${mainTopic} challenge - here's how it went and what I learned.`
+    ],
+    explainer: [
+      `${mainTopic} finally explained in a way that makes sense.`,
+      `Ever wondered about ${mainTopic}? This video breaks it all down.`,
+      `The truth about ${mainTopic} that most people get wrong.`
+    ],
+    general: [
+      `Everything you need to know about ${mainTopic} in one video.`,
+      `${mainTopic} - let's dive in and explore what this is all about.`,
+      `Join me as we explore ${mainTopic} together.`
+    ]
+  };
+  
+  const hookOptions = hooks[contentType] || hooks.general;
+  sections.push(hookOptions[Math.floor(Math.random() * hookOptions.length)]);
+  
+  // 2. Value proposition
+  if (promises.length > 0) {
+    const promiseText = promises.slice(0, 2).map(p => p.text).join(' and ');
+    sections.push(`\nIn this video, you'll discover ${promiseText}.`);
+  } else {
+    sections.push(`\nIn this video, I cover everything you need to know about ${mainTopic}.`);
+  }
+  
+  // 3. Timestamps placeholder
+  if (includeTimestamps) {
+    const timestampTemplates = {
+      tutorial: [
+        '0:00 Introduction',
+        '0:45 What You\'ll Need',
+        '1:30 Step 1 - Getting Started',
+        '3:00 Step 2 - Main Process',
+        '5:30 Step 3 - Finishing Up',
+        '7:00 Pro Tips & Common Mistakes',
+        '8:30 Final Results'
+      ],
+      review: [
+        '0:00 Introduction',
+        '0:30 First Impressions',
+        '2:00 Key Features',
+        '4:30 Real-World Testing',
+        '6:00 Pros & Cons',
+        '7:30 Final Verdict'
+      ],
+      listicle: [
+        '0:00 Introduction',
+        '0:30 #1',
+        '2:00 #2',
+        '3:30 #3',
+        '5:00 #4',
+        '6:30 #5',
+        '8:00 Bonus Tip'
+      ],
+      general: [
+        '0:00 Introduction',
+        '1:00 Main Content',
+        '5:00 Key Takeaways',
+        '7:00 Conclusion'
+      ]
+    };
+    
+    const timestamps = timestampTemplates[contentType] || timestampTemplates.general;
+    sections.push('\n📑 TIMESTAMPS:\n' + timestamps.join('\n'));
+    sections.push('\n(Update timestamps after editing!)');
+  }
+  
+  // 4. CTA section
+  const ctas = [
+    `\n👍 If you found this helpful, please LIKE and SUBSCRIBE for more content like this!`,
+    `💬 Drop a comment below - I read and reply to everyone!`,
+    `🔔 Turn on notifications so you never miss a new video.`
+  ];
+  sections.push(ctas.join('\n'));
+  
+  // 5. Links placeholder
+  sections.push(`\n🔗 LINKS & RESOURCES:\n• Website: [your-link]\n• Gear I Use: [your-link]\n• Related Video: [your-link]`);
+  
+  // 6. About section
+  sections.push(`\n📺 ABOUT THIS CHANNEL:\n${channelName} creates content about ${keywords.slice(0, 3).join(', ')}. Subscribe and join the community!`);
+  
+  // 7. Disclaimer (if relevant)
+  if (/money|income|invest|earn|crypto|stock/i.test(title)) {
+    sections.push('\n⚠️ DISCLAIMER: This video is for educational purposes only. Always do your own research before making financial decisions.');
+  }
+  if (/sponsor|partner|affiliate|#ad/i.test(title)) {
+    sections.push('\n📣 DISCLOSURE: This video may contain sponsored content or affiliate links.');
+  }
+  
+  return sections.join('\n');
+}
+
+function generateYouTubeTags(title, keywords, mainTopic, niche) {
+  const tags = [];
+  const maxTags = 30;
+  const maxTotalChars = 500;
+  
+  // Priority 1: Main topic variations
+  tags.push(mainTopic);
+  tags.push(mainTopic + ' tutorial');
+  tags.push(mainTopic + ' guide');
+  tags.push('how to ' + mainTopic);
+  
+  // Priority 2: Keywords from title
+  keywords.slice(0, 8).forEach(kw => {
+    if (kw.length > 2 && kw.length < 30) {
+      tags.push(kw);
+    }
+  });
+  
+  // Priority 3: Niche-specific tags
+  const nicheTags = {
+    gaming: ['gaming', 'gameplay', 'gamer', 'video games', 'lets play'],
+    tech: ['tech', 'technology', 'review', 'gadgets', 'tech review'],
+    education: ['education', 'learn', 'tutorial', 'how to', 'explained'],
+    entertainment: ['entertainment', 'fun', 'comedy', 'vlog'],
+    howto: ['how to', 'diy', 'tutorial', 'tips', 'life hacks'],
+    fitness: ['fitness', 'workout', 'health', 'exercise', 'gym'],
+    finance: ['finance', 'money', 'investing', 'personal finance', 'budget'],
+    music: ['music', 'song', 'cover', 'musician', 'musical']
+  };
+  
+  if (niche && nicheTags[niche]) {
+    tags.push(...nicheTags[niche]);
+  }
+  
+  // Priority 4: Content type tags
+  if (/tutorial|how to/i.test(title)) tags.push('tutorial', 'step by step', 'beginner friendly');
+  if (/review/i.test(title)) tags.push('review', 'honest review', 'should you buy');
+  if (/\d+/i.test(title)) tags.push('tips', 'list', 'top');
+  if (/vs|versus|compare/i.test(title)) tags.push('comparison', 'versus', 'which is better');
+  if (/vlog|day in/i.test(title)) tags.push('vlog', 'daily vlog', 'day in my life');
+  
+  // Priority 5: Year tag
+  const currentYear = new Date().getFullYear();
+  tags.push(mainTopic + ' ' + currentYear);
+  tags.push(currentYear.toString());
+  
+  // Deduplicate and clean
+  const uniqueTags = [...new Set(tags.map(t => t.toLowerCase().trim()))]
+    .filter(t => t.length > 1 && t.length < 30);
+  
+  // Respect character limit
+  let totalChars = 0;
+  const finalTags = [];
+  for (const tag of uniqueTags) {
+    if (finalTags.length >= maxTags) break;
+    if (totalChars + tag.length + 1 > maxTotalChars) break;
+    finalTags.push(tag);
+    totalChars += tag.length + 1; // +1 for comma
+  }
+  
+  return {
+    list: finalTags,
+    formatted: finalTags.join(', '),
+    count: finalTags.length,
+    charsUsed: totalChars,
+    charsRemaining: maxTotalChars - totalChars
+  };
+}
+
+function generatePinnedComment(title, contentType, mainTopic) {
+  const comments = {
+    tutorial: [
+      `🎯 Quick question for you: What's the #1 thing you want to learn about ${mainTopic}? Drop it below and I might make a video about it!`,
+      `📌 PINNED: Which step did you find most helpful? Let me know so I can make more content like this! Also - if you have any questions, ask away 👇`,
+      `Hey everyone! Thanks for watching. Did this help? What other ${mainTopic} topics should I cover next? 🤔`
+    ],
+    review: [
+      `⚡ Quick poll: Would you buy this after watching? YES or NO - let me know your thoughts below! 👇`,
+      `📌 What's YOUR experience with ${mainTopic}? Share in the comments - I read every single one!`,
+      `Honest question: Did my review help you decide? What other products should I review next? 🎯`
+    ],
+    listicle: [
+      `🏆 Which one from this list is YOUR favorite? Drop a number in the comments! Mine is [X] 👇`,
+      `📌 Did I miss any good ones? Let me know what should've made the list! Always looking for suggestions.`,
+      `Quick question: Have you tried any of these? Which one worked best for you? Share below! ⬇️`
+    ],
+    comparison: [
+      `⚔️ THE REAL QUESTION: Which side are you on? Team A or Team B? Vote in the comments! 👇`,
+      `📌 Did my comparison help you decide? Let me know which one you're going with and why!`,
+      `Curious: Before watching, which one were you leaning toward? Did your opinion change? 🤔`
+    ],
+    story: [
+      `😱 What would YOU have done in this situation? I'm genuinely curious - drop your answer below! 👇`,
+      `📌 This was such a wild experience. Have you ever gone through something similar? Share your story!`,
+      `Real talk: What part of this story shocked you the most? Let's discuss in the comments! ⬇️`
+    ],
+    challenge: [
+      `🔥 CHALLENGE: Would YOU try this? Be honest! I want to know who's brave enough 😂👇`,
+      `📌 The hardest part was [X]. What challenge should I attempt next? Taking suggestions!`,
+      `Okay but seriously - should I make this a series? Smash that like if you want more challenges! 💪`
+    ],
+    general: [
+      `📌 Thanks for watching! What did you think? I love reading your comments - don't be shy! 👇`,
+      `Quick question: What topics would you like me to cover next? I'm always looking for video ideas! 🎬`,
+      `Hey! If you made it this far, you're awesome. Drop an emoji to let me know you're part of the fam! 🙌`
+    ]
+  };
+  
+  const options = comments[contentType] || comments.general;
+  
+  // Return multiple options for user to choose
+  return {
+    suggestions: options,
+    recommended: options[0],
+    tip: 'Pin your comment within the first hour of upload for maximum engagement!'
+  };
+}
+
+function generateHashtags(keywords, mainTopic, niche) {
+  const hashtags = [];
+  
+  // Main topic as hashtag
+  const mainHashtag = '#' + mainTopic.replace(/\s+/g, '').toLowerCase();
+  if (mainHashtag.length <= 25) {
+    hashtags.push(mainHashtag);
+  }
+  
+  // Niche hashtags
+  const nicheHashtags = {
+    gaming: ['#gaming', '#gamer', '#videogames'],
+    tech: ['#tech', '#technology', '#techreview'],
+    education: ['#education', '#learning', '#howto'],
+    entertainment: ['#entertainment', '#fun', '#viral'],
+    howto: ['#tutorial', '#diy', '#tips'],
+    fitness: ['#fitness', '#workout', '#health'],
+    finance: ['#money', '#finance', '#investing'],
+    music: ['#music', '#musician', '#newmusic']
+  };
+  
+  if (niche && nicheHashtags[niche]) {
+    hashtags.push(...nicheHashtags[niche]);
+  }
+  
+  // Shorts hashtag if title suggests it
+  if (/short|quick|under \d+ (min|sec)/i.test(mainTopic)) {
+    hashtags.unshift('#shorts');
+  }
+  
+  // Year hashtag
+  hashtags.push('#' + new Date().getFullYear());
+  
+  // Take top 3-5 unique hashtags
+  return [...new Set(hashtags)].slice(0, 5);
+}
+
 // Export all tracked channels data for backup
 app.get('/api/backup/export', (req, res) => {
   try {

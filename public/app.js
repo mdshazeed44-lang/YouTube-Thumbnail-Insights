@@ -14935,3 +14935,236 @@ window.addEventListener('appinstalled', () => {
   
   console.log('⚡ Quick Score Widget loaded');
 })();
+
+// ============================================
+// DESCRIPTION & TAGS GENERATOR
+// ============================================
+(function() {
+  const metadataGenBtn = document.getElementById('metadata-gen-btn');
+  const metadataGenerator = document.getElementById('metadata-generator');
+  const closeMetadataGen = document.getElementById('close-metadata-gen');
+  const generateMetadataBtn = document.getElementById('generate-metadata-btn');
+  const metadataResults = document.getElementById('metadata-results');
+  const metadataEmpty = document.getElementById('metadata-empty');
+  
+  // Elements
+  const channelNameInput = document.getElementById('metadata-channel-name');
+  const timestampsCheckbox = document.getElementById('metadata-timestamps');
+  const generatedDescription = document.getElementById('generated-description');
+  const generatedTags = document.getElementById('generated-tags');
+  const pinnedCommentOptions = document.getElementById('pinned-comment-options');
+  const generatedHashtags = document.getElementById('generated-hashtags');
+  const tagsCount = document.getElementById('tags-count');
+  const tagsChars = document.getElementById('tags-chars');
+  const pinnedTipText = document.getElementById('pinned-tip-text');
+  
+  // Store last generated metadata
+  let lastMetadata = null;
+  
+  // Toggle metadata generator panel
+  if (metadataGenBtn) {
+    metadataGenBtn.addEventListener('click', () => {
+      const titleInput = document.getElementById('title-input');
+      const title = titleInput?.value?.trim();
+      
+      if (!title) {
+        showToast('Enter a title first', 'warning');
+        return;
+      }
+      
+      if (metadataGenerator) {
+        metadataGenerator.classList.toggle('hidden');
+        
+        // If showing and we have a title, auto-generate
+        if (!metadataGenerator.classList.contains('hidden') && title) {
+          generateMetadata(title);
+        }
+      }
+    });
+  }
+  
+  // Close button
+  if (closeMetadataGen) {
+    closeMetadataGen.addEventListener('click', () => {
+      metadataGenerator?.classList.add('hidden');
+    });
+  }
+  
+  // Generate button
+  if (generateMetadataBtn) {
+    generateMetadataBtn.addEventListener('click', () => {
+      const titleInput = document.getElementById('title-input');
+      const title = titleInput?.value?.trim();
+      
+      if (!title) {
+        showToast('Enter a title first', 'warning');
+        return;
+      }
+      
+      generateMetadata(title);
+    });
+  }
+  
+  async function generateMetadata(title) {
+    const channelName = channelNameInput?.value?.trim() || 'My Channel';
+    const includeTimestamps = timestampsCheckbox?.checked ?? true;
+    const niche = document.getElementById('target-niche')?.value || '';
+    
+    // Show loading state
+    generateMetadataBtn.disabled = true;
+    const btnText = generateMetadataBtn.querySelector('.btn-text');
+    const spinner = generateMetadataBtn.querySelector('.spinner');
+    if (btnText) btnText.textContent = 'Generating...';
+    if (spinner) spinner.classList.remove('hidden');
+    
+    try {
+      const response = await fetch('/api/generate-metadata', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, niche, channelName, includeTimestamps })
+      });
+      
+      if (!response.ok) throw new Error('Failed to generate metadata');
+      
+      const data = await response.json();
+      lastMetadata = data;
+      
+      // Show results
+      if (metadataEmpty) metadataEmpty.classList.add('hidden');
+      if (metadataResults) metadataResults.classList.remove('hidden');
+      
+      // Populate description
+      if (generatedDescription) {
+        generatedDescription.value = data.description;
+        generatedDescription.readOnly = false; // Allow editing
+      }
+      
+      // Populate tags
+      if (generatedTags && data.tags) {
+        const tagsHtml = data.tags.list.map((tag, i) => 
+          `<span class="tag-item${i < 5 ? ' priority' : ''}" data-tag="${escapeHtml(tag)}" title="Click to copy">${escapeHtml(tag)}</span>`
+        ).join('');
+        generatedTags.innerHTML = tagsHtml;
+        
+        // Update stats
+        if (tagsCount) tagsCount.textContent = data.tags.count;
+        if (tagsChars) tagsChars.textContent = data.tags.charsUsed;
+        
+        // Add click handlers to individual tags
+        generatedTags.querySelectorAll('.tag-item').forEach(el => {
+          el.addEventListener('click', () => {
+            navigator.clipboard.writeText(el.dataset.tag);
+            showToast(`Copied: ${el.dataset.tag}`, 'success');
+          });
+        });
+      }
+      
+      // Populate pinned comments
+      if (pinnedCommentOptions && data.pinnedComment) {
+        const commentsHtml = data.pinnedComment.suggestions.map((comment, i) => `
+          <div class="pinned-option${i === 0 ? ' recommended' : ''}">
+            <div class="pinned-option-text">${escapeHtml(comment)}</div>
+            <div class="pinned-option-actions">
+              <button class="copy-pinned-btn" data-comment="${escapeHtml(comment)}">📋 Copy</button>
+            </div>
+          </div>
+        `).join('');
+        pinnedCommentOptions.innerHTML = commentsHtml;
+        
+        // Add click handlers
+        pinnedCommentOptions.querySelectorAll('.copy-pinned-btn').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            navigator.clipboard.writeText(btn.dataset.comment);
+            showToast('Pinned comment copied!', 'success');
+          });
+        });
+        
+        if (pinnedTipText && data.pinnedComment.tip) {
+          pinnedTipText.textContent = data.pinnedComment.tip;
+        }
+      }
+      
+      // Populate hashtags
+      if (generatedHashtags && data.hashtags) {
+        const hashtagsHtml = data.hashtags.map(tag => 
+          `<span class="hashtag-item" data-hashtag="${escapeHtml(tag)}" title="Click to copy">${escapeHtml(tag)}</span>`
+        ).join('');
+        generatedHashtags.innerHTML = hashtagsHtml;
+        
+        // Add click handlers
+        generatedHashtags.querySelectorAll('.hashtag-item').forEach(el => {
+          el.addEventListener('click', () => {
+            navigator.clipboard.writeText(el.dataset.hashtag);
+            showToast(`Copied: ${el.dataset.hashtag}`, 'success');
+          });
+        });
+      }
+      
+      showToast('Metadata generated!', 'success');
+      
+    } catch (error) {
+      console.error('Metadata generation error:', error);
+      showToast('Failed to generate metadata', 'error');
+    } finally {
+      // Reset button
+      generateMetadataBtn.disabled = false;
+      if (btnText) btnText.textContent = '🔄 Generate Metadata';
+      if (spinner) spinner.classList.add('hidden');
+    }
+  }
+  
+  // Copy buttons
+  document.querySelector('.copy-desc-btn')?.addEventListener('click', () => {
+    if (generatedDescription?.value) {
+      navigator.clipboard.writeText(generatedDescription.value);
+      showToast('Description copied!', 'success');
+    }
+  });
+  
+  document.querySelector('.copy-tags-btn')?.addEventListener('click', () => {
+    if (lastMetadata?.tags?.formatted) {
+      navigator.clipboard.writeText(lastMetadata.tags.formatted);
+      showToast('All tags copied!', 'success');
+    }
+  });
+  
+  document.querySelector('.copy-hashtags-btn')?.addEventListener('click', () => {
+    if (lastMetadata?.hashtags) {
+      navigator.clipboard.writeText(lastMetadata.hashtags.join(' '));
+      showToast('Hashtags copied!', 'success');
+    }
+  });
+  
+  // Helper function
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+  
+  // Add to Command Palette
+  if (window.commandPaletteCommands) {
+    window.commandPaletteCommands.push({
+      id: 'generate-metadata',
+      name: 'Generate Description & Tags',
+      shortcut: '',
+      category: 'Quick Tools',
+      action: () => {
+        const titleInput = document.getElementById('title-input');
+        if (titleInput?.value?.trim()) {
+          if (document.getElementById('scorer')?.classList.contains('active') || 
+              !document.getElementById('scorer')?.classList.contains('tab-content')) {
+            // Navigate to scorer tab if needed
+            document.querySelector('[data-tab="scorer"]')?.click();
+          }
+          metadataGenBtn?.click();
+        } else {
+          showToast('Enter a title first in the Scorer tab', 'warning');
+        }
+      }
+    });
+  }
+  
+  console.log('📝 Description & Tags Generator loaded');
+})();
