@@ -14301,6 +14301,182 @@ app.post('/api/published/analyze', express.json(), (req, res) => {
   }
 });
 
+// ============================================
+// SCORE STORY - Narrative Score Explanation
+// ============================================
+// Generates a plain-English paragraph explaining WHY a title got its score
+
+app.post('/api/score-story', express.json(), (req, res) => {
+  try {
+    const { title, scoreData } = req.body;
+    
+    if (!title || !scoreData) {
+      return res.status(400).json({ error: 'title and scoreData are required' });
+    }
+    
+    const story = generateScoreStory(title, scoreData);
+    res.json({ story });
+    
+  } catch (error) {
+    console.error('Score story error:', error);
+    res.status(500).json({ error: 'Failed to generate score story' });
+  }
+});
+
+function generateScoreStory(title, data) {
+  const { score, grade, scores, breakdown, suggestions, warnings, matchedPatterns, meta } = data;
+  const cleanTitle = title.trim();
+  
+  // Build story parts
+  const parts = [];
+  
+  // Opening - overall assessment
+  const openings = {
+    'A+': [`This is an excellent title!`, `Outstanding work!`, `This title hits all the right notes!`],
+    'A': [`This is a strong title with great potential.`, `You've crafted a solid, effective title.`, `This title has strong fundamentals.`],
+    'B+': [`This is a good title with room for improvement.`, `You're on the right track with this title.`, `This title shows promise.`],
+    'B': [`This title is decent but could be stronger.`, `There's potential here, but some tweaks would help.`, `A solid foundation, but let's optimize it.`],
+    'C+': [`This title needs some work to perform well.`, `Let's strengthen this title together.`, `There's room for significant improvement here.`],
+    'C': [`This title could use a major overhaul.`, `Consider rethinking your approach here.`, `Let's work on making this more compelling.`],
+    'D': [`This title needs substantial revision.`, `Let's rebuild this title from the ground up.`, `There's significant room for improvement.`]
+  };
+  
+  const gradeKey = grade.replace(/[+-]/, '');
+  const opening = openings[gradeKey] || openings['C'];
+  parts.push(opening[Math.floor(Math.random() * opening.length)]);
+  
+  // Length commentary
+  const len = meta?.charCount || cleanTitle.length;
+  if (len >= 40 && len <= 60) {
+    parts.push(`At ${len} characters, you've nailed the ideal length for search visibility and click-through.`);
+  } else if (len < 30) {
+    parts.push(`At just ${len} characters, your title is quite short — consider expanding it to 40-60 characters for better discoverability.`);
+  } else if (len > 70) {
+    parts.push(`At ${len} characters, your title may get truncated on mobile and in search results — aim for under 60 characters.`);
+  } else if (len >= 30 && len < 40) {
+    parts.push(`At ${len} characters, your title is a bit short — adding 5-15 more characters could improve engagement.`);
+  } else {
+    parts.push(`At ${len} characters, your title is slightly long but should still display well on most platforms.`);
+  }
+  
+  // Positive elements
+  const positives = [];
+  
+  if (meta?.hasNumber) {
+    positives.push('the specific number catches attention');
+  }
+  if (meta?.hasQuestion) {
+    positives.push('the question format creates curiosity');
+  }
+  if (meta?.hasEmoji) {
+    positives.push('the emoji adds visual interest');
+  }
+  if (meta?.hasBrackets) {
+    positives.push('the brackets provide helpful context');
+  }
+  
+  // Check breakdown for positive factors
+  const goodFactors = breakdown?.filter(b => b.score >= 5) || [];
+  goodFactors.forEach(f => {
+    if (f.factor === 'Power Words' && f.note) {
+      const words = f.note.replace('Found: ', '').split(', ');
+      if (words.length > 0) {
+        positives.push(`"${words[0]}" is a strong power word that triggers emotion`);
+      }
+    }
+    if (f.factor === 'Curiosity Hook') {
+      positives.push('the opening creates a strong curiosity hook');
+    }
+    if (f.factor === 'Viral Pattern' && f.note) {
+      positives.push(`it uses a proven viral pattern (${f.note.replace('Matches: ', '')})`);
+    }
+    if (f.factor === 'Year') {
+      positives.push('the year reference signals fresh content');
+    }
+    if (f.factor === 'Time Reference') {
+      positives.push('the time reference sets clear expectations');
+    }
+  });
+  
+  // Add matched patterns
+  if (matchedPatterns?.length > 0) {
+    positives.push(`it follows the "${matchedPatterns[0]}" format that tends to perform well`);
+  }
+  
+  if (positives.length > 0) {
+    const uniquePositives = [...new Set(positives)].slice(0, 4);
+    if (uniquePositives.length === 1) {
+      parts.push(`A key strength is that ${uniquePositives[0]}.`);
+    } else {
+      const lastPositive = uniquePositives.pop();
+      parts.push(`Key strengths: ${uniquePositives.join(', ')}, and ${lastPositive}.`);
+    }
+  }
+  
+  // Areas for improvement
+  const improvements = [];
+  
+  if (!meta?.hasNumber) {
+    improvements.push('adding a specific number (like "5 Ways" or "in 2024") could boost engagement by 10-20%');
+  }
+  if (!meta?.hasQuestion && !meta?.hasNumber && scores?.curiosity < 10) {
+    improvements.push('consider making it a question or adding a curiosity hook');
+  }
+  if (scores?.emotion < 8) {
+    improvements.push('adding a power word (amazing, secret, ultimate) could trigger stronger emotional response');
+  }
+  if (!meta?.hasBrackets && len < 55) {
+    improvements.push('a bracketed tag like [Guide] or [2026] could add helpful context');
+  }
+  
+  // Check warnings
+  if (warnings?.length > 0) {
+    warnings.forEach(w => {
+      if (w.toLowerCase().includes('lowercase')) {
+        improvements.push('proper capitalization would look more professional');
+      }
+      if (w.toLowerCase().includes('caps')) {
+        improvements.push('reducing ALL CAPS would appear less spammy');
+      }
+      if (w.toLowerCase().includes('truncate')) {
+        improvements.push('shortening the title would prevent truncation');
+      }
+    });
+  }
+  
+  // Add suggestions if we don't have enough improvements
+  if (improvements.length < 2 && suggestions?.length > 0) {
+    suggestions.slice(0, 2).forEach(s => {
+      if (!improvements.some(i => i.includes(s.split(' ')[0]))) {
+        improvements.push(s.toLowerCase());
+      }
+    });
+  }
+  
+  if (improvements.length > 0 && score < 90) {
+    const uniqueImprovements = [...new Set(improvements)].slice(0, 3);
+    if (uniqueImprovements.length === 1) {
+      parts.push(`The main opportunity: ${uniqueImprovements[0]}.`);
+    } else {
+      parts.push(`To improve: ${uniqueImprovements.join('; ')}.`);
+    }
+  }
+  
+  // Closing motivation based on score
+  if (score >= 85) {
+    parts.push(`You're in the top tier — this title is ready to compete with the best!`);
+  } else if (score >= 70) {
+    const gain = 90 - score;
+    parts.push(`A few small tweaks could push you into the ${90}+ range — that's just ${gain} points away!`);
+  } else if (score >= 55) {
+    parts.push(`With some optimization, this title could score 20+ points higher.`);
+  } else {
+    parts.push(`Don't worry — great titles are built through iteration. Try the suggestions above!`);
+  }
+  
+  return parts.join(' ');
+}
+
 // Serve the dashboard
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));

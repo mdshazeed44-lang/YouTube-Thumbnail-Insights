@@ -30492,3 +30492,111 @@ select:focus {
     align-items: flex-start;
   }
 }
+
+/* ============================================
+   SCORE STORY - Narrative Score Explanation
+   ============================================ */
+
+.score-story-section {
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.08), rgba(139, 92, 246, 0.08));
+  border: 1px solid rgba(139, 92, 246, 0.2);
+  border-radius: 12px;
+  padding: 1rem 1.25rem;
+  margin: 1rem 0;
+  animation: storyFadeIn 0.4s ease-out;
+}
+
+@keyframes storyFadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.score-story-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.score-story-header .story-icon {
+  font-size: 1.25rem;
+}
+
+.score-story-header h4 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.score-story-header .story-subtitle {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  opacity: 0.8;
+  margin-left: auto;
+}
+
+.score-story-content {
+  position: relative;
+}
+
+.score-story-text {
+  font-size: 0.95rem;
+  line-height: 1.7;
+  color: var(--text-primary);
+  margin: 0;
+  padding: 0;
+}
+
+.score-story-text.loading {
+  color: var(--text-secondary);
+  font-style: italic;
+}
+
+/* Highlight important words in the story */
+.score-story-text strong {
+  color: #8b5cf6;
+  font-weight: 600;
+}
+
+.score-story-text em {
+  color: var(--accent-color, #f59e0b);
+  font-style: normal;
+  font-weight: 500;
+}
+
+/* Dark mode */
+[data-theme="dark"] .score-story-section {
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.12), rgba(139, 92, 246, 0.12));
+  border-color: rgba(139, 92, 246, 0.3);
+}
+
+[data-theme="dark"] .score-story-text strong {
+  color: #a78bfa;
+}
+
+/* Mobile responsive */
+@media (max-width: 600px) {
+  .score-story-section {
+    padding: 0.875rem 1rem;
+    margin: 0.75rem 0;
+  }
+  
+  .score-story-header .story-subtitle {
+    width: 100%;
+    margin-left: 1.75rem;
+    margin-top: 0.25rem;
+  }
+  
+  .score-story-text {
+    font-size: 0.9rem;
+    line-height: 1.6;
+  }
+}

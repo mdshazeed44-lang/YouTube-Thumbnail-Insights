@@ -504,6 +504,7 @@ class TitleAnalyzer {
       { id: 'tool-starter', name: 'Title Inspiration', desc: 'Show inspiration panel with trending patterns and your best titles', icon: '💡', category: 'Quick Tools', action: () => { this.switchTab('scorer'); this.showStarterPanel(); document.getElementById('title-input')?.focus(); } },
       { id: 'tool-totd', name: 'Title of the Day', desc: 'View today\'s featured title with educational breakdown', icon: '🌟', category: 'Quick Tools', action: () => { this.switchTab('trending'); localStorage.removeItem('yta_totd_dismissed'); this.updateTitleOfDay(); document.getElementById('title-of-day')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); } },
       { id: 'tool-anatomy', name: 'Title Anatomy', desc: 'See visual breakdown of title structure and components', icon: '🧬', category: 'Quick Tools', action: () => this.openTitleAnatomy() },
+      { id: 'tool-score-story', name: 'Score Story', desc: 'See plain-English explanation of why your title got its score', icon: '📖', category: 'Quick Tools', action: () => { this.switchTab('scorer'); this.scrollToSection('score-story-section'); if (this.lastScoreResult) { this.fetchScoreStory(document.getElementById('title-input')?.value, this.lastScoreResult); } } },
       { id: 'tool-focus-mode', name: 'Focus Mode', desc: 'Distraction-free zen writing mode for crafting titles', icon: '🧘', category: 'Quick Tools', shortcut: ['⌘', '⇧', 'F'], action: () => this.openFocusMode() },
     ];
     
@@ -4643,6 +4644,9 @@ class TitleAnalyzer {
       document.getElementById('style-advisor-section').classList.remove('hidden');
       this.addToScoreHistory(data);
       
+      // Fetch and display Score Story (narrative explanation)
+      this.fetchScoreStory(title, data);
+      
       // Enable "Mark as Published" button
       const markPublishedBtn = document.getElementById('mark-published-btn');
       if (markPublishedBtn) {
@@ -5244,6 +5248,56 @@ class TitleAnalyzer {
       } else {
         barFill.style.background = 'linear-gradient(90deg, #f97316, #ef4444)';
       }
+    }
+  }
+
+  // Score Story - Plain-English Explanation
+  async fetchScoreStory(title, scoreData) {
+    const storyTextEl = document.getElementById('score-story-text');
+    if (!storyTextEl || !title || !scoreData) return;
+    
+    // Show loading state
+    storyTextEl.textContent = 'Analyzing your title...';
+    storyTextEl.classList.add('loading');
+    
+    try {
+      const res = await fetch('/api/score-story', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, scoreData })
+      });
+      
+      const data = await res.json();
+      
+      if (data.error) {
+        storyTextEl.textContent = 'Unable to generate story analysis.';
+        storyTextEl.classList.remove('loading');
+        return;
+      }
+      
+      // Apply the story with some formatting
+      const story = data.story || 'Unable to generate story.';
+      
+      // Highlight certain elements in the story
+      const formattedStory = story
+        // Highlight numbers and scores
+        .replace(/(\d{1,3})(?:\s*(?:characters?|chars?|points?|%))/gi, '<strong>$&</strong>')
+        // Highlight grade mentions
+        .replace(/(A\+?|B\+?|C\+?|D)(?=\s|\.)/g, '<strong>$1</strong>')
+        // Highlight key positive words
+        .replace(/\b(excellent|great|strong|perfect|ideal|optimal|outstanding)\b/gi, '<em>$1</em>')
+        // Highlight key negative words
+        .replace(/\b(short|long|truncated|truncate|spammy|improve|improvement)\b/gi, '<em>$1</em>')
+        // Highlight action suggestions
+        .replace(/\b(consider|try|add|adding|could|should)\b/gi, '<em>$1</em>');
+      
+      storyTextEl.innerHTML = formattedStory;
+      storyTextEl.classList.remove('loading');
+      
+    } catch (e) {
+      console.error('Score story error:', e);
+      storyTextEl.textContent = 'Unable to generate story analysis.';
+      storyTextEl.classList.remove('loading');
     }
   }
 
