@@ -31,6 +31,7 @@ class TitleAnalyzer {
     this.setupUndoRedo();
     this.setupVideoLookup();
     this.setupAutocomplete();
+    this.setupTitleAnatomy();
     this.setupPreflightChecklist();
     this.setupPublishedTitles();
     this.restoreTitleDraft();
@@ -475,6 +476,7 @@ class TitleAnalyzer {
       { id: 'tool-deja-vu', name: 'Check Déjà Vu', desc: 'Manually check if current title is similar to history', icon: '🔮', category: 'Quick Tools', action: () => { this.switchTab('scorer'); const input = document.getElementById('title-input'); if (input?.value) { this.dejaVuDismissed = null; this.performDejaVuCheck(input.value); this.toast('Déjà Vu check complete', 'info'); } else { this.toast('Enter a title first', 'error'); } } },
       { id: 'tool-starter', name: 'Title Inspiration', desc: 'Show inspiration panel with trending patterns and your best titles', icon: '💡', category: 'Quick Tools', action: () => { this.switchTab('scorer'); this.showStarterPanel(); document.getElementById('title-input')?.focus(); } },
       { id: 'tool-totd', name: 'Title of the Day', desc: 'View today\'s featured title with educational breakdown', icon: '🌟', category: 'Quick Tools', action: () => { this.switchTab('trending'); localStorage.removeItem('yta_totd_dismissed'); this.updateTitleOfDay(); document.getElementById('title-of-day')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); } },
+      { id: 'tool-anatomy', name: 'Title Anatomy', desc: 'See visual breakdown of title structure and components', icon: '🧬', category: 'Quick Tools', action: () => this.openTitleAnatomy() },
     ];
     
     // Setup event listeners
@@ -15212,6 +15214,309 @@ Scored with YouTube Title Analyzer`;
     // Focus the input
     setTimeout(() => {
       input?.focus();
+    }, 200);
+  }
+
+  // ============================================
+  // TITLE ANATOMY VISUALIZER
+  // ============================================
+  
+  setupTitleAnatomy() {
+    const toggleBtn = document.getElementById('toggle-anatomy');
+    const panel = document.getElementById('anatomy-panel');
+    const titleInput = document.getElementById('title-input');
+    
+    if (!toggleBtn || !panel) return;
+    
+    // Toggle panel
+    toggleBtn.addEventListener('click', () => {
+      panel.classList.toggle('hidden');
+      toggleBtn.classList.toggle('active');
+      
+      // Update anatomy when opening
+      if (!panel.classList.contains('hidden') && titleInput?.value) {
+        this.updateTitleAnatomy(titleInput.value);
+      }
+    });
+    
+    // Update on title input (debounced)
+    let anatomyDebounce = null;
+    titleInput?.addEventListener('input', () => {
+      clearTimeout(anatomyDebounce);
+      anatomyDebounce = setTimeout(() => {
+        if (!panel.classList.contains('hidden')) {
+          this.updateTitleAnatomy(titleInput.value);
+        }
+      }, 300);
+    });
+  }
+  
+  updateTitleAnatomy(title) {
+    const display = document.getElementById('anatomy-display');
+    const tips = document.getElementById('anatomy-tips');
+    
+    if (!display) return;
+    
+    if (!title || title.trim().length === 0) {
+      display.innerHTML = '<div class="anatomy-placeholder">Type a title above to see its anatomy</div>';
+      this.updateAnatomyStats({ hooks: 0, power: 0, specifics: 0, structure: '-' });
+      if (tips) tips.innerHTML = '';
+      return;
+    }
+    
+    // Parse title into components
+    const analysis = this.analyzeTitleAnatomy(title);
+    
+    // Render the colored words
+    display.innerHTML = analysis.words.map(word => {
+      const tooltip = this.getAnatomyTooltip(word.type);
+      return `<span class="anatomy-word ${word.type}" title="${tooltip}">${word.text}</span>`;
+    }).join('');
+    
+    // Update stats
+    this.updateAnatomyStats(analysis.stats);
+    
+    // Generate tips
+    this.generateAnatomyTips(analysis, tips);
+  }
+  
+  analyzeTitleAnatomy(title) {
+    // Hooks - opening patterns
+    const hookPatterns = [
+      'how to', 'how i', 'how we', 'why', 'what', 'when', 'where', 'who',
+      'the truth', 'the secret', 'the real', 'the ultimate', 'the best',
+      'i tried', 'i spent', 'i made', 'i built', 'i tested', 'i learned',
+      'this is', 'here\'s', 'here is', 'watch', 'don\'t', 'never', 'always',
+      'finally', 'breaking', 'revealed', 'exposing', 'inside', 'behind'
+    ];
+    
+    // Power/emotion words
+    const emotionWords = [
+      'amazing', 'incredible', 'insane', 'shocking', 'unbelievable', 'mind-blowing',
+      'epic', 'ultimate', 'best', 'worst', 'perfect', 'complete', 'total',
+      'secret', 'hidden', 'revealed', 'exposed', 'truth', 'real', 'actual',
+      'easy', 'simple', 'quick', 'fast', 'instant', 'free', 'cheap',
+      'expensive', 'luxury', 'premium', 'exclusive', 'rare', 'limited',
+      'massive', 'huge', 'tiny', 'biggest', 'smallest', 'first', 'last',
+      'only', 'just', 'literally', 'actually', 'seriously', 'honestly',
+      'crazy', 'wild', 'insane', 'genius', 'stupid', 'smart', 'dumb',
+      'dangerous', 'scary', 'terrifying', 'beautiful', 'ugly', 'weird',
+      'wrong', 'right', 'mistake', 'success', 'fail', 'win', 'lose',
+      'love', 'hate', 'obsessed', 'addicted', 'avoid', 'stop', 'start',
+      'ever', 'never', 'always', 'forever', 'impossible', 'possible'
+    ];
+    
+    // Context words (year, type markers)
+    const contextWords = [
+      '2024', '2025', '2026', '2027',
+      'tutorial', 'guide', 'tips', 'tricks', 'hacks', 'review',
+      'explained', 'breakdown', 'reaction', 'commentary', 'analysis',
+      'full', 'complete', 'updated', 'new', 'latest', 'official',
+      'pro', 'beginner', 'advanced', 'expert', 'noob', 'master'
+    ];
+    
+    // Format markers (brackets, colons, etc.)
+    const formatMarkers = ['[', ']', '(', ')', '|', ':', '-', '–', '—', '/'];
+    
+    // Process title
+    const words = [];
+    const tokens = this.tokenizeTitleForAnatomy(title);
+    const lowerTitle = title.toLowerCase();
+    
+    let hookFound = false;
+    let stats = { hooks: 0, power: 0, specifics: 0, structure: 'Basic' };
+    
+    // Check for hook patterns at the start
+    for (const pattern of hookPatterns) {
+      if (lowerTitle.startsWith(pattern)) {
+        hookFound = true;
+        break;
+      }
+    }
+    
+    tokens.forEach((token, idx) => {
+      const lowerToken = token.toLowerCase().replace(/[^\w\s]/g, '');
+      let type = 'neutral';
+      
+      // Check for format markers
+      if (formatMarkers.some(m => token.includes(m))) {
+        type = 'format';
+        stats.structure = 'Structured';
+      }
+      // Check for numbers (specificity)
+      else if (/\d+/.test(token)) {
+        type = 'specificity';
+        stats.specifics++;
+      }
+      // Check for hook at the beginning
+      else if (idx < 3 && hookPatterns.some(h => h.split(' ').includes(lowerToken))) {
+        type = 'hook';
+        stats.hooks++;
+      }
+      // Check for emotion/power words
+      else if (emotionWords.includes(lowerToken)) {
+        type = 'emotion';
+        stats.power++;
+      }
+      // Check for context words
+      else if (contextWords.includes(lowerToken)) {
+        type = 'context';
+      }
+      // Remaining words are likely the subject
+      else if (lowerToken.length > 3 && idx > 0) {
+        // Simple heuristic: longer words in the middle are likely subject matter
+        const isCommonWord = ['the', 'and', 'for', 'with', 'that', 'this', 'from', 'have', 'will', 'your', 'you', 'are', 'was', 'were', 'been', 'being', 'had', 'has', 'does', 'did', 'doing', 'would', 'could', 'should', 'might', 'must', 'can', 'may'].includes(lowerToken);
+        if (!isCommonWord && lowerToken.length > 2) {
+          type = 'subject';
+        }
+      }
+      
+      words.push({ text: token, type });
+    });
+    
+    // Evaluate structure score
+    if (stats.hooks > 0 && stats.power > 0 && stats.specifics > 0) {
+      stats.structure = 'Strong';
+    } else if (stats.hooks > 0 || stats.power > 0 || stats.specifics > 0) {
+      stats.structure = 'Good';
+    }
+    
+    return { words, stats };
+  }
+  
+  tokenizeTitleForAnatomy(title) {
+    // Split while preserving punctuation and brackets as separate tokens
+    const tokens = [];
+    let current = '';
+    
+    for (const char of title) {
+      if (/[\[\]\(\)\|:\-–—\/]/.test(char)) {
+        if (current.trim()) tokens.push(current.trim());
+        tokens.push(char);
+        current = '';
+      } else if (char === ' ') {
+        if (current.trim()) tokens.push(current.trim());
+        current = '';
+      } else {
+        current += char;
+      }
+    }
+    if (current.trim()) tokens.push(current.trim());
+    
+    return tokens;
+  }
+  
+  getAnatomyTooltip(type) {
+    const tooltips = {
+      hook: 'Hook: Opening pattern that grabs attention',
+      subject: 'Subject: Main topic of the video',
+      specificity: 'Specificity: Numbers or concrete details that add credibility',
+      emotion: 'Emotion: Power word that triggers emotional response',
+      format: 'Format: Structural element that organizes the title',
+      context: 'Context: Type marker or year that adds relevance',
+      neutral: 'Neutral: Common word that connects other elements'
+    };
+    return tooltips[type] || '';
+  }
+  
+  updateAnatomyStats(stats) {
+    const hookEl = document.getElementById('anatomy-hook-count');
+    const powerEl = document.getElementById('anatomy-power-count');
+    const specificEl = document.getElementById('anatomy-specific-count');
+    const structureEl = document.getElementById('anatomy-structure-score');
+    
+    if (hookEl) hookEl.textContent = stats.hooks;
+    if (powerEl) powerEl.textContent = stats.power;
+    if (specificEl) specificEl.textContent = stats.specifics;
+    if (structureEl) structureEl.textContent = stats.structure;
+  }
+  
+  generateAnatomyTips(analysis, tipsContainer) {
+    if (!tipsContainer) return;
+    
+    const tips = [];
+    const { stats } = analysis;
+    
+    // Tips based on missing elements
+    if (stats.hooks === 0) {
+      tips.push({
+        icon: '💡',
+        text: '<strong>Add a hook opener</strong> like "How to", "Why", or "The Secret" to grab attention immediately.',
+        type: 'warning'
+      });
+    }
+    
+    if (stats.power === 0) {
+      tips.push({
+        icon: '⚡',
+        text: '<strong>Add power words</strong> like "Amazing", "Secret", or "Easy" to trigger emotional response.',
+        type: 'warning'
+      });
+    }
+    
+    if (stats.specifics === 0) {
+      tips.push({
+        icon: '🔢',
+        text: '<strong>Add specific numbers</strong> like timeframes ("in 5 minutes") or quantities ("7 tips") for credibility.',
+        type: 'warning'
+      });
+    }
+    
+    if (stats.structure === 'Basic') {
+      tips.push({
+        icon: '📐',
+        text: '<strong>Add structure</strong> with brackets [Tutorial], colons, or year (2025) to organize your title.',
+        type: 'warning'
+      });
+    }
+    
+    // Positive feedback
+    if (stats.hooks > 0 && stats.power > 0 && stats.specifics > 0) {
+      tips.push({
+        icon: '🎯',
+        text: '<strong>Great structure!</strong> Your title has a hook, power words, and specific details — key elements for high CTR.',
+        type: 'success'
+      });
+    }
+    
+    if (stats.power >= 2) {
+      tips.push({
+        icon: '⚠️',
+        text: '<strong>Multiple power words detected.</strong> Be careful not to sound clickbaity — one or two is usually enough.',
+        type: 'warning'
+      });
+    }
+    
+    tipsContainer.innerHTML = tips.map(tip => `
+      <div class="anatomy-tip ${tip.type || ''}">
+        <span class="tip-icon">${tip.icon}</span>
+        <span class="tip-text">${tip.text}</span>
+      </div>
+    `).join('');
+  }
+  
+  openTitleAnatomy() {
+    const panel = document.getElementById('anatomy-panel');
+    const toggleBtn = document.getElementById('toggle-anatomy');
+    const titleInput = document.getElementById('title-input');
+    
+    // Switch to scorer tab first
+    this.switchTab('scorer');
+    
+    // Open the panel
+    if (panel && panel.classList.contains('hidden')) {
+      panel.classList.remove('hidden');
+      toggleBtn?.classList.add('active');
+    }
+    
+    // Update anatomy if title exists
+    if (titleInput?.value) {
+      this.updateTitleAnatomy(titleInput.value);
+    }
+    
+    // Scroll to panel
+    setTimeout(() => {
+      document.getElementById('anatomy-visualizer')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }, 200);
   }
 

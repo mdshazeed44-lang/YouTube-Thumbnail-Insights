@@ -6055,6 +6055,270 @@ select:focus {
   }
 }
 
+/* Title Anatomy Visualizer */
+.anatomy-visualizer {
+  margin-bottom: 16px;
+}
+
+.anatomy-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 12px 16px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+  color: var(--text-primary);
+  font-size: 0.9rem;
+  font-weight: 500;
+  transition: all 0.2s;
+}
+
+.anatomy-toggle:hover {
+  background: var(--bg-tertiary);
+  border-color: var(--accent);
+}
+
+.anatomy-toggle .toggle-icon {
+  font-size: 1.1rem;
+}
+
+.anatomy-toggle .toggle-arrow {
+  margin-left: auto;
+  font-size: 0.8rem;
+  transition: transform 0.2s;
+}
+
+.anatomy-toggle.active .toggle-arrow {
+  transform: rotate(180deg);
+}
+
+.anatomy-panel {
+  padding: 16px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-top: none;
+  border-radius: 0 0 8px 8px;
+}
+
+.anatomy-intro {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  margin-bottom: 16px;
+}
+
+.anatomy-display {
+  padding: 16px;
+  background: var(--bg-primary);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  min-height: 60px;
+  line-height: 2;
+  font-size: 1.05rem;
+  margin-bottom: 16px;
+}
+
+.anatomy-placeholder {
+  color: var(--text-secondary);
+  font-style: italic;
+  font-size: 0.9rem;
+}
+
+.anatomy-word {
+  display: inline-block;
+  padding: 2px 6px;
+  margin: 2px;
+  border-radius: 4px;
+  font-weight: 500;
+  cursor: help;
+  transition: all 0.2s;
+  position: relative;
+}
+
+.anatomy-word:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+.anatomy-word.hook {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  color: white;
+}
+
+.anatomy-word.subject {
+  background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+  color: white;
+}
+
+.anatomy-word.specificity {
+  background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+  color: white;
+}
+
+.anatomy-word.emotion {
+  background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+  color: #333;
+}
+
+.anatomy-word.format {
+  background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+  color: white;
+}
+
+.anatomy-word.context {
+  background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+  color: #333;
+}
+
+.anatomy-word.neutral {
+  background: var(--bg-tertiary);
+  color: var(--text-secondary);
+}
+
+/* Anatomy Legend */
+.anatomy-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 12px;
+  background: var(--bg-tertiary);
+  border-radius: 8px;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.75rem;
+}
+
+.legend-color {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+}
+
+.legend-color.hook {
+  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+}
+
+.legend-color.subject {
+  background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+}
+
+.legend-color.specificity {
+  background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+}
+
+.legend-color.emotion {
+  background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);
+}
+
+.legend-color.format {
+  background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+}
+
+.legend-color.context {
+  background: linear-gradient(135deg, #43e97b 0%, #38f9d7 100%);
+}
+
+.legend-label {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.legend-hint {
+  color: var(--text-secondary);
+  font-size: 0.7rem;
+}
+
+/* Anatomy Stats */
+.anatomy-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.anatomy-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 10px;
+  background: var(--bg-tertiary);
+  border-radius: 8px;
+}
+
+.anatomy-stat .stat-value {
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.anatomy-stat .stat-label {
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  margin-top: 2px;
+}
+
+/* Anatomy Tips */
+.anatomy-tips {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.anatomy-tip {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  background: var(--bg-tertiary);
+  border-radius: 6px;
+  font-size: 0.8rem;
+  border-left: 3px solid var(--accent);
+}
+
+.anatomy-tip.success {
+  border-left-color: var(--success);
+}
+
+.anatomy-tip.warning {
+  border-left-color: var(--warning);
+}
+
+.anatomy-tip .tip-icon {
+  font-size: 0.9rem;
+  flex-shrink: 0;
+}
+
+.anatomy-tip .tip-text {
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+.anatomy-tip .tip-text strong {
+  color: var(--text-primary);
+}
+
+@media (max-width: 600px) {
+  .anatomy-legend {
+    gap: 8px;
+  }
+  
+  .legend-hint {
+    display: none;
+  }
+  
+  .anatomy-stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
 /* Similar Titles Section */
 .similar-titles {
   margin-top: 24px;

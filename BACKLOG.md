@@ -1,5 +1,20 @@
 # YouTube Title Analyzer - Backlog
 
+## ✅ Scorer: Title Anatomy Visualizer (COMPLETED 2026-01-31)
+- ✅ Collapsible panel in Scorer tab showing visual breakdown of title structure
+- ✅ Color-coded word classification: Hook (purple), Subject (green), Specificity (pink), Emotion (orange/yellow), Format (blue), Context (teal), Neutral (gray)
+- ✅ Real-time analysis updates as you type (debounced 300ms)
+- ✅ Component detection: opening patterns (How to, Why, I tried, etc.), power/emotion words (amazing, secret, easy, etc.), specificity (numbers, times), format markers (brackets, colons), context (years, type markers like tutorial/guide)
+- ✅ Interactive legend explaining each component type with descriptions
+- ✅ Stats panel showing: Hook count, Power word count, Specific detail count, Structure score (Basic/Good/Strong)
+- ✅ Contextual tips based on analysis: missing hooks, missing power words, missing specifics, structure improvements, warnings about too many power words
+- ✅ Hover tooltips on each word explaining its classification
+- ✅ Gradient styling for each word type with smooth hover effects
+- ✅ Command Palette integration (⌘K → "Title Anatomy")
+- ✅ Mobile responsive with adjusted legend and stat grid layouts
+- ✅ Dark/light mode support
+- Priority: MEDIUM — **DONE** — Helps users understand WHY titles work by visualizing their structural components
+
 ## ✅ Swipe File: Pattern Analysis & Filtering (COMPLETED 2026-01-31)
 - ✅ Pattern filter dropdown to filter saved titles by pattern type (How-To, Listicle, Question, Numbers, Emoji, Vs, Story, Secret, Challenge, CAPS)
 - ✅ Pattern Distribution Stats panel showing count of each pattern in collection

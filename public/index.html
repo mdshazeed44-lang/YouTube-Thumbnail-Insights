@@ -1623,6 +1623,79 @@
               </div>
             </div>
             
+            <!-- Title Anatomy Visualizer -->
+            <div class="anatomy-visualizer" id="anatomy-visualizer">
+              <button id="toggle-anatomy" class="anatomy-toggle">
+                <span class="toggle-icon">🧬</span>
+                <span>Title Anatomy</span>
+                <span class="toggle-arrow">▼</span>
+              </button>
+              
+              <div id="anatomy-panel" class="anatomy-panel hidden">
+                <p class="anatomy-intro">Visual breakdown of your title's structural components</p>
+                
+                <div class="anatomy-display" id="anatomy-display">
+                  <div class="anatomy-placeholder">Type a title above to see its anatomy</div>
+                </div>
+                
+                <div class="anatomy-legend">
+                  <div class="legend-item">
+                    <span class="legend-color hook"></span>
+                    <span class="legend-label">Hook</span>
+                    <span class="legend-hint">Opening pattern</span>
+                  </div>
+                  <div class="legend-item">
+                    <span class="legend-color subject"></span>
+                    <span class="legend-label">Subject</span>
+                    <span class="legend-hint">Main topic</span>
+                  </div>
+                  <div class="legend-item">
+                    <span class="legend-color specificity"></span>
+                    <span class="legend-label">Specificity</span>
+                    <span class="legend-hint">Numbers, time</span>
+                  </div>
+                  <div class="legend-item">
+                    <span class="legend-color emotion"></span>
+                    <span class="legend-label">Emotion</span>
+                    <span class="legend-hint">Power words</span>
+                  </div>
+                  <div class="legend-item">
+                    <span class="legend-color format"></span>
+                    <span class="legend-label">Format</span>
+                    <span class="legend-hint">Brackets, colons</span>
+                  </div>
+                  <div class="legend-item">
+                    <span class="legend-color context"></span>
+                    <span class="legend-label">Context</span>
+                    <span class="legend-hint">Year, type marker</span>
+                  </div>
+                </div>
+                
+                <div class="anatomy-stats" id="anatomy-stats">
+                  <div class="anatomy-stat">
+                    <span class="stat-value" id="anatomy-hook-count">0</span>
+                    <span class="stat-label">Hooks</span>
+                  </div>
+                  <div class="anatomy-stat">
+                    <span class="stat-value" id="anatomy-power-count">0</span>
+                    <span class="stat-label">Power Words</span>
+                  </div>
+                  <div class="anatomy-stat">
+                    <span class="stat-value" id="anatomy-specific-count">0</span>
+                    <span class="stat-label">Specifics</span>
+                  </div>
+                  <div class="anatomy-stat">
+                    <span class="stat-value" id="anatomy-structure-score">-</span>
+                    <span class="stat-label">Structure</span>
+                  </div>
+                </div>
+                
+                <div class="anatomy-tips" id="anatomy-tips">
+                  <!-- Contextual tips based on analysis -->
+                </div>
+              </div>
+            </div>
+            
             <!-- Title Evolution Tracker -->
             <div class="evolution-tracker" id="evolution-tracker">
               <div class="evolution-header">
