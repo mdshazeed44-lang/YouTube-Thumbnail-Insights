@@ -20,6 +20,9 @@ class TitleAnalyzer {
     // Quick Compare Stack
     this.compareStack = [];
     this.maxCompareItems = 8;
+    // Title score cache for sort-by-score
+    this.titleScoreCache = {};
+    this.isScoringTrending = false;
     this.init();
   }
 
@@ -455,6 +458,7 @@ class TitleAnalyzer {
       { id: 'velocity-fresh', name: 'Show Fresh Videos', desc: 'Filter to videos less than 24 hours old', icon: '🆕', category: 'Velocity Filter', action: () => { this.switchTab('trending'); this.setVelocityFilter('fresh'); } },
       { id: 'velocity-clear', name: 'Clear Velocity Filter', desc: 'Show all videos (remove velocity filter)', icon: '✖️', category: 'Velocity Filter', action: () => { this.switchTab('trending'); this.setVelocityFilter(''); } },
       { id: 'sort-velocity', name: 'Sort by Velocity', desc: 'Sort trending videos by views per hour', icon: '🚀', category: 'Sorting', action: () => { this.switchTab('trending'); document.getElementById('sort-by').value = 'velocity'; this.sortAndRenderVideos(); this.toast('Sorted by velocity', 'info'); } },
+      { id: 'sort-title-score', name: 'Sort by Title Score', desc: 'Sort trending videos by their title quality score', icon: '✨', category: 'Sorting', action: () => { this.switchTab('trending'); this.setSortByTitleScore(); } },
       // Pattern Trends commands
       { id: 'pattern-trends', name: 'View Pattern Trends', desc: 'See which patterns are rising or fading over time', icon: '📈', category: 'Trending Analysis', action: () => { this.switchTab('trending'); this.scrollToPatternTrends(); } },
       { id: 'pattern-trends-clear', name: 'Clear Pattern History', desc: 'Delete saved pattern history data', icon: '🗑️', category: 'Trending Analysis', action: () => { this.clearPatternHistory(); } },
@@ -2099,8 +2103,14 @@ class TitleAnalyzer {
     }
   }
 
-  sortAndRenderVideos() {
+  async sortAndRenderVideos() {
     const sortBy = document.getElementById('sort-by')?.value || 'views';
+    
+    // Handle title-score sorting with batch scoring
+    if (sortBy === 'title-score') {
+      await this.sortByTitleScore();
+      return;
+    }
     
     const sorted = [...this.videos].sort((a, b) => {
       switch (sortBy) {
@@ -2121,8 +2131,83 @@ class TitleAnalyzer {
     this.renderVideos(sorted);
   }
 
-  renderVideos(videos = this.videos) {
+  // Sort trending videos by title score (with batch scoring)
+  async sortByTitleScore() {
+    if (this.isScoringTrending) return; // Prevent double-click
+    this.isScoringTrending = true;
+    
     const videoList = document.getElementById('video-list');
+    const uncachedTitles = this.videos.filter(v => !(v.title in this.titleScoreCache));
+    
+    // Show loading if we need to score titles
+    if (uncachedTitles.length > 0) {
+      videoList.innerHTML = `
+        <div class="scoring-progress">
+          <div class="scoring-header">
+            <span class="spinner-small"></span>
+            <span>Scoring ${uncachedTitles.length} titles...</span>
+          </div>
+          <div class="scoring-progress-bar">
+            <div class="scoring-progress-fill" id="scoring-progress-fill" style="width: 0%"></div>
+          </div>
+          <div class="scoring-progress-text" id="scoring-progress-text">0 / ${uncachedTitles.length}</div>
+        </div>
+      `;
+      
+      // Batch score in parallel (chunks of 5 to avoid overwhelming the server)
+      const chunkSize = 5;
+      let scored = 0;
+      
+      for (let i = 0; i < uncachedTitles.length; i += chunkSize) {
+        const chunk = uncachedTitles.slice(i, i + chunkSize);
+        await Promise.all(chunk.map(async (video) => {
+          try {
+            const response = await fetch('/api/score', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ title: video.title })
+            });
+            const data = await response.json();
+            this.titleScoreCache[video.title] = data.score || 0;
+          } catch (e) {
+            // Use quick score as fallback
+            this.titleScoreCache[video.title] = this.quickStructureScore(video.title) * 10;
+          }
+          scored++;
+          const progressFill = document.getElementById('scoring-progress-fill');
+          const progressText = document.getElementById('scoring-progress-text');
+          if (progressFill) progressFill.style.width = `${(scored / uncachedTitles.length) * 100}%`;
+          if (progressText) progressText.textContent = `${scored} / ${uncachedTitles.length}`;
+        }));
+      }
+      
+      this.toast(`Scored ${uncachedTitles.length} titles`, 'success');
+    }
+    
+    // Sort by cached scores
+    const sorted = [...this.videos].sort((a, b) => {
+      const scoreA = this.titleScoreCache[a.title] || 0;
+      const scoreB = this.titleScoreCache[b.title] || 0;
+      return scoreB - scoreA;
+    });
+    
+    this.isScoringTrending = false;
+    this.renderVideos(sorted, true); // Pass flag to show scores
+  }
+  
+  // Set sort by title score programmatically (for Command Palette)
+  setSortByTitleScore() {
+    const sortSelect = document.getElementById('sort-by');
+    if (sortSelect) {
+      sortSelect.value = 'title-score';
+      this.sortAndRenderVideos();
+    }
+  }
+
+  renderVideos(videos = this.videos, showScores = false) {
+    const videoList = document.getElementById('video-list');
+    const sortBy = document.getElementById('sort-by')?.value || 'views';
+    const showTitleScores = showScores || sortBy === 'title-score';
     
     if (videos.length === 0) {
       videoList.innerHTML = '<div class="loading">No videos found</div>';
@@ -2150,10 +2235,16 @@ class TitleAnalyzer {
       // Get velocity badge
       const velocityBadge = this.getVelocityBadge(video);
       const velocityClass = velocityBadge.class;
+      
+      // Get title score badge if sorted by score
+      const titleScore = this.titleScoreCache[video.title];
+      const scoreBadge = showTitleScores && titleScore !== undefined 
+        ? this.getTitleScoreBadge(titleScore, i)
+        : { html: '', class: '' };
 
       const isFavorite = this.isFavorite(video.title);
       return `
-        <div class="video-card fade-in ${isBest ? 'best-title' : ''} ${outlierClass} ${velocityClass}" style="animation-delay: ${i * 0.05}s">
+        <div class="video-card fade-in ${isBest ? 'best-title' : ''} ${outlierClass} ${velocityClass} ${scoreBadge.class}" style="animation-delay: ${i * 0.05}s">
           <img class="video-thumbnail" 
                src="${video.thumbnail}" 
                alt="${this.escapeHtml(video.title)}"
@@ -2164,6 +2255,7 @@ class TitleAnalyzer {
                 <a href="https://youtube.com/watch?v=${video.id}" target="_blank" rel="noopener">
                   ${this.escapeHtml(video.title)}
                 </a>
+                ${scoreBadge.html}
                 ${velocityBadge.html}
                 ${outlierBadge.html}
                 ${outlierBadge.html ? `<button class="btn-decode-outlier" data-video-id="${video.id}" data-title="${this.escapeHtml(video.title)}" data-channel-id="${video.channelId}" data-views="${video.viewCount}" title="Why did this title outperform?">🔍</button>` : ''}
@@ -2455,6 +2547,27 @@ class TitleAnalyzer {
     if (title !== title.toUpperCase()) score += 1;
     
     return score;
+  }
+
+  // Get title score badge for display when sorted by score
+  getTitleScoreBadge(score, position) {
+    if (score === undefined) return { html: '', class: '' };
+    
+    // Determine grade and styling
+    let grade, emoji, tierClass;
+    if (score >= 90) { grade = 'A+'; emoji = '🏆'; tierClass = 'score-tier-excellent'; }
+    else if (score >= 80) { grade = 'A'; emoji = '🌟'; tierClass = 'score-tier-great'; }
+    else if (score >= 70) { grade = 'B'; emoji = '✨'; tierClass = 'score-tier-good'; }
+    else if (score >= 60) { grade = 'C'; emoji = '📝'; tierClass = 'score-tier-ok'; }
+    else { grade = 'D'; emoji = '📋'; tierClass = 'score-tier-low'; }
+    
+    // Add position badge for top 3
+    const positionBadge = position === 0 ? ' 🥇' : position === 1 ? ' 🥈' : position === 2 ? ' 🥉' : '';
+    
+    return {
+      html: `<span class="title-score-badge ${tierClass}" title="Title Score: ${score}/100 (${grade})">${emoji} ${score}${positionBadge}</span>`,
+      class: tierClass
+    };
   }
 
   // Decode why an outlier title outperformed - shows what made it different

@@ -29938,3 +29938,187 @@ select:focus {
 [data-theme="dark"] .compare-stack-item.winner {
   background: linear-gradient(180deg, rgba(251, 191, 36, 0.15) 0%, var(--bg-secondary) 100%);
 }
+
+/* =====================================================
+   SORT BY TITLE SCORE - Scoring Progress & Badges
+   ===================================================== */
+
+/* Scoring Progress UI */
+.scoring-progress {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 3rem 2rem;
+  gap: 1rem;
+  background: var(--bg-secondary);
+  border-radius: 12px;
+  margin: 2rem auto;
+  max-width: 400px;
+}
+
+.scoring-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: 1.1rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.scoring-progress-bar {
+  width: 100%;
+  height: 8px;
+  background: var(--bg-tertiary);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.scoring-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #a855f7, #ec4899);
+  border-radius: 4px;
+  transition: width 0.3s ease;
+}
+
+.scoring-progress-text {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+
+/* Title Score Badge on Video Cards */
+.title-score-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 2px 8px;
+  border-radius: 12px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  margin-left: 0.5rem;
+  white-space: nowrap;
+  animation: scoreBadgeFadeIn 0.3s ease;
+}
+
+@keyframes scoreBadgeFadeIn {
+  from { opacity: 0; transform: scale(0.8); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+/* Score tier colors */
+.score-tier-excellent .title-score-badge,
+.title-score-badge.score-tier-excellent {
+  background: linear-gradient(135deg, #fef3c7, #fcd34d);
+  color: #92400e;
+  box-shadow: 0 2px 8px rgba(252, 211, 77, 0.4);
+}
+
+.score-tier-great .title-score-badge,
+.title-score-badge.score-tier-great {
+  background: linear-gradient(135deg, #dbeafe, #93c5fd);
+  color: #1e40af;
+}
+
+.score-tier-good .title-score-badge,
+.title-score-badge.score-tier-good {
+  background: linear-gradient(135deg, #d1fae5, #6ee7b7);
+  color: #065f46;
+}
+
+.score-tier-ok .title-score-badge,
+.title-score-badge.score-tier-ok {
+  background: linear-gradient(135deg, #f3f4f6, #d1d5db);
+  color: #374151;
+}
+
+.score-tier-low .title-score-badge,
+.title-score-badge.score-tier-low {
+  background: linear-gradient(135deg, #fee2e2, #fca5a5);
+  color: #991b1b;
+}
+
+/* Video card highlighting when sorted by score */
+.video-card.score-tier-excellent {
+  border-left: 4px solid #fcd34d;
+  background: linear-gradient(90deg, rgba(252, 211, 77, 0.05), transparent);
+}
+
+.video-card.score-tier-great {
+  border-left: 4px solid #93c5fd;
+  background: linear-gradient(90deg, rgba(147, 197, 253, 0.05), transparent);
+}
+
+.video-card.score-tier-good {
+  border-left: 4px solid #6ee7b7;
+  background: linear-gradient(90deg, rgba(110, 231, 183, 0.03), transparent);
+}
+
+/* Dark mode adjustments */
+[data-theme="dark"] .score-tier-excellent .title-score-badge,
+[data-theme="dark"] .title-score-badge.score-tier-excellent {
+  background: linear-gradient(135deg, #78350f, #b45309);
+  color: #fef3c7;
+}
+
+[data-theme="dark"] .score-tier-great .title-score-badge,
+[data-theme="dark"] .title-score-badge.score-tier-great {
+  background: linear-gradient(135deg, #1e3a8a, #2563eb);
+  color: #dbeafe;
+}
+
+[data-theme="dark"] .score-tier-good .title-score-badge,
+[data-theme="dark"] .title-score-badge.score-tier-good {
+  background: linear-gradient(135deg, #064e3b, #059669);
+  color: #d1fae5;
+}
+
+[data-theme="dark"] .score-tier-ok .title-score-badge,
+[data-theme="dark"] .title-score-badge.score-tier-ok {
+  background: linear-gradient(135deg, #374151, #4b5563);
+  color: #e5e7eb;
+}
+
+[data-theme="dark"] .score-tier-low .title-score-badge,
+[data-theme="dark"] .title-score-badge.score-tier-low {
+  background: linear-gradient(135deg, #7f1d1d, #b91c1c);
+  color: #fecaca;
+}
+
+[data-theme="dark"] .video-card.score-tier-excellent {
+  background: linear-gradient(90deg, rgba(180, 83, 9, 0.1), transparent);
+}
+
+[data-theme="dark"] .video-card.score-tier-great {
+  background: linear-gradient(90deg, rgba(37, 99, 235, 0.1), transparent);
+}
+
+[data-theme="dark"] .video-card.score-tier-good {
+  background: linear-gradient(90deg, rgba(5, 150, 105, 0.08), transparent);
+}
+
+/* Spinner for scoring */
+.spinner-small {
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--border-color);
+  border-top-color: var(--primary);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* Mobile responsive */
+@media (max-width: 768px) {
+  .title-score-badge {
+    font-size: 0.7rem;
+    padding: 2px 6px;
+  }
+  
+  .scoring-progress {
+    padding: 2rem 1rem;
+    margin: 1rem;
+  }
+}
