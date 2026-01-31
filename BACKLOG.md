@@ -1646,3 +1646,35 @@ Priority: MEDIUM — **DONE** — Enables understanding seasonal trends, trackin
 - ✅ Mobile responsive design
 - ✅ Dark mode support
 Priority: MEDIUM — **DONE** — Helps creators understand their word choice patterns, avoid repetitive vocabulary, and discover fresh power words to improve title variety and impact.
+
+## ✅ Scorer: Title Continuation Suggestions ✍️ (COMPLETED 2026-01-31)
+**Feature:** Smart autocomplete that suggests proven completions as you type based on opening patterns
+
+- ✅ Backend API: POST `/api/title-continuations` analyzes partial titles and returns suggestions
+- ✅ 20+ opening pattern categories detected:
+  - "How to" → Quick Tutorial, Structured Tutorial, Pain Removal, Beginner-Friendly, Comprehensive, Authority
+  - "Why" → Controversy, Hidden Truth, Prediction, Personal Revelation, Correction, Warning
+  - "I tried/tested" → Challenge, Service, Transformation, Extreme, Definitive Test, Review
+  - "The" → Listicle, Investigation, Exposé, Comprehensive, Secret, Problem-Solution
+  - "This" → Game Changer, Analysis, Hack, Personal Best, Trend, Conspiracy
+  - "What" → Experiment, Hidden Truth, Reveal, Lessons, Value Test, Hypothetical
+  - "You" → Urgency, Shock, Correction, Truth
+  - Numbers (5, 7, 10) → Future Value, Correction, Regret, Quick Win, Verified, Shock
+  - And more: Stop, Don't, Watch, Here's, Finally, Is, Can, We, I, My, Everything, Never, Before, After
+- ✅ Each suggestion shows: full title preview, pattern name badge, tip explaining why it works
+- ✅ Context-aware suggestions based on topic keywords (tech, gaming, money, food, fitness)
+- ✅ Universal endings for longer partial titles (shock, year tags, emoji, authenticity, urgency)
+- ✅ Real-time suggestions as you type (debounced 400ms for performance)
+- ✅ Suggestions panel appears below title input with smooth slide-in animation
+- ✅ Keyboard navigation: ↑/↓ to navigate, Tab to apply, Escape to dismiss
+- ✅ Click any suggestion to apply instantly
+- ✅ Auto-selects first [PLACEHOLDER] for easy replacement
+- ✅ Toast notification guides user to replace placeholders
+- ✅ Dismissible per session (doesn't keep showing after user dismisses)
+- ✅ Auto-hides when title is long (>50 chars) — user is past the "starter" phase
+- ✅ Command Palette integration (⌘K → "Title Continuation Suggestions")
+- ✅ Green gradient styling distinct from other features
+- ✅ Context suggestions highlighted with purple accent
+- ✅ Mobile responsive design with simplified keyboard hints
+- ✅ Dark mode support
+Priority: HIGH — **DONE** — Like having a YouTube title expert co-writing with you. Solves the "I know how to START but not how to END" problem that most creators face.

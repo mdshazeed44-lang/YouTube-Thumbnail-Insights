@@ -3326,7 +3326,13 @@ ${tips}
       
       // Check for cleanup issues (debounced)
       this.checkTitleCleanup(titleInput.value);
+      
+      // Check for title continuation suggestions (debounced)
+      this.checkTitleContinuations(titleInput.value);
     });
+    
+    // Setup title continuation suggestions
+    this.initTitleContinuations();
     
     // Setup cleanup button
     this.initCleanupButton();
@@ -21112,6 +21118,246 @@ Scored with YouTube Title Analyzer`;
     this.redoStack = [];
     this.lastUndoState = document.getElementById('title-input')?.value || '';
     this.updateUndoRedoButtons();
+  }
+
+  // ============================================
+  // TITLE CONTINUATION SUGGESTIONS ✍️
+  // ============================================
+  // Suggests how to complete your title as you type
+  
+  initTitleContinuations() {
+    // Create the suggestions panel if it doesn't exist
+    const inputWrapper = document.querySelector('.title-input-wrapper');
+    if (!inputWrapper) return;
+    
+    let suggestionsPanel = document.getElementById('continuation-suggestions');
+    if (!suggestionsPanel) {
+      suggestionsPanel = document.createElement('div');
+      suggestionsPanel.id = 'continuation-suggestions';
+      suggestionsPanel.className = 'continuation-suggestions hidden';
+      suggestionsPanel.innerHTML = `
+        <div class="continuation-header">
+          <span class="continuation-icon">✍️</span>
+          <span class="continuation-label">Continue with...</span>
+          <button class="continuation-close" title="Close">&times;</button>
+        </div>
+        <div class="continuation-list"></div>
+      `;
+      inputWrapper.appendChild(suggestionsPanel);
+      
+      // Close button
+      suggestionsPanel.querySelector('.continuation-close').addEventListener('click', () => {
+        this.hideContinuations();
+        this.continuationsDismissed = true;
+      });
+    }
+    
+    // Track keyboard navigation
+    this.continuationIndex = -1;
+    this.continuationsDismissed = false;
+    
+    // Handle keyboard navigation in the input
+    const titleInput = document.getElementById('title-input');
+    if (titleInput) {
+      titleInput.addEventListener('keydown', (e) => {
+        const panel = document.getElementById('continuation-suggestions');
+        if (!panel || panel.classList.contains('hidden')) return;
+        
+        const items = panel.querySelectorAll('.continuation-item');
+        if (items.length === 0) return;
+        
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          this.continuationIndex = Math.min(this.continuationIndex + 1, items.length - 1);
+          this.highlightContinuation(items);
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          this.continuationIndex = Math.max(this.continuationIndex - 1, 0);
+          this.highlightContinuation(items);
+        } else if (e.key === 'Tab' && this.continuationIndex >= 0) {
+          e.preventDefault();
+          const selectedItem = items[this.continuationIndex];
+          if (selectedItem) {
+            this.applyContinuation(selectedItem.dataset.fullTitle);
+          }
+        } else if (e.key === 'Escape') {
+          this.hideContinuations();
+          this.continuationsDismissed = true;
+        }
+      });
+    }
+    
+    // Register command palette action
+    if (this.commands) {
+      this.commands.push({
+        id: 'tool-continuations',
+        category: 'Quick Tools',
+        name: 'Title Continuation Suggestions',
+        desc: 'Show smart completions for your title',
+        icon: '✍️',
+        action: () => {
+          this.switchTab('scorer');
+          const input = document.getElementById('title-input');
+          if (input?.value && input.value.length >= 2) {
+            this.continuationsDismissed = false;
+            this.fetchContinuations(input.value);
+          } else {
+            this.toast('Start typing a title to see suggestions', 'info');
+          }
+        }
+      });
+    }
+  }
+  
+  highlightContinuation(items) {
+    items.forEach((item, idx) => {
+      item.classList.toggle('highlighted', idx === this.continuationIndex);
+    });
+  }
+  
+  checkTitleContinuations(title) {
+    // Clear existing debounce timer
+    if (this.continuationDebounceTimer) {
+      clearTimeout(this.continuationDebounceTimer);
+    }
+    
+    // Don't show if dismissed or already has a score result
+    if (this.continuationsDismissed) return;
+    
+    // Hide if title is empty or very short
+    if (!title || title.trim().length < 2) {
+      this.hideContinuations();
+      return;
+    }
+    
+    // Don't show if title is already long (user is past the "starter" phase)
+    if (title.trim().length > 50) {
+      this.hideContinuations();
+      return;
+    }
+    
+    // Debounce the fetch (400ms)
+    this.continuationDebounceTimer = setTimeout(() => {
+      this.fetchContinuations(title);
+    }, 400);
+  }
+  
+  async fetchContinuations(title) {
+    try {
+      const res = await fetch('/api/title-continuations', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ partialTitle: title })
+      });
+      
+      const data = await res.json();
+      
+      if (data.suggestions && data.suggestions.length > 0) {
+        this.showContinuations(data.suggestions, data.opener);
+      } else {
+        this.hideContinuations();
+      }
+    } catch (e) {
+      console.error('Continuation fetch error:', e);
+      this.hideContinuations();
+    }
+  }
+  
+  showContinuations(suggestions, opener) {
+    const panel = document.getElementById('continuation-suggestions');
+    const list = panel?.querySelector('.continuation-list');
+    if (!panel || !list) return;
+    
+    // Reset keyboard index
+    this.continuationIndex = -1;
+    
+    // Build suggestions HTML
+    list.innerHTML = suggestions.map((s, i) => `
+      <div class="continuation-item ${s.type === 'context' ? 'context-suggestion' : ''}" 
+           data-full-title="${this.escapeHtml(s.fullTitle)}"
+           data-index="${i}">
+        <div class="continuation-title">
+          <span class="continuation-completion">${this.escapeHtml(s.fullTitle)}</span>
+        </div>
+        <div class="continuation-meta">
+          <span class="continuation-pattern">${this.escapeHtml(s.pattern)}</span>
+          <span class="continuation-tip">${this.escapeHtml(s.tip)}</span>
+        </div>
+      </div>
+    `).join('');
+    
+    // Update header based on opener detected
+    const label = panel.querySelector('.continuation-label');
+    if (label) {
+      if (opener) {
+        label.textContent = `"${opener.charAt(0).toUpperCase() + opener.slice(1)}..." patterns`;
+      } else {
+        label.textContent = 'Continue with...';
+      }
+    }
+    
+    // Add click handlers
+    list.querySelectorAll('.continuation-item').forEach(item => {
+      item.addEventListener('click', () => {
+        this.applyContinuation(item.dataset.fullTitle);
+      });
+      
+      item.addEventListener('mouseenter', () => {
+        this.continuationIndex = parseInt(item.dataset.index);
+        this.highlightContinuation(list.querySelectorAll('.continuation-item'));
+      });
+    });
+    
+    panel.classList.remove('hidden');
+  }
+  
+  hideContinuations() {
+    const panel = document.getElementById('continuation-suggestions');
+    if (panel) {
+      panel.classList.add('hidden');
+    }
+    this.continuationIndex = -1;
+  }
+  
+  applyContinuation(fullTitle) {
+    const input = document.getElementById('title-input');
+    if (!input) return;
+    
+    // Set the title
+    input.value = fullTitle;
+    input.dispatchEvent(new Event('input'));
+    
+    // Update char count
+    const countEl = document.getElementById('char-count');
+    if (countEl) countEl.textContent = fullTitle.length;
+    
+    // Hide suggestions
+    this.hideContinuations();
+    this.continuationsDismissed = true;
+    
+    // Find first placeholder and select it
+    const placeholderMatch = fullTitle.match(/\[([^\]]+)\]/);
+    if (placeholderMatch) {
+      const startIdx = fullTitle.indexOf(placeholderMatch[0]);
+      const endIdx = startIdx + placeholderMatch[0].length;
+      
+      setTimeout(() => {
+        input.focus();
+        input.setSelectionRange(startIdx, endIdx);
+      }, 50);
+    } else {
+      // Focus at end
+      setTimeout(() => {
+        input.focus();
+        input.setSelectionRange(fullTitle.length, fullTitle.length);
+      }, 50);
+    }
+    
+    // Toast feedback
+    this.toast('✍️ Template applied! Replace [PLACEHOLDERS] with your content', 'info');
+    
+    // Track achievement
+    this.trackAchievement('continuation_applied');
   }
 
   // ============================================

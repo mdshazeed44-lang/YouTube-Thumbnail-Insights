@@ -19322,6 +19322,411 @@ function generateLabInsights(experiments, originalScore) {
   return insights;
 }
 
+// ============================================
+// TITLE CONTINUATION SUGGESTIONS API
+// ============================================
+// Suggests how to complete a title as you type based on proven patterns
+
+const TITLE_OPENERS = {
+  // How to patterns
+  'how to': [
+    { completion: ' [TOPIC] in [NUMBER] Minutes', pattern: 'Quick Tutorial', tip: 'Time constraints add urgency' },
+    { completion: ' [TOPIC] (Step-by-Step Guide)', pattern: 'Structured Tutorial', tip: 'Parenthetical adds clarity' },
+    { completion: ' [TOPIC] Without [OBSTACLE]', pattern: 'Pain Removal', tip: 'Addresses common fears' },
+    { completion: ' [TOPIC] for Beginners (2026)', pattern: 'Beginner-Friendly', tip: 'Year adds freshness' },
+    { completion: ' [TOPIC] - The COMPLETE Guide', pattern: 'Comprehensive', tip: 'Promises completeness' },
+    { completion: ' [TOPIC] Like a Pro', pattern: 'Authority', tip: 'Appeals to aspirations' },
+    { completion: ' [TOPIC] (Even If You\'re [LIMITATION])', pattern: 'Inclusive', tip: 'Overcomes objections' },
+    { completion: ' [TOPIC] That Actually Works', pattern: 'Proof', tip: 'Differentiates from bad advice' }
+  ],
+  
+  // Why patterns
+  'why': [
+    { completion: ' [TOPIC] Is WRONG About [SUBJECT]', pattern: 'Controversy', tip: 'Challenges assumptions' },
+    { completion: ' Nobody Talks About [TOPIC]', pattern: 'Hidden Truth', tip: 'Creates curiosity gap' },
+    { completion: ' [TOPIC] Will Change Everything in 2026', pattern: 'Prediction', tip: 'Forward-looking hook' },
+    { completion: ' I Stopped [ACTION] (And You Should Too)', pattern: 'Personal Revelation', tip: 'Personal story + advice' },
+    { completion: ' Most People Get [TOPIC] Wrong', pattern: 'Correction', tip: 'Positions you as expert' },
+    { completion: ' [TOPIC] Is the Biggest Mistake You Can Make', pattern: 'Warning', tip: 'Fear of missing out' },
+    { completion: ' You Should NEVER [ACTION]', pattern: 'Prohibition', tip: 'Negative framing works' },
+    { completion: ' [TOPIC] Failed (And What To Do Instead)', pattern: 'Analysis', tip: 'Learn from failures' }
+  ],
+  
+  // I tried/tested patterns
+  'i tried': [
+    { completion: ' [TOPIC] for 30 Days - Here\'s What Happened', pattern: 'Challenge', tip: '30 days is popular timeframe' },
+    { completion: ' [TOPIC] So You Don\'t Have To', pattern: 'Service', tip: 'Saves viewer effort' },
+    { completion: ' [TOPIC] and It Changed Everything', pattern: 'Transformation', tip: 'Promise of change' },
+    { completion: ' the [SUPERLATIVE] [TOPIC] in the World', pattern: 'Extreme', tip: 'Superlatives grab attention' },
+    { completion: ' Every [TOPIC] and Ranked Them', pattern: 'Definitive Test', tip: 'Comprehensive comparison' },
+    { completion: ' [TOPIC] for a Week (Honest Review)', pattern: 'Review', tip: 'Honesty builds trust' }
+  ],
+  
+  'i tested': [
+    { completion: ' [NUMBER] [TOPICS] - Here\'s the BEST One', pattern: 'Comparison', tip: 'Viewers want the answer' },
+    { completion: ' [TOPIC] for [TIME] - Was It Worth It?', pattern: 'Value Question', tip: 'Engages curiosity' },
+    { completion: ' Every [TOPIC] So You Don\'t Have To', pattern: 'Research Done', tip: 'Saves viewer time' },
+    { completion: ' the Viral [TOPIC] Hack - Does It Work?', pattern: 'Myth Bust', tip: 'Tests popular claims' }
+  ],
+  
+  // The patterns
+  'the': [
+    { completion: ' [NUMBER] [TOPICS] You NEED To Know', pattern: 'Listicle', tip: 'Urgency + structure' },
+    { completion: ' REAL Reason [TOPIC] Happened', pattern: 'Investigation', tip: 'Promises insider knowledge' },
+    { completion: ' Truth About [TOPIC] No One Tells You', pattern: 'Exposé', tip: 'Hidden knowledge appeal' },
+    { completion: ' Ultimate Guide to [TOPIC] (2026)', pattern: 'Comprehensive', tip: 'Definitive resource' },
+    { completion: ' Secret to [ACHIEVEMENT] That [EXPERTS] Don\'t Share', pattern: 'Secret', tip: 'Exclusive knowledge' },
+    { completion: ' [NUMBER] Biggest Mistakes in [TOPIC] (And How to Fix Them)', pattern: 'Problem-Solution', tip: 'Negative framing + value' },
+    { completion: ' Only [TOPIC] Guide You\'ll Ever Need', pattern: 'One-Stop', tip: 'Promises completeness' }
+  ],
+  
+  // Number patterns
+  'number': [
+    { completion: ' [TOPICS] That Will [BENEFIT] in 2026', pattern: 'Future Value', tip: 'Year adds relevance' },
+    { completion: ' [TOPICS] You\'re Doing WRONG', pattern: 'Correction', tip: 'Challenges viewer' },
+    { completion: ' [TOPICS] I Wish I Knew Sooner', pattern: 'Regret', tip: 'Personal + valuable' },
+    { completion: ' [TOPICS] to [ACHIEVE GOAL] Fast', pattern: 'Quick Win', tip: 'Speed appeals' },
+    { completion: ' [TOPICS] That Actually Work (Tested)', pattern: 'Verified', tip: 'Builds credibility' },
+    { completion: ' INSANE [TOPICS] You Won\'t Believe', pattern: 'Shock', tip: 'Curiosity driver' },
+    { completion: ' [TOPICS] Every [AUDIENCE] Should Know', pattern: 'Targeted', tip: 'Specific audience' },
+    { completion: ' [TOPICS] That Changed My Life', pattern: 'Transformation', tip: 'Personal impact' }
+  ],
+  
+  // This patterns
+  'this': [
+    { completion: ' [TOPIC] Changed EVERYTHING', pattern: 'Game Changer', tip: 'Dramatic impact' },
+    { completion: ' Is Why [TOPIC] Failed', pattern: 'Analysis', tip: 'Explains failure' },
+    { completion: ' Simple Trick Will [BENEFIT]', pattern: 'Hack', tip: 'Easy solution promise' },
+    { completion: ' Is the [SUPERLATIVE] [TOPIC] I\'ve Ever [ACTION]', pattern: 'Personal Best', tip: 'Personal superlative' },
+    { completion: ' [TOPIC] Is Changing the Game', pattern: 'Trend', tip: 'Industry shift' },
+    { completion: ' Is What [EXPERTS] Don\'t Want You To Know', pattern: 'Conspiracy', tip: 'Hidden truth appeal' }
+  ],
+  
+  // What patterns
+  'what': [
+    { completion: ' Happens When You [ACTION] for [TIME]', pattern: 'Experiment', tip: 'Curiosity about outcome' },
+    { completion: ' Nobody Tells You About [TOPIC]', pattern: 'Hidden Truth', tip: 'Insider knowledge' },
+    { completion: ' [SUBJECT] REALLY Thinks About [TOPIC]', pattern: 'Reveal', tip: 'Behind the scenes' },
+    { completion: ' I Learned After [EXPERIENCE]', pattern: 'Lessons', tip: 'Wisdom from experience' },
+    { completion: ' $[AMOUNT] Gets You in [TOPIC] (Worth It?)', pattern: 'Value Test', tip: 'Money comparison' },
+    { completion: ' If [SCENARIO]? (You Won\'t Believe This)', pattern: 'Hypothetical', tip: 'Imagination hook' }
+  ],
+  
+  // Stop/Quit patterns
+  'stop': [
+    { completion: ' Doing THIS With Your [TOPIC]', pattern: 'Warning', tip: 'Identifies mistake' },
+    { completion: ' Making These [NUMBER] Mistakes', pattern: 'Error List', tip: 'Specific problems' },
+    { completion: ' [ACTION] - Do THIS Instead', pattern: 'Alternative', tip: 'Better solution' },
+    { completion: ' Believing This [TOPIC] Myth', pattern: 'Myth Bust', tip: 'Corrects misconception' }
+  ],
+  
+  // Don't patterns
+  'don\'t': [
+    { completion: ' Make This [TOPIC] Mistake (I Did)', pattern: 'Warning', tip: 'Personal failure lesson' },
+    { completion: ' Buy [TOPIC] Until You Watch This', pattern: 'Pre-Purchase', tip: 'Decision helper' },
+    { completion: ' [ACTION] Without Knowing This First', pattern: 'Prerequisite', tip: 'Essential knowledge' },
+    { completion: ' Let [OBSTACLE] Stop You From [GOAL]', pattern: 'Motivation', tip: 'Overcomes objection' }
+  ],
+  
+  // Watch patterns
+  'watch': [
+    { completion: ' This Before You [ACTION]', pattern: 'Pre-Decision', tip: 'Essential viewing' },
+    { completion: ' Me [ACTION] for the First Time', pattern: 'First Time', tip: 'Fresh perspective' },
+    { completion: ' What Happens When [SCENARIO]', pattern: 'Outcome', tip: 'Curiosity about result' }
+  ],
+  
+  // Here's patterns
+  'here\'s': [
+    { completion: ' Why [TOPIC] Is [ADJECTIVE]', pattern: 'Explanation', tip: 'Direct promise' },
+    { completion: ' What [EXPERTS] Won\'t Tell You', pattern: 'Insider', tip: 'Exclusive info' },
+    { completion: ' How I [ACHIEVED RESULT]', pattern: 'Method', tip: 'Personal success story' },
+    { completion: ' the [TOPIC] You\'ve Been Waiting For', pattern: 'Anticipation', tip: 'Fulfills desire' },
+    { completion: ' Exactly How to [ACHIEVE GOAL]', pattern: 'Precise Guide', tip: 'Step-by-step promise' }
+  ],
+  
+  // You patterns
+  'you': [
+    { completion: ' NEED to See This [TOPIC]', pattern: 'Urgency', tip: 'Creates FOMO' },
+    { completion: ' Won\'t Believe What Happened', pattern: 'Shock', tip: 'Surprise promise' },
+    { completion: '\'re Doing [TOPIC] Wrong - Here\'s How to Fix It', pattern: 'Correction', tip: 'Challenges + solves' },
+    { completion: '\'ve Been Lied To About [TOPIC]', pattern: 'Truth', tip: 'Reveals deception' }
+  ],
+  
+  // Finally patterns
+  'finally': [
+    { completion: ' - The [TOPIC] Everyone\'s Been Waiting For', pattern: 'Anticipation', tip: 'Fulfills demand' },
+    { completion: ': How to [ACHIEVE GOAL] (It Actually Works)', pattern: 'Solution', tip: 'Verified method' },
+    { completion: ' - I [ACHIEVED/TRIED] [TOPIC]', pattern: 'Personal Milestone', tip: 'Personal journey' }
+  ],
+  
+  // Is patterns
+  'is': [
+    { completion: ' [TOPIC] Really Worth It? (Honest Review)', pattern: 'Review', tip: 'Value assessment' },
+    { completion: ' [TOPIC] Dead? The Truth About [SUBJECT]', pattern: 'State Check', tip: 'Relevance question' },
+    { completion: ' THIS the Best [TOPIC] in 2026?', pattern: 'Best Of', tip: 'Comparison promise' },
+    { completion: ' [TOPIC] a Scam? (I Investigated)', pattern: 'Investigation', tip: 'Consumer protection' }
+  ],
+  
+  // Can patterns
+  'can': [
+    { completion: ' You Really [ACHIEVE GOAL] With [METHOD]?', pattern: 'Verification', tip: 'Tests claim' },
+    { completion: ' [SUBJECT] Actually [ACHIEVE]? I Tested It', pattern: 'Proof Test', tip: 'Real-world test' },
+    { completion: ' This [TOPIC] Save Your [PROBLEM]?', pattern: 'Solution Test', tip: 'Problem solver' }
+  ],
+  
+  // We patterns  
+  'we': [
+    { completion: ' Built [TOPIC] in [TIME] - Here\'s How', pattern: 'Build Log', tip: 'Process documentation' },
+    { completion: ' Tested [NUMBER] [TOPICS] - The Results Are SHOCKING', pattern: 'Mass Test', tip: 'Comprehensive comparison' },
+    { completion: ' Need to Talk About [TOPIC]', pattern: 'Discussion', tip: 'Important topic' }
+  ],
+  
+  // I patterns
+  'i': [
+    { completion: ' [ACTION]ed [TOPIC] for [TIME] - Here\'s What I Learned', pattern: 'Journey', tip: 'Personal experience' },
+    { completion: ' Made $[AMOUNT] With [METHOD] (Not What You Think)', pattern: 'Income Report', tip: 'Money + subversion' },
+    { completion: ' Spent [TIME/MONEY] on [TOPIC] So You Don\'t Have To', pattern: 'Research', tip: 'Saves viewer resources' },
+    { completion: ' Found the [SUPERLATIVE] [TOPIC] (After Testing [NUMBER])', pattern: 'Discovery', tip: 'Research-backed' },
+    { completion: ' Ranked Every [TOPIC] From Worst to Best', pattern: 'Ranking', tip: 'Definitive list' }
+  ],
+  
+  // My patterns
+  'my': [
+    { completion: ' [TOPIC] Routine That [ACHIEVED RESULT]', pattern: 'Routine Share', tip: 'Personal method' },
+    { completion: ' Biggest Mistake With [TOPIC] (Don\'t Do This)', pattern: 'Failure Lesson', tip: 'Learning from errors' },
+    { completion: ' Honest Review of [TOPIC] After [TIME]', pattern: 'Long-term Review', tip: 'Extended experience' },
+    { completion: ' [NUMBER] Favorite [TOPICS] for [YEAR/PURPOSE]', pattern: 'Favorites List', tip: 'Personal recommendations' }
+  ],
+  
+  // Everything patterns  
+  'everything': [
+    { completion: ' You Need to Know About [TOPIC]', pattern: 'Complete Guide', tip: 'Comprehensive promise' },
+    { completion: ' Wrong With [TOPIC] (And How to Fix It)', pattern: 'Critique', tip: 'Problem identification' },
+    { completion: ' Changed When I [DISCOVERED/TRIED] [TOPIC]', pattern: 'Turning Point', tip: 'Transformation story' }
+  ],
+  
+  // Never patterns
+  'never': [
+    { completion: ' Do THIS With [TOPIC] (Here\'s Why)', pattern: 'Warning', tip: 'Mistake prevention' },
+    { completion: ' [ACTION] Again After Watching This', pattern: 'Life Change', tip: 'Permanent impact' },
+    { completion: ' Seen [TOPIC] Like This Before', pattern: 'Unique', tip: 'Novelty promise' }
+  ],
+  
+  // Before patterns
+  'before': [
+    { completion: ' You [ACTION], Watch This', pattern: 'Pre-Decision', tip: 'Essential viewing' },
+    { completion: ' and After: My [TOPIC] Transformation', pattern: 'Transformation', tip: 'Visual change' }
+  ],
+  
+  // After patterns
+  'after': [
+    { completion: ' [TIME] of [TOPIC] - Was It Worth It?', pattern: 'Review', tip: 'Long-term assessment' },
+    { completion: ' [NUMBER] Years, Here\'s What I\'ve Learned', pattern: 'Wisdom', tip: 'Experience-based advice' }
+  ]
+};
+
+// Additional completion templates for any opener
+const UNIVERSAL_ENDINGS = [
+  { ending: ' (You Won\'t Believe #[NUMBER])', pattern: 'Listicle Tease', tip: 'Creates curiosity about specific item' },
+  { ending: ' - The Results Were SHOCKING', pattern: 'Shock', tip: 'Dramatic outcome promise' },
+  { ending: ' [TOPIC] in 2026 (Complete Guide)', pattern: 'Fresh Guide', tip: 'Year + comprehensiveness' },
+  { ending: ' | [CHANNEL NAME] Explains', pattern: 'Authority', tip: 'Brand building with explanation' },
+  { ending: ' 🔥', pattern: 'Emoji', tip: 'Visual attention grabber' },
+  { ending: ' (NOT SPONSORED)', pattern: 'Authenticity', tip: 'Builds trust' },
+  { ending: ' [EMOTION WORD]!', pattern: 'Emotion', tip: 'Ends with energy' },
+  { ending: ' (MUST WATCH)', pattern: 'Urgency', tip: 'Creates FOMO' }
+];
+
+app.post('/api/title-continuations', express.json(), (req, res) => {
+  const { partialTitle } = req.body;
+  
+  // Allow single digits (e.g., "7") but require at least 2 chars for text
+  if (!partialTitle || partialTitle.trim().length < 1) {
+    return res.json({ suggestions: [], opener: null });
+  }
+  
+  // Early return for single non-digit characters
+  const trimmed = partialTitle.trim();
+  if (trimmed.length === 1 && !/\d/.test(trimmed)) {
+    return res.json({ suggestions: [], opener: null });
+  }
+  
+  const normalized = partialTitle.toLowerCase().trim();
+  const suggestions = [];
+  let matchedOpener = null;
+  
+  // Check if starts with a number (e.g., "7" or "10")
+  const numberMatch = normalized.match(/^(\d+)\s*$/);
+  if (numberMatch) {
+    matchedOpener = 'number';
+    const num = numberMatch[1];
+    TITLE_OPENERS['number'].forEach(template => {
+      // The templates use [TOPICS] - the number is the opener
+      suggestions.push({
+        completion: template.completion,
+        fullTitle: num + template.completion,
+        pattern: template.pattern,
+        tip: template.tip,
+        type: 'opener'
+      });
+    });
+  }
+  
+  // Check for matching openers
+  if (!matchedOpener) {
+    for (const [opener, templates] of Object.entries(TITLE_OPENERS)) {
+      if (opener === 'number') continue; // Already handled
+      
+      if (normalized === opener || normalized.startsWith(opener + ' ')) {
+        matchedOpener = opener;
+        
+        // Get existing text after opener
+        const afterOpener = normalized.slice(opener.length).trim();
+        
+        templates.forEach(template => {
+          // If user has typed more, try to incorporate it
+          let completion = template.completion;
+          
+          // Replace first placeholder with user's text if they've typed something
+          if (afterOpener && afterOpener.length > 0) {
+            // Check if they're filling in the first placeholder
+            const firstPlaceholder = completion.match(/\[([^\]]+)\]/);
+            if (firstPlaceholder) {
+              // Capitalize first letter if needed
+              const userText = afterOpener.charAt(0).toUpperCase() + afterOpener.slice(1);
+              completion = completion.replace(firstPlaceholder[0], userText);
+            }
+          }
+          
+          // Build the full title
+          const baseOpener = opener.charAt(0).toUpperCase() + opener.slice(1);
+          let fullTitle;
+          
+          if (afterOpener) {
+            fullTitle = baseOpener + ' ' + afterOpener + completion.replace(/^\s*\[([^\]]+)\]/, '');
+          } else {
+            fullTitle = baseOpener + completion;
+          }
+          
+          suggestions.push({
+            completion: completion,
+            fullTitle: fullTitle.trim(),
+            pattern: template.pattern,
+            tip: template.tip,
+            type: 'opener'
+          });
+        });
+        break;
+      }
+    }
+  }
+  
+  // If no opener match but title is substantial, suggest endings
+  if (!matchedOpener && partialTitle.trim().length >= 10) {
+    const base = partialTitle.trim();
+    
+    // Add universal endings
+    UNIVERSAL_ENDINGS.slice(0, 5).forEach(template => {
+      // Skip if title already has similar ending
+      if (template.ending.includes('2026') && base.includes('202')) return;
+      if (template.ending.includes('🔥') && /[\u{1F300}-\u{1F9FF}]/u.test(base)) return;
+      
+      let ending = template.ending;
+      // Replace number placeholder if there's a number in title
+      const numInTitle = base.match(/\d+/);
+      if (numInTitle) {
+        ending = ending.replace('[NUMBER]', numInTitle[0]);
+      } else {
+        ending = ending.replace('#[NUMBER]', '#3');
+      }
+      
+      suggestions.push({
+        completion: ending,
+        fullTitle: base + ending,
+        pattern: template.pattern,
+        tip: template.tip,
+        type: 'ending'
+      });
+    });
+  }
+  
+  // Add some context-aware suggestions based on keywords
+  const contextSuggestions = getContextSuggestions(normalized, partialTitle);
+  suggestions.push(...contextSuggestions);
+  
+  // Remove duplicates and limit results
+  const seen = new Set();
+  const uniqueSuggestions = suggestions.filter(s => {
+    const key = s.fullTitle.toLowerCase();
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  }).slice(0, 8);
+  
+  res.json({
+    suggestions: uniqueSuggestions,
+    opener: matchedOpener,
+    hasMore: suggestions.length > 8
+  });
+});
+
+function getContextSuggestions(normalized, original) {
+  const suggestions = [];
+  
+  // Topic-specific suggestions
+  if (/\b(iphone|android|phone|samsung|pixel)\b/i.test(normalized)) {
+    suggestions.push({
+      completion: ' Settings You Need to Change NOW',
+      fullTitle: original.trim() + ' Settings You Need to Change NOW',
+      pattern: 'Tech Urgency',
+      tip: 'Settings videos perform well',
+      type: 'context'
+    });
+  }
+  
+  if (/\b(gaming|game|play|stream)\b/i.test(normalized)) {
+    suggestions.push({
+      completion: ' - Tips Pro Players Don\'t Share',
+      fullTitle: original.trim() + ' - Tips Pro Players Don\'t Share',
+      pattern: 'Pro Tips',
+      tip: 'Insider knowledge appeal',
+      type: 'context'
+    });
+  }
+  
+  if (/\b(money|income|earn|make|invest)\b/i.test(normalized)) {
+    suggestions.push({
+      completion: ' (Real Numbers Revealed)',
+      fullTitle: original.trim() + ' (Real Numbers Revealed)',
+      pattern: 'Transparency',
+      tip: 'Real numbers build credibility',
+      type: 'context'
+    });
+  }
+  
+  if (/\b(recipe|cook|food|meal)\b/i.test(normalized)) {
+    suggestions.push({
+      completion: ' in Under 15 Minutes',
+      fullTitle: original.trim() + ' in Under 15 Minutes',
+      pattern: 'Quick Recipe',
+      tip: 'Time constraint appeals to busy viewers',
+      type: 'context'
+    });
+  }
+  
+  if (/\b(workout|exercise|fitness|gym)\b/i.test(normalized)) {
+    suggestions.push({
+      completion: ' (No Equipment Needed)',
+      fullTitle: original.trim() + ' (No Equipment Needed)',
+      pattern: 'Accessible Fitness',
+      tip: 'Removes barrier to entry',
+      type: 'context'
+    });
+  }
+  
+  return suggestions;
+}
+
 // Serve the dashboard
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
