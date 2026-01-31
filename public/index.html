@@ -83,6 +83,45 @@
 
         <div class="filter-bar">
           <input type="text" id="title-filter" placeholder="🔍 Filter titles..." class="filter-input">
+          <select id="pattern-filter" class="pattern-filter" title="Filter by viral pattern">
+            <option value="">🎯 All Patterns</option>
+            <optgroup label="Educational">
+              <option value="pattern-howto">📚 How-To</option>
+              <option value="pattern-listicle">📋 Listicle</option>
+              <option value="pattern-tutorial">🎓 Tutorial</option>
+              <option value="pattern-beginner">🆕 Beginner</option>
+            </optgroup>
+            <optgroup label="Challenge/Experiment">
+              <option value="pattern-experiment">⏱️ X for Y Days</option>
+              <option value="pattern-challenge">🧪 Challenge</option>
+            </optgroup>
+            <optgroup label="Comparison">
+              <option value="pattern-vs">⚔️ Vs</option>
+              <option value="pattern-ranking">🏆 Ranking</option>
+              <option value="pattern-review">⭐ Review</option>
+            </optgroup>
+            <optgroup label="Story/Personal">
+              <option value="pattern-story">📖 Story</option>
+              <option value="pattern-reveal">🎬 What Happened</option>
+              <option value="pattern-maker">🛠️ I Made</option>
+              <option value="pattern-transform">✨ Transform</option>
+            </optgroup>
+            <optgroup label="Curiosity/Hook">
+              <option value="pattern-secret">🔮 Secret</option>
+              <option value="pattern-truth">💡 Revealed</option>
+              <option value="pattern-warning">⚠️ Warning</option>
+            </optgroup>
+            <optgroup label="Reaction/Response">
+              <option value="pattern-reaction">😱 Reaction</option>
+              <option value="pattern-roast">🔥 Roast</option>
+            </optgroup>
+            <optgroup label="Urgency">
+              <option value="pattern-news">📰 News</option>
+              <option value="pattern-urgency">⏰ Urgency</option>
+              <option value="pattern-fomo">🚨 FOMO</option>
+              <option value="pattern-finally">🎉 Finally</option>
+            </optgroup>
+          </select>
           <button id="analyze-trending" class="btn secondary" title="Analyze these titles">📊 Analyze</button>
           <button id="copy-all-titles" class="btn secondary" title="Copy all titles to clipboard">📋 Copy All</button>
           <button id="export-csv" class="btn secondary" title="Export titles to CSV">📥 CSV</button>

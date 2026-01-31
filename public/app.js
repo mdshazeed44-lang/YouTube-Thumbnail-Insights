@@ -385,6 +385,13 @@ class TitleAnalyzer {
       { id: 'tool-dark-mode', name: 'Toggle Dark/Light Mode', desc: 'Switch color theme', icon: '🌙', category: 'Quick Tools', action: () => document.getElementById('theme-toggle')?.click() },
       { id: 'tool-shortcuts', name: 'Keyboard Shortcuts', desc: 'View all keyboard shortcuts', icon: '⌨️', category: 'Quick Tools', shortcut: ['?'], action: () => this.showShortcuts() },
       { id: 'tool-filter', name: 'Focus Filter', desc: 'Focus the title filter input', icon: '🔎', category: 'Quick Tools', shortcut: ['/'], action: () => { this.switchTab('trending'); document.getElementById('title-filter')?.focus(); } },
+      { id: 'tool-pattern-filter', name: 'Filter by Pattern', desc: 'Filter trending titles by viral pattern', icon: '🎯', category: 'Quick Tools', action: () => { this.switchTab('trending'); document.getElementById('pattern-filter')?.focus(); } },
+      { id: 'pattern-howto', name: 'Show How-To Titles', desc: 'Filter to How-To format titles', icon: '📚', category: 'Pattern Filter', action: () => { this.switchTab('trending'); this.setPatternFilter('pattern-howto'); } },
+      { id: 'pattern-listicle', name: 'Show Listicle Titles', desc: 'Filter to numbered list format titles', icon: '📋', category: 'Pattern Filter', action: () => { this.switchTab('trending'); this.setPatternFilter('pattern-listicle'); } },
+      { id: 'pattern-vs', name: 'Show Vs Titles', desc: 'Filter to comparison format titles', icon: '⚔️', category: 'Pattern Filter', action: () => { this.switchTab('trending'); this.setPatternFilter('pattern-vs'); } },
+      { id: 'pattern-challenge', name: 'Show Challenge Titles', desc: 'Filter to challenge/experiment format titles', icon: '🧪', category: 'Pattern Filter', action: () => { this.switchTab('trending'); this.setPatternFilter('pattern-challenge'); } },
+      { id: 'pattern-secret', name: 'Show Secret/Reveal Titles', desc: 'Filter to curiosity-driven format titles', icon: '🔮', category: 'Pattern Filter', action: () => { this.switchTab('trending'); this.setPatternFilter('pattern-secret'); } },
+      { id: 'pattern-clear', name: 'Clear Pattern Filter', desc: 'Show all titles (remove pattern filter)', icon: '✖️', category: 'Pattern Filter', action: () => { this.switchTab('trending'); this.setPatternFilter(''); } },
       { id: 'tool-quota', name: 'Check API Quota', desc: 'View YouTube API usage', icon: '📊', category: 'Quick Tools', action: () => this.showQuotaDetails?.() || this.toast('Quota info in header', 'info') },
       { id: 'tool-undo', name: 'Undo Title Edit', desc: 'Revert to previous title version', icon: '↶', category: 'Quick Tools', shortcut: ['⌘', 'Z'], action: () => { this.switchTab('scorer'); this.undoTitleInput(); } },
       { id: 'tool-redo', name: 'Redo Title Edit', desc: 'Restore undone title version', icon: '↷', category: 'Quick Tools', shortcut: ['⌘', '⇧', 'Z'], action: () => { this.switchTab('scorer'); this.redoTitleInput(); } },
@@ -1078,18 +1085,56 @@ class TitleAnalyzer {
     this.toast(`Showing ${filtered.length} ${filterType} titles`, 'info');
   }
 
-  filterVideos(query) {
-    if (!query.trim()) {
+  filterVideos(query = null) {
+    const textQuery = query !== null ? query : (document.getElementById('title-filter')?.value || '');
+    const patternFilter = document.getElementById('pattern-filter')?.value || '';
+    
+    // If no filters, show all sorted
+    if (!textQuery.trim() && !patternFilter) {
       this.sortAndRenderVideos();
       return;
     }
     
-    const q = query.toLowerCase();
-    const filtered = this.videos.filter(v => 
-      v.title.toLowerCase().includes(q) || 
-      v.channelTitle.toLowerCase().includes(q)
-    );
+    let filtered = this.videos;
+    
+    // Apply text filter
+    if (textQuery.trim()) {
+      const q = textQuery.toLowerCase();
+      filtered = filtered.filter(v => 
+        v.title.toLowerCase().includes(q) || 
+        v.channelTitle.toLowerCase().includes(q)
+      );
+    }
+    
+    // Apply pattern filter
+    if (patternFilter) {
+      filtered = filtered.filter(v => {
+        const patternBadges = this.detectViralPatternBadges(v.title);
+        return patternBadges.some(badge => badge.type === patternFilter);
+      });
+    }
+    
     this.renderVideos(filtered);
+    
+    // Update count display
+    const countEl = document.getElementById('video-count');
+    if (countEl && (textQuery.trim() || patternFilter)) {
+      countEl.textContent = `${filtered.length} / ${this.videos.length}`;
+    }
+  }
+
+  // Set pattern filter programmatically (from Command Palette)
+  setPatternFilter(patternType) {
+    const select = document.getElementById('pattern-filter');
+    if (select) {
+      select.value = patternType;
+      this.filterVideos();
+      if (patternType) {
+        this.toast(`Filtered by ${select.options[select.selectedIndex]?.text || patternType}`, 'info');
+      } else {
+        this.toast('Pattern filter cleared', 'info');
+      }
+    }
   }
 
   // Export functions
@@ -1345,6 +1390,7 @@ class TitleAnalyzer {
 
     // Filter
     document.getElementById('title-filter').addEventListener('input', (e) => this.filterVideos(e.target.value));
+    document.getElementById('pattern-filter').addEventListener('change', () => this.filterVideos());
 
     // Analyze trending (quick jump to analysis)
     document.getElementById('analyze-trending').addEventListener('click', () => this.analyzeTrending());
@@ -1935,6 +1981,72 @@ class TitleAnalyzer {
     // Check for ALL CAPS words
     if (/\b[A-Z]{2,}\b/.test(title)) {
       badges.push({ type: 'caps', label: 'AA CAPS' });
+    }
+
+    // Detect viral patterns - these show which proven formats the title uses
+    const patternBadges = this.detectViralPatternBadges(title);
+    badges.push(...patternBadges);
+
+    return badges;
+  }
+
+  // Detect which proven viral patterns a title uses
+  detectViralPatternBadges(title) {
+    const badges = [];
+    const lowerTitle = title.toLowerCase();
+    
+    // Proven viral patterns with recognition
+    const viralPatterns = [
+      // Challenge/Experiment formats
+      { regex: /\bi\s+tried\s+.+\s+for\s+\d+/i, label: '⏱️ X for Y Days', type: 'pattern-experiment' },
+      { regex: /\b(challenge|experiment|test(ed|ing)?)\b/i, label: '🧪 Challenge', type: 'pattern-challenge' },
+      
+      // Educational formats
+      { regex: /^(how\s+to|how\s+i)\b/i, label: '📚 How-To', type: 'pattern-howto' },
+      { regex: /^\d+\s+(things?|ways?|tips?|tricks?|reasons?|hacks?|mistakes?|secrets?)\b/i, label: '📋 Listicle', type: 'pattern-listicle' },
+      { regex: /\b(tutorial|guide|explained|breakdown)\b/i, label: '🎓 Tutorial', type: 'pattern-tutorial' },
+      { regex: /\b(beginner|complete\s+guide|step.by.step)\b/i, label: '🆕 Beginner', type: 'pattern-beginner' },
+      
+      // Comparison/Battle formats
+      { regex: /\bvs\.?\s*\b/i, label: '⚔️ Vs', type: 'pattern-vs' },
+      { regex: /\b(better|best|worst)\s+(than|of)\b/i, label: '🏆 Ranking', type: 'pattern-ranking' },
+      { regex: /\b(review|honest\s+(opinion|review)|verdict)\b/i, label: '⭐ Review', type: 'pattern-review' },
+      
+      // Story/Personal formats
+      { regex: /\b(storytime|story\s+time|my\s+story)\b/i, label: '📖 Story', type: 'pattern-story' },
+      { regex: /\b(what\s+happened|here'?s?\s+what)\b/i, label: '🎬 What Happened', type: 'pattern-reveal' },
+      { regex: /\b(i\s+made|i\s+built|i\s+created)\b/i, label: '🛠️ I Made', type: 'pattern-maker' },
+      
+      // Curiosity/Hook formats
+      { regex: /\b(secret|hidden|unknown|nobody\s+(knows?|talks?))\b/i, label: '🔮 Secret', type: 'pattern-secret' },
+      { regex: /\b(truth|revealed|exposed|real\s+reason)\b/i, label: '💡 Revealed', type: 'pattern-truth' },
+      { regex: /\b(you'?re\s+doing\s+it\s+wrong|you\s+need\s+to|stop\s+doing)\b/i, label: '⚠️ Warning', type: 'pattern-warning' },
+      
+      // Reaction/Response formats
+      { regex: /\b(react(ion|ing|s)?|watching|reacts?\s+to)\b/i, label: '😱 Reaction', type: 'pattern-reaction' },
+      { regex: /\b(roast(ing|ed)?|rating|judging)\b/i, label: '🔥 Roast', type: 'pattern-roast' },
+      
+      // Results/Transformation formats
+      { regex: /\b(before\s*(and|&|n)?\s*after|transformation|results?)\b/i, label: '✨ Transform', type: 'pattern-transform' },
+      { regex: /\b(finally|at\s+last|it'?s?\s+here)\b/i, label: '🎉 Finally', type: 'pattern-finally' },
+      
+      // News/Trending formats
+      { regex: /\b(breaking|just\s+(in|happened)|news)\b/i, label: '📰 News', type: 'pattern-news' },
+      { regex: /\b20\d{2}\b/, label: '📅 Dated', type: 'pattern-dated' },
+      
+      // Urgency/FOMO formats  
+      { regex: /\b(before\s+(it'?s?|they)\s*(too\s+late|gone|deleted)|hurry|limited)\b/i, label: '⏰ Urgency', type: 'pattern-urgency' },
+      { regex: /\b(don'?t\s+(miss|buy|watch)|must\s+(see|watch|know))\b/i, label: '🚨 FOMO', type: 'pattern-fomo' }
+    ];
+
+    // Only show first 2 pattern badges to avoid clutter
+    let patternCount = 0;
+    for (const pattern of viralPatterns) {
+      if (patternCount >= 2) break;
+      if (pattern.regex.test(title)) {
+        badges.push({ type: pattern.type, label: pattern.label });
+        patternCount++;
+      }
     }
 
     return badges;

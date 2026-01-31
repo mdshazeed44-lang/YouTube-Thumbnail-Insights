@@ -284,6 +284,31 @@ select:focus {
   border-color: var(--accent);
 }
 
+.pattern-filter {
+  min-width: 150px;
+  padding: 8px 12px;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text-primary);
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.pattern-filter:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.pattern-filter optgroup {
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.pattern-filter option {
+  padding: 4px 8px;
+}
+
 /* Modal */
 .modal {
   position: fixed;
@@ -1342,6 +1367,133 @@ select:focus {
 .title-badge.caps {
   background: rgba(244, 67, 54, 0.2);
   color: #f44336;
+}
+
+/* Viral Pattern Badges - show which proven formats titles use */
+.title-badge[class*="pattern-"] {
+  font-weight: 500;
+  border: 1px solid currentColor;
+  opacity: 0.9;
+}
+
+.title-badge.pattern-experiment {
+  background: rgba(255, 87, 34, 0.15);
+  color: #ff5722;
+}
+
+.title-badge.pattern-challenge {
+  background: rgba(255, 152, 0, 0.15);
+  color: #ff9800;
+}
+
+.title-badge.pattern-howto {
+  background: rgba(0, 150, 136, 0.15);
+  color: #009688;
+}
+
+.title-badge.pattern-listicle {
+  background: rgba(3, 169, 244, 0.15);
+  color: #03a9f4;
+}
+
+.title-badge.pattern-tutorial {
+  background: rgba(63, 81, 181, 0.15);
+  color: #3f51b5;
+}
+
+.title-badge.pattern-beginner {
+  background: rgba(76, 175, 80, 0.15);
+  color: #4caf50;
+}
+
+.title-badge.pattern-vs {
+  background: rgba(233, 30, 99, 0.15);
+  color: #e91e63;
+}
+
+.title-badge.pattern-ranking {
+  background: rgba(255, 193, 7, 0.15);
+  color: #ffc107;
+}
+
+.title-badge.pattern-review {
+  background: rgba(156, 39, 176, 0.15);
+  color: #9c27b0;
+}
+
+.title-badge.pattern-story {
+  background: rgba(121, 85, 72, 0.15);
+  color: #8d6e63;
+}
+
+.title-badge.pattern-reveal {
+  background: rgba(96, 125, 139, 0.15);
+  color: #78909c;
+}
+
+.title-badge.pattern-maker {
+  background: rgba(0, 188, 212, 0.15);
+  color: #00bcd4;
+}
+
+.title-badge.pattern-secret {
+  background: rgba(103, 58, 183, 0.15);
+  color: #7c4dff;
+}
+
+.title-badge.pattern-truth {
+  background: rgba(255, 235, 59, 0.2);
+  color: #fdd835;
+}
+
+.title-badge.pattern-warning {
+  background: rgba(244, 67, 54, 0.15);
+  color: #ef5350;
+}
+
+.title-badge.pattern-reaction {
+  background: rgba(255, 64, 129, 0.15);
+  color: #ff4081;
+}
+
+.title-badge.pattern-roast {
+  background: rgba(255, 111, 0, 0.15);
+  color: #ff6f00;
+}
+
+.title-badge.pattern-transform {
+  background: rgba(124, 179, 66, 0.15);
+  color: #8bc34a;
+}
+
+.title-badge.pattern-finally {
+  background: rgba(38, 198, 218, 0.15);
+  color: #26c6da;
+}
+
+.title-badge.pattern-news {
+  background: rgba(239, 83, 80, 0.15);
+  color: #ef5350;
+}
+
+.title-badge.pattern-dated {
+  background: rgba(158, 158, 158, 0.15);
+  color: #9e9e9e;
+}
+
+.title-badge.pattern-urgency {
+  background: rgba(244, 67, 54, 0.2);
+  color: #f44336;
+}
+
+.title-badge.pattern-fomo {
+  background: rgba(255, 82, 82, 0.2);
+  color: #ff5252;
+}
+
+/* Light mode adjustments for pattern badges */
+[data-theme="light"] .title-badge[class*="pattern-"] {
+  opacity: 1;
 }
 
 /* Quick Actions Bar */
