@@ -1486,3 +1486,36 @@ Priority: MEDIUM — **DONE** — Helps users avoid creative ruts and pattern fa
 - ✅ Mobile responsive design
 - ✅ Dark mode support
 Priority: HIGH — **DONE** — Different YouTube surfaces have different requirements. A title that crushes in search might fail in notifications. Helps creators optimize for their primary discovery channel or find the best all-around title.
+
+---
+
+## ✅ Trending: Archive / Wayback Machine 📚 (COMPLETED 2026-01-31)
+**Feature:** Browse historical trending data and compare patterns over time
+
+- ✅ New "📚 Archive" button in Trending filter bar
+- ✅ Collapsible archive panel with purple gradient theme
+- ✅ Auto-save snapshots: trending data saved automatically when loaded (daily)
+- ✅ Manual save: 💾 Save Snapshot button for on-demand archiving
+- ✅ Browse by date: dropdown lists all available archive dates with video counts
+- ✅ Load historical data: click any date to view that day's trending
+- ✅ Archive status banner shows when viewing historical data
+- ✅ "Back to Live" button to return to current trending
+- ✅ Date comparison: select two dates for side-by-side analysis
+- ✅ Comparison stats: persistent count, new arrivals, dropped titles, channel overlap
+- ✅ Pattern evolution visualization: shows changes in emoji%, numbers%, questions%, how-to%, brackets%, caps%, avg length
+- ✅ Pattern change cards with rising/falling/stable indicators (color-coded)
+- ✅ Clickable title lists in comparison (persistent, new, dropped)
+- ✅ Click any comparison title to load in Scorer
+- ✅ Backend API: POST /api/archive/save (save snapshot)
+- ✅ Backend API: GET /api/archive/dates (list available archives with stats)
+- ✅ Backend API: GET /api/archive/:date (load specific date's trending)
+- ✅ Backend API: GET /api/archive/compare (compare two dates with pattern analysis)
+- ✅ Backend API: DELETE /api/archive/:date (remove archive)
+- ✅ Backend API: POST /api/archive/auto-save (daily auto-save on trending load)
+- ✅ Archives stored as JSON files in data/archive/ directory
+- ✅ File naming: YYYY-MM-DD-{region}.json
+- ✅ Achievement tracking for archive saves
+- ✅ Command Palette integration (⌘K → "Trending Archive", "Save Archive Snapshot", "Back to Live Trending")
+- ✅ Mobile responsive design with stacked layouts
+- ✅ Dark mode support
+Priority: MEDIUM — **DONE** — Enables understanding seasonal trends, tracking pattern evolution over time, and discovering which titles have long-term staying power vs flash-in-the-pan viral moments.

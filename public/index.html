@@ -337,6 +337,7 @@
           <button id="export-csv" class="btn secondary" title="Export titles to CSV">📥 CSV</button>
           <button id="export-json" class="btn secondary" title="Export data to JSON">📥 JSON</button>
           <button id="scan-outliers" class="btn secondary scan-outliers-btn" title="Find videos outperforming their channel average">🚀 Scan Outliers</button>
+          <button id="toggle-archive-panel" class="btn secondary archive-btn" title="Browse historical trending data">📚 Archive</button>
           <button id="show-shortcuts" class="btn secondary" title="Keyboard shortcuts">⌨️</button>
         </div>
 
@@ -619,6 +620,97 @@
             <div class="combo-insight-header">💡 Combo Insights</div>
             <div class="combo-insight-list" id="combo-insight-list">
               <!-- Insights will be rendered here -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Trending Archive / Wayback Machine -->
+        <div id="archive-panel" class="archive-panel hidden">
+          <div class="archive-header">
+            <div class="archive-title-row">
+              <h3>📚 Trending Archive</h3>
+              <span class="archive-badge" id="archive-count-badge">0 snapshots</span>
+            </div>
+            <div class="archive-actions">
+              <button id="save-archive-now" class="btn-small primary" title="Save today's trending">💾 Save Snapshot</button>
+              <button id="toggle-archive" class="btn-small secondary">Hide</button>
+            </div>
+          </div>
+          <p class="archive-desc">Browse historical trending data • Compare patterns over time • Discover seasonal trends</p>
+          
+          <div class="archive-controls">
+            <div class="archive-control-group">
+              <label for="archive-date-select">📅 View Archive:</label>
+              <select id="archive-date-select" class="archive-select">
+                <option value="">Select a date...</option>
+              </select>
+              <button id="load-archive" class="btn-small secondary" title="Load selected archive">Load</button>
+            </div>
+            
+            <div class="archive-control-group">
+              <label>🔄 Compare:</label>
+              <select id="compare-date-1" class="archive-select compare-select">
+                <option value="">Date 1...</option>
+              </select>
+              <span class="compare-vs">vs</span>
+              <select id="compare-date-2" class="archive-select compare-select">
+                <option value="">Date 2...</option>
+              </select>
+              <button id="compare-archives" class="btn-small secondary" title="Compare two dates">Compare</button>
+            </div>
+          </div>
+
+          <div id="archive-status" class="archive-status hidden">
+            <span class="archive-status-icon">📜</span>
+            <span class="archive-status-text">Viewing archive from: <strong id="archive-viewing-date">-</strong></span>
+            <button id="clear-archive-view" class="btn-small" title="Return to live trending">✕ Back to Live</button>
+          </div>
+
+          <div id="archive-comparison" class="archive-comparison hidden">
+            <div class="comparison-header">
+              <h4>📊 Comparison: <span id="compare-dates-label">-</span></h4>
+              <button id="close-comparison" class="btn-small" title="Close comparison">✕</button>
+            </div>
+            
+            <div class="comparison-stats">
+              <div class="comparison-stat">
+                <span class="comparison-stat-label">Persistent Titles</span>
+                <span class="comparison-stat-value" id="comp-persistent">-</span>
+              </div>
+              <div class="comparison-stat">
+                <span class="comparison-stat-label">New Titles</span>
+                <span class="comparison-stat-value new" id="comp-new">-</span>
+              </div>
+              <div class="comparison-stat">
+                <span class="comparison-stat-label">Dropped</span>
+                <span class="comparison-stat-value dropped" id="comp-dropped">-</span>
+              </div>
+              <div class="comparison-stat">
+                <span class="comparison-stat-label">Channel Overlap</span>
+                <span class="comparison-stat-value" id="comp-channels">-</span>
+              </div>
+            </div>
+
+            <div class="comparison-patterns">
+              <h5>Pattern Evolution</h5>
+              <div class="pattern-changes-grid" id="pattern-changes-grid">
+                <!-- Pattern change cards rendered here -->
+              </div>
+            </div>
+
+            <div class="comparison-titles">
+              <div class="comparison-titles-section">
+                <h5>🏆 Persistent (Still Trending)</h5>
+                <div class="comparison-title-list" id="persistent-titles-list">-</div>
+              </div>
+              <div class="comparison-titles-section">
+                <h5>🆕 New Arrivals</h5>
+                <div class="comparison-title-list" id="new-titles-list">-</div>
+              </div>
+              <div class="comparison-titles-section">
+                <h5>👋 Dropped Off</h5>
+                <div class="comparison-title-list" id="dropped-titles-list">-</div>
+              </div>
             </div>
           </div>
         </div>

@@ -36,6 +36,10 @@ class TitleAnalyzer {
     this.notifications = JSON.parse(localStorage.getItem('yta_notifications') || '[]');
     this.maxNotifications = 50;
     this.notificationsPanelOpen = false;
+    // Trending Archive
+    this.archiveMode = false;
+    this.archiveDate = null;
+    this.archiveDates = [];
     this.init();
   }
 
@@ -61,6 +65,7 @@ class TitleAnalyzer {
     this.setupPollGenerator();
     this.setupCheatSheetListeners();
     this.setupNotifications();
+    this.setupArchive();
     await this.checkApiStatus();
     await this.loadRegions();
     await this.loadCategories();
@@ -1147,6 +1152,349 @@ ${tips}
     });
   }
 
+  // ============================================
+  // TRENDING ARCHIVE / WAYBACK MACHINE
+  // ============================================
+  setupArchive() {
+    // Toggle archive panel
+    document.getElementById('toggle-archive-panel')?.addEventListener('click', () => {
+      this.toggleArchivePanel();
+    });
+    
+    // Hide button inside panel
+    document.getElementById('toggle-archive')?.addEventListener('click', () => {
+      this.toggleArchivePanel();
+    });
+    
+    // Save snapshot button
+    document.getElementById('save-archive-now')?.addEventListener('click', () => {
+      this.saveArchiveSnapshot();
+    });
+    
+    // Load archive button
+    document.getElementById('load-archive')?.addEventListener('click', () => {
+      this.loadSelectedArchive();
+    });
+    
+    // Compare archives button
+    document.getElementById('compare-archives')?.addEventListener('click', () => {
+      this.compareArchives();
+    });
+    
+    // Clear archive view button
+    document.getElementById('clear-archive-view')?.addEventListener('click', () => {
+      this.clearArchiveView();
+    });
+    
+    // Close comparison button
+    document.getElementById('close-comparison')?.addEventListener('click', () => {
+      document.getElementById('archive-comparison')?.classList.add('hidden');
+    });
+    
+    // Load available archive dates
+    this.loadArchiveDates();
+  }
+  
+  toggleArchivePanel() {
+    const panel = document.getElementById('archive-panel');
+    if (!panel) return;
+    
+    if (panel.classList.contains('hidden')) {
+      panel.classList.remove('hidden');
+      this.loadArchiveDates();
+    } else {
+      panel.classList.add('hidden');
+    }
+  }
+  
+  async loadArchiveDates() {
+    try {
+      const regionCode = document.getElementById('region')?.value || 'US';
+      const res = await fetch(`/api/archive/dates?region=${regionCode}`);
+      if (!res.ok) throw new Error('Failed to load archive dates');
+      
+      const data = await res.json();
+      this.archiveDates = data.archives || [];
+      
+      // Update badge
+      const badge = document.getElementById('archive-count-badge');
+      if (badge) {
+        badge.textContent = `${data.count} snapshots`;
+      }
+      
+      // Populate dropdowns
+      this.populateArchiveDropdowns();
+    } catch (error) {
+      console.error('Load archive dates error:', error);
+    }
+  }
+  
+  populateArchiveDropdowns() {
+    const mainSelect = document.getElementById('archive-date-select');
+    const compare1 = document.getElementById('compare-date-1');
+    const compare2 = document.getElementById('compare-date-2');
+    
+    const options = this.archiveDates.map(a => {
+      const dateObj = new Date(a.date + 'T12:00:00');
+      const label = dateObj.toLocaleDateString('en-US', { 
+        weekday: 'short', 
+        month: 'short', 
+        day: 'numeric' 
+      });
+      return `<option value="${a.date}">${label} (${a.videoCount} videos)</option>`;
+    }).join('');
+    
+    if (mainSelect) {
+      mainSelect.innerHTML = `<option value="">Select a date...</option>${options}`;
+    }
+    if (compare1) {
+      compare1.innerHTML = `<option value="">Date 1...</option>${options}`;
+    }
+    if (compare2) {
+      compare2.innerHTML = `<option value="">Date 2...</option>${options}`;
+    }
+  }
+  
+  async saveArchiveSnapshot() {
+    try {
+      if (!this.videos || this.videos.length === 0) {
+        this.toast('No trending videos to save', 'error');
+        return;
+      }
+      
+      const regionCode = document.getElementById('region')?.value || 'US';
+      
+      const res = await fetch('/api/archive/save', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          videos: this.videos,
+          region: regionCode
+        })
+      });
+      
+      if (!res.ok) throw new Error('Failed to save archive');
+      
+      const data = await res.json();
+      this.toast(`📚 Archived ${data.videoCount} titles for ${data.date}`, 'success');
+      
+      // Refresh dropdown
+      this.loadArchiveDates();
+      
+      // Track achievement
+      this.trackAchievement('archive_save');
+    } catch (error) {
+      console.error('Save archive error:', error);
+      this.toast('Failed to save archive', 'error');
+    }
+  }
+  
+  async autoSaveArchive() {
+    // Called when trending loads - auto-save today's data
+    try {
+      if (!this.videos || this.videos.length === 0) return;
+      
+      const regionCode = document.getElementById('region')?.value || 'US';
+      
+      const res = await fetch('/api/archive/auto-save', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          videos: this.videos,
+          region: regionCode
+        })
+      });
+      
+      if (res.ok) {
+        const data = await res.json();
+        if (!data.alreadySaved) {
+          console.log('Auto-archived trending for today');
+        }
+      }
+    } catch (error) {
+      console.error('Auto-save archive error:', error);
+    }
+  }
+  
+  async loadSelectedArchive() {
+    const select = document.getElementById('archive-date-select');
+    const date = select?.value;
+    
+    if (!date) {
+      this.toast('Select a date first', 'error');
+      return;
+    }
+    
+    await this.loadArchive(date);
+  }
+  
+  async loadArchive(date) {
+    try {
+      const regionCode = document.getElementById('region')?.value || 'US';
+      
+      const res = await fetch(`/api/archive/${date}?region=${regionCode}`);
+      if (!res.ok) throw new Error('Archive not found');
+      
+      const data = await res.json();
+      
+      // Switch to archive mode
+      this.archiveMode = true;
+      this.archiveDate = date;
+      
+      // Display archive videos
+      this.videos = data.videos;
+      this.renderVideos();
+      
+      // Show status banner
+      const status = document.getElementById('archive-status');
+      const dateLabel = document.getElementById('archive-viewing-date');
+      if (status && dateLabel) {
+        const dateObj = new Date(date + 'T12:00:00');
+        dateLabel.textContent = dateObj.toLocaleDateString('en-US', { 
+          weekday: 'long', 
+          year: 'numeric',
+          month: 'long', 
+          day: 'numeric' 
+        });
+        status.classList.remove('hidden');
+      }
+      
+      // Update stats
+      this.updateStats();
+      
+      this.toast(`📚 Viewing archive from ${date}`, 'info');
+    } catch (error) {
+      console.error('Load archive error:', error);
+      this.toast('Failed to load archive', 'error');
+    }
+  }
+  
+  clearArchiveView() {
+    this.archiveMode = false;
+    this.archiveDate = null;
+    
+    // Hide status banner
+    document.getElementById('archive-status')?.classList.add('hidden');
+    
+    // Reload live trending
+    this.loadTrending();
+    this.toast('Switched back to live trending', 'info');
+  }
+  
+  async compareArchives() {
+    const date1 = document.getElementById('compare-date-1')?.value;
+    const date2 = document.getElementById('compare-date-2')?.value;
+    
+    if (!date1 || !date2) {
+      this.toast('Select both dates to compare', 'error');
+      return;
+    }
+    
+    if (date1 === date2) {
+      this.toast('Select different dates to compare', 'error');
+      return;
+    }
+    
+    try {
+      const regionCode = document.getElementById('region')?.value || 'US';
+      
+      const res = await fetch(`/api/archive/compare?date1=${date1}&date2=${date2}&region=${regionCode}`);
+      if (!res.ok) throw new Error('Comparison failed');
+      
+      const data = await res.json();
+      this.renderArchiveComparison(data);
+      
+    } catch (error) {
+      console.error('Compare archives error:', error);
+      this.toast('Failed to compare archives', 'error');
+    }
+  }
+  
+  renderArchiveComparison(data) {
+    const panel = document.getElementById('archive-comparison');
+    if (!panel) return;
+    
+    // Update header
+    const label = document.getElementById('compare-dates-label');
+    if (label) {
+      const d1 = new Date(data.date1 + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      const d2 = new Date(data.date2 + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      label.textContent = `${d1} vs ${d2}`;
+    }
+    
+    // Update stats
+    document.getElementById('comp-persistent').textContent = data.comparison.persistentCount;
+    document.getElementById('comp-new').textContent = data.comparison.newCount;
+    document.getElementById('comp-dropped').textContent = data.comparison.droppedCount;
+    document.getElementById('comp-channels').textContent = data.comparison.channelOverlap;
+    
+    // Render pattern changes
+    const patternGrid = document.getElementById('pattern-changes-grid');
+    if (patternGrid && data.patterns?.changes) {
+      const patternLabels = {
+        emoji: '😀 Emojis',
+        numbers: '🔢 Numbers',
+        questions: '❓ Questions',
+        howTo: '📚 How-To',
+        brackets: '[ ] Brackets',
+        caps: 'CAPS',
+        avgLength: '📏 Avg Length'
+      };
+      
+      patternGrid.innerHTML = Object.entries(data.patterns.changes).map(([key, val]) => {
+        const isLength = key === 'avgLength';
+        const fromStr = isLength ? val.from : `${val.from}%`;
+        const toStr = isLength ? val.to : `${val.to}%`;
+        const changeStr = val.change > 0 ? `+${val.change}${isLength ? '' : '%'}` : `${val.change}${isLength ? '' : '%'}`;
+        
+        return `
+          <div class="pattern-change-card ${val.trend}">
+            <div class="pattern-change-name">${patternLabels[key] || key}</div>
+            <div class="pattern-change-values">
+              <span class="from">${fromStr}</span>
+              <span class="arrow">→</span>
+              <span class="to ${val.trend}">${toStr}</span>
+              <span class="pattern-change-delta ${val.change > 0 ? 'positive' : val.change < 0 ? 'negative' : ''}">${changeStr}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+    
+    // Render title lists
+    const formatViews = (n) => {
+      if (!n) return '';
+      if (n >= 1000000) return `${(n/1000000).toFixed(1)}M`;
+      if (n >= 1000) return `${(n/1000).toFixed(0)}K`;
+      return n.toString();
+    };
+    
+    const renderTitleList = (titles, containerId) => {
+      const container = document.getElementById(containerId);
+      if (!container || !titles) return;
+      
+      if (titles.length === 0) {
+        container.innerHTML = '<div class="comparison-title-item"><span class="title-text">None</span></div>';
+        return;
+      }
+      
+      container.innerHTML = titles.map(t => `
+        <div class="comparison-title-item" onclick="window.analyzer.useInScorer('${t.title.replace(/'/g, "\\'")}')">
+          <span class="title-text">${t.title}</span>
+          <span class="title-views">${formatViews(t.viewCount)} views</span>
+        </div>
+      `).join('');
+    };
+    
+    renderTitleList(data.persistentTitles, 'persistent-titles-list');
+    renderTitleList(data.newTitles, 'new-titles-list');
+    renderTitleList(data.droppedTitles, 'dropped-titles-list');
+    
+    // Show panel
+    panel.classList.remove('hidden');
+    panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
   // Keyboard shortcuts
   setupKeyboardShortcuts() {
     document.addEventListener('keydown', (e) => {
@@ -1379,6 +1727,10 @@ ${tips}
       { id: 'pattern-forecast', name: 'Pattern Forecast', desc: 'Predict which patterns will be hot or cooling next week', icon: '🔮', category: 'Trending Analysis', action: () => { this.switchTab('trending'); this.scrollToPatternForecast(); } },
       { id: 'pattern-combos', name: 'Pattern Combos', desc: 'See which element combinations work best together', icon: '🧬', category: 'Trending Analysis', action: () => { this.switchTab('trending'); this.scrollToPatternCombos(); } },
       { id: 'why-trending', name: 'Why Trending? Explainer', desc: 'Click 💡 on any trending video to understand why it\'s trending', icon: '💡', category: 'Trending Analysis', action: () => { this.switchTab('trending'); this.toast('Click 💡 on any video card to analyze why it\'s trending', 'info'); } },
+      // Archive / Wayback commands
+      { id: 'archive-panel', name: 'Trending Archive', desc: 'Browse historical trending data and compare patterns over time', icon: '📚', category: 'Trending Analysis', action: () => { this.switchTab('trending'); this.toggleArchivePanel(); } },
+      { id: 'archive-save', name: 'Save Archive Snapshot', desc: 'Save today\'s trending titles to the archive', icon: '💾', category: 'Trending Analysis', action: () => { this.switchTab('trending'); this.saveArchiveSnapshot(); } },
+      { id: 'archive-back-live', name: 'Back to Live Trending', desc: 'Exit archive view and return to live trending data', icon: '🔴', category: 'Trending Analysis', action: () => { this.switchTab('trending'); this.clearArchiveView(); } },
       // Cross-niche performance filter commands
       { id: 'perf-outliers', name: 'Show Outliers (2x+)', desc: 'Filter cross-niche to videos 2x above category avg', icon: '🔥', category: 'Performance Filter', action: () => { this.switchTab('crossniche'); this.setPerformanceFilter('2x'); } },
       { id: 'perf-super', name: 'Show Super Outliers (3x+)', desc: 'Filter cross-niche to videos 3x above category avg', icon: '⚡', category: 'Performance Filter', action: () => { this.switchTab('crossniche'); this.setPerformanceFilter('3x'); } },
@@ -3342,6 +3694,9 @@ ${tips}
       this.videos = data.videos || [];
       this.sortAndRenderVideos();
       this.updateStats();
+      
+      // Auto-save today's trending to archive
+      this.autoSaveArchive();
       
       // Update starter panel with fresh trending data
       this.populateStarterPanel();

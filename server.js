@@ -17704,6 +17704,321 @@ app.post('/api/burnout-check', express.json(), (req, res) => {
   }
 });
 
+// ============================================
+// TRENDING ARCHIVE / WAYBACK MACHINE
+// ============================================
+const ARCHIVE_DIR = path.join(__dirname, 'data', 'archive');
+
+// Ensure archive directory exists
+function ensureArchiveDir() {
+  if (!fs.existsSync(ARCHIVE_DIR)) {
+    fs.mkdirSync(ARCHIVE_DIR, { recursive: true });
+  }
+}
+
+// Get archive filename for a date and region
+function getArchiveFilename(date, region) {
+  return path.join(ARCHIVE_DIR, `${date}-${region}.json`);
+}
+
+// Save trending snapshot to archive
+app.post('/api/archive/save', express.json(), async (req, res) => {
+  try {
+    ensureArchiveDir();
+    
+    const { videos, region = 'US', date } = req.body;
+    
+    if (!videos || !Array.isArray(videos) || videos.length === 0) {
+      return res.status(400).json({ error: 'No videos to archive' });
+    }
+    
+    // Use provided date or today
+    const archiveDate = date || new Date().toISOString().split('T')[0];
+    const filename = getArchiveFilename(archiveDate, region);
+    
+    // Check if archive already exists for this date
+    const exists = fs.existsSync(filename);
+    
+    const archiveData = {
+      date: archiveDate,
+      region,
+      savedAt: new Date().toISOString(),
+      videoCount: videos.length,
+      videos: videos.map(v => ({
+        id: v.id,
+        title: v.title,
+        channelTitle: v.channelTitle,
+        channelId: v.channelId,
+        publishedAt: v.publishedAt,
+        viewCount: v.viewCount,
+        likeCount: v.likeCount,
+        commentCount: v.commentCount,
+        thumbnail: v.thumbnail
+      }))
+    };
+    
+    fs.writeFileSync(filename, JSON.stringify(archiveData, null, 2));
+    
+    res.json({
+      success: true,
+      message: exists ? 'Archive updated' : 'Archive saved',
+      date: archiveDate,
+      region,
+      videoCount: videos.length,
+      filename: path.basename(filename)
+    });
+  } catch (error) {
+    console.error('Archive save error:', error);
+    res.status(500).json({ error: 'Failed to save archive' });
+  }
+});
+
+// Get list of available archive dates
+app.get('/api/archive/dates', (req, res) => {
+  try {
+    ensureArchiveDir();
+    
+    const region = req.query.region || 'US';
+    const files = fs.readdirSync(ARCHIVE_DIR);
+    
+    // Filter files for requested region and extract dates
+    const dates = files
+      .filter(f => f.endsWith(`-${region}.json`))
+      .map(f => f.replace(`-${region}.json`, ''))
+      .sort((a, b) => b.localeCompare(a)); // Newest first
+    
+    // Get stats for each date
+    const archives = dates.map(date => {
+      const filename = getArchiveFilename(date, region);
+      try {
+        const data = JSON.parse(fs.readFileSync(filename, 'utf8'));
+        return {
+          date,
+          videoCount: data.videoCount || data.videos?.length || 0,
+          savedAt: data.savedAt
+        };
+      } catch {
+        return { date, videoCount: 0 };
+      }
+    });
+    
+    res.json({
+      region,
+      count: dates.length,
+      archives,
+      oldestDate: dates[dates.length - 1] || null,
+      newestDate: dates[0] || null
+    });
+  } catch (error) {
+    console.error('Archive dates error:', error);
+    res.status(500).json({ error: 'Failed to list archives' });
+  }
+});
+
+// Get archive for a specific date
+app.get('/api/archive/:date', (req, res) => {
+  try {
+    const { date } = req.params;
+    const region = req.query.region || 'US';
+    
+    // Validate date format
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+      return res.status(400).json({ error: 'Invalid date format. Use YYYY-MM-DD' });
+    }
+    
+    const filename = getArchiveFilename(date, region);
+    
+    if (!fs.existsSync(filename)) {
+      return res.status(404).json({ 
+        error: 'Archive not found',
+        date,
+        region,
+        suggestion: 'Try /api/archive/dates to see available archives'
+      });
+    }
+    
+    const data = JSON.parse(fs.readFileSync(filename, 'utf8'));
+    res.json(data);
+  } catch (error) {
+    console.error('Archive fetch error:', error);
+    res.status(500).json({ error: 'Failed to fetch archive' });
+  }
+});
+
+// Compare two archive dates
+app.get('/api/archive/compare', (req, res) => {
+  try {
+    const { date1, date2, region = 'US' } = req.query;
+    
+    if (!date1 || !date2) {
+      return res.status(400).json({ error: 'Both date1 and date2 are required' });
+    }
+    
+    const file1 = getArchiveFilename(date1, region);
+    const file2 = getArchiveFilename(date2, region);
+    
+    if (!fs.existsSync(file1)) {
+      return res.status(404).json({ error: `Archive not found for ${date1}` });
+    }
+    if (!fs.existsSync(file2)) {
+      return res.status(404).json({ error: `Archive not found for ${date2}` });
+    }
+    
+    const data1 = JSON.parse(fs.readFileSync(file1, 'utf8'));
+    const data2 = JSON.parse(fs.readFileSync(file2, 'utf8'));
+    
+    const titles1 = new Set(data1.videos.map(v => v.title));
+    const titles2 = new Set(data2.videos.map(v => v.title));
+    const channels1 = new Set(data1.videos.map(v => v.channelId));
+    const channels2 = new Set(data2.videos.map(v => v.channelId));
+    
+    // Find persistent titles (appear in both)
+    const persistentTitles = data1.videos.filter(v => titles2.has(v.title));
+    
+    // Find new in date2 (not in date1)
+    const newTitles = data2.videos.filter(v => !titles1.has(v.title));
+    
+    // Find dropped from date1 (not in date2)
+    const droppedTitles = data1.videos.filter(v => !titles2.has(v.title));
+    
+    // Analyze patterns for each date
+    const analyzePatterns = (videos) => {
+      const total = videos.length || 1;
+      return {
+        emoji: Math.round((videos.filter(v => /[\u{1F300}-\u{1F9FF}]/u.test(v.title)).length / total) * 100),
+        numbers: Math.round((videos.filter(v => /\d/.test(v.title)).length / total) * 100),
+        questions: Math.round((videos.filter(v => v.title.includes('?')).length / total) * 100),
+        howTo: Math.round((videos.filter(v => /how to/i.test(v.title)).length / total) * 100),
+        brackets: Math.round((videos.filter(v => /[\[\(]/.test(v.title)).length / total) * 100),
+        caps: Math.round((videos.filter(v => /[A-Z]{3,}/.test(v.title)).length / total) * 100),
+        avgLength: Math.round(videos.reduce((sum, v) => sum + v.title.length, 0) / total)
+      };
+    };
+    
+    const patterns1 = analyzePatterns(data1.videos);
+    const patterns2 = analyzePatterns(data2.videos);
+    
+    // Calculate pattern changes
+    const patternChanges = {};
+    Object.keys(patterns1).forEach(key => {
+      const diff = patterns2[key] - patterns1[key];
+      patternChanges[key] = {
+        from: patterns1[key],
+        to: patterns2[key],
+        change: diff,
+        trend: diff > 5 ? 'rising' : diff < -5 ? 'falling' : 'stable'
+      };
+    });
+    
+    res.json({
+      date1,
+      date2,
+      region,
+      comparison: {
+        date1Videos: data1.videoCount,
+        date2Videos: data2.videoCount,
+        persistentCount: persistentTitles.length,
+        newCount: newTitles.length,
+        droppedCount: droppedTitles.length,
+        channelOverlap: [...channels1].filter(c => channels2.has(c)).length
+      },
+      persistentTitles: persistentTitles.slice(0, 10),
+      newTitles: newTitles.slice(0, 10),
+      droppedTitles: droppedTitles.slice(0, 10),
+      patterns: {
+        date1: patterns1,
+        date2: patterns2,
+        changes: patternChanges
+      }
+    });
+  } catch (error) {
+    console.error('Archive compare error:', error);
+    res.status(500).json({ error: 'Failed to compare archives' });
+  }
+});
+
+// Delete an archive
+app.delete('/api/archive/:date', (req, res) => {
+  try {
+    const { date } = req.params;
+    const region = req.query.region || 'US';
+    
+    const filename = getArchiveFilename(date, region);
+    
+    if (!fs.existsSync(filename)) {
+      return res.status(404).json({ error: 'Archive not found' });
+    }
+    
+    fs.unlinkSync(filename);
+    
+    res.json({
+      success: true,
+      message: 'Archive deleted',
+      date,
+      region
+    });
+  } catch (error) {
+    console.error('Archive delete error:', error);
+    res.status(500).json({ error: 'Failed to delete archive' });
+  }
+});
+
+// Auto-save today's trending (called by frontend on load)
+app.post('/api/archive/auto-save', express.json(), async (req, res) => {
+  try {
+    ensureArchiveDir();
+    
+    const { videos, region = 'US' } = req.body;
+    const today = new Date().toISOString().split('T')[0];
+    const filename = getArchiveFilename(today, region);
+    
+    // Only auto-save if we don't already have today's archive
+    if (fs.existsSync(filename)) {
+      return res.json({
+        success: true,
+        message: 'Archive already exists for today',
+        alreadySaved: true,
+        date: today
+      });
+    }
+    
+    if (!videos || videos.length === 0) {
+      return res.status(400).json({ error: 'No videos to archive' });
+    }
+    
+    const archiveData = {
+      date: today,
+      region,
+      savedAt: new Date().toISOString(),
+      videoCount: videos.length,
+      videos: videos.map(v => ({
+        id: v.id,
+        title: v.title,
+        channelTitle: v.channelTitle,
+        channelId: v.channelId,
+        publishedAt: v.publishedAt,
+        viewCount: v.viewCount,
+        likeCount: v.likeCount,
+        commentCount: v.commentCount,
+        thumbnail: v.thumbnail
+      }))
+    };
+    
+    fs.writeFileSync(filename, JSON.stringify(archiveData, null, 2));
+    
+    res.json({
+      success: true,
+      message: 'Today\'s trending archived',
+      date: today,
+      region,
+      videoCount: videos.length
+    });
+  } catch (error) {
+    console.error('Auto-save error:', error);
+    res.status(500).json({ error: 'Failed to auto-save archive' });
+  }
+});
+
 // Serve the dashboard
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
