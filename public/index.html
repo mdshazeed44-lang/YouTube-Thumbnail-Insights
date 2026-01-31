@@ -4652,6 +4652,52 @@
           </div>
         </div>
 
+        <!-- Tournament History -->
+        <div class="tournament-history-panel" id="tournament-history-panel">
+          <div class="tournament-history-header" id="tournament-history-header-toggle">
+            <div class="tournament-history-title-row">
+              <span class="tournament-history-icon">📜</span>
+              <span class="tournament-history-title">Tournament History</span>
+              <span class="tournament-history-count" id="tournament-history-count"></span>
+            </div>
+            <span class="tournament-history-toggle-arrow">▼</span>
+          </div>
+          
+          <div id="tournament-history-content" class="tournament-history-content hidden">
+            <!-- Stats panel -->
+            <div class="tournament-history-stats hidden" id="tournament-history-stats">
+              <div class="th-stat">
+                <span class="th-stat-value" id="th-stat-total">0</span>
+                <span class="th-stat-label">Total Tournaments</span>
+              </div>
+              <div class="th-stat">
+                <span class="th-stat-value" id="th-stat-avg-contestants">0</span>
+                <span class="th-stat-label">Avg Contestants</span>
+              </div>
+              <div class="th-stat th-stat-wide">
+                <span class="th-stat-label">Most Crowned</span>
+                <span class="th-stat-value th-stat-small" id="th-stat-top-champion">N/A</span>
+              </div>
+            </div>
+            
+            <!-- Empty state -->
+            <div class="tournament-history-empty" id="tournament-history-empty">
+              <span class="th-empty-icon">🏆</span>
+              <p>No tournament history yet</p>
+              <p class="th-empty-hint">Run a title tournament to start building your history!</p>
+              <button class="btn secondary th-start-btn" onclick="document.getElementById('tournament-btn')?.click()">Start Tournament</button>
+            </div>
+            
+            <!-- History list -->
+            <div class="tournament-history-list" id="tournament-history-list"></div>
+            
+            <!-- Export all -->
+            <div class="tournament-history-actions" id="tournament-history-actions">
+              <button class="btn secondary" onclick="window.app?.exportAllTournamentHistory()">📥 Export All History</button>
+            </div>
+          </div>
+        </div>
+
         <!-- Pre-Flight Checklist -->
         <div class="preflight-checklist" id="preflight-checklist">
           <div class="preflight-header" id="preflight-header-toggle">
