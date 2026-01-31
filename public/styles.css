@@ -27403,6 +27403,97 @@ select:focus {
 }
 
 /* ======================================
+   ENGAGEMENT RATE BADGES - Likes/views ratio
+   ====================================== */
+
+.engagement-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  margin-left: 0.5rem;
+  position: relative;
+}
+
+.engagement-badge.exceptional {
+  background: linear-gradient(135deg, #ec4899 0%, #f472b6 100%);
+  color: white;
+  animation: engagement-glow 1.5s ease-in-out infinite;
+}
+
+.engagement-badge.high {
+  background: linear-gradient(135deg, #f43f5e 0%, #fb7185 100%);
+  color: white;
+}
+
+.engagement-badge.good {
+  background: linear-gradient(135deg, #f97316 0%, #fb923c 100%);
+  color: white;
+}
+
+@keyframes engagement-glow {
+  0%, 100% { box-shadow: 0 0 5px rgba(236, 72, 153, 0.5); transform: scale(1); }
+  50% { box-shadow: 0 0 15px rgba(236, 72, 153, 0.8); transform: scale(1.02); }
+}
+
+/* Engagement tooltip on hover */
+.engagement-badge[data-tooltip]:hover::after {
+  content: attr(data-tooltip);
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
+  padding: 0.35rem 0.5rem;
+  border-radius: 4px;
+  font-size: 0.7rem;
+  font-weight: normal;
+  white-space: nowrap;
+  z-index: 100;
+  margin-bottom: 0.25rem;
+  color: var(--text-primary);
+  max-width: 280px;
+}
+
+/* Video card with engagement highlighting */
+.video-card.engagement-exceptional {
+  border-left: 3px solid #ec4899;
+  background: linear-gradient(90deg, rgba(236, 72, 153, 0.08) 0%, transparent 20%);
+}
+
+.video-card.engagement-high {
+  border-left: 3px solid #f43f5e;
+  background: linear-gradient(90deg, rgba(244, 63, 94, 0.06) 0%, transparent 20%);
+}
+
+.video-card.engagement-good {
+  border-left: 3px solid #f97316;
+  background: linear-gradient(90deg, rgba(249, 115, 22, 0.05) 0%, transparent 20%);
+}
+
+/* Engagement filter dropdown styling */
+.engagement-filter {
+  min-width: 140px;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .engagement-badge {
+    font-size: 0.6rem;
+    padding: 0.15rem 0.35rem;
+  }
+  
+  .engagement-filter {
+    min-width: 100px;
+    font-size: 0.75rem;
+  }
+}
+
+/* ======================================
    HEAT SCORE BADGES - Combined velocity + outlier + title quality
    ====================================== */
 

@@ -2782,6 +2782,11 @@ ${tips}
       { id: 'longevity-sticky', name: 'Show Sticky Titles (3-6 days)', desc: 'Filter to videos trending for 3-6 days - proven sustainable titles', icon: '🌟', category: 'Longevity Filter', action: () => { this.switchTab('trending'); this.setLongevityFilter('sticky'); } },
       { id: 'longevity-evergreen', name: 'Show Evergreen Titles (7+ days)', desc: 'Filter to videos trending for 7+ days - exceptional staying power', icon: '💎', category: 'Longevity Filter', action: () => { this.switchTab('trending'); this.setLongevityFilter('evergreen'); } },
       { id: 'longevity-clear', name: 'Clear Longevity Filter', desc: 'Show all videos (remove longevity filter)', icon: '✖️', category: 'Longevity Filter', action: () => { this.switchTab('trending'); this.setLongevityFilter(''); } },
+      // Engagement Filter commands
+      { id: 'engagement-good', name: 'Show Good Engagement (3%+)', desc: 'Filter to videos with 3%+ engagement rate (likes/views)', icon: '👍', category: 'Engagement Filter', action: () => { this.switchTab('trending'); this.setEngagementFilter('good'); } },
+      { id: 'engagement-high', name: 'Show High Engagement (5%+)', desc: 'Filter to videos with 5%+ engagement rate — title matched content well', icon: '❤️', category: 'Engagement Filter', action: () => { this.switchTab('trending'); this.setEngagementFilter('high'); } },
+      { id: 'engagement-exceptional', name: 'Show Exceptional Engagement (8%+)', desc: 'Filter to videos with 8%+ engagement rate — titles that delivered on their promise', icon: '💎', category: 'Engagement Filter', action: () => { this.switchTab('trending'); this.setEngagementFilter('exceptional'); } },
+      { id: 'engagement-clear', name: 'Clear Engagement Filter', desc: 'Show all videos (remove engagement filter)', icon: '✖️', category: 'Engagement Filter', action: () => { this.switchTab('trending'); this.setEngagementFilter(''); } },
       { id: 'sort-velocity', name: 'Sort by Velocity', desc: 'Sort trending videos by views per hour', icon: '🚀', category: 'Sorting', action: () => { this.switchTab('trending'); document.getElementById('sort-by').value = 'velocity'; this.sortAndRenderVideos(); this.toast('Sorted by velocity', 'info'); } },
       { id: 'sort-title-score', name: 'Sort by Title Score', desc: 'Sort trending videos by their title quality score', icon: '✨', category: 'Sorting', action: () => { this.switchTab('trending'); this.setSortByTitleScore(); } },
       { id: 'sort-heat-score', name: 'Sort by Heat Score', desc: 'Find best titles to study — combines velocity, outlier status, and title quality', icon: '🔥', category: 'Sorting', action: () => { this.switchTab('trending'); this.setSortByHeatScore(); } },
@@ -3160,6 +3165,19 @@ ${tips}
         const niches = this.videoNicheMap[v.id];
         return niches && niches.some(n => n.niche === nicheFilter);
       });
+    }
+    
+    // Apply engagement filter
+    const engagementFilter = document.getElementById('engagement-filter')?.value || '';
+    if (engagementFilter) {
+      const minEngagement = { 'good': 3, 'high': 5, 'exceptional': 8 };
+      const threshold = minEngagement[engagementFilter];
+      if (threshold) {
+        filtered = filtered.filter(v => {
+          const engagement = this.calculateEngagementRate(v);
+          return engagement !== null && engagement >= threshold;
+        });
+      }
     }
     
     // Apply diversity filter (one video per channel)
@@ -4076,7 +4094,8 @@ ${tips}
     
     // Update count display
     const countEl = document.getElementById('video-count');
-    if (countEl && (textQuery.trim() || patternFilter || ageFilter || outlierFilter || velocityFilter || trackedFilter || longevityFilter || this.diversityMode)) {
+    const engagementFilter = document.getElementById('engagement-filter')?.value || '';
+    if (countEl && (textQuery.trim() || patternFilter || ageFilter || outlierFilter || velocityFilter || trackedFilter || longevityFilter || engagementFilter || this.diversityMode)) {
       countEl.textContent = `${filtered.length} / ${this.videos.length}`;
     }
   }
@@ -4695,6 +4714,7 @@ ${tips}
     document.getElementById('velocity-filter').addEventListener('change', () => this.filterVideos());
     document.getElementById('longevity-filter')?.addEventListener('change', () => this.filterVideos());
     document.getElementById('tracked-filter').addEventListener('change', () => this.filterVideos());
+    document.getElementById('engagement-filter')?.addEventListener('change', () => this.filterVideos());
     
     // Channel Diversity Mode toggle
     document.getElementById('toggle-diversity')?.addEventListener('click', () => this.toggleDiversityMode());
@@ -5194,6 +5214,10 @@ ${tips}
       const velocityBadge = this.getVelocityBadge(video);
       const velocityClass = velocityBadge.class;
       
+      // Get engagement badge (likes/views ratio)
+      const engagementBadge = this.getEngagementBadge(video);
+      const engagementClass = engagementBadge.class;
+      
       // Get longevity badge (how long video has been trending)
       const longevityBadge = this.getLongevityBadge(video.id);
       const longevityClass = longevityBadge.class;
@@ -5221,7 +5245,7 @@ ${tips}
       const diversityClass = (this.diversityMode && video._isDiversityBest) ? 'diversity-best' : '';
       
       return `
-        <div class="video-card fade-in ${isBest ? 'best-title' : ''} ${outlierClass} ${velocityClass} ${scoreBadge.class} ${trackedClass} ${heatClass} ${longevityClass} ${diversityClass}" style="animation-delay: ${i * 0.05}s">
+        <div class="video-card fade-in ${isBest ? 'best-title' : ''} ${outlierClass} ${velocityClass} ${engagementClass} ${scoreBadge.class} ${trackedClass} ${heatClass} ${longevityClass} ${diversityClass}" style="animation-delay: ${i * 0.05}s">
           <img class="video-thumbnail" 
                src="${video.thumbnail}" 
                alt="${this.escapeHtml(video.title)}"
@@ -5239,6 +5263,7 @@ ${tips}
                 ${heatBadge.html}
                 ${scoreBadge.html}
                 ${velocityBadge.html}
+                ${engagementBadge.html}
                 ${outlierBadge.html}
                 ${outlierBadge.html ? `<button class="btn-decode-outlier" data-video-id="${video.id}" data-title="${this.escapeHtml(video.title)}" data-channel-id="${video.channelId}" data-views="${video.viewCount}" title="Why did this title outperform?">🔍</button>` : ''}
                 <button class="btn-copy" data-title="${this.escapeHtml(video.title)}" title="Copy title">📋</button>
@@ -28088,6 +28113,72 @@ Scored with YouTube Title Analyzer`;
         this.toast(`Showing ${labels[filterValue] || filterValue}`, 'info');
       } else {
         this.toast('Tracked filter cleared', 'info');
+      }
+    }
+  }
+
+  // ===== ENGAGEMENT RATE FILTERING =====
+  // Filter by likes/views ratio to find titles that delivered on their promise
+
+  // Calculate engagement rate (likes/views as percentage)
+  calculateEngagementRate(video) {
+    if (!video.viewCount || video.viewCount === 0) return null;
+    const likes = video.likeCount || 0;
+    return (likes / video.viewCount) * 100;
+  }
+
+  // Get engagement tier for a video
+  getEngagementTier(engagement) {
+    if (engagement === null) return null;
+    if (engagement >= 8) return 'exceptional';   // 8%+ = exceptional
+    if (engagement >= 5) return 'high';          // 5-8% = high
+    if (engagement >= 3) return 'good';          // 3-5% = good
+    return 'normal';                              // Below 3%
+  }
+
+  // Get engagement badge HTML for a video
+  getEngagementBadge(video) {
+    const engagement = this.calculateEngagementRate(video);
+    if (engagement === null) return { html: '', class: '' };
+    
+    const tier = this.getEngagementTier(engagement);
+    if (tier === 'normal') return { html: '', class: '' }; // Don't show badge for normal
+    
+    const tierEmoji = {
+      exceptional: '💎',
+      high: '❤️',
+      good: '👍'
+    };
+
+    const tierLabel = {
+      exceptional: 'Exceptional',
+      high: 'High',
+      good: 'Good'
+    };
+
+    const tooltip = `${engagement.toFixed(1)}% engagement (${this.formatNumber(video.likeCount)} likes / ${this.formatNumber(video.viewCount)} views) — ${tierLabel[tier]} title-content match`;
+
+    return {
+      html: `<span class="engagement-badge ${tier}" data-tooltip="${tooltip}" title="${tooltip}">${tierEmoji[tier]} ${engagement.toFixed(1)}%</span>`,
+      class: `engagement-${tier}`
+    };
+  }
+
+  // Set engagement filter programmatically (from Command Palette)
+  setEngagementFilter(engagementValue) {
+    const select = document.getElementById('engagement-filter');
+    if (select) {
+      select.value = engagementValue;
+      this.filterVideos();
+      if (engagementValue) {
+        const labels = { 
+          'good': 'Good (3%+) engagement',
+          'high': 'High (5%+) engagement',
+          'exceptional': 'Exceptional (8%+) engagement'
+        };
+        this.toast(`❤️ Showing videos with ${labels[engagementValue] || engagementValue}`, 'info');
+      } else {
+        this.toast('Engagement filter cleared', 'info');
       }
     }
   }

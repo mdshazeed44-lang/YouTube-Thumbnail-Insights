@@ -2222,3 +2222,39 @@ Different from Weekly Progress Report (user-focused): Market Digest is MARKET-fo
 - Actionable recommendations based on real market data
 
 Priority: MEDIUM — **DONE**
+
+---
+
+## ✅ Trending: Engagement Rate Filter ❤️ (COMPLETED 2026-01-31)
+**Feature:** Filter trending videos by engagement rate (likes/views ratio) to find titles that delivered on their promise
+
+High engagement rate indicates the title accurately represented the content — viewers weren't disappointed (they liked instead of bouncing). This helps identify titles where the PROMISE matched the DELIVERY.
+
+**Implementation:**
+- ✅ Engagement rate badges on video cards:
+  - 💎 Exceptional (8%+ engagement)
+  - ❤️ High (5-8% engagement)
+  - 👍 Good (3-5% engagement)
+  - (no badge for <3%)
+- ✅ New filter dropdown in Trending tab controls: "❤️ Engagement"
+  - Options: All, Good (3%+), High (5%+), Exceptional (8%+)
+- ✅ Visual highlighting for high-engagement video cards (pink/red left border, gradient background)
+- ✅ Hover tooltip showing exact engagement rate, likes/views breakdown, and tier description
+- ✅ Integrates with getFilteredVideos() and all other existing filters
+- ✅ setEngagementFilter() method for programmatic access
+- ✅ calculateEngagementRate(), getEngagementTier(), getEngagementBadge() helper methods
+- ✅ Command Palette integration (⌘K → "Show Good Engagement", "Show High Engagement", "Show Exceptional Engagement", "Clear Engagement Filter")
+- ✅ CSS styling with pink/red gradient theme for engagement badges
+- ✅ Animated glow effect for exceptional engagement badges
+- ✅ Filter count display updates when engagement filter is active
+- ✅ Mobile responsive design
+- ✅ Dark mode support
+
+**Why this matters:**
+- Views can be misleading (clickbait gets views but low engagement)
+- High engagement = title-content alignment, audience satisfaction
+- Helps identify titles that succeeded BEYOND just getting clicks
+- Different signal than views, velocity, or outlier status
+- Teaches creators to craft titles that promise what they deliver
+
+Priority: MEDIUM — **DONE**
