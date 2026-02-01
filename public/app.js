@@ -3701,6 +3701,7 @@ ${tips}
       { id: 'history-export', name: 'Export Score History', desc: 'Download score history as CSV', icon: '📊', category: 'Data', action: () => { this.switchTab('scorer'); this.exportScoreHistoryCSV(); } },
       { id: 'history-search', name: 'Search Score History', desc: 'Focus the history search box', icon: '🔍', category: 'Quick Tools', action: () => { this.switchTab('scorer'); document.getElementById('history-search')?.focus(); this.scrollToSection('history'); } },
       { id: 'tool-deja-vu', name: 'Check Déjà Vu', desc: 'Manually check if current title is similar to history', icon: '🔮', category: 'Quick Tools', action: () => { this.switchTab('scorer'); const input = document.getElementById('title-input'); if (input?.value) { this.dejaVuDismissed = null; this.performDejaVuCheck(input.value); this.toast('Déjà Vu check complete', 'info'); } else { this.toast('Enter a title first', 'error'); } } },
+      { id: 'tool-competitor-overlap', name: 'Check Competitor Overlap', desc: 'Check if tracked competitors have similar videos', icon: '🔍', category: 'Quick Tools', action: () => { this.switchTab('scorer'); const input = document.getElementById('title-input'); if (input?.value) { this.competitorOverlapDismissed = null; this.checkCompetitorOverlap(input.value); this.toast('Checking competitor overlap...', 'info'); } else { this.toast('Enter a title first', 'error'); } } },
       { id: 'tool-starter', name: 'Title Inspiration', desc: 'Show inspiration panel with trending patterns and your best titles', icon: '💡', category: 'Quick Tools', action: () => { this.switchTab('scorer'); this.showStarterPanel(); document.getElementById('title-input')?.focus(); } },
       { id: 'tool-totd', name: 'Title of the Day', desc: 'View today\'s featured title with educational breakdown', icon: '🌟', category: 'Quick Tools', action: () => { this.switchTab('trending'); localStorage.removeItem('yta_totd_dismissed'); this.updateTitleOfDay(); document.getElementById('title-of-day')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); } },
       { id: 'tool-anatomy', name: 'Title Anatomy', desc: 'See visual breakdown of title structure and components', icon: '🧬', category: 'Quick Tools', action: () => this.openTitleAnatomy() },
@@ -9253,6 +9254,9 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
       
       // Fetch and display What's Next guide
       this.fetchWhatsNext(title, data);
+      
+      // Check for Competitor Overlap (if tracked channels exist)
+      this.checkCompetitorOverlap(title);
 
     } catch (e) {
       console.error('Scoring failed:', e);
@@ -27267,6 +27271,10 @@ Scored with YouTube Title Analyzer`;
     this.dejaVuDismissed = null;
     this.dejaVuDebounceTimer = null;
     this.dejaVuMatch = null;
+    
+    // Competitor overlap state
+    this.competitorOverlapDismissed = null;
+    this.competitorOverlapData = null;
   }
   
   // =========================================
@@ -27603,6 +27611,234 @@ Scored with YouTube Title Analyzer`;
     const banner = document.getElementById('deja-vu-banner');
     if (banner) banner.classList.add('hidden');
     this.dejaVuMatch = null;
+  }
+  
+  // ============================================
+  // COMPETITOR OVERLAP DETECTOR 🔍
+  // ============================================
+  
+  async checkCompetitorOverlap(title) {
+    title = (title || '').trim();
+    
+    // Skip if title is too short
+    if (title.length < 10) {
+      this.hideCompetitorOverlapBanner();
+      return;
+    }
+    
+    // Check if dismissed for this title
+    const titleKey = title.toLowerCase();
+    if (this.competitorOverlapDismissed === titleKey) {
+      return;
+    }
+    
+    try {
+      const res = await fetch('/api/competitor-overlap', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title })
+      });
+      
+      const data = await res.json();
+      
+      if (data.hasOverlap && data.overlaps && data.overlaps.length > 0) {
+        this.showCompetitorOverlapBanner(data);
+      } else {
+        this.hideCompetitorOverlapBanner();
+      }
+    } catch (error) {
+      console.error('Competitor overlap check failed:', error);
+      this.hideCompetitorOverlapBanner();
+    }
+  }
+  
+  showCompetitorOverlapBanner(data) {
+    this.competitorOverlapData = data;
+    
+    const banner = document.getElementById('competitor-overlap-banner');
+    if (!banner) return;
+    
+    // Update count
+    const countEl = document.getElementById('overlap-count');
+    if (countEl) {
+      const count = data.overlaps.length;
+      countEl.textContent = `${count} overlap${count !== 1 ? 's' : ''} found`;
+    }
+    
+    // Render overlap items
+    const contentEl = document.getElementById('overlap-content');
+    if (contentEl) {
+      contentEl.innerHTML = data.overlaps.slice(0, 3).map(overlap => {
+        const daysAgo = Math.floor((Date.now() - new Date(overlap.publishedAt)) / (24 * 60 * 60 * 1000));
+        const viewsFormatted = this.formatNumber(overlap.viewCount);
+        const similarityPercent = Math.round(overlap.similarity * 100);
+        const initial = overlap.channelName?.charAt(0)?.toUpperCase() || '?';
+        
+        return `
+          <div class="overlap-item">
+            <div class="overlap-item-thumb">${initial}</div>
+            <div class="overlap-item-content">
+              <div class="overlap-item-channel">${this.escapeHtml(overlap.channelName)}</div>
+              <div class="overlap-item-title">${this.escapeHtml(overlap.videoTitle)}</div>
+              <div class="overlap-item-meta">
+                <span class="overlap-item-similarity">${similarityPercent}% similar</span>
+                <span>${daysAgo}d ago</span>
+                <span>${viewsFormatted} views</span>
+              </div>
+            </div>
+            <div class="overlap-item-actions">
+              <button class="btn-watch" onclick="window.open('https://youtube.com/watch?v=${overlap.videoId}', '_blank')" title="Watch on YouTube">▶️</button>
+              <button class="btn-use" onclick="window.app.useCompetitorTitle('${this.escapeHtml(overlap.videoTitle).replace(/'/g, "\\'")}', '${overlap.videoId}')" title="Use this title">✨</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+    
+    // Render insights
+    const insightsEl = document.getElementById('overlap-insights');
+    if (insightsEl && data.insights && data.insights.length > 0) {
+      insightsEl.innerHTML = data.insights.map(insight => {
+        const icon = insight.type === 'warning' ? '⚠️' : insight.type === 'tip' ? '💡' : 'ℹ️';
+        return `
+          <div class="overlap-insight ${insight.type}">
+            <span class="overlap-insight-icon">${icon}</span>
+            <span>${this.escapeHtml(insight.text)}</span>
+          </div>
+        `;
+      }).join('');
+    }
+    
+    // Show banner
+    banner.classList.remove('hidden', 'no-overlap');
+    
+    // Setup dismiss button
+    const dismissBtn = document.getElementById('overlap-dismiss');
+    if (dismissBtn) {
+      dismissBtn.onclick = () => {
+        this.hideCompetitorOverlapBanner();
+        this.competitorOverlapDismissed = document.getElementById('title-input')?.value?.toLowerCase()?.trim();
+        this.toast('Competitor overlap dismissed', 'info');
+      };
+    }
+    
+    // Setup expand button
+    const expandBtn = document.getElementById('overlap-expand');
+    if (expandBtn) {
+      expandBtn.onclick = () => {
+        this.showCompetitorOverlapModal(data);
+      };
+    }
+  }
+  
+  hideCompetitorOverlapBanner() {
+    const banner = document.getElementById('competitor-overlap-banner');
+    if (banner) banner.classList.add('hidden');
+    this.competitorOverlapData = null;
+  }
+  
+  useCompetitorTitle(title, videoId) {
+    const input = document.getElementById('title-input');
+    if (input) {
+      input.value = title;
+      input.dispatchEvent(new Event('input'));
+      this.updateHealthIndicator(title);
+      this.toast('Competitor title loaded — score it to analyze!', 'success');
+      this.hideCompetitorOverlapBanner();
+      
+      // Auto-score it
+      setTimeout(() => this.scoreTitle(), 100);
+    }
+  }
+  
+  showCompetitorOverlapModal(data) {
+    // Create modal for detailed view
+    const modal = document.createElement('div');
+    modal.className = 'modal-backdrop';
+    modal.id = 'competitor-overlap-modal';
+    modal.innerHTML = `
+      <div class="modal competitor-overlap-modal">
+        <div class="modal-header">
+          <h2>🔍 Competitor Overlap Analysis</h2>
+          <button class="modal-close" onclick="document.getElementById('competitor-overlap-modal')?.remove()">×</button>
+        </div>
+        <div class="modal-body">
+          <div class="overlap-modal-summary">
+            <div class="overlap-modal-stat">
+              <span class="stat-value">${data.overlaps?.length || 0}</span>
+              <span class="stat-label">Overlapping Videos</span>
+            </div>
+            <div class="overlap-modal-stat">
+              <span class="stat-value">${data.checkedChannels || 0}</span>
+              <span class="stat-label">Channels Checked</span>
+            </div>
+            <div class="overlap-modal-stat">
+              <span class="stat-value">${data.totalVideosScanned || 0}</span>
+              <span class="stat-label">Videos Scanned</span>
+            </div>
+            <div class="overlap-modal-stat">
+              <span class="stat-value">${data.timeRange || '30 days'}</span>
+              <span class="stat-label">Time Range</span>
+            </div>
+          </div>
+          
+          <h3 style="margin: 1rem 0 0.5rem; font-size: 1rem; color: #f59e0b;">📹 Overlapping Videos</h3>
+          <div class="overlap-modal-list">
+            ${data.overlaps?.map(overlap => {
+              const daysAgo = Math.floor((Date.now() - new Date(overlap.publishedAt)) / (24 * 60 * 60 * 1000));
+              const similarityPercent = Math.round(overlap.similarity * 100);
+              return `
+                <div class="overlap-modal-item">
+                  <div class="overlap-modal-item-header">
+                    <span class="overlap-modal-channel">${this.escapeHtml(overlap.channelName)}</span>
+                    <span class="overlap-modal-similarity">${similarityPercent}% match</span>
+                  </div>
+                  <div class="overlap-modal-title">${this.escapeHtml(overlap.videoTitle)}</div>
+                  <div class="overlap-modal-meta">
+                    <span>📅 ${daysAgo} days ago</span>
+                    <span>👁️ ${this.formatNumber(overlap.viewCount)} views</span>
+                    ${overlap.matchingKeywords?.length > 0 ? `<span>🔑 ${overlap.matchingKeywords.slice(0, 5).join(', ')}</span>` : ''}
+                  </div>
+                  <div class="overlap-modal-actions">
+                    <button class="btn-small" onclick="window.open('https://youtube.com/watch?v=${overlap.videoId}', '_blank')">▶️ Watch</button>
+                    <button class="btn-small" onclick="window.app.useCompetitorTitle('${this.escapeHtml(overlap.videoTitle).replace(/'/g, "\\'")}', '${overlap.videoId}'); document.getElementById('competitor-overlap-modal')?.remove();">✨ Use Title</button>
+                    <button class="btn-small" onclick="window.app.addToSwipeFile('${this.escapeHtml(overlap.videoTitle).replace(/'/g, "\\'")}', 'Competitor Overlap')">💾 Save</button>
+                  </div>
+                </div>
+              `;
+            }).join('') || '<p style="color: var(--text-secondary); text-align: center; padding: 1rem;">No overlaps found</p>'}
+          </div>
+          
+          ${data.insights?.length > 0 ? `
+            <h3 style="margin: 1rem 0 0.5rem; font-size: 1rem; color: #3b82f6;">💡 Insights</h3>
+            <div class="overlap-modal-insights">
+              ${data.insights.map(insight => `
+                <div class="overlap-modal-insight ${insight.type}">
+                  ${insight.type === 'warning' ? '⚠️' : insight.type === 'tip' ? '💡' : 'ℹ️'}
+                  ${this.escapeHtml(insight.text)}
+                </div>
+              `).join('')}
+            </div>
+          ` : ''}
+        </div>
+      </div>
+    `;
+    
+    document.body.appendChild(modal);
+    
+    // Close on backdrop click
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) modal.remove();
+    });
+    
+    // Close on Escape
+    const handleEscape = (e) => {
+      if (e.key === 'Escape') {
+        modal.remove();
+        document.removeEventListener('keydown', handleEscape);
+      }
+    };
+    document.addEventListener('keydown', handleEscape);
   }
   
   // ============================================

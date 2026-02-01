@@ -4353,3 +4353,61 @@ Priority: MEDIUM — **DONE**
 - Helps creators craft emotionally resonant titles
 
 Priority: MEDIUM — **DONE**
+
+---
+
+## ✅ Scorer: Competitor Overlap Detector 🔍 (COMPLETED 2026-02-01)
+**Feature:** Automatically detect when your title topic overlaps with recent videos from tracked competitors
+
+**Problem:** Users create titles without knowing if their competitors have already covered the same topic recently. This leads to:
+- Duplicating content that competitors already published
+- Missing opportunities to differentiate or improve on competitor approaches
+- Not knowing how competitors titled similar topics (potential inspiration)
+
+**What makes this different:**
+- Market Scout: Searches ALL of YouTube for similar titles (broad competition)
+- Déjà Vu Detector: Checks YOUR own scoring history (self-duplication)
+- This: Checks your TRACKED COMPETITORS specifically (direct competitive intelligence)
+
+**Implementation:**
+- ✅ Backend API: POST `/api/competitor-overlap` — checks tracked channels for similar content
+- ✅ Triggers automatically when a title is scored
+- ✅ Keyword extraction from user's title (removes stop words with comprehensive 60+ word list)
+- ✅ Searches recent videos (last 30 days) from tracked channels for keyword matches
+- ✅ Similarity scoring using Jaccard index + bigram phrase matching
+- ✅ Threshold: 40%+ similarity = overlap warning
+- ✅ UI: Alert banner in Scorer tab (appears after scoring if overlap found)
+- ✅ Shows for each overlapping video:
+  - ✅ Competitor channel name with initial avatar
+  - ✅ Competitor's title
+  - ✅ Publish date (relative: "5d ago")
+  - ✅ View count (formatted)
+  - ✅ Similarity percentage
+  - ✅ Quick actions: Watch on YouTube (▶️), Use their title in Scorer (✨)
+- ✅ Insights section with auto-generated contextual tips:
+  - ✅ Warning about recent competitor videos
+  - ✅ Info about multiple competitors covering topic
+  - ✅ Tips for differentiation based on overlapping keywords
+- ✅ Dismissible per title (remembers dismissed state)
+- ✅ Message when no tracked channels configured
+- ✅ Works with existing tracked channels data
+- ✅ Caches competitor videos for 30 minutes to reduce API calls
+- ✅ "View Details" button opens modal with full analysis:
+  - ✅ Summary stats: overlaps found, channels checked, videos scanned, time range
+  - ✅ Full list of overlapping videos with all metadata
+  - ✅ Matching keywords display
+  - ✅ Actions per video: Watch, Use Title, Save to Swipe File
+- ✅ Demo mode returns sample data when no API key configured
+- ✅ Command Palette integration (⌘K → "Check Competitor Overlap")
+- ✅ Amber/orange gradient theme styling
+- ✅ Mobile responsive design
+- ✅ Dark mode support with light mode adjustments
+
+**Why this matters:**
+- Competitive intelligence: Know if you're entering contested territory
+- Strategic differentiation: See how to make your title stand out
+- Inspiration source: Learn from competitor approaches to similar topics
+- Time savings: Avoid creating content that's already well-covered
+- Unique value: Direct competitor awareness not available elsewhere in the app
+
+Priority: MEDIUM — **DONE**

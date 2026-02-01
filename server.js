@@ -10757,6 +10757,264 @@ app.get('/api/channels/title-changes', (req, res) => {
 });
 
 // ============================================
+// COMPETITOR OVERLAP DETECTOR
+// ============================================
+
+// Cache for competitor videos (30 min TTL)
+const competitorVideosCache = {
+  data: null,
+  timestamp: 0,
+  ttl: 30 * 60 * 1000 // 30 minutes
+};
+
+// Check if title overlaps with tracked competitors' recent videos
+app.post('/api/competitor-overlap', express.json(), async (req, res) => {
+  try {
+    const { title } = req.body;
+    
+    if (!title || title.trim().length < 5) {
+      return res.json({ overlaps: [], hasOverlap: false });
+    }
+    
+    // Check if we have tracked channels
+    if (trackedChannels.length === 0) {
+      return res.json({ 
+        overlaps: [], 
+        hasOverlap: false, 
+        message: 'No tracked channels. Track competitors in the Tracker tab to enable overlap detection.'
+      });
+    }
+    
+    // Demo mode if no API key
+    if (!YOUTUBE_API_KEY) {
+      // Return demo overlap data
+      return res.json({
+        overlaps: [
+          {
+            channelName: 'Demo Creator',
+            channelId: 'demo-channel',
+            videoId: 'demo-video',
+            videoTitle: 'How to Build Amazing Products in 2026',
+            publishedAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000).toISOString(),
+            viewCount: 125000,
+            similarity: 0.65,
+            matchingKeywords: ['build', 'amazing', 'products']
+          }
+        ],
+        hasOverlap: true,
+        checkedChannels: 1,
+        timeRange: '30 days',
+        insights: [
+          { type: 'warning', text: 'A competitor covered a similar topic 5 days ago' },
+          { type: 'tip', text: 'Consider a different angle or more specific focus to differentiate' }
+        ],
+        demo: true
+      });
+    }
+    
+    // Extract keywords from user's title
+    const stopWords = new Set([
+      'a', 'an', 'the', 'and', 'or', 'but', 'in', 'on', 'at', 'to', 'for', 'of', 'with', 
+      'by', 'from', 'is', 'are', 'was', 'were', 'be', 'been', 'being', 'have', 'has', 'had',
+      'do', 'does', 'did', 'will', 'would', 'could', 'should', 'may', 'might', 'must',
+      'i', 'you', 'he', 'she', 'it', 'we', 'they', 'my', 'your', 'his', 'her', 'its', 'our',
+      'this', 'that', 'these', 'those', 'what', 'which', 'who', 'how', 'why', 'when', 'where',
+      'all', 'each', 'every', 'both', 'few', 'more', 'most', 'other', 'some', 'such', 'no',
+      'not', 'only', 'same', 'so', 'than', 'too', 'very', 'just', 'can', 'now', 'new', 'one',
+      'two', 'get', 'got', 'make', 'made', 'let', 'way', 'best', 'top', 'here', 'there'
+    ]);
+    
+    const userWords = title.toLowerCase()
+      .replace(/[^\w\s]/g, ' ')
+      .split(/\s+/)
+      .filter(w => w.length >= 3 && !stopWords.has(w));
+    const userKeywords = new Set(userWords);
+    
+    if (userKeywords.size < 2) {
+      return res.json({ 
+        overlaps: [], 
+        hasOverlap: false,
+        message: 'Title too short or generic to check for overlaps'
+      });
+    }
+    
+    // Get or fetch competitor videos
+    let competitorVideos = [];
+    const now = Date.now();
+    
+    if (competitorVideosCache.data && (now - competitorVideosCache.timestamp) < competitorVideosCache.ttl) {
+      competitorVideos = competitorVideosCache.data;
+    } else {
+      // Fetch recent videos from tracked channels (last 30 days)
+      const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+      
+      // Limit to first 10 channels to conserve quota
+      const channelsToCheck = trackedChannels.slice(0, 10);
+      
+      for (const channel of channelsToCheck) {
+        try {
+          // Get channel's uploads playlist
+          const channelUrl = `${YOUTUBE_API_BASE}/channels?part=contentDetails&id=${channel.id}&key=${YOUTUBE_API_KEY}`;
+          trackQuota('channels.list');
+          const channelRes = await fetch(channelUrl);
+          const channelData = await channelRes.json();
+          
+          if (!channelData.items || channelData.items.length === 0) continue;
+          
+          const uploadsPlaylistId = channelData.items[0].contentDetails.relatedPlaylists.uploads;
+          
+          // Get recent videos (20 per channel)
+          const videosUrl = `${YOUTUBE_API_BASE}/playlistItems?part=snippet&playlistId=${uploadsPlaylistId}&maxResults=20&key=${YOUTUBE_API_KEY}`;
+          trackQuota('playlistItems.list');
+          const videosRes = await fetch(videosUrl);
+          const videosData = await videosRes.json();
+          
+          if (videosData.error || !videosData.items) continue;
+          
+          // Get video statistics
+          const videoIds = videosData.items.map(v => v.snippet.resourceId.videoId).join(',');
+          if (!videoIds) continue;
+          
+          const statsUrl = `${YOUTUBE_API_BASE}/videos?part=statistics&id=${videoIds}&key=${YOUTUBE_API_KEY}`;
+          trackQuota('videos.list');
+          const statsRes = await fetch(statsUrl);
+          const statsData = await statsRes.json();
+          
+          const statsMap = {};
+          (statsData.items || []).forEach(v => {
+            statsMap[v.id] = v.statistics;
+          });
+          
+          // Filter to videos from last 30 days
+          for (const item of videosData.items) {
+            const publishedAt = new Date(item.snippet.publishedAt);
+            if (publishedAt >= thirtyDaysAgo) {
+              const videoId = item.snippet.resourceId.videoId;
+              const stats = statsMap[videoId] || {};
+              competitorVideos.push({
+                videoId,
+                videoTitle: item.snippet.title,
+                publishedAt: item.snippet.publishedAt,
+                viewCount: parseInt(stats.viewCount) || 0,
+                channelId: channel.id,
+                channelName: channel.title,
+                channelThumbnail: channel.thumbnail
+              });
+            }
+          }
+        } catch (e) {
+          console.error(`Error checking channel ${channel.id}:`, e.message);
+        }
+      }
+      
+      // Update cache
+      competitorVideosCache.data = competitorVideos;
+      competitorVideosCache.timestamp = now;
+    }
+    
+    // Find overlapping videos using keyword matching
+    const overlaps = [];
+    
+    for (const video of competitorVideos) {
+      const videoWords = video.videoTitle.toLowerCase()
+        .replace(/[^\w\s]/g, ' ')
+        .split(/\s+/)
+        .filter(w => w.length >= 3 && !stopWords.has(w));
+      const videoKeywords = new Set(videoWords);
+      
+      // Calculate Jaccard similarity
+      const intersection = [...userKeywords].filter(k => videoKeywords.has(k));
+      const union = new Set([...userKeywords, ...videoKeywords]);
+      const jaccard = intersection.length / union.size;
+      
+      // Also check for phrase matches (bigrams)
+      const userBigrams = [];
+      for (let i = 0; i < userWords.length - 1; i++) {
+        userBigrams.push(`${userWords[i]} ${userWords[i+1]}`);
+      }
+      const videoBigrams = [];
+      for (let i = 0; i < videoWords.length - 1; i++) {
+        videoBigrams.push(`${videoWords[i]} ${videoWords[i+1]}`);
+      }
+      const bigramMatches = userBigrams.filter(b => videoBigrams.includes(b));
+      
+      // Boost similarity for bigram matches
+      const similarity = jaccard + (bigramMatches.length * 0.1);
+      
+      // Threshold: 40% similarity = overlap
+      if (similarity >= 0.4 && intersection.length >= 2) {
+        overlaps.push({
+          channelName: video.channelName,
+          channelId: video.channelId,
+          channelThumbnail: video.channelThumbnail,
+          videoId: video.videoId,
+          videoTitle: video.videoTitle,
+          publishedAt: video.publishedAt,
+          viewCount: video.viewCount,
+          similarity: Math.round(similarity * 100) / 100,
+          matchingKeywords: intersection,
+          bigramMatches
+        });
+      }
+    }
+    
+    // Sort by similarity (highest first)
+    overlaps.sort((a, b) => b.similarity - a.similarity);
+    
+    // Generate insights
+    const insights = [];
+    if (overlaps.length > 0) {
+      const mostRecent = overlaps.reduce((a, b) => 
+        new Date(a.publishedAt) > new Date(b.publishedAt) ? a : b
+      );
+      const daysSinceRecent = Math.floor((Date.now() - new Date(mostRecent.publishedAt)) / (24 * 60 * 60 * 1000));
+      
+      insights.push({
+        type: 'warning',
+        text: `${mostRecent.channelName} published a similar video ${daysSinceRecent} day${daysSinceRecent !== 1 ? 's' : ''} ago`
+      });
+      
+      if (overlaps.length > 1) {
+        insights.push({
+          type: 'info',
+          text: `${overlaps.length} competitors have covered similar topics recently`
+        });
+      }
+      
+      const highestViews = Math.max(...overlaps.map(o => o.viewCount));
+      if (highestViews > 100000) {
+        insights.push({
+          type: 'info',
+          text: `A similar competitor video has ${(highestViews / 1000).toFixed(0)}K+ views - proven topic interest`
+        });
+      }
+      
+      // Differentiation suggestions
+      const allMatchingKeywords = [...new Set(overlaps.flatMap(o => o.matchingKeywords))];
+      if (allMatchingKeywords.length >= 3) {
+        insights.push({
+          type: 'tip',
+          text: `Consider a unique angle: these keywords overlap most: ${allMatchingKeywords.slice(0, 4).join(', ')}`
+        });
+      }
+    }
+    
+    res.json({
+      overlaps: overlaps.slice(0, 5), // Return top 5 overlaps
+      hasOverlap: overlaps.length > 0,
+      checkedChannels: Math.min(trackedChannels.length, 10),
+      totalVideosScanned: competitorVideos.length,
+      timeRange: '30 days',
+      insights
+    });
+    
+  } catch (error) {
+    console.error('Competitor overlap error:', error);
+    res.status(500).json({ error: 'Failed to check competitor overlap' });
+  }
+});
+
+// ============================================
 // A/B TEST TRACKING ENHANCEMENTS
 // ============================================
 
