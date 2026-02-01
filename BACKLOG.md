@@ -3236,3 +3236,39 @@ Priority: HIGH — **DONE**
 - Provides actionable replacements with one-click application
 
 Priority: MEDIUM — **DONE**
+
+---
+
+## ✅ Scorer: What's Next Guide 💡 (COMPLETED 2026-02-01)
+**Feature:** Personalized recommendations for which features to explore after scoring a title
+
+**Problem:** The app has 50+ powerful features across multiple tabs, but users may not know which ones are most relevant for their current situation. After scoring a title, users need guidance on what to do next based on their specific score, title characteristics, and context.
+
+**Implementation:**
+- ✅ New collapsible "💡 What's Next?" panel that appears after scoring
+- ✅ Backend API: POST `/api/whats-next` — contextual recommendations based on title and user state
+- ✅ Contextual recommendations based on:
+  - Score level (< 60: Auto-Improve + Roadmap, 60-75: Roadmap + Title Lab, 75-85: Format Converter, 85+: Tournament + Pre-Flight)
+  - Missing elements (no emoji → Smart Emoji Picker, no numbers → Word Swap, short → Title Lab, long → Context Optimizer)
+  - Title type (question → Test Audience, how-to → Niche Template Packs)
+  - User history (many scored → Déjà Vu + Pattern Coach, published titles exist → Success Patterns)
+  - Trending context (trending loaded → Trending Rank Preview)
+  - Swipe file status (small collection → Save to Swipe File)
+- ✅ Each recommendation shows: feature icon, name, brief reason why it's relevant, one-click action to open that feature
+- ✅ Max 4 recommendations shown (prioritized by relevance score)
+- ✅ Dismissible per session (sessionStorage tracking, dismissed state persists until browser close)
+- ✅ Learns from clicks to improve future recommendations (localStorage tracking of clicked actions)
+- ✅ Summary insight at top adapts to score level (motivational message)
+- ✅ 15+ different feature recommendations possible based on context
+- ✅ One-click actions open/scroll to relevant features
+- ✅ Command Palette integration (⌘K → "What's Next Guide")
+- ✅ Mobile responsive design
+- ✅ Dark mode support
+
+**Why this matters:**
+- Reduces decision paralysis from too many options
+- Helps users discover relevant features at the right moment
+- Creates guided analysis flow for both beginners and power users
+- Increases feature adoption by surfacing the right tool at the right time
+
+Priority: MEDIUM — **DONE**

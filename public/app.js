@@ -5147,6 +5147,9 @@ ${tips}
     // Setup controlled title lab
     this.initTitleLab();
     
+    // Setup What's Next guide
+    this.initWhatsNext();
+    
     // Setup thumbnail preview
     this.initThumbnailPreview();
     
@@ -8860,6 +8863,9 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
       
       // Fetch and display Controlled Title Lab experiments
       this.fetchTitleLab(title);
+      
+      // Fetch and display What's Next guide
+      this.fetchWhatsNext(title, data);
 
     } catch (e) {
       console.error('Scoring failed:', e);
@@ -12335,6 +12341,210 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
               }, 300);
             } else {
               this.toast('Enter a title first to generate experiments', 'info');
+            }
+          }
+        }
+      });
+    }
+  }
+
+  // What's Next Guide - personalized feature recommendations
+  async fetchWhatsNext(title, scoreData) {
+    const section = document.getElementById('whats-next-section');
+    if (!section || !title || !scoreData) return;
+    
+    // Respect session dismissal
+    if (sessionStorage.getItem('yta_whats_next_dismissed') === 'true') {
+      section.classList.add('hidden');
+      return;
+    }
+    
+    const loading = document.getElementById('whats-next-loading');
+    const content = document.getElementById('whats-next-content');
+    
+    try {
+      section.classList.remove('hidden');
+      loading?.classList.remove('hidden');
+      content?.classList.add('hidden');
+      
+      // Gather context data
+      const scoreHistory = JSON.parse(localStorage.getItem('yta_score_history') || '[]');
+      const publishedTitles = JSON.parse(localStorage.getItem('yta_published_titles') || '[]');
+      const swipeFile = JSON.parse(localStorage.getItem('yta_swipe_file') || '[]');
+      
+      const res = await fetch('/api/whats-next', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title,
+          score: scoreData.total || scoreData.score || 0,
+          breakdown: scoreData.breakdown || {},
+          hasEmoji: /[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]/u.test(title),
+          hasNumber: /\d/.test(title),
+          isQuestion: /\?|^(how|why|what|when|who|which|can|do|does|is|are|will|should)/i.test(title),
+          isHowTo: /^how (to|i|we)/i.test(title),
+          hasBrackets: /[\[\(]/.test(title),
+          hasYear: /202[4-9]|203\d/.test(title),
+          titleLength: title.length,
+          scoreHistoryCount: scoreHistory.length,
+          publishedCount: publishedTitles.length,
+          trendingLoaded: !!this.trendingVideos?.length,
+          swipeFileCount: swipeFile.length
+        })
+      });
+      
+      const data = await res.json();
+      
+      if (data.error) {
+        section.classList.add('hidden');
+        return;
+      }
+      
+      this.renderWhatsNext(data);
+      
+      loading?.classList.add('hidden');
+      content?.classList.remove('hidden');
+      
+    } catch (e) {
+      console.error('What\'s Next fetch failed:', e);
+      section.classList.add('hidden');
+    }
+  }
+  
+  renderWhatsNext(data) {
+    if (!data) return;
+    
+    // Update insight
+    const insightEl = document.getElementById('whats-next-insight');
+    if (insightEl) {
+      insightEl.textContent = data.insight;
+    }
+    
+    // Render recommendations
+    const listEl = document.getElementById('whats-next-list');
+    if (listEl && data.recommendations) {
+      listEl.innerHTML = data.recommendations.map((rec, idx) => `
+        <div class="whats-next-item" onclick="app.executeWhatsNextAction('${rec.action}')" data-action="${rec.action}">
+          <div class="whats-next-icon">${rec.icon}</div>
+          <div class="whats-next-details">
+            <div class="whats-next-feature">${rec.feature}</div>
+            <div class="whats-next-reason">${rec.reason}</div>
+          </div>
+          <div class="whats-next-arrow">→</div>
+        </div>
+      `).join('');
+    }
+  }
+  
+  executeWhatsNextAction(action) {
+    // Track usage for potential future improvements
+    const usage = JSON.parse(localStorage.getItem('yta_whats_next_usage') || '{}');
+    usage[action] = (usage[action] || 0) + 1;
+    localStorage.setItem('yta_whats_next_usage', JSON.stringify(usage));
+    
+    // Execute the action
+    switch (action) {
+      case 'auto-improve':
+        this.autoImproveTitle?.();
+        break;
+      case 'roadmap':
+        document.getElementById('roadmap-section')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        this.toggleSection('roadmap-section');
+        break;
+      case 'title-lab':
+        document.getElementById('title-lab-section')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        break;
+      case 'emoji-picker':
+        document.getElementById('emoji-suggestions-section')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        this.toggleSection('emoji-suggestions-section');
+        break;
+      case 'word-swap':
+        // Highlight word swap functionality
+        this.toast('Click any word in your title to see swap options', 'info');
+        document.getElementById('title-input')?.focus();
+        break;
+      case 'context-optimizer':
+        document.getElementById('context-optimizer-section')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        this.toggleSection('context-optimizer-section');
+        break;
+      case 'test-audience':
+        document.getElementById('test-audience-section')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        this.toggleSection('test-audience-section');
+        break;
+      case 'niche-templates':
+        document.getElementById('niche-templates-section')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        this.toggleSection('niche-templates-section');
+        break;
+      case 'deja-vu':
+        this.toast('Déjà Vu activates automatically as you type', 'info');
+        break;
+      case 'pattern-coach':
+        document.getElementById('pattern-coach-section')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        this.toggleSection('pattern-coach-section');
+        break;
+      case 'success-patterns':
+        document.getElementById('success-patterns-section')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        this.toggleSection('success-patterns-section');
+        break;
+      case 'trending-rank':
+        document.getElementById('trending-rank-preview')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        break;
+      case 'swipe-file':
+        this.addToSwipeFile(document.getElementById('title-input')?.value || '', 'Scorer');
+        break;
+      case 'format-convert':
+        this.showFormatConverter?.();
+        break;
+      case 'dna-extract':
+        const title = document.getElementById('title-input')?.value?.trim();
+        if (title) this.extractTitleDNA?.(title);
+        break;
+      case 'tournament':
+        this.showTournamentModal?.();
+        break;
+      case 'preflight':
+        document.getElementById('preflight-section')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        this.toggleSection('preflight-section');
+        break;
+      default:
+        console.log('Unknown action:', action);
+    }
+  }
+  
+  initWhatsNext() {
+    // Setup dismiss button handler
+    const dismissBtn = document.getElementById('whats-next-dismiss');
+    if (dismissBtn) {
+      dismissBtn.addEventListener('click', () => {
+        const section = document.getElementById('whats-next-section');
+        if (section) {
+          section.classList.add('hidden');
+          // Track dismissal for this session
+          sessionStorage.setItem('yta_whats_next_dismissed', 'true');
+          this.toast('Dismissed for this session. Will reappear next time you score.', 'info');
+        }
+      });
+    }
+    
+    // Add to command palette
+    if (this.commands) {
+      this.commands.push({
+        id: 'whats-next',
+        name: 'What\'s Next Guide',
+        desc: 'Get personalized recommendations for which features to explore',
+        icon: '💡',
+        category: 'Quick Tools',
+        action: () => {
+          this.switchTab('scorer');
+          const section = document.getElementById('whats-next-section');
+          if (section) {
+            // Clear dismissal and show the section
+            sessionStorage.removeItem('yta_whats_next_dismissed');
+            if (!section.classList.contains('hidden')) {
+              section.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            } else {
+              // Need to score a title first
+              this.toast('Score a title first to get personalized recommendations', 'info');
             }
           }
         }

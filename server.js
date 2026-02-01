@@ -28853,6 +28853,236 @@ app.post('/api/translation-check', express.json(), (req, res) => {
   });
 });
 
+// What's Next Guide - personalized feature recommendations after scoring
+app.post('/api/whats-next', express.json(), (req, res) => {
+  const { title = '', score = 0, breakdown = {}, hasEmoji = false, hasNumber = false, isQuestion = false, isHowTo = false, 
+          hasBrackets = false, hasYear = false, titleLength = 0, scoreHistoryCount = 0, publishedCount = 0,
+          trendingLoaded = false, swipeFileCount = 0 } = req.body;
+  
+  const recommendations = [];
+  
+  // Score-based recommendations
+  if (score < 60) {
+    recommendations.push({
+      id: 'auto-improve',
+      icon: '⚡',
+      feature: 'Auto-Improve',
+      reason: 'Automatically apply top improvements to boost your score',
+      priority: 10,
+      action: 'auto-improve'
+    });
+    recommendations.push({
+      id: 'roadmap',
+      icon: '🗺️',
+      feature: 'Score Improvement Roadmap',
+      reason: 'Get a step-by-step plan to reach a higher score',
+      priority: 9,
+      action: 'roadmap'
+    });
+  } else if (score < 75) {
+    recommendations.push({
+      id: 'roadmap',
+      icon: '🗺️',
+      feature: 'Score Improvement Roadmap',
+      reason: 'See exactly which changes would boost your score',
+      priority: 8,
+      action: 'roadmap'
+    });
+    recommendations.push({
+      id: 'title-lab',
+      icon: '🧪',
+      feature: 'Controlled Title Lab',
+      reason: 'Test single-variable changes to find what works',
+      priority: 7,
+      action: 'title-lab'
+    });
+  } else if (score >= 85) {
+    recommendations.push({
+      id: 'tournament',
+      icon: '🏆',
+      feature: 'Title Tournament',
+      reason: 'Compare this with other options to find the best',
+      priority: 6,
+      action: 'tournament'
+    });
+    recommendations.push({
+      id: 'preflight',
+      icon: '✈️',
+      feature: 'Pre-Flight Checklist',
+      reason: 'Final validation before publishing your winner',
+      priority: 9,
+      action: 'preflight'
+    });
+  }
+  
+  // Missing element recommendations
+  if (!hasEmoji && score < 85) {
+    recommendations.push({
+      id: 'emoji-picker',
+      icon: '😀',
+      feature: 'Smart Emoji Picker',
+      reason: 'Adding an emoji could boost visibility (+3 pts)',
+      priority: 5,
+      action: 'emoji-picker'
+    });
+  }
+  
+  if (!hasNumber && score < 85) {
+    recommendations.push({
+      id: 'word-swap',
+      icon: '🔄',
+      feature: 'Word Swap Tool',
+      reason: 'Adding a specific number adds credibility (+5 pts)',
+      priority: 5,
+      action: 'word-swap'
+    });
+  }
+  
+  if (titleLength < 40) {
+    recommendations.push({
+      id: 'title-lab',
+      icon: '🧪',
+      feature: 'Controlled Title Lab',
+      reason: 'Your title is short — experiment with length variations',
+      priority: 6,
+      action: 'title-lab'
+    });
+  }
+  
+  if (titleLength > 65) {
+    recommendations.push({
+      id: 'context-optimizer',
+      icon: '🎯',
+      feature: 'Context Optimizer',
+      reason: 'Check where your long title might get truncated',
+      priority: 7,
+      action: 'context-optimizer'
+    });
+  }
+  
+  // Title type specific recommendations
+  if (isQuestion) {
+    recommendations.push({
+      id: 'test-audience',
+      icon: '👥',
+      feature: 'Test Audience',
+      reason: 'See how different viewer types react to your question',
+      priority: 4,
+      action: 'test-audience'
+    });
+  }
+  
+  if (isHowTo) {
+    recommendations.push({
+      id: 'niche-templates',
+      icon: '🎯',
+      feature: 'Niche Template Packs',
+      reason: 'Explore proven How-To variations for your niche',
+      priority: 4,
+      action: 'niche-templates'
+    });
+  }
+  
+  // User history based recommendations
+  if (scoreHistoryCount > 10) {
+    recommendations.push({
+      id: 'deja-vu',
+      icon: '🔮',
+      feature: 'Déjà Vu Detector',
+      reason: 'Check if you\'ve scored similar titles before',
+      priority: 3,
+      action: 'deja-vu'
+    });
+    recommendations.push({
+      id: 'pattern-coach',
+      icon: '🎓',
+      feature: 'Personal Pattern Coach',
+      reason: 'See how your patterns compare to trending',
+      priority: 3,
+      action: 'pattern-coach'
+    });
+  }
+  
+  if (publishedCount >= 3) {
+    recommendations.push({
+      id: 'success-patterns',
+      icon: '🧠',
+      feature: 'Success Pattern Learning',
+      reason: 'Compare this to your winning formula',
+      priority: 6,
+      action: 'success-patterns'
+    });
+  }
+  
+  // Trending context recommendations
+  if (trendingLoaded) {
+    recommendations.push({
+      id: 'trending-rank',
+      icon: '📊',
+      feature: 'Trending Rank Preview',
+      reason: 'See where this would rank vs current trending',
+      priority: 4,
+      action: 'trending-rank'
+    });
+  }
+  
+  // Discovery recommendations
+  if (swipeFileCount < 10) {
+    recommendations.push({
+      id: 'swipe-file',
+      icon: '📚',
+      feature: 'Save to Swipe File',
+      reason: 'Build your collection of title ideas',
+      priority: 2,
+      action: 'swipe-file'
+    });
+  }
+  
+  // Always good recommendations for learning
+  if (score >= 70 && score < 90) {
+    recommendations.push({
+      id: 'format-convert',
+      icon: '🔄',
+      feature: 'Quick Format Converter',
+      reason: 'See how this would work in other formats',
+      priority: 3,
+      action: 'format-convert'
+    });
+  }
+  
+  recommendations.push({
+    id: 'dna-extract',
+    icon: '🧬',
+    feature: 'Extract Title DNA',
+    reason: 'Understand the structure behind this title',
+    priority: 2,
+    action: 'dna-extract'
+  });
+  
+  // Sort by priority (higher = more important) and limit to top 4
+  recommendations.sort((a, b) => b.priority - a.priority);
+  const topRecommendations = recommendations.slice(0, 4);
+  
+  // Generate summary insight
+  let insight = '';
+  if (score >= 85) {
+    insight = '🌟 Great score! Consider running A/B tests or saving this one.';
+  } else if (score >= 70) {
+    insight = '📈 Good foundation — small tweaks could push this higher.';
+  } else if (score >= 55) {
+    insight = '💪 Room to grow — use the tools below to improve.';
+  } else {
+    insight = '🚀 Let\'s boost this score — start with Auto-Improve!';
+  }
+  
+  res.json({
+    recommendations: topRecommendations,
+    insight,
+    totalAvailable: recommendations.length,
+    score
+  });
+});
+
 // Serve the dashboard
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
