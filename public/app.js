@@ -60439,3 +60439,250 @@ function renderConflictResults(data) {
   
   console.log('⏱️ First Glance Preview loaded');
 })();
+
+// ============================================
+// DUAL-HOOK DETECTOR 🪝🪝
+// ============================================
+(function() {
+  console.log('🪝🪝 Loading Dual-Hook Detector...');
+  
+  // Analyze dual hooks for a title
+  async function analyzeDualHooks(title) {
+    if (!title || title.trim().length < 5) return;
+    
+    try {
+      // Get trending titles for examples
+      const trendingTitles = window.trendingVideos?.map(v => ({
+        title: v.title,
+        viewCount: v.viewCount
+      })) || [];
+      
+      const response = await fetch('/api/dual-hook-detector', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, trendingTitles })
+      });
+      
+      if (!response.ok) throw new Error('API error');
+      
+      const data = await response.json();
+      updateDualHookUI(data);
+      
+    } catch (error) {
+      console.error('Dual-hook analysis error:', error);
+    }
+  }
+  
+  // Update the UI with analysis results
+  function updateDualHookUI(data) {
+    const section = document.getElementById('dual-hook-section');
+    if (!section) return;
+    
+    // Show the section
+    section.classList.remove('hidden');
+    
+    // Update badge
+    const badge = document.getElementById('dual-hook-badge');
+    if (badge) {
+      badge.textContent = data.structureEmoji + ' ' + data.structure.charAt(0).toUpperCase() + data.structure.slice(1);
+      badge.className = 'dual-hook-badge ' + data.structure;
+    }
+    
+    // Update structure card
+    document.getElementById('dh-structure-emoji').textContent = data.structureEmoji;
+    document.getElementById('dh-structure-label').textContent = 
+      data.hookCount === 0 ? 'No Clear Hook' :
+      data.hookCount === 1 ? 'Single Hook' :
+      data.hookCount === 2 ? 'Dual Hook' : `${data.hookCount} Hooks`;
+    document.getElementById('dh-structure-description').textContent = data.structureDescription;
+    document.getElementById('dh-structure-score').textContent = data.structureScore;
+    
+    // Update detected hooks
+    const hooksList = document.getElementById('dh-hooks-list');
+    if (hooksList) {
+      if (data.hooks.length === 0) {
+        hooksList.innerHTML = '<div class="placeholder-text">No curiosity hooks detected in this title</div>';
+      } else {
+        hooksList.innerHTML = data.hooks.map(hook => `
+          <div class="hook-card">
+            <div class="hook-emoji">${hook.emoji}</div>
+            <div class="hook-info">
+              <div class="hook-header">
+                <span class="hook-name">${hook.name}</span>
+                <span class="hook-strength ${hook.strength}">${hook.strength}</span>
+                <span class="hook-position">${hook.position === 'front' ? '📍 Front' : '📍 Back'}</span>
+              </div>
+              <div class="hook-description">${hook.description}</div>
+              <div class="hook-matches">
+                ${hook.matches.slice(0, 3).map(m => `<span class="hook-match">"${m}"</span>`).join('')}
+              </div>
+            </div>
+          </div>
+        `).join('');
+      }
+    }
+    
+    // Update synergy section
+    const synergySection = document.getElementById('dh-synergy-section');
+    if (synergySection) {
+      if (data.hookCount >= 2 && data.synergyScore !== null) {
+        synergySection.style.display = 'block';
+        document.getElementById('dh-synergy-fill').style.width = data.synergyScore + '%';
+        document.getElementById('dh-synergy-score').textContent = data.synergyScore;
+        
+        const analysisEl = document.getElementById('dh-synergy-analysis');
+        if (analysisEl && data.synergyAnalysis.length > 0) {
+          analysisEl.innerHTML = data.synergyAnalysis.map(a => 
+            `<div class="synergy-item">${a.description}</div>`
+          ).join('');
+        }
+      } else {
+        synergySection.style.display = 'none';
+      }
+    }
+    
+    // Update suggestions
+    const suggestionsSection = document.getElementById('dh-suggestions-section');
+    const suggestionsList = document.getElementById('dh-suggestions-list');
+    if (suggestionsSection && suggestionsList) {
+      if (data.hookCount < 2 && data.suggestions.length > 0) {
+        suggestionsSection.style.display = 'block';
+        suggestionsList.innerHTML = data.suggestions.map(sug => `
+          <div class="suggestion-card">
+            <div class="suggestion-header">
+              <span class="suggestion-type">${sug.type.charAt(0).toUpperCase() + sug.type.slice(1)}</span>
+              <span class="suggestion-impact ${sug.impact}">${sug.impact} impact</span>
+            </div>
+            <div class="suggestion-text">${sug.suggestion}</div>
+            <div class="suggestion-example" onclick="window.app.applyDualHookSuggestion('${escapeHtml(sug.example)}')">${sug.example}</div>
+          </div>
+        `).join('');
+      } else {
+        suggestionsSection.style.display = 'none';
+      }
+    }
+    
+    // Update insights
+    const insightsEl = document.getElementById('dh-insights');
+    if (insightsEl && data.insights.length > 0) {
+      insightsEl.innerHTML = data.insights.map(insight => `
+        <div class="dh-insight ${insight.type}">
+          <span class="dh-insight-icon">${insight.icon}</span>
+          <span class="dh-insight-text">${insight.text}</span>
+        </div>
+      `).join('');
+    }
+    
+    // Update examples
+    const examplesSection = document.getElementById('dh-examples-section');
+    const examplesList = document.getElementById('dh-examples-list');
+    if (examplesSection && examplesList && data.dualHookExamples?.length > 0) {
+      examplesSection.style.display = 'block';
+      examplesList.innerHTML = data.dualHookExamples.map(ex => `
+        <div class="example-card" onclick="window.app.useTitleInScorer('${escapeHtml(ex.title)}')">
+          <div class="example-title">${ex.title}</div>
+          <div class="example-hooks">
+            ${ex.hooks.map(h => `<span class="example-hook-badge">${h}</span>`).join('')}
+          </div>
+        </div>
+      `).join('');
+    } else if (examplesSection) {
+      examplesSection.style.display = 'none';
+    }
+  }
+  
+  // Helper to escape HTML
+  function escapeHtml(str) {
+    return str.replace(/[&<>"']/g, c => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+  }
+  
+  // Apply suggestion to title input
+  window.app = window.app || {};
+  window.app.applyDualHookSuggestion = function(suggestion) {
+    const titleInput = document.getElementById('title-input');
+    if (titleInput) {
+      // Clean up placeholder brackets
+      let cleanSuggestion = suggestion
+        .replace(/\[AMOUNT\]/g, '$1000')
+        .replace(/\[NUMBER\]/g, '7')
+        .replace(/\[TOPIC\]/g, 'This');
+      
+      titleInput.value = cleanSuggestion;
+      titleInput.dispatchEvent(new Event('input', { bubbles: true }));
+      
+      // Re-score the title
+      if (window.app.scoreTitle) {
+        window.app.scoreTitle();
+      }
+      
+      showToast('Suggestion applied! Edit the placeholders for your topic.', 'success');
+    }
+  };
+  
+  // Listen for title scored events
+  document.addEventListener('titleScored', (e) => {
+    const title = e.detail?.title || document.getElementById('title-input')?.value;
+    if (title) {
+      analyzeDualHooks(title);
+    }
+  });
+  
+  // Debounced input listener
+  let dualHookDebounce = null;
+  const titleInput = document.getElementById('title-input');
+  if (titleInput) {
+    titleInput.addEventListener('input', (e) => {
+      clearTimeout(dualHookDebounce);
+      dualHookDebounce = setTimeout(() => {
+        const title = e.target.value;
+        if (title && title.trim().length >= 5) {
+          analyzeDualHooks(title);
+        }
+      }, 700);
+    });
+  }
+  
+  // Register command palette commands
+  if (window.commandPalette) {
+    window.commandPalette.registerCommand({
+      id: 'dual-hook-detector',
+      name: 'Dual-Hook Detector',
+      shortcut: '',
+      category: 'Quick Tools',
+      action: () => {
+        document.querySelector('[data-tab="scorer"]')?.click();
+        setTimeout(() => {
+          const section = document.getElementById('dual-hook-section');
+          const body = document.getElementById('dual-hook-body');
+          if (section) {
+            section.classList.remove('hidden');
+            if (body && body.classList.contains('collapsed')) {
+              window.app.toggleSection('dual-hook-body');
+            }
+            section.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+        }, 100);
+      }
+    });
+    
+    window.commandPalette.registerCommand({
+      id: 'analyze-title-hooks',
+      name: 'Analyze Title Hooks',
+      shortcut: '',
+      category: 'Quick Tools',
+      action: () => {
+        const title = document.getElementById('title-input')?.value;
+        if (title) {
+          analyzeDualHooks(title);
+          showToast('Analyzing title hooks...', 'info');
+        } else {
+          showToast('Enter a title first', 'warning');
+        }
+      }
+    });
+  }
+  
+  console.log('🪝🪝 Dual-Hook Detector loaded');
+})();

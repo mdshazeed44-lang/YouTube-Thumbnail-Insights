@@ -5527,6 +5527,80 @@
               </div>
             </div>
 
+            <!-- Dual-Hook Detector 🪝🪝 -->
+            <div id="dual-hook-section" class="dual-hook-section collapsible-section hidden">
+              <div class="dual-hook-header section-header" onclick="app.toggleSection('dual-hook-body')">
+                <div class="header-left">
+                  <span class="section-icon">🪝</span>
+                  <h4>Dual-Hook Detector</h4>
+                  <span class="section-subtitle">Analyze your title's curiosity hooks</span>
+                </div>
+                <div class="header-right">
+                  <span class="dual-hook-badge" id="dual-hook-badge">--</span>
+                  <span class="collapse-icon">▼</span>
+                </div>
+              </div>
+              <div id="dual-hook-body" class="section-body">
+                <!-- Structure Overview -->
+                <div class="dual-hook-overview">
+                  <div class="dual-hook-structure-card" id="dual-hook-structure">
+                    <div class="structure-emoji" id="dh-structure-emoji">🪝</div>
+                    <div class="structure-info">
+                      <div class="structure-label" id="dh-structure-label">Single Hook</div>
+                      <div class="structure-description" id="dh-structure-description">Adequate but common</div>
+                    </div>
+                    <div class="structure-score">
+                      <span class="score-value" id="dh-structure-score">60</span>
+                      <span class="score-label">/ 100</span>
+                    </div>
+                  </div>
+                </div>
+                
+                <!-- Detected Hooks -->
+                <div class="dual-hook-detected">
+                  <h5>🎯 Detected Hooks</h5>
+                  <div class="hooks-list" id="dh-hooks-list">
+                    <div class="placeholder-text">Score a title to detect hooks</div>
+                  </div>
+                </div>
+                
+                <!-- Synergy Analysis (for 2+ hooks) -->
+                <div class="dual-hook-synergy" id="dh-synergy-section" style="display: none;">
+                  <h5>✨ Hook Synergy</h5>
+                  <div class="synergy-meter">
+                    <div class="synergy-bar">
+                      <div class="synergy-fill" id="dh-synergy-fill" style="width: 0%"></div>
+                    </div>
+                    <span class="synergy-score" id="dh-synergy-score">0</span>
+                  </div>
+                  <div class="synergy-analysis" id="dh-synergy-analysis"></div>
+                </div>
+                
+                <!-- Add Hook Suggestions (for 0-1 hooks) -->
+                <div class="dual-hook-suggestions" id="dh-suggestions-section">
+                  <h5>💡 Add a Second Hook</h5>
+                  <div class="suggestions-list" id="dh-suggestions-list">
+                    <div class="placeholder-text">Suggestions will appear when you have fewer than 2 hooks</div>
+                  </div>
+                </div>
+                
+                <!-- Insights -->
+                <div class="dual-hook-insights" id="dh-insights"></div>
+                
+                <!-- Trending Examples -->
+                <div class="dual-hook-examples" id="dh-examples-section" style="display: none;">
+                  <h5>🔥 Dual-Hook Examples from Trending</h5>
+                  <div class="examples-list" id="dh-examples-list"></div>
+                </div>
+                
+                <!-- Educational Note -->
+                <div class="dual-hook-note">
+                  <span class="note-icon">ℹ️</span>
+                  <span class="note-text">Viral titles often use TWO hooks: one creates stakes (investment, challenge, risk) and another creates mystery (unknown outcome, revelation). This "compound curiosity" makes viewers feel they MUST click to resolve both open loops.</span>
+                </div>
+              </div>
+            </div>
+
             <!-- First Impression Test -->
             <div id="first-impression-section" class="first-impression-section collapsible-section">
               <div class="first-impression-header section-header" onclick="app.toggleSection('first-impression-body')">

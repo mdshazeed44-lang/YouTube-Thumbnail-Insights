@@ -5053,3 +5053,64 @@ Priority: MEDIUM — **DONE**
 - Different from all existing template features — truly personalized and automatic
 
 Priority: HIGH — **DONE**
+
+---
+
+## ✅ Scorer: Dual-Hook Detector 🪝🪝 (COMPLETED 2026-02-01)
+**Feature:** Detect and analyze multiple curiosity hooks in your title — the most viral titles often have TWO hooks working together
+
+**Problem:** Research shows the most successful YouTube titles don't rely on a single hook — they use MULTIPLE curiosity gaps. For example:
+- "I Spent $10,000 on Amazon Products (and THIS Happened)" — Hook 1: spending stakes, Hook 2: mystery outcome
+- "Why I Quit My $500K Job to Become a YouTuber (The Truth)" — Hook 1: shocking decision, Hook 2: promised reveal
+- "I Tried the Navy SEAL Morning Routine for 30 Days - Here's What Changed" — Hook 1: extreme challenge, Hook 2: transformation promise
+
+Existing tools analyze patterns, psychology, and scoring, but none specifically detect and evaluate the HOOK STRUCTURE — how many curiosity points exist and how they work together.
+
+**What makes this different:**
+- Psychology Deep Dive: Explains cognitive biases (general why)
+- Title Test Audience: Simulates persona reactions (personas)
+- Curiosity Analysis: Part of scoring (general curiosity score)
+- This: Specifically detects, counts, and classifies HOOKS as structural elements
+
+**Implementation:**
+- Backend API: POST `/api/dual-hook-detector` — analyzes title for hook count and quality
+- Hook detection categories:
+  - **Stakes Hook:** Money amounts, time investments, risk ("$10,000", "quit my job", "risked everything")
+  - **Mystery Hook:** Unexplained outcomes, open loops ("THIS happened", "you won't believe", "the truth")
+  - **Challenge Hook:** Extreme tasks, experiments ("Navy SEAL routine", "for 30 days", "I tried")
+  - **Reveal Hook:** Promised information ("the secret", "what I learned", "here's why")
+  - **Conflict Hook:** Versus, opposition ("vs", "why I hate", "the problem with")
+  - **Transformation Hook:** Change, results ("what changed", "before/after", "results")
+  - **Urgency Hook:** Time pressure, scarcity ("before it's too late", "while you still can")
+  - **Authority Hook:** Expertise, credentials ("as a doctor", "expert reveals", "insider")
+- Hook structure classification:
+  - **Single Hook:** Standard title with one curiosity point (adequate)
+  - **Dual Hook:** Two distinct hooks working together (optimal)
+  - **Triple+ Hook:** Three or more hooks (potentially cluttered)
+  - **No Clear Hook:** Missing obvious curiosity trigger (needs work)
+- Hook quality scoring:
+  - Hook strength (weak/medium/strong based on language intensity)
+  - Hook synergy (do the hooks complement or compete?)
+  - Hook positioning (front-loaded vs back-loaded)
+- Suggestions for adding a second hook when only one exists
+- Examples of successful dual-hook titles from trending (if loaded)
+- New collapsible panel in Scorer tab: "🪝🪝 Dual-Hook Detector"
+- Visual hook diagram showing detected hooks with labels
+- Hook-by-hook breakdown with strength indicators
+- "Add Second Hook" suggestions with click-to-apply
+- Synergy score (0-100) measuring how well hooks work together
+- Real-time analysis as you type (debounced)
+- Command Palette integration (⌘K → "Dual-Hook Detector", "Analyze Title Hooks")
+- Purple/cyan gradient theme styling
+- Mobile responsive design
+- Dark mode support
+
+**Why this matters:**
+- The difference between good and viral titles is often hook count
+- Dual hooks create compound curiosity — viewers MUST click to resolve both
+- Single-hook titles are common; dual-hook titles stand out
+- Actionable: specific suggestions for where to add a second hook
+- Educational: teaches hook theory and how hooks synergize
+- Fills a genuine gap — no existing feature specifically analyzes hook structure
+
+Priority: HIGH — **DONE**

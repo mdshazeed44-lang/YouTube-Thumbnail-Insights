@@ -38577,6 +38577,398 @@ app.post('/api/winning-templates', express.json(), (req, res) => {
   }
 });
 
+// ============================================
+// DUAL-HOOK DETECTOR API
+// ============================================
+app.post('/api/dual-hook-detector', express.json(), (req, res) => {
+  try {
+    const { title, trendingTitles = [] } = req.body;
+    
+    if (!title || title.trim().length < 5) {
+      return res.json({
+        error: 'Title too short',
+        hooks: [],
+        hookCount: 0,
+        structure: 'none'
+      });
+    }
+    
+    const titleLower = title.toLowerCase();
+    const titleWords = title.split(/\s+/);
+    
+    // Hook detection patterns with strength indicators
+    const hookPatterns = {
+      stakes: {
+        name: 'Stakes',
+        emoji: '💰',
+        description: 'Money, time, or risk investment',
+        patterns: [
+          { regex: /\$[\d,]+k?|\d+k?\s*dollars?/gi, strength: 'strong', type: 'money' },
+          { regex: /\b(quit|left|gave up|sacrificed|risked|lost|spent|invested|paid|cost)\b.{0,20}\b(job|career|everything|life savings?|relationship)/gi, strength: 'strong', type: 'sacrifice' },
+          { regex: /\b\d+\s*(hours?|days?|weeks?|months?|years?)\b/gi, strength: 'medium', type: 'time' },
+          { regex: /\b(bet|gambled?|wagered?|all[- ]in)\b/gi, strength: 'strong', type: 'risk' },
+          { regex: /\b(million|billion|thousand|hundred)\s*(dollars?|views?|subscribers?)/gi, strength: 'strong', type: 'scale' }
+        ]
+      },
+      mystery: {
+        name: 'Mystery',
+        emoji: '🔮',
+        description: 'Unexplained outcomes, open loops',
+        patterns: [
+          { regex: /\bTHIS\s+(happened|changed|is\s+why|is\s+what)/gi, strength: 'strong', type: 'open-loop' },
+          { regex: /\b(you\s+won'?t\s+believe|shocking|unbelievable|insane|crazy)\b/gi, strength: 'medium', type: 'disbelief' },
+          { regex: /\b(the\s+truth|the\s+real\s+reason|what\s+really|nobody\s+knows?|hidden)\b/gi, strength: 'strong', type: 'reveal' },
+          { regex: /\(.*\?\s*\)|\(\s*and\s+.*\)/gi, strength: 'medium', type: 'parenthetical' },
+          { regex: /\b(secret|mystery|unknown|discover(ed)?|found\s+out)\b/gi, strength: 'medium', type: 'discovery' },
+          { regex: /\.{3}|—\s*$/g, strength: 'weak', type: 'ellipsis' }
+        ]
+      },
+      challenge: {
+        name: 'Challenge',
+        emoji: '🏆',
+        description: 'Extreme tasks, experiments',
+        patterns: [
+          { regex: /\b(i\s+tried|i\s+tested|i\s+attempted|i\s+did)\b/gi, strength: 'strong', type: 'experiment' },
+          { regex: /\bfor\s+\d+\s*(days?|hours?|weeks?|months?)\b/gi, strength: 'strong', type: 'duration' },
+          { regex: /\b(challenge|extreme|hardest|impossible|insane|brutal|crazy)\b/gi, strength: 'medium', type: 'intensity' },
+          { regex: /\b(navy\s+seal|military|athlete|olympian|pro|expert|master)\b/gi, strength: 'medium', type: 'expertise' },
+          { regex: /\b(every\s+day|daily|non[- ]?stop|24[\/]7)\b/gi, strength: 'medium', type: 'consistency' }
+        ]
+      },
+      reveal: {
+        name: 'Reveal',
+        emoji: '🎁',
+        description: 'Promised information or insight',
+        patterns: [
+          { regex: /\b(here'?s?\s+(what|why|how)|what\s+i\s+learned|what\s+happened)\b/gi, strength: 'strong', type: 'promise' },
+          { regex: /\b(the\s+secret\s+to|secrets?\s+of|key\s+to|trick\s+to)\b/gi, strength: 'strong', type: 'secret' },
+          { regex: /\b(revealed?|exposing?|uncovered?|finally)\b/gi, strength: 'medium', type: 'exposure' },
+          { regex: /\b(no\s+one\s+talks?\s+about|they\s+don'?t\s+want\s+you\s+to\s+know)\b/gi, strength: 'strong', type: 'forbidden' },
+          { regex: /\b(truth\s+about|real\s+story|honest\s+review)\b/gi, strength: 'medium', type: 'honesty' }
+        ]
+      },
+      conflict: {
+        name: 'Conflict',
+        emoji: '⚔️',
+        description: 'Opposition, disagreement, versus',
+        patterns: [
+          { regex: /\bvs\.?\b|\bversus\b/gi, strength: 'strong', type: 'versus' },
+          { regex: /\b(why\s+i\s+hate|the\s+problem\s+with|what'?s?\s+wrong\s+with)\b/gi, strength: 'strong', type: 'criticism' },
+          { regex: /\b(debate|controversy|controversial|unpopular\s+opinion)\b/gi, strength: 'medium', type: 'debate' },
+          { regex: /\b(better\s+than|worse\s+than|beats?|destroys?|kills?)\b/gi, strength: 'medium', type: 'comparison' },
+          { regex: /\b(stop|don'?t|never|quit|avoid)\b/gi, strength: 'weak', type: 'warning' }
+        ]
+      },
+      transformation: {
+        name: 'Transformation',
+        emoji: '🦋',
+        description: 'Change, results, before/after',
+        patterns: [
+          { regex: /\b(what\s+changed|how\s+it\s+changed|changed\s+my\s+life|life[- ]changing)\b/gi, strength: 'strong', type: 'change' },
+          { regex: /\b(before\s*(and|&|vs)?\s*after|transformation|glow[- ]up|makeover)\b/gi, strength: 'strong', type: 'visual' },
+          { regex: /\b(results?|outcome|effect|impact)\b/gi, strength: 'medium', type: 'outcome' },
+          { regex: /\b(from\s+\w+\s+to\s+\w+|went\s+from|turned\s+into)\b/gi, strength: 'strong', type: 'journey' },
+          { regex: /\b(improved|better|stronger|faster|smarter|healthier)\b/gi, strength: 'weak', type: 'improvement' }
+        ]
+      },
+      urgency: {
+        name: 'Urgency',
+        emoji: '⏰',
+        description: 'Time pressure, scarcity',
+        patterns: [
+          { regex: /\b(before\s+it'?s?\s+too\s+late|while\s+you\s+still\s+can|limited\s+time)\b/gi, strength: 'strong', type: 'deadline' },
+          { regex: /\b(now|today|immediately|urgent|asap|right\s+now)\b/gi, strength: 'medium', type: 'immediacy' },
+          { regex: /\b(last\s+chance|don'?t\s+miss|ending\s+soon|hurry)\b/gi, strength: 'strong', type: 'scarcity' },
+          { regex: /\b(20\d{2}|this\s+year|this\s+month|this\s+week)\b/gi, strength: 'weak', type: 'timeliness' }
+        ]
+      },
+      authority: {
+        name: 'Authority',
+        emoji: '👨‍⚕️',
+        description: 'Expertise, credentials',
+        patterns: [
+          { regex: /\b(as\s+a\s+(doctor|lawyer|ceo|expert|professional|engineer|scientist))\b/gi, strength: 'strong', type: 'credential' },
+          { regex: /\b(expert|pro|professional|insider|veteran)\s+(reveals?|shares?|explains?|shows?)\b/gi, strength: 'strong', type: 'expertise' },
+          { regex: /\b(\d+\s*years?\s*(of\s+)?experience|decade|industry)\b/gi, strength: 'medium', type: 'experience' },
+          { regex: /\b(study|research|science|data|statistics|proven)\b/gi, strength: 'medium', type: 'evidence' }
+        ]
+      }
+    };
+    
+    // Detect hooks
+    const detectedHooks = [];
+    let totalStrength = 0;
+    
+    for (const [hookType, hookData] of Object.entries(hookPatterns)) {
+      for (const pattern of hookData.patterns) {
+        const matches = title.match(pattern.regex);
+        if (matches && matches.length > 0) {
+          // Check if this hook type is already detected
+          const existingHook = detectedHooks.find(h => h.type === hookType);
+          
+          if (existingHook) {
+            // Add to existing hook's matches
+            existingHook.matches = [...new Set([...existingHook.matches, ...matches])];
+            // Upgrade strength if this match is stronger
+            const strengthOrder = { weak: 1, medium: 2, strong: 3 };
+            if (strengthOrder[pattern.strength] > strengthOrder[existingHook.strength]) {
+              existingHook.strength = pattern.strength;
+            }
+          } else {
+            detectedHooks.push({
+              type: hookType,
+              name: hookData.name,
+              emoji: hookData.emoji,
+              description: hookData.description,
+              strength: pattern.strength,
+              subtype: pattern.type,
+              matches: matches,
+              position: title.toLowerCase().indexOf(matches[0].toLowerCase()) < title.length / 2 ? 'front' : 'back'
+            });
+          }
+        }
+      }
+    }
+    
+    // Calculate hook count and classify structure
+    const hookCount = detectedHooks.length;
+    let structure, structureEmoji, structureDescription, structureScore;
+    
+    if (hookCount === 0) {
+      structure = 'none';
+      structureEmoji = '😐';
+      structureDescription = 'No clear curiosity hook detected';
+      structureScore = 20;
+    } else if (hookCount === 1) {
+      structure = 'single';
+      structureEmoji = '🪝';
+      structureDescription = 'Single hook — adequate but common';
+      structureScore = 60;
+    } else if (hookCount === 2) {
+      structure = 'dual';
+      structureEmoji = '🪝🪝';
+      structureDescription = 'Dual hook — optimal for virality!';
+      structureScore = 95;
+    } else {
+      structure = 'compound';
+      structureEmoji = '🪝🪝🪝';
+      structureDescription = 'Multiple hooks — powerful but may be cluttered';
+      structureScore = 80;
+    }
+    
+    // Calculate synergy score for dual+ hooks
+    let synergyScore = 0;
+    let synergyAnalysis = [];
+    
+    if (hookCount >= 2) {
+      // Check for complementary hook pairs
+      const hookTypes = detectedHooks.map(h => h.type);
+      
+      const synergyPairs = {
+        'stakes-mystery': { score: 100, description: 'Stakes + mystery is the classic viral combo' },
+        'challenge-transformation': { score: 95, description: 'Challenge + results shows complete journey' },
+        'challenge-reveal': { score: 90, description: 'Experiment + learnings creates educational curiosity' },
+        'stakes-transformation': { score: 90, description: 'Investment + outcome shows ROI story' },
+        'conflict-reveal': { score: 85, description: 'Controversy + truth promises resolution' },
+        'authority-reveal': { score: 85, description: 'Expert + secrets creates trust + curiosity' },
+        'challenge-mystery': { score: 80, description: 'Experiment + unknown creates double curiosity' },
+        'stakes-reveal': { score: 80, description: 'Investment + learnings shows value gained' },
+        'urgency-reveal': { score: 75, description: 'Time pressure + promise creates FOMO' }
+      };
+      
+      // Check all pairs
+      for (let i = 0; i < hookTypes.length; i++) {
+        for (let j = i + 1; j < hookTypes.length; j++) {
+          const pair1 = `${hookTypes[i]}-${hookTypes[j]}`;
+          const pair2 = `${hookTypes[j]}-${hookTypes[i]}`;
+          
+          if (synergyPairs[pair1]) {
+            synergyScore = Math.max(synergyScore, synergyPairs[pair1].score);
+            synergyAnalysis.push(synergyPairs[pair1]);
+          } else if (synergyPairs[pair2]) {
+            synergyScore = Math.max(synergyScore, synergyPairs[pair2].score);
+            synergyAnalysis.push(synergyPairs[pair2]);
+          } else {
+            // Default synergy for unmatched pairs
+            synergyScore = Math.max(synergyScore, 60);
+          }
+        }
+      }
+      
+      // Bonus for hooks in different positions (front + back)
+      const positions = detectedHooks.map(h => h.position);
+      if (positions.includes('front') && positions.includes('back')) {
+        synergyScore = Math.min(100, synergyScore + 10);
+        synergyAnalysis.push({ score: 10, description: 'Hooks positioned throughout title (front + back)' });
+      }
+    }
+    
+    // Generate suggestions for adding hooks
+    const suggestions = [];
+    
+    if (hookCount === 0) {
+      suggestions.push({
+        type: 'stakes',
+        suggestion: 'Add a specific number or investment',
+        example: title.length > 30 ? `I Spent [AMOUNT] on ${titleWords.slice(0, 3).join(' ')}...` : `[NUMBER] ${title}`,
+        impact: 'high'
+      });
+      suggestions.push({
+        type: 'mystery',
+        suggestion: 'Add an open-loop ending',
+        example: `${title} (and THIS Happened)`,
+        impact: 'high'
+      });
+      suggestions.push({
+        type: 'challenge',
+        suggestion: 'Frame as an experiment',
+        example: `I Tried ${title} for 30 Days`,
+        impact: 'high'
+      });
+    } else if (hookCount === 1) {
+      const existingType = detectedHooks[0].type;
+      
+      // Suggest complementary hooks
+      if (!['mystery', 'reveal'].includes(existingType)) {
+        suggestions.push({
+          type: 'mystery',
+          suggestion: 'Add a mystery ending to create a second hook',
+          example: existingType === 'challenge' 
+            ? `${title} - Here's What Changed`
+            : `${title} (The Truth)`,
+          impact: 'high'
+        });
+      }
+      
+      if (!['transformation'].includes(existingType)) {
+        suggestions.push({
+          type: 'transformation',
+          suggestion: 'Add outcome/results to show the payoff',
+          example: `${title} (Before & After)`,
+          impact: 'medium'
+        });
+      }
+      
+      if (!['stakes'].includes(existingType)) {
+        suggestions.push({
+          type: 'stakes',
+          suggestion: 'Add specific numbers or stakes',
+          example: `I ${titleWords[0] === 'How' ? 'Learned' : 'Spent $1000'} ${title.slice(title.indexOf(' '))}`,
+          impact: 'medium'
+        });
+      }
+    }
+    
+    // Generate insights
+    const insights = [];
+    
+    if (hookCount === 0) {
+      insights.push({
+        type: 'warning',
+        icon: '⚠️',
+        text: 'No clear curiosity hook detected — viewers may scroll past without a compelling reason to click'
+      });
+    } else if (hookCount === 1) {
+      insights.push({
+        type: 'info',
+        icon: '💡',
+        text: `Your ${detectedHooks[0].name} hook is working, but adding a second hook could significantly boost CTR`
+      });
+    } else if (hookCount === 2) {
+      insights.push({
+        type: 'success',
+        icon: '🔥',
+        text: `Dual-hook structure detected! This creates compound curiosity that drives clicks`
+      });
+      if (synergyScore >= 80) {
+        insights.push({
+          type: 'success',
+          icon: '✨',
+          text: `High synergy between your ${detectedHooks[0].name} and ${detectedHooks[1].name} hooks — they complement each other perfectly`
+        });
+      }
+    } else {
+      insights.push({
+        type: 'info',
+        icon: '⚡',
+        text: `${hookCount} hooks detected — powerful but ensure the title isn't overwhelming`
+      });
+    }
+    
+    // Add positioning insight
+    if (hookCount >= 1) {
+      const frontHooks = detectedHooks.filter(h => h.position === 'front').length;
+      const backHooks = detectedHooks.filter(h => h.position === 'back').length;
+      
+      if (frontHooks > 0 && backHooks === 0) {
+        insights.push({
+          type: 'tip',
+          icon: '📍',
+          text: 'All hooks are front-loaded — consider adding a hook at the end to keep curiosity through the whole title'
+        });
+      } else if (backHooks > 0 && frontHooks === 0) {
+        insights.push({
+          type: 'tip',
+          icon: '📍',
+          text: 'Hooks are back-loaded — adding a front hook ensures viewers are hooked immediately'
+        });
+      }
+    }
+    
+    // Find dual-hook examples from trending
+    const dualHookExamples = [];
+    if (trendingTitles && trendingTitles.length > 0) {
+      for (const trendingTitle of trendingTitles.slice(0, 50)) {
+        const tTitle = typeof trendingTitle === 'string' ? trendingTitle : trendingTitle.title;
+        if (!tTitle) continue;
+        
+        let trendingHookCount = 0;
+        const trendingHooks = [];
+        
+        for (const [hookType, hookData] of Object.entries(hookPatterns)) {
+          for (const pattern of hookData.patterns) {
+            if (pattern.regex.test(tTitle)) {
+              if (!trendingHooks.includes(hookType)) {
+                trendingHooks.push(hookType);
+                trendingHookCount++;
+              }
+              break;
+            }
+          }
+        }
+        
+        if (trendingHookCount === 2 && dualHookExamples.length < 5) {
+          dualHookExamples.push({
+            title: tTitle,
+            hooks: trendingHooks.map(h => hookPatterns[h].name),
+            viewCount: typeof trendingTitle === 'object' ? trendingTitle.viewCount : null
+          });
+        }
+      }
+    }
+    
+    res.json({
+      title,
+      hooks: detectedHooks,
+      hookCount,
+      structure,
+      structureEmoji,
+      structureDescription,
+      structureScore,
+      synergyScore: hookCount >= 2 ? synergyScore : null,
+      synergyAnalysis: hookCount >= 2 ? synergyAnalysis : [],
+      suggestions: suggestions.slice(0, 3),
+      insights,
+      dualHookExamples,
+      grade: structureScore >= 90 ? 'A+' : structureScore >= 80 ? 'A' : structureScore >= 70 ? 'B' : structureScore >= 60 ? 'C' : structureScore >= 50 ? 'D' : 'F'
+    });
+    
+  } catch (error) {
+    console.error('Dual-hook detector error:', error);
+    res.status(500).json({ error: 'Failed to analyze hooks' });
+  }
+});
+
 // Serve the dashboard
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
