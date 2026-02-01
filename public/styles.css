@@ -65841,3 +65841,432 @@ body.light .predict-factor-card {
     flex-direction: column;
   }
 }
+
+/* ============================================ */
+/* PATTERN MASTERY OVERVIEW                    */
+/* ============================================ */
+
+.mastery-overview-panel {
+  margin-top: 1.5rem;
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.08), rgba(139, 92, 246, 0.05));
+  border: 1px solid rgba(168, 85, 247, 0.3);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.mastery-overview-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1rem;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.mastery-overview-header:hover {
+  background: rgba(168, 85, 247, 0.1);
+}
+
+.mastery-overview-header-left {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.mastery-overview-header h4 {
+  margin: 0;
+  font-size: 1rem;
+  color: #a855f7;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.mastery-overview-header h4 span {
+  font-size: 1.2rem;
+}
+
+.mastery-overview-level-badge {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.75rem;
+  background: linear-gradient(135deg, #a855f7, #8b5cf6);
+  border-radius: 20px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: white;
+}
+
+.mastery-overview-header-right {
+  display: flex;
+  align-items: center;
+}
+
+.mastery-overview-toggle {
+  color: var(--text-muted);
+  transition: transform 0.2s ease;
+}
+
+.mastery-overview-toggle.open {
+  transform: rotate(180deg);
+}
+
+.mastery-overview-content {
+  padding: 1rem;
+  border-top: 1px solid rgba(168, 85, 247, 0.2);
+}
+
+.mastery-overview-content.hidden {
+  display: none;
+}
+
+/* Craftsman Level Card */
+.mastery-craftsman-card {
+  padding: 1rem;
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.15), rgba(139, 92, 246, 0.1));
+  border-radius: 12px;
+  margin-bottom: 1rem;
+}
+
+.mastery-craftsman-level {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.mastery-craftsman-emoji {
+  font-size: 2.5rem;
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));
+}
+
+.mastery-craftsman-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.mastery-craftsman-name {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.mastery-craftsman-xp {
+  font-size: 0.85rem;
+  color: #a855f7;
+  font-weight: 600;
+}
+
+.mastery-craftsman-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.mastery-craftsman-bar {
+  height: 10px;
+  background: var(--bg-secondary);
+  border-radius: 5px;
+  overflow: hidden;
+}
+
+.mastery-craftsman-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #a855f7, #8b5cf6, #7c3aed);
+  border-radius: 5px;
+  transition: width 0.5s ease;
+}
+
+.mastery-craftsman-next {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  text-align: right;
+}
+
+/* Stats Grid */
+.mastery-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.mastery-stat-card {
+  padding: 0.75rem;
+  background: var(--bg-secondary);
+  border-radius: 8px;
+  text-align: center;
+  border: 1px solid var(--border-color);
+}
+
+.mastery-stat-value {
+  display: block;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #a855f7;
+}
+
+.mastery-stat-label {
+  display: block;
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* Pattern Section */
+.mastery-section-title {
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  margin: 0 0 0.75rem 0;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.mastery-patterns-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.mastery-pattern-card {
+  padding: 0.75rem;
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  transition: all 0.2s ease;
+}
+
+.mastery-pattern-card:hover {
+  border-color: #a855f7;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(168, 85, 247, 0.15);
+}
+
+.mastery-pattern-card.master {
+  border-color: #fbbf24;
+  background: linear-gradient(135deg, rgba(251, 191, 36, 0.1), transparent);
+}
+
+.mastery-pattern-card.expert {
+  border-color: #3b82f6;
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.08), transparent);
+}
+
+.mastery-pattern-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.5rem;
+}
+
+.mastery-pattern-name {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  font-size: 0.9rem;
+}
+
+.mastery-pattern-name .icon {
+  font-size: 1.1rem;
+}
+
+.mastery-pattern-level {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.15rem 0.5rem;
+  border-radius: 12px;
+  background: var(--bg-primary);
+}
+
+.mastery-pattern-level.novice { color: #9ca3af; }
+.mastery-pattern-level.beginner { color: #10b981; }
+.mastery-pattern-level.intermediate { color: #3b82f6; }
+.mastery-pattern-level.advanced { color: #f59e0b; }
+.mastery-pattern-level.expert { color: #8b5cf6; }
+.mastery-pattern-level.master { color: #fbbf24; }
+
+.mastery-pattern-progress {
+  margin-bottom: 0.5rem;
+}
+
+.mastery-pattern-bar {
+  height: 6px;
+  background: var(--bg-primary);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.mastery-pattern-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.3s ease;
+}
+
+.mastery-pattern-fill.novice { background: #9ca3af; }
+.mastery-pattern-fill.beginner { background: linear-gradient(90deg, #10b981, #14b8a6); }
+.mastery-pattern-fill.intermediate { background: linear-gradient(90deg, #3b82f6, #6366f1); }
+.mastery-pattern-fill.advanced { background: linear-gradient(90deg, #f59e0b, #f97316); }
+.mastery-pattern-fill.expert { background: linear-gradient(90deg, #8b5cf6, #a855f7); }
+.mastery-pattern-fill.master { background: linear-gradient(90deg, #fbbf24, #f59e0b); }
+
+.mastery-pattern-stats {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
+.mastery-pattern-xp {
+  font-weight: 600;
+  color: #a855f7;
+}
+
+.mastery-pattern-next {
+  color: var(--text-muted);
+}
+
+/* Recommendations */
+.mastery-recommendations-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.mastery-recommendation-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  background: var(--bg-secondary);
+  border-radius: 8px;
+  border-left: 3px solid #a855f7;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.mastery-recommendation-item:hover {
+  background: rgba(168, 85, 247, 0.1);
+  transform: translateX(4px);
+}
+
+.mastery-recommendation-item.high {
+  border-left-color: #f59e0b;
+}
+
+.mastery-recommendation-icon {
+  font-size: 1.25rem;
+}
+
+.mastery-recommendation-text {
+  flex: 1;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+/* Achievements */
+.mastery-achievements-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.mastery-achievement-badge {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.75rem;
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.2), rgba(139, 92, 246, 0.15));
+  border: 1px solid rgba(168, 85, 247, 0.3);
+  border-radius: 20px;
+  font-size: 0.8rem;
+  color: var(--text-primary);
+}
+
+.mastery-achievement-badge .icon {
+  font-size: 1rem;
+}
+
+.mastery-achievement-badge.locked {
+  opacity: 0.4;
+  filter: grayscale(1);
+}
+
+/* Footer */
+.mastery-overview-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border-color);
+}
+
+.mastery-refresh-btn {
+  padding: 0.4rem 0.75rem;
+  background: transparent;
+  border: 1px solid rgba(168, 85, 247, 0.3);
+  border-radius: 6px;
+  color: #a855f7;
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.mastery-refresh-btn:hover {
+  background: rgba(168, 85, 247, 0.1);
+  border-color: #a855f7;
+}
+
+.mastery-footer-tip {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+/* Empty State */
+.mastery-empty-state {
+  text-align: center;
+  padding: 2rem;
+  color: var(--text-muted);
+}
+
+.mastery-empty-icon {
+  font-size: 3rem;
+  margin-bottom: 0.75rem;
+}
+
+.mastery-empty-title {
+  font-size: 1rem;
+  color: var(--text-secondary);
+  margin-bottom: 0.5rem;
+}
+
+.mastery-empty-text {
+  font-size: 0.85rem;
+}
+
+/* Mobile responsive */
+@media (max-width: 768px) {
+  .mastery-stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  
+  .mastery-patterns-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .mastery-overview-footer {
+    flex-direction: column;
+    gap: 0.5rem;
+    text-align: center;
+  }
+}

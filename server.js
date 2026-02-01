@@ -31253,6 +31253,233 @@ app.post('/api/channel-audit', express.json(), async (req, res) => {
   }
 });
 
+// ============================================
+// PATTERN MASTERY OVERVIEW
+// ============================================
+// Comprehensive dashboard showing mastery progress across all drillable patterns
+
+app.post('/api/pattern-mastery-overview', express.json(), (req, res) => {
+  try {
+    const { masteryData, drillHistory } = req.body;
+    
+    // Pattern level thresholds
+    const LEVELS = [
+      { name: 'Novice', minXp: 0, emoji: '🌱' },
+      { name: 'Beginner', minXp: 50, emoji: '📖' },
+      { name: 'Intermediate', minXp: 150, emoji: '⚡' },
+      { name: 'Advanced', minXp: 300, emoji: '🔥' },
+      { name: 'Expert', minXp: 500, emoji: '💎' },
+      { name: 'Master', minXp: 1000, emoji: '👑' }
+    ];
+    
+    const getLevel = (xp) => {
+      for (let i = LEVELS.length - 1; i >= 0; i--) {
+        if (xp >= LEVELS[i].minXp) return LEVELS[i];
+      }
+      return LEVELS[0];
+    };
+    
+    const getNextLevel = (xp) => {
+      for (let i = 0; i < LEVELS.length; i++) {
+        if (xp < LEVELS[i].minXp) return LEVELS[i];
+      }
+      return null; // Already at max
+    };
+    
+    // All available patterns with their metadata
+    const allPatterns = Object.entries(DRILL_PATTERNS).map(([id, data]) => {
+      const xp = masteryData?.[id]?.xp || 0;
+      const sessionsCompleted = masteryData?.[id]?.sessions || 0;
+      const bestStreak = masteryData?.[id]?.bestStreak || 0;
+      const avgScore = masteryData?.[id]?.avgScore || 0;
+      const level = getLevel(xp);
+      const nextLevel = getNextLevel(xp);
+      
+      return {
+        id,
+        name: data.name,
+        description: data.description,
+        xp,
+        level: level.name,
+        levelEmoji: level.emoji,
+        levelIndex: LEVELS.findIndex(l => l.name === level.name),
+        sessionsCompleted,
+        bestStreak,
+        avgScore: Math.round(avgScore),
+        nextLevel: nextLevel ? {
+          name: nextLevel.name,
+          emoji: nextLevel.emoji,
+          xpNeeded: nextLevel.minXp - xp,
+          progress: nextLevel.minXp > level.minXp 
+            ? Math.round(((xp - level.minXp) / (nextLevel.minXp - level.minXp)) * 100)
+            : 100
+        } : null
+      };
+    });
+    
+    // Sort patterns by XP (highest first)
+    const rankedPatterns = [...allPatterns].sort((a, b) => b.xp - a.xp);
+    
+    // Calculate overall stats
+    const totalXp = allPatterns.reduce((sum, p) => sum + p.xp, 0);
+    const totalSessions = allPatterns.reduce((sum, p) => sum + p.sessionsCompleted, 0);
+    const patternsAtLevel = {};
+    LEVELS.forEach(l => patternsAtLevel[l.name] = 0);
+    allPatterns.forEach(p => patternsAtLevel[p.level]++);
+    
+    // Calculate "Title Craftsman" overall level based on total XP
+    const CRAFTSMAN_LEVELS = [
+      { name: 'Apprentice', minXp: 0, emoji: '🔰', tier: 1 },
+      { name: 'Journeyman', minXp: 200, emoji: '⚒️', tier: 2 },
+      { name: 'Artisan', minXp: 500, emoji: '🛠️', tier: 3 },
+      { name: 'Expert', minXp: 1000, emoji: '⚡', tier: 4 },
+      { name: 'Master Craftsman', minXp: 2000, emoji: '💎', tier: 5 },
+      { name: 'Grand Master', minXp: 4000, emoji: '👑', tier: 6 },
+      { name: 'Title Legend', minXp: 7000, emoji: '🌟', tier: 7 }
+    ];
+    
+    let craftsmanLevel = CRAFTSMAN_LEVELS[0];
+    let nextCraftsmanLevel = CRAFTSMAN_LEVELS[1];
+    for (let i = CRAFTSMAN_LEVELS.length - 1; i >= 0; i--) {
+      if (totalXp >= CRAFTSMAN_LEVELS[i].minXp) {
+        craftsmanLevel = CRAFTSMAN_LEVELS[i];
+        nextCraftsmanLevel = CRAFTSMAN_LEVELS[i + 1] || null;
+        break;
+      }
+    }
+    
+    // Progress to next craftsman level
+    const craftsmanProgress = nextCraftsmanLevel 
+      ? Math.round(((totalXp - craftsmanLevel.minXp) / (nextCraftsmanLevel.minXp - craftsmanLevel.minXp)) * 100)
+      : 100;
+    
+    // Identify strongest and weakest patterns
+    const strongestPatterns = rankedPatterns.slice(0, 3).filter(p => p.xp > 0);
+    const weakestPatterns = rankedPatterns.slice(-3).reverse().filter(p => p.xp < 500);
+    
+    // Generate recommendations
+    const recommendations = [];
+    
+    // Recommend patterns with 0 XP first
+    const untouchedPatterns = allPatterns.filter(p => p.xp === 0);
+    if (untouchedPatterns.length > 0) {
+      recommendations.push({
+        type: 'explore',
+        priority: 'high',
+        message: `Try drilling "${untouchedPatterns[0].name}" — you haven't practiced it yet!`,
+        patternId: untouchedPatterns[0].id,
+        icon: '🆕'
+      });
+    }
+    
+    // Recommend patterns close to leveling up
+    const closeToLevelUp = allPatterns
+      .filter(p => p.nextLevel && p.nextLevel.xpNeeded <= 50 && p.nextLevel.xpNeeded > 0)
+      .sort((a, b) => a.nextLevel.xpNeeded - b.nextLevel.xpNeeded);
+    if (closeToLevelUp.length > 0) {
+      const p = closeToLevelUp[0];
+      recommendations.push({
+        type: 'level-up',
+        priority: 'high',
+        message: `${p.name} is only ${p.nextLevel.xpNeeded} XP from ${p.nextLevel.emoji} ${p.nextLevel.name}!`,
+        patternId: p.id,
+        icon: '⬆️'
+      });
+    }
+    
+    // Recommend improving weak patterns
+    const needsWork = allPatterns.filter(p => p.xp > 0 && p.avgScore < 70 && p.sessionsCompleted >= 2);
+    if (needsWork.length > 0) {
+      const p = needsWork[0];
+      recommendations.push({
+        type: 'improve',
+        priority: 'medium',
+        message: `Your ${p.name} avg score is ${p.avgScore}% — focus on quality over speed!`,
+        patternId: p.id,
+        icon: '📈'
+      });
+    }
+    
+    // Encourage diversity if one pattern dominates
+    if (strongestPatterns.length > 0 && strongestPatterns[0].xp > totalXp * 0.4) {
+      recommendations.push({
+        type: 'diversify',
+        priority: 'medium',
+        message: `You're strong in ${strongestPatterns[0].name} — try branching out to other patterns!`,
+        patternId: weakestPatterns[0]?.id,
+        icon: '🌈'
+      });
+    }
+    
+    // Calculate pattern radar data (for visualization)
+    const radarData = allPatterns.map(p => ({
+      pattern: p.name,
+      value: Math.min(p.xp / 10, 100) // Normalize to 0-100 scale
+    }));
+    
+    // Achievements check
+    const achievements = [];
+    
+    if (allPatterns.some(p => p.level === 'Expert')) {
+      achievements.push({ id: 'expert', name: 'Pattern Expert', description: 'Reach Expert level in any pattern', icon: '💎' });
+    }
+    if (allPatterns.some(p => p.level === 'Master')) {
+      achievements.push({ id: 'master', name: 'Pattern Master', description: 'Reach Master level in any pattern', icon: '👑' });
+    }
+    if (allPatterns.filter(p => p.level === 'Expert' || p.level === 'Master').length >= 3) {
+      achievements.push({ id: 'specialist', name: 'Pattern Specialist', description: 'Reach Expert+ in 3 patterns', icon: '🏆' });
+    }
+    if (allPatterns.filter(p => p.level === 'Master').length >= 5) {
+      achievements.push({ id: 'grandmaster', name: 'Pattern Grandmaster', description: 'Reach Master in 5 patterns', icon: '🌟' });
+    }
+    if (totalSessions >= 50) {
+      achievements.push({ id: 'dedicated', name: 'Dedicated Driller', description: 'Complete 50 drill sessions', icon: '⚡' });
+    }
+    if (allPatterns.every(p => p.xp > 0)) {
+      achievements.push({ id: 'explorer', name: 'Pattern Explorer', description: 'Practice every pattern at least once', icon: '🗺️' });
+    }
+    
+    // Calculate summary stats
+    const avgXpPerPattern = Math.round(totalXp / allPatterns.length);
+    const highestStreak = Math.max(...allPatterns.map(p => p.bestStreak));
+    
+    res.json({
+      success: true,
+      overview: {
+        totalXp,
+        totalSessions,
+        patternsAtLevel,
+        avgXpPerPattern,
+        highestStreak,
+        craftsmanLevel: {
+          name: craftsmanLevel.name,
+          emoji: craftsmanLevel.emoji,
+          tier: craftsmanLevel.tier,
+          progress: craftsmanProgress,
+          nextLevel: nextCraftsmanLevel ? {
+            name: nextCraftsmanLevel.name,
+            emoji: nextCraftsmanLevel.emoji,
+            xpNeeded: nextCraftsmanLevel.minXp - totalXp
+          } : null
+        }
+      },
+      patterns: allPatterns,
+      rankedPatterns,
+      strongestPatterns,
+      weakestPatterns,
+      recommendations,
+      radarData,
+      achievements,
+      levels: LEVELS,
+      craftsmanLevels: CRAFTSMAN_LEVELS
+    });
+    
+  } catch (error) {
+    console.error('Pattern mastery overview error:', error);
+    res.status(500).json({ error: 'Failed to generate mastery overview' });
+  }
+});
+
 // Serve the dashboard
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));

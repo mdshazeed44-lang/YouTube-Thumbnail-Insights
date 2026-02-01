@@ -46005,6 +46005,8 @@ https://github.com/youtube-title-analyzer
   function saveMasteryData() {
     try {
       localStorage.setItem('pattern_drill_mastery', JSON.stringify(masteryData));
+      // Dispatch event for Mastery Overview to update
+      document.dispatchEvent(new CustomEvent('patternDrillComplete'));
     } catch (e) {
       console.error('Failed to save mastery data:', e);
     }
@@ -46176,6 +46178,22 @@ https://github.com/youtube-title-analyzer
         resetToSelection();
       });
     }
+    
+    // Listen for selectPatternDrill event from Mastery Overview
+    document.addEventListener('selectPatternDrill', (e) => {
+      const patternId = e.detail?.patternId;
+      if (patternId) {
+        // Find and select the pattern
+        const patternData = availablePatterns.find(p => p.id === patternId);
+        if (patternData) {
+          selectPattern(patternId);
+          // Focus the start button
+          if (startBtn && !startBtn.disabled) {
+            startBtn.focus();
+          }
+        }
+      }
+    });
   }
   
   function togglePanel() {
@@ -46515,6 +46533,385 @@ https://github.com/youtube-title-analyzer
   }
   
   console.log('🎯 Pattern Drill Mode loaded');
+})();
+
+// ============================================
+// PATTERN MASTERY OVERVIEW
+// ============================================
+(function() {
+  'use strict';
+  
+  // Pattern icons for display
+  const PATTERN_ICONS = {
+    'how-to': '📚',
+    'listicle': '📋',
+    'question': '❓',
+    'number': '🔢',
+    'personal-story': '👤',
+    'challenge': '🎯',
+    'comparison': '⚖️',
+    'reveal': '🔮',
+    'tutorial': '📖',
+    'urgency': '⚡'
+  };
+  
+  // State
+  let masteryData = {};
+  let overviewData = null;
+  let isCollapsed = true;
+  
+  // DOM Elements
+  const panel = document.getElementById('mastery-overview-panel');
+  const headerToggle = document.getElementById('mastery-overview-header-toggle');
+  const toggleArrow = document.getElementById('mastery-overview-toggle');
+  const content = document.getElementById('mastery-overview-content');
+  const levelBadge = document.getElementById('mastery-overview-level');
+  
+  // Initialize
+  function init() {
+    if (!panel) return;
+    
+    loadMasteryData();
+    setupEventListeners();
+    updateLevelBadge();
+    
+    console.log('🏆 Pattern Mastery Overview ready');
+  }
+  
+  function loadMasteryData() {
+    try {
+      const saved = localStorage.getItem('pattern_drill_mastery');
+      if (saved) {
+        masteryData = JSON.parse(saved);
+      }
+    } catch (e) {
+      console.error('Failed to load mastery data:', e);
+      masteryData = {};
+    }
+  }
+  
+  function getTotalXp() {
+    return Object.values(masteryData).reduce((sum, p) => sum + (p.xp || 0), 0);
+  }
+  
+  function getCraftsmanLevel(totalXp) {
+    const levels = [
+      { name: 'Apprentice', minXp: 0, emoji: '🔰' },
+      { name: 'Journeyman', minXp: 200, emoji: '⚒️' },
+      { name: 'Artisan', minXp: 500, emoji: '🛠️' },
+      { name: 'Expert', minXp: 1000, emoji: '⚡' },
+      { name: 'Master Craftsman', minXp: 2000, emoji: '💎' },
+      { name: 'Grand Master', minXp: 4000, emoji: '👑' },
+      { name: 'Title Legend', minXp: 7000, emoji: '🌟' }
+    ];
+    
+    for (let i = levels.length - 1; i >= 0; i--) {
+      if (totalXp >= levels[i].minXp) return levels[i];
+    }
+    return levels[0];
+  }
+  
+  function updateLevelBadge() {
+    if (!levelBadge) return;
+    
+    const totalXp = getTotalXp();
+    const level = getCraftsmanLevel(totalXp);
+    levelBadge.textContent = `${level.emoji} ${level.name}`;
+  }
+  
+  function setupEventListeners() {
+    // Panel toggle
+    if (headerToggle) {
+      headerToggle.addEventListener('click', togglePanel);
+    }
+    
+    // Refresh button
+    const refreshBtn = document.getElementById('mastery-overview-refresh');
+    if (refreshBtn) {
+      refreshBtn.addEventListener('click', fetchOverview);
+    }
+    
+    // Listen for pattern drill updates
+    document.addEventListener('patternDrillComplete', () => {
+      loadMasteryData();
+      updateLevelBadge();
+      if (!isCollapsed) {
+        fetchOverview();
+      }
+    });
+    
+    // Listen for storage changes (cross-tab sync)
+    window.addEventListener('storage', (e) => {
+      if (e.key === 'pattern_drill_mastery') {
+        loadMasteryData();
+        updateLevelBadge();
+        if (!isCollapsed) {
+          fetchOverview();
+        }
+      }
+    });
+  }
+  
+  function togglePanel() {
+    isCollapsed = !isCollapsed;
+    
+    if (isCollapsed) {
+      content.classList.add('hidden');
+      toggleArrow.classList.remove('open');
+    } else {
+      content.classList.remove('hidden');
+      toggleArrow.classList.add('open');
+      fetchOverview();
+    }
+  }
+  
+  async function fetchOverview() {
+    loadMasteryData();
+    
+    try {
+      const response = await fetch('/api/pattern-mastery-overview', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          masteryData
+        })
+      });
+      
+      if (!response.ok) throw new Error('Failed to fetch overview');
+      
+      const data = await response.json();
+      if (data.success) {
+        overviewData = data;
+        renderOverview();
+      }
+    } catch (error) {
+      console.error('Failed to fetch mastery overview:', error);
+      renderEmptyState();
+    }
+  }
+  
+  function renderOverview() {
+    if (!overviewData) return;
+    
+    const { overview, patterns, recommendations, achievements } = overviewData;
+    
+    // Update craftsman card
+    const craftsmanEmoji = document.getElementById('mastery-craftsman-emoji');
+    const craftsmanName = document.getElementById('mastery-craftsman-name');
+    const craftsmanXp = document.getElementById('mastery-craftsman-xp');
+    const craftsmanFill = document.getElementById('mastery-craftsman-fill');
+    const craftsmanNext = document.getElementById('mastery-craftsman-next');
+    
+    if (craftsmanEmoji) craftsmanEmoji.textContent = overview.craftsmanLevel.emoji;
+    if (craftsmanName) craftsmanName.textContent = overview.craftsmanLevel.name;
+    if (craftsmanXp) craftsmanXp.textContent = `${overview.totalXp.toLocaleString()} Total XP`;
+    if (craftsmanFill) craftsmanFill.style.width = `${overview.craftsmanLevel.progress}%`;
+    if (craftsmanNext) {
+      if (overview.craftsmanLevel.nextLevel) {
+        craftsmanNext.textContent = `${overview.craftsmanLevel.nextLevel.xpNeeded} XP to ${overview.craftsmanLevel.nextLevel.name}`;
+      } else {
+        craftsmanNext.textContent = '✨ Maximum level achieved!';
+      }
+    }
+    
+    // Update level badge
+    if (levelBadge) {
+      levelBadge.textContent = `${overview.craftsmanLevel.emoji} ${overview.craftsmanLevel.name}`;
+    }
+    
+    // Update stats
+    const totalSessions = document.getElementById('mastery-total-sessions');
+    const avgXp = document.getElementById('mastery-avg-xp');
+    const bestStreak = document.getElementById('mastery-best-streak');
+    const patternsMastered = document.getElementById('mastery-patterns-mastered');
+    
+    if (totalSessions) totalSessions.textContent = overview.totalSessions;
+    if (avgXp) avgXp.textContent = overview.avgXpPerPattern;
+    if (bestStreak) bestStreak.textContent = overview.highestStreak;
+    if (patternsMastered) {
+      const expertCount = (overview.patternsAtLevel['Expert'] || 0) + (overview.patternsAtLevel['Master'] || 0);
+      patternsMastered.textContent = expertCount;
+    }
+    
+    // Render pattern cards
+    renderPatternCards(patterns);
+    
+    // Render recommendations
+    renderRecommendations(recommendations);
+    
+    // Render achievements
+    renderAchievements(achievements);
+  }
+  
+  function renderPatternCards(patterns) {
+    const grid = document.getElementById('mastery-patterns-grid');
+    if (!grid) return;
+    
+    grid.innerHTML = patterns.map(p => {
+      const levelClass = p.level.toLowerCase().replace(' ', '-');
+      const cardClass = p.level === 'Master' ? 'master' : p.level === 'Expert' ? 'expert' : '';
+      const icon = PATTERN_ICONS[p.id] || '📝';
+      const progress = p.nextLevel ? p.nextLevel.progress : 100;
+      const nextText = p.nextLevel ? `${p.nextLevel.xpNeeded} to ${p.nextLevel.emoji}` : 'MAX';
+      
+      return `
+        <div class="mastery-pattern-card ${cardClass}" data-pattern="${p.id}">
+          <div class="mastery-pattern-header">
+            <span class="mastery-pattern-name">
+              <span class="icon">${icon}</span>
+              ${p.name}
+            </span>
+            <span class="mastery-pattern-level ${levelClass}">
+              ${p.levelEmoji} ${p.level}
+            </span>
+          </div>
+          <div class="mastery-pattern-progress">
+            <div class="mastery-pattern-bar">
+              <div class="mastery-pattern-fill ${levelClass}" style="width: ${progress}%"></div>
+            </div>
+          </div>
+          <div class="mastery-pattern-stats">
+            <span class="mastery-pattern-xp">${p.xp} XP</span>
+            <span class="mastery-pattern-next">${nextText}</span>
+          </div>
+        </div>
+      `;
+    }).join('');
+    
+    // Add click handlers to open Pattern Drill
+    grid.querySelectorAll('.mastery-pattern-card').forEach(card => {
+      card.addEventListener('click', () => {
+        const patternId = card.dataset.pattern;
+        openPatternDrill(patternId);
+      });
+    });
+  }
+  
+  function renderRecommendations(recommendations) {
+    const section = document.getElementById('mastery-recommendations-section');
+    const list = document.getElementById('mastery-recommendations-list');
+    if (!list || !section) return;
+    
+    if (!recommendations || recommendations.length === 0) {
+      section.style.display = 'none';
+      return;
+    }
+    
+    section.style.display = 'block';
+    list.innerHTML = recommendations.map(rec => `
+      <div class="mastery-recommendation-item ${rec.priority}" data-pattern="${rec.patternId || ''}">
+        <span class="mastery-recommendation-icon">${rec.icon}</span>
+        <span class="mastery-recommendation-text">${rec.message}</span>
+      </div>
+    `).join('');
+    
+    // Add click handlers
+    list.querySelectorAll('.mastery-recommendation-item').forEach(item => {
+      item.addEventListener('click', () => {
+        const patternId = item.dataset.pattern;
+        if (patternId) {
+          openPatternDrill(patternId);
+        }
+      });
+    });
+  }
+  
+  function renderAchievements(achievements) {
+    const section = document.getElementById('mastery-achievements-section');
+    const grid = document.getElementById('mastery-achievements-grid');
+    if (!grid || !section) return;
+    
+    // All possible achievements
+    const allAchievements = [
+      { id: 'expert', name: 'Pattern Expert', icon: '💎' },
+      { id: 'master', name: 'Pattern Master', icon: '👑' },
+      { id: 'specialist', name: 'Pattern Specialist', icon: '🏆' },
+      { id: 'grandmaster', name: 'Pattern Grandmaster', icon: '🌟' },
+      { id: 'dedicated', name: 'Dedicated Driller', icon: '⚡' },
+      { id: 'explorer', name: 'Pattern Explorer', icon: '🗺️' }
+    ];
+    
+    const unlockedIds = new Set(achievements.map(a => a.id));
+    
+    grid.innerHTML = allAchievements.map(a => {
+      const unlocked = unlockedIds.has(a.id);
+      return `
+        <div class="mastery-achievement-badge ${unlocked ? '' : 'locked'}" title="${a.name}">
+          <span class="icon">${a.icon}</span>
+          <span>${a.name}</span>
+        </div>
+      `;
+    }).join('');
+    
+    section.style.display = 'block';
+  }
+  
+  function renderEmptyState() {
+    const patternsGrid = document.getElementById('mastery-patterns-grid');
+    if (patternsGrid) {
+      patternsGrid.innerHTML = `
+        <div class="mastery-empty-state" style="grid-column: 1 / -1;">
+          <div class="mastery-empty-icon">🎯</div>
+          <div class="mastery-empty-title">No Drill Data Yet</div>
+          <div class="mastery-empty-text">Complete Pattern Drills to see your mastery progress here!</div>
+        </div>
+      `;
+    }
+  }
+  
+  function openPatternDrill(patternId) {
+    // Trigger opening of Pattern Drill with this pattern selected
+    const drillPanel = document.getElementById('pattern-drill-panel');
+    const drillContent = document.getElementById('pattern-drill-content');
+    const drillToggle = document.getElementById('pattern-drill-toggle');
+    
+    if (drillPanel && drillContent) {
+      // Expand Pattern Drill if collapsed
+      if (drillContent.classList.contains('hidden')) {
+        drillContent.classList.remove('hidden');
+        if (drillToggle) drillToggle.classList.add('open');
+      }
+      
+      // Scroll to it
+      drillPanel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      
+      // Dispatch event to select pattern
+      document.dispatchEvent(new CustomEvent('selectPatternDrill', { 
+        detail: { patternId } 
+      }));
+    }
+  }
+  
+  // Add Command Palette commands
+  function addCommandPaletteCommands() {
+    if (!window.commandPaletteCommands) {
+      window.commandPaletteCommands = [];
+    }
+    
+    window.commandPaletteCommands.push({
+      name: 'Pattern Mastery Overview',
+      description: 'View your mastery progress across all patterns',
+      shortcut: '',
+      category: 'Scorer',
+      action: () => {
+        if (isCollapsed) togglePanel();
+        panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    });
+  }
+  
+  // Initialize
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => {
+      init();
+      addCommandPaletteCommands();
+    });
+  } else {
+    init();
+    addCommandPaletteCommands();
+  }
+  
+  console.log('🏆 Pattern Mastery Overview loaded');
 })();
 
 // ============================================

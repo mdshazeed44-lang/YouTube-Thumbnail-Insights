@@ -2609,6 +2609,89 @@
           </div>
         </div>
         
+        <!-- Pattern Mastery Overview 🏆 -->
+        <div id="mastery-overview-panel" class="mastery-overview-panel">
+          <div class="mastery-overview-header" id="mastery-overview-header-toggle">
+            <div class="mastery-overview-header-left">
+              <h4><span>🏆</span> Pattern Mastery Overview</h4>
+              <span class="mastery-overview-level-badge" id="mastery-overview-level">🔰 Apprentice</span>
+            </div>
+            <div class="mastery-overview-header-right">
+              <span class="mastery-overview-toggle" id="mastery-overview-toggle">▼</span>
+            </div>
+          </div>
+          <div id="mastery-overview-content" class="mastery-overview-content hidden">
+            
+            <!-- Overall Progress -->
+            <div class="mastery-overall-section">
+              <div class="mastery-craftsman-card" id="mastery-craftsman-card">
+                <div class="mastery-craftsman-level">
+                  <span class="mastery-craftsman-emoji" id="mastery-craftsman-emoji">🔰</span>
+                  <div class="mastery-craftsman-info">
+                    <span class="mastery-craftsman-name" id="mastery-craftsman-name">Apprentice</span>
+                    <span class="mastery-craftsman-xp" id="mastery-craftsman-xp">0 Total XP</span>
+                  </div>
+                </div>
+                <div class="mastery-craftsman-progress">
+                  <div class="mastery-craftsman-bar">
+                    <div class="mastery-craftsman-fill" id="mastery-craftsman-fill" style="width: 0%"></div>
+                  </div>
+                  <span class="mastery-craftsman-next" id="mastery-craftsman-next">200 XP to Journeyman</span>
+                </div>
+              </div>
+              
+              <div class="mastery-stats-grid" id="mastery-stats-grid">
+                <div class="mastery-stat-card">
+                  <span class="mastery-stat-value" id="mastery-total-sessions">0</span>
+                  <span class="mastery-stat-label">Sessions</span>
+                </div>
+                <div class="mastery-stat-card">
+                  <span class="mastery-stat-value" id="mastery-avg-xp">0</span>
+                  <span class="mastery-stat-label">Avg XP/Pattern</span>
+                </div>
+                <div class="mastery-stat-card">
+                  <span class="mastery-stat-value" id="mastery-best-streak">0</span>
+                  <span class="mastery-stat-label">Best Streak</span>
+                </div>
+                <div class="mastery-stat-card">
+                  <span class="mastery-stat-value" id="mastery-patterns-mastered">0</span>
+                  <span class="mastery-stat-label">Expert+</span>
+                </div>
+              </div>
+            </div>
+            
+            <!-- Pattern Cards -->
+            <div class="mastery-patterns-section">
+              <h5 class="mastery-section-title">Pattern Progress</h5>
+              <div class="mastery-patterns-grid" id="mastery-patterns-grid">
+                <!-- Pattern cards will be dynamically inserted -->
+              </div>
+            </div>
+            
+            <!-- Recommendations -->
+            <div class="mastery-recommendations-section" id="mastery-recommendations-section">
+              <h5 class="mastery-section-title">💡 Recommendations</h5>
+              <div class="mastery-recommendations-list" id="mastery-recommendations-list">
+                <!-- Recommendations will be dynamically inserted -->
+              </div>
+            </div>
+            
+            <!-- Achievements -->
+            <div class="mastery-achievements-section" id="mastery-achievements-section">
+              <h5 class="mastery-section-title">🎖️ Pattern Achievements</h5>
+              <div class="mastery-achievements-grid" id="mastery-achievements-grid">
+                <!-- Achievements will be dynamically inserted -->
+              </div>
+            </div>
+            
+            <div class="mastery-overview-footer">
+              <button id="mastery-overview-refresh" class="mastery-refresh-btn">🔄 Refresh</button>
+              <span class="mastery-footer-tip">Complete drills to level up your patterns!</span>
+            </div>
+            
+          </div>
+        </div>
+        
         <!-- Personal Pattern Coach -->
         <div id="pattern-coach-panel" class="pattern-coach-panel">
           <div class="coach-header" id="coach-header-toggle">

@@ -3620,3 +3620,63 @@ Priority: HIGH — **DONE**
 - Helps creators specialize in their strongest patterns
 
 Priority: HIGH — **DONE**
+
+---
+
+## ✅ Scorer: Pattern Mastery Overview 🏆 (COMPLETED 2026-02-01)
+**Feature:** Comprehensive visual dashboard showing mastery progress across all 10 drillable patterns
+
+**Problem:** Users complete Pattern Drills but have no central view of their overall progress. They can't see at a glance which patterns they've mastered, which need work, or their overall "Title Craftsman" level. The mastery data exists but isn't visualized in a motivating, actionable way.
+
+**What makes this different:**
+- Pattern Drill Mode: Focused practice on ONE pattern at a time
+- Pattern Coach: Compares YOUR patterns to TRENDING (what's popular now)
+- This: Shows YOUR mastery progress across ALL patterns in one visual dashboard
+
+**Implementation:**
+- ✅ Backend API: POST `/api/pattern-mastery-overview` — aggregates mastery data across all patterns
+- ✅ New collapsible panel in Scorer tab: "🏆 Pattern Mastery Overview"
+- ✅ "Title Craftsman" overall level system with 7 tiers:
+  - Apprentice (0 XP) → Journeyman (200) → Artisan (500) → Expert (1000) → Master Craftsman (2000) → Grand Master (4000) → Title Legend (7000)
+- ✅ Visual craftsman card showing: current level with emoji, total XP, progress bar to next level, XP needed
+- ✅ Stats grid: Total Sessions, Avg XP/Pattern, Best Streak, Expert+ Count
+- ✅ Pattern Progress grid showing all 10 patterns with:
+  - Pattern name with icon
+  - Current level badge (Novice/Beginner/Intermediate/Advanced/Expert/Master)
+  - XP progress bar with level-specific coloring
+  - Current XP and XP to next level
+  - Click to open Pattern Drill with that pattern selected
+- ✅ Master/Expert cards have special highlighting (gold/blue borders)
+- ✅ Recommendations section with personalized suggestions:
+  - 🆕 Explore: untouched patterns to try
+  - ⬆️ Level-up: patterns close to leveling up
+  - 📈 Improve: patterns with low avg scores
+  - 🌈 Diversify: branch out if one pattern dominates
+- ✅ Click recommendations to open Pattern Drill with relevant pattern
+- ✅ Pattern Achievements section showing unlocked/locked achievements:
+  - Pattern Expert (reach Expert level)
+  - Pattern Master (reach Master level)
+  - Pattern Specialist (Expert+ in 3 patterns)
+  - Pattern Grandmaster (Master in 5 patterns)
+  - Dedicated Driller (50 sessions)
+  - Pattern Explorer (practice every pattern)
+- ✅ Real-time updates: listens to patternDrillComplete event
+- ✅ Cross-tab sync via storage event listener
+- ✅ Level badge in panel header updates dynamically
+- ✅ Refresh button to manually reload data
+- ✅ Empty state with guidance for new users
+- ✅ Command Palette integration (⌘K → "Pattern Mastery Overview")
+- ✅ Purple gradient theme matching app styling
+- ✅ Mobile responsive design (2-column → 1-column grid)
+- ✅ Dark mode support
+
+**Why this matters:**
+- Visualizes progress in a motivating way — see your growth at a glance
+- Identifies which patterns need work vs which you've mastered
+- Personalized recommendations guide focused practice
+- "Title Craftsman" level provides long-term progression goal
+- Connects Pattern Drill sessions into a cohesive learning journey
+- Click-to-drill integration reduces friction to practice weak areas
+- Achievement tracking adds gamification motivation
+
+Priority: MEDIUM — **DONE**
