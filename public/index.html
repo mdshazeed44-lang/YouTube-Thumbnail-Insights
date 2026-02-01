@@ -8940,6 +8940,82 @@
             </div>
           </div>
 
+          <!-- Multi-Channel Score Trend Comparison -->
+          <div id="compare-trends-section" class="compare-trends-section">
+            <div class="section-header collapsible" onclick="document.getElementById('compare-trends-content').classList.toggle('collapsed')">
+              <h3>📈 Compare Channel Trends</h3>
+              <span class="collapse-icon">▼</span>
+            </div>
+            <p class="section-desc">Compare title score trends across multiple tracked channels to see who's improving their title game fastest.</p>
+            
+            <div id="compare-trends-content">
+              <div id="compare-trends-no-channels" class="empty-state hidden">
+                <p>👀 Track at least 2 channels to compare their score trends.</p>
+                <p style="font-size: 0.85rem; opacity: 0.8;">Search and add channels above to unlock this feature.</p>
+              </div>
+              
+              <div id="compare-trends-selection" class="compare-trends-selection">
+                <p class="selection-label">Select 2-5 channels to compare:</p>
+                <div id="compare-trends-checkboxes" class="compare-trends-checkboxes">
+                  <!-- Checkboxes rendered via JS -->
+                </div>
+                <div class="compare-trends-actions">
+                  <button id="run-compare-trends" class="btn primary" disabled>📈 Compare Trends</button>
+                  <span id="compare-trends-count" class="selection-count">0 selected</span>
+                </div>
+              </div>
+              
+              <div id="compare-trends-loading" class="hidden">
+                <div class="loading-spinner"></div>
+                <p>Fetching videos and calculating trends...</p>
+              </div>
+              
+              <div id="compare-trends-results" class="compare-trends-results hidden">
+                <!-- Summary stats -->
+                <div class="compare-trends-summary">
+                  <div class="summary-stat">
+                    <span class="stat-value" id="trends-weeks-analyzed">8</span>
+                    <span class="stat-label">Weeks Analyzed</span>
+                  </div>
+                  <div class="summary-stat improving">
+                    <span class="stat-value" id="trends-best-improver">—</span>
+                    <span class="stat-label">Best Improver</span>
+                  </div>
+                  <div class="summary-stat highlight">
+                    <span class="stat-value" id="trends-highest-avg">—</span>
+                    <span class="stat-label">Highest Avg Score</span>
+                  </div>
+                </div>
+                
+                <!-- SVG Chart -->
+                <div class="compare-trends-chart-container">
+                  <svg id="compare-trends-chart" class="compare-trends-chart" viewBox="0 0 700 300" preserveAspectRatio="xMidYMid meet">
+                    <!-- Chart rendered via JS -->
+                  </svg>
+                  <div id="compare-trends-legend" class="compare-trends-legend">
+                    <!-- Legend rendered via JS -->
+                  </div>
+                </div>
+                
+                <!-- Channel cards with trend info -->
+                <div id="compare-trends-channels" class="compare-trends-channels">
+                  <!-- Channel cards rendered via JS -->
+                </div>
+                
+                <!-- Insights -->
+                <div id="compare-trends-insights" class="compare-trends-insights">
+                  <!-- Insights rendered via JS -->
+                </div>
+                
+                <!-- Export buttons -->
+                <div class="compare-trends-export">
+                  <button id="export-trends-csv" class="btn secondary">📊 Export CSV</button>
+                  <button id="export-trends-png" class="btn secondary">🖼️ Save Chart</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
           <!-- Niche Pattern Gap Analyzer -->
           <div id="niche-gaps-section" class="niche-gaps-section">
             <div class="section-header">

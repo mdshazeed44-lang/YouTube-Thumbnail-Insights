@@ -3836,3 +3836,45 @@ Priority: HIGH — **DONE**
 - Makes the Home dashboard's streak indicator actually functional
 
 Priority: MEDIUM — **DONE**
+
+---
+
+## Tracker: Multi-Channel Score Trend Comparison 📈
+**Feature:** Compare title score trends across multiple tracked channels on a single chart to see who's improving their title game fastest
+
+**Problem:** Competitor Score Timeline shows ONE channel's scores over time. But creators often want to compare MULTIPLE competitors: "Is Channel A getting better at titles faster than Channel B?" There's no way to see multiple score trendlines on the same chart.
+
+**What makes this different:**
+- Competitor Score Timeline: Single channel focus, individual timeline
+- Competitor Comparison Matrix: Point-in-time comparison, no time dimension
+- This: Multiple channels over TIME on same visualization
+
+**Implementation:**
+- New "📈 Compare Trends" collapsible section in Tracker tab
+- Select 2-5 tracked channels via checkboxes
+- Backend API: POST `/api/channels/compare-trends` — fetches and scores recent videos for each channel
+- For each channel: fetch last 20 videos with publish dates, score each title
+- Calculate rolling average score per week for each channel
+- SVG line chart visualization:
+  - X-axis: time (last 8 weeks)
+  - Y-axis: average score (0-100)
+  - Multiple colored lines (one per channel)
+  - Legend with channel names, colors, and current avg score
+  - Grid lines for readability
+- Trend analysis per channel: ↗ Improving, ↘ Declining, → Stable
+- Summary insights: "Channel A improved 12% while Channel B declined 5%"
+- Click any data point to see the titles from that week
+- Export chart as PNG
+- Export data as CSV
+- Command Palette integration (⌘K → "Compare Channel Trends")
+- Mobile responsive design
+- Dark mode support
+
+**Why this matters:**
+- Competitive intelligence: Know if competitors are getting better at titles
+- Benchmark your improvement against the field
+- Identify who to study (the ones improving fastest)
+- Strategic planning: If all competitors are improving, you need to up your game
+- Answers: "Who's winning the title game in my niche?"
+
+Priority: MEDIUM

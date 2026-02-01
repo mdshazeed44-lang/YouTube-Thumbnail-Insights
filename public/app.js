@@ -3531,6 +3531,7 @@ ${tips}
       { id: 'action-niche-gaps', name: 'Analyze Niche Gaps', desc: 'Find untapped patterns your competitors aren\'t using', icon: '🎯', category: 'Actions', action: () => { this.switchTab('tracker'); this.analyzeNicheGaps(); } },
       { id: 'action-compare-competitors', name: 'Compare Competitors', desc: 'Side-by-side comparison of tracked channel strategies', icon: '📊', category: 'Actions', action: () => { this.switchTab('tracker'); document.getElementById('competitor-compare-section')?.scrollIntoView({ behavior: 'smooth' }); } },
       { id: 'action-score-timeline', name: 'Competitor Score Timeline', desc: 'View title score evolution over time for tracked channels', icon: '📈', category: 'Actions', action: () => { this.switchTab('tracker'); document.getElementById('score-timeline-section')?.scrollIntoView({ behavior: 'smooth' }); } },
+      { id: 'action-compare-trends', name: 'Compare Channel Trends', desc: 'Compare title score trends across multiple tracked channels', icon: '📊', category: 'Actions', action: () => { this.switchTab('tracker'); document.getElementById('compare-trends-section')?.scrollIntoView({ behavior: 'smooth' }); } },
       { id: 'action-competitor-activity', name: 'Check Competitor Activity', desc: 'See new videos from tracked channels', icon: '🔔', category: 'Actions', action: () => { this.switchTab('tracker'); this.checkCompetitorActivity(); document.getElementById('activity-monitor')?.classList.remove('collapsed'); } },
       { id: 'action-mark-activity-seen', name: 'Mark All Activity Seen', desc: 'Mark all competitor videos as seen', icon: '✓', category: 'Actions', action: () => { this.markAllActivitySeen(); } },
       
@@ -5738,6 +5739,9 @@ ${tips}
 
     // Score Timeline
     this.setupScoreTimeline();
+    
+    // Compare Channel Trends
+    this.setupCompareTrends();
 
     // Grade Report Card
     this.setupGradeReport();
@@ -30785,6 +30789,374 @@ Scored with YouTube Title Analyzer`;
   }
 
   // ============================================
+  // MULTI-CHANNEL SCORE TREND COMPARISON
+  // ============================================
+
+  setupCompareTrends() {
+    const runBtn = document.getElementById('run-compare-trends');
+    const exportCsvBtn = document.getElementById('export-trends-csv');
+    const exportPngBtn = document.getElementById('export-trends-png');
+    
+    runBtn?.addEventListener('click', () => this.runCompareTrends());
+    exportCsvBtn?.addEventListener('click', () => this.exportTrendsCsv());
+    exportPngBtn?.addEventListener('click', () => this.exportTrendsPng());
+    
+    // Initial update of checkboxes
+    this.updateCompareTrendsCheckboxes();
+  }
+
+  updateCompareTrendsCheckboxes() {
+    const container = document.getElementById('compare-trends-checkboxes');
+    const noChannelsEl = document.getElementById('compare-trends-no-channels');
+    const selectionEl = document.getElementById('compare-trends-selection');
+    const runBtn = document.getElementById('run-compare-trends');
+    const countEl = document.getElementById('compare-trends-count');
+    
+    if (!container) return;
+    
+    if (!this.trackedChannels || this.trackedChannels.length < 2) {
+      noChannelsEl?.classList.remove('hidden');
+      selectionEl?.classList.add('hidden');
+      return;
+    }
+    
+    noChannelsEl?.classList.add('hidden');
+    selectionEl?.classList.remove('hidden');
+    
+    // Build checkboxes
+    container.innerHTML = this.trackedChannels.map(ch => `
+      <label data-channel-id="${ch.id}">
+        <input type="checkbox" value="${ch.id}" name="compare-trends-channel">
+        ${this.escapeHtml(ch.title)}
+      </label>
+    `).join('');
+    
+    // Add change listeners
+    container.querySelectorAll('input[type="checkbox"]').forEach(cb => {
+      cb.addEventListener('change', () => {
+        const selected = container.querySelectorAll('input:checked');
+        const count = selected.length;
+        
+        // Update visual state
+        container.querySelectorAll('label').forEach(label => {
+          const input = label.querySelector('input');
+          label.classList.toggle('selected', input.checked);
+        });
+        
+        // Update count and button state
+        countEl.textContent = `${count} selected`;
+        runBtn.disabled = count < 2 || count > 5;
+        
+        if (count > 5) {
+          this.toast('Maximum 5 channels can be compared', 'warning');
+          cb.checked = false;
+          cb.closest('label').classList.remove('selected');
+          countEl.textContent = `${count - 1} selected`;
+        }
+      });
+    });
+  }
+
+  async runCompareTrends() {
+    const runBtn = document.getElementById('run-compare-trends');
+    const loadingEl = document.getElementById('compare-trends-loading');
+    const resultsEl = document.getElementById('compare-trends-results');
+    const container = document.getElementById('compare-trends-checkboxes');
+    
+    // Get selected channels
+    const selectedChannels = Array.from(container.querySelectorAll('input:checked')).map(cb => cb.value);
+    
+    if (selectedChannels.length < 2) {
+      this.toast('Select at least 2 channels to compare', 'warning');
+      return;
+    }
+    
+    // Show loading
+    runBtn.disabled = true;
+    runBtn.textContent = '📊 Analyzing...';
+    loadingEl?.classList.remove('hidden');
+    resultsEl?.classList.add('hidden');
+    
+    try {
+      const res = await fetch('/api/channels/compare-trends', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ channelIds: selectedChannels, weeks: 8 })
+      });
+      
+      const data = await res.json();
+      loadingEl?.classList.add('hidden');
+      
+      if (data.error) {
+        this.toast('Failed: ' + data.error, 'error');
+        return;
+      }
+      
+      // Store data for export
+      this.compareTrendsData = data;
+      
+      // Render results
+      this.renderCompareTrends(data);
+      resultsEl?.classList.remove('hidden');
+      
+      // Track achievement
+      if (window.achievementTracker) {
+        window.achievementTracker.trackFeatureUse('compare-trends');
+      }
+      
+      this.toast(`Compared ${data.channels.length} channels across ${data.summary.weeksAnalyzed} weeks`, 'success');
+      
+    } catch (e) {
+      console.error('Failed to compare trends:', e);
+      loadingEl?.classList.add('hidden');
+      this.toast('Failed to compare channel trends', 'error');
+    } finally {
+      runBtn.disabled = false;
+      runBtn.textContent = '📈 Compare Trends';
+    }
+  }
+
+  renderCompareTrends(data) {
+    // Update summary stats
+    document.getElementById('trends-weeks-analyzed').textContent = data.summary.weeksAnalyzed || 8;
+    
+    if (data.summary.bestImprover) {
+      const delta = data.summary.bestImprover.delta;
+      document.getElementById('trends-best-improver').textContent = 
+        `${data.summary.bestImprover.channelName.substring(0, 15)}${data.summary.bestImprover.channelName.length > 15 ? '...' : ''} (${delta > 0 ? '+' : ''}${delta})`;
+    } else {
+      document.getElementById('trends-best-improver').textContent = '—';
+    }
+    
+    if (data.summary.highestAvg) {
+      document.getElementById('trends-highest-avg').textContent = 
+        `${data.summary.highestAvg.channelName.substring(0, 15)}${data.summary.highestAvg.channelName.length > 15 ? '...' : ''} (${data.summary.highestAvg.avgScore})`;
+    } else {
+      document.getElementById('trends-highest-avg').textContent = '—';
+    }
+    
+    // Render chart
+    this.renderTrendsChart(data.channels);
+    
+    // Render legend
+    this.renderTrendsLegend(data.channels);
+    
+    // Render channel cards
+    this.renderTrendsChannelCards(data.channels);
+    
+    // Render insights
+    this.renderTrendsInsights(data.insights);
+  }
+
+  renderTrendsChart(channels) {
+    const svg = document.getElementById('compare-trends-chart');
+    if (!svg) return;
+    
+    const width = 700;
+    const height = 300;
+    const padding = { top: 20, right: 20, bottom: 40, left: 45 };
+    const chartWidth = width - padding.left - padding.right;
+    const chartHeight = height - padding.top - padding.bottom;
+    
+    // Get all weeks (from first channel, assuming all have same weeks)
+    const weeks = channels[0]?.weeklyData || [];
+    if (weeks.length === 0) {
+      svg.innerHTML = '<text x="350" y="150" text-anchor="middle" fill="#666">No data available</text>';
+      return;
+    }
+    
+    // Scale functions
+    const xScale = (index) => padding.left + (index / (weeks.length - 1)) * chartWidth;
+    const yScale = (score) => padding.top + chartHeight - ((score / 100) * chartHeight);
+    
+    let svgContent = '';
+    
+    // Grid lines
+    for (let y = 0; y <= 100; y += 20) {
+      const yPos = yScale(y);
+      svgContent += `<line x1="${padding.left}" y1="${yPos}" x2="${width - padding.right}" y2="${yPos}" stroke="rgba(128,128,128,0.15)" stroke-dasharray="3,3"/>`;
+      svgContent += `<text x="${padding.left - 8}" y="${yPos + 4}" text-anchor="end" fill="#888" font-size="10">${y}</text>`;
+    }
+    
+    // X-axis labels
+    weeks.forEach((week, index) => {
+      if (index % 2 === 0 || weeks.length <= 4) {
+        const xPos = xScale(index);
+        svgContent += `<text x="${xPos}" y="${height - 10}" text-anchor="middle" fill="#888" font-size="10">${week.weekLabel}</text>`;
+      }
+    });
+    
+    // Draw lines for each channel
+    channels.forEach((channel) => {
+      const color = channel.color || '#8B5CF6';
+      const validData = channel.weeklyData.filter(w => w.avgScore !== null);
+      
+      if (validData.length < 2) return;
+      
+      // Build path
+      let pathD = '';
+      let areaD = '';
+      
+      channel.weeklyData.forEach((week, index) => {
+        if (week.avgScore === null) return;
+        
+        const x = xScale(index);
+        const y = yScale(week.avgScore);
+        
+        if (pathD === '') {
+          pathD = `M ${x} ${y}`;
+          areaD = `M ${x} ${yScale(0)} L ${x} ${y}`;
+        } else {
+          pathD += ` L ${x} ${y}`;
+          areaD += ` L ${x} ${y}`;
+        }
+      });
+      
+      // Close area
+      const lastValidIndex = channel.weeklyData.findLastIndex(w => w.avgScore !== null);
+      if (lastValidIndex >= 0) {
+        areaD += ` L ${xScale(lastValidIndex)} ${yScale(0)} Z`;
+      }
+      
+      // Area fill (semi-transparent)
+      svgContent += `<path d="${areaD}" fill="${color}" opacity="0.1"/>`;
+      
+      // Line
+      svgContent += `<path d="${pathD}" stroke="${color}" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+      
+      // Data points
+      channel.weeklyData.forEach((week, index) => {
+        if (week.avgScore === null) return;
+        
+        const x = xScale(index);
+        const y = yScale(week.avgScore);
+        
+        svgContent += `
+          <circle cx="${x}" cy="${y}" r="4" fill="${color}" stroke="white" stroke-width="1.5">
+            <title>${channel.channelName}: ${week.avgScore} avg (${week.titleCount} titles) - ${week.weekLabel}</title>
+          </circle>
+        `;
+      });
+    });
+    
+    // Y-axis label
+    svgContent += `<text x="15" y="${height/2}" text-anchor="middle" fill="#888" font-size="11" transform="rotate(-90, 15, ${height/2})">Score</text>`;
+    
+    svg.innerHTML = svgContent;
+  }
+
+  renderTrendsLegend(channels) {
+    const container = document.getElementById('compare-trends-legend');
+    if (!container) return;
+    
+    container.innerHTML = channels.map(ch => `
+      <span class="legend-item">
+        <span class="legend-color" style="background: ${ch.color}"></span>
+        ${this.escapeHtml(ch.channelName.substring(0, 20))}${ch.channelName.length > 20 ? '...' : ''} (${ch.stats.avgScore})
+      </span>
+    `).join('');
+  }
+
+  renderTrendsChannelCards(channels) {
+    const container = document.getElementById('compare-trends-channels');
+    if (!container) return;
+    
+    container.innerHTML = channels.map(ch => `
+      <div class="trend-channel-card" style="--channel-color: ${ch.color}">
+        <div class="channel-name">
+          ${this.escapeHtml(ch.channelName)}
+          <span class="trend-badge ${ch.stats.trend}">${ch.stats.trendEmoji} ${ch.stats.trend.charAt(0).toUpperCase() + ch.stats.trend.slice(1)}</span>
+        </div>
+        <div class="channel-stats">
+          <span>Avg: <strong>${ch.stats.avgScore}</strong></span>
+          <span>Δ: <strong style="color: ${ch.stats.trendDelta > 0 ? '#22c55e' : ch.stats.trendDelta < 0 ? '#ef4444' : '#888'}">${ch.stats.trendDelta > 0 ? '+' : ''}${ch.stats.trendDelta}</strong></span>
+          <span>${ch.stats.totalVideos} videos</span>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  renderTrendsInsights(insights) {
+    const container = document.getElementById('compare-trends-insights');
+    if (!container || !insights || insights.length === 0) {
+      if (container) container.innerHTML = '';
+      return;
+    }
+    
+    container.innerHTML = insights.map(insight => `
+      <div class="insight-item ${insight.type}">
+        <span class="insight-icon">${insight.icon}</span>
+        <span class="insight-text">${insight.text}</span>
+      </div>
+    `).join('');
+  }
+
+  exportTrendsCsv() {
+    if (!this.compareTrendsData || !this.compareTrendsData.channels) {
+      this.toast('No data to export', 'warning');
+      return;
+    }
+    
+    const data = this.compareTrendsData;
+    const rows = [['Channel', 'Week', 'Avg Score', 'Title Count', 'Trend', 'Trend Delta']];
+    
+    data.channels.forEach(ch => {
+      ch.weeklyData.forEach(week => {
+        rows.push([
+          ch.channelName,
+          week.weekLabel,
+          week.avgScore || '',
+          week.titleCount,
+          ch.stats.trend,
+          ch.stats.trendDelta
+        ]);
+      });
+    });
+    
+    const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g, '""')}"`).join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `channel-trends-${new Date().toISOString().split('T')[0]}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    
+    this.toast('Exported trend data as CSV', 'success');
+  }
+
+  async exportTrendsPng() {
+    const chartContainer = document.querySelector('.compare-trends-chart-container');
+    if (!chartContainer) {
+      this.toast('No chart to export', 'warning');
+      return;
+    }
+    
+    try {
+      if (typeof html2canvas !== 'undefined') {
+        const canvas = await html2canvas(chartContainer, { backgroundColor: '#1a1a2e' });
+        const url = canvas.toDataURL('image/png');
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `channel-trends-${new Date().toISOString().split('T')[0]}.png`;
+        a.click();
+        this.toast('Chart saved as PNG', 'success');
+      } else {
+        // Fallback: copy SVG
+        const svg = document.getElementById('compare-trends-chart');
+        if (svg) {
+          const svgData = new XMLSerializer().serializeToString(svg);
+          await navigator.clipboard.writeText(svgData);
+          this.toast('SVG copied to clipboard (install html2canvas for PNG export)', 'info');
+        }
+      }
+    } catch (e) {
+      console.error('Export failed:', e);
+      this.toast('Failed to export chart', 'error');
+    }
+  }
+
+  // ============================================
   // NICHE PATTERN GAP ANALYZER
   // ============================================
   
@@ -32092,6 +32464,9 @@ Generated by YouTube Title Analyzer
       
       // Update score timeline dropdown
       this.updateTimelineChannelDropdown();
+      
+      // Update compare trends checkboxes
+      this.updateCompareTrendsCheckboxes();
       
       // Update status bar
       this.updateStatusBar();

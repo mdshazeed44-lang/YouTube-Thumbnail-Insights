@@ -12446,6 +12446,312 @@ function detectTitlePatterns(title) {
 }
 
 // ============================================
+// MULTI-CHANNEL SCORE TREND COMPARISON
+// ============================================
+
+app.post('/api/channels/compare-trends', express.json(), async (req, res) => {
+  try {
+    if (!YOUTUBE_API_KEY) {
+      // Demo mode
+      return res.json(generateDemoTrendComparison(req.body.channelIds || []));
+    }
+
+    const { channelIds, weeks = 8 } = req.body;
+    
+    if (!channelIds || !Array.isArray(channelIds) || channelIds.length < 2) {
+      return res.status(400).json({ error: 'At least 2 channel IDs required' });
+    }
+    
+    if (channelIds.length > 5) {
+      return res.status(400).json({ error: 'Maximum 5 channels can be compared' });
+    }
+
+    const weeksToFetch = Math.min(Math.max(weeks, 4), 12);
+    const channelColors = ['#8B5CF6', '#EC4899', '#10B981', '#F59E0B', '#3B82F6'];
+    const results = [];
+
+    for (let i = 0; i < channelIds.length; i++) {
+      const channelId = channelIds[i];
+      
+      try {
+        // Get channel info
+        const channelUrl = `${YOUTUBE_API_BASE}/channels?part=contentDetails,snippet&id=${channelId}&key=${YOUTUBE_API_KEY}`;
+        trackQuota('channels.list');
+        const channelRes = await fetch(channelUrl);
+        const channelData = await channelRes.json();
+
+        if (!channelData.items || channelData.items.length === 0) continue;
+
+        const channelInfo = channelData.items[0];
+        const uploadsPlaylistId = channelInfo.contentDetails.relatedPlaylists.uploads;
+
+        // Get last 30 videos for better weekly aggregation
+        const videosUrl = `${YOUTUBE_API_BASE}/playlistItems?part=snippet&playlistId=${uploadsPlaylistId}&maxResults=30&key=${YOUTUBE_API_KEY}`;
+        trackQuota('playlistItems.list');
+        const videosRes = await fetch(videosUrl);
+        const videosData = await videosRes.json();
+
+        if (!videosData.items || videosData.items.length === 0) continue;
+
+        // Score each video and group by week
+        const now = new Date();
+        const weeklyScores = {};
+
+        // Initialize all weeks
+        for (let w = 0; w < weeksToFetch; w++) {
+          const weekStart = new Date(now);
+          weekStart.setDate(weekStart.getDate() - (w * 7) - now.getDay());
+          weekStart.setHours(0, 0, 0, 0);
+          const weekKey = weekStart.toISOString().split('T')[0];
+          weeklyScores[weekKey] = { scores: [], titles: [] };
+        }
+
+        // Score and categorize videos by week
+        videosData.items.forEach(item => {
+          const title = item.snippet.title;
+          const publishedAt = new Date(item.snippet.publishedAt);
+          const scoreResult = scoreTitle(title);
+          
+          // Find which week this video belongs to
+          for (let w = 0; w < weeksToFetch; w++) {
+            const weekStart = new Date(now);
+            weekStart.setDate(weekStart.getDate() - (w * 7) - now.getDay());
+            weekStart.setHours(0, 0, 0, 0);
+            const weekEnd = new Date(weekStart);
+            weekEnd.setDate(weekEnd.getDate() + 7);
+            
+            if (publishedAt >= weekStart && publishedAt < weekEnd) {
+              const weekKey = weekStart.toISOString().split('T')[0];
+              if (weeklyScores[weekKey]) {
+                weeklyScores[weekKey].scores.push(scoreResult.score);
+                weeklyScores[weekKey].titles.push({
+                  title,
+                  score: scoreResult.score,
+                  grade: scoreResult.grade,
+                  publishedAt: item.snippet.publishedAt
+                });
+              }
+              break;
+            }
+          }
+        });
+
+        // Calculate weekly averages
+        const weeklyData = Object.entries(weeklyScores)
+          .map(([weekStart, data]) => ({
+            weekStart,
+            weekLabel: new Date(weekStart).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+            avgScore: data.scores.length > 0 
+              ? Math.round(data.scores.reduce((a, b) => a + b, 0) / data.scores.length) 
+              : null,
+            titleCount: data.scores.length,
+            titles: data.titles
+          }))
+          .sort((a, b) => new Date(a.weekStart) - new Date(b.weekStart));
+
+        // Calculate overall stats
+        const allScores = videosData.items.map(item => scoreTitle(item.snippet.title).score);
+        const avgScore = allScores.length > 0 
+          ? Math.round(allScores.reduce((a, b) => a + b, 0) / allScores.length) 
+          : 0;
+
+        // Calculate trend (first half vs second half)
+        const validWeeks = weeklyData.filter(w => w.avgScore !== null);
+        const midPoint = Math.floor(validWeeks.length / 2);
+        const firstHalf = validWeeks.slice(0, midPoint);
+        const secondHalf = validWeeks.slice(midPoint);
+        
+        const firstHalfAvg = firstHalf.length > 0 
+          ? firstHalf.reduce((sum, w) => sum + (w.avgScore || 0), 0) / firstHalf.length 
+          : 0;
+        const secondHalfAvg = secondHalf.length > 0 
+          ? secondHalf.reduce((sum, w) => sum + (w.avgScore || 0), 0) / secondHalf.length 
+          : 0;
+        
+        const trendDelta = Math.round(secondHalfAvg - firstHalfAvg);
+        let trend = 'stable';
+        let trendEmoji = '→';
+        if (trendDelta > 3) { trend = 'improving'; trendEmoji = '↗'; }
+        else if (trendDelta < -3) { trend = 'declining'; trendEmoji = '↘'; }
+
+        results.push({
+          channelId,
+          channelName: channelInfo.snippet.title,
+          channelThumbnail: channelInfo.snippet.thumbnails.default?.url,
+          color: channelColors[i],
+          weeklyData,
+          stats: {
+            avgScore,
+            trendDelta,
+            trend,
+            trendEmoji,
+            totalVideos: videosData.items.length,
+            weeksWithData: validWeeks.length
+          }
+        });
+
+      } catch (channelError) {
+        console.error(`Error fetching channel ${channelId}:`, channelError.message);
+      }
+    }
+
+    if (results.length < 2) {
+      return res.status(400).json({ error: 'Could not fetch data for enough channels' });
+    }
+
+    // Generate insights
+    const insights = generateTrendInsights(results);
+
+    // Find the best improver
+    const bestImprover = results.reduce((best, ch) => 
+      ch.stats.trendDelta > (best?.stats.trendDelta || -Infinity) ? ch : best, null);
+    
+    // Find the highest average
+    const highestAvg = results.reduce((best, ch) => 
+      ch.stats.avgScore > (best?.stats.avgScore || 0) ? ch : best, null);
+
+    res.json({
+      channels: results,
+      insights,
+      summary: {
+        bestImprover: bestImprover ? {
+          channelName: bestImprover.channelName,
+          delta: bestImprover.stats.trendDelta
+        } : null,
+        highestAvg: highestAvg ? {
+          channelName: highestAvg.channelName,
+          avgScore: highestAvg.stats.avgScore
+        } : null,
+        weeksAnalyzed: weeksToFetch
+      },
+      comparedAt: new Date().toISOString()
+    });
+
+  } catch (error) {
+    console.error('Channel trend comparison error:', error);
+    res.status(500).json({ error: 'Failed to compare channel trends' });
+  }
+});
+
+// Generate insights for trend comparison
+function generateTrendInsights(channels) {
+  const insights = [];
+
+  // Compare trends
+  const improving = channels.filter(c => c.stats.trend === 'improving');
+  const declining = channels.filter(c => c.stats.trend === 'declining');
+  
+  if (improving.length > 0) {
+    insights.push({
+      type: 'success',
+      icon: '📈',
+      text: `${improving.map(c => c.channelName).join(' & ')} ${improving.length === 1 ? 'is' : 'are'} improving their title game!`
+    });
+  }
+  
+  if (declining.length > 0) {
+    insights.push({
+      type: 'warning',
+      icon: '📉',
+      text: `${declining.map(c => c.channelName).join(' & ')} ${declining.length === 1 ? 'has' : 'have'} declining title scores recently.`
+    });
+  }
+
+  // Compare averages
+  const sortedByAvg = [...channels].sort((a, b) => b.stats.avgScore - a.stats.avgScore);
+  if (sortedByAvg.length >= 2) {
+    const gap = sortedByAvg[0].stats.avgScore - sortedByAvg[sortedByAvg.length - 1].stats.avgScore;
+    if (gap > 10) {
+      insights.push({
+        type: 'info',
+        icon: '🏆',
+        text: `${sortedByAvg[0].channelName} leads with ${sortedByAvg[0].stats.avgScore} avg score (${gap} pts above ${sortedByAvg[sortedByAvg.length - 1].channelName})`
+      });
+    }
+  }
+
+  // Recommend who to study
+  const bestToStudy = channels.reduce((best, ch) => {
+    const score = ch.stats.avgScore + (ch.stats.trendDelta * 2); // Weight improvement
+    return score > (best?.score || 0) ? { channel: ch, score } : best;
+  }, null);
+
+  if (bestToStudy) {
+    insights.push({
+      type: 'tip',
+      icon: '📚',
+      text: `Study ${bestToStudy.channel.channelName}'s titles — best combination of quality (${bestToStudy.channel.stats.avgScore}) and improvement (${bestToStudy.channel.stats.trendDelta > 0 ? '+' : ''}${bestToStudy.channel.stats.trendDelta})`
+    });
+  }
+
+  return insights;
+}
+
+// Demo data for trend comparison
+function generateDemoTrendComparison(channelIds) {
+  const demoChannels = [
+    { name: 'TechReviews Pro', color: '#8B5CF6' },
+    { name: 'GadgetMaster', color: '#EC4899' },
+    { name: 'Digital Trends', color: '#10B981' },
+    { name: 'Future Tech', color: '#F59E0B' },
+    { name: 'Innovation Daily', color: '#3B82F6' }
+  ];
+
+  const results = channelIds.slice(0, 5).map((id, i) => {
+    const channel = demoChannels[i] || demoChannels[0];
+    const baseScore = 60 + Math.floor(Math.random() * 20);
+    const trend = Math.random() > 0.5 ? 'improving' : Math.random() > 0.5 ? 'declining' : 'stable';
+    const trendDelta = trend === 'improving' ? Math.floor(Math.random() * 10) + 3 :
+                       trend === 'declining' ? -(Math.floor(Math.random() * 10) + 3) : 
+                       Math.floor(Math.random() * 6) - 3;
+
+    const weeklyData = [];
+    const now = new Date();
+    for (let w = 7; w >= 0; w--) {
+      const weekStart = new Date(now);
+      weekStart.setDate(weekStart.getDate() - (w * 7) - now.getDay());
+      const weekScore = Math.max(40, Math.min(95, baseScore + (7 - w) * (trendDelta / 8) + Math.floor(Math.random() * 10) - 5));
+      weeklyData.push({
+        weekStart: weekStart.toISOString().split('T')[0],
+        weekLabel: weekStart.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+        avgScore: Math.round(weekScore),
+        titleCount: Math.floor(Math.random() * 4) + 1,
+        titles: []
+      });
+    }
+
+    return {
+      channelId: id,
+      channelName: channel.name,
+      channelThumbnail: null,
+      color: channel.color,
+      weeklyData,
+      stats: {
+        avgScore: baseScore,
+        trendDelta,
+        trend,
+        trendEmoji: trend === 'improving' ? '↗' : trend === 'declining' ? '↘' : '→',
+        totalVideos: 25,
+        weeksWithData: 8
+      }
+    };
+  });
+
+  return {
+    channels: results,
+    insights: [
+      { type: 'info', icon: '📊', text: 'Demo mode — connect API key for real data' }
+    ],
+    summary: {
+      bestImprover: results[0] ? { channelName: results[0].channelName, delta: results[0].stats.trendDelta } : null,
+      highestAvg: results[0] ? { channelName: results[0].channelName, avgScore: results[0].stats.avgScore } : null,
+      weeksAnalyzed: 8
+    },
+    comparedAt: new Date().toISOString()
+  };
+}
+
+// ============================================
 // VIDEO TRANSCRIPT TITLE GENERATOR
 // ============================================
 
