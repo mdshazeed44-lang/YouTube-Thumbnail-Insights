@@ -54941,3 +54941,417 @@ console.log('🏋️ Title Improvement Challenge loaded');
 })();
 
 console.log('📚 Learning Moments Feed loaded');
+
+// ============================================
+// YOUR TITLE DNA CARD 🧬
+// ============================================
+(function() {
+  console.log('🧬 Initializing Title DNA Card...');
+  
+  let dnaData = null;
+  
+  function init() {
+    // Check initial state
+    updateDnaProgress();
+    
+    // Set up button listeners
+    document.getElementById('dna-refresh-btn')?.addEventListener('click', loadDnaCard);
+    document.getElementById('dna-download-btn')?.addEventListener('click', downloadDnaCard);
+    document.getElementById('dna-copy-btn')?.addEventListener('click', copyDnaSummary);
+    
+    // Listen for score history changes
+    window.addEventListener('storage', (e) => {
+      if (e.key === 'yta_score_history') {
+        updateDnaProgress();
+      }
+    });
+    
+    // Also check when tab is shown
+    document.querySelector('[data-tab="analysis"]')?.addEventListener('click', () => {
+      setTimeout(updateDnaProgress, 100);
+    });
+  }
+  
+  function getScoreHistory() {
+    try {
+      return JSON.parse(localStorage.getItem('yta_score_history') || '[]');
+    } catch {
+      return [];
+    }
+  }
+  
+  function updateDnaProgress() {
+    const history = getScoreHistory();
+    const count = history.length;
+    const needed = 10;
+    const progress = Math.min(100, (count / needed) * 100);
+    
+    const progressFill = document.getElementById('dna-progress-fill');
+    const progressText = document.getElementById('dna-progress-text');
+    const emptyState = document.getElementById('dna-empty-state');
+    const resultsDiv = document.getElementById('dna-card-results');
+    
+    if (progressFill) progressFill.style.width = progress + '%';
+    if (progressText) progressText.textContent = `${count}/${needed} titles scored`;
+    
+    if (count >= needed) {
+      // Auto-load DNA card if we have enough data
+      if (!dnaData) {
+        loadDnaCard();
+      }
+    } else {
+      if (emptyState) emptyState.classList.remove('hidden');
+      if (resultsDiv) resultsDiv.classList.add('hidden');
+    }
+  }
+  
+  async function loadDnaCard() {
+    const history = getScoreHistory();
+    if (history.length < 10) {
+      app?.toast?.('Need at least 10 scored titles to generate your DNA card', 'warning');
+      return;
+    }
+    
+    const emptyState = document.getElementById('dna-empty-state');
+    const loadingDiv = document.getElementById('dna-loading');
+    const resultsDiv = document.getElementById('dna-card-results');
+    
+    emptyState?.classList.add('hidden');
+    loadingDiv?.classList.remove('hidden');
+    resultsDiv?.classList.add('hidden');
+    
+    try {
+      const response = await fetch('/api/title-dna-card', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ scoreHistory: history })
+      });
+      
+      const data = await response.json();
+      
+      if (data.error) {
+        throw new Error(data.message || data.error);
+      }
+      
+      dnaData = data;
+      renderDnaCard(data);
+      
+      loadingDiv?.classList.add('hidden');
+      resultsDiv?.classList.remove('hidden');
+      
+      // Update the badge in header
+      const badge = document.getElementById('dna-personality-badge');
+      if (badge && data.personality) {
+        badge.textContent = data.personality.type;
+        badge.classList.remove('hidden');
+      }
+      
+    } catch (error) {
+      console.error('DNA Card error:', error);
+      loadingDiv?.classList.add('hidden');
+      emptyState?.classList.remove('hidden');
+      app?.toast?.('Failed to generate DNA card: ' + error.message, 'error');
+    }
+  }
+  
+  function renderDnaCard(data) {
+    // Personality
+    const emojiEl = document.getElementById('dna-personality-emoji');
+    const typeEl = document.getElementById('dna-personality-type');
+    const descEl = document.getElementById('dna-personality-desc');
+    if (emojiEl) emojiEl.textContent = data.personality.emoji;
+    if (typeEl) typeEl.textContent = data.personality.type;
+    if (descEl) descEl.textContent = data.personality.description;
+    
+    // Stats
+    document.getElementById('dna-total-titles').textContent = data.totalTitles;
+    document.getElementById('dna-avg-score').textContent = data.styleMetrics.avgScore;
+    
+    // Radar Chart
+    renderRadarChart(data.radarData);
+    
+    // Style Metrics
+    document.getElementById('dna-metric-length').textContent = data.styleMetrics.avgLength;
+    document.getElementById('dna-metric-energy').textContent = data.styleMetrics.avgEnergy;
+    document.getElementById('dna-energy-fill').style.width = data.styleMetrics.avgEnergy + '%';
+    document.getElementById('dna-metric-complexity').textContent = data.styleMetrics.avgComplexity;
+    document.getElementById('dna-complexity-fill').style.width = data.styleMetrics.avgComplexity + '%';
+    document.getElementById('dna-metric-clickbait').textContent = data.styleMetrics.avgClickbait;
+    document.getElementById('dna-clickbait-fill').style.width = data.styleMetrics.avgClickbait + '%';
+    document.getElementById('dna-metric-consistency').textContent = data.styleMetrics.consistency + '%';
+    document.getElementById('dna-metric-best').textContent = data.styleMetrics.bestScore;
+    
+    // Signature Elements - Top Words
+    const topWordsDiv = document.getElementById('dna-top-words');
+    if (topWordsDiv && data.signatureElements.topWords) {
+      topWordsDiv.innerHTML = data.signatureElements.topWords
+        .map(w => `<span class="dna-signature-tag">${w.word} (${w.percentage}%)</span>`)
+        .join('');
+    }
+    
+    // Top Openers
+    const topOpenersDiv = document.getElementById('dna-top-openers');
+    if (topOpenersDiv && data.signatureElements.topOpeners) {
+      topOpenersDiv.innerHTML = data.signatureElements.topOpeners
+        .map(o => `<span class="dna-signature-tag">${o.opener} (${o.percentage}%)</span>`)
+        .join('');
+    }
+    
+    // Unique Markers
+    const markersDiv = document.getElementById('dna-unique-markers');
+    if (markersDiv && data.signatureElements.uniqueMarkers) {
+      if (data.signatureElements.uniqueMarkers.length > 0) {
+        markersDiv.innerHTML = data.signatureElements.uniqueMarkers
+          .map(m => `<span class="dna-unique-marker">${m}</span>`)
+          .join('');
+      } else {
+        markersDiv.innerHTML = '<span style="color: var(--text-secondary); font-size: 0.85rem;">Score more titles to discover your unique markers!</span>';
+      }
+    }
+    
+    // Strengths
+    const strengthsDiv = document.getElementById('dna-strengths');
+    if (strengthsDiv) {
+      if (data.strengths && data.strengths.length > 0) {
+        strengthsDiv.innerHTML = data.strengths.map(s => `
+          <div class="dna-strength-item">
+            <div class="dna-item-pattern">${s.pattern}</div>
+            <div class="dna-item-detail">${s.reason}</div>
+          </div>
+        `).join('');
+      } else {
+        strengthsDiv.innerHTML = '<div class="dna-item-detail">Keep scoring to discover your strengths!</div>';
+      }
+    }
+    
+    // Growth Areas
+    const growthDiv = document.getElementById('dna-growth-areas');
+    if (growthDiv) {
+      if (data.growthAreas && data.growthAreas.length > 0) {
+        growthDiv.innerHTML = data.growthAreas.map(g => `
+          <div class="dna-growth-item">
+            <div class="dna-item-pattern">${g.pattern}</div>
+            <div class="dna-item-detail">${g.suggestion}</div>
+          </div>
+        `).join('');
+      } else {
+        growthDiv.innerHTML = '<div class="dna-item-detail">Great job! No major gaps detected.</div>';
+      }
+    }
+    
+    // Fun Stats
+    if (data.signatureElements.favoriteEmoji) {
+      const funEmojiDiv = document.getElementById('dna-fun-emoji');
+      if (funEmojiDiv) {
+        funEmojiDiv.querySelector('.fun-emoji').textContent = data.signatureElements.favoriteEmoji.emoji;
+        funEmojiDiv.querySelector('.fun-value').textContent = data.signatureElements.favoriteEmoji.count;
+        funEmojiDiv.querySelector('.fun-label').textContent = 'Favorite Emoji';
+      }
+    } else {
+      const funEmojiDiv = document.getElementById('dna-fun-emoji');
+      if (funEmojiDiv) {
+        funEmojiDiv.querySelector('.fun-value').textContent = data.funStats.totalEmojis;
+        funEmojiDiv.querySelector('.fun-label').textContent = 'Total Emojis';
+      }
+    }
+    
+    document.getElementById('dna-fun-questions').textContent = data.funStats.questionsAsked;
+    
+    const bestTitleEl = document.getElementById('dna-fun-best-title');
+    if (bestTitleEl) {
+      bestTitleEl.textContent = data.funStats.bestTitle.title;
+      bestTitleEl.title = `Score: ${data.funStats.bestTitle.score}`;
+    }
+    
+    // Generated date
+    document.getElementById('dna-generated-date').textContent = new Date().toLocaleDateString();
+  }
+  
+  function renderRadarChart(radarData) {
+    const container = document.getElementById('dna-radar-chart');
+    if (!container) return;
+    
+    const size = 300;
+    const center = size / 2;
+    const radius = 110;
+    const levels = 5;
+    const patterns = radarData.length;
+    const angleSlice = (Math.PI * 2) / patterns;
+    
+    // Create SVG
+    let svg = `<svg viewBox="0 0 ${size} ${size}" class="dna-radar-svg">`;
+    
+    // Draw grid circles
+    for (let i = 1; i <= levels; i++) {
+      const r = (radius / levels) * i;
+      svg += `<circle cx="${center}" cy="${center}" r="${r}" class="dna-radar-grid"/>`;
+    }
+    
+    // Draw axes
+    radarData.forEach((d, i) => {
+      const angle = angleSlice * i - Math.PI / 2;
+      const x = center + radius * Math.cos(angle);
+      const y = center + radius * Math.sin(angle);
+      svg += `<line x1="${center}" y1="${center}" x2="${x}" y2="${y}" class="dna-radar-axis"/>`;
+      
+      // Labels
+      const labelRadius = radius + 20;
+      const lx = center + labelRadius * Math.cos(angle);
+      const ly = center + labelRadius * Math.sin(angle);
+      svg += `<text x="${lx}" y="${ly}" text-anchor="middle" dominant-baseline="middle" class="dna-radar-label">${d.pattern}</text>`;
+    });
+    
+    // Draw benchmark polygon
+    let benchmarkPoints = radarData.map((d, i) => {
+      const angle = angleSlice * i - Math.PI / 2;
+      const value = Math.min(d.benchmark, 100) / 100;
+      const x = center + radius * value * Math.cos(angle);
+      const y = center + radius * value * Math.sin(angle);
+      return `${x},${y}`;
+    }).join(' ');
+    svg += `<polygon points="${benchmarkPoints}" class="dna-radar-polygon benchmark"/>`;
+    
+    // Draw your polygon
+    let yourPoints = radarData.map((d, i) => {
+      const angle = angleSlice * i - Math.PI / 2;
+      const value = Math.min(d.value, 100) / 100;
+      const x = center + radius * value * Math.cos(angle);
+      const y = center + radius * value * Math.sin(angle);
+      return `${x},${y}`;
+    }).join(' ');
+    svg += `<polygon points="${yourPoints}" class="dna-radar-polygon yours"/>`;
+    
+    // Draw value points
+    radarData.forEach((d, i) => {
+      const angle = angleSlice * i - Math.PI / 2;
+      const value = Math.min(d.value, 100) / 100;
+      const x = center + radius * value * Math.cos(angle);
+      const y = center + radius * value * Math.sin(angle);
+      svg += `<circle cx="${x}" cy="${y}" r="4" fill="#8b5cf6" stroke="white" stroke-width="1"/>`;
+      // Value label
+      const vx = center + (radius * value + 12) * Math.cos(angle);
+      const vy = center + (radius * value + 12) * Math.sin(angle);
+      svg += `<text x="${vx}" y="${vy}" text-anchor="middle" dominant-baseline="middle" class="dna-radar-value">${d.value}%</text>`;
+    });
+    
+    svg += '</svg>';
+    container.innerHTML = svg;
+  }
+  
+  async function downloadDnaCard() {
+    const card = document.getElementById('dna-visual-card');
+    if (!card) return;
+    
+    try {
+      // Use html2canvas if available
+      if (typeof html2canvas !== 'undefined') {
+        const canvas = await html2canvas(card, {
+          backgroundColor: '#ffffff',
+          scale: 2
+        });
+        const link = document.createElement('a');
+        link.download = 'my-title-dna-' + new Date().toISOString().split('T')[0] + '.png';
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+        app?.toast?.('DNA card downloaded!', 'success');
+      } else {
+        app?.toast?.('Image export not available', 'warning');
+      }
+    } catch (error) {
+      console.error('Download error:', error);
+      app?.toast?.('Failed to download card', 'error');
+    }
+  }
+  
+  function copyDnaSummary() {
+    if (!dnaData) {
+      app?.toast?.('No DNA data to copy', 'warning');
+      return;
+    }
+    
+    let summary = `🧬 MY TITLE DNA CARD\n`;
+    summary += `${'='.repeat(40)}\n\n`;
+    summary += `${dnaData.personality.emoji} ${dnaData.personality.type}\n`;
+    summary += `${dnaData.personality.description}\n\n`;
+    summary += `📊 STATS\n`;
+    summary += `• Total Titles: ${dnaData.totalTitles}\n`;
+    summary += `• Average Score: ${dnaData.styleMetrics.avgScore}\n`;
+    summary += `• Best Score: ${dnaData.styleMetrics.bestScore}\n`;
+    summary += `• Avg Length: ${dnaData.styleMetrics.avgLength} chars\n`;
+    summary += `• Energy: ${dnaData.styleMetrics.avgEnergy}/100\n`;
+    summary += `• Consistency: ${dnaData.styleMetrics.consistency}%\n\n`;
+    summary += `🎯 PATTERN USAGE\n`;
+    dnaData.radarData.forEach(r => {
+      summary += `• ${r.pattern}: ${r.value}% (avg: ${r.benchmark}%)\n`;
+    });
+    summary += `\n`;
+    if (dnaData.strengths.length > 0) {
+      summary += `💪 STRENGTHS\n`;
+      dnaData.strengths.forEach(s => {
+        summary += `• ${s.pattern}: ${s.reason}\n`;
+      });
+      summary += `\n`;
+    }
+    if (dnaData.signatureElements.uniqueMarkers.length > 0) {
+      summary += `✨ UNIQUE MARKERS: ${dnaData.signatureElements.uniqueMarkers.join(', ')}\n\n`;
+    }
+    summary += `Generated by YouTube Title Analyzer • ${new Date().toLocaleDateString()}`;
+    
+    navigator.clipboard.writeText(summary).then(() => {
+      app?.toast?.('DNA summary copied to clipboard!', 'success');
+    });
+  }
+  
+  // Initialize
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+  
+  // Expose for Command Palette
+  window.loadDnaCard = loadDnaCard;
+})();
+
+// Command Palette integration for DNA Card
+(function() {
+  if (window.commandPaletteCommands) {
+    window.commandPaletteCommands.push({
+      id: 'title-dna-card',
+      name: 'Title DNA Card',
+      desc: 'View your unique title-writing profile visualization',
+      icon: '🧬',
+      category: 'Analysis',
+      action: () => {
+        document.querySelector('[data-tab="analysis"]')?.click();
+        setTimeout(() => {
+          const card = document.querySelector('.title-dna-card');
+          if (card?.classList.contains('collapsed')) {
+            card.querySelector('.collapsible-header')?.click();
+          }
+          card?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          window.loadDnaCard?.();
+        }, 100);
+      }
+    }, {
+      id: 'my-title-dna',
+      name: 'My Title DNA',
+      desc: 'See your title-writing personality and patterns',
+      icon: '🧬',
+      category: 'Analysis',
+      action: () => {
+        document.querySelector('[data-tab="analysis"]')?.click();
+        setTimeout(() => {
+          const card = document.querySelector('.title-dna-card');
+          if (card?.classList.contains('collapsed')) {
+            card.querySelector('.collapsible-header')?.click();
+          }
+          card?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          window.loadDnaCard?.();
+        }, 100);
+      }
+    });
+  }
+})();
+
+console.log('🧬 Title DNA Card loaded');

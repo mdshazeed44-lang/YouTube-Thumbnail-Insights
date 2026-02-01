@@ -68675,3 +68675,578 @@ body.light .predict-factor-card {
     gap: 0.35rem;
   }
 }
+
+/* ============================================
+   YOUR TITLE DNA CARD
+   ============================================ */
+
+.title-dna-card {
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.05), rgba(59, 130, 246, 0.05), rgba(20, 184, 166, 0.05));
+  border: 1px solid rgba(139, 92, 246, 0.2);
+  border-radius: 12px;
+  margin-bottom: 1.5rem;
+}
+
+.title-dna-header {
+  padding: 1.25rem;
+  cursor: pointer;
+  border-bottom: 1px solid rgba(139, 92, 246, 0.1);
+}
+
+.title-dna-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.title-dna-title-row h3 {
+  margin: 0;
+  font-size: 1.25rem;
+  background: linear-gradient(135deg, #8b5cf6, #3b82f6, #14b8a6);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.title-dna-badge {
+  padding: 0.25rem 0.75rem;
+  background: linear-gradient(135deg, #8b5cf6, #3b82f6);
+  color: white;
+  border-radius: 20px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+/* Empty State */
+.dna-empty-state {
+  text-align: center;
+  padding: 2rem;
+}
+
+.dna-empty-icon {
+  font-size: 3rem;
+  margin-bottom: 1rem;
+  animation: dna-spin 8s linear infinite;
+}
+
+@keyframes dna-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.dna-empty-state p {
+  color: var(--text-secondary);
+  margin-bottom: 1rem;
+}
+
+.dna-progress-bar {
+  width: 200px;
+  height: 8px;
+  background: rgba(139, 92, 246, 0.1);
+  border-radius: 4px;
+  margin: 0 auto 0.5rem;
+  overflow: hidden;
+}
+
+.dna-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #8b5cf6, #3b82f6);
+  border-radius: 4px;
+  transition: width 0.3s ease;
+}
+
+.dna-progress-text {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  display: block;
+  margin-bottom: 1rem;
+}
+
+/* Loading State */
+.dna-loading {
+  text-align: center;
+  padding: 3rem 2rem;
+}
+
+.dna-loading p {
+  margin-top: 1rem;
+  color: var(--text-secondary);
+}
+
+/* Actions */
+.dna-actions {
+  display: flex;
+  gap: 0.5rem;
+  padding: 1rem;
+  flex-wrap: wrap;
+}
+
+.dna-btn {
+  font-size: 0.85rem;
+  padding: 0.5rem 1rem;
+}
+
+/* The Visual DNA Card */
+.dna-visual-card {
+  background: white;
+  border-radius: 12px;
+  margin: 0 1rem 1rem;
+  box-shadow: 0 4px 20px rgba(139, 92, 246, 0.1);
+  overflow: hidden;
+}
+
+.dark-mode .dna-visual-card {
+  background: var(--bg-secondary);
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+}
+
+/* DNA Card Header */
+.dna-card-header {
+  background: linear-gradient(135deg, #8b5cf6 0%, #3b82f6 50%, #14b8a6 100%);
+  color: white;
+  padding: 1.5rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.dna-personality-section {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.dna-personality-emoji {
+  font-size: 2.5rem;
+  filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));
+}
+
+.dna-personality-info {
+  display: flex;
+  flex-direction: column;
+}
+
+.dna-personality-type {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.dna-personality-desc {
+  font-size: 0.85rem;
+  opacity: 0.9;
+}
+
+.dna-stats-mini {
+  display: flex;
+  gap: 1rem;
+  font-size: 0.9rem;
+}
+
+.dna-stat-mini {
+  padding: 0.25rem 0.75rem;
+  background: rgba(255,255,255,0.2);
+  border-radius: 20px;
+}
+
+/* Radar Chart Section */
+.dna-radar-section {
+  padding: 1.5rem;
+  text-align: center;
+}
+
+.dna-radar-section h4 {
+  margin: 0 0 1rem;
+  font-size: 1rem;
+  color: var(--text-primary);
+}
+
+.dna-radar-chart {
+  max-width: 350px;
+  margin: 0 auto;
+}
+
+.dna-radar-legend {
+  display: flex;
+  justify-content: center;
+  gap: 1.5rem;
+  margin-top: 1rem;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.legend-color {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+.legend-color.yours {
+  background: #8b5cf6;
+}
+
+.legend-color.benchmark {
+  background: rgba(139, 92, 246, 0.3);
+  border: 1px dashed #8b5cf6;
+}
+
+/* Style Metrics */
+.dna-metrics-section {
+  padding: 1.5rem;
+  background: rgba(139, 92, 246, 0.02);
+  border-top: 1px solid rgba(139, 92, 246, 0.1);
+  border-bottom: 1px solid rgba(139, 92, 246, 0.1);
+}
+
+.dna-metrics-section h4 {
+  margin: 0 0 1rem;
+  font-size: 1rem;
+  color: var(--text-primary);
+}
+
+.dna-metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+  gap: 1rem;
+}
+
+.dna-metric {
+  text-align: center;
+  padding: 0.75rem;
+  background: white;
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+}
+
+.dark-mode .dna-metric {
+  background: var(--bg-primary);
+}
+
+.dna-metric-label {
+  display: block;
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 0.5rem;
+}
+
+.dna-metric-value {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #8b5cf6;
+}
+
+.dna-metric-value.consistency {
+  color: #10b981;
+}
+
+.dna-metric-value.best {
+  color: #f59e0b;
+}
+
+.dna-metric-unit {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.dna-metric-bar {
+  height: 6px;
+  background: rgba(139, 92, 246, 0.1);
+  border-radius: 3px;
+  overflow: hidden;
+  margin: 0.5rem 0 0.25rem;
+}
+
+.dna-metric-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #8b5cf6, #3b82f6);
+  border-radius: 3px;
+  transition: width 0.5s ease;
+}
+
+.dna-metric-fill.complexity {
+  background: linear-gradient(90deg, #3b82f6, #14b8a6);
+}
+
+.dna-metric-fill.clickbait {
+  background: linear-gradient(90deg, #f59e0b, #ef4444);
+}
+
+.dna-metric-value-small {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+/* Signature Elements */
+.dna-signature-section {
+  padding: 1.5rem;
+}
+
+.dna-signature-section h4 {
+  margin: 0 0 1rem;
+  font-size: 1rem;
+  color: var(--text-primary);
+}
+
+.dna-signature-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1rem;
+}
+
+.dna-signature-item {
+  padding: 1rem;
+  background: rgba(139, 92, 246, 0.03);
+  border-radius: 8px;
+  border: 1px solid rgba(139, 92, 246, 0.1);
+}
+
+.dna-signature-item.full-width {
+  grid-column: 1 / -1;
+}
+
+.dna-signature-label {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 0.75rem;
+}
+
+.dna-signature-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.dna-signature-tag {
+  padding: 0.25rem 0.75rem;
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.15), rgba(59, 130, 246, 0.15));
+  color: #8b5cf6;
+  border-radius: 20px;
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.dna-unique-markers {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.dna-unique-marker {
+  padding: 0.35rem 0.85rem;
+  background: linear-gradient(135deg, #8b5cf6, #3b82f6);
+  color: white;
+  border-radius: 20px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+/* Strengths & Growth */
+.dna-strengths-section {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  padding: 1.5rem;
+  background: rgba(139, 92, 246, 0.02);
+  border-top: 1px solid rgba(139, 92, 246, 0.1);
+}
+
+@media (max-width: 600px) {
+  .dna-strengths-section {
+    grid-template-columns: 1fr;
+  }
+}
+
+.dna-column h4 {
+  margin: 0 0 0.75rem;
+  font-size: 0.9rem;
+  color: var(--text-primary);
+}
+
+.dna-strengths-list, .dna-growth-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.dna-strength-item, .dna-growth-item {
+  padding: 0.75rem;
+  background: white;
+  border-radius: 8px;
+  font-size: 0.85rem;
+}
+
+.dark-mode .dna-strength-item, .dark-mode .dna-growth-item {
+  background: var(--bg-primary);
+}
+
+.dna-strength-item {
+  border-left: 3px solid #10b981;
+}
+
+.dna-growth-item {
+  border-left: 3px solid #f59e0b;
+}
+
+.dna-item-pattern {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.dna-item-detail {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  margin-top: 0.25rem;
+}
+
+/* Fun Stats */
+.dna-fun-section {
+  padding: 1.5rem;
+  border-top: 1px solid rgba(139, 92, 246, 0.1);
+}
+
+.dna-fun-section h4 {
+  margin: 0 0 1rem;
+  font-size: 1rem;
+  color: var(--text-primary);
+}
+
+.dna-fun-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.dna-fun-stat {
+  flex: 1;
+  min-width: 80px;
+  text-align: center;
+  padding: 1rem;
+  background: rgba(139, 92, 246, 0.05);
+  border-radius: 8px;
+}
+
+.dna-fun-stat.full-width {
+  flex: 100%;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.fun-emoji {
+  font-size: 1.5rem;
+  display: block;
+  margin-bottom: 0.25rem;
+}
+
+.fun-value {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #8b5cf6;
+  display: block;
+}
+
+.fun-value.best-title {
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fun-label {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+/* Card Footer */
+.dna-card-footer {
+  padding: 1rem 1.5rem;
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.05), rgba(59, 130, 246, 0.05));
+  border-top: 1px solid rgba(139, 92, 246, 0.1);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+/* Radar Chart SVG Styles */
+.dna-radar-polygon {
+  transition: all 0.3s ease;
+}
+
+.dna-radar-polygon.yours {
+  fill: rgba(139, 92, 246, 0.3);
+  stroke: #8b5cf6;
+  stroke-width: 2;
+}
+
+.dna-radar-polygon.benchmark {
+  fill: rgba(139, 92, 246, 0.08);
+  stroke: rgba(139, 92, 246, 0.4);
+  stroke-width: 1;
+  stroke-dasharray: 4;
+}
+
+.dna-radar-axis {
+  stroke: rgba(139, 92, 246, 0.15);
+  stroke-width: 1;
+}
+
+.dna-radar-label {
+  font-size: 9px;
+  fill: var(--text-secondary);
+  font-weight: 500;
+}
+
+.dna-radar-value {
+  font-size: 8px;
+  fill: #8b5cf6;
+  font-weight: 600;
+}
+
+.dna-radar-grid {
+  fill: none;
+  stroke: rgba(139, 92, 246, 0.08);
+  stroke-width: 1;
+}
+
+/* Mobile Responsive */
+@media (max-width: 480px) {
+  .dna-card-header {
+    flex-direction: column;
+    text-align: center;
+  }
+  
+  .dna-personality-section {
+    flex-direction: column;
+  }
+  
+  .dna-stats-mini {
+    justify-content: center;
+  }
+  
+  .dna-metrics-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  
+  .dna-signature-grid {
+    grid-template-columns: 1fr;
+  }
+}

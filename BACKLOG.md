@@ -4047,3 +4047,53 @@ Priority: HIGH — **DONE**
 - Different from overwhelming multi-option displays
 
 Priority: HIGH — **DONE**
+
+---
+
+## ✅ Analysis: Your Title DNA Card 🧬 (COMPLETED 2026-02-01)
+**Feature:** A beautiful, shareable visualization card showing your complete title-writing profile based on all your scored titles
+
+**Problem:** Users have various analysis tools (Pattern Coach, Vocabulary Dashboard, Learning Moments) but no single, shareable visualization of their complete title-writing "DNA". They can't quickly see or share what makes their title-writing style unique. This feature creates a beautiful visual card summarizing everything about their title-writing profile.
+
+**What makes this different:**
+- Pattern Coach: Compares your patterns to TRENDING (reactive recommendations)
+- Personal Vocabulary Dashboard: Focuses on WORDS only
+- Learning Moments: Shows INSIGHTS from sessions
+- Style-Aware Advisor: Analyzes OTHER channels' styles
+- This: Beautiful VISUAL CARD of YOUR complete title DNA (shareable, comprehensive)
+
+**Implementation:**
+- ✅ Backend API: POST `/api/title-dna-card` — comprehensive analysis of user's score history
+- ✅ Analyze all dimensions from score history:
+  - Pattern usage radar chart data (10 patterns: Question, Number, Emoji, How-To, Brackets, CAPS, Listicle, Personal, Urgency, Colon)
+  - Style metrics (avg length, avg score, energy level, complexity, clickbait level)
+  - Signature elements (top 5 words, top 3 opening patterns, unique markers)
+  - Title personality classification (8 types: The Hook Master, The Data Wizard, The Storyteller, etc.)
+  - Strengths (top 3 patterns you excel at)
+  - Growth areas (patterns you underuse or score low on)
+  - Fun stats (total titles, favorite emoji, longest/shortest title)
+- ✅ Comparison to "average creator" benchmarks
+- ✅ New card on Analysis tab: "🧬 Your Title DNA"
+- ✅ Beautiful visual card design:
+  - Radar chart showing pattern usage
+  - Stats grid with key metrics
+  - Personality type badge with description
+  - Signature words/phrases section
+  - Strengths badges
+  - Fun facts section
+- ✅ "Download as Image" button (uses html2canvas)
+- ✅ "Copy Summary" button for text export
+- ✅ Requires minimum 10 scored titles to generate meaningful DNA
+- ✅ Command Palette integration (⌘K → "Title DNA Card", "My Title DNA")
+- ✅ CSS styling with DNA-themed gradient (purple/blue/teal)
+- ✅ Mobile responsive design
+- ✅ Dark mode support
+
+**Why this matters:**
+- Creates a shareable visual of your unique title-writing style
+- Gamifies self-improvement with personality types
+- Helps users understand their strengths at a glance
+- Different from scattered analysis tools — unified visualization
+- Fun and engaging way to see your title-writing profile
+
+Priority: MEDIUM — **DONE**

@@ -1370,6 +1370,183 @@
 
       <!-- Analysis Tab -->
       <section id="analysis" class="tab-content">
+        <!-- Your Title DNA Card -->
+        <div class="title-dna-card collapsible-section">
+          <div class="title-dna-header collapsible-header" onclick="this.parentElement.classList.toggle('collapsed')">
+            <div class="title-dna-title-row">
+              <h3>🧬 Your Title DNA</h3>
+              <span class="title-dna-badge hidden" id="dna-personality-badge"></span>
+            </div>
+            <p class="section-desc">A beautiful visualization of your unique title-writing profile</p>
+            <span class="collapse-icon">▼</span>
+          </div>
+          
+          <div class="collapsible-content">
+            <!-- Empty State -->
+            <div id="dna-empty-state" class="dna-empty-state">
+              <div class="dna-empty-icon">🧬</div>
+              <p>Score at least <strong>10 titles</strong> to generate your unique Title DNA Card</p>
+              <div class="dna-progress-bar">
+                <div class="dna-progress-fill" id="dna-progress-fill" style="width: 0%"></div>
+              </div>
+              <span class="dna-progress-text" id="dna-progress-text">0/10 titles scored</span>
+              <button class="btn secondary" onclick="switchToTab('scorer')">✨ Start Scoring Titles</button>
+            </div>
+            
+            <!-- Loading State -->
+            <div id="dna-loading" class="dna-loading hidden">
+              <div class="spinner-large"></div>
+              <p>Analyzing your title-writing DNA...</p>
+            </div>
+            
+            <!-- DNA Card Results -->
+            <div id="dna-card-results" class="dna-card-results hidden">
+              <!-- Action Buttons -->
+              <div class="dna-actions">
+                <button class="btn secondary dna-btn" id="dna-download-btn" title="Download as image">
+                  📥 Download
+                </button>
+                <button class="btn secondary dna-btn" id="dna-copy-btn" title="Copy summary to clipboard">
+                  📋 Copy Summary
+                </button>
+                <button class="btn secondary dna-btn" id="dna-refresh-btn" title="Refresh DNA analysis">
+                  🔄 Refresh
+                </button>
+              </div>
+              
+              <!-- The Visual DNA Card -->
+              <div class="dna-visual-card" id="dna-visual-card">
+                <!-- Header with Personality -->
+                <div class="dna-card-header">
+                  <div class="dna-personality-section">
+                    <span class="dna-personality-emoji" id="dna-personality-emoji">⚖️</span>
+                    <div class="dna-personality-info">
+                      <span class="dna-personality-type" id="dna-personality-type">The Balanced Creator</span>
+                      <span class="dna-personality-desc" id="dna-personality-desc">A well-rounded approach</span>
+                    </div>
+                  </div>
+                  <div class="dna-stats-mini">
+                    <span class="dna-stat-mini"><strong id="dna-total-titles">0</strong> titles</span>
+                    <span class="dna-stat-mini">avg <strong id="dna-avg-score">0</strong></span>
+                  </div>
+                </div>
+                
+                <!-- Radar Chart -->
+                <div class="dna-radar-section">
+                  <h4>Pattern Profile</h4>
+                  <div class="dna-radar-chart" id="dna-radar-chart"></div>
+                  <div class="dna-radar-legend">
+                    <span class="legend-item"><span class="legend-color yours"></span> Your Usage</span>
+                    <span class="legend-item"><span class="legend-color benchmark"></span> Avg Creator</span>
+                  </div>
+                </div>
+                
+                <!-- Style Metrics Grid -->
+                <div class="dna-metrics-section">
+                  <h4>Style Metrics</h4>
+                  <div class="dna-metrics-grid">
+                    <div class="dna-metric">
+                      <span class="dna-metric-label">Avg Length</span>
+                      <span class="dna-metric-value" id="dna-metric-length">45</span>
+                      <span class="dna-metric-unit">chars</span>
+                    </div>
+                    <div class="dna-metric">
+                      <span class="dna-metric-label">Energy</span>
+                      <div class="dna-metric-bar">
+                        <div class="dna-metric-fill" id="dna-energy-fill" style="width: 50%"></div>
+                      </div>
+                      <span class="dna-metric-value-small" id="dna-metric-energy">50</span>
+                    </div>
+                    <div class="dna-metric">
+                      <span class="dna-metric-label">Complexity</span>
+                      <div class="dna-metric-bar">
+                        <div class="dna-metric-fill complexity" id="dna-complexity-fill" style="width: 50%"></div>
+                      </div>
+                      <span class="dna-metric-value-small" id="dna-metric-complexity">50</span>
+                    </div>
+                    <div class="dna-metric">
+                      <span class="dna-metric-label">Clickbait</span>
+                      <div class="dna-metric-bar">
+                        <div class="dna-metric-fill clickbait" id="dna-clickbait-fill" style="width: 30%"></div>
+                      </div>
+                      <span class="dna-metric-value-small" id="dna-metric-clickbait">30</span>
+                    </div>
+                    <div class="dna-metric">
+                      <span class="dna-metric-label">Consistency</span>
+                      <span class="dna-metric-value consistency" id="dna-metric-consistency">85%</span>
+                    </div>
+                    <div class="dna-metric">
+                      <span class="dna-metric-label">Best Score</span>
+                      <span class="dna-metric-value best" id="dna-metric-best">92</span>
+                    </div>
+                  </div>
+                </div>
+                
+                <!-- Signature Elements -->
+                <div class="dna-signature-section">
+                  <h4>Your Signature</h4>
+                  <div class="dna-signature-grid">
+                    <div class="dna-signature-item">
+                      <span class="dna-signature-label">Top Words</span>
+                      <div class="dna-signature-tags" id="dna-top-words"></div>
+                    </div>
+                    <div class="dna-signature-item">
+                      <span class="dna-signature-label">Favorite Openers</span>
+                      <div class="dna-signature-tags" id="dna-top-openers"></div>
+                    </div>
+                    <div class="dna-signature-item full-width">
+                      <span class="dna-signature-label">Your Unique Markers</span>
+                      <div class="dna-unique-markers" id="dna-unique-markers"></div>
+                    </div>
+                  </div>
+                </div>
+                
+                <!-- Strengths & Growth -->
+                <div class="dna-strengths-section">
+                  <div class="dna-column">
+                    <h4>💪 Strengths</h4>
+                    <div class="dna-strengths-list" id="dna-strengths"></div>
+                  </div>
+                  <div class="dna-column">
+                    <h4>🌱 Growth Areas</h4>
+                    <div class="dna-growth-list" id="dna-growth-areas"></div>
+                  </div>
+                </div>
+                
+                <!-- Fun Stats -->
+                <div class="dna-fun-section">
+                  <h4>🎉 Fun Stats</h4>
+                  <div class="dna-fun-grid">
+                    <div class="dna-fun-stat" id="dna-fun-emoji">
+                      <span class="fun-emoji">🎯</span>
+                      <span class="fun-value">0</span>
+                      <span class="fun-label">Emojis Used</span>
+                    </div>
+                    <div class="dna-fun-stat">
+                      <span class="fun-emoji">❓</span>
+                      <span class="fun-value" id="dna-fun-questions">0</span>
+                      <span class="fun-label">Questions Asked</span>
+                    </div>
+                    <div class="dna-fun-stat full-width" id="dna-best-title-stat">
+                      <span class="fun-emoji">🏆</span>
+                      <span class="fun-label">Best Title</span>
+                      <span class="fun-value best-title" id="dna-fun-best-title"></span>
+                    </div>
+                  </div>
+                </div>
+                
+                <!-- Footer -->
+                <div class="dna-card-footer">
+                  <span class="dna-generated">Generated by YouTube Title Analyzer</span>
+                  <span class="dna-date" id="dna-generated-date"></span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <hr class="analysis-divider">
+        
         <!-- Topic Research Section -->
         <div class="topic-research-card">
           <div class="topic-research-header">

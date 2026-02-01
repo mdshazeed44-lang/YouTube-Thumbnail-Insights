@@ -33565,6 +33565,407 @@ app.post('/api/sentiment-analyzer', express.json(), (req, res) => {
   }
 });
 
+// ============================================
+// API: TITLE DNA CARD - Your Complete Title-Writing Profile
+// ============================================
+app.post('/api/title-dna-card', express.json(), (req, res) => {
+  try {
+    const { scoreHistory } = req.body;
+    
+    if (!scoreHistory || !Array.isArray(scoreHistory) || scoreHistory.length < 10) {
+      return res.json({
+        error: 'insufficient_data',
+        message: 'Need at least 10 scored titles to generate your DNA card',
+        titlesNeeded: 10 - (scoreHistory?.length || 0)
+      });
+    }
+    
+    // Extract all titles
+    const titles = scoreHistory.map(h => h.title || h.query || '').filter(t => t.length > 0);
+    const scores = scoreHistory.map(h => h.score || 0);
+    
+    // ============================================
+    // 1. PATTERN ANALYSIS (Radar Chart Data)
+    // ============================================
+    const patternCounts = {
+      question: 0,
+      number: 0,
+      emoji: 0,
+      howTo: 0,
+      brackets: 0,
+      caps: 0,
+      listicle: 0,
+      personal: 0,
+      urgency: 0,
+      colon: 0
+    };
+    
+    const avgBenchmarks = {
+      question: 18,
+      number: 35,
+      emoji: 22,
+      howTo: 15,
+      brackets: 12,
+      caps: 8,
+      listicle: 20,
+      personal: 25,
+      urgency: 10,
+      colon: 15
+    };
+    
+    titles.forEach(title => {
+      if (/\?/.test(title)) patternCounts.question++;
+      if (/\d/.test(title)) patternCounts.number++;
+      if (/[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]/u.test(title)) patternCounts.emoji++;
+      if (/how\s+(to|i)/i.test(title)) patternCounts.howTo++;
+      if (/[\[\(].*[\]\)]/.test(title)) patternCounts.brackets++;
+      if (/[A-Z]{3,}/.test(title)) patternCounts.caps++;
+      if (/^\d+\s+(ways?|tips?|things?|reasons?|steps?|ideas?|tricks?|hacks?|secrets?|mistakes?)/i.test(title)) patternCounts.listicle++;
+      if (/\b(i|my|me)\b/i.test(title)) patternCounts.personal++;
+      if (/\b(now|today|urgent|hurry|limited|fast|quick|immediately|don't\s+miss)\b/i.test(title)) patternCounts.urgency++;
+      if (/:/.test(title)) patternCounts.colon++;
+    });
+    
+    const patternPercentages = {};
+    Object.keys(patternCounts).forEach(pattern => {
+      patternPercentages[pattern] = Math.round((patternCounts[pattern] / titles.length) * 100);
+    });
+    
+    // Radar chart data format
+    const radarData = [
+      { pattern: 'Question', value: patternPercentages.question, benchmark: avgBenchmarks.question },
+      { pattern: 'Number', value: patternPercentages.number, benchmark: avgBenchmarks.number },
+      { pattern: 'Emoji', value: patternPercentages.emoji, benchmark: avgBenchmarks.emoji },
+      { pattern: 'How-To', value: patternPercentages.howTo, benchmark: avgBenchmarks.howTo },
+      { pattern: 'Brackets', value: patternPercentages.brackets, benchmark: avgBenchmarks.brackets },
+      { pattern: 'CAPS', value: patternPercentages.caps, benchmark: avgBenchmarks.caps },
+      { pattern: 'Listicle', value: patternPercentages.listicle, benchmark: avgBenchmarks.listicle },
+      { pattern: 'Personal', value: patternPercentages.personal, benchmark: avgBenchmarks.personal },
+      { pattern: 'Urgency', value: patternPercentages.urgency, benchmark: avgBenchmarks.urgency },
+      { pattern: 'Colon', value: patternPercentages.colon, benchmark: avgBenchmarks.colon }
+    ];
+    
+    // ============================================
+    // 2. STYLE METRICS
+    // ============================================
+    const avgLength = Math.round(titles.reduce((sum, t) => sum + t.length, 0) / titles.length);
+    const avgScore = Math.round(scores.reduce((sum, s) => sum + s, 0) / scores.length);
+    const bestScore = Math.max(...scores);
+    
+    // Calculate energy level (0-100)
+    let totalEnergy = 0;
+    titles.forEach(title => {
+      let energy = 50;
+      if (/!/.test(title)) energy += 10;
+      if (/[A-Z]{3,}/.test(title)) energy += 15;
+      if (/[\u{1F300}-\u{1F9FF}]/u.test(title)) energy += 10;
+      if (/\?{2,}|!{2,}/.test(title)) energy += 10;
+      const powerWords = (title.match(/\b(insane|crazy|amazing|incredible|epic|massive|shocking|unbelievable|mind-blowing)\b/gi) || []).length;
+      energy += powerWords * 8;
+      totalEnergy += Math.min(100, energy);
+    });
+    const avgEnergy = Math.round(totalEnergy / titles.length);
+    
+    // Calculate complexity (0-100)
+    let totalComplexity = 0;
+    titles.forEach(title => {
+      const words = title.split(/\s+/);
+      const avgWordLen = words.reduce((sum, w) => sum + w.length, 0) / words.length;
+      let complexity = 50;
+      if (avgWordLen > 6) complexity += 15;
+      if (avgWordLen < 4) complexity -= 15;
+      if (words.length > 10) complexity += 10;
+      if (/:/.test(title)) complexity += 5;
+      if (/\|/.test(title)) complexity += 5;
+      totalComplexity += Math.max(0, Math.min(100, complexity));
+    });
+    const avgComplexity = Math.round(totalComplexity / titles.length);
+    
+    // Calculate clickbait level (0-100)
+    let totalClickbait = 0;
+    const clickbaitWords = /\b(shocking|unbelievable|you\s+won't\s+believe|secret|revealed|truth|exposed|finally|nobody|everyone|always|never)\b/gi;
+    titles.forEach(title => {
+      let clickbait = 30;
+      const matches = (title.match(clickbaitWords) || []).length;
+      clickbait += matches * 15;
+      if (/!{2,}/.test(title)) clickbait += 10;
+      if (/\?{2,}/.test(title)) clickbait += 10;
+      if (/[A-Z]{4,}/.test(title)) clickbait += 10;
+      if (/\d+/.test(title)) clickbait -= 5; // Specificity reduces clickbait feel
+      if (/\b(how|tutorial|guide|learn)\b/i.test(title)) clickbait -= 10; // Educational reduces clickbait feel
+      totalClickbait += Math.max(0, Math.min(100, clickbait));
+    });
+    const avgClickbait = Math.round(totalClickbait / titles.length);
+    
+    // ============================================
+    // 3. SIGNATURE ELEMENTS
+    // ============================================
+    // Top words
+    const wordFreq = {};
+    const stopWords = new Set(['the', 'a', 'an', 'is', 'are', 'was', 'were', 'to', 'of', 'in', 'for', 'on', 'with', 'at', 'by', 'this', 'that', 'it', 'and', 'or', 'but', 'be', 'have', 'has', 'had', 'do', 'does', 'did', 'will', 'would', 'could', 'should', 'may', 'might', 'must', 'shall', 'can', 'need', 'your', 'you', 'i', 'my', 'me', 'we', 'our', 'they', 'them', 'their', 'its', 'what', 'which', 'who', 'when', 'where', 'why', 'how', 'all', 'each', 'every', 'both', 'few', 'more', 'most', 'other', 'some', 'such', 'no', 'nor', 'not', 'only', 'own', 'same', 'so', 'than', 'too', 'very', 's', 't', 'just', 'don', 'now', 'get', 'got', 'from', 'into', 'about']);
+    
+    titles.forEach(title => {
+      const words = title.toLowerCase().replace(/[^\w\s]/g, '').split(/\s+/);
+      words.forEach(word => {
+        if (word.length > 2 && !stopWords.has(word) && !/^\d+$/.test(word)) {
+          wordFreq[word] = (wordFreq[word] || 0) + 1;
+        }
+      });
+    });
+    
+    const topWords = Object.entries(wordFreq)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5)
+      .map(([word, count]) => ({ word, count, percentage: Math.round((count / titles.length) * 100) }));
+    
+    // Opening patterns
+    const openingPatterns = {};
+    const openerCategories = [
+      { pattern: /^how\s+to/i, name: 'How To' },
+      { pattern: /^why\s/i, name: 'Why' },
+      { pattern: /^what\s/i, name: 'What' },
+      { pattern: /^i\s+(tried|tested|spent|bought|made|built|created)/i, name: 'Personal Experiment' },
+      { pattern: /^\d+/i, name: 'Number' },
+      { pattern: /^the\s+(best|worst|ultimate|only|secret|truth)/i, name: 'The [Superlative]' },
+      { pattern: /^this\s/i, name: 'This' },
+      { pattern: /^don't/i, name: "Don't" },
+      { pattern: /^stop/i, name: 'Stop' },
+      { pattern: /^watch/i, name: 'Watch' }
+    ];
+    
+    titles.forEach(title => {
+      for (const cat of openerCategories) {
+        if (cat.pattern.test(title)) {
+          openingPatterns[cat.name] = (openingPatterns[cat.name] || 0) + 1;
+          break;
+        }
+      }
+    });
+    
+    const topOpeners = Object.entries(openingPatterns)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 3)
+      .map(([opener, count]) => ({ opener, count, percentage: Math.round((count / titles.length) * 100) }));
+    
+    // Favorite emoji
+    let allEmojis = [];
+    titles.forEach(title => {
+      const emojis = title.match(/[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]/gu) || [];
+      allEmojis = allEmojis.concat(emojis);
+    });
+    const emojiFreq = {};
+    allEmojis.forEach(e => { emojiFreq[e] = (emojiFreq[e] || 0) + 1; });
+    const favoriteEmoji = Object.entries(emojiFreq).sort((a, b) => b[1] - a[1])[0];
+    
+    // Unique markers
+    const uniqueMarkers = [];
+    if (patternPercentages.question > avgBenchmarks.question + 20) uniqueMarkers.push('Question Lover');
+    if (patternPercentages.number > avgBenchmarks.number + 20) uniqueMarkers.push('Data-Driven');
+    if (patternPercentages.emoji > avgBenchmarks.emoji + 15) uniqueMarkers.push('Emoji Enthusiast');
+    if (patternPercentages.personal > avgBenchmarks.personal + 15) uniqueMarkers.push('Personal Touch');
+    if (patternPercentages.howTo > avgBenchmarks.howTo + 10) uniqueMarkers.push('Tutorial Expert');
+    if (avgEnergy > 70) uniqueMarkers.push('High Energy');
+    if (avgEnergy < 40) uniqueMarkers.push('Calm & Collected');
+    if (avgComplexity > 65) uniqueMarkers.push('Sophisticated');
+    if (avgComplexity < 40) uniqueMarkers.push('Straight Shooter');
+    if (avgLength > 55) uniqueMarkers.push('Detail-Oriented');
+    if (avgLength < 40) uniqueMarkers.push('Concise');
+    
+    // ============================================
+    // 4. TITLE PERSONALITY
+    // ============================================
+    const personalities = [
+      {
+        type: 'The Hook Master',
+        emoji: '🎣',
+        description: 'You excel at grabbing attention with powerful opening hooks and curiosity-driven titles.',
+        conditions: () => patternPercentages.question > 25 || (topOpeners[0]?.opener === 'Why' || topOpeners[0]?.opener === 'What')
+      },
+      {
+        type: 'The Data Wizard',
+        emoji: '📊',
+        description: 'Your titles are packed with specific numbers and data points that build credibility.',
+        conditions: () => patternPercentages.number > 45 && patternPercentages.listicle > 25
+      },
+      {
+        type: 'The Storyteller',
+        emoji: '📖',
+        description: 'You bring personal experiences and narrative elements that create emotional connections.',
+        conditions: () => patternPercentages.personal > 35 && topOpeners.some(o => o.opener === 'Personal Experiment')
+      },
+      {
+        type: 'The Educator',
+        emoji: '🎓',
+        description: 'Your titles promise clear value and learning — viewers know exactly what they\'ll get.',
+        conditions: () => patternPercentages.howTo > 20 && avgClickbait < 40
+      },
+      {
+        type: 'The Energy Bomb',
+        emoji: '⚡',
+        description: 'High-octane titles full of excitement, urgency, and power words that demand attention.',
+        conditions: () => avgEnergy > 70 && patternPercentages.caps > 15
+      },
+      {
+        type: 'The Minimalist',
+        emoji: '✨',
+        description: 'Clean, concise titles that say exactly what they mean — no fluff, all substance.',
+        conditions: () => avgLength < 42 && avgComplexity < 45 && avgClickbait < 35
+      },
+      {
+        type: 'The Trend Rider',
+        emoji: '🌊',
+        description: 'You ride the wave of trending patterns and formats, adapting quickly to what works.',
+        conditions: () => patternPercentages.brackets > 18 && patternPercentages.emoji > 25
+      },
+      {
+        type: 'The Balanced Creator',
+        emoji: '⚖️',
+        description: 'A well-rounded approach combining multiple strategies — versatile and adaptable.',
+        conditions: () => true // Default fallback
+      }
+    ];
+    
+    let personality = personalities[personalities.length - 1]; // Default to Balanced
+    for (const p of personalities.slice(0, -1)) {
+      if (p.conditions()) {
+        personality = p;
+        break;
+      }
+    }
+    
+    // ============================================
+    // 5. STRENGTHS & GROWTH AREAS
+    // ============================================
+    const strengths = [];
+    const growthAreas = [];
+    
+    // Analyze pattern performance by checking average scores for titles with each pattern
+    const patternScores = {};
+    Object.keys(patternCounts).forEach(pattern => { patternScores[pattern] = []; });
+    
+    scoreHistory.forEach((item, index) => {
+      const title = titles[index];
+      const score = item.score || 0;
+      if (/\?/.test(title)) patternScores.question.push(score);
+      if (/\d/.test(title)) patternScores.number.push(score);
+      if (/[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]/u.test(title)) patternScores.emoji.push(score);
+      if (/how\s+(to|i)/i.test(title)) patternScores.howTo.push(score);
+      if (/[\[\(].*[\]\)]/.test(title)) patternScores.brackets.push(score);
+      if (/[A-Z]{3,}/.test(title)) patternScores.caps.push(score);
+      if (/^\d+\s+(ways?|tips?|things?|reasons?|steps?|ideas?|tricks?|hacks?|secrets?|mistakes?)/i.test(title)) patternScores.listicle.push(score);
+      if (/\b(i|my|me)\b/i.test(title)) patternScores.personal.push(score);
+      if (/\b(now|today|urgent|hurry|limited|fast|quick|immediately|don't\s+miss)\b/i.test(title)) patternScores.urgency.push(score);
+      if (/:/.test(title)) patternScores.colon.push(score);
+    });
+    
+    const patternNames = {
+      question: 'Question Titles',
+      number: 'Number Usage',
+      emoji: 'Emoji Usage',
+      howTo: 'How-To Format',
+      brackets: 'Bracket Usage',
+      caps: 'CAPS for Emphasis',
+      listicle: 'Listicle Format',
+      personal: 'Personal Touch',
+      urgency: 'Urgency Words',
+      colon: 'Colon Structure'
+    };
+    
+    Object.entries(patternScores).forEach(([pattern, scores]) => {
+      if (scores.length >= 3) {
+        const patternAvg = scores.reduce((s, v) => s + v, 0) / scores.length;
+        if (patternAvg >= avgScore + 5 && patternPercentages[pattern] >= avgBenchmarks[pattern]) {
+          strengths.push({
+            pattern: patternNames[pattern],
+            avgScore: Math.round(patternAvg),
+            usage: patternPercentages[pattern] + '%',
+            reason: `You score ${Math.round(patternAvg - avgScore)} points above your average when using this!`
+          });
+        }
+      }
+      if (patternPercentages[pattern] < avgBenchmarks[pattern] - 10 && avgBenchmarks[pattern] > 10) {
+        growthAreas.push({
+          pattern: patternNames[pattern],
+          yourUsage: patternPercentages[pattern] + '%',
+          benchmark: avgBenchmarks[pattern] + '%',
+          suggestion: `Trending creators use this ${avgBenchmarks[pattern] - patternPercentages[pattern]}% more`
+        });
+      }
+    });
+    
+    // Sort and limit
+    strengths.sort((a, b) => b.avgScore - a.avgScore);
+    growthAreas.sort((a, b) => (avgBenchmarks[b.pattern] - b.yourUsage) - (avgBenchmarks[a.pattern] - a.yourUsage));
+    
+    // ============================================
+    // 6. FUN STATS
+    // ============================================
+    const longestTitle = titles.reduce((a, b) => a.length > b.length ? a : b);
+    const shortestTitle = titles.reduce((a, b) => a.length < b.length ? a : b);
+    const bestTitle = titles[scores.indexOf(bestScore)];
+    
+    // Calculate title consistency (how similar are scores)
+    const scoreVariance = scores.reduce((sum, s) => sum + Math.pow(s - avgScore, 2), 0) / scores.length;
+    const consistency = Math.max(0, 100 - Math.sqrt(scoreVariance));
+    
+    // ============================================
+    // 7. GENERATE CARD DATA
+    // ============================================
+    res.json({
+      success: true,
+      generatedAt: new Date().toISOString(),
+      totalTitles: titles.length,
+      
+      // Radar chart
+      radarData,
+      patternPercentages,
+      
+      // Style metrics
+      styleMetrics: {
+        avgLength,
+        avgScore,
+        bestScore,
+        avgEnergy,
+        avgComplexity,
+        avgClickbait,
+        consistency: Math.round(consistency)
+      },
+      
+      // Signature elements
+      signatureElements: {
+        topWords,
+        topOpeners,
+        favoriteEmoji: favoriteEmoji ? { emoji: favoriteEmoji[0], count: favoriteEmoji[1] } : null,
+        uniqueMarkers: uniqueMarkers.slice(0, 3)
+      },
+      
+      // Personality
+      personality: {
+        type: personality.type,
+        emoji: personality.emoji,
+        description: personality.description
+      },
+      
+      // Strengths & Growth
+      strengths: strengths.slice(0, 3),
+      growthAreas: growthAreas.slice(0, 3),
+      
+      // Fun stats
+      funStats: {
+        longestTitle: { title: longestTitle, length: longestTitle.length },
+        shortestTitle: { title: shortestTitle, length: shortestTitle.length },
+        bestTitle: { title: bestTitle, score: bestScore },
+        totalEmojis: allEmojis.length,
+        questionsAsked: patternCounts.question
+      }
+    });
+    
+  } catch (error) {
+    console.error('Title DNA Card error:', error);
+    res.status(500).json({ error: 'Failed to generate DNA card' });
+  }
+});
+
 // Serve the dashboard
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
