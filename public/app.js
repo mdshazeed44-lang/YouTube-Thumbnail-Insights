@@ -44327,6 +44327,7 @@ https://github.com/youtube-title-analyzer
       loadJourneyChart(),
       loadTrendingSnapshot(),
       loadGoalsCard(),
+      loadTodaysFocusCard(),
       loadBlindSpotsCard(),
       loadOpportunitiesCard(),
       loadCompetitorCard(),
@@ -44990,6 +44991,197 @@ https://github.com/youtube-title-analyzer
           <span class="goal-check">○</span>
           <span class="goal-text">Score 3 titles</span>
           <span class="goal-progress">0/3</span>
+        </div>
+      `;
+    }
+  }
+  
+  // ====================================
+  // TODAY'S FOCUS CARD
+  // ====================================
+  async function loadTodaysFocusCard() {
+    const content = document.getElementById('focus-content');
+    const badge = document.getElementById('focus-badge');
+    if (!content) return;
+    
+    try {
+      // Get user's pattern history and mastery data
+      const history = JSON.parse(localStorage.getItem('yta_score_history') || '[]');
+      const patternMastery = JSON.parse(localStorage.getItem('yta_pattern_mastery') || '{}');
+      const completedFocus = JSON.parse(localStorage.getItem('yta_completed_focus') || '[]');
+      
+      // Get trending patterns if available
+      let trendingPatterns = {};
+      let patternHistory = {};
+      try {
+        trendingPatterns = JSON.parse(localStorage.getItem('yta_trending_patterns') || '{}');
+        patternHistory = JSON.parse(localStorage.getItem('yta_pattern_history') || '{}');
+      } catch {}
+      
+      // Call the API
+      const response = await fetch('/api/todays-focus', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          patternMastery,
+          scoreHistory: history.slice(0, 100),
+          trendingPatterns,
+          patternHistory,
+          completedFocus
+        })
+      });
+      
+      if (!response.ok) throw new Error('API error');
+      
+      const data = await response.json();
+      
+      if (!data.focus) {
+        content.innerHTML = `
+          <div class="focus-empty">
+            <div class="focus-empty-icon">🎯</div>
+            <div class="focus-empty-text">Score more titles to get personalized focus recommendations!</div>
+            <div class="focus-empty-tip">Try scoring 5+ titles to unlock this feature</div>
+          </div>
+        `;
+        return;
+      }
+      
+      const { focus, insight, stats } = data;
+      
+      // Update badge
+      if (badge) {
+        badge.textContent = 'Today';
+        badge.title = 'Updates daily with personalized recommendations';
+      }
+      
+      // Build the focus card HTML
+      const templateHighlighted = focus.template.replace(/\[([^\]]+)\]/g, '<mark>[$1]</mark>');
+      
+      content.innerHTML = `
+        <div class="focus-pattern-card">
+          <div class="focus-pattern-header">
+            <div class="focus-pattern-emoji">${focus.emoji}</div>
+            <div class="focus-pattern-info">
+              <div class="focus-pattern-label">${focus.label}</div>
+              <div class="focus-pattern-action">${focus.action}</div>
+            </div>
+          </div>
+          
+          <div class="focus-insight">${insight}</div>
+          
+          <div class="focus-template-section">
+            <div class="focus-template-label">📝 Ready-to-use template</div>
+            <div class="focus-template" id="focus-template" title="Click to use this template">${templateHighlighted}</div>
+          </div>
+          
+          ${stats ? `
+            <div class="focus-stats">
+              <div class="focus-stat">Your usage: <span class="focus-stat-value">${stats.userUsage || 0}%</span></div>
+              <div class="focus-stat">Trending: <span class="focus-stat-value">${stats.trendingUsage || '--'}%</span></div>
+              ${stats.avgScore ? `<div class="focus-stat">Your avg: <span class="focus-stat-value">${stats.avgScore}</span></div>` : ''}
+            </div>
+          ` : ''}
+          
+          <div class="focus-actions">
+            <button class="focus-start-btn" id="focus-start-btn">🎯 Start Now</button>
+            ${focus.alternateTemplates && focus.alternateTemplates.length > 0 ? `
+              <button class="focus-alternates-toggle" id="focus-alternates-toggle">
+                More options ↓
+              </button>
+            ` : ''}
+          </div>
+          
+          ${focus.alternateTemplates && focus.alternateTemplates.length > 0 ? `
+            <div class="focus-alternates" id="focus-alternates">
+              <div class="focus-alternates-header">Alternative templates:</div>
+              ${focus.alternateTemplates.map(t => `
+                <div class="focus-alternate-item" data-template="${encodeURIComponent(t)}">${t.replace(/\[([^\]]+)\]/g, '<mark>[$1]</mark>')}</div>
+              `).join('')}
+            </div>
+          ` : ''}
+        </div>
+      `;
+      
+      // Add event listeners
+      const startBtn = document.getElementById('focus-start-btn');
+      if (startBtn) {
+        startBtn.addEventListener('click', () => {
+          // Load template into scorer
+          window.app?.switchTab('scorer');
+          const input = document.getElementById('title-input');
+          if (input) {
+            input.value = focus.template;
+            input.dispatchEvent(new Event('input'));
+            // Select first placeholder
+            const match = focus.template.match(/\[([^\]]+)\]/);
+            if (match) {
+              const start = focus.template.indexOf(match[0]);
+              input.setSelectionRange(start, start + match[0].length);
+              input.focus();
+            }
+          }
+          // Track completion
+          const completed = JSON.parse(localStorage.getItem('yta_completed_focus') || '[]');
+          completed.push({ pattern: focus.label, date: new Date().toISOString() });
+          localStorage.setItem('yta_completed_focus', JSON.stringify(completed.slice(-50)));
+          
+          window.app?.showToast('Template loaded! Replace [PLACEHOLDERS] with your content', 'success');
+        });
+      }
+      
+      const templateEl = document.getElementById('focus-template');
+      if (templateEl) {
+        templateEl.addEventListener('click', () => {
+          window.app?.switchTab('scorer');
+          const input = document.getElementById('title-input');
+          if (input) {
+            input.value = focus.template;
+            input.dispatchEvent(new Event('input'));
+            const match = focus.template.match(/\[([^\]]+)\]/);
+            if (match) {
+              const start = focus.template.indexOf(match[0]);
+              input.setSelectionRange(start, start + match[0].length);
+              input.focus();
+            }
+          }
+        });
+      }
+      
+      const toggleBtn = document.getElementById('focus-alternates-toggle');
+      const alternatesDiv = document.getElementById('focus-alternates');
+      if (toggleBtn && alternatesDiv) {
+        toggleBtn.addEventListener('click', () => {
+          alternatesDiv.classList.toggle('expanded');
+          toggleBtn.textContent = alternatesDiv.classList.contains('expanded') ? 'Hide options ↑' : 'More options ↓';
+        });
+      }
+      
+      // Add click handlers for alternate templates
+      content.querySelectorAll('.focus-alternate-item').forEach(item => {
+        item.addEventListener('click', () => {
+          const template = decodeURIComponent(item.dataset.template);
+          window.app?.switchTab('scorer');
+          const input = document.getElementById('title-input');
+          if (input) {
+            input.value = template;
+            input.dispatchEvent(new Event('input'));
+            const match = template.match(/\[([^\]]+)\]/);
+            if (match) {
+              const start = template.indexOf(match[0]);
+              input.setSelectionRange(start, start + match[0].length);
+              input.focus();
+            }
+          }
+        });
+      });
+      
+    } catch (err) {
+      console.error('Failed to load Today\'s Focus:', err);
+      content.innerHTML = `
+        <div class="focus-empty">
+          <div class="focus-empty-icon">💡</div>
+          <div class="focus-empty-text">Score some titles to get your personalized focus for today!</div>
+          <div class="focus-empty-tip">We'll recommend exactly ONE thing to work on</div>
         </div>
       `;
     }
@@ -45693,6 +45885,21 @@ https://github.com/youtube-title-analyzer
         action: () => {
           window.app?.switchTab('home');
           loadDashboard();
+        }
+      });
+      window.commandPaletteCommands.push({
+        id: 'todays-focus',
+        name: "Today's Focus",
+        desc: 'See your personalized focus for today',
+        icon: '🎯',
+        category: 'Quick Tools',
+        action: () => {
+          window.app?.switchTab('home');
+          loadDashboard();
+          // Scroll to focus card
+          setTimeout(() => {
+            document.querySelector('.focus-card')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }, 100);
         }
       });
       window.commandPaletteCommands.push({

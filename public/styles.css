@@ -69250,3 +69250,307 @@ body.light .predict-factor-card {
     grid-template-columns: 1fr;
   }
 }
+
+/* ============================================
+   TODAY'S FOCUS CARD STYLES
+   ============================================ */
+
+.focus-card {
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.08), rgba(236, 72, 153, 0.05));
+  border: 1px solid rgba(139, 92, 246, 0.2);
+}
+
+.focus-card:hover {
+  border-color: rgba(139, 92, 246, 0.35);
+  box-shadow: 0 4px 16px rgba(139, 92, 246, 0.12);
+}
+
+.focus-badge {
+  background: linear-gradient(135deg, #8b5cf6, #ec4899);
+  color: white;
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 10px;
+}
+
+.focus-content {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.focus-pattern-card {
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.12), rgba(236, 72, 153, 0.08));
+  border-radius: 12px;
+  padding: 16px;
+  border: 1px solid rgba(139, 92, 246, 0.2);
+}
+
+.focus-pattern-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.focus-pattern-emoji {
+  font-size: 32px;
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(139, 92, 246, 0.15);
+  border-radius: 12px;
+}
+
+.focus-pattern-info {
+  flex: 1;
+}
+
+.focus-pattern-label {
+  font-weight: 600;
+  font-size: 16px;
+  color: var(--text-primary);
+  margin-bottom: 2px;
+}
+
+.focus-pattern-action {
+  color: #8b5cf6;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.focus-insight {
+  background: rgba(139, 92, 246, 0.08);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+  border-left: 3px solid #8b5cf6;
+}
+
+.focus-insight strong {
+  color: #8b5cf6;
+}
+
+.focus-template-section {
+  margin-top: 8px;
+}
+
+.focus-template-label {
+  font-size: 11px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.focus-template {
+  background: rgba(16, 185, 129, 0.1);
+  border: 1px dashed rgba(16, 185, 129, 0.3);
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: 13px;
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  position: relative;
+}
+
+.focus-template:hover {
+  background: rgba(16, 185, 129, 0.15);
+  border-color: rgba(16, 185, 129, 0.5);
+  transform: translateY(-1px);
+}
+
+.focus-template::after {
+  content: '→';
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  color: #10b981;
+}
+
+.focus-template:hover::after {
+  opacity: 1;
+}
+
+.focus-template mark {
+  background: linear-gradient(120deg, rgba(16, 185, 129, 0.2), rgba(16, 185, 129, 0.35));
+  padding: 1px 4px;
+  border-radius: 4px;
+  color: #10b981;
+  font-weight: 500;
+}
+
+.focus-stats {
+  display: flex;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.focus-stat {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: var(--text-muted);
+  background: rgba(139, 92, 246, 0.08);
+  padding: 4px 8px;
+  border-radius: 6px;
+}
+
+.focus-stat-value {
+  font-weight: 600;
+  color: #8b5cf6;
+}
+
+.focus-actions {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.focus-start-btn {
+  flex: 1;
+  background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+  color: white;
+  border: none;
+  padding: 10px 16px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.focus-start-btn:hover {
+  background: linear-gradient(135deg, #7c3aed, #6d28d9);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(139, 92, 246, 0.3);
+}
+
+.focus-alternates-toggle {
+  background: transparent;
+  border: 1px solid rgba(139, 92, 246, 0.3);
+  color: #8b5cf6;
+  padding: 10px 16px;
+  border-radius: 8px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.focus-alternates-toggle:hover {
+  background: rgba(139, 92, 246, 0.1);
+  border-color: rgba(139, 92, 246, 0.5);
+}
+
+.focus-alternates {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(139, 92, 246, 0.15);
+  display: none;
+}
+
+.focus-alternates.expanded {
+  display: block;
+}
+
+.focus-alternates-header {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.focus-alternate-item {
+  background: rgba(139, 92, 246, 0.05);
+  border-radius: 6px;
+  padding: 8px 10px;
+  margin-bottom: 6px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border: 1px solid transparent;
+}
+
+.focus-alternate-item:hover {
+  background: rgba(139, 92, 246, 0.1);
+  border-color: rgba(139, 92, 246, 0.2);
+}
+
+.focus-alternate-item:last-child {
+  margin-bottom: 0;
+}
+
+.focus-empty {
+  text-align: center;
+  padding: 20px;
+}
+
+.focus-empty-icon {
+  font-size: 36px;
+  margin-bottom: 8px;
+}
+
+.focus-empty-text {
+  color: var(--text-secondary);
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+
+.focus-empty-tip {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* Dark mode support */
+body.dark-mode .focus-card {
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.12), rgba(236, 72, 153, 0.08));
+  border-color: rgba(139, 92, 246, 0.25);
+}
+
+body.dark-mode .focus-pattern-card {
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.15), rgba(236, 72, 153, 0.1));
+}
+
+body.dark-mode .focus-insight {
+  background: rgba(139, 92, 246, 0.12);
+}
+
+body.dark-mode .focus-template {
+  background: rgba(16, 185, 129, 0.15);
+  border-color: rgba(16, 185, 129, 0.35);
+}
+
+/* Mobile responsive */
+@media (max-width: 768px) {
+  .focus-pattern-header {
+    flex-direction: column;
+    text-align: center;
+  }
+  
+  .focus-actions {
+    flex-direction: column;
+  }
+  
+  .focus-stats {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+}
