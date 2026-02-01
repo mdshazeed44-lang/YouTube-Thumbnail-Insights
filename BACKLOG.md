@@ -1,5 +1,63 @@
 # YouTube Title Analyzer - Backlog
 
+## ✅ Trending: Live Template Extraction 📋 (COMPLETED 2026-02-01)
+**Feature:** Extract reusable templates from top trending titles in real-time
+
+**Problem:** Users have access to Niche Template Packs (static, pre-written) and Personal Winning Templates (from their own history), but they don't have easy access to TEMPLATES extracted from what's CURRENTLY TRENDING. The Formula Leaderboard shows which formulas work but doesn't provide ready-to-use templates with placeholders.
+
+**What makes this different:**
+- Niche Template Packs: Pre-written, static templates per niche
+- Personal Winning Templates: Extracted from USER'S score history
+- Title DNA Extractor: Extracts from ONE title at a time on-demand
+- Formula Leaderboard: Shows patterns but not usable templates
+- This: Auto-extracts templates from TOP trending titles RIGHT NOW
+
+**Implementation:**
+- ✅ Backend API: POST `/api/trending-templates` — analyzes top trending videos and extracts reusable templates
+- ✅ Smart template extraction with placeholder detection:
+  - ✅ Numbers → [NUMBER]
+  - ✅ Money amounts → [MONEY]
+  - ✅ Time references → [TIME]
+  - ✅ Year references → [YEAR]
+  - ✅ Topic nouns/brand names → [TOPIC]
+  - ✅ Emojis → [EMOJI]
+  - ✅ Power words → [POWER_WORD]
+- ✅ Structure detection: how-to, question, challenge, comparison, listicle, general
+- ✅ Pattern detection: number, timeframe, emoji, brackets, power-word
+- ✅ Template quality scoring (high/medium/low) based on placeholder count and usability
+- ✅ Relevance score (0-100) combining quality, patterns, and view count
+- ✅ New "📋 Live Templates" button in Trending filter bar (cyan/teal gradient)
+- ✅ Collapsible panel with:
+  - ✅ Extract Templates button
+  - ✅ Copy All button (exports all templates as markdown)
+  - ✅ Summary stats: videos analyzed, templates found, high quality count, dominant structure
+  - ✅ Auto-generated insights (trend, tip, info types)
+  - ✅ Scrollable template grid
+- ✅ Template card design:
+  - ✅ Structure badge and pattern badges
+  - ✅ Relevance score indicator
+  - ✅ Template text with highlighted [PLACEHOLDER] markers
+  - ✅ Source info (channel name, view count)
+  - ✅ Actionable tips based on structure type
+  - ✅ Quick actions: Use (loads into Scorer), Copy, Save to My Templates
+- ✅ "Use" action auto-selects first placeholder for easy replacement
+- ✅ "Save" action adds template to My Templates collection
+- ✅ Command Palette integration (⌘K → "Live Templates", "Extract Live Templates")
+- ✅ CSS styling with cyan/teal gradient theme
+- ✅ Mobile responsive design
+- ✅ Dark mode support
+
+**Why this matters:**
+- Provides REAL-TIME templates from what's working RIGHT NOW
+- Updates every time trending data is loaded
+- Bridges the gap between seeing trending patterns and using them
+- Ready-to-use templates with clear placeholders reduce friction
+- Complements existing template features with live, dynamic content
+
+Priority: MEDIUM — **DONE**
+
+---
+
 ## ✅ Scorer: Title Creativity Sparks ✨ (COMPLETED 2026-02-01)
 **Feature:** Random creative prompts and constraints to spark title ideas when you're stuck
 

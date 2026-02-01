@@ -95,6 +95,7 @@ class TitleAnalyzer {
     this.setupTopChannelsLeaderboard();
     this.setupTopicClusters();
     this.setupEmergingTopics();
+    this.setupLiveTemplates();
     this.setupNicheTags();
     this.setupCapsOptimizerCommands();
     this.initNichePublishTimes();
@@ -3077,6 +3078,276 @@ ${tips}
         </div>
       `;
     }).join('');
+  }
+
+  // ============================================
+  // LIVE TRENDING TEMPLATES 📋
+  // ============================================
+  
+  setupLiveTemplates() {
+    // Toggle button
+    document.getElementById('toggle-live-templates')?.addEventListener('click', () => {
+      this.toggleLiveTemplatesPanel();
+    });
+    
+    // Close button inside panel
+    document.getElementById('close-live-templates')?.addEventListener('click', () => {
+      this.toggleLiveTemplatesPanel();
+    });
+    
+    // Extract button
+    document.getElementById('extract-live-templates')?.addEventListener('click', () => {
+      this.extractLiveTemplates();
+    });
+    
+    // Copy all button
+    document.getElementById('copy-all-live-templates')?.addEventListener('click', () => {
+      this.copyAllLiveTemplates();
+    });
+    
+    // Initialize state
+    this.liveTemplatesData = null;
+    
+    // Add command palette integration
+    if (this.commandPaletteCommands) {
+      this.commandPaletteCommands.push(
+        { id: 'live-templates', text: 'Live Trending Templates', keywords: ['live templates', 'extract templates', 'trending templates'], action: () => this.toggleLiveTemplatesPanel() },
+        { id: 'extract-live-templates', text: 'Extract Live Templates', keywords: ['extract', 'templates', 'trending'], action: () => { this.toggleLiveTemplatesPanel(true); this.extractLiveTemplates(); } }
+      );
+    }
+  }
+  
+  toggleLiveTemplatesPanel(forceOpen = false) {
+    const panel = document.getElementById('live-templates-panel');
+    const btn = document.getElementById('toggle-live-templates');
+    
+    if (!panel) return;
+    
+    const isHidden = panel.classList.contains('hidden');
+    
+    if (forceOpen && !isHidden) return; // Already open
+    
+    panel.classList.toggle('hidden', !forceOpen && !isHidden);
+    btn?.classList.toggle('active', forceOpen || isHidden);
+  }
+  
+  async extractLiveTemplates() {
+    const panel = document.getElementById('live-templates-panel');
+    if (!panel) return;
+    
+    const loadingEl = document.getElementById('live-templates-loading');
+    const emptyEl = document.getElementById('live-templates-empty');
+    const resultsEl = document.getElementById('live-templates-results');
+    
+    // Check if we have trending videos
+    if (!this.trendingVideos || this.trendingVideos.length === 0) {
+      this.toast('Load trending videos first', 'warning');
+      return;
+    }
+    
+    // Show loading state
+    loadingEl?.classList.remove('hidden');
+    emptyEl?.classList.add('hidden');
+    resultsEl?.classList.add('hidden');
+    
+    try {
+      const response = await fetch('/api/trending-templates', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          videos: this.trendingVideos.map(v => ({
+            id: v.id,
+            title: v.title,
+            channelTitle: v.channelTitle,
+            viewCount: v.viewCount
+          })),
+          limit: 20
+        })
+      });
+      
+      if (!response.ok) throw new Error('Failed to extract templates');
+      
+      const data = await response.json();
+      this.liveTemplatesData = data;
+      
+      // Update summary stats
+      document.getElementById('lt-total').textContent = data.summary.total;
+      document.getElementById('lt-extracted').textContent = data.summary.extracted;
+      document.getElementById('lt-high-quality').textContent = data.summary.highQuality;
+      document.getElementById('lt-dominant').textContent = this.capitalizeFirst(data.summary.dominantStructure);
+      document.getElementById('live-templates-badge').textContent = data.summary.extracted;
+      
+      // Enable copy all button
+      const copyAllBtn = document.getElementById('copy-all-live-templates');
+      if (copyAllBtn) copyAllBtn.disabled = data.templates.length === 0;
+      
+      // Render insights
+      this.renderLiveTemplatesInsights(data.insights);
+      
+      // Render templates
+      this.renderLiveTemplates(data.templates);
+      
+      // Show results
+      loadingEl?.classList.add('hidden');
+      emptyEl?.classList.add('hidden');
+      resultsEl?.classList.remove('hidden');
+      
+      this.toast(`Extracted ${data.summary.extracted} templates from ${data.summary.total} trending videos`, 'success');
+      
+    } catch (error) {
+      console.error('Live templates error:', error);
+      loadingEl?.classList.add('hidden');
+      emptyEl?.classList.remove('hidden');
+      this.toast('Failed to extract templates', 'error');
+    }
+  }
+  
+  renderLiveTemplatesInsights(insights) {
+    const container = document.getElementById('live-templates-insights');
+    if (!container || !insights) return;
+    
+    container.innerHTML = insights.map(insight => `
+      <div class="live-templates-insight ${insight.type}">
+        <span class="insight-icon">${insight.icon}</span>
+        <span>${insight.text}</span>
+      </div>
+    `).join('');
+  }
+  
+  renderLiveTemplates(templates) {
+    const container = document.getElementById('live-templates-grid');
+    if (!container) return;
+    
+    if (!templates || templates.length === 0) {
+      container.innerHTML = '<div class="live-templates-empty">No templates could be extracted from current trending</div>';
+      return;
+    }
+    
+    container.innerHTML = templates.map((template, index) => {
+      // Highlight placeholders in template text
+      const highlightedTemplate = template.template.replace(/\[([^\]]+)\]/g, '<span class="placeholder">[$1]</span>');
+      
+      // Build pattern badges
+      const patternBadges = template.patterns.map(p => 
+        `<span class="live-template-badge pattern">${this.capitalizeFirst(p)}</span>`
+      ).join('');
+      
+      // Tips
+      const tipsHtml = template.tips && template.tips.length > 0 
+        ? `<div class="live-template-tips">💡 ${template.tips[0]}</div>`
+        : '';
+      
+      return `
+        <div class="live-template-card ${template.quality}-quality" data-index="${index}">
+          <div class="live-template-header">
+            <div class="live-template-badges">
+              <span class="live-template-badge structure">${this.capitalizeFirst(template.structure)}</span>
+              ${patternBadges}
+            </div>
+            <span class="live-template-score">${template.relevanceScore}</span>
+          </div>
+          
+          <div class="live-template-text">${highlightedTemplate}</div>
+          
+          <div class="live-template-source">
+            From: <strong>${this.escapeHtml(template.channelTitle)}</strong> · ${this.formatViews(template.viewCount)} views
+          </div>
+          
+          ${tipsHtml}
+          
+          <div class="live-template-actions">
+            <button class="btn primary" onclick="app.useLiveTemplate(${index})">✨ Use</button>
+            <button class="btn secondary" onclick="app.copyLiveTemplate(${index})">📋 Copy</button>
+            <button class="btn secondary" onclick="app.saveLiveTemplateToMine(${index})">➕ Save</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+  
+  useLiveTemplate(index) {
+    if (!this.liveTemplatesData || !this.liveTemplatesData.templates[index]) return;
+    
+    const template = this.liveTemplatesData.templates[index];
+    const titleInput = document.getElementById('title-input');
+    
+    if (titleInput) {
+      titleInput.value = template.template;
+      this.switchToTab('scorer');
+      
+      // Focus and select first placeholder
+      setTimeout(() => {
+        titleInput.focus();
+        const placeholderMatch = template.template.match(/\[([^\]]+)\]/);
+        if (placeholderMatch) {
+          const start = template.template.indexOf(placeholderMatch[0]);
+          const end = start + placeholderMatch[0].length;
+          titleInput.setSelectionRange(start, end);
+          this.toast('Replace the [PLACEHOLDER] with your topic!', 'info');
+        }
+      }, 100);
+    }
+  }
+  
+  copyLiveTemplate(index) {
+    if (!this.liveTemplatesData || !this.liveTemplatesData.templates[index]) return;
+    
+    const template = this.liveTemplatesData.templates[index];
+    navigator.clipboard.writeText(template.template).then(() => {
+      this.toast('Template copied!', 'success');
+    }).catch(() => {
+      this.toast('Failed to copy', 'error');
+    });
+  }
+  
+  saveLiveTemplateToMine(index) {
+    if (!this.liveTemplatesData || !this.liveTemplatesData.templates[index]) return;
+    
+    const template = this.liveTemplatesData.templates[index];
+    
+    // Try to add to My Templates
+    if (typeof this.addCustomTemplate === 'function') {
+      const newTemplate = {
+        id: 'lt-' + Date.now(),
+        name: `${this.capitalizeFirst(template.structure)} Template`,
+        template: template.template,
+        category: template.structure,
+        notes: `Extracted from trending: "${template.originalTitle}" by ${template.channelTitle}`
+      };
+      
+      // Get existing templates
+      const templates = JSON.parse(localStorage.getItem('yta_custom_templates') || '[]');
+      templates.push(newTemplate);
+      localStorage.setItem('yta_custom_templates', JSON.stringify(templates));
+      
+      this.toast('Template saved to My Templates!', 'success');
+    } else {
+      this.toast('Saved to clipboard instead', 'info');
+      navigator.clipboard.writeText(template.template);
+    }
+  }
+  
+  copyAllLiveTemplates() {
+    if (!this.liveTemplatesData || !this.liveTemplatesData.templates.length) return;
+    
+    const text = this.liveTemplatesData.templates.map((t, i) => 
+      `${i + 1}. ${t.template}\n   Structure: ${t.structure} | Views: ${this.formatViews(t.viewCount)}`
+    ).join('\n\n');
+    
+    const fullText = `📋 LIVE TRENDING TEMPLATES (${new Date().toLocaleDateString()})\n` +
+      `Extracted from top ${this.liveTemplatesData.summary.total} trending videos\n\n` +
+      text;
+    
+    navigator.clipboard.writeText(fullText).then(() => {
+      this.toast(`Copied ${this.liveTemplatesData.templates.length} templates!`, 'success');
+    }).catch(() => {
+      this.toast('Failed to copy', 'error');
+    });
+  }
+  
+  capitalizeFirst(str) {
+    if (!str) return '';
+    return str.charAt(0).toUpperCase() + str.slice(1).replace(/-/g, ' ');
   }
 
   // ============================================

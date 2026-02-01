@@ -40116,6 +40116,249 @@ app.post('/api/creativity-sparks/track', express.json(), (req, res) => {
   }
 });
 
+// POST /api/trending-templates - Extract live reusable templates from top trending titles
+app.post('/api/trending-templates', express.json(), (req, res) => {
+  try {
+    const { videos = [], limit = 15 } = req.body;
+    
+    if (!videos || videos.length === 0) {
+      return res.json({ 
+        templates: [],
+        summary: { total: 0, extracted: 0 },
+        message: 'Load trending data first to extract live templates'
+      });
+    }
+    
+    // Sort by views to get top performers
+    const topVideos = [...videos]
+      .sort((a, b) => parseInt(b.viewCount) - parseInt(a.viewCount))
+      .slice(0, Math.min(limit, 30));
+    
+    // Template extraction functions
+    const extractTemplate = (title) => {
+      let template = title;
+      const patterns = [];
+      const metadata = {
+        originalTitle: title,
+        structure: 'general',
+        hooks: [],
+        hasNumber: false,
+        hasEmoji: false,
+        hasBrackets: false
+      };
+      
+      // Detect and extract numbers
+      const numberMatch = template.match(/\b(\d{1,4})\b/);
+      if (numberMatch) {
+        metadata.hasNumber = true;
+        metadata.originalNumber = numberMatch[1];
+        // Replace specific numbers with placeholder
+        template = template.replace(/\b\d{1,2}\b(?!\d)/g, '[NUMBER]');
+        template = template.replace(/\$[\d,]+k?/gi, '[MONEY]');
+        template = template.replace(/\b\d{4}\b/g, '[YEAR]');
+        patterns.push('number');
+      }
+      
+      // Detect and extract time references
+      if (/\d+\s*(hour|day|week|month|year|minute|second)s?/i.test(template)) {
+        template = template.replace(/\d+\s*(hour|day|week|month|year|minute|second)s?/gi, '[TIME]');
+        patterns.push('timeframe');
+      }
+      
+      // Detect structure type
+      if (/^(how\s+to|how\s+i)/i.test(title)) {
+        metadata.structure = 'how-to';
+        metadata.hooks.push('how-to');
+      } else if (/^(why|what)\s/i.test(title)) {
+        metadata.structure = 'question';
+        metadata.hooks.push('question');
+      } else if (/^(i\s+tried|i\s+tested|i\s+spent)/i.test(title)) {
+        metadata.structure = 'challenge';
+        metadata.hooks.push('personal-challenge');
+      } else if (/\bvs\.?\b|\bversus\b/i.test(title)) {
+        metadata.structure = 'comparison';
+        metadata.hooks.push('versus');
+      } else if (/^(\d+|top\s+\d+|best\s+\d+)/i.test(title)) {
+        metadata.structure = 'listicle';
+        metadata.hooks.push('listicle');
+      } else if (/\?$/.test(title)) {
+        metadata.structure = 'question';
+        metadata.hooks.push('question-hook');
+      }
+      
+      // Extract specific topic nouns (proper nouns, brand names, etc.)
+      const properNouns = title.match(/\b[A-Z][a-z]+(?:\s+[A-Z][a-z]+)*/g) || [];
+      const commonTopicWords = ['iPhone', 'Android', 'Tesla', 'YouTube', 'TikTok', 'Instagram', 'Netflix', 'Amazon', 'Google', 'Apple', 'Microsoft', 'Minecraft', 'Fortnite', 'Pokemon', 'ChatGPT', 'AI'];
+      
+      for (const topic of commonTopicWords) {
+        if (template.toLowerCase().includes(topic.toLowerCase())) {
+          template = template.replace(new RegExp(topic, 'gi'), '[TOPIC]');
+        }
+      }
+      
+      // Replace remaining proper nouns with topic placeholder if they seem like subjects
+      for (const noun of properNouns) {
+        if (noun.length > 3 && !['How', 'Why', 'What', 'When', 'Where', 'The', 'This', 'That'].includes(noun)) {
+          if (!template.includes('[TOPIC]')) {
+            template = template.replace(new RegExp(noun, 'g'), '[TOPIC]');
+          }
+        }
+      }
+      
+      // Detect emojis
+      const emojiMatch = template.match(/[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]/gu);
+      if (emojiMatch) {
+        metadata.hasEmoji = true;
+        metadata.originalEmoji = emojiMatch[0];
+        template = template.replace(/[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]/gu, '[EMOJI]');
+        patterns.push('emoji');
+      }
+      
+      // Detect brackets
+      if (/\[.+?\]|\(.+?\)/.test(template)) {
+        metadata.hasBrackets = true;
+        patterns.push('brackets');
+      }
+      
+      // Extract common emotional/power words and make them generic
+      const powerWords = ['INSANE', 'CRAZY', 'ULTIMATE', 'AMAZING', 'SHOCKING', 'UNBELIEVABLE', 'INCREDIBLE', 'EPIC', 'MASSIVE', 'BRUTAL'];
+      for (const word of powerWords) {
+        if (template.toUpperCase().includes(word)) {
+          template = template.replace(new RegExp(word, 'gi'), '[POWER_WORD]');
+          patterns.push('power-word');
+          break;
+        }
+      }
+      
+      // Calculate template quality
+      const placeholderCount = (template.match(/\[.+?\]/g) || []).length;
+      const isUsable = placeholderCount >= 1 && placeholderCount <= 5 && template.length > 10;
+      
+      return {
+        template: template.trim(),
+        patterns,
+        metadata,
+        placeholderCount,
+        isUsable,
+        quality: placeholderCount >= 2 && placeholderCount <= 4 ? 'high' : (isUsable ? 'medium' : 'low')
+      };
+    };
+    
+    // Extract templates from top videos
+    const extractedTemplates = [];
+    const seenTemplates = new Set();
+    
+    for (const video of topVideos) {
+      const extraction = extractTemplate(video.title);
+      
+      // Skip if template is too generic or duplicate
+      if (!extraction.isUsable) continue;
+      if (seenTemplates.has(extraction.template)) continue;
+      
+      // Calculate a relevance score
+      const viewCount = parseInt(video.viewCount) || 0;
+      const relevanceScore = Math.min(100, Math.round(
+        (extraction.quality === 'high' ? 40 : 20) +
+        (extraction.patterns.length * 10) +
+        (viewCount > 1000000 ? 30 : viewCount > 100000 ? 20 : 10)
+      ));
+      
+      seenTemplates.add(extraction.template);
+      extractedTemplates.push({
+        template: extraction.template,
+        originalTitle: video.title,
+        channelTitle: video.channelTitle,
+        viewCount: viewCount,
+        patterns: extraction.patterns,
+        structure: extraction.metadata.structure,
+        quality: extraction.quality,
+        relevanceScore,
+        placeholders: (extraction.template.match(/\[.+?\]/g) || []).filter((v, i, a) => a.indexOf(v) === i),
+        tips: generateTemplateTips(extraction)
+      });
+    }
+    
+    // Sort by relevance score
+    extractedTemplates.sort((a, b) => b.relevanceScore - a.relevanceScore);
+    
+    // Generate summary insights
+    const structureCounts = {};
+    extractedTemplates.forEach(t => {
+      structureCounts[t.structure] = (structureCounts[t.structure] || 0) + 1;
+    });
+    
+    const dominantStructure = Object.entries(structureCounts)
+      .sort((a, b) => b[1] - a[1])[0];
+    
+    // Generate insights
+    const insights = [];
+    if (dominantStructure) {
+      insights.push({
+        type: 'trend',
+        icon: '📈',
+        text: `${dominantStructure[0].charAt(0).toUpperCase() + dominantStructure[0].slice(1)} format is dominating (${dominantStructure[1]} of ${extractedTemplates.length} templates)`
+      });
+    }
+    
+    const highQualityCount = extractedTemplates.filter(t => t.quality === 'high').length;
+    if (highQualityCount > 0) {
+      insights.push({
+        type: 'tip',
+        icon: '💡',
+        text: `${highQualityCount} high-quality templates extracted — these have optimal placeholder balance`
+      });
+    }
+    
+    const avgViews = Math.round(extractedTemplates.reduce((sum, t) => sum + t.viewCount, 0) / extractedTemplates.length);
+    insights.push({
+      type: 'info',
+      icon: '👁️',
+      text: `Templates extracted from videos averaging ${avgViews.toLocaleString()} views`
+    });
+    
+    res.json({
+      templates: extractedTemplates.slice(0, 15),
+      summary: {
+        total: topVideos.length,
+        extracted: extractedTemplates.length,
+        highQuality: highQualityCount,
+        avgViews,
+        dominantStructure: dominantStructure ? dominantStructure[0] : 'varied'
+      },
+      structureBreakdown: structureCounts,
+      insights
+    });
+    
+  } catch (error) {
+    console.error('Trending templates error:', error);
+    res.status(500).json({ error: 'Failed to extract trending templates' });
+  }
+});
+
+function generateTemplateTips(extraction) {
+  const tips = [];
+  
+  if (extraction.metadata.structure === 'how-to') {
+    tips.push('How-to format promises clear value — deliver on the promised solution');
+  } else if (extraction.metadata.structure === 'challenge') {
+    tips.push('Challenge format creates curiosity about the outcome — add a transformation hook');
+  } else if (extraction.metadata.structure === 'listicle') {
+    tips.push('Odd numbers often outperform even numbers (7 > 10)');
+  } else if (extraction.metadata.structure === 'question') {
+    tips.push('Questions create an open loop — viewers click to get the answer');
+  }
+  
+  if (extraction.metadata.hasNumber) {
+    tips.push('Specific numbers add credibility and create curiosity');
+  }
+  
+  if (extraction.patterns.includes('power-word')) {
+    tips.push('Power words trigger emotional response — use sparingly for impact');
+  }
+  
+  return tips;
+}
+
 // Serve the dashboard
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));

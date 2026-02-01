@@ -64435,6 +64435,317 @@ body.dark-mode .compare-actions {
 }
 
 /* ============================================
+   Live Trending Templates Panel
+   ============================================ */
+
+.live-templates-btn {
+  background: linear-gradient(135deg, #06b6d4 0%, #0891b2 100%) !important;
+  color: white !important;
+  border: none !important;
+}
+
+.live-templates-btn:hover {
+  background: linear-gradient(135deg, #22d3ee 0%, #06b6d4 100%) !important;
+}
+
+.live-templates-panel {
+  background: linear-gradient(135deg, rgba(6, 182, 212, 0.05) 0%, rgba(8, 145, 178, 0.05) 100%);
+  border: 1px solid rgba(6, 182, 212, 0.2);
+  border-radius: 12px;
+  padding: 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+[data-theme="light"] .live-templates-panel {
+  background: linear-gradient(135deg, rgba(6, 182, 212, 0.08) 0%, rgba(8, 145, 178, 0.08) 100%);
+  border-color: rgba(6, 182, 212, 0.3);
+}
+
+.live-templates-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  position: relative;
+}
+
+.live-templates-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.live-templates-title-row h3 {
+  margin: 0;
+  font-size: 1.3rem;
+  background: linear-gradient(135deg, #06b6d4 0%, #0891b2 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.live-templates-badge {
+  background: linear-gradient(135deg, #06b6d4 0%, #0891b2 100%);
+  color: white;
+  padding: 0.2rem 0.6rem;
+  border-radius: 12px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.live-templates-desc {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+
+.live-templates-actions {
+  display: flex;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.live-templates-loading {
+  text-align: center;
+  padding: 2rem;
+}
+
+.live-templates-loading p {
+  margin-top: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.live-templates-empty {
+  text-align: center;
+  padding: 2rem;
+}
+
+.live-templates-empty .empty-icon {
+  font-size: 3rem;
+  margin-bottom: 1rem;
+  opacity: 0.5;
+}
+
+.live-templates-empty p {
+  color: var(--text-secondary);
+  margin-bottom: 0.5rem;
+}
+
+.live-templates-empty .empty-tip {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.live-templates-summary {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.live-templates-summary .summary-stat {
+  background: var(--surface-elevated);
+  border-radius: 10px;
+  padding: 0.75rem 1rem;
+  text-align: center;
+}
+
+.live-templates-summary .summary-stat.dominant {
+  background: linear-gradient(135deg, rgba(6, 182, 212, 0.15) 0%, rgba(8, 145, 178, 0.15) 100%);
+  border: 1px solid rgba(6, 182, 212, 0.3);
+}
+
+.live-templates-summary .stat-value {
+  display: block;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #06b6d4;
+}
+
+.live-templates-summary .summary-stat.dominant .stat-value {
+  font-size: 1rem;
+}
+
+.live-templates-summary .stat-label {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.live-templates-insights {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.live-templates-insight {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: var(--surface-elevated);
+  padding: 0.4rem 0.75rem;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  color: var(--text-primary);
+}
+
+.live-templates-insight.trend {
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.1) 0%, rgba(139, 92, 246, 0.1) 100%);
+  border: 1px solid rgba(168, 85, 247, 0.2);
+}
+
+.live-templates-insight.tip {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.1) 0%, rgba(217, 119, 6, 0.1) 100%);
+  border: 1px solid rgba(245, 158, 11, 0.2);
+}
+
+.live-templates-insight.info {
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(37, 99, 235, 0.1) 100%);
+  border: 1px solid rgba(59, 130, 246, 0.2);
+}
+
+.live-templates-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+  gap: 1rem;
+}
+
+.live-template-card {
+  background: var(--surface-elevated);
+  border-radius: 12px;
+  padding: 1rem;
+  border: 1px solid var(--border);
+  transition: all 0.2s ease;
+  cursor: pointer;
+}
+
+.live-template-card:hover {
+  border-color: #06b6d4;
+  box-shadow: 0 4px 12px rgba(6, 182, 212, 0.15);
+  transform: translateY(-2px);
+}
+
+.live-template-card.high-quality {
+  border-left: 3px solid #22c55e;
+}
+
+.live-template-card.medium-quality {
+  border-left: 3px solid #f59e0b;
+}
+
+.live-template-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 0.75rem;
+}
+
+.live-template-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.live-template-badge {
+  font-size: 0.65rem;
+  padding: 0.15rem 0.4rem;
+  border-radius: 6px;
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+}
+
+.live-template-badge.structure {
+  background: linear-gradient(135deg, #06b6d4 0%, #0891b2 100%);
+  color: white;
+}
+
+.live-template-badge.pattern {
+  background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
+  color: white;
+}
+
+.live-template-score {
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.2rem 0.5rem;
+  border-radius: 8px;
+  background: linear-gradient(135deg, rgba(6, 182, 212, 0.15) 0%, rgba(8, 145, 178, 0.15) 100%);
+  color: #06b6d4;
+}
+
+.live-template-text {
+  font-family: 'SF Mono', Monaco, monospace;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--text-primary);
+  margin-bottom: 0.75rem;
+  word-break: break-word;
+}
+
+.live-template-text .placeholder {
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  color: white;
+  padding: 0.1rem 0.4rem;
+  border-radius: 4px;
+  font-weight: 600;
+}
+
+.live-template-source {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  margin-bottom: 0.5rem;
+}
+
+.live-template-source strong {
+  color: var(--text-secondary);
+}
+
+.live-template-tips {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  background: var(--bg-secondary);
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+  margin-bottom: 0.75rem;
+}
+
+.live-template-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.live-template-actions .btn {
+  padding: 0.4rem 0.75rem;
+  font-size: 0.75rem;
+}
+
+.live-templates-footer {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+}
+
+.live-templates-tip {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+/* Mobile responsiveness for Live Templates */
+@media (max-width: 768px) {
+  .live-templates-summary {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  
+  .live-templates-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .live-template-actions {
+    flex-wrap: wrap;
+  }
+}
+
+/* ============================================
    Smart Insight Ticker
    ============================================ */
 

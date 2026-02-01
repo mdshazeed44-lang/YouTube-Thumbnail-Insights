@@ -503,6 +503,7 @@
           <button id="toggle-top-channels" class="btn secondary top-channels-btn" title="See which channels dominate trending">👑 Top Channels</button>
           <button id="toggle-topic-clusters" class="btn secondary topic-clusters-btn" title="Group trending videos by topic similarity">🔗 Clusters</button>
           <button id="toggle-emerging-topics" class="btn secondary emerging-topics-btn" title="Find new topics appearing in trending">🔭 Emerging</button>
+          <button id="toggle-live-templates" class="btn secondary live-templates-btn" title="Extract reusable templates from top trending titles">📋 Live Templates</button>
           <button id="show-shortcuts" class="btn secondary" title="Keyboard shortcuts">⌨️</button>
         </div>
 
@@ -1318,6 +1319,68 @@
           
           <div class="emerging-topics-footer">
             <span class="emerging-topics-tip">💡 Topics with high opportunity scores are ideal for early content — beat the competition!</span>
+          </div>
+        </div>
+
+        <!-- Live Templates Panel -->
+        <div id="live-templates-panel" class="live-templates-panel hidden">
+          <div class="live-templates-header">
+            <div class="live-templates-title-row">
+              <h3>📋 Live Trending Templates</h3>
+              <span class="live-templates-badge" id="live-templates-badge">0</span>
+            </div>
+            <p class="live-templates-desc">Reusable templates extracted from what's trending RIGHT NOW</p>
+            <button id="close-live-templates" class="panel-close-btn">✕</button>
+          </div>
+          
+          <div class="live-templates-actions">
+            <button id="extract-live-templates" class="btn primary">🔄 Extract Templates</button>
+            <button id="copy-all-live-templates" class="btn secondary" disabled>📋 Copy All</button>
+          </div>
+          
+          <div id="live-templates-loading" class="live-templates-loading hidden">
+            <div class="spinner"></div>
+            <p>Extracting templates from top trending titles...</p>
+          </div>
+          
+          <div id="live-templates-empty" class="live-templates-empty">
+            <div class="empty-icon">📋</div>
+            <p>Click "Extract Templates" to generate reusable templates from current trending videos</p>
+            <span class="empty-tip">💡 Templates are extracted from the top-performing trending titles</span>
+          </div>
+          
+          <div id="live-templates-results" class="live-templates-results hidden">
+            <!-- Summary Stats -->
+            <div class="live-templates-summary" id="live-templates-summary">
+              <div class="summary-stat">
+                <span class="stat-value" id="lt-total">0</span>
+                <span class="stat-label">Videos Analyzed</span>
+              </div>
+              <div class="summary-stat">
+                <span class="stat-value" id="lt-extracted">0</span>
+                <span class="stat-label">Templates Found</span>
+              </div>
+              <div class="summary-stat">
+                <span class="stat-value" id="lt-high-quality">0</span>
+                <span class="stat-label">High Quality</span>
+              </div>
+              <div class="summary-stat dominant">
+                <span class="stat-value" id="lt-dominant">—</span>
+                <span class="stat-label">Hot Format</span>
+              </div>
+            </div>
+            
+            <!-- Insights -->
+            <div class="live-templates-insights" id="live-templates-insights"></div>
+            
+            <!-- Templates Grid -->
+            <div class="live-templates-grid" id="live-templates-grid">
+              <!-- Templates will be populated by JavaScript -->
+            </div>
+          </div>
+          
+          <div class="live-templates-footer">
+            <span class="live-templates-tip">💡 Click any template to load it into the Scorer — replace [PLACEHOLDERS] with your topic!</span>
           </div>
         </div>
 
