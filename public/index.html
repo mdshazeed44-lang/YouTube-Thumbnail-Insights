@@ -820,6 +820,27 @@
               </select>
               <button id="compare-archives" class="btn-small secondary" title="Compare two dates">Compare</button>
             </div>
+            
+            <div class="archive-control-group archive-search-group">
+              <label for="archive-search-input">🔍 Search Archives:</label>
+              <input type="text" id="archive-search-input" class="archive-search-input" placeholder="Search titles across all archives..." minlength="2">
+              <button id="archive-search-btn" class="btn-small secondary" title="Search all archived titles">Search</button>
+            </div>
+          </div>
+
+          <!-- Archive Search Results -->
+          <div id="archive-search-results" class="archive-search-results hidden">
+            <div class="archive-search-header">
+              <h4>🔍 Search Results: <span id="archive-search-query">""</span></h4>
+              <span class="archive-search-stats" id="archive-search-stats">0 results</span>
+              <button id="close-archive-search" class="btn-small" title="Close search results">✕</button>
+            </div>
+            <div class="archive-search-info" id="archive-search-info">
+              Searched <span id="archive-search-count">0</span> archives • Date range: <span id="archive-search-range">-</span>
+            </div>
+            <div class="archive-search-list" id="archive-search-list">
+              <!-- Search results will be populated here -->
+            </div>
           </div>
 
           <div id="archive-status" class="archive-status hidden">

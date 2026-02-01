@@ -20195,6 +20195,129 @@ app.post('/api/archive/auto-save', express.json(), async (req, res) => {
 });
 
 // ============================================
+// ARCHIVE SEARCH 🔍
+// ============================================
+// Full-text search across all archived trending snapshots
+
+app.post('/api/archive/search', express.json(), (req, res) => {
+  try {
+    ensureArchiveDir();
+    
+    const { query, region = 'US', limit = 50 } = req.body;
+    
+    if (!query || query.trim().length < 2) {
+      return res.status(400).json({ error: 'Search query must be at least 2 characters' });
+    }
+    
+    const searchTerms = query.toLowerCase().trim().split(/\s+/);
+    
+    // Get all archive files for this region
+    const files = fs.readdirSync(ARCHIVE_DIR)
+      .filter(f => f.endsWith(`-${region}.json`))
+      .sort()
+      .reverse(); // Most recent first
+    
+    if (files.length === 0) {
+      return res.json({
+        query,
+        region,
+        results: [],
+        totalMatches: 0,
+        archivesSearched: 0,
+        message: 'No archives found. Save some trending snapshots first!'
+      });
+    }
+    
+    const results = [];
+    const seenTitles = new Set(); // Deduplicate across archives
+    let archivesSearched = 0;
+    
+    // Search through all archives
+    for (const file of files) {
+      if (results.length >= limit) break;
+      
+      try {
+        const filePath = path.join(ARCHIVE_DIR, file);
+        const data = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+        archivesSearched++;
+        
+        for (const video of data.videos || []) {
+          if (results.length >= limit) break;
+          
+          const titleLower = video.title.toLowerCase();
+          const channelLower = (video.channelTitle || '').toLowerCase();
+          
+          // Check if all search terms appear in title or channel
+          const matchesTitle = searchTerms.every(term => titleLower.includes(term));
+          const matchesChannel = searchTerms.every(term => channelLower.includes(term));
+          
+          if (matchesTitle || matchesChannel) {
+            // Create a dedup key (title + channel combo)
+            const dedupKey = `${video.title}|${video.channelId}`;
+            
+            if (!seenTitles.has(dedupKey)) {
+              seenTitles.add(dedupKey);
+              
+              // Highlight matching terms in title
+              let highlightedTitle = video.title;
+              searchTerms.forEach(term => {
+                const regex = new RegExp(`(${term})`, 'gi');
+                highlightedTitle = highlightedTitle.replace(regex, '**$1**');
+              });
+              
+              results.push({
+                id: video.id,
+                title: video.title,
+                highlightedTitle,
+                channelTitle: video.channelTitle,
+                channelId: video.channelId,
+                viewCount: video.viewCount,
+                likeCount: video.likeCount,
+                publishedAt: video.publishedAt,
+                thumbnail: video.thumbnail,
+                // Archive metadata
+                archiveDate: data.date,
+                archiveSavedAt: data.savedAt,
+                matchType: matchesTitle ? 'title' : 'channel'
+              });
+            }
+          }
+        }
+      } catch (e) {
+        // Skip corrupt files
+        console.error(`Error reading archive ${file}:`, e.message);
+      }
+    }
+    
+    // Group results by archive date to show timeline
+    const byDate = {};
+    results.forEach(r => {
+      if (!byDate[r.archiveDate]) {
+        byDate[r.archiveDate] = [];
+      }
+      byDate[r.archiveDate].push(r);
+    });
+    
+    res.json({
+      query,
+      region,
+      results,
+      totalMatches: results.length,
+      archivesSearched,
+      totalArchives: files.length,
+      resultsByDate: byDate,
+      dateRange: {
+        oldest: files[files.length - 1]?.replace(`-${region}.json`, ''),
+        newest: files[0]?.replace(`-${region}.json`, '')
+      }
+    });
+  } catch (error) {
+    console.error('Archive search error:', error);
+    res.status(500).json({ error: 'Failed to search archives' });
+  }
+});
+
+// ============================================
 // TRENDING LONGEVITY INDICATOR
 // ============================================
 // Analyze how long trending videos have maintained their position

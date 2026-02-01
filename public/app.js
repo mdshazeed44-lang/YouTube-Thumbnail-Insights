@@ -1760,6 +1760,23 @@ ${tips}
       document.getElementById('archive-comparison')?.classList.add('hidden');
     });
     
+    // Archive search button
+    document.getElementById('archive-search-btn')?.addEventListener('click', () => {
+      this.searchArchives();
+    });
+    
+    // Archive search on Enter key
+    document.getElementById('archive-search-input')?.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') {
+        this.searchArchives();
+      }
+    });
+    
+    // Close archive search results
+    document.getElementById('close-archive-search')?.addEventListener('click', () => {
+      document.getElementById('archive-search-results')?.classList.add('hidden');
+    });
+    
     // Load available archive dates
     this.loadArchiveDates();
   }
@@ -2062,6 +2079,115 @@ ${tips}
     // Show panel
     panel.classList.remove('hidden');
     panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  // ============================================
+  // ARCHIVE SEARCH
+  // ============================================
+  
+  async searchArchives() {
+    const input = document.getElementById('archive-search-input');
+    const query = input?.value?.trim();
+    
+    if (!query || query.length < 2) {
+      this.toast('Enter at least 2 characters to search', 'error');
+      return;
+    }
+    
+    const resultsPanel = document.getElementById('archive-search-results');
+    const resultsList = document.getElementById('archive-search-list');
+    if (!resultsPanel || !resultsList) return;
+    
+    // Show loading state
+    resultsPanel.classList.remove('hidden');
+    resultsList.innerHTML = '<div class="archive-search-loading">Searching archives...</div>';
+    
+    try {
+      const regionCode = document.getElementById('region')?.value || 'US';
+      
+      const res = await fetch('/api/archive/search', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ query, region: regionCode, limit: 50 })
+      });
+      
+      if (!res.ok) throw new Error('Search failed');
+      
+      const data = await res.json();
+      this.renderArchiveSearchResults(data);
+      
+    } catch (error) {
+      console.error('Archive search error:', error);
+      this.toast('Failed to search archives', 'error');
+      resultsList.innerHTML = '<div class="archive-search-empty"><div class="archive-search-empty-icon">❌</div><p>Search failed. Please try again.</p></div>';
+    }
+  }
+  
+  renderArchiveSearchResults(data) {
+    const queryEl = document.getElementById('archive-search-query');
+    const statsEl = document.getElementById('archive-search-stats');
+    const countEl = document.getElementById('archive-search-count');
+    const rangeEl = document.getElementById('archive-search-range');
+    const listEl = document.getElementById('archive-search-list');
+    
+    if (queryEl) queryEl.textContent = `"${data.query}"`;
+    if (statsEl) statsEl.textContent = `${data.totalMatches} result${data.totalMatches !== 1 ? 's' : ''}`;
+    if (countEl) countEl.textContent = data.archivesSearched;
+    if (rangeEl && data.dateRange) {
+      const oldest = data.dateRange.oldest ? new Date(data.dateRange.oldest + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '-';
+      const newest = data.dateRange.newest ? new Date(data.dateRange.newest + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '-';
+      rangeEl.textContent = `${oldest} — ${newest}`;
+    }
+    
+    if (!listEl) return;
+    
+    if (!data.results || data.results.length === 0) {
+      listEl.innerHTML = `
+        <div class="archive-search-empty">
+          <div class="archive-search-empty-icon">🔍</div>
+          <p>No titles found matching "${data.query}"</p>
+          <p style="font-size: 12px; margin-top: 8px;">Try different keywords or save more trending snapshots!</p>
+        </div>
+      `;
+      return;
+    }
+    
+    const formatViews = (n) => {
+      if (!n) return '0';
+      if (n >= 1000000) return `${(n/1000000).toFixed(1)}M`;
+      if (n >= 1000) return `${(n/1000).toFixed(0)}K`;
+      return n.toString();
+    };
+    
+    const formatDate = (dateStr) => {
+      if (!dateStr) return '-';
+      return new Date(dateStr + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    };
+    
+    listEl.innerHTML = data.results.map((item, idx) => `
+      <div class="archive-search-item" data-index="${idx}">
+        ${item.thumbnail ? `<img src="${item.thumbnail}" alt="" class="archive-search-thumb" loading="lazy" onerror="this.style.display='none'">` : ''}
+        <div class="archive-search-content">
+          <a class="archive-search-title" onclick="window.analyzer.useInScorer(\`${item.title.replace(/`/g, '\\`').replace(/\\/g, '\\\\')}\`)" title="Click to analyze in Scorer">
+            ${item.highlightedTitle.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')}
+          </a>
+          <div class="archive-search-meta">
+            <span class="archive-search-meta-item">📺 ${item.channelTitle || 'Unknown'}</span>
+            <span class="archive-search-meta-item">👁️ ${formatViews(item.viewCount)}</span>
+            <span class="archive-search-date">📅 Found: ${formatDate(item.archiveDate)}</span>
+          </div>
+        </div>
+        <div class="archive-search-actions">
+          <button onclick="window.analyzer.useInScorer(\`${item.title.replace(/`/g, '\\`').replace(/\\/g, '\\\\')}\`)" title="Analyze in Scorer">✨</button>
+          <button onclick="window.analyzer.copyToClipboard(\`${item.title.replace(/`/g, '\\`').replace(/\\/g, '\\\\')}\`)" title="Copy title">📋</button>
+          <button onclick="window.analyzer.addToSwipeFile(\`${item.title.replace(/`/g, '\\`').replace(/\\/g, '\\\\')}\`, 'Archive Search')" title="Save to Swipe File">💾</button>
+          ${item.id ? `<button onclick="window.open('https://youtube.com/watch?v=${item.id}', '_blank')" title="Watch on YouTube">▶️</button>` : ''}
+        </div>
+      </div>
+    `).join('');
+    
+    // Scroll to results
+    document.getElementById('archive-search-results')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   // ============================================
@@ -3259,6 +3385,7 @@ ${tips}
       { id: 'archive-panel', name: 'Trending Archive', desc: 'Browse historical trending data and compare patterns over time', icon: '📚', category: 'Trending Analysis', action: () => { this.switchTab('trending'); this.toggleArchivePanel(); } },
       { id: 'archive-save', name: 'Save Archive Snapshot', desc: 'Save today\'s trending titles to the archive', icon: '💾', category: 'Trending Analysis', action: () => { this.switchTab('trending'); this.saveArchiveSnapshot(); } },
       { id: 'archive-back-live', name: 'Back to Live Trending', desc: 'Exit archive view and return to live trending data', icon: '🔴', category: 'Trending Analysis', action: () => { this.switchTab('trending'); this.clearArchiveView(); } },
+      { id: 'archive-search', name: 'Search Archives', desc: 'Search all archived trending snapshots for specific titles or keywords', icon: '🔍', category: 'Trending Analysis', action: () => { this.switchTab('trending'); this.toggleArchivePanel(); document.getElementById('archive-search-input')?.focus(); } },
       // Formula Leaderboard commands
       { id: 'formula-leaderboard', name: 'Formula Leaderboard', desc: 'See which title formulas are performing best right now', icon: '🏅', category: 'Trending Analysis', action: () => { this.switchTab('trending'); this.toggleFormulaLeaderboard(); } },
       { id: 'top-formulas', name: 'Top Trending Formulas', desc: 'View ranked list of best-performing title formulas', icon: '🏆', category: 'Trending Analysis', action: () => { this.switchTab('trending'); this.toggleFormulaLeaderboard(); } },

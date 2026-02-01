@@ -1,5 +1,52 @@
 # YouTube Title Analyzer - Backlog
 
+## ✅ Trending: Archive Search 🔍 (COMPLETED 2026-02-01)
+**Feature:** Full-text search across ALL archived trending snapshots to find titles you remember seeing
+
+**Problem:** The Archive feature saves daily trending snapshots, but there's no way to search across them. Users who archive daily end up with lots of valuable historical data but no way to find specific titles. "I remember seeing a great title about X a few weeks ago" becomes an impossible task without manually checking each archive date.
+
+**What makes this different:**
+- Archive Panel: Browse by DATE (single day at a time)
+- Archive Compare: Compare TWO dates side-by-side
+- Archive Search: Search across ALL archives at once by keyword/title
+
+**Implementation:**
+- ✅ Backend API: POST `/api/archive/search` — full-text search across all archive JSON files
+- ✅ Multi-term search (all terms must match in title or channel)
+- ✅ Deduplication across archives (same title from multiple dates shows once, newest)
+- ✅ Search highlights matching terms in results (bold/colored)
+- ✅ Result data includes: title, channel, views, thumbnail, archive date found
+- ✅ Date range info showing oldest and newest archive searched
+- ✅ New search input in Archive panel controls section
+- ✅ Search results panel with:
+  - Query display with result count
+  - Archives searched count and date range info
+  - Scrollable results list (max 50)
+  - Thumbnail preview per result
+  - Channel name and view count
+  - Archive date badge showing when title was found
+  - Quick actions: Analyze in Scorer (✨), Copy (📋), Save to Swipe File (💾), Watch on YouTube (▶️)
+- ✅ Click any title to load in Scorer for full analysis
+- ✅ Empty state with guidance
+- ✅ Loading state with spinner
+- ✅ Enter key to search
+- ✅ Close button to dismiss results
+- ✅ Command Palette integration (⌘K → "Search Archives")
+- ✅ Purple gradient styling matching Archive panel theme
+- ✅ Mobile responsive design
+- ✅ Dark mode support
+
+**Why this matters:**
+- Unlocks the value of archived data — no more "I know I saw that title somewhere"
+- Find inspiration from past trending titles quickly
+- Research how specific topics/keywords have trended over time
+- Rediscover great titles worth studying
+- Makes the Archive feature significantly more useful
+
+Priority: MEDIUM — **DONE**
+
+---
+
 ## ✅ Scorer: Word Impact Analyzer 🎯 (COMPLETED 2026-02-01)
 **Feature:** See the specific point contribution of each word in your title — understand exactly which words are helping or hurting your score
 

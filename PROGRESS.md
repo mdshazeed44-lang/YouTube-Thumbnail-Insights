@@ -42,6 +42,7 @@
 ---
 
 ## Changelog
+- 2026-02-01: Trending: Archive Search — full-text search across ALL archived trending snapshots! 🔍 New search input in Archive panel allows searching all archived JSON files for specific titles or keywords. Multi-term search (all terms must match in title or channel). Deduplication across archives shows each title once (newest instance). Search highlights matching terms with bold/gradient styling. Results show: title with highlighted matches, channel name, view count, thumbnail preview, archive date found. Date range info shows oldest and newest archive searched. Quick actions per result: Analyze in Scorer (✨), Copy (📋), Save to Swipe File (💾), Watch on YouTube (▶️). Click any title to load in Scorer. Empty state with guidance for no results. Loading spinner during search. Enter key to search, close button to dismiss. Backend API POST /api/archive/search with region support and configurable limit. Command Palette integration (⌘K → "Search Archives"). Purple gradient styling matching Archive panel theme. Mobile responsive design. Dark mode support. Unlocks the value of accumulated archive data — no more "I know I saw that title somewhere."
 - 2026-01-30: Project initialized
 - 2026-01-30: UX polish (toasts, skeleton loading, copy-to-clipboard, CSV/JSON export, keyboard shortcuts)
 - 2026-01-30: Scorer improvements (warnings + meta tags in score results)
