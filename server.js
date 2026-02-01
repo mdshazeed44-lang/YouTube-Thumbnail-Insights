@@ -39923,6 +39923,199 @@ app.post('/api/title-dna-evolution', express.json(), (req, res) => {
   }
 });
 
+// ============================================
+// TITLE CREATIVITY SPARKS API
+// ============================================
+// GET /api/creativity-sparks - Random creative constraints and prompts
+
+const CREATIVITY_SPARKS = {
+  format: [
+    { prompt: "Try a 'Why I Stopped [doing X]' format", example: "Why I Stopped Waking Up at 5AM (The Truth)", tip: "Reversal hooks create instant curiosity" },
+    { prompt: "Use a numbered listicle with an odd number", example: "7 Mistakes Every Beginner Makes", tip: "Odd numbers feel more authentic than round ones" },
+    { prompt: "Frame it as a personal experiment", example: "I Tried [X] for 30 Days — Here's What Happened", tip: "Personal experiments promise unique insights" },
+    { prompt: "Start with 'The Truth About...'", example: "The Truth About Making Money on YouTube", tip: "Promise insider knowledge viewers can't get elsewhere" },
+    { prompt: "Use a 'Before/After' transformation", example: "From Zero to 100K: My First Year on YouTube", tip: "Transformation narratives are inherently compelling" },
+    { prompt: "Create a 'What Nobody Tells You' hook", example: "What Nobody Tells You About Living Alone", tip: "Implies exclusive, hidden information" },
+    { prompt: "Try a direct question format", example: "Is [Popular Thing] Actually Worth It?", tip: "Questions activate the reader's inner voice" },
+    { prompt: "Use the 'How I' personal angle", example: "How I Gained 50K Subscribers in 6 Months", tip: "First-person implies proven, tested methods" },
+    { prompt: "Frame as a 'Complete Guide'", example: "The Complete Guide to [Topic] in 2026", tip: "Promises comprehensive, bookmark-worthy content" },
+    { prompt: "Try a controversial take", example: "Why [Popular Opinion] is WRONG", tip: "Contrarian views stand out in crowded feeds" },
+    { prompt: "Use a 'Stop Doing X' warning", example: "Stop Doing This in Your Morning Routine", tip: "Warnings create urgency and FOMO" },
+    { prompt: "Create a comparison title", example: "[Option A] vs [Option B]: Which is Better?", tip: "Comparisons help decision-makers click" }
+  ],
+  constraint: [
+    { prompt: "Include a specific number under 10", example: "5 Tools That Changed My Workflow", tip: "Small numbers feel achievable and digestible" },
+    { prompt: "Start with a question word (How/Why/What)", example: "Why Most People Fail at [Topic]", tip: "Question openers engage curiosity immediately" },
+    { prompt: "Use exactly 40-50 characters", example: "The Simple Hack That 10X'd My Results", tip: "Optimal length for mobile without truncation" },
+    { prompt: "Include a year reference", example: "Best [Topic] Strategy for 2026", tip: "Temporal relevance signals fresh, current content" },
+    { prompt: "Use brackets or parentheses", example: "How to Learn Anything Fast (Proven Method)", tip: "Brackets add specificity and bonus info" },
+    { prompt: "Include exactly ONE emoji", example: "🚀 How I Doubled My Income in 90 Days", tip: "Single emoji adds visual pop without clutter" },
+    { prompt: "Keep it under 6 words", example: "Why Nobody Watches Your Videos", tip: "Ultra-short titles punch hard and scan easily" },
+    { prompt: "Include a specific time frame", example: "Master [Skill] in Just 2 Weeks", tip: "Time-bound promises feel actionable" },
+    { prompt: "Use no numbers at all", example: "The Secret to Effortless Productivity", tip: "Sometimes mystery beats specificity" },
+    { prompt: "Make it a bold statement (no questions)", example: "This Will Change How You Think About [X]", tip: "Confident statements convey authority" }
+  ],
+  angle: [
+    { prompt: "Approach from a complete beginner's view", example: "I Had ZERO Experience — Here's How I Started", tip: "Beginners relate to beginner stories" },
+    { prompt: "Take the contrarian position", example: "Why [Common Advice] is Actually Bad Advice", tip: "Controversy cuts through noise" },
+    { prompt: "Show the behind-the-scenes", example: "Behind the Scenes of My Most Viral Video", tip: "Exclusivity and transparency win trust" },
+    { prompt: "Reveal a mistake you made", example: "My Biggest [Topic] Mistake (Don't Do This)", tip: "Vulnerability creates connection" },
+    { prompt: "Predict the future", example: "Why [Trend] Will Dominate in 2027", tip: "Future-looking content feels cutting-edge" },
+    { prompt: "Challenge a popular creator's method", example: "Why [Famous Method] Doesn't Work for Everyone", tip: "Piggyback on existing interest" },
+    { prompt: "Share an unpopular opinion", example: "Unpopular Opinion: [Controversial Take]", tip: "Unpopular opinions spark engagement" },
+    { prompt: "Approach as an insider/expert", example: "What [Profession] Won't Tell You About [X]", tip: "Insider knowledge promises unique value" },
+    { prompt: "Use the underdog angle", example: "How I Succeeded With No Money, No Team, No Luck", tip: "Underdog stories inspire action" },
+    { prompt: "Frame as a cautionary tale", example: "I Lost Everything Doing [X] — Learn From My Mistakes", tip: "Fear of loss motivates clicks" }
+  ],
+  emotion: [
+    { prompt: "Evoke curiosity about a secret", example: "The SECRET to [Desired Outcome] Nobody Talks About", tip: "Secrets promise exclusive, hidden information" },
+    { prompt: "Create urgency with a deadline", example: "Do This NOW Before It's Too Late", tip: "Time pressure triggers action" },
+    { prompt: "Tap into frustration", example: "Why [Common Problem] Keeps Happening to You", tip: "Acknowledge pain points for instant relevance" },
+    { prompt: "Promise relief from struggle", example: "Finally! An Easy Way to [Solve Problem]", tip: "Relief from struggle is powerful motivation" },
+    { prompt: "Use FOMO (Fear of Missing Out)", example: "What 90% of People Don't Know About [X]", tip: "Nobody wants to be in the uninformed majority" },
+    { prompt: "Trigger excitement about possibility", example: "This Could Change EVERYTHING About [Topic]", tip: "Possibility sparks hope and curiosity" },
+    { prompt: "Appeal to pride/status", example: "How to [Achievement] Like a Pro", tip: "Status elevation appeals to ego" },
+    { prompt: "Create intrigue with mystery", example: "The Strange Truth About [Topic]", tip: "Mystery compels investigation" },
+    { prompt: "Use shock value (authentically)", example: "I Can't Believe This Actually Worked", tip: "Surprise creates sharing impulse" },
+    { prompt: "Tap into ambition", example: "How to Go From [Current State] to [Dream State]", tip: "Aspiration drives clicks" }
+  ],
+  hook: [
+    { prompt: "Start with 'I was wrong about...'", example: "I Was Wrong About [Popular Topic]", tip: "Admission of error builds trust and curiosity" },
+    { prompt: "Use 'Here's why...' opener", example: "Here's Why Your [Efforts] Aren't Working", tip: "Promises explanation for frustration" },
+    { prompt: "Start with a time reference", example: "In 2026, This is the ONLY Way to [X]", tip: "Temporal hook signals relevance" },
+    { prompt: "Use 'This is...' declaration", example: "This is the Best [Product] I've Ever Used", tip: "Bold declarations demand attention" },
+    { prompt: "Start with 'Don't...' warning", example: "Don't Buy [Product] Until You Watch This", tip: "Warnings create protective curiosity" },
+    { prompt: "Use 'You're...' direct address", example: "You're Doing [Activity] Wrong", tip: "Direct address feels personal" },
+    { prompt: "Start with 'Watch me...'", example: "Watch Me Build a [Thing] From Scratch", tip: "Process content promises entertainment" },
+    { prompt: "Use 'The real reason...'", example: "The REAL Reason You Can't [Achieve Goal]", tip: "Implies hidden truth being revealed" },
+    { prompt: "Start with a result", example: "$10,000 in 30 Days: Here's How", tip: "Leading with results hooks achievers" },
+    { prompt: "Use 'Everything you know about...'", example: "Everything You Know About [Topic] is Wrong", tip: "Challenges existing knowledge" }
+  ],
+  challenge: [
+    { prompt: "Combine two unrelated things", example: "What [Gaming] Taught Me About [Business]", tip: "Unexpected connections intrigue viewers" },
+    { prompt: "Make it sound impossible", example: "I [Did Impossible Thing] and This Happened", tip: "Impossibility creates 'how?!' curiosity" },
+    { prompt: "Add a twist ending hint", example: "[Normal Activity]... Until It Went Wrong", tip: "Story tension builds anticipation" },
+    { prompt: "Include social proof", example: "Why 1 Million People Are Switching to [X]", tip: "Social proof validates click decision" },
+    { prompt: "Use a specific, unusual number", example: "I Made $47,892 Doing [X] — Full Breakdown", tip: "Specific numbers feel more believable" },
+    { prompt: "Create a 'vs' battle", example: "$50 vs $500 [Product]: Is Expensive Better?", tip: "Battles create rooting interest" },
+    { prompt: "Add stakes or consequences", example: "If You [Do X], You'll Regret It in 5 Years", tip: "Consequences raise importance" },
+    { prompt: "Include a surprising location", example: "I Moved to [Unusual Place] — Here's the Truth", tip: "Unusual contexts spark interest" },
+    { prompt: "Make it about ONE thing", example: "The ONE [Thing] That Actually Matters for [Goal]", tip: "Singular focus promises clarity" },
+    { prompt: "Add an element of risk", example: "I Quit My Job to [Risky Venture] — Was It Worth It?", tip: "Risk creates investment in outcome" }
+  ]
+};
+
+const SPARK_DIFFICULTIES = {
+  easy: { constraints: 1, description: "Single creative constraint" },
+  medium: { constraints: 2, description: "Two constraints to combine" },
+  hard: { constraints: 3, description: "Three constraints for a challenge" }
+};
+
+app.get('/api/creativity-sparks', (req, res) => {
+  try {
+    const { difficulty = 'medium', category, count = 3 } = req.query;
+    const numSparks = Math.min(Math.max(parseInt(count) || 3, 1), 6);
+    
+    const categories = Object.keys(CREATIVITY_SPARKS);
+    let selectedCategories = [];
+    
+    // If specific category requested, use it
+    if (category && CREATIVITY_SPARKS[category]) {
+      selectedCategories = [category];
+    } else {
+      // Mix of categories
+      selectedCategories = [...categories].sort(() => Math.random() - 0.5);
+    }
+    
+    const sparks = [];
+    const diffConfig = SPARK_DIFFICULTIES[difficulty] || SPARK_DIFFICULTIES.medium;
+    
+    // Generate requested number of sparks
+    for (let i = 0; i < numSparks; i++) {
+      const sparkSet = [];
+      const usedCategories = new Set();
+      
+      // Get constraints based on difficulty
+      for (let j = 0; j < diffConfig.constraints; j++) {
+        // Pick a category we haven't used for this spark
+        let availableCategories = categories.filter(c => !usedCategories.has(c));
+        if (availableCategories.length === 0) availableCategories = categories;
+        
+        const cat = availableCategories[Math.floor(Math.random() * availableCategories.length)];
+        usedCategories.add(cat);
+        
+        const items = CREATIVITY_SPARKS[cat];
+        const item = items[Math.floor(Math.random() * items.length)];
+        
+        sparkSet.push({
+          category: cat,
+          categoryEmoji: getCategoryEmoji(cat),
+          ...item
+        });
+      }
+      
+      sparks.push({
+        id: `spark-${Date.now()}-${i}`,
+        difficulty,
+        constraints: sparkSet,
+        combinedChallenge: sparkSet.length > 1 
+          ? `Combine: ${sparkSet.map(s => s.prompt.replace(/^(Try |Use |Create |Start with |Include |Make |Add |Keep )/i, '')).join(' + ')}`
+          : null
+      });
+    }
+    
+    res.json({
+      sparks,
+      difficulty: {
+        level: difficulty,
+        ...diffConfig
+      },
+      categories: categories.map(c => ({
+        id: c,
+        emoji: getCategoryEmoji(c),
+        name: c.charAt(0).toUpperCase() + c.slice(1),
+        count: CREATIVITY_SPARKS[c].length
+      })),
+      totalPrompts: Object.values(CREATIVITY_SPARKS).reduce((sum, arr) => sum + arr.length, 0)
+    });
+    
+  } catch (error) {
+    console.error('Creativity Sparks error:', error);
+    res.status(500).json({ error: 'Failed to generate creativity sparks' });
+  }
+});
+
+function getCategoryEmoji(category) {
+  const emojis = {
+    format: '📐',
+    constraint: '🎯',
+    angle: '🔄',
+    emotion: '💫',
+    hook: '🪝',
+    challenge: '🎲'
+  };
+  return emojis[category] || '✨';
+}
+
+// POST /api/creativity-sparks/track - Track which sparks lead to good titles
+app.post('/api/creativity-sparks/track', express.json(), (req, res) => {
+  try {
+    const { sparkId, titleScore, titleUsed } = req.body;
+    
+    // In a real implementation, this would save to a database
+    // For now, just acknowledge the tracking
+    res.json({
+      tracked: true,
+      message: sparkId && titleScore >= 75 
+        ? 'Great job! This spark led to a high-scoring title.' 
+        : 'Thanks for the feedback!'
+    });
+    
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to track spark usage' });
+  }
+});
+
 // Serve the dashboard
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));

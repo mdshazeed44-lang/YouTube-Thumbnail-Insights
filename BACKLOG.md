@@ -1,5 +1,58 @@
 # YouTube Title Analyzer - Backlog
 
+## ✅ Scorer: Title Creativity Sparks ✨ (COMPLETED 2026-02-01)
+**Feature:** Random creative prompts and constraints to spark title ideas when you're stuck
+
+**Problem:** Writer's block is real. Sometimes you know your topic but can't think of a compelling angle. The Title Brainstormer generates full titles automatically, but sometimes you want PROMPTS to spark YOUR OWN creativity, not AI-generated titles. Brain Dump Mode is for freeform writing. This fills the gap with creative CONSTRAINTS.
+
+**What makes this different:**
+- Title Brainstormer: Generates FULL titles automatically
+- Brain Dump Mode: Freeform writing space (no structure)
+- Title Templates: Provides specific STRUCTURES to fill in
+- This: Provides creative CONSTRAINTS and PROMPTS to spark your own thinking
+
+**Implementation:**
+- ✅ Backend API: GET `/api/creativity-sparks` — returns random creative prompts
+- ✅ 6 prompt categories with 62 total prompts:
+  - ✅ Format (12): "Try a 'Why I Stopped' format", "Use a numbered listicle with odd number"
+  - ✅ Constraint (10): "Include a specific number under 10", "Use exactly 40-50 characters"
+  - ✅ Angle (10): "Approach from a beginner's view", "Take the contrarian position"
+  - ✅ Emotion (10): "Evoke curiosity about a secret", "Create urgency with a deadline"
+  - ✅ Hook (10): "Start with 'I was wrong about...'", "Use 'Here's why...' opener"
+  - ✅ Challenge (10): "Combine two unrelated things", "Add stakes or consequences"
+- ✅ Three difficulty levels:
+  - ✅ Easy: Single constraint
+  - ✅ Medium: 2 constraints to combine
+  - ✅ Hard: 3 constraints for maximum creative challenge
+- ✅ Each prompt includes: category emoji, prompt text, example title, practical tip
+- ✅ Combined challenges at medium/hard show merged constraint text
+- ✅ "✨ Sparks" button in Scorer tab actions section
+- ✅ Modal interface with:
+  - ✅ Difficulty selector (Easy/Medium/Hard buttons)
+  - ✅ Category filter dropdown
+  - ✅ Refresh button for new sparks
+  - ✅ Shuffle button for complete randomization
+  - ✅ 3 spark cards per load
+- ✅ Spark card actions:
+  - ✅ "Use Example" loads example into Scorer with placeholder selection
+  - ✅ "Copy Prompt" exports full prompt to clipboard
+- ✅ Keyboard shortcut: ⌘⇧K to toggle modal
+- ✅ Command Palette integration (⌘K → "Creativity Sparks", "Spark Ideas", "Creative Prompts", "Shuffle Sparks")
+- ✅ Purple/pink gradient theme with sparkle animations
+- ✅ Mobile responsive design
+- ✅ Dark mode support
+
+**Why this matters:**
+- Limitations spark creativity (research-backed)
+- Different from existing tools that generate FOR you
+- Helps overcome writer's block with structured prompts
+- Nearly infinite combinations from 62 prompts × 3 difficulties
+- Teaches creative title-writing approaches through constraints
+
+Priority: MEDIUM — **DONE**
+
+---
+
 ## ✅ Scorer: Title Confidence & Variance Analyzer 🎲 (COMPLETED 2026-02-01)
 **Feature:** Understand how reliable your title score is — distinguish between trustworthy predictions and uncertain ones
 

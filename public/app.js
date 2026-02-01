@@ -61881,3 +61881,299 @@ function renderConflictResults(data) {
 })();
 
 console.log('📈 Title DNA Evolution Tracker loaded');
+
+// ============================================
+// CREATIVITY SPARKS FEATURE
+// ============================================
+(function() {
+  let sparksOpen = false;
+  let currentDifficulty = 'easy';
+  let currentCategory = '';
+  let currentSparks = [];
+  
+  function init() {
+    const modal = document.getElementById('creativity-sparks-modal');
+    const openBtn = document.getElementById('creativity-sparks-btn');
+    const closeBtn = document.getElementById('sparks-close');
+    const closeBtnFooter = document.getElementById('sparks-close-btn');
+    const refreshBtn = document.getElementById('refresh-sparks');
+    const shuffleBtn = document.getElementById('sparks-shuffle');
+    const categorySelect = document.getElementById('sparks-category');
+    
+    if (!modal) return;
+    
+    // Open button
+    openBtn?.addEventListener('click', () => openSparks());
+    
+    // Close buttons
+    closeBtn?.addEventListener('click', () => closeSparks());
+    closeBtnFooter?.addEventListener('click', () => closeSparks());
+    
+    // Click outside to close
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) closeSparks();
+    });
+    
+    // Escape key to close
+    document.addEventListener('keydown', (e) => {
+      if (sparksOpen && e.key === 'Escape') {
+        e.preventDefault();
+        closeSparks();
+      }
+    });
+    
+    // Difficulty buttons
+    document.querySelectorAll('.diff-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentDifficulty = btn.dataset.difficulty;
+        loadSparks();
+      });
+    });
+    
+    // Category select
+    categorySelect?.addEventListener('change', () => {
+      currentCategory = categorySelect.value;
+      loadSparks();
+    });
+    
+    // Refresh button
+    refreshBtn?.addEventListener('click', () => loadSparks());
+    
+    // Shuffle button
+    shuffleBtn?.addEventListener('click', () => {
+      currentDifficulty = ['easy', 'medium', 'hard'][Math.floor(Math.random() * 3)];
+      document.querySelectorAll('.diff-btn').forEach(b => {
+        b.classList.toggle('active', b.dataset.difficulty === currentDifficulty);
+      });
+      currentCategory = '';
+      if (categorySelect) categorySelect.value = '';
+      loadSparks();
+    });
+    
+    // Global keyboard shortcut (Cmd+Shift+K)
+    document.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (sparksOpen) {
+          closeSparks();
+        } else {
+          openSparks();
+        }
+      }
+    });
+  }
+  
+  function openSparks() {
+    const modal = document.getElementById('creativity-sparks-modal');
+    if (!modal) return;
+    
+    sparksOpen = true;
+    modal.classList.add('active');
+    loadSparks();
+  }
+  
+  function closeSparks() {
+    const modal = document.getElementById('creativity-sparks-modal');
+    if (!modal) return;
+    
+    sparksOpen = false;
+    modal.classList.remove('active');
+  }
+  
+  async function loadSparks() {
+    const container = document.getElementById('sparks-content');
+    if (!container) return;
+    
+    // Show loading
+    container.innerHTML = `
+      <div class="sparks-loading">
+        <div class="spinner"></div>
+        <span>Generating creative sparks...</span>
+      </div>
+    `;
+    
+    try {
+      const params = new URLSearchParams({
+        difficulty: currentDifficulty,
+        count: 3
+      });
+      if (currentCategory) params.set('category', currentCategory);
+      
+      const response = await fetch(`/api/creativity-sparks?${params}`);
+      if (!response.ok) throw new Error('Failed to load sparks');
+      
+      const data = await response.json();
+      currentSparks = data.sparks;
+      renderSparks(data);
+      
+    } catch (error) {
+      console.error('Error loading sparks:', error);
+      container.innerHTML = `
+        <div class="sparks-error" style="text-align: center; padding: 2rem; color: rgba(255,255,255,0.6);">
+          <div style="font-size: 2rem; margin-bottom: 1rem;">😅</div>
+          <div>Failed to load creativity sparks. Try again!</div>
+          <button class="btn secondary" style="margin-top: 1rem;" onclick="window.loadCreativitySparks?.()">
+            🔄 Retry
+          </button>
+        </div>
+      `;
+    }
+  }
+  
+  function renderSparks(data) {
+    const container = document.getElementById('sparks-content');
+    if (!container || !data.sparks) return;
+    
+    let html = '';
+    
+    data.sparks.forEach((spark, index) => {
+      const diffLabel = spark.difficulty.charAt(0).toUpperCase() + spark.difficulty.slice(1);
+      
+      html += `
+        <div class="spark-card" data-spark-id="${spark.id}">
+          <div class="spark-card-header">
+            <span class="spark-number" style="color: rgba(255,255,255,0.4); font-size: 0.8rem;">Spark ${index + 1}</span>
+            <span class="spark-difficulty-badge ${spark.difficulty}">${diffLabel}</span>
+          </div>
+          
+          ${spark.combinedChallenge ? `
+            <div class="spark-combined-challenge">
+              🎯 ${spark.combinedChallenge}
+            </div>
+          ` : ''}
+          
+          <div class="spark-constraints">
+            ${spark.constraints.map(c => `
+              <div class="spark-constraint">
+                <div class="constraint-emoji">${c.categoryEmoji}</div>
+                <div class="constraint-content">
+                  <div class="constraint-prompt">${c.prompt}</div>
+                  <div class="constraint-example">"${c.example}"</div>
+                  <div class="constraint-tip">${c.tip}</div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+          
+          <div class="spark-actions">
+            <button class="primary" onclick="window.useSparkExample('${escapeHtml(spark.constraints[0].example)}')">
+              ✨ Use Example
+            </button>
+            <button onclick="window.copySparkPrompt('${spark.id}')">
+              📋 Copy Prompt
+            </button>
+          </div>
+        </div>
+      `;
+    });
+    
+    container.innerHTML = html;
+  }
+  
+  function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML.replace(/'/g, "\\'").replace(/"/g, '\\"');
+  }
+  
+  // Global functions for button actions
+  window.useSparkExample = function(example) {
+    // Switch to scorer tab
+    document.querySelector('[data-tab="scorer"]')?.click();
+    
+    // Set the title
+    setTimeout(() => {
+      const titleInput = document.getElementById('title-input');
+      if (titleInput) {
+        titleInput.value = example;
+        titleInput.dispatchEvent(new Event('input', { bubbles: true }));
+        
+        // Select placeholder if any
+        const placeholderMatch = example.match(/\[([^\]]+)\]/);
+        if (placeholderMatch) {
+          const start = example.indexOf(placeholderMatch[0]);
+          const end = start + placeholderMatch[0].length;
+          titleInput.setSelectionRange(start, end);
+        }
+        
+        titleInput.focus();
+      }
+      
+      closeSparks();
+      showToast('Example loaded! Customize the [PLACEHOLDERS]', 'success');
+    }, 100);
+  };
+  
+  window.copySparkPrompt = function(sparkId) {
+    const spark = currentSparks.find(s => s.id === sparkId);
+    if (!spark) return;
+    
+    const text = spark.constraints.map(c => 
+      `${c.categoryEmoji} ${c.prompt}\n   Example: "${c.example}"\n   Tip: ${c.tip}`
+    ).join('\n\n');
+    
+    const header = spark.combinedChallenge 
+      ? `🎯 Challenge: ${spark.combinedChallenge}\n\n` 
+      : '';
+    
+    navigator.clipboard.writeText(header + text)
+      .then(() => showToast('Prompt copied to clipboard!', 'success'))
+      .catch(() => showToast('Failed to copy', 'error'));
+  };
+  
+  window.loadCreativitySparks = loadSparks;
+  window.openCreativitySparks = openSparks;
+  window.closeCreativitySparks = closeSparks;
+  
+  // Initialize
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+
+// Command Palette integration for Creativity Sparks
+(function() {
+  if (window.commandPaletteCommands) {
+    window.commandPaletteCommands.push({
+      id: 'creativity-sparks',
+      name: 'Creativity Sparks',
+      desc: 'Random creative prompts to spark title ideas',
+      icon: '✨',
+      category: 'Quick Tools',
+      shortcut: ['⌘', '⇧', 'K'],
+      action: () => window.openCreativitySparks?.()
+    }, {
+      id: 'spark-ideas',
+      name: 'Spark Title Ideas',
+      desc: 'Get random creative constraints for brainstorming',
+      icon: '💡',
+      category: 'Quick Tools',
+      action: () => window.openCreativitySparks?.()
+    }, {
+      id: 'creative-prompts',
+      name: 'Creative Prompts',
+      desc: 'Random prompts to overcome writer\'s block',
+      icon: '🎲',
+      category: 'Quick Tools',
+      action: () => window.openCreativitySparks?.()
+    }, {
+      id: 'shuffle-sparks',
+      name: 'Shuffle Sparks',
+      desc: 'Get completely random creative prompts',
+      icon: '🔀',
+      category: 'Quick Tools',
+      action: () => {
+        window.openCreativitySparks?.();
+        setTimeout(() => {
+          document.getElementById('sparks-shuffle')?.click();
+        }, 300);
+      }
+    });
+  }
+})();
+
+console.log('✨ Creativity Sparks feature loaded');

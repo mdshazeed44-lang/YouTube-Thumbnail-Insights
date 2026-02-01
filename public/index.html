@@ -4717,6 +4717,7 @@
               <button id="find-similar-btn" class="btn secondary" title="Find similar trending titles">🔍 Similar</button>
               <button id="random-btn" class="btn secondary" title="Get random example title">🎲</button>
               <button id="metadata-gen-btn" class="btn secondary" title="Generate description, tags & pinned comment">📝 Desc+Tags</button>
+              <button id="creativity-sparks-btn" class="btn secondary creativity-sparks-btn" title="Random creative prompts to spark ideas (⌘⇧K)">✨ Sparks</button>
             </div>
           </div>
 
@@ -13227,6 +13228,58 @@ Just write — don't judge! Score everything when you're done."
               <span>✍️</span> New Session
             </button>
           </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Creativity Sparks Modal -->
+  <div id="creativity-sparks-modal" class="creativity-sparks-modal">
+    <div class="sparks-container">
+      <div class="sparks-header">
+        <h2><span class="icon">✨</span> Creativity Sparks</h2>
+        <p class="sparks-subtitle">Random creative prompts to spark title ideas</p>
+        <button class="sparks-close" id="sparks-close" title="Close (Esc)">✕</button>
+      </div>
+      
+      <div class="sparks-controls">
+        <div class="difficulty-selector">
+          <span class="label">Difficulty:</span>
+          <button class="diff-btn active" data-difficulty="easy">🌱 Easy</button>
+          <button class="diff-btn" data-difficulty="medium">🌿 Medium</button>
+          <button class="diff-btn" data-difficulty="hard">🌳 Hard</button>
+        </div>
+        <div class="category-filter">
+          <span class="label">Category:</span>
+          <select id="sparks-category">
+            <option value="">All Categories</option>
+            <option value="format">📐 Format</option>
+            <option value="constraint">🎯 Constraint</option>
+            <option value="angle">🔄 Angle</option>
+            <option value="emotion">💫 Emotion</option>
+            <option value="hook">🪝 Hook</option>
+            <option value="challenge">🎲 Challenge</option>
+          </select>
+        </div>
+        <button class="btn-refresh-sparks" id="refresh-sparks" title="Get new sparks">
+          🔄 New Sparks
+        </button>
+      </div>
+      
+      <div class="sparks-content" id="sparks-content">
+        <div class="sparks-loading">
+          <div class="spinner"></div>
+          <span>Generating creative sparks...</span>
+        </div>
+      </div>
+      
+      <div class="sparks-footer">
+        <div class="sparks-tip">
+          💡 <strong>Tip:</strong> Use these prompts as creative constraints. Limitations spark creativity!
+        </div>
+        <div class="sparks-actions">
+          <button class="btn secondary" id="sparks-shuffle">🎲 Shuffle All</button>
+          <button class="btn primary" id="sparks-close-btn">Done</button>
         </div>
       </div>
     </div>
