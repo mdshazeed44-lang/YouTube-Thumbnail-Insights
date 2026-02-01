@@ -2808,6 +2808,70 @@
               </div>
             </div>
             
+            <!-- Word Impact Analyzer -->
+            <div class="word-impact-section collapsible-section" id="word-impact-section">
+              <button class="word-impact-toggle" id="toggle-word-impact">
+                <span class="toggle-icon">🎯</span>
+                <span>Word Impact</span>
+                <span class="word-impact-badge" id="word-impact-badge">--</span>
+                <span class="toggle-arrow">▼</span>
+              </button>
+              
+              <div id="word-impact-panel" class="word-impact-panel hidden">
+                <p class="word-impact-intro">See the point contribution of each word in your title</p>
+                
+                <!-- Word Impact Summary -->
+                <div class="word-impact-summary" id="word-impact-summary">
+                  <div class="impact-stat positive">
+                    <span class="impact-stat-value" id="impact-positive">+0</span>
+                    <span class="impact-stat-label">Positive</span>
+                  </div>
+                  <div class="impact-stat negative">
+                    <span class="impact-stat-value" id="impact-negative">-0</span>
+                    <span class="impact-stat-label">Negative</span>
+                  </div>
+                  <div class="impact-stat net">
+                    <span class="impact-stat-value" id="impact-net">0</span>
+                    <span class="impact-stat-label">Net Impact</span>
+                  </div>
+                </div>
+                
+                <!-- Word Display with Impact -->
+                <div class="word-impact-display" id="word-impact-display">
+                  <div class="word-impact-placeholder">Score a title to see word-by-word impact analysis</div>
+                </div>
+                
+                <!-- High Impact Words -->
+                <div class="word-impact-section-group" id="high-impact-section">
+                  <h4 class="impact-section-title">💪 High Impact Words</h4>
+                  <div class="high-impact-list" id="high-impact-list">
+                    <span class="no-data">No high-impact words yet</span>
+                  </div>
+                </div>
+                
+                <!-- Weak Spots -->
+                <div class="word-impact-section-group" id="weak-spots-section">
+                  <h4 class="impact-section-title">⚠️ Weak Spots</h4>
+                  <div class="weak-spots-list" id="weak-spots-list">
+                    <span class="no-data">No weak spots detected</span>
+                  </div>
+                </div>
+                
+                <!-- Insights -->
+                <div class="word-impact-insights" id="word-impact-insights">
+                  <!-- Insights rendered here -->
+                </div>
+                
+                <!-- Legend -->
+                <div class="word-impact-legend">
+                  <span class="legend-item"><span class="legend-dot high"></span> High (+3 or more)</span>
+                  <span class="legend-item"><span class="legend-dot positive"></span> Positive (+1 to +2)</span>
+                  <span class="legend-item"><span class="legend-dot neutral"></span> Neutral (0)</span>
+                  <span class="legend-item"><span class="legend-dot negative"></span> Negative</span>
+                </div>
+              </div>
+            </div>
+            
             <!-- Title Evolution Tracker -->
             <div class="evolution-tracker" id="evolution-tracker">
               <div class="evolution-header">

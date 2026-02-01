@@ -47391,3 +47391,327 @@ https://github.com/youtube-title-analyzer
   
   console.log('💡 Smart Insight Ticker loaded');
 })();
+
+// ============================================
+// WORD IMPACT ANALYZER
+// ============================================
+(function initWordImpactAnalyzer() {
+  'use strict';
+  
+  const toggleBtn = document.getElementById('toggle-word-impact');
+  const panel = document.getElementById('word-impact-panel');
+  const badge = document.getElementById('word-impact-badge');
+  const displayContainer = document.getElementById('word-impact-display');
+  const positiveEl = document.getElementById('impact-positive');
+  const negativeEl = document.getElementById('impact-negative');
+  const netEl = document.getElementById('impact-net');
+  const highImpactList = document.getElementById('high-impact-list');
+  const weakSpotsList = document.getElementById('weak-spots-list');
+  const insightsContainer = document.getElementById('word-impact-insights');
+  
+  let lastAnalyzedTitle = '';
+  let panelOpen = false;
+  
+  // Toggle panel
+  if (toggleBtn) {
+    toggleBtn.addEventListener('click', () => {
+      panelOpen = !panelOpen;
+      panel.classList.toggle('hidden', !panelOpen);
+      toggleBtn.classList.toggle('active', panelOpen);
+      
+      // If opening and we have a title but haven't analyzed it yet
+      if (panelOpen && lastAnalyzedTitle !== getTitleValue()) {
+        analyzeWordImpact();
+      }
+    });
+  }
+  
+  function getTitleValue() {
+    const titleInput = document.getElementById('title-input');
+    return titleInput ? titleInput.value.trim() : '';
+  }
+  
+  // Analyze word impact
+  async function analyzeWordImpact() {
+    const title = getTitleValue();
+    if (!title || title.length < 3) {
+      resetDisplay();
+      return;
+    }
+    
+    lastAnalyzedTitle = title;
+    
+    try {
+      const response = await fetch('/api/word-impact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title })
+      });
+      
+      if (!response.ok) {
+        throw new Error('Analysis failed');
+      }
+      
+      const data = await response.json();
+      renderWordImpact(data);
+      
+    } catch (error) {
+      console.error('Word impact analysis error:', error);
+      displayContainer.innerHTML = '<div class="word-impact-placeholder">Analysis failed. Please try again.</div>';
+    }
+  }
+  
+  function resetDisplay() {
+    displayContainer.innerHTML = '<div class="word-impact-placeholder">Score a title to see word-by-word impact analysis</div>';
+    positiveEl.textContent = '+0';
+    negativeEl.textContent = '-0';
+    netEl.textContent = '0';
+    badge.textContent = '--';
+    highImpactList.innerHTML = '<span class="no-data">No high-impact words yet</span>';
+    weakSpotsList.innerHTML = '<span class="no-data">No weak spots detected</span>';
+    insightsContainer.innerHTML = '';
+  }
+  
+  function renderWordImpact(data) {
+    // Update summary stats
+    positiveEl.textContent = '+' + data.summary.totalPositive;
+    negativeEl.textContent = '-' + data.summary.totalNegative;
+    netEl.textContent = data.summary.netImpact >= 0 ? '+' + data.summary.netImpact : data.summary.netImpact;
+    
+    // Update badge
+    const net = data.summary.netImpact;
+    if (net >= 10) {
+      badge.textContent = '💪 +' + net;
+      badge.style.background = 'linear-gradient(135deg, #22c55e 0%, #16a34a 100%)';
+    } else if (net >= 5) {
+      badge.textContent = '👍 +' + net;
+      badge.style.background = 'linear-gradient(135deg, #4ade80 0%, #22c55e 100%)';
+    } else if (net >= 0) {
+      badge.textContent = net === 0 ? '0' : '+' + net;
+      badge.style.background = 'linear-gradient(135deg, #f97316 0%, #ea580c 100%)';
+    } else {
+      badge.textContent = net;
+      badge.style.background = 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)';
+    }
+    
+    // Render word chips
+    displayContainer.innerHTML = data.words.map(word => {
+      const tierClass = getTierClass(word.tier);
+      const impactDisplay = word.impact > 0 ? '+' + word.impact : word.impact;
+      
+      let tooltip = `
+        <div class="word-tooltip">
+          <div class="word-tooltip-category">${word.category}</div>
+          <div class="word-tooltip-reason">${word.reason}</div>
+          ${word.alternatives && word.alternatives.length > 0 ? `
+            <div class="word-tooltip-alternatives">
+              <div class="word-tooltip-alternatives-title">Try instead:</div>
+              ${word.alternatives.map(alt => `<span class="word-alternative" data-word="${word.word}" data-alt="${alt}">${alt}</span>`).join('')}
+            </div>
+          ` : ''}
+        </div>
+      `;
+      
+      return `
+        <div class="word-chip ${tierClass}" data-position="${word.position}" data-word="${word.word}">
+          <span class="word-text">${word.word}</span>
+          <span class="impact-badge">${impactDisplay}</span>
+          ${tooltip}
+        </div>
+      `;
+    }).join('');
+    
+    // Add click handlers for alternatives
+    displayContainer.querySelectorAll('.word-alternative').forEach(el => {
+      el.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const originalWord = e.target.dataset.word;
+        const newWord = e.target.dataset.alt;
+        replaceWord(originalWord, newWord);
+      });
+    });
+    
+    // Render high impact words
+    if (data.highImpactWords && data.highImpactWords.length > 0) {
+      highImpactList.innerHTML = data.highImpactWords.map(w => `
+        <div class="high-impact-item">
+          <span>${w.word}</span>
+          <span class="impact-value">+${w.impact}</span>
+          <span class="category-badge">${w.category}</span>
+        </div>
+      `).join('');
+    } else {
+      highImpactList.innerHTML = '<span class="no-data">No high-impact words yet</span>';
+    }
+    
+    // Render weak spots
+    if (data.weakSpots && data.weakSpots.length > 0) {
+      weakSpotsList.innerHTML = data.weakSpots.map(w => `
+        <div class="weak-spot-item" data-word="${w.word}" data-alternatives="${w.alternatives?.join(',') || ''}" title="Click to see alternatives">
+          <span>${w.word}</span>
+          <span class="impact-value">${w.impact}</span>
+          ${w.alternatives && w.alternatives.length > 0 ? '<span class="has-alternatives">💡</span>' : ''}
+        </div>
+      `).join('');
+      
+      // Add click handlers for weak spots
+      weakSpotsList.querySelectorAll('.weak-spot-item').forEach(el => {
+        el.addEventListener('click', () => {
+          const word = el.dataset.word;
+          const alternatives = el.dataset.alternatives?.split(',').filter(a => a);
+          if (alternatives && alternatives.length > 0) {
+            showAlternativesPopup(word, alternatives, el);
+          }
+        });
+      });
+    } else {
+      weakSpotsList.innerHTML = '<span class="no-data">No weak spots detected</span>';
+    }
+    
+    // Render insights
+    if (data.insights && data.insights.length > 0) {
+      insightsContainer.innerHTML = data.insights.map(insight => {
+        const icon = insight.type === 'success' ? '✅' : insight.type === 'warning' ? '⚠️' : '💡';
+        return `
+          <div class="word-impact-insight ${insight.type}">
+            <span class="insight-icon">${icon}</span>
+            <span class="insight-text">${insight.text}</span>
+          </div>
+        `;
+      }).join('');
+    } else {
+      insightsContainer.innerHTML = '';
+    }
+  }
+  
+  function getTierClass(tier) {
+    switch (tier) {
+      case 'high': return 'high-impact';
+      case 'positive': return 'positive-impact';
+      case 'neutral': return 'neutral-impact';
+      case 'negative': return 'negative-impact';
+      default: return 'neutral-impact';
+    }
+  }
+  
+  function replaceWord(original, replacement) {
+    const titleInput = document.getElementById('title-input');
+    if (!titleInput) return;
+    
+    const currentTitle = titleInput.value;
+    // Replace word with case preservation
+    const regex = new RegExp('\\b' + original.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'gi');
+    const newTitle = currentTitle.replace(regex, (match) => {
+      // Preserve case
+      if (match === match.toUpperCase()) return replacement.toUpperCase();
+      if (match[0] === match[0].toUpperCase()) return replacement.charAt(0).toUpperCase() + replacement.slice(1);
+      return replacement;
+    });
+    
+    titleInput.value = newTitle;
+    
+    // Trigger input event to update other features
+    titleInput.dispatchEvent(new Event('input', { bubbles: true }));
+    
+    // Re-analyze
+    analyzeWordImpact();
+    
+    // Show toast
+    if (window.showToast) {
+      window.showToast(`Replaced "${original}" with "${replacement}"`, 'success');
+    }
+  }
+  
+  function showAlternativesPopup(word, alternatives, triggerEl) {
+    // Create popup
+    const popup = document.createElement('div');
+    popup.className = 'word-alternatives-popup';
+    popup.innerHTML = `
+      <div class="popup-header">Replace "${word}" with:</div>
+      <div class="popup-alternatives">
+        ${alternatives.map(alt => `<button class="popup-alt-btn" data-alt="${alt}">${alt}</button>`).join('')}
+      </div>
+    `;
+    
+    // Position near trigger
+    const rect = triggerEl.getBoundingClientRect();
+    popup.style.cssText = `
+      position: fixed;
+      top: ${rect.bottom + 5}px;
+      left: ${rect.left}px;
+      z-index: 10000;
+      background: #1a1a2e;
+      border: 1px solid rgba(255,255,255,0.2);
+      border-radius: 8px;
+      padding: 0.5rem;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    `;
+    
+    document.body.appendChild(popup);
+    
+    // Add click handlers
+    popup.querySelectorAll('.popup-alt-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        replaceWord(word, btn.dataset.alt);
+        popup.remove();
+      });
+    });
+    
+    // Close on outside click
+    setTimeout(() => {
+      document.addEventListener('click', function closePopup(e) {
+        if (!popup.contains(e.target)) {
+          popup.remove();
+          document.removeEventListener('click', closePopup);
+        }
+      });
+    }, 10);
+  }
+  
+  // Listen for scoring events to auto-analyze
+  document.addEventListener('titleScored', () => {
+    if (panelOpen || badge.textContent === '--') {
+      analyzeWordImpact();
+    }
+  });
+  
+  // Listen for title changes
+  const titleInput = document.getElementById('title-input');
+  if (titleInput) {
+    let debounceTimer;
+    titleInput.addEventListener('input', () => {
+      if (panelOpen) {
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(analyzeWordImpact, 500);
+      }
+    });
+  }
+  
+  // Register Command Palette
+  if (window.commandPaletteCommands) {
+    window.commandPaletteCommands.push({
+      id: 'word-impact',
+      name: 'Word Impact Analyzer',
+      desc: 'See point contribution of each word',
+      icon: '🎯',
+      category: 'Scorer',
+      action: () => {
+        // Switch to scorer tab
+        document.querySelector('[data-tab="scorer"]')?.click();
+        // Open panel
+        if (!panelOpen) {
+          toggleBtn?.click();
+        }
+        analyzeWordImpact();
+      }
+    });
+  }
+  
+  // Expose globally
+  window.wordImpactAnalyzer = {
+    analyze: analyzeWordImpact,
+    reset: resetDisplay
+  };
+  
+  console.log('🎯 Word Impact Analyzer loaded');
+})();

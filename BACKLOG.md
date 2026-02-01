@@ -1,5 +1,62 @@
 # YouTube Title Analyzer - Backlog
 
+## ✅ Scorer: Word Impact Analyzer 🎯 (COMPLETED 2026-02-01)
+**Feature:** See the specific point contribution of each word in your title — understand exactly which words are helping or hurting your score
+
+**Problem:** Users see an overall score and general suggestions, but don't know which specific WORDS are driving the score up or down. Title Anatomy categorizes words by type (hook, subject, etc.) and Word Swap offers alternatives, but neither shows the actual POINT VALUE each word contributes. Users need granular, word-level feedback to understand exactly what to change.
+
+**What makes this different:**
+- Title Anatomy: Categorizes words by TYPE (hook, subject, emotion, etc.)
+- Word Swap: Offers ALTERNATIVES for words
+- Word Impact Analyzer: Shows the POINT VALUE of each word
+
+**Implementation:**
+- ✅ Backend API: POST `/api/word-impact` — analyzes each word's contribution to the score
+- ✅ Word-by-word scoring breakdown:
+  - Power words: +2-5 pts each (depending on word strength: secret, revealed, truth = +5; ultimate, amazing = +3)
+  - Numbers: +2-4 pts (small specific numbers like 7 = +4, large numbers = +2)
+  - Years: +3 pts (temporal relevance)
+  - Question words (how, what, why): +2-3 pts
+  - Hook words (secret, revealed, truth): +4-5 pts
+  - Personal pronouns (I, my, you, your): +2 pts
+  - Generic/filler words (the, a, an): 0 pts
+  - Weak verbs (is, was, be): -1 pt
+  - Vague words (stuff, things, something): -1 to -2 pts
+  - Weak intensifiers (very, really, just): -1 pt
+- ✅ New collapsible panel in Scorer tab: "🎯 Word Impact"
+- ✅ Visual word display with color-coded impact indicators:
+  - Green glow for high-impact words (+3 or more)
+  - Light green for moderate positive (+1 to +2)
+  - Gray for neutral (0)
+  - Red for negative
+- ✅ Point value badge on each word showing exact contribution
+- ✅ Hover tooltip on each word showing:
+  - Category (power word, hook, filler, etc.)
+  - Detailed reason why it has this impact
+  - Better alternatives with click-to-apply (for weak words)
+- ✅ Summary stats: total positive points, total negative points, net contribution
+- ✅ "💪 High Impact Words" section highlighting your strongest words
+- ✅ "⚠️ Weak Spots" section identifying words that could be improved
+- ✅ Click weak spots to see alternatives popup with one-click replacement
+- ✅ Auto-generated insights based on analysis (success, warning, tip types)
+- ✅ Legend showing impact tier colors
+- ✅ Real-time analysis updates as you type (debounced 500ms)
+- ✅ Command Palette integration (⌘K → "Word Impact Analyzer")
+- ✅ Orange gradient styling theme
+- ✅ Mobile responsive design
+- ✅ Dark mode support
+
+**Why this matters:**
+- Provides granular, word-level feedback instead of general suggestions
+- Helps users understand EXACTLY which words to keep and which to change
+- Educational: teaches word-level scoring psychology
+- Faster iteration: click weak words → see alternatives → apply changes
+- Builds title-writing intuition at the word level
+
+Priority: HIGH — **DONE**
+
+---
+
 ## ✅ Analysis: Niche Publishing Times 🎯 (COMPLETED 2026-02-01)
 **Feature:** Compare publish times across YouTube categories to find optimal posting time for YOUR niche
 

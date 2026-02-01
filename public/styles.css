@@ -58866,3 +58866,508 @@ body.dark-mode .compare-actions {
 [data-theme="light"] .format-title-preview {
   background: rgba(168, 85, 247, 0.05);
 }
+
+/* ============================================
+   WORD IMPACT ANALYZER
+   ============================================ */
+
+.word-impact-section {
+  margin-top: 1rem;
+}
+
+.word-impact-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.75rem 1rem;
+  background: linear-gradient(135deg, rgba(249, 115, 22, 0.15) 0%, rgba(234, 88, 12, 0.1) 100%);
+  border: 1px solid rgba(249, 115, 22, 0.3);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  color: var(--text-primary);
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
+.word-impact-toggle:hover {
+  background: linear-gradient(135deg, rgba(249, 115, 22, 0.25) 0%, rgba(234, 88, 12, 0.15) 100%);
+  border-color: rgba(249, 115, 22, 0.5);
+}
+
+.word-impact-toggle .toggle-icon {
+  font-size: 1.1rem;
+}
+
+.word-impact-toggle .toggle-arrow {
+  margin-left: auto;
+  font-size: 0.8rem;
+  transition: transform 0.2s ease;
+  color: var(--text-secondary);
+}
+
+.word-impact-toggle.active .toggle-arrow {
+  transform: rotate(180deg);
+}
+
+.word-impact-badge {
+  padding: 0.15rem 0.5rem;
+  background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+  border-radius: 10px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: white;
+}
+
+.word-impact-panel {
+  padding: 1rem;
+  margin-top: 0.5rem;
+  background: linear-gradient(145deg, rgba(249, 115, 22, 0.05) 0%, rgba(234, 88, 12, 0.03) 100%);
+  border: 1px solid rgba(249, 115, 22, 0.15);
+  border-radius: 8px;
+}
+
+.word-impact-intro {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  margin-bottom: 1rem;
+}
+
+/* Summary Stats */
+.word-impact-summary {
+  display: flex;
+  gap: 1rem;
+  margin-bottom: 1rem;
+  padding: 0.75rem;
+  background: rgba(0, 0, 0, 0.1);
+  border-radius: 8px;
+}
+
+.impact-stat {
+  flex: 1;
+  text-align: center;
+}
+
+.impact-stat-value {
+  display: block;
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.impact-stat.positive .impact-stat-value {
+  color: #22c55e;
+}
+
+.impact-stat.negative .impact-stat-value {
+  color: #ef4444;
+}
+
+.impact-stat.net .impact-stat-value {
+  color: #f97316;
+}
+
+.impact-stat-label {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* Word Display */
+.word-impact-display {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  padding: 1rem;
+  background: rgba(0, 0, 0, 0.15);
+  border-radius: 8px;
+  min-height: 60px;
+  margin-bottom: 1rem;
+}
+
+.word-impact-placeholder {
+  color: var(--text-secondary);
+  font-style: italic;
+  width: 100%;
+  text-align: center;
+}
+
+/* Word Chips */
+.word-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.35rem 0.6rem;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  border-radius: 6px;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  position: relative;
+}
+
+.word-chip:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+.word-chip.high-impact {
+  background: linear-gradient(135deg, rgba(34, 197, 94, 0.3) 0%, rgba(16, 185, 129, 0.2) 100%);
+  border-color: rgba(34, 197, 94, 0.5);
+  box-shadow: 0 0 8px rgba(34, 197, 94, 0.3);
+}
+
+.word-chip.positive-impact {
+  background: linear-gradient(135deg, rgba(134, 239, 172, 0.2) 0%, rgba(74, 222, 128, 0.15) 100%);
+  border-color: rgba(134, 239, 172, 0.4);
+}
+
+.word-chip.neutral-impact {
+  background: rgba(107, 114, 128, 0.2);
+  border-color: rgba(107, 114, 128, 0.3);
+}
+
+.word-chip.negative-impact {
+  background: linear-gradient(135deg, rgba(239, 68, 68, 0.2) 0%, rgba(220, 38, 38, 0.15) 100%);
+  border-color: rgba(239, 68, 68, 0.4);
+}
+
+.word-chip .impact-badge {
+  font-size: 0.7rem;
+  font-weight: 700;
+  padding: 0.1rem 0.3rem;
+  border-radius: 4px;
+  min-width: 24px;
+  text-align: center;
+}
+
+.word-chip.high-impact .impact-badge {
+  background: #22c55e;
+  color: white;
+}
+
+.word-chip.positive-impact .impact-badge {
+  background: #4ade80;
+  color: #166534;
+}
+
+.word-chip.neutral-impact .impact-badge {
+  background: rgba(107, 114, 128, 0.5);
+  color: white;
+}
+
+.word-chip.negative-impact .impact-badge {
+  background: #ef4444;
+  color: white;
+}
+
+/* Word Tooltip */
+.word-tooltip {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0.5rem 0.75rem;
+  background: #1a1a2e;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 8px;
+  white-space: nowrap;
+  z-index: 100;
+  margin-bottom: 0.5rem;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  display: none;
+  min-width: 180px;
+  text-align: left;
+}
+
+.word-chip:hover .word-tooltip {
+  display: block;
+}
+
+.word-tooltip-category {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  color: #f97316;
+  margin-bottom: 0.25rem;
+}
+
+.word-tooltip-reason {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  margin-bottom: 0.5rem;
+}
+
+.word-tooltip-alternatives {
+  padding-top: 0.5rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.word-tooltip-alternatives-title {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  color: #22c55e;
+  margin-bottom: 0.25rem;
+}
+
+.word-alternative {
+  display: inline-block;
+  padding: 0.2rem 0.4rem;
+  margin: 0.1rem;
+  background: rgba(34, 197, 94, 0.2);
+  border-radius: 4px;
+  font-size: 0.75rem;
+  color: #4ade80;
+  cursor: pointer;
+}
+
+.word-alternative:hover {
+  background: rgba(34, 197, 94, 0.4);
+}
+
+/* High Impact & Weak Spots Sections */
+.word-impact-section-group {
+  margin-bottom: 0.75rem;
+}
+
+.impact-section-title {
+  font-size: 0.85rem;
+  font-weight: 600;
+  margin-bottom: 0.5rem;
+  color: var(--text-primary);
+}
+
+.high-impact-list,
+.weak-spots-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.high-impact-list .no-data,
+.weak-spots-list .no-data {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  font-style: italic;
+}
+
+.high-impact-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.3rem 0.6rem;
+  background: linear-gradient(135deg, rgba(34, 197, 94, 0.2) 0%, rgba(16, 185, 129, 0.15) 100%);
+  border: 1px solid rgba(34, 197, 94, 0.4);
+  border-radius: 20px;
+  font-size: 0.85rem;
+}
+
+.high-impact-item .impact-value {
+  font-weight: 700;
+  color: #22c55e;
+}
+
+.weak-spot-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.3rem 0.6rem;
+  background: linear-gradient(135deg, rgba(239, 68, 68, 0.15) 0%, rgba(220, 38, 38, 0.1) 100%);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  border-radius: 20px;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.weak-spot-item:hover {
+  background: linear-gradient(135deg, rgba(239, 68, 68, 0.25) 0%, rgba(220, 38, 38, 0.2) 100%);
+}
+
+.weak-spot-item .impact-value {
+  font-weight: 700;
+  color: #ef4444;
+}
+
+/* Insights */
+.word-impact-insights {
+  margin-top: 1rem;
+}
+
+.word-impact-insight {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  background: rgba(0, 0, 0, 0.1);
+  border-radius: 6px;
+  margin-bottom: 0.4rem;
+  font-size: 0.85rem;
+}
+
+.word-impact-insight.success {
+  background: linear-gradient(135deg, rgba(34, 197, 94, 0.1) 0%, rgba(16, 185, 129, 0.05) 100%);
+  border-left: 3px solid #22c55e;
+}
+
+.word-impact-insight.warning {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.1) 0%, rgba(217, 119, 6, 0.05) 100%);
+  border-left: 3px solid #f59e0b;
+}
+
+.word-impact-insight.tip {
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.1) 0%, rgba(79, 70, 229, 0.05) 100%);
+  border-left: 3px solid #6366f1;
+}
+
+.insight-icon {
+  font-size: 1rem;
+}
+
+.insight-text {
+  color: var(--text-secondary);
+  line-height: 1.4;
+}
+
+/* Legend */
+.word-impact-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.word-impact-legend .legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.word-impact-legend .legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.word-impact-legend .legend-dot.high {
+  background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+  box-shadow: 0 0 6px rgba(34, 197, 94, 0.5);
+}
+
+.word-impact-legend .legend-dot.positive {
+  background: #4ade80;
+}
+
+.word-impact-legend .legend-dot.neutral {
+  background: #6b7280;
+}
+
+.word-impact-legend .legend-dot.negative {
+  background: #ef4444;
+}
+
+/* Light Mode */
+[data-theme="light"] .word-impact-toggle {
+  background: linear-gradient(135deg, rgba(249, 115, 22, 0.1) 0%, rgba(234, 88, 12, 0.05) 100%);
+}
+
+[data-theme="light"] .word-impact-panel {
+  background: linear-gradient(145deg, rgba(249, 115, 22, 0.03) 0%, rgba(234, 88, 12, 0.02) 100%);
+}
+
+[data-theme="light"] .word-impact-summary {
+  background: rgba(0, 0, 0, 0.03);
+}
+
+[data-theme="light"] .word-impact-display {
+  background: rgba(0, 0, 0, 0.03);
+}
+
+[data-theme="light"] .word-chip {
+  background: rgba(0, 0, 0, 0.05);
+  border-color: rgba(0, 0, 0, 0.1);
+}
+
+[data-theme="light"] .word-tooltip {
+  background: white;
+  border-color: rgba(0, 0, 0, 0.1);
+}
+
+/* Mobile Responsive */
+@media (max-width: 768px) {
+  .word-impact-summary {
+    flex-direction: row;
+  }
+  
+  .impact-stat-value {
+    font-size: 1rem;
+  }
+  
+  .word-chip {
+    font-size: 0.8rem;
+    padding: 0.25rem 0.5rem;
+  }
+  
+  .word-tooltip {
+    min-width: 150px;
+  }
+  
+  .word-impact-legend {
+    gap: 0.5rem;
+    font-size: 0.7rem;
+  }
+}
+
+/* Word Alternatives Popup */
+.word-alternatives-popup {
+  min-width: 120px;
+}
+
+.word-alternatives-popup .popup-header {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  margin-bottom: 0.5rem;
+  padding-bottom: 0.3rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.word-alternatives-popup .popup-alternatives {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.popup-alt-btn {
+  padding: 0.3rem 0.6rem;
+  background: linear-gradient(135deg, rgba(34, 197, 94, 0.2) 0%, rgba(16, 185, 129, 0.15) 100%);
+  border: 1px solid rgba(34, 197, 94, 0.3);
+  border-radius: 4px;
+  color: #4ade80;
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.popup-alt-btn:hover {
+  background: linear-gradient(135deg, rgba(34, 197, 94, 0.4) 0%, rgba(16, 185, 129, 0.3) 100%);
+  transform: scale(1.05);
+}
+
+/* Category badge for high impact items */
+.high-impact-item .category-badge {
+  font-size: 0.65rem;
+  padding: 0.1rem 0.3rem;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 4px;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+}
+
+.has-alternatives {
+  font-size: 0.8rem;
+  opacity: 0.7;
+}

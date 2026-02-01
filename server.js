@@ -26784,6 +26784,366 @@ app.post('/api/score-journey', express.json(), (req, res) => {
   });
 });
 
+// ============================================
+// WORD IMPACT ANALYZER
+// ============================================
+app.post('/api/word-impact', express.json(), (req, res) => {
+  try {
+    const { title } = req.body;
+    
+    if (!title || typeof title !== 'string') {
+      return res.status(400).json({ error: 'title string required' });
+    }
+    
+    const cleanTitle = title.trim();
+    if (cleanTitle.length < 3) {
+      return res.status(400).json({ error: 'Title too short' });
+    }
+    
+    // Power words with their impact values
+    const powerWords = {
+      // High impact (4-5 pts)
+      'secret': { impact: 5, category: 'curiosity', reason: 'Creates strong curiosity gap' },
+      'revealed': { impact: 5, category: 'curiosity', reason: 'Promises exclusive information' },
+      'truth': { impact: 5, category: 'curiosity', reason: 'Implies hidden knowledge' },
+      'shocking': { impact: 4, category: 'emotion', reason: 'Strong emotional trigger' },
+      'insane': { impact: 4, category: 'emotion', reason: 'High-energy emotional word' },
+      'unbelievable': { impact: 4, category: 'emotion', reason: 'Creates disbelief curiosity' },
+      'impossible': { impact: 4, category: 'curiosity', reason: 'Challenges expectations' },
+      'banned': { impact: 4, category: 'curiosity', reason: 'Forbidden fruit effect' },
+      'hidden': { impact: 4, category: 'curiosity', reason: 'Implies exclusive access' },
+      'free': { impact: 4, category: 'value', reason: 'Universal appeal word' },
+      
+      // Medium impact (3 pts)
+      'ultimate': { impact: 3, category: 'authority', reason: 'Positions as definitive resource' },
+      'complete': { impact: 3, category: 'authority', reason: 'Promises comprehensive coverage' },
+      'perfect': { impact: 3, category: 'quality', reason: 'Appeals to desire for excellence' },
+      'best': { impact: 3, category: 'quality', reason: 'Positions as top choice' },
+      'proven': { impact: 3, category: 'trust', reason: 'Adds credibility' },
+      'guaranteed': { impact: 3, category: 'trust', reason: 'Reduces perceived risk' },
+      'easy': { impact: 3, category: 'value', reason: 'Lowers perceived effort' },
+      'simple': { impact: 3, category: 'value', reason: 'Promises accessibility' },
+      'fast': { impact: 3, category: 'urgency', reason: 'Appeals to impatience' },
+      'quick': { impact: 3, category: 'urgency', reason: 'Promises time efficiency' },
+      'instant': { impact: 3, category: 'urgency', reason: 'Maximum speed appeal' },
+      'finally': { impact: 3, category: 'relief', reason: 'Implies long-awaited solution' },
+      'never': { impact: 3, category: 'finality', reason: 'Creates definitive statement' },
+      'always': { impact: 3, category: 'certainty', reason: 'Promises reliability' },
+      'amazing': { impact: 3, category: 'emotion', reason: 'Positive emotional trigger' },
+      'epic': { impact: 3, category: 'emotion', reason: 'High-energy descriptor' },
+      'crazy': { impact: 3, category: 'emotion', reason: 'Creates excitement' },
+      'actually': { impact: 3, category: 'authority', reason: 'Implies truth-telling' },
+      'real': { impact: 3, category: 'trust', reason: 'Authenticity signal' },
+      'new': { impact: 3, category: 'novelty', reason: 'Triggers novelty seeking' },
+      
+      // Lower impact (2 pts)
+      'top': { impact: 2, category: 'quality', reason: 'Ranking indicator' },
+      'worst': { impact: 2, category: 'emotion', reason: 'Negative curiosity' },
+      'better': { impact: 2, category: 'comparison', reason: 'Implies improvement' },
+      'more': { impact: 2, category: 'value', reason: 'Quantity appeal' },
+      'must': { impact: 2, category: 'urgency', reason: 'Creates obligation' },
+      'need': { impact: 2, category: 'urgency', reason: 'Implies necessity' },
+      'stop': { impact: 2, category: 'warning', reason: 'Attention-grabbing command' },
+      'warning': { impact: 2, category: 'warning', reason: 'Creates alertness' },
+      'avoid': { impact: 2, category: 'warning', reason: 'Loss aversion trigger' },
+      'mistake': { impact: 2, category: 'warning', reason: 'Fear of error' },
+      'hack': { impact: 2, category: 'value', reason: 'Promises shortcut' },
+      'trick': { impact: 2, category: 'value', reason: 'Insider knowledge appeal' },
+      'tip': { impact: 2, category: 'value', reason: 'Practical value promise' },
+      'guide': { impact: 2, category: 'authority', reason: 'Comprehensive resource' },
+      'review': { impact: 2, category: 'trust', reason: 'Evaluation promise' },
+      'honest': { impact: 2, category: 'trust', reason: 'Authenticity signal' },
+      'update': { impact: 2, category: 'novelty', reason: 'Fresh content signal' },
+      'changed': { impact: 2, category: 'transformation', reason: 'Implies impact' },
+      'transform': { impact: 2, category: 'transformation', reason: 'Dramatic change appeal' }
+    };
+    
+    // Hook words with impact
+    const hookWords = {
+      'how': { impact: 3, category: 'educational', reason: 'Promises practical knowledge' },
+      'why': { impact: 3, category: 'educational', reason: 'Promises understanding' },
+      'what': { impact: 2, category: 'curiosity', reason: 'Opens information gap' },
+      'when': { impact: 2, category: 'timing', reason: 'Promises temporal knowledge' },
+      'where': { impact: 2, category: 'discovery', reason: 'Promises location/source' },
+      'who': { impact: 2, category: 'curiosity', reason: 'Personal interest hook' },
+      'which': { impact: 2, category: 'decision', reason: 'Helps with choices' }
+    };
+    
+    // Weak/filler words with negative or neutral impact
+    const weakWords = {
+      'the': { impact: 0, category: 'article', reason: 'Common article (neutral)' },
+      'a': { impact: 0, category: 'article', reason: 'Common article (neutral)' },
+      'an': { impact: 0, category: 'article', reason: 'Common article (neutral)' },
+      'is': { impact: -1, category: 'verb', reason: 'Weak verb - consider action verb' },
+      'are': { impact: -1, category: 'verb', reason: 'Weak verb - consider action verb' },
+      'was': { impact: -1, category: 'verb', reason: 'Past tense reduces urgency' },
+      'were': { impact: -1, category: 'verb', reason: 'Past tense reduces urgency' },
+      'be': { impact: -1, category: 'verb', reason: 'Generic verb' },
+      'been': { impact: -1, category: 'verb', reason: 'Past tense reduces urgency' },
+      'being': { impact: -1, category: 'verb', reason: 'Passive construction' },
+      'have': { impact: 0, category: 'verb', reason: 'Common verb (neutral)' },
+      'has': { impact: 0, category: 'verb', reason: 'Common verb (neutral)' },
+      'had': { impact: -1, category: 'verb', reason: 'Past tense reduces urgency' },
+      'do': { impact: 0, category: 'verb', reason: 'Common verb (neutral)' },
+      'does': { impact: 0, category: 'verb', reason: 'Common verb (neutral)' },
+      'did': { impact: -1, category: 'verb', reason: 'Past tense reduces urgency' },
+      'and': { impact: 0, category: 'connector', reason: 'Connector (neutral)' },
+      'or': { impact: 0, category: 'connector', reason: 'Connector (neutral)' },
+      'but': { impact: 1, category: 'contrast', reason: 'Creates tension (slight positive)' },
+      'for': { impact: 0, category: 'preposition', reason: 'Common preposition' },
+      'with': { impact: 0, category: 'preposition', reason: 'Common preposition' },
+      'of': { impact: 0, category: 'preposition', reason: 'Common preposition' },
+      'to': { impact: 0, category: 'preposition', reason: 'Common preposition' },
+      'in': { impact: 0, category: 'preposition', reason: 'Common preposition' },
+      'on': { impact: 0, category: 'preposition', reason: 'Common preposition' },
+      'at': { impact: 0, category: 'preposition', reason: 'Common preposition' },
+      'by': { impact: 0, category: 'preposition', reason: 'Common preposition' },
+      'from': { impact: 0, category: 'preposition', reason: 'Common preposition' },
+      'this': { impact: 1, category: 'demonstrative', reason: 'Creates specificity' },
+      'that': { impact: 0, category: 'demonstrative', reason: 'Common demonstrative' },
+      'it': { impact: 0, category: 'pronoun', reason: 'Common pronoun' },
+      'my': { impact: 2, category: 'personal', reason: 'Personal angle adds relatability' },
+      'i': { impact: 2, category: 'personal', reason: 'Personal story hook' },
+      'me': { impact: 1, category: 'personal', reason: 'Personal element' },
+      'you': { impact: 2, category: 'direct', reason: 'Direct address engages viewer' },
+      'your': { impact: 2, category: 'direct', reason: 'Personal relevance' },
+      'we': { impact: 1, category: 'inclusive', reason: 'Creates community feel' },
+      'our': { impact: 1, category: 'inclusive', reason: 'Inclusive language' },
+      'very': { impact: -1, category: 'intensifier', reason: 'Weak intensifier - use stronger word' },
+      'really': { impact: -1, category: 'intensifier', reason: 'Weak intensifier - use stronger word' },
+      'just': { impact: -1, category: 'minimizer', reason: 'Minimizes impact' },
+      'only': { impact: 1, category: 'exclusivity', reason: 'Creates scarcity' },
+      'even': { impact: 1, category: 'emphasis', reason: 'Adds emphasis' },
+      'still': { impact: 1, category: 'persistence', reason: 'Implies ongoing relevance' },
+      'also': { impact: 0, category: 'addition', reason: 'Simple addition (neutral)' },
+      'about': { impact: 0, category: 'preposition', reason: 'Common preposition' },
+      'some': { impact: -1, category: 'vague', reason: 'Vague quantity - be specific' },
+      'any': { impact: 0, category: 'general', reason: 'General term' },
+      'all': { impact: 1, category: 'comprehensive', reason: 'Comprehensive scope' },
+      'every': { impact: 2, category: 'comprehensive', reason: 'Universal appeal' },
+      'each': { impact: 1, category: 'specific', reason: 'Individual focus' },
+      'most': { impact: 1, category: 'majority', reason: 'Majority appeal' },
+      'other': { impact: 0, category: 'comparison', reason: 'Common word (neutral)' },
+      'many': { impact: 1, category: 'quantity', reason: 'Implies abundance' },
+      'much': { impact: 0, category: 'quantity', reason: 'Common quantity word' },
+      'so': { impact: 1, category: 'intensifier', reason: 'Emotional intensifier' },
+      'too': { impact: 0, category: 'degree', reason: 'Common degree word' },
+      'things': { impact: -1, category: 'vague', reason: 'Vague noun - be specific' },
+      'stuff': { impact: -2, category: 'vague', reason: 'Very vague - always replace' },
+      'something': { impact: -1, category: 'vague', reason: 'Vague - be specific' },
+      'someone': { impact: 0, category: 'person', reason: 'Common reference' },
+      'everything': { impact: 2, category: 'comprehensive', reason: 'Complete scope appeal' },
+      'everyone': { impact: 2, category: 'universal', reason: 'Universal relevance' },
+      'nothing': { impact: 2, category: 'extreme', reason: 'Strong negation creates interest' },
+      'nobody': { impact: 1, category: 'contrast', reason: 'Uniqueness implication' }
+    };
+    
+    // Alternatives database for weak words
+    const alternatives = {
+      'is': ['transforms', 'becomes', 'reveals', 'proves'],
+      'are': ['become', 'reveal', 'prove', 'make'],
+      'was': ['became', 'transformed', 'revealed'],
+      'were': ['became', 'proved', 'turned into'],
+      'very': ['incredibly', 'absolutely', 'extremely'],
+      'really': ['truly', 'genuinely', 'absolutely'],
+      'just': ['simply', 'exactly', 'precisely'],
+      'things': ['secrets', 'strategies', 'methods', 'tips'],
+      'stuff': ['tools', 'tactics', 'essentials', 'secrets'],
+      'something': ['a secret', 'this trick', 'one thing'],
+      'some': ['these', '5', '7', '10'],
+      'good': ['incredible', 'powerful', 'essential', 'game-changing'],
+      'bad': ['dangerous', 'toxic', 'devastating', 'fatal'],
+      'big': ['massive', 'huge', 'enormous', 'game-changing'],
+      'small': ['tiny', 'simple', 'quick', 'micro'],
+      'nice': ['incredible', 'amazing', 'perfect'],
+      'great': ['incredible', 'life-changing', 'powerful']
+    };
+    
+    // Parse title into words
+    const words = cleanTitle.split(/\s+/).filter(w => w.length > 0);
+    const wordAnalysis = [];
+    
+    let totalPositive = 0;
+    let totalNegative = 0;
+    let highImpactWords = [];
+    let weakSpots = [];
+    
+    words.forEach((word, index) => {
+      // Clean word for matching (remove punctuation, lowercase)
+      const cleanWord = word.toLowerCase().replace(/[^a-z0-9]/gi, '');
+      const originalWord = word;
+      
+      let impact = 0;
+      let category = 'regular';
+      let reason = 'Standard word';
+      let wordAlternatives = [];
+      
+      // Check if it's a number
+      if (/^\d+$/.test(cleanWord) || /^\d+[kmb]$/i.test(cleanWord)) {
+        // Numbers get bonus based on specificity
+        const num = parseInt(cleanWord);
+        if (num >= 1 && num <= 10) {
+          impact = 4;
+          reason = 'Specific small number - highly digestible and specific';
+        } else if (num > 10 && num <= 100) {
+          impact = 3;
+          reason = 'Specific number adds credibility and specificity';
+        } else {
+          impact = 2;
+          reason = 'Large number adds scale and impressiveness';
+        }
+        category = 'number';
+      }
+      // Check if it's a year
+      else if (/^20\d{2}$/.test(cleanWord)) {
+        impact = 3;
+        reason = 'Year reference adds timeliness and relevance';
+        category = 'temporal';
+      }
+      // Check if it's a power word
+      else if (powerWords[cleanWord]) {
+        const pw = powerWords[cleanWord];
+        impact = pw.impact;
+        category = pw.category;
+        reason = pw.reason;
+      }
+      // Check if it's a hook word
+      else if (hookWords[cleanWord]) {
+        const hw = hookWords[cleanWord];
+        impact = hw.impact;
+        category = hw.category;
+        reason = hw.reason;
+      }
+      // Check if it's a weak/filler word
+      else if (weakWords[cleanWord]) {
+        const ww = weakWords[cleanWord];
+        impact = ww.impact;
+        category = ww.category;
+        reason = ww.reason;
+        if (alternatives[cleanWord]) {
+          wordAlternatives = alternatives[cleanWord];
+        }
+      }
+      // Unknown words - analyze based on characteristics
+      else {
+        // Action verbs are generally positive
+        const actionVerbEndings = ['ing', 'ed', 'ize', 'ify'];
+        const hasActionEnding = actionVerbEndings.some(e => cleanWord.endsWith(e));
+        
+        if (hasActionEnding && cleanWord.length > 4) {
+          impact = 1;
+          category = 'action';
+          reason = 'Action word adds energy';
+        } else if (cleanWord.length <= 2) {
+          impact = 0;
+          category = 'short';
+          reason = 'Short word (neutral)';
+        } else {
+          // Check for uppercase (CAPS emphasis)
+          if (word === word.toUpperCase() && word.length > 2) {
+            impact = 2;
+            category = 'emphasis';
+            reason = 'CAPS emphasis draws attention';
+          } else {
+            impact = 0;
+            category = 'regular';
+            reason = 'Standard content word';
+          }
+        }
+      }
+      
+      // Track totals
+      if (impact > 0) {
+        totalPositive += impact;
+        if (impact >= 3) {
+          highImpactWords.push({ word: originalWord, impact, category });
+        }
+      } else if (impact < 0) {
+        totalNegative += Math.abs(impact);
+        weakSpots.push({ 
+          word: originalWord, 
+          impact, 
+          category, 
+          alternatives: wordAlternatives,
+          position: index
+        });
+      }
+      
+      wordAnalysis.push({
+        word: originalWord,
+        cleanWord,
+        position: index,
+        impact,
+        category,
+        reason,
+        alternatives: wordAlternatives,
+        tier: impact >= 3 ? 'high' : impact >= 1 ? 'positive' : impact === 0 ? 'neutral' : 'negative'
+      });
+    });
+    
+    // Calculate net impact
+    const netImpact = totalPositive - totalNegative;
+    
+    // Generate insights
+    const insights = [];
+    
+    if (highImpactWords.length === 0) {
+      insights.push({
+        type: 'warning',
+        text: 'No high-impact power words detected. Consider adding words like "secret", "ultimate", or "proven".'
+      });
+    } else if (highImpactWords.length >= 2) {
+      insights.push({
+        type: 'success',
+        text: `Great use of ${highImpactWords.length} power words! They add ${highImpactWords.reduce((s, w) => s + w.impact, 0)} points to your title.`
+      });
+    }
+    
+    if (weakSpots.length > 2) {
+      insights.push({
+        type: 'warning',
+        text: `${weakSpots.length} weak words detected. Consider replacing vague or weak words with more specific alternatives.`
+      });
+    }
+    
+    const hasNumber = wordAnalysis.some(w => w.category === 'number');
+    if (!hasNumber) {
+      insights.push({
+        type: 'tip',
+        text: 'Adding a specific number (like "7" or "30 Days") could add 3-4 points to your score.'
+      });
+    }
+    
+    const hasQuestion = wordAnalysis.some(w => w.category === 'educational' || w.category === 'curiosity');
+    if (!hasQuestion) {
+      insights.push({
+        type: 'tip',
+        text: 'Question hooks ("How", "Why", "What") can add 2-3 points by opening a curiosity gap.'
+      });
+    }
+    
+    res.json({
+      title: cleanTitle,
+      words: wordAnalysis,
+      summary: {
+        totalWords: words.length,
+        totalPositive,
+        totalNegative,
+        netImpact,
+        highImpactCount: highImpactWords.length,
+        weakSpotCount: weakSpots.length
+      },
+      highImpactWords,
+      weakSpots,
+      insights
+    });
+    
+  } catch (error) {
+    console.error('Word impact analysis error:', error);
+    res.status(500).json({ error: 'Failed to analyze word impact' });
+  }
+});
+
 // Serve the dashboard
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
