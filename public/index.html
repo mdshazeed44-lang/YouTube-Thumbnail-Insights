@@ -3353,6 +3353,121 @@
           </div>
         </div>
         
+        <!-- Pattern Score Correlation Tracker -->
+        <div id="pattern-correlation-panel" class="pattern-correlation-panel">
+          <div class="correlation-header" id="correlation-header-toggle">
+            <div class="correlation-title-row">
+              <span class="correlation-icon">📊</span>
+              <span class="correlation-title">Pattern Score Correlation</span>
+              <span class="correlation-badge" id="correlation-badge" title="Patterns analyzed">—</span>
+            </div>
+            <span class="correlation-toggle-arrow">▼</span>
+          </div>
+          
+          <div id="correlation-content" class="correlation-content hidden">
+            <div class="correlation-intro">
+              <p>Discover which patterns correlate with YOUR highest scores. Find your personal winning formula!</p>
+            </div>
+            
+            <div class="correlation-loading hidden" id="correlation-loading">
+              <span class="spinner-small"></span> Analyzing pattern correlations...
+            </div>
+            
+            <div class="correlation-empty hidden" id="correlation-empty">
+              <span class="correlation-empty-icon">📈</span>
+              <p>Score at least <strong>10 titles</strong> to unlock pattern correlation analysis.</p>
+              <span class="correlation-empty-hint">You've scored <span id="correlation-count">0</span> titles so far.</span>
+            </div>
+            
+            <div class="correlation-analysis hidden" id="correlation-analysis">
+              <!-- Summary Stats -->
+              <div class="correlation-summary">
+                <div class="summary-stat">
+                  <span class="stat-value" id="corr-total-titles">—</span>
+                  <span class="stat-label">Titles Analyzed</span>
+                </div>
+                <div class="summary-stat">
+                  <span class="stat-value" id="corr-avg-score">—</span>
+                  <span class="stat-label">Your Avg Score</span>
+                </div>
+                <div class="summary-stat highlight">
+                  <span class="stat-value" id="corr-best-pattern">—</span>
+                  <span class="stat-label">Best Pattern</span>
+                </div>
+                <div class="summary-stat warning">
+                  <span class="stat-value" id="corr-worst-pattern">—</span>
+                  <span class="stat-label">Pattern to Avoid</span>
+                </div>
+              </div>
+              
+              <!-- Score Boosters Section -->
+              <div class="correlation-section" id="corr-boosters-section">
+                <h4 class="corr-section-title">🚀 Score Boosters</h4>
+                <p class="corr-section-desc">Patterns that correlate with your HIGHEST scores</p>
+                <div class="corr-patterns-grid" id="corr-boosters-grid">
+                  <!-- Booster patterns rendered here -->
+                </div>
+              </div>
+              
+              <!-- Score Penalties Section -->
+              <div class="correlation-section" id="corr-penalties-section">
+                <h4 class="corr-section-title">⚠️ Score Penalties</h4>
+                <p class="corr-section-desc">Patterns that correlate with your LOWER scores</p>
+                <div class="corr-patterns-grid" id="corr-penalties-grid">
+                  <!-- Penalty patterns rendered here -->
+                </div>
+              </div>
+              
+              <!-- Hidden Gems Section -->
+              <div class="correlation-section" id="corr-gems-section">
+                <h4 class="corr-section-title">💎 Hidden Gems</h4>
+                <p class="corr-section-desc">High-impact patterns you're underusing</p>
+                <div class="corr-patterns-list" id="corr-gems-list">
+                  <!-- Hidden gems rendered here -->
+                </div>
+              </div>
+              
+              <!-- Power Combos Section -->
+              <div class="correlation-section" id="corr-combos-section">
+                <h4 class="corr-section-title">🎯 Your Power Combos</h4>
+                <p class="corr-section-desc">Pattern combinations that work best for you</p>
+                <div class="corr-combos-list" id="corr-combos-list">
+                  <!-- Combos rendered here -->
+                </div>
+              </div>
+              
+              <!-- All Patterns Chart -->
+              <div class="correlation-section">
+                <h4 class="corr-section-title">📊 Full Pattern Analysis</h4>
+                <p class="corr-section-desc">Score impact by pattern type</p>
+                <div class="corr-chart" id="corr-chart">
+                  <!-- Pattern bars rendered here -->
+                </div>
+              </div>
+              
+              <!-- Insights -->
+              <div class="correlation-section">
+                <h4 class="corr-section-title">💡 Insights</h4>
+                <div class="corr-insights" id="corr-insights">
+                  <!-- Insights rendered here -->
+                </div>
+              </div>
+              
+              <!-- Recommendations -->
+              <div class="correlation-section">
+                <h4 class="corr-section-title">📝 Recommendations</h4>
+                <div class="corr-recommendations" id="corr-recommendations">
+                  <!-- Recommendations rendered here -->
+                </div>
+              </div>
+              
+              <div class="correlation-actions">
+                <button id="refresh-correlation-btn" class="btn secondary">🔄 Refresh Analysis</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        
         <!-- Title Wizard - Quick Start for Beginners -->
         <div class="title-wizard-launcher">
           <div class="wizard-launcher-content">

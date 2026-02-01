@@ -58419,3 +58419,303 @@ console.log('🎲 Confidence & Variance Analyzer loaded');
   
   console.log('🎵 Title Rhythm & Pacing Analyzer loaded');
 })();
+
+// ============================================
+// PATTERN SCORE CORRELATION TRACKER 📊
+// Analyze which patterns correlate with YOUR best scores
+// ============================================
+(function() {
+  const panel = document.getElementById('pattern-correlation-panel');
+  const headerToggle = document.getElementById('correlation-header-toggle');
+  const content = document.getElementById('correlation-content');
+  const badge = document.getElementById('correlation-badge');
+  const loadingEl = document.getElementById('correlation-loading');
+  const emptyEl = document.getElementById('correlation-empty');
+  const analysisEl = document.getElementById('correlation-analysis');
+  const refreshBtn = document.getElementById('refresh-correlation-btn');
+  
+  if (!panel || !headerToggle || !content) {
+    console.log('Pattern correlation panel elements not found');
+    return;
+  }
+  
+  let panelOpen = false;
+  let analysisLoading = false;
+  
+  // Load collapse state
+  const savedState = localStorage.getItem('yta_correlation_collapsed');
+  if (savedState === 'false') {
+    panelOpen = true;
+    content.classList.remove('hidden');
+    headerToggle.classList.add('expanded');
+    runAnalysis();
+  }
+  
+  // Toggle panel
+  headerToggle.addEventListener('click', () => {
+    panelOpen = !panelOpen;
+    content.classList.toggle('hidden', !panelOpen);
+    headerToggle.classList.toggle('expanded', panelOpen);
+    localStorage.setItem('yta_correlation_collapsed', !panelOpen);
+    
+    if (panelOpen && !analysisLoading) {
+      runAnalysis();
+    }
+  });
+  
+  // Refresh button
+  if (refreshBtn) {
+    refreshBtn.addEventListener('click', runAnalysis);
+  }
+  
+  async function runAnalysis() {
+    if (analysisLoading) return;
+    
+    // Get score history from localStorage
+    const scoreHistory = JSON.parse(localStorage.getItem('yta_score_history') || '[]');
+    
+    // Update count in empty state
+    const countEl = document.getElementById('correlation-count');
+    if (countEl) countEl.textContent = scoreHistory.length;
+    
+    // Show loading
+    analysisLoading = true;
+    if (loadingEl) loadingEl.classList.remove('hidden');
+    if (emptyEl) emptyEl.classList.add('hidden');
+    if (analysisEl) analysisEl.classList.add('hidden');
+    
+    try {
+      const response = await fetch('/api/pattern-score-correlation', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ scoreHistory })
+      });
+      
+      const data = await response.json();
+      
+      if (loadingEl) loadingEl.classList.add('hidden');
+      
+      if (!data.hasEnoughData) {
+        if (emptyEl) emptyEl.classList.remove('hidden');
+        if (badge) badge.textContent = `${scoreHistory.length}/10`;
+        return;
+      }
+      
+      // Show analysis
+      if (analysisEl) analysisEl.classList.remove('hidden');
+      if (badge) badge.textContent = `${data.totalTitles} titles`;
+      
+      renderAnalysis(data);
+      
+    } catch (error) {
+      console.error('Pattern correlation error:', error);
+      if (loadingEl) loadingEl.classList.add('hidden');
+      if (emptyEl) {
+        emptyEl.classList.remove('hidden');
+        const p = emptyEl.querySelector('p');
+        if (p) p.textContent = 'Error analyzing patterns. Please try again.';
+      }
+    } finally {
+      analysisLoading = false;
+    }
+  }
+  
+  function renderAnalysis(data) {
+    // Summary stats
+    const totalEl = document.getElementById('corr-total-titles');
+    const avgEl = document.getElementById('corr-avg-score');
+    const bestPatternEl = document.getElementById('corr-best-pattern');
+    const worstPatternEl = document.getElementById('corr-worst-pattern');
+    
+    if (totalEl) totalEl.textContent = data.totalTitles;
+    if (avgEl) avgEl.textContent = data.overallAvgScore;
+    if (bestPatternEl) bestPatternEl.textContent = data.summary.bestPattern || '—';
+    if (worstPatternEl) worstPatternEl.textContent = data.summary.worstPattern || '—';
+    
+    // Score Boosters
+    const boostersGrid = document.getElementById('corr-boosters-grid');
+    const boostersSection = document.getElementById('corr-boosters-section');
+    if (boostersGrid && data.scoreBoosters && data.scoreBoosters.length > 0) {
+      boostersSection.classList.remove('hidden');
+      boostersGrid.innerHTML = data.scoreBoosters.map(p => `
+        <div class="corr-pattern-card booster">
+          <div class="corr-pattern-name">${p.pattern}</div>
+          <div class="corr-pattern-impact positive">
+            <span>+${p.scoreDiff} pts</span>
+          </div>
+          <div class="corr-pattern-stats">
+            <span>Avg: ${p.avgScoreWith}</span>
+            <span>Used: ${p.usagePercent}%</span>
+          </div>
+        </div>
+      `).join('');
+    } else if (boostersSection) {
+      boostersSection.classList.add('hidden');
+    }
+    
+    // Score Penalties
+    const penaltiesGrid = document.getElementById('corr-penalties-grid');
+    const penaltiesSection = document.getElementById('corr-penalties-section');
+    if (penaltiesGrid && data.scorePenalties && data.scorePenalties.length > 0) {
+      penaltiesSection.classList.remove('hidden');
+      penaltiesGrid.innerHTML = data.scorePenalties.map(p => `
+        <div class="corr-pattern-card penalty">
+          <div class="corr-pattern-name">${p.pattern}</div>
+          <div class="corr-pattern-impact negative">
+            <span>${p.scoreDiff} pts</span>
+          </div>
+          <div class="corr-pattern-stats">
+            <span>Avg: ${p.avgScoreWith}</span>
+            <span>Used: ${p.usagePercent}%</span>
+          </div>
+        </div>
+      `).join('');
+    } else if (penaltiesSection) {
+      penaltiesSection.classList.add('hidden');
+    }
+    
+    // Hidden Gems
+    const gemsList = document.getElementById('corr-gems-list');
+    const gemsSection = document.getElementById('corr-gems-section');
+    if (gemsList && data.hiddenGems && data.hiddenGems.length > 0) {
+      gemsSection.classList.remove('hidden');
+      gemsList.innerHTML = data.hiddenGems.map(p => `
+        <div class="corr-gem-item">
+          <div class="corr-gem-info">
+            <span class="corr-gem-icon">💎</span>
+            <span class="corr-gem-text">
+              <strong>${p.pattern}</strong> boosts your score but you only use it ${p.usagePercent}% of the time
+            </span>
+          </div>
+          <span class="corr-gem-impact">+${p.scoreDiff} pts</span>
+        </div>
+      `).join('');
+    } else if (gemsSection) {
+      gemsSection.classList.add('hidden');
+    }
+    
+    // Power Combos
+    const combosList = document.getElementById('corr-combos-list');
+    const combosSection = document.getElementById('corr-combos-section');
+    if (combosList && data.bestCombos && data.bestCombos.length > 0) {
+      combosSection.classList.remove('hidden');
+      combosList.innerHTML = data.bestCombos.map((c, i) => `
+        <div class="corr-combo-item">
+          <span class="corr-combo-name">${i === 0 ? '🥇 ' : ''}${c.combo}</span>
+          <div class="corr-combo-stats">
+            <span class="corr-combo-score">Avg: ${c.avgScore}</span>
+            <span class="corr-combo-diff">+${c.diffFromOverall}</span>
+          </div>
+        </div>
+      `).join('');
+    } else if (combosSection) {
+      combosSection.classList.add('hidden');
+    }
+    
+    // Full Chart
+    const chartContainer = document.getElementById('corr-chart');
+    if (chartContainer && data.patterns && data.patterns.length > 0) {
+      const maxDiff = Math.max(...data.patterns.map(p => Math.abs(p.scoreDiff)), 10);
+      
+      chartContainer.innerHTML = data.patterns.map(p => {
+        const barWidth = Math.min(Math.abs(p.scoreDiff) / maxDiff * 50, 50);
+        const isPositive = p.scoreDiff > 0;
+        const isNeutral = Math.abs(p.scoreDiff) < 0.5;
+        
+        return `
+          <div class="corr-chart-row">
+            <span class="corr-chart-label">${p.pattern}</span>
+            <div class="corr-chart-bar-container">
+              <div class="corr-chart-center-line"></div>
+              <div class="corr-chart-bar ${isNeutral ? 'neutral' : isPositive ? 'positive' : 'negative'}" 
+                   style="width: ${barWidth}%"></div>
+            </div>
+            <span class="corr-chart-value ${isPositive ? 'positive' : p.scoreDiff < 0 ? 'negative' : ''}">
+              ${p.scoreDiff > 0 ? '+' : ''}${p.scoreDiff}
+            </span>
+          </div>
+        `;
+      }).join('');
+    }
+    
+    // Insights
+    const insightsContainer = document.getElementById('corr-insights');
+    if (insightsContainer && data.insights && data.insights.length > 0) {
+      insightsContainer.innerHTML = data.insights.map(i => `
+        <div class="corr-insight-item ${i.type}">
+          <span class="insight-text">${i.text}</span>
+        </div>
+      `).join('');
+    } else if (insightsContainer) {
+      insightsContainer.innerHTML = '<div class="corr-insight-item tip">Score more titles to generate personalized insights!</div>';
+    }
+    
+    // Recommendations
+    const recsContainer = document.getElementById('corr-recommendations');
+    if (recsContainer && data.recommendations && data.recommendations.length > 0) {
+      recsContainer.innerHTML = data.recommendations.map(r => `
+        <div class="corr-rec-item ${r.type}">
+          <span class="corr-rec-icon">${r.type === 'increase' ? '📈' : '📉'}</span>
+          <div class="corr-rec-content">
+            <div class="corr-rec-text">${r.text}</div>
+            <div class="corr-rec-reason">${r.reason}</div>
+            ${r.patterns && r.patterns.length > 0 ? `
+              <div class="corr-rec-patterns">
+                ${r.patterns.map(p => `<span class="corr-rec-pattern-tag">${p}</span>`).join('')}
+              </div>
+            ` : ''}
+          </div>
+        </div>
+      `).join('');
+    } else if (recsContainer) {
+      recsContainer.innerHTML = '<div class="corr-insight-item tip">Keep scoring to unlock personalized recommendations!</div>';
+    }
+  }
+  
+  // Listen for new scores to update analysis
+  document.addEventListener('titleScored', () => {
+    if (panelOpen) {
+      // Debounce the refresh
+      clearTimeout(window._corrRefreshTimeout);
+      window._corrRefreshTimeout = setTimeout(runAnalysis, 1000);
+    }
+  });
+  
+  // Register with Command Palette
+  if (window.commandPalette) {
+    window.commandPalette.registerCommand({
+      id: 'pattern-correlation',
+      name: 'Pattern Score Correlation Tracker',
+      shortcut: '',
+      category: 'Analysis',
+      action: () => {
+        document.querySelector('[data-tab="scorer"]')?.click();
+        setTimeout(() => {
+          if (!panelOpen) {
+            headerToggle.click();
+          }
+          panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 100);
+      }
+    });
+    
+    window.commandPalette.registerCommand({
+      id: 'refresh-pattern-correlation',
+      name: 'Refresh Pattern Correlation Analysis',
+      shortcut: '',
+      category: 'Analysis',
+      action: () => {
+        document.querySelector('[data-tab="scorer"]')?.click();
+        setTimeout(() => {
+          if (!panelOpen) {
+            headerToggle.click();
+          }
+          runAnalysis();
+          panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 100);
+      }
+    });
+  }
+  
+  console.log('📊 Pattern Score Correlation Tracker loaded');
+})();

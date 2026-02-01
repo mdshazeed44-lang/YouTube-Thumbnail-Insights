@@ -74402,3 +74402,658 @@ body.dark-mode .health-indicator-tooltip::after {
   border-color: #374151 transparent transparent transparent;
 }
 
+
+/* ============================================ */
+/* PATTERN SCORE CORRELATION TRACKER 📊 */
+/* ============================================ */
+
+.pattern-correlation-panel {
+  background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+  border-radius: 12px;
+  margin-top: 16px;
+  overflow: hidden;
+  box-shadow: 0 4px 15px rgba(79, 70, 229, 0.3);
+}
+
+.correlation-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 16px;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.correlation-header:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.correlation-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.correlation-icon {
+  font-size: 1.3rem;
+}
+
+.correlation-title {
+  font-weight: 600;
+  color: white;
+  font-size: 1rem;
+}
+
+.correlation-badge {
+  background: rgba(255, 255, 255, 0.2);
+  color: white;
+  padding: 3px 8px;
+  border-radius: 10px;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.correlation-toggle-arrow {
+  color: rgba(255, 255, 255, 0.7);
+  transition: transform 0.2s ease;
+}
+
+.correlation-header.expanded .correlation-toggle-arrow {
+  transform: rotate(180deg);
+}
+
+.correlation-content {
+  background: white;
+  padding: 16px;
+}
+
+.correlation-intro {
+  color: #6b7280;
+  font-size: 0.9rem;
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.correlation-loading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #7c3aed;
+  padding: 20px;
+  justify-content: center;
+}
+
+.correlation-empty {
+  text-align: center;
+  padding: 30px 20px;
+  color: #6b7280;
+}
+
+.correlation-empty-icon {
+  font-size: 2.5rem;
+  display: block;
+  margin-bottom: 12px;
+}
+
+.correlation-empty-hint {
+  font-size: 0.85rem;
+  color: #9ca3af;
+  display: block;
+  margin-top: 8px;
+}
+
+/* Summary Stats */
+.correlation-summary {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 20px;
+  padding: 14px;
+  background: linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 100%);
+  border-radius: 10px;
+}
+
+.summary-stat {
+  text-align: center;
+}
+
+.summary-stat .stat-value {
+  display: block;
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: #1f2937;
+}
+
+.summary-stat .stat-label {
+  display: block;
+  font-size: 0.7rem;
+  color: #6b7280;
+  margin-top: 2px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.summary-stat.highlight .stat-value {
+  color: #059669;
+}
+
+.summary-stat.warning .stat-value {
+  color: #dc2626;
+}
+
+/* Correlation Sections */
+.correlation-section {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid #e5e7eb;
+}
+
+.corr-section-title {
+  margin: 0 0 4px 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #1f2937;
+}
+
+.corr-section-desc {
+  font-size: 0.85rem;
+  color: #6b7280;
+  margin: 0 0 12px 0;
+}
+
+/* Pattern Cards Grid */
+.corr-patterns-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 10px;
+}
+
+.corr-pattern-card {
+  background: #f9fafb;
+  border-radius: 8px;
+  padding: 12px;
+  border: 1px solid #e5e7eb;
+  transition: all 0.2s ease;
+}
+
+.corr-pattern-card:hover {
+  border-color: #7c3aed;
+  box-shadow: 0 2px 8px rgba(124, 58, 237, 0.1);
+}
+
+.corr-pattern-card.booster {
+  border-left: 3px solid #10b981;
+}
+
+.corr-pattern-card.penalty {
+  border-left: 3px solid #ef4444;
+}
+
+.corr-pattern-name {
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: #1f2937;
+  margin-bottom: 6px;
+}
+
+.corr-pattern-impact {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.corr-pattern-impact.positive {
+  color: #059669;
+}
+
+.corr-pattern-impact.negative {
+  color: #dc2626;
+}
+
+.corr-pattern-stats {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  color: #6b7280;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid #e5e7eb;
+}
+
+/* Hidden Gems List */
+.corr-patterns-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.corr-gem-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: linear-gradient(135deg, #dbeafe 0%, #ede9fe 100%);
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid #c7d2fe;
+}
+
+.corr-gem-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.corr-gem-icon {
+  font-size: 1.1rem;
+}
+
+.corr-gem-text {
+  font-size: 0.85rem;
+  color: #1f2937;
+}
+
+.corr-gem-text strong {
+  color: #7c3aed;
+}
+
+.corr-gem-impact {
+  font-weight: 700;
+  color: #059669;
+  font-size: 0.9rem;
+}
+
+/* Combos List */
+.corr-combos-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.corr-combo-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #fef3c7;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid #fcd34d;
+}
+
+.corr-combo-name {
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: #92400e;
+}
+
+.corr-combo-stats {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.8rem;
+}
+
+.corr-combo-score {
+  font-weight: 700;
+  color: #1f2937;
+}
+
+.corr-combo-diff {
+  font-weight: 600;
+  color: #059669;
+}
+
+/* Full Chart */
+.corr-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.corr-chart-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.corr-chart-label {
+  width: 100px;
+  font-size: 0.8rem;
+  color: #4b5563;
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.corr-chart-bar-container {
+  flex: 1;
+  height: 24px;
+  background: #f3f4f6;
+  border-radius: 4px;
+  position: relative;
+  overflow: hidden;
+}
+
+.corr-chart-bar {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.5s ease;
+  position: absolute;
+}
+
+.corr-chart-bar.positive {
+  background: linear-gradient(90deg, #10b981 0%, #34d399 100%);
+  left: 50%;
+}
+
+.corr-chart-bar.negative {
+  background: linear-gradient(90deg, #f87171 0%, #ef4444 100%);
+  right: 50%;
+}
+
+.corr-chart-bar.neutral {
+  background: #9ca3af;
+  left: 50%;
+  width: 2px !important;
+}
+
+.corr-chart-center-line {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: #d1d5db;
+}
+
+.corr-chart-value {
+  width: 60px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-align: left;
+}
+
+.corr-chart-value.positive {
+  color: #059669;
+}
+
+.corr-chart-value.negative {
+  color: #dc2626;
+}
+
+/* Insights */
+.corr-insights {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.corr-insight-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  background: #f9fafb;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  color: #374151;
+}
+
+.corr-insight-item.success {
+  background: #ecfdf5;
+  border-left: 3px solid #10b981;
+}
+
+.corr-insight-item.warning {
+  background: #fef2f2;
+  border-left: 3px solid #ef4444;
+}
+
+.corr-insight-item.opportunity {
+  background: #eff6ff;
+  border-left: 3px solid #3b82f6;
+}
+
+.corr-insight-item.tip {
+  background: #fefce8;
+  border-left: 3px solid #eab308;
+}
+
+.corr-insight-item.combo {
+  background: #fdf4ff;
+  border-left: 3px solid #a855f7;
+}
+
+/* Recommendations */
+.corr-recommendations {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.corr-rec-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px;
+  border-radius: 8px;
+}
+
+.corr-rec-item.increase {
+  background: linear-gradient(135deg, #ecfdf5 0%, #d1fae5 100%);
+  border: 1px solid #a7f3d0;
+}
+
+.corr-rec-item.decrease {
+  background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%);
+  border: 1px solid #fecaca;
+}
+
+.corr-rec-icon {
+  font-size: 1.2rem;
+}
+
+.corr-rec-content {
+  flex: 1;
+}
+
+.corr-rec-text {
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: #1f2937;
+  margin-bottom: 4px;
+}
+
+.corr-rec-reason {
+  font-size: 0.8rem;
+  color: #6b7280;
+}
+
+.corr-rec-patterns {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+.corr-rec-pattern-tag {
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 500;
+}
+
+.corr-rec-item.increase .corr-rec-pattern-tag {
+  background: #10b981;
+  color: white;
+}
+
+.corr-rec-item.decrease .corr-rec-pattern-tag {
+  background: #ef4444;
+  color: white;
+}
+
+/* Actions */
+.correlation-actions {
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1px solid #e5e7eb;
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+}
+
+/* Mobile responsive */
+@media (max-width: 600px) {
+  .correlation-summary {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  
+  .corr-patterns-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .corr-chart-label {
+    width: 70px;
+    font-size: 0.7rem;
+  }
+  
+  .corr-chart-value {
+    width: 45px;
+    font-size: 0.7rem;
+  }
+}
+
+/* Dark mode */
+body.dark-mode .pattern-correlation-panel {
+  background: linear-gradient(135deg, #4338ca 0%, #6d28d9 100%);
+}
+
+body.dark-mode .correlation-content {
+  background: #1f2937;
+}
+
+body.dark-mode .correlation-intro {
+  color: #9ca3af;
+  border-color: #374151;
+}
+
+body.dark-mode .correlation-summary {
+  background: linear-gradient(135deg, #374151 0%, #1f2937 100%);
+}
+
+body.dark-mode .summary-stat .stat-value {
+  color: #f9fafb;
+}
+
+body.dark-mode .summary-stat .stat-label {
+  color: #9ca3af;
+}
+
+body.dark-mode .correlation-section {
+  border-color: #374151;
+}
+
+body.dark-mode .corr-section-title {
+  color: #f9fafb;
+}
+
+body.dark-mode .corr-section-desc {
+  color: #9ca3af;
+}
+
+body.dark-mode .corr-pattern-card {
+  background: #374151;
+  border-color: #4b5563;
+}
+
+body.dark-mode .corr-pattern-name {
+  color: #f9fafb;
+}
+
+body.dark-mode .corr-pattern-stats {
+  color: #9ca3af;
+  border-color: #4b5563;
+}
+
+body.dark-mode .corr-gem-item {
+  background: linear-gradient(135deg, #1e3a5f 0%, #312e81 100%);
+  border-color: #4338ca;
+}
+
+body.dark-mode .corr-gem-text {
+  color: #e5e7eb;
+}
+
+body.dark-mode .corr-combo-item {
+  background: #422006;
+  border-color: #92400e;
+}
+
+body.dark-mode .corr-combo-name {
+  color: #fcd34d;
+}
+
+body.dark-mode .corr-combo-score {
+  color: #f9fafb;
+}
+
+body.dark-mode .corr-chart-bar-container {
+  background: #374151;
+}
+
+body.dark-mode .corr-chart-label {
+  color: #9ca3af;
+}
+
+body.dark-mode .corr-chart-center-line {
+  background: #4b5563;
+}
+
+body.dark-mode .corr-insight-item {
+  background: #374151;
+  color: #e5e7eb;
+}
+
+body.dark-mode .corr-insight-item.success {
+  background: #064e3b;
+}
+
+body.dark-mode .corr-insight-item.warning {
+  background: #7f1d1d;
+}
+
+body.dark-mode .corr-insight-item.opportunity {
+  background: #1e3a8a;
+}
+
+body.dark-mode .corr-insight-item.tip {
+  background: #713f12;
+}
+
+body.dark-mode .corr-insight-item.combo {
+  background: #581c87;
+}
+
+body.dark-mode .corr-rec-item.increase {
+  background: linear-gradient(135deg, #064e3b 0%, #065f46 100%);
+  border-color: #10b981;
+}
+
+body.dark-mode .corr-rec-item.decrease {
+  background: linear-gradient(135deg, #7f1d1d 0%, #991b1b 100%);
+  border-color: #ef4444;
+}
+
+body.dark-mode .corr-rec-text {
+  color: #f9fafb;
+}
+
+body.dark-mode .corr-rec-reason {
+  color: #9ca3af;
+}
+
+body.dark-mode .correlation-actions {
+  border-color: #374151;
+}

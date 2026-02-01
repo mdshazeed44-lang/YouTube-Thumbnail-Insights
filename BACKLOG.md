@@ -4729,3 +4729,56 @@ Priority: MEDIUM — **DONE**
 - Teaches creators about the musicality of language
 
 Priority: MEDIUM — **DONE**
+
+## ✅ Scorer: Pattern Score Correlation Tracker 📊 (COMPLETED 2026-02-01)
+**Feature:** Discover which patterns correlate with YOUR highest scores — find your personal winning formula!
+
+**Problem:** Existing features compare your patterns to TRENDING (Pattern Coach) or require PUBLISHED titles with performance data (Success Patterns). There's no tool that shows which patterns correlate with your best SCORES in your own history. Users need to know their personal pattern strengths based on their actual scoring results.
+
+**What makes this different:**
+- Pattern Coach: Compares YOUR patterns to TRENDING patterns (what's popular now)
+- Success Pattern Learning: Requires PUBLISHED titles with YouTube performance data
+- Title DNA Card: Shows overall profile without score correlation
+- This: Correlates patterns with YOUR SCORES to find which patterns YOU score highest on
+
+**Implementation:**
+- ✅ Backend API: POST `/api/pattern-score-correlation` — comprehensive pattern correlation analysis
+- ✅ Analyzes all scored titles from score history
+- ✅ 15 patterns tracked: How-To, Listicle, Question, Challenge, Personal, Reveal, Emoji, Numbers, Brackets, CAPS, Colon, Warning, PowerWord, YouFocused, YearRef
+- ✅ For each pattern, calculates:
+  - Average score when pattern IS present
+  - Average score when pattern is NOT present
+  - Score differential (the correlation)
+  - Usage percentage in your history
+  - Best-scoring title with that pattern
+- ✅ Identifies "Score Boosters" — patterns where you score 4+ above your average
+- ✅ Identifies "Score Penalties" — patterns where you score 4+ below your average
+- ✅ Finds "Hidden Gems" — high-impact patterns you're underusing (<20% usage)
+- ✅ Detects "Pattern Traps" — low-impact patterns you're overusing (>30% usage)
+- ✅ Best pattern combinations discovery (2-pattern combos with 3+ occurrences)
+- ✅ Auto-generated insights with type classification (success, warning, opportunity, tip, combo)
+- ✅ Personalized recommendations (patterns to use more/less)
+- ✅ Full pattern analysis chart showing score impact for all patterns
+- ✅ New collapsible panel in Scorer tab (after Success Patterns)
+- ✅ Visual summary stats: total titles, your avg score, best pattern, worst pattern
+- ✅ Pattern cards with impact indicators and usage stats
+- ✅ Hidden gems section highlighting underused boosters
+- ✅ Power combos section showing best pattern combinations
+- ✅ Insights section with contextual tips
+- ✅ Recommendations section with actionable advice
+- ✅ Auto-refresh when new titles are scored (debounced)
+- ✅ Collapse state persistence in localStorage
+- ✅ Command Palette integration (⌘K → "Pattern Score Correlation Tracker", "Refresh Pattern Correlation Analysis")
+- ✅ Requires minimum 10 scored titles for meaningful analysis
+- ✅ CSS styling with purple gradient theme
+- ✅ Mobile responsive design
+- ✅ Dark mode support
+
+**Why this matters:**
+- Provides personalized intelligence based on YOUR scoring data
+- Helps creators find patterns they're naturally good at
+- Identifies opportunities to improve by using underutilized strong patterns
+- Creates a feedback loop: score titles → discover strengths → apply strengths → score higher
+- Different from all existing features — focuses on YOUR score correlations
+
+Priority: MEDIUM — **DONE**

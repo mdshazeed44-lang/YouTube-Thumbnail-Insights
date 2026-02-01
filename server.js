@@ -36876,6 +36876,272 @@ app.post('/api/rhythm-analyzer', express.json(), (req, res) => {
   }
 });
 
+// ============================================
+// PATTERN SCORE CORRELATION TRACKER 📊
+// Analyze which patterns correlate with YOUR best scores
+// ============================================
+app.post('/api/pattern-score-correlation', express.json(), (req, res) => {
+  try {
+    const { scoreHistory = [] } = req.body;
+    
+    if (!scoreHistory || scoreHistory.length < 10) {
+      return res.json({
+        error: null,
+        hasEnoughData: false,
+        minRequired: 10,
+        current: scoreHistory?.length || 0,
+        message: 'Need at least 10 scored titles for meaningful correlation analysis'
+      });
+    }
+    
+    // Helper: detect patterns in a title
+    const detectPatterns = (title) => {
+      if (!title) return [];
+      const patterns = [];
+      if (/\b(how to|how i|tutorial|guide)\b/i.test(title)) patterns.push('How-To');
+      if (/^\d+\s|\b\d+\s+(ways|tips|things|reasons|steps|tricks|secrets|facts|ideas|hacks|mistakes)\b/i.test(title)) patterns.push('Listicle');
+      if (title.includes('?')) patterns.push('Question');
+      if (/\b(challenge|vs|versus|battle)\b/i.test(title)) patterns.push('Challenge');
+      if (/\b(story|i tried|i spent|i did|i went|i made|day in|my first|my life)\b/i.test(title)) patterns.push('Personal');
+      if (/\b(reveal|secret|truth|exposed|finally|nobody|no one)\b/i.test(title)) patterns.push('Reveal');
+      if (/[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]/u.test(title)) patterns.push('Emoji');
+      if (/\d/.test(title)) patterns.push('Numbers');
+      if (/[\[\(]/.test(title)) patterns.push('Brackets');
+      if (/\b[A-Z]{2,}\b/.test(title)) patterns.push('CAPS');
+      if (/[:–—|]/.test(title)) patterns.push('Colon');
+      if (/\b(stop|never|don't|avoid|mistake|wrong)\b/i.test(title)) patterns.push('Warning');
+      if (/\b(best|worst|top|ultimate|perfect|amazing|insane|incredible)\b/i.test(title)) patterns.push('PowerWord');
+      if (/\b(you|your|you'll|you're)\b/i.test(title)) patterns.push('YouFocused');
+      if (/\b(2024|2025|2026)\b/.test(title)) patterns.push('YearRef');
+      return patterns;
+    };
+    
+    // All patterns we're tracking
+    const allPatterns = [
+      'How-To', 'Listicle', 'Question', 'Challenge', 'Personal', 
+      'Reveal', 'Emoji', 'Numbers', 'Brackets', 'CAPS', 
+      'Colon', 'Warning', 'PowerWord', 'YouFocused', 'YearRef'
+    ];
+    
+    // Calculate overall stats
+    const validTitles = scoreHistory.filter(h => h.title && h.score);
+    const totalTitles = validTitles.length;
+    const overallAvgScore = validTitles.reduce((sum, h) => sum + h.score, 0) / totalTitles;
+    
+    // Pattern-specific analysis
+    const patternCorrelations = {};
+    
+    allPatterns.forEach(pattern => {
+      const titlesWithPattern = validTitles.filter(h => detectPatterns(h.title).includes(pattern));
+      const titlesWithoutPattern = validTitles.filter(h => !detectPatterns(h.title).includes(pattern));
+      
+      const countWith = titlesWithPattern.length;
+      const countWithout = titlesWithoutPattern.length;
+      
+      // Only calculate if we have enough samples
+      if (countWith >= 2 && countWithout >= 2) {
+        const avgScoreWith = titlesWithPattern.reduce((sum, h) => sum + h.score, 0) / countWith;
+        const avgScoreWithout = titlesWithoutPattern.reduce((sum, h) => sum + h.score, 0) / countWithout;
+        const scoreDiff = avgScoreWith - avgScoreWithout;
+        const diffFromOverall = avgScoreWith - overallAvgScore;
+        
+        // Calculate usage percentage
+        const usagePercent = Math.round((countWith / totalTitles) * 100);
+        
+        // Determine correlation strength
+        let correlation = 'neutral';
+        let impact = 'none';
+        if (scoreDiff >= 8) {
+          correlation = 'strong-positive';
+          impact = 'major-boost';
+        } else if (scoreDiff >= 4) {
+          correlation = 'positive';
+          impact = 'boost';
+        } else if (scoreDiff <= -8) {
+          correlation = 'strong-negative';
+          impact = 'major-penalty';
+        } else if (scoreDiff <= -4) {
+          correlation = 'negative';
+          impact = 'penalty';
+        }
+        
+        // Get best-scoring title with this pattern
+        const bestWithPattern = titlesWithPattern.length > 0 
+          ? titlesWithPattern.reduce((best, h) => h.score > best.score ? h : best, titlesWithPattern[0])
+          : null;
+        
+        patternCorrelations[pattern] = {
+          pattern,
+          countWith,
+          countWithout,
+          usagePercent,
+          avgScoreWith: Math.round(avgScoreWith * 10) / 10,
+          avgScoreWithout: Math.round(avgScoreWithout * 10) / 10,
+          scoreDiff: Math.round(scoreDiff * 10) / 10,
+          diffFromOverall: Math.round(diffFromOverall * 10) / 10,
+          correlation,
+          impact,
+          bestTitle: bestWithPattern ? { title: bestWithPattern.title, score: bestWithPattern.score } : null
+        };
+      }
+    });
+    
+    // Sort patterns by score impact
+    const sortedPatterns = Object.values(patternCorrelations)
+      .sort((a, b) => b.scoreDiff - a.scoreDiff);
+    
+    // Identify score boosters (patterns where you score 4+ above average)
+    const scoreBoosters = sortedPatterns.filter(p => p.scoreDiff >= 4);
+    
+    // Identify score penalties (patterns where you score 4+ below average)
+    const scorePenalties = sortedPatterns.filter(p => p.scoreDiff <= -4);
+    
+    // Find underused high-performers (patterns that boost scores but you use <20%)
+    const hiddenGems = sortedPatterns.filter(p => p.scoreDiff >= 4 && p.usagePercent < 20);
+    
+    // Find overused low-performers (patterns that hurt scores but you use >30%)
+    const traps = sortedPatterns.filter(p => p.scoreDiff <= -4 && p.usagePercent > 30);
+    
+    // Generate insights
+    const insights = [];
+    
+    if (scoreBoosters.length > 0) {
+      const topBooster = scoreBoosters[0];
+      insights.push({
+        type: 'success',
+        text: `🚀 Your best pattern: ${topBooster.pattern} (+${topBooster.scoreDiff} points on average). You score ${topBooster.avgScoreWith} when using it!`,
+        pattern: topBooster.pattern
+      });
+    }
+    
+    if (scorePenalties.length > 0) {
+      const worstPenalty = scorePenalties[scorePenalties.length - 1];
+      insights.push({
+        type: 'warning',
+        text: `⚠️ Pattern to avoid: ${worstPenalty.pattern} (${worstPenalty.scoreDiff} points). Consider using it more carefully.`,
+        pattern: worstPenalty.pattern
+      });
+    }
+    
+    if (hiddenGems.length > 0) {
+      const gem = hiddenGems[0];
+      insights.push({
+        type: 'opportunity',
+        text: `💎 Hidden gem: ${gem.pattern} boosts your score by +${gem.scoreDiff} but you only use it ${gem.usagePercent}% of the time. Try it more!`,
+        pattern: gem.pattern
+      });
+    }
+    
+    if (traps.length > 0) {
+      const trap = traps[0];
+      insights.push({
+        type: 'tip',
+        text: `🪤 Pattern trap: You use ${trap.pattern} ${trap.usagePercent}% of the time, but it correlates with ${trap.scoreDiff} lower scores.`,
+        pattern: trap.pattern
+      });
+    }
+    
+    // Best pattern combination discovery
+    const patternCombos = {};
+    validTitles.forEach(h => {
+      const patterns = detectPatterns(h.title);
+      if (patterns.length >= 2) {
+        // Get 2-pattern combinations
+        for (let i = 0; i < patterns.length; i++) {
+          for (let j = i + 1; j < patterns.length; j++) {
+            const combo = [patterns[i], patterns[j]].sort().join(' + ');
+            if (!patternCombos[combo]) {
+              patternCombos[combo] = { scores: [], count: 0 };
+            }
+            patternCombos[combo].scores.push(h.score);
+            patternCombos[combo].count++;
+          }
+        }
+      }
+    });
+    
+    // Find best combos (minimum 3 occurrences)
+    const bestCombos = Object.entries(patternCombos)
+      .filter(([_, data]) => data.count >= 3)
+      .map(([combo, data]) => ({
+        combo,
+        avgScore: Math.round((data.scores.reduce((a, b) => a + b, 0) / data.count) * 10) / 10,
+        count: data.count,
+        diffFromOverall: Math.round(((data.scores.reduce((a, b) => a + b, 0) / data.count) - overallAvgScore) * 10) / 10
+      }))
+      .sort((a, b) => b.avgScore - a.avgScore)
+      .slice(0, 5);
+    
+    if (bestCombos.length > 0 && bestCombos[0].diffFromOverall >= 3) {
+      insights.push({
+        type: 'combo',
+        text: `🎯 Power combo: ${bestCombos[0].combo} averages ${bestCombos[0].avgScore} (+${bestCombos[0].diffFromOverall} vs your overall).`,
+        combo: bestCombos[0].combo
+      });
+    }
+    
+    // Generate recommendations
+    const recommendations = [];
+    
+    if (scoreBoosters.length > 0) {
+      const underused = scoreBoosters.filter(p => p.usagePercent < 40);
+      if (underused.length > 0) {
+        recommendations.push({
+          type: 'increase',
+          text: `Use more: ${underused.map(p => p.pattern).join(', ')}`,
+          reason: 'These patterns correlate with higher scores for you',
+          patterns: underused.map(p => p.pattern)
+        });
+      }
+    }
+    
+    if (scorePenalties.length > 0) {
+      const overused = scorePenalties.filter(p => p.usagePercent > 20);
+      if (overused.length > 0) {
+        recommendations.push({
+          type: 'decrease',
+          text: `Use less: ${overused.map(p => p.pattern).join(', ')}`,
+          reason: 'These patterns correlate with lower scores for you',
+          patterns: overused.map(p => p.pattern)
+        });
+      }
+    }
+    
+    // Calculate your "pattern fingerprint"
+    const topPatterns = sortedPatterns
+      .filter(p => p.usagePercent >= 25)
+      .slice(0, 3)
+      .map(p => p.pattern);
+    
+    res.json({
+      hasEnoughData: true,
+      totalTitles,
+      overallAvgScore: Math.round(overallAvgScore * 10) / 10,
+      patterns: sortedPatterns,
+      scoreBoosters,
+      scorePenalties,
+      hiddenGems,
+      traps,
+      bestCombos,
+      insights,
+      recommendations,
+      topPatterns,
+      summary: {
+        boosterCount: scoreBoosters.length,
+        penaltyCount: scorePenalties.length,
+        hiddenGemCount: hiddenGems.length,
+        bestPattern: scoreBoosters[0]?.pattern || null,
+        worstPattern: scorePenalties[scorePenalties.length - 1]?.pattern || null,
+        bestCombo: bestCombos[0]?.combo || null
+      }
+    });
+    
+  } catch (error) {
+    console.error('Pattern Score Correlation error:', error);
+    res.status(500).json({ error: 'Failed to analyze pattern correlations' });
+  }
+});
+
 // Serve the dashboard
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
