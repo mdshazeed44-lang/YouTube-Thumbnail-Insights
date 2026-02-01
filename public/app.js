@@ -45885,6 +45885,639 @@ https://github.com/youtube-title-analyzer
 })();
 
 // ============================================
+// PATTERN DRILL MODE 🎯
+// ============================================
+(function() {
+  'use strict';
+  
+  // State
+  let patterns = [];
+  let selectedPattern = null;
+  let currentPrompts = [];
+  let currentPromptIndex = 0;
+  let sessionResults = [];
+  let totalXpEarned = 0;
+  let bestStreak = 0;
+  let currentStreak = 0;
+  let isCollapsed = true;
+  
+  // Mastery data stored in localStorage
+  let masteryData = {};
+  
+  // Level thresholds
+  const LEVELS = [
+    { name: 'Novice', minXp: 0, icon: '🌱' },
+    { name: 'Beginner', minXp: 50, icon: '🌿' },
+    { name: 'Intermediate', minXp: 150, icon: '🌳' },
+    { name: 'Advanced', minXp: 300, icon: '⭐' },
+    { name: 'Expert', minXp: 500, icon: '🏆' },
+    { name: 'Master', minXp: 1000, icon: '👑' }
+  ];
+  
+  // Pattern icons
+  const PATTERN_ICONS = {
+    'how-to': '📝',
+    'listicle': '📋',
+    'question': '❓',
+    'number': '🔢',
+    'personal-story': '👤',
+    'challenge': '🎯',
+    'comparison': '⚖️',
+    'reveal': '🔮',
+    'tutorial': '📚',
+    'urgency': '⚡'
+  };
+  
+  // DOM Elements
+  const panel = document.getElementById('pattern-drill-panel');
+  const headerToggle = document.getElementById('pattern-drill-header-toggle');
+  const drillToggle = document.getElementById('pattern-drill-toggle');
+  const content = document.getElementById('pattern-drill-content');
+  const masteryBadge = document.getElementById('drill-mastery-badge');
+  const patternGrid = document.getElementById('drill-pattern-grid');
+  const startBtn = document.getElementById('drill-start-btn');
+  const weaknessSuggestion = document.getElementById('drill-weakness-suggestion');
+  const weaknessText = document.getElementById('drill-weakness-text');
+  
+  // Session elements
+  const selectionSection = document.getElementById('drill-selection-section');
+  const sessionSection = document.getElementById('drill-session-section');
+  const completeSection = document.getElementById('drill-complete-section');
+  const activePatternIcon = document.getElementById('drill-pattern-icon');
+  const activePatternName = document.getElementById('drill-pattern-name');
+  const progressText = document.getElementById('drill-progress-text');
+  const progressDots = document.getElementById('drill-progress-dots');
+  const topicEl = document.getElementById('drill-topic');
+  const hintEl = document.getElementById('drill-hint');
+  const titleInput = document.getElementById('drill-title-input');
+  const charCount = document.getElementById('drill-char-count');
+  const submitBtn = document.getElementById('drill-submit-btn');
+  const resultCard = document.getElementById('drill-result-card');
+  const resultStatus = document.getElementById('drill-result-status');
+  const resultIcon = document.getElementById('drill-result-icon');
+  const resultText = document.getElementById('drill-result-text');
+  const resultScore = document.getElementById('drill-result-score');
+  const resultGrade = document.getElementById('drill-result-grade');
+  const resultXp = document.getElementById('drill-result-xp');
+  const resultFeedback = document.getElementById('drill-result-feedback');
+  const scorePattern = document.getElementById('drill-score-pattern');
+  const scoreQuality = document.getElementById('drill-score-quality');
+  const scoreCreativity = document.getElementById('drill-score-creativity');
+  const nextBtn = document.getElementById('drill-next-btn');
+  const tipsList = document.getElementById('drill-tips-list');
+  const examplesList = document.getElementById('drill-examples-list');
+  const endBtn = document.getElementById('drill-end-btn');
+  
+  // Complete section elements
+  const finalCorrect = document.getElementById('drill-final-correct');
+  const finalAvg = document.getElementById('drill-final-avg');
+  const finalXp = document.getElementById('drill-final-xp');
+  const finalStreak = document.getElementById('drill-final-streak');
+  const levelUpDiv = document.getElementById('drill-level-up');
+  const levelUpText = document.getElementById('drill-level-up-text');
+  const againBtn = document.getElementById('drill-again-btn');
+  const differentBtn = document.getElementById('drill-different-btn');
+  
+  // Initialize
+  function init() {
+    if (!panel) return;
+    
+    loadMasteryData();
+    fetchPatterns();
+    setupEventListeners();
+    updateMasteryBadge();
+    
+    console.log('🎯 Pattern Drill Mode ready');
+  }
+  
+  function loadMasteryData() {
+    try {
+      const saved = localStorage.getItem('pattern_drill_mastery');
+      if (saved) {
+        masteryData = JSON.parse(saved);
+      }
+    } catch (e) {
+      console.error('Failed to load mastery data:', e);
+      masteryData = {};
+    }
+  }
+  
+  function saveMasteryData() {
+    try {
+      localStorage.setItem('pattern_drill_mastery', JSON.stringify(masteryData));
+    } catch (e) {
+      console.error('Failed to save mastery data:', e);
+    }
+  }
+  
+  function getPatternXp(patternId) {
+    return masteryData[patternId]?.xp || 0;
+  }
+  
+  function getTotalXp() {
+    return Object.values(masteryData).reduce((sum, p) => sum + (p.xp || 0), 0);
+  }
+  
+  function getLevel(xp) {
+    for (let i = LEVELS.length - 1; i >= 0; i--) {
+      if (xp >= LEVELS[i].minXp) {
+        return LEVELS[i];
+      }
+    }
+    return LEVELS[0];
+  }
+  
+  function getNextLevel(xp) {
+    for (let i = 0; i < LEVELS.length; i++) {
+      if (xp < LEVELS[i].minXp) {
+        return LEVELS[i];
+      }
+    }
+    return null;
+  }
+  
+  function updateMasteryBadge() {
+    const totalXp = getTotalXp();
+    if (masteryBadge) {
+      masteryBadge.textContent = `${totalXp} XP`;
+    }
+  }
+  
+  async function fetchPatterns() {
+    try {
+      const res = await fetch('/api/pattern-drill/patterns');
+      const data = await res.json();
+      if (data.success) {
+        patterns = data.patterns;
+        renderPatternGrid();
+        suggestWeakness();
+      }
+    } catch (err) {
+      console.error('Failed to fetch patterns:', err);
+      // Fallback patterns
+      patterns = [
+        { id: 'how-to', name: 'How-To', description: 'Teach viewers how to do something' },
+        { id: 'listicle', name: 'Listicle', description: 'Numbered list titles' },
+        { id: 'question', name: 'Question', description: 'Pose a curiosity-driving question' }
+      ];
+      renderPatternGrid();
+    }
+  }
+  
+  function renderPatternGrid() {
+    if (!patternGrid) return;
+    
+    patternGrid.innerHTML = patterns.map(p => {
+      const xp = getPatternXp(p.id);
+      const level = getLevel(xp);
+      const nextLevel = getNextLevel(xp);
+      const progress = nextLevel ? ((xp - level.minXp) / (nextLevel.minXp - level.minXp)) * 100 : 100;
+      
+      return `
+        <div class="drill-pattern-card" data-pattern="${p.id}">
+          <div class="pattern-icon">${PATTERN_ICONS[p.id] || '📝'}</div>
+          <div class="pattern-name">${p.name}</div>
+          <div class="pattern-level">${level.icon} ${level.name}</div>
+          <div class="pattern-xp-bar">
+            <div class="pattern-xp-fill" style="width: ${Math.min(100, progress)}%"></div>
+          </div>
+        </div>
+      `;
+    }).join('');
+    
+    // Add click handlers
+    patternGrid.querySelectorAll('.drill-pattern-card').forEach(card => {
+      card.addEventListener('click', () => selectPattern(card.dataset.pattern));
+    });
+  }
+  
+  function selectPattern(patternId) {
+    selectedPattern = patterns.find(p => p.id === patternId);
+    
+    // Update UI
+    patternGrid.querySelectorAll('.drill-pattern-card').forEach(card => {
+      card.classList.toggle('selected', card.dataset.pattern === patternId);
+    });
+    
+    if (selectedPattern) {
+      startBtn.disabled = false;
+      startBtn.textContent = `Start Drilling: ${selectedPattern.name}`;
+    }
+  }
+  
+  function suggestWeakness() {
+    // Find pattern with lowest XP
+    let lowestXp = Infinity;
+    let weakestPattern = null;
+    
+    patterns.forEach(p => {
+      const xp = getPatternXp(p.id);
+      if (xp < lowestXp) {
+        lowestXp = xp;
+        weakestPattern = p;
+      }
+    });
+    
+    if (weakestPattern && weaknessSuggestion && weaknessText) {
+      const level = getLevel(lowestXp);
+      if (level.name === 'Novice' || lowestXp < 100) {
+        weaknessSuggestion.style.display = 'block';
+        weaknessText.textContent = `Practice "${weakestPattern.name}" to build mastery (currently ${level.name}).`;
+      }
+    }
+  }
+  
+  function setupEventListeners() {
+    // Toggle panel
+    if (headerToggle) {
+      headerToggle.addEventListener('click', togglePanel);
+    }
+    
+    // Start button
+    if (startBtn) {
+      startBtn.addEventListener('click', startDrill);
+    }
+    
+    // Title input
+    if (titleInput) {
+      titleInput.addEventListener('input', handleInputChange);
+      titleInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !submitBtn.disabled) {
+          submitTitle();
+        }
+      });
+    }
+    
+    // Submit button
+    if (submitBtn) {
+      submitBtn.addEventListener('click', submitTitle);
+    }
+    
+    // Next button
+    if (nextBtn) {
+      nextBtn.addEventListener('click', nextPrompt);
+    }
+    
+    // End session button
+    if (endBtn) {
+      endBtn.addEventListener('click', endSession);
+    }
+    
+    // Again button
+    if (againBtn) {
+      againBtn.addEventListener('click', () => {
+        startDrill(); // Same pattern
+      });
+    }
+    
+    // Different pattern button
+    if (differentBtn) {
+      differentBtn.addEventListener('click', () => {
+        resetToSelection();
+      });
+    }
+  }
+  
+  function togglePanel() {
+    isCollapsed = !isCollapsed;
+    if (content) {
+      content.classList.toggle('hidden', isCollapsed);
+    }
+    if (drillToggle) {
+      drillToggle.classList.toggle('open', !isCollapsed);
+    }
+  }
+  
+  function handleInputChange() {
+    const length = titleInput.value.length;
+    if (charCount) {
+      charCount.textContent = `${length}/100`;
+    }
+    if (submitBtn) {
+      submitBtn.disabled = length < 10;
+    }
+  }
+  
+  async function startDrill() {
+    if (!selectedPattern) return;
+    
+    // Track feature usage
+    window.app?.trackFeatureUsed?.('patterndrill');
+    
+    // Fetch prompts
+    try {
+      const res = await fetch(`/api/pattern-drill/prompts?pattern=${selectedPattern.id}&count=5`);
+      const data = await res.json();
+      
+      if (data.success) {
+        currentPrompts = data.prompts;
+        currentPromptIndex = 0;
+        sessionResults = [];
+        totalXpEarned = 0;
+        bestStreak = 0;
+        currentStreak = 0;
+        
+        // Update tips and examples
+        if (tipsList && data.pattern.tips) {
+          tipsList.innerHTML = data.pattern.tips.map(tip => `<li>${tip}</li>`).join('');
+        }
+        if (examplesList && data.pattern.examples) {
+          examplesList.innerHTML = data.pattern.examples.map(ex => 
+            `<div class="drill-example-item">📌 ${ex}</div>`
+          ).join('');
+        }
+        
+        // Show session UI
+        selectionSection.style.display = 'none';
+        sessionSection.style.display = 'block';
+        completeSection.style.display = 'none';
+        resultCard.style.display = 'none';
+        
+        // Set active pattern display
+        activePatternIcon.textContent = PATTERN_ICONS[selectedPattern.id] || '📝';
+        activePatternName.textContent = selectedPattern.name;
+        
+        // Show first prompt
+        showPrompt();
+      }
+    } catch (err) {
+      console.error('Failed to start drill:', err);
+      showToast('Failed to start drill. Please try again.', 'error');
+    }
+  }
+  
+  function showPrompt() {
+    const prompt = currentPrompts[currentPromptIndex];
+    if (!prompt) return;
+    
+    // Update progress
+    progressText.textContent = `${currentPromptIndex + 1}/${currentPrompts.length}`;
+    updateProgressDots();
+    
+    // Update prompt display
+    topicEl.textContent = prompt.topic;
+    hintEl.textContent = `💡 Tip: ${prompt.hint}`;
+    
+    // Clear input
+    titleInput.value = '';
+    charCount.textContent = '0/100';
+    submitBtn.disabled = true;
+    titleInput.focus();
+    
+    // Hide result card
+    resultCard.style.display = 'none';
+  }
+  
+  function updateProgressDots() {
+    if (!progressDots) return;
+    
+    let dotsHtml = '';
+    for (let i = 0; i < currentPrompts.length; i++) {
+      let className = 'drill-progress-dot';
+      if (i < currentPromptIndex) {
+        className += sessionResults[i]?.validation?.valid ? ' completed' : '';
+      } else if (i === currentPromptIndex) {
+        className += ' current';
+      }
+      dotsHtml += `<div class="${className}"></div>`;
+    }
+    progressDots.innerHTML = dotsHtml;
+  }
+  
+  async function submitTitle() {
+    const title = titleInput.value.trim();
+    if (!title || title.length < 10) return;
+    
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Validating...';
+    
+    try {
+      const prompt = currentPrompts[currentPromptIndex];
+      const res = await fetch('/api/pattern-drill/validate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title,
+          pattern: selectedPattern.id,
+          topic: prompt.topic
+        })
+      });
+      
+      const data = await res.json();
+      
+      if (data.success) {
+        // Store result
+        sessionResults.push(data);
+        
+        // Update streak
+        if (data.validation.valid) {
+          currentStreak++;
+          if (currentStreak > bestStreak) bestStreak = currentStreak;
+        } else {
+          currentStreak = 0;
+        }
+        
+        // Add XP
+        totalXpEarned += data.xpEarned;
+        
+        // Update mastery data
+        if (!masteryData[selectedPattern.id]) {
+          masteryData[selectedPattern.id] = { xp: 0, drills: 0 };
+        }
+        const oldXp = masteryData[selectedPattern.id].xp;
+        masteryData[selectedPattern.id].xp += data.xpEarned;
+        masteryData[selectedPattern.id].drills++;
+        saveMasteryData();
+        updateMasteryBadge();
+        
+        // Check for level up
+        const oldLevel = getLevel(oldXp);
+        const newLevel = getLevel(masteryData[selectedPattern.id].xp);
+        const leveledUp = newLevel.name !== oldLevel.name;
+        
+        // Show result
+        showResult(data, leveledUp ? newLevel : null);
+      }
+    } catch (err) {
+      console.error('Failed to validate title:', err);
+      showToast('Failed to validate. Please try again.', 'error');
+    }
+    
+    submitBtn.textContent = 'Submit Title';
+  }
+  
+  function showResult(data, levelUp) {
+    // Update result card
+    resultCard.style.display = 'block';
+    resultCard.className = 'drill-result-card' + (data.validation.valid ? '' : ' invalid');
+    
+    // Status
+    resultStatus.className = 'drill-result-status ' + (data.validation.valid ? 'valid' : 'invalid');
+    resultIcon.textContent = data.validation.valid ? '✓' : '✗';
+    resultText.textContent = data.validation.valid ? 'Pattern Valid!' : 'Pattern Not Detected';
+    
+    // Scores
+    resultScore.textContent = data.scores.overall;
+    resultGrade.textContent = data.scores.grade;
+    resultGrade.className = 'drill-result-grade grade-' + data.scores.grade.toLowerCase().replace('+', '-plus');
+    resultXp.textContent = `+${data.xpEarned} XP`;
+    
+    // Feedback
+    resultFeedback.textContent = data.validation.feedback;
+    
+    // Score breakdown
+    scorePattern.textContent = data.scores.patternAccuracy + '%';
+    scoreQuality.textContent = data.scores.titleQuality;
+    scoreCreativity.textContent = data.scores.creativity;
+    
+    // Update next button
+    if (currentPromptIndex >= currentPrompts.length - 1) {
+      nextBtn.textContent = 'See Results →';
+    } else {
+      nextBtn.textContent = 'Next Prompt →';
+    }
+    
+    submitBtn.disabled = true;
+  }
+  
+  function nextPrompt() {
+    currentPromptIndex++;
+    
+    if (currentPromptIndex >= currentPrompts.length) {
+      // Session complete
+      showComplete();
+    } else {
+      showPrompt();
+    }
+  }
+  
+  function showComplete() {
+    sessionSection.style.display = 'none';
+    completeSection.style.display = 'block';
+    
+    // Calculate stats
+    const validCount = sessionResults.filter(r => r.validation.valid).length;
+    const avgScore = sessionResults.length > 0 
+      ? Math.round(sessionResults.reduce((sum, r) => sum + r.scores.overall, 0) / sessionResults.length)
+      : 0;
+    
+    // Update display
+    finalCorrect.textContent = `${validCount}/${currentPrompts.length}`;
+    finalAvg.textContent = avgScore;
+    finalXp.textContent = `+${totalXpEarned}`;
+    finalStreak.textContent = bestStreak;
+    
+    // Check for level up
+    const currentXp = getPatternXp(selectedPattern.id);
+    const level = getLevel(currentXp);
+    const previousXp = currentXp - totalXpEarned;
+    const previousLevel = getLevel(previousXp);
+    
+    if (level.name !== previousLevel.name) {
+      levelUpDiv.style.display = 'block';
+      levelUpText.textContent = `You reached ${level.icon} ${level.name} level in ${selectedPattern.name}!`;
+    } else {
+      levelUpDiv.style.display = 'none';
+    }
+    
+    // Update grid to show new XP
+    renderPatternGrid();
+    
+    // Track achievement
+    window.app?.trackAchievement?.('pattern_drill_complete');
+    
+    // Check for mastery achievements
+    const expertCount = Object.values(masteryData).filter(m => m.xp >= 500).length;
+    const masterCount = Object.values(masteryData).filter(m => m.xp >= 1000).length;
+    
+    if (expertCount >= 3) {
+      window.app?.trackAchievement?.('pattern_specialist');
+    }
+    if (masterCount >= 5) {
+      window.app?.trackAchievement?.('pattern_master');
+    }
+  }
+  
+  function endSession() {
+    if (sessionResults.length > 0) {
+      showComplete();
+    } else {
+      resetToSelection();
+    }
+  }
+  
+  function resetToSelection() {
+    selectionSection.style.display = 'block';
+    sessionSection.style.display = 'none';
+    completeSection.style.display = 'none';
+    
+    // Clear selection
+    selectedPattern = null;
+    patternGrid.querySelectorAll('.drill-pattern-card').forEach(card => {
+      card.classList.remove('selected');
+    });
+    startBtn.disabled = true;
+    startBtn.textContent = 'Select a Pattern to Start Drilling';
+    
+    // Update grid
+    renderPatternGrid();
+    suggestWeakness();
+  }
+  
+  // Add to Command Palette
+  if (window.commandPalette) {
+    window.commandPalette.register({
+      name: 'Pattern Drill',
+      description: 'Practice specific title patterns',
+      icon: '🎯',
+      action: () => {
+        document.querySelector('[data-tab="scorer"]')?.click();
+        if (isCollapsed) togglePanel();
+      }
+    });
+    
+    // Add pattern-specific commands
+    const patternCommands = [
+      { id: 'how-to', name: 'Drill How-To' },
+      { id: 'listicle', name: 'Drill Listicles' },
+      { id: 'question', name: 'Drill Questions' },
+      { id: 'number', name: 'Drill Numbers' },
+      { id: 'personal-story', name: 'Drill Personal Stories' },
+      { id: 'challenge', name: 'Drill Challenges' },
+      { id: 'comparison', name: 'Drill Comparisons' },
+      { id: 'reveal', name: 'Drill Reveals' },
+      { id: 'tutorial', name: 'Drill Tutorials' },
+      { id: 'urgency', name: 'Drill Urgency' }
+    ];
+    
+    patternCommands.forEach(cmd => {
+      window.commandPalette.register({
+        name: cmd.name,
+        description: `Start drilling ${cmd.id} pattern`,
+        icon: PATTERN_ICONS[cmd.id] || '🎯',
+        action: () => {
+          document.querySelector('[data-tab="scorer"]')?.click();
+          if (isCollapsed) togglePanel();
+          setTimeout(() => {
+            selectPattern(cmd.id);
+            startDrill();
+          }, 200);
+        }
+      });
+    });
+  }
+  
+  // Initialize
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+  
+  console.log('🎯 Pattern Drill Mode loaded');
+})();
+
+// ============================================
 // KEYWORD SPOTLIGHT TRACKER
 // ============================================
 (function() {

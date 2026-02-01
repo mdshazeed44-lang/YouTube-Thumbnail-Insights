@@ -2446,6 +2446,169 @@
           </div>
         </div>
         
+        <!-- Pattern Drill Mode 🎯 -->
+        <div id="pattern-drill-panel" class="pattern-drill-panel">
+          <div class="pattern-drill-header" id="pattern-drill-header-toggle">
+            <div class="pattern-drill-header-left">
+              <h4><span>🎯</span> Pattern Drill Mode</h4>
+              <span class="pattern-drill-mastery-badge" id="drill-mastery-badge">0 XP</span>
+            </div>
+            <div class="pattern-drill-header-right">
+              <span class="pattern-drill-toggle" id="pattern-drill-toggle">▼</span>
+            </div>
+          </div>
+          <div id="pattern-drill-content" class="pattern-drill-content hidden">
+            
+            <!-- Pattern Selection -->
+            <div id="drill-selection-section">
+              <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 1rem;">
+                Master specific patterns through focused practice. Select a pattern to drill:
+              </p>
+              
+              <div class="drill-pattern-grid" id="drill-pattern-grid">
+                <!-- Pattern cards will be dynamically inserted -->
+              </div>
+              
+              <button id="drill-start-btn" class="drill-submit-btn" disabled>
+                Select a Pattern to Start Drilling
+              </button>
+              
+              <div id="drill-weakness-suggestion" style="margin-top: 1rem; display: none;">
+                <p style="font-size: 0.85rem; color: #fb923c;">
+                  <strong>💡 Suggestion:</strong> <span id="drill-weakness-text"></span>
+                </p>
+              </div>
+            </div>
+            
+            <!-- Active Drill Session -->
+            <div id="drill-session-section" class="drill-session" style="display: none;">
+              <div class="drill-session-header">
+                <div class="drill-pattern-badge" id="drill-active-pattern">
+                  <span id="drill-pattern-icon">📝</span>
+                  <span id="drill-pattern-name">Pattern</span>
+                </div>
+                <div class="drill-progress">
+                  <span id="drill-progress-text">1/5</span>
+                  <div class="drill-progress-dots" id="drill-progress-dots">
+                    <!-- Progress dots inserted dynamically -->
+                  </div>
+                </div>
+              </div>
+              
+              <div class="drill-prompt-card">
+                <div class="drill-prompt-label">Write a title about:</div>
+                <div class="drill-prompt-topic" id="drill-topic">Loading...</div>
+                <div class="drill-prompt-hint" id="drill-hint">💡 Tip: Loading...</div>
+              </div>
+              
+              <div class="drill-input-wrapper">
+                <input type="text" 
+                       id="drill-title-input" 
+                       class="drill-input" 
+                       placeholder="Type your title here..."
+                       maxlength="100">
+                <span class="drill-char-count" id="drill-char-count">0/100</span>
+              </div>
+              
+              <button id="drill-submit-btn" class="drill-submit-btn" disabled>
+                Submit Title
+              </button>
+              
+              <!-- Result Card (shown after submission) -->
+              <div id="drill-result-card" class="drill-result-card" style="display: none;">
+                <div class="drill-result-header">
+                  <div class="drill-result-status" id="drill-result-status">
+                    <span id="drill-result-icon">✓</span>
+                    <span id="drill-result-text">Pattern Valid!</span>
+                  </div>
+                  <div class="drill-result-score">
+                    <span class="drill-result-score-value" id="drill-result-score">0</span>
+                    <span class="drill-result-grade" id="drill-result-grade">B</span>
+                    <span class="drill-result-xp" id="drill-result-xp">+0 XP</span>
+                  </div>
+                </div>
+                <div class="drill-result-feedback" id="drill-result-feedback">
+                  Great job! Your title correctly uses the pattern.
+                </div>
+                <div class="drill-result-scores">
+                  <div class="drill-score-item">
+                    <label>Pattern</label>
+                    <span id="drill-score-pattern">0%</span>
+                  </div>
+                  <div class="drill-score-item">
+                    <label>Quality</label>
+                    <span id="drill-score-quality">0</span>
+                  </div>
+                  <div class="drill-score-item">
+                    <label>Creativity</label>
+                    <span id="drill-score-creativity">0</span>
+                  </div>
+                </div>
+                <button id="drill-next-btn" class="drill-submit-btn" style="margin-top: 1rem;">
+                  Next Prompt →
+                </button>
+              </div>
+              
+              <!-- Tips Section -->
+              <div class="drill-tips" id="drill-tips-section">
+                <h5>💡 Tips for This Pattern</h5>
+                <ul id="drill-tips-list">
+                  <!-- Tips inserted dynamically -->
+                </ul>
+              </div>
+              
+              <!-- Examples Section -->
+              <div class="drill-examples">
+                <h5>📚 Example Titles</h5>
+                <div id="drill-examples-list">
+                  <!-- Examples inserted dynamically -->
+                </div>
+              </div>
+              
+              <button id="drill-end-btn" class="drill-action-btn secondary" style="width: 100%; margin-top: 1rem;">
+                End Session Early
+              </button>
+            </div>
+            
+            <!-- Session Complete -->
+            <div id="drill-complete-section" class="drill-complete" style="display: none;">
+              <div class="drill-complete-title">🎉 Drill Complete!</div>
+              <p style="color: var(--text-muted);">Great practice session! Here's your summary:</p>
+              
+              <div class="drill-complete-stats">
+                <div class="drill-stat-item">
+                  <div class="value" id="drill-final-correct">0/5</div>
+                  <div class="label">Valid Patterns</div>
+                </div>
+                <div class="drill-stat-item">
+                  <div class="value" id="drill-final-avg">0</div>
+                  <div class="label">Avg Score</div>
+                </div>
+                <div class="drill-stat-item">
+                  <div class="value" id="drill-final-xp">+0</div>
+                  <div class="label">XP Earned</div>
+                </div>
+                <div class="drill-stat-item">
+                  <div class="value" id="drill-final-streak">0</div>
+                  <div class="label">Best Streak</div>
+                </div>
+              </div>
+              
+              <!-- Level Up Notification -->
+              <div id="drill-level-up" class="drill-level-up" style="display: none;">
+                <h4>🎊 Level Up!</h4>
+                <p id="drill-level-up-text">You reached Beginner level in How-To!</p>
+              </div>
+              
+              <div class="drill-complete-actions">
+                <button id="drill-again-btn" class="drill-action-btn primary">🔄 Drill Again</button>
+                <button id="drill-different-btn" class="drill-action-btn secondary">🔀 Different Pattern</button>
+              </div>
+            </div>
+            
+          </div>
+        </div>
+        
         <!-- Personal Pattern Coach -->
         <div id="pattern-coach-panel" class="pattern-coach-panel">
           <div class="coach-header" id="coach-header-toggle">

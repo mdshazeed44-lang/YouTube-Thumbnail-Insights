@@ -3520,7 +3520,7 @@ Priority: MEDIUM — **DONE**
 
 ---
 
-## 🚧 Tracker: Quick Channel Title Audit ⚡
+## ✅ Tracker: Quick Channel Title Audit ⚡ (COMPLETED 2026-02-01)
 **Feature:** Instant one-shot title pattern analysis for ANY YouTube channel without tracking
 
 **Problem:** To analyze a competitor's title patterns, users must first track them. But creators often want quick, one-off analysis of channels they discover without cluttering their tracked list. "Should I track this channel?" requires seeing their patterns first!
@@ -3532,26 +3532,28 @@ Priority: MEDIUM — **DONE**
 - This: Instant one-shot audit for ANY channel, no commitment needed
 
 **Implementation:**
-- New "⚡ Quick Audit" button in Tracker tab header
-- Input: channel URL, @handle, or channel name
-- Backend API: POST `/api/channel-audit` fetches 30-50 recent videos
-- Analysis includes:
+- ✅ New "⚡ Quick Audit" collapsible section in Tracker tab (before Search)
+- ✅ Input: channel URL, @handle, or channel name (flexible parsing)
+- ✅ Backend API: POST `/api/channel-audit` resolves channel and fetches up to 50 recent videos
+- ✅ Channel resolution supports: direct channel ID, youtube.com/channel/*, youtube.com/@*, youtube.com/c/*, youtube.com/user/*, plain @handle, or channel name search
+- ✅ Analysis includes:
   - **Pattern Breakdown:** Questions %, Numbers %, Emojis %, How-To %, Brackets %, CAPS %, Listicles %, Personal (I/My) %, Urgency %, Year references %
-  - **Average Title Score:** Score all titles, show distribution
-  - **Best Performers:** Top 5 titles by view count with scores and patterns
-  - **Style Profile:** Energy level, formality, clickbait level, common opening words
-  - **Signature Elements:** Most-used words, recurring patterns, unique style markers
-  - **Strengths Summary:** What this channel does well
-  - **Opportunities:** Patterns they're missing that are hot in trending
-- Compare to trending benchmarks (if trending data loaded)
-- "Track This Channel" one-click button if user wants ongoing monitoring
-- "Copy Report" exports analysis as markdown
-- "Save to Notes" stores audit for future reference
-- Audit history (localStorage, last 10 channels audited)
-- Quick actions: Use best title in Scorer, Save to Swipe File, Watch on YouTube
-- Command Palette integration (⌘K → "Quick Channel Audit")
-- Mobile responsive design
-- Dark mode support
+  - **Average Title Score:** Score all titles, show grade distribution (A+ through F)
+  - **Best Performers:** Top 5 titles by view count with scores, grades, and pattern badges
+  - **Style Profile:** Energy level (0-100), Formality (0-100), Clickbait level (0-100), Average title length
+  - **Signature Elements:** Top 10 most-used words, top 5 opening words, unique style markers
+  - **Strengths Summary:** Auto-generated based on pattern analysis
+  - **Opportunities:** Patterns they're missing compared to trending benchmarks
+- ✅ Comparison vs trending baselines (above/below average indicators)
+- ✅ "👀 Track" button to track channel if user wants ongoing monitoring (updates to "✓ Tracked" when tracked)
+- ✅ "📋 Copy" button exports full analysis as markdown report
+- ✅ Audit history (localStorage, last 10 channels) with click-to-re-audit
+- ✅ Click any best-performing title to load in Scorer
+- ✅ Command Palette integration (⌘K → "Quick Channel Audit", "Run Quick Audit")
+- ✅ Demo mode response when no API key configured
+- ✅ Loading state with spinner
+- ✅ Mobile responsive design
+- ✅ Dark mode support
 
 **Why this matters:**
 - Reduces friction in competitive research workflow
@@ -3560,4 +3562,61 @@ Priority: MEDIUM — **DONE**
 - Helps discover channels worth following
 - Educational: see how successful creators structure titles
 
-Priority: HIGH — IN PROGRESS
+Priority: HIGH — **DONE**
+
+---
+
+## ✅ Scorer: Pattern Drill Mode 🎯 (COMPLETED 2026-02-01)
+**Feature:** Focused practice mode to master specific title patterns through repetition and targeted feedback
+
+**Problem:** Creators learn about patterns (How-To, Listicle, Question, etc.) through various analysis tools, but there's no focused way to PRACTICE a specific pattern until it becomes second nature. The Daily Challenge provides random topics with random requirements, but doesn't allow drilling on a specific weakness identified by Pattern Coach.
+
+**What makes this different:**
+- Daily Challenge: Random topics with various optional constraints
+- Pattern Recognition Quiz: Tests ability to IDENTIFY patterns, not CREATE them
+- Niche Template Packs: Shows templates, but doesn't provide practice feedback
+- This: Focused practice on a SINGLE pattern with targeted feedback and mastery tracking
+
+**Implementation:**
+- New collapsible "🎯 Pattern Drill" panel in Scorer tab (after Daily Challenge)
+- Backend API: GET `/api/pattern-drill/prompts` — generates practice prompts for selected pattern
+- Backend API: POST `/api/pattern-drill/validate` — validates if title correctly uses the pattern
+- Backend API: GET `/api/pattern-drill/mastery` — returns mastery stats per pattern
+- 10 drillable patterns: How-To, Listicle, Question, Number, Personal Story, Challenge, Comparison, Reveal/Secret, Tutorial, Urgency
+- Each drill session: 5 prompts, timed (optional), scored with pattern-specific validation
+- Pattern validation goes beyond simple detection:
+  - How-To: Must start with "How to" or "How I" and include action
+  - Listicle: Must have number + plural noun (5 Ways, 10 Tips)
+  - Question: Must end with ? and be a genuine question
+  - Number: Must include specific number in impactful position
+  - Personal Story: Must use I/My and imply experience
+  - Challenge: Must imply attempt/experiment (I tried, I tested, for X days)
+  - Comparison: Must compare two things (vs, or, better than)
+  - Reveal/Secret: Must promise hidden information
+  - Tutorial: Must promise teaching (Complete Guide, Tutorial, Learn)
+  - Urgency: Must create time pressure (Now, Today, Before, Limited)
+- Score breakdown: Pattern Accuracy (40%), Title Quality (30%), Creativity (30%)
+- Pattern-specific tips displayed during drill
+- Example trending titles using that pattern shown for inspiration
+- Mastery tracking per pattern:
+  - XP earned per correct drill (10 XP base + bonus for score)
+  - Levels: Novice (0) → Beginner (50 XP) → Intermediate (150 XP) → Advanced (300 XP) → Expert (500 XP) → Master (1000 XP)
+  - Visual progress bar per pattern
+  - Mastery badge displayed when reaching Expert+
+- Drill history stored in localStorage
+- "Focus on Weaknesses" button suggests patterns where you have lowest mastery
+- Streak tracking: consecutive correct pattern usages
+- Achievement integration: "Pattern Specialist" (Expert in 3 patterns), "Pattern Master" (Master in 5 patterns)
+- Command Palette integration (⌘K → "Pattern Drill", "Drill How-To", "Drill Listicles", etc.)
+- CSS styling with orange/amber gradient theme (distinct from Daily Challenge's blue)
+- Mobile responsive design
+- Dark mode support
+
+**Why this matters:**
+- Builds muscle memory for specific patterns through deliberate practice
+- Addresses blind spots identified by Pattern Coach
+- Different from passive learning (reading examples) — active practice with feedback
+- Mastery system provides long-term motivation
+- Helps creators specialize in their strongest patterns
+
+Priority: HIGH — **DONE**

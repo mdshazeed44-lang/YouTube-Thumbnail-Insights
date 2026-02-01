@@ -23704,6 +23704,471 @@ app.post('/api/rapid-fire/analyze', express.json(), (req, res) => {
 });
 
 // ============================================
+// PATTERN DRILL MODE 🎯
+// ============================================
+// Focused practice to master specific title patterns
+
+const DRILL_PATTERNS = {
+  'how-to': {
+    name: 'How-To',
+    description: 'Titles that promise to teach viewers how to do something',
+    tips: [
+      'Start with "How to" or "How I"',
+      'Include a specific action verb',
+      'Add a benefit or outcome',
+      'Consider adding a timeframe or difficulty qualifier'
+    ],
+    examples: [
+      'How to Edit Videos Like a Pro in 2026',
+      'How I Made $10K in One Month (Step by Step)',
+      'How to Start a YouTube Channel from Scratch'
+    ],
+    validate: (title) => {
+      const lower = title.toLowerCase();
+      const hasHowTo = /^how (to|i)\b/i.test(title);
+      const hasAction = /\b(make|create|build|start|get|learn|edit|grow|use|find|fix|set up|become|master)\b/i.test(lower);
+      return {
+        valid: hasHowTo && hasAction,
+        accuracy: hasHowTo ? (hasAction ? 100 : 60) : 0,
+        feedback: !hasHowTo ? 'Title should start with "How to" or "How I"' :
+                  !hasAction ? 'Add a specific action verb (make, create, build, etc.)' :
+                  'Great How-To format!'
+      };
+    }
+  },
+  'listicle': {
+    name: 'Listicle',
+    description: 'Numbered list titles that promise multiple tips, ways, or items',
+    tips: [
+      'Start with a number (odd numbers often perform better)',
+      'Use words like "Ways", "Tips", "Reasons", "Things", "Secrets"',
+      'Make the number specific (7 vs "Several")',
+      'Consider adding urgency or qualification'
+    ],
+    examples: [
+      '7 YouTube Secrets Nobody Tells You',
+      '10 Easy Ways to Grow Your Channel Fast',
+      '5 Mistakes Every Beginner Makes'
+    ],
+    validate: (title) => {
+      const hasNumber = /^\d+\s/.test(title) || /\b\d+\s+(ways|tips|reasons|things|secrets|mistakes|hacks|tricks|steps|ideas|facts|rules|signs|lessons)\b/i.test(title);
+      const hasListWord = /\b(ways|tips|reasons|things|secrets|mistakes|hacks|tricks|steps|ideas|facts|rules|signs|lessons)\b/i.test(title);
+      return {
+        valid: hasNumber && hasListWord,
+        accuracy: hasNumber ? (hasListWord ? 100 : 50) : 0,
+        feedback: !hasNumber ? 'Start with or include a specific number' :
+                  !hasListWord ? 'Add a list word (Ways, Tips, Reasons, Things, etc.)' :
+                  'Perfect listicle format!'
+      };
+    }
+  },
+  'question': {
+    name: 'Question',
+    description: 'Titles that pose a question to spark curiosity',
+    tips: [
+      'End with a question mark (?)',
+      'Start with Why, What, How, Is, Can, or Should',
+      'Make it a genuine question viewers want answered',
+      'Avoid yes/no questions — open-ended is better'
+    ],
+    examples: [
+      'Why Does Nobody Talk About This?',
+      'Is YouTube Still Worth It in 2026?',
+      'What Happens When You Upload Daily for 30 Days?'
+    ],
+    validate: (title) => {
+      const endsWithQuestion = /\?$/.test(title.trim());
+      const startsWithQuestionWord = /^(why|what|how|is|are|can|could|should|will|does|do|would|which|when|where|who)\b/i.test(title);
+      const isGenuineQuestion = startsWithQuestionWord || /\b(wonder|curious|ask)\b/i.test(title);
+      return {
+        valid: endsWithQuestion && isGenuineQuestion,
+        accuracy: endsWithQuestion ? (isGenuineQuestion ? 100 : 60) : 0,
+        feedback: !endsWithQuestion ? 'Add a question mark (?) at the end' :
+                  !isGenuineQuestion ? 'Start with a question word (Why, What, How, Is, etc.)' :
+                  'Excellent question format!'
+      };
+    }
+  },
+  'number': {
+    name: 'Number/Specificity',
+    description: 'Titles with specific numbers that add credibility and intrigue',
+    tips: [
+      'Use specific numbers (not round: 7 vs 10)',
+      'Place numbers near the beginning for impact',
+      'Money amounts, time periods, and quantities work well',
+      'Odd numbers often outperform even numbers'
+    ],
+    examples: [
+      'I Made $47,000 in 30 Days — Here\'s How',
+      'This 7-Minute Routine Changed My Life',
+      '143 People Tried This Hack — Results Shocked Me'
+    ],
+    validate: (title) => {
+      const numbers = title.match(/\d+/g) || [];
+      const hasNumber = numbers.length > 0;
+      const hasImpactfulNumber = /\b(\d+k|\$\d+|\d+\s*(day|hour|minute|second|week|month|year)|#\d+|\d+%|\d+x)\b/i.test(title);
+      const numberPosition = title.search(/\d/);
+      const isEarlyPosition = numberPosition >= 0 && numberPosition < title.length / 2;
+      return {
+        valid: hasNumber,
+        accuracy: hasNumber ? (hasImpactfulNumber ? 100 : isEarlyPosition ? 80 : 60) : 0,
+        feedback: !hasNumber ? 'Add a specific number for credibility' :
+                  !hasImpactfulNumber && !isEarlyPosition ? 'Try placing the number earlier or making it more impactful ($, days, %)' :
+                  'Strong use of numbers!'
+      };
+    }
+  },
+  'personal-story': {
+    name: 'Personal Story',
+    description: 'First-person titles that share personal experiences',
+    tips: [
+      'Use "I" or "My" to establish personal connection',
+      'Imply a journey, transformation, or revelation',
+      'Include an outcome or emotion',
+      'Make it relatable and authentic'
+    ],
+    examples: [
+      'I Quit My Job to Make YouTube Videos — 1 Year Later',
+      'My Biggest Mistake as a Creator (And How I Fixed It)',
+      'I Finally Understood Why My Videos Weren\'t Getting Views'
+    ],
+    validate: (title) => {
+      const hasPersonal = /\b(I|my|me)\b/i.test(title);
+      const hasStoryElement = /\b(quit|left|tried|tested|spent|made|lost|found|learned|discovered|realized|finally|after|before|journey|mistake|story)\b/i.test(title);
+      const hasOutcome = /\b(here's|happened|changed|works?|results?|truth|later|now)\b/i.test(title);
+      return {
+        valid: hasPersonal && hasStoryElement,
+        accuracy: hasPersonal ? (hasStoryElement ? (hasOutcome ? 100 : 75) : 50) : 0,
+        feedback: !hasPersonal ? 'Use "I" or "My" to make it personal' :
+                  !hasStoryElement ? 'Add story elements (quit, tried, spent, learned, journey, etc.)' :
+                  !hasOutcome ? 'Consider adding an outcome or result' :
+                  'Compelling personal story format!'
+      };
+    }
+  },
+  'challenge': {
+    name: 'Challenge/Experiment',
+    description: 'Titles about trying something for a period or testing a hypothesis',
+    tips: [
+      'Include duration (30 days, 1 week, 24 hours)',
+      'Use experiment language (tried, tested, challenged)',
+      'Promise to share results or lessons',
+      'Create suspense about the outcome'
+    ],
+    examples: [
+      'I Tried Uploading Daily for 30 Days — Results Shocked Me',
+      'I Tested Every YouTube Tip for a Week (What Actually Works)',
+      'Living Like MrBeast for 24 Hours'
+    ],
+    validate: (title) => {
+      const hasChallengeWord = /\b(tried|tested|attempt|challenge|experiment|lived like|for\s+\d+\s*(day|hour|week|month)s?)\b/i.test(title);
+      const hasDuration = /\b\d+\s*(day|hour|week|month|year)s?\b/i.test(title);
+      const hasOutcome = /\b(result|happened|works?|learned|here'?s|and|shocked|surprised)\b/i.test(title);
+      return {
+        valid: hasChallengeWord,
+        accuracy: hasChallengeWord ? (hasDuration ? (hasOutcome ? 100 : 80) : 60) : 0,
+        feedback: !hasChallengeWord ? 'Use challenge words (tried, tested, for X days)' :
+                  !hasDuration ? 'Add a specific time period (30 days, 1 week)' :
+                  !hasOutcome ? 'Hint at results or outcome' :
+                  'Great challenge/experiment format!'
+      };
+    }
+  },
+  'comparison': {
+    name: 'Comparison/Versus',
+    description: 'Titles that compare two or more things',
+    tips: [
+      'Use "vs", "or", "versus", "compared to", or "better than"',
+      'Compare popular alternatives people debate',
+      'Make the comparison clear and specific',
+      'Consider adding a verdict hint'
+    ],
+    examples: [
+      'iPhone vs Android in 2026 — Which Should You Buy?',
+      '$50 Camera vs $5000 Camera — Can You Tell the Difference?',
+      'Shorts vs Long Videos: Which Grows Your Channel Faster?'
+    ],
+    validate: (title) => {
+      const hasVersus = /\b(vs\.?|versus|compared|or|better than|which|difference)\b/i.test(title);
+      const hasMultipleSubjects = (title.match(/\b(and|vs\.?|or|versus)\b/gi) || []).length >= 1 ||
+                                   /\$?\d+.*\$?\d+/i.test(title);
+      return {
+        valid: hasVersus,
+        accuracy: hasVersus ? (hasMultipleSubjects ? 100 : 70) : 0,
+        feedback: !hasVersus ? 'Add comparison words (vs, or, versus, which, compared)' :
+                  !hasMultipleSubjects ? 'Make sure you\'re comparing two distinct things' :
+                  'Excellent comparison format!'
+      };
+    }
+  },
+  'reveal': {
+    name: 'Reveal/Secret',
+    description: 'Titles that promise to reveal hidden information',
+    tips: [
+      'Use words like "secret", "revealed", "truth", "finally"',
+      'Create a sense of exclusive knowledge',
+      'Imply information others don\'t know',
+      'Add credibility indicators'
+    ],
+    examples: [
+      'The Secret YouTube Algorithm Hack Nobody Talks About',
+      'I Finally Discovered Why Small Channels Fail',
+      'The Truth About Making Money on YouTube (Revealed)'
+    ],
+    validate: (title) => {
+      const hasRevealWord = /\b(secret|hidden|reveal|truth|finally|actually|really|nobody|no one|most people|don'?t know|won'?t tell)\b/i.test(title);
+      const hasExclusivity = /\b(nobody|no one|most|hidden|exclusive|insider|real|actual)\b/i.test(title);
+      return {
+        valid: hasRevealWord,
+        accuracy: hasRevealWord ? (hasExclusivity ? 100 : 75) : 0,
+        feedback: !hasRevealWord ? 'Add reveal words (secret, truth, finally, hidden, revealed)' :
+                  !hasExclusivity ? 'Strengthen with exclusivity (nobody knows, hidden, most people)' :
+                  'Intriguing reveal format!'
+      };
+    }
+  },
+  'tutorial': {
+    name: 'Tutorial/Guide',
+    description: 'Educational titles that promise comprehensive instruction',
+    tips: [
+      'Use words like "Tutorial", "Guide", "Complete", "Ultimate"',
+      'Specify the skill level (Beginners, Advanced)',
+      'Include the year for relevance',
+      'Promise thoroughness or comprehensiveness'
+    ],
+    examples: [
+      'Complete YouTube Editing Tutorial for Beginners (2026)',
+      'The Ultimate Guide to Growing on YouTube',
+      'Video Editing Tutorial: Everything You Need to Know'
+    ],
+    validate: (title) => {
+      const hasTutorialWord = /\b(tutorial|guide|complete|ultimate|everything|full|master|learn|course|basics|fundamentals|step[- ]by[- ]step)\b/i.test(title);
+      const hasCompleteness = /\b(complete|ultimate|full|everything|all|comprehensive|definitive)\b/i.test(title);
+      const hasSkillLevel = /\b(beginner|advanced|intermediate|pro|expert|basics|101)\b/i.test(title);
+      return {
+        valid: hasTutorialWord,
+        accuracy: hasTutorialWord ? ((hasCompleteness || hasSkillLevel) ? 100 : 70) : 0,
+        feedback: !hasTutorialWord ? 'Add tutorial words (Tutorial, Guide, Complete, Learn)' :
+                  !(hasCompleteness || hasSkillLevel) ? 'Add completeness (Complete, Ultimate) or skill level (Beginners)' :
+                  'Solid tutorial format!'
+      };
+    }
+  },
+  'urgency': {
+    name: 'Urgency/FOMO',
+    description: 'Titles that create time pressure or fear of missing out',
+    tips: [
+      'Use time-sensitive words (Now, Today, Before, Limited)',
+      'Create scarcity or exclusivity',
+      'Imply consequences of not acting',
+      'Reference current events or trends'
+    ],
+    examples: [
+      'Do THIS Before YouTube Changes Everything',
+      'Watch This NOW Before It Gets Deleted',
+      'The Algorithm Just Changed — Here\'s What You Need to Know'
+    ],
+    validate: (title) => {
+      const hasUrgencyWord = /\b(now|today|before|stop|don'?t|must|need to|immediately|quick|fast|hurry|limited|last chance|won'?t last|ending|just|breaking)\b/i.test(title);
+      const hasConsequence = /\b(before|or else|don'?t miss|you'?ll regret|too late|changes|deleted|removed)\b/i.test(title);
+      return {
+        valid: hasUrgencyWord,
+        accuracy: hasUrgencyWord ? (hasConsequence ? 100 : 70) : 0,
+        feedback: !hasUrgencyWord ? 'Add urgency words (Now, Today, Before, Stop, Must)' :
+                  !hasConsequence ? 'Strengthen with consequences (before it\'s gone, or you\'ll miss)' :
+                  'Strong urgency format!'
+      };
+    }
+  }
+};
+
+const DRILL_TOPICS = [
+  'editing videos', 'growing a YouTube channel', 'making thumbnails', 'writing scripts',
+  'getting more views', 'starting a podcast', 'making money online', 'learning to code',
+  'morning routine', 'productivity tips', 'home office setup', 'budget tech',
+  'cooking meals', 'fitness workouts', 'travel vlogging', 'gaming setup',
+  'smartphone reviews', 'camera gear', 'investing money', 'side hustles',
+  'learning languages', 'reading books', 'time management', 'building habits',
+  'social media growth', 'personal branding', 'freelancing', 'remote work',
+  'DIY projects', 'home improvement', 'car maintenance', 'photography tips'
+];
+
+// Generate drill prompts for a specific pattern
+app.get('/api/pattern-drill/prompts', (req, res) => {
+  try {
+    const { pattern, count = 5 } = req.query;
+    
+    if (!pattern || !DRILL_PATTERNS[pattern]) {
+      return res.status(400).json({ 
+        error: 'Invalid pattern',
+        availablePatterns: Object.keys(DRILL_PATTERNS).map(k => ({
+          id: k,
+          name: DRILL_PATTERNS[k].name,
+          description: DRILL_PATTERNS[k].description
+        }))
+      });
+    }
+    
+    const patternData = DRILL_PATTERNS[pattern];
+    const prompts = [];
+    const usedTopics = new Set();
+    
+    // Generate unique topic prompts
+    const shuffledTopics = [...DRILL_TOPICS].sort(() => Math.random() - 0.5);
+    
+    for (let i = 0; i < Math.min(parseInt(count), 10); i++) {
+      const topic = shuffledTopics[i] || `topic ${i + 1}`;
+      prompts.push({
+        id: i + 1,
+        topic: topic,
+        instruction: `Write a ${patternData.name} title about: ${topic}`,
+        hint: patternData.tips[i % patternData.tips.length]
+      });
+    }
+    
+    res.json({
+      success: true,
+      pattern: {
+        id: pattern,
+        name: patternData.name,
+        description: patternData.description,
+        tips: patternData.tips,
+        examples: patternData.examples
+      },
+      prompts
+    });
+    
+  } catch (error) {
+    console.error('Pattern drill prompts error:', error);
+    res.status(500).json({ error: 'Failed to generate prompts' });
+  }
+});
+
+// Validate a title for pattern accuracy
+app.post('/api/pattern-drill/validate', express.json(), (req, res) => {
+  try {
+    const { title, pattern, topic } = req.body;
+    
+    if (!title || !pattern) {
+      return res.status(400).json({ error: 'Title and pattern required' });
+    }
+    
+    if (!DRILL_PATTERNS[pattern]) {
+      return res.status(400).json({ error: 'Invalid pattern' });
+    }
+    
+    const patternData = DRILL_PATTERNS[pattern];
+    const validation = patternData.validate(title);
+    
+    // Calculate title quality score
+    const qualityResult = scoreTitleInternal(title);
+    const qualityScore = qualityResult.score;
+    
+    // Calculate creativity bonus (topic relevance, unique words)
+    let creativityScore = 50; // Base score
+    const titleLower = title.toLowerCase();
+    const topicWords = (topic || '').toLowerCase().split(/\s+/);
+    
+    // Bonus for including topic keywords
+    topicWords.forEach(word => {
+      if (word.length > 2 && titleLower.includes(word)) {
+        creativityScore += 10;
+      }
+    });
+    
+    // Bonus for power words
+    if (/\b(secret|insane|ultimate|amazing|incredible|shocking|revealed)\b/i.test(title)) {
+      creativityScore += 15;
+    }
+    
+    // Bonus for emoji usage
+    if (/[\u{1F300}-\u{1F9FF}]/u.test(title)) {
+      creativityScore += 5;
+    }
+    
+    // Bonus for brackets/context
+    if (/[\[\(].*[\]\)]/.test(title)) {
+      creativityScore += 10;
+    }
+    
+    creativityScore = Math.min(100, creativityScore);
+    
+    // Calculate overall score: Pattern (40%) + Quality (30%) + Creativity (30%)
+    const overallScore = Math.round(
+      (validation.accuracy * 0.4) + 
+      (qualityScore * 0.3) + 
+      (creativityScore * 0.3)
+    );
+    
+    // Determine grade
+    let grade = 'F';
+    if (overallScore >= 90) grade = 'A+';
+    else if (overallScore >= 80) grade = 'A';
+    else if (overallScore >= 70) grade = 'B';
+    else if (overallScore >= 60) grade = 'C';
+    else if (overallScore >= 50) grade = 'D';
+    
+    // Calculate XP earned
+    let xpEarned = 0;
+    if (validation.valid) {
+      xpEarned = 10; // Base XP for valid pattern
+      if (overallScore >= 90) xpEarned += 15;
+      else if (overallScore >= 80) xpEarned += 10;
+      else if (overallScore >= 70) xpEarned += 5;
+    }
+    
+    // Generate improvement suggestions
+    const suggestions = [];
+    if (!validation.valid) {
+      suggestions.push(validation.feedback);
+    }
+    if (qualityScore < 70) {
+      suggestions.push('Try adding numbers or power words to boost title quality');
+    }
+    if (creativityScore < 60) {
+      suggestions.push('Include more topic-specific keywords or add brackets for context');
+    }
+    
+    res.json({
+      success: true,
+      title,
+      pattern: patternData.name,
+      validation: {
+        valid: validation.valid,
+        accuracy: validation.accuracy,
+        feedback: validation.feedback
+      },
+      scores: {
+        patternAccuracy: validation.accuracy,
+        titleQuality: qualityScore,
+        creativity: creativityScore,
+        overall: overallScore,
+        grade
+      },
+      xpEarned,
+      suggestions
+    });
+    
+  } catch (error) {
+    console.error('Pattern drill validate error:', error);
+    res.status(500).json({ error: 'Failed to validate title' });
+  }
+});
+
+// Get all available patterns for drilling
+app.get('/api/pattern-drill/patterns', (req, res) => {
+  const patterns = Object.entries(DRILL_PATTERNS).map(([id, data]) => ({
+    id,
+    name: data.name,
+    description: data.description,
+    tips: data.tips,
+    examples: data.examples
+  }));
+  
+  res.json({ success: true, patterns });
+});
+
+// ============================================
 // TRENDING OPPORTUNITY ALERTS
 // ============================================
 // Detects when patterns the user is good at are currently hot in trending
