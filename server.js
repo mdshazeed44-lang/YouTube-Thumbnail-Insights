@@ -41897,6 +41897,369 @@ app.post('/api/trending/length-analytics', express.json(), (req, res) => {
   }
 });
 
+// ============================================
+// HOOK ANALYTICS DASHBOARD
+// ============================================
+app.post('/api/trending/hook-analytics', express.json(), (req, res) => {
+  try {
+    const { videos = [] } = req.body;
+    
+    if (!videos || !Array.isArray(videos) || videos.length === 0) {
+      return res.status(400).json({ error: 'Videos array is required' });
+    }
+    
+    // Hook type definitions with detection patterns
+    const hookTypes = {
+      'how-to': {
+        name: 'How-To',
+        emoji: '📚',
+        patterns: [/^how\s+to\b/i, /^how\s+i\b/i, /^learn\s+to\b/i, /^learn\s+how\b/i],
+        description: 'Tutorial format promising to teach a skill',
+        psychology: 'Triggers desire for self-improvement and skill acquisition',
+        template: 'How to [ACHIEVE RESULT] in [TIMEFRAME]'
+      },
+      'question': {
+        name: 'Question',
+        emoji: '❓',
+        patterns: [/^why\b/i, /^what\b/i, /^should\s+you\b/i, /^can\s+you\b/i, /^is\s+it\b/i, /^do\s+you\b/i, /^will\b/i, /^are\s+you\b/i, /^have\s+you\b/i, /^does\b/i],
+        description: 'Questions that create curiosity gaps',
+        psychology: 'Triggers need for cognitive closure — viewers must click to resolve the question',
+        template: 'Why [SURPRISING CLAIM]?'
+      },
+      'number-lead': {
+        name: 'Number Lead',
+        emoji: '🔢',
+        patterns: [/^(\d+|[a-z]+)\s+(ways?|tips?|things?|reasons?|steps?|secrets?|mistakes?|hacks?|ideas?|tricks?|facts?|rules?)\b/i, /^top\s+\d+/i],
+        description: 'Listicle format with number in the opening',
+        psychology: 'Numbers signal specificity, digestibility, and promise clear structure',
+        template: '[NUMBER] [THINGS] That Will [BENEFIT]'
+      },
+      'personal-story': {
+        name: 'Personal Story',
+        emoji: '👤',
+        patterns: [/^i\s+(tried|tested|spent|quit|made|bought|did|went|lived|ate|used|switched|sold|lost|gained|built|created)\b/i, /^my\s/i, /^i\'ve\b/i, /^i\s+was\b/i],
+        description: 'First-person narrative creating authentic connection',
+        psychology: 'Personal stories trigger empathy and curiosity about outcomes',
+        template: 'I [ACTION] for [TIME] — Here\'s What Happened'
+      },
+      'warning': {
+        name: 'Warning',
+        emoji: '⚠️',
+        patterns: [/^stop\b/i, /^don\'?t\b/i, /^never\b/i, /^avoid\b/i, /^warning/i, /^danger/i, /^the\s+problem\s+with\b/i, /^why\s+you\s+should\s+(never|stop|avoid)\b/i],
+        description: 'Cautionary hook creating urgency to avoid mistakes',
+        psychology: 'Loss aversion — people are more motivated to avoid pain than gain pleasure',
+        template: 'Stop [COMMON MISTAKE] — Do This Instead'
+      },
+      'reveal': {
+        name: 'Reveal/Secret',
+        emoji: '🔓',
+        patterns: [/^the\s+(secret|truth|real|hidden|untold)/i, /^finally\b/i, /^revealed/i, /^exposed/i, /^what\s+they\s+don\'?t\b/i, /^no\s+one\s+tells\s+you\b/i],
+        description: 'Promise of exclusive or hidden information',
+        psychology: 'Triggers fear of missing out on insider knowledge',
+        template: 'The [SECRET/TRUTH] About [TOPIC] No One Tells You'
+      },
+      'this-heres': {
+        name: 'This/Here\'s',
+        emoji: '👉',
+        patterns: [/^this\s+(is|was|will|changed|made|helps?)\b/i, /^here\'?s?\s+(why|what|how|the)\b/i],
+        description: 'Direct pointer creating immediate intrigue',
+        psychology: 'Creates urgency and direct relevance to viewer',
+        template: 'This [THING] Changed My [LIFE/SKILL] — Here\'s How'
+      },
+      'challenge': {
+        name: 'Challenge',
+        emoji: '🏆',
+        patterns: [/^i\s+survived\b/i, /^\d+\s+(hours?|days?|weeks?|months?)\b/i, /^(24|48|72)\s+hours?\b/i, /^(7|30|90|365)\s+days?\b/i, /challenge\b/i, /^living\b/i, /^eating\s+only\b/i],
+        description: 'Extreme experiences or time-limited experiments',
+        psychology: 'Triggers curiosity about outcomes and vicarious thrill',
+        template: 'I [EXTREME ACTION] for [TIME] — The Results'
+      },
+      'breaking': {
+        name: 'Breaking/News',
+        emoji: '📰',
+        patterns: [/^breaking/i, /^just\s+(announced|released|dropped|happened|in)/i, /^new:/i, /^update:/i, /^urgent/i, /^happening\s+now\b/i],
+        description: 'Time-sensitive news or announcements',
+        psychology: 'Creates urgency and fear of being uninformed',
+        template: 'BREAKING: [NEWS] — What This Means'
+      },
+      'comparison': {
+        name: 'Comparison',
+        emoji: '⚖️',
+        patterns: [/\bvs\.?\b/i, /\bversus\b/i, /^(.+)\s+or\s+(.+)\?$/i, /better\s+than\b/i, /compared\s+to\b/i],
+        description: 'Head-to-head comparisons helping viewers decide',
+        psychology: 'Helps viewers make decisions; creates clear expectations',
+        template: '[OPTION A] vs [OPTION B] — Which is ACTUALLY Better?'
+      },
+      'superlative': {
+        name: 'Superlative',
+        emoji: '🏅',
+        patterns: [/^the\s+(best|worst|ultimate|complete|definitive|only|most|biggest|fastest|easiest|hardest)\b/i, /^best\b/i, /^worst\b/i],
+        description: 'Extreme claims positioning as definitive resource',
+        psychology: 'Signals authority and comprehensive coverage',
+        template: 'The ULTIMATE [TOPIC] Guide (Everything You Need)'
+      },
+      'statement': {
+        name: 'Statement',
+        emoji: '💬',
+        patterns: [], // Default for titles not matching other patterns
+        description: 'Declarative opening without a specific hook pattern',
+        psychology: 'Relies on topic interest and descriptive content',
+        template: '[TOPIC]: [INTERESTING ANGLE]'
+      }
+    };
+    
+    // Track hook statistics
+    const hookStats = {};
+    for (const [key, hook] of Object.entries(hookTypes)) {
+      hookStats[key] = {
+        ...hook,
+        key,
+        count: 0,
+        totalViews: 0,
+        titles: []
+      };
+    }
+    
+    // Analyze each video's opening hook
+    for (const video of videos) {
+      const title = video.title || '';
+      const views = parseInt(video.viewCount) || 0;
+      
+      // Detect which hook type the title uses
+      let detectedHook = 'statement'; // Default
+      const firstWords = title.split(' ').slice(0, 5).join(' ');
+      
+      for (const [key, hook] of Object.entries(hookTypes)) {
+        if (key === 'statement') continue; // Skip default
+        
+        const matched = hook.patterns.some(pattern => pattern.test(title) || pattern.test(firstWords));
+        if (matched) {
+          detectedHook = key;
+          break;
+        }
+      }
+      
+      // Update stats
+      hookStats[detectedHook].count++;
+      hookStats[detectedHook].totalViews += views;
+      
+      // Keep top titles per hook type
+      if (hookStats[detectedHook].titles.length < 10) {
+        hookStats[detectedHook].titles.push({
+          title,
+          views,
+          videoId: video.videoId || video.id,
+          channelTitle: video.channelTitle || 'Unknown'
+        });
+      }
+    }
+    
+    // Calculate percentages and average views
+    const totalVideos = videos.length;
+    const hookAnalysis = Object.values(hookStats).map(hook => ({
+      key: hook.key,
+      name: hook.name,
+      emoji: hook.emoji,
+      description: hook.description,
+      psychology: hook.psychology,
+      template: hook.template,
+      count: hook.count,
+      percentage: Math.round((hook.count / totalVideos) * 100),
+      avgViews: hook.count > 0 ? Math.round(hook.totalViews / hook.count) : 0,
+      totalViews: hook.totalViews,
+      topTitles: hook.titles.sort((a, b) => b.views - a.views).slice(0, 5)
+    })).filter(h => h.count > 0);
+    
+    // Sort by average views for leaderboard
+    const leaderboard = [...hookAnalysis]
+      .filter(h => h.count >= 2) // Require at least 2 uses for validity
+      .sort((a, b) => b.avgViews - a.avgViews);
+    
+    // Sort by usage count for popularity
+    const byUsage = [...hookAnalysis].sort((a, b) => b.count - a.count);
+    
+    // Find hot hooks (in top 10 performing videos)
+    const top10Videos = [...videos]
+      .sort((a, b) => (parseInt(b.viewCount) || 0) - (parseInt(a.viewCount) || 0))
+      .slice(0, 10);
+    
+    const hotHooks = [];
+    for (const video of top10Videos) {
+      const title = video.title || '';
+      const firstWords = title.split(' ').slice(0, 5).join(' ');
+      
+      for (const [key, hook] of Object.entries(hookTypes)) {
+        if (key === 'statement') continue;
+        const matched = hook.patterns.some(pattern => pattern.test(title) || pattern.test(firstWords));
+        if (matched) {
+          if (!hotHooks.find(h => h.key === key)) {
+            hotHooks.push({
+              key,
+              name: hook.name,
+              emoji: hook.emoji,
+              exampleTitle: title,
+              views: parseInt(video.viewCount) || 0
+            });
+          }
+          break;
+        }
+      }
+    }
+    
+    // Find dominant hook
+    const dominantHook = byUsage[0] || null;
+    
+    // Calculate views boost for hooks vs statement baseline
+    const statementAvgViews = hookStats['statement'].count > 0 
+      ? Math.round(hookStats['statement'].totalViews / hookStats['statement'].count) 
+      : 0;
+    
+    const avgViewsWithHook = hookAnalysis
+      .filter(h => h.key !== 'statement')
+      .reduce((sum, h) => sum + h.totalViews, 0) / 
+      Math.max(1, hookAnalysis.filter(h => h.key !== 'statement').reduce((sum, h) => sum + h.count, 0));
+    
+    const viewsBoost = statementAvgViews > 0 
+      ? Math.round(((avgViewsWithHook - statementAvgViews) / statementAvgViews) * 100)
+      : 0;
+    
+    // Generate insights
+    const insights = [];
+    
+    // Dominant hook insight
+    if (dominantHook && dominantHook.percentage >= 15) {
+      insights.push({
+        type: 'info',
+        icon: '📊',
+        text: `${dominantHook.emoji} ${dominantHook.name} hooks dominate trending at ${dominantHook.percentage}%`
+      });
+    }
+    
+    // Top performer insight
+    if (leaderboard.length > 0) {
+      const topPerformer = leaderboard[0];
+      insights.push({
+        type: 'success',
+        icon: '🏆',
+        text: `${topPerformer.emoji} ${topPerformer.name} hooks have highest avg views (${formatViewCount(topPerformer.avgViews)})`
+      });
+    }
+    
+    // Views boost insight
+    if (viewsBoost > 10) {
+      insights.push({
+        type: 'success',
+        icon: '📈',
+        text: `Titles with hooks average ${viewsBoost}% more views than plain statements`
+      });
+    }
+    
+    // Underused high-performer insight
+    const underused = leaderboard.find(h => h.percentage < 10 && h.avgViews > avgViewsWithHook);
+    if (underused) {
+      insights.push({
+        type: 'opportunity',
+        icon: '💎',
+        text: `Hidden gem: ${underused.emoji} ${underused.name} hooks are underused (${underused.percentage}%) but perform well`
+      });
+    }
+    
+    // Question hook insight (usually strong)
+    const questionHook = hookAnalysis.find(h => h.key === 'question');
+    if (questionHook && questionHook.count > 0) {
+      insights.push({
+        type: 'tip',
+        icon: '💡',
+        text: `Questions create cognitive tension — viewers click to resolve the open loop`
+      });
+    }
+    
+    // Personal story insight
+    const personalHook = hookAnalysis.find(h => h.key === 'personal-story');
+    if (personalHook && personalHook.count > 0 && personalHook.avgViews > avgViewsWithHook) {
+      insights.push({
+        type: 'tip',
+        icon: '💡',
+        text: `Personal stories (\"I tried...\") create authentic connection and curiosity about outcomes`
+      });
+    }
+    
+    // Generate recommendations
+    const recommendations = [];
+    
+    if (leaderboard.length > 0) {
+      recommendations.push({
+        priority: 'high',
+        text: `Use ${leaderboard[0].emoji} ${leaderboard[0].name} hooks for maximum impact`,
+        action: `Template: ${leaderboard[0].template}`
+      });
+    }
+    
+    if (leaderboard.length > 1) {
+      recommendations.push({
+        priority: 'high',
+        text: `${leaderboard[1].emoji} ${leaderboard[1].name} is also performing well`,
+        action: `Template: ${leaderboard[1].template}`
+      });
+    }
+    
+    // Avoid weak hooks recommendation
+    const weakestHook = [...hookAnalysis]
+      .filter(h => h.key !== 'statement' && h.count >= 2)
+      .sort((a, b) => a.avgViews - b.avgViews)[0];
+    
+    if (weakestHook && leaderboard.length > 0 && weakestHook.avgViews < leaderboard[0].avgViews * 0.5) {
+      recommendations.push({
+        priority: 'medium',
+        text: `${weakestHook.emoji} ${weakestHook.name} hooks are underperforming — consider alternatives`,
+        action: `Try ${leaderboard[0].emoji} ${leaderboard[0].name} instead`
+      });
+    }
+    
+    recommendations.push({
+      priority: 'low',
+      text: 'Mix up your hooks to keep your content fresh and test what resonates',
+      action: 'Track which hooks work best for YOUR audience over time'
+    });
+    
+    // Helper function to format view counts
+    function formatViewCount(views) {
+      if (views >= 1000000) return (views / 1000000).toFixed(1) + 'M';
+      if (views >= 1000) return (views / 1000).toFixed(1) + 'K';
+      return views.toString();
+    }
+    
+    res.json({
+      success: true,
+      summary: {
+        totalVideos,
+        uniqueHooksDetected: hookAnalysis.length,
+        dominantHook: dominantHook ? {
+          name: dominantHook.name,
+          emoji: dominantHook.emoji,
+          percentage: dominantHook.percentage
+        } : null,
+        viewsBoost: viewsBoost > 0 ? `+${viewsBoost}%` : '0%',
+        topPerformer: leaderboard[0] ? {
+          name: leaderboard[0].name,
+          emoji: leaderboard[0].emoji,
+          avgViews: leaderboard[0].avgViews
+        } : null
+      },
+      leaderboard,
+      byUsage,
+      hotHooks,
+      insights,
+      recommendations,
+      allHooks: hookAnalysis
+    });
+    
+  } catch (error) {
+    console.error('Hook Analytics error:', error);
+    res.status(500).json({ error: 'Failed to analyze hook data' });
+  }
+});
+
 // Serve the dashboard
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));

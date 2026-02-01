@@ -84047,3 +84047,711 @@ body.dark-mode .spark-card {
   border-color: rgba(0, 0, 0, 0.1);
   color: #000;
 }
+
+
+/* ============================================ */
+/* HOOK ANALYTICS DASHBOARD                     */
+/* ============================================ */
+.hook-analytics-panel {
+  background: linear-gradient(135deg, rgba(236, 72, 153, 0.1) 0%, rgba(168, 85, 247, 0.1) 100%);
+  border: 1px solid rgba(236, 72, 153, 0.2);
+  border-radius: 12px;
+  padding: 1.5rem;
+  margin-bottom: 1.5rem;
+  position: relative;
+}
+
+.hook-analytics-header {
+  margin-bottom: 1rem;
+}
+
+.hook-analytics-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.hook-analytics-title-row h3 {
+  margin: 0;
+  font-size: 1.25rem;
+  background: linear-gradient(135deg, #ec4899 0%, #a855f7 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.hook-analytics-badge {
+  background: linear-gradient(135deg, #ec4899 0%, #a855f7 100%);
+  color: #fff;
+  padding: 0.2rem 0.6rem;
+  border-radius: 12px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.hook-analytics-desc {
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 0.85rem;
+  margin: 0;
+}
+
+.hook-analytics-btn {
+  background: linear-gradient(135deg, rgba(236, 72, 153, 0.2) 0%, rgba(168, 85, 247, 0.2) 100%) !important;
+  border-color: rgba(236, 72, 153, 0.3) !important;
+}
+
+.hook-analytics-btn:hover {
+  background: linear-gradient(135deg, rgba(236, 72, 153, 0.3) 0%, rgba(168, 85, 247, 0.3) 100%) !important;
+  border-color: #ec4899 !important;
+}
+
+.hook-analytics-actions {
+  display: flex;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.hook-analytics-loading {
+  text-align: center;
+  padding: 2rem;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.hook-analytics-loading .spinner {
+  width: 32px;
+  height: 32px;
+  border: 3px solid rgba(236, 72, 153, 0.2);
+  border-top-color: #ec4899;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+  margin: 0 auto 1rem;
+}
+
+.hook-analytics-empty {
+  text-align: center;
+  padding: 2.5rem 1.5rem;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.hook-analytics-empty .empty-icon {
+  font-size: 3rem;
+  margin-bottom: 1rem;
+}
+
+.hook-analytics-empty p {
+  margin-bottom: 0.5rem;
+}
+
+.hook-analytics-empty .empty-tip {
+  font-size: 0.8rem;
+  color: rgba(255, 255, 255, 0.4);
+}
+
+/* Hook Analytics Summary Stats */
+.hook-analytics-summary {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.hook-analytics-summary .summary-stat {
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 8px;
+  padding: 0.75rem;
+  text-align: center;
+}
+
+.hook-analytics-summary .stat-value {
+  display: block;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #ec4899;
+  margin-bottom: 0.25rem;
+}
+
+.hook-analytics-summary .stat-label {
+  font-size: 0.7rem;
+  color: rgba(255, 255, 255, 0.5);
+  text-transform: uppercase;
+}
+
+.hook-analytics-summary .summary-stat.highlight .stat-value {
+  font-size: 1.1rem;
+  background: linear-gradient(135deg, #ec4899 0%, #a855f7 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* Hook Analytics Insights */
+.hook-analytics-insights {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+}
+
+.ha-insight {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.6rem 0.8rem;
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 8px;
+  font-size: 0.85rem;
+  border-left: 3px solid #ec4899;
+}
+
+.ha-insight.success { border-left-color: #22c55e; }
+.ha-insight.warning { border-left-color: #f59e0b; }
+.ha-insight.tip { border-left-color: #a855f7; }
+.ha-insight.info { border-left-color: #06b6d4; }
+.ha-insight.opportunity { border-left-color: #f59e0b; }
+
+.ha-insight-icon {
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+
+.ha-insight-text {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+/* Hook Analytics Tab Navigation */
+.hook-analytics-tabs {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  padding-bottom: 0.5rem;
+  overflow-x: auto;
+}
+
+.ha-tab {
+  padding: 0.5rem 1rem;
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 6px;
+  color: rgba(255, 255, 255, 0.6);
+  cursor: pointer;
+  font-size: 0.8rem;
+  white-space: nowrap;
+  transition: all 0.2s;
+}
+
+.ha-tab:hover {
+  background: rgba(236, 72, 153, 0.1);
+  border-color: rgba(236, 72, 153, 0.3);
+  color: #fff;
+}
+
+.ha-tab.active {
+  background: linear-gradient(135deg, rgba(236, 72, 153, 0.2) 0%, rgba(168, 85, 247, 0.2) 100%);
+  border-color: #ec4899;
+  color: #fff;
+}
+
+.ha-tab-content {
+  display: none;
+}
+
+.ha-tab-content.active {
+  display: block;
+}
+
+.ha-tab-content h4 {
+  margin: 0 0 0.5rem 0;
+  font-size: 1rem;
+  color: #fff;
+}
+
+.ha-tab-desc {
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 0.8rem;
+  margin: 0 0 1rem 0;
+}
+
+/* Hook Leaderboard */
+.hook-leaderboard {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.hook-leaderboard-item {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 8px;
+  border-left: 3px solid transparent;
+  transition: all 0.2s;
+}
+
+.hook-leaderboard-item:nth-child(1) {
+  background: linear-gradient(135deg, rgba(255, 215, 0, 0.15) 0%, rgba(255, 165, 0, 0.1) 100%);
+  border-left-color: #ffd700;
+}
+
+.hook-leaderboard-item:nth-child(2) {
+  background: linear-gradient(135deg, rgba(192, 192, 192, 0.1) 0%, rgba(169, 169, 169, 0.05) 100%);
+  border-left-color: #c0c0c0;
+}
+
+.hook-leaderboard-item:nth-child(3) {
+  background: linear-gradient(135deg, rgba(205, 127, 50, 0.1) 0%, rgba(184, 115, 51, 0.05) 100%);
+  border-left-color: #cd7f32;
+}
+
+.hook-leaderboard-item:hover {
+  transform: translateX(4px);
+}
+
+.hook-rank {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.4);
+  min-width: 2rem;
+  text-align: center;
+}
+
+.hook-leaderboard-item:nth-child(1) .hook-rank { color: #ffd700; }
+.hook-leaderboard-item:nth-child(2) .hook-rank { color: #c0c0c0; }
+.hook-leaderboard-item:nth-child(3) .hook-rank { color: #cd7f32; }
+
+.hook-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.hook-name {
+  font-weight: 600;
+  color: #fff;
+  font-size: 0.95rem;
+}
+
+.hook-template {
+  font-size: 0.75rem;
+  color: rgba(255, 255, 255, 0.5);
+  font-style: italic;
+}
+
+.hook-stats {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.2rem;
+}
+
+.hook-avg-views {
+  font-weight: 700;
+  color: #ec4899;
+  font-size: 1rem;
+}
+
+.hook-count {
+  font-size: 0.75rem;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.hook-view-bar {
+  width: 80px;
+  height: 8px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.hook-view-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #ec4899 0%, #a855f7 100%);
+  border-radius: 4px;
+  transition: width 0.3s ease;
+}
+
+/* Hook Usage List */
+.hook-usage-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.hook-usage-item {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 0.8rem;
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 6px;
+}
+
+.hook-emoji {
+  font-size: 1.25rem;
+}
+
+.hook-usage-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.hook-usage-name {
+  font-weight: 500;
+  color: #fff;
+  font-size: 0.9rem;
+}
+
+.hook-usage-desc {
+  font-size: 0.75rem;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.hook-usage-percent {
+  font-weight: 700;
+  color: #ec4899;
+  font-size: 1.1rem;
+  min-width: 3rem;
+  text-align: right;
+}
+
+.hook-usage-bar {
+  width: 60px;
+  height: 6px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.hook-usage-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #ec4899 0%, #a855f7 100%);
+  border-radius: 3px;
+}
+
+/* Hook Psychology List */
+.hook-psychology-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.hook-psychology-item {
+  padding: 1rem;
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 8px;
+  border-left: 3px solid #a855f7;
+}
+
+.hook-psych-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.hook-psych-name {
+  font-weight: 600;
+  color: #fff;
+  font-size: 0.95rem;
+}
+
+.hook-psych-desc {
+  color: rgba(255, 255, 255, 0.7);
+  font-size: 0.85rem;
+  margin-bottom: 0.5rem;
+}
+
+.hook-psych-why {
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 0.8rem;
+  font-style: italic;
+  padding-left: 1rem;
+  border-left: 2px solid rgba(168, 85, 247, 0.4);
+}
+
+.hook-psych-template {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+  padding: 0.5rem;
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 6px;
+  font-size: 0.8rem;
+}
+
+.hook-psych-template-label {
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.hook-psych-template-text {
+  color: #ec4899;
+  flex: 1;
+}
+
+.hook-psych-template-copy {
+  background: transparent;
+  border: none;
+  color: rgba(255, 255, 255, 0.5);
+  cursor: pointer;
+  padding: 0.25rem;
+}
+
+.hook-psych-template-copy:hover {
+  color: #fff;
+}
+
+/* Hot Hooks Section */
+.hook-hot-section {
+  margin-top: 1.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.hook-hot-section h4 {
+  margin: 0 0 0.5rem 0;
+  font-size: 1rem;
+  color: #fff;
+}
+
+.hook-hot-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 1rem;
+}
+
+.hook-hot-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  background: linear-gradient(135deg, rgba(239, 68, 68, 0.15) 0%, rgba(249, 115, 22, 0.15) 100%);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+  border-radius: 20px;
+  font-size: 0.8rem;
+}
+
+.hook-hot-emoji {
+  font-size: 1rem;
+}
+
+.hook-hot-name {
+  color: #fff;
+  font-weight: 500;
+}
+
+.hook-hot-views {
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 0.7rem;
+}
+
+/* Hook Recommendations */
+.hook-recommendations {
+  margin-top: 1.5rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.hook-recommendations h4 {
+  margin: 0 0 1rem 0;
+  font-size: 1rem;
+  color: #fff;
+}
+
+.hook-recommendations .recommendations-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.hook-rec {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 8px;
+  border-left: 3px solid #ec4899;
+}
+
+.hook-rec.high { border-left-color: #22c55e; }
+.hook-rec.medium { border-left-color: #f59e0b; }
+.hook-rec.low { border-left-color: rgba(255, 255, 255, 0.3); }
+
+.hook-rec-content {
+  flex: 1;
+}
+
+.hook-rec-text {
+  color: rgba(255, 255, 255, 0.9);
+  font-size: 0.85rem;
+  margin-bottom: 0.25rem;
+}
+
+.hook-rec-action {
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 0.75rem;
+  font-style: italic;
+}
+
+.hook-rec-priority {
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
+  font-size: 0.65rem;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.hook-rec-priority.high {
+  background: rgba(34, 197, 94, 0.2);
+  color: #22c55e;
+}
+
+.hook-rec-priority.medium {
+  background: rgba(245, 158, 11, 0.2);
+  color: #f59e0b;
+}
+
+.hook-rec-priority.low {
+  background: rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.5);
+}
+
+/* Hook Analytics Footer */
+.hook-analytics-footer {
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.hook-analytics-tip {
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 0.8rem;
+}
+
+/* Hook Analytics Responsive */
+@media (max-width: 768px) {
+  .hook-analytics-summary {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  
+  .hook-leaderboard-item {
+    grid-template-columns: auto 1fr;
+    gap: 0.75rem;
+  }
+  
+  .hook-stats,
+  .hook-view-bar {
+    display: none;
+  }
+  
+  .hook-usage-item {
+    grid-template-columns: auto 1fr auto;
+  }
+  
+  .hook-usage-bar {
+    display: none;
+  }
+  
+  .hook-hot-list {
+    flex-direction: column;
+  }
+  
+  .hook-hot-item {
+    width: 100%;
+  }
+}
+
+/* Light Mode Support */
+[data-theme="light"] .hook-analytics-panel {
+  background: linear-gradient(135deg, rgba(236, 72, 153, 0.08) 0%, rgba(168, 85, 247, 0.08) 100%);
+  border-color: rgba(236, 72, 153, 0.2);
+}
+
+[data-theme="light"] .hook-analytics-desc {
+  color: rgba(0, 0, 0, 0.6);
+}
+
+[data-theme="light"] .hook-analytics-summary .summary-stat {
+  background: rgba(0, 0, 0, 0.05);
+}
+
+[data-theme="light"] .hook-analytics-summary .stat-label {
+  color: rgba(0, 0, 0, 0.5);
+}
+
+[data-theme="light"] .ha-insight {
+  background: rgba(0, 0, 0, 0.05);
+}
+
+[data-theme="light"] .ha-insight-text {
+  color: rgba(0, 0, 0, 0.8);
+}
+
+[data-theme="light"] .ha-tab {
+  border-color: rgba(0, 0, 0, 0.1);
+  color: rgba(0, 0, 0, 0.6);
+}
+
+[data-theme="light"] .ha-tab:hover {
+  background: rgba(236, 72, 153, 0.1);
+  color: #000;
+}
+
+[data-theme="light"] .ha-tab.active {
+  color: #000;
+}
+
+[data-theme="light"] .hook-leaderboard-item,
+[data-theme="light"] .hook-usage-item,
+[data-theme="light"] .hook-psychology-item {
+  background: rgba(0, 0, 0, 0.05);
+}
+
+[data-theme="light"] .hook-name,
+[data-theme="light"] .hook-usage-name,
+[data-theme="light"] .hook-psych-name {
+  color: #000;
+}
+
+[data-theme="light"] .hook-template,
+[data-theme="light"] .hook-usage-desc,
+[data-theme="light"] .hook-count {
+  color: rgba(0, 0, 0, 0.5);
+}
+
+[data-theme="light"] .hook-psych-desc {
+  color: rgba(0, 0, 0, 0.7);
+}
+
+[data-theme="light"] .hook-psych-why {
+  color: rgba(0, 0, 0, 0.6);
+}
+
+[data-theme="light"] .hook-hot-item {
+  background: linear-gradient(135deg, rgba(239, 68, 68, 0.1) 0%, rgba(249, 115, 22, 0.1) 100%);
+}
+
+[data-theme="light"] .hook-hot-name {
+  color: #000;
+}
+
+[data-theme="light"] .hook-rec {
+  background: rgba(0, 0, 0, 0.05);
+}
+
+[data-theme="light"] .hook-rec-text {
+  color: rgba(0, 0, 0, 0.85);
+}
+
+[data-theme="light"] .hook-rec-action,
+[data-theme="light"] .hook-analytics-tip {
+  color: rgba(0, 0, 0, 0.5);
+}

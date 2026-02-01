@@ -507,6 +507,7 @@
           <button id="toggle-emoji-analytics" class="btn secondary emoji-analytics-btn" title="Analyze which emojis perform best in trending">🎭 Emoji Analytics</button>
           <button id="toggle-number-analytics" class="btn secondary number-analytics-btn" title="Analyze which numbers perform best in trending">🔢 Number Analytics</button>
           <button id="toggle-length-analytics" class="btn secondary length-analytics-btn" title="Analyze title length distribution in trending">📏 Length Analytics</button>
+          <button id="toggle-hook-analytics" class="btn secondary hook-analytics-btn" title="Analyze which opening hooks perform best in trending">🪝 Hook Analytics</button>
           <button id="show-shortcuts" class="btn secondary" title="Keyboard shortcuts">⌨️</button>
         </div>
 
@@ -1794,6 +1795,113 @@
             <span>46-60</span>
             <span>61-80</span>
             <span>80+</span>
+          </div>
+        </div>
+        
+        <!-- Hook Analytics Dashboard Panel -->
+        <div id="hook-analytics-panel" class="hook-analytics-panel hidden">
+          <div class="hook-analytics-header">
+            <div class="hook-analytics-title-row">
+              <h3>🪝 Hook Analytics Dashboard</h3>
+              <span class="hook-analytics-badge" id="hook-analytics-badge">—</span>
+            </div>
+            <p class="hook-analytics-desc">Discover which opening hooks perform best in trending</p>
+            <button id="close-hook-analytics" class="panel-close-btn">✕</button>
+          </div>
+          
+          <div class="hook-analytics-actions">
+            <button id="analyze-hooks-btn" class="btn primary">🪝 Analyze Hooks</button>
+          </div>
+          
+          <div id="hook-analytics-loading" class="hook-analytics-loading hidden">
+            <div class="spinner"></div>
+            <p>Analyzing opening hooks...</p>
+          </div>
+          
+          <div id="hook-analytics-empty" class="hook-analytics-empty">
+            <div class="empty-icon">🪝</div>
+            <p>Click "Analyze Hooks" to see which opening patterns perform best</p>
+            <span class="empty-tip">💡 Learn which hooks (How-To, Questions, Personal Stories, etc.) get the most views</span>
+          </div>
+          
+          <div id="hook-analytics-results" class="hook-analytics-results hidden">
+            <!-- Summary Stats -->
+            <div class="hook-analytics-summary" id="hook-analytics-summary">
+              <div class="summary-stat">
+                <span class="stat-value" id="ha-total-videos">0</span>
+                <span class="stat-label">Videos Analyzed</span>
+              </div>
+              <div class="summary-stat">
+                <span class="stat-value" id="ha-unique-hooks">0</span>
+                <span class="stat-label">Hook Types Found</span>
+              </div>
+              <div class="summary-stat highlight">
+                <span class="stat-value" id="ha-dominant-hook">—</span>
+                <span class="stat-label">Dominant Hook</span>
+              </div>
+              <div class="summary-stat">
+                <span class="stat-value" id="ha-views-boost">0%</span>
+                <span class="stat-label">Views Boost</span>
+              </div>
+            </div>
+            
+            <!-- Insights -->
+            <div class="hook-analytics-insights" id="hook-analytics-insights"></div>
+            
+            <!-- Tab Navigation -->
+            <div class="hook-analytics-tabs">
+              <button class="ha-tab active" data-tab="leaderboard">🏆 Leaderboard</button>
+              <button class="ha-tab" data-tab="usage">📊 Most Used</button>
+              <button class="ha-tab" data-tab="psychology">📈 Insights</button>
+            </div>
+            
+            <!-- Leaderboard Tab -->
+            <div class="ha-tab-content active" id="ha-tab-leaderboard">
+              <h4>Hook Types by Avg Views</h4>
+              <p class="ha-tab-desc">Which opening hooks get the most views</p>
+              <div class="hook-leaderboard" id="hook-leaderboard">
+                <!-- Will be populated by JavaScript -->
+              </div>
+            </div>
+            
+            <!-- Usage Tab -->
+            <div class="ha-tab-content" id="ha-tab-usage">
+              <h4>Hook Usage Distribution</h4>
+              <p class="ha-tab-desc">How often each hook type appears in trending</p>
+              <div class="hook-usage-list" id="hook-usage-list">
+                <!-- Will be populated by JavaScript -->
+              </div>
+            </div>
+            
+            <!-- Psychology Tab -->
+            <div class="ha-tab-content" id="ha-tab-psychology">
+              <h4>Why Hooks Work</h4>
+              <p class="ha-tab-desc">The psychology behind each hook type</p>
+              <div class="hook-psychology-list" id="hook-psychology-list">
+                <!-- Will be populated by JavaScript -->
+              </div>
+            </div>
+            
+            <!-- Hot Hooks Section -->
+            <div class="hook-hot-section">
+              <h4>🔥 Hot Hooks in Top 10 Videos</h4>
+              <p class="ha-tab-desc">Hooks used by the highest-viewed trending videos right now</p>
+              <div class="hook-hot-list" id="hook-hot-list">
+                <!-- Will be populated by JavaScript -->
+              </div>
+            </div>
+            
+            <!-- Recommendations -->
+            <div class="hook-recommendations" id="hook-recommendations">
+              <h4>📋 Recommendations</h4>
+              <div class="recommendations-list" id="hook-recommendations-list">
+                <!-- Will be populated by JavaScript -->
+              </div>
+            </div>
+          </div>
+          
+          <div class="hook-analytics-footer">
+            <span class="hook-analytics-tip">💡 Hooks are the FIRST thing viewers see — choosing the right one can dramatically increase clicks!</span>
           </div>
         </div>
       </section>

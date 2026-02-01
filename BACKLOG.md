@@ -5812,6 +5812,69 @@ Priority: HIGH — **DONE**
 
 ---
 
+## ✅ Trending: Hook Analytics Dashboard 🪝 (COMPLETED 2026-02-01)
+**Feature:** Data-driven hook intelligence showing which opening patterns perform best in trending titles — discover the most effective hooks for maximum engagement
+
+**Problem:** There are analytics dashboards for Emojis (which emojis perform best), Numbers (which numbers perform best), and Length (what lengths perform best), but no equivalent for HOOKS/OPENING PATTERNS. Users need data-driven insights on which opening hooks correlate with high views.
+
+**What makes this different:**
+- Hook Strength Meter: Analyzes YOUR title's hook (input → feedback)
+- Dual-Hook Detector: Finds hooks throughout YOUR title
+- Formula Leaderboard: Shows overall title formulas (broader than hooks)
+- This: Deep analytics on which OPENING HOOKS perform best in trending with view correlations
+
+**Implementation:**
+- Backend API: POST `/api/trending/hook-analytics` — comprehensive hook analysis
+- Analyzes the first 3-5 words of all trending titles
+- Hook type detection (12 categories):
+  - How-To: "How to", "How I"
+  - Question: "Why", "What", "Should", "Can"
+  - Number Lead: "7 Ways", "10 Tips", "5 Things"
+  - Personal Story: "I tried", "I tested", "I quit", "I spent"
+  - Warning: "Stop", "Don't", "Never", "Avoid"
+  - Reveal/Secret: "The secret", "The truth", "Finally"
+  - This/Here's: "This is", "Here's why", "Here's what"
+  - Challenge: "I survived", "24 hours", "30 days"
+  - Breaking/News: "Breaking:", "Just announced"
+  - Comparison: "vs", "versus", "or"
+  - Superlative: "The best", "The worst", "The ultimate"
+  - Statement: Standard declarative (baseline)
+- For each hook type, calculates:
+  - Usage count (how many titles use it)
+  - Percentage of trending using this hook
+  - Average views for titles using this hook
+  - Top performing title example
+- Hook Performance Leaderboard showing hooks by avg views
+- Hook Usage Chart showing most-used hooks
+- "Hot Hooks" section — hooks in top 10 view-count titles
+- Psychological insights: why Questions outperform Statements, etc.
+- Quick actions: click hook type to see example templates
+- New "🪝 Hook Analytics" button in Trending filter bar (pink/purple gradient)
+- Collapsible panel with 3 tabs:
+  - 🏆 Leaderboard (highest avg views)
+  - 📊 Most Used (frequency distribution)
+  - 📈 Insights (psychological explanations)
+- Summary stats: dominant hook, unique hooks detected, views boost
+- Auto-generated insights section with contextual tips
+- Recommendations section with priority levels
+- Copy template buttons for each hook type
+- Command Palette integration (⌘K → "Hook Analytics", "Analyze Trending Hooks")
+- Pink/purple gradient theme styling (distinct from other analytics)
+- Mobile responsive design
+- Dark mode support
+
+**Why this matters:**
+- Hooks are the MOST critical part of a title (first impression)
+- Data-driven hook selection instead of guesswork
+- Shows which hooks are actually correlated with high views RIGHT NOW
+- Completes the analytics trifecta: Emoji + Number + Length + Hook
+- Natural companion to Hook Strength Meter (which analyzes YOUR title)
+- Provides actionable templates for each hook type
+
+Priority: HIGH
+
+---
+
 ## ✅ Trending: Title Length Distribution Dashboard 📏 (COMPLETED 2026-02-01)
 **Feature:** Data-driven length intelligence showing optimal title lengths based on trending data — visualize the character count landscape and discover what lengths perform best
 

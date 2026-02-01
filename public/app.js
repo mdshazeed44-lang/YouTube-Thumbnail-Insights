@@ -100,6 +100,7 @@ class TitleAnalyzer {
     this.setupEmojiAnalytics();
     this.setupNumberAnalytics();
     this.setupLengthAnalytics();
+    this.setupHookAnalytics();
     this.setupNicheTags();
     this.setupCapsOptimizerCommands();
     this.initNichePublishTimes();
@@ -4297,6 +4298,283 @@ ${tips}
         <div class="length-rec-content">
           <div class="length-rec-text">${rec.text}</div>
           ${rec.action ? `<div class="length-rec-action">💡 ${rec.action}</div>` : ''}
+        </div>
+      </div>
+    `).join('');
+  }
+
+  // ============================================
+  // HOOK ANALYTICS DASHBOARD
+  // ============================================
+  
+  setupHookAnalytics() {
+    // Toggle button
+    document.getElementById('toggle-hook-analytics')?.addEventListener('click', () => {
+      this.toggleHookAnalyticsPanel();
+    });
+    
+    // Close button inside panel
+    document.getElementById('close-hook-analytics')?.addEventListener('click', () => {
+      this.toggleHookAnalyticsPanel();
+    });
+    
+    // Analyze button
+    document.getElementById('analyze-hooks-btn')?.addEventListener('click', () => {
+      this.analyzeHookDistribution();
+    });
+    
+    // Tab navigation
+    document.querySelectorAll('.ha-tab').forEach(tab => {
+      tab.addEventListener('click', (e) => {
+        const tabName = e.target.dataset.tab;
+        this.switchHookAnalyticsTab(tabName);
+      });
+    });
+    
+    // Initialize state
+    this.hookAnalyticsData = null;
+    
+    // Add command palette integration
+    if (this.commandPaletteCommands) {
+      this.commandPaletteCommands.push(
+        { id: 'hook-analytics', text: 'Hook Analytics Dashboard', keywords: ['hook', 'analytics', 'trending', 'opening', 'pattern', 'how-to', 'question'], action: () => this.toggleHookAnalyticsPanel() },
+        { id: 'analyze-hooks', text: 'Analyze Trending Hooks', keywords: ['analyze', 'hook', 'trending', 'opening'], action: () => { this.toggleHookAnalyticsPanel(true); this.analyzeHookDistribution(); } }
+      );
+    }
+  }
+  
+  toggleHookAnalyticsPanel(forceOpen = false) {
+    const panel = document.getElementById('hook-analytics-panel');
+    const btn = document.getElementById('toggle-hook-analytics');
+    
+    if (!panel) return;
+    
+    const isHidden = panel.classList.contains('hidden');
+    
+    if (forceOpen && !isHidden) return; // Already open
+    
+    panel.classList.toggle('hidden', !forceOpen && !isHidden);
+    btn?.classList.toggle('active', forceOpen || isHidden);
+  }
+  
+  switchHookAnalyticsTab(tabName) {
+    // Update tab buttons
+    document.querySelectorAll('.ha-tab').forEach(tab => {
+      tab.classList.toggle('active', tab.dataset.tab === tabName);
+    });
+    
+    // Update tab content
+    document.querySelectorAll('.ha-tab-content').forEach(content => {
+      content.classList.toggle('active', content.id === `ha-tab-${tabName}`);
+    });
+  }
+  
+  async analyzeHookDistribution() {
+    const panel = document.getElementById('hook-analytics-panel');
+    if (!panel) return;
+    
+    const loadingEl = document.getElementById('hook-analytics-loading');
+    const emptyEl = document.getElementById('hook-analytics-empty');
+    const resultsEl = document.getElementById('hook-analytics-results');
+    
+    // Check if we have trending videos
+    if (!this.trendingVideos || this.trendingVideos.length === 0) {
+      this.toast('Load trending videos first', 'warning');
+      return;
+    }
+    
+    // Show loading state
+    loadingEl?.classList.remove('hidden');
+    emptyEl?.classList.add('hidden');
+    resultsEl?.classList.add('hidden');
+    
+    try {
+      const response = await fetch('/api/trending/hook-analytics', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          videos: this.trendingVideos.map(v => ({
+            id: v.id,
+            videoId: v.id,
+            title: v.title,
+            channelTitle: v.channelTitle,
+            viewCount: v.viewCount
+          }))
+        })
+      });
+      
+      if (!response.ok) throw new Error('Failed to analyze hooks');
+      
+      const data = await response.json();
+      this.hookAnalyticsData = data;
+      
+      // Update summary stats
+      document.getElementById('ha-total-videos').textContent = data.summary.totalVideos;
+      document.getElementById('ha-unique-hooks').textContent = data.summary.uniqueHooksDetected;
+      document.getElementById('ha-dominant-hook').textContent = data.summary.dominantHook ? 
+        `${data.summary.dominantHook.emoji} ${data.summary.dominantHook.name}` : '—';
+      document.getElementById('ha-views-boost').textContent = data.summary.viewsBoost;
+      
+      // Badge
+      document.getElementById('hook-analytics-badge').textContent = 
+        data.summary.topPerformer ? `Top: ${data.summary.topPerformer.emoji} ${data.summary.topPerformer.name}` : '—';
+      
+      // Render insights
+      this.renderHookInsights(data.insights);
+      
+      // Render leaderboard
+      this.renderHookLeaderboard(data.leaderboard);
+      
+      // Render usage list
+      this.renderHookUsageList(data.byUsage);
+      
+      // Render psychology list
+      this.renderHookPsychologyList(data.allHooks);
+      
+      // Render hot hooks
+      this.renderHotHooks(data.hotHooks);
+      
+      // Render recommendations
+      this.renderHookRecommendations(data.recommendations);
+      
+      // Show results
+      loadingEl?.classList.add('hidden');
+      resultsEl?.classList.remove('hidden');
+      
+      this.toast(`🪝 Analyzed ${data.summary.totalVideos} title hooks`, 'success');
+      
+    } catch (error) {
+      console.error('Hook Analytics error:', error);
+      loadingEl?.classList.add('hidden');
+      emptyEl?.classList.remove('hidden');
+      this.toast('Failed to analyze hooks', 'error');
+    }
+  }
+  
+  renderHookInsights(insights) {
+    const container = document.getElementById('hook-analytics-insights');
+    if (!container || !insights) return;
+    
+    container.innerHTML = insights.map(insight => `
+      <div class="ha-insight ${insight.type}">
+        <span class="ha-insight-icon">${insight.icon}</span>
+        <span class="ha-insight-text">${insight.text}</span>
+      </div>
+    `).join('');
+  }
+  
+  renderHookLeaderboard(leaderboard) {
+    const container = document.getElementById('hook-leaderboard');
+    if (!container || !leaderboard) return;
+    
+    if (leaderboard.length === 0) {
+      container.innerHTML = '<p style="text-align:center;color:rgba(255,255,255,0.5);">Not enough data for leaderboard</p>';
+      return;
+    }
+    
+    const maxViews = Math.max(...leaderboard.map(h => h.avgViews));
+    
+    container.innerHTML = leaderboard.map((hook, index) => `
+      <div class="hook-leaderboard-item">
+        <span class="hook-rank">${index < 3 ? ['🥇', '🥈', '🥉'][index] : `#${index + 1}`}</span>
+        <div class="hook-info">
+          <span class="hook-name">${hook.emoji} ${hook.name}</span>
+          <span class="hook-template">${hook.template}</span>
+        </div>
+        <div class="hook-stats">
+          <span class="hook-avg-views">${this.formatViews(hook.avgViews)}</span>
+          <span class="hook-count">${hook.count} titles</span>
+        </div>
+        <div class="hook-view-bar">
+          <div class="hook-view-bar-fill" style="width: ${Math.max(10, (hook.avgViews / maxViews) * 100)}%"></div>
+        </div>
+      </div>
+    `).join('');
+  }
+  
+  renderHookUsageList(byUsage) {
+    const container = document.getElementById('hook-usage-list');
+    if (!container || !byUsage) return;
+    
+    if (byUsage.length === 0) {
+      container.innerHTML = '<p style="text-align:center;color:rgba(255,255,255,0.5);">No hook data available</p>';
+      return;
+    }
+    
+    const maxPct = Math.max(...byUsage.map(h => h.percentage));
+    
+    container.innerHTML = byUsage.map(hook => `
+      <div class="hook-usage-item">
+        <span class="hook-emoji">${hook.emoji}</span>
+        <div class="hook-usage-info">
+          <span class="hook-usage-name">${hook.name}</span>
+          <span class="hook-usage-desc">${hook.description}</span>
+        </div>
+        <span class="hook-usage-percent">${hook.percentage}%</span>
+        <div class="hook-usage-bar">
+          <div class="hook-usage-bar-fill" style="width: ${Math.max(5, (hook.percentage / maxPct) * 100)}%"></div>
+        </div>
+      </div>
+    `).join('');
+  }
+  
+  renderHookPsychologyList(hooks) {
+    const container = document.getElementById('hook-psychology-list');
+    if (!container || !hooks) return;
+    
+    // Filter to hooks that have been used
+    const usedHooks = hooks.filter(h => h.count > 0);
+    
+    if (usedHooks.length === 0) {
+      container.innerHTML = '<p style="text-align:center;color:rgba(255,255,255,0.5);">No hook data available</p>';
+      return;
+    }
+    
+    container.innerHTML = usedHooks.map(hook => `
+      <div class="hook-psychology-item">
+        <div class="hook-psych-header">
+          <span class="hook-emoji">${hook.emoji}</span>
+          <span class="hook-psych-name">${hook.name}</span>
+        </div>
+        <p class="hook-psych-desc">${hook.description}</p>
+        <p class="hook-psych-why">${hook.psychology}</p>
+        <div class="hook-psych-template">
+          <span class="hook-psych-template-label">Template:</span>
+          <span class="hook-psych-template-text">${hook.template}</span>
+          <button class="hook-psych-template-copy" onclick="navigator.clipboard.writeText('${this.escapeHtml(hook.template)}');app.toast('Template copied!','success');" title="Copy template">📋</button>
+        </div>
+      </div>
+    `).join('');
+  }
+  
+  renderHotHooks(hotHooks) {
+    const container = document.getElementById('hook-hot-list');
+    if (!container) return;
+    
+    if (!hotHooks || hotHooks.length === 0) {
+      container.innerHTML = '<p style="text-align:center;color:rgba(255,255,255,0.5);font-size:0.85rem;">No specific hooks detected in top 10 videos</p>';
+      return;
+    }
+    
+    container.innerHTML = hotHooks.map(hook => `
+      <div class="hook-hot-item" title="${this.escapeHtml(hook.exampleTitle)}">
+        <span class="hook-hot-emoji">${hook.emoji}</span>
+        <span class="hook-hot-name">${hook.name}</span>
+        <span class="hook-hot-views">${this.formatViews(hook.views)}</span>
+      </div>
+    `).join('');
+  }
+  
+  renderHookRecommendations(recommendations) {
+    const container = document.getElementById('hook-recommendations-list');
+    if (!container || !recommendations) return;
+    
+    container.innerHTML = recommendations.map(rec => `
+      <div class="hook-rec ${rec.priority}">
+        <span class="hook-rec-priority ${rec.priority}">${rec.priority}</span>
+        <div class="hook-rec-content">
+          <div class="hook-rec-text">${rec.text}</div>
+          ${rec.action ? `<div class="hook-rec-action">💡 ${rec.action}</div>` : ''}
         </div>
       </div>
     `).join('');
