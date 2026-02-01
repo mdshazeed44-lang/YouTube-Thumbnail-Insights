@@ -71153,6 +71153,473 @@ body.light .predict-factor-card {
 }
 
 /* ============================================
+   CREATIVITY RHYTHM ANALYZER STYLES
+   ============================================ */
+
+.creativity-rhythm-card {
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.08), rgba(139, 92, 246, 0.05));
+  border: 1px solid rgba(99, 102, 241, 0.2);
+  border-radius: 16px;
+  padding: 20px;
+  margin-bottom: 20px;
+}
+
+.creativity-rhythm-card:hover {
+  border-color: rgba(99, 102, 241, 0.35);
+  box-shadow: 0 4px 16px rgba(99, 102, 241, 0.12);
+}
+
+.creativity-rhythm-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  padding-bottom: 16px;
+  border-bottom: 1px solid rgba(99, 102, 241, 0.1);
+}
+
+.creativity-rhythm-title-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.creativity-rhythm-title-row h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.creativity-rhythm-badge {
+  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  color: white;
+  font-size: 11px;
+  padding: 4px 10px;
+  border-radius: 12px;
+  font-weight: 600;
+}
+
+.creativity-rhythm-content {
+  padding-top: 20px;
+}
+
+.creativity-rhythm-card.collapsed .creativity-rhythm-content {
+  display: none;
+}
+
+.creativity-rhythm-card.collapsed .toggle-icon {
+  transform: rotate(-90deg);
+}
+
+/* Empty State */
+.rhythm-empty-state {
+  text-align: center;
+  padding: 40px 20px;
+  color: var(--text-secondary);
+}
+
+.rhythm-empty-icon {
+  font-size: 48px;
+  margin-bottom: 16px;
+  opacity: 0.8;
+}
+
+.rhythm-empty-state p {
+  margin: 8px 0;
+  font-size: 14px;
+}
+
+.rhythm-progress-text {
+  color: #6366f1;
+  font-weight: 500;
+}
+
+.rhythm-progress-bar {
+  width: 200px;
+  height: 8px;
+  background: rgba(99, 102, 241, 0.15);
+  border-radius: 4px;
+  margin: 16px auto 0;
+  overflow: hidden;
+}
+
+.rhythm-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #6366f1, #8b5cf6);
+  border-radius: 4px;
+  transition: width 0.3s ease;
+}
+
+/* Stats Summary */
+.rhythm-stats-summary {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.rhythm-stat-box {
+  background: rgba(99, 102, 241, 0.08);
+  border: 1px solid rgba(99, 102, 241, 0.15);
+  border-radius: 12px;
+  padding: 16px;
+  text-align: center;
+}
+
+.rhythm-stat-box.highlight {
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.15), rgba(139, 92, 246, 0.1));
+  border-color: rgba(99, 102, 241, 0.3);
+}
+
+.rhythm-stat-label {
+  display: block;
+  font-size: 11px;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 8px;
+}
+
+.rhythm-stat-value {
+  display: block;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.rhythm-stat-box.highlight .rhythm-stat-value {
+  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* Golden Window Banner */
+.rhythm-golden-window {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: linear-gradient(135deg, rgba(251, 191, 36, 0.15), rgba(245, 158, 11, 0.1));
+  border: 1px solid rgba(251, 191, 36, 0.3);
+  border-radius: 16px;
+  padding: 20px;
+  margin-bottom: 24px;
+}
+
+.golden-window-icon {
+  font-size: 36px;
+  width: 56px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(251, 191, 36, 0.2);
+  border-radius: 14px;
+}
+
+.golden-window-content {
+  flex: 1;
+}
+
+.golden-window-content h4 {
+  margin: 0 0 4px 0;
+  font-size: 14px;
+  color: #d97706;
+  font-weight: 600;
+}
+
+.golden-window-content p {
+  margin: 0;
+  font-size: 16px;
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+.golden-window-score {
+  background: linear-gradient(135deg, #fbbf24, #f59e0b);
+  color: white;
+  font-size: 20px;
+  font-weight: 700;
+  padding: 12px 20px;
+  border-radius: 12px;
+  min-width: 60px;
+  text-align: center;
+}
+
+/* Heatmap Section */
+.rhythm-heatmap-section {
+  margin-bottom: 24px;
+}
+
+.rhythm-heatmap-section h4 {
+  margin: 0 0 8px 0;
+  font-size: 15px;
+  color: var(--text-primary);
+}
+
+.rhythm-heatmap-desc {
+  margin: 0 0 16px 0;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.rhythm-heatmap-container {
+  background: rgba(99, 102, 241, 0.03);
+  border: 1px solid rgba(99, 102, 241, 0.1);
+  border-radius: 12px;
+  padding: 20px;
+  overflow-x: auto;
+}
+
+.rhythm-heatmap-legend {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 16px;
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+
+.legend-gradient {
+  width: 120px;
+  height: 12px;
+  background: linear-gradient(90deg, rgba(99, 102, 241, 0.1), rgba(99, 102, 241, 0.3), #6366f1, #8b5cf6, #a855f7);
+  border-radius: 6px;
+}
+
+/* Heatmap SVG */
+.rhythm-heatmap-svg {
+  display: block;
+  margin: 0 auto;
+}
+
+.rhythm-heatmap-cell {
+  stroke: rgba(255, 255, 255, 0.5);
+  stroke-width: 2;
+  rx: 4;
+  transition: opacity 0.2s;
+}
+
+.rhythm-heatmap-cell:hover {
+  opacity: 0.8;
+}
+
+.rhythm-heatmap-label {
+  font-size: 10px;
+  fill: var(--text-secondary);
+  font-family: inherit;
+}
+
+.rhythm-heatmap-hour-label {
+  font-size: 9px;
+  fill: var(--text-tertiary);
+  font-family: inherit;
+}
+
+/* Time Period Cards */
+.rhythm-periods-section {
+  margin-bottom: 24px;
+}
+
+.rhythm-periods-section h4 {
+  margin: 0 0 16px 0;
+  font-size: 15px;
+  color: var(--text-primary);
+}
+
+.rhythm-periods-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+.rhythm-period-card {
+  background: rgba(99, 102, 241, 0.06);
+  border: 1px solid rgba(99, 102, 241, 0.12);
+  border-radius: 12px;
+  padding: 16px;
+  text-align: center;
+  transition: all 0.2s ease;
+}
+
+.rhythm-period-card:hover {
+  border-color: rgba(99, 102, 241, 0.25);
+  transform: translateY(-2px);
+}
+
+.rhythm-period-card.best-period {
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.15), rgba(139, 92, 246, 0.1));
+  border-color: rgba(99, 102, 241, 0.35);
+}
+
+.rhythm-period-emoji {
+  font-size: 28px;
+  margin-bottom: 8px;
+}
+
+.rhythm-period-name {
+  font-size: 12px;
+  color: var(--text-secondary);
+  margin-bottom: 8px;
+}
+
+.rhythm-period-score {
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.rhythm-period-card.best-period .rhythm-period-score {
+  background: linear-gradient(135deg, #6366f1, #8b5cf6);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.rhythm-period-count {
+  font-size: 11px;
+  color: var(--text-tertiary);
+  margin-top: 4px;
+}
+
+.rhythm-period-card.no-data {
+  opacity: 0.5;
+}
+
+/* Insights Section */
+.rhythm-insights-section {
+  margin-bottom: 24px;
+}
+
+.rhythm-insights-section h4 {
+  margin: 0 0 16px 0;
+  font-size: 15px;
+  color: var(--text-primary);
+}
+
+.rhythm-insights-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.rhythm-insight-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px;
+  background: rgba(99, 102, 241, 0.05);
+  border-radius: 10px;
+  border-left: 3px solid transparent;
+}
+
+.rhythm-insight-item.success {
+  border-left-color: #10b981;
+  background: rgba(16, 185, 129, 0.08);
+}
+
+.rhythm-insight-item.tip {
+  border-left-color: #6366f1;
+}
+
+.rhythm-insight-item.warning {
+  border-left-color: #f59e0b;
+  background: rgba(245, 158, 11, 0.08);
+}
+
+.rhythm-insight-icon {
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.rhythm-insight-text {
+  font-size: 13px;
+  color: var(--text-primary);
+  line-height: 1.5;
+}
+
+/* Recommendation */
+.rhythm-recommendation {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.1), rgba(139, 92, 246, 0.08));
+  border: 1px solid rgba(99, 102, 241, 0.2);
+  border-radius: 14px;
+  padding: 20px;
+}
+
+.rhythm-recommendation .recommendation-icon {
+  font-size: 24px;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(99, 102, 241, 0.15);
+  border-radius: 12px;
+  flex-shrink: 0;
+}
+
+.rhythm-recommendation p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text-primary);
+  line-height: 1.6;
+}
+
+/* Dark Mode */
+body.dark-mode .creativity-rhythm-card {
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.12), rgba(139, 92, 246, 0.08));
+  border-color: rgba(99, 102, 241, 0.25);
+}
+
+body.dark-mode .rhythm-heatmap-container {
+  background: rgba(99, 102, 241, 0.05);
+}
+
+body.dark-mode .rhythm-heatmap-cell {
+  stroke: rgba(0, 0, 0, 0.3);
+}
+
+/* Mobile Responsive */
+@media (max-width: 768px) {
+  .rhythm-stats-summary {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  
+  .rhythm-periods-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  
+  .rhythm-golden-window {
+    flex-direction: column;
+    text-align: center;
+  }
+  
+  .golden-window-score {
+    margin-top: 8px;
+  }
+}
+
+@media (max-width: 480px) {
+  .rhythm-stats-summary {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  
+  .rhythm-stat-box {
+    padding: 12px 8px;
+  }
+  
+  .rhythm-stat-value {
+    font-size: 16px;
+  }
+}
+
+/* ============================================
    TODAY'S FOCUS CARD STYLES
    ============================================ */
 

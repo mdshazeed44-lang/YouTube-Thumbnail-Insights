@@ -4954,3 +4954,48 @@ Priority: HIGH — **DONE**
 - Animated simulation makes the concept tangible and memorable
 
 Priority: HIGH — **DONE**
+
+---
+
+## 🔨 IN PROGRESS: Analysis: Title Creativity Rhythm Analyzer 🕐
+**Feature:** Discover when YOU write your best titles — analyze your peak creative hours based on scoring history
+
+**Problem:** Users know WHAT makes great titles (patterns, words, formats) but don't know WHEN they write their best titles. Creative productivity varies by time of day and day of week. Some people write better in the morning, others at night. Some have a weekend spike. Understanding your personal creative rhythm helps you schedule title-writing sessions for maximum quality.
+
+**What makes this different:**
+- Activity Heatmap: Shows when you're ACTIVE (binary presence) — not score quality
+- Peak Publishing Times: Analyzes when TRENDING videos were published — not your writing quality
+- Session Summary: Shows current session productivity — not long-term patterns
+- This: Correlates YOUR scores with TIME to discover your peak creative hours
+
+**Implementation:**
+- Backend API: POST `/api/creativity-rhythm` — analyzes score history by timestamp
+- Extracts timestamp from each scored title (already stored in score history)
+- Groups scores by: hour of day (0-23) and day of week (Mon-Sun)
+- Calculates average score per time slot
+- Identifies "Peak Hours" — times when you score 5+ points above your average
+- Identifies "Creative Slumps" — times when you score 5+ points below average
+- New card on Analysis tab: "🕐 Your Creative Rhythm"
+- Visual SVG heatmap showing hour×day grid with color intensity by avg score
+- Stats section showing:
+  - Best hour of day (e.g., "10 AM - avg 82")
+  - Best day of week (e.g., "Saturday - avg 79")
+  - Your creative "golden window" (best hour on best day)
+  - Worst times to write (for awareness)
+- Insights: "You score 15% higher on weekend mornings vs weekday evenings"
+- Recommendation: "Schedule your title writing for [peak time] for best results"
+- Requires minimum 20 scored titles with timestamps for meaningful analysis
+- Empty state with guidance for new users
+- Command Palette integration (⌘K → "Creativity Rhythm Analyzer")
+- Purple/blue gradient theme styling
+- Mobile responsive design
+- Dark mode support
+
+**Why this matters:**
+- Helps users optimize their creative workflow scheduling
+- Personal insight unique to each user
+- Leverages existing data (timestamps already in score history)
+- Practical advice: know when to write titles vs when to do other work
+- Gamification potential: "Write in your peak hours" challenges
+
+Priority: MEDIUM

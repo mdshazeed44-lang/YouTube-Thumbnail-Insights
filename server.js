@@ -38044,6 +38044,310 @@ app.post('/api/first-glance', (req, res) => {
   }
 });
 
+// ============================================
+// Title Creativity Rhythm Analyzer
+// ============================================
+app.post('/api/creativity-rhythm', express.json(), (req, res) => {
+  try {
+    const { scoreHistory } = req.body;
+    
+    if (!scoreHistory || !Array.isArray(scoreHistory)) {
+      return res.status(400).json({ error: 'Score history required' });
+    }
+    
+    // Filter scores with valid timestamps
+    const validScores = scoreHistory.filter(s => s.timestamp && s.score);
+    
+    if (validScores.length < 20) {
+      return res.json({
+        needsMoreData: true,
+        currentCount: validScores.length,
+        requiredCount: 20,
+        message: `Score ${20 - validScores.length} more titles to unlock your creative rhythm analysis!`
+      });
+    }
+    
+    // Calculate overall average
+    const overallAvg = validScores.reduce((sum, s) => sum + s.score, 0) / validScores.length;
+    
+    // Group by hour of day (0-23)
+    const hourlyData = {};
+    for (let h = 0; h < 24; h++) {
+      hourlyData[h] = { scores: [], count: 0, total: 0, avg: null };
+    }
+    
+    // Group by day of week (0=Sunday, 6=Saturday)
+    const dailyData = {};
+    const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    for (let d = 0; d < 7; d++) {
+      dailyData[d] = { scores: [], count: 0, total: 0, avg: null, name: dayNames[d] };
+    }
+    
+    // Hour×Day heatmap data
+    const heatmapData = {};
+    for (let d = 0; d < 7; d++) {
+      heatmapData[d] = {};
+      for (let h = 0; h < 24; h++) {
+        heatmapData[d][h] = { scores: [], count: 0, total: 0, avg: null };
+      }
+    }
+    
+    // Process each score
+    validScores.forEach(s => {
+      const date = new Date(s.timestamp);
+      const hour = date.getHours();
+      const day = date.getDay();
+      const score = s.score;
+      
+      // Hourly
+      hourlyData[hour].scores.push(score);
+      hourlyData[hour].count++;
+      hourlyData[hour].total += score;
+      
+      // Daily
+      dailyData[day].scores.push(score);
+      dailyData[day].count++;
+      dailyData[day].total += score;
+      
+      // Heatmap
+      heatmapData[day][hour].scores.push(score);
+      heatmapData[day][hour].count++;
+      heatmapData[day][hour].total += score;
+    });
+    
+    // Calculate averages
+    Object.keys(hourlyData).forEach(h => {
+      if (hourlyData[h].count > 0) {
+        hourlyData[h].avg = Math.round(hourlyData[h].total / hourlyData[h].count);
+      }
+    });
+    
+    Object.keys(dailyData).forEach(d => {
+      if (dailyData[d].count > 0) {
+        dailyData[d].avg = Math.round(dailyData[d].total / dailyData[d].count);
+      }
+    });
+    
+    Object.keys(heatmapData).forEach(d => {
+      Object.keys(heatmapData[d]).forEach(h => {
+        if (heatmapData[d][h].count > 0) {
+          heatmapData[d][h].avg = Math.round(heatmapData[d][h].total / heatmapData[d][h].count);
+        }
+      });
+    });
+    
+    // Find best and worst hours
+    const hoursWithData = Object.entries(hourlyData)
+      .filter(([_, data]) => data.count >= 2)
+      .map(([hour, data]) => ({ hour: parseInt(hour), ...data }));
+    
+    const bestHour = hoursWithData.length > 0 
+      ? hoursWithData.reduce((best, curr) => curr.avg > best.avg ? curr : best)
+      : null;
+    
+    const worstHour = hoursWithData.length > 0
+      ? hoursWithData.reduce((worst, curr) => curr.avg < worst.avg ? curr : worst)
+      : null;
+    
+    // Find best and worst days
+    const daysWithData = Object.entries(dailyData)
+      .filter(([_, data]) => data.count >= 2)
+      .map(([day, data]) => ({ day: parseInt(day), ...data }));
+    
+    const bestDay = daysWithData.length > 0
+      ? daysWithData.reduce((best, curr) => curr.avg > best.avg ? curr : best)
+      : null;
+    
+    const worstDay = daysWithData.length > 0
+      ? daysWithData.reduce((worst, curr) => curr.avg < worst.avg ? curr : worst)
+      : null;
+    
+    // Find golden window (best hour+day combo)
+    let goldenWindow = null;
+    let goldenScore = 0;
+    Object.entries(heatmapData).forEach(([day, hours]) => {
+      Object.entries(hours).forEach(([hour, data]) => {
+        if (data.count >= 2 && data.avg > goldenScore) {
+          goldenScore = data.avg;
+          goldenWindow = { day: parseInt(day), hour: parseInt(hour), ...data };
+        }
+      });
+    });
+    
+    // Identify peak hours (5+ above average)
+    const peakHours = hoursWithData
+      .filter(h => h.avg >= overallAvg + 5)
+      .sort((a, b) => b.avg - a.avg);
+    
+    // Identify creative slumps (5+ below average)
+    const slumpHours = hoursWithData
+      .filter(h => h.avg <= overallAvg - 5)
+      .sort((a, b) => a.avg - b.avg);
+    
+    // Time period analysis
+    const morningScores = Object.entries(hourlyData)
+      .filter(([h]) => parseInt(h) >= 6 && parseInt(h) < 12)
+      .reduce((acc, [_, d]) => ({ count: acc.count + d.count, total: acc.total + d.total }), { count: 0, total: 0 });
+    const afternoonScores = Object.entries(hourlyData)
+      .filter(([h]) => parseInt(h) >= 12 && parseInt(h) < 18)
+      .reduce((acc, [_, d]) => ({ count: acc.count + d.count, total: acc.total + d.total }), { count: 0, total: 0 });
+    const eveningScores = Object.entries(hourlyData)
+      .filter(([h]) => parseInt(h) >= 18 && parseInt(h) < 22)
+      .reduce((acc, [_, d]) => ({ count: acc.count + d.count, total: acc.total + d.total }), { count: 0, total: 0 });
+    const nightScores = Object.entries(hourlyData)
+      .filter(([h]) => parseInt(h) >= 22 || parseInt(h) < 6)
+      .reduce((acc, [_, d]) => ({ count: acc.count + d.count, total: acc.total + d.total }), { count: 0, total: 0 });
+    
+    const periodData = {
+      morning: { name: 'Morning (6am-12pm)', emoji: '🌅', count: morningScores.count, avg: morningScores.count > 0 ? Math.round(morningScores.total / morningScores.count) : null },
+      afternoon: { name: 'Afternoon (12pm-6pm)', emoji: '☀️', count: afternoonScores.count, avg: afternoonScores.count > 0 ? Math.round(afternoonScores.total / afternoonScores.count) : null },
+      evening: { name: 'Evening (6pm-10pm)', emoji: '🌆', count: eveningScores.count, avg: eveningScores.count > 0 ? Math.round(eveningScores.total / eveningScores.count) : null },
+      night: { name: 'Night (10pm-6am)', emoji: '🌙', count: nightScores.count, avg: nightScores.count > 0 ? Math.round(nightScores.total / nightScores.count) : null }
+    };
+    
+    // Weekend vs weekday
+    const weekdayScores = Object.entries(dailyData)
+      .filter(([d]) => parseInt(d) >= 1 && parseInt(d) <= 5)
+      .reduce((acc, [_, d]) => ({ count: acc.count + d.count, total: acc.total + d.total }), { count: 0, total: 0 });
+    const weekendScores = Object.entries(dailyData)
+      .filter(([d]) => parseInt(d) === 0 || parseInt(d) === 6)
+      .reduce((acc, [_, d]) => ({ count: acc.count + d.count, total: acc.total + d.total }), { count: 0, total: 0 });
+    
+    const weekdayAvg = weekdayScores.count > 0 ? Math.round(weekdayScores.total / weekdayScores.count) : null;
+    const weekendAvg = weekendScores.count > 0 ? Math.round(weekendScores.total / weekendScores.count) : null;
+    
+    // Format hour for display
+    const formatHour = (h) => {
+      if (h === 0) return '12 AM';
+      if (h < 12) return `${h} AM`;
+      if (h === 12) return '12 PM';
+      return `${h - 12} PM`;
+    };
+    
+    // Generate insights
+    const insights = [];
+    
+    if (bestHour && worstHour && bestHour.avg - worstHour.avg >= 8) {
+      const diff = Math.round((bestHour.avg - worstHour.avg) / overallAvg * 100);
+      insights.push({
+        type: 'success',
+        icon: '✨',
+        text: `You score ${diff}% higher at ${formatHour(bestHour.hour)} vs ${formatHour(worstHour.hour)}!`
+      });
+    }
+    
+    if (bestDay && worstDay && bestDay.avg - worstDay.avg >= 5) {
+      insights.push({
+        type: 'success',
+        icon: '📅',
+        text: `${bestDay.name}s are your best day for title writing (avg ${bestDay.avg} vs ${worstDay.avg} on ${worstDay.name}s)`
+      });
+    }
+    
+    if (weekendAvg && weekdayAvg) {
+      if (weekendAvg > weekdayAvg + 3) {
+        insights.push({
+          type: 'tip',
+          icon: '🏖️',
+          text: `You're a weekend warrior! Weekend scores average ${weekendAvg} vs ${weekdayAvg} on weekdays.`
+        });
+      } else if (weekdayAvg > weekendAvg + 3) {
+        insights.push({
+          type: 'tip',
+          icon: '💼',
+          text: `You thrive during the work week! Weekday scores average ${weekdayAvg} vs ${weekendAvg} on weekends.`
+        });
+      }
+    }
+    
+    if (goldenWindow) {
+      insights.push({
+        type: 'success',
+        icon: '🏆',
+        text: `Your golden window: ${dayNames[goldenWindow.day]} at ${formatHour(goldenWindow.hour)} (avg ${goldenWindow.avg})`
+      });
+    }
+    
+    if (peakHours.length > 0) {
+      const peakTimes = peakHours.slice(0, 3).map(h => formatHour(h.hour)).join(', ');
+      insights.push({
+        type: 'tip',
+        icon: '🔥',
+        text: `Peak creative hours: ${peakTimes}`
+      });
+    }
+    
+    if (slumpHours.length > 0) {
+      const slumpTimes = slumpHours.slice(0, 2).map(h => formatHour(h.hour)).join(', ');
+      insights.push({
+        type: 'warning',
+        icon: '💤',
+        text: `Creative slumps detected at: ${slumpTimes} — consider scheduling other tasks then`
+      });
+    }
+    
+    // Find best period
+    const periods = Object.entries(periodData)
+      .filter(([_, d]) => d.count >= 3)
+      .sort((a, b) => (b[1].avg || 0) - (a[1].avg || 0));
+    
+    if (periods.length > 0) {
+      const best = periods[0];
+      insights.push({
+        type: 'tip',
+        icon: best[1].emoji,
+        text: `${best[1].name} is your most productive period (avg ${best[1].avg}, ${best[1].count} titles)`
+      });
+    }
+    
+    // Recommendation
+    let recommendation = '';
+    if (goldenWindow) {
+      recommendation = `Schedule your title writing sessions for ${dayNames[goldenWindow.day]} around ${formatHour(goldenWindow.hour)} — that's when you create your best work!`;
+    } else if (bestHour && bestDay) {
+      recommendation = `Try writing titles on ${bestDay.name}s around ${formatHour(bestHour.hour)} for optimal results.`;
+    } else {
+      recommendation = 'Keep scoring titles to discover your peak creative rhythm!';
+    }
+    
+    res.json({
+      needsMoreData: false,
+      totalTitles: validScores.length,
+      overallAvg: Math.round(overallAvg),
+      hourlyData: Object.entries(hourlyData).map(([hour, data]) => ({
+        hour: parseInt(hour),
+        hourLabel: formatHour(parseInt(hour)),
+        ...data
+      })),
+      dailyData: Object.entries(dailyData).map(([day, data]) => ({
+        day: parseInt(day),
+        ...data
+      })),
+      heatmapData,
+      bestHour: bestHour ? { ...bestHour, hourLabel: formatHour(bestHour.hour) } : null,
+      worstHour: worstHour ? { ...worstHour, hourLabel: formatHour(worstHour.hour) } : null,
+      bestDay,
+      worstDay,
+      goldenWindow: goldenWindow ? { 
+        ...goldenWindow, 
+        dayName: dayNames[goldenWindow.day],
+        hourLabel: formatHour(goldenWindow.hour)
+      } : null,
+      peakHours: peakHours.map(h => ({ ...h, hourLabel: formatHour(h.hour) })),
+      slumpHours: slumpHours.map(h => ({ ...h, hourLabel: formatHour(h.hour) })),
+      periodData,
+      weekdayAvg,
+      weekendAvg,
+      insights,
+      recommendation
+    });
+    
+  } catch (error) {
+    console.error('Creativity rhythm analysis error:', error);
+    res.status(500).json({ error: 'Failed to analyze creativity rhythm' });
+  }
+});
+
 // Serve the dashboard
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));

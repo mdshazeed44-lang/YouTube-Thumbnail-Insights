@@ -57975,6 +57975,325 @@ console.log('📚 Learning Moments Feed loaded');
 console.log('🧬 Title DNA Card loaded');
 
 // ============================================
+// CREATIVITY RHYTHM ANALYZER
+// ============================================
+(function() {
+  'use strict';
+  
+  let rhythmData = null;
+  
+  function getScoreHistory() {
+    try {
+      return JSON.parse(localStorage.getItem('yta_score_history') || '[]');
+    } catch {
+      return [];
+    }
+  }
+  
+  function updateRhythmProgress() {
+    const history = getScoreHistory();
+    const count = history.filter(h => h.timestamp).length;
+    const needed = 20;
+    const progress = Math.min(100, (count / needed) * 100);
+    
+    const progressFill = document.getElementById('rhythm-progress-fill');
+    const currentCount = document.getElementById('rhythm-current-count');
+    const emptyState = document.getElementById('rhythm-needs-data');
+    const resultsDiv = document.getElementById('rhythm-card-results');
+    
+    if (progressFill) progressFill.style.width = progress + '%';
+    if (currentCount) currentCount.textContent = count;
+    
+    if (count >= needed) {
+      // Auto-load rhythm analysis if we have enough data
+      if (!rhythmData) {
+        loadCreativityRhythm();
+      }
+    } else {
+      if (emptyState) emptyState.classList.remove('hidden');
+      if (resultsDiv) resultsDiv.classList.add('hidden');
+    }
+  }
+  
+  async function loadCreativityRhythm() {
+    const history = getScoreHistory();
+    const withTimestamps = history.filter(h => h.timestamp);
+    
+    if (withTimestamps.length < 20) {
+      window.app?.toast?.('Need at least 20 scored titles to analyze your creative rhythm', 'warning');
+      return;
+    }
+    
+    const emptyState = document.getElementById('rhythm-needs-data');
+    const resultsDiv = document.getElementById('rhythm-card-results');
+    
+    emptyState?.classList.add('hidden');
+    
+    try {
+      const response = await fetch('/api/creativity-rhythm', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ scoreHistory: withTimestamps })
+      });
+      
+      const data = await response.json();
+      
+      if (data.error) {
+        throw new Error(data.message || data.error);
+      }
+      
+      if (data.needsMoreData) {
+        emptyState?.classList.remove('hidden');
+        return;
+      }
+      
+      rhythmData = data;
+      renderRhythmAnalysis(data);
+      
+      resultsDiv?.classList.remove('hidden');
+      
+      // Update badge in header
+      const badge = document.getElementById('rhythm-golden-badge');
+      if (badge && data.goldenWindow) {
+        badge.textContent = data.goldenWindow.hourLabel;
+        badge.classList.remove('hidden');
+      }
+      
+    } catch (error) {
+      console.error('Creativity Rhythm error:', error);
+      emptyState?.classList.remove('hidden');
+      window.app?.toast?.('Failed to analyze creative rhythm: ' + error.message, 'error');
+    }
+  }
+  
+  function renderRhythmAnalysis(data) {
+    // Stats Summary
+    document.getElementById('rhythm-total-titles').textContent = data.totalTitles;
+    document.getElementById('rhythm-overall-avg').textContent = data.overallAvg;
+    document.getElementById('rhythm-best-hour').textContent = data.bestHour ? data.bestHour.hourLabel : '—';
+    document.getElementById('rhythm-best-day').textContent = data.bestDay ? data.bestDay.name : '—';
+    
+    // Golden Window
+    const goldenDiv = document.getElementById('rhythm-golden-window');
+    if (data.goldenWindow && goldenDiv) {
+      document.getElementById('golden-window-text').textContent = 
+        `${data.goldenWindow.dayName} at ${data.goldenWindow.hourLabel}`;
+      document.getElementById('golden-window-score').textContent = `avg ${data.goldenWindow.avg}`;
+      goldenDiv.classList.remove('hidden');
+    } else if (goldenDiv) {
+      goldenDiv.classList.add('hidden');
+    }
+    
+    // Render Heatmap
+    renderHeatmap(data.heatmapData, data.overallAvg);
+    
+    // Time Period Cards
+    renderPeriodCards(data.periodData);
+    
+    // Insights
+    renderInsights(data.insights);
+    
+    // Recommendation
+    const recText = document.getElementById('recommendation-text');
+    if (recText) {
+      recText.textContent = data.recommendation;
+    }
+  }
+  
+  function renderHeatmap(heatmapData, overallAvg) {
+    const container = document.getElementById('rhythm-heatmap');
+    if (!container) return;
+    
+    const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const hours = [0, 3, 6, 9, 12, 15, 18, 21]; // Show every 3 hours for cleaner display
+    
+    const cellWidth = 40;
+    const cellHeight = 28;
+    const labelWidth = 50;
+    const labelHeight = 25;
+    const width = labelWidth + (hours.length * cellWidth) + 20;
+    const height = labelHeight + (7 * cellHeight) + 20;
+    
+    let svg = `<svg class="rhythm-heatmap-svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">`;
+    
+    // Hour labels
+    hours.forEach((hour, i) => {
+      const x = labelWidth + (i * cellWidth) + (cellWidth / 2);
+      let label = '';
+      if (hour === 0) label = '12a';
+      else if (hour === 12) label = '12p';
+      else if (hour < 12) label = hour + 'a';
+      else label = (hour - 12) + 'p';
+      svg += `<text x="${x}" y="16" class="rhythm-heatmap-hour-label" text-anchor="middle">${label}</text>`;
+    });
+    
+    // Day rows
+    dayNames.forEach((day, dayIndex) => {
+      const y = labelHeight + (dayIndex * cellHeight);
+      
+      // Day label
+      svg += `<text x="0" y="${y + cellHeight / 2 + 4}" class="rhythm-heatmap-label">${day}</text>`;
+      
+      // Hour cells
+      hours.forEach((hour, hourIndex) => {
+        const x = labelWidth + (hourIndex * cellWidth);
+        const cellData = heatmapData[dayIndex] && heatmapData[dayIndex][hour];
+        
+        let color = 'rgba(99, 102, 241, 0.05)'; // No data
+        let opacity = 1;
+        
+        if (cellData && cellData.count > 0) {
+          const diff = cellData.avg - overallAvg;
+          if (diff >= 10) {
+            color = '#8b5cf6'; // Purple - significantly above
+          } else if (diff >= 5) {
+            color = '#6366f1'; // Indigo - above average
+          } else if (diff >= 0) {
+            color = 'rgba(99, 102, 241, 0.4)'; // Light indigo
+          } else if (diff >= -5) {
+            color = 'rgba(99, 102, 241, 0.25)'; // Very light
+          } else {
+            color = 'rgba(99, 102, 241, 0.1)'; // Below average
+          }
+        }
+        
+        const title = cellData && cellData.count > 0 
+          ? `${day} ${hour}:00 - Avg: ${cellData.avg} (${cellData.count} titles)` 
+          : `${day} ${hour}:00 - No data`;
+        
+        svg += `<rect x="${x}" y="${y}" width="${cellWidth - 3}" height="${cellHeight - 3}" 
+                      fill="${color}" class="rhythm-heatmap-cell" rx="4">
+                  <title>${title}</title>
+                </rect>`;
+        
+        // Show score in cell if data exists
+        if (cellData && cellData.count > 0) {
+          svg += `<text x="${x + (cellWidth - 3) / 2}" y="${y + cellHeight / 2 + 3}" 
+                        text-anchor="middle" font-size="10" fill="white" 
+                        style="pointer-events: none; font-weight: 500;">${cellData.avg}</text>`;
+        }
+      });
+    });
+    
+    svg += '</svg>';
+    container.innerHTML = svg;
+  }
+  
+  function renderPeriodCards(periodData) {
+    const grid = document.getElementById('rhythm-periods-grid');
+    if (!grid) return;
+    
+    const periods = ['morning', 'afternoon', 'evening', 'night'];
+    let bestPeriod = null;
+    let bestAvg = 0;
+    
+    // Find best period
+    periods.forEach(p => {
+      if (periodData[p] && periodData[p].avg && periodData[p].avg > bestAvg) {
+        bestAvg = periodData[p].avg;
+        bestPeriod = p;
+      }
+    });
+    
+    grid.innerHTML = periods.map(p => {
+      const data = periodData[p];
+      const isBest = p === bestPeriod && data.count >= 3;
+      const hasData = data && data.count > 0;
+      
+      return `
+        <div class="rhythm-period-card ${isBest ? 'best-period' : ''} ${!hasData ? 'no-data' : ''}">
+          <div class="rhythm-period-emoji">${data.emoji}</div>
+          <div class="rhythm-period-name">${p.charAt(0).toUpperCase() + p.slice(1)}</div>
+          <div class="rhythm-period-score">${hasData ? data.avg : '—'}</div>
+          <div class="rhythm-period-count">${hasData ? data.count + ' titles' : 'No data'}</div>
+        </div>
+      `;
+    }).join('');
+  }
+  
+  function renderInsights(insights) {
+    const list = document.getElementById('rhythm-insights-list');
+    if (!list || !insights || insights.length === 0) {
+      if (list) list.innerHTML = '<div class="rhythm-insight-item"><span class="rhythm-insight-text">Score more titles to discover insights about your creative rhythm!</span></div>';
+      return;
+    }
+    
+    list.innerHTML = insights.map(insight => `
+      <div class="rhythm-insight-item ${insight.type}">
+        <span class="rhythm-insight-icon">${insight.icon}</span>
+        <span class="rhythm-insight-text">${insight.text}</span>
+      </div>
+    `).join('');
+  }
+  
+  // Initialize
+  function init() {
+    updateRhythmProgress();
+    
+    // Listen for score history updates
+    window.addEventListener('scoreHistorySaved', () => {
+      updateRhythmProgress();
+      if (rhythmData) {
+        // Refresh analysis if panel was already loaded
+        loadCreativityRhythm();
+      }
+    });
+  }
+  
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+  
+  // Expose for Command Palette
+  window.loadCreativityRhythm = loadCreativityRhythm;
+})();
+
+// Command Palette integration for Creativity Rhythm
+(function() {
+  if (window.commandPaletteCommands) {
+    window.commandPaletteCommands.push({
+      id: 'creativity-rhythm-analyzer',
+      name: 'Creativity Rhythm Analyzer',
+      desc: 'Discover when you write your best titles',
+      icon: '🕐',
+      category: 'Analysis',
+      action: () => {
+        document.querySelector('[data-tab="analysis"]')?.click();
+        setTimeout(() => {
+          const card = document.querySelector('.creativity-rhythm-card');
+          if (card?.classList.contains('collapsed')) {
+            card.querySelector('.collapsible-header')?.click();
+          }
+          card?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          window.loadCreativityRhythm?.();
+        }, 100);
+      }
+    }, {
+      id: 'peak-creative-hours',
+      name: 'Your Peak Creative Hours',
+      desc: 'Find your golden writing window',
+      icon: '🏆',
+      category: 'Analysis',
+      action: () => {
+        document.querySelector('[data-tab="analysis"]')?.click();
+        setTimeout(() => {
+          const card = document.querySelector('.creativity-rhythm-card');
+          if (card?.classList.contains('collapsed')) {
+            card.querySelector('.collapsible-header')?.click();
+          }
+          card?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          window.loadCreativityRhythm?.();
+        }, 100);
+      }
+    });
+  }
+})();
+
+console.log('🕐 Creativity Rhythm Analyzer loaded');
+
+// ============================================
 // CONFIDENCE & VARIANCE ANALYZER
 // ============================================
 (function() {

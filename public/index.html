@@ -1593,6 +1593,98 @@
         
         <hr class="analysis-divider">
         
+        <!-- Your Creative Rhythm Section -->
+        <div class="creativity-rhythm-card collapsible-section">
+          <div class="creativity-rhythm-header collapsible-header" onclick="this.parentElement.classList.toggle('collapsed')">
+            <div class="creativity-rhythm-title-row">
+              <h3>🕐 Your Creative Rhythm</h3>
+              <span class="creativity-rhythm-badge hidden" id="rhythm-golden-badge"></span>
+            </div>
+            <span class="toggle-icon">▼</span>
+          </div>
+          
+          <div class="creativity-rhythm-content collapsible-content">
+            <div id="rhythm-needs-data" class="rhythm-empty-state">
+              <div class="rhythm-empty-icon">⏰</div>
+              <p>Score at least <strong>20 titles</strong> to discover your peak creative hours</p>
+              <p class="rhythm-progress-text">You've scored <span id="rhythm-current-count">0</span>/20 titles</p>
+              <div class="rhythm-progress-bar">
+                <div class="rhythm-progress-fill" id="rhythm-progress-fill"></div>
+              </div>
+            </div>
+            
+            <div id="rhythm-card-results" class="rhythm-card-results hidden">
+              <!-- Stats Summary -->
+              <div class="rhythm-stats-summary">
+                <div class="rhythm-stat-box">
+                  <span class="rhythm-stat-label">Titles Analyzed</span>
+                  <span class="rhythm-stat-value" id="rhythm-total-titles">0</span>
+                </div>
+                <div class="rhythm-stat-box">
+                  <span class="rhythm-stat-label">Your Average</span>
+                  <span class="rhythm-stat-value" id="rhythm-overall-avg">0</span>
+                </div>
+                <div class="rhythm-stat-box highlight">
+                  <span class="rhythm-stat-label">Best Hour</span>
+                  <span class="rhythm-stat-value" id="rhythm-best-hour">—</span>
+                </div>
+                <div class="rhythm-stat-box highlight">
+                  <span class="rhythm-stat-label">Best Day</span>
+                  <span class="rhythm-stat-value" id="rhythm-best-day">—</span>
+                </div>
+              </div>
+              
+              <!-- Golden Window Banner -->
+              <div class="rhythm-golden-window hidden" id="rhythm-golden-window">
+                <div class="golden-window-icon">🏆</div>
+                <div class="golden-window-content">
+                  <h4>Your Golden Window</h4>
+                  <p id="golden-window-text">—</p>
+                </div>
+                <div class="golden-window-score" id="golden-window-score">—</div>
+              </div>
+              
+              <!-- Heatmap Section -->
+              <div class="rhythm-heatmap-section">
+                <h4>📊 Score Heatmap by Time</h4>
+                <p class="rhythm-heatmap-desc">Darker colors indicate higher average scores</p>
+                <div class="rhythm-heatmap-container" id="rhythm-heatmap">
+                  <!-- SVG heatmap will be rendered here -->
+                </div>
+                <div class="rhythm-heatmap-legend">
+                  <span class="legend-label">Lower</span>
+                  <div class="legend-gradient"></div>
+                  <span class="legend-label">Higher</span>
+                </div>
+              </div>
+              
+              <!-- Time Period Analysis -->
+              <div class="rhythm-periods-section">
+                <h4>⏱️ Time Period Performance</h4>
+                <div class="rhythm-periods-grid" id="rhythm-periods-grid">
+                  <!-- Period cards will be rendered here -->
+                </div>
+              </div>
+              
+              <!-- Insights Section -->
+              <div class="rhythm-insights-section">
+                <h4>💡 Insights</h4>
+                <div class="rhythm-insights-list" id="rhythm-insights-list">
+                  <!-- Insights will be rendered here -->
+                </div>
+              </div>
+              
+              <!-- Recommendation -->
+              <div class="rhythm-recommendation" id="rhythm-recommendation">
+                <div class="recommendation-icon">💡</div>
+                <p id="recommendation-text">—</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <hr class="analysis-divider">
+        
         <!-- Topic Research Section -->
         <div class="topic-research-card">
           <div class="topic-research-header">
