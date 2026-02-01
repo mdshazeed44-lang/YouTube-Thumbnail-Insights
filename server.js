@@ -42260,6 +42260,377 @@ app.post('/api/trending/hook-analytics', express.json(), (req, res) => {
   }
 });
 
+// Ending Pattern Analytics Dashboard - analyzes how titles END
+app.post('/api/trending/ending-analytics', express.json(), (req, res) => {
+  try {
+    const { videos = [] } = req.body;
+    
+    if (!videos || !Array.isArray(videos) || videos.length === 0) {
+      return res.status(400).json({ error: 'Videos array is required' });
+    }
+    
+    // Ending type definitions with detection patterns
+    const endingTypes = {
+      'question': {
+        name: 'Question',
+        emoji: '❓',
+        patterns: [/\?$/],
+        description: 'Curiosity-driven endings that prompt viewers to seek answers',
+        psychology: 'Creates cognitive tension — viewers must click to resolve the open question',
+        template: '[STATEMENT]... But Does It Actually Work?'
+      },
+      'exclamation': {
+        name: 'Exclamation',
+        emoji: '❗',
+        patterns: [/!$/],
+        description: 'High-energy endings conveying excitement or urgency',
+        psychology: 'Emotional contagion — excitement transfers to the viewer',
+        template: '[CLAIM] — And the Results Were INSANE!'
+      },
+      'ellipsis': {
+        name: 'Ellipsis/Suspense',
+        emoji: '⏳',
+        patterns: [/\.\.\.$/],
+        description: 'Mystery endings implying more to come',
+        psychology: 'Zeigarnik effect — incomplete information creates tension that demands resolution',
+        template: '[SETUP] — What Happened Next...'
+      },
+      'open-loop': {
+        name: 'Open Loop',
+        emoji: '🔄',
+        patterns: [/(what\s+happened|the\s+results?|here'?s?\s+what|this\s+is\s+why|what\s+i\s+(found|learned|discovered))$/i, /(it\s+worked|it\s+changed|everything\s+changed)$/i],
+        description: 'Endings that promise unrevealed information',
+        psychology: 'Creates anticipation and FOMO — viewers need to see what happened',
+        template: 'I Tried [THING] for 30 Days — Here\'s What Happened'
+      },
+      'reveal': {
+        name: 'Reveal Promise',
+        emoji: '🔓',
+        patterns: [/(revealed|exposed|the\s+truth|finally|shocking|unbelievable)$/i, /\[(revealed|exposed|shocking|truth)\]$/i],
+        description: 'Endings promising exclusive information will be disclosed',
+        psychology: 'Triggers fear of missing out on insider knowledge',
+        template: '[TOPIC] — The Truth Finally REVEALED'
+      },
+      'call-to-action': {
+        name: 'Call to Action',
+        emoji: '👆',
+        patterns: [/(you\s+need\s+to\s+(know|see|watch|try)|must\s+(see|watch|know)|watch\s+this|don'?t\s+miss|see\s+why)$/i, /(check\s+this\s+out|you\s+won'?t\s+believe)$/i],
+        description: 'Direct commands or urgings to the viewer',
+        psychology: 'Social proof and authority — implies important information',
+        template: '[TOPIC] — Everything You Need to Know'
+      },
+      'year-reference': {
+        name: 'Year Reference',
+        emoji: '📅',
+        patterns: [/\(?(20\d{2})\)?$/i, /(in\s+)?20\d{2}\s*(edition|update|guide)?$/i, /\[20\d{2}\]$/i],
+        description: 'Temporal freshness signals at the end',
+        psychology: 'Signals current, up-to-date content — reduces fear of outdated info',
+        template: 'Complete [TOPIC] Guide (2025)'
+      },
+      'bracket-ending': {
+        name: 'Bracket Ending',
+        emoji: '📦',
+        patterns: [/\[[^\]]+\]$/, /\([^)]+\)$/],
+        description: 'Parenthetical or bracketed context at the end',
+        psychology: 'Adds credibility, context, or intrigue markers',
+        template: '[ACTION] — The Results [NOT CLICKBAIT]'
+      },
+      'emoji-ending': {
+        name: 'Emoji Ending',
+        emoji: '😀',
+        patterns: [/[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]$/u],
+        description: 'Visual emoji punctuation at the end',
+        psychology: 'Grabs attention and conveys emotion instantly',
+        template: '[TOPIC] — You Won\'t Believe This 🤯'
+      },
+      'result-outcome': {
+        name: 'Result/Outcome',
+        emoji: '📊',
+        patterns: [/(the\s+results?|my\s+results?|final\s+results?|it\s+worked|what\s+changed)$/i, /(worth\s+it|was\s+it\s+worth)(\?)?$/i],
+        description: 'Endings promising concrete outcomes or conclusions',
+        psychology: 'Viewers want to see measurable results and payoffs',
+        template: 'I Did [THING] for 30 Days — The Results'
+      },
+      'transformation': {
+        name: 'Transformation',
+        emoji: '🦋',
+        patterns: [/(before\s*(and|&|vs\.?)?\s*after|then\s+vs\.?\s+now|the\s+transformation|life\s+changing|changed\s+my\s+life|changed\s+everything)$/i],
+        description: 'Before/after or change-focused endings',
+        psychology: 'Promises dramatic, visible change — appeals to desire for improvement',
+        template: '[ACTION] Changed My Life — Before & After'
+      },
+      'statement': {
+        name: 'Plain Statement',
+        emoji: '💬',
+        patterns: [], // Default for titles not matching other patterns
+        description: 'Standard declarative endings without special hooks',
+        psychology: 'Relies on topic interest rather than ending hook',
+        template: '[TOPIC] — My Honest Review'
+      }
+    };
+    
+    // Track ending statistics
+    const endingStats = {};
+    for (const [key, ending] of Object.entries(endingTypes)) {
+      endingStats[key] = {
+        ...ending,
+        key,
+        count: 0,
+        totalViews: 0,
+        titles: []
+      };
+    }
+    
+    // Analyze each video's ending pattern
+    for (const video of videos) {
+      const title = video.title || '';
+      const views = parseInt(video.viewCount) || 0;
+      
+      // Detect which ending type the title uses
+      let detectedEnding = 'statement'; // Default
+      const lastWords = title.split(' ').slice(-5).join(' ');
+      
+      for (const [key, ending] of Object.entries(endingTypes)) {
+        if (key === 'statement') continue; // Skip default
+        
+        const matched = ending.patterns.some(pattern => pattern.test(title) || pattern.test(lastWords));
+        if (matched) {
+          detectedEnding = key;
+          break;
+        }
+      }
+      
+      // Update stats
+      endingStats[detectedEnding].count++;
+      endingStats[detectedEnding].totalViews += views;
+      
+      // Keep top titles per ending type
+      if (endingStats[detectedEnding].titles.length < 10) {
+        endingStats[detectedEnding].titles.push({
+          title,
+          views,
+          videoId: video.videoId || video.id,
+          channelTitle: video.channelTitle || 'Unknown'
+        });
+      }
+    }
+    
+    // Calculate percentages and average views
+    const totalVideos = videos.length;
+    const endingAnalysis = Object.values(endingStats).map(ending => ({
+      key: ending.key,
+      name: ending.name,
+      emoji: ending.emoji,
+      description: ending.description,
+      psychology: ending.psychology,
+      template: ending.template,
+      count: ending.count,
+      percentage: Math.round((ending.count / totalVideos) * 100),
+      avgViews: ending.count > 0 ? Math.round(ending.totalViews / ending.count) : 0,
+      totalViews: ending.totalViews,
+      topTitles: ending.titles.sort((a, b) => b.views - a.views).slice(0, 5)
+    })).filter(e => e.count > 0);
+    
+    // Sort by average views for leaderboard
+    const leaderboard = [...endingAnalysis]
+      .filter(e => e.count >= 2) // Require at least 2 uses for validity
+      .sort((a, b) => b.avgViews - a.avgViews);
+    
+    // Sort by usage count for popularity
+    const byUsage = [...endingAnalysis].sort((a, b) => b.count - a.count);
+    
+    // Find hot endings (in top 10 performing videos)
+    const top10Videos = [...videos]
+      .sort((a, b) => (parseInt(b.viewCount) || 0) - (parseInt(a.viewCount) || 0))
+      .slice(0, 10);
+    
+    const hotEndings = [];
+    for (const video of top10Videos) {
+      const title = video.title || '';
+      const lastWords = title.split(' ').slice(-5).join(' ');
+      
+      for (const [key, ending] of Object.entries(endingTypes)) {
+        if (key === 'statement') continue;
+        const matched = ending.patterns.some(pattern => pattern.test(title) || pattern.test(lastWords));
+        if (matched) {
+          if (!hotEndings.find(e => e.key === key)) {
+            hotEndings.push({
+              key,
+              name: ending.name,
+              emoji: ending.emoji,
+              exampleTitle: title,
+              views: parseInt(video.viewCount) || 0
+            });
+          }
+          break;
+        }
+      }
+    }
+    
+    // Find dominant ending
+    const dominantEnding = byUsage[0] || null;
+    
+    // Calculate views boost for endings vs plain statement baseline
+    const statementAvgViews = endingStats['statement'].count > 0 
+      ? Math.round(endingStats['statement'].totalViews / endingStats['statement'].count) 
+      : 0;
+    
+    const avgViewsWithEnding = endingAnalysis
+      .filter(e => e.key !== 'statement')
+      .reduce((sum, e) => sum + e.totalViews, 0) / 
+      Math.max(1, endingAnalysis.filter(e => e.key !== 'statement').reduce((sum, e) => sum + e.count, 0));
+    
+    const viewsBoost = statementAvgViews > 0 
+      ? Math.round(((avgViewsWithEnding - statementAvgViews) / statementAvgViews) * 100)
+      : 0;
+    
+    // Generate insights
+    const insights = [];
+    
+    // Dominant ending insight
+    if (dominantEnding && dominantEnding.percentage >= 15) {
+      insights.push({
+        type: 'info',
+        icon: '📊',
+        text: `${dominantEnding.emoji} ${dominantEnding.name} endings dominate trending at ${dominantEnding.percentage}%`
+      });
+    }
+    
+    // Top performer insight
+    if (leaderboard.length > 0) {
+      const topPerformer = leaderboard[0];
+      insights.push({
+        type: 'success',
+        icon: '🏆',
+        text: `${topPerformer.emoji} ${topPerformer.name} endings have highest avg views (${formatViewCount(topPerformer.avgViews)})`
+      });
+    }
+    
+    // Views boost insight
+    if (viewsBoost > 10) {
+      insights.push({
+        type: 'success',
+        icon: '📈',
+        text: `Titles with strong endings average ${viewsBoost}% more views than plain statements`
+      });
+    }
+    
+    // Open loop insight
+    const openLoopEnding = endingAnalysis.find(e => e.key === 'open-loop');
+    if (openLoopEnding && openLoopEnding.count > 0) {
+      insights.push({
+        type: 'tip',
+        icon: '💡',
+        text: `Open loop endings ("Here\'s What Happened") create irresistible curiosity gaps`
+      });
+    }
+    
+    // Question ending insight
+    const questionEnding = endingAnalysis.find(e => e.key === 'question');
+    if (questionEnding && questionEnding.count > 0 && questionEnding.avgViews > avgViewsWithEnding) {
+      insights.push({
+        type: 'tip',
+        icon: '💡',
+        text: `Ending with a question leaves viewers needing to click for the answer`
+      });
+    }
+    
+    // Year reference insight
+    const yearEnding = endingAnalysis.find(e => e.key === 'year-reference');
+    if (yearEnding && yearEnding.count > 0) {
+      insights.push({
+        type: 'tip',
+        icon: '📅',
+        text: `Year references at the end (2025) signal freshness and boost search visibility`
+      });
+    }
+    
+    // Underused high-performer insight
+    const underused = leaderboard.find(e => e.percentage < 10 && e.avgViews > avgViewsWithEnding);
+    if (underused) {
+      insights.push({
+        type: 'opportunity',
+        icon: '💎',
+        text: `Hidden gem: ${underused.emoji} ${underused.name} endings are underused (${underused.percentage}%) but perform well`
+      });
+    }
+    
+    // Generate recommendations
+    const recommendations = [];
+    
+    if (leaderboard.length > 0) {
+      recommendations.push({
+        priority: 'high',
+        text: `Use ${leaderboard[0].emoji} ${leaderboard[0].name} endings for maximum impact`,
+        action: `Template: ${leaderboard[0].template}`
+      });
+    }
+    
+    if (leaderboard.length > 1) {
+      recommendations.push({
+        priority: 'high',
+        text: `${leaderboard[1].emoji} ${leaderboard[1].name} endings also perform well`,
+        action: `Template: ${leaderboard[1].template}`
+      });
+    }
+    
+    // Avoid weak endings recommendation
+    const weakestEnding = [...endingAnalysis]
+      .filter(e => e.key !== 'statement' && e.count >= 2)
+      .sort((a, b) => a.avgViews - b.avgViews)[0];
+    
+    if (weakestEnding && leaderboard.length > 0 && weakestEnding.avgViews < leaderboard[0].avgViews * 0.5) {
+      recommendations.push({
+        priority: 'medium',
+        text: `${weakestEnding.emoji} ${weakestEnding.name} endings are underperforming — consider alternatives`,
+        action: `Try ${leaderboard[0].emoji} ${leaderboard[0].name} instead`
+      });
+    }
+    
+    recommendations.push({
+      priority: 'low',
+      text: 'The ending is the last thing viewers see before clicking — make it count!',
+      action: 'Combine strong hooks with strong endings for maximum impact'
+    });
+    
+    // Helper function to format view counts
+    function formatViewCount(views) {
+      if (views >= 1000000) return (views / 1000000).toFixed(1) + 'M';
+      if (views >= 1000) return (views / 1000).toFixed(1) + 'K';
+      return views.toString();
+    }
+    
+    res.json({
+      success: true,
+      summary: {
+        totalVideos,
+        uniqueEndingsDetected: endingAnalysis.length,
+        dominantEnding: dominantEnding ? {
+          name: dominantEnding.name,
+          emoji: dominantEnding.emoji,
+          percentage: dominantEnding.percentage
+        } : null,
+        viewsBoost: viewsBoost > 0 ? `+${viewsBoost}%` : '0%',
+        topPerformer: leaderboard[0] ? {
+          name: leaderboard[0].name,
+          emoji: leaderboard[0].emoji,
+          avgViews: leaderboard[0].avgViews
+        } : null
+      },
+      leaderboard,
+      byUsage,
+      hotEndings,
+      insights,
+      recommendations,
+      allEndings: endingAnalysis
+    });
+    
+  } catch (error) {
+    console.error('Ending Analytics error:', error);
+    res.status(500).json({ error: 'Failed to analyze ending data' });
+  }
+});
+
 // Serve the dashboard
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));

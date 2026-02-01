@@ -101,6 +101,7 @@ class TitleAnalyzer {
     this.setupNumberAnalytics();
     this.setupLengthAnalytics();
     this.setupHookAnalytics();
+    this.setupEndingAnalytics();
     this.setupNicheTags();
     this.setupCapsOptimizerCommands();
     this.initNichePublishTimes();
@@ -4575,6 +4576,283 @@ ${tips}
         <div class="hook-rec-content">
           <div class="hook-rec-text">${rec.text}</div>
           ${rec.action ? `<div class="hook-rec-action">💡 ${rec.action}</div>` : ''}
+        </div>
+      </div>
+    `).join('');
+  }
+
+  // ============================================
+  // ENDING ANALYTICS DASHBOARD
+  // ============================================
+  
+  setupEndingAnalytics() {
+    // Toggle button
+    document.getElementById('toggle-ending-analytics')?.addEventListener('click', () => {
+      this.toggleEndingAnalyticsPanel();
+    });
+    
+    // Close button inside panel
+    document.getElementById('close-ending-analytics')?.addEventListener('click', () => {
+      this.toggleEndingAnalyticsPanel();
+    });
+    
+    // Analyze button
+    document.getElementById('analyze-endings-btn')?.addEventListener('click', () => {
+      this.analyzeEndingDistribution();
+    });
+    
+    // Tab navigation
+    document.querySelectorAll('.ea-tab').forEach(tab => {
+      tab.addEventListener('click', (e) => {
+        const tabName = e.target.dataset.tab;
+        this.switchEndingAnalyticsTab(tabName);
+      });
+    });
+    
+    // Initialize state
+    this.endingAnalyticsData = null;
+    
+    // Add command palette integration
+    if (this.commandPaletteCommands) {
+      this.commandPaletteCommands.push(
+        { id: 'ending-analytics', text: 'Ending Analytics Dashboard', keywords: ['ending', 'analytics', 'trending', 'closing', 'pattern', 'question', 'open-loop'], action: () => this.toggleEndingAnalyticsPanel() },
+        { id: 'analyze-endings', text: 'Analyze Title Endings', keywords: ['analyze', 'ending', 'trending', 'closing'], action: () => { this.toggleEndingAnalyticsPanel(true); this.analyzeEndingDistribution(); } }
+      );
+    }
+  }
+  
+  toggleEndingAnalyticsPanel(forceOpen = false) {
+    const panel = document.getElementById('ending-analytics-panel');
+    const btn = document.getElementById('toggle-ending-analytics');
+    
+    if (!panel) return;
+    
+    const isHidden = panel.classList.contains('hidden');
+    
+    if (forceOpen && !isHidden) return; // Already open
+    
+    panel.classList.toggle('hidden', !forceOpen && !isHidden);
+    btn?.classList.toggle('active', forceOpen || isHidden);
+  }
+  
+  switchEndingAnalyticsTab(tabName) {
+    // Update tab buttons
+    document.querySelectorAll('.ea-tab').forEach(tab => {
+      tab.classList.toggle('active', tab.dataset.tab === tabName);
+    });
+    
+    // Update tab content
+    document.querySelectorAll('.ea-tab-content').forEach(content => {
+      content.classList.toggle('active', content.id === `ea-tab-${tabName}`);
+    });
+  }
+  
+  async analyzeEndingDistribution() {
+    const panel = document.getElementById('ending-analytics-panel');
+    if (!panel) return;
+    
+    const loadingEl = document.getElementById('ending-analytics-loading');
+    const emptyEl = document.getElementById('ending-analytics-empty');
+    const resultsEl = document.getElementById('ending-analytics-results');
+    
+    // Check if we have trending videos
+    if (!this.trendingVideos || this.trendingVideos.length === 0) {
+      this.toast('Load trending videos first', 'warning');
+      return;
+    }
+    
+    // Show loading state
+    loadingEl?.classList.remove('hidden');
+    emptyEl?.classList.add('hidden');
+    resultsEl?.classList.add('hidden');
+    
+    try {
+      const response = await fetch('/api/trending/ending-analytics', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          videos: this.trendingVideos.map(v => ({
+            id: v.id,
+            videoId: v.id,
+            title: v.title,
+            channelTitle: v.channelTitle,
+            viewCount: v.viewCount
+          }))
+        })
+      });
+      
+      if (!response.ok) throw new Error('Failed to analyze endings');
+      
+      const data = await response.json();
+      this.endingAnalyticsData = data;
+      
+      // Update summary stats
+      document.getElementById('ea-total-videos').textContent = data.summary.totalVideos;
+      document.getElementById('ea-unique-endings').textContent = data.summary.uniqueEndingsDetected;
+      document.getElementById('ea-dominant-ending').textContent = data.summary.dominantEnding ? 
+        `${data.summary.dominantEnding.emoji} ${data.summary.dominantEnding.name}` : '—';
+      document.getElementById('ea-views-boost').textContent = data.summary.viewsBoost;
+      
+      // Badge
+      document.getElementById('ending-analytics-badge').textContent = 
+        data.summary.topPerformer ? `Top: ${data.summary.topPerformer.emoji} ${data.summary.topPerformer.name}` : '—';
+      
+      // Render insights
+      this.renderEndingInsights(data.insights);
+      
+      // Render leaderboard
+      this.renderEndingLeaderboard(data.leaderboard);
+      
+      // Render usage list
+      this.renderEndingUsageList(data.byUsage);
+      
+      // Render psychology list
+      this.renderEndingPsychologyList(data.allEndings);
+      
+      // Render hot endings
+      this.renderHotEndings(data.hotEndings);
+      
+      // Render recommendations
+      this.renderEndingRecommendations(data.recommendations);
+      
+      // Show results
+      loadingEl?.classList.add('hidden');
+      resultsEl?.classList.remove('hidden');
+      
+      this.toast(`🎬 Analyzed ${data.summary.totalVideos} title endings`, 'success');
+      
+    } catch (error) {
+      console.error('Ending Analytics error:', error);
+      loadingEl?.classList.add('hidden');
+      emptyEl?.classList.remove('hidden');
+      this.toast('Failed to analyze endings', 'error');
+    }
+  }
+  
+  renderEndingInsights(insights) {
+    const container = document.getElementById('ending-analytics-insights');
+    if (!container || !insights) return;
+    
+    container.innerHTML = insights.map(insight => `
+      <div class="ea-insight ${insight.type}">
+        <span class="ea-insight-icon">${insight.icon}</span>
+        <span class="ea-insight-text">${insight.text}</span>
+      </div>
+    `).join('');
+  }
+  
+  renderEndingLeaderboard(leaderboard) {
+    const container = document.getElementById('ending-leaderboard');
+    if (!container || !leaderboard) return;
+    
+    if (leaderboard.length === 0) {
+      container.innerHTML = '<p style="text-align:center;color:rgba(255,255,255,0.5);">Not enough data for leaderboard</p>';
+      return;
+    }
+    
+    const maxViews = Math.max(...leaderboard.map(e => e.avgViews));
+    
+    container.innerHTML = leaderboard.map((ending, index) => `
+      <div class="ending-leaderboard-item">
+        <span class="ending-rank">${index < 3 ? ['🥇', '🥈', '🥉'][index] : `#${index + 1}`}</span>
+        <div class="ending-info">
+          <span class="ending-name">${ending.emoji} ${ending.name}</span>
+          <span class="ending-template">${ending.template}</span>
+        </div>
+        <div class="ending-stats">
+          <span class="ending-avg-views">${this.formatViews(ending.avgViews)}</span>
+          <span class="ending-count">${ending.count} titles</span>
+        </div>
+        <div class="ending-view-bar">
+          <div class="ending-view-bar-fill" style="width: ${Math.max(10, (ending.avgViews / maxViews) * 100)}%"></div>
+        </div>
+      </div>
+    `).join('');
+  }
+  
+  renderEndingUsageList(byUsage) {
+    const container = document.getElementById('ending-usage-list');
+    if (!container || !byUsage) return;
+    
+    if (byUsage.length === 0) {
+      container.innerHTML = '<p style="text-align:center;color:rgba(255,255,255,0.5);">No ending data available</p>';
+      return;
+    }
+    
+    const maxPct = Math.max(...byUsage.map(e => e.percentage));
+    
+    container.innerHTML = byUsage.map(ending => `
+      <div class="ending-usage-item">
+        <span class="ending-emoji">${ending.emoji}</span>
+        <div class="ending-usage-info">
+          <span class="ending-usage-name">${ending.name}</span>
+          <span class="ending-usage-desc">${ending.description}</span>
+        </div>
+        <span class="ending-usage-percent">${ending.percentage}%</span>
+        <div class="ending-usage-bar">
+          <div class="ending-usage-bar-fill" style="width: ${Math.max(5, (ending.percentage / maxPct) * 100)}%"></div>
+        </div>
+      </div>
+    `).join('');
+  }
+  
+  renderEndingPsychologyList(endings) {
+    const container = document.getElementById('ending-psychology-list');
+    if (!container || !endings) return;
+    
+    // Filter to endings that have been used
+    const usedEndings = endings.filter(e => e.count > 0);
+    
+    if (usedEndings.length === 0) {
+      container.innerHTML = '<p style="text-align:center;color:rgba(255,255,255,0.5);">No ending data available</p>';
+      return;
+    }
+    
+    container.innerHTML = usedEndings.map(ending => `
+      <div class="ending-psychology-item">
+        <div class="ending-psych-header">
+          <span class="ending-emoji">${ending.emoji}</span>
+          <span class="ending-psych-name">${ending.name}</span>
+        </div>
+        <p class="ending-psych-desc">${ending.description}</p>
+        <p class="ending-psych-why">${ending.psychology}</p>
+        <div class="ending-psych-template">
+          <span class="ending-psych-template-label">Template:</span>
+          <span class="ending-psych-template-text">${ending.template}</span>
+          <button class="ending-psych-template-copy" onclick="navigator.clipboard.writeText('${this.escapeHtml(ending.template)}');app.toast('Template copied!','success');" title="Copy template">📋</button>
+        </div>
+      </div>
+    `).join('');
+  }
+  
+  renderHotEndings(hotEndings) {
+    const container = document.getElementById('ending-hot-list');
+    if (!container) return;
+    
+    if (!hotEndings || hotEndings.length === 0) {
+      container.innerHTML = '<p style="text-align:center;color:rgba(255,255,255,0.5);font-size:0.85rem;">No specific endings detected in top 10 videos</p>';
+      return;
+    }
+    
+    container.innerHTML = hotEndings.map(ending => `
+      <div class="ending-hot-item" title="${this.escapeHtml(ending.exampleTitle)}">
+        <span class="ending-hot-emoji">${ending.emoji}</span>
+        <span class="ending-hot-name">${ending.name}</span>
+        <span class="ending-hot-views">${this.formatViews(ending.views)}</span>
+      </div>
+    `).join('');
+  }
+  
+  renderEndingRecommendations(recommendations) {
+    const container = document.getElementById('ending-recommendations-list');
+    if (!container || !recommendations) return;
+    
+    container.innerHTML = recommendations.map(rec => `
+      <div class="ending-rec ${rec.priority}">
+        <span class="ending-rec-priority ${rec.priority}">${rec.priority}</span>
+        <div class="ending-rec-content">
+          <div class="ending-rec-text">${rec.text}</div>
+          ${rec.action ? `<div class="ending-rec-action">💡 ${rec.action}</div>` : ''}
         </div>
       </div>
     `).join('');

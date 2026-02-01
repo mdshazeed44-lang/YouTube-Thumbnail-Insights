@@ -508,6 +508,7 @@
           <button id="toggle-number-analytics" class="btn secondary number-analytics-btn" title="Analyze which numbers perform best in trending">🔢 Number Analytics</button>
           <button id="toggle-length-analytics" class="btn secondary length-analytics-btn" title="Analyze title length distribution in trending">📏 Length Analytics</button>
           <button id="toggle-hook-analytics" class="btn secondary hook-analytics-btn" title="Analyze which opening hooks perform best in trending">🪝 Hook Analytics</button>
+          <button id="toggle-ending-analytics" class="btn secondary ending-analytics-btn" title="Analyze which title endings perform best in trending">🎬 Ending Analytics</button>
           <button id="show-shortcuts" class="btn secondary" title="Keyboard shortcuts">⌨️</button>
         </div>
 
@@ -1902,6 +1903,113 @@
           
           <div class="hook-analytics-footer">
             <span class="hook-analytics-tip">💡 Hooks are the FIRST thing viewers see — choosing the right one can dramatically increase clicks!</span>
+          </div>
+        </div>
+        
+        <!-- Ending Analytics Dashboard Panel -->
+        <div id="ending-analytics-panel" class="ending-analytics-panel hidden">
+          <div class="ending-analytics-header">
+            <div class="ending-analytics-title-row">
+              <h3>🎬 Ending Analytics Dashboard</h3>
+              <span class="ending-analytics-badge" id="ending-analytics-badge">—</span>
+            </div>
+            <p class="ending-analytics-desc">Discover which title endings perform best in trending</p>
+            <button id="close-ending-analytics" class="panel-close-btn">✕</button>
+          </div>
+          
+          <div class="ending-analytics-actions">
+            <button id="analyze-endings-btn" class="btn primary">🎬 Analyze Endings</button>
+          </div>
+          
+          <div id="ending-analytics-loading" class="ending-analytics-loading hidden">
+            <div class="spinner"></div>
+            <p>Analyzing title endings...</p>
+          </div>
+          
+          <div id="ending-analytics-empty" class="ending-analytics-empty">
+            <div class="empty-icon">🎬</div>
+            <p>Click "Analyze Endings" to see which closing patterns perform best</p>
+            <span class="empty-tip">💡 Learn which endings (Questions, Open Loops, Reveals, etc.) get the most views</span>
+          </div>
+          
+          <div id="ending-analytics-results" class="ending-analytics-results hidden">
+            <!-- Summary Stats -->
+            <div class="ending-analytics-summary" id="ending-analytics-summary">
+              <div class="summary-stat">
+                <span class="stat-value" id="ea-total-videos">0</span>
+                <span class="stat-label">Videos Analyzed</span>
+              </div>
+              <div class="summary-stat">
+                <span class="stat-value" id="ea-unique-endings">0</span>
+                <span class="stat-label">Ending Types Found</span>
+              </div>
+              <div class="summary-stat highlight">
+                <span class="stat-value" id="ea-dominant-ending">—</span>
+                <span class="stat-label">Dominant Ending</span>
+              </div>
+              <div class="summary-stat">
+                <span class="stat-value" id="ea-views-boost">0%</span>
+                <span class="stat-label">Views Boost</span>
+              </div>
+            </div>
+            
+            <!-- Insights -->
+            <div class="ending-analytics-insights" id="ending-analytics-insights"></div>
+            
+            <!-- Tab Navigation -->
+            <div class="ending-analytics-tabs">
+              <button class="ea-tab active" data-tab="leaderboard">🏆 Leaderboard</button>
+              <button class="ea-tab" data-tab="usage">📊 Most Used</button>
+              <button class="ea-tab" data-tab="psychology">📈 Insights</button>
+            </div>
+            
+            <!-- Leaderboard Tab -->
+            <div class="ea-tab-content active" id="ea-tab-leaderboard">
+              <h4>Ending Types by Avg Views</h4>
+              <p class="ea-tab-desc">Which title endings get the most views</p>
+              <div class="ending-leaderboard" id="ending-leaderboard">
+                <!-- Will be populated by JavaScript -->
+              </div>
+            </div>
+            
+            <!-- Usage Tab -->
+            <div class="ea-tab-content" id="ea-tab-usage">
+              <h4>Ending Usage Distribution</h4>
+              <p class="ea-tab-desc">How often each ending type appears in trending</p>
+              <div class="ending-usage-list" id="ending-usage-list">
+                <!-- Will be populated by JavaScript -->
+              </div>
+            </div>
+            
+            <!-- Psychology Tab -->
+            <div class="ea-tab-content" id="ea-tab-psychology">
+              <h4>Why Endings Work</h4>
+              <p class="ea-tab-desc">The psychology behind each ending type</p>
+              <div class="ending-psychology-list" id="ending-psychology-list">
+                <!-- Will be populated by JavaScript -->
+              </div>
+            </div>
+            
+            <!-- Hot Endings Section -->
+            <div class="ending-hot-section">
+              <h4>🔥 Hot Endings in Top 10 Videos</h4>
+              <p class="ea-tab-desc">Endings used by the highest-viewed trending videos right now</p>
+              <div class="ending-hot-list" id="ending-hot-list">
+                <!-- Will be populated by JavaScript -->
+              </div>
+            </div>
+            
+            <!-- Recommendations -->
+            <div class="ending-recommendations" id="ending-recommendations">
+              <h4>📋 Recommendations</h4>
+              <div class="recommendations-list" id="ending-recommendations-list">
+                <!-- Will be populated by JavaScript -->
+              </div>
+            </div>
+          </div>
+          
+          <div class="ending-analytics-footer">
+            <span class="ending-analytics-tip">💡 Endings are the LAST thing viewers see before clicking — make them count!</span>
           </div>
         </div>
       </section>

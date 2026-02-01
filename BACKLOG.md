@@ -5925,3 +5925,70 @@ Priority: HIGH
 - Completes the "analytics trifecta" for key title elements
 
 Priority: HIGH — **DONE**
+
+---
+
+## ✅ Trending: Ending Pattern Analytics Dashboard 🎬 (COMPLETED 2026-02-01)
+**Feature:** Data-driven ending intelligence showing which title ENDINGS perform best in trending — the natural complement to Hook Analytics
+
+**Problem:** Hook Analytics Dashboard provides deep analytics on how titles BEGIN (opening patterns), but there's no equivalent for how titles END. Research shows that title endings are equally important for:
+- Creating curiosity/open loops ("...What Happened Next")
+- Punctuation impact (questions vs statements vs exclamations)
+- Calls to action ("...You Need to Know")
+- Freshness signals (year references at end)
+- Closure vs mystery balance
+
+**What makes this different:**
+- Hook Analytics: Analyzes title BEGINNINGS (first 3-5 words)
+- Rhythm Analyzer: Analyzes word flow throughout (tempo/pacing)
+- Punctuation analysis: Simple check for ending punctuation
+- This: Deep analytics on title ENDINGS with view correlations
+
+**Implementation:**
+- Backend API: POST `/api/trending/ending-analytics` — comprehensive ending analysis
+- Analyzes the last 3-5 words and final punctuation of all trending titles
+- Ending type detection (12 categories):
+  - **Question** (?): Curiosity-driven endings
+  - **Exclamation** (!): Excitement/emphasis endings
+  - **Statement** (.): Declarative/authoritative endings
+  - **Ellipsis** (...): Mystery/continuation endings
+  - **Open Loop**: "What Happened", "The Truth", "Here's Why"
+  - **Reveal Promise**: "REVEALED", "Finally", "The Secret"
+  - **Call to Action**: "You Need to Know", "Must See", "Watch This"
+  - **Year Reference**: "(2025)", "in 2025", "2025 Edition"
+  - **Bracket Ending**: "[EXPOSED]", "(Not Clickbait)", "(Gone Wrong)"
+  - **Emoji Ending**: Titles ending with emoji
+  - **Result/Outcome**: "It Worked", "What Changed", "The Results"
+  - **Transformation**: "Before/After", "Then vs Now"
+- For each ending type, calculates:
+  - Usage count and percentage
+  - Average views for titles with this ending
+  - Performance vs baseline (% better/worse than average)
+  - Top performing example titles
+- Ending Performance Leaderboard by avg views
+- Ending Usage Distribution chart
+- "Hot Endings" section — endings from top 10 view-count titles
+- Psychological insights: why open loops outperform closed endings
+- Quick template suggestions for each ending type
+- New "🎬 Ending Analytics" button in Trending filter bar (amber/orange gradient)
+- Collapsible panel with 3 tabs:
+  - 🏆 Leaderboard (highest avg views per ending type)
+  - 📊 Distribution (usage frequency)
+  - 📈 Insights (psychological explanations and templates)
+- Summary stats: dominant ending, unique endings detected, views boost
+- Auto-generated insights section
+- Recommendations with priority levels
+- Command Palette integration (⌘K → "Ending Analytics", "Analyze Title Endings")
+- Amber/orange gradient theme (distinct from Hook Analytics pink)
+- Mobile responsive design
+- Dark mode support
+
+**Why this matters:**
+- Endings are CRITICAL — they're the last thing viewers read before deciding to click
+- Data-driven ending selection instead of guesswork
+- Shows which endings correlate with high views RIGHT NOW
+- Natural complement to Hook Analytics (beginning vs ending)
+- Completes the "full title anatomy" analytics suite
+- Provides actionable templates for each ending type
+
+Priority: HIGH — **DONE**
