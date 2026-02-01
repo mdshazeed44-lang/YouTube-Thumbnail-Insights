@@ -8700,6 +8700,361 @@ app.get('/api/seasonality/context', (req, res) => {
   }
 });
 
+// ============================================
+// PUBLISH TIMING OPTIMIZER
+// ============================================
+app.post('/api/publish-timing-optimizer', express.json(), (req, res) => {
+  try {
+    const { title } = req.body;
+    
+    if (!title || typeof title !== 'string' || title.trim().length < 3) {
+      return res.status(400).json({ error: 'Title required (min 3 characters)' });
+    }
+    
+    const cleanTitle = title.trim();
+    const lowerTitle = cleanTitle.toLowerCase();
+    
+    // Content-time associations with keywords, optimal times, and reasoning
+    const timingCategories = [
+      {
+        id: 'morning',
+        name: 'Morning Content',
+        icon: '🌅',
+        keywords: ['morning', 'wake up', 'sunrise', 'breakfast', 'before work', 'am routine', 'early', '5am', '6am', '7am', 'start your day'],
+        bestTime: { hour: 6, endHour: 8, display: '6-8 AM' },
+        bestDays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
+        reasoning: 'Viewers search for morning content when they wake up and plan their day',
+        viewerMindset: 'Planning, motivated, fresh start energy'
+      },
+      {
+        id: 'lunch',
+        name: 'Midday/Lunch Content',
+        icon: '🍽️',
+        keywords: ['lunch', 'noon', 'midday', 'afternoon', 'lunch break', 'quick meal', 'office lunch'],
+        bestTime: { hour: 11, endHour: 13, display: '11 AM - 1 PM' },
+        bestDays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
+        reasoning: 'People watch during lunch breaks and when thinking about meals',
+        viewerMindset: 'Taking a break, hungry, short attention span'
+      },
+      {
+        id: 'evening',
+        name: 'Evening/Night Content',
+        icon: '🌙',
+        keywords: ['evening', 'dinner', 'night', 'before bed', 'sleep', 'wind down', 'relax', 'pm', 'after work', 'tonight', 'nighttime'],
+        bestTime: { hour: 18, endHour: 21, display: '6-9 PM' },
+        bestDays: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'],
+        reasoning: 'Peak YouTube viewing time when people relax after work/school',
+        viewerMindset: 'Unwinding, entertainment-seeking, longer viewing sessions'
+      },
+      {
+        id: 'weekend',
+        name: 'Weekend Projects',
+        icon: '🛠️',
+        keywords: ['weekend', 'saturday', 'sunday', 'project', 'diy', 'renovation', 'makeover', 'transformation', 'day off', 'free time'],
+        bestTime: { hour: 17, endHour: 20, display: 'Friday 5-8 PM' },
+        bestDays: ['Friday', 'Saturday'],
+        reasoning: 'People plan weekend projects Friday evening and execute Saturday',
+        viewerMindset: 'Planning mode, motivated, ready to try something new'
+      },
+      {
+        id: 'productivity',
+        name: 'Work/Productivity',
+        icon: '💼',
+        keywords: ['productivity', 'work', 'office', 'meeting', 'career', 'job', 'professional', 'business', 'entrepreneur', 'workflow', 'efficiency', 'time management'],
+        bestTime: { hour: 7, endHour: 9, display: '7-9 AM' },
+        bestDays: ['Monday', 'Sunday'],
+        reasoning: 'Professionals consume productivity content when planning their week',
+        viewerMindset: 'Motivated, goal-oriented, seeking improvement'
+      },
+      {
+        id: 'gaming',
+        name: 'Gaming Content',
+        icon: '🎮',
+        keywords: ['gaming', 'gameplay', 'stream', 'walkthrough', 'playthrough', 'game', 'gamer', 'let\'s play', 'fortnite', 'minecraft', 'valorant', 'cod', 'zelda', 'elden ring'],
+        bestTime: { hour: 19, endHour: 22, display: '7-10 PM' },
+        bestDays: ['Friday', 'Saturday', 'Sunday'],
+        reasoning: 'Gamers are most active in evenings and weekends when they have time to play',
+        viewerMindset: 'Entertainment-seeking, relaxed, ready for long sessions'
+      },
+      {
+        id: 'education',
+        name: 'Educational/Learning',
+        icon: '📚',
+        keywords: ['learn', 'tutorial', 'course', 'study', 'how to', 'explained', 'guide', 'lesson', 'education', 'training', 'beginner', 'master'],
+        bestTime: { hour: 19, endHour: 21, display: '7-9 PM Sunday' },
+        bestDays: ['Sunday', 'Monday'],
+        reasoning: 'People prepare for the week ahead by learning Sunday evening',
+        viewerMindset: 'Preparation mode, self-improvement focused'
+      },
+      {
+        id: 'fitness',
+        name: 'Fitness/Workout',
+        icon: '💪',
+        keywords: ['workout', 'exercise', 'gym', 'fitness', 'yoga', 'hiit', 'cardio', 'strength', 'training', 'abs', 'weight loss', 'muscle'],
+        bestTime: { hour: 5, endHour: 7, display: '5-7 AM' },
+        bestDays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
+        reasoning: 'Fitness enthusiasts search for workout content early morning before exercising',
+        viewerMindset: 'Energized, motivated, ready to sweat'
+      },
+      {
+        id: 'cooking',
+        name: 'Food/Cooking',
+        icon: '👨‍🍳',
+        keywords: ['recipe', 'cooking', 'meal prep', 'baking', 'cook', 'chef', 'food', 'dinner', 'breakfast', 'lunch', 'easy meals', 'quick recipe'],
+        bestTime: { hour: 16, endHour: 18, display: '4-6 PM' },
+        bestDays: ['Saturday', 'Sunday', 'Wednesday'],
+        reasoning: 'People search for recipes when planning dinner in late afternoon',
+        viewerMindset: 'Hungry, planning meals, seeking inspiration'
+      },
+      {
+        id: 'relaxation',
+        name: 'Relaxation/ASMR',
+        icon: '🧘',
+        keywords: ['relax', 'unwind', 'meditation', 'chill', 'asmr', 'calm', 'peaceful', 'sleep', 'ambient', 'soothing', 'stress relief'],
+        bestTime: { hour: 20, endHour: 23, display: '8-11 PM' },
+        bestDays: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday'],
+        reasoning: 'Viewers seek relaxation content when winding down for bed',
+        viewerMindset: 'Tired, seeking calm, ready to decompress'
+      },
+      {
+        id: 'news',
+        name: 'News/Current Events',
+        icon: '📰',
+        keywords: ['news', 'update', 'breaking', 'announcement', 'latest', 'report', 'happening', 'today', 'live', 'alert'],
+        bestTime: { hour: 7, endHour: 9, display: '7-9 AM' },
+        bestDays: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'],
+        reasoning: 'People catch up on news in the morning while getting ready',
+        viewerMindset: 'Informed, catching up, brief attention'
+      },
+      {
+        id: 'entertainment',
+        name: 'Entertainment/React',
+        icon: '🎬',
+        keywords: ['react', 'review', 'funny', 'comedy', 'hilarious', 'prank', 'challenge', 'entertainment', 'watch', 'reaction'],
+        bestTime: { hour: 18, endHour: 21, display: '6-9 PM' },
+        bestDays: ['Friday', 'Saturday', 'Sunday'],
+        reasoning: 'Entertainment peaks when people are done with work/school obligations',
+        viewerMindset: 'Relaxed, seeking fun, ready to laugh'
+      },
+      {
+        id: 'tech',
+        name: 'Tech/Gadgets',
+        icon: '📱',
+        keywords: ['unboxing', 'tech', 'gadget', 'review', 'iphone', 'android', 'laptop', 'computer', 'phone', 'device', 'specs', 'comparison'],
+        bestTime: { hour: 14, endHour: 17, display: '2-5 PM Weekend' },
+        bestDays: ['Saturday', 'Sunday'],
+        reasoning: 'Tech enthusiasts have time to research purchases on weekend afternoons',
+        viewerMindset: 'Research mode, comparing options, considering purchase'
+      },
+      {
+        id: 'travel',
+        name: 'Travel Content',
+        icon: '✈️',
+        keywords: ['travel', 'trip', 'vacation', 'destination', 'flight', 'hotel', 'explore', 'adventure', 'vlog', 'visiting'],
+        bestTime: { hour: 17, endHour: 20, display: 'Thursday 5-8 PM' },
+        bestDays: ['Thursday', 'Friday'],
+        reasoning: 'People plan weekend getaways and dream about travel Thursday-Friday',
+        viewerMindset: 'Dreaming, planning, escapism'
+      },
+      {
+        id: 'finance',
+        name: 'Finance/Investing',
+        icon: '💰',
+        keywords: ['investing', 'budget', 'money', 'stocks', 'crypto', 'finance', 'wealth', 'income', 'passive', 'millionaire', 'save', 'retirement'],
+        bestTime: { hour: 19, endHour: 21, display: 'Sunday 7-9 PM' },
+        bestDays: ['Sunday', 'Monday'],
+        reasoning: 'People review finances and plan investments before the trading week',
+        viewerMindset: 'Planning, strategic, forward-thinking'
+      },
+      {
+        id: 'family',
+        name: 'Kids/Family Content',
+        icon: '👨‍👩‍👧‍👦',
+        keywords: ['kids', 'family', 'parenting', 'children', 'mom', 'dad', 'baby', 'toddler', 'activities', 'crafts for kids'],
+        bestTime: { hour: 8, endHour: 11, display: '8-11 AM Weekend' },
+        bestDays: ['Saturday', 'Sunday'],
+        reasoning: 'Parents look for activities during weekend mornings with kids',
+        viewerMindset: 'Looking for activities, keeping kids entertained'
+      },
+      {
+        id: 'beauty',
+        name: 'Beauty/Fashion',
+        icon: '💄',
+        keywords: ['makeup', 'skincare', 'fashion', 'style', 'beauty', 'hair', 'outfit', 'grwm', 'get ready', 'tutorial', 'routine'],
+        bestTime: { hour: 10, endHour: 13, display: '10 AM - 1 PM Saturday' },
+        bestDays: ['Saturday', 'Sunday'],
+        reasoning: 'Beauty content peaks on weekend mornings when viewers do self-care',
+        viewerMindset: 'Self-care mode, experimenting, getting ready'
+      },
+      {
+        id: 'music',
+        name: 'Music Content',
+        icon: '🎵',
+        keywords: ['music', 'song', 'album', 'playlist', 'artist', 'concert', 'lyrics', 'cover', 'remix', 'new music'],
+        bestTime: { hour: 17, endHour: 20, display: 'Friday 5-8 PM' },
+        bestDays: ['Friday'],
+        reasoning: 'New Music Friday tradition - people discover music at end of week',
+        viewerMindset: 'Discovery mode, weekend vibes starting'
+      }
+    ];
+    
+    // Find matching categories
+    const matches = [];
+    for (const category of timingCategories) {
+      const matchedKeywords = category.keywords.filter(kw => lowerTitle.includes(kw));
+      if (matchedKeywords.length > 0) {
+        matches.push({
+          ...category,
+          matchedKeywords,
+          matchScore: matchedKeywords.length,
+          confidence: matchedKeywords.length >= 3 ? 'high' : matchedKeywords.length >= 2 ? 'medium' : 'low'
+        });
+      }
+    }
+    
+    // Sort by match score
+    matches.sort((a, b) => b.matchScore - a.matchScore);
+    
+    // Generate primary recommendation
+    let primaryRecommendation = null;
+    let alternativeRecommendations = [];
+    let insights = [];
+    
+    if (matches.length > 0) {
+      const primary = matches[0];
+      primaryRecommendation = {
+        category: primary.name,
+        icon: primary.icon,
+        bestTime: primary.bestTime,
+        bestDays: primary.bestDays,
+        confidence: primary.confidence,
+        reasoning: primary.reasoning,
+        viewerMindset: primary.viewerMindset,
+        matchedKeywords: primary.matchedKeywords
+      };
+      
+      // Add alternatives (if more matches)
+      alternativeRecommendations = matches.slice(1, 3).map(m => ({
+        category: m.name,
+        icon: m.icon,
+        bestTime: m.bestTime,
+        bestDays: m.bestDays,
+        confidence: m.confidence,
+        reasoning: m.reasoning
+      }));
+      
+      // Generate insights
+      insights.push({
+        type: 'primary',
+        icon: '🎯',
+        text: `Your title contains ${primary.name.toLowerCase()} keywords (${primary.matchedKeywords.join(', ')}) — viewers are most active during ${primary.bestTime.display}`
+      });
+      
+      if (primary.confidence === 'high') {
+        insights.push({
+          type: 'success',
+          icon: '✅',
+          text: `High confidence match! Strong alignment with ${primary.name} viewing patterns`
+        });
+      }
+      
+      if (primary.bestDays.includes('Friday') || primary.bestDays.includes('Saturday') || primary.bestDays.includes('Sunday')) {
+        insights.push({
+          type: 'tip',
+          icon: '📅',
+          text: 'Weekend posting recommended — your audience has more time to watch'
+        });
+      }
+      
+      if (matches.length > 1) {
+        insights.push({
+          type: 'info',
+          icon: '💡',
+          text: `Your title also fits ${matches[1].name} patterns — consider testing different times`
+        });
+      }
+    } else {
+      // Fallback: general best times
+      primaryRecommendation = {
+        category: 'General Content',
+        icon: '📊',
+        bestTime: { hour: 14, endHour: 16, display: '2-4 PM' },
+        bestDays: ['Friday', 'Saturday', 'Sunday'],
+        confidence: 'low',
+        reasoning: 'No specific content patterns detected — using general peak YouTube hours',
+        viewerMindset: 'Browsing, leisure time',
+        matchedKeywords: []
+      };
+      
+      insights.push({
+        type: 'info',
+        icon: '💡',
+        text: 'No specific timing keywords detected — using YouTube\'s general peak hours'
+      });
+      
+      insights.push({
+        type: 'tip',
+        icon: '🎯',
+        text: 'Try adding time-related context to your title (morning, evening, weekend, etc.) for better timing recommendations'
+      });
+    }
+    
+    // Day-of-week summary
+    const dayRecommendation = primaryRecommendation.bestDays[0];
+    const dayReasoning = {
+      'Monday': 'Start of the work week — viewers are setting goals and seeking motivation',
+      'Tuesday': 'Most productive day — viewers are in learning/improvement mode',
+      'Wednesday': 'Mid-week — good for educational and entertainment content',
+      'Thursday': 'Planning mode — viewers look ahead to the weekend',
+      'Friday': 'Weekend anticipation — entertainment and discovery peak',
+      'Saturday': 'Peak leisure time — longest viewing sessions',
+      'Sunday': 'Preparation mode — self-improvement and planning for the week'
+    };
+    
+    // Build visual clock data
+    const clockHours = [];
+    for (let h = 0; h < 24; h++) {
+      const isOptimal = primaryRecommendation.bestTime && 
+        h >= primaryRecommendation.bestTime.hour && 
+        h < primaryRecommendation.bestTime.endHour;
+      clockHours.push({
+        hour: h,
+        display: h === 0 ? '12 AM' : h < 12 ? `${h} AM` : h === 12 ? '12 PM' : `${h - 12} PM`,
+        isOptimal
+      });
+    }
+    
+    res.json({
+      success: true,
+      title: cleanTitle,
+      primaryRecommendation,
+      alternativeRecommendations,
+      dayRecommendation: {
+        day: dayRecommendation,
+        reasoning: dayReasoning[dayRecommendation] || 'Good general posting day'
+      },
+      insights,
+      clockHours,
+      allMatches: matches.map(m => ({
+        category: m.name,
+        icon: m.icon,
+        matchScore: m.matchScore,
+        keywords: m.matchedKeywords
+      })),
+      tips: [
+        'Post 1-2 hours before peak viewing time for algorithm pickup',
+        'Consider your audience\'s timezone — adjust based on your analytics',
+        'Consistency matters more than perfection — pick a regular posting schedule',
+        'Test different times and track results in YouTube Studio'
+      ]
+    });
+    
+  } catch (error) {
+    console.error('Publish timing optimizer error:', error);
+    res.status(500).json({ error: 'Failed to analyze publish timing' });
+  }
+});
+
 // Smart Emoji Suggestions endpoint
 app.post('/api/emoji-suggestions', express.json(), (req, res) => {
   try {

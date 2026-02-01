@@ -5114,3 +5114,71 @@ Existing tools analyze patterns, psychology, and scoring, but none specifically 
 - Fills a genuine gap — no existing feature specifically analyzes hook structure
 
 Priority: HIGH — **DONE**
+
+---
+
+## ✅ Scorer: Title Publish Timing Optimizer 🕐 (COMPLETED 2026-02-01)
+**Feature:** Suggest optimal publish time based on your title's CONTENT — when viewers are most likely to be thinking about your topic
+
+**Problem:** Peak Publishing Times shows when trending videos are generally posted, but doesn't account for the CONTENT of your specific title. Different topics resonate at different times:
+- "Morning Routine" → viewers search this when they wake up
+- "Before Bed" content → best posted in the evening
+- "Weekend Project" → Friday evening for weekend planning
+- "Lunch Recipe" → post before lunch time
+- "Gaming" content → evenings and weekends
+- "Work Productivity" → Monday morning when people are planning their week
+
+**What makes this different:**
+- Peak Publishing Times: Shows when trending videos were published (general)
+- Seasonality Advisor: Checks calendar events and holidays (dates)
+- This: Analyzes title CONTENT to suggest optimal TIME OF DAY and DAY OF WEEK
+
+**Implementation:**
+- Backend API: POST `/api/publish-timing-optimizer` — analyzes title content for timing cues
+- Content-time associations (18 categories):
+  - Morning content: "morning", "wake up", "sunrise", "breakfast", "before work" → 6-8 AM
+  - Lunch/midday: "lunch", "noon", "midday", "afternoon" → 11 AM - 1 PM
+  - Evening/night: "evening", "dinner", "night", "before bed", "sleep" → 6-9 PM
+  - Weekend: "weekend", "saturday", "sunday", "project", "DIY" → Friday 5 PM or Saturday morning
+  - Work/productivity: "productivity", "work", "office", "meeting", "career" → Monday 7-9 AM
+  - Gaming: "gaming", "gameplay", "stream", "walkthrough", "playthrough" → Friday/Saturday 7-10 PM
+  - Education/learning: "learn", "tutorial", "course", "study", "how to" → Sunday 7-9 PM (prep for week)
+  - Fitness/health: "workout", "exercise", "gym", "fitness", "yoga" → Early morning 5-7 AM
+  - Food/cooking: "recipe", "cooking", "meal prep", "baking" → Before meal times
+  - Relaxation: "relax", "unwind", "meditation", "chill", "asmr" → Evening 8-10 PM
+  - News/current events: "news", "update", "breaking", "announcement" → Early morning 7-8 AM
+  - Entertainment: "react", "review", "funny", "comedy" → Evening 6-8 PM
+  - Tech/gadgets: "unboxing", "review", "tech", "gadget" → Weekend afternoons
+  - Travel: "travel", "trip", "vacation", "destination" → Thursday evening (weekend planning)
+  - Finance/money: "investing", "budget", "money", "stocks" → Sunday evening (week planning)
+  - Kids/family: "kids", "family", "parenting", "children" → Weekend mornings
+  - Beauty/fashion: "makeup", "skincare", "fashion", "style" → Saturday mid-morning
+  - Music: "music", "song", "album", "playlist" → Friday evening (new music friday tradition)
+- Primary recommendation showing:
+  - Best time slot (e.g., "Friday 7-9 PM")
+  - Confidence level (high/medium/low based on keyword matches)
+  - Reasoning explaining why this time works
+- Alternative times with their own reasoning
+- Day-of-week recommendation with visual calendar indicator
+- Visual clock display with highlighted optimal hours
+- Timezone note ("times shown in your local timezone")
+- Insights section with content-specific tips
+- "Why this time?" explanation based on viewer behavior patterns
+- Fallback to general best times when no content-specific cues detected
+- Collapsible panel in Scorer tab (after Seasonality Advisor)
+- Auto-analysis when title is scored (debounced 600ms)
+- Listens to titleScored events
+- Command Palette integration (⌘K → "Publish Timing Optimizer", "Best Time to Post")
+- ✅ Blue/purple gradient theme styling
+- ✅ Mobile responsive design
+- ✅ Dark mode support
+
+**Why this matters:**
+- Publishing when viewers are thinking about your topic increases initial engagement
+- Initial velocity (views per hour) affects YouTube algorithm ranking
+- Different content types have different peak consumption times
+- Complements Peak Publishing Times with CONTENT-SPECIFIC intelligence
+- Practical, immediately actionable recommendation
+- Educational: teaches creators to think about viewer mindset and timing
+
+Priority: MEDIUM — **DONE**

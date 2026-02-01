@@ -3553,6 +3553,8 @@ ${tips}
       { id: 'tool-emoji-picker', name: 'Smart Emoji Picker', desc: 'Get context-aware emoji suggestions for your title', icon: '😀', category: 'Quick Tools', action: () => { this.switchTab('scorer'); this.scrollToSection('emoji-picker-section'); } },
       { id: 'tool-seasonality', name: 'Seasonality Advisor', desc: 'Check if your title is timely for seasonal trends', icon: '📅', category: 'Quick Tools', action: () => { this.switchTab('scorer'); this.scrollToSection('seasonality-section'); } },
       { id: 'tool-seasonal-context', name: 'View Seasonal Opportunities', desc: 'See what holidays and events are coming up', icon: '🎯', category: 'Quick Tools', action: () => { this.switchTab('scorer'); this.scrollToSection('seasonality-section'); } },
+      { id: 'tool-publish-timing', name: 'Publish Timing Optimizer', desc: 'Find the best time to post based on your title content', icon: '🕐', category: 'Quick Tools', action: () => { this.switchTab('scorer'); this.scrollToSection('publish-timing-section'); const title = document.getElementById('title-input')?.value; if (title && title.length >= 3) { this.fetchPublishTiming(title); } } },
+      { id: 'tool-best-time-post', name: 'Best Time to Post', desc: 'Get optimal posting time recommendation for your title', icon: '⏰', category: 'Quick Tools', action: () => { this.switchTab('scorer'); this.scrollToSection('publish-timing-section'); const title = document.getElementById('title-input')?.value; if (title && title.length >= 3) { this.fetchPublishTiming(title); } } },
       { id: 'tool-market-scout', name: 'Title Market Scout', desc: 'Analyze competitive landscape for your title', icon: '🔭', category: 'Quick Tools', action: () => { this.switchTab('scorer'); this.scoutMarket(); } },
       { id: 'tool-calculator-transparency', name: 'Score Calculator', desc: 'See exactly how your title score is calculated', icon: '🔬', category: 'Quick Tools', action: () => { this.switchTab('scorer'); const body = document.getElementById('calculator-transparency-body'); if (body) { body.style.display = body.style.display === 'none' ? 'block' : 'block'; } this.scrollToSection('calculator-transparency-section'); } },
       { id: 'tool-how-score-calculated', name: 'How Score Calculated', desc: 'View the detailed scoring formula and breakdown', icon: '📐', category: 'Quick Tools', action: () => { this.switchTab('scorer'); const body = document.getElementById('calculator-transparency-body'); if (body) { body.style.display = body.style.display === 'none' ? 'block' : 'block'; } this.scrollToSection('calculator-transparency-section'); } },
@@ -5529,6 +5531,9 @@ ${tips}
     
     // Setup thumbnail preview
     this.initThumbnailPreview();
+    
+    // Setup publish timing optimizer toggle
+    this.initPublishTimingToggle();
     
     // Enter to score
     titleInput.addEventListener('keydown', (e) => {
@@ -9219,6 +9224,9 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
 
       // Fetch and display Seasonality & Timing analysis
       this.fetchSeasonality(title);
+      
+      // Fetch and display Publish Timing Optimizer (content-based optimal posting time)
+      this.fetchPublishTiming(title);
       
       // Fetch and display Test Audience (persona-based feedback)
       this.fetchTestAudience(title);
@@ -16347,6 +16355,150 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
         activeNowEl.classList.remove('hidden');
       } else {
         activeNowEl.classList.add('hidden');
+      }
+    }
+  }
+
+  // ============================================
+  // PUBLISH TIMING OPTIMIZER
+  // ============================================
+
+  async fetchPublishTiming(title) {
+    const section = document.getElementById('publish-timing-section');
+    if (!section) return;
+
+    try {
+      const res = await fetch('/api/publish-timing-optimizer', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title })
+      });
+
+      const data = await res.json();
+
+      if (data.error) {
+        section.classList.add('hidden');
+        return;
+      }
+
+      this.renderPublishTiming(data);
+      this.storeAnalysisResult('publishTiming', data);
+      section.classList.remove('hidden');
+
+    } catch (e) {
+      console.error('Publish timing fetch failed:', e);
+      section.classList.add('hidden');
+    }
+  }
+
+  renderPublishTiming(data) {
+    const section = document.getElementById('publish-timing-section');
+    if (!section || !data) return;
+
+    const rec = data.primaryRecommendation;
+    
+    // Update main recommendation card
+    const timingIcon = document.getElementById('timing-icon');
+    const timingCategory = document.getElementById('timing-category');
+    const timingTime = document.getElementById('timing-time');
+    const timingDays = document.getElementById('timing-days');
+    const timingConfidence = document.getElementById('timing-confidence');
+
+    if (timingIcon) timingIcon.textContent = rec?.icon || '🕐';
+    if (timingCategory) timingCategory.textContent = rec?.category || 'General Content';
+    if (timingTime) timingTime.textContent = rec?.bestTime?.display || '—';
+    if (timingDays) timingDays.textContent = rec?.bestDays?.length > 0 ? `Best days: ${rec.bestDays.join(', ')}` : '—';
+    if (timingConfidence) {
+      const conf = rec?.confidence || 'low';
+      timingConfidence.textContent = conf.charAt(0).toUpperCase() + conf.slice(1) + ' confidence';
+      timingConfidence.className = `timing-confidence ${conf}`;
+    }
+
+    // Render clock visualization
+    const clockHoursEl = document.getElementById('clock-hours');
+    if (clockHoursEl && data.clockHours) {
+      clockHoursEl.innerHTML = data.clockHours.map(h => `
+        <div class="clock-hour ${h.isOptimal ? 'optimal' : ''}" title="${h.display}">
+          ${h.hour}
+        </div>
+      `).join('');
+    }
+
+    // Update reasoning section
+    const reasoningText = document.getElementById('timing-reasoning-text');
+    const viewerMindset = document.getElementById('viewer-mindset');
+    
+    if (reasoningText) reasoningText.textContent = rec?.reasoning || '—';
+    if (viewerMindset) viewerMindset.textContent = rec?.viewerMindset || '—';
+
+    // Update day recommendation
+    const bestDay = document.getElementById('best-day');
+    const dayReasoning = document.getElementById('day-reasoning');
+    
+    if (bestDay) bestDay.textContent = data.dayRecommendation?.day || '—';
+    if (dayReasoning) dayReasoning.textContent = data.dayRecommendation?.reasoning || '—';
+
+    // Render alternative recommendations
+    const alternativesEl = document.getElementById('timing-alternatives');
+    if (alternativesEl) {
+      if (data.alternativeRecommendations && data.alternativeRecommendations.length > 0) {
+        alternativesEl.innerHTML = `
+          <h5>📋 Alternative Times</h5>
+          ${data.alternativeRecommendations.map(alt => `
+            <div class="timing-alt-card">
+              <span class="alt-icon">${alt.icon}</span>
+              <div class="alt-details">
+                <span class="alt-category">${this.escapeHtml(alt.category)}</span>
+                <span class="alt-time">${alt.bestTime?.display || '—'} · ${alt.bestDays?.slice(0, 3).join(', ')}</span>
+              </div>
+            </div>
+          `).join('')}
+        `;
+        alternativesEl.classList.remove('hidden');
+      } else {
+        alternativesEl.classList.add('hidden');
+      }
+    }
+
+    // Render insights
+    const insightsEl = document.getElementById('timing-insights');
+    if (insightsEl && data.insights) {
+      insightsEl.innerHTML = data.insights.map(insight => `
+        <div class="timing-insight ${insight.type}">
+          <span class="insight-icon">${insight.icon}</span>
+          <span class="insight-text">${this.escapeHtml(insight.text)}</span>
+        </div>
+      `).join('');
+    }
+
+    // Render matched keywords
+    const keywordsEl = document.getElementById('timing-keywords');
+    if (keywordsEl) {
+      if (rec?.matchedKeywords && rec.matchedKeywords.length > 0) {
+        keywordsEl.innerHTML = `
+          <h5>🔑 Detected Keywords</h5>
+          ${rec.matchedKeywords.map(kw => `<span class="timing-keyword">${this.escapeHtml(kw)}</span>`).join('')}
+        `;
+        keywordsEl.classList.remove('hidden');
+      } else {
+        keywordsEl.classList.add('hidden');
+      }
+    }
+  }
+
+  initPublishTimingToggle() {
+    const toggle = document.getElementById('publish-timing-toggle');
+    const section = document.getElementById('publish-timing-section');
+    
+    if (toggle && section) {
+      toggle.addEventListener('click', () => {
+        section.classList.toggle('collapsed');
+        localStorage.setItem('yta_publish_timing_collapsed', section.classList.contains('collapsed'));
+      });
+      
+      // Restore collapse state
+      if (localStorage.getItem('yta_publish_timing_collapsed') === 'true') {
+        section.classList.add('collapsed');
       }
     }
   }

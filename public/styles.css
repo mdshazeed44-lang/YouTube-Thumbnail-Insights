@@ -19915,6 +19915,409 @@ select:focus {
 }
 
 /* ====================================
+   PUBLISH TIMING OPTIMIZER
+   ==================================== */
+
+.publish-timing-section {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 1.5rem;
+  margin-top: 1rem;
+}
+
+.publish-timing-section .section-header-collapsible {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  cursor: pointer;
+  padding: 0.5rem 0;
+  transition: opacity 0.2s;
+}
+
+.publish-timing-section .section-header-collapsible:hover {
+  opacity: 0.8;
+}
+
+.publish-timing-section .section-header-collapsible h4 {
+  margin: 0;
+  color: var(--text);
+}
+
+.publish-timing-section .section-header-collapsible .collapse-icon {
+  transition: transform 0.3s ease;
+}
+
+.publish-timing-section.collapsed .collapse-icon {
+  transform: rotate(-90deg);
+}
+
+.publish-timing-section.collapsed .publish-timing-content,
+.publish-timing-section.collapsed .section-desc {
+  display: none;
+}
+
+.publish-timing-section .section-desc {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  margin-bottom: 1rem;
+}
+
+.publish-timing-content {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.timing-main {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.timing-recommendation-card {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.25rem;
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.1), rgba(139, 92, 246, 0.1));
+  border: 1px solid rgba(59, 130, 246, 0.2);
+  border-radius: 12px;
+}
+
+.timing-recommendation-card .timing-icon {
+  font-size: 3rem;
+  flex-shrink: 0;
+}
+
+.timing-details {
+  flex: 1;
+}
+
+.timing-category {
+  font-weight: 600;
+  color: var(--text);
+  font-size: 1.1rem;
+  margin-bottom: 0.25rem;
+}
+
+.timing-time {
+  font-size: 1.5rem;
+  font-weight: 700;
+  background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin-bottom: 0.25rem;
+}
+
+.timing-days {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  margin-bottom: 0.5rem;
+}
+
+.timing-confidence {
+  font-size: 0.75rem;
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
+  font-weight: 500;
+}
+
+.timing-confidence.high {
+  background: rgba(16, 185, 129, 0.15);
+  color: #10b981;
+}
+
+.timing-confidence.medium {
+  background: rgba(245, 158, 11, 0.15);
+  color: #f59e0b;
+}
+
+.timing-confidence.low {
+  background: rgba(107, 114, 128, 0.15);
+  color: #9ca3af;
+}
+
+.timing-visual {
+  display: flex;
+  justify-content: center;
+}
+
+.timing-clock {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.clock-hours {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 3px;
+  padding: 0.5rem;
+  background: var(--bg-secondary);
+  border-radius: 8px;
+}
+
+.clock-hour {
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  background: var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.65rem;
+  color: var(--text-muted);
+  transition: all 0.2s;
+}
+
+.clock-hour.optimal {
+  background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+  color: white;
+  font-weight: 600;
+  box-shadow: 0 0 8px rgba(59, 130, 246, 0.4);
+}
+
+.clock-label {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.timing-reasoning {
+  padding: 1rem;
+  background: rgba(59, 130, 246, 0.05);
+  border: 1px solid rgba(59, 130, 246, 0.1);
+  border-radius: 10px;
+}
+
+.reasoning-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.reasoning-icon {
+  font-size: 1rem;
+}
+
+.reasoning-title {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.reasoning-text {
+  color: var(--text);
+  font-size: 0.95rem;
+  margin-bottom: 0.5rem;
+}
+
+.viewer-mindset {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.viewer-mindset::before {
+  content: '🧠 Viewer mindset: ';
+  font-style: normal;
+}
+
+.timing-day-recommendation {
+  padding: 1rem;
+  background: var(--bg-secondary);
+  border-radius: 10px;
+  text-align: center;
+}
+
+.day-header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.day-icon {
+  font-size: 1rem;
+}
+
+.day-title {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.day-badge {
+  display: inline-block;
+  font-size: 1.25rem;
+  font-weight: 700;
+  padding: 0.5rem 1.25rem;
+  background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+  color: white;
+  border-radius: 8px;
+  margin-bottom: 0.5rem;
+}
+
+.day-reasoning {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  margin: 0;
+}
+
+.timing-alternatives {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.timing-alternatives h5 {
+  margin: 0 0 0.5rem 0;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+.timing-alt-card {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  background: var(--bg-secondary);
+  border-radius: 8px;
+  border-left: 3px solid var(--border);
+}
+
+.timing-alt-card .alt-icon {
+  font-size: 1.25rem;
+}
+
+.timing-alt-card .alt-details {
+  flex: 1;
+}
+
+.timing-alt-card .alt-category {
+  font-weight: 500;
+  color: var(--text);
+  font-size: 0.9rem;
+}
+
+.timing-alt-card .alt-time {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.timing-insights {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.timing-insight {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 8px;
+  font-size: 0.9rem;
+}
+
+.timing-insight.primary {
+  background: rgba(59, 130, 246, 0.08);
+  border-left: 3px solid #3b82f6;
+}
+
+.timing-insight.success {
+  background: rgba(16, 185, 129, 0.08);
+  border-left: 3px solid #10b981;
+}
+
+.timing-insight.tip {
+  background: rgba(245, 158, 11, 0.08);
+  border-left: 3px solid #f59e0b;
+}
+
+.timing-insight.info {
+  background: rgba(139, 92, 246, 0.08);
+  border-left: 3px solid #8b5cf6;
+}
+
+.timing-insight .insight-icon {
+  flex-shrink: 0;
+}
+
+.timing-insight .insight-text {
+  color: var(--text);
+}
+
+.timing-keywords {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  background: var(--bg-secondary);
+  border-radius: 8px;
+}
+
+.timing-keywords h5 {
+  width: 100%;
+  margin: 0 0 0.25rem 0;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.timing-keyword {
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.15), rgba(139, 92, 246, 0.15));
+  color: var(--text);
+  padding: 0.25rem 0.5rem;
+  border-radius: 4px;
+  font-size: 0.8rem;
+}
+
+.timing-tips {
+  margin-top: 1rem;
+  padding: 1rem;
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.08), rgba(139, 92, 246, 0.08));
+  border: 1px solid rgba(59, 130, 246, 0.2);
+  border-radius: 10px;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.timing-tips .tip-icon {
+  font-size: 1.25rem;
+  flex-shrink: 0;
+}
+
+.timing-tips .tip-text {
+  font-size: 0.9rem;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+/* Publish Timing Mobile */
+@media (max-width: 768px) {
+  .timing-main {
+    grid-template-columns: 1fr;
+  }
+  
+  .timing-visual {
+    order: -1;
+  }
+  
+  .timing-time {
+    font-size: 1.25rem;
+  }
+  
+  .timing-recommendation-card {
+    flex-direction: column;
+    text-align: center;
+  }
+}
+
+/* ====================================
    HISTORY FILTER BAR - MOBILE
    ==================================== */
 
