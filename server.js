@@ -32220,6 +32220,324 @@ app.post('/api/channel-audit', express.json(), async (req, res) => {
 });
 
 // ============================================
+// YOUR STYLE VS COMPETITOR COMPARISON
+// ============================================
+// Compare user's title-writing patterns against any competitor channel
+
+app.post('/api/style-compare', express.json(), (req, res) => {
+  try {
+    const { scoreHistory, competitorData } = req.body;
+    
+    // Validate inputs
+    if (!scoreHistory || !Array.isArray(scoreHistory) || scoreHistory.length < 5) {
+      return res.json({
+        success: false,
+        error: 'NOT_ENOUGH_DATA',
+        message: 'Need at least 5 scored titles to compare your style'
+      });
+    }
+    
+    if (!competitorData || !competitorData.patternBreakdown) {
+      return res.json({
+        success: false,
+        error: 'NO_COMPETITOR_DATA',
+        message: 'No competitor data provided'
+      });
+    }
+    
+    // Analyze user's pattern usage from score history
+    const userPatterns = {
+      questions: 0,
+      numbers: 0,
+      emojis: 0,
+      howTo: 0,
+      brackets: 0,
+      caps: 0,
+      listicles: 0,
+      personal: 0,
+      urgency: 0,
+      yearRef: 0
+    };
+    
+    let totalLength = 0;
+    let totalScore = 0;
+    const wordFrequency = {};
+    const openerFrequency = {};
+    
+    scoreHistory.forEach(entry => {
+      const title = entry.title || '';
+      const lowerTitle = title.toLowerCase();
+      totalLength += title.length;
+      totalScore += entry.score || 0;
+      
+      // Pattern detection (same as channel-audit)
+      if (/\?/.test(title)) userPatterns.questions++;
+      if (/\d+/.test(title)) userPatterns.numbers++;
+      if (/[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/u.test(title)) userPatterns.emojis++;
+      if (/^(how\s+to|how\s+i)\b/i.test(title)) userPatterns.howTo++;
+      if (/[\[\(].+[\]\)]/.test(title)) userPatterns.brackets++;
+      if (/\b[A-Z]{3,}\b/.test(title)) userPatterns.caps++;
+      if (/^\d+\s+(things?|ways?|tips?|tricks?|reasons?|hacks?|mistakes?|secrets?)\b/i.test(title)) userPatterns.listicles++;
+      if (/\b(I|my|me)\b/i.test(title)) userPatterns.personal++;
+      if (/\b(urgent|hurry|now|today|limited|before)\b/i.test(lowerTitle)) userPatterns.urgency++;
+      if (/\b20\d{2}\b/.test(title)) userPatterns.yearRef++;
+      
+      // Word frequency
+      const stopWords = new Set(['the', 'a', 'an', 'is', 'are', 'was', 'were', 'to', 'for', 'of', 'in', 'on', 'with', 'and', 'or', 'but', 'this', 'that', 'it', 'be', 'as', 'at', 'by', 'from', 'you', 'your', 'i', 'my', 'me', 'we', 'our']);
+      const words = title.toLowerCase().replace(/[^\w\s]/g, '').split(/\s+/).filter(w => w.length > 2 && !stopWords.has(w));
+      words.forEach(w => {
+        wordFrequency[w] = (wordFrequency[w] || 0) + 1;
+      });
+      
+      // Opener
+      const firstWord = title.split(/\s+/)[0]?.toLowerCase().replace(/[^\w]/g, '');
+      if (firstWord && firstWord.length > 0) {
+        openerFrequency[firstWord] = (openerFrequency[firstWord] || 0) + 1;
+      }
+    });
+    
+    const userCount = scoreHistory.length;
+    const themCount = competitorData.videoCount || 50;
+    
+    // Convert to percentages
+    const userPercentages = {};
+    Object.keys(userPatterns).forEach(key => {
+      userPercentages[key] = Math.round((userPatterns[key] / userCount) * 100);
+    });
+    
+    const themPercentages = competitorData.patternBreakdown;
+    
+    // Calculate style metrics for user
+    const avgLength = Math.round(totalLength / userCount);
+    const avgScore = Math.round(totalScore / userCount);
+    
+    // Calculate energy level (rough estimate)
+    const energyLevel = Math.min(100, Math.round(
+      (userPercentages.caps * 0.3) + 
+      (userPercentages.emojis * 0.2) + 
+      (userPercentages.urgency * 0.3) + 
+      (userPercentages.personal * 0.2)
+    ) * 2);
+    
+    // Compare patterns and find differences
+    const patternComparison = [];
+    const patternLabels = {
+      questions: { label: '❓ Questions', tip: 'Questions create curiosity and drive clicks' },
+      numbers: { label: '🔢 Numbers', tip: 'Specific numbers add credibility and scanability' },
+      emojis: { label: '😊 Emojis', tip: 'Emojis catch the eye and convey emotion quickly' },
+      howTo: { label: '📚 How-To', tip: 'How-To titles promise clear value and learning' },
+      brackets: { label: '📦 Brackets', tip: 'Brackets add context without cluttering the main title' },
+      caps: { label: '📢 CAPS', tip: 'Strategic caps emphasize key words (don\'t overuse)' },
+      listicles: { label: '📋 Listicles', tip: 'Listicle numbers promise specific, digestible content' },
+      personal: { label: '👤 Personal', tip: 'Personal pronouns create connection and authenticity' },
+      urgency: { label: '⏰ Urgency', tip: 'Urgency words create FOMO and prompt action' },
+      yearRef: { label: '📅 Year', tip: 'Year references signal fresh, up-to-date content' }
+    };
+    
+    const keyDifferences = [];
+    const significantGaps = [];
+    
+    Object.keys(userPatterns).forEach(key => {
+      const yours = userPercentages[key];
+      const theirs = themPercentages[key] || 0;
+      const diff = yours - theirs;
+      const absDiff = Math.abs(diff);
+      
+      patternComparison.push({
+        key,
+        label: patternLabels[key]?.label || key,
+        tip: patternLabels[key]?.tip || '',
+        yours,
+        theirs,
+        diff,
+        status: absDiff < 10 ? 'match' : (diff > 0 ? 'higher' : 'lower')
+      });
+      
+      // Track significant differences (15%+ gap)
+      if (absDiff >= 15) {
+        if (diff < 0) {
+          // They use more than you
+          significantGaps.push({
+            pattern: patternLabels[key]?.label || key,
+            key,
+            yours,
+            theirs,
+            gap: absDiff,
+            direction: 'lower',
+            insight: `They use ${Math.abs(diff)}% more ${key} than you — consider experimenting with this pattern.`
+          });
+        } else {
+          // You use more than them
+          keyDifferences.push({
+            pattern: patternLabels[key]?.label || key,
+            key,
+            yours,
+            theirs,
+            gap: absDiff,
+            direction: 'higher',
+            insight: `You use ${diff}% more ${key} than them — this is your signature!`
+          });
+        }
+      } else if (absDiff < 5) {
+        // Matching
+        keyDifferences.push({
+          pattern: patternLabels[key]?.label || key,
+          key,
+          yours,
+          theirs,
+          gap: absDiff,
+          direction: 'match',
+          insight: `You both use similar amounts of ${key} (within 5%) ✓`
+        });
+      }
+    });
+    
+    // Sort comparisons by absolute difference (biggest gaps first)
+    patternComparison.sort((a, b) => Math.abs(b.diff) - Math.abs(a.diff));
+    significantGaps.sort((a, b) => b.gap - a.gap);
+    
+    // Style metrics comparison
+    const styleComparison = {
+      avgLength: {
+        label: 'Avg Title Length',
+        yours: avgLength,
+        theirs: competitorData.styleProfile?.avgLength || 50,
+        diff: avgLength - (competitorData.styleProfile?.avgLength || 50)
+      },
+      avgScore: {
+        label: 'Avg Score',
+        yours: avgScore,
+        theirs: competitorData.avgScore || 70,
+        diff: avgScore - (competitorData.avgScore || 70)
+      },
+      energyLevel: {
+        label: 'Energy Level',
+        yours: energyLevel,
+        theirs: competitorData.styleProfile?.energyLevel || 50,
+        diff: energyLevel - (competitorData.styleProfile?.energyLevel || 50)
+      }
+    };
+    
+    // Generate learning insights
+    const insights = [];
+    
+    // Top patterns they use that you don't
+    const topOpportunities = significantGaps.slice(0, 3);
+    topOpportunities.forEach(gap => {
+      insights.push({
+        type: 'opportunity',
+        icon: '💡',
+        text: `They use ${gap.theirs}% ${gap.pattern}, you only use ${gap.yours}%. ${patternLabels[gap.key]?.tip || ''}`
+      });
+    });
+    
+    // Your strengths
+    const yourStrengths = keyDifferences.filter(d => d.direction === 'higher').slice(0, 2);
+    yourStrengths.forEach(strength => {
+      insights.push({
+        type: 'strength',
+        icon: '💪',
+        text: `You excel at ${strength.pattern} (${strength.yours}% vs their ${strength.theirs}%) — keep it up!`
+      });
+    });
+    
+    // Length insight
+    if (Math.abs(styleComparison.avgLength.diff) > 10) {
+      if (styleComparison.avgLength.diff > 0) {
+        insights.push({
+          type: 'tip',
+          icon: '📏',
+          text: `Your titles are ${Math.abs(styleComparison.avgLength.diff)} chars longer on average. Consider shorter, punchier titles.`
+        });
+      } else {
+        insights.push({
+          type: 'info',
+          icon: '📏',
+          text: `Your titles are ${Math.abs(styleComparison.avgLength.diff)} chars shorter on average. You write more concisely!`
+        });
+      }
+    }
+    
+    // Score insight
+    if (Math.abs(styleComparison.avgScore.diff) > 5) {
+      if (styleComparison.avgScore.diff > 0) {
+        insights.push({
+          type: 'success',
+          icon: '⭐',
+          text: `Your average score (${avgScore}) is ${Math.abs(styleComparison.avgScore.diff)} points higher! Your title craft is strong.`
+        });
+      } else {
+        insights.push({
+          type: 'tip',
+          icon: '🎯',
+          text: `Their average score is ${Math.abs(styleComparison.avgScore.diff)} points higher. Study their patterns!`
+        });
+      }
+    }
+    
+    // Generate "adopt pattern" suggestions
+    const adoptSuggestions = [];
+    const templatesByPattern = {
+      questions: 'Why [TOPIC] Is More Important Than You Think?',
+      numbers: '7 [TOPIC] Tips That Actually Work',
+      emojis: '[TOPIC] Guide 🔥 Everything You Need to Know',
+      howTo: 'How to [ACTION] [TOPIC] (Step-by-Step)',
+      brackets: 'The Complete [TOPIC] Guide [2026]',
+      caps: 'The REAL Reason [TOPIC] Matters',
+      listicles: 'Top 10 [TOPIC] Mistakes Everyone Makes',
+      personal: 'I Tried [TOPIC] for 30 Days — Here\'s What Happened',
+      urgency: 'Stop Making This [TOPIC] Mistake NOW',
+      yearRef: '[TOPIC] in 2026: Everything You Need to Know'
+    };
+    
+    significantGaps.slice(0, 3).forEach(gap => {
+      adoptSuggestions.push({
+        pattern: gap.pattern,
+        key: gap.key,
+        theirUsage: gap.theirs,
+        yourUsage: gap.yours,
+        template: templatesByPattern[gap.key] || `Try adding ${gap.key} to your titles`,
+        reason: patternLabels[gap.key]?.tip || ''
+      });
+    });
+    
+    res.json({
+      success: true,
+      comparison: {
+        yourStats: {
+          count: userCount,
+          avgScore,
+          avgLength,
+          energyLevel,
+          topPatterns: patternComparison.filter(p => p.yours >= 30).map(p => p.label).slice(0, 5)
+        },
+        theirStats: {
+          count: themCount,
+          avgScore: competitorData.avgScore,
+          avgLength: competitorData.styleProfile?.avgLength,
+          energyLevel: competitorData.styleProfile?.energyLevel,
+          channelTitle: competitorData.channelTitle
+        },
+        patterns: patternComparison,
+        style: styleComparison,
+        keyDifferences: keyDifferences.slice(0, 5),
+        significantGaps,
+        insights,
+        adoptSuggestions
+      }
+    });
+    
+  } catch (error) {
+    console.error('Style comparison error:', error);
+    res.status(500).json({ 
+      success: false,
+      error: 'COMPARISON_FAILED',
+      message: 'Failed to compare styles' 
+    });
+  }
+});
+
+// ============================================
 // PATTERN MASTERY OVERVIEW
 // ============================================
 // Comprehensive dashboard showing mastery progress across all drillable patterns

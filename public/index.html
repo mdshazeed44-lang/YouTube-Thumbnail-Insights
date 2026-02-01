@@ -9056,6 +9056,7 @@
                   <div class="audit-actions">
                     <button id="audit-track-btn" class="btn secondary small" title="Track this channel">👀 Track</button>
                     <button id="audit-copy-btn" class="btn secondary small" title="Copy report">📋 Copy</button>
+                    <button id="audit-compare-btn" class="btn primary small style-compare-btn" title="Compare to your title-writing style">🎭 Compare to My Style</button>
                   </div>
                 </div>
                 
@@ -11977,6 +11978,95 @@
         <div class="share-card-tips">
           <p>💡 <strong>Tip:</strong> The card is optimized for social media (1200×630px). Perfect for Twitter, LinkedIn, and Discord!</p>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Style Comparison Modal -->
+  <div id="style-compare-modal" class="modal style-compare-modal hidden">
+    <div class="modal-content style-compare-modal-content">
+      <div class="modal-header style-compare-header">
+        <h3>🎭 Your Style vs Competitor</h3>
+        <p class="modal-subtitle">See how your title-writing patterns compare</p>
+        <button class="modal-close" id="close-style-compare-modal">✕</button>
+      </div>
+      
+      <div class="style-compare-body" id="style-compare-body">
+        <!-- Loading state -->
+        <div class="style-compare-loading hidden" id="style-compare-loading">
+          <div class="loading-spinner"></div>
+          <p>Analyzing your style comparison...</p>
+        </div>
+        
+        <!-- Not enough data state -->
+        <div class="style-compare-empty hidden" id="style-compare-empty">
+          <span class="empty-icon">📊</span>
+          <p>You need at least <strong>5 scored titles</strong> to compare your style.</p>
+          <p>Score more titles in the Scorer tab to unlock this feature!</p>
+        </div>
+        
+        <!-- Results state -->
+        <div class="style-compare-results hidden" id="style-compare-results">
+          <!-- Channel names header -->
+          <div class="style-compare-channels">
+            <div class="channel-col you-col">
+              <span class="channel-icon">👤</span>
+              <span class="channel-name">You</span>
+              <span class="channel-count" id="style-compare-your-count">0 titles</span>
+            </div>
+            <div class="channel-col vs-col">vs</div>
+            <div class="channel-col them-col">
+              <span class="channel-icon">📺</span>
+              <span class="channel-name" id="style-compare-them-name">Competitor</span>
+              <span class="channel-count" id="style-compare-them-count">0 videos</span>
+            </div>
+          </div>
+          
+          <!-- Pattern Comparison -->
+          <div class="style-compare-section">
+            <h4>📊 Pattern Usage Comparison</h4>
+            <div class="pattern-comparison-grid" id="style-compare-patterns">
+              <!-- Pattern comparison bars will be rendered here -->
+            </div>
+          </div>
+          
+          <!-- Style Metrics Comparison -->
+          <div class="style-compare-section">
+            <h4>🎨 Style Metrics</h4>
+            <div class="style-metrics-comparison" id="style-compare-metrics">
+              <!-- Style metrics will be rendered here -->
+            </div>
+          </div>
+          
+          <!-- Key Differences -->
+          <div class="style-compare-section">
+            <h4>🔍 Key Differences</h4>
+            <div class="key-differences" id="style-compare-differences">
+              <!-- Key differences will be rendered here -->
+            </div>
+          </div>
+          
+          <!-- Learning Insights -->
+          <div class="style-compare-section">
+            <h4>💡 Learning Insights</h4>
+            <div class="learning-insights" id="style-compare-insights">
+              <!-- Learning insights will be rendered here -->
+            </div>
+          </div>
+          
+          <!-- Adopt Pattern Suggestions -->
+          <div class="style-compare-section">
+            <h4>📝 Try These Patterns</h4>
+            <div class="adopt-patterns" id="style-compare-adopt">
+              <!-- Adopt pattern suggestions will be rendered here -->
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <div class="modal-footer style-compare-footer">
+        <button class="btn secondary" id="style-compare-copy">📋 Copy Summary</button>
+        <button class="btn primary" id="style-compare-done">Done</button>
       </div>
     </div>
   </div>

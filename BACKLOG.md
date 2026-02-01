@@ -4411,3 +4411,45 @@ Priority: MEDIUM — **DONE**
 - Unique value: Direct competitor awareness not available elsewhere in the app
 
 Priority: MEDIUM — **DONE**
+
+---
+
+## Tracker: Your Style vs Competitor Comparison 🎭
+**Feature:** Side-by-side comparison of your title-writing style against any competitor channel to identify specific learnable differences
+
+**Problem:** Quick Channel Audit shows a competitor's title patterns, but users can't easily see how their OWN style compares. To learn from successful creators, users need to see specific differences: "They use 40% questions while I only use 15%" — this makes learning actionable rather than just observational.
+
+**What makes this different:**
+- Quick Channel Audit: Shows ONE channel's patterns (no comparison to yours)
+- Style-Aware Advisor: Requires tracking, focuses on style matching for a specific title
+- Competitor Comparison Matrix: Compares multiple TRACKED channels to EACH OTHER
+- This: Compares YOUR personal style to ANY channel directly with learning suggestions
+
+**Implementation:**
+- New "🎭 Compare to My Style" button appears in Quick Audit results
+- Backend API: POST `/api/style-compare` — compares user's score history patterns to channel patterns
+- Comparison modal showing side-by-side analysis:
+  - Pattern usage comparison bars (Questions, Numbers, Emojis, How-To, etc.)
+  - "You" column vs "Them" column with visual percentage bars
+  - Difference indicators (+ or - with gap percentage)
+  - Style metrics comparison (avg length, energy, complexity)
+  - Best patterns: their top 5 patterns vs your top 5
+- Auto-generated learning insights:
+  - "They use 40% questions, you use 15% — try adding more questions to boost engagement"
+  - "You match their emoji usage (25% vs 28%) ✓"
+  - "They average 52 chars, you average 68 — consider shorter, punchier titles"
+- "Adopt This Pattern" suggestions with one-click templates
+- Requires minimum 5 scored titles for meaningful comparison
+- Works with Quick Audit data (no need to track the channel)
+- Command Palette integration (⌘K → "Compare My Style to Competitor")
+- Mobile responsive design
+- Dark mode support
+
+**Why this matters:**
+- Makes learning from competitors ACTIONABLE (specific gaps to work on)
+- Shows measurable differences rather than just displaying their patterns
+- Bridges competitive research and personal improvement
+- Answers: "What should I learn from this creator's title style?"
+- Different from existing comparison tools which don't include YOUR data
+
+Priority: MEDIUM
