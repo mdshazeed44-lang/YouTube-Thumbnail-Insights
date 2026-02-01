@@ -2901,6 +2901,74 @@
           </div>
         </div>
         
+        <!-- Learning Moments Feed 📚 -->
+        <div id="learning-moments-panel" class="learning-moments-panel">
+          <div class="learning-moments-header" id="learning-moments-header-toggle">
+            <div class="learning-moments-header-left">
+              <h4><span>📚</span> Learning Moments</h4>
+              <span class="learning-moments-badge" id="learning-moments-count">0 moments</span>
+            </div>
+            <div class="learning-moments-header-right">
+              <span class="learning-moments-toggle" id="learning-moments-toggle">▼</span>
+            </div>
+          </div>
+          <div id="learning-moments-content" class="learning-moments-content hidden">
+            
+            <!-- Stats Banner -->
+            <div class="learning-stats-banner" id="learning-stats-banner">
+              <div class="learning-stat">
+                <span class="learning-stat-value" id="learning-total">0</span>
+                <span class="learning-stat-label">Moments</span>
+              </div>
+              <div class="learning-stat">
+                <span class="learning-stat-value" id="learning-improvements">0</span>
+                <span class="learning-stat-label">Improvements</span>
+              </div>
+              <div class="learning-stat">
+                <span class="learning-stat-value" id="learning-discoveries">0</span>
+                <span class="learning-stat-label">Discoveries</span>
+              </div>
+              <div class="learning-stat">
+                <span class="learning-stat-value" id="learning-bests">0</span>
+                <span class="learning-stat-label">Bests</span>
+              </div>
+            </div>
+            
+            <!-- Themes/Insights Banner -->
+            <div class="learning-themes" id="learning-themes">
+              <!-- Dynamic themes will be inserted here -->
+            </div>
+            
+            <!-- Filters -->
+            <div class="learning-filters">
+              <select id="learning-filter" class="learning-filter-select">
+                <option value="all">All Moments</option>
+                <option value="improvement">🚀 Improvements</option>
+                <option value="discovery">💡 Discoveries</option>
+                <option value="personal_best">🏆 Personal Bests</option>
+                <option value="breakthrough">⚡ Breakthroughs</option>
+                <option value="marked">⭐ Marked Important</option>
+              </select>
+              <button id="learning-export" class="learning-export-btn" title="Export learnings as markdown">📋 Export</button>
+              <button id="learning-refresh" class="learning-refresh-btn" title="Refresh learning moments">🔄</button>
+            </div>
+            
+            <!-- Moments Feed -->
+            <div class="learning-feed" id="learning-feed">
+              <div class="learning-empty">
+                <span class="learning-empty-icon">📚</span>
+                <p>No learning moments yet!</p>
+                <p class="learning-empty-hint">Score some titles and improve them to start capturing insights.</p>
+              </div>
+            </div>
+            
+            <div class="learning-moments-footer">
+              <span class="learning-footer-tip">💡 Keep scoring and improving titles to build your personal learning journal!</span>
+            </div>
+            
+          </div>
+        </div>
+        
         <!-- Personal Pattern Coach -->
         <div id="pattern-coach-panel" class="pattern-coach-panel">
           <div class="coach-header" id="coach-header-toggle">

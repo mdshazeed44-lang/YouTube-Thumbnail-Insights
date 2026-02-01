@@ -32437,6 +32437,352 @@ app.post('/api/score-streak/summary', express.json(), (req, res) => {
   }
 });
 
+// ============================================
+// LEARNING MOMENTS FEED 📚
+// ============================================
+
+// Analyze score history to extract learning moments
+app.post('/api/learning-moments', express.json(), (req, res) => {
+  try {
+    const { scoreHistory, existingMoments, sessionData } = req.body;
+    
+    if (!scoreHistory || !Array.isArray(scoreHistory)) {
+      return res.json({ moments: [], stats: { total: 0 } });
+    }
+    
+    const moments = [];
+    const existing = existingMoments || [];
+    const existingIds = new Set(existing.map(m => m.id));
+    
+    // Sort history by timestamp (newest first for analysis, but we'll process chronologically)
+    const sortedHistory = [...scoreHistory].sort((a, b) => 
+      new Date(a.timestamp || 0) - new Date(b.timestamp || 0)
+    );
+    
+    // Track patterns and improvements
+    let prevScore = null;
+    let sessionScores = [];
+    let personalBest = 0;
+    const patternUsage = {};
+    const patternSuccessRates = {};
+    
+    // Detect patterns in a title
+    const detectPatterns = (title) => {
+      const patterns = [];
+      const lower = title.toLowerCase();
+      
+      if (/\?/.test(title)) patterns.push('question');
+      if (/\d/.test(title)) patterns.push('number');
+      if (/[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]/u.test(title)) patterns.push('emoji');
+      if (/^how (to|i)/i.test(title)) patterns.push('how-to');
+      if (/\[|\(/.test(title)) patterns.push('brackets');
+      if (/\b(secret|reveal|truth|hidden)\b/i.test(title)) patterns.push('reveal');
+      if (/\b(I tried|I tested|I spent|for \d+ days?)\b/i.test(title)) patterns.push('challenge');
+      if (/\b(vs\.?|versus)\b/i.test(title)) patterns.push('versus');
+      if (/\b(\d+\s*(tips|ways|things|reasons|steps))\b/i.test(title)) patterns.push('listicle');
+      if (/\b(warning|stop|don'?t|never)\b/i.test(title)) patterns.push('warning');
+      
+      return patterns;
+    };
+    
+    // Analyze each scored title
+    sortedHistory.forEach((entry, index) => {
+      const { title, score, timestamp, grade } = entry;
+      if (!title || typeof score !== 'number') return;
+      
+      const momentId = `${timestamp}-${score}-${title.substring(0, 20)}`.replace(/\s/g, '-');
+      const patterns = detectPatterns(title);
+      
+      // Track pattern usage
+      patterns.forEach(p => {
+        patternUsage[p] = (patternUsage[p] || 0) + 1;
+        if (!patternSuccessRates[p]) patternSuccessRates[p] = { total: 0, highScore: 0 };
+        patternSuccessRates[p].total++;
+        if (score >= 80) patternSuccessRates[p].highScore++;
+      });
+      
+      // Big Improvement Detection
+      if (prevScore !== null && index > 0) {
+        const prevEntry = sortedHistory[index - 1];
+        const improvement = score - prevScore;
+        
+        // Significant improvement (10+ points)
+        if (improvement >= 10 && !existingIds.has(`improvement-${momentId}`)) {
+          const changesAnalysis = analyzeChanges(prevEntry.title, title);
+          moments.push({
+            id: `improvement-${momentId}`,
+            type: 'improvement',
+            timestamp: timestamp,
+            title: title,
+            score: score,
+            grade: grade,
+            prevTitle: prevEntry.title,
+            prevScore: prevScore,
+            improvement: improvement,
+            insight: `You improved by ${improvement} points! ${changesAnalysis.insight}`,
+            changes: changesAnalysis.changes,
+            keyTakeaway: changesAnalysis.keyTakeaway,
+            markedImportant: false
+          });
+        }
+      }
+      
+      // Personal Best Detection
+      if (score > personalBest && score >= 85) {
+        const prevBest = personalBest;
+        personalBest = score;
+        
+        if (!existingIds.has(`best-${momentId}`)) {
+          moments.push({
+            id: `best-${momentId}`,
+            type: 'personal_best',
+            timestamp: timestamp,
+            title: title,
+            score: score,
+            grade: grade,
+            prevBest: prevBest,
+            insight: prevBest > 0 
+              ? `New personal best! Beat your previous ${prevBest} with ${score}.`
+              : `Your first high-scorer! A solid ${score} is a great foundation.`,
+            patterns: patterns,
+            keyTakeaway: getPatternInsight(patterns, score),
+            markedImportant: false
+          });
+        }
+      }
+      
+      // Track for session analysis
+      sessionScores.push({ score, timestamp, patterns });
+      prevScore = score;
+    });
+    
+    // Pattern Discovery Detection
+    const patternDiscoveries = [];
+    Object.entries(patternSuccessRates).forEach(([pattern, data]) => {
+      if (data.total >= 3 && data.highScore >= 2) {
+        const successRate = Math.round((data.highScore / data.total) * 100);
+        if (successRate >= 60) {
+          patternDiscoveries.push({
+            pattern,
+            successRate,
+            uses: data.total,
+            wins: data.highScore
+          });
+        }
+      }
+    });
+    
+    // Add top pattern discoveries
+    patternDiscoveries.sort((a, b) => b.successRate - a.successRate).slice(0, 3).forEach(disc => {
+      const momentId = `discovery-${disc.pattern}`;
+      if (!existingIds.has(momentId) && disc.uses >= 3) {
+        moments.push({
+          id: momentId,
+          type: 'discovery',
+          timestamp: new Date().toISOString(),
+          pattern: disc.pattern,
+          insight: `${disc.pattern} titles work well for you! ${disc.wins}/${disc.uses} scored 80+.`,
+          successRate: disc.successRate,
+          examples: getPatternExamplesFromHistory(sortedHistory, disc.pattern, 2),
+          keyTakeaway: `Keep using ${disc.pattern} format - it's your strength!`,
+          markedImportant: false
+        });
+      }
+    });
+    
+    // Breakthrough Session Detection (analyze by day)
+    const sessionsByDay = {};
+    sortedHistory.forEach(entry => {
+      const day = (entry.timestamp || '').split('T')[0];
+      if (!day) return;
+      if (!sessionsByDay[day]) sessionsByDay[day] = [];
+      sessionsByDay[day].push(entry);
+    });
+    
+    const allDayAvgs = Object.values(sessionsByDay).map(entries => {
+      const avg = entries.reduce((sum, e) => sum + e.score, 0) / entries.length;
+      return avg;
+    });
+    const overallAvg = allDayAvgs.length > 0 ? allDayAvgs.reduce((a, b) => a + b, 0) / allDayAvgs.length : 0;
+    
+    Object.entries(sessionsByDay).forEach(([day, entries]) => {
+      if (entries.length < 3) return;
+      
+      const dayAvg = entries.reduce((sum, e) => sum + e.score, 0) / entries.length;
+      const momentId = `breakthrough-${day}`;
+      
+      if (dayAvg >= overallAvg + 10 && !existingIds.has(momentId)) {
+        const topTitle = entries.sort((a, b) => b.score - a.score)[0];
+        moments.push({
+          id: momentId,
+          type: 'breakthrough',
+          timestamp: entries[entries.length - 1].timestamp || day,
+          date: day,
+          avgScore: Math.round(dayAvg),
+          titlesScored: entries.length,
+          aboveAverage: Math.round(dayAvg - overallAvg),
+          bestTitle: topTitle.title,
+          bestScore: topTitle.score,
+          insight: `Breakthrough session! Averaged ${Math.round(dayAvg)} (${Math.round(dayAvg - overallAvg)}+ above your usual).`,
+          keyTakeaway: `What made this session special? You scored ${entries.length} titles with an average of ${Math.round(dayAvg)}.`,
+          markedImportant: false
+        });
+      }
+    });
+    
+    // Sort moments by timestamp (newest first)
+    moments.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+    
+    // Generate stats
+    const stats = {
+      total: moments.length,
+      improvements: moments.filter(m => m.type === 'improvement').length,
+      discoveries: moments.filter(m => m.type === 'discovery').length,
+      personalBests: moments.filter(m => m.type === 'personal_best').length,
+      breakthroughs: moments.filter(m => m.type === 'breakthrough').length,
+      topPatterns: Object.entries(patternUsage)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 5)
+        .map(([pattern, count]) => ({ pattern, count }))
+    };
+    
+    // Generate common themes/insights
+    const themes = [];
+    if (stats.improvements > 3) {
+      themes.push('You\'re consistently improving titles - great iteration habit!');
+    }
+    if (patternDiscoveries.length > 0) {
+      themes.push(`Your strength: ${patternDiscoveries[0].pattern} titles`);
+    }
+    if (stats.breakthroughs > 0) {
+      themes.push('You have breakthrough sessions - try to identify what makes them special');
+    }
+    
+    res.json({
+      moments: moments.slice(0, 30), // Return latest 30
+      stats,
+      themes,
+      patternInsights: patternDiscoveries.slice(0, 5)
+    });
+    
+  } catch (error) {
+    console.error('Learning moments error:', error);
+    res.status(500).json({ error: 'Failed to analyze learning moments' });
+  }
+});
+
+// Helper: Analyze changes between two titles
+function analyzeChanges(oldTitle, newTitle) {
+  const changes = [];
+  let insight = '';
+  let keyTakeaway = '';
+  
+  // Length change
+  const lenDiff = newTitle.length - oldTitle.length;
+  if (Math.abs(lenDiff) >= 5) {
+    if (lenDiff > 0 && newTitle.length >= 40 && newTitle.length <= 60) {
+      changes.push({ type: 'length', desc: 'Extended to optimal length', positive: true });
+    } else if (lenDiff < 0 && newTitle.length >= 40 && newTitle.length <= 60) {
+      changes.push({ type: 'length', desc: 'Trimmed to optimal length', positive: true });
+    }
+  }
+  
+  // Number added
+  if (!/\d/.test(oldTitle) && /\d/.test(newTitle)) {
+    changes.push({ type: 'specificity', desc: 'Added number', positive: true });
+    insight = 'Adding a number increased specificity';
+    keyTakeaway = 'Numbers add credibility and set clear expectations';
+  }
+  
+  // Question added
+  if (!oldTitle.includes('?') && newTitle.includes('?')) {
+    changes.push({ type: 'hook', desc: 'Changed to question format', positive: true });
+    if (!insight) insight = 'Question format creates curiosity';
+    keyTakeaway = keyTakeaway || 'Questions engage viewers by prompting them to seek the answer';
+  }
+  
+  // Emoji added
+  if (!/[\u{1F300}-\u{1F9FF}]/u.test(oldTitle) && /[\u{1F300}-\u{1F9FF}]/u.test(newTitle)) {
+    changes.push({ type: 'visual', desc: 'Added emoji', positive: true });
+    if (!insight) insight = 'Emoji added visual appeal';
+  }
+  
+  // Power word added
+  const powerWords = ['secret', 'ultimate', 'best', 'amazing', 'shocking', 'easy', 'free', 'proven', 'instant', 'new'];
+  const oldHasPower = powerWords.some(w => oldTitle.toLowerCase().includes(w));
+  const newHasPower = powerWords.some(w => newTitle.toLowerCase().includes(w));
+  if (!oldHasPower && newHasPower) {
+    const added = powerWords.find(w => newTitle.toLowerCase().includes(w));
+    changes.push({ type: 'emotion', desc: `Added power word: "${added}"`, positive: true });
+    if (!insight) insight = `Power word "${added}" adds emotional pull`;
+    keyTakeaway = keyTakeaway || 'Power words trigger emotional responses and increase clicks';
+  }
+  
+  // Brackets added
+  if (!(/\[|\(/.test(oldTitle)) && /\[|\(/.test(newTitle)) {
+    changes.push({ type: 'structure', desc: 'Added brackets for context', positive: true });
+    if (!insight) insight = 'Brackets add context without cluttering';
+  }
+  
+  // Default insight if none detected
+  if (!insight) {
+    insight = changes.length > 0 
+      ? `Made ${changes.length} improvement${changes.length > 1 ? 's' : ''}`
+      : 'Refined the wording for better impact';
+  }
+  
+  if (!keyTakeaway) {
+    keyTakeaway = 'Small changes can make a big difference in title effectiveness';
+  }
+  
+  return { changes, insight, keyTakeaway };
+}
+
+// Helper: Get insight based on patterns
+function getPatternInsight(patterns, score) {
+  if (patterns.length === 0) {
+    return 'Strong fundamentals - clear and compelling title';
+  }
+  
+  if (patterns.includes('how-to') && patterns.includes('number')) {
+    return 'How-to + number is a powerful combination for tutorials';
+  }
+  
+  if (patterns.includes('question') && score >= 85) {
+    return 'Questions work well for you - they create natural curiosity';
+  }
+  
+  if (patterns.includes('listicle')) {
+    return 'Listicles set clear expectations and promise organized value';
+  }
+  
+  if (patterns.includes('reveal') || patterns.includes('challenge')) {
+    return 'Story-driven titles hook viewers with anticipation';
+  }
+  
+  return `This title combines ${patterns.slice(0, 2).join(' and ')} effectively`;
+}
+
+// Helper: Get examples of a pattern from history
+function getPatternExamplesFromHistory(history, pattern, count) {
+  const detectPatterns = (title) => {
+    const patterns = [];
+    if (/\?/.test(title)) patterns.push('question');
+    if (/\d/.test(title)) patterns.push('number');
+    if (/[\u{1F300}-\u{1F9FF}]/u.test(title)) patterns.push('emoji');
+    if (/^how (to|i)/i.test(title)) patterns.push('how-to');
+    if (/\[|\(/.test(title)) patterns.push('brackets');
+    if (/\b(\d+\s*(tips|ways|things))\b/i.test(title)) patterns.push('listicle');
+    return patterns;
+  };
+  
+  return history
+    .filter(entry => detectPatterns(entry.title).includes(pattern))
+    .sort((a, b) => b.score - a.score)
+    .slice(0, count)
+    .map(e => ({ title: e.title, score: e.score }));
+}
+
 // Serve the dashboard
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));

@@ -3880,3 +3880,51 @@ Priority: MEDIUM — **DONE**
 - Answers: "Who's winning the title game in my niche?"
 
 Priority: MEDIUM — **DONE**
+
+---
+
+## ✅ Scorer: Learning Moments Feed 📚 (COMPLETED 2026-02-01)
+**Feature:** Capture and display key learning moments from your scoring sessions to build title-writing intuition over time
+
+**Problem:** Users score many titles but don't have a way to capture and recall the key insights they've learned. Every time they improve a title significantly, discover a pattern that works, or see Auto-Improve make a big difference, these "aha moments" are lost when they move on. Building title-writing intuition requires accumulating and reviewing these learnings.
+
+**What makes this different:**
+- Weekly Progress Report: Shows stats (titles scored, average), not specific learnings
+- Pattern Coach: Compares you to trending, doesn't capture YOUR personal discoveries
+- Score History: Shows raw data, doesn't extract insights
+- This: Captures LEARNING MOMENTS - specific insights from your scoring journey
+
+**Implementation:**
+- ✅ New collapsible "📚 Learning Moments" panel in Scorer tab
+- ✅ Backend API: POST `/api/learning-moments` — analyzes score history to extract insights
+- ✅ Learning moment types captured:
+  - **Big Improvements:** When you improved a title by 10+ points, what changed?
+  - **Personal Bests:** Context around your highest-scoring titles
+  - **Pattern Discoveries:** Patterns you started using that improved your scores
+  - **Breakthrough Sessions:** Sessions where your average was significantly above normal
+- ✅ Each moment shows:
+  - Type badge (improvement, discovery, best, breakthrough)
+  - Timestamp (relative: "2 days ago")
+  - Before/after context (titles, scores)
+  - Key insight explanation
+  - "Mark Important" button to highlight key moments
+- ✅ Feed displays last 20 learning moments chronologically
+- ✅ Filter by type (improvements, discoveries, bests, breakthroughs, marked important)
+- ✅ "Export Learnings" button generates markdown summary
+- ✅ Stats banner: total moments, improvements, discoveries, personal bests
+- ✅ Auto-generated themes identify common patterns
+- ✅ Auto-captures moments when titles are scored
+- ✅ LocalStorage persistence (learningMoments array, up to 100 moments)
+- ✅ Command Palette integration (⌘K → "Learning Moments", "Export Learnings")
+- ✅ Mobile responsive design
+- ✅ Dark mode support
+
+**Why this matters:**
+- Transforms random scoring into intentional learning
+- Captures insights that would otherwise be forgotten
+- Builds personalized knowledge base over time
+- Helps users develop intuition, not just follow suggestions
+- Creates a "title-writing journal" unique to each user
+- Different from analysis (which looks at data) — this captures INSIGHTS
+
+Priority: HIGH — **DONE**

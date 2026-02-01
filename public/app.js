@@ -54238,3 +54238,476 @@ ${lastAnalysis.recommendations?.join('\n• ') || 'None'}
 })();
 
 console.log('🏋️ Title Improvement Challenge loaded');
+
+// ============================================
+// LEARNING MOMENTS FEED 📚
+// ============================================
+(function() {
+  let isCollapsed = true;
+  let learningMoments = [];
+  let currentFilter = 'all';
+  
+  // DOM Elements
+  const panel = document.getElementById('learning-moments-panel');
+  const headerToggle = document.getElementById('learning-moments-header-toggle');
+  const toggleArrow = document.getElementById('learning-moments-toggle');
+  const content = document.getElementById('learning-moments-content');
+  const countBadge = document.getElementById('learning-moments-count');
+  const feed = document.getElementById('learning-feed');
+  const filterSelect = document.getElementById('learning-filter');
+  const exportBtn = document.getElementById('learning-export');
+  const refreshBtn = document.getElementById('learning-refresh');
+  
+  function init() {
+    if (!panel) return;
+    
+    loadStoredMoments();
+    setupEventListeners();
+    updateCountBadge();
+    
+    console.log('📚 Learning Moments Feed ready');
+  }
+  
+  function loadStoredMoments() {
+    try {
+      const saved = localStorage.getItem('yta_learning_moments');
+      if (saved) {
+        learningMoments = JSON.parse(saved);
+      }
+    } catch (e) {
+      console.error('Failed to load learning moments:', e);
+      learningMoments = [];
+    }
+  }
+  
+  function saveStoredMoments() {
+    try {
+      localStorage.setItem('yta_learning_moments', JSON.stringify(learningMoments.slice(0, 100)));
+    } catch (e) {
+      console.error('Failed to save learning moments:', e);
+    }
+  }
+  
+  function updateCountBadge() {
+    if (!countBadge) return;
+    const count = learningMoments.length;
+    countBadge.textContent = `${count} moment${count !== 1 ? 's' : ''}`;
+  }
+  
+  function setupEventListeners() {
+    // Panel toggle
+    if (headerToggle) {
+      headerToggle.addEventListener('click', togglePanel);
+    }
+    
+    // Filter change
+    if (filterSelect) {
+      filterSelect.addEventListener('change', () => {
+        currentFilter = filterSelect.value;
+        renderFeed();
+      });
+    }
+    
+    // Export button
+    if (exportBtn) {
+      exportBtn.addEventListener('click', exportLearnings);
+    }
+    
+    // Refresh button
+    if (refreshBtn) {
+      refreshBtn.addEventListener('click', fetchLearningMoments);
+    }
+    
+    // Listen for score events to capture learning moments
+    document.addEventListener('titleScored', async (e) => {
+      // Trigger analysis after each score
+      setTimeout(() => fetchLearningMoments(true), 500);
+    });
+  }
+  
+  function togglePanel() {
+    isCollapsed = !isCollapsed;
+    
+    if (content) {
+      content.classList.toggle('hidden', isCollapsed);
+    }
+    
+    if (panel) {
+      panel.classList.toggle('expanded', !isCollapsed);
+    }
+    
+    if (!isCollapsed) {
+      fetchLearningMoments();
+    }
+    
+    // Store collapse state
+    try {
+      localStorage.setItem('yta_learning_collapsed', isCollapsed.toString());
+    } catch (e) {}
+  }
+  
+  async function fetchLearningMoments(silent = false) {
+    try {
+      // Get score history from localStorage
+      let scoreHistory = [];
+      try {
+        const saved = localStorage.getItem('yta_score_history');
+        if (saved) {
+          scoreHistory = JSON.parse(saved);
+        }
+      } catch (e) {}
+      
+      if (scoreHistory.length < 3) {
+        if (!silent) renderEmptyState('Score more titles to start capturing learning moments!');
+        return;
+      }
+      
+      const response = await fetch('/api/learning-moments', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          scoreHistory,
+          existingMoments: learningMoments
+        })
+      });
+      
+      if (!response.ok) throw new Error('Failed to fetch learning moments');
+      
+      const data = await response.json();
+      
+      // Merge new moments with existing (avoiding duplicates)
+      const existingIds = new Set(learningMoments.map(m => m.id));
+      const newMoments = data.moments.filter(m => !existingIds.has(m.id));
+      
+      if (newMoments.length > 0) {
+        learningMoments = [...newMoments, ...learningMoments].slice(0, 100);
+        saveStoredMoments();
+        
+        if (!silent && window.app?.toast) {
+          window.app.toast(`📚 ${newMoments.length} new learning moment${newMoments.length > 1 ? 's' : ''}!`, 'success');
+        }
+      }
+      
+      updateCountBadge();
+      updateStats(data.stats);
+      updateThemes(data.themes);
+      renderFeed();
+      
+    } catch (error) {
+      console.error('Failed to fetch learning moments:', error);
+      if (!silent) renderFeed();
+    }
+  }
+  
+  function updateStats(stats) {
+    if (!stats) return;
+    
+    const totalEl = document.getElementById('learning-total');
+    const improvementsEl = document.getElementById('learning-improvements');
+    const discoveriesEl = document.getElementById('learning-discoveries');
+    const bestsEl = document.getElementById('learning-bests');
+    
+    if (totalEl) totalEl.textContent = stats.total || learningMoments.length;
+    if (improvementsEl) improvementsEl.textContent = stats.improvements || 0;
+    if (discoveriesEl) discoveriesEl.textContent = stats.discoveries || 0;
+    if (bestsEl) bestsEl.textContent = stats.personalBests || 0;
+  }
+  
+  function updateThemes(themes) {
+    const themesContainer = document.getElementById('learning-themes');
+    if (!themesContainer || !themes || themes.length === 0) {
+      if (themesContainer) themesContainer.innerHTML = '';
+      return;
+    }
+    
+    themesContainer.innerHTML = themes.map(theme => 
+      `<span class="learning-theme-chip">${theme}</span>`
+    ).join('');
+  }
+  
+  function renderEmptyState(message = 'No learning moments yet!') {
+    if (!feed) return;
+    
+    feed.innerHTML = `
+      <div class="learning-empty">
+        <span class="learning-empty-icon">📚</span>
+        <p>${message}</p>
+        <p class="learning-empty-hint">Score some titles and improve them to start capturing insights.</p>
+      </div>
+    `;
+  }
+  
+  function renderFeed() {
+    if (!feed) return;
+    
+    let filtered = learningMoments;
+    
+    // Apply filter
+    if (currentFilter !== 'all') {
+      if (currentFilter === 'marked') {
+        filtered = filtered.filter(m => m.markedImportant);
+      } else {
+        filtered = filtered.filter(m => m.type === currentFilter);
+      }
+    }
+    
+    if (filtered.length === 0) {
+      renderEmptyState(currentFilter === 'marked' 
+        ? 'No moments marked as important yet!'
+        : 'No learning moments match this filter.');
+      return;
+    }
+    
+    feed.innerHTML = filtered.slice(0, 20).map(moment => renderMomentCard(moment)).join('');
+    
+    // Add event listeners for mark buttons
+    feed.querySelectorAll('.learning-mark-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const momentId = btn.dataset.momentId;
+        toggleMarkImportant(momentId);
+      });
+    });
+  }
+  
+  function renderMomentCard(moment) {
+    const timeAgo = getRelativeTime(moment.timestamp);
+    const isMarked = moment.markedImportant;
+    
+    let contextHtml = '';
+    let changesHtml = '';
+    let examplesHtml = '';
+    
+    // Render context based on type
+    if (moment.type === 'improvement' && moment.prevTitle) {
+      contextHtml = `
+        <div class="learning-moment-context">
+          <div class="learning-moment-before">
+            <span class="learning-moment-score before">${moment.prevScore}</span>
+            ${escapeHtml(moment.prevTitle)}
+          </div>
+          <div class="learning-moment-after">
+            <span class="learning-moment-score">${moment.score}</span>
+            ${escapeHtml(moment.title)}
+          </div>
+        </div>
+      `;
+      
+      if (moment.changes && moment.changes.length > 0) {
+        changesHtml = `
+          <div class="learning-moment-changes">
+            ${moment.changes.map(c => `<span class="learning-change-tag">✓ ${c.desc}</span>`).join('')}
+          </div>
+        `;
+      }
+    } else if (moment.type === 'personal_best' && moment.title) {
+      contextHtml = `
+        <div class="learning-moment-context">
+          <div class="learning-moment-after">
+            <span class="learning-moment-score">${moment.score}</span>
+            ${escapeHtml(moment.title)}
+          </div>
+          ${moment.patterns && moment.patterns.length > 0 ? 
+            `<div class="learning-moment-changes">${moment.patterns.map(p => `<span class="learning-change-tag">${p}</span>`).join('')}</div>` 
+            : ''}
+        </div>
+      `;
+    } else if (moment.type === 'discovery' && moment.examples) {
+      examplesHtml = `
+        <div class="learning-pattern-examples">
+          ${moment.examples.map(ex => `
+            <div class="learning-pattern-example">
+              <span class="learning-pattern-example-title">${escapeHtml(ex.title)}</span>
+              <span class="learning-pattern-example-score">${ex.score}</span>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    } else if (moment.type === 'breakthrough') {
+      contextHtml = `
+        <div class="learning-moment-context">
+          <div class="learning-moment-after">
+            <span class="learning-moment-score">${moment.avgScore}</span>
+            ${moment.titlesScored} titles scored • ${moment.aboveAverage}+ above average
+          </div>
+          ${moment.bestTitle ? `<div class="learning-moment-after" style="font-size: 0.85rem; margin-top: 0.25rem;">Best: ${escapeHtml(moment.bestTitle)}</div>` : ''}
+        </div>
+      `;
+    }
+    
+    return `
+      <div class="learning-moment-card type-${moment.type} ${isMarked ? 'marked-important' : ''}" data-moment-id="${moment.id}">
+        <div class="learning-moment-header">
+          <div class="learning-moment-type">
+            <span class="learning-moment-type-badge type-badge-${moment.type}">${getTypeBadgeText(moment.type)}</span>
+            ${isMarked ? '<span title="Marked as important">⭐</span>' : ''}
+          </div>
+          <span class="learning-moment-time">${timeAgo}</span>
+        </div>
+        
+        <div class="learning-moment-insight">${escapeHtml(moment.insight)}</div>
+        
+        ${contextHtml}
+        ${changesHtml}
+        ${examplesHtml}
+        
+        ${moment.keyTakeaway ? `<div class="learning-moment-takeaway">${escapeHtml(moment.keyTakeaway)}</div>` : ''}
+        
+        <div class="learning-moment-actions">
+          <button class="learning-mark-btn ${isMarked ? 'marked' : ''}" data-moment-id="${moment.id}">
+            ${isMarked ? '⭐ Important' : '☆ Mark Important'}
+          </button>
+        </div>
+      </div>
+    `;
+  }
+  
+  function getTypeBadgeText(type) {
+    const badges = {
+      'improvement': '🚀 Improvement',
+      'discovery': '💡 Discovery',
+      'personal_best': '🏆 Personal Best',
+      'breakthrough': '⚡ Breakthrough'
+    };
+    return badges[type] || type;
+  }
+  
+  function toggleMarkImportant(momentId) {
+    const moment = learningMoments.find(m => m.id === momentId);
+    if (moment) {
+      moment.markedImportant = !moment.markedImportant;
+      saveStoredMoments();
+      renderFeed();
+    }
+  }
+  
+  function exportLearnings() {
+    if (learningMoments.length === 0) {
+      if (window.app?.toast) {
+        window.app.toast('No learning moments to export!', 'warning');
+      }
+      return;
+    }
+    
+    let markdown = `# My Title Learning Moments\n\nGenerated: ${new Date().toLocaleDateString()}\n\n`;
+    
+    // Group by type
+    const byType = {
+      'personal_best': [],
+      'improvement': [],
+      'discovery': [],
+      'breakthrough': []
+    };
+    
+    learningMoments.forEach(m => {
+      if (byType[m.type]) byType[m.type].push(m);
+    });
+    
+    if (byType.personal_best.length > 0) {
+      markdown += `## 🏆 Personal Bests\n\n`;
+      byType.personal_best.forEach(m => {
+        markdown += `- **${m.score}** — "${m.title}"\n`;
+        if (m.keyTakeaway) markdown += `  - _${m.keyTakeaway}_\n`;
+      });
+      markdown += '\n';
+    }
+    
+    if (byType.improvement.length > 0) {
+      markdown += `## 🚀 Big Improvements\n\n`;
+      byType.improvement.forEach(m => {
+        markdown += `- **+${m.improvement} points**: "${m.prevTitle}" → "${m.title}"\n`;
+        if (m.keyTakeaway) markdown += `  - _${m.keyTakeaway}_\n`;
+      });
+      markdown += '\n';
+    }
+    
+    if (byType.discovery.length > 0) {
+      markdown += `## 💡 Pattern Discoveries\n\n`;
+      byType.discovery.forEach(m => {
+        markdown += `- **${m.pattern}**: ${m.insight}\n`;
+      });
+      markdown += '\n';
+    }
+    
+    if (byType.breakthrough.length > 0) {
+      markdown += `## ⚡ Breakthrough Sessions\n\n`;
+      byType.breakthrough.forEach(m => {
+        markdown += `- ${m.date}: ${m.titlesScored} titles, avg ${m.avgScore}\n`;
+      });
+    }
+    
+    // Copy to clipboard
+    navigator.clipboard.writeText(markdown).then(() => {
+      if (window.app?.toast) {
+        window.app.toast('📋 Learning moments exported to clipboard!', 'success');
+      }
+    });
+  }
+  
+  function getRelativeTime(timestamp) {
+    if (!timestamp) return 'Unknown';
+    
+    const now = Date.now();
+    const date = new Date(timestamp);
+    const diff = now - date.getTime();
+    
+    const minutes = Math.floor(diff / 60000);
+    const hours = Math.floor(diff / 3600000);
+    const days = Math.floor(diff / 86400000);
+    
+    if (minutes < 1) return 'Just now';
+    if (minutes < 60) return `${minutes}m ago`;
+    if (hours < 24) return `${hours}h ago`;
+    if (days === 1) return 'Yesterday';
+    if (days < 7) return `${days}d ago`;
+    return date.toLocaleDateString();
+  }
+  
+  function escapeHtml(text) {
+    if (!text) return '';
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+  }
+  
+  // Initialize
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+
+// Command Palette integration for Learning Moments
+(function() {
+  if (window.commandPaletteCommands) {
+    window.commandPaletteCommands.push({
+      id: 'learning-moments',
+      name: 'Learning Moments',
+      desc: 'View your title learning journey and insights',
+      icon: '📚',
+      category: 'Quick Tools',
+      action: () => {
+        document.querySelector('[data-tab="scorer"]')?.click();
+        const panel = document.getElementById('learning-moments-panel');
+        const content = document.getElementById('learning-moments-content');
+        if (content?.classList.contains('hidden')) {
+          document.getElementById('learning-moments-header-toggle')?.click();
+        }
+        setTimeout(() => {
+          panel?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 100);
+      }
+    }, {
+      id: 'learning-export',
+      name: 'Export Learnings',
+      desc: 'Export your learning moments as markdown',
+      icon: '📋',
+      category: 'Actions',
+      action: () => {
+        document.getElementById('learning-export')?.click();
+      }
+    });
+  }
+})();
+
+console.log('📚 Learning Moments Feed loaded');
