@@ -1,5 +1,58 @@
 # YouTube Title Analyzer - Backlog
 
+## ✅ Analysis: Category Trend Timeline 📊 (COMPLETED 2026-02-01)
+**Feature:** Track which YouTube categories dominate trending over time to identify macro algorithm shifts
+
+**Problem:** Creators want to know if their category is rising or falling in YouTube's trending algorithm. Existing features compare patterns WITHIN categories or across regions at a point in time, but don't show how CATEGORY POPULARITY itself changes over time. "Is Gaming taking over trending?" "Is Education on the rise?" — these questions can't be answered with current tools.
+
+**What makes this different:**
+- Category Pattern Comparison: compares patterns BETWEEN categories at a point in time
+- Pattern History Tracker: tracks patterns (emoji%, questions%) over time
+- This: tracks CATEGORY REPRESENTATION in trending over time
+
+**Implementation:**
+- ✅ Backend API: POST `/api/category-timeline` — aggregates archive data by category
+- ✅ Requires archive data (minimum 3 days, recommended 7+ days)
+- ✅ Extract category from each archived video (updated archive save to include categoryId)
+- ✅ Calculate category representation % for each archived day
+- ✅ New panel in Analysis tab: "📊 Category Trend Timeline"
+- ✅ Time range selector: 7 days, 14 days, 30 days (based on available archives)
+- ✅ Summary stats: archives analyzed, dominant category, rising/falling counts
+- ✅ SVG multi-line chart visualization:
+  - X-axis: dates
+  - Y-axis: % of trending (0-100%)
+  - Multi-line chart with area fills showing top 6 categories
+  - Color-coded categories with legend
+- ✅ Category cards showing:
+  - Current % of trending
+  - Change from start of period (e.g., "+8%", "-5%")
+  - Trend direction badge (📈 Rising, 📉 Falling, ➡️ Stable)
+  - Mini sparkline for quick visualization
+  - Average percentage and volatility tracking
+- ✅ Rising/Falling categories sections:
+  - "📈 Rising Categories" — categories with 5%+ increase
+  - "📉 Falling Categories" — categories with 5%+ decrease
+- ✅ Insights section with auto-generated observations:
+  - Dominant category insight
+  - Rising category alerts
+  - Falling category warnings
+  - Volatility detection
+  - Data quality tips
+- ✅ Command Palette integration (⌘K → "Category Trend Timeline")
+- ✅ Mobile responsive design
+- ✅ Dark mode support
+- ✅ Green gradient theme matching other Analysis features
+
+**Why this matters:**
+- Helps creators understand macro algorithm shifts
+- Timing strategy: know when YOUR category is getting more/less trending exposure
+- Cross-category opportunities: notice rising categories early
+- Different signal than pattern tracking — this is about what CONTENT TYPES YouTube is promoting
+
+Priority: HIGH — **DONE**
+
+---
+
 ## ✅ Trending: Archive Search 🔍 (COMPLETED 2026-02-01)
 **Feature:** Full-text search across ALL archived trending snapshots to find titles you remember seeing
 

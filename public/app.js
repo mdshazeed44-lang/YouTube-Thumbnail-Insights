@@ -3310,6 +3310,7 @@ ${tips}
       { id: 'action-scan-niches', name: 'Scan All Niches', desc: 'Discover viral patterns across categories', icon: '🔍', category: 'Actions', action: () => { this.switchTab('crossniche'); document.getElementById('scan-cross-niche')?.click(); } },
       { id: 'action-publish-times', name: 'Peak Publishing Times', desc: 'See when top videos are published', icon: '⏰', category: 'Actions', action: () => { this.switchTab('analysis'); this.scrollToSection('publish-times-section'); } },
       { id: 'action-niche-times', name: 'Niche Publishing Times', desc: 'Compare publish times across categories', icon: '🎯', category: 'Actions', action: () => { this.switchTab('analysis'); this.scrollToSection('niche-times-section'); } },
+      { id: 'action-category-timeline', name: 'Category Trend Timeline', desc: 'Track which categories dominate trending over time', icon: '📊', category: 'Actions', action: () => { this.switchTab('analysis'); this.scrollToSection('category-timeline-section'); } },
       
       // Quick Tools
       { id: 'tool-dark-mode', name: 'Toggle Dark/Light Mode', desc: 'Switch color theme', icon: '🌙', category: 'Quick Tools', action: () => document.getElementById('theme-toggle')?.click() },
@@ -49502,4 +49503,362 @@ ${lastAnalysis.recommendations?.join('\n• ') || 'None'}
   };
   
   console.log('🌍 Translation Quality Check loaded');
+})();
+
+// ============================================
+// CATEGORY TREND TIMELINE 📊
+// ============================================
+// Track which YouTube categories dominate trending over time
+(function() {
+  'use strict';
+  
+  const CATEGORY_COLORS = {
+    '20': '#9333ea', // Gaming - Purple
+    '24': '#f97316', // Entertainment - Orange
+    '10': '#ec4899', // Music - Pink
+    '28': '#3b82f6', // Tech - Blue
+    '27': '#10b981', // Education - Green
+    '22': '#8b5cf6', // People - Violet
+    '17': '#22c55e', // Sports - Green
+    '26': '#f472b6', // Howto - Pink
+    '23': '#facc15', // Comedy - Yellow
+    '25': '#ef4444', // News - Red
+    '1': '#6366f1',  // Film - Indigo
+    '19': '#14b8a6', // Travel - Teal
+    '15': '#a855f7', // Pets - Purple
+    '2': '#64748b',  // Auto - Slate
+    '29': '#06b6d4'  // Nonprofit - Cyan
+  };
+  
+  function init() {
+    const analyzeBtn = document.getElementById('category-timeline-btn');
+    const rangeSelect = document.getElementById('category-timeline-range');
+    
+    if (analyzeBtn) {
+      analyzeBtn.addEventListener('click', analyzeCategoryTimeline);
+    }
+    
+    // Register Command Palette command
+    if (window.commandPaletteCommands) {
+      window.commandPaletteCommands.push({
+        id: 'category-timeline',
+        name: 'Category Trend Timeline',
+        desc: 'Track which categories dominate trending over time',
+        icon: '📊',
+        category: 'Analysis',
+        action: () => {
+          document.querySelector('[data-tab="analysis"]')?.click();
+          setTimeout(() => {
+            document.getElementById('category-timeline-section')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }, 100);
+        }
+      });
+    }
+    
+    console.log('📊 Category Trend Timeline loaded');
+  }
+  
+  async function analyzeCategoryTimeline() {
+    const analyzeBtn = document.getElementById('category-timeline-btn');
+    const rangeSelect = document.getElementById('category-timeline-range');
+    const emptyState = document.getElementById('category-timeline-empty');
+    const results = document.getElementById('category-timeline-results');
+    
+    const days = parseInt(rangeSelect?.value || '14', 10);
+    const region = window.app?.currentRegion || 'US';
+    
+    if (analyzeBtn) {
+      analyzeBtn.disabled = true;
+      analyzeBtn.innerHTML = '<span class="spinner"></span> Analyzing...';
+    }
+    
+    try {
+      const response = await fetch('/api/category-timeline', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ region, days })
+      });
+      
+      const data = await response.json();
+      
+      if (!data.success) {
+        window.showToast?.(data.message || 'No archive data available', 'warning');
+        return;
+      }
+      
+      // Render results
+      renderTimelineResults(data);
+      
+      if (emptyState) emptyState.classList.add('hidden');
+      if (results) results.classList.remove('hidden');
+      
+      // Track achievement
+      window.app?.trackAchievement?.('category_timeline_use');
+      
+    } catch (err) {
+      console.error('Category timeline error:', err);
+      window.showToast?.('Failed to analyze category timeline', 'error');
+    } finally {
+      if (analyzeBtn) {
+        analyzeBtn.disabled = false;
+        analyzeBtn.innerHTML = '<span class="btn-text">📊 Analyze Timeline</span>';
+      }
+    }
+  }
+  
+  function renderTimelineResults(data) {
+    const { timeline, categoryStats, insights, risingCategories, fallingCategories, archivesAnalyzed, dateRange } = data;
+    
+    // Render summary stats
+    const summaryEl = document.getElementById('timeline-summary');
+    if (summaryEl) {
+      const dominant = categoryStats[0];
+      const volatile = categoryStats.reduce((max, c) => c.volatility > max.volatility ? c : max, categoryStats[0]);
+      
+      summaryEl.innerHTML = `
+        <div class="timeline-stat">
+          <span class="timeline-stat-value">${archivesAnalyzed}</span>
+          <span class="timeline-stat-label">Days Analyzed</span>
+        </div>
+        <div class="timeline-stat">
+          <span class="timeline-stat-value">${dominant?.name || 'N/A'}</span>
+          <span class="timeline-stat-label">Dominant Category</span>
+        </div>
+        <div class="timeline-stat">
+          <span class="timeline-stat-value">${risingCategories?.length || 0}</span>
+          <span class="timeline-stat-label">Rising</span>
+        </div>
+        <div class="timeline-stat">
+          <span class="timeline-stat-value">${fallingCategories?.length || 0}</span>
+          <span class="timeline-stat-label">Falling</span>
+        </div>
+      `;
+    }
+    
+    // Render chart
+    renderTimelineChart(timeline, categoryStats);
+    
+    // Render rising categories
+    const risingEl = document.getElementById('rising-categories-content');
+    if (risingEl) {
+      if (risingCategories && risingCategories.length > 0) {
+        risingEl.innerHTML = risingCategories.map(cat => `
+          <div class="category-trend-item">
+            <span class="category-color-dot" style="background: ${cat.color}"></span>
+            <span class="category-trend-name">${cat.name}</span>
+            <span class="category-trend-change positive">+${cat.change}%</span>
+          </div>
+        `).join('');
+      } else {
+        risingEl.innerHTML = '<div class="no-data">No rising categories detected</div>';
+      }
+    }
+    
+    // Render falling categories
+    const fallingEl = document.getElementById('falling-categories-content');
+    if (fallingEl) {
+      if (fallingCategories && fallingCategories.length > 0) {
+        fallingEl.innerHTML = fallingCategories.map(cat => `
+          <div class="category-trend-item">
+            <span class="category-color-dot" style="background: ${cat.color}"></span>
+            <span class="category-trend-name">${cat.name}</span>
+            <span class="category-trend-change negative">${cat.change}%</span>
+          </div>
+        `).join('');
+      } else {
+        fallingEl.innerHTML = '<div class="no-data">No falling categories detected</div>';
+      }
+    }
+    
+    // Render category cards
+    const cardsEl = document.getElementById('category-cards-grid');
+    if (cardsEl) {
+      cardsEl.innerHTML = categoryStats.slice(0, 12).map(cat => {
+        const trendIcon = cat.trend === 'rising' ? '📈' : cat.trend === 'falling' ? '📉' : '➡️';
+        const sparklinePath = generateSparklinePath(cat.sparkline);
+        
+        return `
+          <div class="category-stat-card" style="border-left-color: ${cat.color}">
+            <div class="category-stat-header">
+              <span class="category-stat-color" style="background: ${cat.color}"></span>
+              <span class="category-stat-name">${cat.name}</span>
+              <span class="category-stat-trend">${trendIcon}</span>
+            </div>
+            <div class="category-stat-values">
+              <div class="stat-item">
+                <span class="stat-value">${cat.currentPct}%</span>
+                <span class="stat-label">Current</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-value" style="color: ${cat.change >= 0 ? '#22c55e' : '#ef4444'}">${cat.change >= 0 ? '+' : ''}${cat.change}%</span>
+                <span class="stat-label">Change</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-value">${cat.avgPct}%</span>
+                <span class="stat-label">Average</span>
+              </div>
+            </div>
+            <div class="category-sparkline">
+              <svg viewBox="0 0 100 30" preserveAspectRatio="none">
+                <defs>
+                  <linearGradient id="sparkGrad-${cat.categoryId}" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stop-color="${cat.color}" stop-opacity="0.4"/>
+                    <stop offset="100%" stop-color="${cat.color}" stop-opacity="0"/>
+                  </linearGradient>
+                </defs>
+                <path class="sparkline-area" d="${sparklinePath.area}" fill="url(#sparkGrad-${cat.categoryId})"/>
+                <path class="sparkline-line" d="${sparklinePath.line}" stroke="${cat.color}"/>
+              </svg>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+    
+    // Render insights
+    const insightsEl = document.getElementById('timeline-insights');
+    if (insightsEl && insights && insights.length > 0) {
+      insightsEl.innerHTML = `
+        <div class="insights-header">
+          <span>💡</span> Key Insights
+        </div>
+        <div class="insights-list">
+          ${insights.map(insight => `
+            <div class="insight-item ${insight.type}">
+              <span class="insight-icon">${insight.icon}</span>
+              <span>${insight.message}</span>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+  }
+  
+  function renderTimelineChart(timeline, categoryStats) {
+    const container = document.getElementById('timeline-chart-container');
+    if (!container || !timeline || timeline.length === 0) return;
+    
+    // Get top 6 categories for the chart
+    const topCategories = categoryStats.slice(0, 6);
+    
+    const width = 600;
+    const height = 250;
+    const padding = { top: 20, right: 20, bottom: 40, left: 40 };
+    const chartWidth = width - padding.left - padding.right;
+    const chartHeight = height - padding.top - padding.bottom;
+    
+    // Create SVG
+    let svg = `<svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="xMidYMid meet">`;
+    
+    // Defs for gradients
+    svg += '<defs>';
+    topCategories.forEach(cat => {
+      svg += `
+        <linearGradient id="areaGrad-${cat.categoryId}" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="${cat.color}" stop-opacity="0.3"/>
+          <stop offset="100%" stop-color="${cat.color}" stop-opacity="0.05"/>
+        </linearGradient>
+      `;
+    });
+    svg += '</defs>';
+    
+    // Grid lines
+    for (let i = 0; i <= 4; i++) {
+      const y = padding.top + (chartHeight / 4) * i;
+      const label = 100 - (25 * i);
+      svg += `<line class="chart-grid-line" x1="${padding.left}" y1="${y}" x2="${width - padding.right}" y2="${y}"/>`;
+      svg += `<text class="chart-label" x="${padding.left - 5}" y="${y + 4}" text-anchor="end">${label}%</text>`;
+    }
+    
+    // X-axis labels (dates)
+    const xStep = chartWidth / (timeline.length - 1 || 1);
+    timeline.forEach((point, i) => {
+      const x = padding.left + (i * xStep);
+      const dateLabel = point.date.slice(5); // Show MM-DD
+      if (i % Math.max(1, Math.floor(timeline.length / 6)) === 0 || i === timeline.length - 1) {
+        svg += `<text class="chart-label" x="${x}" y="${height - 10}" text-anchor="middle">${dateLabel}</text>`;
+      }
+    });
+    
+    // Draw lines for each category
+    topCategories.forEach(cat => {
+      const points = [];
+      timeline.forEach((point, i) => {
+        const x = padding.left + (i * xStep);
+        const pct = point.categories[cat.categoryId] || 0;
+        const y = padding.top + chartHeight - (pct / 100 * chartHeight);
+        points.push({ x, y, pct });
+      });
+      
+      if (points.length > 1) {
+        // Area
+        let areaPath = `M ${points[0].x} ${padding.top + chartHeight}`;
+        points.forEach(p => areaPath += ` L ${p.x} ${p.y}`);
+        areaPath += ` L ${points[points.length - 1].x} ${padding.top + chartHeight} Z`;
+        svg += `<path class="chart-area" d="${areaPath}" fill="url(#areaGrad-${cat.categoryId})"/>`;
+        
+        // Line
+        let linePath = `M ${points[0].x} ${points[0].y}`;
+        points.slice(1).forEach(p => linePath += ` L ${p.x} ${p.y}`);
+        svg += `<path class="chart-line" d="${linePath}" stroke="${cat.color}"/>`;
+        
+        // Dots
+        points.forEach(p => {
+          svg += `<circle class="chart-dot" cx="${p.x}" cy="${p.y}" r="4" stroke="${cat.color}">
+            <title>${cat.name}: ${p.pct}%</title>
+          </circle>`;
+        });
+      }
+    });
+    
+    svg += '</svg>';
+    
+    // Legend
+    let legend = '<div class="chart-legend">';
+    topCategories.forEach(cat => {
+      legend += `
+        <div class="legend-item" title="${cat.name}">
+          <span class="legend-color" style="background: ${cat.color}"></span>
+          <span>${cat.name}</span>
+        </div>
+      `;
+    });
+    legend += '</div>';
+    
+    container.innerHTML = svg + legend;
+  }
+  
+  function generateSparklinePath(data) {
+    if (!data || data.length === 0) return { line: '', area: '' };
+    
+    const width = 100;
+    const height = 30;
+    const padding = 2;
+    const max = Math.max(...data, 1);
+    
+    const points = data.map((val, i) => ({
+      x: padding + (i / (data.length - 1 || 1)) * (width - padding * 2),
+      y: height - padding - (val / max * (height - padding * 2))
+    }));
+    
+    let linePath = `M ${points[0].x} ${points[0].y}`;
+    points.slice(1).forEach(p => linePath += ` L ${p.x} ${p.y}`);
+    
+    let areaPath = `M ${points[0].x} ${height - padding}`;
+    points.forEach(p => areaPath += ` L ${p.x} ${p.y}`);
+    areaPath += ` L ${points[points.length - 1].x} ${height - padding} Z`;
+    
+    return { line: linePath, area: areaPath };
+  }
+  
+  // Expose globally
+  window.categoryTimeline = {
+    analyze: analyzeCategoryTimeline
+  };
+  
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
 })();

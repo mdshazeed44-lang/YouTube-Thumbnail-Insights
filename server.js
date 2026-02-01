@@ -19928,7 +19928,8 @@ app.post('/api/archive/save', express.json(), async (req, res) => {
         viewCount: v.viewCount,
         likeCount: v.likeCount,
         commentCount: v.commentCount,
-        thumbnail: v.thumbnail
+        thumbnail: v.thumbnail,
+        categoryId: v.categoryId || null
       }))
     };
     
@@ -20175,7 +20176,8 @@ app.post('/api/archive/auto-save', express.json(), async (req, res) => {
         viewCount: v.viewCount,
         likeCount: v.likeCount,
         commentCount: v.commentCount,
-        thumbnail: v.thumbnail
+        thumbnail: v.thumbnail,
+        categoryId: v.categoryId || null
       }))
     };
     
@@ -20314,6 +20316,279 @@ app.post('/api/archive/search', express.json(), (req, res) => {
   } catch (error) {
     console.error('Archive search error:', error);
     res.status(500).json({ error: 'Failed to search archives' });
+  }
+});
+
+// ============================================
+// CATEGORY TREND TIMELINE 📊
+// ============================================
+// Track which YouTube categories dominate trending over time
+
+const CATEGORY_NAMES = {
+  '1': 'Film & Animation',
+  '2': 'Autos & Vehicles',
+  '10': 'Music',
+  '15': 'Pets & Animals',
+  '17': 'Sports',
+  '18': 'Short Movies',
+  '19': 'Travel & Events',
+  '20': 'Gaming',
+  '21': 'Videoblogging',
+  '22': 'People & Blogs',
+  '23': 'Comedy',
+  '24': 'Entertainment',
+  '25': 'News & Politics',
+  '26': 'Howto & Style',
+  '27': 'Education',
+  '28': 'Science & Technology',
+  '29': 'Nonprofits & Activism',
+  '30': 'Movies',
+  '31': 'Anime/Animation',
+  '32': 'Action/Adventure',
+  '33': 'Classics',
+  '34': 'Comedy',
+  '35': 'Documentary',
+  '36': 'Drama',
+  '37': 'Family',
+  '38': 'Foreign',
+  '39': 'Horror',
+  '40': 'Sci-Fi/Fantasy',
+  '41': 'Thriller',
+  '42': 'Shorts',
+  '43': 'Shows',
+  '44': 'Trailers'
+};
+
+const CATEGORY_COLORS = {
+  '20': '#9333ea', // Gaming - Purple
+  '24': '#f97316', // Entertainment - Orange
+  '10': '#ec4899', // Music - Pink
+  '28': '#3b82f6', // Tech - Blue
+  '27': '#10b981', // Education - Green
+  '22': '#8b5cf6', // People - Violet
+  '17': '#22c55e', // Sports - Green
+  '26': '#f472b6', // Howto - Pink
+  '23': '#facc15', // Comedy - Yellow
+  '25': '#ef4444', // News - Red
+  '1': '#6366f1',  // Film - Indigo
+  '19': '#14b8a6', // Travel - Teal
+  '15': '#a855f7', // Pets - Purple
+  '2': '#64748b',  // Auto - Slate
+  '29': '#06b6d4'  // Nonprofit - Cyan
+};
+
+app.post('/api/category-timeline', express.json(), (req, res) => {
+  try {
+    ensureArchiveDir();
+    
+    const { region = 'US', days = 14 } = req.body;
+    
+    // Get all archive files for this region
+    const files = fs.readdirSync(ARCHIVE_DIR)
+      .filter(f => f.endsWith(`-${region}.json`))
+      .sort()
+      .reverse() // Most recent first
+      .slice(0, days); // Limit to requested days
+    
+    if (files.length < 1) {
+      return res.json({
+        success: false,
+        message: 'No archive data available. Start archiving trending videos to see category trends!',
+        archivesAnalyzed: 0,
+        timeline: [],
+        categoryStats: [],
+        insights: []
+      });
+    }
+    
+    // Process each archive to extract category distribution
+    const timeline = [];
+    const categoryTotals = {};
+    const categoryByDate = {};
+    
+    for (const file of files.reverse()) { // Process oldest to newest
+      try {
+        const filePath = path.join(ARCHIVE_DIR, file);
+        const data = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+        const date = data.date;
+        
+        // Count videos by category for this date
+        const categoryCounts = {};
+        let totalVideos = 0;
+        
+        for (const video of data.videos || []) {
+          const catId = video.categoryId || 'unknown';
+          categoryCounts[catId] = (categoryCounts[catId] || 0) + 1;
+          categoryTotals[catId] = (categoryTotals[catId] || 0) + 1;
+          totalVideos++;
+        }
+        
+        // Convert to percentages
+        const categoryPercentages = {};
+        for (const [catId, count] of Object.entries(categoryCounts)) {
+          categoryPercentages[catId] = totalVideos > 0 ? Math.round((count / totalVideos) * 100) : 0;
+        }
+        
+        categoryByDate[date] = {
+          counts: categoryCounts,
+          percentages: categoryPercentages,
+          total: totalVideos
+        };
+        
+        timeline.push({
+          date,
+          categories: categoryPercentages,
+          totalVideos
+        });
+      } catch (e) {
+        console.error(`Error reading archive ${file}:`, e.message);
+      }
+    }
+    
+    if (timeline.length === 0) {
+      return res.json({
+        success: false,
+        message: 'Could not read any archive data',
+        archivesAnalyzed: 0,
+        timeline: [],
+        categoryStats: [],
+        insights: []
+      });
+    }
+    
+    // Calculate category statistics with trends
+    const firstDate = timeline[0].date;
+    const lastDate = timeline[timeline.length - 1].date;
+    const firstDay = categoryByDate[firstDate];
+    const lastDay = categoryByDate[lastDate];
+    
+    const categoryStats = [];
+    const uniqueCategories = new Set();
+    timeline.forEach(t => Object.keys(t.categories).forEach(c => uniqueCategories.add(c)));
+    
+    for (const catId of uniqueCategories) {
+      if (catId === 'unknown' || catId === 'null') continue;
+      
+      const name = CATEGORY_NAMES[catId] || `Category ${catId}`;
+      const color = CATEGORY_COLORS[catId] || '#6b7280';
+      
+      // Calculate current, first, and average percentages
+      const currentPct = lastDay.percentages[catId] || 0;
+      const firstPct = firstDay.percentages[catId] || 0;
+      const change = currentPct - firstPct;
+      
+      // Calculate average across all days
+      const allPcts = timeline.map(t => t.categories[catId] || 0);
+      const avgPct = Math.round(allPcts.reduce((a, b) => a + b, 0) / allPcts.length);
+      
+      // Calculate volatility (standard deviation)
+      const variance = allPcts.reduce((sum, p) => sum + Math.pow(p - avgPct, 2), 0) / allPcts.length;
+      const volatility = Math.round(Math.sqrt(variance) * 10) / 10;
+      
+      // Determine trend
+      let trend = 'stable';
+      if (change >= 5) trend = 'rising';
+      else if (change <= -5) trend = 'falling';
+      
+      // Mini sparkline data (just percentages over time)
+      const sparkline = timeline.map(t => t.categories[catId] || 0);
+      
+      categoryStats.push({
+        categoryId: catId,
+        name,
+        color,
+        currentPct,
+        firstPct,
+        avgPct,
+        change,
+        trend,
+        volatility,
+        sparkline,
+        totalVideos: categoryTotals[catId] || 0
+      });
+    }
+    
+    // Sort by current percentage (dominant categories first)
+    categoryStats.sort((a, b) => b.currentPct - a.currentPct);
+    
+    // Generate insights
+    const insights = [];
+    
+    // Dominant category
+    const dominant = categoryStats[0];
+    if (dominant) {
+      insights.push({
+        type: 'info',
+        icon: '👑',
+        message: `${dominant.name} dominates trending with ${dominant.currentPct}% of videos`
+      });
+    }
+    
+    // Rising categories
+    const rising = categoryStats.filter(c => c.trend === 'rising').sort((a, b) => b.change - a.change);
+    if (rising.length > 0) {
+      const top = rising[0];
+      insights.push({
+        type: 'success',
+        icon: '📈',
+        message: `${top.name} is rising fast (+${top.change}% over the period)`
+      });
+    }
+    
+    // Falling categories
+    const falling = categoryStats.filter(c => c.trend === 'falling').sort((a, b) => a.change - b.change);
+    if (falling.length > 0) {
+      const top = falling[0];
+      insights.push({
+        type: 'warning',
+        icon: '📉',
+        message: `${top.name} is declining (${top.change}% over the period)`
+      });
+    }
+    
+    // Most volatile
+    const volatile = categoryStats.filter(c => c.volatility > 3).sort((a, b) => b.volatility - a.volatility);
+    if (volatile.length > 0) {
+      const top = volatile[0];
+      insights.push({
+        type: 'info',
+        icon: '🎢',
+        message: `${top.name} is highly volatile (±${top.volatility}%) — trending exposure varies day-to-day`
+      });
+    }
+    
+    // Check for categories with no archives having categoryId
+    const unknownPct = lastDay.percentages['unknown'] || lastDay.percentages['null'] || 0;
+    if (unknownPct > 20) {
+      insights.push({
+        type: 'tip',
+        icon: '💡',
+        message: `${unknownPct}% of archived videos have no category data. Newer archives will have better coverage.`
+      });
+    }
+    
+    res.json({
+      success: true,
+      region,
+      archivesAnalyzed: timeline.length,
+      dateRange: {
+        start: firstDate,
+        end: lastDate
+      },
+      timeline: timeline.map(t => ({
+        date: t.date,
+        categories: t.categories,
+        totalVideos: t.totalVideos
+      })),
+      categoryStats,
+      insights,
+      risingCategories: categoryStats.filter(c => c.trend === 'rising'),
+      fallingCategories: categoryStats.filter(c => c.trend === 'falling')
+    });
+    
+  } catch (error) {
+    console.error('Category timeline error:', error);
+    res.status(500).json({ error: 'Failed to generate category timeline' });
   }
 });
 

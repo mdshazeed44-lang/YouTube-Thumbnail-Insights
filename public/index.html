@@ -1912,6 +1912,80 @@
             </div>
           </div>
 
+          <!-- Category Trend Timeline -->
+          <div class="analysis-card wide category-timeline-card" id="category-timeline-section">
+            <div class="category-timeline-header">
+              <div>
+                <h3>📊 Category Trend Timeline</h3>
+                <p class="section-desc">Track which YouTube categories dominate trending over time — see if YOUR category is rising or falling</p>
+              </div>
+              <div class="category-timeline-actions">
+                <select id="category-timeline-range" class="timeline-range-select">
+                  <option value="7">Last 7 days</option>
+                  <option value="14" selected>Last 14 days</option>
+                  <option value="30">Last 30 days</option>
+                </select>
+                <button id="category-timeline-btn" class="btn primary">
+                  <span class="btn-text">📊 Analyze Timeline</span>
+                  <span class="spinner hidden"></span>
+                </button>
+              </div>
+            </div>
+            
+            <!-- Results -->
+            <div id="category-timeline-results" class="category-timeline-results hidden">
+              <div class="timeline-summary" id="timeline-summary">
+                <!-- Summary stats will be rendered here -->
+              </div>
+              
+              <div class="timeline-chart-container" id="timeline-chart-container">
+                <!-- SVG chart will be rendered here -->
+              </div>
+              
+              <div class="timeline-sections">
+                <!-- Rising/Falling sections -->
+                <div class="timeline-section rising-section" id="rising-categories-section">
+                  <div class="section-header">
+                    <span class="section-icon">📈</span>
+                    <span class="section-title">Rising Categories</span>
+                  </div>
+                  <div class="section-content" id="rising-categories-content">
+                    <div class="no-data">No rising categories detected</div>
+                  </div>
+                </div>
+                
+                <div class="timeline-section falling-section" id="falling-categories-section">
+                  <div class="section-header">
+                    <span class="section-icon">📉</span>
+                    <span class="section-title">Falling Categories</span>
+                  </div>
+                  <div class="section-content" id="falling-categories-content">
+                    <div class="no-data">No falling categories detected</div>
+                  </div>
+                </div>
+              </div>
+              
+              <div class="category-cards-grid" id="category-cards-grid">
+                <!-- Category stat cards will be rendered here -->
+              </div>
+              
+              <div class="timeline-insights" id="timeline-insights">
+                <!-- Auto-generated insights will be rendered here -->
+              </div>
+            </div>
+            
+            <!-- Empty state -->
+            <div class="category-timeline-empty" id="category-timeline-empty">
+              <span class="empty-icon">📊</span>
+              <span class="empty-text">See how category popularity changes over time</span>
+              <span class="empty-hint">Requires archived trending data — make sure to save snapshots daily!</span>
+              <div class="empty-tip">
+                <span class="tip-icon">💡</span>
+                <span>Go to the Trending tab and click "📚 Archive" to save today's trending data</span>
+              </div>
+            </div>
+          </div>
+
           <!-- Word Cloud / Heatmap -->
           <div class="analysis-card wide">
             <h3>🔥 Top Words</h3>
