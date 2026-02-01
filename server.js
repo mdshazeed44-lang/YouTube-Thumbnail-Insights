@@ -31839,6 +31839,298 @@ app.get('/api/improvement-challenge/difficulties', (req, res) => {
   res.json(DIFFICULTY_SETTINGS);
 });
 
+// ============================================
+// SCORING SESSION STREAK TRACKER 🔥
+// ============================================
+
+// Streak thresholds and milestones
+const STREAK_CONFIG = {
+  minScore: 75, // Minimum score to maintain/build streak
+  streakThresholds: {
+    hot: 3,    // 🔥 Hot streak
+    fire: 5,   // 🔥🔥 On fire
+    blazing: 10, // 🔥🔥🔥 Blazing
+    legendary: 15, // ⚡🔥 Legendary
+    unstoppable: 25 // 🌟 Unstoppable
+  },
+  milestones: [3, 5, 10, 15, 25, 50, 100]
+};
+
+// Analyze a score for streak calculation
+app.post('/api/score-streak/analyze', express.json(), (req, res) => {
+  try {
+    const { score, currentStreak, bestStreak, sessionScores, scoreHistory } = req.body;
+    
+    if (typeof score !== 'number' || score < 0 || score > 100) {
+      return res.status(400).json({ error: 'Valid score (0-100) required' });
+    }
+    
+    const qualifies = score >= STREAK_CONFIG.minScore;
+    const previousStreak = currentStreak || 0;
+    const previousBest = bestStreak || 0;
+    
+    // Calculate new streak
+    const newStreak = qualifies ? previousStreak + 1 : 0;
+    const newBestStreak = Math.max(newStreak, previousBest);
+    const brokeStreak = !qualifies && previousStreak >= 3;
+    const isNewBest = newStreak > previousBest && newStreak > 0;
+    
+    // Determine streak tier
+    let streakTier = 'none';
+    let streakEmoji = '';
+    let streakLabel = '';
+    
+    if (newStreak >= STREAK_CONFIG.streakThresholds.unstoppable) {
+      streakTier = 'unstoppable';
+      streakEmoji = '🌟';
+      streakLabel = 'UNSTOPPABLE';
+    } else if (newStreak >= STREAK_CONFIG.streakThresholds.legendary) {
+      streakTier = 'legendary';
+      streakEmoji = '⚡🔥';
+      streakLabel = 'LEGENDARY';
+    } else if (newStreak >= STREAK_CONFIG.streakThresholds.blazing) {
+      streakTier = 'blazing';
+      streakEmoji = '🔥🔥🔥';
+      streakLabel = 'BLAZING';
+    } else if (newStreak >= STREAK_CONFIG.streakThresholds.fire) {
+      streakTier = 'fire';
+      streakEmoji = '🔥🔥';
+      streakLabel = 'ON FIRE';
+    } else if (newStreak >= STREAK_CONFIG.streakThresholds.hot) {
+      streakTier = 'hot';
+      streakEmoji = '🔥';
+      streakLabel = 'HOT';
+    }
+    
+    // Check for milestones
+    const hitMilestone = STREAK_CONFIG.milestones.includes(newStreak) && qualifies;
+    const justStartedStreak = newStreak === 1 && previousStreak === 0;
+    
+    // Calculate session stats
+    const sessionCount = (sessionScores?.length || 0) + 1;
+    const sessionQualifying = (sessionScores?.filter(s => s >= STREAK_CONFIG.minScore).length || 0) + (qualifies ? 1 : 0);
+    const sessionRate = sessionCount > 0 ? Math.round((sessionQualifying / sessionCount) * 100) : 0;
+    
+    // Generate messages
+    const messages = [];
+    
+    if (hitMilestone && newStreak > 0) {
+      messages.push({
+        type: 'milestone',
+        text: `🎉 ${newStreak}-title streak milestone! You're crushing it!`,
+        priority: 'high'
+      });
+    }
+    
+    if (isNewBest && newStreak >= 3) {
+      messages.push({
+        type: 'personal_best',
+        text: `🏆 New personal best streak: ${newStreak}!`,
+        priority: 'high'
+      });
+    }
+    
+    if (brokeStreak) {
+      const tips = [
+        'Add a number for specificity',
+        'Try a question hook',
+        'Include a power word',
+        'Check the length (40-60 chars ideal)',
+        'Add brackets for context'
+      ];
+      messages.push({
+        type: 'streak_broken',
+        text: `Streak ended at ${previousStreak}. Tip: ${tips[Math.floor(Math.random() * tips.length)]}`,
+        priority: 'medium'
+      });
+    }
+    
+    if (justStartedStreak) {
+      messages.push({
+        type: 'streak_started',
+        text: `Great start! Score ${STREAK_CONFIG.minScore}+ again to build your streak.`,
+        priority: 'low'
+      });
+    }
+    
+    if (newStreak === 2) {
+      messages.push({
+        type: 'building',
+        text: `2 in a row! One more for a hot streak 🔥`,
+        priority: 'low'
+      });
+    }
+    
+    // Generate insights
+    const insights = [];
+    
+    if (sessionRate >= 80 && sessionCount >= 5) {
+      insights.push({
+        type: 'success',
+        text: `Excellent session! ${sessionRate}% of titles scored ${STREAK_CONFIG.minScore}+`
+      });
+    } else if (sessionRate >= 50 && sessionCount >= 5) {
+      insights.push({
+        type: 'good',
+        text: `Good session! ${sessionRate}% qualifying scores`
+      });
+    }
+    
+    if (newBestStreak > 10 && newStreak > 0) {
+      insights.push({
+        type: 'achievement',
+        text: `Your best streak is ${newBestStreak}. You've got the skills!`
+      });
+    }
+    
+    // Recovery tips if streak is broken
+    const recoveryTips = brokeStreak ? [
+      { tip: 'Use the Auto-Improve button for quick fixes', action: 'auto_improve' },
+      { tip: 'Check the Score Roadmap for specific improvements', action: 'roadmap' },
+      { tip: 'Try a proven template from Niche Template Packs', action: 'templates' }
+    ] : [];
+    
+    res.json({
+      qualifies,
+      score,
+      threshold: STREAK_CONFIG.minScore,
+      streak: {
+        current: newStreak,
+        previous: previousStreak,
+        best: newBestStreak,
+        isNewBest,
+        tier: streakTier,
+        emoji: streakEmoji,
+        label: streakLabel
+      },
+      milestones: {
+        hit: hitMilestone,
+        value: hitMilestone ? newStreak : null,
+        next: STREAK_CONFIG.milestones.find(m => m > newStreak) || null
+      },
+      session: {
+        count: sessionCount,
+        qualifying: sessionQualifying,
+        rate: sessionRate
+      },
+      messages,
+      insights,
+      recoveryTips,
+      brokeStreak,
+      config: STREAK_CONFIG
+    });
+    
+  } catch (error) {
+    console.error('Score streak analysis error:', error);
+    res.status(500).json({ error: 'Failed to analyze score streak' });
+  }
+});
+
+// Get streak leaderboard/stats summary
+app.post('/api/score-streak/summary', express.json(), (req, res) => {
+  try {
+    const { scoreHistory, currentStreak, bestStreak } = req.body;
+    
+    const history = scoreHistory || [];
+    const current = currentStreak || 0;
+    const best = bestStreak || 0;
+    
+    // Analyze streak patterns from history
+    let longestStreakInHistory = 0;
+    let currentHistoryStreak = 0;
+    let totalQualifying = 0;
+    let streakStarts = 0;
+    let streakEnds = 0;
+    
+    history.forEach((score, i) => {
+      if (score >= STREAK_CONFIG.minScore) {
+        currentHistoryStreak++;
+        totalQualifying++;
+        longestStreakInHistory = Math.max(longestStreakInHistory, currentHistoryStreak);
+        
+        if (currentHistoryStreak === 1) streakStarts++;
+      } else {
+        if (currentHistoryStreak >= 3) streakEnds++;
+        currentHistoryStreak = 0;
+      }
+    });
+    
+    // Calculate average streak length when qualifying
+    const avgStreakLength = streakStarts > 0 ? Math.round((totalQualifying / streakStarts) * 10) / 10 : 0;
+    
+    // Determine user's streak style
+    let streakStyle = 'Beginner';
+    let styleEmoji = '🌱';
+    if (best >= 25) {
+      streakStyle = 'Streak Legend';
+      styleEmoji = '🌟';
+    } else if (best >= 15) {
+      streakStyle = 'Streak Master';
+      styleEmoji = '⚡';
+    } else if (best >= 10) {
+      streakStyle = 'Streak Pro';
+      styleEmoji = '🔥';
+    } else if (best >= 5) {
+      streakStyle = 'Streak Builder';
+      styleEmoji = '💪';
+    } else if (best >= 3) {
+      streakStyle = 'Streak Starter';
+      styleEmoji = '✨';
+    }
+    
+    // Generate recommendations
+    const recommendations = [];
+    
+    if (history.length < 10) {
+      recommendations.push({
+        text: 'Score more titles to build your streak data!',
+        action: 'score_more'
+      });
+    } else if (totalQualifying / history.length < 0.5) {
+      recommendations.push({
+        text: 'Focus on quality — try the Auto-Improve feature for quick wins',
+        action: 'quality_focus'
+      });
+    }
+    
+    if (best > 0 && current < best) {
+      recommendations.push({
+        text: `You've hit ${best} before — you can do it again!`,
+        action: 'beat_best'
+      });
+    }
+    
+    res.json({
+      current,
+      best,
+      threshold: STREAK_CONFIG.minScore,
+      history: {
+        total: history.length,
+        qualifying: totalQualifying,
+        rate: history.length > 0 ? Math.round((totalQualifying / history.length) * 100) : 0,
+        longestStreak: Math.max(longestStreakInHistory, best),
+        avgStreakLength,
+        streakStarts,
+        streakEnds
+      },
+      style: {
+        name: streakStyle,
+        emoji: styleEmoji
+      },
+      milestones: STREAK_CONFIG.milestones.map(m => ({
+        value: m,
+        achieved: best >= m,
+        current: current >= m
+      })),
+      recommendations
+    });
+    
+  } catch (error) {
+    console.error('Score streak summary error:', error);
+    res.status(500).json({ error: 'Failed to generate streak summary' });
+  }
+});
+
 // Serve the dashboard
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));

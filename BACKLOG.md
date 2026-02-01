@@ -3774,3 +3774,65 @@ Priority: MEDIUM — **DONE**
 - Fills the gap between seeing a bad title and knowing how to make it great
 
 Priority: HIGH — **DONE**
+
+---
+
+## ✅ Home: Scoring Session Streak Tracker 🔥 (COMPLETED 2026-02-01)
+**Feature:** Track consecutive high-quality scores (75+) and celebrate streaks with visual feedback and milestones
+
+**Problem:** The existing perf-streak element on the Home dashboard showed daily goals streaks but wasn't tracking actual scoring session streaks. Users had no way to see when they were "on a roll" with consecutive high-scoring titles. Gamification for scoring quality was missing.
+
+**What makes this different:**
+- Daily Goals Streaks: Tracks consecutive DAYS of completing goals
+- Pattern Drill Streaks: Tracks consecutive correct pattern attempts
+- Activity Heatmap: Shows activity by day (binary presence)
+- This: Tracks consecutive HIGH-QUALITY title scores (75+) within scoring sessions
+
+**Implementation:**
+- ✅ Backend API: POST `/api/score-streak/analyze` — analyzes each score for streak calculation
+  - Determines if score qualifies (75+ threshold)
+  - Calculates new streak count
+  - Tracks all-time best streak
+  - Detects milestone hits (3, 5, 10, 15, 25, 50, 100)
+  - Classifies streak tier (hot, fire, blazing, legendary, unstoppable)
+  - Generates contextual messages and recovery tips
+- ✅ Backend API: POST `/api/score-streak/summary` — provides streak statistics summary
+  - Analyzes streak patterns from full history
+  - Calculates average streak length
+  - Determines "streak style" (Beginner → Streak Legend)
+  - Generates personalized recommendations
+- ✅ Streak tiers with escalating visual feedback:
+  - 🔥 Hot (3-4): Basic streak indicator
+  - 🔥🔥 On Fire (5-9): Enhanced glow
+  - 🔥🔥🔥 Blazing (10-14): Prominent animation
+  - ⚡🔥 Legendary (15-24): Purple/red gradient with strong glow
+  - 🌟 Unstoppable (25+): Gold/purple gradient with pulse animation
+- ✅ Home dashboard perf-streak element updated dynamically:
+  - Shows current streak count with tier emoji
+  - "NEW BEST!" badge when personal record is broken
+  - Building indicator (1-2 qualifying scores: "2/3 to streak")
+  - Falls back to daily goals streak when no scoring streak active
+- ✅ Milestone celebrations:
+  - Toast notifications for streak milestones (5, 10, 15+)
+  - Notification center integration for significant streaks
+  - New personal best streak announcements
+- ✅ Streak recovery support:
+  - When streak breaks, shows previous streak count
+  - Provides recovery tips (Auto-Improve, Roadmap, Templates)
+  - Encourages quick recovery
+- ✅ Session tracking via sessionStorage (resets on browser close)
+- ✅ Persistent best streak in localStorage
+- ✅ Achievement tracking integration for streak milestones
+- ✅ CSS animations: pulse for active streaks, enhanced glow per tier
+- ✅ Mobile responsive design
+- ✅ Dark mode support
+
+**Why this matters:**
+- Adds gamification to the core scoring experience
+- Motivates users to maintain quality across multiple titles
+- Creates "flow state" awareness — users know when they're performing well
+- Builds good habits: aiming for 75+ becomes a fun challenge
+- Complements existing achievement system with real-time feedback
+- Makes the Home dashboard's streak indicator actually functional
+
+Priority: MEDIUM — **DONE**

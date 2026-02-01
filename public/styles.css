@@ -40138,10 +40138,62 @@ select:focus {
   background: linear-gradient(135deg, rgba(251, 146, 60, 0.15), rgba(239, 68, 68, 0.15));
   border-radius: 10px;
   margin-bottom: 1rem;
+  transition: all 0.3s ease;
 }
 
 .perf-streak.active {
   background: linear-gradient(135deg, rgba(251, 146, 60, 0.25), rgba(239, 68, 68, 0.25));
+}
+
+/* Building toward streak (1-2 qualifying scores) */
+.perf-streak.building {
+  background: linear-gradient(135deg, rgba(251, 191, 36, 0.2), rgba(245, 158, 11, 0.2));
+}
+
+/* Scoring session streak styles */
+.perf-streak.scoring-streak {
+  animation: streakPulse 2s ease-in-out infinite;
+}
+
+/* Hot streak (3-4) */
+.perf-streak.streak-tier-hot {
+  background: linear-gradient(135deg, rgba(251, 146, 60, 0.3), rgba(239, 68, 68, 0.3));
+  box-shadow: 0 0 15px rgba(251, 146, 60, 0.3);
+}
+
+/* On Fire streak (5-9) */
+.perf-streak.streak-tier-fire {
+  background: linear-gradient(135deg, rgba(239, 68, 68, 0.35), rgba(220, 38, 38, 0.35));
+  box-shadow: 0 0 20px rgba(239, 68, 68, 0.4);
+}
+
+/* Blazing streak (10-14) */
+.perf-streak.streak-tier-blazing {
+  background: linear-gradient(135deg, rgba(220, 38, 38, 0.4), rgba(190, 18, 60, 0.4));
+  box-shadow: 0 0 25px rgba(220, 38, 38, 0.5);
+}
+
+/* Legendary streak (15-24) */
+.perf-streak.streak-tier-legendary {
+  background: linear-gradient(135deg, rgba(147, 51, 234, 0.4), rgba(220, 38, 38, 0.4));
+  box-shadow: 0 0 30px rgba(147, 51, 234, 0.5);
+}
+
+/* Unstoppable streak (25+) */
+.perf-streak.streak-tier-unstoppable {
+  background: linear-gradient(135deg, rgba(234, 179, 8, 0.4), rgba(147, 51, 234, 0.4));
+  box-shadow: 0 0 35px rgba(234, 179, 8, 0.5);
+  animation: unstoppablePulse 1.5s ease-in-out infinite;
+}
+
+@keyframes streakPulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.02); opacity: 0.95; }
+}
+
+@keyframes unstoppablePulse {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 35px rgba(234, 179, 8, 0.5); }
+  50% { transform: scale(1.03); box-shadow: 0 0 45px rgba(234, 179, 8, 0.7); }
 }
 
 .streak-icon {
@@ -40151,6 +40203,25 @@ select:focus {
 .streak-text {
   font-weight: 600;
   color: var(--text-primary);
+}
+
+/* New best streak badge */
+.new-best-badge {
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 2px 6px;
+  background: linear-gradient(135deg, #fbbf24, #f59e0b);
+  color: #fff;
+  border-radius: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  animation: badgePop 0.3s ease-out;
+}
+
+@keyframes badgePop {
+  0% { transform: scale(0); }
+  50% { transform: scale(1.2); }
+  100% { transform: scale(1); }
 }
 
 .perf-rank {

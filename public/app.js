@@ -21277,6 +21277,237 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
     if (window.dailyGoals) {
       window.dailyGoals.trackScore(scoreResult.score);
     }
+    
+    // Track scoring session streak
+    this.trackScoreStreak(scoreResult.score);
+  }
+
+  // ============================================
+  // SCORING SESSION STREAK TRACKER 🔥
+  // ============================================
+  
+  // Track consecutive high-quality scores
+  async trackScoreStreak(score) {
+    try {
+      // Get current streak data from localStorage
+      const streakData = this.getScoreStreakData();
+      
+      // Get session scores for additional analysis
+      const sessionScores = this.getSessionScores();
+      
+      // Call API to analyze streak
+      const res = await fetch('/api/score-streak/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          score,
+          currentStreak: streakData.current,
+          bestStreak: streakData.best,
+          sessionScores
+        })
+      });
+      
+      const result = await res.json();
+      
+      if (result.error) {
+        console.error('Streak analysis error:', result.error);
+        return;
+      }
+      
+      // Update local streak data
+      const newStreakData = {
+        current: result.streak.current,
+        best: result.streak.best,
+        lastScore: score,
+        lastUpdate: Date.now(),
+        tier: result.streak.tier,
+        totalSessions: (streakData.totalSessions || 0) + 1
+      };
+      
+      this.saveScoreStreakData(newStreakData);
+      
+      // Add score to session tracking
+      this.addToSessionScores(score);
+      
+      // Update Home dashboard streak display
+      this.updateStreakDisplay(result);
+      
+      // Show streak messages/celebrations
+      this.handleStreakMessages(result);
+      
+      // Track achievements for streaks
+      this.trackStreakAchievements(result);
+      
+    } catch (error) {
+      console.error('Failed to track score streak:', error);
+    }
+  }
+  
+  // Get streak data from localStorage
+  getScoreStreakData() {
+    try {
+      const data = JSON.parse(localStorage.getItem('yta_score_streak') || '{}');
+      return {
+        current: data.current || 0,
+        best: data.best || 0,
+        lastScore: data.lastScore || 0,
+        lastUpdate: data.lastUpdate || 0,
+        tier: data.tier || 'none',
+        totalSessions: data.totalSessions || 0
+      };
+    } catch {
+      return { current: 0, best: 0, lastScore: 0, lastUpdate: 0, tier: 'none', totalSessions: 0 };
+    }
+  }
+  
+  // Save streak data to localStorage
+  saveScoreStreakData(data) {
+    localStorage.setItem('yta_score_streak', JSON.stringify(data));
+  }
+  
+  // Get session scores (current browser session)
+  getSessionScores() {
+    try {
+      return JSON.parse(sessionStorage.getItem('yta_session_scores') || '[]');
+    } catch {
+      return [];
+    }
+  }
+  
+  // Add score to session tracking
+  addToSessionScores(score) {
+    const scores = this.getSessionScores();
+    scores.push(score);
+    // Keep last 50 scores for session
+    sessionStorage.setItem('yta_session_scores', JSON.stringify(scores.slice(-50)));
+  }
+  
+  // Update the Home dashboard streak display
+  updateStreakDisplay(result) {
+    const streakEl = document.getElementById('perf-streak');
+    if (!streakEl) return;
+    
+    const { streak, session } = result;
+    
+    if (streak.current >= 3) {
+      streakEl.classList.add('active', 'scoring-streak');
+      streakEl.innerHTML = `
+        <span class="streak-icon">${streak.emoji || '🔥'}</span>
+        <span class="streak-text">${streak.current} ${streak.label || 'STREAK'}!</span>
+        ${streak.isNewBest ? '<span class="new-best-badge">NEW BEST!</span>' : ''}
+      `;
+      
+      // Add tier-specific class for styling
+      streakEl.className = `perf-streak active scoring-streak streak-tier-${streak.tier}`;
+    } else if (streak.current > 0) {
+      streakEl.classList.add('active');
+      streakEl.classList.remove('scoring-streak');
+      streakEl.innerHTML = `
+        <span class="streak-icon">🔥</span>
+        <span class="streak-text">${streak.current}/3 to streak</span>
+      `;
+      streakEl.className = 'perf-streak active building';
+    } else {
+      // Check if we should show daily goals streak instead
+      const goalsStreak = this.getDailyGoalsStreak();
+      if (goalsStreak > 0) {
+        streakEl.classList.add('active');
+        streakEl.innerHTML = `
+          <span class="streak-icon">🔥</span>
+          <span class="streak-text">${goalsStreak} day streak</span>
+        `;
+        streakEl.className = 'perf-streak active daily-streak';
+      } else {
+        streakEl.classList.remove('active', 'scoring-streak');
+        streakEl.innerHTML = `
+          <span class="streak-icon">🔥</span>
+          <span class="streak-text">Start a streak (75+)</span>
+        `;
+        streakEl.className = 'perf-streak';
+      }
+    }
+  }
+  
+  // Get daily goals streak
+  getDailyGoalsStreak() {
+    try {
+      const goalsData = JSON.parse(localStorage.getItem('yta_daily_goals') || '{}');
+      return goalsData.streak || 0;
+    } catch {
+      return 0;
+    }
+  }
+  
+  // Handle streak-related messages and celebrations
+  handleStreakMessages(result) {
+    const { messages, milestones, brokeStreak, streak } = result;
+    
+    // Show milestone celebration
+    if (milestones?.hit && milestones.value >= 5) {
+      this.celebrationToast(
+        `🎉 ${milestones.value}-TITLE STREAK! You're on fire!`,
+        streak.emoji || '🔥'
+      );
+      
+      // Also notify
+      this.notifyMilestone(
+        `${milestones.value}-Title Streak! ${streak.emoji}`,
+        `You've scored ${milestones.value} titles at 75+ in a row! Keep the momentum going.`
+      );
+    }
+    
+    // Show new personal best streak
+    if (streak.isNewBest && streak.current >= 3) {
+      this.toast(`🏆 New best streak: ${streak.current}! ${streak.emoji}`, 'success');
+    }
+    
+    // Show streak broken message
+    if (brokeStreak) {
+      const tip = result.recoveryTips?.[0]?.tip || 'Try the Auto-Improve feature!';
+      this.toast(`Streak ended at ${streak.previous}. ${tip}`, 'info');
+    }
+    
+    // Show streak started/building messages
+    if (streak.current === 2) {
+      this.toast('🔥 2 in a row! One more for a hot streak!', 'info');
+    } else if (streak.current === 1 && streak.previous === 0) {
+      // First qualifying score - subtle encouragement
+      // Don't spam with toast, just update display
+    }
+  }
+  
+  // Track streak-related achievements
+  trackStreakAchievements(result) {
+    if (!window.achievementTracker) return;
+    
+    const { streak, milestones } = result;
+    
+    // Track streak milestones
+    if (milestones?.hit) {
+      window.achievementTracker.track('scoreStreakMilestone', { value: milestones.value });
+    }
+    
+    // Track streak tiers
+    if (streak.tier === 'hot' && streak.current === 3) {
+      window.achievementTracker.track('hotStreak');
+    }
+    if (streak.tier === 'fire' && streak.current === 5) {
+      window.achievementTracker.track('fireStreak');
+    }
+    if (streak.tier === 'blazing' && streak.current === 10) {
+      window.achievementTracker.track('blazingStreak');
+    }
+    if (streak.tier === 'legendary' && streak.current === 15) {
+      window.achievementTracker.track('legendaryStreak');
+    }
+    if (streak.tier === 'unstoppable' && streak.current === 25) {
+      window.achievementTracker.track('unstoppableStreak');
+    }
+    
+    // Track new best streak
+    if (streak.isNewBest && streak.current >= 3) {
+      window.achievementTracker.track('newBestStreak', { value: streak.current });
+    }
   }
 
   // Get the highest score from history (excluding current entry being added)
