@@ -4488,6 +4488,7 @@
             <div class="scorer-actions">
               <button id="score-btn" class="btn primary">Score Title</button>
               <button id="focus-mode-btn" class="btn secondary focus-btn" title="Distraction-free zen writing mode (⌘⇧F)">🧘 Focus</button>
+              <button id="brain-dump-btn" class="btn secondary brain-dump-btn" title="Brainstorm many titles, score all at once (⌘⇧B)">✍️ Brain Dump</button>
               <button id="generate-btn" class="btn secondary">Generate Variations</button>
               <button id="compare-btn" class="btn secondary">Compare Two</button>
               <button id="vs-trending" class="btn secondary" title="Compare against trending">vs Trending</button>
@@ -12477,6 +12478,135 @@
       <div class="modal-footer style-compare-footer">
         <button class="btn secondary" id="style-compare-copy">📋 Copy Summary</button>
         <button class="btn primary" id="style-compare-done">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Brain Dump Mode Modal -->
+  <div id="brain-dump-modal" class="brain-dump-modal">
+    <div class="brain-dump-container">
+      <div class="brain-dump-header">
+        <h2><span class="icon">✍️</span> Brain Dump Mode</h2>
+        <button class="brain-dump-close" id="brain-dump-close" title="Close (Esc)">✕</button>
+      </div>
+      
+      <div class="brain-dump-content">
+        <!-- Ideation Phase -->
+        <div class="brain-dump-ideation" id="brain-dump-ideation">
+          <div class="ideation-controls">
+            <div class="timer-controls">
+              <span style="color: rgba(255,255,255,0.7); margin-right: 8px;">⏱️ Timer:</span>
+              <button class="timer-btn" data-time="0">Off</button>
+              <button class="timer-btn" data-time="300">5m</button>
+              <button class="timer-btn" data-time="600">10m</button>
+              <button class="timer-btn" data-time="900">15m</button>
+              <div class="timer-display" id="brain-dump-timer">--:--</div>
+            </div>
+            <div class="line-count">
+              <span>💡</span>
+              <span id="brain-dump-count">0</span> ideas
+            </div>
+          </div>
+          
+          <textarea 
+            id="brain-dump-textarea" 
+            class="brain-dump-textarea"
+            placeholder="Write title ideas here, one per line...
+
+Example:
+How to Edit Videos Like a Pro in 10 Minutes
+7 Habits That Changed My Life
+Why 90% of Startups Fail (And How to Avoid It)
+I Tried [X] for 30 Days — Here's What Happened
+
+Just write — don't judge! Score everything when you're done."
+          ></textarea>
+          
+          <div class="ideation-footer">
+            <div style="color: rgba(255,255,255,0.5); font-size: 13px;">
+              💡 Write freely without scoring. Separate ideation from evaluation.
+            </div>
+            <button class="btn-score-all" id="brain-dump-score-btn" disabled>
+              <span>✨</span> Score All Ideas
+            </button>
+          </div>
+        </div>
+        
+        <!-- Tips Sidebar -->
+        <div class="tips-sidebar" id="brain-dump-tips">
+          <h4>💡 Quick Tips</h4>
+          <div id="tips-container"></div>
+          
+          <h4 style="margin-top: 20px;">🎯 Pattern Prompts</h4>
+          <div id="patterns-container"></div>
+          
+          <h4 style="margin-top: 20px;">⚡ Power Words</h4>
+          <div class="power-words-list" id="power-words-container"></div>
+        </div>
+        
+        <!-- Results Phase -->
+        <div class="brain-dump-results" id="brain-dump-results">
+          <div class="results-header">
+            <div class="results-stats">
+              <div class="stat-box">
+                <div class="stat-value" id="result-total">0</div>
+                <div class="stat-label">Ideas</div>
+              </div>
+              <div class="stat-box avg">
+                <div class="stat-value" id="result-avg">0</div>
+                <div class="stat-label">Avg Score</div>
+              </div>
+              <div class="stat-box best">
+                <div class="stat-value" id="result-best">0</div>
+                <div class="stat-label">Best</div>
+              </div>
+              <div class="stat-box">
+                <div class="stat-value" id="result-excellent">0</div>
+                <div class="stat-label">Excellent (80+)</div>
+              </div>
+            </div>
+            <div class="results-controls">
+              <select class="results-sort" id="brain-dump-sort">
+                <option value="score-desc">Score (High→Low)</option>
+                <option value="score-asc">Score (Low→High)</option>
+                <option value="order">Entry Order</option>
+              </select>
+              <select class="results-filter" id="brain-dump-filter">
+                <option value="all">All</option>
+                <option value="80">80+ Only</option>
+                <option value="70">70+ Only</option>
+                <option value="60">60+ Only</option>
+                <option value="below-60">&lt;60 (Needs Work)</option>
+              </select>
+            </div>
+          </div>
+          
+          <div class="results-summary" id="brain-dump-summary">
+            <div class="grade-distribution" id="grade-distribution"></div>
+            <div class="summary-insights" id="summary-insights"></div>
+          </div>
+          
+          <div class="results-list" id="brain-dump-results-list">
+            <!-- Results will be rendered here -->
+          </div>
+          
+          <div class="results-footer">
+            <div class="bulk-actions">
+              <button class="btn-bulk primary" id="brain-dump-save-best" title="Save top titles to Swipe File">
+                💾 Save Best to Swipe File
+              </button>
+              <button class="btn-bulk" id="brain-dump-copy-all" title="Copy all titles">
+                📋 Copy All
+              </button>
+              <button class="btn-bulk" id="brain-dump-export" title="Export session as markdown">
+                📄 Export
+              </button>
+            </div>
+            <button class="btn-new-session" id="brain-dump-new">
+              <span>✍️</span> New Session
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   </div>

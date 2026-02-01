@@ -4839,3 +4839,63 @@ Research shows the best performing videos use title and thumbnail text COMPLEMEN
 - Teaches creators about title+thumbnail synergy beyond just visuals
 
 Priority: HIGH — **DONE**
+
+---
+
+## ✅ Scorer: Title Brain Dump Mode ✍️ (COMPLETED 2026-02-01)
+**Feature:** Focused brainstorming mode that separates ideation from evaluation — dump many title ideas quickly without scoring interruptions, then score all at once
+
+**Problem:** Current tools either score one title at a time (interrupting creative flow) or are gamified with time pressure (Rapid Fire). Creative writing research shows that separating the IDEATION phase from the EVALUATION phase produces better results. Users need a dedicated space to brainstorm freely, then evaluate all ideas at once.
+
+**What makes this different:**
+- Bulk Import: Requires pre-written list or file upload — not for live brainstorming
+- Rapid Fire: Timed game with scoring AFTER EACH title — interrupts flow
+- Scratchpad: For rough notes, not focused sessions with batch analysis
+- This: Dedicated brainstorming sessions with NO scoring until user is done
+
+**Implementation:**
+- ✅ New "✍️ Brain Dump" button in Scorer tab (next to Focus button)
+- ✅ Modal interface for focused brainstorming:
+  - ✅ Large textarea for rapid entry (one title per line)
+  - ✅ Live line count showing ideas entered
+  - ✅ Optional timer for timed sessions (5/10/15 min with countdown)
+  - ✅ NO SCORING visible during ideation phase (key design principle)
+  - ✅ Tips sidebar with brainstorming tips
+  - ✅ Pattern prompts sidebar (click to insert templates)
+  - ✅ Power words quick-copy chips
+- ✅ "Score All" button when ready to evaluate
+- ✅ Results view showing:
+  - ✅ All titles scored with grades (A+ to F)
+  - ✅ Sort by: Entry order, Score (high→low), Score (low→high)
+  - ✅ Filter by score range (80+, 70+, 60+, <60)
+  - ✅ Best idea highlighted with trophy badge
+  - ✅ Stats: total ideas, avg score, best score, excellent count
+  - ✅ Grade distribution visualization chart
+  - ✅ Pattern badges on each title
+- ✅ Session summary:
+  - ✅ Session duration with formatted time
+  - ✅ Ideas per minute (productivity metric)
+  - ✅ Auto-generated insights (quality, productivity, variety)
+  - ✅ Smart recommendations
+- ✅ Bulk actions:
+  - ✅ Save best (80+) to Swipe File
+  - ✅ Copy all titles with scores
+  - ✅ Export session as markdown file
+  - ✅ Start new session
+- ✅ Individual title actions: Use in Scorer, Save to Swipe File, Copy
+- ✅ Backend API: POST `/api/brain-dump/score-batch` — batch scoring with analytics
+- ✅ Backend API: GET `/api/brain-dump/prompts` — dynamic tips and pattern prompts
+- ✅ Command Palette integration (⌘K → "Brain Dump Mode", "Start Brainstorm")
+- ✅ Keyboard shortcuts: Cmd+Shift+B to toggle, Cmd+Enter to score, Escape to close
+- ✅ Timer warning animation when < 30 seconds remain
+- ✅ Mobile responsive design
+- ✅ Dark mode support
+
+**Why this matters:**
+- Follows proven creative writing principle: separate ideation from evaluation
+- No interruptions — users stay in creative flow state
+- Batch evaluation reveals relative quality across ideas
+- Productivity tracking helps users understand their brainstorming efficiency
+- Different workflow than any existing feature — fills a genuine gap
+
+Priority: HIGH — **DONE**

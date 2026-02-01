@@ -72,6 +72,7 @@ class TitleAnalyzer {
     this.setupSuccessPatterns();
     this.restoreTitleDraft();
     this.setupFocusMode();
+    this.setupBrainDumpMode();
     this.setupCompareStack();
     this.setupActivityMonitor();
     this.setupQuickAudit();
@@ -3710,6 +3711,8 @@ ${tips}
       { id: 'tool-title-health', name: 'Title Health Dashboard', desc: 'Quick visual vitals showing key title elements at a glance', icon: '✅', category: 'Quick Tools', action: () => { this.switchTab('scorer'); const title = document.getElementById('title-input')?.value; if (title && title.length >= 3) { this.fetchTitleHealth(title); this.scrollToSection('title-health-dashboard'); } else { this.toast('Enter a title first (min 3 chars)', 'error'); } } },
       { id: 'tool-test-audience', name: 'Test Audience', desc: 'See how different viewer personas react to your title', icon: '👥', category: 'Quick Tools', action: () => { this.switchTab('scorer'); this.scrollToSection('test-audience-section'); if (this.lastScoreResult) { this.fetchTestAudience(document.getElementById('title-input')?.value); } } },
       { id: 'tool-focus-mode', name: 'Focus Mode', desc: 'Distraction-free zen writing mode for crafting titles', icon: '🧘', category: 'Quick Tools', shortcut: ['⌘', '⇧', 'F'], action: () => this.openFocusMode() },
+      { id: 'tool-brain-dump', name: 'Brain Dump Mode', desc: 'Brainstorm many titles quickly, score all at once', icon: '✍️', category: 'Quick Tools', shortcut: ['⌘', '⇧', 'B'], action: () => this.openBrainDump() },
+      { id: 'tool-start-brainstorm', name: 'Start Brainstorm', desc: 'Open Brain Dump Mode to brainstorm title ideas', icon: '💭', category: 'Quick Tools', action: () => this.openBrainDump() },
       { id: 'tool-clipboard-history', name: 'Clipboard History', desc: 'View and reuse recently copied titles', icon: '📋', category: 'Quick Tools', shortcut: ['⌘', '⇧', 'V'], action: () => { const w = document.getElementById('clipboard-history-widget'); if (w) { w.classList.remove('collapsed'); w.classList.add('expanded'); } } },
       { id: 'tool-extract-dna', name: 'Extract Title DNA', desc: 'Reverse-engineer any title into a reusable template formula', icon: '🧬', category: 'Quick Tools', action: () => { const title = document.getElementById('title-input')?.value; if (title && title.length >= 5) { this.extractTitleDNA(title); } else { this.toast('Enter a title first (min 5 chars)', 'error'); } } },
     ];
@@ -29974,6 +29977,574 @@ Scored with YouTube Title Analyzer`;
         document.getElementById('score-btn')?.click();
       }, 100);
     }
+  }
+
+  // ============================================
+  // BRAIN DUMP MODE
+  // ============================================
+  
+  setupBrainDumpMode() {
+    this.brainDumpOpen = false;
+    this.brainDumpTimer = null;
+    this.brainDumpTimerSeconds = 0;
+    this.brainDumpTimerDuration = 0;
+    this.brainDumpSessionStart = null;
+    this.brainDumpResults = [];
+    
+    const modal = document.getElementById('brain-dump-modal');
+    const closeBtn = document.getElementById('brain-dump-close');
+    const textarea = document.getElementById('brain-dump-textarea');
+    const scoreBtn = document.getElementById('brain-dump-score-btn');
+    const openBtn = document.getElementById('brain-dump-btn');
+    const newSessionBtn = document.getElementById('brain-dump-new');
+    const saveBestBtn = document.getElementById('brain-dump-save-best');
+    const copyAllBtn = document.getElementById('brain-dump-copy-all');
+    const exportBtn = document.getElementById('brain-dump-export');
+    const sortSelect = document.getElementById('brain-dump-sort');
+    const filterSelect = document.getElementById('brain-dump-filter');
+    
+    if (!modal) return;
+    
+    // Open button
+    openBtn?.addEventListener('click', () => this.openBrainDump());
+    
+    // Close button
+    closeBtn?.addEventListener('click', () => this.closeBrainDump());
+    
+    // Click outside to close
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) this.closeBrainDump();
+    });
+    
+    // Escape key to close
+    modal.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        this.closeBrainDump();
+      }
+      // Cmd+Enter to score all
+      if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+        e.preventDefault();
+        if (!scoreBtn.disabled) {
+          this.scoreBrainDump();
+        }
+      }
+    });
+    
+    // Textarea input - update line count
+    textarea?.addEventListener('input', () => this.updateBrainDumpCount());
+    
+    // Score button
+    scoreBtn?.addEventListener('click', () => this.scoreBrainDump());
+    
+    // Timer buttons
+    document.querySelectorAll('.timer-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.timer-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        const time = parseInt(btn.dataset.time);
+        this.setBrainDumpTimer(time);
+      });
+    });
+    
+    // New session
+    newSessionBtn?.addEventListener('click', () => this.resetBrainDump());
+    
+    // Save best to swipe file
+    saveBestBtn?.addEventListener('click', () => this.saveBrainDumpBest());
+    
+    // Copy all
+    copyAllBtn?.addEventListener('click', () => this.copyBrainDumpAll());
+    
+    // Export
+    exportBtn?.addEventListener('click', () => this.exportBrainDump());
+    
+    // Sort change
+    sortSelect?.addEventListener('change', () => this.renderBrainDumpResults());
+    
+    // Filter change
+    filterSelect?.addEventListener('change', () => this.renderBrainDumpResults());
+    
+    // Global keyboard shortcut (Cmd+Shift+B)
+    document.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'b') {
+        e.preventDefault();
+        if (this.brainDumpOpen) {
+          this.closeBrainDump();
+        } else {
+          this.openBrainDump();
+        }
+      }
+    });
+    
+    // Load initial tips
+    this.loadBrainDumpTips();
+  }
+  
+  async openBrainDump() {
+    const modal = document.getElementById('brain-dump-modal');
+    if (!modal) return;
+    
+    this.brainDumpOpen = true;
+    this.brainDumpSessionStart = Date.now();
+    modal.classList.add('active');
+    
+    // Reset to ideation phase
+    document.getElementById('brain-dump-ideation').classList.remove('hidden');
+    document.getElementById('brain-dump-results').classList.remove('active');
+    
+    // Focus textarea
+    setTimeout(() => {
+      document.getElementById('brain-dump-textarea')?.focus();
+    }, 100);
+    
+    // Load fresh tips
+    this.loadBrainDumpTips();
+    
+    // Track feature usage
+    this.checkAchievement?.('brain_dump_used');
+    this.sessionFeaturesUsed?.add('brain_dump');
+  }
+  
+  closeBrainDump() {
+    const modal = document.getElementById('brain-dump-modal');
+    if (!modal) return;
+    
+    this.brainDumpOpen = false;
+    modal.classList.remove('active');
+    
+    // Stop timer
+    this.stopBrainDumpTimer();
+  }
+  
+  updateBrainDumpCount() {
+    const textarea = document.getElementById('brain-dump-textarea');
+    const countEl = document.getElementById('brain-dump-count');
+    const scoreBtn = document.getElementById('brain-dump-score-btn');
+    
+    if (!textarea || !countEl) return;
+    
+    const lines = textarea.value.split('\n').filter(l => l.trim().length >= 5);
+    countEl.textContent = lines.length;
+    
+    // Enable/disable score button
+    if (scoreBtn) {
+      scoreBtn.disabled = lines.length === 0;
+    }
+  }
+  
+  setBrainDumpTimer(seconds) {
+    this.stopBrainDumpTimer();
+    this.brainDumpTimerDuration = seconds;
+    
+    const display = document.getElementById('brain-dump-timer');
+    
+    if (seconds === 0) {
+      display.textContent = '--:--';
+      display.classList.remove('warning');
+      return;
+    }
+    
+    this.brainDumpTimerSeconds = seconds;
+    this.updateBrainDumpTimerDisplay();
+    
+    this.brainDumpTimer = setInterval(() => {
+      this.brainDumpTimerSeconds--;
+      this.updateBrainDumpTimerDisplay();
+      
+      // Warning when < 30 seconds
+      if (this.brainDumpTimerSeconds <= 30) {
+        display.classList.add('warning');
+      }
+      
+      // Time's up
+      if (this.brainDumpTimerSeconds <= 0) {
+        this.stopBrainDumpTimer();
+        this.toast('⏰ Time\'s up! Click "Score All Ideas" to see your results.', 'info');
+      }
+    }, 1000);
+  }
+  
+  stopBrainDumpTimer() {
+    if (this.brainDumpTimer) {
+      clearInterval(this.brainDumpTimer);
+      this.brainDumpTimer = null;
+    }
+  }
+  
+  updateBrainDumpTimerDisplay() {
+    const display = document.getElementById('brain-dump-timer');
+    if (!display) return;
+    
+    const minutes = Math.floor(this.brainDumpTimerSeconds / 60);
+    const seconds = this.brainDumpTimerSeconds % 60;
+    display.textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+  }
+  
+  async loadBrainDumpTips() {
+    try {
+      const res = await fetch('/api/brain-dump/prompts');
+      const data = await res.json();
+      
+      // Render tips
+      const tipsContainer = document.getElementById('tips-container');
+      if (tipsContainer && data.tips) {
+        tipsContainer.innerHTML = data.tips.map(tip => `
+          <div class="tip-card">${tip}</div>
+        `).join('');
+      }
+      
+      // Render pattern prompts
+      const patternsContainer = document.getElementById('patterns-container');
+      if (patternsContainer && data.patternPrompts) {
+        patternsContainer.innerHTML = data.patternPrompts.map(p => `
+          <div class="pattern-prompt" data-prompt="${p.prompt}">
+            <div class="pattern-name">${p.pattern}</div>
+            <div class="prompt-text">${p.prompt}</div>
+          </div>
+        `).join('');
+        
+        // Click to insert prompt
+        patternsContainer.querySelectorAll('.pattern-prompt').forEach(el => {
+          el.addEventListener('click', () => {
+            const textarea = document.getElementById('brain-dump-textarea');
+            const prompt = el.dataset.prompt;
+            if (textarea && prompt) {
+              const currentValue = textarea.value;
+              const newLine = currentValue && !currentValue.endsWith('\n') ? '\n' : '';
+              textarea.value = currentValue + newLine + prompt;
+              textarea.focus();
+              this.updateBrainDumpCount();
+            }
+          });
+        });
+      }
+      
+      // Render power words
+      const powerContainer = document.getElementById('power-words-container');
+      if (powerContainer && data.powerWords) {
+        powerContainer.innerHTML = data.powerWords.map(word => `
+          <span class="power-word-chip" data-word="${word}">${word}</span>
+        `).join('');
+        
+        // Click to copy
+        powerContainer.querySelectorAll('.power-word-chip').forEach(el => {
+          el.addEventListener('click', () => {
+            navigator.clipboard.writeText(el.dataset.word);
+            this.toast(`Copied "${el.dataset.word}" to clipboard`, 'success');
+          });
+        });
+      }
+      
+    } catch (e) {
+      console.error('Failed to load brain dump tips:', e);
+    }
+  }
+  
+  async scoreBrainDump() {
+    const textarea = document.getElementById('brain-dump-textarea');
+    const scoreBtn = document.getElementById('brain-dump-score-btn');
+    
+    if (!textarea) return;
+    
+    const titles = textarea.value.split('\n').filter(l => l.trim().length >= 5);
+    
+    if (titles.length === 0) {
+      this.toast('Write at least one title idea (min 5 characters)', 'error');
+      return;
+    }
+    
+    // Calculate session duration
+    const sessionDuration = this.brainDumpSessionStart ? Date.now() - this.brainDumpSessionStart : null;
+    
+    // Show loading
+    scoreBtn.disabled = true;
+    scoreBtn.innerHTML = '<span>⏳</span> Scoring...';
+    
+    try {
+      const res = await fetch('/api/brain-dump/score-batch', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ titles, sessionDuration })
+      });
+      
+      const data = await res.json();
+      
+      if (data.error) {
+        this.toast('Scoring failed: ' + data.error, 'error');
+        return;
+      }
+      
+      // Store results
+      this.brainDumpResults = data.results;
+      this.brainDumpSummary = data.summary;
+      this.brainDumpTopTitles = data.topTitles;
+      this.brainDumpInsights = data.insights;
+      this.brainDumpProductivity = data.productivity;
+      
+      // Switch to results view
+      document.getElementById('brain-dump-ideation').classList.add('hidden');
+      document.getElementById('brain-dump-results').classList.add('active');
+      
+      // Render results
+      this.renderBrainDumpResults();
+      this.renderBrainDumpSummary();
+      
+      // Stop timer
+      this.stopBrainDumpTimer();
+      
+      this.toast(`🎉 Scored ${data.summary.total} titles! Best score: ${data.summary.bestScore}`, 'success');
+      
+    } catch (e) {
+      console.error('Brain dump scoring failed:', e);
+      this.toast('Scoring failed. Please try again.', 'error');
+    } finally {
+      scoreBtn.disabled = false;
+      scoreBtn.innerHTML = '<span>✨</span> Score All Ideas';
+    }
+  }
+  
+  renderBrainDumpResults() {
+    const container = document.getElementById('brain-dump-results-list');
+    const sortSelect = document.getElementById('brain-dump-sort');
+    const filterSelect = document.getElementById('brain-dump-filter');
+    
+    if (!container || !this.brainDumpResults) return;
+    
+    // Get sort and filter values
+    const sort = sortSelect?.value || 'score-desc';
+    const filter = filterSelect?.value || 'all';
+    
+    // Filter results
+    let results = [...this.brainDumpResults];
+    if (filter === '80') results = results.filter(r => r.score >= 80);
+    else if (filter === '70') results = results.filter(r => r.score >= 70);
+    else if (filter === '60') results = results.filter(r => r.score >= 60);
+    else if (filter === 'below-60') results = results.filter(r => r.score < 60);
+    
+    // Sort results
+    if (sort === 'score-desc') results.sort((a, b) => b.score - a.score);
+    else if (sort === 'score-asc') results.sort((a, b) => a.score - b.score);
+    else if (sort === 'order') results.sort((a, b) => a.id - b.id);
+    
+    // Render
+    container.innerHTML = results.map((r, idx) => {
+      const gradeClass = r.grade.toLowerCase().replace('+', '-plus');
+      const itemClass = r.score >= 80 ? 'excellent' : r.score >= 70 ? 'good' : r.score < 60 ? 'needs-work' : '';
+      const isBest = this.brainDumpSummary && r.score === this.brainDumpSummary.bestScore;
+      
+      return `
+        <div class="result-item ${itemClass}" data-title="${r.title.replace(/"/g, '&quot;')}" data-score="${r.score}">
+          <span class="result-rank">${isBest ? '🏆' : '#' + r.id}</span>
+          <div class="result-score">
+            <div class="score-value" style="color: ${r.score >= 80 ? '#10b981' : r.score >= 70 ? '#3b82f6' : r.score >= 60 ? '#6b7280' : '#ef4444'}">${r.score}</div>
+            <span class="grade-badge ${gradeClass}">${r.grade}</span>
+          </div>
+          <div class="result-title">${r.title}</div>
+          <div class="result-patterns">
+            ${r.patterns.slice(0, 3).map(p => `<span class="result-pattern">${p}</span>`).join('')}
+          </div>
+          <div class="result-actions">
+            <button class="result-action" title="Use in Scorer" onclick="app.useBrainDumpTitle('${r.title.replace(/'/g, "\\'")}')">✨</button>
+            <button class="result-action" title="Save to Swipe File" onclick="app.saveBrainDumpTitle('${r.title.replace(/'/g, "\\'")}')">💾</button>
+            <button class="result-action" title="Copy" onclick="navigator.clipboard.writeText('${r.title.replace(/'/g, "\\'")}'); app.toast('Copied!', 'success')">📋</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+    
+    // Update stats
+    document.getElementById('result-total').textContent = results.length;
+  }
+  
+  renderBrainDumpSummary() {
+    if (!this.brainDumpSummary) return;
+    
+    const summary = this.brainDumpSummary;
+    
+    // Update stat boxes
+    document.getElementById('result-total').textContent = summary.total;
+    document.getElementById('result-avg').textContent = summary.avgScore;
+    document.getElementById('result-best').textContent = summary.bestScore;
+    document.getElementById('result-excellent').textContent = summary.excellentCount;
+    
+    // Render grade distribution
+    const distContainer = document.getElementById('grade-distribution');
+    if (distContainer && summary.gradeDistribution) {
+      const maxCount = Math.max(...Object.values(summary.gradeDistribution), 1);
+      const grades = ['A+', 'A', 'B', 'C', 'D', 'F'];
+      const colors = {
+        'A+': '#fbbf24',
+        'A': '#10b981',
+        'B': '#3b82f6',
+        'C': '#6b7280',
+        'D': '#ef4444',
+        'F': '#7f1d1d'
+      };
+      
+      distContainer.innerHTML = grades.map(g => {
+        const count = summary.gradeDistribution[g] || 0;
+        const height = (count / maxCount) * 100;
+        return `
+          <div class="grade-bar">
+            <div class="bar">
+              <div class="bar-fill" style="height: ${height}%; background: ${colors[g]}"></div>
+            </div>
+            <div class="grade-label">${g}</div>
+            <div class="grade-count">${count}</div>
+          </div>
+        `;
+      }).join('');
+    }
+    
+    // Render insights
+    const insightsContainer = document.getElementById('summary-insights');
+    if (insightsContainer && this.brainDumpInsights) {
+      insightsContainer.innerHTML = this.brainDumpInsights.map(i => `
+        <div class="insight-item ${i.type}">
+          <span class="icon">${i.icon}</span>
+          <span>${i.text}</span>
+        </div>
+      `).join('');
+      
+      // Add productivity insight if available
+      if (this.brainDumpProductivity?.ideasPerMinute) {
+        insightsContainer.innerHTML += `
+          <div class="insight-item good">
+            <span class="icon">⏱️</span>
+            <span>${this.brainDumpProductivity.totalIdeas} ideas in ${this.brainDumpProductivity.durationFormatted} (${this.brainDumpProductivity.ideasPerMinute}/min)</span>
+          </div>
+        `;
+      }
+    }
+  }
+  
+  useBrainDumpTitle(title) {
+    this.closeBrainDump();
+    this.switchTab('scorer');
+    
+    const input = document.getElementById('title-input');
+    if (input) {
+      input.value = title;
+      input.dispatchEvent(new Event('input'));
+      
+      setTimeout(() => {
+        document.getElementById('score-btn')?.click();
+      }, 100);
+    }
+  }
+  
+  saveBrainDumpTitle(title) {
+    this.addToSwipeFile(title, 'Brain Dump');
+    this.toast(`Saved to Swipe File: "${title.substring(0, 30)}..."`, 'success');
+  }
+  
+  saveBrainDumpBest() {
+    if (!this.brainDumpResults) return;
+    
+    // Save all titles with score >= 80
+    const bestTitles = this.brainDumpResults.filter(r => r.score >= 80);
+    
+    if (bestTitles.length === 0) {
+      // If no 80+ titles, save top 3
+      const top3 = [...this.brainDumpResults].sort((a, b) => b.score - a.score).slice(0, 3);
+      top3.forEach(r => this.addToSwipeFile(r.title, 'Brain Dump'));
+      this.toast(`Saved top ${top3.length} titles to Swipe File`, 'success');
+    } else {
+      bestTitles.forEach(r => this.addToSwipeFile(r.title, 'Brain Dump'));
+      this.toast(`Saved ${bestTitles.length} excellent titles (80+) to Swipe File`, 'success');
+    }
+  }
+  
+  copyBrainDumpAll() {
+    if (!this.brainDumpResults) return;
+    
+    const text = this.brainDumpResults
+      .sort((a, b) => b.score - a.score)
+      .map(r => `${r.score} | ${r.grade} | ${r.title}`)
+      .join('\n');
+    
+    navigator.clipboard.writeText(text);
+    this.toast(`Copied ${this.brainDumpResults.length} titles to clipboard`, 'success');
+  }
+  
+  exportBrainDump() {
+    if (!this.brainDumpResults || !this.brainDumpSummary) return;
+    
+    const summary = this.brainDumpSummary;
+    const productivity = this.brainDumpProductivity;
+    
+    let markdown = `# Brain Dump Session\n\n`;
+    markdown += `**Date:** ${new Date().toLocaleString()}\n`;
+    if (productivity?.durationFormatted) {
+      markdown += `**Duration:** ${productivity.durationFormatted}\n`;
+      markdown += `**Ideas per minute:** ${productivity.ideasPerMinute}\n`;
+    }
+    markdown += `\n## Summary\n\n`;
+    markdown += `- **Total Ideas:** ${summary.total}\n`;
+    markdown += `- **Average Score:** ${summary.avgScore}\n`;
+    markdown += `- **Best Score:** ${summary.bestScore}\n`;
+    markdown += `- **Excellent (80+):** ${summary.excellentCount}\n`;
+    markdown += `\n## All Titles\n\n`;
+    markdown += `| Score | Grade | Title |\n`;
+    markdown += `|-------|-------|-------|\n`;
+    
+    this.brainDumpResults
+      .sort((a, b) => b.score - a.score)
+      .forEach(r => {
+        markdown += `| ${r.score} | ${r.grade} | ${r.title} |\n`;
+      });
+    
+    if (this.brainDumpInsights?.length) {
+      markdown += `\n## Insights\n\n`;
+      this.brainDumpInsights.forEach(i => {
+        markdown += `- ${i.icon} ${i.text}\n`;
+      });
+    }
+    
+    // Download as file
+    const blob = new Blob([markdown], { type: 'text/markdown' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `brain-dump-${new Date().toISOString().split('T')[0]}.md`;
+    a.click();
+    URL.revokeObjectURL(url);
+    
+    this.toast('Exported session as markdown', 'success');
+  }
+  
+  resetBrainDump() {
+    // Reset state
+    this.brainDumpResults = [];
+    this.brainDumpSummary = null;
+    this.brainDumpInsights = null;
+    this.brainDumpProductivity = null;
+    this.brainDumpSessionStart = Date.now();
+    
+    // Clear textarea
+    const textarea = document.getElementById('brain-dump-textarea');
+    if (textarea) textarea.value = '';
+    
+    // Reset timer
+    document.querySelectorAll('.timer-btn').forEach(b => b.classList.remove('active'));
+    document.querySelector('.timer-btn[data-time="0"]')?.classList.add('active');
+    document.getElementById('brain-dump-timer').textContent = '--:--';
+    document.getElementById('brain-dump-timer').classList.remove('warning');
+    this.stopBrainDumpTimer();
+    
+    // Switch back to ideation view
+    document.getElementById('brain-dump-ideation').classList.remove('hidden');
+    document.getElementById('brain-dump-results').classList.remove('active');
+    
+    // Update count
+    this.updateBrainDumpCount();
+    
+    // Focus textarea
+    textarea?.focus();
+    
+    // Load fresh tips
+    this.loadBrainDumpTips();
   }
 
   // Tracker methods

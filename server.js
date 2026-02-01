@@ -37521,6 +37521,294 @@ app.post('/api/thumbnail-text-conflict', express.json(), (req, res) => {
   }
 });
 
+// ============================================
+// TITLE BRAIN DUMP MODE API
+// ============================================
+
+// Brain Dump Mode - Score batch of brainstormed titles with session analytics
+app.post('/api/brain-dump/score-batch', express.json(), (req, res) => {
+  try {
+    const { titles, sessionDuration } = req.body;
+    
+    if (!titles || !Array.isArray(titles)) {
+      return res.status(400).json({ error: 'titles array is required' });
+    }
+    
+    // Filter empty lines and limit to 100 titles
+    const validTitles = titles
+      .map(t => (typeof t === 'string' ? t.trim() : ''))
+      .filter(t => t.length >= 5)
+      .slice(0, 100);
+    
+    if (validTitles.length === 0) {
+      return res.status(400).json({ error: 'No valid titles provided (min 5 characters each)' });
+    }
+    
+    // Score all titles
+    const results = validTitles.map((title, index) => {
+      const result = scoreTitle(title);
+      
+      // Calculate grade
+      const score = result.score;
+      let grade;
+      if (score >= 95) grade = 'A+';
+      else if (score >= 90) grade = 'A';
+      else if (score >= 80) grade = 'B';
+      else if (score >= 70) grade = 'C';
+      else if (score >= 60) grade = 'D';
+      else grade = 'F';
+      
+      // Detect patterns
+      const patterns = [];
+      const lowerTitle = title.toLowerCase();
+      if (/\bhow\s+(to|i)\b/i.test(title)) patterns.push('How-To');
+      if (/^\d+\s|\s\d+\s/i.test(title) && /\b(tips|ways|things|reasons|tricks|steps|secrets|mistakes|hacks)\b/i.test(title)) patterns.push('Listicle');
+      if (title.includes('?')) patterns.push('Question');
+      if (/\d/.test(title)) patterns.push('Numbers');
+      if (/[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]/u.test(title)) patterns.push('Emoji');
+      if (/\b(vs\.?|versus|or)\b/i.test(title)) patterns.push('Versus');
+      if (/\bi\s+(tried|tested|spent|did|made|built|bought|went)\b/i.test(title)) patterns.push('Personal');
+      if (/\[(.*?)\]|\((.*?)\)/i.test(title)) patterns.push('Brackets');
+      if (/\b(secret|revealed|truth|actually|real|hidden)\b/i.test(title)) patterns.push('Reveal');
+      if (/[A-Z]{2,}/.test(title)) patterns.push('CAPS');
+      
+      return {
+        id: index + 1,
+        title,
+        score: result.score,
+        grade,
+        patterns,
+        breakdown: result.breakdown
+      };
+    });
+    
+    // Calculate statistics
+    const scores = results.map(r => r.score);
+    const avgScore = Math.round(scores.reduce((a, b) => a + b, 0) / scores.length);
+    const bestScore = Math.max(...scores);
+    const worstScore = Math.min(...scores);
+    
+    // Grade distribution
+    const gradeDistribution = {
+      'A+': results.filter(r => r.grade === 'A+').length,
+      'A': results.filter(r => r.grade === 'A').length,
+      'B': results.filter(r => r.grade === 'B').length,
+      'C': results.filter(r => r.grade === 'C').length,
+      'D': results.filter(r => r.grade === 'D').length,
+      'F': results.filter(r => r.grade === 'F').length
+    };
+    
+    // Find top 5 titles
+    const topTitles = [...results]
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 5);
+    
+    // Calculate productivity metrics
+    const durationMinutes = sessionDuration ? sessionDuration / 60000 : null;
+    const ideasPerMinute = durationMinutes ? (validTitles.length / durationMinutes).toFixed(1) : null;
+    
+    // Pattern frequency analysis
+    const patternCounts = {};
+    results.forEach(r => {
+      r.patterns.forEach(p => {
+        patternCounts[p] = (patternCounts[p] || 0) + 1;
+      });
+    });
+    const topPatterns = Object.entries(patternCounts)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5)
+      .map(([pattern, count]) => ({ pattern, count, percentage: Math.round(count / results.length * 100) }));
+    
+    // Generate insights
+    const insights = [];
+    
+    // Quality insights
+    const excellentCount = results.filter(r => r.score >= 80).length;
+    const goodCount = results.filter(r => r.score >= 70 && r.score < 80).length;
+    const needsWorkCount = results.filter(r => r.score < 60).length;
+    
+    if (excellentCount > 0) {
+      insights.push({
+        type: 'success',
+        icon: '🏆',
+        text: `${excellentCount} excellent title${excellentCount !== 1 ? 's' : ''} (80+) — great brainstorming!`
+      });
+    }
+    
+    if (excellentCount === 0 && goodCount > 0) {
+      insights.push({
+        type: 'good',
+        icon: '👍',
+        text: `${goodCount} good title${goodCount !== 1 ? 's' : ''} (70+) — solid foundation to build on`
+      });
+    }
+    
+    if (needsWorkCount > validTitles.length * 0.5) {
+      insights.push({
+        type: 'tip',
+        icon: '💡',
+        text: `Try adding numbers, questions, or power words to boost weaker titles`
+      });
+    }
+    
+    // Productivity insight
+    if (ideasPerMinute) {
+      if (parseFloat(ideasPerMinute) >= 3) {
+        insights.push({
+          type: 'success',
+          icon: '⚡',
+          text: `Impressive pace! ${ideasPerMinute} ideas/minute shows great creative flow`
+        });
+      } else if (parseFloat(ideasPerMinute) >= 1) {
+        insights.push({
+          type: 'good',
+          icon: '✨',
+          text: `Steady pace at ${ideasPerMinute} ideas/minute — quality over quantity!`
+        });
+      }
+    }
+    
+    // Pattern insight
+    if (topPatterns.length > 0) {
+      const topPattern = topPatterns[0];
+      if (topPattern.percentage >= 50) {
+        insights.push({
+          type: 'tip',
+          icon: '🎯',
+          text: `You favor ${topPattern.pattern} titles (${topPattern.percentage}%) — try mixing in other formats!`
+        });
+      }
+    }
+    
+    // Variety insight
+    const uniquePatternCount = Object.keys(patternCounts).length;
+    if (uniquePatternCount >= 5) {
+      insights.push({
+        type: 'success',
+        icon: '🌈',
+        text: `Great variety! ${uniquePatternCount} different patterns explored`
+      });
+    }
+    
+    // Recommendations
+    const recommendations = [];
+    
+    // Always recommend the best title
+    if (topTitles.length > 0) {
+      recommendations.push({
+        type: 'best',
+        icon: '🏆',
+        text: `Best title: "${topTitles[0].title}" (${topTitles[0].score})`
+      });
+    }
+    
+    // Recommend titles that are close to being great (70-79)
+    const almostGreat = results.filter(r => r.score >= 70 && r.score < 80);
+    if (almostGreat.length > 0) {
+      recommendations.push({
+        type: 'improve',
+        icon: '📈',
+        text: `${almostGreat.length} title${almostGreat.length !== 1 ? 's are' : ' is'} close to 80+ — small tweaks could make them great!`
+      });
+    }
+    
+    // Suggest patterns that weren't used
+    const unusedPatterns = ['How-To', 'Listicle', 'Question', 'Numbers', 'Personal'].filter(p => !patternCounts[p]);
+    if (unusedPatterns.length > 0 && unusedPatterns.length <= 3) {
+      recommendations.push({
+        type: 'explore',
+        icon: '🔮',
+        text: `Try exploring: ${unusedPatterns.join(', ')} patterns`
+      });
+    }
+    
+    res.json({
+      results,
+      summary: {
+        total: validTitles.length,
+        avgScore,
+        bestScore,
+        worstScore,
+        excellentCount,
+        goodCount,
+        needsWorkCount,
+        gradeDistribution
+      },
+      topTitles,
+      topPatterns,
+      productivity: {
+        durationMs: sessionDuration || null,
+        durationFormatted: durationMinutes ? `${Math.floor(durationMinutes)}m ${Math.round((durationMinutes % 1) * 60)}s` : null,
+        ideasPerMinute,
+        totalIdeas: validTitles.length
+      },
+      insights,
+      recommendations
+    });
+    
+  } catch (error) {
+    console.error('Brain dump scoring error:', error);
+    res.status(500).json({ error: 'Failed to score brain dump titles' });
+  }
+});
+
+// Brain Dump - Get brainstorming prompts/tips
+app.get('/api/brain-dump/prompts', (req, res) => {
+  try {
+    const { topic } = req.query;
+    
+    // Pattern prompts to spark ideas
+    const patternPrompts = [
+      { pattern: 'How-To', prompt: 'How to [achieve X] in [timeframe]', example: 'How to Edit Videos Like a Pro in 10 Minutes' },
+      { pattern: 'Listicle', prompt: '[Number] [Things] That [Result]', example: '7 Habits That Changed My Life' },
+      { pattern: 'Question', prompt: 'Why [Surprising Fact]?', example: 'Why Do 90% of Startups Fail?' },
+      { pattern: 'Personal', prompt: 'I [Did X] for [Time] and [Result]', example: 'I Woke Up at 5AM for 30 Days and This Happened' },
+      { pattern: 'Versus', prompt: '[A] vs [B]: Which is Better?', example: 'iPhone vs Android: Which Should You Buy in 2026?' },
+      { pattern: 'Reveal', prompt: 'The [Hidden/Secret/Real] [Truth/Reason] About [X]', example: 'The Hidden Truth About Making Money Online' },
+      { pattern: 'Warning', prompt: "Don't [Do X] Until You [Watch/Know] This", example: "Don't Buy a Camera Until You Watch This" },
+      { pattern: 'Challenge', prompt: 'Can [Person] [Achieve X] in [Timeframe]?', example: 'Can a Beginner Build an App in 24 Hours?' }
+    ];
+    
+    // Quick tips for brainstorming
+    const tips = [
+      'Write without judging — quantity first, quality later',
+      'Try the same topic in different formats (question, how-to, listicle)',
+      'Add specific numbers for instant credibility',
+      'Start with a strong verb or hook word',
+      'Think: What would make YOU click?',
+      'Use "You" to make it personal to the viewer',
+      'Add urgency: "Before X", "in 2026", "Now"',
+      'Tap into emotions: surprise, curiosity, fear, excitement'
+    ];
+    
+    // Topic starters if no topic provided
+    const topicStarters = [
+      'Think about a problem your audience has...',
+      'What did you learn recently that surprised you?',
+      'What mistake do beginners make in your niche?',
+      'What tool or technique changed your workflow?',
+      'What would your past self want to know?'
+    ];
+    
+    // Power words to incorporate
+    const powerWords = [
+      'Ultimate', 'Secret', 'Proven', 'Easy', 'Free', 'New', 'Best',
+      'Simple', 'Quick', 'Amazing', 'Shocking', 'Incredible', 'Essential'
+    ];
+    
+    res.json({
+      patternPrompts: patternPrompts.sort(() => Math.random() - 0.5).slice(0, 5),
+      tips: tips.sort(() => Math.random() - 0.5).slice(0, 4),
+      topicStarters: topic ? [] : topicStarters.sort(() => Math.random() - 0.5).slice(0, 3),
+      powerWords: powerWords.sort(() => Math.random() - 0.5).slice(0, 8)
+    });
+    
+  } catch (error) {
+    console.error('Brain dump prompts error:', error);
+    res.status(500).json({ error: 'Failed to get brainstorming prompts' });
+  }
+});
+
 // Serve the dashboard
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
