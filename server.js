@@ -41635,6 +41635,268 @@ app.post('/api/trending/number-analytics', express.json(), (req, res) => {
   }
 });
 
+// Length Analytics Dashboard API
+app.post('/api/trending/length-analytics', express.json(), (req, res) => {
+  try {
+    const { videos = [], userAvgLength = 0 } = req.body;
+    
+    if (!videos || !Array.isArray(videos) || videos.length === 0) {
+      return res.status(400).json({ error: 'Videos array is required' });
+    }
+    
+    // Length buckets for character count
+    const charBuckets = {
+      '0-30': { min: 0, max: 30, label: '0-30 (Very Short)', count: 0, totalViews: 0, titles: [] },
+      '31-40': { min: 31, max: 40, label: '31-40 (Short)', count: 0, totalViews: 0, titles: [] },
+      '41-50': { min: 41, max: 50, label: '41-50 (Optimal)', count: 0, totalViews: 0, titles: [] },
+      '51-60': { min: 51, max: 60, label: '51-60 (Optimal)', count: 0, totalViews: 0, titles: [] },
+      '61-70': { min: 61, max: 70, label: '61-70 (Long)', count: 0, totalViews: 0, titles: [] },
+      '71-80': { min: 71, max: 80, label: '71-80 (Very Long)', count: 0, totalViews: 0, titles: [] },
+      '80+': { min: 81, max: 9999, label: '80+ (Truncated)', count: 0, totalViews: 0, titles: [] }
+    };
+    
+    // Word count buckets
+    const wordBuckets = {
+      '1-5': { min: 1, max: 5, label: '1-5 words', count: 0, totalViews: 0, titles: [] },
+      '6-8': { min: 6, max: 8, label: '6-8 words', count: 0, totalViews: 0, titles: [] },
+      '9-11': { min: 9, max: 11, label: '9-11 words', count: 0, totalViews: 0, titles: [] },
+      '12-15': { min: 12, max: 15, label: '12-15 words', count: 0, totalViews: 0, titles: [] },
+      '15+': { min: 16, max: 9999, label: '15+ words', count: 0, totalViews: 0, titles: [] }
+    };
+    
+    // Track all lengths for statistics
+    const allCharLengths = [];
+    const allWordCounts = [];
+    let totalViews = 0;
+    let shortestTitle = { title: '', length: 9999, views: 0 };
+    let longestTitle = { title: '', length: 0, views: 0 };
+    
+    // Analyze each video
+    for (const video of videos) {
+      const title = video.title || '';
+      const views = parseInt(video.viewCount) || 0;
+      const charLength = title.length;
+      const wordCount = title.split(/\s+/).filter(w => w.length > 0).length;
+      
+      allCharLengths.push(charLength);
+      allWordCounts.push(wordCount);
+      totalViews += views;
+      
+      // Track shortest and longest
+      if (charLength < shortestTitle.length) {
+        shortestTitle = { title, length: charLength, views, videoId: video.videoId || video.id };
+      }
+      if (charLength > longestTitle.length) {
+        longestTitle = { title, length: charLength, views, videoId: video.videoId || video.id };
+      }
+      
+      // Assign to character bucket
+      for (const [key, bucket] of Object.entries(charBuckets)) {
+        if (charLength >= bucket.min && charLength <= bucket.max) {
+          bucket.count++;
+          bucket.totalViews += views;
+          if (bucket.titles.length < 5) {
+            bucket.titles.push({ title, length: charLength, views, videoId: video.videoId || video.id });
+          }
+          break;
+        }
+      }
+      
+      // Assign to word count bucket
+      for (const [key, bucket] of Object.entries(wordBuckets)) {
+        if (wordCount >= bucket.min && wordCount <= bucket.max) {
+          bucket.count++;
+          bucket.totalViews += views;
+          if (bucket.titles.length < 5) {
+            bucket.titles.push({ title, wordCount, views, videoId: video.videoId || video.id });
+          }
+          break;
+        }
+      }
+    }
+    
+    // Calculate statistics
+    const sortedLengths = [...allCharLengths].sort((a, b) => a - b);
+    const avgLength = Math.round(allCharLengths.reduce((a, b) => a + b, 0) / allCharLengths.length);
+    const medianLength = sortedLengths[Math.floor(sortedLengths.length / 2)];
+    
+    const sortedWords = [...allWordCounts].sort((a, b) => a - b);
+    const avgWordCount = Math.round(allWordCounts.reduce((a, b) => a + b, 0) / allWordCounts.length * 10) / 10;
+    const medianWordCount = sortedWords[Math.floor(sortedWords.length / 2)];
+    
+    // Process character buckets for performance analysis
+    const charDistribution = Object.entries(charBuckets).map(([key, bucket]) => ({
+      range: key,
+      label: bucket.label,
+      count: bucket.count,
+      percentage: Math.round((bucket.count / videos.length) * 100),
+      avgViews: bucket.count > 0 ? Math.round(bucket.totalViews / bucket.count) : 0,
+      topTitles: bucket.titles.sort((a, b) => b.views - a.views)
+    }));
+    
+    // Process word buckets
+    const wordDistribution = Object.entries(wordBuckets).map(([key, bucket]) => ({
+      range: key,
+      label: bucket.label,
+      count: bucket.count,
+      percentage: Math.round((bucket.count / videos.length) * 100),
+      avgViews: bucket.count > 0 ? Math.round(bucket.totalViews / bucket.count) : 0,
+      topTitles: bucket.titles.sort((a, b) => b.views - a.views)
+    }));
+    
+    // Find sweet spot (highest avg views bucket with at least 5% representation)
+    const validBuckets = charDistribution.filter(b => b.percentage >= 5);
+    const sweetSpot = validBuckets.reduce((best, bucket) => 
+      bucket.avgViews > best.avgViews ? bucket : best, validBuckets[0] || charDistribution[0]);
+    
+    // Calculate views correlation with length
+    // Simple correlation: compare short (0-50) vs long (60+)
+    const shortTitles = charDistribution.slice(0, 3); // 0-30, 31-40, 41-50
+    const longTitles = charDistribution.slice(4); // 61-70, 71-80, 80+
+    const shortAvgViews = shortTitles.reduce((s, b) => s + (b.avgViews * b.count), 0) / Math.max(1, shortTitles.reduce((s, b) => s + b.count, 0));
+    const longAvgViews = longTitles.reduce((s, b) => s + (b.avgViews * b.count), 0) / Math.max(1, longTitles.reduce((s, b) => s + b.count, 0));
+    
+    let lengthCorrelation = 'neutral';
+    if (shortAvgViews > longAvgViews * 1.2) lengthCorrelation = 'shorter-better';
+    else if (longAvgViews > shortAvgViews * 1.2) lengthCorrelation = 'longer-better';
+    
+    // Generate insights
+    const insights = [];
+    
+    // Insight about sweet spot
+    insights.push({
+      type: 'success',
+      icon: '🎯',
+      text: `Sweet spot: ${sweetSpot.label} titles average ${formatViewCount(sweetSpot.avgViews)} views`
+    });
+    
+    // Insight about distribution
+    const optimalBuckets = charDistribution.filter(b => b.range === '41-50' || b.range === '51-60');
+    const optimalPct = optimalBuckets.reduce((s, b) => s + b.percentage, 0);
+    if (optimalPct >= 50) {
+      insights.push({
+        type: 'info',
+        icon: '📊',
+        text: `${optimalPct}% of trending titles are in the optimal 41-60 character range`
+      });
+    } else {
+      insights.push({
+        type: 'warning',
+        icon: '⚠️',
+        text: `Only ${optimalPct}% are in optimal range — trending is skewing ${avgLength < 50 ? 'shorter' : 'longer'}`
+      });
+    }
+    
+    // Insight about truncation risk
+    const truncatedPct = charDistribution.find(b => b.range === '80+')?.percentage || 0;
+    if (truncatedPct > 10) {
+      insights.push({
+        type: 'warning',
+        icon: '✂️',
+        text: `${truncatedPct}% of titles risk truncation (80+ chars) — they still perform!`
+      });
+    }
+    
+    // Correlation insight
+    if (lengthCorrelation === 'shorter-better') {
+      insights.push({
+        type: 'tip',
+        icon: '💡',
+        text: 'Shorter titles are outperforming longer ones in current trending'
+      });
+    } else if (lengthCorrelation === 'longer-better') {
+      insights.push({
+        type: 'tip',
+        icon: '💡',
+        text: 'Longer, more descriptive titles are performing well in current trending'
+      });
+    }
+    
+    // User comparison insight
+    if (userAvgLength > 0) {
+      const diff = userAvgLength - avgLength;
+      if (Math.abs(diff) > 10) {
+        insights.push({
+          type: diff > 0 ? 'warning' : 'info',
+          icon: '👤',
+          text: `Your average (${userAvgLength} chars) is ${Math.abs(diff)} chars ${diff > 0 ? 'longer' : 'shorter'} than trending average (${avgLength})`
+        });
+      } else {
+        insights.push({
+          type: 'success',
+          icon: '✓',
+          text: `Your average length (${userAvgLength}) aligns well with trending (${avgLength})`
+        });
+      }
+    }
+    
+    // Generate recommendations
+    const recommendations = [];
+    
+    recommendations.push({
+      priority: 'high',
+      text: `Aim for ${sweetSpot.label} for maximum impact based on current trending data`,
+      action: `Target ${sweetSpot.range === '41-50' || sweetSpot.range === '51-60' ? '45-55' : sweetSpot.range.replace('+', '-90')} characters`
+    });
+    
+    if (truncatedPct < 5) {
+      recommendations.push({
+        priority: 'medium',
+        text: 'Trending creators are keeping titles concise — avoid unnecessary length',
+        action: 'Cut filler words like "actually", "just", "really"'
+      });
+    }
+    
+    if (avgWordCount > 10) {
+      recommendations.push({
+        priority: 'medium',
+        text: `Average word count is ${avgWordCount} — consider using shorter, punchier words`,
+        action: 'Replace long words with shorter synonyms'
+      });
+    }
+    
+    recommendations.push({
+      priority: 'low',
+      text: 'Remember: mobile truncates at ~40 chars, search at ~48, suggested at ~55',
+      action: 'Front-load key information in first 40 characters'
+    });
+    
+    // Helper function to format view counts
+    function formatViewCount(views) {
+      if (views >= 1000000) return (views / 1000000).toFixed(1) + 'M';
+      if (views >= 1000) return (views / 1000).toFixed(1) + 'K';
+      return views.toString();
+    }
+    
+    res.json({
+      success: true,
+      summary: {
+        totalVideos: videos.length,
+        avgCharLength: avgLength,
+        medianCharLength: medianLength,
+        avgWordCount,
+        medianWordCount,
+        shortestTitle,
+        longestTitle,
+        sweetSpot: {
+          range: sweetSpot.range,
+          label: sweetSpot.label,
+          avgViews: sweetSpot.avgViews
+        }
+      },
+      charDistribution,
+      wordDistribution,
+      lengthCorrelation,
+      insights,
+      recommendations
+    });
+    
+  } catch (error) {
+    console.error('Length Analytics error:', error);
+    res.status(500).json({ error: 'Failed to analyze length data' });
+  }
+});
+
 // Serve the dashboard
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));

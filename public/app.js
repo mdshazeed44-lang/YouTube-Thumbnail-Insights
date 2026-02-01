@@ -99,6 +99,7 @@ class TitleAnalyzer {
     this.setupLiveTemplates();
     this.setupEmojiAnalytics();
     this.setupNumberAnalytics();
+    this.setupLengthAnalytics();
     this.setupNicheTags();
     this.setupCapsOptimizerCommands();
     this.initNichePublishTimes();
@@ -3993,6 +3994,312 @@ ${tips}
     if (hotNumbers.length === 0) {
       container.innerHTML = '<span style="color: rgba(255,255,255,0.4);">No numbers found in top titles</span>';
     }
+  }
+
+  // ============================================
+  // LENGTH ANALYTICS DASHBOARD
+  // ============================================
+  
+  setupLengthAnalytics() {
+    // Toggle button
+    document.getElementById('toggle-length-analytics')?.addEventListener('click', () => {
+      this.toggleLengthAnalyticsPanel();
+    });
+    
+    // Close button inside panel
+    document.getElementById('close-length-analytics')?.addEventListener('click', () => {
+      this.toggleLengthAnalyticsPanel();
+    });
+    
+    // Analyze button
+    document.getElementById('analyze-length-btn')?.addEventListener('click', () => {
+      this.analyzeLengthDistribution();
+    });
+    
+    // Tab navigation
+    document.querySelectorAll('.la-tab').forEach(tab => {
+      tab.addEventListener('click', (e) => {
+        const tabName = e.target.dataset.tab;
+        this.switchLengthAnalyticsTab(tabName);
+      });
+    });
+    
+    // Bucket select dropdown
+    document.getElementById('la-bucket-select')?.addEventListener('change', (e) => {
+      this.showBucketTitles(e.target.value);
+    });
+    
+    // Initialize state
+    this.lengthAnalyticsData = null;
+    
+    // Add command palette integration
+    if (this.commandPaletteCommands) {
+      this.commandPaletteCommands.push(
+        { id: 'length-analytics', text: 'Length Analytics Dashboard', keywords: ['length', 'analytics', 'trending', 'character', 'distribution', 'optimal'], action: () => this.toggleLengthAnalyticsPanel() },
+        { id: 'analyze-lengths', text: 'Analyze Title Lengths', keywords: ['analyze', 'length', 'trending', 'character'], action: () => { this.toggleLengthAnalyticsPanel(true); this.analyzeLengthDistribution(); } }
+      );
+    }
+  }
+  
+  toggleLengthAnalyticsPanel(forceOpen = false) {
+    const panel = document.getElementById('length-analytics-panel');
+    const btn = document.getElementById('toggle-length-analytics');
+    
+    if (!panel) return;
+    
+    const isHidden = panel.classList.contains('hidden');
+    
+    if (forceOpen && !isHidden) return; // Already open
+    
+    panel.classList.toggle('hidden', !forceOpen && !isHidden);
+    btn?.classList.toggle('active', forceOpen || isHidden);
+  }
+  
+  switchLengthAnalyticsTab(tabName) {
+    // Update tab buttons
+    document.querySelectorAll('.la-tab').forEach(tab => {
+      tab.classList.toggle('active', tab.dataset.tab === tabName);
+    });
+    
+    // Update tab content
+    document.querySelectorAll('.la-tab-content').forEach(content => {
+      content.classList.toggle('active', content.id === `la-tab-${tabName}`);
+    });
+  }
+  
+  async analyzeLengthDistribution() {
+    const panel = document.getElementById('length-analytics-panel');
+    if (!panel) return;
+    
+    const loadingEl = document.getElementById('length-analytics-loading');
+    const emptyEl = document.getElementById('length-analytics-empty');
+    const resultsEl = document.getElementById('length-analytics-results');
+    
+    // Check if we have trending videos
+    if (!this.trendingVideos || this.trendingVideos.length === 0) {
+      this.toast('Load trending videos first', 'warning');
+      return;
+    }
+    
+    // Calculate user's average title length from score history
+    let userAvgLength = 0;
+    if (this.scoreHistory && this.scoreHistory.length > 0) {
+      const lengths = this.scoreHistory.map(s => (s.title || '').length).filter(l => l > 0);
+      userAvgLength = lengths.length > 0 ? Math.round(lengths.reduce((a, b) => a + b, 0) / lengths.length) : 0;
+    }
+    
+    // Show loading state
+    loadingEl?.classList.remove('hidden');
+    emptyEl?.classList.add('hidden');
+    resultsEl?.classList.add('hidden');
+    
+    try {
+      const response = await fetch('/api/trending/length-analytics', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          videos: this.trendingVideos.map(v => ({
+            id: v.id,
+            videoId: v.id,
+            title: v.title,
+            channelTitle: v.channelTitle,
+            viewCount: v.viewCount
+          })),
+          userAvgLength
+        })
+      });
+      
+      if (!response.ok) throw new Error('Failed to analyze lengths');
+      
+      const data = await response.json();
+      this.lengthAnalyticsData = data;
+      
+      // Update summary stats
+      document.getElementById('la-avg-chars').textContent = data.summary.avgCharLength;
+      document.getElementById('la-median-chars').textContent = data.summary.medianCharLength;
+      document.getElementById('la-sweet-spot').textContent = data.summary.sweetSpot.range;
+      document.getElementById('la-avg-words').textContent = data.summary.avgWordCount;
+      
+      // Badge
+      document.getElementById('length-analytics-badge').textContent = `Avg ${data.summary.avgCharLength} chars`;
+      
+      // Render insights
+      this.renderLengthInsights(data.insights);
+      
+      // Render histogram
+      this.renderLengthHistogram(data.charDistribution, data.summary.sweetSpot.range);
+      
+      // Render extremes
+      this.renderLengthExtremes(data.summary.shortestTitle, data.summary.longestTitle);
+      
+      // Render performance list
+      this.renderLengthPerformance(data.charDistribution, data.summary.sweetSpot.range);
+      
+      // Render word count list
+      this.renderWordCountList(data.wordDistribution);
+      
+      // Populate bucket select
+      this.populateBucketSelect(data.charDistribution);
+      
+      // Render recommendations
+      this.renderLengthRecommendations(data.recommendations);
+      
+      // Show results
+      loadingEl?.classList.add('hidden');
+      resultsEl?.classList.remove('hidden');
+      
+      this.toast(`Analyzed ${data.summary.totalVideos} title lengths`, 'success');
+      
+    } catch (error) {
+      console.error('Length Analytics error:', error);
+      loadingEl?.classList.add('hidden');
+      emptyEl?.classList.remove('hidden');
+      this.toast('Failed to analyze lengths', 'error');
+    }
+  }
+  
+  renderLengthInsights(insights) {
+    const container = document.getElementById('length-analytics-insights');
+    if (!container || !insights) return;
+    
+    container.innerHTML = insights.map(insight => `
+      <div class="la-insight ${insight.type}">
+        <span class="la-insight-icon">${insight.icon}</span>
+        <span class="la-insight-text">${insight.text}</span>
+      </div>
+    `).join('');
+  }
+  
+  renderLengthHistogram(distribution, sweetSpotRange) {
+    const container = document.getElementById('length-histogram');
+    if (!container || !distribution) return;
+    
+    const maxPct = Math.max(...distribution.map(d => d.percentage));
+    
+    container.innerHTML = distribution.map(d => {
+      const isSweetSpot = d.range === sweetSpotRange;
+      const isOptimal = d.range === '41-50' || d.range === '51-60';
+      
+      return `
+        <div class="histogram-bar">
+          <span class="histogram-label">${d.range}</span>
+          <div class="histogram-bar-container">
+            <div class="histogram-fill ${isSweetSpot ? 'sweet-spot' : isOptimal ? 'optimal' : ''}" 
+                 style="width: ${Math.max(5, (d.percentage / maxPct) * 100)}%">
+              <span class="histogram-count">${d.count}</span>
+            </div>
+          </div>
+          <span class="histogram-pct">${d.percentage}%</span>
+        </div>
+      `;
+    }).join('');
+  }
+  
+  renderLengthExtremes(shortest, longest) {
+    const shortestTitle = document.getElementById('la-shortest-title');
+    const shortestLength = document.getElementById('la-shortest-length');
+    const longestTitle = document.getElementById('la-longest-title');
+    const longestLength = document.getElementById('la-longest-length');
+    
+    if (shortestTitle) shortestTitle.textContent = shortest.title || '—';
+    if (shortestLength) shortestLength.textContent = `${shortest.length} chars`;
+    if (longestTitle) longestTitle.textContent = longest.title || '—';
+    if (longestLength) longestLength.textContent = `${longest.length} chars`;
+  }
+  
+  renderLengthPerformance(distribution, sweetSpotRange) {
+    const container = document.getElementById('length-performance-list');
+    if (!container || !distribution) return;
+    
+    // Sort by average views
+    const sorted = [...distribution]
+      .filter(d => d.count >= 3)
+      .sort((a, b) => b.avgViews - a.avgViews);
+    
+    container.innerHTML = sorted.map((d, i) => {
+      const isSweetSpot = d.range === sweetSpotRange;
+      return `
+        <div class="length-performance-item ${isSweetSpot ? 'top-performer' : ''}">
+          <span class="length-perf-rank">${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : i + 1}</span>
+          <span class="length-perf-range">${d.label}${isSweetSpot ? ' ⭐' : ''}</span>
+          <div class="length-perf-stats">
+            <span class="length-perf-views">${this.formatViews(d.avgViews)} avg</span>
+            <span class="length-perf-count">${d.count} titles</span>
+          </div>
+        </div>
+      `;
+    }).join('');
+    
+    if (sorted.length === 0) {
+      container.innerHTML = '<p style="color: rgba(255,255,255,0.5); text-align: center;">Need at least 3 titles per range for performance ranking</p>';
+    }
+  }
+  
+  renderWordCountList(distribution) {
+    const container = document.getElementById('word-count-list');
+    if (!container || !distribution) return;
+    
+    const maxPct = Math.max(...distribution.map(d => d.percentage));
+    
+    container.innerHTML = distribution.map(d => `
+      <div class="word-count-item">
+        <span class="word-count-range">${d.label}</span>
+        <div class="word-count-bar">
+          <div class="word-count-fill" style="width: ${Math.max(5, (d.percentage / maxPct) * 100)}%"></div>
+        </div>
+        <div class="word-count-stats">
+          <span class="word-count-pct">${d.percentage}%</span>
+          <span class="word-count-avg">${this.formatViews(d.avgViews)} avg</span>
+        </div>
+      </div>
+    `).join('');
+  }
+  
+  populateBucketSelect(distribution) {
+    const select = document.getElementById('la-bucket-select');
+    if (!select || !distribution) return;
+    
+    select.innerHTML = '<option value="">Select a length range...</option>' +
+      distribution.map(d => `<option value="${d.range}">${d.label} (${d.count} titles)</option>`).join('');
+  }
+  
+  showBucketTitles(range) {
+    const container = document.getElementById('la-bucket-titles');
+    if (!container || !this.lengthAnalyticsData) return;
+    
+    if (!range) {
+      container.innerHTML = '<p style="color: rgba(255,255,255,0.5); text-align: center;">Select a range to see top titles</p>';
+      return;
+    }
+    
+    const bucket = this.lengthAnalyticsData.charDistribution.find(d => d.range === range);
+    if (!bucket || !bucket.topTitles || bucket.topTitles.length === 0) {
+      container.innerHTML = '<p style="color: rgba(255,255,255,0.5); text-align: center;">No titles in this range</p>';
+      return;
+    }
+    
+    container.innerHTML = bucket.topTitles.map(t => `
+      <div class="la-bucket-title-item" onclick="app.useInScorer('${this.escapeHtml(t.title)}')" title="Click to use in Scorer">
+        <span class="la-bucket-title-text">${this.escapeHtml(t.title)}</span>
+        <span class="la-bucket-title-views">${this.formatViews(t.views)}</span>
+        <span class="la-bucket-title-length">${t.length} chars</span>
+      </div>
+    `).join('');
+  }
+  
+  renderLengthRecommendations(recommendations) {
+    const container = document.getElementById('length-recommendations-list');
+    if (!container || !recommendations) return;
+    
+    container.innerHTML = recommendations.map(rec => `
+      <div class="length-rec-item ${rec.priority}">
+        <span class="length-rec-priority">${rec.priority}</span>
+        <div class="length-rec-content">
+          <div class="length-rec-text">${rec.text}</div>
+          ${rec.action ? `<div class="length-rec-action">💡 ${rec.action}</div>` : ''}
+        </div>
+      </div>
+    `).join('');
   }
 
   // ============================================

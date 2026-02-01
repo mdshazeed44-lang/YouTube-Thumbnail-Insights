@@ -506,6 +506,7 @@
           <button id="toggle-live-templates" class="btn secondary live-templates-btn" title="Extract reusable templates from top trending titles">📋 Live Templates</button>
           <button id="toggle-emoji-analytics" class="btn secondary emoji-analytics-btn" title="Analyze which emojis perform best in trending">🎭 Emoji Analytics</button>
           <button id="toggle-number-analytics" class="btn secondary number-analytics-btn" title="Analyze which numbers perform best in trending">🔢 Number Analytics</button>
+          <button id="toggle-length-analytics" class="btn secondary length-analytics-btn" title="Analyze title length distribution in trending">📏 Length Analytics</button>
           <button id="show-shortcuts" class="btn secondary" title="Keyboard shortcuts">⌨️</button>
         </div>
 
@@ -1662,7 +1663,128 @@
           </div>
         </div>
 
-        <!-- Length Heatmap -->
+        <!-- Length Analytics Dashboard Panel -->
+        <div id="length-analytics-panel" class="length-analytics-panel hidden">
+          <div class="length-analytics-header">
+            <div class="length-analytics-title-row">
+              <h3>📏 Length Analytics Dashboard</h3>
+              <span class="length-analytics-badge" id="length-analytics-badge">—</span>
+            </div>
+            <p class="length-analytics-desc">Discover optimal title lengths based on trending data</p>
+            <button id="close-length-analytics" class="panel-close-btn">✕</button>
+          </div>
+          
+          <div class="length-analytics-actions">
+            <button id="analyze-length-btn" class="btn primary">📊 Analyze Lengths</button>
+          </div>
+          
+          <div id="length-analytics-loading" class="length-analytics-loading hidden">
+            <div class="spinner"></div>
+            <p>Analyzing title lengths...</p>
+          </div>
+          
+          <div id="length-analytics-empty" class="length-analytics-empty">
+            <div class="empty-icon">📏</div>
+            <p>Click "Analyze Lengths" to see title length distribution</p>
+            <span class="empty-tip">💡 Discover what title lengths perform best in current trending</span>
+          </div>
+          
+          <div id="length-analytics-results" class="length-analytics-results hidden">
+            <!-- Summary Stats -->
+            <div class="length-analytics-summary" id="length-analytics-summary">
+              <div class="summary-stat">
+                <span class="stat-value" id="la-avg-chars">0</span>
+                <span class="stat-label">Avg Chars</span>
+              </div>
+              <div class="summary-stat">
+                <span class="stat-value" id="la-median-chars">0</span>
+                <span class="stat-label">Median Chars</span>
+              </div>
+              <div class="summary-stat highlight">
+                <span class="stat-value" id="la-sweet-spot">—</span>
+                <span class="stat-label">Sweet Spot</span>
+              </div>
+              <div class="summary-stat">
+                <span class="stat-value" id="la-avg-words">0</span>
+                <span class="stat-label">Avg Words</span>
+              </div>
+            </div>
+            
+            <!-- Insights -->
+            <div class="length-analytics-insights" id="length-analytics-insights"></div>
+            
+            <!-- Tab Navigation -->
+            <div class="length-analytics-tabs">
+              <button class="la-tab active" data-tab="distribution">📊 Distribution</button>
+              <button class="la-tab" data-tab="performance">🏆 Performance</button>
+              <button class="la-tab" data-tab="words">📖 Word Count</button>
+            </div>
+            
+            <!-- Distribution Tab -->
+            <div class="la-tab-content active" id="la-tab-distribution">
+              <h4>Character Length Distribution</h4>
+              <p class="la-tab-desc">How title lengths are distributed in trending</p>
+              <div class="length-histogram" id="length-histogram">
+                <!-- Will be populated by JavaScript -->
+              </div>
+              <div class="length-extremes">
+                <div class="extreme-card shortest">
+                  <span class="extreme-label">📍 Shortest</span>
+                  <span class="extreme-title" id="la-shortest-title">—</span>
+                  <span class="extreme-length" id="la-shortest-length">0 chars</span>
+                </div>
+                <div class="extreme-card longest">
+                  <span class="extreme-label">📍 Longest</span>
+                  <span class="extreme-title" id="la-longest-title">—</span>
+                  <span class="extreme-length" id="la-longest-length">0 chars</span>
+                </div>
+              </div>
+            </div>
+            
+            <!-- Performance Tab -->
+            <div class="la-tab-content" id="la-tab-performance">
+              <h4>Length Ranges by Avg Views</h4>
+              <p class="la-tab-desc">Which length ranges get the most views</p>
+              <div class="length-performance-list" id="length-performance-list">
+                <!-- Will be populated by JavaScript -->
+              </div>
+            </div>
+            
+            <!-- Word Count Tab -->
+            <div class="la-tab-content" id="la-tab-words">
+              <h4>Word Count Distribution</h4>
+              <p class="la-tab-desc">How many words trending titles use</p>
+              <div class="word-count-list" id="word-count-list">
+                <!-- Will be populated by JavaScript -->
+              </div>
+            </div>
+            
+            <!-- Top Titles by Length -->
+            <div class="length-top-titles">
+              <h4>🏆 Best Performers by Length Range</h4>
+              <select id="la-bucket-select" class="la-bucket-select">
+                <option value="">Select a length range...</option>
+              </select>
+              <div class="la-bucket-titles" id="la-bucket-titles">
+                <p style="color: rgba(255,255,255,0.5); text-align: center;">Select a range to see top titles</p>
+              </div>
+            </div>
+            
+            <!-- Recommendations -->
+            <div class="length-recommendations" id="length-recommendations">
+              <h4>📋 Recommendations</h4>
+              <div class="recommendations-list" id="length-recommendations-list">
+                <!-- Will be populated by JavaScript -->
+              </div>
+            </div>
+          </div>
+          
+          <div class="length-analytics-footer">
+            <span class="length-analytics-tip">💡 Length is one of the most important title factors — use these insights to calibrate your titles!</span>
+          </div>
+        </div>
+
+        <!-- Length Heatmap (legacy, kept for backward compatibility) -->
         <div id="length-heatmap" class="length-heatmap hidden">
           <h4>📊 Title Length Distribution</h4>
           <div id="heatmap-bars" class="heatmap-bars"></div>

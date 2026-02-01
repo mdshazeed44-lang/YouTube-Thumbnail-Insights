@@ -5809,3 +5809,56 @@ Priority: MEDIUM — **DONE**
 - Quick-copy action connects research to immediate implementation
 
 Priority: HIGH — **DONE**
+
+---
+
+## ✅ Trending: Title Length Distribution Dashboard 📏 (COMPLETED 2026-02-01)
+**Feature:** Data-driven length intelligence showing optimal title lengths based on trending data — visualize the character count landscape and discover what lengths perform best
+
+**Problem:** Users know "40-60 characters is optimal" as a general rule, but don't know what lengths are ACTUALLY working in current trending. The Emoji and Number Analytics dashboards provide deep insights for their respective elements, but there's no equivalent visualization for TITLE LENGTH — which is one of the most fundamental title optimization factors.
+
+**What makes this different:**
+- Character count indicator: Shows current title length (reactive)
+- Niche Benchmarks: Shows score percentiles (not length distribution)
+- Title Health Dashboard: Shows if length is optimal (binary check)
+- This: Deep analytics on title LENGTH distribution with performance correlations
+
+**Implementation:**
+- ✅ Backend API: POST `/api/trending/length-analytics` — comprehensive length analysis
+- ✅ Analyzes all titles in currently loaded trending data
+- ✅ For analysis:
+  - ✅ Character count distribution (histogram buckets: 0-30, 31-40, 41-50, 51-60, 61-70, 71-80, 80+)
+  - ✅ Word count distribution (buckets: 1-5, 6-8, 9-11, 12-15, 15+)
+  - ✅ Average views per length bucket
+  - ✅ Top performers in each bucket
+- ✅ Length Performance Leaderboard showing best-performing length ranges by avg views
+- ✅ Visual histogram chart showing distribution
+- ✅ "Sweet Spot" identification — length range with highest avg views
+- ✅ Length vs Views correlation indicator (shorter-better / longer-better / neutral)
+- ✅ Comparison to user's average title length (from score history)
+- ✅ Shortest and longest title display with character counts
+- ✅ New "📏 Length Analytics" button in Trending filter bar (green gradient)
+- ✅ Collapsible panel with 3 tabs:
+  - ✅ 📊 Distribution (histogram of character counts)
+  - ✅ 🏆 Performance (length ranges by avg views)
+  - ✅ 📖 Word Count (word-based analysis)
+- ✅ Summary stats: avg length, median length, sweet spot range, avg word count
+- ✅ Auto-generated insights (e.g., "Sweet spot: 41-50 chars average 2.3M views")
+- ✅ Recommendations section with priority levels (high/medium/low)
+- ✅ Top example titles per length bucket with click-to-use-in-Scorer
+- ✅ Bucket selector dropdown to view top titles for each length range
+- ✅ Command Palette integration (⌘K → "Length Analytics", "Analyze Title Lengths")
+- ✅ Green gradient theme styling (distinct from Emoji teal and Number blue)
+- ✅ Mobile responsive design
+- ✅ Dark mode support
+
+**Why this matters:**
+- Length is one of the MOST important title factors
+- Data-driven length optimization instead of following generic "40-60 char" rules
+- Shows which lengths are ACTUALLY performing in current trending
+- Reveals category-specific length preferences
+- Helps users calibrate their titles to what's working NOW
+- Natural complement to Emoji and Number Analytics dashboards
+- Completes the "analytics trifecta" for key title elements
+
+Priority: HIGH — **DONE**
