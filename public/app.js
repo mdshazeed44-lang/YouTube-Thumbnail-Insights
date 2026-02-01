@@ -51,6 +51,13 @@ class TitleAnalyzer {
     this.sessionSwipeSaves = 0; // Titles saved to swipe file this session
     this.sessionFeaturesUsed = new Set();
     this.sessionTabsVisited = new Set();
+    // Panel Favorites Quick Bar
+    this.pinnedPanels = JSON.parse(localStorage.getItem('yta_pinned_panels') || 'null') || [
+      'quick-insights-bar',
+      'auto-improve-section',
+      'title-lab-section',
+      'content-safety-section'
+    ];
     this.init();
   }
 
@@ -83,6 +90,7 @@ class TitleAnalyzer {
     this.setupArchive();
     this.setupFormulaLeaderboard();
     this.initQuickInsightsBar();
+    this.setupPanelFavorites();
     this.initCompetitivePositioning();
     this.setupTopChannelsLeaderboard();
     this.setupTopicClusters();
@@ -9164,6 +9172,9 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
       // Show Quick Insights Bar and start collecting insights
       this.showQuickInsightsBar();
       
+      // Show Panel Favorites Bar and ensure pin buttons are on panels
+      this.onScoreDisplayed();
+      
       // Enable "Mark as Published" button
       const markPublishedBtn = document.getElementById('mark-published-btn');
       if (markPublishedBtn) {
@@ -11128,6 +11139,362 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
         refreshBtn.classList.remove('spinning');
       }
     }, 500);
+  }
+
+  // ============================================
+  // Panel Favorites Quick Bar 📌
+  // ============================================
+  
+  // Panel definitions with emoji, name, and section ID
+  getPanelDefinitions() {
+    return [
+      { id: 'quick-insights-bar', emoji: '📊', name: 'Quick Insights' },
+      { id: 'auto-improve-section', emoji: '⚡', name: 'Auto-Improve' },
+      { id: 'title-lab-section', emoji: '🧪', name: 'Title Lab' },
+      { id: 'content-safety-section', emoji: '🛡️', name: 'Safety' },
+      { id: 'translation-check-section', emoji: '🌍', name: 'Translation' },
+      { id: 'goal-optimizer-section', emoji: '🎯', name: 'Goal Optimizer' },
+      { id: 'whats-next-section', emoji: '💡', name: "What's Next" },
+      { id: 'title-dna-extractor-section', emoji: '🧬', name: 'DNA Extractor' },
+      { id: 'ab-test-planner-section', emoji: '📋', name: 'A/B Planner' },
+      { id: 'psychology-section', emoji: '🧠', name: 'Psychology' },
+      { id: 'test-audience-section', emoji: '👥', name: 'Test Audience' },
+      { id: 'word-impact-section', emoji: '🎯', name: 'Word Impact' },
+      { id: 'score-roadmap-section', emoji: '🗺️', name: 'Roadmap' },
+      { id: 'burnout-detector-section', emoji: '🔥', name: 'Burnout' },
+      { id: 'complexity-analyzer-section', emoji: '🧩', name: 'Complexity' },
+      { id: 'context-optimizer-section', emoji: '📱', name: 'Context' },
+      { id: 'word-position-section', emoji: '📍', name: 'Word Position' },
+      { id: 'rhythm-analyzer-section', emoji: '🎵', name: 'Rhythm' },
+      { id: 'confidence-variance-section', emoji: '🎲', name: 'Confidence' },
+      { id: 'sentiment-analyzer-section', emoji: '😊', name: 'Sentiment' },
+      { id: 'dual-hook-section', emoji: '🪝', name: 'Dual Hook' },
+      { id: 'first-glance-section', emoji: '⏱️', name: 'First Glance' },
+      { id: 'series-consistency-section', emoji: '📺', name: 'Series' },
+      { id: 'thumbnail-text-section', emoji: '🖼️', name: 'Thumbnail Text' },
+      { id: 'publish-timing-section', emoji: '🕐', name: 'Timing' },
+      { id: 'caps-optimizer-section', emoji: '📝', name: 'CAPS' },
+      { id: 'readability-section', emoji: '📖', name: 'Readability' },
+      { id: 'speakability-section', emoji: '🗣️', name: 'Speakability' },
+      { id: 'clickbait-section', emoji: '🎭', name: 'Clickbait' },
+      { id: 'memorability-section', emoji: '🧠', name: 'Memorability' }
+    ];
+  }
+  
+  setupPanelFavorites() {
+    // Load pinned panels from localStorage (already done in constructor)
+    
+    // Render the favorites bar
+    this.renderPanelFavoritesBar();
+    
+    // Setup manage button listener
+    document.getElementById('manage-favorites-btn')?.addEventListener('click', () => {
+      this.showManageFavoritesModal();
+    });
+    
+    // Add pin buttons to all panel headers
+    this.addPinButtonsToPanels();
+    
+    // Register command palette commands
+    this.registerPanelFavoritesCommands();
+  }
+  
+  renderPanelFavoritesBar() {
+    const bar = document.getElementById('panel-favorites-bar');
+    const content = document.getElementById('favorites-bar-content');
+    
+    if (!bar || !content) return;
+    
+    // Clear existing content
+    content.innerHTML = '';
+    
+    const panels = this.getPanelDefinitions();
+    
+    if (this.pinnedPanels.length === 0) {
+      content.innerHTML = '<div class="favorites-empty">No pinned panels — click ⚙️ to add favorites</div>';
+    } else {
+      this.pinnedPanels.forEach(panelId => {
+        const panelDef = panels.find(p => p.id === panelId);
+        if (panelDef) {
+          const btn = document.createElement('button');
+          btn.className = 'favorite-panel-btn';
+          btn.title = panelDef.name;
+          btn.innerHTML = `
+            <span class="panel-emoji">${panelDef.emoji}</span>
+            <span class="panel-name">${panelDef.name}</span>
+          `;
+          btn.addEventListener('click', () => this.scrollToPanel(panelId));
+          content.appendChild(btn);
+        }
+      });
+    }
+  }
+  
+  scrollToPanel(panelId) {
+    const panel = document.getElementById(panelId);
+    if (!panel) {
+      this.toast(`Panel not found: ${panelId}`, 'error');
+      return;
+    }
+    
+    // Ensure panel is visible (expand if collapsed)
+    const body = panel.querySelector('.section-body');
+    if (body && body.style.display === 'none') {
+      body.style.display = 'block';
+      const arrow = panel.querySelector('.collapse-icon');
+      if (arrow) arrow.textContent = '▲';
+    }
+    
+    // Scroll to panel
+    panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    
+    // Add highlight flash
+    panel.classList.add('panel-highlight-flash');
+    setTimeout(() => {
+      panel.classList.remove('panel-highlight-flash');
+    }, 1000);
+  }
+  
+  addPinButtonsToPanels() {
+    const panels = this.getPanelDefinitions();
+    
+    panels.forEach(panelDef => {
+      const panel = document.getElementById(panelDef.id);
+      if (!panel) return;
+      
+      const header = panel.querySelector('.section-header, .collapsible-header, [class*="-header"]');
+      if (!header) return;
+      
+      // Check if pin button already exists
+      if (header.querySelector('.panel-pin-btn')) return;
+      
+      // Find the header-right div or create one
+      let headerRight = header.querySelector('.header-right');
+      if (!headerRight) {
+        // Try to find a suitable container for the pin button
+        const collapseIcon = header.querySelector('.collapse-icon, .toggle-arrow');
+        if (collapseIcon && collapseIcon.parentElement) {
+          headerRight = collapseIcon.parentElement;
+        }
+      }
+      
+      if (headerRight) {
+        const pinBtn = document.createElement('button');
+        pinBtn.className = 'panel-pin-btn' + (this.pinnedPanels.includes(panelDef.id) ? ' pinned' : '');
+        pinBtn.title = this.pinnedPanels.includes(panelDef.id) ? 'Unpin from favorites' : 'Pin to favorites';
+        pinBtn.textContent = '📌';
+        pinBtn.addEventListener('click', (e) => {
+          e.stopPropagation(); // Prevent panel toggle
+          this.togglePanelPin(panelDef.id);
+          pinBtn.classList.toggle('pinned');
+          pinBtn.title = this.pinnedPanels.includes(panelDef.id) ? 'Unpin from favorites' : 'Pin to favorites';
+        });
+        
+        // Insert before collapse icon
+        const collapseIcon = headerRight.querySelector('.collapse-icon, .toggle-arrow');
+        if (collapseIcon) {
+          headerRight.insertBefore(pinBtn, collapseIcon);
+        } else {
+          headerRight.appendChild(pinBtn);
+        }
+      }
+    });
+  }
+  
+  togglePanelPin(panelId) {
+    const idx = this.pinnedPanels.indexOf(panelId);
+    if (idx >= 0) {
+      // Remove from pinned
+      this.pinnedPanels.splice(idx, 1);
+      this.toast('Panel unpinned', 'info');
+    } else {
+      // Add to pinned (max 8)
+      if (this.pinnedPanels.length >= 8) {
+        this.toast('Maximum 8 pinned panels — remove one first', 'error');
+        return;
+      }
+      this.pinnedPanels.push(panelId);
+      this.toast('Panel pinned to favorites bar', 'success');
+    }
+    
+    // Save to localStorage
+    localStorage.setItem('yta_pinned_panels', JSON.stringify(this.pinnedPanels));
+    
+    // Re-render the bar
+    this.renderPanelFavoritesBar();
+  }
+  
+  showManageFavoritesModal() {
+    // Create modal if it doesn't exist
+    let modal = document.getElementById('manage-favorites-modal');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'manage-favorites-modal';
+      modal.className = 'modal manage-favorites-modal';
+      modal.innerHTML = `
+        <div class="modal-backdrop"></div>
+        <div class="modal-content">
+          <div class="modal-header">
+            <h3>📌 Manage Pinned Panels</h3>
+            <button class="modal-close" id="favorites-modal-close">&times;</button>
+          </div>
+          <div class="modal-body">
+            <p style="color: var(--text-secondary); margin-bottom: 1rem; font-size: 0.9rem;">
+              Toggle panels on/off to add them to your favorites bar (max 8).
+            </p>
+            <div class="favorites-modal-list" id="favorites-modal-list"></div>
+          </div>
+          <div class="modal-footer">
+            <button class="btn secondary" id="favorites-reset-btn">↩️ Reset to Default</button>
+            <button class="btn primary" id="favorites-done-btn">✓ Done</button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(modal);
+      
+      // Event listeners
+      modal.querySelector('.modal-backdrop')?.addEventListener('click', () => this.hideManageFavoritesModal());
+      modal.querySelector('#favorites-modal-close')?.addEventListener('click', () => this.hideManageFavoritesModal());
+      modal.querySelector('#favorites-done-btn')?.addEventListener('click', () => this.hideManageFavoritesModal());
+      modal.querySelector('#favorites-reset-btn')?.addEventListener('click', () => {
+        this.pinnedPanels = ['quick-insights-bar', 'auto-improve-section', 'title-lab-section', 'content-safety-section'];
+        localStorage.setItem('yta_pinned_panels', JSON.stringify(this.pinnedPanels));
+        this.renderManageFavoritesList();
+        this.renderPanelFavoritesBar();
+        this.updatePinButtonStates();
+        this.toast('Pinned panels reset to default', 'success');
+      });
+      
+      // Escape key
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !modal.classList.contains('hidden')) {
+          this.hideManageFavoritesModal();
+        }
+      });
+    }
+    
+    // Render list
+    this.renderManageFavoritesList();
+    
+    // Show modal
+    modal.classList.remove('hidden');
+  }
+  
+  renderManageFavoritesList() {
+    const list = document.getElementById('favorites-modal-list');
+    if (!list) return;
+    
+    const panels = this.getPanelDefinitions();
+    
+    list.innerHTML = panels.map(panel => `
+      <div class="favorites-modal-item" data-panel-id="${panel.id}">
+        <span class="item-emoji">${panel.emoji}</span>
+        <span class="item-name">${panel.name}</span>
+        <button class="item-toggle ${this.pinnedPanels.includes(panel.id) ? 'active' : ''}" 
+                title="${this.pinnedPanels.includes(panel.id) ? 'Pinned' : 'Not pinned'}"></button>
+      </div>
+    `).join('');
+    
+    // Add toggle listeners
+    list.querySelectorAll('.favorites-modal-item').forEach(item => {
+      const toggle = item.querySelector('.item-toggle');
+      toggle?.addEventListener('click', () => {
+        const panelId = item.dataset.panelId;
+        const idx = this.pinnedPanels.indexOf(panelId);
+        
+        if (idx >= 0) {
+          this.pinnedPanels.splice(idx, 1);
+          toggle.classList.remove('active');
+        } else {
+          if (this.pinnedPanels.length >= 8) {
+            this.toast('Maximum 8 pinned panels', 'error');
+            return;
+          }
+          this.pinnedPanels.push(panelId);
+          toggle.classList.add('active');
+        }
+        
+        localStorage.setItem('yta_pinned_panels', JSON.stringify(this.pinnedPanels));
+        this.renderPanelFavoritesBar();
+        this.updatePinButtonStates();
+      });
+    });
+  }
+  
+  updatePinButtonStates() {
+    document.querySelectorAll('.panel-pin-btn').forEach(btn => {
+      const panel = btn.closest('[id]');
+      if (panel) {
+        const isPinned = this.pinnedPanels.includes(panel.id);
+        btn.classList.toggle('pinned', isPinned);
+        btn.title = isPinned ? 'Unpin from favorites' : 'Pin to favorites';
+      }
+    });
+  }
+  
+  hideManageFavoritesModal() {
+    const modal = document.getElementById('manage-favorites-modal');
+    if (modal) {
+      modal.classList.add('hidden');
+    }
+  }
+  
+  showPanelFavoritesBar() {
+    const bar = document.getElementById('panel-favorites-bar');
+    if (bar && this.pinnedPanels.length > 0) {
+      bar.classList.remove('hidden');
+    }
+  }
+  
+  registerPanelFavoritesCommands() {
+    if (!window.commandPaletteCommands) {
+      window.commandPaletteCommands = [];
+    }
+    
+    window.commandPaletteCommands.push({
+      id: 'panel-favorites-manage',
+      name: 'Manage Pinned Panels',
+      desc: 'Choose which panels appear in your favorites bar',
+      icon: '📌',
+      category: 'Quick Tools',
+      action: () => {
+        this.showManageFavoritesModal();
+      }
+    });
+    
+    window.commandPaletteCommands.push({
+      id: 'panel-favorites-show',
+      name: 'Panel Favorites Bar',
+      desc: 'Show the panel favorites quick bar',
+      icon: '📌',
+      category: 'Quick Tools',
+      action: () => {
+        this.switchTab('scorer');
+        this.showPanelFavoritesBar();
+      }
+    });
+    
+    // Add commands for each pinnable panel
+    const panels = this.getPanelDefinitions();
+    panels.forEach(panel => {
+      window.commandPaletteCommands.push({
+        id: `panel-goto-${panel.id}`,
+        name: `Go to ${panel.name}`,
+        desc: `Jump to ${panel.name} panel`,
+        icon: panel.emoji,
+        category: 'Panels',
+        action: () => {
+          this.switchTab('scorer');
+          setTimeout(() => this.scrollToPanel(panel.id), 100);
+        }
+      });
+    });
+  }
+  
+  // Called from scoreTitle after displaying score results
+  onScoreDisplayed() {
+    this.showPanelFavoritesBar();
+    this.addPinButtonsToPanels(); // Ensure pin buttons are on any dynamically added panels
   }
 
   // Test Audience - Persona-based feedback
@@ -20235,7 +20602,8 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
         tournamentHistory: JSON.parse(localStorage.getItem('yta_tournament_history') || '[]'),
         notifications: JSON.parse(localStorage.getItem('yta_notifications') || '[]'),
         scratchpad: JSON.parse(localStorage.getItem('yta_scratchpad_ideas') || '[]'),
-        publishedMilestones: JSON.parse(localStorage.getItem('yta_published_milestones') || '{}')
+        publishedMilestones: JSON.parse(localStorage.getItem('yta_published_milestones') || '{}'),
+        pinnedPanels: JSON.parse(localStorage.getItem('yta_pinned_panels') || 'null')
       };
       
       // Fetch server data (tracked channels)
@@ -20402,6 +20770,11 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
         if (local.publishedMilestones) {
           localStorage.setItem('yta_published_milestones', JSON.stringify(local.publishedMilestones));
           this.publishedMilestones = local.publishedMilestones;
+        }
+        if (local.pinnedPanels) {
+          localStorage.setItem('yta_pinned_panels', JSON.stringify(local.pinnedPanels));
+          this.pinnedPanels = local.pinnedPanels;
+          this.renderPanelFavoritesBar();
         }
         imported.local++;
       } else {

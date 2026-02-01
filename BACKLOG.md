@@ -5301,3 +5301,42 @@ Priority: HIGH — **DONE**
 - Educational: teaches that titles exist in a competitive space
 
 Priority: HIGH — **DONE**
+
+---
+
+## ✅ Scorer: Panel Favorites Quick Bar 📌 (COMPLETED 2026-02-01)
+**Feature:** A sticky bar at the top of Scorer results showing quick-access icons for user's favorite/pinned panels — faster navigation through 30+ analysis panels
+
+**Problem:** The Scorer tab has 30+ collapsible analysis panels. After scoring a title, users must scroll through many panels to find the ones they frequently use. Power users develop preferences for specific panels (e.g., always checking Content Safety, Title Lab, and Psychology Deep Dive), but there's no way to quickly access their favorites without scrolling.
+
+**What makes this different:**
+- Quick Insights Bar: Shows FINDINGS from panels (insight summaries)
+- What's Next Guide: RECOMMENDS panels based on context (reactive)
+- Command Palette: Requires typing to navigate
+- This: Visual quick-access bar with USER'S CHOSEN favorite panels (persistent preference)
+
+**Implementation:**
+- New sticky "📌 Favorites" bar appears below score display (above analysis panels)
+- Shows icon buttons for user's pinned panels (max 8)
+- Click any icon to instantly scroll to and expand that panel
+- Each Scorer panel header gets a small 📌 pin button
+- Click pin = add to favorites bar, click again = remove
+- Pinned panels saved in localStorage (persistent across sessions)
+- Default favorites for new users: Quick Insights, Auto-Improve, Title Lab, Content Safety
+- Tooltip on hover showing panel name
+- Panel icons: 📊 Quick Insights, ⚡ Auto-Improve, 🧪 Title Lab, 🛡️ Safety, 🌍 Translation, 🎯 Goals, 💡 What's Next, 🧬 DNA, 📋 A/B Planner, etc.
+- Badge indicator when panel has findings/alerts
+- Smooth scroll-to-panel with highlight flash
+- Command Palette integration (⌘K → "Panel Favorites", "Pin Panel", "Manage Pinned Panels")
+- Included in backup/restore system
+- Mobile responsive (horizontal scroll on small screens)
+- Dark mode support
+
+**Why this matters:**
+- Faster workflow for power users who know their preferred panels
+- Reduces scrolling fatigue in a feature-rich Scorer tab
+- Personal customization of the analysis workflow
+- Visual quick-access bar is faster than typing in Command Palette
+- Helps users build muscle memory for their favorite tools
+
+Priority: MEDIUM
