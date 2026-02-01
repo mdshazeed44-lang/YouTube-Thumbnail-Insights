@@ -4013,6 +4013,130 @@
               </div>
             </div>
             
+            <!-- Confidence & Variance Analyzer -->
+            <div class="confidence-variance-section collapsible-section" id="confidence-variance-section">
+              <button class="confidence-variance-toggle" id="toggle-confidence-variance">
+                <span class="toggle-icon">🎲</span>
+                <span>Confidence & Variance</span>
+                <span class="confidence-badge" id="confidence-badge">--</span>
+                <span class="toggle-arrow">▼</span>
+              </button>
+              <div id="confidence-variance-panel" class="confidence-variance-panel hidden">
+                <p class="cv-intro">Understand how reliable your score prediction is — proven patterns vs experimental territory.</p>
+                
+                <!-- Main Metrics Grid -->
+                <div class="cv-metrics-grid">
+                  <!-- Confidence Card -->
+                  <div class="cv-metric-card confidence-card">
+                    <div class="cv-metric-header">
+                      <span class="cv-metric-icon">⭐</span>
+                      <span class="cv-metric-label">Confidence</span>
+                    </div>
+                    <div class="cv-stars" id="cv-confidence-stars">
+                      <span class="star empty">★</span>
+                      <span class="star empty">★</span>
+                      <span class="star empty">★</span>
+                    </div>
+                    <div class="cv-confidence-level" id="cv-confidence-level">--</div>
+                    <p class="cv-metric-desc" id="cv-confidence-desc">Score a title to see confidence analysis</p>
+                  </div>
+                  
+                  <!-- Variance Card -->
+                  <div class="cv-metric-card variance-card">
+                    <div class="cv-metric-header">
+                      <span class="cv-metric-icon">📊</span>
+                      <span class="cv-metric-label">Expected Range</span>
+                    </div>
+                    <div class="cv-variance-range">
+                      <span class="range-low" id="cv-range-low">--</span>
+                      <div class="range-bar">
+                        <div class="range-fill" id="cv-range-fill"></div>
+                        <div class="range-marker" id="cv-range-marker"></div>
+                      </div>
+                      <span class="range-high" id="cv-range-high">--</span>
+                    </div>
+                    <p class="cv-variance-text" id="cv-variance-text">±-- points variance</p>
+                  </div>
+                  
+                  <!-- Risk Card -->
+                  <div class="cv-metric-card risk-card">
+                    <div class="cv-metric-header">
+                      <span class="cv-metric-icon">🎯</span>
+                      <span class="cv-metric-label">Risk Level</span>
+                    </div>
+                    <div class="cv-risk-spectrum">
+                      <div class="risk-track">
+                        <div class="risk-zone conservative"></div>
+                        <div class="risk-zone moderate"></div>
+                        <div class="risk-zone experimental"></div>
+                        <div class="risk-zone wildcard"></div>
+                        <div class="risk-marker" id="cv-risk-marker"></div>
+                      </div>
+                      <div class="risk-labels">
+                        <span>Safe</span>
+                        <span>Risky</span>
+                      </div>
+                    </div>
+                    <div class="cv-risk-category" id="cv-risk-category">--</div>
+                  </div>
+                  
+                  <!-- Success Probability Card -->
+                  <div class="cv-metric-card probability-card">
+                    <div class="cv-metric-header">
+                      <span class="cv-metric-icon">🎰</span>
+                      <span class="cv-metric-label">Success Probability</span>
+                    </div>
+                    <div class="cv-probability">
+                      <span class="probability-value" id="cv-probability-value">--%</span>
+                      <span class="probability-label" id="cv-probability-label">--</span>
+                    </div>
+                  </div>
+                </div>
+                
+                <!-- Pattern Familiarity Bar -->
+                <div class="cv-familiarity-section">
+                  <div class="cv-familiarity-header">
+                    <span class="familiarity-label">Pattern Familiarity</span>
+                    <span class="familiarity-score" id="cv-familiarity-score">--/100</span>
+                  </div>
+                  <div class="familiarity-bar">
+                    <div class="familiarity-fill" id="cv-familiarity-fill"></div>
+                    <div class="familiarity-zones">
+                      <span class="zone low" style="width: 40%">Low</span>
+                      <span class="zone medium" style="width: 30%">Medium</span>
+                      <span class="zone high" style="width: 30%">High</span>
+                    </div>
+                  </div>
+                </div>
+                
+                <!-- Proven Patterns -->
+                <div class="cv-patterns-section" id="cv-patterns-section">
+                  <h4 class="cv-section-title">✓ Proven Patterns Detected</h4>
+                  <div class="cv-patterns-grid" id="cv-proven-patterns">
+                    <div class="cv-empty-state">Score a title to see detected patterns</div>
+                  </div>
+                </div>
+                
+                <!-- Novel Elements -->
+                <div class="cv-novel-section" id="cv-novel-section">
+                  <h4 class="cv-section-title">? Novel Elements</h4>
+                  <div class="cv-novel-grid" id="cv-novel-elements">
+                    <div class="cv-empty-state">Score a title to see novel elements</div>
+                  </div>
+                </div>
+                
+                <!-- Recommendations -->
+                <div class="cv-recommendations" id="cv-recommendations">
+                  <!-- Recommendations rendered here -->
+                </div>
+                
+                <!-- Insights -->
+                <div class="cv-insights" id="cv-insights">
+                  <!-- Insights rendered here -->
+                </div>
+              </div>
+            </div>
+            
             <!-- Title Evolution Tracker -->
             <div class="evolution-tracker" id="evolution-tracker">
               <div class="evolution-header">

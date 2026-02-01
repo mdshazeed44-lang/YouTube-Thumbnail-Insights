@@ -1,5 +1,71 @@
 # YouTube Title Analyzer - Backlog
 
+## ✅ Scorer: Title Confidence & Variance Analyzer 🎲 (COMPLETED 2026-02-01)
+**Feature:** Understand how reliable your title score is — distinguish between trustworthy predictions and uncertain ones
+
+**Problem:** Users see a score like "78" but don't know how reliable that prediction is. A score of 78 for a title that closely matches proven viral patterns is much more trustworthy than a 78 for an experimental, never-seen-before title structure. Users need to understand:
+- Is this score based on familiar, proven patterns?
+- How much variance should I expect in real performance?
+- Is this a "safe bet" or a "risky experiment"?
+
+**What makes this different:**
+- Score Calculator Transparency: Shows HOW the score is calculated (mechanics)
+- Title Test Audience: Shows HOW different personas would react (psychology)
+- Psychology Deep Dive: Explains cognitive biases (WHY clicks happen)
+- This: Shows HOW RELIABLE the score prediction is (confidence & variance)
+
+**Implementation:**
+- ✅ Backend API: POST `/api/confidence-variance` — analyzes prediction reliability
+- ✅ Pattern Familiarity Score (0-100): How similar to known successful patterns?
+  - ✅ Detects common viral patterns (How-To, Listicle, Question, Story, Challenge, etc.)
+  - ✅ Matches against trending title structures
+  - ✅ Checks for proven opening patterns
+  - ✅ Identifies familiar word combinations
+- ✅ Confidence Level classification:
+  - ✅ High (70+% familiarity): "This title uses proven patterns. Score is very reliable."
+  - ✅ Medium (40-69%): "Mix of familiar and novel elements. Score is moderately reliable."
+  - ✅ Low (<40%): "Experimental title. Score is less predictable."
+- ✅ Variance Range calculation:
+  - ✅ High confidence = narrow range (+/- 5 points)
+  - ✅ Medium confidence = moderate range (+/- 10 points)
+  - ✅ Low confidence = wide range (+/- 15 points)
+  - ✅ Display: "Expected range: 73-83" with visual bar
+- ✅ Risk Category:
+  - ✅ Conservative: Uses only proven, safe patterns
+  - ✅ Moderate: Balanced mix of familiar and unique
+  - ✅ Experimental: Novel approach, higher variance
+  - ✅ Wildcard: Highly unconventional, unpredictable
+- ✅ Familiar Patterns section showing which proven patterns were detected
+- ✅ Novel Elements section showing what makes this title unique/risky
+- ✅ Success probability estimation based on familiarity + trending alignment
+- ✅ Recommendations:
+  - ✅ For low confidence: "Add proven patterns to increase reliability"
+  - ✅ For high confidence/low score: "Title is conventional but weak - try adding hooks"
+  - ✅ For high confidence/high score: "Solid choice - this title should perform well"
+- ✅ Visual components:
+  - ✅ Confidence badge next to toggle (★★★ / ★★☆ / ★☆☆)
+  - ✅ Variance range bar showing expected performance range
+  - ✅ Risk spectrum slider (Conservative ← → Wildcard)
+  - ✅ Familiar patterns badges with checkmarks
+  - ✅ Novel elements with question marks
+- ✅ Collapsible section in Scorer tab (after Complexity Analyzer)
+- ✅ Real-time analysis (debounced 500ms on input, triggers on titleScored event)
+- ✅ Command Palette integration (⌘K → "Confidence & Variance Analyzer", "Check Score Reliability")
+- ✅ Mobile responsive design
+- ✅ Dark mode support
+
+**Why this matters:**
+- Helps creators make informed decisions about risk vs safety
+- Experimental titles aren't BAD — but creators should know they're taking a risk
+- Explains WHY some high-scoring titles might underperform (low confidence)
+- Explains WHY some unconventional titles might overperform (high variance upside)
+- Bridges the gap between "score" and "expected real-world performance"
+- Educational: teaches which patterns are proven vs experimental
+
+Priority: HIGH — **DONE**
+
+---
+
 ## ✅ Scorer: Title Sentiment Analyzer 😊 (COMPLETED 2026-02-01)
 **Feature:** Analyze the emotional sentiment and emotional arc of your title to understand how it will make viewers FEEL before they click
 

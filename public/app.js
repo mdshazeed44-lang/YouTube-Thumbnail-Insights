@@ -56271,3 +56271,354 @@ console.log('📚 Learning Moments Feed loaded');
 })();
 
 console.log('🧬 Title DNA Card loaded');
+
+// ============================================
+// CONFIDENCE & VARIANCE ANALYZER
+// ============================================
+(function() {
+  'use strict';
+  
+  // DOM Elements
+  const section = document.getElementById('confidence-variance-section');
+  const toggleBtn = document.getElementById('toggle-confidence-variance');
+  const panel = document.getElementById('confidence-variance-panel');
+  const badge = document.getElementById('confidence-badge');
+  
+  if (!section || !toggleBtn || !panel) {
+    console.log('Confidence & Variance panel not found');
+    return;
+  }
+  
+  let panelOpen = false;
+  let lastTitle = '';
+  let analysisTimeout = null;
+  
+  // Initialize panel toggle
+  const savedState = localStorage.getItem('yta_confidence_variance_panel_open');
+  panelOpen = savedState === 'true';
+  
+  if (panelOpen) {
+    section.classList.add('expanded');
+    panel.classList.remove('hidden');
+  }
+  
+  toggleBtn.addEventListener('click', () => {
+    panelOpen = !panelOpen;
+    section.classList.toggle('expanded', panelOpen);
+    panel.classList.toggle('hidden', !panelOpen);
+    localStorage.setItem('yta_confidence_variance_panel_open', panelOpen);
+  });
+  
+  // Analyze confidence & variance
+  async function analyzeConfidenceVariance(title, score) {
+    if (!title || title.trim().length < 5) {
+      resetDisplay();
+      return;
+    }
+    
+    const cleanTitle = title.trim();
+    if (cleanTitle === lastTitle) return;
+    lastTitle = cleanTitle;
+    
+    try {
+      const response = await fetch('/api/confidence-variance', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: cleanTitle, score: score || 70 })
+      });
+      
+      if (!response.ok) throw new Error('API error');
+      
+      const data = await response.json();
+      renderAnalysis(data);
+    } catch (error) {
+      console.error('Confidence-Variance analysis error:', error);
+    }
+  }
+  
+  function resetDisplay() {
+    badge.textContent = '--';
+    badge.className = 'confidence-badge';
+    
+    // Reset confidence stars
+    document.querySelectorAll('#cv-confidence-stars .star').forEach(star => {
+      star.classList.remove('filled');
+      star.classList.add('empty');
+    });
+    
+    const confidenceLevel = document.getElementById('cv-confidence-level');
+    if (confidenceLevel) {
+      confidenceLevel.textContent = '--';
+      confidenceLevel.className = 'cv-confidence-level';
+    }
+    
+    const confidenceDesc = document.getElementById('cv-confidence-desc');
+    if (confidenceDesc) confidenceDesc.textContent = 'Score a title to see confidence analysis';
+    
+    // Reset variance
+    const rangeLow = document.getElementById('cv-range-low');
+    const rangeHigh = document.getElementById('cv-range-high');
+    const rangeFill = document.getElementById('cv-range-fill');
+    const rangeMarker = document.getElementById('cv-range-marker');
+    const varianceText = document.getElementById('cv-variance-text');
+    
+    if (rangeLow) rangeLow.textContent = '--';
+    if (rangeHigh) rangeHigh.textContent = '--';
+    if (rangeFill) rangeFill.style.width = '0%';
+    if (rangeMarker) rangeMarker.style.left = '50%';
+    if (varianceText) varianceText.textContent = '±-- points variance';
+    
+    // Reset risk
+    const riskMarker = document.getElementById('cv-risk-marker');
+    const riskCategory = document.getElementById('cv-risk-category');
+    if (riskMarker) riskMarker.style.left = '50%';
+    if (riskCategory) {
+      riskCategory.textContent = '--';
+      riskCategory.className = 'cv-risk-category';
+    }
+    
+    // Reset probability
+    const probValue = document.getElementById('cv-probability-value');
+    const probLabel = document.getElementById('cv-probability-label');
+    if (probValue) probValue.textContent = '--%';
+    if (probLabel) probLabel.textContent = '--';
+    
+    // Reset familiarity
+    const familiarityScore = document.getElementById('cv-familiarity-score');
+    const familiarityFill = document.getElementById('cv-familiarity-fill');
+    if (familiarityScore) familiarityScore.textContent = '--/100';
+    if (familiarityFill) familiarityFill.style.width = '0%';
+    
+    // Reset patterns and novel sections
+    const patternsGrid = document.getElementById('cv-proven-patterns');
+    const novelGrid = document.getElementById('cv-novel-elements');
+    const recommendations = document.getElementById('cv-recommendations');
+    const insights = document.getElementById('cv-insights');
+    
+    if (patternsGrid) patternsGrid.innerHTML = '<div class="cv-empty-state">Score a title to see detected patterns</div>';
+    if (novelGrid) novelGrid.innerHTML = '<div class="cv-empty-state">Score a title to see novel elements</div>';
+    if (recommendations) recommendations.innerHTML = '';
+    if (insights) insights.innerHTML = '';
+  }
+  
+  function renderAnalysis(data) {
+    const { confidence, variance, risk, successProbability, familiarity, provenPatterns, novelElements, recommendations, insights } = data;
+    
+    // Update badge
+    badge.textContent = confidence.level.charAt(0).toUpperCase() + confidence.level.slice(1);
+    badge.className = 'confidence-badge ' + confidence.level;
+    
+    // Update confidence stars
+    const stars = document.querySelectorAll('#cv-confidence-stars .star');
+    stars.forEach((star, i) => {
+      if (i < confidence.stars) {
+        star.classList.add('filled');
+        star.classList.remove('empty');
+      } else {
+        star.classList.remove('filled');
+        star.classList.add('empty');
+      }
+    });
+    
+    // Update confidence level text
+    const confidenceLevel = document.getElementById('cv-confidence-level');
+    if (confidenceLevel) {
+      confidenceLevel.textContent = confidence.level.toUpperCase();
+      confidenceLevel.className = 'cv-confidence-level ' + confidence.level;
+    }
+    
+    const confidenceDesc = document.getElementById('cv-confidence-desc');
+    if (confidenceDesc) confidenceDesc.textContent = confidence.description;
+    
+    // Update variance range
+    const rangeLow = document.getElementById('cv-range-low');
+    const rangeHigh = document.getElementById('cv-range-high');
+    const rangeFill = document.getElementById('cv-range-fill');
+    const rangeMarker = document.getElementById('cv-range-marker');
+    const varianceText = document.getElementById('cv-variance-text');
+    
+    if (rangeLow) rangeLow.textContent = variance.low;
+    if (rangeHigh) rangeHigh.textContent = variance.high;
+    
+    // Calculate fill and marker positions
+    const rangeWidth = variance.high - variance.low;
+    const fillStart = variance.low / 100 * 100;
+    const fillWidth = rangeWidth / 100 * 100;
+    const markerPos = ((data.score - variance.low) / rangeWidth) * 100;
+    
+    if (rangeFill) {
+      rangeFill.style.left = `${variance.low}%`;
+      rangeFill.style.width = `${rangeWidth}%`;
+    }
+    if (rangeMarker) rangeMarker.style.left = `${(variance.low + variance.high) / 2}%`;
+    if (varianceText) varianceText.textContent = `±${variance.variance} points variance`;
+    
+    // Update risk
+    const riskMarker = document.getElementById('cv-risk-marker');
+    const riskCategory = document.getElementById('cv-risk-category');
+    
+    const riskPositions = { 1: 12.5, 2: 37.5, 3: 62.5, 4: 87.5 };
+    if (riskMarker) riskMarker.style.left = `${riskPositions[risk.level] || 50}%`;
+    if (riskCategory) {
+      riskCategory.textContent = risk.category;
+      riskCategory.className = 'cv-risk-category ' + risk.category.toLowerCase();
+    }
+    
+    // Update success probability
+    const probValue = document.getElementById('cv-probability-value');
+    const probLabel = document.getElementById('cv-probability-label');
+    if (probValue) probValue.textContent = `${successProbability.percentage}%`;
+    if (probLabel) probLabel.textContent = successProbability.label;
+    
+    // Update familiarity
+    const familiarityScoreEl = document.getElementById('cv-familiarity-score');
+    const familiarityFill = document.getElementById('cv-familiarity-fill');
+    if (familiarityScoreEl) familiarityScoreEl.textContent = `${familiarity.score}/100`;
+    if (familiarityFill) familiarityFill.style.width = `${familiarity.score}%`;
+    
+    // Render proven patterns
+    const patternsGrid = document.getElementById('cv-proven-patterns');
+    if (patternsGrid && provenPatterns && provenPatterns.length > 0) {
+      patternsGrid.innerHTML = provenPatterns.map(p => `
+        <div class="cv-pattern-badge" title="${p.description || ''}">
+          <span class="pattern-icon">✓</span>
+          <span class="pattern-name">${p.name}</span>
+          <span class="pattern-type">${p.type}</span>
+        </div>
+      `).join('');
+    } else if (patternsGrid) {
+      patternsGrid.innerHTML = '<div class="cv-empty-state">No proven patterns detected - experimental territory!</div>';
+    }
+    
+    // Render novel elements
+    const novelGrid = document.getElementById('cv-novel-elements');
+    if (novelGrid && novelElements && novelElements.length > 0) {
+      novelGrid.innerHTML = novelElements.map(n => `
+        <div class="cv-novel-badge ${n.impact}" title="${n.description || ''}">
+          <span class="novel-icon">?</span>
+          <span class="novel-name">${n.name}</span>
+        </div>
+      `).join('');
+    } else if (novelGrid) {
+      novelGrid.innerHTML = '<div class="cv-empty-state">No unusual elements - conventional approach</div>';
+    }
+    
+    // Render recommendations
+    const recommendationsContainer = document.getElementById('cv-recommendations');
+    if (recommendationsContainer && recommendations && recommendations.length > 0) {
+      const icons = { warning: '⚠️', opportunity: '💡', success: '✅', info: 'ℹ️', tip: '💭' };
+      recommendationsContainer.innerHTML = recommendations.map(r => `
+        <div class="cv-recommendation ${r.type}">
+          <span class="cv-rec-icon">${icons[r.type] || '💡'}</span>
+          <div class="cv-rec-content">
+            <div class="cv-rec-message">${r.message}</div>
+            ${r.suggestion ? `<div class="cv-rec-suggestion">${r.suggestion}</div>` : ''}
+          </div>
+        </div>
+      `).join('');
+    } else if (recommendationsContainer) {
+      recommendationsContainer.innerHTML = '';
+    }
+    
+    // Render insights
+    const insightsContainer = document.getElementById('cv-insights');
+    if (insightsContainer && insights && insights.length > 0) {
+      const insightIcons = { positive: '✅', neutral: 'ℹ️', caution: '⚡' };
+      insightsContainer.innerHTML = insights.map(i => `
+        <div class="cv-insight ${i.type}">
+          <span>${insightIcons[i.type] || '💡'}</span>
+          <span>${i.text}</span>
+        </div>
+      `).join('');
+    } else if (insightsContainer) {
+      insightsContainer.innerHTML = '';
+    }
+  }
+  
+  // Listen for title scored events
+  document.addEventListener('titleScored', (e) => {
+    if (e.detail && e.detail.title) {
+      // Clear any pending analysis
+      if (analysisTimeout) clearTimeout(analysisTimeout);
+      
+      // Debounce the analysis
+      analysisTimeout = setTimeout(() => {
+        analyzeConfidenceVariance(e.detail.title, e.detail.score);
+      }, 500);
+    }
+  });
+  
+  // Listen for input changes as well (debounced)
+  const titleInput = document.getElementById('title-input');
+  if (titleInput) {
+    let inputTimeout;
+    titleInput.addEventListener('input', (e) => {
+      if (inputTimeout) clearTimeout(inputTimeout);
+      inputTimeout = setTimeout(() => {
+        const title = e.target.value.trim();
+        if (title.length >= 10) {
+          // Get current score if available
+          const currentScoreEl = document.getElementById('score-value');
+          const currentScore = currentScoreEl ? parseInt(currentScoreEl.textContent) || 70 : 70;
+          analyzeConfidenceVariance(title, currentScore);
+        }
+      }, 800);
+    });
+  }
+  
+  // Expose for command palette
+  window.openConfidenceVariancePanel = function() {
+    if (!panelOpen) {
+      panelOpen = true;
+      section.classList.add('expanded');
+      panel.classList.remove('hidden');
+      localStorage.setItem('yta_confidence_variance_panel_open', 'true');
+    }
+    section.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  };
+  
+  // Register with Command Palette
+  if (window.commandPalette) {
+    window.commandPalette.registerCommand({
+      id: 'confidence-variance-analyzer',
+      name: 'Confidence & Variance Analyzer',
+      shortcut: '',
+      category: 'Tools',
+      action: () => {
+        document.querySelector('[data-tab="scorer"]')?.click();
+        if (!panelOpen) {
+          toggleBtn?.click();
+        }
+        const title = document.getElementById('title-input')?.value;
+        const scoreEl = document.getElementById('score-value');
+        const score = scoreEl ? parseInt(scoreEl.textContent) || 70 : 70;
+        if (title) analyzeConfidenceVariance(title, score);
+      }
+    });
+    
+    window.commandPalette.registerCommand({
+      id: 'check-score-reliability',
+      name: 'Check Score Reliability',
+      shortcut: '',
+      category: 'Quick Tools',
+      action: () => {
+        document.querySelector('[data-tab="scorer"]')?.click();
+        if (!panelOpen) {
+          toggleBtn?.click();
+        }
+        const title = document.getElementById('title-input')?.value;
+        const scoreEl = document.getElementById('score-value');
+        const score = scoreEl ? parseInt(scoreEl.textContent) || 70 : 70;
+        if (title) analyzeConfidenceVariance(title, score);
+      }
+    });
+  }
+  
+  // Expose globally
+  window.confidenceVarianceAnalyzer = {
+    analyze: analyzeConfidenceVariance,
+    reset: resetDisplay
+  };
+})();
+
+console.log('🎲 Confidence & Variance Analyzer loaded');

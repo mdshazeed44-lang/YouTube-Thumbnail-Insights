@@ -34430,6 +34430,330 @@ app.post('/api/score-share-card', async (req, res) => {
   }
 });
 
+// ============================================
+// CONFIDENCE & VARIANCE ANALYZER
+// ============================================
+app.post('/api/confidence-variance', express.json(), (req, res) => {
+  try {
+    const { title, score } = req.body;
+    if (!title) {
+      return res.status(400).json({ error: 'Title is required' });
+    }
+    
+    const cleanTitle = title.trim();
+    const titleLower = cleanTitle.toLowerCase();
+    const words = cleanTitle.split(/\s+/);
+    
+    // ===== PATTERN FAMILIARITY ANALYSIS =====
+    const provenPatterns = [];
+    let familiarityScore = 0;
+    
+    // 1. Opening pattern detection (high confidence patterns)
+    const openingPatterns = [
+      { pattern: /^how\s+(to|i)/i, name: 'How-To Opening', weight: 15, description: 'Proven tutorial format' },
+      { pattern: /^why\s/i, name: 'Why Hook', weight: 12, description: 'Curiosity-driven opener' },
+      { pattern: /^what\s/i, name: 'What Hook', weight: 10, description: 'Discovery-focused opener' },
+      { pattern: /^\d+\s/i, name: 'Number Opening', weight: 14, description: 'Listicle format' },
+      { pattern: /^i\s+(tried|tested|spent|built|made)/i, name: 'Personal Story', weight: 13, description: 'First-person narrative' },
+      { pattern: /^the\s+(secret|truth|real|ultimate)/i, name: 'Reveal Hook', weight: 12, description: 'Promise of hidden knowledge' },
+      { pattern: /^(stop|don\'t|never)/i, name: 'Warning Hook', weight: 11, description: 'Urgency and caution' },
+      { pattern: /^this\s/i, name: 'This Hook', weight: 8, description: 'Attention grabber' },
+      { pattern: /^(watch|you\s+need)/i, name: 'Direct Address', weight: 9, description: 'Speaks to viewer' },
+    ];
+    
+    for (const op of openingPatterns) {
+      if (op.pattern.test(cleanTitle)) {
+        provenPatterns.push({ name: op.name, type: 'opening', description: op.description });
+        familiarityScore += op.weight;
+        break; // Only count one opening pattern
+      }
+    }
+    
+    // 2. Structural patterns (medium-high confidence)
+    const structuralPatterns = [
+      { test: () => /\d+/.test(cleanTitle), name: 'Contains Number', weight: 10, description: 'Specificity signal' },
+      { test: () => /\?$/.test(cleanTitle.trim()), name: 'Question Format', weight: 8, description: 'Engages curiosity' },
+      { test: () => /[\[\(].+[\]\)]/.test(cleanTitle), name: 'Bracketed Content', weight: 7, description: 'Extra context signal' },
+      { test: () => /\d{4}/.test(cleanTitle), name: 'Year Reference', weight: 6, description: 'Temporal relevance' },
+      { test: () => /:/.test(cleanTitle), name: 'Colon Structure', weight: 5, description: 'Topic: Benefit format' },
+      { test: () => /\|/.test(cleanTitle), name: 'Pipe Separator', weight: 4, description: 'SEO-friendly structure' },
+      { test: () => /vs\.?|versus/i.test(cleanTitle), name: 'Comparison', weight: 9, description: 'A vs B format' },
+    ];
+    
+    for (const sp of structuralPatterns) {
+      if (sp.test()) {
+        provenPatterns.push({ name: sp.name, type: 'structure', description: sp.description });
+        familiarityScore += sp.weight;
+      }
+    }
+    
+    // 3. Power word patterns (high familiarity signals)
+    const powerWordCategories = {
+      urgency: ['now', 'today', 'immediately', 'urgent', 'limited', 'hurry', 'fast', 'quick'],
+      curiosity: ['secret', 'hidden', 'revealed', 'truth', 'actually', 'really', 'shocking', 'surprising'],
+      value: ['free', 'best', 'top', 'ultimate', 'complete', 'guide', 'tutorial', 'easy', 'simple'],
+      emotion: ['amazing', 'incredible', 'insane', 'crazy', 'mind-blowing', 'epic', 'perfect', 'awesome'],
+      results: ['works', 'results', 'success', 'proven', 'guaranteed', 'effective', 'transform'],
+    };
+    
+    let powerWordCount = 0;
+    const detectedPowerWords = [];
+    for (const [category, wordList] of Object.entries(powerWordCategories)) {
+      for (const word of wordList) {
+        if (titleLower.includes(word)) {
+          powerWordCount++;
+          detectedPowerWords.push({ word, category });
+        }
+      }
+    }
+    
+    if (powerWordCount > 0) {
+      provenPatterns.push({ 
+        name: `Power Words (${powerWordCount})`, 
+        type: 'engagement', 
+        description: `Uses ${detectedPowerWords.slice(0, 3).map(w => w.word).join(', ')}${powerWordCount > 3 ? '...' : ''}`
+      });
+      familiarityScore += Math.min(powerWordCount * 5, 15); // Cap at 15
+    }
+    
+    // 4. Format familiarity
+    const formatPatterns = [
+      { test: () => /\d+\s*(ways|tips|tricks|reasons|things|steps|hacks|ideas|secrets|mistakes)/i.test(cleanTitle), name: 'Listicle Format', weight: 12 },
+      { test: () => /for\s+(beginners|experts|pros|everyone)/i.test(cleanTitle), name: 'Audience Targeting', weight: 6 },
+      { test: () => /(challenge|experiment|test)/i.test(cleanTitle), name: 'Challenge Format', weight: 8 },
+      { test: () => /(review|unboxing|reaction)/i.test(cleanTitle), name: 'Review Format', weight: 7 },
+      { test: () => /(tutorial|guide|course|lesson)/i.test(cleanTitle), name: 'Educational Format', weight: 9 },
+    ];
+    
+    for (const fp of formatPatterns) {
+      if (fp.test()) {
+        provenPatterns.push({ name: fp.name, type: 'format', description: 'Common viral format' });
+        familiarityScore += fp.weight;
+      }
+    }
+    
+    // 5. Emoji usage (moderate familiarity)
+    const emojiRegex = /[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/gu;
+    const emojis = cleanTitle.match(emojiRegex);
+    if (emojis && emojis.length > 0) {
+      provenPatterns.push({ name: 'Emoji Usage', type: 'engagement', description: `${emojis.length} emoji(s) for visual appeal` });
+      familiarityScore += Math.min(emojis.length * 3, 8);
+    }
+    
+    // ===== NOVEL ELEMENTS DETECTION =====
+    const novelElements = [];
+    
+    // Check for unusual length
+    if (cleanTitle.length < 25) {
+      novelElements.push({ name: 'Very Short Title', impact: 'high', description: 'Shorter than typical viral titles' });
+    } else if (cleanTitle.length > 80) {
+      novelElements.push({ name: 'Extra Long Title', impact: 'medium', description: 'Longer than optimal range' });
+    }
+    
+    // Check for unusual characters
+    if (/[^\w\s\d?!.,:\-'"()\[\]&@#$%/|]/.test(cleanTitle.replace(emojiRegex, ''))) {
+      novelElements.push({ name: 'Unusual Characters', impact: 'low', description: 'Contains uncommon symbols' });
+    }
+    
+    // Check for ALL CAPS (risky if overused)
+    const capsWords = words.filter(w => w === w.toUpperCase() && w.length > 2 && /[A-Z]/.test(w));
+    if (capsWords.length > 3) {
+      novelElements.push({ name: 'Heavy CAPS Usage', impact: 'medium', description: 'Multiple ALL CAPS words' });
+    }
+    
+    // Check for no proven opening pattern
+    if (!provenPatterns.some(p => p.type === 'opening')) {
+      novelElements.push({ name: 'Unconventional Opening', impact: 'high', description: 'Doesn\'t start with proven hook' });
+    }
+    
+    // Check for no numbers
+    if (!/\d/.test(cleanTitle)) {
+      novelElements.push({ name: 'No Numbers', impact: 'low', description: 'Missing specificity signals' });
+    }
+    
+    // Check for uncommon word combinations (simplified check)
+    const uncommonPhrases = [
+      { pattern: /actually.*secretly/i, name: 'Unusual Word Pairing' },
+      { pattern: /^[a-z]/i, name: 'Lowercase Start' },
+    ];
+    for (const up of uncommonPhrases) {
+      if (up.pattern.test(cleanTitle)) {
+        novelElements.push({ name: up.name, impact: 'low', description: 'Less common pattern' });
+      }
+    }
+    
+    // ===== CONFIDENCE CALCULATION =====
+    // Normalize familiarity score to 0-100
+    const maxFamiliarity = 100;
+    const normalizedFamiliarity = Math.min(Math.round((familiarityScore / 80) * 100), maxFamiliarity);
+    
+    // Determine confidence level
+    let confidenceLevel, confidenceDescription, confidenceStars;
+    if (normalizedFamiliarity >= 70) {
+      confidenceLevel = 'high';
+      confidenceDescription = 'This title uses proven, familiar patterns. The score prediction is highly reliable.';
+      confidenceStars = 3;
+    } else if (normalizedFamiliarity >= 40) {
+      confidenceLevel = 'medium';
+      confidenceDescription = 'This title mixes familiar and unique elements. The score is moderately reliable.';
+      confidenceStars = 2;
+    } else {
+      confidenceLevel = 'low';
+      confidenceDescription = 'This title is experimental with novel elements. The score has higher variance.';
+      confidenceStars = 1;
+    }
+    
+    // ===== VARIANCE CALCULATION =====
+    let varianceRange;
+    if (confidenceLevel === 'high') {
+      varianceRange = 5;
+    } else if (confidenceLevel === 'medium') {
+      varianceRange = 10;
+    } else {
+      varianceRange = 15;
+    }
+    
+    // Apply novel element penalties to variance
+    const highImpactNovel = novelElements.filter(n => n.impact === 'high').length;
+    varianceRange += highImpactNovel * 3;
+    varianceRange = Math.min(varianceRange, 20); // Cap at +/- 20
+    
+    const baseScore = score || 70; // Default if no score provided
+    const expectedRange = {
+      low: Math.max(0, baseScore - varianceRange),
+      high: Math.min(100, baseScore + varianceRange),
+      variance: varianceRange
+    };
+    
+    // ===== RISK CATEGORY =====
+    let riskCategory, riskDescription, riskLevel;
+    if (normalizedFamiliarity >= 75 && novelElements.length <= 1) {
+      riskCategory = 'Conservative';
+      riskDescription = 'Safe, proven approach with predictable performance';
+      riskLevel = 1;
+    } else if (normalizedFamiliarity >= 50 && novelElements.length <= 2) {
+      riskCategory = 'Moderate';
+      riskDescription = 'Balanced mix of familiar elements and some uniqueness';
+      riskLevel = 2;
+    } else if (normalizedFamiliarity >= 25 || provenPatterns.length >= 2) {
+      riskCategory = 'Experimental';
+      riskDescription = 'Novel approach — could outperform OR underperform';
+      riskLevel = 3;
+    } else {
+      riskCategory = 'Wildcard';
+      riskDescription = 'Highly unconventional — unpredictable results';
+      riskLevel = 4;
+    }
+    
+    // ===== SUCCESS PROBABILITY =====
+    // Estimate based on familiarity + score
+    let successProbability;
+    if (baseScore >= 80 && confidenceLevel === 'high') {
+      successProbability = { percentage: 85, label: 'Very Likely' };
+    } else if (baseScore >= 70 && confidenceLevel !== 'low') {
+      successProbability = { percentage: 70, label: 'Likely' };
+    } else if (baseScore >= 60 || confidenceLevel === 'high') {
+      successProbability = { percentage: 55, label: 'Moderate' };
+    } else if (confidenceLevel === 'low' && baseScore >= 70) {
+      successProbability = { percentage: 50, label: 'Uncertain' };
+    } else {
+      successProbability = { percentage: 35, label: 'Needs Work' };
+    }
+    
+    // ===== RECOMMENDATIONS =====
+    const recommendations = [];
+    
+    if (confidenceLevel === 'low' && baseScore < 75) {
+      recommendations.push({
+        type: 'warning',
+        message: 'Consider adding proven patterns to increase reliability',
+        suggestion: 'Try starting with "How to", "Why", or a number'
+      });
+    }
+    
+    if (confidenceLevel === 'high' && baseScore < 65) {
+      recommendations.push({
+        type: 'opportunity',
+        message: 'Title is conventional but weak — needs stronger hooks',
+        suggestion: 'Add power words or a curiosity gap'
+      });
+    }
+    
+    if (confidenceLevel === 'high' && baseScore >= 80) {
+      recommendations.push({
+        type: 'success',
+        message: 'Solid choice! This title should perform reliably well',
+        suggestion: null
+      });
+    }
+    
+    if (riskCategory === 'Experimental' && baseScore >= 75) {
+      recommendations.push({
+        type: 'info',
+        message: 'Interesting experiment — high upside potential but also more variance',
+        suggestion: 'Consider an A/B test with a more conventional alternative'
+      });
+    }
+    
+    if (novelElements.some(n => n.name === 'Unconventional Opening')) {
+      recommendations.push({
+        type: 'tip',
+        message: 'Your opening doesn\'t use a proven hook pattern',
+        suggestion: 'Proven openers: "How to...", "Why...", "[Number]...", "I tried..."'
+      });
+    }
+    
+    // ===== INSIGHTS =====
+    const insights = [];
+    
+    if (provenPatterns.length >= 4) {
+      insights.push({ type: 'positive', text: `Uses ${provenPatterns.length} proven patterns — very familiar structure` });
+    } else if (provenPatterns.length >= 2) {
+      insights.push({ type: 'neutral', text: `Uses ${provenPatterns.length} proven patterns` });
+    } else {
+      insights.push({ type: 'caution', text: 'Few proven patterns detected — more experimental' });
+    }
+    
+    if (novelElements.length === 0) {
+      insights.push({ type: 'positive', text: 'No unusual elements — conventional approach' });
+    } else if (novelElements.length <= 2) {
+      insights.push({ type: 'neutral', text: `${novelElements.length} novel element(s) — some uniqueness` });
+    } else {
+      insights.push({ type: 'caution', text: `${novelElements.length} novel elements — higher variance expected` });
+    }
+    
+    res.json({
+      success: true,
+      title: cleanTitle,
+      score: baseScore,
+      familiarity: {
+        score: normalizedFamiliarity,
+        label: normalizedFamiliarity >= 70 ? 'High' : normalizedFamiliarity >= 40 ? 'Medium' : 'Low'
+      },
+      confidence: {
+        level: confidenceLevel,
+        stars: confidenceStars,
+        description: confidenceDescription
+      },
+      variance: expectedRange,
+      risk: {
+        category: riskCategory,
+        description: riskDescription,
+        level: riskLevel
+      },
+      successProbability,
+      provenPatterns: provenPatterns.slice(0, 8), // Limit for display
+      novelElements,
+      recommendations: recommendations.slice(0, 4),
+      insights
+    });
+    
+  } catch (error) {
+    console.error('Confidence-Variance error:', error);
+    res.status(500).json({ error: 'Failed to analyze confidence and variance' });
+  }
+});
+
 // Serve the dashboard
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
