@@ -1,5 +1,42 @@
 # YouTube Title Analyzer - Backlog
 
+## ✅ Scorer: Panel Search Filter 🔍 (COMPLETED 2026-02-01)
+**Feature:** Quick search/filter to find analysis panels by name — navigate 30+ panels instantly
+
+**Problem:** The Scorer tab now has 30+ collapsible analysis panels. After scoring a title, users must scroll through all panels to find the specific analysis they need. While Panel Favorites Quick Bar helps with frequently-used panels, and Command Palette allows navigation, users need a visual, inline way to filter and find panels without leaving the Scorer context.
+
+**What makes this different:**
+- Panel Favorites Quick Bar: Shows PINNED panels only (user must configure)
+- Command Palette: Requires keyboard shortcut and typing command (⌘K → "Go to...")
+- Quick Insights Bar: Shows FINDINGS from panels (not navigation-focused)
+- This: Inline search input that FILTERS visible panels in real-time
+
+**Implementation:**
+- ✅ New search input below Panel Favorites Bar (always visible when panels exist)
+- ✅ As user types, filter panels by name match (case-insensitive)
+- ✅ Hide non-matching panels with smooth animation
+- ✅ Show count: "X of Y panels" with matching highlighted
+- ✅ Enter key to expand and scroll to first matching panel
+- ✅ Clear button (✕) to reset filter and show all panels
+- ✅ Keyboard support: Escape to clear, Enter to expand first match
+- ✅ Auto-focus on keyboard shortcut (⌘⇧P)
+- ✅ Command Palette integration (⌘K → "Panel Search", "Clear Panel Filter")
+- ✅ Mobile responsive design (full-width on small screens)
+- ✅ Dark mode support
+- ✅ Blue gradient theme styling matching search context
+
+**Why this matters:**
+- 30+ panels is overwhelming — users need fast navigation
+- Visual filtering is more intuitive than remembering panel names
+- Stays in context (no modal or palette to open)
+- Helps users discover panels they might not know exist
+- Complements existing navigation tools (Favorites, Command Palette)
+- Power users can quickly jump to specific analysis sections
+
+Priority: MEDIUM — **DONE**
+
+---
+
 ## ✅ Scorer: Recent Titles Quick Picker 📜 (COMPLETED 2026-02-01)
 **Feature:** Quickly load recently scored titles with one click — faster iteration workflow!
 

@@ -91,6 +91,7 @@ class TitleAnalyzer {
     this.setupFormulaLeaderboard();
     this.initQuickInsightsBar();
     this.setupPanelFavorites();
+    this.setupPanelSearch();
     this.initCompetitivePositioning();
     this.setupTopChannelsLeaderboard();
     this.setupTopicClusters();
@@ -11959,6 +11960,149 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
           setTimeout(() => this.scrollToPanel(panel.id), 100);
         }
       });
+    });
+  }
+  
+  // ============================================
+  // Panel Search Filter 🔍
+  // ============================================
+  
+  setupPanelSearch() {
+    const input = document.getElementById('panel-search-input');
+    const clearBtn = document.getElementById('panel-search-clear');
+    const countEl = document.getElementById('panel-search-count');
+    
+    if (!input) return;
+    
+    // Update total panel count
+    const panels = this.getPanelDefinitions();
+    this.totalPanelCount = panels.length;
+    if (countEl) countEl.textContent = `${this.totalPanelCount} panels`;
+    
+    // Input event for filtering
+    input.addEventListener('input', (e) => {
+      this.filterPanels(e.target.value);
+    });
+    
+    // Clear button
+    clearBtn?.addEventListener('click', () => {
+      input.value = '';
+      this.filterPanels('');
+      input.focus();
+    });
+    
+    // Keyboard shortcuts
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        input.value = '';
+        this.filterPanels('');
+        input.blur();
+      } else if (e.key === 'Enter') {
+        // Expand and scroll to first visible panel
+        const firstVisible = document.querySelector('.collapsible-section:not(.panel-hidden)');
+        if (firstVisible) {
+          this.scrollToPanel(firstVisible.id);
+        }
+      }
+    });
+    
+    // Global keyboard shortcut: Cmd+Shift+P to focus panel search
+    document.addEventListener('keydown', (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key === 'p') {
+        e.preventDefault();
+        this.switchTab('scorer');
+        setTimeout(() => {
+          input.focus();
+          input.select();
+        }, 100);
+      }
+    });
+    
+    // Register command palette commands
+    this.registerPanelSearchCommands();
+  }
+  
+  filterPanels(query) {
+    const panels = this.getPanelDefinitions();
+    const scorerSection = document.getElementById('scorer');
+    const clearBtn = document.getElementById('panel-search-clear');
+    const countEl = document.getElementById('panel-search-count');
+    
+    const searchTerm = query.toLowerCase().trim();
+    let matchCount = 0;
+    
+    panels.forEach(panel => {
+      const panelEl = document.getElementById(panel.id);
+      if (!panelEl) return;
+      
+      const panelName = panel.name.toLowerCase();
+      const panelEmoji = panel.emoji;
+      const matches = !searchTerm || 
+                      panelName.includes(searchTerm) || 
+                      panelEmoji.includes(searchTerm);
+      
+      if (matches) {
+        panelEl.classList.remove('panel-hidden');
+        panelEl.classList.add('panel-match');
+        matchCount++;
+      } else {
+        panelEl.classList.add('panel-hidden');
+        panelEl.classList.remove('panel-match');
+      }
+    });
+    
+    // Update count display
+    if (countEl) {
+      if (searchTerm) {
+        countEl.textContent = `${matchCount} of ${this.totalPanelCount}`;
+        countEl.classList.add('filtered');
+      } else {
+        countEl.textContent = `${this.totalPanelCount} panels`;
+        countEl.classList.remove('filtered');
+      }
+    }
+    
+    // Show/hide clear button
+    if (clearBtn) {
+      clearBtn.classList.toggle('hidden', !searchTerm);
+    }
+  }
+  
+  registerPanelSearchCommands() {
+    if (!window.commandPaletteCommands) return;
+    
+    window.commandPaletteCommands.push({
+      id: 'panel-search',
+      name: 'Panel Search',
+      desc: 'Search and filter analysis panels',
+      icon: '🔍',
+      category: 'Quick Tools',
+      shortcut: ['⌘', '⇧', 'P'],
+      action: () => {
+        this.switchTab('scorer');
+        setTimeout(() => {
+          const input = document.getElementById('panel-search-input');
+          if (input) {
+            input.focus();
+            input.select();
+          }
+        }, 100);
+      }
+    });
+    
+    window.commandPaletteCommands.push({
+      id: 'clear-panel-filter',
+      name: 'Clear Panel Filter',
+      desc: 'Show all analysis panels',
+      icon: '✖️',
+      category: 'Quick Tools',
+      action: () => {
+        const input = document.getElementById('panel-search-input');
+        if (input) {
+          input.value = '';
+          this.filterPanels('');
+        }
+      }
     });
   }
   

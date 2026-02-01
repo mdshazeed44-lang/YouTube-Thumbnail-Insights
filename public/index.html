@@ -5008,6 +5008,20 @@
               <button id="manage-favorites-btn" class="manage-favorites-btn" title="Manage pinned panels">⚙️</button>
             </div>
 
+            <!-- Panel Search Filter 🔍 - Quick search to find analysis panels -->
+            <div id="panel-search-bar" class="panel-search-bar">
+              <div class="panel-search-container">
+                <span class="panel-search-icon">🔍</span>
+                <input type="text" 
+                       id="panel-search-input" 
+                       class="panel-search-input" 
+                       placeholder="Search panels... (⌘⇧P)" 
+                       autocomplete="off">
+                <span class="panel-search-count" id="panel-search-count">30 panels</span>
+                <button id="panel-search-clear" class="panel-search-clear hidden" title="Clear search">✕</button>
+              </div>
+            </div>
+
             <!-- Quick Insights Bar - Summary of all panels at a glance -->
             <div id="quick-insights-bar" class="quick-insights-bar hidden">
               <div class="quick-insights-header">
@@ -11303,6 +11317,7 @@
           <h4>🔍 Search</h4>
           <div class="shortcuts-list">
             <div class="shortcut"><kbd>⌘/Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd> <span>Global Title Search</span></div>
+            <div class="shortcut"><kbd>⌘/Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>P</kbd> <span>Panel Search Filter</span></div>
             <div class="shortcut"><kbd>/</kbd> <span>Focus trending filter</span></div>
           </div>
         </div>
