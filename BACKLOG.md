@@ -2805,3 +2805,44 @@ Priority: MEDIUM — **DONE**
 - Visual diffs make changes obvious at a glance
 
 Priority: MEDIUM — **DONE**
+
+---
+
+## ✅ Scorer: Quick Format Converter 🔄 (COMPLETED 2026-02-01)
+**Feature:** One-click conversion between proven title formats with instant scoring
+
+**Problem:** Creators often want to quickly see how their title would look in a different format (Question vs Statement, Listicle vs Single Focus, Personal vs Objective) but manually rewriting each variation is tedious. Existing tools generate variations but don't focus on structural FORMAT changes.
+
+**Implementation:**
+- ✅ New "🔄 Quick Convert" button in Scorer score-actions section
+- ✅ Backend API: POST `/api/format-convert` — analyzes title and generates format conversions
+- ✅ 10+ conversion types across 6 categories:
+  - **Tone:** Statement ↔ Question, Add Controversy/Contrarian
+  - **Structure:** Listicle ↔ Single Focus
+  - **Voice:** Personal ↔ Objective
+  - **Hook:** How-To ↔ Why, Add Reveal/Secret hook
+  - **Urgency:** Add/Remove urgency language
+  - **Context:** Add/Remove year, Add/Remove brackets
+- ✅ Modal interface showing:
+  - Original title display
+  - Category filter buttons (All, Tone, Structure, Voice, Hook, Urgency, Context)
+  - Conversion cards with: format name, score + grade badge, title preview, change description, rationale explaining why this format works
+- ✅ Each conversion automatically scored with grades (A+ to F)
+- ✅ Quick actions per conversion: Use (loads in Scorer + scores), Copy, Save to Swipe File
+- ✅ Best format summary showing top performer
+- ✅ Smart topic extraction from original title for generating conversions
+- ✅ Conversion rationales explain the psychology (e.g., "Questions create curiosity")
+- ✅ Command Palette integration (⌘K → "Quick Format Converter")
+- ✅ Keyboard accessible (Escape to close)
+- ✅ Mobile responsive grid layout
+- ✅ Dark mode support
+- ✅ Feature and achievement tracking integration
+
+**Why this matters:**
+- Quick experimentation with different title formats without manual rewriting
+- Learn which formats score best for your specific topic
+- Understand the trade-offs between formats (urgency vs evergreen, personal vs objective)
+- Educational: rationales explain WHY each format works psychologically
+- Faster workflow than using multiple generators
+
+Priority: MEDIUM — **DONE**

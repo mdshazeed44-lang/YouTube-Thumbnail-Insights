@@ -3004,6 +3004,7 @@
               <button id="extract-dna-btn" class="btn secondary" title="Extract title DNA - reverse-engineer into reusable template">🧬 Extract DNA</button>
               <button id="title-remix-btn" class="btn secondary title-remix-btn" title="Combine elements from multiple titles to create new variations">🔀 Title Remix</button>
               <button id="compare-versions-btn" class="btn secondary compare-versions-btn" title="Compare two title versions to understand why scores differ">🔍 Compare Versions</button>
+              <button id="format-convert-btn" class="btn secondary format-convert-btn" title="Convert your title between different proven formats with one click">🔄 Quick Convert</button>
             </div>
 
             <div id="matched-patterns" class="matched-patterns hidden">
@@ -9425,6 +9426,52 @@
           <div class="loading-spinner"></div>
           <p>Analyzing differences...</p>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Format Converter Modal -->
+  <div id="format-convert-modal" class="modal format-convert-modal hidden">
+    <div class="modal-content format-convert-modal-content">
+      <div class="modal-header">
+        <h2>🔄 Quick Format Converter</h2>
+        <p class="modal-subtitle">Convert your title between different proven formats with instant scoring</p>
+        <button class="modal-close" id="close-format-convert-modal">✕</button>
+      </div>
+      
+      <div class="format-convert-body">
+        <!-- Original Title Display -->
+        <div class="format-original">
+          <label>Original Title:</label>
+          <div class="format-original-title" id="format-original-title">--</div>
+        </div>
+        
+        <!-- Category Filters -->
+        <div class="format-categories">
+          <button class="format-cat-btn active" data-cat="all">All</button>
+          <button class="format-cat-btn" data-cat="tone">🎭 Tone</button>
+          <button class="format-cat-btn" data-cat="structure">🏗️ Structure</button>
+          <button class="format-cat-btn" data-cat="voice">🗣️ Voice</button>
+          <button class="format-cat-btn" data-cat="hook">🪝 Hook</button>
+          <button class="format-cat-btn" data-cat="urgency">⚡ Urgency</button>
+          <button class="format-cat-btn" data-cat="context">📌 Context</button>
+        </div>
+        
+        <!-- Conversions Grid -->
+        <div class="format-conversions" id="format-conversions">
+          <!-- Conversion cards will be rendered here -->
+        </div>
+        
+        <!-- Summary -->
+        <div class="format-summary hidden" id="format-summary">
+          <span class="format-summary-text">Best format: <strong id="format-best">--</strong> with score <strong id="format-best-score">--</strong></span>
+        </div>
+      </div>
+      
+      <!-- Loading State -->
+      <div class="format-loading hidden" id="format-loading">
+        <div class="loading-spinner"></div>
+        <p>Generating conversions...</p>
       </div>
     </div>
   </div>

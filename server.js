@@ -26073,6 +26073,315 @@ function generateRemixes(elementsList, originalTitles) {
   return uniqueRemixes;
 }
 
+// ============================================
+// QUICK FORMAT CONVERTER
+// ============================================
+app.post('/api/format-convert', express.json(), (req, res) => {
+  const { title } = req.body;
+  
+  if (!title || title.length < 5) {
+    return res.status(400).json({ error: 'Title required (min 5 chars)' });
+  }
+  
+  const conversions = [];
+  const cleanTitle = title.trim();
+  
+  // Helper functions
+  const hasQuestion = /\?$/.test(cleanTitle);
+  const hasEmoji = /[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/u.test(cleanTitle);
+  const hasNumber = /\d/.test(cleanTitle);
+  const hasListicle = /^\d+\s+/i.test(cleanTitle);
+  const hasHowTo = /^how\s+to\b/i.test(cleanTitle);
+  const hasPersonal = /^i\s+(tried|tested|bought|spent|made|built|discovered)/i.test(cleanTitle);
+  const hasBrackets = /[\[\(].*[\]\)]/.test(cleanTitle);
+  const hasYear = /\b20\d{2}\b/.test(cleanTitle);
+  const currentYear = new Date().getFullYear();
+  
+  // Extract core topic from title
+  const extractTopic = (t) => {
+    return t
+      .replace(/^(how\s+to\s+|why\s+|what\s+(is|are|happens?\s+when)\s+|i\s+(tried|tested|made)\s+|\d+\s+(ways?|tips?|secrets?|things?)\s+(to\s+)?)/i, '')
+      .replace(/[\?\!\.]$/, '')
+      .replace(/\s*[\[\(].*[\]\)]\s*/g, '')
+      .replace(/\s*[\u{1F300}-\u{1F9FF}][\u{1F3FB}-\u{1F3FF}]?[\u{FE0F}]?/gu, '')
+      .trim();
+  };
+  
+  const topic = extractTopic(cleanTitle);
+  
+  // ====== STATEMENT ↔ QUESTION ======
+  if (hasQuestion) {
+    // Question → Statement
+    const statement = cleanTitle
+      .replace(/\?$/, '')
+      .replace(/^(why|how|what|when|where|who|can|do|does|is|are|should|would|could|will)\s+/i, (match) => {
+        // Convert question starters
+        const word = match.trim().toLowerCase();
+        if (word === 'why') return 'The Reason ';
+        if (word === 'how') return 'How to ';
+        if (word === 'what') return 'The ';
+        if (word === 'can') return 'How to ';
+        return '';
+      });
+    
+    conversions.push({
+      format: 'Statement',
+      title: statement.charAt(0).toUpperCase() + statement.slice(1),
+      change: 'Question → Statement',
+      rationale: 'Statements feel more authoritative and confident',
+      category: 'tone'
+    });
+  } else {
+    // Statement → Question
+    let question;
+    if (hasHowTo) {
+      // "How to Edit Videos" → "Want to Edit Better Videos?"
+      question = cleanTitle.replace(/^how\s+to\s+/i, 'Want to ') + '?';
+    } else if (hasListicle) {
+      // "7 Tips for X" → "Want to Know 7 Tips for X?"
+      question = `Do You Know These ${cleanTitle}?`;
+    } else if (hasPersonal) {
+      // "I Tried X" → "What Happens When You Try X?"
+      const action = cleanTitle.match(/^i\s+(tried|tested|made|bought|spent)/i)?.[1] || 'try';
+      question = `What Happens When You ${action} ${topic}?`;
+    } else {
+      question = `Why Is ${topic} So Important?`;
+    }
+    
+    conversions.push({
+      format: 'Question',
+      title: question,
+      change: 'Statement → Question',
+      rationale: 'Questions create curiosity and invite engagement',
+      category: 'tone'
+    });
+  }
+  
+  // ====== LISTICLE ↔ SINGLE FOCUS ======
+  if (hasListicle) {
+    // Listicle → Single Focus
+    const singleFocus = cleanTitle
+      .replace(/^\d+\s+(ways?|tips?|secrets?|things?|reasons?|hacks?|tricks?)\s+(to\s+|for\s+|about\s+)?/i, 'The BEST Way to ')
+      .replace(/^\d+\s+/, 'The Ultimate ');
+    
+    conversions.push({
+      format: 'Single Focus',
+      title: singleFocus,
+      change: 'Listicle → Single Focus',
+      rationale: 'Single focus titles feel more definitive and exclusive',
+      category: 'structure'
+    });
+  } else {
+    // Single Focus → Listicle
+    const listicle = `7 ${topic} Tips That Actually Work`;
+    
+    conversions.push({
+      format: 'Listicle',
+      title: listicle,
+      change: 'Single Focus → Listicle',
+      rationale: 'Lists are scannable and promise multiple value points',
+      category: 'structure'
+    });
+  }
+  
+  // ====== PERSONAL ↔ OBJECTIVE ======
+  if (hasPersonal) {
+    // Personal → Objective
+    const objective = cleanTitle
+      .replace(/^i\s+(tried|tested|bought|spent|made|built|discovered)\s+/i, 'Review: ')
+      .replace(/^my\s+/i, 'The ');
+    
+    conversions.push({
+      format: 'Objective',
+      title: objective,
+      change: 'Personal → Objective',
+      rationale: 'Objective framing feels more credible and universal',
+      category: 'voice'
+    });
+  } else {
+    // Objective → Personal
+    const personal = hasHowTo 
+      ? cleanTitle.replace(/^how\s+to\s+/i, 'I Finally Learned How to ')
+      : `I Tried ${topic} - Here's What Happened`;
+    
+    conversions.push({
+      format: 'Personal Story',
+      title: personal,
+      change: 'Objective → Personal',
+      rationale: 'Personal stories create emotional connection and relatability',
+      category: 'voice'
+    });
+  }
+  
+  // ====== HOW-TO ↔ WHY/WHAT ======
+  if (hasHowTo) {
+    // How-To → Why
+    const whyTitle = `Why ${topic} Changes Everything`;
+    conversions.push({
+      format: 'Why Hook',
+      title: whyTitle,
+      change: 'How-To → Why',
+      rationale: '"Why" hooks create intrigue about the reason behind things',
+      category: 'hook'
+    });
+  } else {
+    // Convert to How-To
+    const howTo = `How to ${topic} (Step by Step)`;
+    conversions.push({
+      format: 'How-To',
+      title: howTo,
+      change: 'Any → How-To',
+      rationale: 'How-To titles promise clear, actionable value',
+      category: 'hook'
+    });
+  }
+  
+  // ====== ADD/REMOVE URGENCY ======
+  const hasUrgency = /\b(now|today|immediately|fast|quick|urgent|hurry|limited|before)\b/i.test(cleanTitle);
+  
+  if (hasUrgency) {
+    // Remove urgency
+    const calm = cleanTitle.replace(/\b(now|today|immediately|fast|quick|urgent|hurry|limited|before\s+(it's|its)\s+too\s+late)\b/gi, '').replace(/\s+/g, ' ').trim();
+    conversions.push({
+      format: 'Evergreen',
+      title: calm,
+      change: 'Remove Urgency',
+      rationale: 'Evergreen titles have longer shelf life and feel less pushy',
+      category: 'urgency'
+    });
+  } else {
+    // Add urgency
+    const urgent = `${cleanTitle.replace(/[\.\?]$/, '')} (Watch Before It's Too Late)`;
+    conversions.push({
+      format: 'Urgent',
+      title: urgent,
+      change: 'Add Urgency',
+      rationale: 'Urgency creates FOMO and encourages immediate action',
+      category: 'urgency'
+    });
+  }
+  
+  // ====== ADD/REMOVE YEAR ======
+  if (hasYear) {
+    // Remove year
+    const noYear = cleanTitle.replace(/\s*[\[\(]?\s*20\d{2}\s*[\]\)]?\s*/g, ' ').replace(/\s+/g, ' ').trim();
+    conversions.push({
+      format: 'Timeless',
+      title: noYear,
+      change: 'Remove Year',
+      rationale: 'Timeless titles don\'t need annual updates',
+      category: 'context'
+    });
+  } else {
+    // Add year
+    const withYear = `${cleanTitle.replace(/[\.\?]$/, '')} [${currentYear}]`;
+    conversions.push({
+      format: 'Dated',
+      title: withYear,
+      change: 'Add Year',
+      rationale: 'Year tags signal freshness and current relevance',
+      category: 'context'
+    });
+  }
+  
+  // ====== ADD/REMOVE BRACKETS ======
+  if (hasBrackets) {
+    // Remove brackets
+    const noBrackets = cleanTitle.replace(/\s*[\[\(][^\]\)]+[\]\)]\s*/g, ' ').replace(/\s+/g, ' ').trim();
+    conversions.push({
+      format: 'Clean',
+      title: noBrackets,
+      change: 'Remove Brackets',
+      rationale: 'Clean titles feel less cluttered and more organic',
+      category: 'context'
+    });
+  } else {
+    // Add brackets with context
+    const context = hasHowTo ? 'Beginner Friendly' : hasPersonal ? 'Honest Review' : 'Full Guide';
+    const withBrackets = `${cleanTitle.replace(/[\.\?]$/, '')} [${context}]`;
+    conversions.push({
+      format: 'With Context',
+      title: withBrackets,
+      change: 'Add Brackets',
+      rationale: 'Brackets add context without changing the main message',
+      category: 'context'
+    });
+  }
+  
+  // ====== CONTROVERSY/CONTRARIAN ======
+  const contrarian = hasHowTo
+    ? `Stop ${topic.replace(/^to\s+/i, '')} The Wrong Way`
+    : `Why ${topic} is Actually WRONG`;
+  
+  conversions.push({
+    format: 'Contrarian',
+    title: contrarian,
+    change: 'Add Controversy',
+    rationale: 'Contrarian takes challenge assumptions and spark debate',
+    category: 'tone'
+  });
+  
+  // ====== REVEAL/SECRET ======
+  if (!/secret|reveal|truth|hidden|nobody/i.test(cleanTitle)) {
+    const reveal = `The HIDDEN Truth About ${topic} Nobody Tells You`;
+    conversions.push({
+      format: 'Reveal',
+      title: reveal,
+      change: 'Add Mystery',
+      rationale: 'Reveal hooks promise exclusive insider information',
+      category: 'hook'
+    });
+  }
+  
+  // Score all conversions
+  const scoredConversions = conversions.map(conv => {
+    // Quick scoring based on key factors
+    let score = 50;
+    const t = conv.title;
+    
+    // Length scoring
+    if (t.length >= 40 && t.length <= 60) score += 10;
+    else if (t.length >= 30 && t.length <= 70) score += 5;
+    else if (t.length > 80) score -= 10;
+    
+    // Pattern bonuses
+    if (/\d/.test(t)) score += 8;
+    if (/\?$/.test(t)) score += 5;
+    if (/[\[\(].*[\]\)]/.test(t)) score += 3;
+    if (/\b(how\s+to|why|what)\b/i.test(t)) score += 5;
+    if (/\b(secret|truth|hidden|ultimate|insane|crazy)\b/i.test(t)) score += 5;
+    if (/20\d{2}/.test(t)) score += 3;
+    if (/[\u{1F300}-\u{1F9FF}]/u.test(t)) score += 3;
+    if (/^i\s+(tried|tested|made)/i.test(t)) score += 4;
+    
+    // Penalties
+    if (/[A-Z]{4,}/.test(t)) score -= 3; // Too much caps
+    if ((t.match(/[\u{1F300}-\u{1F9FF}]/gu) || []).length > 2) score -= 5; // Too many emojis
+    
+    const grade = score >= 85 ? 'A+' : score >= 80 ? 'A' : score >= 70 ? 'B' : score >= 60 ? 'C' : score >= 50 ? 'D' : 'F';
+    
+    return {
+      ...conv,
+      score: Math.min(100, Math.max(0, score)),
+      grade
+    };
+  });
+  
+  // Sort by score
+  scoredConversions.sort((a, b) => b.score - a.score);
+  
+  res.json({
+    original: cleanTitle,
+    conversions: scoredConversions,
+    summary: {
+      total: scoredConversions.length,
+      bestFormat: scoredConversions[0]?.format,
+      bestScore: scoredConversions[0]?.score,
+      categories: [...new Set(scoredConversions.map(c => c.category))]
+    }
+  });
+});
+
 // Serve the dashboard
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));

@@ -46411,6 +46411,262 @@ https://github.com/youtube-title-analyzer
 })();
 
 // ============================================
+// QUICK FORMAT CONVERTER
+// ============================================
+(function() {
+  'use strict';
+  
+  let modal, conversionsContainer, originalTitleEl, loadingEl, summaryEl;
+  let currentCategory = 'all';
+  let conversions = [];
+  
+  function init() {
+    modal = document.getElementById('format-convert-modal');
+    conversionsContainer = document.getElementById('format-conversions');
+    originalTitleEl = document.getElementById('format-original-title');
+    loadingEl = document.getElementById('format-loading');
+    summaryEl = document.getElementById('format-summary');
+    
+    // Button to open modal
+    document.getElementById('format-convert-btn')?.addEventListener('click', openModal);
+    document.getElementById('close-format-convert-modal')?.addEventListener('click', closeModal);
+    
+    // Category filter buttons
+    document.querySelectorAll('.format-cat-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.format-cat-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentCategory = btn.dataset.cat;
+        renderConversions();
+      });
+    });
+    
+    // Close on backdrop click
+    modal?.addEventListener('click', (e) => {
+      if (e.target === modal) closeModal();
+    });
+    
+    // Close on Escape
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !modal?.classList.contains('hidden')) {
+        closeModal();
+      }
+    });
+    
+    registerCommands();
+  }
+  
+  function openModal() {
+    const titleInput = document.getElementById('title-input');
+    const title = titleInput?.value?.trim();
+    
+    if (!title || title.length < 5) {
+      window.showToast?.('Enter a title first (at least 5 characters)', 'error');
+      return;
+    }
+    
+    modal?.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+    
+    // Reset state
+    currentCategory = 'all';
+    document.querySelectorAll('.format-cat-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.cat === 'all');
+    });
+    
+    originalTitleEl.textContent = title;
+    conversions = [];
+    conversionsContainer.innerHTML = '';
+    summaryEl?.classList.add('hidden');
+    
+    // Fetch conversions
+    fetchConversions(title);
+    
+    // Track feature usage
+    window.trackFeatureUse?.('format_convert');
+    window.trackAchievement?.('format_convert');
+  }
+  
+  function closeModal() {
+    modal?.classList.add('hidden');
+    document.body.style.overflow = '';
+  }
+  
+  async function fetchConversions(title) {
+    loadingEl?.classList.remove('hidden');
+    conversionsContainer.innerHTML = '';
+    
+    try {
+      const res = await fetch('/api/format-convert', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title })
+      });
+      
+      if (!res.ok) throw new Error('Failed to fetch conversions');
+      
+      const data = await res.json();
+      conversions = data.conversions || [];
+      
+      // Update summary
+      if (summaryEl && data.summary) {
+        document.getElementById('format-best').textContent = data.summary.bestFormat;
+        document.getElementById('format-best-score').textContent = data.summary.bestScore;
+        summaryEl.classList.remove('hidden');
+      }
+      
+      renderConversions();
+      
+    } catch (error) {
+      console.error('Format conversion error:', error);
+      conversionsContainer.innerHTML = `
+        <div class="format-error" style="text-align: center; padding: 2rem; color: var(--text-secondary);">
+          <p>❌ Failed to generate conversions</p>
+          <p style="font-size: 0.8rem; margin-top: 0.5rem;">Please try again</p>
+        </div>
+      `;
+    } finally {
+      loadingEl?.classList.add('hidden');
+    }
+  }
+  
+  function renderConversions() {
+    const filtered = currentCategory === 'all' 
+      ? conversions 
+      : conversions.filter(c => c.category === currentCategory);
+    
+    if (filtered.length === 0) {
+      conversionsContainer.innerHTML = `
+        <div style="text-align: center; padding: 2rem; color: var(--text-secondary); grid-column: 1 / -1;">
+          <p>No conversions in this category</p>
+        </div>
+      `;
+      return;
+    }
+    
+    conversionsContainer.innerHTML = filtered.map((conv, idx) => {
+      const gradeClass = getGradeClass(conv.grade);
+      return `
+        <div class="format-card" data-idx="${idx}">
+          <div class="format-card-header">
+            <span class="format-name">${conv.format}</span>
+            <span class="format-score-badge ${gradeClass}">
+              ${conv.score} <span class="grade">${conv.grade}</span>
+            </span>
+          </div>
+          
+          <div class="format-title-preview">${escapeHtml(conv.title)}</div>
+          
+          <div class="format-meta">
+            <span class="format-change">${conv.change}</span>
+            <div class="format-rationale">${conv.rationale}</div>
+          </div>
+          
+          <div class="format-actions">
+            <button class="format-use-btn" data-title="${escapeHtml(conv.title)}">✨ Use</button>
+            <button class="format-copy-btn" data-title="${escapeHtml(conv.title)}">📋</button>
+            <button class="format-save-btn" data-title="${escapeHtml(conv.title)}">💾</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+    
+    // Add event listeners
+    conversionsContainer.querySelectorAll('.format-use-btn').forEach(btn => {
+      btn.addEventListener('click', () => useTitle(btn.dataset.title));
+    });
+    
+    conversionsContainer.querySelectorAll('.format-copy-btn').forEach(btn => {
+      btn.addEventListener('click', () => copyTitle(btn.dataset.title));
+    });
+    
+    conversionsContainer.querySelectorAll('.format-save-btn').forEach(btn => {
+      btn.addEventListener('click', () => saveTitle(btn.dataset.title));
+    });
+  }
+  
+  function getGradeClass(grade) {
+    if (grade === 'A+' || grade === 'A') return 'grade-a';
+    if (grade === 'B') return 'grade-b';
+    if (grade === 'C') return 'grade-c';
+    return 'grade-d';
+  }
+  
+  function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+  }
+  
+  function useTitle(title) {
+    const titleInput = document.getElementById('title-input');
+    if (titleInput) {
+      titleInput.value = title;
+      titleInput.dispatchEvent(new Event('input'));
+      
+      // Trigger scoring
+      const scoreBtn = document.getElementById('score-btn');
+      scoreBtn?.click();
+      
+      closeModal();
+      
+      // Switch to Scorer tab if not already there
+      window.app?.switchTab('scorer');
+      
+      window.showToast?.('Title loaded and scored!', 'success');
+    }
+  }
+  
+  function copyTitle(title) {
+    navigator.clipboard.writeText(title).then(() => {
+      window.showToast?.('Copied to clipboard!', 'success');
+    }).catch(() => {
+      window.showToast?.('Failed to copy', 'error');
+    });
+  }
+  
+  function saveTitle(title) {
+    if (window.addToSwipeFile) {
+      window.addToSwipeFile(title, 'Format Converter');
+      window.showToast?.('Saved to Swipe File!', 'success');
+    } else {
+      window.showToast?.('Swipe File not available', 'error');
+    }
+  }
+  
+  function registerCommands() {
+    if (window.commandPaletteCommands) {
+      window.commandPaletteCommands.push({
+        id: 'format-convert',
+        name: 'Quick Format Converter',
+        desc: 'Convert title between different proven formats (Question/Listicle/Personal/How-To)',
+        icon: '🔄',
+        category: 'Quick Tools',
+        action: () => {
+          window.app?.switchTab('scorer');
+          setTimeout(openModal, 100);
+        }
+      });
+    }
+  }
+  
+  // Initialize
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+  
+  // Expose for external use
+  window.formatConverter = {
+    open: openModal,
+    close: closeModal
+  };
+  
+  console.log('🔄 Quick Format Converter loaded');
+})();
+
+// ============================================
 // Smart Insight Ticker
 // ============================================
 (function() {
