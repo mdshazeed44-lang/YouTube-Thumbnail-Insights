@@ -29481,6 +29481,292 @@ app.post('/api/whats-next', express.json(), (req, res) => {
   });
 });
 
+// ============================================
+// EMERGING TOPICS RADAR - Surface NEW topics in trending
+// ============================================
+app.post('/api/emerging-topics', express.json(), async (req, res) => {
+  try {
+    const { currentTrending = [], region = 'US' } = req.body;
+    
+    if (!currentTrending || currentTrending.length === 0) {
+      return res.status(400).json({ error: 'currentTrending array is required' });
+    }
+    
+    // Load archived data from the past 7 days
+    const archiveDir = path.join(__dirname, 'data', 'archive');
+    const today = new Date();
+    const archiveData = [];
+    
+    for (let i = 1; i <= 7; i++) {
+      const date = new Date(today);
+      date.setDate(date.getDate() - i);
+      const dateStr = date.toISOString().split('T')[0];
+      const archiveFile = path.join(archiveDir, `${dateStr}-${region}.json`);
+      
+      if (fs.existsSync(archiveFile)) {
+        try {
+          const data = JSON.parse(fs.readFileSync(archiveFile, 'utf8'));
+          archiveData.push({ date: dateStr, videos: data.videos || data });
+        } catch (e) {
+          console.error(`Failed to parse archive ${dateStr}:`, e);
+        }
+      }
+    }
+    
+    // Stop words to filter out
+    const stopWords = new Set([
+      'the', 'a', 'an', 'is', 'are', 'was', 'were', 'be', 'been', 'being',
+      'have', 'has', 'had', 'do', 'does', 'did', 'will', 'would', 'could', 'should',
+      'may', 'might', 'must', 'shall', 'can', 'to', 'of', 'in', 'for', 'on', 'with',
+      'at', 'by', 'from', 'as', 'into', 'through', 'during', 'before', 'after',
+      'above', 'below', 'between', 'under', 'again', 'further', 'then', 'once',
+      'here', 'there', 'when', 'where', 'why', 'how', 'all', 'each', 'few', 'more',
+      'most', 'other', 'some', 'such', 'no', 'nor', 'not', 'only', 'own', 'same',
+      'so', 'than', 'too', 'very', 's', 't', 'just', 'don', 'now', 'this', 'that',
+      'these', 'those', 'what', 'which', 'who', 'whom', 'i', 'me', 'my', 'we', 'our',
+      'you', 'your', 'he', 'him', 'his', 'she', 'her', 'it', 'its', 'they', 'them',
+      'their', 'and', 'but', 'if', 'or', 'because', 'until', 'while', 'about',
+      'against', 'ever', 'get', 'got', 'make', 'made', 'new', 'first', 'last',
+      'day', 'days', 'time', 'year', 'years', 'video', 'videos', 'channel', 'watch',
+      'official', 'full', 'best', 'worst', 'top', 'part', 'episode', 'ep', 'vs',
+      '2024', '2025', '2026', 'one', 'two', 'three', 'four', 'five'
+    ]);
+    
+    // Extract topics from a title
+    function extractTopics(title) {
+      const words = title.toLowerCase()
+        .replace(/[^\w\s]/g, ' ')
+        .split(/\s+/)
+        .filter(w => w.length >= 3 && !stopWords.has(w) && !/^\d+$/.test(w));
+      
+      // Get single words
+      const singles = words.filter(w => w.length >= 4);
+      
+      // Get bigrams (two-word phrases)
+      const bigrams = [];
+      for (let i = 0; i < words.length - 1; i++) {
+        if (words[i].length >= 3 && words[i + 1].length >= 3) {
+          bigrams.push(`${words[i]} ${words[i + 1]}`);
+        }
+      }
+      
+      return { singles, bigrams };
+    }
+    
+    // Build historical topic frequency map
+    const historicalTopics = new Map(); // topic -> { count, firstSeen, lastSeen, dates: Set }
+    
+    archiveData.forEach(({ date, videos }) => {
+      videos.forEach(video => {
+        const title = video.snippet?.title || video.title || '';
+        const { singles, bigrams } = extractTopics(title);
+        
+        [...singles, ...bigrams].forEach(topic => {
+          if (!historicalTopics.has(topic)) {
+            historicalTopics.set(topic, { count: 0, firstSeen: date, lastSeen: date, dates: new Set(), videos: [] });
+          }
+          const entry = historicalTopics.get(topic);
+          entry.count++;
+          entry.dates.add(date);
+          entry.lastSeen = date > entry.lastSeen ? date : entry.lastSeen;
+          entry.firstSeen = date < entry.firstSeen ? date : entry.firstSeen;
+        });
+      });
+    });
+    
+    // Analyze current trending topics
+    const currentTopics = new Map(); // topic -> { count, videos: [], totalViews, avgVelocity }
+    
+    currentTrending.forEach(video => {
+      const title = video.snippet?.title || video.title || '';
+      const viewCount = parseInt(video.statistics?.viewCount || video.viewCount || 0);
+      const publishedAt = video.snippet?.publishedAt || video.publishedAt;
+      const ageHours = publishedAt ? (Date.now() - new Date(publishedAt).getTime()) / (1000 * 60 * 60) : 24;
+      const velocity = ageHours > 0 ? viewCount / ageHours : viewCount;
+      
+      const { singles, bigrams } = extractTopics(title);
+      
+      [...singles, ...bigrams].forEach(topic => {
+        if (!currentTopics.has(topic)) {
+          currentTopics.set(topic, { count: 0, videos: [], totalViews: 0, totalVelocity: 0 });
+        }
+        const entry = currentTopics.get(topic);
+        entry.count++;
+        entry.totalViews += viewCount;
+        entry.totalVelocity += velocity;
+        if (entry.videos.length < 5) {
+          entry.videos.push({
+            title,
+            channel: video.snippet?.channelTitle || video.channelTitle || 'Unknown',
+            views: viewCount,
+            velocity: Math.round(velocity),
+            videoId: video.id?.videoId || video.id || ''
+          });
+        }
+      });
+    });
+    
+    // Identify emerging topics
+    const emergingTopics = [];
+    const returningTopics = [];
+    const surgingTopics = [];
+    
+    currentTopics.forEach((current, topic) => {
+      if (current.count < 2) return; // Need at least 2 videos to be significant
+      
+      const historical = historicalTopics.get(topic);
+      const avgViews = current.totalViews / current.count;
+      const avgVelocity = current.totalVelocity / current.count;
+      
+      if (!historical) {
+        // BRAND NEW - never seen in archives
+        emergingTopics.push({
+          topic,
+          type: 'new',
+          label: '🆕 Brand New',
+          count: current.count,
+          videos: current.videos,
+          avgViews: Math.round(avgViews),
+          avgVelocity: Math.round(avgVelocity),
+          opportunityScore: Math.min(100, 70 + current.count * 5 + (avgVelocity > 50000 ? 15 : 0)),
+          insight: `First time appearing in trending — early mover opportunity!`
+        });
+      } else if (archiveData.length >= 3) {
+        // Check if it's returning after absence
+        const recentDates = archiveData.slice(0, 3).map(a => a.date);
+        const wasRecentlyTrending = recentDates.some(d => historical.dates.has(d));
+        
+        if (!wasRecentlyTrending && historical.dates.size > 0) {
+          // RETURNING after absence
+          const daysSinceLastSeen = Math.round((today - new Date(historical.lastSeen)) / (1000 * 60 * 60 * 24));
+          returningTopics.push({
+            topic,
+            type: 'returning',
+            label: '🔄 Returning',
+            count: current.count,
+            videos: current.videos,
+            avgViews: Math.round(avgViews),
+            avgVelocity: Math.round(avgVelocity),
+            daysSinceLastSeen,
+            historicalCount: historical.count,
+            opportunityScore: Math.min(100, 50 + current.count * 5 + Math.min(20, daysSinceLastSeen)),
+            insight: `Back after ${daysSinceLastSeen} days — renewed interest detected!`
+          });
+        } else {
+          // Check for surge (significant increase from historical)
+          const historicalAvg = historical.count / historical.dates.size;
+          const surgeRatio = current.count / historicalAvg;
+          
+          if (surgeRatio >= 2 && current.count >= 3) {
+            surgingTopics.push({
+              topic,
+              type: 'surging',
+              label: '📈 Surging',
+              count: current.count,
+              videos: current.videos,
+              avgViews: Math.round(avgViews),
+              avgVelocity: Math.round(avgVelocity),
+              surgeRatio: Math.round(surgeRatio * 10) / 10,
+              historicalAvg: Math.round(historicalAvg * 10) / 10,
+              opportunityScore: Math.min(100, 40 + surgeRatio * 10 + current.count * 3),
+              insight: `${surgeRatio.toFixed(1)}x more popular than usual — momentum building!`
+            });
+          }
+        }
+      }
+    });
+    
+    // Sort by opportunity score
+    const sortByOpportunity = (a, b) => b.opportunityScore - a.opportunityScore;
+    emergingTopics.sort(sortByOpportunity);
+    returningTopics.sort(sortByOpportunity);
+    surgingTopics.sort(sortByOpportunity);
+    
+    // Calculate summary stats
+    const totalEmergingTopics = emergingTopics.length + returningTopics.length + surgingTopics.length;
+    const topOpportunity = [...emergingTopics, ...returningTopics, ...surgingTopics]
+      .sort(sortByOpportunity)[0];
+    
+    // Generate insights
+    const insights = [];
+    if (emergingTopics.length > 0) {
+      insights.push({
+        type: 'opportunity',
+        icon: '🆕',
+        text: `${emergingTopics.length} brand new topic${emergingTopics.length > 1 ? 's' : ''} appearing for the first time!`
+      });
+    }
+    if (returningTopics.length > 0) {
+      insights.push({
+        type: 'alert',
+        icon: '🔄',
+        text: `${returningTopics.length} topic${returningTopics.length > 1 ? 's' : ''} making a comeback after absence`
+      });
+    }
+    if (surgingTopics.length > 0) {
+      const topSurge = surgingTopics[0];
+      insights.push({
+        type: 'trending',
+        icon: '📈',
+        text: `"${topSurge.topic}" is ${topSurge.surgeRatio}x more popular than usual`
+      });
+    }
+    if (archiveData.length < 3) {
+      insights.push({
+        type: 'tip',
+        icon: '💡',
+        text: `Only ${archiveData.length} day${archiveData.length !== 1 ? 's' : ''} of archive data — analysis improves with more history`
+      });
+    }
+    
+    // Generate recommendations
+    const recommendations = [];
+    if (topOpportunity) {
+      recommendations.push({
+        priority: 'high',
+        icon: '🎯',
+        text: `Strike now: "${topOpportunity.topic}" has ${topOpportunity.opportunityScore}% opportunity score`
+      });
+    }
+    if (emergingTopics.length >= 3) {
+      recommendations.push({
+        priority: 'medium',
+        icon: '🚀',
+        text: 'Multiple new topics detected — consider creating content around fresh trends'
+      });
+    }
+    if (surgingTopics.length > 0 && emergingTopics.length === 0) {
+      recommendations.push({
+        priority: 'medium',
+        icon: '⚡',
+        text: 'No brand-new topics, but surging trends offer momentum opportunities'
+      });
+    }
+    
+    res.json({
+      summary: {
+        archiveDays: archiveData.length,
+        currentVideos: currentTrending.length,
+        totalEmergingTopics,
+        brandNewCount: emergingTopics.length,
+        returningCount: returningTopics.length,
+        surgingCount: surgingTopics.length,
+        topOpportunity: topOpportunity?.topic || null,
+        topOpportunityScore: topOpportunity?.opportunityScore || 0
+      },
+      emerging: emergingTopics.slice(0, 10),
+      returning: returningTopics.slice(0, 10),
+      surging: surgingTopics.slice(0, 10),
+      insights,
+      recommendations
+    });
+    
+  } catch (error) {
+    console.error('Emerging topics analysis error:', error);
+    res.status(500).json({ error: 'Failed to analyze emerging topics' });
+  }
+});
+
 // Serve the dashboard
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));

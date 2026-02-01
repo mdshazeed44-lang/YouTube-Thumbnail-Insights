@@ -82,6 +82,7 @@ class TitleAnalyzer {
     this.setupFormulaLeaderboard();
     this.setupTopChannelsLeaderboard();
     this.setupTopicClusters();
+    this.setupEmergingTopics();
     this.setupNicheTags();
     this.setupCapsOptimizerCommands();
     this.initNichePublishTimes();
@@ -2842,6 +2843,231 @@ ${tips}
   }
 
   // ============================================
+  // EMERGING TOPICS RADAR 🔭
+  // ============================================
+  
+  setupEmergingTopics() {
+    // Toggle button
+    document.getElementById('toggle-emerging-topics')?.addEventListener('click', () => {
+      this.toggleEmergingTopicsPanel();
+    });
+    
+    // Close button inside panel
+    document.getElementById('toggle-emerging-topics-close')?.addEventListener('click', () => {
+      this.toggleEmergingTopicsPanel();
+    });
+    
+    // Refresh/Scan button
+    document.getElementById('refresh-emerging-topics')?.addEventListener('click', () => {
+      this.loadEmergingTopics();
+    });
+    
+    // Initialize state
+    this.emergingTopicsData = null;
+  }
+  
+  toggleEmergingTopicsPanel() {
+    const panel = document.getElementById('emerging-topics-panel');
+    const btn = document.getElementById('toggle-emerging-topics');
+    
+    if (!panel) return;
+    
+    const isHidden = panel.classList.contains('hidden');
+    panel.classList.toggle('hidden');
+    btn?.classList.toggle('active', isHidden);
+    
+    if (isHidden) {
+      this.loadEmergingTopics();
+    }
+  }
+  
+  async loadEmergingTopics() {
+    const panel = document.getElementById('emerging-topics-panel');
+    if (!panel) return;
+    
+    const newListEl = document.getElementById('emerging-new-list');
+    const returningListEl = document.getElementById('emerging-returning-list');
+    const surgingListEl = document.getElementById('emerging-surging-list');
+    const insightsEl = document.getElementById('emerging-topics-insights');
+    
+    // Check if we have trending videos
+    if (!this.trendingVideos || this.trendingVideos.length === 0) {
+      if (newListEl) newListEl.innerHTML = '<div class="emerging-topics-empty">Load trending videos first</div>';
+      if (returningListEl) returningListEl.innerHTML = '<div class="emerging-topics-empty">Load trending videos first</div>';
+      if (surgingListEl) surgingListEl.innerHTML = '<div class="emerging-topics-empty">Load trending videos first</div>';
+      return;
+    }
+    
+    // Show loading state
+    if (newListEl) newListEl.innerHTML = '<div class="emerging-topics-empty">🔭 Scanning for emerging topics...</div>';
+    if (returningListEl) returningListEl.innerHTML = '<div class="emerging-topics-empty">🔭 Scanning...</div>';
+    if (surgingListEl) surgingListEl.innerHTML = '<div class="emerging-topics-empty">🔭 Scanning...</div>';
+    if (insightsEl) insightsEl.innerHTML = '';
+    
+    try {
+      const response = await fetch('/api/emerging-topics', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          currentTrending: this.trendingVideos.map(v => ({
+            id: v.id,
+            snippet: { title: v.title, channelTitle: v.channelTitle, publishedAt: v.publishedAt },
+            statistics: { viewCount: v.viewCount }
+          })),
+          region: this.currentRegion || 'US'
+        })
+      });
+      
+      if (!response.ok) throw new Error('Failed to analyze emerging topics');
+      
+      const data = await response.json();
+      this.emergingTopicsData = data;
+      
+      // Update summary stats
+      document.getElementById('et-archive-days').textContent = data.summary.archiveDays;
+      document.getElementById('et-new-count').textContent = data.summary.brandNewCount;
+      document.getElementById('et-returning-count').textContent = data.summary.returningCount;
+      document.getElementById('et-surging-count').textContent = data.summary.surgingCount;
+      document.getElementById('emerging-topics-badge').textContent = `${data.summary.totalEmergingTopics} topics`;
+      document.getElementById('emerging-new-badge').textContent = data.summary.brandNewCount;
+      document.getElementById('emerging-returning-badge').textContent = data.summary.returningCount;
+      document.getElementById('emerging-surging-badge').textContent = data.summary.surgingCount;
+      
+      // Render insights
+      this.renderEmergingTopicsInsights(data.insights, data.recommendations);
+      
+      // Render topic lists
+      this.renderEmergingTopicsList(data.emerging, 'emerging-new-list', 'new');
+      this.renderEmergingTopicsList(data.returning, 'emerging-returning-list', 'returning');
+      this.renderEmergingTopicsList(data.surging, 'emerging-surging-list', 'surging');
+      
+      // Track achievement
+      this.trackAchievement('emergingTopicsUsed');
+      
+    } catch (error) {
+      console.error('Emerging topics error:', error);
+      if (newListEl) newListEl.innerHTML = '<div class="emerging-topics-empty">❌ Failed to analyze. Try again.</div>';
+    }
+  }
+  
+  renderEmergingTopicsInsights(insights, recommendations) {
+    const insightsEl = document.getElementById('emerging-topics-insights');
+    if (!insightsEl) return;
+    
+    let html = '';
+    
+    // Render insights
+    if (insights && insights.length > 0) {
+      html += insights.map(insight => `
+        <div class="emerging-topic-insight ${insight.type}">
+          <span class="insight-icon">${insight.icon}</span>
+          <span class="insight-text">${insight.text}</span>
+        </div>
+      `).join('');
+    }
+    
+    // Render top recommendation
+    if (recommendations && recommendations.length > 0) {
+      const topRec = recommendations[0];
+      html += `
+        <div class="emerging-topic-insight ${topRec.priority === 'high' ? 'opportunity' : 'tip'}">
+          <span class="insight-icon">${topRec.icon}</span>
+          <span class="insight-text"><strong>${topRec.priority === 'high' ? 'Action:' : 'Tip:'}</strong> ${topRec.text}</span>
+        </div>
+      `;
+    }
+    
+    insightsEl.innerHTML = html;
+  }
+  
+  renderEmergingTopicsList(topics, elementId, type) {
+    const listEl = document.getElementById(elementId);
+    if (!listEl) return;
+    
+    if (!topics || topics.length === 0) {
+      listEl.innerHTML = '<div class="emerging-topics-empty">No topics found in this category</div>';
+      return;
+    }
+    
+    listEl.innerHTML = topics.map(topic => {
+      const opportunityClass = topic.opportunityScore >= 75 ? 'high' : topic.opportunityScore >= 50 ? 'medium' : 'low';
+      
+      // Build videos HTML
+      let videosHtml = '';
+      if (topic.videos && topic.videos.length > 0) {
+        videosHtml = `
+          <div class="emerging-topic-videos">
+            <div class="emerging-topic-videos-title">📹 Example Videos:</div>
+            ${topic.videos.slice(0, 3).map(v => `
+              <div class="emerging-video-item">
+                <span class="emerging-video-title" onclick="window.analyzer.loadTitleInScorer('${this.escapeHtml(v.title).replace(/'/g, "\\'")}')">
+                  ${this.escapeHtml(this.truncateText(v.title, 45))}
+                </span>
+                <span class="emerging-video-views">${this.formatViews(v.views)}</span>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      }
+      
+      // Extra stat based on type
+      let extraStatHtml = '';
+      if (type === 'returning' && topic.daysSinceLastSeen) {
+        extraStatHtml = `
+          <span class="emerging-topic-stat">
+            <span class="emerging-topic-stat-icon">📅</span>
+            ${topic.daysSinceLastSeen}d since last seen
+          </span>
+        `;
+      } else if (type === 'surging' && topic.surgeRatio) {
+        extraStatHtml = `
+          <span class="emerging-topic-stat">
+            <span class="emerging-topic-stat-icon">📊</span>
+            ${topic.surgeRatio}x vs usual
+          </span>
+        `;
+      }
+      
+      return `
+        <div class="emerging-topic-card">
+          <div class="emerging-topic-header">
+            <span class="emerging-topic-name">${this.escapeHtml(topic.topic)}</span>
+            <span class="emerging-topic-label ${type}">${topic.label}</span>
+          </div>
+          
+          <div class="emerging-topic-stats">
+            <span class="emerging-topic-stat">
+              <span class="emerging-topic-stat-icon">📹</span>
+              ${topic.count} videos
+            </span>
+            <span class="emerging-topic-stat">
+              <span class="emerging-topic-stat-icon">👁️</span>
+              ${this.formatViews(topic.avgViews)} avg
+            </span>
+            <span class="emerging-topic-stat">
+              <span class="emerging-topic-stat-icon">⚡</span>
+              ${this.formatViews(topic.avgVelocity)}/hr
+            </span>
+            ${extraStatHtml}
+          </div>
+          
+          <div class="emerging-topic-opportunity">
+            <span style="font-size: 0.75rem; color: var(--text-secondary);">Opportunity:</span>
+            <div class="opportunity-bar">
+              <div class="opportunity-fill ${opportunityClass}" style="width: ${topic.opportunityScore}%"></div>
+            </div>
+            <span class="opportunity-score ${opportunityClass}">${topic.opportunityScore}%</span>
+          </div>
+          
+          <div class="emerging-topic-insight-text">${this.escapeHtml(topic.insight)}</div>
+          
+          ${videosHtml}
+        </div>
+      `;
+    }).join('');
+  }
+
+  // ============================================
   // SMART NICHE TAGS
   // ============================================
   
@@ -3395,6 +3621,10 @@ ${tips}
       { id: 'channels-leaderboard', name: 'Channels Leaderboard', desc: 'View ranked list of channels by trending presence and title scores', icon: '👑', category: 'Trending Analysis', action: () => { this.switchTab('trending'); this.toggleTopChannelsPanel(); } },
       { id: 'topic-clusters', name: 'Topic Clusters', desc: 'Group trending videos by topic similarity to compare approaches', icon: '🔗', category: 'Trending Analysis', action: () => { this.switchTab('trending'); this.toggleTopicClustersPanel(); } },
       { id: 'group-by-topic', name: 'Group by Topic', desc: 'Cluster trending titles by subject matter for comparison', icon: '🔗', category: 'Trending Analysis', action: () => { this.switchTab('trending'); this.toggleTopicClustersPanel(); } },
+      // Emerging Topics Radar commands
+      { id: 'emerging-topics', name: 'Emerging Topics Radar', desc: 'Find NEW topics appearing in trending for the first time', icon: '🔭', category: 'Trending Analysis', action: () => { this.switchTab('trending'); this.toggleEmergingTopicsPanel(); } },
+      { id: 'find-new-topics', name: 'Find New Topics', desc: 'Detect brand new topics that just appeared in trending', icon: '🆕', category: 'Trending Analysis', action: () => { this.switchTab('trending'); this.toggleEmergingTopicsPanel(); } },
+      { id: 'scan-emerging', name: 'Scan Emerging Topics', desc: 'Analyze trending for new, returning, and surging topics', icon: '🔭', category: 'Trending Analysis', action: () => { this.switchTab('trending'); this.toggleEmergingTopicsPanel(); } },
       // Smart Niche Tags commands
       { id: 'niche-scan', name: 'Scan Sub-Niches', desc: 'Detect detailed sub-niches in trending titles', icon: '🏷️', category: 'Niche Tags', action: () => { this.switchTab('trending'); this.toggleNichePanel(); } },
       { id: 'niche-panel', name: 'Niche Distribution Panel', desc: 'View sub-niche breakdown and stats', icon: '🏷️', category: 'Niche Tags', action: () => { this.switchTab('trending'); const panel = document.getElementById('niche-distribution-panel'); if (panel?.classList.contains('hidden')) this.toggleNichePanel(); } },

@@ -456,6 +456,7 @@
           <button id="toggle-keyword-spotlight" class="btn secondary keyword-spotlight-btn" title="Track keywords you care about">🔑 Keywords</button>
           <button id="toggle-top-channels" class="btn secondary top-channels-btn" title="See which channels dominate trending">👑 Top Channels</button>
           <button id="toggle-topic-clusters" class="btn secondary topic-clusters-btn" title="Group trending videos by topic similarity">🔗 Clusters</button>
+          <button id="toggle-emerging-topics" class="btn secondary emerging-topics-btn" title="Find new topics appearing in trending">🔭 Emerging</button>
           <button id="show-shortcuts" class="btn secondary" title="Keyboard shortcuts">⌨️</button>
         </div>
 
@@ -1193,6 +1194,84 @@
           
           <div class="topic-clusters-footer">
             <span class="topic-clusters-tip">💡 Compare title strategies for the same topic to see which approach wins</span>
+          </div>
+        </div>
+
+        <!-- Emerging Topics Radar -->
+        <div id="emerging-topics-panel" class="emerging-topics-panel hidden">
+          <div class="emerging-topics-header">
+            <div class="emerging-topics-title-row">
+              <h3>🔭 Emerging Topics Radar</h3>
+              <span class="emerging-topics-badge" id="emerging-topics-badge">0 topics</span>
+            </div>
+            <div class="emerging-topics-actions">
+              <button id="refresh-emerging-topics" class="btn-small secondary" title="Re-scan for emerging topics">🔄 Scan</button>
+              <button id="toggle-emerging-topics-close" class="btn-small secondary">Hide</button>
+            </div>
+          </div>
+          <p class="emerging-topics-desc">Detect NEW topics appearing in trending for the first time — early mover opportunities!</p>
+          
+          <div class="emerging-topics-summary" id="emerging-topics-summary">
+            <div class="emerging-topics-stat">
+              <span class="emerging-topics-stat-value" id="et-archive-days">-</span>
+              <span class="emerging-topics-stat-label">Days of History</span>
+            </div>
+            <div class="emerging-topics-stat highlight new">
+              <span class="emerging-topics-stat-value" id="et-new-count">-</span>
+              <span class="emerging-topics-stat-label">🆕 Brand New</span>
+            </div>
+            <div class="emerging-topics-stat highlight returning">
+              <span class="emerging-topics-stat-value" id="et-returning-count">-</span>
+              <span class="emerging-topics-stat-label">🔄 Returning</span>
+            </div>
+            <div class="emerging-topics-stat highlight surging">
+              <span class="emerging-topics-stat-value" id="et-surging-count">-</span>
+              <span class="emerging-topics-stat-label">📈 Surging</span>
+            </div>
+          </div>
+
+          <div class="emerging-topics-insights" id="emerging-topics-insights"></div>
+
+          <div class="emerging-topics-sections">
+            <!-- Brand New Topics -->
+            <div class="emerging-section" id="emerging-new-section">
+              <div class="emerging-section-header">
+                <span class="emerging-section-title">🆕 Brand New Topics</span>
+                <span class="emerging-section-badge" id="emerging-new-badge">0</span>
+              </div>
+              <div class="emerging-section-desc">First time appearing in trending — highest opportunity!</div>
+              <div class="emerging-topics-list" id="emerging-new-list">
+                <div class="emerging-topics-empty">Scan to detect new topics</div>
+              </div>
+            </div>
+
+            <!-- Returning Topics -->
+            <div class="emerging-section" id="emerging-returning-section">
+              <div class="emerging-section-header">
+                <span class="emerging-section-title">🔄 Returning Topics</span>
+                <span class="emerging-section-badge" id="emerging-returning-badge">0</span>
+              </div>
+              <div class="emerging-section-desc">Back after a period of absence — renewed interest!</div>
+              <div class="emerging-topics-list" id="emerging-returning-list">
+                <div class="emerging-topics-empty">Scan to detect returning topics</div>
+              </div>
+            </div>
+
+            <!-- Surging Topics -->
+            <div class="emerging-section" id="emerging-surging-section">
+              <div class="emerging-section-header">
+                <span class="emerging-section-title">📈 Surging Topics</span>
+                <span class="emerging-section-badge" id="emerging-surging-badge">0</span>
+              </div>
+              <div class="emerging-section-desc">Significantly more popular than historical average!</div>
+              <div class="emerging-topics-list" id="emerging-surging-list">
+                <div class="emerging-topics-empty">Scan to detect surging topics</div>
+              </div>
+            </div>
+          </div>
+          
+          <div class="emerging-topics-footer">
+            <span class="emerging-topics-tip">💡 Topics with high opportunity scores are ideal for early content — beat the competition!</span>
           </div>
         </div>
 

@@ -1,5 +1,56 @@
 # YouTube Title Analyzer - Backlog
 
+## ✅ Trending: Emerging Topics Radar 🔭 (COMPLETED 2026-02-01)
+**Feature:** Surface NEW topics appearing in trending for the first time — early mover opportunities!
+
+**Problem:** Creators want to know when a NEW topic/trend is emerging before the market gets saturated. Existing features track patterns (How-To, Listicle), categories (Gaming, Tech), and individual videos, but don't detect when an entirely NEW SUBJECT appears in trending for the first time. Being early to a trending topic is a major competitive advantage.
+
+**What makes this different:**
+- Pattern Trends: tracks FORMAT patterns (emoji%, questions%) over time
+- Keyword Spotlight: tracks USER-DEFINED keywords (you have to know what to search)
+- Archive Compare: shows new/dropped individual VIDEOS between two dates
+- Topic Clusters: groups by topic at a single point in time
+- This: Automatically detects NEW TOPICS that weren't in previous trending archives
+
+**Implementation:**
+- ✅ Backend API: POST `/api/emerging-topics` — compares current trending against 7 days of archived data
+- ✅ Topic extraction: pulls keywords and bigrams from titles (filters stop words, common terms)
+- ✅ Historical tracking: builds frequency map of topics across all archived days
+- ✅ Three detection categories:
+  - **🆕 Brand New** — topics appearing for the FIRST TIME ever (highest opportunity)
+  - **🔄 Returning** — topics that disappeared but are back (renewed interest)
+  - **📈 Surging** — topics with 2x+ frequency vs historical average (momentum building)
+- ✅ Opportunity Score (0-100) based on: newness, video count, velocity, surge ratio
+- ✅ New "🔭 Emerging" button in Trending filter bar (purple gradient)
+- ✅ Collapsible Emerging Topics panel with:
+  - Summary stats: archive days, brand new count, returning count, surging count
+  - Insights section: opportunity alerts, trend notifications, data quality tips
+  - Three topic sections (New/Returning/Surging) each showing:
+    - Topic name with type badge
+    - Stats: video count, avg views, velocity
+    - Opportunity bar with percentage
+    - Insight explaining why this is an opportunity
+    - Example videos (click to load in Scorer)
+- ✅ For returning topics: shows days since last seen
+- ✅ For surging topics: shows surge ratio (e.g., "3.2x vs usual")
+- ✅ Command Palette integration (⌘K → "Emerging Topics Radar", "Find New Topics", "Scan Emerging Topics")
+- ✅ Achievement tracking integration
+- ✅ Purple gradient theme styling
+- ✅ Mobile responsive design
+- ✅ Dark mode support
+
+**Why this matters:**
+- First-mover advantage is HUGE on YouTube — being early to a topic means less competition
+- Automated detection finds opportunities you might miss
+- "Returning" topics indicate renewed interest — ride the wave early
+- "Surging" topics show momentum building — get in before saturation
+- Uses existing archive data to provide historical context
+- Different from all existing features — fills a genuine gap
+
+Priority: HIGH — **DONE**
+
+---
+
 ## ✅ Analysis: Category Trend Timeline 📊 (COMPLETED 2026-02-01)
 **Feature:** Track which YouTube categories dominate trending over time to identify macro algorithm shifts
 

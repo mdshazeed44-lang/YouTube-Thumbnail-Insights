@@ -60289,6 +60289,424 @@ body.dark-mode .compare-actions {
 }
 
 /* ============================================
+   Emerging Topics Radar
+   ============================================ */
+
+.emerging-topics-btn {
+  background: linear-gradient(135deg, #7c3aed 0%, #5b21b6 100%);
+  border: none;
+  color: white;
+}
+
+.emerging-topics-btn:hover {
+  background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
+  transform: translateY(-1px);
+}
+
+.emerging-topics-btn.active {
+  background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
+  box-shadow: 0 0 15px rgba(124, 58, 237, 0.4);
+}
+
+.emerging-topics-panel {
+  background: var(--card-bg);
+  border-radius: 12px;
+  padding: 1.25rem;
+  margin-bottom: 1.5rem;
+  border: 1px solid var(--border-color);
+  box-shadow: 0 4px 20px rgba(124, 58, 237, 0.1);
+}
+
+.emerging-topics-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 0.75rem;
+}
+
+.emerging-topics-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.emerging-topics-title-row h3 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.emerging-topics-badge {
+  background: linear-gradient(135deg, #7c3aed 0%, #5b21b6 100%);
+  color: white;
+  font-size: 0.75rem;
+  padding: 0.25rem 0.6rem;
+  border-radius: 12px;
+  font-weight: 600;
+}
+
+.emerging-topics-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.emerging-topics-desc {
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  margin-bottom: 1rem;
+}
+
+.emerging-topics-summary {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1rem;
+  margin-bottom: 1rem;
+  padding: 0.75rem;
+  background: var(--bg-secondary);
+  border-radius: 8px;
+}
+
+.emerging-topics-stat {
+  text-align: center;
+}
+
+.emerging-topics-stat.highlight {
+  padding: 0.5rem;
+  border-radius: 8px;
+}
+
+.emerging-topics-stat.highlight.new {
+  background: linear-gradient(135deg, rgba(34, 197, 94, 0.1) 0%, rgba(16, 185, 129, 0.1) 100%);
+}
+
+.emerging-topics-stat.highlight.returning {
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(37, 99, 235, 0.1) 100%);
+}
+
+.emerging-topics-stat.highlight.surging {
+  background: linear-gradient(135deg, rgba(249, 115, 22, 0.1) 0%, rgba(234, 88, 12, 0.1) 100%);
+}
+
+.emerging-topics-stat-value {
+  display: block;
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: #7c3aed;
+}
+
+.emerging-topics-stat.highlight.new .emerging-topics-stat-value {
+  color: #22c55e;
+}
+
+.emerging-topics-stat.highlight.returning .emerging-topics-stat-value {
+  color: #3b82f6;
+}
+
+.emerging-topics-stat.highlight.surging .emerging-topics-stat-value {
+  color: #f97316;
+}
+
+.emerging-topics-stat-label {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.emerging-topics-insights {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.emerging-topic-insight {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 0.8rem;
+  background: var(--bg-secondary);
+  border-radius: 8px;
+  font-size: 0.85rem;
+  border-left: 3px solid #7c3aed;
+}
+
+.emerging-topic-insight.opportunity {
+  border-left-color: #22c55e;
+  background: linear-gradient(90deg, rgba(34, 197, 94, 0.1) 0%, transparent 100%);
+}
+
+.emerging-topic-insight.alert {
+  border-left-color: #3b82f6;
+  background: linear-gradient(90deg, rgba(59, 130, 246, 0.1) 0%, transparent 100%);
+}
+
+.emerging-topic-insight.trending {
+  border-left-color: #f97316;
+  background: linear-gradient(90deg, rgba(249, 115, 22, 0.1) 0%, transparent 100%);
+}
+
+.emerging-topic-insight.tip {
+  border-left-color: #a855f7;
+  background: linear-gradient(90deg, rgba(168, 85, 247, 0.1) 0%, transparent 100%);
+}
+
+.emerging-topics-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.emerging-section {
+  background: var(--bg-secondary);
+  border-radius: 10px;
+  padding: 1rem;
+}
+
+.emerging-section-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.25rem;
+}
+
+.emerging-section-title {
+  font-weight: 600;
+  font-size: 1rem;
+}
+
+.emerging-section-badge {
+  background: rgba(124, 58, 237, 0.2);
+  color: #7c3aed;
+  font-size: 0.7rem;
+  padding: 0.15rem 0.5rem;
+  border-radius: 10px;
+  font-weight: 600;
+}
+
+#emerging-new-section .emerging-section-badge {
+  background: rgba(34, 197, 94, 0.2);
+  color: #22c55e;
+}
+
+#emerging-returning-section .emerging-section-badge {
+  background: rgba(59, 130, 246, 0.2);
+  color: #3b82f6;
+}
+
+#emerging-surging-section .emerging-section-badge {
+  background: rgba(249, 115, 22, 0.2);
+  color: #f97316;
+}
+
+.emerging-section-desc {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  margin-bottom: 0.75rem;
+}
+
+.emerging-topics-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.emerging-topic-card {
+  background: var(--card-bg);
+  border-radius: 8px;
+  padding: 0.9rem;
+  border: 1px solid var(--border-color);
+  transition: all 0.2s ease;
+}
+
+.emerging-topic-card:hover {
+  border-color: #7c3aed;
+  box-shadow: 0 2px 10px rgba(124, 58, 237, 0.15);
+}
+
+.emerging-topic-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.5rem;
+}
+
+.emerging-topic-name {
+  font-weight: 600;
+  font-size: 1rem;
+  color: var(--text-primary);
+}
+
+.emerging-topic-label {
+  font-size: 0.7rem;
+  padding: 0.2rem 0.5rem;
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+.emerging-topic-label.new {
+  background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+  color: white;
+}
+
+.emerging-topic-label.returning {
+  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+  color: white;
+}
+
+.emerging-topic-label.surging {
+  background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+  color: white;
+}
+
+.emerging-topic-stats {
+  display: flex;
+  gap: 1rem;
+  margin-bottom: 0.5rem;
+  font-size: 0.8rem;
+}
+
+.emerging-topic-stat {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--text-secondary);
+}
+
+.emerging-topic-stat-icon {
+  font-size: 0.9rem;
+}
+
+.emerging-topic-opportunity {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.6rem;
+}
+
+.opportunity-bar {
+  flex: 1;
+  height: 8px;
+  background: var(--bg-secondary);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.opportunity-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.5s ease;
+}
+
+.opportunity-fill.high {
+  background: linear-gradient(90deg, #22c55e 0%, #16a34a 100%);
+}
+
+.opportunity-fill.medium {
+  background: linear-gradient(90deg, #f59e0b 0%, #d97706 100%);
+}
+
+.opportunity-fill.low {
+  background: linear-gradient(90deg, #6b7280 0%, #4b5563 100%);
+}
+
+.opportunity-score {
+  font-size: 0.75rem;
+  font-weight: 600;
+  min-width: 35px;
+  text-align: right;
+}
+
+.opportunity-score.high { color: #22c55e; }
+.opportunity-score.medium { color: #f59e0b; }
+.opportunity-score.low { color: #6b7280; }
+
+.emerging-topic-insight-text {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  margin-bottom: 0.6rem;
+  font-style: italic;
+}
+
+.emerging-topic-videos {
+  border-top: 1px solid var(--border-color);
+  padding-top: 0.6rem;
+}
+
+.emerging-topic-videos-title {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  margin-bottom: 0.4rem;
+}
+
+.emerging-video-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.4rem 0;
+  font-size: 0.8rem;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.emerging-video-item:last-child {
+  border-bottom: none;
+}
+
+.emerging-video-title {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.emerging-video-title:hover {
+  color: #7c3aed;
+  text-decoration: underline;
+}
+
+.emerging-video-views {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  margin-left: 0.5rem;
+}
+
+.emerging-topics-empty {
+  text-align: center;
+  padding: 1.5rem;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}
+
+.emerging-topics-footer {
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border-color);
+  text-align: center;
+}
+
+.emerging-topics-tip {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+/* Mobile responsiveness for Emerging Topics */
+@media (max-width: 768px) {
+  .emerging-topics-summary {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  
+  .emerging-topic-stats {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  
+  .emerging-topic-videos {
+    display: none;
+  }
+}
+
+/* ============================================
    Smart Insight Ticker
    ============================================ */
 
