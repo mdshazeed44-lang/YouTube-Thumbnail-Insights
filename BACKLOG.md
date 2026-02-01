@@ -3029,3 +3029,46 @@ Priority: MEDIUM — **DONE**
 
 Priority: HIGH — **DONE**
 
+
+---
+
+## ✅ Scorer: Word Position Power Map 🗺️ (COMPLETED 2026-02-01)
+**Feature:** Visualize word positions and power word placement for maximum attention capture
+
+**Problem:** Word Impact shows point VALUES and Title Anatomy shows word TYPES, but neither shows WHERE words sit in the attention landscape. Research shows first and last words get the most attention (eye-tracking studies). Creators need to know if their power words are in optimal positions.
+
+**Implementation:**
+- ✅ Backend API: POST `/api/word-position-map` analyzes word positions
+- ✅ Position power scoring: U-shaped curve with first word = 100%, last = 85%, middle dips to ~40%
+- ✅ 7 power word categories detected: urgency, curiosity, value, emotion, action, results, hooks
+- ✅ Numbers detected as specificity category
+- ✅ Stop words identified with reduced value (the, a, an, is, to, of, in, for, etc.)
+- ✅ Placement status classification: optimal (positions 1-2), good (end positions), suboptimal (buried)
+- ✅ Placement score calculated as % of well-placed power words
+- ✅ Position Zones visualization: Prime Zone (words 1-2), End Zone (last 2), Middle Zone
+- ✅ Zone cards show description and recommendation
+- ✅ Word visualization: chips with position-based coloring (green=prime, purple=end, gray=middle)
+- ✅ Attention power percentage shown on each word
+- ✅ Power word indicators: ⚡ detected, ✨ optimal, 📍 buried
+- ✅ Stop words shown with dashed border and dimmed styling
+- ✅ Hover tooltips with position details, category, impact level
+- ✅ Power Words Summary: count, optimal placements, buried placements
+- ✅ Suggestions generated for: weak first word, buried power words, weak endings
+- ✅ Insights: success/good/opportunity/warning messages
+- ✅ Placement grade (A+ to F) in panel badge
+- ✅ Real-time updates as you type (debounced 500ms)
+- ✅ Listens to titleScored event for auto-update
+- ✅ Legend showing position zone colors
+- ✅ Command Palette integration (⌘K → "Word Position Power Map")
+- ✅ Blue gradient theme styling
+- ✅ Mobile responsive design
+- ✅ Dark mode support
+
+**Why this matters:**
+- Eye-tracking research shows first and last words get most attention
+- Buried power words waste their impact in low-attention zones
+- Stop words starting a title waste prime real estate
+- Complements Word Impact (VALUES) and Title Anatomy (TYPES) with POSITION analysis
+- Teaches optimal word placement for maximum clicks
+
+Priority: MEDIUM — **DONE**

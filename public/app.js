@@ -47717,6 +47717,297 @@ https://github.com/youtube-title-analyzer
 })();
 
 // ============================================
+// Word Position Power Map
+// ============================================
+(function() {
+  'use strict';
+  
+  // DOM Elements
+  const toggleBtn = document.getElementById('toggle-position-map');
+  const panel = document.getElementById('position-map-panel');
+  const badge = document.getElementById('position-map-badge');
+  const displayContainer = document.getElementById('position-map-display');
+  const zonesContainer = document.getElementById('position-zones');
+  const summaryContainer = document.getElementById('position-power-summary');
+  const suggestionsContainer = document.getElementById('position-suggestions');
+  const insightsContainer = document.getElementById('position-insights');
+  
+  if (!toggleBtn || !panel) {
+    console.log('Position Map panel not found');
+    return;
+  }
+  
+  let panelOpen = false;
+  let lastTitle = '';
+  let debounceTimer = null;
+  
+  // Initialize panel toggle
+  toggleBtn.addEventListener('click', () => {
+    panelOpen = !panelOpen;
+    panel.classList.toggle('hidden', !panelOpen);
+    toggleBtn.classList.toggle('active', panelOpen);
+    
+    if (panelOpen) {
+      analyzePositionMap();
+    }
+  });
+  
+  // Get title from scorer input
+  function getTitle() {
+    const titleInput = document.getElementById('title-input');
+    return titleInput?.value?.trim() || '';
+  }
+  
+  // Analyze word positions
+  async function analyzePositionMap() {
+    const title = getTitle();
+    
+    if (!title || title.length < 5) {
+      resetDisplay();
+      return;
+    }
+    
+    // Skip if title hasn't changed
+    if (title === lastTitle) return;
+    lastTitle = title;
+    
+    try {
+      const response = await fetch('/api/word-position-map', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title })
+      });
+      
+      if (!response.ok) throw new Error('Analysis failed');
+      
+      const data = await response.json();
+      renderPositionMap(data);
+      
+    } catch (error) {
+      console.error('Position map analysis error:', error);
+      displayContainer.innerHTML = '<div class="position-map-placeholder">Analysis failed. Please try again.</div>';
+    }
+  }
+  
+  // Reset display
+  function resetDisplay() {
+    displayContainer.innerHTML = '<div class="position-map-placeholder">Score a title to see the word position power map</div>';
+    zonesContainer.innerHTML = '';
+    summaryContainer.style.display = 'none';
+    suggestionsContainer.innerHTML = '';
+    insightsContainer.innerHTML = '';
+    badge.textContent = '--';
+    lastTitle = '';
+  }
+  
+  // Render the position map visualization
+  function renderPositionMap(data) {
+    // Update badge
+    badge.textContent = data.placementGrade || '--';
+    badge.style.background = getGradeBackground(data.placementGrade);
+    
+    // Render zones
+    renderZones(data.zones);
+    
+    // Render word visualization
+    renderWords(data.words);
+    
+    // Render power word summary
+    renderPowerSummary(data.powerWords);
+    
+    // Render suggestions
+    renderSuggestions(data.suggestions);
+    
+    // Render insights
+    renderInsights(data.insights);
+  }
+  
+  // Get grade background color
+  function getGradeBackground(grade) {
+    if (!grade) return 'linear-gradient(135deg, #6b7280 0%, #4b5563 100%)';
+    
+    switch (grade) {
+      case 'A+': return 'linear-gradient(135deg, #22c55e 0%, #16a34a 100%)';
+      case 'A': return 'linear-gradient(135deg, #4ade80 0%, #22c55e 100%)';
+      case 'B': return 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)';
+      case 'C': return 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)';
+      case 'D': return 'linear-gradient(135deg, #f87171 0%, #ef4444 100%)';
+      default: return 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)';
+    }
+  }
+  
+  // Render position zones
+  function renderZones(zones) {
+    if (!zones || zones.length === 0) {
+      zonesContainer.innerHTML = '';
+      return;
+    }
+    
+    zonesContainer.innerHTML = zones.map(zone => {
+      const zoneClass = zone.power === 'highest' ? 'prime' : zone.power === 'high' ? 'end' : 'middle';
+      return `
+        <div class="position-zone-card ${zoneClass}">
+          <div class="zone-name">${zone.name}</div>
+          <div class="zone-desc">${zone.description}</div>
+          <div class="zone-recommendation">💡 ${zone.recommendation}</div>
+        </div>
+      `;
+    }).join('');
+  }
+  
+  // Render words visualization
+  function renderWords(words) {
+    if (!words || words.length === 0) {
+      displayContainer.innerHTML = '<div class="position-map-placeholder">No words to analyze</div>';
+      return;
+    }
+    
+    displayContainer.innerHTML = words.map(word => {
+      // Determine position class
+      let positionClass = 'middle-position';
+      if (word.index === 0 || word.index === 1) positionClass = 'prime-position';
+      else if (word.index >= words.length - 2) positionClass = 'end-position';
+      
+      // Determine power class
+      let powerClass = '';
+      let powerIcon = '';
+      if (word.isPowerWord) {
+        powerClass = 'has-power';
+        if (word.placementStatus === 'optimal' || word.placementStatus === 'good') {
+          powerClass += ' optimal';
+          powerIcon = ' ✨';
+        } else if (word.placementStatus === 'suboptimal') {
+          powerClass += ' suboptimal';
+          powerIcon = ' 📍';
+        }
+      }
+      
+      // Stop word class
+      if (word.isStopWord) {
+        positionClass = 'stop-word';
+      }
+      
+      return `
+        <div class="position-word ${positionClass} ${powerClass}" title="${getWordTooltip(word)}">
+          <span class="word-text">${escapeHtml(word.word)}${powerIcon}</span>
+          <span class="word-power">${word.positionPower}%</span>
+        </div>
+      `;
+    }).join('');
+  }
+  
+  // Get tooltip text for a word
+  function getWordTooltip(word) {
+    const parts = [`Position ${word.position}/${word.index + 1}`, `Attention Power: ${word.positionPower}%`];
+    
+    if (word.isPowerWord) {
+      parts.push(`Power Word: ${word.powerCategory} (${word.powerImpact} impact)`);
+      parts.push(`Placement: ${word.placementStatus}`);
+    }
+    if (word.isNumber) parts.push('Specificity boost');
+    if (word.isStopWord) parts.push('Low-value word (stop word)');
+    
+    return parts.join('\n');
+  }
+  
+  // Escape HTML
+  function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+  }
+  
+  // Render power word summary
+  function renderPowerSummary(powerWords) {
+    if (!powerWords || powerWords.count === 0) {
+      summaryContainer.style.display = 'none';
+      return;
+    }
+    
+    summaryContainer.style.display = 'block';
+    document.getElementById('power-words-count').textContent = powerWords.count;
+    document.getElementById('power-words-optimal').textContent = powerWords.optimal;
+    document.getElementById('power-words-suboptimal').textContent = powerWords.suboptimal;
+  }
+  
+  // Render suggestions
+  function renderSuggestions(suggestions) {
+    if (!suggestions || suggestions.length === 0) {
+      suggestionsContainer.innerHTML = '';
+      return;
+    }
+    
+    suggestionsContainer.innerHTML = suggestions.map(s => `
+      <div class="position-suggestion ${s.priority}">
+        <div class="suggestion-issue">${escapeHtml(s.issue)}</div>
+        <div class="suggestion-fix">💡 ${escapeHtml(s.suggestion)}</div>
+      </div>
+    `).join('');
+  }
+  
+  // Render insights
+  function renderInsights(insights) {
+    if (!insights || insights.length === 0) {
+      insightsContainer.innerHTML = '';
+      return;
+    }
+    
+    insightsContainer.innerHTML = insights.map(insight => {
+      const icon = insight.type === 'success' ? '✅' : insight.type === 'good' ? '👍' : insight.type === 'warning' ? '⚠️' : '💡';
+      return `
+        <div class="position-insight ${insight.type}">
+          ${icon} ${escapeHtml(insight.text)}
+        </div>
+      `;
+    }).join('');
+  }
+  
+  // Listen for scoring events to auto-update
+  document.addEventListener('titleScored', () => {
+    if (panelOpen) {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(analyzePositionMap, 300);
+    }
+  });
+  
+  // Listen for title input changes
+  const titleInput = document.getElementById('title-input');
+  if (titleInput) {
+    titleInput.addEventListener('input', () => {
+      if (panelOpen) {
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(analyzePositionMap, 500);
+      }
+    });
+  }
+  
+  // Register with Command Palette
+  if (window.commandPalette) {
+    window.commandPalette.registerCommand({
+      id: 'position-map',
+      name: 'Word Position Power Map',
+      shortcut: '',
+      category: 'Tools',
+      action: () => {
+        document.querySelector('[data-tab="scorer"]')?.click();
+        if (!panelOpen) {
+          toggleBtn?.click();
+        }
+        analyzePositionMap();
+      }
+    });
+  }
+  
+  // Expose globally
+  window.positionMapAnalyzer = {
+    analyze: analyzePositionMap,
+    reset: resetDisplay
+  };
+  
+  console.log('🗺️ Word Position Power Map loaded');
+})();
+
+// ============================================
 // Title Post-Mortem Analyzer
 // ============================================
 (function() {

@@ -27467,6 +27467,270 @@ app.post('/api/title-postmortem', express.json(), async (req, res) => {
   }
 });
 
+// ============================================
+// WORD POSITION POWER MAP
+// ============================================
+// Analyze word positions and power word placement for maximum impact
+app.post('/api/word-position-map', express.json(), (req, res) => {
+  const { title } = req.body;
+  
+  if (!title || typeof title !== 'string') {
+    return res.status(400).json({ error: 'Title is required' });
+  }
+  
+  const cleanTitle = title.trim();
+  if (cleanTitle.length < 5) {
+    return res.status(400).json({ error: 'Title too short for analysis' });
+  }
+  
+  // Power words with categories and impact levels
+  const POWER_WORDS = {
+    urgency: { words: ['now', 'today', 'immediately', 'urgent', 'hurry', 'fast', 'quick', 'instant', 'limited', 'last'], impact: 'high' },
+    curiosity: { words: ['secret', 'hidden', 'revealed', 'truth', 'shocking', 'surprising', 'unexpected', 'mystery', 'discover', 'unbelievable'], impact: 'high' },
+    value: { words: ['free', 'new', 'exclusive', 'premium', 'ultimate', 'complete', 'best', 'top', 'proven', 'guaranteed'], impact: 'high' },
+    emotion: { words: ['amazing', 'incredible', 'insane', 'crazy', 'mind-blowing', 'epic', 'awesome', 'powerful', 'brilliant', 'genius'], impact: 'medium' },
+    action: { words: ['tried', 'tested', 'made', 'built', 'created', 'discovered', 'found', 'learned', 'mastered', 'transformed'], impact: 'medium' },
+    results: { words: ['works', 'changed', 'improved', 'doubled', 'tripled', 'saved', 'earned', 'lost', 'gained', 'achieved'], impact: 'medium' },
+    hooks: { words: ['how', 'why', 'what', 'when', 'who', 'which', 'stop', 'never', 'always', 'finally'], impact: 'medium' }
+  };
+  
+  // Numbers are also high-value
+  const NUMBER_PATTERN = /^\d+$|^\d+[kmb]$/i;
+  
+  // Split into words, preserving punctuation context
+  const words = cleanTitle.split(/\s+/).filter(w => w.length > 0);
+  const totalWords = words.length;
+  
+  if (totalWords === 0) {
+    return res.status(400).json({ error: 'No words found in title' });
+  }
+  
+  // Calculate position power score (1st and last words are most important)
+  // Position power curve: high at start, dips in middle, rises at end
+  const getPositionPower = (index, total) => {
+    if (total === 1) return 100;
+    if (total === 2) return index === 0 ? 100 : 85;
+    
+    const normalizedPos = index / (total - 1); // 0 to 1
+    
+    // U-shaped curve: high at edges, lower in middle
+    // First position = 100, last = 85, middle dips to ~40
+    if (index === 0) return 100; // First word is king
+    if (index === total - 1) return 85; // Last word is prince
+    if (index === 1) return 75; // Second word still strong
+    if (index === total - 2) return 70; // Second to last
+    
+    // Middle words get progressively less attention
+    const midPoint = (total - 1) / 2;
+    const distFromMid = Math.abs(index - midPoint) / midPoint;
+    return Math.round(40 + (distFromMid * 30)); // 40-70 range for middle
+  };
+  
+  // Analyze each word
+  const wordAnalysis = words.map((word, index) => {
+    const cleanWord = word.toLowerCase().replace(/[^a-z0-9]/gi, '');
+    const positionPower = getPositionPower(index, totalWords);
+    
+    // Check if it's a power word
+    let powerCategory = null;
+    let powerImpact = null;
+    for (const [category, data] of Object.entries(POWER_WORDS)) {
+      if (data.words.some(pw => cleanWord === pw || (cleanWord.length > 3 && pw.length > 3 && (cleanWord.startsWith(pw) || pw.startsWith(cleanWord))))) {
+        powerCategory = category;
+        powerImpact = data.impact;
+        break;
+      }
+    }
+    
+    // Check for numbers
+    const isNumber = NUMBER_PATTERN.test(cleanWord) || /\d/.test(cleanWord);
+    if (isNumber && !powerCategory) {
+      powerCategory = 'specificity';
+      powerImpact = 'high';
+    }
+    
+    // Stop words have minimal value
+    const STOP_WORDS = ['the', 'a', 'an', 'is', 'are', 'was', 'were', 'be', 'been', 'being', 'to', 'of', 'in', 'for', 'on', 'with', 'at', 'by', 'from', 'and', 'or', 'but', 'it', 'its', 'this', 'that', 'these', 'those'];
+    const isStopWord = STOP_WORDS.includes(cleanWord);
+    
+    // Calculate word value (power words in good positions = high value)
+    let wordValue = positionPower;
+    if (powerCategory) {
+      wordValue = Math.min(100, positionPower + (powerImpact === 'high' ? 20 : 10));
+    }
+    if (isStopWord) {
+      wordValue = Math.max(10, positionPower - 30);
+    }
+    
+    // Determine if this word is optimally placed
+    let placementStatus = 'neutral';
+    if (powerCategory && powerImpact === 'high') {
+      if (index === 0 || index === 1) placementStatus = 'optimal';
+      else if (index === totalWords - 1 || index === totalWords - 2) placementStatus = 'good';
+      else placementStatus = 'suboptimal';
+    } else if (isStopWord && index === 0) {
+      placementStatus = 'weak-start';
+    }
+    
+    return {
+      word,
+      index,
+      position: index + 1,
+      positionPower,
+      isPowerWord: !!powerCategory,
+      powerCategory,
+      powerImpact,
+      isNumber,
+      isStopWord,
+      wordValue,
+      placementStatus
+    };
+  });
+  
+  // Calculate overall placement score
+  const powerWords = wordAnalysis.filter(w => w.isPowerWord);
+  const optimallyPlaced = powerWords.filter(w => w.placementStatus === 'optimal' || w.placementStatus === 'good').length;
+  const suboptimallyPlaced = powerWords.filter(w => w.placementStatus === 'suboptimal').length;
+  
+  const placementScore = powerWords.length > 0
+    ? Math.round((optimallyPlaced / powerWords.length) * 100)
+    : 50; // Neutral if no power words
+  
+  // Generate suggestions
+  const suggestions = [];
+  
+  // Check first word
+  const firstWord = wordAnalysis[0];
+  if (firstWord.isStopWord) {
+    suggestions.push({
+      type: 'first-word',
+      priority: 'high',
+      current: firstWord.word,
+      issue: 'Starting with a low-impact word wastes prime attention real estate',
+      suggestion: 'Start with a hook word (How, Why, I, Number) or power word'
+    });
+  }
+  
+  // Check for buried power words
+  const buriedPowerWords = wordAnalysis.filter(w => 
+    w.isPowerWord && 
+    w.powerImpact === 'high' && 
+    w.index > 1 && 
+    w.index < totalWords - 2
+  );
+  
+  buriedPowerWords.forEach(w => {
+    suggestions.push({
+      type: 'buried-power-word',
+      priority: 'medium',
+      word: w.word,
+      currentPosition: w.position,
+      issue: `"${w.word}" is a high-impact ${w.powerCategory} word buried in position ${w.position}`,
+      suggestion: `Move "${w.word}" closer to the start or end for maximum impact`
+    });
+  });
+  
+  // Check for weak ending
+  const lastWord = wordAnalysis[totalWords - 1];
+  if (lastWord.isStopWord || (cleanTitle.match(/[.!?]$/) === null && lastWord.wordValue < 50)) {
+    if (!powerWords.some(w => w.index === totalWords - 1)) {
+      suggestions.push({
+        type: 'weak-ending',
+        priority: 'low',
+        current: lastWord.word,
+        issue: 'The title ends softly without a memorable punch',
+        suggestion: 'Consider ending with a power word, number, or emotional hook'
+      });
+    }
+  }
+  
+  // Generate position zones
+  const zones = [];
+  if (totalWords >= 3) {
+    zones.push({
+      name: 'Prime Zone',
+      description: 'First 2 words — Maximum attention, readers always see these',
+      positions: [1, 2],
+      power: 'highest',
+      recommendation: 'Place your hook or strongest power word here'
+    });
+    zones.push({
+      name: 'End Zone',
+      description: 'Last 2 words — Strong recall, memorable closing',
+      positions: [totalWords - 1, totalWords],
+      power: 'high',
+      recommendation: 'End with impact: emotion, result, or curiosity trigger'
+    });
+    if (totalWords > 4) {
+      zones.push({
+        name: 'Middle Zone',
+        description: `Words 3-${totalWords - 2} — Lower attention, often skimmed`,
+        positions: Array.from({length: totalWords - 4}, (_, i) => i + 3),
+        power: 'medium',
+        recommendation: 'Put supporting details here; avoid burying key words'
+      });
+    }
+  }
+  
+  // Calculate insights
+  const insights = [];
+  
+  if (placementScore >= 80) {
+    insights.push({
+      type: 'success',
+      text: 'Excellent word positioning! Power words are in high-attention zones.'
+    });
+  } else if (placementScore >= 60) {
+    insights.push({
+      type: 'good',
+      text: 'Good positioning with room for improvement. Consider front-loading impact words.'
+    });
+  } else if (powerWords.length > 0) {
+    insights.push({
+      type: 'opportunity',
+      text: `${suboptimallyPlaced} power word${suboptimallyPlaced !== 1 ? 's are' : ' is'} buried in low-attention positions.`
+    });
+  }
+  
+  if (powerWords.length === 0) {
+    insights.push({
+      type: 'warning',
+      text: 'No power words detected. Adding urgency, curiosity, or value words could boost impact.'
+    });
+  }
+  
+  // First word analysis
+  if (firstWord.isPowerWord || ['how', 'why', 'what', 'i'].includes(firstWord.word.toLowerCase()) || /^\d/.test(firstWord.word)) {
+    insights.push({
+      type: 'success',
+      text: `Strong opening with "${firstWord.word}" — captures attention immediately.`
+    });
+  }
+  
+  res.json({
+    title: cleanTitle,
+    totalWords,
+    words: wordAnalysis,
+    zones,
+    powerWords: {
+      count: powerWords.length,
+      optimal: optimallyPlaced,
+      suboptimal: suboptimallyPlaced,
+      list: powerWords.map(w => ({
+        word: w.word,
+        category: w.powerCategory,
+        impact: w.powerImpact,
+        position: w.position,
+        status: w.placementStatus
+      }))
+    },
+    placementScore,
+    placementGrade: placementScore >= 90 ? 'A+' : placementScore >= 80 ? 'A' : placementScore >= 70 ? 'B' : placementScore >= 60 ? 'C' : placementScore >= 50 ? 'D' : 'F',
+    suggestions,
+    insights
+  });
+});
+
 // Serve the dashboard
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));

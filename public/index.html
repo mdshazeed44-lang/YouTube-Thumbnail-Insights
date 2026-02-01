@@ -2872,6 +2872,65 @@
               </div>
             </div>
             
+            <!-- Word Position Power Map -->
+            <div class="position-map-section collapsible-section" id="position-map-section">
+              <button class="position-map-toggle" id="toggle-position-map">
+                <span class="toggle-icon">🗺️</span>
+                <span>Word Position Map</span>
+                <span class="position-map-badge" id="position-map-badge">--</span>
+                <span class="toggle-arrow">▼</span>
+              </button>
+              <div id="position-map-panel" class="position-map-panel hidden">
+                <p class="position-map-intro">Visualize where your words sit in the attention landscape — first and last words get the most eyes</p>
+                
+                <!-- Position Zones -->
+                <div class="position-zones" id="position-zones">
+                  <!-- Zones rendered here -->
+                </div>
+                
+                <!-- Word Position Visualization -->
+                <div class="position-map-display" id="position-map-display">
+                  <div class="position-map-placeholder">Score a title to see the word position power map</div>
+                </div>
+                
+                <!-- Power Words Summary -->
+                <div class="position-power-summary" id="position-power-summary" style="display: none;">
+                  <div class="power-summary-stats">
+                    <div class="power-stat">
+                      <span class="power-stat-value" id="power-words-count">0</span>
+                      <span class="power-stat-label">Power Words</span>
+                    </div>
+                    <div class="power-stat optimal">
+                      <span class="power-stat-value" id="power-words-optimal">0</span>
+                      <span class="power-stat-label">Optimal</span>
+                    </div>
+                    <div class="power-stat suboptimal">
+                      <span class="power-stat-value" id="power-words-suboptimal">0</span>
+                      <span class="power-stat-label">Buried</span>
+                    </div>
+                  </div>
+                </div>
+                
+                <!-- Suggestions -->
+                <div class="position-suggestions" id="position-suggestions">
+                  <!-- Suggestions rendered here -->
+                </div>
+                
+                <!-- Insights -->
+                <div class="position-insights" id="position-insights">
+                  <!-- Insights rendered here -->
+                </div>
+                
+                <!-- Legend -->
+                <div class="position-map-legend">
+                  <span class="legend-item"><span class="position-dot prime"></span> Prime Zone (Words 1-2)</span>
+                  <span class="legend-item"><span class="position-dot end"></span> End Zone (Last 2)</span>
+                  <span class="legend-item"><span class="position-dot middle"></span> Middle Zone</span>
+                  <span class="legend-item"><span class="position-dot power"></span> Power Word</span>
+                </div>
+              </div>
+            </div>
+            
             <!-- Title Evolution Tracker -->
             <div class="evolution-tracker" id="evolution-tracker">
               <div class="evolution-header">

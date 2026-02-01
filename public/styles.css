@@ -59373,6 +59373,439 @@ body.dark-mode .compare-actions {
 }
 
 /* ============================================
+   Word Position Power Map
+   ============================================ */
+
+.position-map-section {
+  margin-top: 1rem;
+}
+
+.position-map-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.15) 0%, rgba(37, 99, 235, 0.1) 100%);
+  border: 1px solid rgba(59, 130, 246, 0.3);
+  border-radius: 8px;
+  color: var(--text);
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.position-map-toggle:hover {
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.25) 0%, rgba(37, 99, 235, 0.2) 100%);
+  border-color: rgba(59, 130, 246, 0.5);
+}
+
+.position-map-toggle .toggle-icon {
+  font-size: 1.2rem;
+}
+
+.position-map-toggle .toggle-arrow {
+  margin-left: auto;
+  font-size: 0.7rem;
+  transition: transform 0.2s ease;
+  opacity: 0.6;
+}
+
+.position-map-toggle.active .toggle-arrow {
+  transform: rotate(180deg);
+}
+
+.position-map-badge {
+  padding: 0.15rem 0.5rem;
+  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: white;
+}
+
+.position-map-panel {
+  padding: 1rem;
+  background: linear-gradient(145deg, rgba(59, 130, 246, 0.05) 0%, rgba(37, 99, 235, 0.02) 100%);
+  border: 1px solid rgba(59, 130, 246, 0.2);
+  border-top: none;
+  border-radius: 0 0 8px 8px;
+  animation: slideDown 0.3s ease;
+}
+
+.position-map-intro {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  margin-bottom: 1rem;
+  text-align: center;
+  font-style: italic;
+}
+
+/* Position Zones */
+.position-zones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.position-zone-card {
+  flex: 1;
+  min-width: 150px;
+  padding: 0.75rem;
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: 8px;
+  border: 1px solid var(--border);
+}
+
+.position-zone-card.prime {
+  border-color: rgba(34, 197, 94, 0.4);
+  background: linear-gradient(135deg, rgba(34, 197, 94, 0.1) 0%, rgba(34, 197, 94, 0.05) 100%);
+}
+
+.position-zone-card.end {
+  border-color: rgba(168, 85, 247, 0.4);
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.1) 0%, rgba(168, 85, 247, 0.05) 100%);
+}
+
+.position-zone-card.middle {
+  border-color: rgba(107, 114, 128, 0.4);
+  background: linear-gradient(135deg, rgba(107, 114, 128, 0.1) 0%, rgba(107, 114, 128, 0.05) 100%);
+}
+
+.zone-name {
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--text);
+  margin-bottom: 0.25rem;
+}
+
+.zone-desc {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  margin-bottom: 0.25rem;
+}
+
+.zone-recommendation {
+  font-size: 0.7rem;
+  color: #60a5fa;
+  font-style: italic;
+}
+
+/* Word Position Visualization */
+.position-map-display {
+  padding: 1rem;
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 8px;
+  margin-bottom: 1rem;
+  min-height: 80px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  justify-content: center;
+}
+
+.position-map-placeholder {
+  text-align: center;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  font-style: italic;
+}
+
+.position-word {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 8px;
+  transition: all 0.2s ease;
+  cursor: default;
+  position: relative;
+}
+
+.position-word .word-text {
+  font-weight: 500;
+  font-size: 0.95rem;
+}
+
+.position-word .word-power {
+  font-size: 0.65rem;
+  opacity: 0.8;
+  font-weight: 600;
+}
+
+/* Position-based coloring */
+.position-word.prime-position {
+  background: linear-gradient(135deg, rgba(34, 197, 94, 0.3) 0%, rgba(22, 163, 74, 0.2) 100%);
+  border: 1px solid rgba(34, 197, 94, 0.5);
+  box-shadow: 0 2px 8px rgba(34, 197, 94, 0.2);
+}
+
+.position-word.end-position {
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.3) 0%, rgba(139, 92, 246, 0.2) 100%);
+  border: 1px solid rgba(168, 85, 247, 0.5);
+  box-shadow: 0 2px 8px rgba(168, 85, 247, 0.2);
+}
+
+.position-word.middle-position {
+  background: rgba(107, 114, 128, 0.2);
+  border: 1px solid rgba(107, 114, 128, 0.3);
+}
+
+.position-word.stop-word {
+  background: rgba(107, 114, 128, 0.1);
+  border: 1px dashed rgba(107, 114, 128, 0.3);
+  opacity: 0.7;
+}
+
+.position-word.stop-word .word-text {
+  color: var(--text-secondary);
+}
+
+/* Power word indicator */
+.position-word.has-power {
+  position: relative;
+}
+
+.position-word.has-power::before {
+  content: '⚡';
+  position: absolute;
+  top: -8px;
+  right: -4px;
+  font-size: 0.75rem;
+}
+
+.position-word.has-power.optimal::before {
+  content: '✨';
+}
+
+.position-word.has-power.suboptimal::before {
+  content: '📍';
+}
+
+/* Power Summary */
+.position-power-summary {
+  margin-bottom: 1rem;
+}
+
+.power-summary-stats {
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+  padding: 0.75rem;
+  background: rgba(0, 0, 0, 0.15);
+  border-radius: 8px;
+}
+
+.power-stat {
+  text-align: center;
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.power-stat.optimal {
+  background: linear-gradient(135deg, rgba(34, 197, 94, 0.15) 0%, rgba(34, 197, 94, 0.08) 100%);
+  border: 1px solid rgba(34, 197, 94, 0.3);
+}
+
+.power-stat.suboptimal {
+  background: linear-gradient(135deg, rgba(251, 191, 36, 0.15) 0%, rgba(251, 191, 36, 0.08) 100%);
+  border: 1px solid rgba(251, 191, 36, 0.3);
+}
+
+.power-stat-value {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--text);
+  display: block;
+}
+
+.power-stat-label {
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* Suggestions */
+.position-suggestions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.position-suggestion {
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  border-left: 3px solid;
+  background: rgba(0, 0, 0, 0.15);
+}
+
+.position-suggestion.high {
+  border-left-color: #ef4444;
+  background: linear-gradient(90deg, rgba(239, 68, 68, 0.1) 0%, transparent 100%);
+}
+
+.position-suggestion.medium {
+  border-left-color: #f59e0b;
+  background: linear-gradient(90deg, rgba(245, 158, 11, 0.1) 0%, transparent 100%);
+}
+
+.position-suggestion.low {
+  border-left-color: #60a5fa;
+  background: linear-gradient(90deg, rgba(96, 165, 250, 0.1) 0%, transparent 100%);
+}
+
+.suggestion-issue {
+  font-size: 0.85rem;
+  color: var(--text);
+  margin-bottom: 0.25rem;
+}
+
+.suggestion-fix {
+  font-size: 0.8rem;
+  color: #60a5fa;
+  font-style: italic;
+}
+
+/* Insights */
+.position-insights {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.position-insight {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+  font-size: 0.85rem;
+}
+
+.position-insight.success {
+  background: linear-gradient(90deg, rgba(34, 197, 94, 0.15) 0%, transparent 100%);
+  color: #4ade80;
+}
+
+.position-insight.good {
+  background: linear-gradient(90deg, rgba(59, 130, 246, 0.15) 0%, transparent 100%);
+  color: #60a5fa;
+}
+
+.position-insight.opportunity {
+  background: linear-gradient(90deg, rgba(251, 191, 36, 0.15) 0%, transparent 100%);
+  color: #fbbf24;
+}
+
+.position-insight.warning {
+  background: linear-gradient(90deg, rgba(239, 68, 68, 0.15) 0%, transparent 100%);
+  color: #f87171;
+}
+
+/* Legend */
+.position-map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.position-map-legend .legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.position-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+.position-dot.prime {
+  background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+  box-shadow: 0 0 6px rgba(34, 197, 94, 0.5);
+}
+
+.position-dot.end {
+  background: linear-gradient(135deg, #a855f7 0%, #8b5cf6 100%);
+  box-shadow: 0 0 6px rgba(168, 85, 247, 0.5);
+}
+
+.position-dot.middle {
+  background: #6b7280;
+}
+
+.position-dot.power {
+  background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+  box-shadow: 0 0 6px rgba(251, 191, 36, 0.5);
+}
+
+/* Light Mode */
+[data-theme="light"] .position-map-toggle {
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(37, 99, 235, 0.05) 100%);
+}
+
+[data-theme="light"] .position-map-panel {
+  background: linear-gradient(145deg, rgba(59, 130, 246, 0.03) 0%, rgba(37, 99, 235, 0.02) 100%);
+}
+
+[data-theme="light"] .position-map-display {
+  background: rgba(0, 0, 0, 0.03);
+}
+
+[data-theme="light"] .power-summary-stats {
+  background: rgba(0, 0, 0, 0.03);
+}
+
+[data-theme="light"] .position-suggestion {
+  background: rgba(0, 0, 0, 0.03);
+}
+
+/* Mobile Responsive */
+@media (max-width: 768px) {
+  .position-zones {
+    flex-direction: column;
+  }
+  
+  .position-zone-card {
+    min-width: unset;
+  }
+  
+  .position-map-display {
+    padding: 0.75rem;
+    gap: 0.35rem;
+  }
+  
+  .position-word {
+    padding: 0.35rem 0.5rem;
+  }
+  
+  .position-word .word-text {
+    font-size: 0.85rem;
+  }
+  
+  .power-summary-stats {
+    flex-wrap: wrap;
+  }
+  
+  .position-map-legend {
+    gap: 0.5rem;
+    font-size: 0.7rem;
+  }
+}
+
+/* ============================================
    Title Post-Mortem Analyzer Panel
    ============================================ */
 
