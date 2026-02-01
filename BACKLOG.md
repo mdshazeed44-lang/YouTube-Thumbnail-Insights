@@ -3072,3 +3072,53 @@ Priority: HIGH — **DONE**
 - Teaches optimal word placement for maximum clicks
 
 Priority: MEDIUM — **DONE**
+
+---
+
+## Scorer: Title Complexity Analyzer 🧩
+**Feature:** Analyze cognitive complexity of titles to ensure they're in the "Goldilocks zone" — not too simple (boring), not too complex (hard to scan)
+
+**Problem:** Users optimize for patterns, emotions, and power words, but don't know if their title is cognitively appropriate for quick YouTube browsing. Research shows viewers spend <2 seconds deciding to click. Titles need to be:
+- Simple enough to parse instantly
+- Complex enough to be interesting and memorable
+- Balanced between familiar and novel
+
+**What makes this different:**
+- Readability Analysis: Flesch scores measure reading level (grade-based)
+- Speakability Analyzer: Measures pronunciation difficulty
+- This: Measures COGNITIVE LOAD and scanning efficiency specifically for YouTube context
+
+**Implementation:**
+- Backend API: POST `/api/complexity-analyzer` analyzes title cognitive complexity
+- Complexity dimensions analyzed:
+  - **Structural Complexity** (0-100): Sentence structure, clause count, conjunction use
+  - **Vocabulary Complexity** (0-100): Word familiarity, syllable density, technical terms
+  - **Conceptual Density** (0-100): Ideas per word, information compression
+  - **Processing Fluency** (0-100): How smoothly the brain processes the title
+- Overall "Complexity Score" with optimal range indicator (35-65 ideal for YouTube)
+- Visual complexity meter with zones: Too Simple (0-30) | Sweet Spot (35-65) | Too Complex (65-100)
+- Word-by-word complexity highlighting:
+  - Green = common/simple words (aids scanning)
+  - Yellow = moderate complexity (adds interest)
+  - Red = high complexity (potential friction)
+- Technical term detection with simpler alternatives
+- Sentence structure analysis: simple vs compound vs complex
+- "Cognitive Load" estimate (1-5 brain icons)
+- Simplification suggestions with one-click apply
+- "Add Intrigue" suggestions for overly simple titles
+- Example titles at different complexity levels for reference
+- Real-time analysis as you type (debounced 400ms)
+- Collapsible section in Scorer tab
+- Command Palette integration (⌘K → "Complexity Analyzer", "Check Title Complexity")
+- Teal/cyan gradient theme styling
+- Mobile responsive design
+- Dark mode support
+
+**Why this matters:**
+- YouTube browsing is fast — titles must be instantly parseable
+- Too simple = forgettable, doesn't stand out
+- Too complex = requires effort, viewers skip
+- Helps creators find the sweet spot for their audience
+- Different from readability (grade level) — this is about cognitive scanning
+
+Priority: HIGH

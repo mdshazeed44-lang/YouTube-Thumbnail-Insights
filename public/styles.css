@@ -59806,6 +59806,660 @@ body.dark-mode .compare-actions {
 }
 
 /* ============================================
+   Title Complexity Analyzer Panel
+   ============================================ */
+
+.complexity-section {
+  margin-top: 1rem;
+}
+
+.complexity-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.75rem 1rem;
+  background: linear-gradient(135deg, rgba(20, 184, 166, 0.15) 0%, rgba(6, 182, 212, 0.1) 100%);
+  border: 1px solid rgba(20, 184, 166, 0.3);
+  border-radius: 10px;
+  cursor: pointer;
+  color: var(--text-primary);
+  font-weight: 600;
+  font-size: 0.95rem;
+  transition: all 0.2s ease;
+}
+
+.complexity-toggle:hover {
+  background: linear-gradient(135deg, rgba(20, 184, 166, 0.25) 0%, rgba(6, 182, 212, 0.2) 100%);
+  transform: translateY(-1px);
+}
+
+.complexity-toggle .toggle-icon {
+  font-size: 1.1rem;
+}
+
+.complexity-badge {
+  margin-left: auto;
+  padding: 0.2rem 0.6rem;
+  background: linear-gradient(135deg, #14b8a6, #06b6d4);
+  color: white;
+  border-radius: 20px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.complexity-badge.too-simple {
+  background: linear-gradient(135deg, #94a3b8, #64748b);
+}
+
+.complexity-badge.sweet-spot {
+  background: linear-gradient(135deg, #10b981, #14b8a6);
+}
+
+.complexity-badge.too-complex {
+  background: linear-gradient(135deg, #f59e0b, #ef4444);
+}
+
+.complexity-toggle .toggle-arrow {
+  transition: transform 0.2s ease;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.complexity-section.expanded .toggle-arrow {
+  transform: rotate(180deg);
+}
+
+.complexity-panel {
+  padding: 1rem;
+  border: 1px solid rgba(20, 184, 166, 0.2);
+  border-top: none;
+  border-radius: 0 0 10px 10px;
+  background: var(--card-bg);
+  animation: slideDown 0.2s ease;
+}
+
+.complexity-intro {
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  margin-bottom: 1rem;
+  text-align: center;
+}
+
+/* Complexity Meter */
+.complexity-meter {
+  margin-bottom: 1.25rem;
+}
+
+.meter-labels {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 0.5rem;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.meter-label.simple { color: #64748b; }
+.meter-label.optimal { color: #10b981; font-weight: 600; }
+.meter-label.complex { color: #f59e0b; }
+
+.meter-track {
+  position: relative;
+  display: flex;
+  height: 24px;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--bg-secondary);
+}
+
+.meter-zone {
+  height: 100%;
+  transition: all 0.3s ease;
+}
+
+.meter-zone.simple {
+  background: linear-gradient(90deg, #94a3b8, #64748b);
+}
+
+.meter-zone.optimal {
+  background: linear-gradient(90deg, #10b981, #14b8a6);
+}
+
+.meter-zone.complex {
+  background: linear-gradient(90deg, #f59e0b, #ef4444);
+}
+
+.meter-marker {
+  position: absolute;
+  top: -8px;
+  transform: translateX(-50%);
+  transition: left 0.5s ease;
+  z-index: 2;
+}
+
+.meter-marker .marker-value {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  background: linear-gradient(135deg, #14b8a6, #06b6d4);
+  color: white;
+  border-radius: 50%;
+  font-weight: 700;
+  font-size: 0.9rem;
+  box-shadow: 0 4px 12px rgba(20, 184, 166, 0.4);
+  border: 3px solid white;
+}
+
+.meter-marker.too-simple .marker-value {
+  background: linear-gradient(135deg, #64748b, #475569);
+}
+
+.meter-marker.sweet-spot .marker-value {
+  background: linear-gradient(135deg, #10b981, #14b8a6);
+}
+
+.meter-marker.too-complex .marker-value {
+  background: linear-gradient(135deg, #f59e0b, #ef4444);
+}
+
+/* Zone Status */
+.complexity-status {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border-radius: 8px;
+  margin-bottom: 1rem;
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+}
+
+.complexity-status.too-simple {
+  background: rgba(100, 116, 139, 0.15);
+  color: #64748b;
+}
+
+.complexity-status.sweet-spot {
+  background: rgba(16, 185, 129, 0.15);
+  color: #10b981;
+}
+
+.complexity-status.too-complex {
+  background: rgba(245, 158, 11, 0.15);
+  color: #f59e0b;
+}
+
+.complexity-status .status-icon {
+  font-size: 1.1rem;
+}
+
+.complexity-status .status-text {
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+/* Dimensions Grid */
+.complexity-dimensions {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.dimension-card {
+  background: var(--bg-secondary);
+  border-radius: 8px;
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  transition: all 0.2s ease;
+}
+
+.dimension-card:hover {
+  border-color: rgba(20, 184, 166, 0.4);
+  transform: translateY(-2px);
+}
+
+.dimension-header {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 0.5rem;
+}
+
+.dimension-icon {
+  font-size: 0.9rem;
+}
+
+.dimension-label {
+  font-weight: 600;
+  font-size: 0.8rem;
+  color: var(--text-primary);
+}
+
+.dimension-score {
+  margin-left: auto;
+  font-weight: 700;
+  font-size: 0.85rem;
+  color: var(--text-primary);
+}
+
+.dimension-bar {
+  height: 6px;
+  background: var(--bg-tertiary);
+  border-radius: 3px;
+  overflow: hidden;
+  margin-bottom: 0.4rem;
+}
+
+.dimension-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.5s ease;
+  background: linear-gradient(90deg, #10b981, #14b8a6);
+}
+
+.dimension-fill.high {
+  background: linear-gradient(90deg, #f59e0b, #ef4444);
+}
+
+.dimension-fill.medium {
+  background: linear-gradient(90deg, #14b8a6, #06b6d4);
+}
+
+.dimension-fill.low {
+  background: linear-gradient(90deg, #10b981, #22c55e);
+}
+
+.dimension-desc {
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+}
+
+/* Cognitive Load */
+.cognitive-load {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  background: var(--bg-secondary);
+  border-radius: 8px;
+  margin-bottom: 1rem;
+}
+
+.load-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.load-brains {
+  font-size: 1rem;
+  letter-spacing: 2px;
+}
+
+.load-desc {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  margin-left: auto;
+}
+
+/* Word Complexity Display */
+.word-complexity-display {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  padding: 1rem;
+  background: var(--bg-secondary);
+  border-radius: 8px;
+  margin-bottom: 1rem;
+  min-height: 50px;
+}
+
+.word-complexity-placeholder {
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  font-style: italic;
+  width: 100%;
+  text-align: center;
+}
+
+.complexity-word {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.35rem 0.6rem;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  transition: all 0.2s ease;
+  cursor: help;
+}
+
+.complexity-word.simple {
+  background: rgba(34, 197, 94, 0.2);
+  color: #22c55e;
+  border: 1px solid rgba(34, 197, 94, 0.3);
+}
+
+.complexity-word.moderate {
+  background: rgba(234, 179, 8, 0.2);
+  color: #eab308;
+  border: 1px solid rgba(234, 179, 8, 0.3);
+}
+
+.complexity-word.complex {
+  background: rgba(239, 68, 68, 0.2);
+  color: #ef4444;
+  border: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+.complexity-word:hover {
+  transform: scale(1.05);
+}
+
+.complexity-word .word-syllables {
+  font-size: 0.65rem;
+  opacity: 0.7;
+  margin-left: 0.2rem;
+}
+
+/* Suggestions */
+.complexity-suggestions {
+  margin-bottom: 1rem;
+}
+
+.complexity-suggestion {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  background: var(--bg-secondary);
+  border-radius: 8px;
+  margin-bottom: 0.5rem;
+  border-left: 3px solid;
+}
+
+.complexity-suggestion.simplify {
+  border-color: #06b6d4;
+}
+
+.complexity-suggestion.add-intrigue {
+  border-color: #f59e0b;
+}
+
+.complexity-suggestion.structure {
+  border-color: #8b5cf6;
+}
+
+.suggestion-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.suggestion-type {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  font-weight: 700;
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
+}
+
+.complexity-suggestion.simplify .suggestion-type {
+  background: rgba(6, 182, 212, 0.2);
+  color: #06b6d4;
+}
+
+.complexity-suggestion.add-intrigue .suggestion-type {
+  background: rgba(245, 158, 11, 0.2);
+  color: #f59e0b;
+}
+
+.complexity-suggestion.structure .suggestion-type {
+  background: rgba(139, 92, 246, 0.2);
+  color: #8b5cf6;
+}
+
+.suggestion-word {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.suggestion-reason {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.suggestion-alternatives {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-top: 0.25rem;
+}
+
+.suggestion-alt {
+  padding: 0.3rem 0.6rem;
+  background: rgba(20, 184, 166, 0.15);
+  color: #14b8a6;
+  border-radius: 5px;
+  font-size: 0.8rem;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: all 0.2s ease;
+}
+
+.suggestion-alt:hover {
+  background: rgba(20, 184, 166, 0.3);
+  border-color: #14b8a6;
+  transform: translateY(-1px);
+}
+
+.suggestion-impact {
+  font-size: 0.75rem;
+  color: var(--text-tertiary);
+  font-style: italic;
+}
+
+/* Insights */
+.complexity-insights {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.complexity-insight {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.6rem;
+  border-radius: 6px;
+  font-size: 0.8rem;
+}
+
+.complexity-insight.success {
+  background: rgba(16, 185, 129, 0.15);
+  color: #10b981;
+}
+
+.complexity-insight.info {
+  background: rgba(59, 130, 246, 0.15);
+  color: #3b82f6;
+}
+
+.complexity-insight.warning {
+  background: rgba(245, 158, 11, 0.15);
+  color: #f59e0b;
+}
+
+.complexity-insight .insight-icon {
+  font-size: 0.9rem;
+}
+
+/* Example Titles */
+.complexity-examples {
+  margin-bottom: 1rem;
+}
+
+.examples-title {
+  font-size: 0.9rem;
+  font-weight: 600;
+  margin-bottom: 0.75rem;
+  color: var(--text-primary);
+}
+
+.examples-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.75rem;
+}
+
+.example-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.example-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-align: center;
+  padding: 0.3rem;
+  border-radius: 4px;
+}
+
+.example-group.simple .example-label {
+  background: rgba(100, 116, 139, 0.2);
+  color: #64748b;
+}
+
+.example-group.optimal .example-label {
+  background: rgba(16, 185, 129, 0.2);
+  color: #10b981;
+}
+
+.example-group.complex .example-label {
+  background: rgba(239, 68, 68, 0.2);
+  color: #ef4444;
+}
+
+.example-titles {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.example-title {
+  font-size: 0.7rem;
+  padding: 0.4rem 0.5rem;
+  background: var(--bg-secondary);
+  border-radius: 4px;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border: 1px solid transparent;
+}
+
+.example-title:hover {
+  border-color: rgba(20, 184, 166, 0.3);
+  background: var(--bg-tertiary);
+}
+
+.example-complexity {
+  font-size: 0.6rem;
+  opacity: 0.7;
+  margin-left: 0.3rem;
+}
+
+/* Legend */
+.complexity-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border);
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.complexity-legend .legend-item {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.complexity-legend .legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+
+.complexity-legend .legend-dot.simple {
+  background: #22c55e;
+}
+
+.complexity-legend .legend-dot.moderate {
+  background: #eab308;
+}
+
+.complexity-legend .legend-dot.complex {
+  background: #ef4444;
+}
+
+/* Light mode adjustments */
+[data-theme="light"] .complexity-toggle {
+  background: linear-gradient(135deg, rgba(20, 184, 166, 0.1) 0%, rgba(6, 182, 212, 0.05) 100%);
+}
+
+[data-theme="light"] .complexity-panel {
+  background: #ffffff;
+}
+
+[data-theme="light"] .meter-track {
+  background: #e2e8f0;
+}
+
+[data-theme="light"] .dimension-card {
+  background: #f8fafc;
+}
+
+[data-theme="light"] .cognitive-load {
+  background: #f8fafc;
+}
+
+[data-theme="light"] .word-complexity-display {
+  background: #f8fafc;
+}
+
+/* Mobile responsive */
+@media (max-width: 600px) {
+  .complexity-dimensions {
+    grid-template-columns: 1fr;
+  }
+  
+  .examples-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .cognitive-load {
+    flex-direction: column;
+    text-align: center;
+  }
+  
+  .load-desc {
+    margin-left: 0;
+  }
+  
+  .complexity-legend {
+    justify-content: center;
+    font-size: 0.7rem;
+  }
+}
+
+/* ============================================
    Title Post-Mortem Analyzer Panel
    ============================================ */
 

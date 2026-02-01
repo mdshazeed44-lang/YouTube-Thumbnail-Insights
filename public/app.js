@@ -48008,6 +48008,300 @@ https://github.com/youtube-title-analyzer
 })();
 
 // ============================================
+// Title Complexity Analyzer
+// ============================================
+(function() {
+  'use strict';
+  
+  // DOM Elements
+  const section = document.getElementById('complexity-section');
+  const toggleBtn = document.getElementById('toggle-complexity');
+  const panel = document.getElementById('complexity-panel');
+  const badge = document.getElementById('complexity-badge');
+  const meter = document.getElementById('complexity-meter');
+  const marker = document.getElementById('complexity-marker');
+  const markerValue = document.getElementById('complexity-value');
+  const status = document.getElementById('complexity-status');
+  const dimensionsContainer = document.getElementById('complexity-dimensions');
+  const cognitiveLoad = document.getElementById('cognitive-load');
+  const loadBrains = document.getElementById('load-brains');
+  const displayContainer = document.getElementById('word-complexity-display');
+  const suggestionsContainer = document.getElementById('complexity-suggestions');
+  const insightsContainer = document.getElementById('complexity-insights');
+  const simpleExamples = document.getElementById('simple-examples');
+  const optimalExamples = document.getElementById('optimal-examples');
+  const complexExamples = document.getElementById('complex-examples');
+  
+  if (!section || !toggleBtn || !panel) {
+    console.log('Complexity Analyzer panel not found');
+    return;
+  }
+  
+  let panelOpen = false;
+  let lastTitle = '';
+  let analysisTimeout = null;
+  
+  // Initialize panel toggle
+  const savedState = localStorage.getItem('yta_complexity_panel_open');
+  panelOpen = savedState === 'true';
+  
+  if (panelOpen) {
+    section.classList.add('expanded');
+    panel.classList.remove('hidden');
+  }
+  
+  toggleBtn.addEventListener('click', () => {
+    panelOpen = !panelOpen;
+    section.classList.toggle('expanded', panelOpen);
+    panel.classList.toggle('hidden', !panelOpen);
+    localStorage.setItem('yta_complexity_panel_open', panelOpen);
+  });
+  
+  // Analyze complexity
+  async function analyzeComplexity(title) {
+    if (!title || title.trim().length < 5) {
+      resetDisplay();
+      return;
+    }
+    
+    const cleanTitle = title.trim();
+    if (cleanTitle === lastTitle) return;
+    lastTitle = cleanTitle;
+    
+    try {
+      const response = await fetch('/api/complexity-analyzer', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: cleanTitle })
+      });
+      
+      if (!response.ok) throw new Error('API error');
+      
+      const data = await response.json();
+      renderAnalysis(data);
+    } catch (error) {
+      console.error('Complexity analysis error:', error);
+      displayContainer.innerHTML = '<div class="word-complexity-placeholder">Analysis failed. Please try again.</div>';
+    }
+  }
+  
+  function resetDisplay() {
+    badge.textContent = '--';
+    badge.className = 'complexity-badge';
+    marker.style.left = '50%';
+    marker.className = 'meter-marker';
+    markerValue.textContent = '50';
+    status.className = 'complexity-status';
+    status.innerHTML = '<span class="status-icon">✓</span><span class="status-text">Score a title to see complexity analysis</span>';
+    displayContainer.innerHTML = '<div class="word-complexity-placeholder">Score a title to see word-by-word complexity</div>';
+    suggestionsContainer.innerHTML = '';
+    insightsContainer.innerHTML = '';
+    
+    // Reset dimension scores
+    ['structural', 'vocabulary', 'conceptual', 'fluency'].forEach(dim => {
+      const scoreEl = document.getElementById(`${dim}-score`);
+      const fillEl = document.getElementById(`${dim}-fill`);
+      if (scoreEl) scoreEl.textContent = '--';
+      if (fillEl) {
+        fillEl.style.width = '0%';
+        fillEl.className = 'dimension-fill';
+      }
+    });
+    
+    if (loadBrains) loadBrains.textContent = '🧠🧠🧠';
+  }
+  
+  function renderAnalysis(data) {
+    const { overall, dimensions, words, suggestions, insights, examples } = data;
+    
+    // Update badge
+    badge.textContent = overall.zone === 'sweet-spot' ? '✓ Optimal' : overall.score;
+    badge.className = 'complexity-badge ' + overall.zone;
+    
+    // Update meter marker
+    marker.style.left = `${Math.min(100, Math.max(0, overall.score))}%`;
+    marker.className = 'meter-marker ' + overall.zone;
+    markerValue.textContent = overall.score;
+    
+    // Update status
+    status.className = 'complexity-status ' + overall.zone;
+    const statusIcon = overall.zone === 'sweet-spot' ? '✓' : overall.zone === 'too-simple' ? '💤' : '⚠️';
+    status.innerHTML = `<span class="status-icon">${statusIcon}</span><span class="status-text">${overall.zoneAdvice}</span>`;
+    
+    // Update dimension scores
+    Object.entries(dimensions).forEach(([key, dim]) => {
+      const scoreEl = document.getElementById(`${key}-score`);
+      const fillEl = document.getElementById(`${key}-fill`);
+      
+      if (scoreEl) scoreEl.textContent = dim.score;
+      if (fillEl) {
+        fillEl.style.width = `${dim.score}%`;
+        // Color based on score (for fluency higher is better, for others lower is simpler)
+        if (key === 'fluency') {
+          fillEl.className = 'dimension-fill ' + (dim.score >= 70 ? 'low' : dim.score >= 50 ? 'medium' : 'high');
+        } else {
+          fillEl.className = 'dimension-fill ' + (dim.score <= 35 ? 'low' : dim.score <= 60 ? 'medium' : 'high');
+        }
+      }
+    });
+    
+    // Update cognitive load
+    if (loadBrains) {
+      const brainCount = overall.cognitiveLoad;
+      loadBrains.textContent = '🧠'.repeat(brainCount) + '⚪'.repeat(5 - brainCount);
+    }
+    
+    // Render word complexity display
+    if (words && words.length > 0) {
+      displayContainer.innerHTML = words.map(w => {
+        const levelClass = w.complexityLevel;
+        const syllableText = w.syllables > 1 ? `(${w.syllables})` : '';
+        const tooltip = `${w.word}: ${w.complexity} complexity${w.isTechnical ? ' (technical)' : w.isCommon ? ' (common)' : ''}`;
+        return `<span class="complexity-word ${levelClass}" title="${tooltip}">${w.word}<span class="word-syllables">${syllableText}</span></span>`;
+      }).join('');
+    }
+    
+    // Render suggestions
+    if (suggestions && suggestions.length > 0) {
+      suggestionsContainer.innerHTML = suggestions.map(s => {
+        const typeLabel = s.type === 'simplify' ? 'Simplify' : s.type === 'add-intrigue' ? 'Add Interest' : 'Structure';
+        const altsHtml = s.alternatives ? 
+          `<div class="suggestion-alternatives">${Array.isArray(s.alternatives) ? s.alternatives.map(alt => `<span class="suggestion-alt" data-word="${s.word || ''}" data-alt="${alt}">${alt}</span>`).join('') : ''}</div>` : '';
+        
+        return `
+          <div class="complexity-suggestion ${s.type}">
+            <div class="suggestion-header">
+              <span class="suggestion-type">${typeLabel}</span>
+              ${s.word ? `<span class="suggestion-word">"${s.word}"</span>` : ''}
+            </div>
+            <span class="suggestion-reason">${s.reason}</span>
+            ${altsHtml}
+            <span class="suggestion-impact">→ ${s.impact}</span>
+          </div>
+        `;
+      }).join('');
+      
+      // Add click handlers for alternatives
+      suggestionsContainer.querySelectorAll('.suggestion-alt').forEach(el => {
+        el.addEventListener('click', () => {
+          const word = el.dataset.word;
+          const alt = el.dataset.alt;
+          const titleInput = document.getElementById('title-input');
+          if (titleInput && word && alt) {
+            const regex = new RegExp(`\\b${word}\\b`, 'gi');
+            titleInput.value = titleInput.value.replace(regex, alt);
+            titleInput.dispatchEvent(new Event('input'));
+            window.showToast?.(`Replaced "${word}" with "${alt}"`, 'success');
+          }
+        });
+      });
+    } else {
+      suggestionsContainer.innerHTML = '';
+    }
+    
+    // Render insights
+    if (insights && insights.length > 0) {
+      insightsContainer.innerHTML = insights.map(i => {
+        const icon = i.type === 'success' ? '✓' : i.type === 'warning' ? '⚠️' : 'ℹ️';
+        return `<div class="complexity-insight ${i.type}"><span class="insight-icon">${icon}</span><span>${i.text}</span></div>`;
+      }).join('');
+    } else {
+      insightsContainer.innerHTML = '';
+    }
+    
+    // Render example titles
+    if (examples) {
+      const renderExamples = (container, exampleList) => {
+        if (container && exampleList) {
+          container.innerHTML = exampleList.map(ex => 
+            `<div class="example-title" data-title="${ex.title}">${ex.title}<span class="example-complexity">(${ex.complexity})</span></div>`
+          ).join('');
+          
+          // Add click handlers
+          container.querySelectorAll('.example-title').forEach(el => {
+            el.addEventListener('click', () => {
+              const title = el.dataset.title;
+              const titleInput = document.getElementById('title-input');
+              if (titleInput && title) {
+                titleInput.value = title;
+                titleInput.dispatchEvent(new Event('input'));
+              }
+            });
+          });
+        }
+      };
+      
+      renderExamples(simpleExamples, examples.simple);
+      renderExamples(optimalExamples, examples.optimal);
+      renderExamples(complexExamples, examples.complex);
+    }
+  }
+  
+  // Listen for title scored event
+  window.addEventListener('titleScored', (e) => {
+    const title = e.detail?.title || document.getElementById('title-input')?.value;
+    if (title && panelOpen) {
+      clearTimeout(analysisTimeout);
+      analysisTimeout = setTimeout(() => analyzeComplexity(title), 400);
+    }
+  });
+  
+  // Also listen for input changes with debounce
+  const titleInput = document.getElementById('title-input');
+  if (titleInput) {
+    let inputTimeout = null;
+    titleInput.addEventListener('input', () => {
+      if (!panelOpen) return;
+      clearTimeout(inputTimeout);
+      inputTimeout = setTimeout(() => {
+        analyzeComplexity(titleInput.value);
+      }, 500);
+    });
+  }
+  
+  // Register with Command Palette
+  if (window.commandPalette) {
+    window.commandPalette.registerCommand({
+      id: 'complexity-analyzer',
+      name: 'Complexity Analyzer',
+      shortcut: '',
+      category: 'Tools',
+      action: () => {
+        document.querySelector('[data-tab="scorer"]')?.click();
+        if (!panelOpen) {
+          toggleBtn?.click();
+        }
+        const title = document.getElementById('title-input')?.value;
+        if (title) analyzeComplexity(title);
+      }
+    });
+    
+    window.commandPalette.registerCommand({
+      id: 'check-complexity',
+      name: 'Check Title Complexity',
+      shortcut: '',
+      category: 'Quick Tools',
+      action: () => {
+        document.querySelector('[data-tab="scorer"]')?.click();
+        if (!panelOpen) {
+          toggleBtn?.click();
+        }
+        const title = document.getElementById('title-input')?.value;
+        if (title) analyzeComplexity(title);
+      }
+    });
+  }
+  
+  // Expose globally
+  window.complexityAnalyzer = {
+    analyze: analyzeComplexity,
+    reset: resetDisplay
+  };
+  
+  console.log('🧩 Title Complexity Analyzer loaded');
+})();
+
+// ============================================
 // Title Post-Mortem Analyzer
 // ============================================
 (function() {

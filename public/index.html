@@ -2931,6 +2931,130 @@
               </div>
             </div>
             
+            <!-- Title Complexity Analyzer -->
+            <div class="complexity-section collapsible-section" id="complexity-section">
+              <button class="complexity-toggle" id="toggle-complexity">
+                <span class="toggle-icon">🧩</span>
+                <span>Complexity Analyzer</span>
+                <span class="complexity-badge" id="complexity-badge">--</span>
+                <span class="toggle-arrow">▼</span>
+              </button>
+              <div id="complexity-panel" class="complexity-panel hidden">
+                <p class="complexity-intro">Analyze cognitive complexity — is your title easy to scan yet interesting enough to click?</p>
+                
+                <!-- Complexity Meter -->
+                <div class="complexity-meter" id="complexity-meter">
+                  <div class="meter-labels">
+                    <span class="meter-label simple">Too Simple</span>
+                    <span class="meter-label optimal">Sweet Spot</span>
+                    <span class="meter-label complex">Too Complex</span>
+                  </div>
+                  <div class="meter-track">
+                    <div class="meter-zone simple" style="width: 30%"></div>
+                    <div class="meter-zone optimal" style="width: 35%"></div>
+                    <div class="meter-zone complex" style="width: 35%"></div>
+                    <div class="meter-marker" id="complexity-marker" style="left: 50%">
+                      <span class="marker-value" id="complexity-value">50</span>
+                    </div>
+                  </div>
+                </div>
+                
+                <!-- Zone Status -->
+                <div class="complexity-status" id="complexity-status">
+                  <span class="status-icon">✓</span>
+                  <span class="status-text">Score a title to see complexity analysis</span>
+                </div>
+                
+                <!-- Dimensions -->
+                <div class="complexity-dimensions" id="complexity-dimensions">
+                  <div class="dimension-card" data-dimension="structural">
+                    <div class="dimension-header">
+                      <span class="dimension-icon">🏗️</span>
+                      <span class="dimension-label">Structural</span>
+                      <span class="dimension-score" id="structural-score">--</span>
+                    </div>
+                    <div class="dimension-bar"><div class="dimension-fill" id="structural-fill"></div></div>
+                    <span class="dimension-desc">Sentence structure & markers</span>
+                  </div>
+                  <div class="dimension-card" data-dimension="vocabulary">
+                    <div class="dimension-header">
+                      <span class="dimension-icon">📚</span>
+                      <span class="dimension-label">Vocabulary</span>
+                      <span class="dimension-score" id="vocabulary-score">--</span>
+                    </div>
+                    <div class="dimension-bar"><div class="dimension-fill" id="vocabulary-fill"></div></div>
+                    <span class="dimension-desc">Word familiarity & syllables</span>
+                  </div>
+                  <div class="dimension-card" data-dimension="conceptual">
+                    <div class="dimension-header">
+                      <span class="dimension-icon">💡</span>
+                      <span class="dimension-label">Conceptual</span>
+                      <span class="dimension-score" id="conceptual-score">--</span>
+                    </div>
+                    <div class="dimension-bar"><div class="dimension-fill" id="conceptual-fill"></div></div>
+                    <span class="dimension-desc">Ideas per word</span>
+                  </div>
+                  <div class="dimension-card" data-dimension="fluency">
+                    <div class="dimension-header">
+                      <span class="dimension-icon">🌊</span>
+                      <span class="dimension-label">Fluency</span>
+                      <span class="dimension-score" id="fluency-score">--</span>
+                    </div>
+                    <div class="dimension-bar"><div class="dimension-fill" id="fluency-fill"></div></div>
+                    <span class="dimension-desc">Processing smoothness</span>
+                  </div>
+                </div>
+                
+                <!-- Cognitive Load -->
+                <div class="cognitive-load" id="cognitive-load">
+                  <span class="load-label">Cognitive Load:</span>
+                  <span class="load-brains" id="load-brains">🧠🧠🧠</span>
+                  <span class="load-desc">(Lower is better for quick scanning)</span>
+                </div>
+                
+                <!-- Word Complexity Display -->
+                <div class="word-complexity-display" id="word-complexity-display">
+                  <div class="word-complexity-placeholder">Score a title to see word-by-word complexity</div>
+                </div>
+                
+                <!-- Suggestions -->
+                <div class="complexity-suggestions" id="complexity-suggestions">
+                  <!-- Suggestions rendered here -->
+                </div>
+                
+                <!-- Insights -->
+                <div class="complexity-insights" id="complexity-insights">
+                  <!-- Insights rendered here -->
+                </div>
+                
+                <!-- Example Titles -->
+                <div class="complexity-examples" id="complexity-examples">
+                  <h4 class="examples-title">📖 Example Titles by Complexity</h4>
+                  <div class="examples-grid">
+                    <div class="example-group simple">
+                      <span class="example-label">Too Simple</span>
+                      <div class="example-titles" id="simple-examples"></div>
+                    </div>
+                    <div class="example-group optimal">
+                      <span class="example-label">Sweet Spot ✨</span>
+                      <div class="example-titles" id="optimal-examples"></div>
+                    </div>
+                    <div class="example-group complex">
+                      <span class="example-label">Too Complex</span>
+                      <div class="example-titles" id="complex-examples"></div>
+                    </div>
+                  </div>
+                </div>
+                
+                <!-- Legend -->
+                <div class="complexity-legend">
+                  <span class="legend-item"><span class="legend-dot simple"></span> Simple (aids scanning)</span>
+                  <span class="legend-item"><span class="legend-dot moderate"></span> Moderate (adds interest)</span>
+                  <span class="legend-item"><span class="legend-dot complex"></span> Complex (potential friction)</span>
+                </div>
+              </div>
+            </div>
+            
             <!-- Title Evolution Tracker -->
             <div class="evolution-tracker" id="evolution-tracker">
               <div class="evolution-header">

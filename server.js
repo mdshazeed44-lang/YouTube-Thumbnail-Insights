@@ -27731,6 +27731,377 @@ app.post('/api/word-position-map', express.json(), (req, res) => {
   });
 });
 
+// Title Complexity Analyzer API
+app.post('/api/complexity-analyzer', express.json(), (req, res) => {
+  const { title } = req.body;
+  
+  if (!title || typeof title !== 'string') {
+    return res.status(400).json({ error: 'Title is required' });
+  }
+  
+  const cleanTitle = title.trim();
+  if (cleanTitle.length < 5) {
+    return res.status(400).json({ error: 'Title too short for analysis' });
+  }
+  
+  // Common words list (top 1000 most frequent English words)
+  const commonWords = new Set([
+    'the', 'be', 'to', 'of', 'and', 'a', 'in', 'that', 'have', 'i', 'it', 'for', 'not', 'on', 'with',
+    'he', 'as', 'you', 'do', 'at', 'this', 'but', 'his', 'by', 'from', 'they', 'we', 'say', 'her', 'she',
+    'or', 'an', 'will', 'my', 'one', 'all', 'would', 'there', 'their', 'what', 'so', 'up', 'out', 'if',
+    'about', 'who', 'get', 'which', 'go', 'me', 'when', 'make', 'can', 'like', 'time', 'no', 'just', 'him',
+    'know', 'take', 'people', 'into', 'year', 'your', 'good', 'some', 'could', 'them', 'see', 'other', 'than',
+    'then', 'now', 'look', 'only', 'come', 'its', 'over', 'think', 'also', 'back', 'after', 'use', 'two',
+    'how', 'our', 'work', 'first', 'well', 'way', 'even', 'new', 'want', 'because', 'any', 'these', 'give',
+    'day', 'most', 'us', 'is', 'was', 'are', 'been', 'has', 'had', 'did', 'does', 'made', 'got', 'went',
+    'very', 'really', 'never', 'always', 'still', 'every', 'much', 'many', 'more', 'most', 'such', 'last',
+    'best', 'free', 'big', 'long', 'little', 'own', 'old', 'right', 'great', 'high', 'small', 'large',
+    'next', 'early', 'young', 'important', 'few', 'public', 'bad', 'same', 'able', 'thing', 'things',
+    'need', 'feel', 'become', 'leave', 'put', 'mean', 'keep', 'let', 'begin', 'seem', 'help', 'show',
+    'hear', 'play', 'run', 'move', 'live', 'believe', 'hold', 'bring', 'happen', 'must', 'write', 'provide',
+    'sit', 'stand', 'lose', 'pay', 'meet', 'include', 'continue', 'set', 'learn', 'change', 'lead', 'understand',
+    'watch', 'follow', 'stop', 'create', 'speak', 'read', 'allow', 'add', 'spend', 'grow', 'open', 'walk',
+    'win', 'offer', 'remember', 'love', 'consider', 'appear', 'buy', 'wait', 'serve', 'die', 'send', 'expect',
+    'home', 'build', 'stay', 'fall', 'cut', 'reach', 'kill', 'remain', 'suggest', 'raise', 'pass', 'sell',
+    'require', 'report', 'decide', 'pull', 'try', 'tried', 'start', 'end', 'find', 'found', 'video', 'videos',
+    'youtube', 'channel', 'watch', 'simple', 'easy', 'hard', 'fast', 'slow', 'quick', 'step', 'steps',
+    'way', 'ways', 'tip', 'tips', 'trick', 'tricks', 'guide', 'tutorial', 'review', 'top', 'vs', 'versus'
+  ]);
+  
+  // Technical/complex words that may slow down processing
+  const technicalWords = new Set([
+    'algorithm', 'cryptocurrency', 'infrastructure', 'implementation', 'optimization', 'methodology',
+    'configuration', 'authentication', 'virtualization', 'containerization', 'microservices', 'kubernetes',
+    'blockchain', 'decentralized', 'asynchronous', 'synchronization', 'multithreading', 'parallelization',
+    'quantitative', 'qualitative', 'comprehensive', 'unprecedented', 'revolutionary', 'transformational',
+    'paradigm', 'ecosystem', 'scalability', 'monetization', 'sustainability', 'entrepreneurship',
+    'cryptocurrency', 'diversification', 'consolidation', 'differentiation', 'disintermediation'
+  ]);
+  
+  // Count syllables in a word
+  const countSyllables = (word) => {
+    word = word.toLowerCase().replace(/[^a-z]/g, '');
+    if (word.length <= 3) return 1;
+    word = word.replace(/(?:[^laeiouy]es|ed|[^laeiouy]e)$/, '');
+    word = word.replace(/^y/, '');
+    const matches = word.match(/[aeiouy]{1,2}/g);
+    return matches ? matches.length : 1;
+  };
+  
+  // Detect conjunctions and structural markers
+  const conjunctions = ['and', 'but', 'or', 'yet', 'so', 'for', 'nor', 'while', 'because', 'although', 'if', 'when', 'that', 'which', 'who'];
+  const structuralMarkers = [':', '-', '–', '—', '|', '(', ')', '[', ']', ','];
+  
+  // Parse words
+  const words = cleanTitle.split(/\s+/).filter(w => w.length > 0);
+  const wordCount = words.length;
+  
+  // Analyze each word
+  const wordAnalysis = words.map((word, index) => {
+    const cleanWord = word.toLowerCase().replace(/[^a-z0-9]/g, '');
+    const syllables = countSyllables(cleanWord);
+    const isCommon = commonWords.has(cleanWord);
+    const isTechnical = technicalWords.has(cleanWord);
+    const isNumber = /^\d+/.test(word);
+    const isConjunction = conjunctions.includes(cleanWord);
+    
+    // Calculate word complexity (0-100)
+    let complexity = 20; // Base
+    
+    if (syllables <= 1) complexity -= 10;
+    else if (syllables === 2) complexity += 5;
+    else if (syllables === 3) complexity += 20;
+    else if (syllables >= 4) complexity += 40;
+    
+    if (isCommon) complexity -= 15;
+    if (isTechnical) complexity += 30;
+    if (cleanWord.length >= 10) complexity += 15;
+    if (isNumber) complexity -= 10;
+    
+    complexity = Math.max(0, Math.min(100, complexity));
+    
+    return {
+      word: word,
+      cleanWord,
+      position: index + 1,
+      syllables,
+      length: cleanWord.length,
+      isCommon,
+      isTechnical,
+      isNumber,
+      isConjunction,
+      complexity,
+      complexityLevel: complexity <= 25 ? 'simple' : complexity <= 50 ? 'moderate' : 'complex'
+    };
+  });
+  
+  // Calculate structural complexity
+  const conjunctionCount = wordAnalysis.filter(w => w.isConjunction).length;
+  const structuralMarkerCount = structuralMarkers.filter(m => cleanTitle.includes(m)).length;
+  const hasMultipleClauses = conjunctionCount > 0 || structuralMarkerCount > 0;
+  
+  let structuralComplexity = 30; // Base
+  structuralComplexity += conjunctionCount * 15;
+  structuralComplexity += structuralMarkerCount * 10;
+  if (wordCount > 10) structuralComplexity += (wordCount - 10) * 3;
+  if (wordCount <= 5) structuralComplexity -= 15;
+  structuralComplexity = Math.max(0, Math.min(100, structuralComplexity));
+  
+  // Calculate vocabulary complexity
+  const avgSyllables = wordAnalysis.reduce((sum, w) => sum + w.syllables, 0) / wordCount;
+  const technicalCount = wordAnalysis.filter(w => w.isTechnical).length;
+  const uncommonCount = wordAnalysis.filter(w => !w.isCommon && !w.isNumber && w.cleanWord.length > 2).length;
+  const avgWordLength = wordAnalysis.reduce((sum, w) => sum + w.length, 0) / wordCount;
+  
+  let vocabularyComplexity = 25; // Base
+  vocabularyComplexity += (avgSyllables - 1.5) * 25;
+  vocabularyComplexity += technicalCount * 25;
+  vocabularyComplexity += uncommonCount * 8;
+  vocabularyComplexity += (avgWordLength - 4.5) * 5;
+  vocabularyComplexity = Math.max(0, Math.min(100, vocabularyComplexity));
+  
+  // Calculate conceptual density (ideas per word)
+  const contentWords = wordAnalysis.filter(w => !w.isConjunction && !['the', 'a', 'an', 'is', 'are', 'was', 'were', 'be', 'to', 'of', 'in', 'on', 'at', 'for'].includes(w.cleanWord));
+  const conceptualDensity = Math.min(100, (contentWords.length / wordCount) * 100);
+  
+  // Calculate processing fluency (how smoothly title reads)
+  let processingFluency = 80; // Start high
+  if (avgSyllables > 2) processingFluency -= 15;
+  if (structuralMarkerCount > 2) processingFluency -= 10;
+  if (technicalCount > 0) processingFluency -= technicalCount * 15;
+  if (uncommonCount > wordCount / 2) processingFluency -= 15;
+  if (wordCount > 12) processingFluency -= 10;
+  // Boost for rhythm (alternating simple/complex)
+  let rhythmScore = 0;
+  for (let i = 1; i < wordAnalysis.length; i++) {
+    if (wordAnalysis[i].complexityLevel !== wordAnalysis[i-1].complexityLevel) rhythmScore++;
+  }
+  processingFluency += Math.min(10, rhythmScore * 2);
+  processingFluency = Math.max(0, Math.min(100, processingFluency));
+  
+  // Calculate overall complexity score (weighted average)
+  const overallComplexity = Math.round(
+    structuralComplexity * 0.25 +
+    vocabularyComplexity * 0.35 +
+    conceptualDensity * 0.15 +
+    (100 - processingFluency) * 0.25
+  );
+  
+  // Determine zone
+  let zone, zoneDescription, zoneAdvice;
+  if (overallComplexity < 30) {
+    zone = 'too-simple';
+    zoneDescription = 'Too Simple — May not stand out';
+    zoneAdvice = 'Consider adding specificity, power words, or intriguing details to make your title more memorable.';
+  } else if (overallComplexity <= 65) {
+    zone = 'sweet-spot';
+    zoneDescription = 'Sweet Spot — Ideal for YouTube';
+    zoneAdvice = 'Perfect balance! Your title is easy to scan yet interesting enough to capture attention.';
+  } else {
+    zone = 'too-complex';
+    zoneDescription = 'Too Complex — Hard to scan quickly';
+    zoneAdvice = 'Consider simplifying vocabulary or sentence structure. Viewers scan titles in under 2 seconds.';
+  }
+  
+  // Calculate cognitive load (1-5 brains)
+  const cognitiveLoad = Math.ceil(overallComplexity / 20);
+  
+  // Generate suggestions
+  const suggestions = [];
+  
+  // Simplification suggestions
+  const complexWords = wordAnalysis.filter(w => w.complexity > 50 && !w.isNumber);
+  const simplerAlternatives = {
+    'comprehensive': ['complete', 'full', 'total'],
+    'revolutionary': ['new', 'game-changing', 'breakthrough'],
+    'unprecedented': ['first-ever', 'never-seen', 'new'],
+    'transformational': ['life-changing', 'powerful', 'amazing'],
+    'implementation': ['setup', 'how-to', 'guide'],
+    'optimization': ['boost', 'improve', 'better'],
+    'methodology': ['method', 'way', 'system'],
+    'configuration': ['setup', 'settings', 'how to set up'],
+    'authentication': ['login', 'sign-in', 'security'],
+    'cryptocurrency': ['crypto', 'Bitcoin'],
+    'infrastructure': ['setup', 'system', 'foundation'],
+    'asynchronous': ['async'],
+    'entrepreneurs': ['founders', 'creators', 'business owners'],
+    'entrepreneurship': ['business', 'startup', 'making money'],
+    'monetization': ['making money', 'earning', 'income'],
+    'diversification': ['variety', 'mix', 'spreading'],
+    'consolidation': ['combining', 'merging', 'unifying'],
+    'differentiation': ['standing out', 'being unique', 'difference']
+  };
+  
+  complexWords.forEach(w => {
+    const alternatives = simplerAlternatives[w.cleanWord];
+    if (alternatives) {
+      suggestions.push({
+        type: 'simplify',
+        word: w.word,
+        reason: `"${w.word}" (${w.syllables} syllables) may slow readers down`,
+        alternatives: alternatives,
+        impact: 'Improves scanning speed'
+      });
+    } else if (w.syllables >= 4) {
+      suggestions.push({
+        type: 'simplify',
+        word: w.word,
+        reason: `"${w.word}" has ${w.syllables} syllables — consider a simpler word`,
+        alternatives: null,
+        impact: 'Reduces cognitive load'
+      });
+    }
+  });
+  
+  // Intrigue suggestions for overly simple titles
+  if (overallComplexity < 30) {
+    suggestions.push({
+      type: 'add-intrigue',
+      reason: 'Title is very simple — may not stand out in a crowded feed',
+      alternatives: [
+        'Add a specific number (e.g., "7 Ways to...")',
+        'Include a power word (Secret, Ultimate, Shocking)',
+        'Add brackets for context [2026] (Updated)',
+        'Pose a question to create curiosity'
+      ],
+      impact: 'Increases memorability'
+    });
+  }
+  
+  // Structure suggestions
+  if (structuralComplexity > 60) {
+    suggestions.push({
+      type: 'structure',
+      reason: 'Title has multiple clauses or markers — may be hard to scan',
+      alternatives: [
+        'Break into shorter, punchier phrases',
+        'Remove unnecessary connecting words',
+        'Focus on one main idea'
+      ],
+      impact: 'Improves readability'
+    });
+  }
+  
+  // Generate insights
+  const insights = [];
+  
+  if (zone === 'sweet-spot') {
+    insights.push({
+      type: 'success',
+      text: `Your title hits the complexity sweet spot (${overallComplexity}/100) — easy to scan yet engaging.`
+    });
+  }
+  
+  if (processingFluency >= 75) {
+    insights.push({
+      type: 'success',
+      text: `High processing fluency (${processingFluency}/100) — the title reads smoothly and naturally.`
+    });
+  } else if (processingFluency < 50) {
+    insights.push({
+      type: 'warning',
+      text: `Low processing fluency (${processingFluency}/100) — consider simplifying for easier reading.`
+    });
+  }
+  
+  if (technicalCount > 0) {
+    insights.push({
+      type: 'info',
+      text: `${technicalCount} technical term${technicalCount > 1 ? 's' : ''} detected — fine for niche audiences, may lose general viewers.`
+    });
+  }
+  
+  if (avgSyllables < 1.5) {
+    insights.push({
+      type: 'info',
+      text: `Very simple vocabulary (avg ${avgSyllables.toFixed(1)} syllables/word) — great for broad appeal.`
+    });
+  } else if (avgSyllables > 2.5) {
+    insights.push({
+      type: 'warning',
+      text: `High syllable density (avg ${avgSyllables.toFixed(1)} syllables/word) — may slow down scanning.`
+    });
+  }
+  
+  // Example titles at different complexity levels
+  const exampleTitles = {
+    simple: [
+      { title: 'I Tried It For 30 Days', complexity: 15 },
+      { title: '5 Tips That Changed My Life', complexity: 20 },
+      { title: 'Watch This Before You Buy', complexity: 22 }
+    ],
+    optimal: [
+      { title: 'The Secret Morning Routine of Billionaires', complexity: 45 },
+      { title: 'Why Most People Fail at Weight Loss (The Truth)', complexity: 52 },
+      { title: 'I Built a $10K Business in 7 Days — Here\'s How', complexity: 48 }
+    ],
+    complex: [
+      { title: 'Comprehensive Implementation Guide for Kubernetes Containerization', complexity: 85 },
+      { title: 'Unprecedented Cryptocurrency Diversification Methodology Explained', complexity: 92 },
+      { title: 'Revolutionary Infrastructure Optimization Through Asynchronous Processing', complexity: 88 }
+    ]
+  };
+  
+  res.json({
+    title: cleanTitle,
+    wordCount,
+    dimensions: {
+      structural: {
+        score: structuralComplexity,
+        label: 'Structural Complexity',
+        description: 'Sentence structure, clauses, punctuation',
+        details: {
+          conjunctions: conjunctionCount,
+          markers: structuralMarkerCount,
+          hasClauses: hasMultipleClauses
+        }
+      },
+      vocabulary: {
+        score: vocabularyComplexity,
+        label: 'Vocabulary Complexity',
+        description: 'Word familiarity and syllable density',
+        details: {
+          avgSyllables: parseFloat(avgSyllables.toFixed(2)),
+          avgWordLength: parseFloat(avgWordLength.toFixed(1)),
+          technicalWords: technicalCount,
+          uncommonWords: uncommonCount
+        }
+      },
+      conceptual: {
+        score: Math.round(conceptualDensity),
+        label: 'Conceptual Density',
+        description: 'Information packed per word',
+        details: {
+          contentWords: contentWords.length,
+          totalWords: wordCount,
+          ratio: parseFloat((contentWords.length / wordCount).toFixed(2))
+        }
+      },
+      fluency: {
+        score: processingFluency,
+        label: 'Processing Fluency',
+        description: 'How smoothly the brain processes the title',
+        details: {
+          rhythmScore,
+          readability: processingFluency >= 70 ? 'smooth' : processingFluency >= 50 ? 'moderate' : 'choppy'
+        }
+      }
+    },
+    overall: {
+      score: overallComplexity,
+      zone,
+      zoneDescription,
+      zoneAdvice,
+      cognitiveLoad,
+      grade: overallComplexity <= 30 ? 'D' : overallComplexity <= 45 ? 'B' : overallComplexity <= 65 ? 'A' : overallComplexity <= 80 ? 'C' : 'F'
+    },
+    words: wordAnalysis,
+    suggestions,
+    insights,
+    examples: exampleTitles
+  });
+});
+
 // Serve the dashboard
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
