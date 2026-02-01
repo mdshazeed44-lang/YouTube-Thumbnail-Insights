@@ -4787,6 +4787,88 @@
               <div class="rank-context" id="rank-context"></div>
             </div>
 
+            <!-- Competitive Positioning Map 🗺️ -->
+            <div id="competitive-positioning-section" class="competitive-positioning-section collapsible-section">
+              <div class="comp-pos-header section-header" onclick="app.toggleSection('competitive-positioning-body')">
+                <div class="header-left">
+                  <span class="section-icon">🗺️</span>
+                  <h4>Competitive Positioning Map</h4>
+                  <span class="section-subtitle">Where you stand vs trending</span>
+                </div>
+                <div class="header-right">
+                  <span id="comp-pos-badge" class="comp-pos-badge">--</span>
+                  <span class="collapse-icon">▼</span>
+                </div>
+              </div>
+              <div id="competitive-positioning-body" class="section-body" style="display: none;">
+                <p class="comp-pos-intro">Visualize where your title sits in the competitive landscape compared to trending titles</p>
+                
+                <div class="comp-pos-controls">
+                  <div class="axis-selector">
+                    <label>X-Axis:</label>
+                    <select id="comp-pos-x-axis">
+                      <option value="energy">Energy</option>
+                      <option value="clarity">Clarity</option>
+                      <option value="clickbait">Clickbait</option>
+                      <option value="specificity">Specificity</option>
+                      <option value="curiosity">Curiosity</option>
+                      <option value="emotion">Emotion</option>
+                    </select>
+                  </div>
+                  <div class="axis-selector">
+                    <label>Y-Axis:</label>
+                    <select id="comp-pos-y-axis">
+                      <option value="energy">Energy</option>
+                      <option value="clarity" selected>Clarity</option>
+                      <option value="clickbait">Clickbait</option>
+                      <option value="specificity">Specificity</option>
+                      <option value="curiosity">Curiosity</option>
+                      <option value="emotion">Emotion</option>
+                    </select>
+                  </div>
+                  <button id="comp-pos-refresh" class="comp-pos-refresh-btn" title="Refresh analysis">🔄</button>
+                </div>
+
+                <div class="comp-pos-chart-container">
+                  <div class="comp-pos-chart" id="comp-pos-chart">
+                    <div class="comp-pos-placeholder">Score a title and load trending data to see your competitive position</div>
+                  </div>
+                  <div class="comp-pos-axis-labels">
+                    <span class="axis-label x-low" id="comp-pos-x-low">Low</span>
+                    <span class="axis-label x-high" id="comp-pos-x-high">High</span>
+                    <span class="axis-label y-low" id="comp-pos-y-low">Low</span>
+                    <span class="axis-label y-high" id="comp-pos-y-high">High</span>
+                  </div>
+                </div>
+
+                <div class="comp-pos-stats" id="comp-pos-stats">
+                  <div class="comp-pos-stat">
+                    <div class="stat-value" id="comp-pos-diff-score">--</div>
+                    <div class="stat-label">Differentiation</div>
+                  </div>
+                  <div class="comp-pos-stat">
+                    <div class="stat-value" id="comp-pos-quadrant">--</div>
+                    <div class="stat-label">Your Zone</div>
+                  </div>
+                  <div class="comp-pos-stat">
+                    <div class="stat-value" id="comp-pos-crowding">--</div>
+                    <div class="stat-label">Zone Crowding</div>
+                  </div>
+                </div>
+
+                <div class="comp-pos-insights" id="comp-pos-insights">
+                  <div class="insights-placeholder">Score a title to see positioning insights...</div>
+                </div>
+
+                <div class="comp-pos-nearest" id="comp-pos-nearest">
+                  <h5>Nearest Competitors</h5>
+                  <div class="nearest-list" id="comp-pos-nearest-list">
+                    <p class="nearest-placeholder">Score a title to see nearest competitors...</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
             <!-- Score Story - Plain-English Explanation -->
             <div id="score-story-section" class="score-story-section">
               <div class="score-story-header">

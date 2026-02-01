@@ -3459,6 +3459,304 @@ app.post('/api/title-health', express.json(), (req, res) => {
   }
 });
 
+// ============================================
+// TITLE COMPETITIVE POSITIONING MAP 🗺️
+// ============================================
+// Visualize where your title sits compared to trending on a 2D scatter plot
+app.post('/api/competitive-positioning', express.json(), (req, res) => {
+  try {
+    const { title, trendingTitles, xAxis = 'energy', yAxis = 'clarity' } = req.body;
+    
+    if (!title || typeof title !== 'string' || title.trim().length < 3) {
+      return res.status(400).json({ error: 'Valid title is required (min 3 characters)' });
+    }
+    
+    const cleanTitle = title.trim();
+    
+    // Dimension calculators (0-100 scale)
+    const calculateDimensions = (t) => {
+      const lower = t.toLowerCase();
+      const len = t.length;
+      
+      // Energy (0-100): calm ↔ explosive
+      let energy = 50;
+      // High energy indicators
+      if (/!{2,}|!$/.test(t)) energy += 15;
+      if (/[A-Z]{3,}/.test(t)) energy += 12;
+      if (/[\u{1F525}\u{1F4A5}\u{26A1}\u{1F680}]/u.test(t)) energy += 10; // 🔥💥⚡🚀
+      if (/insane|crazy|epic|mind-?blow|unbelievable|wild|extreme|ultimate/i.test(lower)) energy += 15;
+      if (/shocking|explosive|incredible|amazing/i.test(lower)) energy += 10;
+      // Low energy indicators
+      if (!/[!?]/.test(t)) energy -= 10;
+      if (/calm|peaceful|relaxing|quiet|simple|easy|gentle/i.test(lower)) energy -= 15;
+      if (t === t.toLowerCase()) energy -= 5;
+      energy = Math.max(0, Math.min(100, energy));
+      
+      // Clarity (0-100): vague ↔ crystal clear
+      let clarity = 50;
+      // High clarity indicators
+      if (/^(how to|what is|why|the best|top \d+|complete guide)/i.test(lower)) clarity += 20;
+      if (/\d+/.test(t)) clarity += 15;
+      if (/tutorial|guide|explained|step-?by-?step|review|for beginners/i.test(lower)) clarity += 15;
+      if (/:/.test(t)) clarity += 8;
+      if (/\[.*\]/.test(t)) clarity += 5;
+      // Low clarity indicators
+      if (/this|something|stuff|things|it|that|here/i.test(lower.split(' ')[0])) clarity -= 10;
+      if (/\.{3}|…/.test(t)) clarity -= 10;
+      if (/secret|mystery|hidden|revealed|truth/i.test(lower)) clarity -= 8;
+      if (len < 25) clarity -= 10;
+      clarity = Math.max(0, Math.min(100, clarity));
+      
+      // Clickbait (0-100): authentic ↔ sensational
+      let clickbait = 50;
+      // High clickbait indicators
+      if (/you won't believe|shocking|watch what happens|gone wrong|wait for it/i.test(lower)) clickbait += 25;
+      if (/secret|truth|revealed|they don't want/i.test(lower)) clickbait += 15;
+      if (/!{2,}/.test(t)) clickbait += 10;
+      if (/[A-Z]{4,}/.test(t)) clickbait += 10;
+      if (/[\u{1F631}\u{1F62E}\u{1F92F}]/u.test(t)) clickbait += 8; // 😱😮🤯
+      // Low clickbait indicators
+      if (/tutorial|guide|how to|explained|review/i.test(lower)) clickbait -= 15;
+      if (/honest|my experience|realistic|beginner/i.test(lower)) clickbait -= 10;
+      if (t === t.toLowerCase() && !/[!]/.test(t)) clickbait -= 10;
+      clickbait = Math.max(0, Math.min(100, clickbait));
+      
+      // Specificity (0-100): general ↔ highly specific
+      let specificity = 50;
+      // High specificity indicators
+      if (/\$[\d,]+|\d+%/.test(t)) specificity += 20;
+      if (/\d+\s*(hours?|days?|weeks?|months?|minutes?|seconds?)\b/i.test(t)) specificity += 15;
+      if (/\d{4}/.test(t)) specificity += 10;
+      if (/\d+/.test(t)) specificity += 10;
+      if (/for\s+(beginners?|experts?|professionals?|kids|women|men|developers?|gamers?)/i.test(lower)) specificity += 12;
+      if (/\[.*\]|\(.*\)/.test(t)) specificity += 5;
+      // Low specificity indicators
+      if (!/\d/.test(t)) specificity -= 15;
+      if (/amazing|incredible|best|worst|ultimate/i.test(lower) && !/\d/.test(t)) specificity -= 10;
+      if (len < 30) specificity -= 10;
+      specificity = Math.max(0, Math.min(100, specificity));
+      
+      // Curiosity (0-100): informative ↔ mysterious
+      let curiosity = 50;
+      // High curiosity indicators
+      if (/\?$/.test(t)) curiosity += 15;
+      if (/\.{3}|…/.test(t)) curiosity += 15;
+      if (/secret|hidden|revealed|truth|why|mystery|surprisingly/i.test(lower)) curiosity += 15;
+      if (/you won't believe|watch what|can't stop|never expected/i.test(lower)) curiosity += 12;
+      if (/^(why|what|how|when|who)\b/i.test(lower)) curiosity += 10;
+      // Low curiosity indicators
+      if (/tutorial|guide|review|explained|step-?by-?step/i.test(lower)) curiosity -= 15;
+      if (/complete|full|everything|all you need/i.test(lower)) curiosity -= 10;
+      curiosity = Math.max(0, Math.min(100, curiosity));
+      
+      // Emotion (0-100): rational ↔ emotional
+      let emotion = 50;
+      // High emotion indicators
+      const emotionWords = ['love', 'hate', 'amazing', 'terrible', 'beautiful', 'disgusting', 'heartbreaking', 'hilarious', 'angry', 'scared', 'happy', 'sad', 'excited', 'devastated', 'life-changing', 'emotional'];
+      if (emotionWords.some(w => lower.includes(w))) emotion += 20;
+      if (/[\u{1F600}-\u{1F64F}]/u.test(t)) emotion += 10; // Face emojis
+      if (/!{2,}/.test(t)) emotion += 10;
+      if (/my|i |i'm|i've/i.test(lower)) emotion += 8;
+      // Low emotion indicators
+      if (/how to|tutorial|guide|review|comparison|explained/i.test(lower)) emotion -= 15;
+      if (!/[\u{1F300}-\u{1F9FF}]/u.test(t) && !/!/.test(t)) emotion -= 10;
+      emotion = Math.max(0, Math.min(100, emotion));
+      
+      return { energy, clarity, clickbait, specificity, curiosity, emotion };
+    };
+    
+    // Calculate dimensions for user's title
+    const userDimensions = calculateDimensions(cleanTitle);
+    const userX = userDimensions[xAxis];
+    const userY = userDimensions[yAxis];
+    
+    // Calculate dimensions for all trending titles
+    const trendingPoints = [];
+    if (trendingTitles && Array.isArray(trendingTitles)) {
+      trendingTitles.forEach((t, idx) => {
+        if (t && typeof t === 'string') {
+          const dims = calculateDimensions(t);
+          trendingPoints.push({
+            id: idx,
+            title: t.substring(0, 60) + (t.length > 60 ? '...' : ''),
+            fullTitle: t,
+            x: dims[xAxis],
+            y: dims[yAxis],
+            dimensions: dims
+          });
+        }
+      });
+    }
+    
+    // Calculate differentiation score (how unique is user's position)
+    let differentiationScore = 100;
+    if (trendingPoints.length > 0) {
+      const distances = trendingPoints.map(p => 
+        Math.sqrt(Math.pow(userX - p.x, 2) + Math.pow(userY - p.y, 2))
+      );
+      const avgDistance = distances.reduce((a, b) => a + b, 0) / distances.length;
+      const minDistance = Math.min(...distances);
+      
+      // Score based on minimum distance from nearest competitor (closer = less differentiated)
+      differentiationScore = Math.min(100, Math.round(minDistance * 2));
+      
+      // Bonus for being far from average
+      if (avgDistance > 30) differentiationScore = Math.min(100, differentiationScore + 10);
+    }
+    
+    // Find nearest competitors
+    const nearestCompetitors = trendingPoints
+      .map(p => ({
+        ...p,
+        distance: Math.sqrt(Math.pow(userX - p.x, 2) + Math.pow(userY - p.y, 2))
+      }))
+      .sort((a, b) => a.distance - b.distance)
+      .slice(0, 5);
+    
+    // Find white space opportunities (areas with few competitors)
+    // Divide into quadrants and count
+    const quadrantCounts = {
+      topRight: trendingPoints.filter(p => p.x >= 50 && p.y >= 50).length,
+      topLeft: trendingPoints.filter(p => p.x < 50 && p.y >= 50).length,
+      bottomRight: trendingPoints.filter(p => p.x >= 50 && p.y < 50).length,
+      bottomLeft: trendingPoints.filter(p => p.x < 50 && p.y < 50).length
+    };
+    
+    const quadrantLabels = {
+      energy: { low: 'Calm', high: 'Energetic' },
+      clarity: { low: 'Vague', high: 'Clear' },
+      clickbait: { low: 'Authentic', high: 'Sensational' },
+      specificity: { low: 'General', high: 'Specific' },
+      curiosity: { low: 'Informative', high: 'Mysterious' },
+      emotion: { low: 'Rational', high: 'Emotional' }
+    };
+    
+    // Generate insights
+    const insights = [];
+    
+    // User's quadrant
+    const userQuadrant = userX >= 50 
+      ? (userY >= 50 ? 'topRight' : 'bottomRight')
+      : (userY >= 50 ? 'topLeft' : 'bottomLeft');
+    
+    const quadrantDescriptions = {
+      topRight: `High ${quadrantLabels[xAxis].high} + High ${quadrantLabels[yAxis].high}`,
+      topLeft: `Low ${quadrantLabels[xAxis].high} + High ${quadrantLabels[yAxis].high}`,
+      bottomRight: `High ${quadrantLabels[xAxis].high} + Low ${quadrantLabels[yAxis].high}`,
+      bottomLeft: `Low ${quadrantLabels[xAxis].high} + Low ${quadrantLabels[yAxis].high}`
+    };
+    
+    insights.push({
+      type: 'position',
+      icon: '📍',
+      text: `Your title is in the "${quadrantDescriptions[userQuadrant]}" zone`
+    });
+    
+    // Crowding insight
+    const userQuadrantCount = quadrantCounts[userQuadrant];
+    const totalCount = trendingPoints.length || 1;
+    const crowdingPercent = Math.round((userQuadrantCount / totalCount) * 100);
+    
+    if (crowdingPercent > 40) {
+      insights.push({
+        type: 'warning',
+        icon: '⚠️',
+        text: `Crowded zone: ${crowdingPercent}% of trending titles are in your quadrant — consider differentiating`
+      });
+    } else if (crowdingPercent < 15) {
+      insights.push({
+        type: 'success',
+        icon: '✨',
+        text: `Unique positioning: Only ${crowdingPercent}% of trending titles are in your quadrant`
+      });
+    }
+    
+    // Differentiation insight
+    if (differentiationScore >= 70) {
+      insights.push({
+        type: 'success',
+        icon: '🎯',
+        text: `High differentiation (${differentiationScore}%) — your title stands out from the competition`
+      });
+    } else if (differentiationScore < 30) {
+      insights.push({
+        type: 'warning',
+        icon: '👥',
+        text: `Low differentiation (${differentiationScore}%) — similar titles already trending`
+      });
+    }
+    
+    // White space opportunity
+    const leastCrowded = Object.entries(quadrantCounts)
+      .sort((a, b) => a[1] - b[1])[0];
+    if (leastCrowded[1] < totalCount * 0.1 && userQuadrant !== leastCrowded[0]) {
+      insights.push({
+        type: 'opportunity',
+        icon: '💡',
+        text: `White space: "${quadrantDescriptions[leastCrowded[0]]}" has only ${leastCrowded[1]} titles — potential opportunity`
+      });
+    }
+    
+    // Generate recommendations
+    const recommendations = [];
+    
+    if (differentiationScore < 50) {
+      if (userDimensions[xAxis] > 50) {
+        recommendations.push({
+          text: `Consider lowering ${xAxis} — move toward ${quadrantLabels[xAxis].low.toLowerCase()} positioning`,
+          impact: 'medium'
+        });
+      } else {
+        recommendations.push({
+          text: `Consider increasing ${xAxis} — move toward ${quadrantLabels[xAxis].high.toLowerCase()} positioning`,
+          impact: 'medium'
+        });
+      }
+    }
+    
+    if (crowdingPercent > 35) {
+      recommendations.push({
+        text: `Your quadrant is crowded — try adjusting toward less competitive zones`,
+        impact: 'high'
+      });
+    }
+    
+    res.json({
+      userPosition: {
+        x: userX,
+        y: userY,
+        dimensions: userDimensions,
+        quadrant: userQuadrant,
+        quadrantDescription: quadrantDescriptions[userQuadrant]
+      },
+      trendingPoints,
+      axes: {
+        x: {
+          id: xAxis,
+          label: xAxis.charAt(0).toUpperCase() + xAxis.slice(1),
+          lowLabel: quadrantLabels[xAxis].low,
+          highLabel: quadrantLabels[xAxis].high
+        },
+        y: {
+          id: yAxis,
+          label: yAxis.charAt(0).toUpperCase() + yAxis.slice(1),
+          lowLabel: quadrantLabels[yAxis].low,
+          highLabel: quadrantLabels[yAxis].high
+        }
+      },
+      quadrantCounts,
+      differentiationScore,
+      nearestCompetitors,
+      insights,
+      recommendations,
+      availableDimensions: ['energy', 'clarity', 'clickbait', 'specificity', 'curiosity', 'emotion']
+    });
+  } catch (error) {
+    console.error('Competitive positioning error:', error);
+    res.status(500).json({ error: 'Competitive positioning analysis failed' });
+  }
+});
+
 // "What If" Score Simulator - show potential improvements
 app.post('/api/whatif', express.json(), (req, res) => {
   try {

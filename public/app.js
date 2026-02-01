@@ -83,6 +83,7 @@ class TitleAnalyzer {
     this.setupArchive();
     this.setupFormulaLeaderboard();
     this.initQuickInsightsBar();
+    this.initCompetitivePositioning();
     this.setupTopChannelsLeaderboard();
     this.setupTopicClusters();
     this.setupEmergingTopics();
@@ -3713,6 +3714,8 @@ ${tips}
       { id: 'tool-score-story', name: 'Score Story', desc: 'See plain-English explanation of why your title got its score', icon: '📖', category: 'Quick Tools', action: () => { this.switchTab('scorer'); this.scrollToSection('score-story-section'); if (this.lastScoreResult) { this.fetchScoreStory(document.getElementById('title-input')?.value, this.lastScoreResult); } } },
       { id: 'tool-quick-insights', name: 'Quick Insights Bar', desc: 'Show summary of all panel insights at a glance', icon: '📊', category: 'Quick Tools', action: () => { this.switchTab('scorer'); sessionStorage.removeItem('yta_insights_dismissed'); if (this.lastScoreResult) { this.showQuickInsightsBar(); } this.scrollToSection('quick-insights-bar'); } },
       { id: 'tool-title-health', name: 'Title Health Dashboard', desc: 'Quick visual vitals showing key title elements at a glance', icon: '✅', category: 'Quick Tools', action: () => { this.switchTab('scorer'); const title = document.getElementById('title-input')?.value; if (title && title.length >= 3) { this.fetchTitleHealth(title); this.scrollToSection('title-health-dashboard'); } else { this.toast('Enter a title first (min 3 chars)', 'error'); } } },
+      { id: 'tool-competitive-positioning', name: 'Competitive Positioning Map', desc: 'Visualize where your title sits vs trending on a 2D scatter plot', icon: '🗺️', category: 'Quick Tools', action: () => { this.switchTab('scorer'); const title = document.getElementById('title-input')?.value; if (title && title.length >= 3) { this.fetchCompetitivePositioning(title); this.scrollToSection('competitive-positioning-section'); } else { this.toast('Enter a title first (min 3 chars)', 'error'); } } },
+      { id: 'tool-position-map', name: 'Title Position Map', desc: 'See your title\'s competitive positioning vs trending', icon: '📍', category: 'Quick Tools', action: () => { this.switchTab('scorer'); const title = document.getElementById('title-input')?.value; if (title && title.length >= 3) { this.fetchCompetitivePositioning(title); this.scrollToSection('competitive-positioning-section'); } else { this.toast('Enter a title first (min 3 chars)', 'error'); } } },
       { id: 'tool-test-audience', name: 'Test Audience', desc: 'See how different viewer personas react to your title', icon: '👥', category: 'Quick Tools', action: () => { this.switchTab('scorer'); this.scrollToSection('test-audience-section'); if (this.lastScoreResult) { this.fetchTestAudience(document.getElementById('title-input')?.value); } } },
       { id: 'tool-focus-mode', name: 'Focus Mode', desc: 'Distraction-free zen writing mode for crafting titles', icon: '🧘', category: 'Quick Tools', shortcut: ['⌘', '⇧', 'F'], action: () => this.openFocusMode() },
       { id: 'tool-brain-dump', name: 'Brain Dump Mode', desc: 'Brainstorm many titles quickly, score all at once', icon: '✍️', category: 'Quick Tools', shortcut: ['⌘', '⇧', 'B'], action: () => this.openBrainDump() },
@@ -9277,6 +9280,9 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
       
       // Fetch and display Title Health Dashboard (quick vitals)
       this.fetchTitleHealth(title);
+      
+      // Fetch and display Competitive Positioning Map
+      this.fetchCompetitivePositioning(title);
 
     } catch (e) {
       console.error('Scoring failed:', e);
@@ -10451,6 +10457,231 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
       storyTextEl.textContent = 'Unable to generate story analysis.';
       storyTextEl.classList.remove('loading');
     }
+  }
+
+  // Competitive Positioning Map 🗺️
+  // Visualize where your title sits compared to trending titles on a 2D scatter plot
+  async fetchCompetitivePositioning(title) {
+    const section = document.getElementById('competitive-positioning-section');
+    const chartEl = document.getElementById('comp-pos-chart');
+    const statsEl = document.getElementById('comp-pos-stats');
+    const insightsEl = document.getElementById('comp-pos-insights');
+    const nearestEl = document.getElementById('comp-pos-nearest-list');
+    const badge = document.getElementById('comp-pos-badge');
+    
+    if (!section || !chartEl || !title) return;
+    
+    // Get selected axes
+    const xAxis = document.getElementById('comp-pos-x-axis')?.value || 'energy';
+    const yAxis = document.getElementById('comp-pos-y-axis')?.value || 'clarity';
+    
+    // Get trending titles
+    const trendingTitles = this.trendingData?.map(v => v.title) || [];
+    
+    if (trendingTitles.length === 0) {
+      chartEl.innerHTML = `<div class="comp-pos-placeholder">Load trending data first to see competitive positioning</div>`;
+      badge.textContent = '--';
+      return;
+    }
+    
+    try {
+      const res = await fetch('/api/competitive-positioning', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, trendingTitles, xAxis, yAxis })
+      });
+      
+      const data = await res.json();
+      
+      if (data.error) {
+        chartEl.innerHTML = `<div class="comp-pos-placeholder">Unable to analyze competitive positioning</div>`;
+        badge.textContent = '--';
+        return;
+      }
+      
+      // Update badge with differentiation score
+      badge.textContent = `${data.differentiationScore}%`;
+      badge.style.background = data.differentiationScore >= 70 
+        ? 'linear-gradient(135deg, #22c55e, #16a34a)' 
+        : data.differentiationScore >= 40 
+          ? 'linear-gradient(135deg, #8b5cf6, #3b82f6)'
+          : 'linear-gradient(135deg, #f59e0b, #ef4444)';
+      
+      // Update axis labels
+      document.getElementById('comp-pos-x-low').textContent = data.axes.x.lowLabel;
+      document.getElementById('comp-pos-x-high').textContent = data.axes.x.highLabel;
+      document.getElementById('comp-pos-y-low').textContent = data.axes.y.lowLabel;
+      document.getElementById('comp-pos-y-high').textContent = data.axes.y.highLabel;
+      
+      // Render SVG scatter plot
+      this.renderCompetitivePositionChart(chartEl, data);
+      
+      // Update stats
+      const quadrantCount = data.quadrantCounts[data.userPosition.quadrant] || 0;
+      const totalCount = data.trendingPoints.length || 1;
+      const crowdingPercent = Math.round((quadrantCount / totalCount) * 100);
+      
+      document.getElementById('comp-pos-diff-score').textContent = `${data.differentiationScore}%`;
+      document.getElementById('comp-pos-quadrant').textContent = data.userPosition.quadrant
+        .replace('topRight', '↗️')
+        .replace('topLeft', '↖️')
+        .replace('bottomRight', '↘️')
+        .replace('bottomLeft', '↙️');
+      document.getElementById('comp-pos-crowding').textContent = `${crowdingPercent}%`;
+      
+      // Render insights
+      if (data.insights && data.insights.length > 0) {
+        insightsEl.innerHTML = data.insights.map(insight => `
+          <div class="comp-pos-insight ${insight.type}">
+            <span>${insight.icon}</span>
+            <span>${insight.text}</span>
+          </div>
+        `).join('');
+      } else {
+        insightsEl.innerHTML = `<div class="insights-placeholder">Analysis complete — you're well positioned!</div>`;
+      }
+      
+      // Render nearest competitors
+      if (data.nearestCompetitors && data.nearestCompetitors.length > 0) {
+        nearestEl.innerHTML = data.nearestCompetitors.map(comp => `
+          <div class="nearest-item" data-title="${this.escapeHtml(comp.fullTitle)}" title="${this.escapeHtml(comp.fullTitle)}">
+            <span class="nearest-distance">${Math.round(comp.distance)} units</span>
+            <span class="nearest-title">${this.escapeHtml(comp.title)}</span>
+          </div>
+        `).join('');
+        
+        // Add click handlers
+        nearestEl.querySelectorAll('.nearest-item').forEach(el => {
+          el.addEventListener('click', () => {
+            const title = el.dataset.title;
+            if (title) {
+              document.getElementById('title-input').value = title;
+              this.toast('Loaded competitor title — click Score to analyze', 'info');
+            }
+          });
+        });
+      } else {
+        nearestEl.innerHTML = `<p class="nearest-placeholder">No nearby competitors found</p>`;
+      }
+      
+    } catch (e) {
+      console.error('Competitive positioning error:', e);
+      chartEl.innerHTML = `<div class="comp-pos-placeholder">Error analyzing competitive positioning</div>`;
+      badge.textContent = '--';
+    }
+  }
+  
+  // Render SVG scatter plot for competitive positioning
+  renderCompetitivePositionChart(container, data) {
+    const width = container.clientWidth || 400;
+    const height = 280;
+    const padding = 30;
+    
+    // Scale function
+    const scaleX = (val) => padding + (val / 100) * (width - padding * 2);
+    const scaleY = (val) => height - padding - (val / 100) * (height - padding * 2);
+    
+    // Build SVG
+    let svg = `<svg width="100%" height="${height}" viewBox="0 0 ${width} ${height}">`;
+    
+    // Grid lines
+    svg += `<line class="chart-grid-line" x1="${scaleX(50)}" y1="${padding}" x2="${scaleX(50)}" y2="${height - padding}" />`;
+    svg += `<line class="chart-grid-line" x1="${padding}" y1="${scaleY(50)}" x2="${width - padding}" y2="${scaleY(50)}" />`;
+    
+    // Quadrant backgrounds (subtle)
+    const quadrantColors = {
+      topRight: 'rgba(34, 197, 94, 0.05)',
+      topLeft: 'rgba(59, 130, 246, 0.05)',
+      bottomRight: 'rgba(245, 158, 11, 0.05)',
+      bottomLeft: 'rgba(239, 68, 68, 0.05)'
+    };
+    
+    svg += `<rect x="${scaleX(50)}" y="${padding}" width="${(width - padding * 2) / 2}" height="${(height - padding * 2) / 2}" fill="${quadrantColors.topRight}" />`;
+    svg += `<rect x="${padding}" y="${padding}" width="${(width - padding * 2) / 2}" height="${(height - padding * 2) / 2}" fill="${quadrantColors.topLeft}" />`;
+    svg += `<rect x="${scaleX(50)}" y="${scaleY(50)}" width="${(width - padding * 2) / 2}" height="${(height - padding * 2) / 2}" fill="${quadrantColors.bottomRight}" />`;
+    svg += `<rect x="${padding}" y="${scaleY(50)}" width="${(width - padding * 2) / 2}" height="${(height - padding * 2) / 2}" fill="${quadrantColors.bottomLeft}" />`;
+    
+    // Quadrant labels
+    const qLabels = {
+      topRight: { x: width - padding - 50, y: padding + 15, text: 'Ideal' },
+      topLeft: { x: padding + 5, y: padding + 15, text: '' },
+      bottomRight: { x: width - padding - 50, y: height - padding - 5, text: '' },
+      bottomLeft: { x: padding + 5, y: height - padding - 5, text: 'Weak' }
+    };
+    
+    for (const [key, pos] of Object.entries(qLabels)) {
+      if (pos.text) {
+        svg += `<text class="chart-quadrant-label" x="${pos.x}" y="${pos.y}">${pos.text}</text>`;
+      }
+    }
+    
+    // Trending dots
+    data.trendingPoints.forEach(point => {
+      const x = scaleX(point.x);
+      const y = scaleY(point.y);
+      svg += `<circle class="trending-dot" cx="${x}" cy="${y}" r="4" data-title="${this.escapeHtml(point.fullTitle)}">
+        <title>${this.escapeHtml(point.title)} (${Math.round(point.x)}, ${Math.round(point.y)})</title>
+      </circle>`;
+    });
+    
+    // User dot (highlighted)
+    const userX = scaleX(data.userPosition.x);
+    const userY = scaleY(data.userPosition.y);
+    
+    // Pulse ring animation
+    svg += `<circle class="user-dot-pulse" cx="${userX}" cy="${userY}" r="10" />`;
+    
+    // User dot
+    svg += `<circle class="user-dot" cx="${userX}" cy="${userY}" r="8">
+      <title>Your Title (${Math.round(data.userPosition.x)}, ${Math.round(data.userPosition.y)})</title>
+    </circle>`;
+    
+    // User dot label
+    svg += `<text x="${userX}" y="${userY - 15}" text-anchor="middle" font-size="10" fill="#f59e0b" font-weight="bold">YOU</text>`;
+    
+    svg += `</svg>`;
+    
+    container.innerHTML = svg;
+    
+    // Add click handlers for trending dots
+    container.querySelectorAll('.trending-dot').forEach(dot => {
+      dot.addEventListener('click', () => {
+        const title = dot.dataset.title;
+        if (title) {
+          document.getElementById('title-input').value = title;
+          this.toast('Loaded trending title — click Score to analyze', 'info');
+        }
+      });
+    });
+  }
+  
+  // Initialize Competitive Positioning Map controls
+  initCompetitivePositioning() {
+    // Axis change handlers
+    document.getElementById('comp-pos-x-axis')?.addEventListener('change', () => {
+      const title = document.getElementById('title-input')?.value;
+      if (title && title.length >= 3) {
+        this.fetchCompetitivePositioning(title);
+      }
+    });
+    
+    document.getElementById('comp-pos-y-axis')?.addEventListener('change', () => {
+      const title = document.getElementById('title-input')?.value;
+      if (title && title.length >= 3) {
+        this.fetchCompetitivePositioning(title);
+      }
+    });
+    
+    // Refresh button
+    document.getElementById('comp-pos-refresh')?.addEventListener('click', () => {
+      const title = document.getElementById('title-input')?.value;
+      if (title && title.length >= 3) {
+        this.fetchCompetitivePositioning(title);
+        this.toast('Refreshed competitive positioning', 'info');
+      } else {
+        this.toast('Enter a title first', 'error');
+      }
+    });
   }
 
   // Quick Insights Bar - Summary of all panels at a glance

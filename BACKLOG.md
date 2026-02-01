@@ -5243,3 +5243,61 @@ Priority: MEDIUM — **DONE**
 - Different from all existing features — LONGITUDINAL pattern tracking
 
 Priority: HIGH — **DONE**
+
+---
+
+## Scorer: Title Competitive Positioning Map 🗺️
+**Feature:** A 2D visual scatter plot showing where your title sits compared to trending titles across two key dimensions — visualize your competitive positioning at a glance
+
+**Problem:** Users can see individual metrics (Energy, Clarity, Clickbait level, etc.) but have no way to visualize WHERE their title sits in the competitive landscape. Are they in a crowded space? Are they differentiated? A visual positioning map instantly answers: "How does my title compare to what's trending right now?"
+
+**What makes this different:**
+- Niche Benchmarks: Shows percentile within ONE dimension (score)
+- Title Grade Report Card: Shows multiple metrics as bars (not 2D positioning)
+- Trending Rank Preview: Shows rank position (1D)
+- Decision Matrix: Compares YOUR titles to each other
+- This: Shows YOUR title plotted against ALL trending titles in a 2D visual space
+
+**Implementation:**
+- Backend API: POST `/api/competitive-positioning` — calculates position for title and trending
+- Two selectable axis dimensions:
+  - Energy (0-100): calm ↔ explosive
+  - Clarity (0-100): vague ↔ crystal clear
+  - Clickbait (0-100): authentic ↔ sensational
+  - Specificity (0-100): general ↔ highly specific
+  - Curiosity (0-100): rational ↔ mysterious
+  - Emotion (0-100): rational ↔ emotional
+- Default axes: Energy (X) vs Clarity (Y)
+- Dropdown selectors to change dimensions
+- Visual SVG scatter plot showing:
+  - Trending titles as small dots (colored by category or score)
+  - YOUR title as a large highlighted marker (distinct color, pulsing)
+  - Quadrant labels describing each zone (e.g., "High Energy + High Clarity = Punchy & Clear")
+  - Clusters highlighted showing where competition is densest
+- Quadrant analysis:
+  - Top-right: High on both dimensions (often ideal)
+  - Bottom-left: Low on both (often weak)
+  - Diagonal insights about trade-offs
+- Differentiation score (0-100): How unique is your position vs the crowd?
+- Nearest competitors: 3-5 trending titles closest to your position
+- White space opportunities: Areas with few competitors
+- Positioning insights: "Your title is in the crowded 'High Energy, Low Clarity' zone — consider adding specificity"
+- Click any trending dot to see that title
+- Zoom/pan for dense areas
+- New collapsible panel in Scorer tab (after Trending Rank Preview)
+- Requires trending data loaded for comparison
+- Auto-updates when title is scored
+- Command Palette integration (⌘K → "Competitive Positioning Map", "Title Position Map")
+- Purple/blue gradient theme
+- Mobile responsive (simplified view on small screens)
+- Dark mode support
+
+**Why this matters:**
+- Visual learners instantly understand competitive landscape
+- Identifies crowded vs white-space opportunities
+- Shows trade-offs between dimensions (high energy often means lower clarity)
+- Strategic positioning: choose to compete or differentiate
+- Makes abstract metrics concrete and spatial
+- Educational: teaches that titles exist in a competitive space
+
+Priority: HIGH
