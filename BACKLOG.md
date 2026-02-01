@@ -1,5 +1,61 @@
 # YouTube Title Analyzer - Backlog
 
+## ✅ Scorer: Title Sentiment Analyzer 😊 (COMPLETED 2026-02-01)
+**Feature:** Analyze the emotional sentiment and emotional arc of your title to understand how it will make viewers FEEL before they click
+
+**Problem:** Users can analyze title patterns, psychology, and cognitive triggers, but they don't have a clear view of the overall EMOTIONAL SENTIMENT of their title. Different content types benefit from different sentiments:
+- Drama/controversy works better with negative sentiment
+- Tutorials work better with positive, encouraging sentiment
+- Stories work with emotional arcs (negative → positive resolution)
+
+**What makes this different:**
+- Psychology Deep Dive: Explains cognitive biases (WHY clicks happen)
+- Voice & Tone Analyzer: Measures formality/energy/warmth dimensions
+- Title Energy Meter: Measures intensity level (1-10)
+- This: Measures SENTIMENT polarity (negative ↔ positive) and EMOTIONAL ARC
+
+**Implementation:**
+- ✅ Backend API: POST `/api/sentiment-analyzer` — analyzes title sentiment
+- ✅ Overall sentiment score (-100 to +100) displayed as visual meter
+- ✅ Sentiment classification: Very Negative, Negative, Neutral, Positive, Very Positive
+- ✅ Emotional arc detection:
+  - Rising (negative → positive): "Problem → Solution" narrative
+  - Falling (positive → negative): "Warning" narrative
+  - Stable positive: Encouraging, tutorial-style
+  - Stable negative: Drama, controversy
+  - Mixed/neutral: Informational
+- ✅ Word-by-word sentiment highlighting:
+  - Green for positive words (amazing, best, perfect, success, win, love)
+  - Red for negative words (problem, mistake, fail, wrong, terrible, never)
+  - Gray for neutral words
+- ✅ Sentiment lexicon with 200+ emotional words and scores
+- ✅ Content type sentiment alignment recommendations:
+  - Tutorial/How-To: Positive sentiment optimal
+  - Drama/Story: Negative → Positive arc optimal
+  - Review: Balanced/honest sentiment optimal
+  - News: Neutral optimal
+  - Challenge: Mixed emotions optimal
+- ✅ Suggestions to adjust sentiment if misaligned with detected content type
+- ✅ Alignment score indicator for content type (0-100%)
+- ✅ Hover tooltips showing individual word sentiment scores
+- ✅ Real-time analysis when title is scored
+- ✅ Collapsible section in Scorer tab (between Burnout Detector and Content Safety)
+- ✅ Command Palette integration (⌘K → "Sentiment Analyzer")
+- ✅ Golden/amber gradient theme styling
+- ✅ Mobile responsive design
+- ✅ Dark mode support
+
+**Why this matters:**
+- Emotional resonance drives clicks more than logic
+- Different content benefits from different emotional tones
+- Helps creators craft emotionally appropriate titles
+- Complements existing psychology tools with sentiment-specific analysis
+- Teaches creators about emotional impact of word choices
+
+Priority: HIGH — **DONE**
+
+---
+
 ## ✅ Scorer: Quick Insights Bar — Summary of all panels at a glance 📊 (COMPLETED 2026-02-01)
 **Feature:** A compact insight bar showing key findings from all Scorer panels at a glance, helping users prioritize which panels to explore
 

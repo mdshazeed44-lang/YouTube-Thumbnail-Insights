@@ -5500,6 +5500,9 @@ ${tips}
     // Setup burnout detector
     this.initBurnoutDetector();
     
+    // Setup sentiment analyzer
+    this.initSentimentAnalyzer();
+    
     // Setup content safety scanner
     this.initContentSafety();
     
@@ -9213,6 +9216,9 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
       // Fetch and display Burnout Detector
       this.fetchBurnoutCheck(title);
       
+      // Fetch and display Sentiment Analyzer
+      this.fetchSentimentAnalysis(title);
+      
       // Fetch and display Content Safety Scanner
       this.fetchContentSafety(title);
       
@@ -11811,6 +11817,36 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
       });
     }
   }
+  
+  initSentimentAnalyzer() {
+    // Add to command palette
+    if (this.commands) {
+      this.commands.push({
+        id: 'sentiment-analyzer',
+        name: 'Sentiment Analyzer',
+        desc: 'Analyze the emotional sentiment and arc of your title',
+        icon: '😊',
+        category: 'Quick Tools',
+        action: () => {
+          this.switchTab('scorer');
+          const section = document.getElementById('sentiment-analyzer-section');
+          if (section && !section.classList.contains('hidden')) {
+            section.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          } else {
+            const title = document.getElementById('title-input')?.value?.trim();
+            if (title) {
+              this.fetchSentimentAnalysis(title);
+              setTimeout(() => {
+                document.getElementById('sentiment-analyzer-section')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              }, 300);
+            } else {
+              this.toast('Enter a title first to analyze sentiment', 'info');
+            }
+          }
+        }
+      });
+    }
+  }
 
   // ==========================================
   // FIRST IMPRESSION TEST
@@ -12284,6 +12320,200 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
   retakeFITest() {
     this.closeFIModal();
     setTimeout(() => this.startFirstImpressionTest(), 100);
+  }
+
+  // ==========================================
+  // Sentiment Analyzer
+  // ==========================================
+  async fetchSentimentAnalysis(title) {
+    const section = document.getElementById('sentiment-analyzer-section');
+    if (!section || !title) return;
+    
+    const loading = document.getElementById('sentiment-loading');
+    const content = document.getElementById('sentiment-content');
+    const badge = document.getElementById('sentiment-status-badge');
+    
+    try {
+      section.classList.remove('hidden');
+      loading?.classList.remove('hidden');
+      content?.classList.add('hidden');
+      
+      const res = await fetch('/api/sentiment-analyzer', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title })
+      });
+      
+      const data = await res.json();
+      
+      if (data.error) {
+        section.classList.add('hidden');
+        return;
+      }
+      
+      this.renderSentimentAnalysis(data);
+      
+      // Update badge
+      if (badge) {
+        const emojiMap = {
+          'very-positive': '😍',
+          'positive': '😊',
+          'neutral': '😐',
+          'negative': '😟',
+          'very-negative': '😰'
+        };
+        badge.textContent = emojiMap[data.classification] || '😐';
+        badge.classList.remove('hidden');
+      }
+      
+      loading?.classList.add('hidden');
+      content?.classList.remove('hidden');
+      
+    } catch (e) {
+      console.error('Sentiment analysis failed:', e);
+      section.classList.add('hidden');
+    }
+  }
+  
+  renderSentimentAnalysis(data) {
+    if (!data) return;
+    
+    // Update sentiment meter indicator
+    const indicator = document.getElementById('sentiment-indicator');
+    if (indicator) {
+      // Map score from -100 to +100 to 0% to 100%
+      const percentage = ((data.overallScore + 100) / 200) * 100;
+      indicator.style.left = `${Math.max(2, Math.min(98, percentage))}%`;
+    }
+    
+    // Update score display
+    const scoreValue = document.getElementById('sentiment-score-value');
+    if (scoreValue) {
+      const prefix = data.overallScore > 0 ? '+' : '';
+      scoreValue.textContent = prefix + data.overallScore;
+      scoreValue.classList.remove('positive', 'negative');
+      if (data.overallScore > 20) scoreValue.classList.add('positive');
+      else if (data.overallScore < -20) scoreValue.classList.add('negative');
+    }
+    
+    // Update classification label
+    const classificationEl = document.getElementById('sentiment-classification');
+    if (classificationEl) {
+      classificationEl.textContent = data.classificationLabel || 'Neutral 😐';
+    }
+    
+    // Update emotional arc
+    const arcFirstFill = document.getElementById('arc-first-fill');
+    const arcSecondFill = document.getElementById('arc-second-fill');
+    const arcFirstValue = document.getElementById('arc-first-value');
+    const arcSecondValue = document.getElementById('arc-second-value');
+    const arcDescription = document.getElementById('arc-description');
+    
+    if (arcFirstFill) {
+      const firstPercent = ((data.firstHalfAvg + 100) / 200) * 100;
+      arcFirstFill.style.setProperty('--fill-width', `${Math.max(5, Math.min(95, firstPercent))}%`);
+    }
+    if (arcSecondFill) {
+      const secondPercent = ((data.secondHalfAvg + 100) / 200) * 100;
+      arcSecondFill.style.setProperty('--fill-width', `${Math.max(5, Math.min(95, secondPercent))}%`);
+    }
+    if (arcFirstValue) {
+      const prefix = data.firstHalfAvg > 0 ? '+' : '';
+      arcFirstValue.textContent = prefix + data.firstHalfAvg;
+    }
+    if (arcSecondValue) {
+      const prefix = data.secondHalfAvg > 0 ? '+' : '';
+      arcSecondValue.textContent = prefix + data.secondHalfAvg;
+    }
+    if (arcDescription) {
+      arcDescription.textContent = data.arcDescription || 'Analyzing arc...';
+    }
+    
+    // Render word-by-word sentiment
+    const wordsDisplay = document.getElementById('sentiment-words-display');
+    if (wordsDisplay && data.words) {
+      wordsDisplay.innerHTML = data.words.map(w => {
+        const scoreText = w.score !== 0 ? ` (${w.score > 0 ? '+' : ''}${w.score})` : '';
+        return `
+          <span class="sentiment-word ${w.classification}" 
+                title="${w.cleanWord}: ${w.classification}${scoreText}">
+            ${w.word}
+          </span>
+        `;
+      }).join('');
+    }
+    
+    // Update content type alignment
+    const alignmentType = document.getElementById('alignment-type');
+    const alignmentBadge = document.getElementById('alignment-score-badge');
+    const alignmentDescription = document.getElementById('alignment-description');
+    const rangeValues = document.getElementById('range-values');
+    
+    if (alignmentType && data.contentTypeAlignment) {
+      alignmentType.textContent = data.detectedContentType || 'General';
+    }
+    if (alignmentBadge && data.contentTypeAlignment) {
+      alignmentBadge.textContent = `${data.contentTypeAlignment.alignmentScore}% match`;
+      alignmentBadge.classList.remove('good', 'poor');
+      if (data.contentTypeAlignment.alignmentScore >= 70) {
+        alignmentBadge.classList.add('good');
+      } else if (data.contentTypeAlignment.alignmentScore < 40) {
+        alignmentBadge.classList.add('poor');
+      }
+    }
+    if (alignmentDescription && data.contentTypeAlignment) {
+      alignmentDescription.textContent = data.contentTypeAlignment.description;
+    }
+    if (rangeValues && data.contentTypeAlignment) {
+      const range = data.contentTypeAlignment.idealRange;
+      rangeValues.textContent = `${range[0]} to ${range[1] > 0 ? '+' : ''}${range[1]}`;
+    }
+    
+    // Render insights
+    const insightsSection = document.getElementById('sentiment-insights-section');
+    const insightsList = document.getElementById('sentiment-insights-list');
+    if (insightsList && data.insights) {
+      if (data.insights.length > 0) {
+        insightsList.innerHTML = data.insights.map(insight => `
+          <div class="sentiment-insight-item">
+            <span class="insight-icon">${insight.icon}</span>
+            <span class="insight-text">${insight.message}</span>
+          </div>
+        `).join('');
+        insightsSection?.classList.remove('hidden');
+      } else {
+        insightsSection?.classList.add('hidden');
+      }
+    }
+    
+    // Render suggestions
+    const suggestionsSection = document.getElementById('sentiment-suggestions-section');
+    const suggestionsList = document.getElementById('sentiment-suggestions-list');
+    if (suggestionsList && data.suggestions) {
+      if (data.suggestions.length > 0) {
+        suggestionsList.innerHTML = data.suggestions.map(sug => `
+          <div class="sentiment-suggestion-item">
+            <div class="suggestion-header">
+              <span class="suggestion-icon">💡</span>
+              <span class="suggestion-text">${sug.message}</span>
+              <span class="suggestion-priority ${sug.priority}">${sug.priority}</span>
+            </div>
+            ${sug.examples ? `
+              <div class="suggestion-examples">
+                ${Array.isArray(sug.examples) 
+                  ? sug.examples.map(ex => `<span class="suggestion-example">${ex}</span>`).join('')
+                  : `<span class="suggestion-example">${sug.examples}</span>`
+                }
+              </div>
+            ` : ''}
+            ${sug.impact ? `<div class="suggestion-impact">💪 ${sug.impact}</div>` : ''}
+          </div>
+        `).join('');
+        suggestionsSection?.classList.remove('hidden');
+      } else {
+        suggestionsSection?.classList.add('hidden');
+      }
+    }
   }
 
   // ==========================================

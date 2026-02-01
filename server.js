@@ -33185,6 +33185,386 @@ function getPatternExamplesFromHistory(history, pattern, count) {
     .map(e => ({ title: e.title, score: e.score }));
 }
 
+// ========================================
+// SENTIMENT ANALYZER API
+// Analyzes emotional sentiment and arc of titles
+// ========================================
+app.post('/api/sentiment-analyzer', express.json(), (req, res) => {
+  try {
+    const { title = '' } = req.body;
+    
+    if (!title || title.trim().length < 3) {
+      return res.json({
+        overallScore: 0,
+        classification: 'neutral',
+        arc: 'flat',
+        words: [],
+        contentTypeAlignment: {},
+        suggestions: [],
+        insights: []
+      });
+    }
+    
+    // Comprehensive sentiment lexicon with scores (-100 to +100)
+    const sentimentLexicon = {
+      // Very negative (-80 to -100)
+      'terrible': -95, 'awful': -90, 'horrible': -90, 'disaster': -85, 'nightmare': -85,
+      'devastating': -85, 'catastrophic': -90, 'tragic': -85, 'horrific': -95, 'dreadful': -85,
+      'disgusting': -90, 'pathetic': -80, 'worthless': -85, 'garbage': -80, 'trash': -75,
+      'scam': -90, 'fraud': -90, 'rip-off': -85, 'waste': -75, 'ruined': -85,
+      
+      // Negative (-40 to -79)
+      'bad': -60, 'wrong': -55, 'fail': -70, 'failed': -70, 'failure': -75, 'mistake': -65,
+      'mistakes': -65, 'problem': -50, 'problems': -55, 'issue': -40, 'issues': -45,
+      'difficult': -35, 'hard': -30, 'struggle': -55, 'struggling': -55, 'stress': -60,
+      'stressful': -60, 'annoying': -55, 'frustrating': -60, 'disappointing': -65,
+      'boring': -50, 'overrated': -55, 'overhyped': -55, 'regret': -70, 'regrets': -70,
+      'warning': -45, 'danger': -60, 'dangerous': -65, 'risk': -40, 'risky': -45,
+      'stop': -40, 'avoid': -45, 'never': -50, 'dont': -35, 'don\'t': -35, 'won\'t': -40,
+      'can\'t': -35, 'cannot': -35, 'hate': -75, 'hated': -75, 'worst': -80,
+      'lost': -55, 'lose': -50, 'losing': -55, 'broke': -60, 'broken': -65,
+      'dead': -70, 'dying': -65, 'death': -70, 'kill': -60, 'killed': -65,
+      'ugly': -60, 'stupid': -65, 'dumb': -60, 'idiot': -70, 'foolish': -55,
+      'lie': -70, 'lies': -70, 'lying': -70, 'fake': -65, 'scammy': -80,
+      'sad': -55, 'depressing': -70, 'miserable': -75, 'upset': -50, 'angry': -60,
+      
+      // Mildly negative (-10 to -39)
+      'challenging': -20, 'tough': -25, 'tricky': -20, 'confusing': -30, 'complicated': -25,
+      'expensive': -30, 'costly': -30, 'overpriced': -45, 'cheap': -20, 'slow': -25,
+      'old': -15, 'outdated': -35, 'limited': -25, 'basic': -15, 'average': -10,
+      'skeptical': -25, 'controversial': -20, 'debatable': -15, 'questionable': -30,
+      
+      // Neutral (-9 to +9)
+      'the': 0, 'a': 0, 'an': 0, 'is': 0, 'are': 0, 'was': 0, 'were': 0,
+      'how': 0, 'what': 0, 'why': 0, 'when': 0, 'where': 0, 'who': 0,
+      'this': 0, 'that': 0, 'these': 0, 'those': 0, 'it': 0, 'its': 0,
+      'with': 0, 'for': 0, 'about': 0, 'into': 0, 'through': 0,
+      'new': 5, 'different': 5, 'unique': 8, 'interesting': 8,
+      
+      // Mildly positive (+10 to +39)
+      'good': 35, 'nice': 30, 'fine': 20, 'okay': 15, 'decent': 25,
+      'helpful': 35, 'useful': 35, 'practical': 30, 'effective': 35, 'efficient': 30,
+      'simple': 25, 'easy': 30, 'easier': 35, 'quick': 25, 'fast': 25, 'faster': 30,
+      'better': 35, 'improved': 30, 'upgrade': 30, 'smart': 35, 'clever': 30,
+      'learn': 25, 'learning': 25, 'discover': 30, 'found': 20, 'guide': 25,
+      'tips': 25, 'tricks': 25, 'hacks': 30, 'tutorial': 20, 'explained': 20,
+      'real': 25, 'honest': 30, 'true': 30, 'truth': 25, 'actually': 20,
+      
+      // Positive (+40 to +79)
+      'great': 55, 'awesome': 65, 'excellent': 70, 'fantastic': 70, 'wonderful': 65,
+      'amazing': 75, 'incredible': 75, 'unbelievable': 70, 'insane': 60, 'crazy': 50,
+      'best': 70, 'top': 50, 'ultimate': 65, 'perfect': 75, 'ideal': 60,
+      'beautiful': 60, 'gorgeous': 65, 'stunning': 70, 'impressive': 60,
+      'love': 70, 'loved': 70, 'loving': 65, 'favorite': 65, 'favourite': 65,
+      'happy': 60, 'exciting': 65, 'excited': 65, 'thrilled': 70, 'joy': 65,
+      'success': 70, 'successful': 70, 'win': 65, 'winner': 65, 'winning': 65,
+      'powerful': 55, 'strong': 45, 'brilliant': 70, 'genius': 70, 'masterpiece': 75,
+      'free': 50, 'save': 45, 'savings': 45, 'bonus': 50, 'gift': 50,
+      'transform': 55, 'transformed': 60, 'transformation': 60, 'changed': 50,
+      'secret': 45, 'secrets': 45, 'revealed': 50, 'exclusive': 55, 'special': 50,
+      'proven': 55, 'guaranteed': 60, 'results': 50, 'works': 45, 'working': 45,
+      
+      // Very positive (+80 to +100)
+      'legendary': 85, 'epic': 80, 'extraordinary': 85, 'phenomenal': 90,
+      'magnificent': 85, 'spectacular': 85, 'breathtaking': 90, 'mind-blowing': 90,
+      'life-changing': 95, 'game-changer': 90, 'revolutionary': 85, 'groundbreaking': 85,
+      'miracle': 90, 'magical': 80, 'dream': 75, 'dreams': 75, 'paradise': 85,
+      'viral': 75, 'trending': 60, 'famous': 65, 'celebrity': 60, 'millionaire': 70,
+      'rich': 60, 'wealthy': 65, 'fortune': 70, 'jackpot': 80
+    };
+    
+    // Clean and tokenize title
+    const cleanTitle = title.toLowerCase().replace(/[^\w\s'-]/g, ' ').replace(/\s+/g, ' ').trim();
+    const words = cleanTitle.split(' ').filter(w => w.length > 0);
+    
+    // Analyze each word
+    const wordAnalysis = [];
+    let totalScore = 0;
+    let scoredWordCount = 0;
+    const sentimentWords = { positive: [], negative: [], neutral: [] };
+    
+    // Track positions for arc detection
+    const firstHalfScores = [];
+    const secondHalfScores = [];
+    const midpoint = Math.floor(words.length / 2);
+    
+    words.forEach((word, index) => {
+      const cleanWord = word.replace(/^[^a-z]+|[^a-z]+$/gi, '').toLowerCase();
+      const score = sentimentLexicon[cleanWord] || 0;
+      
+      let classification = 'neutral';
+      if (score >= 40) classification = 'positive';
+      else if (score >= 10) classification = 'mildly-positive';
+      else if (score <= -40) classification = 'negative';
+      else if (score <= -10) classification = 'mildly-negative';
+      
+      wordAnalysis.push({
+        word: word,
+        cleanWord: cleanWord,
+        score: score,
+        classification: classification,
+        position: index,
+        isFirstHalf: index < midpoint
+      });
+      
+      if (score !== 0) {
+        totalScore += score;
+        scoredWordCount++;
+        
+        if (score > 0) {
+          sentimentWords.positive.push({ word: cleanWord, score });
+        } else {
+          sentimentWords.negative.push({ word: cleanWord, score });
+        }
+        
+        if (index < midpoint || (words.length <= 3 && index === 0)) {
+          firstHalfScores.push(score);
+        } else {
+          secondHalfScores.push(score);
+        }
+      }
+    });
+    
+    // Calculate overall sentiment
+    const overallScore = scoredWordCount > 0 ? Math.round(totalScore / scoredWordCount) : 0;
+    
+    // Classify overall sentiment
+    let classification;
+    if (overallScore >= 60) classification = 'very-positive';
+    else if (overallScore >= 25) classification = 'positive';
+    else if (overallScore >= -25) classification = 'neutral';
+    else if (overallScore >= -60) classification = 'negative';
+    else classification = 'very-negative';
+    
+    // Detect emotional arc
+    const firstHalfAvg = firstHalfScores.length > 0 
+      ? firstHalfScores.reduce((a, b) => a + b, 0) / firstHalfScores.length 
+      : 0;
+    const secondHalfAvg = secondHalfScores.length > 0 
+      ? secondHalfScores.reduce((a, b) => a + b, 0) / secondHalfScores.length 
+      : 0;
+    
+    const arcDelta = secondHalfAvg - firstHalfAvg;
+    let arc, arcDescription;
+    
+    if (Math.abs(arcDelta) < 15) {
+      if (overallScore >= 25) {
+        arc = 'stable-positive';
+        arcDescription = 'Consistently positive — encourages and motivates';
+      } else if (overallScore <= -25) {
+        arc = 'stable-negative';
+        arcDescription = 'Consistently negative — creates tension or urgency';
+      } else {
+        arc = 'flat';
+        arcDescription = 'Emotionally neutral — informational tone';
+      }
+    } else if (arcDelta >= 30) {
+      arc = 'rising';
+      arcDescription = 'Problem → Solution arc — hooks with pain, promises relief';
+    } else if (arcDelta <= -30) {
+      arc = 'falling';
+      arcDescription = 'Warning arc — starts positive, reveals concern';
+    } else if (arcDelta > 0) {
+      arc = 'slightly-rising';
+      arcDescription = 'Mild tension → resolution pattern';
+    } else {
+      arc = 'slightly-falling';
+      arcDescription = 'Shifts toward caution or warning';
+    }
+    
+    // Detect content type from title
+    let detectedContentType = 'general';
+    const lowerTitle = title.toLowerCase();
+    
+    if (/^how (to|i)/i.test(lowerTitle) || /tutorial|guide|learn|step[- ]by[- ]step/i.test(lowerTitle)) {
+      detectedContentType = 'tutorial';
+    } else if (/review|honest|worth it|should you/i.test(lowerTitle)) {
+      detectedContentType = 'review';
+    } else if (/^(i|my)\s+(tried|spent|tested|went|got|made|built)/i.test(lowerTitle) || /challenge|days|hours|experiment/i.test(lowerTitle)) {
+      detectedContentType = 'story';
+    } else if (/drama|exposed|controversy|fight|beef|called out|responded/i.test(lowerTitle)) {
+      detectedContentType = 'drama';
+    } else if (/news|breaking|update|announced|official/i.test(lowerTitle)) {
+      detectedContentType = 'news';
+    } else if (/^\d+\s+(ways|tips|things|reasons|secrets|mistakes|hacks)/i.test(lowerTitle) || /top \d+|best \d+/i.test(lowerTitle)) {
+      detectedContentType = 'listicle';
+    } else if (/vs\.?|versus|compared|comparison|or\s+/i.test(lowerTitle)) {
+      detectedContentType = 'comparison';
+    }
+    
+    // Content type sentiment recommendations
+    const contentTypeSentimentMap = {
+      tutorial: { ideal: 'positive', range: [15, 70], arc: 'stable-positive', 
+        description: 'Tutorials work best with encouraging, positive sentiment' },
+      review: { ideal: 'neutral-to-positive', range: [-20, 50], arc: 'flat',
+        description: 'Reviews need balanced honesty with constructive framing' },
+      story: { ideal: 'rising-arc', range: [-30, 60], arc: 'rising',
+        description: 'Stories hook with tension, resolve with satisfaction' },
+      drama: { ideal: 'negative', range: [-70, -10], arc: 'stable-negative',
+        description: 'Drama titles work with negative, tension-building sentiment' },
+      news: { ideal: 'neutral', range: [-30, 30], arc: 'flat',
+        description: 'News should feel factual and neutral' },
+      listicle: { ideal: 'positive', range: [10, 60], arc: 'stable-positive',
+        description: 'Listicles promise value — positive sentiment works' },
+      comparison: { ideal: 'neutral', range: [-20, 40], arc: 'flat',
+        description: 'Comparisons need objectivity with slight positivity' },
+      general: { ideal: 'slightly-positive', range: [0, 50], arc: 'any',
+        description: 'General content benefits from mild positive sentiment' }
+    };
+    
+    const typeConfig = contentTypeSentimentMap[detectedContentType];
+    const isInRange = overallScore >= typeConfig.range[0] && overallScore <= typeConfig.range[1];
+    const isArcAligned = typeConfig.arc === 'any' || arc === typeConfig.arc || 
+      (typeConfig.arc === 'rising' && (arc === 'rising' || arc === 'slightly-rising'));
+    
+    // Calculate alignment score
+    const midRange = (typeConfig.range[0] + typeConfig.range[1]) / 2;
+    const rangeSpan = typeConfig.range[1] - typeConfig.range[0];
+    const distanceFromIdeal = Math.abs(overallScore - midRange);
+    const alignmentScore = Math.max(0, Math.round(100 - (distanceFromIdeal / rangeSpan) * 100));
+    
+    // Generate suggestions
+    const suggestions = [];
+    
+    if (!isInRange) {
+      if (overallScore < typeConfig.range[0]) {
+        suggestions.push({
+          type: 'add-positivity',
+          priority: 'high',
+          message: `Add positive words for ${detectedContentType} content`,
+          examples: ['amazing', 'best', 'incredible', 'proven', 'success'],
+          impact: `+${Math.min(30, typeConfig.range[0] - overallScore)} sentiment points`
+        });
+      } else if (overallScore > typeConfig.range[1]) {
+        suggestions.push({
+          type: 'tone-down',
+          priority: 'medium',
+          message: `Tone down excitement for more credibility`,
+          examples: ['Replace superlatives with specifics', 'Use numbers instead of hype words'],
+          impact: 'More trustworthy, authentic feel'
+        });
+      }
+    }
+    
+    if (!isArcAligned && typeConfig.arc === 'rising' && arc !== 'rising') {
+      suggestions.push({
+        type: 'add-arc',
+        priority: 'medium',
+        message: 'Start with a problem/challenge, end with a solution/result',
+        examples: ['I Struggled With X... Until I Found Y', 'From [Problem] to [Success]'],
+        impact: 'Creates emotional journey that hooks viewers'
+      });
+    }
+    
+    if (sentimentWords.positive.length === 0 && detectedContentType !== 'drama' && detectedContentType !== 'news') {
+      suggestions.push({
+        type: 'add-emotion',
+        priority: 'medium',
+        message: 'Add an emotional hook word',
+        examples: ['amazing', 'incredible', 'perfect', 'game-changing'],
+        impact: 'Increases emotional engagement'
+      });
+    }
+    
+    // Generate insights
+    const insights = [];
+    
+    if (isInRange && isArcAligned) {
+      insights.push({
+        type: 'success',
+        icon: '✅',
+        message: `Sentiment is well-aligned for ${detectedContentType} content`
+      });
+    }
+    
+    if (sentimentWords.negative.length > 0 && sentimentWords.positive.length > 0) {
+      insights.push({
+        type: 'info',
+        icon: '🎭',
+        message: `Mixed emotions detected — creates tension and interest`
+      });
+    }
+    
+    if (arc === 'rising') {
+      insights.push({
+        type: 'good',
+        icon: '📈',
+        message: 'Rising emotional arc — hooks with tension, resolves positively'
+      });
+    }
+    
+    if (overallScore > 70) {
+      insights.push({
+        type: 'warning',
+        icon: '⚠️',
+        message: 'Very high positivity may feel "salesy" — consider adding specificity'
+      });
+    }
+    
+    if (overallScore < -50 && detectedContentType !== 'drama') {
+      insights.push({
+        type: 'warning',
+        icon: '⚠️',
+        message: 'Strong negative sentiment — ensure content delivers on the concern'
+      });
+    }
+    
+    const strongestPositive = sentimentWords.positive.sort((a, b) => b.score - a.score)[0];
+    const strongestNegative = sentimentWords.negative.sort((a, b) => a.score - b.score)[0];
+    
+    if (strongestPositive) {
+      insights.push({
+        type: 'info',
+        icon: '💚',
+        message: `Strongest positive word: "${strongestPositive.word}" (+${strongestPositive.score})`
+      });
+    }
+    
+    if (strongestNegative) {
+      insights.push({
+        type: 'info',
+        icon: '❤️‍🔥',
+        message: `Strongest negative word: "${strongestNegative.word}" (${strongestNegative.score})`
+      });
+    }
+    
+    res.json({
+      overallScore,
+      classification,
+      classificationLabel: {
+        'very-positive': 'Very Positive 😍',
+        'positive': 'Positive 😊',
+        'neutral': 'Neutral 😐',
+        'negative': 'Negative 😟',
+        'very-negative': 'Very Negative 😰'
+      }[classification],
+      arc,
+      arcDescription,
+      words: wordAnalysis,
+      sentimentWords,
+      firstHalfAvg: Math.round(firstHalfAvg),
+      secondHalfAvg: Math.round(secondHalfAvg),
+      detectedContentType,
+      contentTypeAlignment: {
+        type: detectedContentType,
+        idealSentiment: typeConfig.ideal,
+        idealRange: typeConfig.range,
+        idealArc: typeConfig.arc,
+        description: typeConfig.description,
+        isInRange,
+        isArcAligned,
+        alignmentScore
+      },
+      suggestions,
+      insights
+    });
+    
+  } catch (error) {
+    console.error('Sentiment analyzer error:', error);
+    res.status(500).json({ error: 'Sentiment analysis failed' });
+  }
+});
+
 // Serve the dashboard
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));

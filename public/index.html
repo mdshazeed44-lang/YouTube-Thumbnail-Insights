@@ -4468,6 +4468,117 @@
               </div>
             </div>
 
+            <!-- Sentiment Analyzer -->
+            <div id="sentiment-analyzer-section" class="sentiment-analyzer-section collapsible-section hidden">
+              <div class="sentiment-analyzer-header section-header" onclick="app.toggleSection('sentiment-analyzer-body')">
+                <div class="header-left">
+                  <span class="section-icon">😊</span>
+                  <h4>Sentiment Analyzer</h4>
+                  <span class="section-subtitle">Understand the emotional feel of your title</span>
+                </div>
+                <div class="header-right">
+                  <span id="sentiment-status-badge" class="sentiment-status-badge hidden">😐</span>
+                  <span class="collapse-icon">▼</span>
+                </div>
+              </div>
+              <div id="sentiment-analyzer-body" class="section-body">
+                <div id="sentiment-loading" class="sentiment-loading hidden">
+                  <div class="loading-spinner"></div>
+                  <span>Analyzing sentiment...</span>
+                </div>
+                <div id="sentiment-content" class="sentiment-content">
+                  <!-- Sentiment Score Meter -->
+                  <div class="sentiment-overview">
+                    <div class="sentiment-meter-container">
+                      <div class="sentiment-meter">
+                        <div class="sentiment-meter-bar">
+                          <div class="sentiment-negative-zone"></div>
+                          <div class="sentiment-neutral-zone"></div>
+                          <div class="sentiment-positive-zone"></div>
+                          <div class="sentiment-indicator" id="sentiment-indicator" style="left: 50%"></div>
+                        </div>
+                        <div class="sentiment-meter-labels">
+                          <span>😰 -100</span>
+                          <span>😐 0</span>
+                          <span>😍 +100</span>
+                        </div>
+                      </div>
+                      <div class="sentiment-score-display">
+                        <span class="sentiment-score-value" id="sentiment-score-value">0</span>
+                        <span class="sentiment-classification" id="sentiment-classification">Neutral 😐</span>
+                      </div>
+                    </div>
+                    
+                    <!-- Emotional Arc -->
+                    <div class="sentiment-arc-section">
+                      <h5>📈 Emotional Arc</h5>
+                      <div class="sentiment-arc-visual" id="sentiment-arc-visual">
+                        <div class="arc-bar arc-first-half">
+                          <span class="arc-label">Start</span>
+                          <div class="arc-fill" id="arc-first-fill"></div>
+                          <span class="arc-value" id="arc-first-value">0</span>
+                        </div>
+                        <div class="arc-arrow">→</div>
+                        <div class="arc-bar arc-second-half">
+                          <span class="arc-label">End</span>
+                          <div class="arc-fill" id="arc-second-fill"></div>
+                          <span class="arc-value" id="arc-second-value">0</span>
+                        </div>
+                      </div>
+                      <div class="arc-description" id="arc-description">Analyzing arc...</div>
+                    </div>
+                  </div>
+                  
+                  <!-- Word-by-Word Analysis -->
+                  <div class="sentiment-words-section">
+                    <h5>🔤 Word Sentiment Map</h5>
+                    <div class="sentiment-words-display" id="sentiment-words-display">
+                      <!-- Words will be rendered here with sentiment colors -->
+                    </div>
+                    <div class="sentiment-legend">
+                      <span class="legend-item"><span class="legend-color positive"></span> Positive</span>
+                      <span class="legend-item"><span class="legend-color negative"></span> Negative</span>
+                      <span class="legend-item"><span class="legend-color neutral"></span> Neutral</span>
+                    </div>
+                  </div>
+                  
+                  <!-- Content Type Alignment -->
+                  <div class="sentiment-alignment-section">
+                    <h5>🎯 Content Type Alignment</h5>
+                    <div class="alignment-card" id="alignment-card">
+                      <div class="alignment-header">
+                        <span class="alignment-type" id="alignment-type">General</span>
+                        <span class="alignment-score-badge" id="alignment-score-badge">--% match</span>
+                      </div>
+                      <div class="alignment-description" id="alignment-description">
+                        Detecting content type...
+                      </div>
+                      <div class="alignment-range" id="alignment-range">
+                        <span class="range-label">Ideal sentiment range:</span>
+                        <span class="range-values" id="range-values">0 to +50</span>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <!-- Insights -->
+                  <div class="sentiment-insights-section" id="sentiment-insights-section">
+                    <h5>💡 Insights</h5>
+                    <div class="sentiment-insights-list" id="sentiment-insights-list">
+                      <!-- Insights will be rendered here -->
+                    </div>
+                  </div>
+                  
+                  <!-- Suggestions -->
+                  <div class="sentiment-suggestions-section" id="sentiment-suggestions-section">
+                    <h5>✨ Suggestions</h5>
+                    <div class="sentiment-suggestions-list" id="sentiment-suggestions-list">
+                      <!-- Suggestions will be rendered here -->
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
             <!-- Content Safety Scanner -->
             <div id="content-safety-section" class="content-safety-section collapsible-section hidden">
               <div class="content-safety-header section-header" onclick="app.toggleSection('content-safety-body')">
