@@ -2411,3 +2411,45 @@ Priority: HIGH — **DONE**
 - Simple one-click fixes to improve titles instantly
 
 Priority: MEDIUM — **DONE**
+
+---
+
+## ✅ Scorer: One-Click Auto-Improver ⚡ (COMPLETED 2026-02-01)
+**Feature:** Automatically apply top improvements to a title with one click — no manual decision-making required
+
+**Problem:** Score Improvement Roadmap and What If suggestions show great improvements, but users must manually click each one and decide which to apply. This creates decision fatigue and slows down workflow.
+
+**Implementation:**
+- ✅ New "⚡ Auto-Improve" button in score-actions section (prominent orange gradient)
+- ✅ Backend API: POST `/api/auto-improve` — analyzes title and applies up to 3 non-conflicting improvements
+- ✅ Six improvement strategies in priority order:
+  - Add specific number (if missing) — context-aware placement
+  - Add power word (if missing) — situational word selection
+  - Add emoji (if missing) — topic-aware emoji matching
+  - Add brackets (if missing and space allows) — content-type context
+  - Add curiosity hook (if missing) — wrap in curiosity format
+  - Expand length (if too short) — add descriptive context
+- ✅ Smart conflict avoidance — re-checks conditions after each improvement
+- ✅ Preview modal showing:
+  - Before/After titles side-by-side
+  - Original vs improved scores with grades (color-coded)
+  - Total point gain highlighted
+  - List of changes applied with individual gains
+- ✅ "Apply Improved Title" button loads improved title and auto-scores
+- ✅ "Keep Original" button to cancel
+- ✅ Integrates with undo/redo history (can undo the improvement)
+- ✅ Toast notifications for feedback
+- ✅ Already-optimized detection (90+ score titles skip improvement)
+- ✅ Command Palette integration (⌘K → "Auto-Improve Title")
+- ✅ Loading state with animation
+- ✅ Mobile responsive modal design
+- ✅ Dark mode support
+
+**Why this matters:**
+- Reduces decision fatigue — users don't have to evaluate each suggestion
+- One-click workflow improvement — faster iteration on titles
+- Smart improvement sequencing — applies non-conflicting changes in optimal order
+- Preview before commit — see exactly what will change before applying
+- Integrates with existing undo system — easy to revert if needed
+
+Priority: MEDIUM — **DONE**

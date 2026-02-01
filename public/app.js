@@ -2714,6 +2714,7 @@ ${tips}
       { id: 'action-copy-analysis', name: 'Copy with Analysis', desc: 'Copy title with full analysis to clipboard (score, patterns, strengths)', icon: '📋✨', category: 'Actions', action: () => { this.switchTab('scorer'); setTimeout(() => this.copyWithAnalysis(), 100); } },
       { id: 'action-copy-analysis-compact', name: 'Copy Analysis (Compact)', desc: 'Copy title with compact one-line analysis', icon: '📝', category: 'Quick Tools', action: () => { document.getElementById('copy-analysis-format').value = 'compact'; this.switchTab('scorer'); setTimeout(() => this.copyWithAnalysis(), 100); } },
       { id: 'action-copy-analysis-markdown', name: 'Copy Analysis (Markdown)', desc: 'Copy title with markdown-formatted analysis', icon: '📑', category: 'Quick Tools', action: () => { document.getElementById('copy-analysis-format').value = 'markdown'; this.switchTab('scorer'); setTimeout(() => this.copyWithAnalysis(), 100); } },
+      { id: 'action-auto-improve', name: 'Auto-Improve Title', desc: 'One-click automatic title improvement applying top suggestions', icon: '⚡', category: 'Quick Tools', action: () => { this.switchTab('scorer'); setTimeout(() => this.autoImproveTitle(), 100); } },
       
       // Actions - Analysis
       { id: 'action-playlist-analyzer', name: 'Analyze Playlist', desc: 'Analyze any YouTube playlist titles', icon: '📋', category: 'Actions', action: () => { this.switchTab('analysis'); document.getElementById('playlist-url-input')?.focus(); } },
@@ -4839,6 +4840,9 @@ ${tips}
 
     // Copy with Analysis - rich clipboard format
     document.getElementById('copy-with-analysis')?.addEventListener('click', () => this.copyWithAnalysis());
+
+    // One-Click Auto-Improver
+    document.getElementById('auto-improve-btn')?.addEventListener('click', () => this.autoImproveTitle());
 
     // Extract DNA from current title
     document.getElementById('extract-dna-btn')?.addEventListener('click', () => {
@@ -10333,6 +10337,480 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
         }
       });
     }
+  }
+
+  // ==========================================
+  // FIRST IMPRESSION TEST
+  // ==========================================
+  
+  initFirstImpressionTest() {
+    // Load stats from localStorage
+    this.fiStats = JSON.parse(localStorage.getItem('firstImpressionStats') || '{"testsTaken":0,"scores":[],"bestScore":0}');
+    this.updateFIStats();
+    
+    // Add to command palette
+    if (this.commands) {
+      this.commands.push({
+        id: 'first-impression-test',
+        name: 'First Impression Test',
+        desc: 'Test your title\'s memorability with an interactive quiz',
+        icon: '👁️',
+        category: 'Quick Tools',
+        action: () => {
+          this.switchTab('scorer');
+          setTimeout(() => this.startFirstImpressionTest(), 100);
+        }
+      });
+    }
+  }
+  
+  updateFIStats() {
+    const statsEl = document.getElementById('first-impression-stats');
+    if (!statsEl) return;
+    
+    document.getElementById('fi-tests-taken').textContent = this.fiStats.testsTaken || 0;
+    document.getElementById('fi-best-score').textContent = this.fiStats.bestScore ? `${this.fiStats.bestScore}%` : '--';
+    
+    const scores = this.fiStats.scores || [];
+    if (scores.length > 0) {
+      const avg = Math.round(scores.reduce((a, b) => a + b, 0) / scores.length);
+      document.getElementById('fi-avg-score').textContent = `${avg}%`;
+    } else {
+      document.getElementById('fi-avg-score').textContent = '--';
+    }
+  }
+  
+  saveFIStats() {
+    localStorage.setItem('firstImpressionStats', JSON.stringify(this.fiStats));
+    this.updateFIStats();
+  }
+  
+  async startFirstImpressionTest() {
+    const titleInput = document.getElementById('title-input');
+    const title = titleInput?.value?.trim();
+    
+    if (!title || title.length < 5) {
+      this.toast('Enter a title first (at least 5 characters)', 'warning');
+      titleInput?.focus();
+      return;
+    }
+    
+    try {
+      // Fetch test data
+      const res = await fetch('/api/first-impression', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title })
+      });
+      
+      const testData = await res.json();
+      if (testData.error) {
+        this.toast(testData.error, 'error');
+        return;
+      }
+      
+      this.fiTestData = testData;
+      this.fiCurrentQuestion = 0;
+      this.fiAnswers = {};
+      
+      // Create and show modal
+      this.showFIModal('flash', testData);
+      
+    } catch (e) {
+      console.error('First impression test error:', e);
+      this.toast('Failed to start test', 'error');
+    }
+  }
+  
+  showFIModal(phase, data) {
+    // Remove existing modal
+    document.querySelector('.fi-modal-overlay')?.remove();
+    
+    const overlay = document.createElement('div');
+    overlay.className = 'fi-modal-overlay';
+    overlay.onclick = (e) => {
+      if (e.target === overlay) this.closeFIModal();
+    };
+    
+    const modal = document.createElement('div');
+    modal.className = 'fi-modal';
+    
+    if (phase === 'flash') {
+      modal.innerHTML = this.renderFIFlashPhase(data);
+      overlay.appendChild(modal);
+      document.body.appendChild(overlay);
+      
+      // Start countdown then show title
+      this.startFICountdown();
+      
+    } else if (phase === 'quiz') {
+      modal.innerHTML = this.renderFIQuizPhase();
+      overlay.appendChild(modal);
+      document.body.appendChild(overlay);
+      
+    } else if (phase === 'results') {
+      modal.innerHTML = this.renderFIResultsPhase(data);
+      overlay.appendChild(modal);
+      document.body.appendChild(overlay);
+    }
+    
+    // Handle escape key
+    document.addEventListener('keydown', this.handleFIEscape);
+  }
+  
+  handleFIEscape = (e) => {
+    if (e.key === 'Escape') {
+      this.closeFIModal();
+    }
+  }
+  
+  closeFIModal() {
+    document.querySelector('.fi-modal-overlay')?.remove();
+    document.removeEventListener('keydown', this.handleFIEscape);
+  }
+  
+  renderFIFlashPhase(data) {
+    return `
+      <div class="fi-modal-header" style="position: relative;">
+        <h3>👁️ First Impression Test</h3>
+        <button class="fi-close-btn" onclick="app.closeFIModal()">×</button>
+      </div>
+      <div class="fi-modal-body">
+        <div class="fi-flash-phase">
+          <div class="fi-countdown" id="fi-countdown">
+            Get ready... <span class="fi-countdown-number" id="fi-countdown-num">3</span>
+          </div>
+          <div class="fi-title-display" id="fi-title-display" style="opacity: 0;">
+            ${this.escapeHtml(data.title)}
+          </div>
+          <div class="fi-timer-bar" style="opacity: 0;" id="fi-timer-bar">
+            <div class="fi-timer-fill" id="fi-timer-fill" style="width: 100%;"></div>
+          </div>
+          <p style="color: var(--text-secondary); font-size: 0.9rem; margin-top: 1rem;">
+            Watch carefully — you'll be quizzed!
+          </p>
+        </div>
+      </div>
+    `;
+  }
+  
+  startFICountdown() {
+    const countdownNum = document.getElementById('fi-countdown-num');
+    const countdownEl = document.getElementById('fi-countdown');
+    const titleDisplay = document.getElementById('fi-title-display');
+    const timerBar = document.getElementById('fi-timer-bar');
+    
+    let count = 3;
+    const countdownInterval = setInterval(() => {
+      count--;
+      if (count > 0) {
+        countdownNum.textContent = count;
+      } else {
+        clearInterval(countdownInterval);
+        
+        // Show the title
+        countdownEl.innerHTML = '<span style="color: #ec4899; font-weight: 600;">📖 READ THE TITLE!</span>';
+        titleDisplay.style.opacity = '1';
+        timerBar.style.opacity = '1';
+        
+        // Start timer animation
+        const timerFill = document.getElementById('fi-timer-fill');
+        const duration = this.fiTestData.displayDuration || 2500;
+        timerFill.style.transition = `width ${duration}ms linear`;
+        
+        setTimeout(() => {
+          timerFill.style.width = '0%';
+        }, 50);
+        
+        // Hide title and start quiz after duration
+        setTimeout(() => {
+          this.showFIModal('quiz');
+        }, duration + 200);
+      }
+    }, 1000);
+  }
+  
+  renderFIQuizPhase() {
+    const questions = this.fiTestData.questions;
+    const currentQ = questions[this.fiCurrentQuestion];
+    const total = questions.length;
+    
+    // Progress dots
+    const dots = questions.map((_, i) => {
+      let cls = 'fi-progress-dot';
+      if (i < this.fiCurrentQuestion) cls += ' completed';
+      else if (i === this.fiCurrentQuestion) cls += ' current';
+      return `<div class="${cls}"></div>`;
+    }).join('');
+    
+    // Question content based on type
+    let answerContent = '';
+    
+    if (currentQ.type === 'boolean') {
+      answerContent = `
+        <div class="fi-boolean-options">
+          <button class="fi-answer-btn fi-boolean-btn yes" onclick="app.selectFIAnswer(true)">✓ Yes</button>
+          <button class="fi-answer-btn fi-boolean-btn no" onclick="app.selectFIAnswer(false)">✗ No</button>
+        </div>
+      `;
+    } else if (currentQ.type === 'text') {
+      answerContent = `
+        <input type="text" class="fi-text-input" id="fi-text-answer" 
+               placeholder="Type your answer..." autocomplete="off"
+               onkeydown="if(event.key==='Enter')app.submitFITextAnswer()">
+        ${currentQ.hint ? `<div class="fi-hint">Hint: ${currentQ.hint}</div>` : ''}
+      `;
+    } else if (currentQ.type === 'range' || currentQ.type === 'choice') {
+      const options = currentQ.options || [];
+      answerContent = `
+        <div class="fi-answer-options">
+          ${options.map(opt => {
+            const label = typeof opt === 'string' ? opt : opt.label;
+            return `<button class="fi-answer-btn" onclick="app.selectFIAnswer('${this.escapeHtml(label)}')">${label}</button>`;
+          }).join('')}
+        </div>
+      `;
+    }
+    
+    return `
+      <div class="fi-modal-header" style="position: relative;">
+        <h3>🧠 Memory Quiz</h3>
+        <button class="fi-close-btn" onclick="app.closeFIModal()">×</button>
+      </div>
+      <div class="fi-modal-body">
+        <div class="fi-quiz-phase">
+          <div class="fi-question-counter">Question ${this.fiCurrentQuestion + 1} of ${total}</div>
+          <div class="fi-progress-dots">${dots}</div>
+          
+          <div class="fi-question-card">
+            <div class="fi-question-text">${currentQ.question}</div>
+            ${answerContent}
+          </div>
+          
+          ${currentQ.type === 'text' ? `
+            <button class="fi-next-btn" onclick="app.submitFITextAnswer()">Submit Answer →</button>
+          ` : ''}
+        </div>
+      </div>
+    `;
+  }
+  
+  selectFIAnswer(answer) {
+    const currentQ = this.fiTestData.questions[this.fiCurrentQuestion];
+    this.fiAnswers[currentQ.id] = answer;
+    
+    // Check for follow-up question
+    if (currentQ.followUp && answer === currentQ.answer) {
+      this.showFIFollowUp(currentQ);
+    } else {
+      this.nextFIQuestion();
+    }
+  }
+  
+  submitFITextAnswer() {
+    const input = document.getElementById('fi-text-answer');
+    const answer = input?.value?.trim();
+    
+    if (!answer) {
+      this.toast('Please enter an answer', 'warning');
+      return;
+    }
+    
+    const currentQ = this.fiTestData.questions[this.fiCurrentQuestion];
+    this.fiAnswers[currentQ.id] = answer;
+    
+    // Check for follow-up
+    const expected = String(currentQ.answer).toLowerCase();
+    const given = answer.toLowerCase();
+    const correct = expected === given || expected.includes(given) || given.includes(expected);
+    
+    if (currentQ.followUp && correct) {
+      this.showFIFollowUp(currentQ);
+    } else {
+      this.nextFIQuestion();
+    }
+  }
+  
+  showFIFollowUp(question) {
+    const modal = document.querySelector('.fi-modal');
+    const followUp = question.followUp;
+    
+    let inputType = 'text';
+    if (followUp.type === 'emoji') inputType = 'text';
+    
+    const followUpHTML = `
+      <div class="fi-modal-header" style="position: relative;">
+        <h3>🎯 Bonus Question!</h3>
+        <button class="fi-close-btn" onclick="app.closeFIModal()">×</button>
+      </div>
+      <div class="fi-modal-body">
+        <div class="fi-quiz-phase">
+          <div class="fi-question-counter" style="color: #a855f7;">Bonus: +${followUp.points} points</div>
+          
+          <div class="fi-question-card" style="border-color: rgba(168, 85, 247, 0.3);">
+            <div class="fi-question-text">${followUp.question}</div>
+            <input type="${inputType}" class="fi-text-input" id="fi-followup-answer" 
+                   placeholder="Type your answer..." autocomplete="off"
+                   onkeydown="if(event.key==='Enter')app.submitFIFollowUp('${question.id}')">
+          </div>
+          
+          <button class="fi-next-btn" onclick="app.submitFIFollowUp('${question.id}')">Submit →</button>
+          <button class="fi-next-btn" style="background: #94a3b8; margin-top: 0.5rem;" onclick="app.skipFIFollowUp()">Skip</button>
+        </div>
+      </div>
+    `;
+    
+    modal.innerHTML = followUpHTML;
+    document.getElementById('fi-followup-answer')?.focus();
+  }
+  
+  submitFIFollowUp(questionId) {
+    const input = document.getElementById('fi-followup-answer');
+    const answer = input?.value?.trim();
+    
+    if (answer) {
+      this.fiAnswers[questionId + '_followup'] = answer;
+    }
+    
+    this.nextFIQuestion();
+  }
+  
+  skipFIFollowUp() {
+    this.nextFIQuestion();
+  }
+  
+  nextFIQuestion() {
+    this.fiCurrentQuestion++;
+    
+    if (this.fiCurrentQuestion >= this.fiTestData.questions.length) {
+      // Quiz complete - show results
+      this.scoreFITest();
+    } else {
+      // Next question
+      this.showFIModal('quiz');
+      
+      // Focus text input if applicable
+      setTimeout(() => {
+        document.getElementById('fi-text-answer')?.focus();
+      }, 100);
+    }
+  }
+  
+  async scoreFITest() {
+    try {
+      const res = await fetch('/api/first-impression/score', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          answers: this.fiAnswers,
+          questions: this.fiTestData.questions
+        })
+      });
+      
+      const results = await res.json();
+      
+      if (results.error) {
+        this.toast(results.error, 'error');
+        this.closeFIModal();
+        return;
+      }
+      
+      // Update stats
+      this.fiStats.testsTaken = (this.fiStats.testsTaken || 0) + 1;
+      this.fiStats.scores = this.fiStats.scores || [];
+      this.fiStats.scores.push(results.percentage);
+      if (this.fiStats.scores.length > 50) this.fiStats.scores.shift();
+      if (results.percentage > (this.fiStats.bestScore || 0)) {
+        this.fiStats.bestScore = results.percentage;
+      }
+      this.saveFIStats();
+      
+      // Track achievement
+      this.trackAchievement('firstImpression_test');
+      
+      this.showFIModal('results', results);
+      
+    } catch (e) {
+      console.error('Scoring error:', e);
+      this.toast('Failed to score test', 'error');
+      this.closeFIModal();
+    }
+  }
+  
+  renderFIResultsPhase(results) {
+    const circumference = 2 * Math.PI * 54;
+    const offset = circumference - (results.percentage / 100) * circumference;
+    
+    // Results breakdown
+    const breakdown = results.results.map(r => {
+      const icon = r.correct ? '✅' : '❌';
+      const status = r.correct ? 'correct' : 'wrong';
+      const statusText = r.correct ? `+${r.pointsEarned}` : '0';
+      return `
+        <div class="fi-result-item">
+          <span class="fi-result-icon">${icon}</span>
+          <span class="fi-result-text">${r.question}</span>
+          <span class="fi-result-status ${status}">${statusText}</span>
+        </div>
+      `;
+    }).join('');
+    
+    // Tips section
+    const tips = results.tips && results.tips.length > 0 
+      ? `
+        <div class="fi-tips-section">
+          <div class="fi-tips-title">💡 Tips to Improve</div>
+          ${results.tips.map(tip => `<div class="fi-tip">${tip}</div>`).join('')}
+        </div>
+      ` : '';
+    
+    return `
+      <div class="fi-modal-header" style="position: relative;">
+        <h3>📊 Your Results</h3>
+        <button class="fi-close-btn" onclick="app.closeFIModal()">×</button>
+      </div>
+      <div class="fi-modal-body">
+        <div class="fi-results-phase">
+          <div class="fi-results-score">
+            <div class="fi-score-ring">
+              <svg viewBox="0 0 120 120">
+                <defs>
+                  <linearGradient id="fi-gradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <stop offset="0%" stop-color="#ec4899"/>
+                    <stop offset="100%" stop-color="#a855f7"/>
+                  </linearGradient>
+                </defs>
+                <circle class="bg" cx="60" cy="60" r="54"/>
+                <circle class="progress" cx="60" cy="60" r="54"
+                  stroke-dasharray="${circumference}"
+                  stroke-dashoffset="${offset}"/>
+              </svg>
+              <span class="fi-score-value">${results.percentage}%</span>
+            </div>
+            <div class="fi-grade">${results.grade}</div>
+            <div class="fi-verdict">${results.verdict}</div>
+            <p class="fi-feedback">${results.feedback}</p>
+          </div>
+          
+          <div class="fi-results-breakdown">
+            <div class="fi-breakdown-title">📋 Question Breakdown (${results.stats.correctAnswers}/${results.stats.totalQuestions} correct)</div>
+            ${breakdown}
+          </div>
+          
+          ${tips}
+          
+          <div class="fi-action-buttons">
+            <button class="fi-action-btn secondary" onclick="app.closeFIModal()">Done</button>
+            <button class="fi-action-btn primary" onclick="app.retakeFITest()">🔄 Test Again</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+  
+  retakeFITest() {
+    this.closeFIModal();
+    setTimeout(() => this.startFirstImpressionTest(), 100);
   }
 
   // ==========================================
@@ -20074,6 +20552,188 @@ Scored with YouTube Title Analyzer`;
       toast.classList.remove('show');
       setTimeout(() => toast.remove(), 300);
     }, 3000);
+  }
+
+  // ============================================
+  // ONE-CLICK AUTO-IMPROVER ⚡
+  // ============================================
+  async autoImproveTitle() {
+    const input = document.getElementById('title-input');
+    const title = input?.value?.trim();
+    
+    if (!title || title.length < 3) {
+      this.toast('Enter a title first!', 'error');
+      return;
+    }
+    
+    const btn = document.getElementById('auto-improve-btn');
+    const originalText = btn.innerHTML;
+    btn.disabled = true;
+    btn.classList.add('loading');
+    btn.innerHTML = '⚡ Improving...';
+    
+    try {
+      const res = await fetch('/api/auto-improve', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, maxImprovements: 3 })
+      });
+      
+      if (!res.ok) {
+        throw new Error('Failed to auto-improve');
+      }
+      
+      const data = await res.json();
+      
+      if (data.success) {
+        // If already optimized or no improvements, show message
+        if (data.alreadyOptimized || data.scoreGain === 0) {
+          this.toast(data.message, 'info');
+          return;
+        }
+        
+        // Show results modal with preview of changes
+        this.showAutoImproveModal(data);
+      } else {
+        throw new Error(data.error || 'Unknown error');
+      }
+      
+    } catch (error) {
+      console.error('Auto-improve error:', error);
+      this.toast('Failed to auto-improve. Try again.', 'error');
+    } finally {
+      btn.disabled = false;
+      btn.classList.remove('loading');
+      btn.innerHTML = originalText;
+    }
+  }
+  
+  showAutoImproveModal(data) {
+    // Create modal for showing improvements
+    const existingModal = document.getElementById('auto-improve-modal');
+    if (existingModal) existingModal.remove();
+    
+    const getGradeColor = (grade) => {
+      if (grade.startsWith('A')) return '#22c55e';
+      if (grade === 'B+' || grade === 'B') return '#3b82f6';
+      if (grade === 'C+' || grade === 'C') return '#f59e0b';
+      return '#ef4444';
+    };
+    
+    const changesHtml = data.changesApplied.length > 0 
+      ? data.changesApplied.map(c => `
+          <div class="auto-improve-change-item">
+            <span class="auto-improve-change-icon">✓</span>
+            <span>${this.escapeHtml(c.description)}</span>
+            <span class="auto-improve-change-gain">${c.scoreGain > 0 ? '+' + c.scoreGain : c.scoreGain}</span>
+          </div>
+        `).join('')
+      : '<p style="color: var(--text-muted); font-style: italic;">No changes needed - title is already well-optimized!</p>';
+    
+    const modal = document.createElement('div');
+    modal.id = 'auto-improve-modal';
+    modal.className = 'modal-overlay';
+    modal.innerHTML = `
+      <div class="modal auto-improve-modal">
+        <div class="modal-header">
+          <h3>⚡ Auto-Improve Results</h3>
+          <button class="modal-close" onclick="document.getElementById('auto-improve-modal').remove()">×</button>
+        </div>
+        <div class="modal-body">
+          <p style="margin-bottom: 1rem; color: var(--text-secondary);">${this.escapeHtml(data.message)}</p>
+          
+          <div class="auto-improve-summary">
+            <div class="auto-improve-original">
+              <div style="font-weight: 600; color: var(--text-muted); font-size: 0.8rem;">BEFORE</div>
+              <div class="auto-improve-score-change">
+                <span class="auto-improve-score" style="color: ${getGradeColor(data.originalGrade)};">${data.originalScore}</span>
+                <span style="color: var(--text-muted); font-size: 0.85rem;">${data.originalGrade}</span>
+              </div>
+              <div class="auto-improve-title-preview">${this.escapeHtml(data.originalTitle)}</div>
+            </div>
+            
+            <div class="auto-improve-arrow">→</div>
+            
+            <div class="auto-improve-improved">
+              <div style="font-weight: 600; color: var(--text-muted); font-size: 0.8rem;">AFTER</div>
+              <div class="auto-improve-score-change">
+                <span class="auto-improve-score" style="color: ${getGradeColor(data.improvedGrade)};">${data.improvedScore}</span>
+                <span style="color: var(--text-muted); font-size: 0.85rem;">${data.improvedGrade}</span>
+              </div>
+              <div class="auto-improve-title-preview">${this.escapeHtml(data.improvedTitle)}</div>
+            </div>
+          </div>
+          
+          ${data.scoreGain > 0 ? `
+            <div style="text-align: center; margin: 1rem 0;">
+              <span class="auto-improve-gain" style="font-size: 1.2rem; padding: 0.5rem 1rem; background: rgba(34, 197, 94, 0.15); border-radius: 20px;">
+                +${data.scoreGain} points improvement!
+              </span>
+            </div>
+          ` : ''}
+          
+          <div class="auto-improve-changes">
+            <h4>Changes Applied (${data.changesApplied.length})</h4>
+            ${changesHtml}
+          </div>
+          
+          <div class="auto-improve-actions">
+            <button class="auto-improve-cancel-btn" onclick="document.getElementById('auto-improve-modal').remove()">
+              Keep Original
+            </button>
+            <button class="auto-improve-apply-btn" onclick="window.app.applyAutoImprovedTitle('${this.escapeHtml(data.improvedTitle).replace(/'/g, "\\'")}')">
+              ✓ Apply Improved Title
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
+    
+    document.body.appendChild(modal);
+    
+    // Close on backdrop click
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) modal.remove();
+    });
+    
+    // Close on Escape
+    const escHandler = (e) => {
+      if (e.key === 'Escape') {
+        modal.remove();
+        document.removeEventListener('keydown', escHandler);
+      }
+    };
+    document.addEventListener('keydown', escHandler);
+  }
+  
+  applyAutoImprovedTitle(improvedTitle) {
+    const input = document.getElementById('title-input');
+    if (input) {
+      // Save to undo history
+      if (this.undoHistory) {
+        this.undoHistory.push(input.value);
+        if (this.undoHistory.length > 50) this.undoHistory.shift();
+        this.redoHistory = [];
+      }
+      
+      input.value = improvedTitle;
+      
+      // Update character count
+      const charCount = document.getElementById('char-count');
+      if (charCount) charCount.textContent = `${improvedTitle.length}/100`;
+      
+      // Close modal
+      const modal = document.getElementById('auto-improve-modal');
+      if (modal) modal.remove();
+      
+      // Re-score with the improved title
+      this.scoreTitle();
+      
+      this.toast('✅ Improved title applied!', 'success');
+      
+      // Track achievement
+      this.trackAchievement('auto_improve_apply');
+    }
   }
 
   async findSimilarTitles() {

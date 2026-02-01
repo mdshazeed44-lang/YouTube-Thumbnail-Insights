@@ -3675,6 +3675,259 @@ app.post('/api/score-roadmap', express.json(), (req, res) => {
 });
 
 // ============================================
+// ONE-CLICK AUTO-IMPROVER ⚡
+// ============================================
+// Automatically apply top improvements to a title in one click
+
+app.post('/api/auto-improve', express.json(), (req, res) => {
+  try {
+    const { title, maxImprovements = 3 } = req.body;
+    
+    if (!title || typeof title !== 'string' || title.trim().length < 3) {
+      return res.status(400).json({ error: 'Valid title is required (min 3 characters)' });
+    }
+    
+    const originalTitle = title.trim();
+    const originalResult = scoreTitle(originalTitle);
+    const originalScore = originalResult.score;
+    
+    // If already scoring 90+, minimal improvements needed
+    if (originalScore >= 90) {
+      return res.json({
+        success: true,
+        originalTitle,
+        improvedTitle: originalTitle,
+        originalScore,
+        improvedScore: originalScore,
+        scoreGain: 0,
+        changesApplied: [],
+        message: 'Your title is already excellent! No automatic improvements needed.',
+        alreadyOptimized: true
+      });
+    }
+    
+    const lowerTitle = originalTitle.toLowerCase();
+    let workingTitle = originalTitle;
+    let workingScore = originalScore;
+    const changesApplied = [];
+    
+    // Define improvement strategies in priority order
+    // Each strategy returns { applied: boolean, newTitle: string, description: string }
+    const strategies = [
+      // 1. Add number if missing (high impact)
+      {
+        name: 'add_number',
+        description: 'Added specific number',
+        priority: 1,
+        canApply: () => !/\d/.test(workingTitle),
+        apply: (t) => {
+          // Smart number addition based on title structure
+          if (/^how\s+to\b/i.test(t)) {
+            return `${t} in 5 Easy Steps`;
+          } else if (/tutorial|guide/i.test(t)) {
+            return `7 ${t}`;
+          } else if (t.length < 40) {
+            return `5 ${t}`;
+          } else {
+            return `${t.replace(/\s*$/, '')} (10X Results)`;
+          }
+        }
+      },
+      // 2. Add power word if missing
+      {
+        name: 'add_power_word',
+        description: 'Added power word',
+        priority: 2,
+        canApply: () => {
+          const powerWords = ['ultimate', 'secret', 'amazing', 'incredible', 'proven', 'best', 'easy', 'simple', 'fast', 'complete', 'essential', 'powerful', 'insane'];
+          return !powerWords.some(w => lowerTitle.includes(w));
+        },
+        apply: (t) => {
+          // Context-aware power word insertion
+          if (/^how\s+to\b/i.test(t)) {
+            return t.replace(/^(how\s+to)\s+/i, '$1 EASILY ');
+          } else if (/tutorial|guide/i.test(t)) {
+            return `The ULTIMATE ${t}`;
+          } else if (/review/i.test(t)) {
+            return `${t} (HONEST Review)`;
+          } else if (t.length < 45) {
+            return `${t} | PROVEN Method`;
+          } else {
+            return `INSANE ${t}`;
+          }
+        }
+      },
+      // 3. Add emoji if missing (visual pop)
+      {
+        name: 'add_emoji',
+        description: 'Added visual emoji',
+        priority: 3,
+        canApply: () => !/[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/u.test(workingTitle),
+        apply: (t) => {
+          // Context-aware emoji selection
+          const l = t.toLowerCase();
+          if (/money|earn|income|profit|rich/i.test(l)) return `${t} 💰`;
+          if (/grow|growth|success|win/i.test(l)) return `${t} 🚀`;
+          if (/warn|danger|mistake|avoid/i.test(l)) return `⚠️ ${t}`;
+          if (/secret|reveal|hidden/i.test(l)) return `${t} 🤫`;
+          if (/best|top|ultimate/i.test(l)) return `${t} ⭐`;
+          if (/quick|fast|easy/i.test(l)) return `⚡ ${t}`;
+          if (/tutorial|how to|learn/i.test(l)) return `${t} 📚`;
+          if (/review|test/i.test(l)) return `${t} 🔍`;
+          return `${t} 🔥`; // Default fire emoji
+        }
+      },
+      // 4. Add brackets/context if missing and space allows
+      {
+        name: 'add_brackets',
+        description: 'Added bracketed context',
+        priority: 4,
+        canApply: () => !/[\[\(].*[\]\)]/.test(workingTitle) && workingTitle.length < 50,
+        apply: (t) => {
+          // Context-aware bracket addition
+          if (/tutorial|guide|how to/i.test(t)) return `${t} [Step by Step]`;
+          if (/review/i.test(t)) return `${t} [Honest Opinion]`;
+          if (/20\d{2}/.test(t)) return `${t} [Must Watch]`;
+          return `${t} (2026)`;
+        }
+      },
+      // 5. Add curiosity hook if missing
+      {
+        name: 'add_curiosity',
+        description: 'Added curiosity hook',
+        priority: 5,
+        canApply: () => {
+          const curiosityPatterns = [/\bwhy\b/i, /\bhow\b/i, /\bwhat\b/i, /\bsecret\b/i, /\btruth\b/i, /\bhidden\b/i, /\?/];
+          return !curiosityPatterns.some(p => p.test(workingTitle)) && workingTitle.length < 55;
+        },
+        apply: (t) => {
+          // Wrap in curiosity format if it makes sense
+          if (t.length < 30) {
+            return `Why ${t} Changes Everything`;
+          } else {
+            return `${t}?`;
+          }
+        }
+      },
+      // 6. Fix title length (too short)
+      {
+        name: 'expand_length',
+        description: 'Expanded for optimal length',
+        priority: 6,
+        canApply: () => workingTitle.length < 35,
+        apply: (t) => {
+          // Add context to expand short titles
+          if (/how\s+to/i.test(t)) return `${t} - Complete Guide`;
+          return `${t}: Everything You Need to Know`;
+        }
+      }
+    ];
+    
+    // Apply improvements in priority order, up to maxImprovements
+    let improvementsApplied = 0;
+    
+    for (const strategy of strategies) {
+      if (improvementsApplied >= maxImprovements) break;
+      
+      // Re-evaluate canApply with current working title
+      const lowerWorking = workingTitle.toLowerCase();
+      
+      // Update the check to use current working title
+      let canApply = false;
+      try {
+        // Re-check with updated title
+        if (strategy.name === 'add_number') {
+          canApply = !/\d/.test(workingTitle);
+        } else if (strategy.name === 'add_power_word') {
+          const powerWords = ['ultimate', 'secret', 'amazing', 'incredible', 'proven', 'best', 'easy', 'simple', 'fast', 'complete', 'essential', 'powerful', 'insane', 'easily', 'honest'];
+          canApply = !powerWords.some(w => lowerWorking.includes(w));
+        } else if (strategy.name === 'add_emoji') {
+          canApply = !/[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/u.test(workingTitle);
+        } else if (strategy.name === 'add_brackets') {
+          canApply = !/[\[\(].*[\]\)]/.test(workingTitle) && workingTitle.length < 50;
+        } else if (strategy.name === 'add_curiosity') {
+          const curiosityPatterns = [/\bwhy\b/i, /\bhow\b/i, /\bwhat\b/i, /\bsecret\b/i, /\btruth\b/i, /\bhidden\b/i, /\?/];
+          canApply = !curiosityPatterns.some(p => p.test(workingTitle)) && workingTitle.length < 55;
+        } else if (strategy.name === 'expand_length') {
+          canApply = workingTitle.length < 35;
+        }
+      } catch (e) {
+        canApply = false;
+      }
+      
+      if (!canApply) continue;
+      
+      // Try applying the improvement
+      const newTitle = strategy.apply(workingTitle);
+      
+      // Only apply if it's different and improves score
+      if (newTitle && newTitle !== workingTitle) {
+        const newResult = scoreTitle(newTitle);
+        
+        // Only keep the improvement if it actually helps (or doesn't hurt much)
+        if (newResult.score >= workingScore - 2) {
+          const gain = newResult.score - workingScore;
+          
+          changesApplied.push({
+            strategy: strategy.name,
+            description: strategy.description,
+            before: workingTitle,
+            after: newTitle,
+            scoreGain: gain
+          });
+          
+          workingTitle = newTitle;
+          workingScore = newResult.score;
+          improvementsApplied++;
+        }
+      }
+    }
+    
+    // Calculate overall improvement
+    const totalGain = workingScore - originalScore;
+    const finalResult = scoreTitle(workingTitle);
+    
+    // Generate summary message
+    let message = '';
+    if (totalGain > 15) {
+      message = `🎉 Excellent! Improved your title by +${totalGain} points with ${changesApplied.length} changes.`;
+    } else if (totalGain > 5) {
+      message = `✨ Nice improvement! Your title gained +${totalGain} points.`;
+    } else if (totalGain > 0) {
+      message = `👍 Slight improvement of +${totalGain} points. Consider manual tweaks for more impact.`;
+    } else if (changesApplied.length === 0) {
+      message = '🤔 No automatic improvements found. Your title may already be well-optimized or need manual rewrites.';
+    } else {
+      message = 'Changes applied but score unchanged. The improvements add variety without changing the score.';
+    }
+    
+    res.json({
+      success: true,
+      originalTitle,
+      improvedTitle: workingTitle,
+      originalScore,
+      improvedScore: workingScore,
+      originalGrade: originalResult.grade,
+      improvedGrade: finalResult.grade,
+      scoreGain: totalGain,
+      changesApplied,
+      message,
+      alreadyOptimized: changesApplied.length === 0,
+      breakdown: {
+        lengthBefore: originalTitle.length,
+        lengthAfter: workingTitle.length,
+        improvementsAttempted: strategies.length,
+        improvementsApplied: changesApplied.length
+      }
+    });
+    
+  } catch (error) {
+    console.error('Auto-improve error:', error);
+    res.status(500).json({ error: 'Failed to auto-improve title' });
+  }
+});
+
+// ============================================
 // TITLE ORIGINALITY ANALYZER
 // ============================================
 
@@ -23690,6 +23943,374 @@ app.post('/api/caps-optimizer', express.json(), (req, res) => {
   } catch (error) {
     console.error('Caps optimizer error:', error);
     res.status(500).json({ error: 'Failed to analyze capitalization' });
+  }
+});
+
+// ============================================
+// TITLE FIRST IMPRESSION TEST API
+// ============================================
+app.post('/api/first-impression', express.json(), (req, res) => {
+  try {
+    const { title } = req.body;
+    
+    if (!title || title.trim().length < 5) {
+      return res.status(400).json({ error: 'Title too short' });
+    }
+    
+    const cleanTitle = title.trim();
+    const words = cleanTitle.split(/\s+/);
+    const firstWord = words[0];
+    const lastWord = words[words.length - 1];
+    
+    // Analyze title elements
+    const hasNumber = /\d+/.test(cleanTitle);
+    const numbers = cleanTitle.match(/\d+/g) || [];
+    const hasEmoji = /[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/u.test(cleanTitle);
+    const emojis = cleanTitle.match(/[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/gu) || [];
+    const hasQuestion = cleanTitle.includes('?');
+    const hasBrackets = /[\[\(]/.test(cleanTitle);
+    const bracketContent = cleanTitle.match(/[\[\(]([^\]\)]+)[\]\)]/)?.[1] || null;
+    const hasAllCaps = words.some(w => w.length > 2 && w === w.toUpperCase() && /[A-Z]/.test(w));
+    const capsWords = words.filter(w => w.length > 2 && w === w.toUpperCase() && /[A-Z]/.test(w));
+    const hasColon = cleanTitle.includes(':');
+    const wordCount = words.length;
+    
+    // Detect power words
+    const powerWords = ['secret', 'shocking', 'amazing', 'insane', 'crazy', 'ultimate', 'best', 'worst', 
+      'never', 'always', 'free', 'easy', 'fast', 'simple', 'proven', 'revealed', 'hidden', 'truth',
+      'hack', 'mistake', 'why', 'how', 'what', 'finally', 'stop', 'warning', 'urgent'];
+    const foundPowerWords = words.filter(w => powerWords.includes(w.toLowerCase()));
+    
+    // Detect pattern
+    let pattern = 'Statement';
+    if (/^how\s+to/i.test(cleanTitle)) pattern = 'How-To';
+    else if (/^\d+\s/.test(cleanTitle)) pattern = 'Listicle';
+    else if (hasQuestion) pattern = 'Question';
+    else if (/^why\s/i.test(cleanTitle)) pattern = 'Why Hook';
+    else if (/^i\s+(tried|tested|spent|made)/i.test(cleanTitle)) pattern = 'Personal Story';
+    else if (/vs\.?|versus/i.test(cleanTitle)) pattern = 'Comparison';
+    
+    // Generate questions for the recall test
+    const questions = [];
+    
+    // Q1: First word recall (always include)
+    questions.push({
+      id: 'first_word',
+      question: 'What was the FIRST word of the title?',
+      type: 'text',
+      answer: firstWord,
+      hint: `Starts with "${firstWord.charAt(0).toUpperCase()}"`,
+      points: 15,
+      difficulty: 'medium'
+    });
+    
+    // Q2: Was there a number?
+    questions.push({
+      id: 'has_number',
+      question: 'Did the title contain a NUMBER?',
+      type: 'boolean',
+      answer: hasNumber,
+      followUp: hasNumber ? {
+        question: 'What was the number?',
+        answer: numbers[0],
+        points: 10
+      } : null,
+      points: 10,
+      difficulty: 'easy'
+    });
+    
+    // Q3: Was there an emoji?
+    questions.push({
+      id: 'has_emoji',
+      question: 'Did the title contain an EMOJI?',
+      type: 'boolean',
+      answer: hasEmoji,
+      followUp: hasEmoji ? {
+        question: 'Which emoji was it?',
+        answer: emojis[0],
+        type: 'emoji',
+        points: 10
+      } : null,
+      points: 10,
+      difficulty: 'easy'
+    });
+    
+    // Q4: Question mark?
+    if (Math.random() > 0.3 || hasQuestion) {
+      questions.push({
+        id: 'has_question',
+        question: 'Did the title end with a QUESTION MARK (?)',
+        type: 'boolean',
+        answer: hasQuestion,
+        points: 10,
+        difficulty: 'easy'
+      });
+    }
+    
+    // Q5: Word count estimation
+    questions.push({
+      id: 'word_count',
+      question: 'Approximately how many WORDS were in the title?',
+      type: 'range',
+      answer: wordCount,
+      options: [
+        { label: '1-3 words', min: 1, max: 3 },
+        { label: '4-6 words', min: 4, max: 6 },
+        { label: '7-10 words', min: 7, max: 10 },
+        { label: '11+ words', min: 11, max: 100 }
+      ],
+      points: 10,
+      difficulty: 'medium'
+    });
+    
+    // Q6: Pattern recognition
+    questions.push({
+      id: 'pattern',
+      question: 'What TYPE of title was it?',
+      type: 'choice',
+      answer: pattern,
+      options: ['How-To', 'Listicle', 'Question', 'Personal Story', 'Comparison', 'Statement', 'Why Hook'],
+      points: 15,
+      difficulty: 'medium'
+    });
+    
+    // Q7: Brackets/parentheses
+    if (hasBrackets || Math.random() > 0.5) {
+      questions.push({
+        id: 'has_brackets',
+        question: 'Did the title contain BRACKETS or PARENTHESES like [this] or (this)?',
+        type: 'boolean',
+        answer: hasBrackets,
+        followUp: hasBrackets && bracketContent ? {
+          question: 'What was inside the brackets?',
+          answer: bracketContent,
+          points: 15
+        } : null,
+        points: 10,
+        difficulty: 'medium'
+      });
+    }
+    
+    // Q8: ALL CAPS words
+    if (hasAllCaps || Math.random() > 0.6) {
+      questions.push({
+        id: 'has_caps',
+        question: 'Were there any words in ALL CAPS?',
+        type: 'boolean',
+        answer: hasAllCaps,
+        followUp: hasAllCaps ? {
+          question: 'What word was in ALL CAPS?',
+          answer: capsWords[0],
+          points: 15
+        } : null,
+        points: 10,
+        difficulty: 'medium'
+      });
+    }
+    
+    // Q9: Last word (harder)
+    questions.push({
+      id: 'last_word',
+      question: 'What was the LAST word of the title?',
+      type: 'text',
+      answer: lastWord.replace(/[?!.,]$/, ''),
+      hint: `Ends with "${lastWord.slice(-2)}"`,
+      points: 15,
+      difficulty: 'hard'
+    });
+    
+    // Q10: Power word detection
+    if (foundPowerWords.length > 0) {
+      questions.push({
+        id: 'power_word',
+        question: `Did the title contain the word "${foundPowerWords[0].toUpperCase()}"?`,
+        type: 'boolean',
+        answer: true,
+        points: 10,
+        difficulty: 'medium'
+      });
+    }
+    
+    // Shuffle questions but keep first_word first
+    const firstQ = questions.find(q => q.id === 'first_word');
+    const otherQs = questions.filter(q => q.id !== 'first_word').sort(() => Math.random() - 0.5);
+    const shuffledQuestions = [firstQ, ...otherQs.slice(0, 6)]; // Max 7 questions
+    
+    // Calculate max possible score
+    const maxScore = shuffledQuestions.reduce((sum, q) => {
+      let pts = q.points;
+      if (q.followUp) pts += q.followUp.points;
+      return sum + pts;
+    }, 0);
+    
+    // Memorable elements analysis
+    const memorableElements = [];
+    if (hasNumber) memorableElements.push({ element: 'Number', value: numbers[0], impact: 'high' });
+    if (hasEmoji) memorableElements.push({ element: 'Emoji', value: emojis[0], impact: 'high' });
+    if (hasAllCaps) memorableElements.push({ element: 'ALL CAPS', value: capsWords[0], impact: 'medium' });
+    if (hasBrackets) memorableElements.push({ element: 'Brackets', value: bracketContent, impact: 'medium' });
+    if (hasQuestion) memorableElements.push({ element: 'Question', value: '?', impact: 'medium' });
+    if (foundPowerWords.length > 0) memorableElements.push({ element: 'Power Word', value: foundPowerWords[0], impact: 'high' });
+    
+    res.json({
+      title: cleanTitle,
+      displayDuration: 2500, // Show title for 2.5 seconds
+      questions: shuffledQuestions,
+      maxScore,
+      memorableElements,
+      analysis: {
+        wordCount,
+        hasNumber,
+        hasEmoji,
+        hasQuestion,
+        hasBrackets,
+        hasAllCaps,
+        pattern,
+        powerWords: foundPowerWords
+      }
+    });
+    
+  } catch (error) {
+    console.error('First impression test error:', error);
+    res.status(500).json({ error: 'Failed to generate test' });
+  }
+});
+
+// Score the first impression test results
+app.post('/api/first-impression/score', express.json(), (req, res) => {
+  try {
+    const { answers, questions } = req.body;
+    
+    if (!answers || !questions) {
+      return res.status(400).json({ error: 'Missing answers or questions' });
+    }
+    
+    let totalScore = 0;
+    let maxPossible = 0;
+    const results = [];
+    
+    for (const q of questions) {
+      const userAnswer = answers[q.id];
+      let questionScore = 0;
+      let correct = false;
+      let followUpCorrect = null;
+      
+      maxPossible += q.points;
+      if (q.followUp) maxPossible += q.followUp.points;
+      
+      // Check main answer
+      if (q.type === 'boolean') {
+        correct = userAnswer === q.answer;
+      } else if (q.type === 'text') {
+        const expected = String(q.answer).toLowerCase().trim();
+        const given = String(userAnswer || '').toLowerCase().trim();
+        correct = expected === given || expected.includes(given) || given.includes(expected);
+      } else if (q.type === 'range') {
+        const opt = q.options.find(o => o.label === userAnswer);
+        correct = opt && q.answer >= opt.min && q.answer <= opt.max;
+      } else if (q.type === 'choice') {
+        correct = userAnswer === q.answer;
+      }
+      
+      if (correct) {
+        questionScore += q.points;
+      }
+      
+      // Check follow-up if applicable
+      if (q.followUp && correct && answers[q.id + '_followup'] !== undefined) {
+        const followUpAnswer = String(answers[q.id + '_followup'] || '').toLowerCase().trim();
+        const expectedFollowUp = String(q.followUp.answer).toLowerCase().trim();
+        followUpCorrect = followUpAnswer === expectedFollowUp || 
+                          expectedFollowUp.includes(followUpAnswer) || 
+                          followUpAnswer.includes(expectedFollowUp);
+        if (followUpCorrect) {
+          questionScore += q.followUp.points;
+        }
+      }
+      
+      totalScore += questionScore;
+      
+      results.push({
+        id: q.id,
+        question: q.question,
+        userAnswer,
+        correctAnswer: q.answer,
+        correct,
+        followUpCorrect,
+        pointsEarned: questionScore,
+        maxPoints: q.points + (q.followUp ? q.followUp.points : 0)
+      });
+    }
+    
+    const percentage = Math.round((totalScore / maxPossible) * 100);
+    
+    // Generate grade
+    let grade, verdict, feedback;
+    if (percentage >= 90) {
+      grade = 'A+';
+      verdict = 'Photographic Memory! 📸';
+      feedback = 'Your title is incredibly memorable — every element stuck with you instantly.';
+    } else if (percentage >= 80) {
+      grade = 'A';
+      verdict = 'Excellent Recall! 🌟';
+      feedback = 'Most elements of this title are highly memorable. Great first impression!';
+    } else if (percentage >= 70) {
+      grade = 'B';
+      verdict = 'Good Memory! 👍';
+      feedback = 'The key elements stuck with you. Some details could be more distinctive.';
+    } else if (percentage >= 60) {
+      grade = 'C';
+      verdict = 'Partial Recall 🤔';
+      feedback = 'Some elements were memorable, but others faded quickly. Consider adding hooks.';
+    } else if (percentage >= 50) {
+      grade = 'D';
+      verdict = 'Forgettable 😬';
+      feedback = 'The title didn\'t leave a strong impression. Add numbers, emojis, or power words.';
+    } else {
+      grade = 'F';
+      verdict = 'Needs Work 📝';
+      feedback = 'This title slipped away quickly. Focus on memorable hooks and distinctive elements.';
+    }
+    
+    // Generate improvement tips based on what was forgotten
+    const tips = [];
+    const forgotten = results.filter(r => !r.correct);
+    
+    if (forgotten.some(r => r.id === 'first_word')) {
+      tips.push('Start with a stronger hook — the first word should grab attention.');
+    }
+    if (forgotten.some(r => r.id === 'has_number') && !results.find(r => r.id === 'has_number')?.correctAnswer) {
+      tips.push('Adding a specific number makes titles more memorable (e.g., "7 Ways to...").');
+    }
+    if (forgotten.some(r => r.id === 'has_emoji') && !results.find(r => r.id === 'has_emoji')?.correctAnswer) {
+      tips.push('A relevant emoji creates visual memory anchors.');
+    }
+    if (forgotten.some(r => r.id === 'last_word')) {
+      tips.push('End with a strong, memorable word — it\'s what lingers.');
+    }
+    
+    if (tips.length === 0 && percentage < 80) {
+      tips.push('Try adding more distinctive elements like numbers, brackets, or power words.');
+    }
+    
+    res.json({
+      score: totalScore,
+      maxScore: maxPossible,
+      percentage,
+      grade,
+      verdict,
+      feedback,
+      results,
+      tips,
+      stats: {
+        correctAnswers: results.filter(r => r.correct).length,
+        totalQuestions: results.length
+      }
+    });
+    
+  } catch (error) {
+    console.error('First impression scoring error:', error);
+    res.status(500).json({ error: 'Failed to score test' });
   }
 });
 

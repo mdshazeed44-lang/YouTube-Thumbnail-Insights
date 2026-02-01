@@ -2823,6 +2823,7 @@
             </div>
 
             <div class="score-actions">
+              <button id="auto-improve-btn" class="btn secondary auto-improve-btn" title="Auto-apply top improvements with one click">⚡ Auto-Improve</button>
               <button id="share-score" class="btn secondary">📤 Share Score</button>
               <button id="copy-with-analysis" class="btn secondary" title="Copy title with full analysis to clipboard">📋+ Copy with Analysis</button>
               <select id="copy-analysis-format" class="copy-format-select" title="Choose format">
@@ -3239,6 +3240,57 @@
                   <div class="safety-note">
                     <span class="note-icon">ℹ️</span>
                     <span class="note-text">Based on known YouTube content policies. Results are estimates — actual monetization depends on many factors including video content.</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- First Impression Test -->
+            <div id="first-impression-section" class="first-impression-section collapsible-section">
+              <div class="first-impression-header section-header" onclick="app.toggleSection('first-impression-body')">
+                <div class="header-left">
+                  <span class="section-icon">👁️</span>
+                  <h4>First Impression Test</h4>
+                  <span class="section-subtitle">Test your title's memorability in real-time</span>
+                </div>
+                <div class="header-right">
+                  <button class="btn-small btn-primary first-impression-btn" onclick="event.stopPropagation(); app.startFirstImpressionTest()">
+                    🎯 Take Test
+                  </button>
+                  <span class="collapse-icon">▼</span>
+                </div>
+              </div>
+              <div id="first-impression-body" class="section-body">
+                <div class="first-impression-intro">
+                  <div class="intro-card">
+                    <div class="intro-icon">🧠</div>
+                    <div class="intro-content">
+                      <h5>How well will viewers remember your title?</h5>
+                      <p>This interactive test shows your title for just 2.5 seconds, then quizzes you on what you remember. Experience firsthand how memorable (or forgettable) your title is!</p>
+                      <ul class="intro-points">
+                        <li>⏱️ Flash exposure simulates scrolling behavior</li>
+                        <li>❓ Quiz tests recall of key elements</li>
+                        <li>📊 Get a memorability score with feedback</li>
+                      </ul>
+                    </div>
+                  </div>
+                  <div class="intro-stats" id="first-impression-stats">
+                    <div class="stat-item">
+                      <span class="stat-value" id="fi-tests-taken">0</span>
+                      <span class="stat-label">Tests Taken</span>
+                    </div>
+                    <div class="stat-item">
+                      <span class="stat-value" id="fi-best-score">--</span>
+                      <span class="stat-label">Best Score</span>
+                    </div>
+                    <div class="stat-item">
+                      <span class="stat-value" id="fi-avg-score">--</span>
+                      <span class="stat-label">Avg Score</span>
+                    </div>
+                  </div>
+                  <div class="intro-hint">
+                    <span class="hint-icon">💡</span>
+                    <span>Pro tip: Take the test BEFORE you look at the scoring analysis to get an unbiased result!</span>
                   </div>
                 </div>
               </div>
