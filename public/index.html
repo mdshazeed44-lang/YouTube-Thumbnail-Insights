@@ -455,6 +455,7 @@
           <button id="toggle-channel-size-panel" class="btn secondary channel-size-btn" title="Analyze title patterns by channel subscriber size">📊 Channel Size</button>
           <button id="toggle-keyword-spotlight" class="btn secondary keyword-spotlight-btn" title="Track keywords you care about">🔑 Keywords</button>
           <button id="toggle-top-channels" class="btn secondary top-channels-btn" title="See which channels dominate trending">👑 Top Channels</button>
+          <button id="toggle-topic-clusters" class="btn secondary topic-clusters-btn" title="Group trending videos by topic similarity">🔗 Clusters</button>
           <button id="show-shortcuts" class="btn secondary" title="Keyboard shortcuts">⌨️</button>
         </div>
 
@@ -1123,6 +1124,54 @@
           
           <div class="top-channels-footer">
             <span class="top-channels-tip">💡 Track channels you admire to learn from their title patterns over time</span>
+          </div>
+        </div>
+
+        <!-- Topic Clusters -->
+        <div id="topic-clusters-panel" class="topic-clusters-panel hidden">
+          <div class="topic-clusters-header">
+            <div class="topic-clusters-title-row">
+              <h3>🔗 Topic Clusters</h3>
+              <span class="topic-clusters-badge" id="topic-clusters-badge">0 clusters</span>
+            </div>
+            <div class="topic-clusters-actions">
+              <button id="refresh-topic-clusters" class="btn-small secondary" title="Re-analyze clusters">🔄</button>
+              <button id="toggle-topic-clusters-close" class="btn-small secondary">Hide</button>
+            </div>
+          </div>
+          <p class="topic-clusters-desc">Group trending videos by topic to compare how different creators approach the same subject.</p>
+          
+          <div class="topic-clusters-summary" id="topic-clusters-summary">
+            <div class="topic-clusters-stat">
+              <span class="topic-clusters-stat-value" id="tc-clusters-found">-</span>
+              <span class="topic-clusters-stat-label">Clusters Found</span>
+            </div>
+            <div class="topic-clusters-stat highlight">
+              <span class="topic-clusters-stat-value" id="tc-largest-cluster">-</span>
+              <span class="topic-clusters-stat-label">Hottest Topic</span>
+            </div>
+            <div class="topic-clusters-stat">
+              <span class="topic-clusters-stat-value" id="tc-videos-clustered">-</span>
+              <span class="topic-clusters-stat-label">Videos Grouped</span>
+            </div>
+            <div class="topic-clusters-stat">
+              <span class="topic-clusters-stat-value" id="tc-avg-cluster-size">-</span>
+              <span class="topic-clusters-stat-label">Avg Cluster Size</span>
+            </div>
+          </div>
+
+          <div class="topic-clusters-insights" id="topic-clusters-insights"></div>
+
+          <div class="topic-clusters-list" id="topic-clusters-list">
+            <div class="topic-clusters-empty">
+              <span class="empty-icon">🔗</span>
+              <p>Load trending videos to discover topic clusters</p>
+              <p class="empty-hint">Videos about the same subject will be grouped together for comparison</p>
+            </div>
+          </div>
+          
+          <div class="topic-clusters-footer">
+            <span class="topic-clusters-tip">💡 Compare title strategies for the same topic to see which approach wins</span>
           </div>
         </div>
 

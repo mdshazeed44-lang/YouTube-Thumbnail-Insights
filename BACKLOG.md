@@ -3122,3 +3122,52 @@ Priority: MEDIUM — **DONE**
 - Different from readability (grade level) — this is about cognitive scanning
 
 Priority: HIGH — **DONE**
+
+---
+
+## ✅ Trending: Topic Clusters 🔗 (COMPLETED 2026-02-01)
+**Feature:** Group trending titles by topic similarity to compare how different creators approach the SAME subject
+
+**Problem:** When browsing trending, users see individual titles but can't easily compare different creators' approaches to the SAME topic. If 5 videos are about "iPhone 16", comparing their title strategies provides valuable apples-to-apples insights. Existing features group by:
+- Formula Leaderboard: groups by PATTERN (How-To, Listicle)
+- Niche Detection: groups by CATEGORY (Mobile Gaming, Budget Tech)  
+- Channel Size: groups by SUBSCRIBER COUNT
+But none group by TOPIC SIMILARITY — what's actually being discussed.
+
+**What makes this different:**
+- Not about format (How-To vs Question)
+- Not about category (Gaming vs Tech)
+- About the SUBJECT being discussed (iPhone, Super Bowl, specific person/event)
+
+**Implementation:**
+- ✅ New "🔗 Clusters" button in Trending filter bar (cyan/teal gradient)
+- ✅ Backend API: POST `/api/trending/topic-clusters` analyzes titles and groups by topic
+- ✅ Topic extraction using:
+  - Named entity detection (people, products, events)
+  - Noun phrase extraction
+  - Keyword co-occurrence (words appearing together across titles)
+- ✅ Clustering algorithm groups titles with 2+ shared key terms
+- ✅ Cluster panel showing:
+  - Summary stats (clusters found, largest cluster, avg cluster size)
+  - Cluster cards with: topic name, video count, total views, avg engagement
+  - Best performer badge for highest views in cluster (🏆)
+  - Pattern breakdown within cluster (which formats dominate)
+- ✅ Click cluster to filter trending to only show those videos
+- ✅ Insights: "5 videos about Super Bowl — Questions got 2x more views than Reactions"
+- ✅ Winner analysis: what made the top title beat others on same topic?
+- ✅ Pattern badges showing which formats are used (How-To, Listicle, Question, Versus, etc.)
+- ✅ Copy cluster titles button to export all titles with stats
+- ✅ Click any title to load in Scorer
+- ✅ Hot topic badge (🔥 HOT) for largest cluster
+- ✅ Command Palette integration (⌘K → "Topic Clusters", "Group by Topic")
+- ✅ Mobile responsive design
+- ✅ Dark mode support
+
+**Why this matters:**
+- Apples-to-apples comparison: same topic, different title approaches
+- Reveals which title STRATEGIES win for specific subjects
+- Helps creators craft titles for current events/trending topics
+- Different from all existing grouping features
+- Actionable: see what's working for YOUR topic right now
+
+Priority: HIGH — **DONE**

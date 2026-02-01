@@ -22562,6 +22562,307 @@ app.post('/api/trending/channel-size-analysis', express.json(), async (req, res)
 });
 
 // ============================================
+// TOPIC CLUSTERS 🔗
+// ============================================
+
+// Group trending titles by topic similarity
+app.post('/api/trending/topic-clusters', express.json(), (req, res) => {
+  try {
+    const { videos } = req.body;
+    
+    if (!videos || !Array.isArray(videos) || videos.length === 0) {
+      return res.status(400).json({ error: 'Videos array is required' });
+    }
+    
+    // Stop words to filter out
+    const stopWords = new Set([
+      'the', 'a', 'an', 'and', 'or', 'but', 'in', 'on', 'at', 'to', 'for', 'of', 'with',
+      'by', 'from', 'is', 'it', 'this', 'that', 'was', 'are', 'be', 'have', 'has', 'had',
+      'do', 'does', 'did', 'will', 'would', 'could', 'should', 'may', 'might', 'must',
+      'i', 'me', 'my', 'we', 'our', 'you', 'your', 'he', 'she', 'they', 'them', 'his', 'her',
+      'its', 'their', 'what', 'which', 'who', 'whom', 'how', 'why', 'when', 'where',
+      'all', 'each', 'every', 'both', 'few', 'more', 'most', 'other', 'some', 'such',
+      'no', 'not', 'only', 'same', 'so', 'than', 'too', 'very', 'just', 'also', 'now',
+      'new', 'first', 'last', 'one', 'two', 'make', 'get', 'got', 'made', 'best', 'top',
+      'video', 'watch', 'day', 'days', 'time', 'way', 'ways', 'thing', 'things',
+      'about', 'after', 'before', 'into', 'over', 'under', 'again', 'then', 'here', 'there'
+    ]);
+    
+    // Extract key terms from a title
+    const extractKeyTerms = (title) => {
+      if (!title) return [];
+      
+      // Clean title
+      let cleaned = title
+        .replace(/[\[\](){}|:!?@#$%^&*+=<>\/\\]/g, ' ')
+        .replace(/[''""]/g, '')
+        .toLowerCase()
+        .trim();
+      
+      // Split into words
+      const words = cleaned.split(/\s+/).filter(w => w.length > 2);
+      
+      // Filter stop words and numbers-only
+      const keyTerms = words.filter(word => {
+        if (stopWords.has(word)) return false;
+        if (/^\d+$/.test(word)) return false; // Pure numbers
+        return true;
+      });
+      
+      return keyTerms;
+    };
+    
+    // Detect patterns for each title
+    const detectPatternType = (title) => {
+      const t = title || '';
+      if (/^how\s+(to|i)\b/i.test(t)) return 'How-To';
+      if (/^\d+\s|\b\d+\s+(ways|tips|things|reasons|steps|tricks|secrets)\b/i.test(t)) return 'Listicle';
+      if (t.includes('?') || /^(why|what|who|when|where|is|are|can|does|will|should)\b/i.test(t)) return 'Question';
+      if (/\bvs\.?\b|\bversus\b/i.test(t)) return 'Versus';
+      if (/\b(react|reacting|reaction|responds?|responding)\b/i.test(t)) return 'Reaction';
+      if (/\b(review|reviewing|tested)\b/i.test(t)) return 'Review';
+      if (/^(i|my)\s/i.test(t) || /\b(tried|tested|experiment|challenge)\b/i.test(t)) return 'Story';
+      if (/\b(secret|hidden|truth|revealed|exposed)\b/i.test(t)) return 'Reveal';
+      if (/\b(stop|don't|never|warning|avoid)\b/i.test(t)) return 'Warning';
+      return 'Statement';
+    };
+    
+    // Process all videos and extract key terms
+    const videoTerms = videos.map(video => ({
+      video,
+      terms: extractKeyTerms(video.title),
+      pattern: detectPatternType(video.title)
+    }));
+    
+    // Build term frequency map
+    const termFrequency = new Map();
+    videoTerms.forEach(({ terms }) => {
+      terms.forEach(term => {
+        termFrequency.set(term, (termFrequency.get(term) || 0) + 1);
+      });
+    });
+    
+    // Find "topic terms" - terms that appear in multiple videos (2+)
+    const topicTerms = new Set();
+    termFrequency.forEach((count, term) => {
+      if (count >= 2) {
+        topicTerms.add(term);
+      }
+    });
+    
+    // Cluster videos by shared topic terms
+    const clusters = new Map();
+    
+    videoTerms.forEach(({ video, terms, pattern }) => {
+      // Get topic terms for this video
+      const videoTopicTerms = terms.filter(t => topicTerms.has(t));
+      
+      if (videoTopicTerms.length === 0) return; // No cluster for this video
+      
+      // Sort to create consistent cluster key
+      const sortedTerms = [...videoTopicTerms].sort();
+      
+      // Find the best matching cluster or create new one
+      let bestCluster = null;
+      let bestOverlap = 0;
+      
+      clusters.forEach((cluster, key) => {
+        const clusterTerms = new Set(cluster.terms);
+        const overlap = videoTopicTerms.filter(t => clusterTerms.has(t)).length;
+        
+        // Need at least 1 shared term and better than previous match
+        if (overlap >= 1 && overlap > bestOverlap) {
+          bestOverlap = overlap;
+          bestCluster = key;
+        }
+      });
+      
+      if (bestCluster && bestOverlap >= 1) {
+        // Add to existing cluster
+        const cluster = clusters.get(bestCluster);
+        cluster.videos.push({
+          id: video.id,
+          title: video.title,
+          channelTitle: video.channelTitle,
+          views: parseInt(video.viewCount) || 0,
+          likeCount: parseInt(video.likeCount) || 0,
+          pattern
+        });
+        // Add any new terms
+        videoTopicTerms.forEach(t => {
+          if (!cluster.terms.includes(t)) {
+            cluster.terms.push(t);
+          }
+        });
+      } else {
+        // Create new cluster
+        const clusterKey = sortedTerms.slice(0, 3).join('-');
+        clusters.set(clusterKey, {
+          terms: [...videoTopicTerms],
+          videos: [{
+            id: video.id,
+            title: video.title,
+            channelTitle: video.channelTitle,
+            views: parseInt(video.viewCount) || 0,
+            likeCount: parseInt(video.likeCount) || 0,
+            pattern
+          }]
+        });
+      }
+    });
+    
+    // Filter clusters with 2+ videos and format for response
+    const clusterResults = [];
+    
+    clusters.forEach((cluster, key) => {
+      if (cluster.videos.length < 2) return;
+      
+      // Calculate cluster stats
+      const totalViews = cluster.videos.reduce((sum, v) => sum + v.views, 0);
+      const avgViews = Math.round(totalViews / cluster.videos.length);
+      const totalLikes = cluster.videos.reduce((sum, v) => sum + v.likeCount, 0);
+      const avgEngagement = totalViews > 0 
+        ? ((totalLikes / totalViews) * 100).toFixed(2) 
+        : 0;
+      
+      // Find best performer
+      const bestVideo = cluster.videos.reduce((best, v) => 
+        v.views > (best?.views || 0) ? v : best, null);
+      
+      // Pattern breakdown
+      const patternCounts = {};
+      cluster.videos.forEach(v => {
+        patternCounts[v.pattern] = (patternCounts[v.pattern] || 0) + 1;
+      });
+      
+      // Sort by count and format
+      const patterns = Object.entries(patternCounts)
+        .sort((a, b) => b[1] - a[1])
+        .map(([name, count]) => ({
+          name,
+          count,
+          pct: Math.round((count / cluster.videos.length) * 100)
+        }));
+      
+      // Generate topic name (capitalize first letters of top 2-3 terms)
+      const topicName = cluster.terms
+        .slice(0, 3)
+        .map(t => t.charAt(0).toUpperCase() + t.slice(1))
+        .join(' + ');
+      
+      clusterResults.push({
+        id: key,
+        topicName,
+        terms: cluster.terms,
+        videoCount: cluster.videos.length,
+        totalViews,
+        avgViews,
+        avgEngagement: parseFloat(avgEngagement),
+        bestVideo: bestVideo ? {
+          id: bestVideo.id,
+          title: bestVideo.title,
+          channelTitle: bestVideo.channelTitle,
+          views: bestVideo.views,
+          pattern: bestVideo.pattern
+        } : null,
+        patterns,
+        videos: cluster.videos.sort((a, b) => b.views - a.views)
+      });
+    });
+    
+    // Sort clusters by video count, then by total views
+    clusterResults.sort((a, b) => {
+      if (b.videoCount !== a.videoCount) return b.videoCount - a.videoCount;
+      return b.totalViews - a.totalViews;
+    });
+    
+    // Generate insights
+    const insights = [];
+    
+    if (clusterResults.length > 0) {
+      // Largest cluster insight
+      const largest = clusterResults[0];
+      insights.push({
+        type: 'hot-topic',
+        icon: '🔥',
+        text: `"${largest.topicName}" is the hottest topic with ${largest.videoCount} trending videos`
+      });
+      
+      // Pattern dominance in top cluster
+      if (largest.patterns.length > 0) {
+        const topPattern = largest.patterns[0];
+        if (topPattern.pct >= 50) {
+          insights.push({
+            type: 'pattern',
+            icon: '📊',
+            text: `${topPattern.name} format dominates ${largest.topicName} (${topPattern.pct}% of titles)`
+          });
+        }
+      }
+      
+      // Compare patterns across clusters
+      if (clusterResults.length >= 2) {
+        const cluster1 = clusterResults[0];
+        const cluster2 = clusterResults[1];
+        if (cluster1.patterns[0]?.name !== cluster2.patterns[0]?.name) {
+          insights.push({
+            type: 'strategy',
+            icon: '💡',
+            text: `Different topics favor different formats: ${cluster1.topicName} → ${cluster1.patterns[0]?.name || 'Mixed'}, ${cluster2.topicName} → ${cluster2.patterns[0]?.name || 'Mixed'}`
+          });
+        }
+      }
+      
+      // View disparity within cluster
+      const largestWithDisparity = clusterResults.find(c => {
+        if (c.videos.length < 3) return false;
+        const maxViews = Math.max(...c.videos.map(v => v.views));
+        const minViews = Math.min(...c.videos.map(v => v.views));
+        return maxViews > minViews * 3;
+      });
+      
+      if (largestWithDisparity) {
+        insights.push({
+          type: 'winner',
+          icon: '🏆',
+          text: `Same topic, big differences: "${largestWithDisparity.bestVideo?.title?.slice(0, 40)}..." significantly outperformed similar videos`
+        });
+      }
+    }
+    
+    // Add fallback insight
+    if (insights.length === 0) {
+      insights.push({
+        type: 'tip',
+        icon: '💡',
+        text: 'When multiple creators cover the same topic, compare their title approaches to find what works best'
+      });
+    }
+    
+    // Summary stats
+    const summary = {
+      clustersFound: clusterResults.length,
+      videosInClusters: clusterResults.reduce((sum, c) => sum + c.videoCount, 0),
+      largestCluster: clusterResults[0]?.topicName || '-',
+      largestClusterSize: clusterResults[0]?.videoCount || 0,
+      avgClusterSize: clusterResults.length > 0
+        ? (clusterResults.reduce((sum, c) => sum + c.videoCount, 0) / clusterResults.length).toFixed(1)
+        : 0
+    };
+    
+    res.json({
+      clusters: clusterResults.slice(0, 15), // Top 15 clusters
+      summary,
+      insights
+    });
+    
+  } catch (error) {
+    console.error('Topic clusters error:', error);
+    res.status(500).json({ error: 'Failed to cluster topics' });
+  }
+});
+
+// ============================================
 // NICHE PUBLISHING TIMES 🎯
 // ============================================
 

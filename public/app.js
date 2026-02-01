@@ -81,6 +81,7 @@ class TitleAnalyzer {
     this.setupArchive();
     this.setupFormulaLeaderboard();
     this.setupTopChannelsLeaderboard();
+    this.setupTopicClusters();
     this.setupNicheTags();
     this.setupCapsOptimizerCommands();
     this.initNichePublishTimes();
@@ -2480,6 +2481,241 @@ ${tips}
   }
 
   // ============================================
+  // TOPIC CLUSTERS 🔗
+  // ============================================
+  
+  setupTopicClusters() {
+    // Toggle button
+    document.getElementById('toggle-topic-clusters')?.addEventListener('click', () => {
+      this.toggleTopicClustersPanel();
+    });
+    
+    // Close button inside panel
+    document.getElementById('toggle-topic-clusters-close')?.addEventListener('click', () => {
+      this.toggleTopicClustersPanel();
+    });
+    
+    // Refresh button
+    document.getElementById('refresh-topic-clusters')?.addEventListener('click', () => {
+      this.loadTopicClusters();
+    });
+    
+    // Initialize state
+    this.topicClustersData = null;
+    this.activeClusterFilter = null;
+  }
+  
+  toggleTopicClustersPanel() {
+    const panel = document.getElementById('topic-clusters-panel');
+    const btn = document.getElementById('toggle-topic-clusters');
+    
+    if (!panel) return;
+    
+    const isHidden = panel.classList.contains('hidden');
+    panel.classList.toggle('hidden');
+    btn?.classList.toggle('active', isHidden);
+    
+    if (isHidden) {
+      // Load data when showing
+      this.loadTopicClusters();
+    }
+  }
+  
+  async loadTopicClusters() {
+    const listEl = document.getElementById('topic-clusters-list');
+    const insightsEl = document.getElementById('topic-clusters-insights');
+    
+    if (!listEl) return;
+    
+    // Check if we have trending videos
+    if (!this.trendingVideos || this.trendingVideos.length === 0) {
+      listEl.innerHTML = `
+        <div class="topic-clusters-empty">
+          <span class="empty-icon">🔗</span>
+          <p>Load trending videos first to discover topic clusters</p>
+        </div>
+      `;
+      return;
+    }
+    
+    listEl.innerHTML = '<div class="topic-clusters-empty">🔄 Analyzing topics...</div>';
+    if (insightsEl) insightsEl.innerHTML = '';
+    
+    try {
+      const response = await fetch('/api/trending/topic-clusters', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ 
+          videos: this.trendingVideos.map(v => ({
+            id: v.id,
+            title: v.title,
+            channelId: v.channelId,
+            channelTitle: v.channelTitle,
+            viewCount: v.viewCount,
+            likeCount: v.likeCount
+          }))
+        })
+      });
+      
+      if (!response.ok) throw new Error('Failed to analyze clusters');
+      
+      const data = await response.json();
+      this.topicClustersData = data;
+      
+      // Update summary stats
+      document.getElementById('tc-clusters-found').textContent = data.summary.clustersFound;
+      document.getElementById('tc-largest-cluster').textContent = this.truncateText(data.summary.largestCluster, 15);
+      document.getElementById('tc-videos-clustered').textContent = data.summary.videosInClusters;
+      document.getElementById('tc-avg-cluster-size').textContent = data.summary.avgClusterSize;
+      document.getElementById('topic-clusters-badge').textContent = `${data.summary.clustersFound} clusters`;
+      
+      // Render insights
+      this.renderTopicClustersInsights(data.insights);
+      
+      // Render clusters
+      this.renderTopicClustersList(data.clusters);
+      
+      this.trackAchievement('topicClustersUsed');
+      
+    } catch (error) {
+      console.error('Topic clusters error:', error);
+      listEl.innerHTML = '<div class="topic-clusters-empty">❌ Failed to analyze topics. Try again.</div>';
+    }
+  }
+  
+  renderTopicClustersInsights(insights) {
+    const insightsEl = document.getElementById('topic-clusters-insights');
+    if (!insightsEl || !insights || insights.length === 0) return;
+    
+    insightsEl.innerHTML = insights.map(insight => `
+      <div class="topic-cluster-insight ${insight.type}">
+        <span class="insight-icon">${insight.icon}</span>
+        <span class="insight-text">${insight.text}</span>
+      </div>
+    `).join('');
+  }
+  
+  renderTopicClustersList(clusters) {
+    const listEl = document.getElementById('topic-clusters-list');
+    if (!listEl) return;
+    
+    if (!clusters || clusters.length === 0) {
+      listEl.innerHTML = `
+        <div class="topic-clusters-empty">
+          <span class="empty-icon">🔍</span>
+          <p>No topic clusters found</p>
+          <p class="empty-hint">Topics need 2+ videos to form a cluster</p>
+        </div>
+      `;
+      return;
+    }
+    
+    listEl.innerHTML = clusters.map((cluster, index) => {
+      const rank = index + 1;
+      const rankClass = rank === 1 ? 'hot' : rank === 2 ? 'warm' : rank === 3 ? 'active' : '';
+      const hotBadge = rank === 1 ? '<span class="cluster-hot-badge">🔥 HOT</span>' : '';
+      
+      // Pattern breakdown HTML
+      const patternsHtml = cluster.patterns.slice(0, 3).map(p => `
+        <span class="cluster-pattern-badge ${p.name.toLowerCase().replace(/\s+/g, '-')}">${p.name} ${p.pct}%</span>
+      `).join('');
+      
+      // Best performer card
+      const bestVideoHtml = cluster.bestVideo ? `
+        <div class="cluster-best-performer">
+          <span class="best-label">🏆 Winner:</span>
+          <span class="best-title" onclick="window.analyzer.loadTitleInScorer('${this.escapeHtml(cluster.bestVideo.title).replace(/'/g, "\\'")}')">
+            ${this.escapeHtml(this.truncateText(cluster.bestVideo.title, 50))}
+          </span>
+          <span class="best-views">${this.formatViews(cluster.bestVideo.views)}</span>
+        </div>
+      ` : '';
+      
+      // Preview of other videos
+      const otherVideos = cluster.videos.slice(1, 4);
+      const otherVideosHtml = otherVideos.length > 0 ? `
+        <div class="cluster-other-videos">
+          ${otherVideos.map(v => `
+            <div class="cluster-video-preview" onclick="window.analyzer.loadTitleInScorer('${this.escapeHtml(v.title).replace(/'/g, "\\'")}')">
+              <span class="preview-pattern">${v.pattern}</span>
+              <span class="preview-title">${this.escapeHtml(this.truncateText(v.title, 40))}</span>
+              <span class="preview-views">${this.formatViews(v.views)}</span>
+            </div>
+          `).join('')}
+          ${cluster.videos.length > 4 ? `<div class="cluster-more">+${cluster.videos.length - 4} more</div>` : ''}
+        </div>
+      ` : '';
+      
+      return `
+        <div class="topic-cluster-card ${rankClass}">
+          <div class="cluster-header">
+            <div class="cluster-topic">
+              <span class="cluster-rank">#${rank}</span>
+              <span class="cluster-name">${cluster.topicName}</span>
+              ${hotBadge}
+            </div>
+            <div class="cluster-stats">
+              <span class="cluster-stat">📺 ${cluster.videoCount} videos</span>
+              <span class="cluster-stat">👁️ ${this.formatViews(cluster.totalViews)}</span>
+              <span class="cluster-stat">❤️ ${cluster.avgEngagement}%</span>
+            </div>
+          </div>
+          
+          <div class="cluster-patterns">
+            ${patternsHtml}
+          </div>
+          
+          ${bestVideoHtml}
+          ${otherVideosHtml}
+          
+          <div class="cluster-actions">
+            <button class="btn-small secondary" onclick="window.analyzer.filterByCluster('${cluster.id}')">
+              🔍 Filter Videos
+            </button>
+            <button class="btn-small secondary" onclick="window.analyzer.copyClusterTitles('${cluster.id}')">
+              📋 Copy Titles
+            </button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+  
+  filterByCluster(clusterId) {
+    const cluster = this.topicClustersData?.clusters?.find(c => c.id === clusterId);
+    if (!cluster) return;
+    
+    // Use the first topic term as filter
+    const filterInput = document.getElementById('title-filter');
+    if (filterInput) {
+      filterInput.value = cluster.terms[0] || '';
+      filterInput.dispatchEvent(new Event('input'));
+      
+      // Scroll to video list
+      document.querySelector('.video-grid')?.scrollIntoView({ behavior: 'smooth' });
+      
+      this.toast(`Filtering to "${cluster.topicName}" cluster (${cluster.videoCount} videos)`, 'info');
+    }
+  }
+  
+  copyClusterTitles(clusterId) {
+    const cluster = this.topicClustersData?.clusters?.find(c => c.id === clusterId);
+    if (!cluster) return;
+    
+    const titlesText = cluster.videos
+      .map((v, i) => `${i + 1}. ${v.title} (${this.formatViews(v.views)} views, ${v.pattern})`)
+      .join('\n');
+    
+    const fullText = `🔗 Topic Cluster: ${cluster.topicName}\n${'─'.repeat(40)}\n${titlesText}`;
+    
+    navigator.clipboard.writeText(fullText).then(() => {
+      this.toast(`Copied ${cluster.videos.length} titles from "${cluster.topicName}" cluster`, 'success');
+    }).catch(() => {
+      this.toast('Failed to copy', 'error');
+    });
+  }
+
+  // ============================================
   // SMART NICHE TAGS
   // ============================================
   
@@ -3029,6 +3265,8 @@ ${tips}
       // Top Channels Leaderboard commands
       { id: 'top-channels', name: 'Top Channels Leaderboard', desc: 'See which channels dominate trending and their title strategies', icon: '👑', category: 'Trending Analysis', action: () => { this.switchTab('trending'); this.toggleTopChannelsPanel(); } },
       { id: 'channels-leaderboard', name: 'Channels Leaderboard', desc: 'View ranked list of channels by trending presence and title scores', icon: '👑', category: 'Trending Analysis', action: () => { this.switchTab('trending'); this.toggleTopChannelsPanel(); } },
+      { id: 'topic-clusters', name: 'Topic Clusters', desc: 'Group trending videos by topic similarity to compare approaches', icon: '🔗', category: 'Trending Analysis', action: () => { this.switchTab('trending'); this.toggleTopicClustersPanel(); } },
+      { id: 'group-by-topic', name: 'Group by Topic', desc: 'Cluster trending titles by subject matter for comparison', icon: '🔗', category: 'Trending Analysis', action: () => { this.switchTab('trending'); this.toggleTopicClustersPanel(); } },
       // Smart Niche Tags commands
       { id: 'niche-scan', name: 'Scan Sub-Niches', desc: 'Detect detailed sub-niches in trending titles', icon: '🏷️', category: 'Niche Tags', action: () => { this.switchTab('trending'); this.toggleNichePanel(); } },
       { id: 'niche-panel', name: 'Niche Distribution Panel', desc: 'View sub-niche breakdown and stats', icon: '🏷️', category: 'Niche Tags', action: () => { this.switchTab('trending'); const panel = document.getElementById('niche-distribution-panel'); if (panel?.classList.contains('hidden')) this.toggleNichePanel(); } },
