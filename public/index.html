@@ -3584,6 +3584,7 @@
               <button id="compare-versions-btn" class="btn secondary compare-versions-btn" title="Compare two title versions to understand why scores differ">🔍 Compare Versions</button>
               <button id="format-convert-btn" class="btn secondary format-convert-btn" title="Convert your title between different proven formats with one click">🔄 Quick Convert</button>
               <button id="predict-winner-btn" class="btn secondary predict-winner-btn" title="Predict which of two titles would win an A/B test">🎰 Predict Winner</button>
+              <button id="decision-matrix-btn" class="btn secondary decision-matrix-btn" title="Compare multiple titles across weighted criteria to make the best choice">🎯 Decision Matrix</button>
             </div>
 
             <!-- What's Next Guide -->
@@ -10409,6 +10410,185 @@
             <button class="btn secondary" id="copy-winner-btn">📋 Copy Winner</button>
             <button class="btn secondary" id="save-winner-btn">💾 Save Winner</button>
           </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Decision Matrix Modal -->
+  <div id="decision-matrix-modal" class="modal decision-matrix-modal hidden">
+    <div class="modal-content decision-matrix-modal-content">
+      <div class="modal-header decision-matrix-header">
+        <h3>🎯 Title Decision Matrix</h3>
+        <p class="modal-subtitle">Compare titles across weighted criteria to find your best option</p>
+        <button class="modal-close" id="close-decision-matrix-modal">✕</button>
+      </div>
+      
+      <div class="decision-matrix-body">
+        <!-- Input Section -->
+        <div id="decision-matrix-inputs" class="decision-matrix-inputs">
+          <div class="decision-matrix-titles">
+            <h4>📝 Enter 2-5 Titles to Compare</h4>
+            <div class="decision-title-inputs" id="decision-title-inputs">
+              <div class="decision-title-row">
+                <span class="decision-title-label">A</span>
+                <input type="text" class="decision-title-input" id="decision-title-a" placeholder="Enter first title..." maxlength="150">
+                <button class="btn-icon load-from-history" data-target="a" title="Load from history">📊</button>
+              </div>
+              <div class="decision-title-row">
+                <span class="decision-title-label">B</span>
+                <input type="text" class="decision-title-input" id="decision-title-b" placeholder="Enter second title..." maxlength="150">
+                <button class="btn-icon load-from-history" data-target="b" title="Load from history">📊</button>
+              </div>
+              <div class="decision-title-row">
+                <span class="decision-title-label">C</span>
+                <input type="text" class="decision-title-input" id="decision-title-c" placeholder="(Optional) Enter third title..." maxlength="150">
+                <button class="btn-icon load-from-history" data-target="c" title="Load from history">📊</button>
+              </div>
+              <div class="decision-title-row hidden" id="decision-title-row-d">
+                <span class="decision-title-label">D</span>
+                <input type="text" class="decision-title-input" id="decision-title-d" placeholder="(Optional) Enter fourth title..." maxlength="150">
+                <button class="btn-icon load-from-history" data-target="d" title="Load from history">📊</button>
+              </div>
+              <div class="decision-title-row hidden" id="decision-title-row-e">
+                <span class="decision-title-label">E</span>
+                <input type="text" class="decision-title-input" id="decision-title-e" placeholder="(Optional) Enter fifth title..." maxlength="150">
+                <button class="btn-icon load-from-history" data-target="e" title="Load from history">📊</button>
+              </div>
+            </div>
+            <button class="btn secondary add-more-titles-btn" id="add-more-titles-btn">+ Add More Titles</button>
+          </div>
+          
+          <!-- Weights Section -->
+          <div class="decision-weights-section">
+            <h4>⚖️ Adjust Your Priorities</h4>
+            <p class="weights-hint">Drag sliders to set how important each criterion is to YOU</p>
+            <div class="decision-weights" id="decision-weights">
+              <div class="weight-row">
+                <label>📊 Title Score</label>
+                <input type="range" id="weight-score" min="0" max="50" value="25" class="weight-slider">
+                <span class="weight-value" id="weight-score-value">25%</span>
+              </div>
+              <div class="weight-row">
+                <label>🛡️ Content Safety</label>
+                <input type="range" id="weight-safety" min="0" max="50" value="20" class="weight-slider">
+                <span class="weight-value" id="weight-safety-value">20%</span>
+              </div>
+              <div class="weight-row">
+                <label>🌍 Global Reach</label>
+                <input type="range" id="weight-translation" min="0" max="50" value="15" class="weight-slider">
+                <span class="weight-value" id="weight-translation-value">15%</span>
+              </div>
+              <div class="weight-row">
+                <label>🧩 Readability</label>
+                <input type="range" id="weight-complexity" min="0" max="50" value="15" class="weight-slider">
+                <span class="weight-value" id="weight-complexity-value">15%</span>
+              </div>
+              <div class="weight-row">
+                <label>📱 Platform Fit</label>
+                <input type="range" id="weight-context" min="0" max="50" value="15" class="weight-slider">
+                <span class="weight-value" id="weight-context-value">15%</span>
+              </div>
+              <div class="weight-row">
+                <label>🎯 CTR Potential</label>
+                <input type="range" id="weight-ctr" min="0" max="50" value="10" class="weight-slider">
+                <span class="weight-value" id="weight-ctr-value">10%</span>
+              </div>
+            </div>
+            <div class="weight-total">
+              Total: <span id="weight-total">100</span>% (will be normalized)
+            </div>
+            <div class="weight-presets">
+              <button class="btn-preset" data-preset="balanced">⚖️ Balanced</button>
+              <button class="btn-preset" data-preset="quality">✨ Quality First</button>
+              <button class="btn-preset" data-preset="safe">🛡️ Safety First</button>
+              <button class="btn-preset" data-preset="global">🌍 Global Audience</button>
+              <button class="btn-preset" data-preset="clicks">🎯 Max Clicks</button>
+            </div>
+          </div>
+          
+          <div class="decision-matrix-actions">
+            <button class="btn primary" id="analyze-decision-btn">🎯 Analyze & Decide</button>
+            <button class="btn secondary" id="reset-decision-btn">↺ Reset</button>
+          </div>
+        </div>
+        
+        <!-- Results Section -->
+        <div id="decision-matrix-results" class="decision-matrix-results hidden">
+          <!-- Winner Banner -->
+          <div class="decision-winner-banner" id="decision-winner-banner">
+            <div class="winner-crown">👑</div>
+            <div class="winner-details">
+              <div class="winner-label">RECOMMENDED: Title <span id="winner-label-text">A</span></div>
+              <div class="winner-title" id="winner-title-text">Loading...</div>
+              <div class="winner-score-badge">
+                <span class="winner-score" id="winner-score">85</span>
+                <span class="winner-score-label">Decision Score</span>
+              </div>
+            </div>
+            <div class="winner-confidence" id="winner-confidence">
+              <span class="confidence-badge high">HIGH CONFIDENCE</span>
+            </div>
+          </div>
+          
+          <!-- Decision Matrix Table -->
+          <div class="decision-matrix-table-container">
+            <h4>📊 Criteria Comparison Matrix</h4>
+            <table class="decision-matrix-table" id="decision-matrix-table">
+              <thead>
+                <tr>
+                  <th>Criterion</th>
+                  <th>Weight</th>
+                  <!-- Title columns added dynamically -->
+                </tr>
+              </thead>
+              <tbody id="decision-matrix-tbody">
+                <!-- Rows added dynamically -->
+              </tbody>
+              <tfoot>
+                <tr class="decision-score-row">
+                  <td><strong>Decision Score</strong></td>
+                  <td>—</td>
+                  <!-- Score cells added dynamically -->
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+          
+          <!-- Insights -->
+          <div class="decision-insights" id="decision-insights">
+            <h4>💡 Insights</h4>
+            <div class="decision-recommendation" id="decision-recommendation">
+              Loading recommendation...
+            </div>
+            <div class="decision-strengths-weaknesses">
+              <div class="decision-strengths" id="decision-strengths">
+                <h5>✅ Winner Strengths</h5>
+                <ul id="decision-strengths-list"></ul>
+              </div>
+              <div class="decision-weaknesses" id="decision-weaknesses">
+                <h5>⚠️ Things to Watch</h5>
+                <ul id="decision-weaknesses-list"></ul>
+              </div>
+            </div>
+            <div class="decision-caveats" id="decision-caveats">
+              <ul id="decision-caveats-list"></ul>
+            </div>
+          </div>
+          
+          <!-- Actions -->
+          <div class="decision-result-actions">
+            <button class="btn primary" id="use-decision-winner-btn">✨ Use Winner in Scorer</button>
+            <button class="btn secondary" id="copy-decision-winner-btn">📋 Copy Winner</button>
+            <button class="btn secondary" id="save-decision-winner-btn">💾 Save to Swipe File</button>
+            <button class="btn secondary" id="back-to-inputs-btn">↩ Compare New Titles</button>
+          </div>
+        </div>
+        
+        <!-- Loading State -->
+        <div id="decision-matrix-loading" class="decision-matrix-loading hidden">
+          <div class="loading-spinner"></div>
+          <p>Analyzing titles across all criteria...</p>
         </div>
       </div>
     </div>

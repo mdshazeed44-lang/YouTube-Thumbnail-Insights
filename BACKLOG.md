@@ -3471,3 +3471,49 @@ Priority: MEDIUM — **DONE**
 - ✅ Dark mode support
 
 Priority: HIGH — **DONE**
+
+---
+
+## ✅ Scorer: Title Decision Matrix 🎯 (COMPLETED 2026-02-01)
+**Feature:** Multi-criteria weighted decision tool for choosing between 2-5 titles based on customizable priorities
+
+**Problem:** The Title Tournament compares by score, A/B Predictor compares two titles for probability, but when creators have multiple final title candidates, they need a way to weigh different factors according to their specific priorities. A gaming creator might prioritize CTR; an educational creator might prioritize safety and global reach.
+
+**What makes this different:**
+- Tournament: Uses score only, elimination format
+- A/B Predictor: Compares 2 titles, predicts real-world winner
+- This: 2-5 titles, multi-criteria weighted comparison with customizable priorities
+
+**Implementation:**
+- ✅ Backend API: POST `/api/decision-matrix` — analyzes titles across 6 criteria
+- ✅ 6 weighted criteria:
+  - **Title Score** (default 25%): Raw scoring algorithm result
+  - **Content Safety** (default 20%): Demonetization/age-restriction risk analysis
+  - **Global Reach** (default 15%): Translation friendliness, idiom/slang detection
+  - **Readability** (default 15%): Complexity balance (optimal 35-65 range)
+  - **Platform Fit** (default 15%): Context optimization (search, mobile, notifications, etc.)
+  - **CTR Potential** (default 10%): Click-through rate estimation
+- ✅ Compare 2-5 titles side by side
+- ✅ User-adjustable weight sliders (0-50% each)
+- ✅ 5 weight presets: Balanced, Quality First, Safety First, Global Audience, Max Clicks
+- ✅ "Decision Score" calculated from weighted criteria
+- ✅ Winner recommendation with confidence level (High/Medium/Low)
+- ✅ Visual comparison matrix table showing all criteria scores
+- ✅ Crown badge (👑) on highest score per criterion
+- ✅ Winner banner with golden styling
+- ✅ Strengths/weaknesses analysis (where winner excels/lags)
+- ✅ Caveats section warning of potential issues
+- ✅ Load titles from score history via picker modal
+- ✅ Result actions: Use Winner in Scorer, Copy, Save to Swipe File
+- ✅ Command Palette integration (⌘K → "Title Decision Matrix", "Weighted Title Comparison")
+- ✅ Mobile responsive design
+- ✅ Dark mode support
+
+**Why this matters:**
+- Different creators have different priorities (safety vs clicks vs global reach)
+- Makes the final decision process explicit and data-driven
+- Educates users about the trade-offs between different title aspects
+- Goes beyond simple score comparison to holistic decision-making
+- Reduces decision fatigue when stuck between multiple good options
+
+Priority: MEDIUM — **DONE**

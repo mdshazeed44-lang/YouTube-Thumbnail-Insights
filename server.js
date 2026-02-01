@@ -30073,6 +30073,306 @@ app.post('/api/predict-winner', express.json(), (req, res) => {
   }
 });
 
+// ============================================
+// TITLE DECISION MATRIX
+// ============================================
+app.post('/api/decision-matrix', (req, res) => {
+  try {
+    const { titles, weights } = req.body;
+    
+    if (!titles || !Array.isArray(titles) || titles.length < 2 || titles.length > 5) {
+      return res.status(400).json({ error: 'Provide 2-5 titles to compare' });
+    }
+    
+    // Default weights if not provided
+    const defaultWeights = {
+      score: 25,
+      safety: 20,
+      translation: 15,
+      complexity: 15,
+      context: 15,
+      ctr: 10
+    };
+    
+    const w = weights || defaultWeights;
+    const totalWeight = Object.values(w).reduce((a, b) => a + b, 0);
+    
+    // Normalize weights to sum to 100
+    const normalizedWeights = {};
+    Object.keys(w).forEach(k => {
+      normalizedWeights[k] = (w[k] / totalWeight) * 100;
+    });
+    
+    // Analyze each title across all criteria
+    const analyses = titles.map((title, idx) => {
+      // 1. Title Score
+      const scoreResult = scoreTitleInternal(title);
+      const titleScore = scoreResult.score;
+      
+      // 2. Safety Score (0-100)
+      const safetyResult = analyzeSafety(title);
+      const safetyScore = safetyResult.score;
+      
+      // 3. Translation Friendliness (0-100)
+      const translationResult = analyzeTranslation(title);
+      const translationScore = translationResult.score;
+      
+      // 4. Complexity Balance (0-100, optimal is 35-65)
+      const complexityResult = analyzeComplexity(title);
+      const complexityScore = complexityResult.balanceScore;
+      
+      // 5. Context Fit (average across contexts)
+      const contextResult = analyzeContextFit(title);
+      const contextScore = contextResult.overallScore;
+      
+      // 6. CTR Potential
+      const ctrResult = estimateCTR(title);
+      const ctrScore = Math.min(100, ctrResult.estimatedCTR * 10); // 10% CTR = 100 score
+      
+      // Calculate weighted decision score
+      const decisionScore = 
+        (titleScore * normalizedWeights.score / 100) +
+        (safetyScore * normalizedWeights.safety / 100) +
+        (translationScore * normalizedWeights.translation / 100) +
+        (complexityScore * normalizedWeights.complexity / 100) +
+        (contextScore * normalizedWeights.context / 100) +
+        (ctrScore * normalizedWeights.ctr / 100);
+      
+      return {
+        index: idx,
+        label: String.fromCharCode(65 + idx), // A, B, C, D, E
+        title,
+        criteria: {
+          score: { value: titleScore, grade: getGrade(titleScore) },
+          safety: { value: Math.round(safetyScore), status: safetyScore >= 90 ? 'safe' : safetyScore >= 70 ? 'caution' : 'risk' },
+          translation: { value: Math.round(translationScore), status: translationScore >= 90 ? 'excellent' : translationScore >= 70 ? 'good' : translationScore >= 50 ? 'fair' : 'poor' },
+          complexity: { value: Math.round(complexityScore), zone: complexityResult.zone },
+          context: { value: Math.round(contextScore), best: contextResult.bestContext },
+          ctr: { value: Math.round(ctrScore), estimated: ctrResult.estimatedCTR + '%' }
+        },
+        decisionScore: Math.round(decisionScore * 10) / 10
+      };
+    });
+    
+    // Sort by decision score to find winner
+    const sorted = [...analyses].sort((a, b) => b.decisionScore - a.decisionScore);
+    const winner = sorted[0];
+    const runnerUp = sorted[1];
+    const gap = winner.decisionScore - runnerUp.decisionScore;
+    
+    // Determine confidence
+    let confidence = 'medium';
+    if (gap >= 8) confidence = 'high';
+    else if (gap < 3) confidence = 'low';
+    
+    // Find what makes winner stand out
+    const winnerStrengths = [];
+    const winnerWeaknesses = [];
+    Object.keys(winner.criteria).forEach(key => {
+      const winnerVal = winner.criteria[key].value;
+      const avgOthers = analyses.filter(a => a !== winner).reduce((sum, a) => sum + a.criteria[key].value, 0) / (analyses.length - 1);
+      if (winnerVal > avgOthers + 5) {
+        winnerStrengths.push({ criterion: key, advantage: Math.round(winnerVal - avgOthers) });
+      } else if (winnerVal < avgOthers - 5) {
+        winnerWeaknesses.push({ criterion: key, deficit: Math.round(avgOthers - winnerVal) });
+      }
+    });
+    
+    // Generate recommendation
+    let recommendation = '';
+    if (confidence === 'high') {
+      recommendation = `Title ${winner.label} is the clear winner with a ${gap.toFixed(1)} point lead. `;
+      if (winnerStrengths.length > 0) {
+        recommendation += `It excels in ${winnerStrengths.map(s => criterionLabels[s.criterion]).join(', ')}.`;
+      }
+    } else if (confidence === 'medium') {
+      recommendation = `Title ${winner.label} has an edge, but Title ${runnerUp.label} is competitive. `;
+      recommendation += `Consider your priorities — if ${criterionLabels[Object.keys(normalizedWeights).reduce((a, b) => normalizedWeights[a] > normalizedWeights[b] ? a : b)]} matters most, stick with ${winner.label}.`;
+    } else {
+      recommendation = `Very close call between ${sorted.slice(0, 2).map(s => s.label).join(' and ')}. `;
+      recommendation += `These titles perform similarly — consider A/B testing or picking based on gut instinct.`;
+    }
+    
+    // Caveats
+    const caveats = [];
+    if (winner.criteria.safety.value < 80) {
+      caveats.push(`Winner has safety score of ${winner.criteria.safety.value} — review for potential issues`);
+    }
+    if (winner.criteria.complexity.zone === 'too-complex' || winner.criteria.complexity.zone === 'too-simple') {
+      caveats.push(`Winner's complexity is ${winner.criteria.complexity.zone.replace('-', ' ')} — may affect scanning`);
+    }
+    if (gap < 2) {
+      caveats.push('Scores are extremely close — real-world performance could vary');
+    }
+    
+    res.json({
+      analyses,
+      winner: {
+        label: winner.label,
+        title: winner.title,
+        decisionScore: winner.decisionScore,
+        strengths: winnerStrengths,
+        weaknesses: winnerWeaknesses
+      },
+      confidence,
+      gap: Math.round(gap * 10) / 10,
+      recommendation,
+      caveats,
+      weightsUsed: normalizedWeights
+    });
+    
+  } catch (error) {
+    console.error('Decision matrix error:', error);
+    res.status(500).json({ error: 'Failed to analyze decision matrix' });
+  }
+});
+
+// Helper: Criterion labels for display
+const criterionLabels = {
+  score: 'Title Score',
+  safety: 'Content Safety',
+  translation: 'Global Reach',
+  complexity: 'Readability',
+  context: 'Platform Fit',
+  ctr: 'CTR Potential'
+};
+
+// Helper: Analyze content safety for decision matrix
+function analyzeSafety(title) {
+  const lower = title.toLowerCase();
+  let score = 100;
+  
+  const highRiskTerms = ['kill', 'die', 'dead', 'murder', 'suicide', 'drugs', 'cocaine', 'heroin', 'porn', 'sex', 'naked', 'nude', 'xxx', 'scam', 'hack'];
+  const mediumRiskTerms = ['fight', 'blood', 'violent', 'gun', 'weapon', 'shoot', 'attack', 'destroy', 'drama', 'beef', 'exposed', 'cancelled'];
+  const lowRiskTerms = ['controversial', 'shocking', 'crazy', 'insane', 'wild', 'banned'];
+  
+  highRiskTerms.forEach(term => { if (lower.includes(term)) score -= 25; });
+  mediumRiskTerms.forEach(term => { if (lower.includes(term)) score -= 10; });
+  lowRiskTerms.forEach(term => { if (lower.includes(term)) score -= 3; });
+  
+  return { score: Math.max(0, score) };
+}
+
+// Helper: Analyze translation friendliness for decision matrix
+function analyzeTranslation(title) {
+  const lower = title.toLowerCase();
+  let score = 100;
+  
+  const idioms = ['no cap', 'lowkey', 'highkey', 'hits different', 'slaps', 'bussin', 'goated', 'slay', 'sus', 'vibe check', 'spill the tea'];
+  const slang = ['gonna', 'wanna', 'gotta', "ain't", "y'all", 'finna', 'imma'];
+  const culturalRefs = ['super bowl', 'thanksgiving', 'black friday', '401k', 'dmv'];
+  
+  idioms.forEach(term => { if (lower.includes(term)) score -= 15; });
+  slang.forEach(term => { if (lower.includes(term)) score -= 8; });
+  culturalRefs.forEach(term => { if (lower.includes(term)) score -= 5; });
+  
+  // Wordplay penalty
+  const words = title.split(/\s+/);
+  const uniqueWords = new Set(words.map(w => w.toLowerCase()));
+  if (uniqueWords.size < words.length * 0.7) score -= 10; // Repetition suggests wordplay
+  
+  return { score: Math.max(0, score) };
+}
+
+// Helper: Analyze complexity for decision matrix
+function analyzeComplexity(title) {
+  const words = title.split(/\s+/).filter(w => w.length > 0);
+  const avgWordLength = words.reduce((sum, w) => sum + w.length, 0) / words.length || 0;
+  const syllables = words.reduce((sum, w) => sum + countSyllables(w), 0);
+  
+  // Vocabulary complexity (0-100)
+  const vocabComplexity = Math.min(100, avgWordLength * 12);
+  
+  // Structural complexity based on length and punctuation
+  const structuralComplexity = Math.min(100, 
+    (words.length * 5) + 
+    ((title.match(/[,;:—–-]/g) || []).length * 10) +
+    ((title.match(/\([^)]+\)/g) || []).length * 15)
+  );
+  
+  // Overall complexity (0-100)
+  const complexity = (vocabComplexity * 0.5) + (structuralComplexity * 0.5);
+  
+  // Balance score (how close to optimal 35-65 range)
+  let balanceScore = 100;
+  if (complexity < 35) {
+    balanceScore = 100 - ((35 - complexity) * 2); // Penalty for too simple
+  } else if (complexity > 65) {
+    balanceScore = 100 - ((complexity - 65) * 2); // Penalty for too complex
+  }
+  
+  let zone = 'optimal';
+  if (complexity < 35) zone = 'too-simple';
+  else if (complexity > 65) zone = 'too-complex';
+  
+  return { complexity, balanceScore: Math.max(0, balanceScore), zone };
+}
+
+// Helper: Analyze context fit for decision matrix
+function analyzeContextFit(title) {
+  const length = title.length;
+  
+  // Context thresholds
+  const contexts = {
+    search: { limit: 48, weight: 0.25 },
+    suggested: { limit: 55, weight: 0.25 },
+    mobile: { limit: 40, weight: 0.20 },
+    notifications: { limit: 35, weight: 0.15 },
+    homepage: { limit: 70, weight: 0.15 }
+  };
+  
+  let bestContext = 'homepage';
+  let bestScore = 0;
+  let totalScore = 0;
+  
+  Object.entries(contexts).forEach(([ctx, { limit, weight }]) => {
+    let ctxScore = 100;
+    if (length > limit) {
+      ctxScore = Math.max(0, 100 - ((length - limit) * 3));
+    }
+    totalScore += ctxScore * weight;
+    if (ctxScore > bestScore) {
+      bestScore = ctxScore;
+      bestContext = ctx;
+    }
+  });
+  
+  return { overallScore: totalScore, bestContext };
+}
+
+// Helper: Estimate CTR for decision matrix
+function estimateCTR(title) {
+  const lower = title.toLowerCase();
+  let ctr = 5.0; // Baseline
+  
+  // Positive factors
+  if (/\d+/.test(title)) ctr += 0.8;
+  if (/\?/.test(title)) ctr += 0.7;
+  if (/how\s+(to|i)/i.test(title)) ctr += 0.6;
+  if (/\[.*\]|\(.*\)/.test(title)) ctr += 0.4;
+  if (/[\u{1F300}-\u{1F9FF}]/u.test(title)) ctr += 0.5;
+  if (/secret|revealed|truth|finally/i.test(title)) ctr += 0.8;
+  if (/warning|urgent|don't|stop/i.test(title)) ctr += 0.6;
+  if (/\b(I|my)\b/i.test(title)) ctr += 0.4;
+  
+  // Negative factors
+  if (title.length > 60) ctr -= 0.5;
+  if (title.length < 30) ctr -= 0.3;
+  if ((title.match(/[A-Z]/g) || []).length / title.length > 0.4) ctr -= 0.5;
+  
+  return { estimatedCTR: Math.round(Math.min(12, Math.max(2, ctr)) * 10) / 10 };
+}
+
+// Helper: Count syllables
+function countSyllables(word) {
+  word = word.toLowerCase().replace(/[^a-z]/g, '');
+  if (word.length <= 2) return 1;
+  word = word.replace(/(?:[^laeiouy]es|ed|[^laeiouy]e)$/, '');
+  word = word.replace(/^y/, '');
+  const matches = word.match(/[aeiouy]{1,2}/g);
+  return matches ? matches.length : 1;
+}
+
 // Serve the dashboard
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));

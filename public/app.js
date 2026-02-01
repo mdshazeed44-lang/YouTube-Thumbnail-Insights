@@ -50455,3 +50455,655 @@ ${lastAnalysis.recommendations?.join('\n• ') || 'None'}
     init();
   }
 })();
+
+// ============================================
+// TITLE DECISION MATRIX
+// ============================================
+(function() {
+  'use strict';
+  
+  let currentResult = null;
+  let visibleTitleCount = 3;
+  
+  function init() {
+    // Main button
+    const btn = document.getElementById('decision-matrix-btn');
+    if (btn) {
+      btn.addEventListener('click', openModal);
+    }
+    
+    // Close button
+    const closeBtn = document.getElementById('close-decision-matrix-modal');
+    if (closeBtn) {
+      closeBtn.addEventListener('click', closeModal);
+    }
+    
+    // Analyze button
+    const analyzeBtn = document.getElementById('analyze-decision-btn');
+    if (analyzeBtn) {
+      analyzeBtn.addEventListener('click', analyzeDecision);
+    }
+    
+    // Reset button
+    const resetBtn = document.getElementById('reset-decision-btn');
+    if (resetBtn) {
+      resetBtn.addEventListener('click', resetForm);
+    }
+    
+    // Add more titles button
+    const addMoreBtn = document.getElementById('add-more-titles-btn');
+    if (addMoreBtn) {
+      addMoreBtn.addEventListener('click', addMoreTitles);
+    }
+    
+    // Back to inputs button
+    const backBtn = document.getElementById('back-to-inputs-btn');
+    if (backBtn) {
+      backBtn.addEventListener('click', backToInputs);
+    }
+    
+    // Weight sliders
+    const weightSliders = document.querySelectorAll('.weight-slider');
+    weightSliders.forEach(slider => {
+      slider.addEventListener('input', updateWeightDisplay);
+    });
+    
+    // Weight presets
+    const presetBtns = document.querySelectorAll('.btn-preset');
+    presetBtns.forEach(btn => {
+      btn.addEventListener('click', () => applyPreset(btn.dataset.preset));
+    });
+    
+    // Load from history buttons
+    document.querySelectorAll('.load-from-history').forEach(btn => {
+      btn.addEventListener('click', () => loadFromHistory(btn.dataset.target));
+    });
+    
+    // Result actions
+    document.getElementById('use-decision-winner-btn')?.addEventListener('click', useWinner);
+    document.getElementById('copy-decision-winner-btn')?.addEventListener('click', copyWinner);
+    document.getElementById('save-decision-winner-btn')?.addEventListener('click', saveWinner);
+    
+    // Modal backdrop close
+    const modal = document.getElementById('decision-matrix-modal');
+    if (modal) {
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) closeModal();
+      });
+    }
+    
+    // Keyboard
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && modal && !modal.classList.contains('hidden')) {
+        closeModal();
+      }
+    });
+    
+    // Command palette integration
+    if (window.commandPalette && typeof window.commandPalette.registerCommand === 'function') {
+      window.commandPalette.registerCommand({
+        id: 'decision-matrix',
+        name: 'Title Decision Matrix',
+        keywords: ['decision', 'matrix', 'compare', 'weighted', 'choose', 'pick'],
+        category: 'Quick Tools',
+        icon: '🎯',
+        action: openModal
+      });
+      
+      window.commandPalette.registerCommand({
+        id: 'weighted-comparison',
+        name: 'Weighted Title Comparison',
+        keywords: ['weighted', 'comparison', 'criteria', 'decide'],
+        category: 'Quick Tools',
+        icon: '🎯',
+        action: openModal
+      });
+    }
+    
+    console.log('🎯 Title Decision Matrix loaded');
+  }
+  
+  function openModal() {
+    const modal = document.getElementById('decision-matrix-modal');
+    if (modal) {
+      modal.classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+      
+      // Pre-fill first title with current scorer title if available
+      const currentTitle = document.getElementById('title-input')?.value;
+      if (currentTitle && currentTitle.trim().length > 5) {
+        const inputA = document.getElementById('decision-title-a');
+        if (inputA && !inputA.value) {
+          inputA.value = currentTitle;
+        }
+      }
+      
+      // Focus first empty input
+      const inputs = ['decision-title-a', 'decision-title-b', 'decision-title-c'];
+      for (const id of inputs) {
+        const input = document.getElementById(id);
+        if (input && !input.value.trim()) {
+          input.focus();
+          break;
+        }
+      }
+      
+      // Track feature usage
+      if (window.trackFeatureUse) {
+        window.trackFeatureUse('decision_matrix');
+      }
+    }
+  }
+  
+  function closeModal() {
+    const modal = document.getElementById('decision-matrix-modal');
+    if (modal) {
+      modal.classList.add('hidden');
+      document.body.style.overflow = '';
+    }
+  }
+  
+  function resetForm() {
+    // Clear all inputs
+    ['a', 'b', 'c', 'd', 'e'].forEach(letter => {
+      const input = document.getElementById(`decision-title-${letter}`);
+      if (input) input.value = '';
+    });
+    
+    // Reset weights to default
+    applyPreset('balanced');
+    
+    // Hide extra title rows
+    document.getElementById('decision-title-row-d')?.classList.add('hidden');
+    document.getElementById('decision-title-row-e')?.classList.add('hidden');
+    visibleTitleCount = 3;
+    document.getElementById('add-more-titles-btn')?.classList.remove('hidden');
+    
+    // Show inputs, hide results
+    document.getElementById('decision-matrix-inputs')?.classList.remove('hidden');
+    document.getElementById('decision-matrix-results')?.classList.add('hidden');
+    
+    currentResult = null;
+  }
+  
+  function addMoreTitles() {
+    if (visibleTitleCount < 5) {
+      const nextRow = document.getElementById(`decision-title-row-${String.fromCharCode(100 + visibleTitleCount - 3)}`);
+      if (nextRow) {
+        nextRow.classList.remove('hidden');
+        visibleTitleCount++;
+        
+        if (visibleTitleCount >= 5) {
+          document.getElementById('add-more-titles-btn')?.classList.add('hidden');
+        }
+      }
+    }
+  }
+  
+  function backToInputs() {
+    document.getElementById('decision-matrix-inputs')?.classList.remove('hidden');
+    document.getElementById('decision-matrix-results')?.classList.add('hidden');
+  }
+  
+  function updateWeightDisplay() {
+    const weights = ['score', 'safety', 'translation', 'complexity', 'context', 'ctr'];
+    let total = 0;
+    
+    weights.forEach(w => {
+      const slider = document.getElementById(`weight-${w}`);
+      const display = document.getElementById(`weight-${w}-value`);
+      if (slider && display) {
+        const val = parseInt(slider.value);
+        display.textContent = val + '%';
+        total += val;
+      }
+    });
+    
+    const totalEl = document.getElementById('weight-total');
+    if (totalEl) {
+      totalEl.textContent = total;
+    }
+  }
+  
+  function applyPreset(preset) {
+    const presets = {
+      balanced: { score: 25, safety: 20, translation: 15, complexity: 15, context: 15, ctr: 10 },
+      quality: { score: 40, safety: 15, translation: 10, complexity: 15, context: 10, ctr: 10 },
+      safe: { score: 15, safety: 40, translation: 15, complexity: 10, context: 10, ctr: 10 },
+      global: { score: 20, safety: 15, translation: 35, complexity: 10, context: 10, ctr: 10 },
+      clicks: { score: 25, safety: 10, translation: 5, complexity: 10, context: 15, ctr: 35 }
+    };
+    
+    const values = presets[preset] || presets.balanced;
+    Object.keys(values).forEach(key => {
+      const slider = document.getElementById(`weight-${key}`);
+      if (slider) {
+        slider.value = values[key];
+      }
+    });
+    
+    updateWeightDisplay();
+    
+    if (window.toast) {
+      const names = {
+        balanced: '⚖️ Balanced',
+        quality: '✨ Quality First',
+        safe: '🛡️ Safety First',
+        global: '🌍 Global Audience',
+        clicks: '🎯 Max Clicks'
+      };
+      window.toast(`Weights set to ${names[preset]}`, 'success');
+    }
+  }
+  
+  function loadFromHistory(target) {
+    const history = JSON.parse(localStorage.getItem('yta_score_history') || '[]');
+    
+    if (history.length === 0) {
+      if (window.toast) window.toast('No score history yet', 'error');
+      return;
+    }
+    
+    // Show picker modal
+    const titles = history.slice(0, 20).map((h, i) => ({
+      title: h.title,
+      score: h.score,
+      grade: h.grade || getGrade(h.score)
+    }));
+    
+    showHistoryPicker(titles, (selectedTitle) => {
+      const input = document.getElementById(`decision-title-${target}`);
+      if (input) {
+        input.value = selectedTitle;
+      }
+    });
+  }
+  
+  function showHistoryPicker(titles, onSelect) {
+    // Create simple picker
+    const picker = document.createElement('div');
+    picker.className = 'history-picker-overlay';
+    picker.innerHTML = `
+      <div class="history-picker-modal">
+        <div class="history-picker-header">
+          <h4>📊 Select from Score History</h4>
+          <button class="history-picker-close">✕</button>
+        </div>
+        <div class="history-picker-list">
+          ${titles.map((t, i) => `
+            <div class="history-picker-item" data-index="${i}">
+              <span class="history-item-title">${escapeHtml(t.title)}</span>
+              <span class="history-item-score">${t.score} (${t.grade})</span>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+    
+    document.body.appendChild(picker);
+    
+    // Event handlers
+    picker.querySelector('.history-picker-close').addEventListener('click', () => {
+      picker.remove();
+    });
+    
+    picker.addEventListener('click', (e) => {
+      if (e.target === picker) picker.remove();
+    });
+    
+    picker.querySelectorAll('.history-picker-item').forEach(item => {
+      item.addEventListener('click', () => {
+        const idx = parseInt(item.dataset.index);
+        onSelect(titles[idx].title);
+        picker.remove();
+      });
+    });
+  }
+  
+  function getGrade(score) {
+    if (score >= 95) return 'A+';
+    if (score >= 90) return 'A';
+    if (score >= 85) return 'A-';
+    if (score >= 80) return 'B+';
+    if (score >= 75) return 'B';
+    if (score >= 70) return 'B-';
+    if (score >= 65) return 'C+';
+    if (score >= 60) return 'C';
+    if (score >= 55) return 'C-';
+    if (score >= 50) return 'D+';
+    if (score >= 45) return 'D';
+    return 'F';
+  }
+  
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+  
+  async function analyzeDecision() {
+    // Gather titles
+    const titles = [];
+    ['a', 'b', 'c', 'd', 'e'].forEach(letter => {
+      const input = document.getElementById(`decision-title-${letter}`);
+      if (input && input.value.trim().length >= 5) {
+        titles.push(input.value.trim());
+      }
+    });
+    
+    if (titles.length < 2) {
+      if (window.toast) window.toast('Enter at least 2 titles to compare', 'error');
+      return;
+    }
+    
+    // Gather weights
+    const weights = {
+      score: parseInt(document.getElementById('weight-score')?.value || 25),
+      safety: parseInt(document.getElementById('weight-safety')?.value || 20),
+      translation: parseInt(document.getElementById('weight-translation')?.value || 15),
+      complexity: parseInt(document.getElementById('weight-complexity')?.value || 15),
+      context: parseInt(document.getElementById('weight-context')?.value || 15),
+      ctr: parseInt(document.getElementById('weight-ctr')?.value || 10)
+    };
+    
+    // Show loading
+    document.getElementById('decision-matrix-inputs')?.classList.add('hidden');
+    document.getElementById('decision-matrix-results')?.classList.add('hidden');
+    document.getElementById('decision-matrix-loading')?.classList.remove('hidden');
+    
+    try {
+      const response = await fetch('/api/decision-matrix', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ titles, weights })
+      });
+      
+      if (!response.ok) {
+        throw new Error('Failed to analyze');
+      }
+      
+      const result = await response.json();
+      currentResult = result;
+      
+      renderResults(result);
+      
+      document.getElementById('decision-matrix-loading')?.classList.add('hidden');
+      document.getElementById('decision-matrix-results')?.classList.remove('hidden');
+      
+      // Track achievement
+      if (window.trackAchievement) {
+        window.trackAchievement('decision_matrix_use');
+      }
+      
+    } catch (error) {
+      console.error('Decision matrix error:', error);
+      document.getElementById('decision-matrix-loading')?.classList.add('hidden');
+      document.getElementById('decision-matrix-inputs')?.classList.remove('hidden');
+      if (window.toast) window.toast('Failed to analyze titles', 'error');
+    }
+  }
+  
+  function renderResults(result) {
+    // Winner banner
+    document.getElementById('winner-label-text').textContent = result.winner.label;
+    document.getElementById('winner-title-text').textContent = result.winner.title;
+    document.getElementById('winner-score').textContent = result.winner.decisionScore;
+    
+    // Confidence badge
+    const confBadge = document.querySelector('#winner-confidence .confidence-badge');
+    if (confBadge) {
+      confBadge.className = `confidence-badge ${result.confidence}`;
+      confBadge.textContent = result.confidence.toUpperCase() + ' CONFIDENCE';
+    }
+    
+    // Build matrix table
+    const thead = document.querySelector('#decision-matrix-table thead tr');
+    const tbody = document.getElementById('decision-matrix-tbody');
+    const tfoot = document.querySelector('#decision-matrix-table tfoot tr');
+    
+    // Clear previous title columns
+    while (thead.children.length > 2) {
+      thead.removeChild(thead.lastChild);
+    }
+    while (tfoot.children.length > 2) {
+      tfoot.removeChild(tfoot.lastChild);
+    }
+    
+    // Add title column headers
+    result.analyses.forEach(a => {
+      const th = document.createElement('th');
+      th.innerHTML = `Title ${a.label}`;
+      if (a.label === result.winner.label) {
+        th.innerHTML += ' 👑';
+        th.style.background = 'linear-gradient(135deg, rgba(139, 92, 246, 0.2), rgba(236, 72, 153, 0.2))';
+      }
+      thead.appendChild(th);
+    });
+    
+    // Build criteria rows
+    const criteria = [
+      { key: 'score', icon: '📊', label: 'Title Score' },
+      { key: 'safety', icon: '🛡️', label: 'Content Safety' },
+      { key: 'translation', icon: '🌍', label: 'Global Reach' },
+      { key: 'complexity', icon: '🧩', label: 'Readability' },
+      { key: 'context', icon: '📱', label: 'Platform Fit' },
+      { key: 'ctr', icon: '🎯', label: 'CTR Potential' }
+    ];
+    
+    tbody.innerHTML = criteria.map(c => {
+      const weight = result.weightsUsed[c.key] || 0;
+      
+      // Find best score for this criterion
+      const scores = result.analyses.map(a => a.criteria[c.key].value);
+      const maxScore = Math.max(...scores);
+      
+      const cells = result.analyses.map(a => {
+        const val = a.criteria[c.key].value;
+        const isBest = val === maxScore && scores.filter(s => s === maxScore).length === 1;
+        const isWinner = a.label === result.winner.label;
+        
+        let classes = 'score-cell';
+        if (isBest) classes += ' best';
+        if (isWinner) classes += ' winner';
+        
+        return `<td class="${classes}">${val}</td>`;
+      }).join('');
+      
+      return `
+        <tr>
+          <td>
+            <div class="criterion-cell">
+              <span class="criterion-icon">${c.icon}</span>
+              <span>${c.label}</span>
+            </div>
+          </td>
+          <td>${Math.round(weight)}%</td>
+          ${cells}
+        </tr>
+      `;
+    }).join('');
+    
+    // Footer row with decision scores
+    result.analyses.forEach(a => {
+      const td = document.createElement('td');
+      td.textContent = a.decisionScore;
+      if (a.label === result.winner.label) {
+        td.className = 'winner-cell';
+      }
+      tfoot.appendChild(td);
+    });
+    
+    // Recommendation
+    document.getElementById('decision-recommendation').textContent = result.recommendation;
+    
+    // Strengths
+    const strengthsList = document.getElementById('decision-strengths-list');
+    if (result.winner.strengths && result.winner.strengths.length > 0) {
+      strengthsList.innerHTML = result.winner.strengths.map(s => 
+        `<li>${criterionLabels[s.criterion]} (+${s.advantage} pts above others)</li>`
+      ).join('');
+      document.getElementById('decision-strengths').classList.remove('hidden');
+    } else {
+      document.getElementById('decision-strengths').classList.add('hidden');
+    }
+    
+    // Weaknesses
+    const weaknessesList = document.getElementById('decision-weaknesses-list');
+    if (result.winner.weaknesses && result.winner.weaknesses.length > 0) {
+      weaknessesList.innerHTML = result.winner.weaknesses.map(w => 
+        `<li>${criterionLabels[w.criterion]} (-${w.deficit} pts vs others)</li>`
+      ).join('');
+      document.getElementById('decision-weaknesses').classList.remove('hidden');
+    } else {
+      document.getElementById('decision-weaknesses').classList.add('hidden');
+    }
+    
+    // Caveats
+    const caveatsList = document.getElementById('decision-caveats-list');
+    if (result.caveats && result.caveats.length > 0) {
+      caveatsList.innerHTML = result.caveats.map(c => `<li>${c}</li>`).join('');
+      document.getElementById('decision-caveats').classList.remove('hidden');
+    } else {
+      document.getElementById('decision-caveats').classList.add('hidden');
+    }
+  }
+  
+  const criterionLabels = {
+    score: 'Title Score',
+    safety: 'Content Safety',
+    translation: 'Global Reach',
+    complexity: 'Readability',
+    context: 'Platform Fit',
+    ctr: 'CTR Potential'
+  };
+  
+  function useWinner() {
+    if (!currentResult) return;
+    
+    const input = document.getElementById('title-input');
+    if (input) {
+      input.value = currentResult.winner.title;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      
+      const scoreBtn = document.getElementById('score-btn');
+      if (scoreBtn) scoreBtn.click();
+      
+      const tab = document.querySelector('[data-tab="scorer"]');
+      if (tab) tab.click();
+    }
+    
+    closeModal();
+    if (window.toast) window.toast('Winner loaded in Scorer', 'success');
+  }
+  
+  function copyWinner() {
+    if (!currentResult) return;
+    
+    navigator.clipboard.writeText(currentResult.winner.title).then(() => {
+      if (window.toast) window.toast('Winner copied!', 'success');
+    });
+  }
+  
+  function saveWinner() {
+    if (!currentResult) return;
+    
+    if (window.addToSwipeFile) {
+      window.addToSwipeFile(currentResult.winner.title, 'Decision Matrix');
+      if (window.toast) window.toast('Saved to Swipe File!', 'success');
+    }
+  }
+  
+  // Add CSS for history picker
+  const style = document.createElement('style');
+  style.textContent = `
+    .history-picker-overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: rgba(0,0,0,0.5);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 10001;
+    }
+    
+    .history-picker-modal {
+      background: var(--surface);
+      border-radius: 12px;
+      width: 90%;
+      max-width: 500px;
+      max-height: 70vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+    }
+    
+    .history-picker-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 1rem 1.25rem;
+      border-bottom: 1px solid var(--border);
+    }
+    
+    .history-picker-header h4 {
+      margin: 0;
+    }
+    
+    .history-picker-close {
+      background: none;
+      border: none;
+      font-size: 1.25rem;
+      cursor: pointer;
+      color: var(--text-muted);
+    }
+    
+    .history-picker-list {
+      overflow-y: auto;
+      padding: 0.5rem;
+    }
+    
+    .history-picker-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    
+    .history-picker-item:hover {
+      background: var(--surface-alt);
+    }
+    
+    .history-item-title {
+      flex: 1;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      margin-right: 1rem;
+    }
+    
+    .history-item-score {
+      font-weight: 600;
+      color: #8b5cf6;
+      white-space: nowrap;
+    }
+  `;
+  document.head.appendChild(style);
+  
+  // Expose globally
+  window.decisionMatrix = {
+    open: openModal,
+    close: closeModal
+  };
+  
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
