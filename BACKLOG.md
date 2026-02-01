@@ -2032,6 +2032,43 @@ Priority: MEDIUM — **DONE** — Find any title you've interacted with by searc
 - ✅ YouTube Title Preview (WYSIWYG preview showing how titles appear in search, mobile, suggested, notifications)
 - ✅ Emotion analysis (identify emotional triggers in trending titles)
 
+## ✅ Scorer: Title Health Dashboard ✅ (Quick Vitals) — COMPLETED 2026-02-01
+**Feature:** Visual "vital signs" dashboard showing key title elements at a glance with checkmarks/crosses
+
+**Problem:** After scoring a title, users must read through the Score Story, open multiple panels, or examine detailed breakdowns to understand if their title has the essential elements. There's no ultra-fast visual summary showing "do I have the basics covered?" at a glance.
+
+**What makes this different:**
+- Score Story: Text paragraph explaining the score (requires reading)
+- Quick Insights Bar: Shows findings from panels (analysis-focused)
+- Pre-Flight Checklist: Publishing readiness with manual checks
+- This: Instant visual ✓/✗ indicators for 6 key title elements in one compact row
+
+**Implementation:**
+- ✅ Backend API: POST `/api/title-health` — analyzes title for 6 key health indicators
+- ✅ New compact "Title Health" bar appears immediately after scoring (before Personal Score Context)
+- ✅ Shows 6 key health indicators with emoji checkmarks:
+  - ✅ 📏 Length (optimal 40-60 chars)
+  - ✅ 🔢 Number (has specific number)
+  - ✅ 🪝 Hook (has strong opening - How-To, Why, What, Number, Personal, Warning)
+  - ✅ 😀 Emoji (has visual emoji)
+  - ✅ 💪 Power (has power words from 30+ word list)
+  - ✅ ❓ Format (question/how-to/listicle vs plain statement)
+- ✅ Each indicator shows: ✓ green check (has it) or ✗ red cross (missing)
+- ✅ Hover tooltip on each indicator explains what's being checked + improvement suggestion
+- ✅ Click any missing indicator to get a quick toast suggestion
+- ✅ Overall "X/6 healthy" summary badge with status classification (Excellent/Great/Good/Fair/Needs Work)
+- ✅ Dynamic gradient background color based on status (gold/green/blue/yellow/red)
+- ✅ Compact single-row design (wraps to 2 rows on mobile)
+- ✅ Animates in smoothly when score completes (fade + slide)
+- ✅ CSS styling with status-based gradient backgrounds, rounded corners, responsive design
+- ✅ Command Palette integration (⌘K → "Title Health Dashboard")
+- ✅ Mobile responsive (indicators wrap on small screens)
+- ✅ Dark mode support
+
+Priority: MEDIUM — **DONE**
+
+---
+
 ## Bugs
 - (Add as discovered)
 

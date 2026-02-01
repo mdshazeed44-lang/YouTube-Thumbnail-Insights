@@ -3286,6 +3286,179 @@ app.post('/api/batch-score-titles', express.json(), (req, res) => {
   }
 });
 
+// Title Health Dashboard - Quick visual health check for title elements
+app.post('/api/title-health', express.json(), (req, res) => {
+  try {
+    const { title } = req.body;
+    
+    if (!title || typeof title !== 'string' || title.trim().length < 3) {
+      return res.status(400).json({ error: 'Valid title is required (min 3 characters)' });
+    }
+    
+    const cleanTitle = title.trim();
+    const lowerTitle = cleanTitle.toLowerCase();
+    const charCount = cleanTitle.length;
+    
+    // 6 Key Health Indicators
+    const health = {
+      length: {
+        id: 'length',
+        label: 'Length',
+        emoji: '📏',
+        healthy: charCount >= 40 && charCount <= 60,
+        value: charCount,
+        tooltip: charCount >= 40 && charCount <= 60 
+          ? `Optimal length (${charCount} chars)` 
+          : charCount < 40 
+            ? `Too short (${charCount}/40+ chars)` 
+            : `Too long (${charCount}/60 chars max)`,
+        suggestion: charCount < 40 
+          ? 'Add more detail or context to reach 40+ characters'
+          : charCount > 60 
+            ? 'Trim to under 60 characters to avoid truncation'
+            : null
+      },
+      number: {
+        id: 'number',
+        label: 'Number',
+        emoji: '🔢',
+        healthy: /\d/.test(cleanTitle),
+        value: /\d/.test(cleanTitle),
+        tooltip: /\d/.test(cleanTitle) 
+          ? 'Has specific number (adds credibility)'
+          : 'Missing number (less specific)',
+        suggestion: /\d/.test(cleanTitle) ? null : 'Add a specific number (e.g., "5 Ways", "in 2024", "under $50")'
+      },
+      hook: {
+        id: 'hook',
+        label: 'Hook',
+        emoji: '🪝',
+        healthy: /^(how|why|what|when|where|who|which|is|are|can|do|will|should|the|my|i|this|these|stop|don't|never)/i.test(lowerTitle) ||
+                 /^\d+/.test(cleanTitle) ||
+                 /[!?]$/.test(cleanTitle) ||
+                 /^[\u{1F300}-\u{1F9FF}]/u.test(cleanTitle),
+        value: 'opening',
+        tooltip: (() => {
+          if (/^how/i.test(lowerTitle)) return 'Strong How-To hook';
+          if (/^why/i.test(lowerTitle)) return 'Strong Why hook';
+          if (/^what/i.test(lowerTitle)) return 'Strong What hook';
+          if (/^\d+/.test(cleanTitle)) return 'Strong number hook';
+          if (/^(i|my)/i.test(lowerTitle)) return 'Personal story hook';
+          if (/^(stop|don't|never)/i.test(lowerTitle)) return 'Warning hook';
+          if (/\?$/.test(cleanTitle)) return 'Question hook';
+          return 'Weak opening — consider a stronger hook';
+        })(),
+        suggestion: /^(how|why|what|when|where|who|which|is|are|can|do|will|should|the|my|i|this|these|stop|don't|never)/i.test(lowerTitle) || /^\d+/.test(cleanTitle)
+          ? null 
+          : 'Start with How/Why/What, a number, or a personal "I"'
+      },
+      emoji: {
+        id: 'emoji',
+        label: 'Emoji',
+        emoji: '😀',
+        healthy: /[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/u.test(cleanTitle),
+        value: /[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/u.test(cleanTitle),
+        tooltip: /[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/u.test(cleanTitle)
+          ? 'Has emoji (eye-catching)'
+          : 'No emoji (less visual)',
+        suggestion: /[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/u.test(cleanTitle)
+          ? null 
+          : 'Add 1-2 relevant emojis for visual appeal'
+      },
+      power: {
+        id: 'power',
+        label: 'Power',
+        emoji: '💪',
+        healthy: (() => {
+          const powerWords = ['secret', 'ultimate', 'amazing', 'shocking', 'revealed', 'truth', 'hack', 'mistake', 'never', 'always', 'best', 'worst', 'insane', 'free', 'easy', 'fast', 'proven', 'simple', 'complete', 'essential', 'actually', 'finally', 'changed', 'discovered', 'crazy', 'incredible', 'unbelievable', 'perfect', 'guaranteed'];
+          return powerWords.some(w => lowerTitle.includes(w));
+        })(),
+        value: (() => {
+          const powerWords = ['secret', 'ultimate', 'amazing', 'shocking', 'revealed', 'truth', 'hack', 'mistake', 'never', 'always', 'best', 'worst', 'insane', 'free', 'easy', 'fast', 'proven', 'simple', 'complete', 'essential', 'actually', 'finally', 'changed', 'discovered', 'crazy', 'incredible', 'unbelievable', 'perfect', 'guaranteed'];
+          return powerWords.filter(w => lowerTitle.includes(w));
+        })(),
+        tooltip: (() => {
+          const powerWords = ['secret', 'ultimate', 'amazing', 'shocking', 'revealed', 'truth', 'hack', 'mistake', 'never', 'always', 'best', 'worst', 'insane', 'free', 'easy', 'fast', 'proven', 'simple', 'complete', 'essential', 'actually', 'finally', 'changed', 'discovered', 'crazy', 'incredible', 'unbelievable', 'perfect', 'guaranteed'];
+          const found = powerWords.filter(w => lowerTitle.includes(w));
+          return found.length > 0 
+            ? `Power words: ${found.join(', ')}`
+            : 'No power words detected';
+        })(),
+        suggestion: (() => {
+          const powerWords = ['secret', 'ultimate', 'amazing', 'shocking', 'revealed', 'truth', 'hack', 'mistake', 'never', 'always', 'best', 'worst', 'insane', 'free', 'easy', 'fast', 'proven', 'simple', 'complete', 'essential', 'actually', 'finally', 'changed', 'discovered', 'crazy', 'incredible', 'unbelievable', 'perfect', 'guaranteed'];
+          const found = powerWords.filter(w => lowerTitle.includes(w));
+          return found.length > 0 ? null : 'Add a power word (secret, ultimate, easy, proven, etc.)';
+        })()
+      },
+      format: {
+        id: 'format',
+        label: 'Format',
+        emoji: '❓',
+        healthy: /\?$/.test(cleanTitle) || /^how (to|i)/i.test(lowerTitle) || /^\d+\s+(ways?|tips?|things?|reasons?|steps?|ideas?)/i.test(lowerTitle),
+        value: (() => {
+          if (/\?$/.test(cleanTitle)) return 'question';
+          if (/^how (to|i)/i.test(lowerTitle)) return 'how-to';
+          if (/^\d+\s+(ways?|tips?|things?|reasons?|steps?|ideas?)/i.test(lowerTitle)) return 'listicle';
+          return 'statement';
+        })(),
+        tooltip: (() => {
+          if (/\?$/.test(cleanTitle)) return 'Question format (creates curiosity)';
+          if (/^how (to|i)/i.test(lowerTitle)) return 'How-to format (signals value)';
+          if (/^\d+\s+(ways?|tips?|things?|reasons?|steps?|ideas?)/i.test(lowerTitle)) return 'Listicle format (organized)';
+          return 'Statement format (less engaging)';
+        })(),
+        suggestion: /\?$/.test(cleanTitle) || /^how (to|i)/i.test(lowerTitle) || /^\d+\s+(ways?|tips?|things?|reasons?|steps?|ideas?)/i.test(lowerTitle)
+          ? null 
+          : 'Try a question, how-to, or listicle format'
+      }
+    };
+    
+    // Calculate overall health
+    const healthyCount = Object.values(health).filter(h => h.healthy).length;
+    const totalChecks = Object.keys(health).length;
+    const healthScore = Math.round((healthyCount / totalChecks) * 100);
+    
+    // Determine overall status
+    let status, statusEmoji, statusColor;
+    if (healthyCount === 6) {
+      status = 'Excellent';
+      statusEmoji = '🌟';
+      statusColor = 'gold';
+    } else if (healthyCount >= 5) {
+      status = 'Great';
+      statusEmoji = '✨';
+      statusColor = 'green';
+    } else if (healthyCount >= 4) {
+      status = 'Good';
+      statusEmoji = '👍';
+      statusColor = 'blue';
+    } else if (healthyCount >= 3) {
+      status = 'Fair';
+      statusEmoji = '🤔';
+      statusColor = 'yellow';
+    } else {
+      status = 'Needs Work';
+      statusEmoji = '⚠️';
+      statusColor = 'red';
+    }
+    
+    res.json({
+      health,
+      summary: {
+        healthyCount,
+        totalChecks,
+        healthScore,
+        status,
+        statusEmoji,
+        statusColor
+      }
+    });
+  } catch (error) {
+    console.error('Title health error:', error);
+    res.status(500).json({ error: 'Title health check failed' });
+  }
+});
+
 // "What If" Score Simulator - show potential improvements
 app.post('/api/whatif', express.json(), (req, res) => {
   try {

@@ -3707,6 +3707,7 @@ ${tips}
       { id: 'tool-anatomy', name: 'Title Anatomy', desc: 'See visual breakdown of title structure and components', icon: '🧬', category: 'Quick Tools', action: () => this.openTitleAnatomy() },
       { id: 'tool-score-story', name: 'Score Story', desc: 'See plain-English explanation of why your title got its score', icon: '📖', category: 'Quick Tools', action: () => { this.switchTab('scorer'); this.scrollToSection('score-story-section'); if (this.lastScoreResult) { this.fetchScoreStory(document.getElementById('title-input')?.value, this.lastScoreResult); } } },
       { id: 'tool-quick-insights', name: 'Quick Insights Bar', desc: 'Show summary of all panel insights at a glance', icon: '📊', category: 'Quick Tools', action: () => { this.switchTab('scorer'); sessionStorage.removeItem('yta_insights_dismissed'); if (this.lastScoreResult) { this.showQuickInsightsBar(); } this.scrollToSection('quick-insights-bar'); } },
+      { id: 'tool-title-health', name: 'Title Health Dashboard', desc: 'Quick visual vitals showing key title elements at a glance', icon: '✅', category: 'Quick Tools', action: () => { this.switchTab('scorer'); const title = document.getElementById('title-input')?.value; if (title && title.length >= 3) { this.fetchTitleHealth(title); this.scrollToSection('title-health-dashboard'); } else { this.toast('Enter a title first (min 3 chars)', 'error'); } } },
       { id: 'tool-test-audience', name: 'Test Audience', desc: 'See how different viewer personas react to your title', icon: '👥', category: 'Quick Tools', action: () => { this.switchTab('scorer'); this.scrollToSection('test-audience-section'); if (this.lastScoreResult) { this.fetchTestAudience(document.getElementById('title-input')?.value); } } },
       { id: 'tool-focus-mode', name: 'Focus Mode', desc: 'Distraction-free zen writing mode for crafting titles', icon: '🧘', category: 'Quick Tools', shortcut: ['⌘', '⇧', 'F'], action: () => this.openFocusMode() },
       { id: 'tool-clipboard-history', name: 'Clipboard History', desc: 'View and reuse recently copied titles', icon: '📋', category: 'Quick Tools', shortcut: ['⌘', '⇧', 'V'], action: () => { const w = document.getElementById('clipboard-history-widget'); if (w) { w.classList.remove('collapsed'); w.classList.add('expanded'); } } },
@@ -9257,6 +9258,9 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
       
       // Check for Competitor Overlap (if tracked channels exist)
       this.checkCompetitorOverlap(title);
+      
+      // Fetch and display Title Health Dashboard (quick vitals)
+      this.fetchTitleHealth(title);
 
     } catch (e) {
       console.error('Scoring failed:', e);
@@ -10318,6 +10322,72 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
   }
 
   // Score Story - Plain-English Explanation
+  // Title Health Dashboard - Quick Visual Vitals
+  async fetchTitleHealth(title) {
+    const dashboard = document.getElementById('title-health-dashboard');
+    const indicatorsEl = document.getElementById('health-indicators');
+    const summaryEl = document.getElementById('health-summary');
+    
+    if (!dashboard || !indicatorsEl || !title) return;
+    
+    try {
+      const res = await fetch('/api/title-health', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title })
+      });
+      
+      const data = await res.json();
+      
+      if (data.error) {
+        dashboard.classList.add('hidden');
+        return;
+      }
+      
+      // Update summary badge
+      summaryEl.textContent = `${data.summary.healthyCount}/${data.summary.totalChecks}`;
+      
+      // Update dashboard color based on status
+      dashboard.className = 'title-health-dashboard status-' + data.summary.statusColor;
+      
+      // Update header icon based on status
+      const healthIcon = dashboard.querySelector('.health-icon');
+      if (healthIcon) {
+        healthIcon.textContent = data.summary.statusEmoji;
+      }
+      
+      // Render indicators
+      indicatorsEl.innerHTML = Object.values(data.health).map(indicator => `
+        <div class="health-indicator ${indicator.healthy ? 'healthy' : 'unhealthy'}" 
+             data-indicator-id="${indicator.id}"
+             title="${indicator.tooltip}">
+          <span class="health-indicator-emoji">${indicator.emoji}</span>
+          <span class="health-indicator-label">${indicator.label}</span>
+          <span class="health-indicator-status ${indicator.healthy ? 'check' : 'cross'}">${indicator.healthy ? '✓' : '✗'}</span>
+          <div class="health-indicator-tooltip">${indicator.tooltip}${indicator.suggestion ? '<br><strong>Tip:</strong> ' + indicator.suggestion : ''}</div>
+        </div>
+      `).join('');
+      
+      // Add click handlers for suggestions
+      indicatorsEl.querySelectorAll('.health-indicator.unhealthy').forEach(el => {
+        el.addEventListener('click', () => {
+          const id = el.dataset.indicatorId;
+          const indicator = data.health[id];
+          if (indicator && indicator.suggestion) {
+            this.toast(`💡 ${indicator.suggestion}`, 'info');
+          }
+        });
+      });
+      
+      // Show dashboard
+      dashboard.classList.remove('hidden');
+      
+    } catch (e) {
+      console.error('Title health error:', e);
+      dashboard.classList.add('hidden');
+    }
+  }
+
   async fetchScoreStory(title, scoreData) {
     const storyTextEl = document.getElementById('score-story-text');
     if (!storyTextEl || !title || !scoreData) return;
