@@ -2591,3 +2591,40 @@ Priority: MEDIUM — **DONE**
 - Fills the gap between "I improved my title" and "I understand why it improved"
 
 Priority: HIGH — **DONE**
+
+---
+
+## ✅ Scorer: Score Calculator Transparency 🔬 (COMPLETED 2026-02-01)
+**Feature:** Show exactly how your title score is calculated, step by step — complete algorithmic transparency
+
+**Problem:** Users see a score but don't understand how each element contributes to it. The scoring breakdown shows factors but not the actual math. This creates a "black box" feeling and limits learning.
+
+**Implementation:**
+- ✅ New collapsible "🔬 How Your Score is Calculated" panel in Scorer tab
+- ✅ Visual breakdown showing:
+  - The 5 core categories (Length, Clarity, Emotion, Curiosity, Specificity)
+  - Raw score per category (0-20 scale)
+  - Weight multiplier applied to each
+  - Weighted score per category
+  - Individual factors that contributed points (from breakdown array)
+  - Pattern bonus section showing matched patterns and points
+  - Final calculation formula display: (L×W₁ + C×W₂ + E×W₃ + Cu×W₄ + S×W₅ + Pattern) × normalization
+- ✅ Interactive elements:
+  - Category cards with hover effects and tooltips
+  - "Why?" tooltips explaining what each category measures
+  - Visual progress bars with tier-based coloring for each category
+- ✅ Educational footer explaining the scoring philosophy
+- ✅ Shows current weights (default vs custom if using presets)
+- ✅ Command Palette integration (⌘K → "Score Calculator", "How Score Calculated")
+- ✅ Mobile responsive design
+- ✅ Dark mode support
+
+**Why this matters:**
+- Transparency builds trust in the tool
+- Users learn WHY scores change, not just that they do
+- Educational: teaches what makes titles effective
+- Helps users focus improvement efforts on lowest-scoring areas
+- Different from existing breakdown bars which show simplified metrics without the actual calculation
+
+Priority: MEDIUM — **DONE**
+

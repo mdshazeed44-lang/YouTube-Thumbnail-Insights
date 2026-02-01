@@ -2736,6 +2736,8 @@ ${tips}
       { id: 'tool-seasonality', name: 'Seasonality Advisor', desc: 'Check if your title is timely for seasonal trends', icon: '📅', category: 'Quick Tools', action: () => { this.switchTab('scorer'); this.scrollToSection('seasonality-section'); } },
       { id: 'tool-seasonal-context', name: 'View Seasonal Opportunities', desc: 'See what holidays and events are coming up', icon: '🎯', category: 'Quick Tools', action: () => { this.switchTab('scorer'); this.scrollToSection('seasonality-section'); } },
       { id: 'tool-market-scout', name: 'Title Market Scout', desc: 'Analyze competitive landscape for your title', icon: '🔭', category: 'Quick Tools', action: () => { this.switchTab('scorer'); this.scoutMarket(); } },
+      { id: 'tool-calculator-transparency', name: 'Score Calculator', desc: 'See exactly how your title score is calculated', icon: '🔬', category: 'Quick Tools', action: () => { this.switchTab('scorer'); const body = document.getElementById('calculator-transparency-body'); if (body) { body.style.display = body.style.display === 'none' ? 'block' : 'block'; } this.scrollToSection('calculator-transparency-section'); } },
+      { id: 'tool-how-score-calculated', name: 'How Score Calculated', desc: 'View the detailed scoring formula and breakdown', icon: '📐', category: 'Quick Tools', action: () => { this.switchTab('scorer'); const body = document.getElementById('calculator-transparency-body'); if (body) { body.style.display = body.style.display === 'none' ? 'block' : 'block'; } this.scrollToSection('calculator-transparency-section'); } },
       { id: 'tool-shortcuts', name: 'Keyboard Shortcuts', desc: 'View all keyboard shortcuts', icon: '⌨️', category: 'Quick Tools', shortcut: ['?'], action: () => this.showShortcuts() },
       { id: 'tool-notifications', name: 'Notifications', desc: 'View activity alerts, insights, and updates', icon: '🔔', category: 'Quick Tools', action: () => this.toggleNotificationsPanel() },
       { id: 'tool-clear-notifications', name: 'Clear Notifications', desc: 'Clear all notifications', icon: '🗑️', category: 'Quick Tools', action: () => { if (confirm('Clear all notifications?')) this.clearAllNotifications(); } },
@@ -3060,6 +3062,24 @@ ${tips}
     const section = document.getElementById(sectionId);
     if (section) {
       section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }
+
+  // Toggle collapsible section visibility
+  toggleSection(bodyId) {
+    const body = document.getElementById(bodyId);
+    if (body) {
+      const isHidden = body.style.display === 'none' || !body.style.display;
+      body.style.display = isHidden ? 'block' : 'none';
+      
+      // Update collapse icon if exists
+      const section = body.closest('.collapsible-section');
+      if (section) {
+        const icon = section.querySelector('.collapse-icon');
+        if (icon) {
+          icon.textContent = isHidden ? '▼' : '▶';
+        }
+      }
     }
   }
 
@@ -8944,6 +8964,169 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
     // Update Pre-Flight Checklist
     const titleInput = document.getElementById('title-input');
     this.updatePreflightChecklist(titleInput?.value || '', data);
+    
+    // Update Calculator Transparency Panel
+    this.updateCalculatorTransparency(data);
+  }
+
+  // Calculator Transparency - show exactly how the score was calculated
+  updateCalculatorTransparency(data) {
+    const contentEl = document.getElementById('calc-transparency-content');
+    if (!contentEl) return;
+    
+    const scores = data.scores || {};
+    const weights = data.weights || { length: 1, clarity: 1, emotion: 1, curiosity: 1, specificity: 1 };
+    const weightedScores = data.weightedScores || {};
+    const breakdown = data.breakdown || [];
+    const matchedPatterns = data.matchedPatterns || [];
+    
+    // Calculate pattern bonus (from matched patterns)
+    const patternBonus = Math.min(5, matchedPatterns.length > 0 ? 
+      breakdown.filter(b => b.factor === 'Viral Pattern' || b.factor === 'Trending Format').reduce((sum, b) => sum + b.score, 0) : 0);
+    
+    // Calculate totals for the formula
+    const weightSum = Object.values(weights).reduce((a, b) => a + (b || 1), 0);
+    const rawTotal = Object.values(weightedScores).reduce((a, b) => a + (b || 0), 0) + patternBonus;
+    const maxPossible = (weightSum * 20) + 5;
+    
+    // Category info with icons and explanations
+    const categoryInfo = {
+      length: { icon: '📏', name: 'Length', tooltip: 'Optimal title length is 40-60 characters for best visibility across all YouTube surfaces' },
+      clarity: { icon: '✨', name: 'Clarity', tooltip: 'Measures readability, proper capitalization, and professional formatting' },
+      emotion: { icon: '🔥', name: 'Emotion', tooltip: 'Power words, emojis, and emotional triggers that drive clicks' },
+      curiosity: { icon: '🧠', name: 'Curiosity', tooltip: 'Questions, numbers, hooks, and open loops that make viewers want to learn more' },
+      specificity: { icon: '🎯', name: 'Specificity', tooltip: 'Concrete details, years, time references, and specific numbers' }
+    };
+    
+    // Generate category cards HTML
+    const categoriesHTML = Object.entries(categoryInfo).map(([key, info]) => {
+      const rawScore = scores[key] || 0;
+      const weight = weights[key] || 1;
+      const weighted = weightedScores[key] || rawScore;
+      const pct = (rawScore / 20) * 100;
+      
+      // Determine score tier
+      let tierClass = 'low';
+      if (rawScore >= 18) tierClass = 'excellent';
+      else if (rawScore >= 14) tierClass = 'good';
+      else if (rawScore >= 10) tierClass = 'average';
+      
+      const isMaxScore = rawScore >= 20;
+      const isLowScore = rawScore < 10;
+      
+      return `
+        <div class="calc-category-card ${isMaxScore ? 'max-score' : ''} ${isLowScore ? 'low-score' : ''}" title="${info.tooltip}">
+          <div class="calc-category-header">
+            <span class="calc-category-name"><span class="cat-icon">${info.icon}</span> ${info.name}</span>
+            <span class="calc-category-weight">×${weight.toFixed(1)}</span>
+          </div>
+          <div class="calc-category-scores">
+            <span class="calc-raw-score">${rawScore}</span>
+            <span class="calc-max-label">/ 20</span>
+            <span class="calc-weighted-score">→ ${weighted.toFixed(1)} pts</span>
+          </div>
+          <div class="calc-category-bar">
+            <div class="calc-category-bar-fill ${tierClass}" style="width: ${pct}%"></div>
+          </div>
+          <div class="calc-category-tooltip">${info.tooltip.substring(0, 60)}${info.tooltip.length > 60 ? '...' : ''}</div>
+        </div>
+      `;
+    }).join('');
+    
+    // Generate breakdown factors HTML
+    const factorsHTML = breakdown.length > 0 ? breakdown.map(b => {
+      const isPositive = b.score > 0;
+      return `
+        <div class="calc-factor-item ${isPositive ? 'positive' : 'negative'}">
+          <span>
+            <span class="calc-factor-name">${b.factor}</span>
+            <span class="calc-factor-note">${b.note}</span>
+          </span>
+          <span class="calc-factor-points ${isPositive ? 'positive' : 'negative'}">${isPositive ? '+' : ''}${b.score}</span>
+        </div>
+      `;
+    }).join('') : '<div class="calc-factor-item"><span class="calc-factor-note">No specific factors detected</span></div>';
+    
+    // Generate pattern bonus HTML
+    const patternHTML = matchedPatterns.length > 0 ? `
+      <div class="calc-pattern-section">
+        <div class="calc-pattern-header">
+          <span class="calc-pattern-title">🎯 Pattern Bonus</span>
+          <span class="calc-pattern-bonus">+${patternBonus} pts</span>
+        </div>
+        <div class="calc-pattern-list">
+          ${matchedPatterns.map(p => `<span class="calc-pattern-badge">${p}</span>`).join('')}
+        </div>
+      </div>
+    ` : `
+      <div class="calc-pattern-section">
+        <div class="calc-pattern-header">
+          <span class="calc-pattern-title">🎯 Pattern Bonus</span>
+          <span class="calc-pattern-bonus">+0 pts</span>
+        </div>
+        <p class="calc-no-patterns">No viral patterns detected. Try formats like "I tried X for Y days" or "What happens when..."</p>
+      </div>
+    `;
+    
+    // Build the formula string
+    const formulaTerms = Object.entries(categoryInfo).map(([key, info]) => {
+      const rawScore = scores[key] || 0;
+      const weight = weights[key] || 1;
+      return `<span class="calc-var">${rawScore}</span><span class="calc-op">×</span><span class="calc-weight">${weight.toFixed(1)}</span>`;
+    });
+    
+    // Final assembled HTML
+    contentEl.innerHTML = `
+      <!-- Formula Display -->
+      <div class="calc-formula-box">
+        <div class="calc-formula-label">📐 Scoring Formula</div>
+        <div class="calc-formula-equation">
+          Score = ( ${formulaTerms.join(' <span class="calc-op">+</span> ')} <span class="calc-op">+</span> <span class="calc-val">${patternBonus}</span><small> pattern</small> ) <span class="calc-op">÷</span> <span class="calc-val">${maxPossible}</span> <span class="calc-op">×</span> <span class="calc-val">100</span>
+        </div>
+      </div>
+      
+      <!-- Categories Grid -->
+      <div class="calc-categories-grid">
+        ${categoriesHTML}
+      </div>
+      
+      ${patternHTML}
+      
+      <!-- Breakdown Factors -->
+      <div class="calc-factors-section">
+        <div class="calc-factors-header">📊 Points Breakdown</div>
+        <div class="calc-factors-list">
+          ${factorsHTML}
+        </div>
+      </div>
+      
+      <!-- Final Calculation -->
+      <div class="calc-final-section">
+        <div class="calc-final-row">
+          <span class="calc-final-label">Raw weighted total</span>
+          <span class="calc-final-value">${rawTotal.toFixed(1)} pts</span>
+        </div>
+        <div class="calc-final-row">
+          <span class="calc-final-label">Maximum possible</span>
+          <span class="calc-final-value">${maxPossible} pts</span>
+        </div>
+        <div class="calc-final-row">
+          <span class="calc-final-label">Normalization</span>
+          <span class="calc-final-value">(${rawTotal.toFixed(1)} ÷ ${maxPossible}) × 100</span>
+        </div>
+        <div class="calc-final-row total">
+          <span class="calc-final-label">Final Score</span>
+          <span class="calc-final-value">${data.score}</span>
+        </div>
+      </div>
+      
+      <!-- Educational Footer -->
+      <div class="calc-education-footer">
+        <strong>💡 Understanding the score:</strong> Each category contributes up to 20 points (before weighting). 
+        Pattern bonuses reward proven viral formats. The final score is normalized to a 0-100 scale. 
+        Focus on improving your lowest-scoring categories for the biggest gains!
+      </div>
+    `;
   }
 
   // Trending Rank Preview - shows where your title would rank among scored trending titles
