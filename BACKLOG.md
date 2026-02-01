@@ -4999,3 +4999,57 @@ Priority: HIGH — **DONE**
 - Gamification potential: "Write in your peak hours" challenges (future enhancement)
 
 Priority: MEDIUM — **DONE**
+
+---
+
+## ✅ Scorer: Personal Winning Templates Generator 🏆 (COMPLETED 2026-02-01)
+**Feature:** Auto-generate reusable title templates from YOUR highest-scoring titles
+
+**Problem:** Users see their best titles in score history and Title DNA Card, but can't easily reuse those winning structures. They have to manually analyze patterns and create templates themselves. The app should auto-extract templates from proven personal winners.
+
+**What makes this different:**
+- Title DNA Extractor: Extracts template from ANY single title on demand
+- My Templates: User manually creates templates  
+- Niche Template Packs: Pre-made templates (not personalized)
+- Success Pattern Learning: Shows patterns but not reusable templates
+- This: AUTO-generates templates from YOUR top-scoring titles with placeholders
+
+**Implementation:**
+- ✅ Backend API: POST `/api/winning-templates` — analyzes score history, extracts templates
+- ✅ Analyzes top 10-15 highest-scoring titles from user's history
+- ✅ Groups similar structures together to identify reliable patterns
+- ✅ Extracts common structures and word patterns
+- ✅ Generates 5-8 reusable templates with [PLACEHOLDER] slots:
+  - ✅ Replaces specific nouns/topics with [TOPIC]
+  - ✅ Replaces numbers with [NUMBER]
+  - ✅ Replaces time references with [TIME]
+  - ✅ Preserves structure words (How, Why, The, I, etc.)
+- ✅ Each template shows:
+  - ✅ Source title(s) it was derived from
+  - ✅ Average score of source titles
+  - ✅ Reliability indicator (multiple high scorers using similar structure = more reliable)
+  - ✅ Pattern type badge (How-To, Personal Story, Question, etc.)
+- ✅ Template actions:
+  - ✅ "Use" — loads template into scorer with first placeholder auto-selected
+  - ✅ "Add to My Templates" — saves to user's custom templates collection
+  - ✅ "Copy" — copies template to clipboard
+- ✅ New collapsible "🏆 Your Winning Templates" panel in Scorer tab (near My Templates)
+- ✅ Panel header shows: "X templates from your top performers"
+- ✅ Empty state when user has fewer than 5 high-scoring titles (80+)
+- ✅ Progress indicator: "Score X more titles above 80 to unlock"
+- ✅ Auto-refresh option when score history grows
+- ✅ Refresh button to regenerate templates
+- ✅ Command Palette integration (⌘K → "Winning Templates", "Your Winning Templates", "Refresh Winning Templates")
+- ✅ Golden/trophy gradient theme styling
+- ✅ Mobile responsive design
+- ✅ Dark mode support
+
+**Why this matters:**
+- Turns past success into reusable assets
+- Personalized templates based on what works FOR YOU specifically
+- No manual analysis needed — system identifies winning structures automatically
+- Reinforces successful patterns by making them easy to reuse
+- Bridges the gap between analysis (seeing what works) and action (using what works)
+- Different from all existing template features — truly personalized and automatic
+
+Priority: HIGH — **DONE**

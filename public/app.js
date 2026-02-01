@@ -3501,6 +3501,8 @@ ${tips}
       { id: 'action-brainstorm', name: 'Brainstorm Titles', desc: 'Generate title ideas for a topic', icon: '💡', category: 'Actions', action: () => { this.switchTab('scorer'); this.scrollToSection('brainstormer-section'); } },
       { id: 'action-templates', name: 'Browse Templates', desc: 'View proven title templates', icon: '📝', category: 'Actions', action: () => { this.switchTab('scorer'); this.scrollToSection('templates-section'); } },
       { id: 'action-my-templates', name: 'My Custom Templates', desc: 'View your saved title templates', icon: '🗂️', category: 'Actions', action: () => { this.switchTab('scorer'); this.scrollToSection('my-templates-section'); } },
+      { id: 'action-winning-templates', name: 'Your Winning Templates', desc: 'Auto-generated templates from your highest-scoring titles', icon: '🏆', category: 'Actions', action: () => { this.switchTab('scorer'); this.scrollToSection('winning-templates-section'); this.loadWinningTemplates?.(); } },
+      { id: 'action-refresh-winning', name: 'Refresh Winning Templates', desc: 'Regenerate templates from your score history', icon: '🔄', category: 'Actions', action: () => { this.switchTab('scorer'); this.loadWinningTemplates?.(true); } },
       { id: 'action-niche-templates', name: 'Niche Template Packs', desc: 'Browse templates for specific YouTube niches', icon: '🎯', category: 'Actions', action: () => { this.switchTab('scorer'); this.scrollToSection('niche-templates-section'); } },
       { id: 'action-niche-gaming', name: 'Gaming Templates', desc: 'Templates for gaming channels', icon: '🎮', category: 'Quick Tools', action: () => { this.switchTab('scorer'); this.selectNiche('gaming'); } },
       { id: 'action-niche-tech', name: 'Tech Templates', desc: 'Templates for tech reviews & tutorials', icon: '💻', category: 'Quick Tools', action: () => { this.switchTab('scorer'); this.selectNiche('tech'); } },
@@ -5655,6 +5657,9 @@ ${tips}
     
     // My Custom Templates
     this.setupMyTemplates();
+    
+    // Personal Winning Templates Generator
+    this.setupWinningTemplates();
 
     // Load hooks library
     this.setupHooksLibrary();
@@ -21226,6 +21231,241 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
       const v = c === 'x' ? r : (r & 0x3 | 0x8);
       return v.toString(16);
     });
+  }
+
+  // ==========================================
+  // Personal Winning Templates Generator
+  // ==========================================
+  setupWinningTemplates() {
+    // Toggle collapse
+    const toggle = document.getElementById('winning-templates-toggle');
+    const section = document.querySelector('.winning-templates-section');
+    
+    if (toggle && section) {
+      // Restore collapse state
+      const collapsed = localStorage.getItem('yta_winning_templates_collapsed') === 'true';
+      if (collapsed) {
+        section.classList.add('collapsed');
+      }
+      
+      toggle.addEventListener('click', () => {
+        section.classList.toggle('collapsed');
+        localStorage.setItem('yta_winning_templates_collapsed', section.classList.contains('collapsed'));
+        
+        // Load templates when expanding if not loaded yet
+        if (!section.classList.contains('collapsed') && !this.winningTemplatesLoaded) {
+          this.loadWinningTemplates();
+        }
+      });
+    }
+    
+    // Refresh button
+    document.getElementById('refresh-winning-templates')?.addEventListener('click', () => {
+      this.loadWinningTemplates(true);
+    });
+    
+    // Initial load (deferred)
+    setTimeout(() => {
+      if (!document.querySelector('.winning-templates-section')?.classList.contains('collapsed')) {
+        this.loadWinningTemplates();
+      }
+    }, 1000);
+  }
+  
+  async loadWinningTemplates(forceRefresh = false) {
+    if (this.winningTemplatesLoading) return;
+    
+    const grid = document.getElementById('winning-templates-grid');
+    const empty = document.getElementById('winning-templates-empty');
+    const stats = document.getElementById('winning-templates-stats');
+    const insights = document.getElementById('winning-templates-insights');
+    const badge = document.getElementById('winning-templates-badge');
+    const progress = document.getElementById('winning-templates-progress');
+    const progressText = document.getElementById('winning-templates-progress-text');
+    
+    if (!grid) return;
+    
+    this.winningTemplatesLoading = true;
+    
+    // Show loading state
+    grid.innerHTML = '<div class="loading-spinner" style="text-align: center; padding: 2rem; color: #fbbf24;">⏳ Analyzing your winning titles...</div>';
+    stats?.classList.add('hidden');
+    insights?.classList.add('hidden');
+    empty?.classList.add('hidden');
+    
+    try {
+      // Get score history from localStorage
+      const scoreHistory = JSON.parse(localStorage.getItem('yta_score_history') || '[]');
+      
+      const response = await fetch('/api/winning-templates', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ scoreHistory })
+      });
+      
+      if (!response.ok) throw new Error('Failed to generate templates');
+      
+      const data = await response.json();
+      
+      if (data.needsMoreData) {
+        // Show empty/progress state
+        grid.innerHTML = '';
+        empty?.classList.remove('hidden');
+        stats?.classList.add('hidden');
+        insights?.classList.add('hidden');
+        
+        const pct = Math.min(100, (data.currentCount / data.requiredCount) * 100);
+        if (progress) progress.style.width = pct + '%';
+        if (progressText) progressText.textContent = `${data.currentCount} / ${data.requiredCount} high-scoring titles`;
+        if (badge) badge.textContent = '';
+        
+        this.winningTemplatesLoaded = true;
+        this.winningTemplatesLoading = false;
+        return;
+      }
+      
+      // Show stats
+      empty?.classList.add('hidden');
+      stats?.classList.remove('hidden');
+      
+      document.getElementById('wt-stat-count').textContent = data.templates.length;
+      document.getElementById('wt-stat-avg').textContent = data.stats.avgTemplateScore;
+      document.getElementById('wt-stat-pattern').textContent = data.stats.topPattern;
+      
+      if (badge) badge.textContent = `${data.templates.length} templates`;
+      
+      // Show insights
+      if (data.insights && data.insights.length > 0) {
+        insights?.classList.remove('hidden');
+        insights.innerHTML = data.insights.map(ins => `
+          <div class="wt-insight-item ${ins.type}">
+            <span class="wt-insight-icon">${ins.icon}</span>
+            <span class="wt-insight-text">${ins.text}</span>
+          </div>
+        `).join('');
+      }
+      
+      // Render templates
+      grid.innerHTML = data.templates.map(tmpl => this.renderWinningTemplate(tmpl)).join('');
+      
+      this.winningTemplatesLoaded = true;
+      
+    } catch (err) {
+      console.error('Error loading winning templates:', err);
+      grid.innerHTML = '<div style="text-align: center; padding: 1rem; color: #ef4444;">Failed to load templates. Please try again.</div>';
+    }
+    
+    this.winningTemplatesLoading = false;
+  }
+  
+  renderWinningTemplate(tmpl) {
+    // Highlight placeholders in template
+    const highlightedTemplate = tmpl.template.replace(/\[([A-Z]+)\]/g, '<span class="placeholder">[$1]</span>');
+    
+    // Generate source list
+    const sourceList = tmpl.sources.map(src => `
+      <div class="wt-source-item">
+        <span class="wt-source-score">${src.score}</span>
+        <span class="wt-source-title" title="${this.escapeHtml(src.title)}">${this.escapeHtml(src.title)}</span>
+      </div>
+    `).join('');
+    
+    return `
+      <div class="winning-template-card ${tmpl.reliability === 'high' ? 'high-reliability' : ''}" data-template-id="${tmpl.id}">
+        <div class="wt-card-header">
+          <span class="wt-pattern-badge">${tmpl.patternType}</span>
+          <span class="wt-reliability-badge">${tmpl.reliabilityLabel}</span>
+        </div>
+        
+        <div class="wt-template-text">${highlightedTemplate}</div>
+        
+        <div class="wt-score-info">
+          <span class="wt-avg-score">Avg Score: ${tmpl.avgScore}</span>
+          <span class="wt-source-count">Based on ${tmpl.sourceCount} title${tmpl.sourceCount > 1 ? 's' : ''}</span>
+        </div>
+        
+        <div class="wt-sources">
+          <div class="wt-sources-label">Source Titles:</div>
+          ${sourceList}
+        </div>
+        
+        <div class="wt-actions">
+          <button class="btn primary" onclick="app.useWinningTemplate('${this.escapeHtml(tmpl.template)}')">✨ Use</button>
+          <button class="btn secondary" onclick="app.addWinningToMyTemplates('${this.escapeHtml(tmpl.template)}', '${tmpl.patternType}')">➕ Add to My Templates</button>
+          <button class="btn secondary" onclick="app.copyToClipboard('${this.escapeHtml(tmpl.template)}')">📋 Copy</button>
+        </div>
+      </div>
+    `;
+  }
+  
+  useWinningTemplate(template) {
+    const input = document.getElementById('title-input');
+    if (!input) return;
+    
+    input.value = template;
+    this.switchTab('scorer');
+    
+    // Auto-select first placeholder
+    const match = template.match(/\[([A-Z]+)\]/);
+    if (match) {
+      const start = template.indexOf(match[0]);
+      const end = start + match[0].length;
+      input.setSelectionRange(start, end);
+      input.focus();
+      this.toast('Replace the placeholder with your topic', 'info');
+    } else {
+      input.focus();
+    }
+    
+    // Clear draft and update UI
+    this.clearTitleDraft();
+    this.pushUndoState(template);
+    this.updateYouTubePreview();
+    this.updateHealthIndicator();
+  }
+  
+  addWinningToMyTemplates(template, patternType) {
+    // Create a new custom template from the winning template
+    const categoryMap = {
+      'How-To': 'how-to',
+      'Why': 'question',
+      'What': 'question',
+      'Question': 'question',
+      'Personal Story': 'personal',
+      'Listicle': 'listicle',
+      'Comparison': 'comparison',
+      'Reveal': 'curiosity',
+      'Challenge': 'story',
+      'Warning': 'urgency',
+      'General': 'general'
+    };
+    
+    const newTemplate = {
+      id: this.generateUUID(),
+      name: `Winning: ${patternType}`,
+      template: template,
+      category: categoryMap[patternType] || 'general',
+      notes: 'Auto-generated from your highest-scoring titles',
+      createdAt: Date.now()
+    };
+    
+    // Add to my templates
+    if (!this.myTemplates) {
+      this.myTemplates = JSON.parse(localStorage.getItem('yta_my_templates') || '[]');
+    }
+    
+    // Check for duplicates
+    const exists = this.myTemplates.some(t => t.template.toLowerCase() === template.toLowerCase());
+    if (exists) {
+      this.toast('This template already exists in My Templates', 'info');
+      return;
+    }
+    
+    this.myTemplates.push(newTemplate);
+    localStorage.setItem('yta_my_templates', JSON.stringify(this.myTemplates));
+    
+    this.renderMyTemplates();
+    this.toast('Added to My Templates!', 'success');
   }
 
   // Hooks Library

@@ -7801,6 +7801,55 @@
             <div class="similar-list" id="similar-list"></div>
           </div>
 
+          <!-- Personal Winning Templates Generator -->
+          <div id="winning-templates-section" class="winning-templates-section collapsible-section">
+            <div class="section-header winning-templates-header" id="winning-templates-toggle">
+              <h3>🏆 Your Winning Templates</h3>
+              <span class="winning-templates-badge" id="winning-templates-badge"></span>
+              <span class="toggle-icon">▼</span>
+            </div>
+            <p class="section-desc">Auto-generated templates from YOUR highest-scoring titles. Reuse what works!</p>
+            
+            <div class="section-content winning-templates-content" id="winning-templates-content">
+              <div class="winning-templates-controls">
+                <button id="refresh-winning-templates" class="btn secondary" title="Regenerate templates from your history">🔄 Refresh</button>
+              </div>
+              
+              <!-- Empty/Loading State -->
+              <div class="winning-templates-empty" id="winning-templates-empty">
+                <div class="empty-icon">🏆</div>
+                <h4>Unlock Your Winning Templates</h4>
+                <p>Score more titles above 80 to generate personalized templates from your winners.</p>
+                <div class="progress-bar-container">
+                  <div class="progress-bar" id="winning-templates-progress"></div>
+                </div>
+                <p class="progress-text" id="winning-templates-progress-text">0 / 5 high-scoring titles</p>
+              </div>
+              
+              <!-- Stats Summary -->
+              <div class="winning-templates-stats hidden" id="winning-templates-stats">
+                <div class="stat-item">
+                  <span class="stat-value" id="wt-stat-count">0</span>
+                  <span class="stat-label">Templates</span>
+                </div>
+                <div class="stat-item">
+                  <span class="stat-value" id="wt-stat-avg">0</span>
+                  <span class="stat-label">Avg Score</span>
+                </div>
+                <div class="stat-item">
+                  <span class="stat-value" id="wt-stat-pattern">-</span>
+                  <span class="stat-label">Top Pattern</span>
+                </div>
+              </div>
+              
+              <!-- Insights -->
+              <div class="winning-templates-insights hidden" id="winning-templates-insights"></div>
+              
+              <!-- Templates Grid -->
+              <div class="winning-templates-grid" id="winning-templates-grid"></div>
+            </div>
+          </div>
+
           <!-- My Custom Templates -->
           <div id="my-templates-section" class="my-templates-section">
             <div class="my-templates-header" id="my-templates-toggle">

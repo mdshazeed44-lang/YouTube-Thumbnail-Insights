@@ -38348,6 +38348,235 @@ app.post('/api/creativity-rhythm', express.json(), (req, res) => {
   }
 });
 
+// ==========================================
+// Personal Winning Templates Generator API
+// ==========================================
+app.post('/api/winning-templates', express.json(), (req, res) => {
+  try {
+    const { scoreHistory = [] } = req.body;
+    
+    // Filter to high-scoring titles (80+)
+    const highScorers = scoreHistory
+      .filter(entry => entry.score >= 80 && entry.title && entry.title.length > 10)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 15); // Top 15
+    
+    if (highScorers.length < 5) {
+      return res.json({
+        needsMoreData: true,
+        currentCount: highScorers.length,
+        requiredCount: 5,
+        message: `Score ${5 - highScorers.length} more titles above 80 to unlock winning templates`,
+        templates: []
+      });
+    }
+    
+    // Helper to detect pattern type
+    const detectPatternType = (title) => {
+      const lower = title.toLowerCase();
+      if (/^how (to|i)/i.test(title)) return 'How-To';
+      if (/^why\b/i.test(title)) return 'Why';
+      if (/^what\b/i.test(title)) return 'What';
+      if (/^i (tried|tested|spent|made|built|did)/i.test(title)) return 'Personal Story';
+      if (/^\d+\s+\w+/.test(title)) return 'Listicle';
+      if (/\?$/.test(title)) return 'Question';
+      if (/\bvs\.?\b/i.test(title)) return 'Comparison';
+      if (/\b(secret|truth|revealed?|nobody)\b/i.test(lower)) return 'Reveal';
+      if (/\b(challenge|dare|for \d+ days?)\b/i.test(lower)) return 'Challenge';
+      if (/\b(warning|stop|don'?t|never)\b/i.test(lower)) return 'Warning';
+      return 'General';
+    };
+    
+    // Helper to extract template from title
+    const extractTemplate = (title) => {
+      let template = title;
+      
+      // Replace specific numbers with [NUMBER]
+      template = template.replace(/\b(\d{1,3})\b/g, '[NUMBER]');
+      
+      // Replace years with [YEAR]
+      template = template.replace(/\b(20\d{2})\b/g, '[YEAR]');
+      
+      // Replace time references with [TIME]
+      template = template.replace(/\b(\d+)\s*(days?|weeks?|months?|years?|hours?|minutes?)\b/gi, '[TIME]');
+      
+      // Replace money amounts with [AMOUNT]
+      template = template.replace(/\$[\d,]+k?|\d+k?\s*dollars?/gi, '[AMOUNT]');
+      
+      // Common topic patterns to replace
+      const topicPatterns = [
+        // Proper nouns (capitalized multi-word phrases)
+        /\b([A-Z][a-z]+(?:\s+[A-Z][a-z]+)+)\b/g,
+        // Tech products
+        /\b(iPhone|Android|Tesla|MacBook|iPad|AirPods|PlayStation|Xbox|Nintendo|Samsung|Google|Apple|Microsoft|Amazon|Netflix|YouTube|TikTok|Instagram|Facebook|Twitter)\s*\d*\s*\w*/gi,
+        // Generic nouns after "about", "on", "for", "with"
+        /\b(about|on|for|with|using|from)\s+([a-z]+(?:\s+[a-z]+)?)\b/gi
+      ];
+      
+      // Find likely topics (words 4+ chars that aren't common words)
+      const commonWords = new Set(['this', 'that', 'these', 'those', 'what', 'when', 'where', 'which', 'while', 'with', 'will', 'would', 'could', 'should', 'have', 'been', 'being', 'were', 'they', 'them', 'their', 'there', 'here', 'from', 'into', 'than', 'then', 'just', 'only', 'also', 'very', 'even', 'most', 'some', 'every', 'after', 'before', 'about', 'over', 'under', 'again', 'your', 'more', 'much', 'many', 'make', 'made', 'like', 'know', 'think', 'want', 'need', 'find', 'take', 'give', 'tell', 'feel', 'seem', 'come', 'become', 'leave', 'keep', 'still', 'back', 'never', 'always', 'really', 'actually', 'finally', 'probably', 'definitely', 'happened', 'changed', 'learned', 'discovered', 'realized', 'tried', 'tested', 'spent', 'built', 'created']);
+      
+      const words = template.split(/\s+/);
+      const contentWords = words.filter(w => {
+        const clean = w.replace(/[^a-zA-Z]/g, '').toLowerCase();
+        return clean.length >= 5 && !commonWords.has(clean);
+      });
+      
+      // Replace 1-2 key content words with [TOPIC]
+      if (contentWords.length > 0) {
+        const topicWord = contentWords[0];
+        const cleanWord = topicWord.replace(/[^a-zA-Z]/g, '');
+        if (cleanWord.length >= 4) {
+          const regex = new RegExp(`\\b${cleanWord}\\b`, 'gi');
+          template = template.replace(regex, '[TOPIC]');
+        }
+      }
+      
+      // Clean up multiple consecutive placeholders
+      template = template.replace(/\[TOPIC\]\s*\[TOPIC\]/g, '[TOPIC]');
+      template = template.replace(/\[NUMBER\]\s*\[NUMBER\]/g, '[NUMBER]');
+      
+      return template;
+    };
+    
+    // Helper to compute similarity between two templates
+    const templateSimilarity = (t1, t2) => {
+      const words1 = t1.toLowerCase().split(/\s+/).filter(w => !w.startsWith('['));
+      const words2 = t2.toLowerCase().split(/\s+/).filter(w => !w.startsWith('['));
+      const set1 = new Set(words1);
+      const set2 = new Set(words2);
+      const intersection = [...set1].filter(w => set2.has(w)).length;
+      const union = new Set([...words1, ...words2]).size;
+      return union > 0 ? intersection / union : 0;
+    };
+    
+    // Extract templates from high scorers
+    const templateData = highScorers.map(entry => ({
+      originalTitle: entry.title,
+      score: entry.score,
+      timestamp: entry.timestamp,
+      template: extractTemplate(entry.title),
+      patternType: detectPatternType(entry.title)
+    }));
+    
+    // Group similar templates
+    const templateGroups = [];
+    const used = new Set();
+    
+    for (let i = 0; i < templateData.length; i++) {
+      if (used.has(i)) continue;
+      
+      const group = {
+        templates: [templateData[i]],
+        representative: templateData[i].template,
+        patternType: templateData[i].patternType,
+        avgScore: templateData[i].score,
+        sources: [{ title: templateData[i].originalTitle, score: templateData[i].score }]
+      };
+      
+      used.add(i);
+      
+      // Find similar templates
+      for (let j = i + 1; j < templateData.length; j++) {
+        if (used.has(j)) continue;
+        
+        const similarity = templateSimilarity(templateData[i].template, templateData[j].template);
+        if (similarity >= 0.5 || templateData[i].patternType === templateData[j].patternType) {
+          group.templates.push(templateData[j]);
+          group.sources.push({ title: templateData[j].originalTitle, score: templateData[j].score });
+          used.add(j);
+        }
+      }
+      
+      // Calculate average score
+      group.avgScore = Math.round(
+        group.templates.reduce((sum, t) => sum + t.score, 0) / group.templates.length
+      );
+      
+      // Use the highest-scoring template as representative
+      group.templates.sort((a, b) => b.score - a.score);
+      group.representative = group.templates[0].template;
+      group.patternType = group.templates[0].patternType;
+      
+      templateGroups.push(group);
+    }
+    
+    // Sort by reliability (more sources + higher avg score)
+    templateGroups.sort((a, b) => {
+      const reliabilityA = a.sources.length * 10 + a.avgScore;
+      const reliabilityB = b.sources.length * 10 + b.avgScore;
+      return reliabilityB - reliabilityA;
+    });
+    
+    // Generate final templates (top 8)
+    const finalTemplates = templateGroups.slice(0, 8).map((group, index) => {
+      const reliability = group.sources.length >= 3 ? 'high' : group.sources.length >= 2 ? 'medium' : 'based-on-one';
+      
+      return {
+        id: `wt-${Date.now()}-${index}`,
+        template: group.representative,
+        patternType: group.patternType,
+        avgScore: group.avgScore,
+        sourceCount: group.sources.length,
+        sources: group.sources.slice(0, 3), // Show top 3 sources
+        reliability,
+        reliabilityLabel: reliability === 'high' ? '🔥 Proven Winner' : 
+                         reliability === 'medium' ? '✨ Strong Pattern' : 
+                         '💡 Based on Top Score'
+      };
+    });
+    
+    // Generate insights
+    const insights = [];
+    
+    const patternCounts = {};
+    finalTemplates.forEach(t => {
+      patternCounts[t.patternType] = (patternCounts[t.patternType] || 0) + 1;
+    });
+    const topPattern = Object.entries(patternCounts).sort((a, b) => b[1] - a[1])[0];
+    if (topPattern && topPattern[1] >= 2) {
+      insights.push({
+        type: 'success',
+        icon: '🎯',
+        text: `${topPattern[0]} titles are your specialty — ${topPattern[1]} of your winning templates use this format!`
+      });
+    }
+    
+    const avgScore = Math.round(finalTemplates.reduce((sum, t) => sum + t.avgScore, 0) / finalTemplates.length);
+    insights.push({
+      type: 'info',
+      icon: '📊',
+      text: `Your winning templates average ${avgScore} points — reuse these patterns to maintain your high scores!`
+    });
+    
+    const highReliability = finalTemplates.filter(t => t.reliability === 'high').length;
+    if (highReliability >= 2) {
+      insights.push({
+        type: 'tip',
+        icon: '🏆',
+        text: `${highReliability} templates are proven winners (based on 3+ high-scoring titles) — prioritize these!`
+      });
+    }
+    
+    res.json({
+      needsMoreData: false,
+      totalAnalyzed: highScorers.length,
+      templates: finalTemplates,
+      insights,
+      stats: {
+        highScorersCount: highScorers.length,
+        templatesGenerated: finalTemplates.length,
+        avgTemplateScore: avgScore,
+        topPattern: topPattern ? topPattern[0] : 'Mixed'
+      }
+    });
+    
+  } catch (error) {
+    console.error('Winning templates error:', error);
+    res.status(500).json({ error: 'Failed to generate winning templates' });
+  }
+});
+
 // Serve the dashboard
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
