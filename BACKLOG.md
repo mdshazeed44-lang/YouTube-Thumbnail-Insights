@@ -1,5 +1,54 @@
 # YouTube Title Analyzer - Backlog
 
+## ✅ Scorer: Recent Titles Quick Picker 📜 (COMPLETED 2026-02-01)
+**Feature:** Quickly load recently scored titles with one click — faster iteration workflow!
+
+**Problem:** Users iterate on titles frequently but have no quick way to reload recent titles. They must either:
+- Open Score History panel and scroll/search
+- Use Déjà Vu detection (which shows similarity, not quick load)
+- Check Clipboard History (only works if they copied titles)
+
+Users need instant access to their last 5 scored titles without navigating away from the main scoring area.
+
+**What makes this different:**
+- Score History: Full panel with search/filter (requires opening, scrolling)
+- Déjà Vu Detector: Shows SIMILAR titles (not recent ones)
+- Clipboard History: Only shows COPIED titles
+- This: One-click access to last 5 SCORED titles directly from input area
+
+**Implementation:**
+- ✅ New "📜" button in title input controls area (next to voice input)
+- ✅ Badge showing count of recent titles (up to 5)
+- ✅ Dropdown panel with recent titles list:
+  - ✅ Score badge with grade-based coloring (gold A+, green A, blue B, etc.)
+  - ✅ Title text (truncated to 2 lines)
+  - ✅ Time ago indicator (just now, 2m ago, 1h ago, etc.)
+  - ✅ Character count
+- ✅ Click any item to instantly load it into scorer
+- ✅ Auto-closes dropdown after selection
+- ✅ Shows toast confirmation on load
+- ✅ Deduplicates titles (shows unique recent, not repeated scores)
+- ✅ Empty state when no titles scored yet
+- ✅ Purple gradient button styling matching app theme
+- ✅ Dropdown uses popup-enter animation
+- ✅ Click outside to close
+- ✅ Close button (✕) in dropdown header
+- ✅ Command Palette integration (⌘K → "Recent Titles Picker")
+- ✅ Badge auto-updates when new titles are scored
+- ✅ Mobile responsive design (full-width dropdown on small screens)
+- ✅ Dark mode support via CSS variables
+
+**Why this matters:**
+- Faster iteration workflow — reload previous titles in one click
+- No need to search or scroll through history
+- Perfect for A/B testing and title refinement
+- Reduces friction in the creative process
+- Small but high-impact UX improvement for power users
+
+Priority: MEDIUM — **DONE**
+
+---
+
 ## ✅ Scorer: Similar Trending Titles 🔎 (COMPLETED 2026-02-01)
 **Feature:** Find trending titles similar to yours — instant competitive intelligence without API calls!
 

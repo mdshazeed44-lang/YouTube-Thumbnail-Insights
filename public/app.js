@@ -5782,6 +5782,9 @@ ${tips}
     // Setup cleanup button
     this.initCleanupButton();
     
+    // Setup recent titles picker
+    this.initRecentTitlesPicker();
+    
     // Setup déjà vu banner buttons
     this.setupDejaVuBanner();
     this.setupTitleStarterPanel();
@@ -23028,6 +23031,9 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
     this.saveScoreHistory();
     this.renderScoreHistory();
     
+    // Update recent titles badge
+    this.updateRecentTitlesBadge();
+    
     // Celebrate personal best!
     if (isNewPersonalBest || isFirstPerfectScore) {
       this.celebratePersonalBest(scoreResult.score, previousBest, isFirstPerfectScore);
@@ -29904,6 +29910,196 @@ Scored with YouTube Title Analyzer`;
     
     // Track achievement
     this.trackAchievement('titleCleaned');
+  }
+
+  // ============================================
+  // RECENT TITLES QUICK PICKER
+  // ============================================
+
+  initRecentTitlesPicker() {
+    const recentBtn = document.getElementById('recent-titles-btn');
+    const recentDropdown = document.getElementById('recent-titles-dropdown');
+    
+    if (recentBtn) {
+      recentBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        this.toggleRecentTitlesDropdown();
+      });
+    }
+    
+    // Close dropdown when clicking outside
+    document.addEventListener('click', (e) => {
+      if (recentDropdown && !recentDropdown.classList.contains('hidden')) {
+        const wrapper = document.getElementById('recent-titles-wrapper');
+        if (wrapper && !wrapper.contains(e.target)) {
+          this.closeRecentTitlesDropdown();
+        }
+      }
+    });
+    
+    // Update badge on page load
+    this.updateRecentTitlesBadge();
+    
+    // Register command palette action
+    if (this.commands) {
+      this.commands.push({
+        id: 'tool-recent-titles',
+        category: 'Quick Tools',
+        name: 'Recent Titles Picker',
+        desc: 'Load a recently scored title',
+        icon: '📜',
+        action: () => {
+          this.switchTab('scorer');
+          setTimeout(() => this.toggleRecentTitlesDropdown(), 100);
+        }
+      });
+    }
+  }
+
+  toggleRecentTitlesDropdown() {
+    const dropdown = document.getElementById('recent-titles-dropdown');
+    if (!dropdown) return;
+    
+    if (dropdown.classList.contains('hidden')) {
+      this.renderRecentTitlesDropdown();
+      dropdown.classList.remove('hidden');
+    } else {
+      dropdown.classList.add('hidden');
+    }
+  }
+
+  closeRecentTitlesDropdown() {
+    const dropdown = document.getElementById('recent-titles-dropdown');
+    if (dropdown) dropdown.classList.add('hidden');
+  }
+
+  updateRecentTitlesBadge() {
+    const badge = document.getElementById('recent-badge');
+    if (!badge) return;
+    
+    const history = JSON.parse(localStorage.getItem('scoreHistory') || '[]');
+    const recentCount = Math.min(history.length, 5);
+    
+    if (recentCount > 0) {
+      badge.textContent = recentCount;
+      badge.classList.remove('hidden');
+    } else {
+      badge.classList.add('hidden');
+    }
+  }
+
+  renderRecentTitlesDropdown() {
+    const list = document.getElementById('recent-titles-list');
+    if (!list) return;
+    
+    const history = JSON.parse(localStorage.getItem('scoreHistory') || '[]');
+    
+    // Get the most recent 5 unique titles
+    const recentTitles = [];
+    const seenTitles = new Set();
+    
+    for (let i = history.length - 1; i >= 0 && recentTitles.length < 5; i--) {
+      const item = history[i];
+      const titleKey = item.title?.toLowerCase().trim();
+      if (titleKey && !seenTitles.has(titleKey)) {
+        seenTitles.add(titleKey);
+        recentTitles.push(item);
+      }
+    }
+    
+    if (recentTitles.length === 0) {
+      list.innerHTML = `
+        <div class="recent-empty-state">
+          <div class="recent-empty-icon">📭</div>
+          <div class="recent-empty-text">
+            No titles scored yet.<br>
+            Score some titles to see them here!
+          </div>
+        </div>
+      `;
+      return;
+    }
+    
+    let html = '';
+    
+    for (const item of recentTitles) {
+      const score = item.score || 0;
+      const grade = this.getGradeFromScore(score);
+      const gradeClass = this.getGradeClass(grade);
+      const timeAgo = this.formatTimeAgo(item.timestamp);
+      const title = item.title || '';
+      const charCount = title.length;
+      
+      html += `
+        <div class="recent-title-item" onclick="app.loadRecentTitle('${this.escapeHtml(title).replace(/'/g, "\\'")}')">
+          <div class="recent-title-score ${gradeClass}">${score}</div>
+          <div class="recent-title-content">
+            <div class="recent-title-text">${this.escapeHtml(title)}</div>
+            <div class="recent-title-meta">
+              <span class="recent-title-time">⏰ ${timeAgo}</span>
+              <span class="recent-title-chars">${charCount} chars</span>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+    
+    list.innerHTML = html;
+  }
+
+  getGradeFromScore(score) {
+    if (score >= 90) return 'A+';
+    if (score >= 80) return 'A';
+    if (score >= 70) return 'B';
+    if (score >= 60) return 'C';
+    if (score >= 50) return 'D';
+    return 'F';
+  }
+
+  getGradeClass(grade) {
+    if (grade === 'A+') return 'grade-a-plus';
+    if (grade === 'A') return 'grade-a';
+    if (grade === 'B') return 'grade-b';
+    if (grade === 'C') return 'grade-c';
+    if (grade === 'D') return 'grade-d';
+    return 'grade-f';
+  }
+
+  formatTimeAgo(timestamp) {
+    if (!timestamp) return 'recently';
+    
+    const now = Date.now();
+    const diff = now - timestamp;
+    
+    const minutes = Math.floor(diff / 60000);
+    const hours = Math.floor(diff / 3600000);
+    const days = Math.floor(diff / 86400000);
+    
+    if (minutes < 1) return 'just now';
+    if (minutes < 60) return `${minutes}m ago`;
+    if (hours < 24) return `${hours}h ago`;
+    if (days < 7) return `${days}d ago`;
+    return new Date(timestamp).toLocaleDateString();
+  }
+
+  loadRecentTitle(title) {
+    const input = document.getElementById('title-input');
+    const charCount = document.getElementById('char-count');
+    
+    if (input) {
+      input.value = title;
+      if (charCount) charCount.textContent = title.length;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      
+      // Close the dropdown
+      this.closeRecentTitlesDropdown();
+      
+      // Focus the input
+      input.focus();
+      
+      // Show feedback
+      this.toast('📜 Title loaded! Click Score to re-analyze.', 'success');
+    }
   }
 
   // ============================================

@@ -3943,6 +3943,26 @@
                   <input type="checkbox" id="auto-score-toggle" checked>
                   <span class="toggle-label">⚡ Auto-score paste</span>
                 </label>
+                <!-- Recent Titles Quick Picker -->
+                <div class="recent-titles-wrapper" id="recent-titles-wrapper">
+                  <button id="recent-titles-btn" class="btn-recent-titles" title="Load a recent title">
+                    <span class="recent-icon">📜</span>
+                    <span class="recent-badge hidden" id="recent-badge">0</span>
+                  </button>
+                  <!-- Recent Titles Dropdown -->
+                  <div class="recent-titles-dropdown hidden" id="recent-titles-dropdown">
+                    <div class="recent-titles-header">
+                      <span class="recent-titles-label">📜 Recent Titles</span>
+                      <button class="recent-close-btn" onclick="app.closeRecentTitlesDropdown()">✕</button>
+                    </div>
+                    <div class="recent-titles-list" id="recent-titles-list">
+                      <!-- Recent titles will be rendered here -->
+                    </div>
+                    <div class="recent-titles-footer">
+                      <span class="recent-tip">Click to load • Last 5 scored titles</span>
+                    </div>
+                  </div>
+                </div>
                 <!-- Quick Cleanup Button -->
                 <div class="cleanup-wrapper" id="cleanup-wrapper">
                   <button id="cleanup-btn" class="btn-cleanup hidden" title="Fix title issues">
