@@ -2846,3 +2846,47 @@ Priority: MEDIUM — **DONE**
 - Faster workflow than using multiple generators
 
 Priority: MEDIUM — **DONE**
+
+
+---
+
+## Home: Score Journey Chart 📈 (IN PROGRESS)
+**Feature:** Visual line chart showing score improvement over time on the Home dashboard
+
+**Problem:** The app has lots of scoring features but no clear visual showing progress over time. Activity Heatmap shows activity by day (binary), Weekly Progress Report shows stats, but neither provides a visual CHART of score improvement. Users want to SEE their growth trajectory at a glance.
+
+**Different from existing features:**
+- Activity Heatmap: Shows activity days (binary), not scores
+- Weekly Progress Report: Shows stats text, not a visual chart
+- Score History Stats: Shows sparkline but small, not prominent
+- This: A dedicated, prominent chart on the Home dashboard
+
+**Implementation:**
+- New "📈 Score Journey" card on Home dashboard
+- Backend API: POST `/api/score-journey` aggregates score history by week
+- Visual SVG line chart showing:
+  - X-axis: weeks (last 6 weeks)
+  - Y-axis: score (0-100)
+  - Average score line (primary, purple)
+  - Best score points (secondary, gold)
+  - Titles count as subtle bar chart
+- Stats row below chart:
+  - Trend direction (↗ improving, ↘ declining, → stable)
+  - Average improvement per week
+  - Total titles in period
+- Interactive hover showing week details
+- "First scoring" milestone marker for new users
+- Empty state with encouragement for new users
+- Command Palette integration (⌘K → "Score Journey")
+- Mobile responsive design
+- Dark mode support
+
+**Why this matters:**
+- Visual motivation — see improvement at a glance
+- Identifies patterns in scoring (weekend warrior? consistent daily?)
+- Celebrates growth over time
+- Provides a reason to keep coming back to the app
+- Makes progress tangible, not just numbers
+
+Priority: MEDIUM — IN PROGRESS
+

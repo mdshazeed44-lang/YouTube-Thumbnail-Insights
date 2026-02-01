@@ -26382,6 +26382,160 @@ app.post('/api/format-convert', express.json(), (req, res) => {
   });
 });
 
+// ============================================
+// SCORE JOURNEY CHART
+// ============================================
+// Returns weekly aggregated score data for the journey chart
+app.post('/api/score-journey', express.json(), (req, res) => {
+  const { scoreHistory = [] } = req.body;
+  
+  if (!scoreHistory || scoreHistory.length === 0) {
+    return res.json({
+      weeks: [],
+      stats: {
+        trend: 'stable',
+        avgImprovement: 0,
+        totalTitles: 0,
+        startScore: null,
+        currentScore: null
+      },
+      message: 'Start scoring titles to see your journey!'
+    });
+  }
+  
+  // Get the last 6 weeks of data
+  const now = new Date();
+  const sixWeeksAgo = new Date(now.getTime() - (6 * 7 * 24 * 60 * 60 * 1000));
+  
+  // Parse and filter history entries
+  const entries = scoreHistory
+    .map(entry => {
+      let date;
+      if (entry.timestamp) {
+        date = new Date(entry.timestamp);
+      } else if (entry.date) {
+        date = new Date(entry.date);
+      } else {
+        return null;
+      }
+      return {
+        score: entry.score || 0,
+        date: date,
+        title: entry.title || ''
+      };
+    })
+    .filter(e => e && e.date >= sixWeeksAgo && !isNaN(e.score))
+    .sort((a, b) => a.date - b.date);
+  
+  if (entries.length === 0) {
+    return res.json({
+      weeks: [],
+      stats: {
+        trend: 'stable',
+        avgImprovement: 0,
+        totalTitles: 0,
+        startScore: null,
+        currentScore: null
+      },
+      message: 'No recent scoring data found'
+    });
+  }
+  
+  // Group by week (Sunday start)
+  const weekMap = new Map();
+  
+  entries.forEach(entry => {
+    const weekStart = new Date(entry.date);
+    const day = weekStart.getDay();
+    weekStart.setDate(weekStart.getDate() - day); // Go back to Sunday
+    weekStart.setHours(0, 0, 0, 0);
+    const weekKey = weekStart.toISOString().split('T')[0];
+    
+    if (!weekMap.has(weekKey)) {
+      weekMap.set(weekKey, {
+        weekStart: weekKey,
+        scores: [],
+        titles: []
+      });
+    }
+    
+    weekMap.get(weekKey).scores.push(entry.score);
+    weekMap.get(weekKey).titles.push(entry.title);
+  });
+  
+  // Convert to array and calculate stats per week
+  const weeks = Array.from(weekMap.values())
+    .map(week => {
+      const avg = week.scores.reduce((a, b) => a + b, 0) / week.scores.length;
+      const best = Math.max(...week.scores);
+      const worst = Math.min(...week.scores);
+      
+      // Format week label
+      const startDate = new Date(week.weekStart);
+      const endDate = new Date(startDate.getTime() + (6 * 24 * 60 * 60 * 1000));
+      const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      const label = `${monthNames[startDate.getMonth()]} ${startDate.getDate()}`;
+      
+      return {
+        weekStart: week.weekStart,
+        label,
+        avgScore: Math.round(avg * 10) / 10,
+        bestScore: best,
+        worstScore: worst,
+        count: week.scores.length,
+        bestTitle: week.titles[week.scores.indexOf(best)] || ''
+      };
+    })
+    .sort((a, b) => new Date(a.weekStart) - new Date(b.weekStart))
+    .slice(-6); // Keep only last 6 weeks
+  
+  // Calculate overall stats
+  const allScores = weeks.flatMap(w => Array(w.count).fill(w.avgScore));
+  const totalTitles = weeks.reduce((sum, w) => sum + w.count, 0);
+  
+  // Calculate trend
+  let trend = 'stable';
+  let avgImprovement = 0;
+  
+  if (weeks.length >= 2) {
+    const firstHalf = weeks.slice(0, Math.ceil(weeks.length / 2));
+    const secondHalf = weeks.slice(Math.ceil(weeks.length / 2));
+    
+    const firstAvg = firstHalf.reduce((sum, w) => sum + w.avgScore, 0) / firstHalf.length;
+    const secondAvg = secondHalf.reduce((sum, w) => sum + w.avgScore, 0) / secondHalf.length;
+    
+    avgImprovement = Math.round((secondAvg - firstAvg) * 10) / 10;
+    
+    if (avgImprovement >= 3) {
+      trend = 'improving';
+    } else if (avgImprovement <= -3) {
+      trend = 'declining';
+    } else {
+      trend = 'stable';
+    }
+  }
+  
+  // Find best performing week
+  const bestWeek = weeks.length > 0 
+    ? weeks.reduce((best, w) => w.avgScore > best.avgScore ? w : best, weeks[0])
+    : null;
+  
+  res.json({
+    weeks,
+    stats: {
+      trend,
+      avgImprovement,
+      totalTitles,
+      startScore: weeks.length > 0 ? weeks[0].avgScore : null,
+      currentScore: weeks.length > 0 ? weeks[weeks.length - 1].avgScore : null,
+      bestWeek: bestWeek ? bestWeek.label : null,
+      bestWeekScore: bestWeek ? bestWeek.avgScore : null,
+      overallBest: weeks.length > 0 ? Math.max(...weeks.map(w => w.bestScore)) : null
+    },
+    message: null
+  });
+});
+
 // Serve the dashboard
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));

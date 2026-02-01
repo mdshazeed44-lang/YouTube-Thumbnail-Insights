@@ -103,6 +103,60 @@
               </div>
             </div>
 
+            <!-- Score Journey Chart Card -->
+            <div class="home-card journey-card">
+              <div class="card-header">
+                <h3>📈 Score Journey</h3>
+                <span class="card-badge journey-badge" id="journey-trend">--</span>
+              </div>
+              <div class="card-content" id="journey-content">
+                <div class="journey-chart-container">
+                  <svg class="journey-chart" id="journey-chart" viewBox="0 0 300 120" preserveAspectRatio="xMidYMid meet">
+                    <!-- Grid lines will be drawn here -->
+                    <line class="journey-grid" x1="40" y1="100" x2="290" y2="100" />
+                    <line class="journey-grid" x1="40" y1="70" x2="290" y2="70" />
+                    <line class="journey-grid" x1="40" y1="40" x2="290" y2="40" />
+                    <!-- Y-axis labels -->
+                    <text class="journey-axis-label" x="35" y="103" text-anchor="end">0</text>
+                    <text class="journey-axis-label" x="35" y="73" text-anchor="end">50</text>
+                    <text class="journey-axis-label" x="35" y="43" text-anchor="end">100</text>
+                    <!-- Area path (filled) -->
+                    <path class="journey-area" id="journey-area" d="" />
+                    <!-- Line path -->
+                    <path class="journey-line" id="journey-line" d="" />
+                    <!-- Best score points -->
+                    <g class="journey-best-points" id="journey-best-points"></g>
+                    <!-- Average score points -->
+                    <g class="journey-avg-points" id="journey-avg-points"></g>
+                    <!-- X-axis labels -->
+                    <g class="journey-x-labels" id="journey-x-labels"></g>
+                  </svg>
+                  <div class="journey-empty" id="journey-empty">
+                    <span class="empty-icon">📈</span>
+                    <span class="empty-text">Start scoring titles to see your journey!</span>
+                  </div>
+                </div>
+                <div class="journey-stats" id="journey-stats">
+                  <div class="journey-stat">
+                    <span class="journey-stat-value" id="journey-total">0</span>
+                    <span class="journey-stat-label">Titles</span>
+                  </div>
+                  <div class="journey-stat">
+                    <span class="journey-stat-value" id="journey-improvement">--</span>
+                    <span class="journey-stat-label">Trend</span>
+                  </div>
+                  <div class="journey-stat">
+                    <span class="journey-stat-value" id="journey-best">--</span>
+                    <span class="journey-stat-label">Best Ever</span>
+                  </div>
+                </div>
+                <div class="journey-legend">
+                  <span class="legend-item"><span class="legend-dot avg"></span> Avg Score</span>
+                  <span class="legend-item"><span class="legend-dot best"></span> Best Score</span>
+                </div>
+              </div>
+            </div>
+
             <!-- Trending Now Snapshot Card -->
             <div class="home-card trending-snapshot-card">
               <div class="card-header">

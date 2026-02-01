@@ -3050,6 +3050,7 @@ ${tips}
       { id: 'tool-auto-score-paste', name: 'Toggle Auto-Score on Paste', desc: this.autoScoreOnPaste ? 'Currently ON - Click to disable' : 'Currently OFF - Click to enable', icon: '⚡', category: 'Quick Tools', action: () => this.toggleAutoScoreOnPaste() },
       { id: 'tool-voice-input', name: 'Voice Title Input', desc: 'Dictate your title idea using your microphone', icon: '🎤', category: 'Quick Tools', action: () => { this.switchTab('scorer'); if (this.isListening) { this.stopVoiceInput(); } else { this.startVoiceInput(); } } },
       { id: 'tool-opportunities', name: 'Trending Opportunities', desc: 'Find patterns you\'re strong in that are hot right now', icon: '🎯', category: 'Quick Tools', action: () => { this.switchTab('home'); setTimeout(() => document.getElementById('opportunities-content')?.scrollIntoView({ behavior: 'smooth' }), 100); } },
+      { id: 'tool-score-journey', name: 'Score Journey', desc: 'View your score progress over time', icon: '📈', category: 'Quick Tools', action: () => { this.switchTab('home'); setTimeout(() => document.getElementById('journey-content')?.scrollIntoView({ behavior: 'smooth' }), 100); } },
       
       // Swipe File
       { id: 'swipe-new-folder', name: 'Create Swipe Folder', desc: 'Create a new folder in Swipe File', icon: '📁', category: 'Swipe File', action: () => { this.switchTab('swipefile'); document.getElementById('create-folder-btn')?.click(); } },
@@ -41524,6 +41525,7 @@ https://github.com/youtube-title-analyzer
     await Promise.all([
       loadQuickActions(),
       loadPerformanceCard(),
+      loadJourneyChart(),
       loadTrendingSnapshot(),
       loadGoalsCard(),
       loadBlindSpotsCard(),
@@ -41776,6 +41778,189 @@ https://github.com/youtube-title-analyzer
           </div>
         `;
       } catch {}
+    }
+  }
+  
+  // Score Journey Chart - visual progress over time
+  async function loadJourneyChart() {
+    const chartContainer = document.getElementById('journey-content');
+    const trendBadge = document.getElementById('journey-trend');
+    const chartSvg = document.getElementById('journey-chart');
+    const emptyState = document.getElementById('journey-empty');
+    const lineEl = document.getElementById('journey-line');
+    const areaEl = document.getElementById('journey-area');
+    const avgPointsEl = document.getElementById('journey-avg-points');
+    const bestPointsEl = document.getElementById('journey-best-points');
+    const xLabelsEl = document.getElementById('journey-x-labels');
+    const totalEl = document.getElementById('journey-total');
+    const improvementEl = document.getElementById('journey-improvement');
+    const bestEl = document.getElementById('journey-best');
+    
+    if (!chartContainer) return;
+    
+    // Get score history
+    let history = [];
+    try {
+      history = JSON.parse(localStorage.getItem('yta_score_history') || '[]');
+    } catch {}
+    
+    // Call API to get weekly aggregated data
+    try {
+      const res = await fetch('/api/score-journey', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ scoreHistory: history })
+      });
+      
+      if (!res.ok) throw new Error('API error');
+      
+      const data = await res.json();
+      
+      // Update stats
+      if (totalEl) totalEl.textContent = data.stats.totalTitles;
+      if (bestEl) bestEl.textContent = data.stats.overallBest || '--';
+      
+      // Update trend badge and improvement
+      if (trendBadge) {
+        trendBadge.classList.remove('improving', 'declining', 'stable');
+        if (data.stats.trend === 'improving') {
+          trendBadge.classList.add('improving');
+          trendBadge.textContent = '↗ Improving';
+        } else if (data.stats.trend === 'declining') {
+          trendBadge.classList.add('declining');
+          trendBadge.textContent = '↘ Declining';
+        } else {
+          trendBadge.classList.add('stable');
+          trendBadge.textContent = '→ Stable';
+        }
+      }
+      
+      if (improvementEl) {
+        const imp = data.stats.avgImprovement;
+        if (imp > 0) {
+          improvementEl.textContent = `+${imp}`;
+          improvementEl.classList.add('improving');
+          improvementEl.classList.remove('declining');
+        } else if (imp < 0) {
+          improvementEl.textContent = `${imp}`;
+          improvementEl.classList.add('declining');
+          improvementEl.classList.remove('improving');
+        } else {
+          improvementEl.textContent = '±0';
+          improvementEl.classList.remove('improving', 'declining');
+        }
+      }
+      
+      // Check if we have data to draw
+      if (!data.weeks || data.weeks.length === 0) {
+        if (emptyState) emptyState.classList.remove('hidden');
+        if (lineEl) lineEl.setAttribute('d', '');
+        if (areaEl) areaEl.setAttribute('d', '');
+        if (avgPointsEl) avgPointsEl.innerHTML = '';
+        if (bestPointsEl) bestPointsEl.innerHTML = '';
+        if (xLabelsEl) xLabelsEl.innerHTML = '';
+        return;
+      }
+      
+      // Hide empty state
+      if (emptyState) emptyState.classList.add('hidden');
+      
+      // Draw the chart
+      const weeks = data.weeks;
+      const chartWidth = 290;
+      const chartHeight = 100;
+      const leftPadding = 40;
+      const rightPadding = 10;
+      const topPadding = 10;
+      const bottomPadding = 15;
+      
+      const plotWidth = chartWidth - leftPadding - rightPadding;
+      const plotHeight = chartHeight - topPadding - bottomPadding;
+      
+      // Calculate x positions for each week
+      const xStep = plotWidth / Math.max(1, weeks.length - 1);
+      
+      // Function to convert score (0-100) to Y coordinate
+      const scoreToY = (score) => topPadding + plotHeight - (score / 100) * plotHeight;
+      
+      // Build the line path and area path
+      let linePath = '';
+      let areaPath = '';
+      const avgPoints = [];
+      const bestPoints = [];
+      
+      weeks.forEach((week, i) => {
+        const x = leftPadding + (weeks.length === 1 ? plotWidth / 2 : i * xStep);
+        const avgY = scoreToY(week.avgScore);
+        const bestY = scoreToY(week.bestScore);
+        
+        if (i === 0) {
+          linePath += `M ${x} ${avgY}`;
+          areaPath += `M ${x} ${chartHeight - bottomPadding} L ${x} ${avgY}`;
+        } else {
+          linePath += ` L ${x} ${avgY}`;
+          areaPath += ` L ${x} ${avgY}`;
+        }
+        
+        avgPoints.push({ x, y: avgY, week });
+        bestPoints.push({ x, y: bestY, week });
+      });
+      
+      // Close the area path
+      if (weeks.length > 0) {
+        const lastX = leftPadding + (weeks.length === 1 ? plotWidth / 2 : (weeks.length - 1) * xStep);
+        areaPath += ` L ${lastX} ${chartHeight - bottomPadding} Z`;
+      }
+      
+      // Add gradient definitions if not already present
+      if (!chartSvg.querySelector('#journey-gradient')) {
+        const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
+        defs.innerHTML = `
+          <linearGradient id="journey-gradient" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" style="stop-color:#8b5cf6;stop-opacity:1" />
+            <stop offset="100%" style="stop-color:#d946ef;stop-opacity:1" />
+          </linearGradient>
+          <linearGradient id="journey-area-gradient" x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" style="stop-color:#8b5cf6;stop-opacity:0.4" />
+            <stop offset="100%" style="stop-color:#8b5cf6;stop-opacity:0.05" />
+          </linearGradient>
+        `;
+        chartSvg.insertBefore(defs, chartSvg.firstChild);
+      }
+      
+      // Set the paths
+      if (lineEl) lineEl.setAttribute('d', linePath);
+      if (areaEl) areaEl.setAttribute('d', areaPath);
+      
+      // Draw average score points
+      if (avgPointsEl) {
+        avgPointsEl.innerHTML = avgPoints.map((p, i) => `
+          <circle class="journey-avg-point" cx="${p.x}" cy="${p.y}" r="4" 
+            data-week="${p.week.label}" data-avg="${p.week.avgScore}" data-count="${p.week.count}">
+            <title>${p.week.label}: Avg ${p.week.avgScore} (${p.week.count} titles)</title>
+          </circle>
+        `).join('');
+      }
+      
+      // Draw best score points (smaller, gold)
+      if (bestPointsEl) {
+        bestPointsEl.innerHTML = bestPoints.map((p, i) => `
+          <circle class="journey-best-point" cx="${p.x}" cy="${p.y}" r="3">
+            <title>${p.week.label}: Best ${p.week.bestScore}</title>
+          </circle>
+        `).join('');
+      }
+      
+      // Draw x-axis labels
+      if (xLabelsEl) {
+        xLabelsEl.innerHTML = avgPoints.map((p, i) => `
+          <text class="journey-x-label" x="${p.x}" y="${chartHeight - 3}">${p.week.label}</text>
+        `).join('');
+      }
+      
+    } catch (err) {
+      console.error('Journey chart error:', err);
+      if (emptyState) emptyState.classList.remove('hidden');
     }
   }
   

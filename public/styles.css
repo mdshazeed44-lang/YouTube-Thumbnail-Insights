@@ -41958,6 +41958,217 @@ body.dark-mode .search-result-item.selected {
    TITLE CHEAT SHEET GENERATOR
    ============================================ */
 
+/* Score Journey Chart Card */
+.journey-card {
+  grid-column: span 2;
+}
+
+.journey-card .card-header {
+  background: linear-gradient(135deg, rgba(34, 197, 94, 0.08), rgba(16, 185, 129, 0.08));
+}
+
+.journey-badge {
+  background: linear-gradient(135deg, #22c55e, #10b981) !important;
+}
+
+.journey-badge.improving {
+  background: linear-gradient(135deg, #22c55e, #10b981) !important;
+}
+
+.journey-badge.declining {
+  background: linear-gradient(135deg, #ef4444, #f87171) !important;
+}
+
+.journey-badge.stable {
+  background: linear-gradient(135deg, #6b7280, #9ca3af) !important;
+}
+
+.journey-chart-container {
+  position: relative;
+  background: var(--bg-primary);
+  border-radius: 12px;
+  padding: 12px;
+  margin-bottom: 12px;
+}
+
+.journey-chart {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.journey-grid {
+  stroke: var(--border);
+  stroke-width: 0.5;
+  stroke-dasharray: 4 2;
+}
+
+.journey-axis-label {
+  fill: var(--text-secondary);
+  font-size: 8px;
+  font-family: inherit;
+}
+
+.journey-line {
+  fill: none;
+  stroke: url(#journey-gradient);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  filter: drop-shadow(0 2px 4px rgba(139, 92, 246, 0.3));
+}
+
+.journey-area {
+  fill: url(#journey-area-gradient);
+  opacity: 0.3;
+}
+
+.journey-avg-point {
+  fill: #8b5cf6;
+  stroke: white;
+  stroke-width: 1.5;
+  cursor: pointer;
+  transition: r 0.2s ease;
+}
+
+.journey-avg-point:hover {
+  r: 6;
+}
+
+.journey-best-point {
+  fill: #f59e0b;
+  stroke: white;
+  stroke-width: 1.5;
+  cursor: pointer;
+}
+
+.journey-x-label {
+  fill: var(--text-secondary);
+  font-size: 7px;
+  font-family: inherit;
+  text-anchor: middle;
+}
+
+.journey-empty {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--bg-primary);
+  border-radius: 12px;
+}
+
+.journey-empty.hidden {
+  display: none;
+}
+
+.journey-empty .empty-icon {
+  font-size: 2rem;
+  opacity: 0.5;
+}
+
+.journey-empty .empty-text {
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}
+
+.journey-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.journey-stat {
+  text-align: center;
+  padding: 8px;
+  background: var(--bg-primary);
+  border-radius: 8px;
+}
+
+.journey-stat-value {
+  display: block;
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.journey-stat-value.improving {
+  color: #22c55e;
+}
+
+.journey-stat-value.declining {
+  color: #ef4444;
+}
+
+.journey-stat-label {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.journey-legend {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.legend-dot.avg {
+  background: #8b5cf6;
+}
+
+.legend-dot.best {
+  background: #f59e0b;
+}
+
+/* Dark mode */
+body.dark-mode .journey-chart-container {
+  background: rgba(30, 30, 50, 0.5);
+}
+
+body.dark-mode .journey-stat {
+  background: rgba(30, 30, 50, 0.5);
+}
+
+body.dark-mode .journey-empty {
+  background: rgba(30, 30, 50, 0.8);
+}
+
+/* Mobile responsiveness */
+@media (max-width: 768px) {
+  .journey-card {
+    grid-column: span 1;
+  }
+  
+  .journey-stats {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  
+  .journey-stat-value {
+    font-size: 1rem;
+  }
+}
+
 /* Home Card Styling */
 .cheatsheet-card {
   background: linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%);
