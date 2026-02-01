@@ -1787,6 +1787,35 @@ Priority: MEDIUM — **DONE** — Find any title you've interacted with by searc
 
 ---
 
+## ✅ UX: Enhanced Keyboard Shortcuts Reference ⌨️ (COMPLETED 2026-02-01)
+**Feature:** Comprehensive, categorized keyboard shortcuts modal with all 25+ shortcuts
+
+**Problem:** The current shortcuts modal (press `?`) only shows 12 basic shortcuts, but the app has 25+ shortcuts scattered across features (⌘⇧F Focus Mode, ⌘⇧S Quick Score, ⌘⇧B Brain Dump, ⌘⇧G Global Search, ⌘⇧N Scratchpad, ⌘⇧V Clipboard History, ⌘⇧W Title Wizard, ⌘⇧K Creativity Sparks, etc.). Power users can't discover all available shortcuts.
+
+**Implementation:**
+- ✅ Update existing shortcuts-modal in index.html to include ALL shortcuts
+- ✅ Organize shortcuts by category:
+  - ✅ **Navigation** (Ctrl+0-5 tabs, ⌘K palette, Ctrl+R refresh)
+  - ✅ **Scorer Tools** (⌘⇧S quick score, ⌘⇧F focus, ⌘⇧W wizard, ⌘⇧B brain dump, ⌘⇧K sparks, ⌘Z undo, ⌘⇧Z redo, ⌘Enter score all)
+  - ✅ **Widgets** (⌘⇧N scratchpad, ⌘⇧V clipboard history)
+  - ✅ **Search** (⌘⇧G global search, / filter)
+  - ✅ **General** (? help, Esc close, arrows navigate, Enter select, Tab apply)
+- ✅ Visual category headers with icons (🧭 🔧 🔍 ✨ ⚡)
+- ✅ CSS styling with modern 2-column card-based layout
+- ✅ Mobile responsive (stacked on small screens)
+- ✅ Tip footer suggesting Command Palette for more
+- ✅ Dark mode support via CSS variables
+
+**Why this matters:**
+- Power users can discover all shortcuts in one place
+- Reduces friction for keyboard-first workflows
+- Documents features users might not know exist
+- Completes the keyboard shortcut documentation
+
+Priority: LOW — **DONE**
+
+---
+
 ## Feature Ideas
 - ✅ Export titles to CSV
 - ✅ Dark/light mode toggle

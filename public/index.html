@@ -11055,24 +11055,74 @@
 
   <!-- Keyboard Shortcuts Modal -->
   <div id="shortcuts-modal" class="modal hidden">
-    <div class="modal-content">
+    <div class="modal-content shortcuts-modal-content">
       <div class="modal-header">
         <h3>⌨️ Keyboard Shortcuts</h3>
         <button class="modal-close" id="close-shortcuts">×</button>
       </div>
-      <div class="shortcuts-list">
-        <div class="shortcut"><kbd>⌘/Ctrl</kbd>+<kbd>K</kbd> <span>Command Palette</span></div>
-        <div class="shortcut"><kbd>⌘/Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd> <span>Global Title Search</span></div>
-        <div class="shortcut"><kbd>Ctrl</kbd>+<kbd>1</kbd> <span>Trending tab</span></div>
-        <div class="shortcut"><kbd>Ctrl</kbd>+<kbd>2</kbd> <span>Analysis tab</span></div>
-        <div class="shortcut"><kbd>Ctrl</kbd>+<kbd>3</kbd> <span>Scorer tab</span></div>
-        <div class="shortcut"><kbd>Ctrl</kbd>+<kbd>4</kbd> <span>Tracker tab</span></div>
-        <div class="shortcut"><kbd>Ctrl</kbd>+<kbd>R</kbd> <span>Refresh trending</span></div>
-        <div class="shortcut"><kbd>⌘/Ctrl</kbd>+<kbd>Z</kbd> <span>Undo title edit (in scorer)</span></div>
-        <div class="shortcut"><kbd>⌘/Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> <span>Redo title edit</span></div>
-        <div class="shortcut"><kbd>Esc</kbd> <span>Close panels/modals</span></div>
-        <div class="shortcut"><kbd>/</kbd> <span>Focus filter (trending)</span></div>
-        <div class="shortcut"><kbd>?</kbd> <span>Show this help</span></div>
+      <div class="shortcuts-categories">
+        <!-- Navigation -->
+        <div class="shortcuts-category">
+          <h4>🧭 Navigation</h4>
+          <div class="shortcuts-list">
+            <div class="shortcut"><kbd>⌘/Ctrl</kbd>+<kbd>K</kbd> <span>Command Palette</span></div>
+            <div class="shortcut"><kbd>Ctrl</kbd>+<kbd>0</kbd> <span>Home tab</span></div>
+            <div class="shortcut"><kbd>Ctrl</kbd>+<kbd>1</kbd> <span>Trending tab</span></div>
+            <div class="shortcut"><kbd>Ctrl</kbd>+<kbd>2</kbd> <span>Analysis tab</span></div>
+            <div class="shortcut"><kbd>Ctrl</kbd>+<kbd>3</kbd> <span>Scorer tab</span></div>
+            <div class="shortcut"><kbd>Ctrl</kbd>+<kbd>4</kbd> <span>Tracker tab</span></div>
+            <div class="shortcut"><kbd>Ctrl</kbd>+<kbd>5</kbd> <span>Swipe File tab</span></div>
+            <div class="shortcut"><kbd>Ctrl</kbd>+<kbd>R</kbd> <span>Refresh trending</span></div>
+          </div>
+        </div>
+        
+        <!-- Scorer Tools -->
+        <div class="shortcuts-category">
+          <h4>✨ Scorer Tools</h4>
+          <div class="shortcuts-list">
+            <div class="shortcut"><kbd>⌘/Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> <span>Quick Score Widget</span></div>
+            <div class="shortcut"><kbd>⌘/Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> <span>Focus Mode</span></div>
+            <div class="shortcut"><kbd>⌘/Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>W</kbd> <span>Title Wizard</span></div>
+            <div class="shortcut"><kbd>⌘/Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd> <span>Brain Dump Mode</span></div>
+            <div class="shortcut"><kbd>⌘/Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>K</kbd> <span>Creativity Sparks</span></div>
+            <div class="shortcut"><kbd>⌘/Ctrl</kbd>+<kbd>Z</kbd> <span>Undo title edit</span></div>
+            <div class="shortcut"><kbd>⌘/Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd> <span>Redo title edit</span></div>
+            <div class="shortcut"><kbd>⌘/Ctrl</kbd>+<kbd>Enter</kbd> <span>Score all (Brain Dump)</span></div>
+          </div>
+        </div>
+        
+        <!-- Widgets -->
+        <div class="shortcuts-category">
+          <h4>🔧 Widgets</h4>
+          <div class="shortcuts-list">
+            <div class="shortcut"><kbd>⌘/Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>N</kbd> <span>Ideas Scratchpad</span></div>
+            <div class="shortcut"><kbd>⌘/Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd> <span>Clipboard History</span></div>
+          </div>
+        </div>
+        
+        <!-- Search -->
+        <div class="shortcuts-category">
+          <h4>🔍 Search</h4>
+          <div class="shortcuts-list">
+            <div class="shortcut"><kbd>⌘/Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>G</kbd> <span>Global Title Search</span></div>
+            <div class="shortcut"><kbd>/</kbd> <span>Focus trending filter</span></div>
+          </div>
+        </div>
+        
+        <!-- General -->
+        <div class="shortcuts-category">
+          <h4>⚡ General</h4>
+          <div class="shortcuts-list">
+            <div class="shortcut"><kbd>?</kbd> <span>Show this help</span></div>
+            <div class="shortcut"><kbd>Esc</kbd> <span>Close modals/panels</span></div>
+            <div class="shortcut"><kbd>↑</kbd><kbd>↓</kbd> <span>Navigate lists</span></div>
+            <div class="shortcut"><kbd>Enter</kbd> <span>Select/confirm</span></div>
+            <div class="shortcut"><kbd>Tab</kbd> <span>Apply suggestion</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="shortcuts-footer">
+        <span class="shortcuts-tip">💡 Tip: Press <kbd>⌘/Ctrl</kbd>+<kbd>K</kbd> to search all commands</span>
       </div>
     </div>
   </div>
