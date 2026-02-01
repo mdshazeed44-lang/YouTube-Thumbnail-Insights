@@ -40359,6 +40359,179 @@ function generateTemplateTips(extraction) {
   return tips;
 }
 
+// ============================================
+// SIMILAR TRENDING TITLES FINDER 🔎
+// Finds the most similar titles from trending data
+// ============================================
+app.post('/api/similar-trending', express.json(), (req, res) => {
+  try {
+    const { title, trendingTitles, limit = 5 } = req.body;
+    
+    if (!title || !trendingTitles || !Array.isArray(trendingTitles)) {
+      return res.status(400).json({ error: 'Title and trendingTitles array are required' });
+    }
+    
+    const cleanTitle = title.trim().toLowerCase();
+    
+    // Helper: Extract meaningful words (remove stop words)
+    const stopWords = new Set([
+      'the', 'a', 'an', 'is', 'are', 'was', 'were', 'be', 'been', 'being',
+      'have', 'has', 'had', 'do', 'does', 'did', 'will', 'would', 'could', 'should',
+      'may', 'might', 'must', 'shall', 'can', 'to', 'of', 'in', 'for', 'on', 'with',
+      'at', 'by', 'from', 'up', 'about', 'into', 'through', 'during', 'before', 'after',
+      'above', 'below', 'between', 'under', 'again', 'further', 'then', 'once',
+      'here', 'there', 'when', 'where', 'why', 'how', 'all', 'each', 'few', 'more',
+      'most', 'other', 'some', 'such', 'no', 'nor', 'not', 'only', 'own', 'same',
+      'so', 'than', 'too', 'very', 'just', 'and', 'but', 'if', 'or', 'because', 'as',
+      'until', 'while', 'this', 'that', 'these', 'those', 'it', 'its', 'you', 'your',
+      'we', 'our', 'they', 'their', 'i', 'my', 'me', 'he', 'she', 'him', 'her', 'his'
+    ]);
+    
+    const extractKeywords = (text) => {
+      const words = text.toLowerCase()
+        .replace(/[^\w\s]/g, ' ')
+        .split(/\s+/)
+        .filter(w => w.length > 2 && !stopWords.has(w));
+      return new Set(words);
+    };
+    
+    // Helper: Extract bigrams for better matching
+    const extractBigrams = (text) => {
+      const words = text.toLowerCase().replace(/[^\w\s]/g, ' ').split(/\s+/).filter(w => w.length > 1);
+      const bigrams = new Set();
+      for (let i = 0; i < words.length - 1; i++) {
+        bigrams.add(`${words[i]} ${words[i+1]}`);
+      }
+      return bigrams;
+    };
+    
+    // Helper: Calculate Jaccard similarity
+    const jaccardSimilarity = (setA, setB) => {
+      const intersection = new Set([...setA].filter(x => setB.has(x)));
+      const union = new Set([...setA, ...setB]);
+      return union.size > 0 ? intersection.size / union.size : 0;
+    };
+    
+    // User's title analysis
+    const userKeywords = extractKeywords(cleanTitle);
+    const userBigrams = extractBigrams(cleanTitle);
+    
+    // Calculate similarity for each trending title
+    const similarities = [];
+    
+    for (const trending of trendingTitles) {
+      if (!trending.title) continue;
+      
+      const trendingLower = trending.title.toLowerCase();
+      
+      // Skip if it's the exact same title
+      if (trendingLower === cleanTitle) continue;
+      
+      const trendingKeywords = extractKeywords(trending.title);
+      const trendingBigrams = extractBigrams(trending.title);
+      
+      // Calculate combined similarity (keyword + bigram weighted)
+      const keywordSim = jaccardSimilarity(userKeywords, trendingKeywords);
+      const bigramSim = jaccardSimilarity(userBigrams, trendingBigrams);
+      
+      // Weighted combination: keywords 60%, bigrams 40%
+      const combinedSimilarity = (keywordSim * 0.6) + (bigramSim * 0.4);
+      
+      // Find matching keywords for display
+      const matchingKeywords = [...userKeywords].filter(w => trendingKeywords.has(w));
+      
+      if (combinedSimilarity > 0.1) { // Minimum 10% similarity threshold
+        similarities.push({
+          title: trending.title,
+          channelTitle: trending.channelTitle || 'Unknown Channel',
+          viewCount: trending.viewCount || 0,
+          videoId: trending.videoId || trending.id,
+          thumbnail: trending.thumbnail,
+          similarity: Math.round(combinedSimilarity * 100),
+          matchingKeywords: matchingKeywords.slice(0, 5),
+          keywordMatch: Math.round(keywordSim * 100),
+          phraseMatch: Math.round(bigramSim * 100)
+        });
+      }
+    }
+    
+    // Sort by similarity descending
+    similarities.sort((a, b) => b.similarity - a.similarity);
+    
+    // Take top N results
+    const topSimilar = similarities.slice(0, limit);
+    
+    // Generate insights based on results
+    const insights = [];
+    
+    if (topSimilar.length === 0) {
+      insights.push({
+        type: 'success',
+        icon: '🎯',
+        text: 'Your title appears unique in trending — you\'re exploring fresh territory!'
+      });
+    } else if (topSimilar.length >= 3) {
+      insights.push({
+        type: 'warning',
+        icon: '⚠️',
+        text: `${topSimilar.length} similar titles found — consider differentiating to stand out`
+      });
+    } else if (topSimilar[0] && topSimilar[0].similarity >= 60) {
+      insights.push({
+        type: 'warning',
+        icon: '🔥',
+        text: `High overlap (${topSimilar[0].similarity}%) with trending — ensure yours offers a unique angle`
+      });
+    } else {
+      insights.push({
+        type: 'info',
+        icon: '💡',
+        text: 'Some related content in trending — good market validation for your topic'
+      });
+    }
+    
+    // Look at performance of similar titles
+    if (topSimilar.length > 0) {
+      const avgViews = Math.round(topSimilar.reduce((sum, t) => sum + t.viewCount, 0) / topSimilar.length);
+      insights.push({
+        type: 'info',
+        icon: '👁️',
+        text: `Similar trending titles average ${avgViews.toLocaleString()} views`
+      });
+      
+      // Find the best performer
+      const bestPerformer = topSimilar.reduce((best, current) => 
+        current.viewCount > best.viewCount ? current : best
+      , topSimilar[0]);
+      
+      if (bestPerformer && bestPerformer.viewCount > avgViews * 1.5) {
+        insights.push({
+          type: 'tip',
+          icon: '🏆',
+          text: `Top performer "${bestPerformer.title.substring(0, 40)}..." has ${bestPerformer.viewCount.toLocaleString()} views — study what makes it work`
+        });
+      }
+    }
+    
+    res.json({
+      success: true,
+      userTitle: title.trim(),
+      similarTitles: topSimilar,
+      totalMatches: similarities.length,
+      insights,
+      stats: {
+        totalTrendingSearched: trendingTitles.length,
+        matchesFound: similarities.length,
+        topSimilarity: topSimilar[0]?.similarity || 0
+      }
+    });
+    
+  } catch (error) {
+    console.error('Similar Trending error:', error);
+    res.status(500).json({ error: 'Failed to find similar trending titles' });
+  }
+});
+
 // Serve the dashboard
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));

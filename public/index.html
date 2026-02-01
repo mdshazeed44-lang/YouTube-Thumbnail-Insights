@@ -4851,6 +4851,37 @@
               <div class="rank-context" id="rank-context"></div>
             </div>
 
+            <!-- Similar Trending Titles 🔎 -->
+            <div id="similar-trending-section" class="similar-trending-section collapsible-section">
+              <div class="similar-trending-header section-header" onclick="app.toggleSection('similar-trending-body')">
+                <div class="header-left">
+                  <span class="section-icon">🔎</span>
+                  <h4>Similar Trending Titles</h4>
+                  <span class="section-subtitle">See related titles in trending</span>
+                </div>
+                <div class="header-right">
+                  <span id="similar-trending-badge" class="similar-trending-badge">—</span>
+                  <span class="collapse-icon">▼</span>
+                </div>
+              </div>
+              <div id="similar-trending-body" class="section-body" style="display: none;">
+                <p class="similar-trending-intro">Find trending titles similar to yours — see the competition and get inspiration</p>
+                
+                <div id="similar-trending-loading" class="similar-trending-loading hidden">
+                  <div class="loading-spinner"></div>
+                  <span>Searching trending titles...</span>
+                </div>
+                
+                <div id="similar-trending-results" class="similar-trending-results"></div>
+                
+                <div id="similar-trending-empty" class="similar-trending-empty hidden">
+                  <span class="empty-icon">🎯</span>
+                  <p>Load trending data first to find similar titles</p>
+                  <button class="btn btn-secondary" onclick="app.showTab('trending')">Go to Trending</button>
+                </div>
+              </div>
+            </div>
+
             <!-- Competitive Positioning Map 🗺️ -->
             <div id="competitive-positioning-section" class="competitive-positioning-section collapsible-section">
               <div class="comp-pos-header section-header" onclick="app.toggleSection('competitive-positioning-body')">

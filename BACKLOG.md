@@ -1,5 +1,67 @@
 # YouTube Title Analyzer - Backlog
 
+## ✅ Scorer: Similar Trending Titles 🔎 (COMPLETED 2026-02-01)
+**Feature:** Find trending titles similar to yours — instant competitive intelligence without API calls!
+
+**Problem:** Users score titles but don't know if similar titles are already in trending. While Market Scout searches ALL of YouTube (API heavy) and Competitor Overlap checks tracked channels only, there's no way to quickly see similar titles from currently loaded trending data. Users need to know:
+- Are there similar topics already trending?
+- What's the competition look like for my topic?
+- Can I learn from how others titled similar content?
+
+**What makes this different:**
+- Market Scout: Searches ALL YouTube (uses API quota, broad competition)
+- Competitor Overlap Detector: Checks only TRACKED channels (narrow scope)
+- Topic Clusters: Groups by topic (not similarity to YOUR specific title)
+- This: Finds titles similar to YOURS from already loaded trending data (no API calls!)
+
+**Implementation:**
+- ✅ Backend API: POST `/api/similar-trending` — calculates similarity against trending titles
+- ✅ Jaccard similarity with keyword extraction (removes 60+ stop words)
+- ✅ Bigram phrase matching for better context (weighted 40%)
+- ✅ Combined similarity scoring (keywords 60% + bigrams 40%)
+- ✅ Minimum 10% similarity threshold to filter noise
+- ✅ Returns top 5 similar titles with:
+  - ✅ Title text and channel name
+  - ✅ View count (formatted)
+  - ✅ Thumbnail preview
+  - ✅ Similarity percentage
+  - ✅ Matching keywords highlighted
+- ✅ Auto-generated insights:
+  - ✅ "Unique" message if no matches (you're exploring fresh territory)
+  - ✅ Warning if high overlap (60%+) — consider differentiating
+  - ✅ Market validation message for some matches
+  - ✅ Average views of similar titles
+  - ✅ Top performer highlight for standout videos
+- ✅ New collapsible "🔎 Similar Trending Titles" panel in Scorer tab (after Trending Rank Preview)
+- ✅ Stats row: Matches found, Top similarity %, Total searched
+- ✅ Insights section with contextual tips
+- ✅ Similar titles cards with:
+  - ✅ Thumbnail preview
+  - ✅ Title (click to use in Scorer)
+  - ✅ Channel name and view count
+  - ✅ Similarity badge (color-coded for high similarity)
+  - ✅ Matching keywords chips
+  - ✅ Quick actions: Use in Scorer (✨), Save to Swipe File (💾), Watch on YouTube (▶️)
+- ✅ Badge in header updates: "— " (no data), "X found", "Unique!" (no matches)
+- ✅ Auto-triggers when title is scored
+- ✅ Works with already loaded trending data (NO additional API calls!)
+- ✅ Command Palette integration (⌘K → "Similar Trending Titles", "Find Similar in Trending")
+- ✅ Green/blue gradient theme styling
+- ✅ Mobile responsive design
+- ✅ Dark mode support
+
+**Why this matters:**
+- Zero API cost — uses already loaded trending data
+- Instant competitive intelligence for your specific topic
+- Helps identify if you're entering crowded or fresh territory
+- Shows what's working for similar topics (view counts)
+- Learn from how successful creators titled similar content
+- Complements Market Scout (which is API-heavy) with a lightweight alternative
+
+Priority: MEDIUM — **DONE**
+
+---
+
 ## ✅ Trending: Live Template Extraction 📋 (COMPLETED 2026-02-01)
 **Feature:** Extract reusable templates from top trending titles in real-time
 

@@ -3995,6 +3995,8 @@ ${tips}
       { id: 'tool-title-health', name: 'Title Health Dashboard', desc: 'Quick visual vitals showing key title elements at a glance', icon: '✅', category: 'Quick Tools', action: () => { this.switchTab('scorer'); const title = document.getElementById('title-input')?.value; if (title && title.length >= 3) { this.fetchTitleHealth(title); this.scrollToSection('title-health-dashboard'); } else { this.toast('Enter a title first (min 3 chars)', 'error'); } } },
       { id: 'tool-competitive-positioning', name: 'Competitive Positioning Map', desc: 'Visualize where your title sits vs trending on a 2D scatter plot', icon: '🗺️', category: 'Quick Tools', action: () => { this.switchTab('scorer'); const title = document.getElementById('title-input')?.value; if (title && title.length >= 3) { this.fetchCompetitivePositioning(title); this.scrollToSection('competitive-positioning-section'); } else { this.toast('Enter a title first (min 3 chars)', 'error'); } } },
       { id: 'tool-position-map', name: 'Title Position Map', desc: 'See your title\'s competitive positioning vs trending', icon: '📍', category: 'Quick Tools', action: () => { this.switchTab('scorer'); const title = document.getElementById('title-input')?.value; if (title && title.length >= 3) { this.fetchCompetitivePositioning(title); this.scrollToSection('competitive-positioning-section'); } else { this.toast('Enter a title first (min 3 chars)', 'error'); } } },
+      { id: 'tool-similar-trending', name: 'Similar Trending Titles', desc: 'Find trending titles similar to yours', icon: '🔎', category: 'Quick Tools', action: () => { this.switchTab('scorer'); const title = document.getElementById('title-input')?.value; if (title && title.length >= 3) { this.fetchSimilarTrending(title); this.scrollToSection('similar-trending-section'); } else { this.toast('Enter a title first (min 3 chars)', 'error'); } } },
+      { id: 'tool-find-similar', name: 'Find Similar in Trending', desc: 'Search trending for titles like yours', icon: '🔍', category: 'Quick Tools', action: () => { this.switchTab('scorer'); const title = document.getElementById('title-input')?.value; if (title && title.length >= 3) { this.fetchSimilarTrending(title); this.scrollToSection('similar-trending-section'); } else { this.toast('Enter a title first (min 3 chars)', 'error'); } } },
       { id: 'tool-test-audience', name: 'Test Audience', desc: 'See how different viewer personas react to your title', icon: '👥', category: 'Quick Tools', action: () => { this.switchTab('scorer'); this.scrollToSection('test-audience-section'); if (this.lastScoreResult) { this.fetchTestAudience(document.getElementById('title-input')?.value); } } },
       { id: 'tool-focus-mode', name: 'Focus Mode', desc: 'Distraction-free zen writing mode for crafting titles', icon: '🧘', category: 'Quick Tools', shortcut: ['⌘', '⇧', 'F'], action: () => this.openFocusMode() },
       { id: 'tool-brain-dump', name: 'Brain Dump Mode', desc: 'Brainstorm many titles quickly, score all at once', icon: '✍️', category: 'Quick Tools', shortcut: ['⌘', '⇧', 'B'], action: () => this.openBrainDump() },
@@ -9565,6 +9567,9 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
       
       // Fetch and display Competitive Positioning Map
       this.fetchCompetitivePositioning(title);
+      
+      // Fetch and display Similar Trending Titles
+      this.fetchSimilarTrending(title);
 
     } catch (e) {
       console.error('Scoring failed:', e);
@@ -10964,6 +10969,198 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
         this.toast('Enter a title first', 'error');
       }
     });
+  }
+
+  // ============================================
+  // SIMILAR TRENDING TITLES 🔎
+  // Find trending titles similar to user's title
+  // ============================================
+  async fetchSimilarTrending(title) {
+    const section = document.getElementById('similar-trending-section');
+    const resultsEl = document.getElementById('similar-trending-results');
+    const loadingEl = document.getElementById('similar-trending-loading');
+    const emptyEl = document.getElementById('similar-trending-empty');
+    const badge = document.getElementById('similar-trending-badge');
+    
+    if (!section || !resultsEl || !title) return;
+    
+    // Check if we have trending data
+    if (!this.videos || this.videos.length === 0) {
+      resultsEl.innerHTML = '';
+      if (emptyEl) emptyEl.classList.remove('hidden');
+      if (badge) badge.textContent = '—';
+      return;
+    }
+    
+    // Hide empty state, show loading
+    if (emptyEl) emptyEl.classList.add('hidden');
+    if (loadingEl) loadingEl.classList.remove('hidden');
+    
+    try {
+      // Prepare trending titles for API
+      const trendingTitles = this.videos.map(v => ({
+        title: v.title,
+        channelTitle: v.channelTitle,
+        viewCount: v.viewCount,
+        videoId: v.id,
+        thumbnail: v.thumbnail
+      }));
+      
+      const res = await fetch('/api/similar-trending', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, trendingTitles, limit: 5 })
+      });
+      
+      const data = await res.json();
+      
+      if (loadingEl) loadingEl.classList.add('hidden');
+      
+      if (data.error) {
+        resultsEl.innerHTML = '<p class="error-text">Unable to analyze similar titles</p>';
+        if (badge) badge.textContent = '—';
+        return;
+      }
+      
+      // Render the results
+      this.renderSimilarTrending(data);
+      
+    } catch (error) {
+      console.error('Similar Trending error:', error);
+      if (loadingEl) loadingEl.classList.add('hidden');
+      resultsEl.innerHTML = '<p class="error-text">Failed to find similar titles</p>';
+    }
+  }
+  
+  renderSimilarTrending(data) {
+    const resultsEl = document.getElementById('similar-trending-results');
+    const badge = document.getElementById('similar-trending-badge');
+    
+    if (!resultsEl) return;
+    
+    const { similarTitles, insights, stats } = data;
+    
+    // Update badge
+    if (badge) {
+      if (similarTitles.length === 0) {
+        badge.textContent = 'Unique!';
+        badge.className = 'similar-trending-badge unique';
+      } else {
+        badge.textContent = `${similarTitles.length} found`;
+        badge.className = similarTitles.length >= 3 
+          ? 'similar-trending-badge has-matches'
+          : 'similar-trending-badge';
+      }
+    }
+    
+    // No matches - show success message
+    if (similarTitles.length === 0) {
+      resultsEl.innerHTML = `
+        <div class="similar-no-matches">
+          <span class="success-icon">🎯</span>
+          <h4>Your Title Appears Unique!</h4>
+          <p>No closely matching titles found in current trending data. You're exploring fresh territory!</p>
+        </div>
+        ${this.renderSimilarInsights(insights)}
+      `;
+      return;
+    }
+    
+    // Build results HTML
+    let html = '';
+    
+    // Stats row
+    html += `
+      <div class="similar-trending-stats">
+        <div class="similar-stat">
+          <span class="similar-stat-value">${stats.matchesFound}</span>
+          <span class="similar-stat-label">Matches</span>
+        </div>
+        <div class="similar-stat">
+          <span class="similar-stat-value">${stats.topSimilarity}%</span>
+          <span class="similar-stat-label">Top Match</span>
+        </div>
+        <div class="similar-stat">
+          <span class="similar-stat-value">${stats.totalTrendingSearched}</span>
+          <span class="similar-stat-label">Searched</span>
+        </div>
+      </div>
+    `;
+    
+    // Insights
+    html += this.renderSimilarInsights(insights);
+    
+    // Similar titles list
+    html += '<div class="similar-titles-list">';
+    
+    for (const item of similarTitles) {
+      const thumbnailSrc = item.thumbnail || 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 9"%3E%3Crect fill="%23374151" width="16" height="9"/%3E%3C/svg%3E';
+      const viewsFormatted = this.formatViewCount(item.viewCount);
+      const similarityClass = item.similarity >= 50 ? 'high' : '';
+      
+      html += `
+        <div class="similar-title-card" data-video-id="${item.videoId}">
+          <img src="${thumbnailSrc}" alt="" class="similar-title-thumb" loading="lazy">
+          <div class="similar-title-content">
+            <div class="similar-title-text" onclick="app.useTitleInScorer('${this.escapeHtml(item.title)}')" title="Click to use in Scorer">
+              ${this.escapeHtml(item.title)}
+            </div>
+            <div class="similar-title-meta">
+              <span class="similar-title-channel">${this.escapeHtml(item.channelTitle)}</span>
+              <span class="similar-title-views">${viewsFormatted}</span>
+              <span class="similar-similarity-badge ${similarityClass}">${item.similarity}% similar</span>
+            </div>
+            ${item.matchingKeywords && item.matchingKeywords.length > 0 ? `
+              <div class="similar-matching-keywords">
+                ${item.matchingKeywords.map(kw => `<span class="similar-keyword">${this.escapeHtml(kw)}</span>`).join('')}
+              </div>
+            ` : ''}
+          </div>
+          <div class="similar-title-actions">
+            <button onclick="app.useTitleInScorer('${this.escapeHtml(item.title)}')" title="Use in Scorer">✨</button>
+            <button onclick="app.addToSwipeFile('${this.escapeHtml(item.title)}', '', 'Similar Trending')" title="Save to Swipe File">💾</button>
+            <button onclick="window.open('https://youtube.com/watch?v=${item.videoId}', '_blank')" title="Watch on YouTube">▶️</button>
+          </div>
+        </div>
+      `;
+    }
+    
+    html += '</div>';
+    
+    resultsEl.innerHTML = html;
+  }
+  
+  renderSimilarInsights(insights) {
+    if (!insights || insights.length === 0) return '';
+    
+    return `
+      <div class="similar-insights">
+        ${insights.map(insight => `
+          <div class="similar-insight ${insight.type}">
+            <span class="similar-insight-icon">${insight.icon}</span>
+            <span>${insight.text}</span>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+  
+  // Helper: Use title in scorer
+  useTitleInScorer(title) {
+    const input = document.getElementById('title-input');
+    if (input) {
+      input.value = title;
+      // Auto-select first placeholder if exists
+      const match = title.match(/\[.+?\]/);
+      if (match) {
+        const start = title.indexOf(match[0]);
+        const end = start + match[0].length;
+        input.setSelectionRange(start, end);
+        input.focus();
+      }
+      this.toast('Title loaded — click Score to analyze', 'info');
+      this.showTab('scorer');
+    }
   }
 
   // Quick Insights Bar - Summary of all panels at a glance
