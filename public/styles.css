@@ -73550,3 +73550,654 @@ body.dark-mode .series-new {
   background: linear-gradient(135deg, rgba(99, 102, 241, 0.15) 0%, rgba(139, 92, 246, 0.15) 100%);
   border-color: rgba(99, 102, 241, 0.3);
 }
+
+/* ============================================ */
+/* TITLE RHYTHM & PACING ANALYZER 🎵 */
+/* ============================================ */
+
+.rhythm-section {
+  margin-top: 1rem;
+  border-radius: 12px;
+  overflow: hidden;
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.08) 0%, rgba(236, 72, 153, 0.06) 100%);
+  border: 1px solid rgba(139, 92, 246, 0.2);
+}
+
+.rhythm-toggle {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--gray-700);
+  transition: background 0.2s;
+}
+
+.rhythm-toggle:hover {
+  background: rgba(139, 92, 246, 0.1);
+}
+
+.rhythm-toggle .toggle-icon {
+  font-size: 1.1rem;
+}
+
+.rhythm-badge {
+  margin-left: auto;
+  padding: 0.2rem 0.5rem;
+  border-radius: 12px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  background: var(--gray-200);
+  color: var(--gray-600);
+}
+
+.rhythm-badge.good {
+  background: linear-gradient(135deg, #10b981, #059669);
+  color: white;
+}
+
+.rhythm-badge.moderate {
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: white;
+}
+
+.rhythm-badge.weak {
+  background: linear-gradient(135deg, #ef4444, #dc2626);
+  color: white;
+}
+
+.rhythm-panel {
+  padding: 1rem;
+  border-top: 1px solid rgba(139, 92, 246, 0.15);
+}
+
+.rhythm-intro {
+  font-size: 0.9rem;
+  color: var(--gray-600);
+  margin-bottom: 1rem;
+  line-height: 1.5;
+}
+
+/* Header Row with Score and Type */
+.rhythm-header-row {
+  display: flex;
+  gap: 1rem;
+  margin-bottom: 1rem;
+  align-items: center;
+}
+
+.rhythm-score-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.rhythm-score-ring {
+  width: 70px;
+  height: 70px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: conic-gradient(var(--gray-300) 0deg, var(--gray-300) 360deg);
+  position: relative;
+}
+
+.rhythm-score-ring::before {
+  content: '';
+  position: absolute;
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: white;
+}
+
+.rhythm-score-value {
+  position: relative;
+  z-index: 1;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--gray-800);
+}
+
+.rhythm-score-label {
+  font-size: 0.75rem;
+  color: var(--gray-500);
+}
+
+.rhythm-type-card {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  background: white;
+  border-radius: 10px;
+  border: 1px solid rgba(139, 92, 246, 0.2);
+}
+
+.rhythm-type-emoji {
+  font-size: 2rem;
+}
+
+.rhythm-type-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.rhythm-type-name {
+  font-weight: 600;
+  color: var(--gray-800);
+  font-size: 0.95rem;
+}
+
+.rhythm-type-desc {
+  font-size: 0.8rem;
+  color: var(--gray-500);
+}
+
+/* Tempo Display */
+.rhythm-tempo {
+  display: flex;
+  gap: 1rem;
+  margin-bottom: 1rem;
+  justify-content: center;
+}
+
+.tempo-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 0.5rem 1rem;
+  background: rgba(139, 92, 246, 0.08);
+  border-radius: 8px;
+}
+
+.tempo-value {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--gray-800);
+}
+
+.tempo-value.tempo-class-fast {
+  color: #10b981;
+}
+
+.tempo-value.tempo-class-moderate {
+  color: #f59e0b;
+}
+
+.tempo-value.tempo-class-slow {
+  color: #ef4444;
+}
+
+.tempo-label {
+  font-size: 0.7rem;
+  color: var(--gray-500);
+  text-transform: uppercase;
+}
+
+/* Breakdown Bars */
+.rhythm-breakdown {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.rhythm-breakdown-item {
+  background: white;
+  border-radius: 8px;
+  padding: 0.5rem;
+  border: 1px solid rgba(139, 92, 246, 0.15);
+}
+
+.breakdown-header {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-bottom: 0.35rem;
+}
+
+.breakdown-icon {
+  font-size: 0.85rem;
+}
+
+.breakdown-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--gray-700);
+}
+
+.breakdown-score {
+  margin-left: auto;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--gray-500);
+}
+
+.breakdown-bar {
+  height: 6px;
+  background: var(--gray-200);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.breakdown-fill {
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.5s ease;
+}
+
+.breakdown-fill.good {
+  background: linear-gradient(90deg, #10b981, #059669);
+}
+
+.breakdown-fill.moderate {
+  background: linear-gradient(90deg, #f59e0b, #d97706);
+}
+
+.breakdown-fill.weak {
+  background: linear-gradient(90deg, #ef4444, #dc2626);
+}
+
+/* Visual Section */
+.rhythm-visual-section {
+  margin-bottom: 1rem;
+}
+
+.section-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--gray-700);
+  margin-bottom: 0.5rem;
+}
+
+.rhythm-visual {
+  background: white;
+  border-radius: 10px;
+  padding: 1rem;
+  border: 1px solid rgba(139, 92, 246, 0.15);
+}
+
+.rhythm-placeholder {
+  text-align: center;
+  color: var(--gray-400);
+  font-size: 0.9rem;
+  padding: 1rem;
+}
+
+.rhythm-graph {
+  margin-bottom: 0.75rem;
+}
+
+.rhythm-bars {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 4px;
+  min-height: 80px;
+  padding-bottom: 1.5rem;
+}
+
+.rhythm-bar-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.rhythm-bar {
+  border-radius: 3px 3px 0 0;
+  min-width: 20px;
+  transition: all 0.3s ease;
+}
+
+.rhythm-bar.short {
+  background: linear-gradient(180deg, #22c55e, #16a34a);
+}
+
+.rhythm-bar.medium {
+  background: linear-gradient(180deg, #3b82f6, #2563eb);
+}
+
+.rhythm-bar.long {
+  background: linear-gradient(180deg, #a855f7, #9333ea);
+}
+
+.rhythm-bar.punch {
+  box-shadow: 0 0 8px rgba(236, 72, 153, 0.6);
+  border: 2px solid #ec4899;
+}
+
+.rhythm-bar:hover {
+  transform: scaleY(1.1);
+  opacity: 0.9;
+}
+
+.rhythm-word {
+  font-size: 0.65rem;
+  color: var(--gray-500);
+  max-width: 50px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rhythm-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  justify-content: center;
+  padding-top: 0.5rem;
+  border-top: 1px dashed var(--gray-200);
+}
+
+.rhythm-legend .legend-item {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.7rem;
+  color: var(--gray-500);
+}
+
+.rhythm-legend .legend-color {
+  width: 12px;
+  height: 8px;
+  border-radius: 2px;
+}
+
+.legend-color.short {
+  background: #22c55e;
+}
+
+.legend-color.medium {
+  background: #3b82f6;
+}
+
+.legend-color.long {
+  background: #a855f7;
+}
+
+.legend-color.punch {
+  background: #ec4899;
+  box-shadow: 0 0 4px rgba(236, 72, 153, 0.5);
+}
+
+/* Punch Points */
+.rhythm-punch-section {
+  margin-bottom: 1rem;
+}
+
+.punch-points-header {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--gray-700);
+  margin-bottom: 0.5rem;
+}
+
+.punch-points-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.punch-point-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.6rem;
+  background: linear-gradient(135deg, rgba(236, 72, 153, 0.15) 0%, rgba(139, 92, 246, 0.1) 100%);
+  border-radius: 20px;
+  border: 1px solid rgba(236, 72, 153, 0.3);
+  font-size: 0.8rem;
+}
+
+.punch-word {
+  font-weight: 600;
+  color: var(--gray-800);
+}
+
+.punch-reason {
+  font-size: 0.7rem;
+  color: var(--gray-500);
+  padding-left: 0.35rem;
+  border-left: 1px solid rgba(139, 92, 246, 0.3);
+}
+
+.no-punch-points {
+  font-size: 0.85rem;
+  color: var(--gray-400);
+  font-style: italic;
+  padding: 0.5rem;
+}
+
+/* Insights */
+.rhythm-insights {
+  margin-bottom: 1rem;
+}
+
+.rhythm-insight {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 8px;
+  margin-bottom: 0.5rem;
+  font-size: 0.85rem;
+}
+
+.rhythm-insight.success {
+  background: rgba(16, 185, 129, 0.1);
+  border: 1px solid rgba(16, 185, 129, 0.2);
+  color: #059669;
+}
+
+.rhythm-insight.good {
+  background: rgba(59, 130, 246, 0.1);
+  border: 1px solid rgba(59, 130, 246, 0.2);
+  color: #2563eb;
+}
+
+.rhythm-insight.warning {
+  background: rgba(245, 158, 11, 0.1);
+  border: 1px solid rgba(245, 158, 11, 0.2);
+  color: #d97706;
+}
+
+.rhythm-insight.tip {
+  background: rgba(139, 92, 246, 0.1);
+  border: 1px solid rgba(139, 92, 246, 0.2);
+  color: #7c3aed;
+}
+
+.insight-icon {
+  flex-shrink: 0;
+}
+
+.insight-text {
+  line-height: 1.4;
+}
+
+/* Suggestions */
+.rhythm-suggestions {
+  background: white;
+  border-radius: 10px;
+  padding: 0.75rem;
+  border: 1px solid rgba(139, 92, 246, 0.15);
+}
+
+.suggestions-header {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--gray-700);
+  margin-bottom: 0.5rem;
+}
+
+.rhythm-suggestion {
+  padding: 0.5rem;
+  margin-bottom: 0.5rem;
+  background: rgba(139, 92, 246, 0.05);
+  border-radius: 8px;
+}
+
+.rhythm-suggestion:last-child {
+  margin-bottom: 0;
+}
+
+.suggestion-text {
+  font-size: 0.85rem;
+  font-weight: 500;
+  color: var(--gray-700);
+  margin-bottom: 0.25rem;
+}
+
+.suggestion-example {
+  font-size: 0.8rem;
+  color: var(--gray-600);
+  font-style: italic;
+  background: rgba(139, 92, 246, 0.08);
+  padding: 0.3rem 0.5rem;
+  border-radius: 4px;
+  margin-bottom: 0.25rem;
+}
+
+.suggestion-impact {
+  font-size: 0.75rem;
+  color: #10b981;
+  font-weight: 500;
+}
+
+/* Responsive */
+@media (max-width: 600px) {
+  .rhythm-header-row {
+    flex-direction: column;
+  }
+  
+  .rhythm-tempo {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  
+  .rhythm-breakdown {
+    grid-template-columns: 1fr;
+  }
+  
+  .rhythm-bars {
+    overflow-x: auto;
+    justify-content: flex-start;
+    padding-bottom: 0.5rem;
+  }
+}
+
+/* Dark Mode */
+body.dark-mode .rhythm-section {
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.15) 0%, rgba(236, 72, 153, 0.1) 100%);
+  border-color: rgba(139, 92, 246, 0.3);
+}
+
+body.dark-mode .rhythm-toggle {
+  color: var(--gray-200);
+}
+
+body.dark-mode .rhythm-toggle:hover {
+  background: rgba(139, 92, 246, 0.2);
+}
+
+body.dark-mode .rhythm-panel {
+  border-top-color: rgba(139, 92, 246, 0.25);
+}
+
+body.dark-mode .rhythm-intro {
+  color: var(--gray-400);
+}
+
+body.dark-mode .rhythm-score-ring::before {
+  background: var(--gray-800);
+}
+
+body.dark-mode .rhythm-score-value {
+  color: var(--gray-100);
+}
+
+body.dark-mode .rhythm-type-card {
+  background: var(--gray-700);
+  border-color: rgba(139, 92, 246, 0.3);
+}
+
+body.dark-mode .rhythm-type-name {
+  color: var(--gray-100);
+}
+
+body.dark-mode .rhythm-type-desc {
+  color: var(--gray-400);
+}
+
+body.dark-mode .tempo-stat {
+  background: rgba(139, 92, 246, 0.15);
+}
+
+body.dark-mode .tempo-value {
+  color: var(--gray-100);
+}
+
+body.dark-mode .rhythm-breakdown-item {
+  background: var(--gray-700);
+  border-color: rgba(139, 92, 246, 0.25);
+}
+
+body.dark-mode .breakdown-label {
+  color: var(--gray-200);
+}
+
+body.dark-mode .rhythm-visual {
+  background: var(--gray-700);
+  border-color: rgba(139, 92, 246, 0.25);
+}
+
+body.dark-mode .rhythm-word {
+  color: var(--gray-400);
+}
+
+body.dark-mode .rhythm-legend {
+  border-top-color: var(--gray-600);
+}
+
+body.dark-mode .rhythm-legend .legend-item {
+  color: var(--gray-400);
+}
+
+body.dark-mode .punch-word {
+  color: var(--gray-100);
+}
+
+body.dark-mode .rhythm-suggestions {
+  background: var(--gray-700);
+  border-color: rgba(139, 92, 246, 0.25);
+}
+
+body.dark-mode .suggestions-header,
+body.dark-mode .punch-points-header,
+body.dark-mode .section-label {
+  color: var(--gray-200);
+}
+
+body.dark-mode .suggestion-text {
+  color: var(--gray-200);
+}
+
+body.dark-mode .suggestion-example {
+  background: rgba(139, 92, 246, 0.15);
+  color: var(--gray-300);
+}
+
+body.dark-mode .rhythm-suggestion {
+  background: rgba(139, 92, 246, 0.1);
+}

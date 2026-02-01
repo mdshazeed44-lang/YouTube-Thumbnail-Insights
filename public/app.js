@@ -58051,3 +58051,301 @@ console.log('🎲 Confidence & Variance Analyzer loaded');
   
   console.log('📋 A/B Test Planner loaded');
 })();
+
+// ============================================
+// TITLE RHYTHM & PACING ANALYZER 🎵
+// ============================================
+(function() {
+  'use strict';
+  
+  // DOM Elements
+  const section = document.getElementById('rhythm-section');
+  const toggleBtn = document.getElementById('toggle-rhythm');
+  const panel = document.getElementById('rhythm-panel');
+  const badge = document.getElementById('rhythm-badge');
+  const scoreRing = document.getElementById('rhythm-score-ring');
+  const scoreValue = document.getElementById('rhythm-score-value');
+  const rhythmTypeCard = document.getElementById('rhythm-type-card');
+  const tempoDisplay = document.getElementById('rhythm-tempo');
+  const breakdownContainer = document.getElementById('rhythm-breakdown');
+  const visualContainer = document.getElementById('rhythm-visual');
+  const punchPointsContainer = document.getElementById('rhythm-punch-points');
+  const insightsContainer = document.getElementById('rhythm-insights');
+  const suggestionsContainer = document.getElementById('rhythm-suggestions');
+  
+  if (!section || !toggleBtn || !panel) {
+    console.log('Rhythm Analyzer panel not found');
+    return;
+  }
+  
+  let panelOpen = false;
+  let lastTitle = '';
+  let analysisTimeout = null;
+  
+  // Initialize panel toggle
+  const savedState = localStorage.getItem('yta_rhythm_panel_open');
+  panelOpen = savedState === 'true';
+  
+  if (panelOpen) {
+    section.classList.add('expanded');
+    panel.classList.remove('hidden');
+  }
+  
+  toggleBtn.addEventListener('click', () => {
+    panelOpen = !panelOpen;
+    section.classList.toggle('expanded', panelOpen);
+    panel.classList.toggle('hidden', !panelOpen);
+    localStorage.setItem('yta_rhythm_panel_open', panelOpen);
+    
+    // Analyze if panel opened and we have a title
+    if (panelOpen) {
+      const titleInput = document.getElementById('title-input');
+      if (titleInput && titleInput.value.trim().length >= 3) {
+        analyzeRhythm(titleInput.value.trim());
+      }
+    }
+  });
+  
+  // Export toggle function
+  window.app = window.app || {};
+  window.app.toggleRhythmAnalyzer = function() {
+    toggleBtn.click();
+  };
+  
+  // Analyze rhythm
+  async function analyzeRhythm(title) {
+    if (!title || title.trim().length < 3) {
+      resetDisplay();
+      return;
+    }
+    
+    const cleanTitle = title.trim();
+    if (cleanTitle === lastTitle) return;
+    lastTitle = cleanTitle;
+    
+    try {
+      const response = await fetch('/api/rhythm-analyzer', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: cleanTitle })
+      });
+      
+      if (!response.ok) throw new Error('API error');
+      
+      const data = await response.json();
+      renderAnalysis(data);
+    } catch (error) {
+      console.error('Rhythm analysis error:', error);
+      visualContainer.innerHTML = '<div class="rhythm-placeholder">Analysis failed. Please try again.</div>';
+    }
+  }
+  
+  function resetDisplay() {
+    if (badge) badge.textContent = '--';
+    if (scoreValue) scoreValue.textContent = '--';
+    if (scoreRing) {
+      scoreRing.style.background = `conic-gradient(var(--gray-300) 0deg, var(--gray-300) 360deg)`;
+    }
+    if (rhythmTypeCard) {
+      rhythmTypeCard.innerHTML = '<span class="rhythm-type-emoji">🎵</span><span class="rhythm-type-name">Score a title to analyze rhythm</span>';
+    }
+    if (tempoDisplay) tempoDisplay.innerHTML = '';
+    if (breakdownContainer) breakdownContainer.innerHTML = '';
+    if (visualContainer) visualContainer.innerHTML = '<div class="rhythm-placeholder">Score a title to see rhythm visualization</div>';
+    if (punchPointsContainer) punchPointsContainer.innerHTML = '';
+    if (insightsContainer) insightsContainer.innerHTML = '';
+    if (suggestionsContainer) suggestionsContainer.innerHTML = '';
+  }
+  
+  function renderAnalysis(data) {
+    // Update score ring
+    const score = data.rhythmScore || 0;
+    const angle = (score / 100) * 360;
+    const color = score >= 70 ? 'var(--green-500)' : score >= 50 ? 'var(--amber-500)' : 'var(--red-500)';
+    
+    if (scoreRing) {
+      scoreRing.style.background = `conic-gradient(${color} 0deg, ${color} ${angle}deg, var(--gray-200) ${angle}deg, var(--gray-200) 360deg)`;
+    }
+    if (scoreValue) scoreValue.textContent = score;
+    
+    // Update badge
+    if (badge) {
+      badge.textContent = score;
+      badge.className = 'rhythm-badge ' + (score >= 70 ? 'good' : score >= 50 ? 'moderate' : 'weak');
+    }
+    
+    // Update rhythm type card
+    if (rhythmTypeCard && data.rhythmType) {
+      rhythmTypeCard.innerHTML = `
+        <span class="rhythm-type-emoji">${data.rhythmType.emoji}</span>
+        <div class="rhythm-type-info">
+          <span class="rhythm-type-name">${data.rhythmType.name}</span>
+          <span class="rhythm-type-desc">${data.rhythmType.description}</span>
+        </div>
+      `;
+    }
+    
+    // Update tempo display
+    if (tempoDisplay && data.readingTempo) {
+      tempoDisplay.innerHTML = `
+        <div class="tempo-stat">
+          <span class="tempo-value">${data.readingTempo.wordsPerSecond}</span>
+          <span class="tempo-label">words/sec</span>
+        </div>
+        <div class="tempo-stat">
+          <span class="tempo-value">${data.readingTempo.estimatedReadTime}</span>
+          <span class="tempo-label">read time</span>
+        </div>
+        <div class="tempo-stat">
+          <span class="tempo-value tempo-class-${data.readingTempo.classification.toLowerCase()}">${data.readingTempo.classification}</span>
+          <span class="tempo-label">pace</span>
+        </div>
+      `;
+    }
+    
+    // Update breakdown bars
+    if (breakdownContainer && data.breakdown) {
+      const items = [
+        { key: 'variety', label: 'Variety', icon: '🎨' },
+        { key: 'punch', label: 'Punch', icon: '💥' },
+        { key: 'flow', label: 'Flow', icon: '🌊' },
+        { key: 'pauses', label: 'Pauses', icon: '⏸️' }
+      ];
+      
+      breakdownContainer.innerHTML = items.map(item => {
+        const d = data.breakdown[item.key];
+        const pct = d ? Math.round((d.score / d.max) * 100) : 0;
+        const tierClass = pct >= 70 ? 'good' : pct >= 40 ? 'moderate' : 'weak';
+        return `
+          <div class="rhythm-breakdown-item">
+            <div class="breakdown-header">
+              <span class="breakdown-icon">${item.icon}</span>
+              <span class="breakdown-label">${item.label}</span>
+              <span class="breakdown-score">${d ? d.score : 0}/${d ? d.max : 0}</span>
+            </div>
+            <div class="breakdown-bar">
+              <div class="breakdown-fill ${tierClass}" style="width: ${pct}%"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+    
+    // Render rhythm visual (beat graph)
+    if (visualContainer && data.wordAnalysis) {
+      const maxSyllables = Math.max(...data.syllablePattern, 4);
+      const graphHeight = 60;
+      const barWidth = Math.max(20, Math.min(50, 300 / data.wordAnalysis.length));
+      
+      let barsHTML = data.wordAnalysis.map((word, i) => {
+        const height = (word.syllables / maxSyllables) * graphHeight;
+        const lengthClass = word.lengthClass;
+        const isPunch = word.isPunchPoint;
+        return `
+          <div class="rhythm-bar-wrapper" style="width: ${barWidth}px;">
+            <div class="rhythm-bar ${lengthClass}${isPunch ? ' punch' : ''}" 
+                 style="height: ${height}px;" 
+                 title="${word.word}: ${word.syllables} syllable${word.syllables > 1 ? 's' : ''} (${word.lengthClass})">
+            </div>
+            <div class="rhythm-word" title="${word.word}">${word.word.length > 6 ? word.word.slice(0, 5) + '…' : word.word}</div>
+          </div>
+        `;
+      }).join('');
+      
+      visualContainer.innerHTML = `
+        <div class="rhythm-graph">
+          <div class="rhythm-bars">${barsHTML}</div>
+        </div>
+        <div class="rhythm-legend">
+          <span class="legend-item"><span class="legend-color short"></span> Short (1-3)</span>
+          <span class="legend-item"><span class="legend-color medium"></span> Medium (4-6)</span>
+          <span class="legend-item"><span class="legend-color long"></span> Long (7+)</span>
+          <span class="legend-item"><span class="legend-color punch"></span> Punch point</span>
+        </div>
+      `;
+    }
+    
+    // Render punch points
+    if (punchPointsContainer && data.punchPoints && data.punchPoints.length > 0) {
+      punchPointsContainer.innerHTML = `
+        <div class="punch-points-header">💥 Punch Points (${data.punchPoints.length})</div>
+        <div class="punch-points-list">
+          ${data.punchPoints.map(p => `
+            <span class="punch-point-chip" title="${p.reason}">
+              <span class="punch-word">${p.word}</span>
+              <span class="punch-reason">${p.reason}</span>
+            </span>
+          `).join('')}
+        </div>
+      `;
+    } else if (punchPointsContainer) {
+      punchPointsContainer.innerHTML = '<div class="no-punch-points">No strong punch points detected</div>';
+    }
+    
+    // Render insights
+    if (insightsContainer && data.insights && data.insights.length > 0) {
+      insightsContainer.innerHTML = data.insights.map(insight => `
+        <div class="rhythm-insight ${insight.type}">
+          <span class="insight-icon">${insight.type === 'success' ? '✅' : insight.type === 'good' ? '👍' : insight.type === 'warning' ? '⚠️' : '💡'}</span>
+          <span class="insight-text">${insight.text}</span>
+        </div>
+      `).join('');
+    }
+    
+    // Render suggestions
+    if (suggestionsContainer && data.suggestions && data.suggestions.length > 0) {
+      suggestionsContainer.innerHTML = `
+        <div class="suggestions-header">💡 Rhythm Improvements</div>
+        ${data.suggestions.map(s => `
+          <div class="rhythm-suggestion">
+            <div class="suggestion-text">${s.text}</div>
+            ${s.example ? `<div class="suggestion-example">"${s.example}"</div>` : ''}
+            ${s.impact ? `<div class="suggestion-impact">${s.impact}</div>` : ''}
+          </div>
+        `).join('')}
+      `;
+    }
+  }
+  
+  // Listen for title scored events
+  document.addEventListener('titleScored', (e) => {
+    if (panelOpen && e.detail && e.detail.title) {
+      analyzeRhythm(e.detail.title);
+    }
+  });
+  
+  // Listen for input changes (debounced)
+  const titleInput = document.getElementById('title-input');
+  if (titleInput) {
+    titleInput.addEventListener('input', () => {
+      if (!panelOpen) return;
+      clearTimeout(analysisTimeout);
+      analysisTimeout = setTimeout(() => {
+        if (titleInput.value.trim().length >= 3) {
+          analyzeRhythm(titleInput.value.trim());
+        }
+      }, 500);
+    });
+  }
+  
+  // Register with Command Palette
+  if (window.commandPalette) {
+    window.commandPalette.registerCommand({
+      id: 'rhythm-analyzer',
+      name: 'Title Rhythm & Pacing Analyzer',
+      shortcut: '',
+      category: 'Analysis',
+      action: () => {
+        document.querySelector('[data-tab="scorer"]')?.click();
+        setTimeout(() => {
+          if (!panelOpen) {
+            window.app.toggleRhythmAnalyzer();
+          }
+          section.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 100);
+      }
+    });
+  }
+  
+  console.log('🎵 Title Rhythm & Pacing Analyzer loaded');
+})();

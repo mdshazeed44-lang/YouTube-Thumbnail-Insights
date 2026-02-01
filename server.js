@@ -36464,6 +36464,245 @@ app.post('/api/ab-test-planner', express.json(), (req, res) => {
   }
 });
 
+// Title Rhythm & Pacing Analyzer API
+app.post('/api/rhythm-analyzer', express.json(), (req, res) => {
+  try {
+    const { title } = req.body;
+    
+    if (!title || title.trim().length < 3) {
+      return res.status(400).json({ error: 'Title must be at least 3 characters' });
+    }
+    
+    const cleanTitle = title.trim();
+    
+    // Helper: Count syllables in a word (approximation)
+    function countSyllables(word) {
+      const cleaned = word.toLowerCase().replace(/[^a-z]/g, '');
+      if (cleaned.length <= 2) return 1;
+      
+      // Common patterns
+      const vowels = 'aeiouy';
+      let count = 0;
+      let prevVowel = false;
+      
+      for (let i = 0; i < cleaned.length; i++) {
+        const isVowel = vowels.includes(cleaned[i]);
+        if (isVowel && !prevVowel) count++;
+        prevVowel = isVowel;
+      }
+      
+      // Adjustments
+      if (cleaned.endsWith('e') && count > 1) count--;
+      if (cleaned.endsWith('le') && cleaned.length > 2 && !vowels.includes(cleaned[cleaned.length - 3])) count++;
+      if (cleaned.endsWith('ed') && count > 1) count--;
+      
+      return Math.max(1, count);
+    }
+    
+    // Helper: Classify word length
+    function classifyWordLength(word) {
+      const len = word.replace(/[^a-zA-Z0-9]/g, '').length;
+      if (len <= 3) return 'short';
+      if (len <= 6) return 'medium';
+      return 'long';
+    }
+    
+    // Parse words and punctuation
+    const tokens = cleanTitle.split(/(\s+|[,:\-–—|!?])/g).filter(t => t.trim());
+    const words = cleanTitle.split(/\s+/).filter(w => w.length > 0);
+    
+    // Analyze each word
+    const wordAnalysis = words.map((word, index) => {
+      const cleanWord = word.replace(/[^a-zA-Z0-9]/g, '');
+      const syllables = countSyllables(word);
+      const lengthClass = classifyWordLength(word);
+      const isEmphasis = word === word.toUpperCase() && word.length > 1 && /[A-Z]/.test(word);
+      const hasNumber = /\d/.test(word);
+      const hasEmoji = /[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/u.test(word);
+      const hasPunctuation = /[,:\-–—|!?]$/.test(word);
+      
+      return {
+        word,
+        cleanWord,
+        position: index + 1,
+        length: cleanWord.length,
+        syllables,
+        lengthClass,
+        isEmphasis,
+        hasNumber,
+        hasEmoji,
+        hasPunctuation,
+        isPunchPoint: isEmphasis || hasNumber || hasEmoji || (index === 0 && lengthClass === 'short') || (index === words.length - 1)
+      };
+    });
+    
+    // Calculate rhythm patterns
+    const lengthPattern = wordAnalysis.map(w => w.lengthClass);
+    const syllablePattern = wordAnalysis.map(w => w.syllables);
+    
+    // Detect monotony
+    const uniqueLengths = new Set(lengthPattern).size;
+    const lengthVariety = uniqueLengths / 3; // 0-1 scale
+    
+    // Detect punch patterns (short-long contrasts)
+    let punchScore = 0;
+    for (let i = 0; i < wordAnalysis.length - 1; i++) {
+      if (wordAnalysis[i].lengthClass === 'short' && wordAnalysis[i + 1].lengthClass === 'long') {
+        punchScore += 15;
+      }
+      if (wordAnalysis[i].lengthClass === 'long' && wordAnalysis[i + 1].lengthClass === 'short') {
+        punchScore += 10;
+      }
+    }
+    punchScore = Math.min(35, punchScore);
+    
+    // Detect flow (gradual changes vs abrupt)
+    let flowScore = 25;
+    for (let i = 0; i < syllablePattern.length - 1; i++) {
+      const diff = Math.abs(syllablePattern[i] - syllablePattern[i + 1]);
+      if (diff <= 1) flowScore += 2;
+      else if (diff >= 3) flowScore -= 3;
+    }
+    flowScore = Math.max(0, Math.min(25, flowScore));
+    
+    // Detect pause points (punctuation)
+    const pausePoints = wordAnalysis.filter(w => w.hasPunctuation).length;
+    const pauseScore = Math.min(20, pausePoints * 10 + (words.length > 5 && pausePoints === 0 ? 0 : 10));
+    
+    // Variety score
+    const varietyScore = Math.round(lengthVariety * 20);
+    
+    // Calculate total rhythm score
+    const rhythmScore = Math.min(100, Math.round(varietyScore + punchScore + flowScore + pauseScore));
+    
+    // Classify rhythm type
+    let rhythmType = 'balanced';
+    const shortCount = lengthPattern.filter(l => l === 'short').length;
+    const longCount = lengthPattern.filter(l => l === 'long').length;
+    const shortRatio = shortCount / words.length;
+    const longRatio = longCount / words.length;
+    
+    if (uniqueLengths === 1 || (lengthVariety < 0.34 && punchScore < 10)) {
+      rhythmType = 'monotone';
+    } else if (shortRatio > 0.6 && punchScore > 15) {
+      rhythmType = 'punchy';
+    } else if (shortRatio > 0.7) {
+      rhythmType = 'staccato';
+    } else if (flowScore > 20 && lengthVariety > 0.5) {
+      rhythmType = 'flowing';
+    } else if (punchScore > 20 && lengthVariety > 0.6) {
+      rhythmType = 'dynamic';
+    }
+    
+    const rhythmDescriptions = {
+      punchy: { emoji: '💥', name: 'Punchy', description: 'Quick, impactful rhythm with strong emphasis points' },
+      flowing: { emoji: '🌊', name: 'Flowing', description: 'Smooth, natural reading tempo with gentle transitions' },
+      staccato: { emoji: '⚡', name: 'Staccato', description: 'Rapid, choppy rhythm — high energy but may feel rushed' },
+      monotone: { emoji: '📏', name: 'Monotone', description: 'Same-length words create flat rhythm — less engaging' },
+      dynamic: { emoji: '🎭', name: 'Dynamic', description: 'Strategic contrasts create interest and emphasis' },
+      balanced: { emoji: '⚖️', name: 'Balanced', description: 'Mix of elements creating a neutral reading flow' }
+    };
+    
+    // Estimate reading tempo (words per second)
+    const avgSyllables = syllablePattern.reduce((a, b) => a + b, 0) / syllablePattern.length;
+    const readingTempo = Math.round((3.5 / avgSyllables) * 10) / 10; // Approximate WPS
+    
+    // Find punch points
+    const punchPoints = wordAnalysis.filter(w => w.isPunchPoint);
+    
+    // Generate insights
+    const insights = [];
+    
+    if (rhythmScore >= 80) {
+      insights.push({ type: 'success', text: 'Excellent rhythm! Your title has engaging pacing and natural flow.' });
+    } else if (rhythmScore >= 60) {
+      insights.push({ type: 'good', text: 'Good rhythm with room for improvement in word length variety.' });
+    } else {
+      insights.push({ type: 'warning', text: 'Rhythm could be stronger. Consider varying word lengths for more impact.' });
+    }
+    
+    if (rhythmType === 'monotone') {
+      insights.push({ type: 'warning', text: 'Similar word lengths create a flat reading experience.' });
+    }
+    
+    if (punchPoints.length === 0) {
+      insights.push({ type: 'tip', text: 'No strong punch points detected. Consider adding CAPS or a number for emphasis.' });
+    } else if (punchPoints.length > 3) {
+      insights.push({ type: 'tip', text: 'Multiple emphasis points may dilute impact. Focus on 1-2 key words.' });
+    }
+    
+    if (pausePoints === 0 && words.length > 6) {
+      insights.push({ type: 'tip', text: 'Consider adding punctuation (colon, dash) to create natural pauses.' });
+    }
+    
+    // Generate suggestions
+    const suggestions = [];
+    
+    if (rhythmType === 'monotone' && shortCount < longCount) {
+      suggestions.push({
+        text: 'Add a short punch word at the start',
+        example: `NEW: ${cleanTitle}`,
+        impact: '+5-10 rhythm points'
+      });
+    }
+    
+    if (wordAnalysis.length > 0 && wordAnalysis[wordAnalysis.length - 1].lengthClass === 'long') {
+      suggestions.push({
+        text: 'End with a shorter, punchier word',
+        example: cleanTitle.replace(/\s+\S+$/, ' NOW'),
+        impact: 'Creates stronger closing impact'
+      });
+    }
+    
+    if (pausePoints === 0 && words.length > 5) {
+      const midpoint = Math.floor(words.length / 2);
+      const withColon = words.slice(0, midpoint).join(' ') + ': ' + words.slice(midpoint).join(' ');
+      suggestions.push({
+        text: 'Add a pause point with punctuation',
+        example: withColon,
+        impact: 'Creates breathing room and structure'
+      });
+    }
+    
+    if (punchScore < 10) {
+      suggestions.push({
+        text: 'Create short-LONG contrast for emphasis',
+        example: 'Try: "This AMAZING [topic]" or "7 POWERFUL [topic]"',
+        impact: '+10-15 rhythm points'
+      });
+    }
+    
+    res.json({
+      title: cleanTitle,
+      wordCount: words.length,
+      rhythmScore,
+      rhythmType: rhythmDescriptions[rhythmType],
+      readingTempo: {
+        wordsPerSecond: readingTempo,
+        estimatedReadTime: `${(words.length / readingTempo).toFixed(1)}s`,
+        classification: readingTempo > 3 ? 'Fast' : readingTempo > 2 ? 'Moderate' : 'Slow'
+      },
+      breakdown: {
+        variety: { score: varietyScore, max: 20, description: 'Word length variety' },
+        punch: { score: punchScore, max: 35, description: 'Emphasis contrasts' },
+        flow: { score: flowScore, max: 25, description: 'Reading smoothness' },
+        pauses: { score: pauseScore, max: 20, description: 'Punctuation pacing' }
+      },
+      wordAnalysis,
+      syllablePattern,
+      lengthPattern,
+      punchPoints: punchPoints.map(p => ({ word: p.word, position: p.position, reason: p.isEmphasis ? 'CAPS emphasis' : p.hasNumber ? 'Number' : p.hasEmoji ? 'Emoji' : 'Position' })),
+      pauseCount: pausePoints,
+      insights,
+      suggestions: suggestions.slice(0, 3)
+    });
+    
+  } catch (error) {
+    console.error('Rhythm Analyzer error:', error);
+    res.status(500).json({ error: 'Failed to analyze rhythm' });
+  }
+});
+
 // Serve the dashboard
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));

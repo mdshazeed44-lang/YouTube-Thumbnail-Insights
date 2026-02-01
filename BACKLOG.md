@@ -4629,3 +4629,66 @@ Priority: HIGH — **DONE**
 - Makes Competitor Activity Monitor significantly more actionable
 
 Priority: MEDIUM — **DONE**
+
+---
+
+## ✅ Scorer: Title Rhythm & Pacing Analyzer 🎵 (COMPLETED 2026-02-01)
+**Feature:** Visualize the reading rhythm and tempo of your title — understand how word lengths and punctuation create flow that affects engagement
+
+**Problem:** Users analyze sentiment, readability, and complexity, but no tool shows the RHYTHM of reading a title. Research shows that word length patterns create subconscious rhythm that affects engagement:
+- Short-short-LONG patterns create punch and emphasis
+- Even-length patterns feel monotonous
+- Strategic punctuation creates natural pauses
+- Rhythm affects memorability and attention capture
+
+**What makes this different:**
+- Speakability Analyzer: Focuses on pronunciation difficulty (syllables, tricky sounds)
+- Readability Analysis: Measures grade level (Flesch scores)
+- Complexity Analyzer: Measures cognitive load
+- Word Position Power Map: Analyzes attention zones
+- This: Analyzes the TEMPO and FLOW of reading, showing rhythm patterns
+
+**Implementation:**
+- ✅ Backend API: POST `/api/rhythm-analyzer` — analyzes title rhythm patterns
+- ✅ Word-level analysis:
+  - ✅ Word length classification: Short (1-3), Medium (4-6), Long (7+)
+  - ✅ Rhythm pattern detection (short-short-long, even, varied)
+  - ✅ Punctuation pause points (commas, colons, dashes)
+  - ✅ Emphasis words (ALL CAPS, numbers, emojis)
+- ✅ Rhythm score (0-100) based on:
+  - ✅ Variety: mix of word lengths (monotonous = bad)
+  - ✅ Punch: strategic short-long contrasts
+  - ✅ Flow: natural reading tempo
+  - ✅ Pauses: well-placed punctuation
+- ✅ Visual rhythm graph:
+  - ✅ X-axis: word position
+  - ✅ Y-axis: syllable count (bar height)
+  - ✅ Color-coded bars by word length (green=short, blue=medium, purple=long)
+  - ✅ Highlighted punch points with pink border glow
+- ✅ Rhythm classification with 6 types:
+  - ✅ Punchy (short-heavy with long emphasis)
+  - ✅ Flowing (smooth, varied)
+  - ✅ Staccato (choppy, many shorts)
+  - ✅ Monotone (same-length words)
+  - ✅ Dynamic (strategic contrasts)
+  - ✅ Balanced (mix of elements)
+- ✅ Reading tempo estimate (words per second, read time, pace classification)
+- ✅ Punch points section with word, position, and reason for each
+- ✅ Breakdown bars showing Variety, Punch, Flow, and Pauses scores
+- ✅ Contextual insights (success, good, warning, tip types)
+- ✅ Improvement suggestions with examples and impact descriptions
+- ✅ Collapsible section in Scorer tab (after Complexity Analyzer)
+- ✅ Real-time analysis on input (debounced 500ms) and titleScored events
+- ✅ Panel state persistence in localStorage
+- ✅ Command Palette integration (⌘K → "Title Rhythm & Pacing Analyzer")
+- ✅ Mobile responsive design with adjusted layouts
+- ✅ Dark mode support with full color scheme
+
+**Why this matters:**
+- Rhythm affects how titles "feel" when read quickly
+- Good rhythm creates natural emphasis on key words
+- Monotonous rhythm is forgettable
+- Complements existing analyzers with a unique perspective
+- Teaches creators about the musicality of language
+
+Priority: MEDIUM — **DONE**
