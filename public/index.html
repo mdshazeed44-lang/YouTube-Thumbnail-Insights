@@ -2125,6 +2125,102 @@
           </div>
         </div>
         
+        <!-- Success Pattern Learning -->
+        <div id="success-patterns-panel" class="success-patterns-panel">
+          <div class="success-header" id="success-header-toggle">
+            <div class="success-title-row">
+              <span class="success-icon">🧠</span>
+              <span class="success-title">Your Success Patterns</span>
+              <span class="success-badge" id="success-match-badge" title="Match to winning formula">—</span>
+            </div>
+            <span class="success-toggle-arrow">▼</span>
+          </div>
+          
+          <div id="success-content" class="success-content hidden">
+            <div class="success-intro">
+              <p>Learn from YOUR successful published titles and apply those patterns to future content.</p>
+            </div>
+            
+            <div class="success-loading hidden" id="success-loading">
+              <span class="spinner-small"></span> Analyzing your successes...
+            </div>
+            
+            <div class="success-empty hidden" id="success-empty">
+              <span class="success-empty-icon">📺</span>
+              <p id="success-empty-message">Track at least 3 successful published titles (Viral or Excellent tier) to unlock your success profile.</p>
+              <span class="success-empty-hint">Use "My Published Titles" to track your videos and their performance.</span>
+              <button class="btn secondary" onclick="document.getElementById('published-header-toggle').click()">📺 Go to Published Titles</button>
+            </div>
+            
+            <div class="success-analysis hidden" id="success-analysis">
+              <!-- Current Match Score -->
+              <div class="success-match-section">
+                <div class="success-match-ring-container">
+                  <div class="success-match-ring" id="success-match-ring">
+                    <svg viewBox="0 0 100 100">
+                      <circle class="ring-bg" cx="50" cy="50" r="45" stroke-width="8" fill="none"/>
+                      <circle class="ring-fill" cx="50" cy="50" r="45" stroke-width="8" fill="none" id="success-ring-fill"/>
+                    </svg>
+                    <div class="success-match-value">
+                      <span id="success-match-score">—</span>
+                      <span class="success-match-label">match</span>
+                    </div>
+                  </div>
+                </div>
+                <div class="success-match-text">
+                  <span id="success-match-message">Score a title to see how well it matches your winning formula</span>
+                </div>
+              </div>
+              
+              <!-- Success Profile -->
+              <div class="success-section">
+                <h4 class="success-section-title">🏆 Your Winning Formula</h4>
+                <p class="success-section-desc">Patterns found in <span id="success-analyzed-count">0</span> of your successful titles:</p>
+                <div class="success-profile-grid" id="success-profile-grid">
+                  <!-- Pattern bars will be rendered here -->
+                </div>
+              </div>
+              
+              <!-- Strong Patterns -->
+              <div class="success-section" id="success-strong-section">
+                <h4 class="success-section-title">💪 Your Signature Patterns</h4>
+                <p class="success-section-desc">Patterns that appear in 60%+ of your winners:</p>
+                <div class="success-strong-list" id="success-strong-list">
+                  <!-- Strong pattern badges will be rendered here -->
+                </div>
+              </div>
+              
+              <!-- Recommendations -->
+              <div class="success-section" id="success-recommendations-section">
+                <h4 class="success-section-title">💡 Apply Your Formula</h4>
+                <div class="success-recommendations" id="success-recommendations">
+                  <!-- Recommendations will be rendered here -->
+                </div>
+              </div>
+              
+              <!-- Sample Titles -->
+              <div class="success-section">
+                <h4 class="success-section-title">🌟 Your Top Performers</h4>
+                <div class="success-samples" id="success-samples">
+                  <!-- Sample successful titles will be rendered here -->
+                </div>
+              </div>
+              
+              <!-- Insights -->
+              <div class="success-section">
+                <h4 class="success-section-title">📈 Key Insights</h4>
+                <div class="success-insights" id="success-insights">
+                  <!-- Insights will be rendered here -->
+                </div>
+              </div>
+              
+              <div class="success-actions">
+                <button id="refresh-success-btn" class="btn secondary">🔄 Refresh Analysis</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        
         <!-- Title Wizard - Quick Start for Beginners -->
         <div class="title-wizard-launcher">
           <div class="wizard-launcher-content">
