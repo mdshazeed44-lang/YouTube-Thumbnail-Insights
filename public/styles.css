@@ -57514,3 +57514,89 @@ body.dark-mode .compare-actions {
     justify-content: center;
   }
 }
+
+/* ============================================
+   Smart Insight Ticker
+   ============================================ */
+
+.insight-ticker {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.75rem;
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.1) 0%, rgba(236, 72, 153, 0.1) 100%);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  min-width: 180px;
+  max-width: 320px;
+  overflow: hidden;
+}
+
+.insight-ticker:hover {
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.2) 0%, rgba(236, 72, 153, 0.2) 100%);
+  transform: translateY(-1px);
+}
+
+.insight-icon {
+  font-size: 1rem;
+  animation: insightPulse 2s ease-in-out infinite;
+}
+
+@keyframes insightPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.1); }
+}
+
+.insight-text {
+  font-size: 0.75rem;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  animation: insightFadeIn 0.5s ease;
+}
+
+@keyframes insightFadeIn {
+  from { opacity: 0; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.insight-ticker.insight-positive .insight-text {
+  color: #22c55e;
+}
+
+.insight-ticker.insight-alert .insight-text {
+  color: #f59e0b;
+}
+
+.insight-ticker.insight-tip .insight-text {
+  color: #a855f7;
+}
+
+.insight-ticker.insight-trend .insight-text {
+  color: #ec4899;
+}
+
+.insight-ticker.insight-milestone .insight-text {
+  color: #ffd700;
+}
+
+/* Mobile: hide insight ticker on very small screens */
+@media (max-width: 600px) {
+  .insight-ticker {
+    display: none;
+  }
+  
+  .insight-divider {
+    display: none;
+  }
+}
+
+/* Tablet: narrower insight ticker */
+@media (max-width: 900px) and (min-width: 601px) {
+  .insight-ticker {
+    max-width: 200px;
+    min-width: 120px;
+  }
+}

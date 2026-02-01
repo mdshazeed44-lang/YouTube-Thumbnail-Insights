@@ -46094,3 +46094,317 @@ https://github.com/youtube-title-analyzer
   
   console.log('🔍 Compare Versions loaded');
 })();
+
+// ============================================
+// Smart Insight Ticker
+// ============================================
+(function() {
+  'use strict';
+  
+  let insights = [];
+  let currentIndex = 0;
+  let rotationInterval = null;
+  const ROTATION_DELAY = 8000; // 8 seconds
+  
+  function init() {
+    const ticker = document.getElementById('insight-ticker');
+    if (!ticker) return;
+    
+    ticker.addEventListener('click', showInsightDetails);
+    
+    // Initial load
+    setTimeout(refreshInsights, 2000);
+    
+    // Start rotation
+    startRotation();
+    
+    // Refresh insights when data changes
+    window.addEventListener('yta-score-saved', refreshInsights);
+    window.addEventListener('yta-trending-loaded', refreshInsights);
+  }
+  
+  function startRotation() {
+    if (rotationInterval) clearInterval(rotationInterval);
+    rotationInterval = setInterval(rotateInsight, ROTATION_DELAY);
+  }
+  
+  function refreshInsights() {
+    insights = generateInsights();
+    if (insights.length > 0) {
+      currentIndex = 0;
+      displayInsight(insights[0]);
+    }
+  }
+  
+  function generateInsights() {
+    const result = [];
+    
+    try {
+      // Get data from various sources
+      const scoreHistory = JSON.parse(localStorage.getItem('yta_score_history') || '[]');
+      const patternHistory = JSON.parse(localStorage.getItem('yta_pattern_history') || '{}');
+      const achievements = JSON.parse(localStorage.getItem('yta_achievements') || '{}');
+      const trackedChannels = JSON.parse(localStorage.getItem('yta_tracked_channels') || '[]');
+      const swipeFile = JSON.parse(localStorage.getItem('yta_swipe_file') || '[]');
+      const dailyGoals = JSON.parse(localStorage.getItem('yta_daily_goals') || '{}');
+      const streak = dailyGoals.streak || 0;
+      
+      // 1. Personal Score Average vs Target
+      if (scoreHistory.length >= 3) {
+        const recentScores = scoreHistory.slice(0, 20).map(h => h.score);
+        const avgScore = Math.round(recentScores.reduce((a, b) => a + b, 0) / recentScores.length);
+        
+        if (avgScore >= 80) {
+          result.push({
+            icon: '🏆',
+            text: `Avg score: ${avgScore} — You're crushing it!`,
+            type: 'milestone',
+            priority: 1
+          });
+        } else if (avgScore >= 70) {
+          result.push({
+            icon: '📈',
+            text: `Avg score: ${avgScore} — Above average!`,
+            type: 'positive',
+            priority: 2
+          });
+        } else {
+          result.push({
+            icon: '💪',
+            text: `Avg score: ${avgScore} — Keep practicing!`,
+            type: 'tip',
+            priority: 3
+          });
+        }
+      }
+      
+      // 2. Best Score Today
+      const today = new Date().toISOString().split('T')[0];
+      const todayScores = scoreHistory.filter(h => h.timestamp?.startsWith(today));
+      if (todayScores.length > 0) {
+        const bestToday = Math.max(...todayScores.map(h => h.score));
+        result.push({
+          icon: '🎯',
+          text: `Best today: ${bestToday} • ${todayScores.length} scored`,
+          type: 'positive',
+          priority: 2
+        });
+      }
+      
+      // 3. Pattern Trend Insights
+      const region = localStorage.getItem('yta_region') || 'US';
+      const regionHistory = patternHistory[region];
+      if (regionHistory && regionHistory.length >= 2) {
+        const latest = regionHistory[regionHistory.length - 1];
+        const previous = regionHistory[regionHistory.length - 2];
+        
+        // Check for significant pattern changes
+        const patterns = ['emoji', 'numbers', 'questions', 'howto'];
+        for (const pattern of patterns) {
+          const current = latest.patterns?.[pattern] || 0;
+          const prev = previous.patterns?.[pattern] || 0;
+          const change = current - prev;
+          
+          if (Math.abs(change) >= 10) {
+            const direction = change > 0 ? '📈 up' : '📉 down';
+            const patternName = pattern === 'howto' ? 'How-To' : 
+                              pattern.charAt(0).toUpperCase() + pattern.slice(1);
+            result.push({
+              icon: change > 0 ? '🔥' : '❄️',
+              text: `${patternName} ${direction} ${Math.abs(Math.round(change))}% in trending`,
+              type: 'trend',
+              priority: 1
+            });
+            break; // Only show one pattern trend
+          }
+        }
+      }
+      
+      // 4. Blind Spot Tips (patterns user doesn't use much)
+      if (scoreHistory.length >= 5) {
+        const userPatterns = {
+          questions: 0,
+          numbers: 0,
+          emojis: 0,
+          howto: 0,
+          brackets: 0
+        };
+        
+        const analyzed = scoreHistory.slice(0, 30);
+        for (const item of analyzed) {
+          const title = item.title?.toLowerCase() || '';
+          if (/\?/.test(title)) userPatterns.questions++;
+          if (/\d/.test(title)) userPatterns.numbers++;
+          if (/[\u{1F300}-\u{1F9FF}]/u.test(title)) userPatterns.emojis++;
+          if (/how to|how i/i.test(title)) userPatterns.howto++;
+          if (/[\[\(]/.test(title)) userPatterns.brackets++;
+        }
+        
+        const total = analyzed.length;
+        const underused = [];
+        
+        if (userPatterns.numbers / total < 0.3) underused.push('numbers (+5 pts)');
+        if (userPatterns.questions / total < 0.2) underused.push('questions (+4 pts)');
+        if (userPatterns.emojis / total < 0.2) underused.push('emojis (+3 pts)');
+        if (userPatterns.brackets / total < 0.15) underused.push('brackets (+2 pts)');
+        
+        if (underused.length > 0) {
+          const tip = underused[Math.floor(Math.random() * underused.length)];
+          result.push({
+            icon: '💡',
+            text: `Try adding ${tip}`,
+            type: 'tip',
+            priority: 3
+          });
+        }
+      }
+      
+      // 5. Streak and Goals
+      if (streak > 0) {
+        result.push({
+          icon: '🔥',
+          text: `${streak} day streak — Keep it going!`,
+          type: 'milestone',
+          priority: 2
+        });
+      }
+      
+      // 6. Achievement Points
+      const totalPoints = achievements.totalPoints || 0;
+      if (totalPoints > 0) {
+        const rank = getRankFromPoints(totalPoints);
+        result.push({
+          icon: '🎖️',
+          text: `${rank} • ${totalPoints} pts`,
+          type: 'positive',
+          priority: 4
+        });
+      }
+      
+      // 7. Swipe File Growth
+      if (swipeFile.length > 0 && swipeFile.length % 10 === 0) {
+        result.push({
+          icon: '⭐',
+          text: `${swipeFile.length} titles saved!`,
+          type: 'milestone',
+          priority: 4
+        });
+      }
+      
+      // 8. Tracked Channels
+      if (trackedChannels.length > 0) {
+        result.push({
+          icon: '👀',
+          text: `Tracking ${trackedChannels.length} competitor${trackedChannels.length > 1 ? 's' : ''}`,
+          type: 'positive',
+          priority: 5
+        });
+      }
+      
+      // 9. Random helpful tip
+      const tips = [
+        'Front-load keywords for better SEO',
+        'Questions boost curiosity clicks',
+        'Numbers add specificity & trust',
+        'Brackets add extra context',
+        '40-60 chars = optimal length',
+        'Power words trigger emotions',
+        'Emojis stand out in search'
+      ];
+      result.push({
+        icon: '💡',
+        text: tips[Math.floor(Math.random() * tips.length)],
+        type: 'tip',
+        priority: 6
+      });
+      
+    } catch (e) {
+      console.error('Insight generation error:', e);
+    }
+    
+    // Sort by priority and return
+    return result.sort((a, b) => a.priority - b.priority);
+  }
+  
+  function getRankFromPoints(points) {
+    if (points >= 1000) return 'Legend';
+    if (points >= 750) return 'Grandmaster';
+    if (points >= 500) return 'Master';
+    if (points >= 300) return 'Expert';
+    if (points >= 150) return 'Journeyman';
+    if (points >= 50) return 'Apprentice';
+    return 'Novice';
+  }
+  
+  function rotateInsight() {
+    if (insights.length === 0) return;
+    
+    currentIndex = (currentIndex + 1) % insights.length;
+    displayInsight(insights[currentIndex]);
+  }
+  
+  function displayInsight(insight) {
+    const ticker = document.getElementById('insight-ticker');
+    const iconEl = document.getElementById('insight-icon');
+    const textEl = document.getElementById('insight-text');
+    
+    if (!ticker || !iconEl || !textEl) return;
+    
+    // Remove previous type classes
+    ticker.classList.remove('insight-positive', 'insight-alert', 'insight-tip', 'insight-trend', 'insight-milestone');
+    
+    // Add new type class
+    if (insight.type) {
+      ticker.classList.add(`insight-${insight.type}`);
+    }
+    
+    // Update content with animation
+    textEl.style.animation = 'none';
+    textEl.offsetHeight; // Trigger reflow
+    textEl.style.animation = 'insightFadeIn 0.5s ease';
+    
+    iconEl.textContent = insight.icon;
+    textEl.textContent = insight.text;
+  }
+  
+  function showInsightDetails() {
+    // Show toast with current insight and hint
+    if (insights.length > 0) {
+      const insight = insights[currentIndex];
+      window.showToast?.(`${insight.icon} ${insight.text}`, 'info');
+    }
+  }
+  
+  // Register Command Palette
+  function registerCommands() {
+    if (window.commandPaletteCommands) {
+      window.commandPaletteCommands.push({
+        id: 'insight-refresh',
+        name: 'Refresh Insights',
+        desc: 'Refresh the status bar insights',
+        icon: '💡',
+        category: 'Status',
+        action: refreshInsights
+      });
+    }
+  }
+  
+  // Initialize
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => {
+      init();
+      registerCommands();
+    });
+  } else {
+    init();
+    registerCommands();
+  }
+  
+  // Expose for external use
+  window.insightTicker = {
+    refresh: refreshInsights,
+    rotate: rotateInsight
+  };
+  
+  console.log('💡 Smart Insight Ticker loaded');
+})();

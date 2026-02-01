@@ -2705,3 +2705,49 @@ Priority: MEDIUM — **DONE**
 - Different from outlier scanner (individual videos) — this is channel aggregation
 
 Priority: MEDIUM — **DONE**
+
+---
+
+## ✅ UX: Status Bar Smart Insight Ticker 💡 (COMPLETED 2026-02-01)
+**Feature:** Rotating display of personalized insights in the status bar — ambient learning without user action
+
+**Problem:** The app has incredible depth with many features, but users may not always know where to focus their attention. The status bar shows stats but doesn't provide personalized, actionable insights. Users need ambient guidance that helps them improve without requiring them to dig through analysis tools.
+
+**Implementation:**
+- ✅ New insight ticker section in status bar (between Goals and meta info)
+- ✅ Rotating insights every 8 seconds with smooth fade animation
+- ✅ 9 insight categories generated from user data:
+  - Personal score average with motivational context (crushing it / above average / keep practicing)
+  - Best score today with count of titles scored
+  - Pattern trend alerts (e.g., "Questions up 15% in trending")
+  - Blind spot tips (patterns you underuse with point values)
+  - Streak recognition
+  - Achievement points and rank
+  - Swipe file growth milestones
+  - Tracked channels count
+  - Random helpful tips (SEO, patterns, length)
+- ✅ Priority-based insight ordering (important insights shown first)
+- ✅ Color-coded insight types: positive (green), alert (amber), tip (purple), trend (pink), milestone (gold)
+- ✅ Clickable ticker shows toast with current insight
+- ✅ Auto-refreshes when:
+  - Scores are saved
+  - Trending data loads
+  - Page loads
+- ✅ CSS styling:
+  - Purple/pink gradient background
+  - Pulsing icon animation
+  - Fade-in text animation
+  - Hover lift effect
+- ✅ Responsive design (hidden on mobile <600px, narrower on tablet)
+- ✅ Command Palette integration (⌘K → "Refresh Insights")
+- ✅ Dark mode support
+
+**Why this matters:**
+- Provides ambient learning without requiring user action
+- Keeps users informed about their progress and opportunities
+- Surfaces actionable insights (blind spots, trends)
+- Makes the status bar more engaging and useful
+- Reinforces positive behaviors (streaks, milestones)
+- Reduces cognitive load — key insights come to you
+
+Priority: MEDIUM — **DONE**
