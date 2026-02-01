@@ -58719,3 +58719,303 @@ console.log('🎲 Confidence & Variance Analyzer loaded');
   
   console.log('📊 Pattern Score Correlation Tracker loaded');
 })();
+
+// ============================================
+// THUMBNAIL TEXT CONFLICT DETECTOR
+// ============================================
+function toggleThumbnailTextConflict() {
+  const section = document.getElementById('thumbnail-text-conflict-section');
+  const content = document.getElementById('thumbnail-text-conflict-content');
+  if (!section || !content) return;
+  
+  const isExpanded = section.classList.contains('expanded');
+  
+  if (isExpanded) {
+    section.classList.remove('expanded');
+    content.style.display = 'none';
+    localStorage.setItem('yta_thumbnail_conflict_collapsed', 'true');
+  } else {
+    section.classList.add('expanded');
+    content.style.display = 'block';
+    localStorage.setItem('yta_thumbnail_conflict_collapsed', 'false');
+  }
+}
+
+async function analyzeThumbnailTextConflict() {
+  const titleInput = document.getElementById('title-input');
+  const thumbnailTextInput = document.getElementById('thumbnail-text-input');
+  const resultsDiv = document.getElementById('conflict-results');
+  const emptyState = document.getElementById('conflict-empty-state');
+  const analyzeBtn = document.getElementById('analyze-conflict-btn');
+  const badge = document.getElementById('conflict-badge');
+  
+  const title = titleInput?.value?.trim();
+  const thumbnailText = thumbnailTextInput?.value?.trim();
+  
+  if (!title || !thumbnailText) {
+    showToast('Please score a title and enter thumbnail text first', 'warning');
+    return;
+  }
+  
+  try {
+    analyzeBtn.disabled = true;
+    analyzeBtn.textContent = '🔍 Analyzing...';
+    
+    const response = await fetch('/api/thumbnail-text-conflict', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title, thumbnailText })
+    });
+    
+    const data = await response.json();
+    
+    if (data.error) {
+      showToast(data.message || 'Analysis failed', 'error');
+      return;
+    }
+    
+    // Render results
+    renderConflictResults(data);
+    
+    // Update badge
+    if (badge) {
+      badge.textContent = data.relationship.emoji;
+      badge.className = `toggle-badge ${data.relationship.type}`;
+      badge.classList.remove('hidden');
+    }
+    
+    // Show results, hide empty state
+    emptyState?.classList.add('hidden');
+    resultsDiv?.classList.remove('hidden');
+    
+    showToast(`Relationship: ${data.relationship.type.charAt(0).toUpperCase() + data.relationship.type.slice(1)}`, 
+      data.relationship.type === 'complementary' ? 'success' : 
+      data.relationship.type === 'redundant' ? 'error' : 'info');
+    
+  } catch (error) {
+    console.error('Thumbnail text conflict error:', error);
+    showToast('Failed to analyze thumbnail text conflict', 'error');
+  } finally {
+    analyzeBtn.disabled = false;
+    analyzeBtn.textContent = '🔍 Analyze Relationship';
+  }
+}
+
+function renderConflictResults(data) {
+  const resultsDiv = document.getElementById('conflict-results');
+  if (!resultsDiv) return;
+  
+  const { relationship, analysis, overlappingWords, powerWordOverlap, titleOnlyWords, thumbnailOnlyWords, 
+          recommendations, thumbnailSuggestions, tips, examples, stats, semanticMatches } = data;
+  
+  let html = `
+    <!-- Relationship Card -->
+    <div class="conflict-relationship-card ${relationship.type}">
+      <div class="conflict-emoji">${relationship.emoji}</div>
+      <div class="conflict-relationship-type">${relationship.type}</div>
+      <div class="conflict-relationship-desc">${relationship.description}</div>
+    </div>
+    
+    <!-- Scores -->
+    <div class="conflict-scores">
+      <div class="conflict-score-item">
+        <div class="conflict-score-label">Health</div>
+        <div class="conflict-score-value">${analysis.healthScore}</div>
+      </div>
+      <div class="conflict-score-item">
+        <div class="conflict-score-label">Word Overlap</div>
+        <div class="conflict-score-value">${analysis.overlapScore}%</div>
+      </div>
+      <div class="conflict-score-item">
+        <div class="conflict-score-label">Semantic</div>
+        <div class="conflict-score-value">${analysis.semanticScore}%</div>
+      </div>
+      <div class="conflict-score-item">
+        <div class="conflict-score-label">Complement</div>
+        <div class="conflict-score-value">${analysis.complementarityScore}</div>
+      </div>
+    </div>
+  `;
+  
+  // Word Analysis
+  if (overlappingWords?.length > 0 || powerWordOverlap?.length > 0 || titleOnlyWords?.length > 0 || thumbnailOnlyWords?.length > 0) {
+    html += `<div class="conflict-words-section">
+      <h5>📝 Word Analysis</h5>
+      <div class="conflict-word-chips">`;
+    
+    if (overlappingWords?.length > 0) {
+      overlappingWords.forEach(word => {
+        const isPower = powerWordOverlap?.includes(word);
+        html += `<span class="conflict-word-chip ${isPower ? 'power' : 'overlap'}" title="Appears in both">${word}${isPower ? ' ⚡' : ''}</span>`;
+      });
+    }
+    
+    if (titleOnlyWords?.length > 0) {
+      titleOnlyWords.slice(0, 5).forEach(word => {
+        html += `<span class="conflict-word-chip title-only" title="Only in title">${word}</span>`;
+      });
+    }
+    
+    if (thumbnailOnlyWords?.length > 0) {
+      thumbnailOnlyWords.forEach(word => {
+        html += `<span class="conflict-word-chip thumbnail-only" title="Only in thumbnail">${word}</span>`;
+      });
+    }
+    
+    html += `</div></div>`;
+  }
+  
+  // Recommendations
+  if (recommendations?.length > 0) {
+    html += `<div class="conflict-recommendations">
+      <h5>💡 Recommendations</h5>`;
+    
+    recommendations.forEach(rec => {
+      const icon = rec.type === 'warning' ? '⚠️' : 
+                   rec.type === 'success' ? '✅' :
+                   rec.type === 'info' ? 'ℹ️' : '💡';
+      html += `
+        <div class="conflict-rec-item ${rec.type}">
+          <span class="conflict-rec-icon">${icon}</span>
+          <div class="conflict-rec-content">
+            <div class="conflict-rec-text">${rec.text}</div>
+            ${rec.suggestion ? `<div class="conflict-rec-suggestion">${rec.suggestion}</div>` : ''}
+          </div>
+        </div>`;
+    });
+    
+    html += `</div>`;
+  }
+  
+  // Thumbnail Suggestions (for redundant/partial)
+  if (thumbnailSuggestions?.length > 0 && (relationship.type === 'redundant' || relationship.type === 'partial' || relationship.type === 'independent')) {
+    html += `<div class="conflict-suggestions">
+      <h5>🎯 Suggested Thumbnail Text Alternatives</h5>
+      <div class="suggestion-cards">`;
+    
+    thumbnailSuggestions.forEach(sug => {
+      html += `
+        <div class="suggestion-card" onclick="document.getElementById('thumbnail-text-input').value = '${sug.text}'; analyzeThumbnailTextConflict();">
+          <div class="suggestion-text">${sug.text}</div>
+          <div class="suggestion-reason">${sug.reason}</div>
+        </div>`;
+    });
+    
+    html += `</div></div>`;
+  }
+  
+  // Examples
+  if (examples?.length > 0) {
+    html += `<div class="conflict-examples">
+      <h5>✨ Examples of Good Title + Thumbnail Combos</h5>`;
+    
+    examples.slice(0, 2).forEach(ex => {
+      html += `
+        <div class="example-card">
+          <div class="example-pair">
+            <span class="example-label">Thumbnail:</span>
+            <span class="example-value thumbnail">${ex.thumbnail}</span>
+          </div>
+          <div class="example-pair">
+            <span class="example-label">Title:</span>
+            <span class="example-value">${ex.title}</span>
+          </div>
+          <div class="example-explanation">✓ ${ex.explanation}</div>
+        </div>`;
+    });
+    
+    html += `</div>`;
+  }
+  
+  // Tips
+  if (tips?.length > 0) {
+    html += `<div class="conflict-tips">
+      <h5>📚 Best Practices</h5>`;
+    
+    tips.slice(0, 3).forEach(tip => {
+      html += `
+        <div class="conflict-tip-item">
+          <div class="conflict-tip-title">${tip.title}</div>
+          <div class="conflict-tip-desc">${tip.description}</div>
+        </div>`;
+    });
+    
+    html += `</div>`;
+  }
+  
+  // Stats
+  html += `
+    <div class="conflict-stats">
+      <div class="conflict-stat">Title: <strong>${stats.titleWordCount}</strong> words</div>
+      <div class="conflict-stat">Thumbnail: <strong>${stats.thumbnailWordCount}</strong> words</div>
+      <div class="conflict-stat">Overlap: <strong>${overlappingWords?.length || 0}</strong> words</div>
+    </div>`;
+  
+  resultsDiv.innerHTML = html;
+}
+
+// Initialize on page load
+(function initThumbnailTextConflict() {
+  // Restore collapsed state
+  const collapsed = localStorage.getItem('yta_thumbnail_conflict_collapsed');
+  if (collapsed === 'false') {
+    const section = document.getElementById('thumbnail-text-conflict-section');
+    const content = document.getElementById('thumbnail-text-conflict-content');
+    if (section && content) {
+      section.classList.add('expanded');
+      content.style.display = 'block';
+    }
+  }
+  
+  // Listen for Enter key on thumbnail text input
+  const thumbnailInput = document.getElementById('thumbnail-text-input');
+  if (thumbnailInput) {
+    thumbnailInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') {
+        analyzeThumbnailTextConflict();
+      }
+    });
+  }
+  
+  // Register command palette commands
+  if (window.commandPalette) {
+    window.commandPalette.registerCommand({
+      id: 'thumbnail-text-conflict',
+      name: 'Thumbnail Text Conflict Detector',
+      shortcut: '',
+      category: 'Analysis',
+      action: () => {
+        document.querySelector('[data-tab="scorer"]')?.click();
+        setTimeout(() => {
+          const section = document.getElementById('thumbnail-text-conflict-section');
+          const content = document.getElementById('thumbnail-text-conflict-content');
+          if (section && content && content.style.display === 'none') {
+            toggleThumbnailTextConflict();
+          }
+          section?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 100);
+      }
+    });
+    
+    window.commandPalette.registerCommand({
+      id: 'check-thumbnail-text',
+      name: 'Check Thumbnail Text',
+      shortcut: '',
+      category: 'Quick Tools',
+      action: () => {
+        document.querySelector('[data-tab="scorer"]')?.click();
+        setTimeout(() => {
+          const section = document.getElementById('thumbnail-text-conflict-section');
+          const content = document.getElementById('thumbnail-text-conflict-content');
+          if (section && content && content.style.display === 'none') {
+            toggleThumbnailTextConflict();
+          }
+          document.getElementById('thumbnail-text-input')?.focus();
+          section?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 100);
+      }
+    });
+  }
+  
+  console.log('🖼️ Thumbnail Text Conflict Detector loaded');
+})();

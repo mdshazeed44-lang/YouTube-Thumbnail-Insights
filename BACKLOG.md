@@ -4782,3 +4782,60 @@ Priority: MEDIUM — **DONE**
 - Different from all existing features — focuses on YOUR score correlations
 
 Priority: MEDIUM — **DONE**
+
+---
+
+## ✅ Scorer: Title-Thumbnail Text Conflict Detector 🖼️ (COMPLETED 2026-02-01)
+**Feature:** Analyze the relationship between your title text and thumbnail text overlay to avoid redundancy or messaging mismatch
+
+**Problem:** Many YouTube thumbnails include text overlays (1-5 words). Creators often make these mistakes:
+- **Redundancy:** Title and thumbnail say the exact same thing (wasted real estate)
+- **Mismatch:** Title and thumbnail convey conflicting messages (confusing)
+- **Missing complement:** Opportunity to have title+thumbnail tell a fuller story together
+
+Research shows the best performing videos use title and thumbnail text COMPLEMENTARILY — each adds information the other doesn't have.
+
+**What makes this different:**
+- Thumbnail Synergy Advisor: Suggests visual ELEMENTS (faces, colors, text overlays) — doesn't analyze actual text content
+- Title + Thumbnail Visual Preview: Shows how they LOOK together — doesn't analyze text relationship
+- This: Analyzes the TEXT CONTENT relationship between title and thumbnail text
+
+**Implementation:**
+- ✅ New collapsible "🖼️ Thumbnail Text Conflict" panel in Scorer tab (after Thumbnail Visual Preview)
+- ✅ Backend API: POST `/api/thumbnail-text-conflict` — analyzes title vs thumbnail text relationship
+- ✅ Input: Current title + thumbnail text field (user types/pastes thumbnail text overlay)
+- ✅ Analysis dimensions:
+  - ✅ **Word Overlap Score (0-100):** Percentage of shared words (excluding stop words)
+  - ✅ **Semantic Similarity (0-100):** Whether they convey similar meaning even with different words
+  - ✅ **Complementarity Score (0-100):** How well they work together to tell a complete story
+  - ✅ **Health Score (0-100):** Overall relationship health combining all factors
+- ✅ Relationship classification:
+  - ✅ **🔴 Redundant (70%+ overlap):** "Your thumbnail text repeats your title"
+  - ✅ **🟡 Partial Overlap (40-70%):** "Some redundancy detected"
+  - ✅ **🟢 Complementary (20-40%):** "Good balance - title and thumbnail work together"
+  - ✅ **🔵 Independent (0-20%):** "Low overlap - might be disconnected messaging"
+- ✅ Visual word analysis with color-coded chips:
+  - ✅ Overlapping words (red/orange gradient)
+  - ✅ Power word overlap (gold with ⚡ indicator)
+  - ✅ Title-only words (blue)
+  - ✅ Thumbnail-only words (purple)
+- ✅ Best practice recommendations adapt to relationship type
+- ✅ Suggested thumbnail text alternatives with one-click apply to re-analyze
+- ✅ Example combinations showing ideal title/thumbnail text pairs
+- ✅ Tips section explaining title+thumbnail text strategy (4 best practices)
+- ✅ Stats row showing word counts and overlap count
+- ✅ Badge in panel header shows relationship emoji and type
+- ✅ Enter key in input triggers analysis
+- ✅ Command Palette integration (⌘K → "Thumbnail Text Conflict Detector", "Check Thumbnail Text")
+- ✅ Cyan/purple gradient theme styling
+- ✅ Mobile responsive design with grid adjustments
+- ✅ Dark mode support with full color scheme
+
+**Why this matters:**
+- Thumbnails and titles are seen TOGETHER — they should work as a unit
+- Redundancy wastes valuable real estate that could convey more information
+- Mismatch creates confusion and reduces click-through rate
+- Complements existing thumbnail tools with TEXT-specific analysis
+- Teaches creators about title+thumbnail synergy beyond just visuals
+
+Priority: HIGH — **DONE**

@@ -6280,6 +6280,38 @@
             </div>
           </div>
 
+          <!-- Thumbnail Text Conflict Detector -->
+          <div id="thumbnail-text-conflict-section" class="thumbnail-text-conflict-section collapsible-section">
+            <button class="collapsible-toggle" onclick="toggleThumbnailTextConflict()">
+              <span class="toggle-icon">▶</span>
+              <h4>🖼️ Thumbnail Text Conflict Detector</h4>
+              <span class="toggle-badge hidden" id="conflict-badge">?</span>
+              <span class="toggle-hint">Check if your title and thumbnail text work together</span>
+            </button>
+            <div class="collapsible-content" id="thumbnail-text-conflict-content" style="display: none;">
+              <div class="conflict-input-area">
+                <label for="thumbnail-text-input">Enter your thumbnail text overlay:</label>
+                <input type="text" id="thumbnail-text-input" class="conflict-text-input" placeholder='e.g., "INSANE RESULTS" or "WATCH THIS"' maxlength="50">
+                <div class="conflict-input-hint">
+                  <span>💡 Tip: Only enter the TEXT that appears on your thumbnail (usually 1-5 words)</span>
+                </div>
+                <button id="analyze-conflict-btn" class="btn primary analyze-conflict-btn" onclick="analyzeThumbnailTextConflict()">
+                  🔍 Analyze Relationship
+                </button>
+              </div>
+              
+              <div id="conflict-results" class="conflict-results hidden">
+                <!-- Results will be populated by JavaScript -->
+              </div>
+              
+              <div id="conflict-empty-state" class="conflict-empty-state">
+                <span class="empty-icon">🖼️</span>
+                <p>Enter your thumbnail text above to see how it relates to your title</p>
+                <p class="empty-hint">Your thumbnail text and title should complement each other, not repeat the same message.</p>
+              </div>
+            </div>
+          </div>
+
           <!-- SEO & Searchability Analysis -->
           <div id="seo-section" class="seo-section hidden">
             <h4>🔍 SEO & Searchability</h4>

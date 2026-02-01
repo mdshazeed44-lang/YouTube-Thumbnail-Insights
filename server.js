@@ -37142,6 +37142,385 @@ app.post('/api/pattern-score-correlation', express.json(), (req, res) => {
   }
 });
 
+// Thumbnail Text Conflict Detector API
+app.post('/api/thumbnail-text-conflict', express.json(), (req, res) => {
+  try {
+    const { title, thumbnailText } = req.body;
+    
+    if (!title || !thumbnailText) {
+      return res.json({
+        error: true,
+        message: 'Both title and thumbnail text are required'
+      });
+    }
+    
+    // Stop words to exclude from overlap calculation
+    const stopWords = new Set([
+      'the', 'a', 'an', 'and', 'or', 'but', 'in', 'on', 'at', 'to', 'for', 'of',
+      'with', 'by', 'from', 'is', 'are', 'was', 'were', 'be', 'been', 'being',
+      'have', 'has', 'had', 'do', 'does', 'did', 'will', 'would', 'could', 'should',
+      'may', 'might', 'must', 'can', 'this', 'that', 'these', 'those', 'it', 'its',
+      'i', 'me', 'my', 'you', 'your', 'we', 'our', 'they', 'their', 'he', 'she',
+      'him', 'her', 'who', 'what', 'when', 'where', 'why', 'how', 'all', 'each',
+      'every', 'both', 'few', 'more', 'most', 'other', 'some', 'such', 'no', 'not'
+    ]);
+    
+    // Power/attention words that matter more for overlap
+    const powerWords = new Set([
+      'insane', 'crazy', 'shocking', 'secret', 'revealed', 'truth', 'exposed',
+      'ultimate', 'best', 'worst', 'top', 'amazing', 'incredible', 'unbelievable',
+      'perfect', 'complete', 'full', 'easy', 'simple', 'fast', 'quick', 'instant',
+      'free', 'new', 'first', 'last', 'final', 'only', 'exclusive', 'limited',
+      'epic', 'massive', 'huge', 'biggest', 'smallest', 'fastest', 'easiest',
+      'never', 'always', 'everyone', 'nobody', 'everything', 'nothing',
+      'watch', 'stop', 'wait', 'warning', 'danger', 'mistake', 'wrong', 'right',
+      'hack', 'trick', 'tip', 'guide', 'tutorial', 'review', 'challenge',
+      'vs', 'versus', 'battle', 'fight', 'win', 'lose', 'fail', 'success'
+    ]);
+    
+    // Semantic similarity word groups
+    const semanticGroups = [
+      ['insane', 'crazy', 'wild', 'unbelievable', 'incredible', 'unreal'],
+      ['shocking', 'surprising', 'unexpected', 'stunning'],
+      ['secret', 'hidden', 'unknown', 'revealed', 'exposed'],
+      ['best', 'top', 'greatest', 'ultimate', 'perfect', 'amazing'],
+      ['worst', 'terrible', 'awful', 'horrible', 'disaster'],
+      ['easy', 'simple', 'quick', 'fast', 'instant', 'effortless'],
+      ['hard', 'difficult', 'challenging', 'tough', 'impossible'],
+      ['new', 'fresh', 'latest', 'recent', 'updated'],
+      ['watch', 'see', 'look', 'view', 'check'],
+      ['stop', 'wait', 'hold', 'pause', 'warning'],
+      ['big', 'huge', 'massive', 'giant', 'enormous', 'biggest'],
+      ['small', 'tiny', 'little', 'mini', 'smallest'],
+      ['money', 'cash', 'dollars', 'profit', 'income', 'rich', 'wealthy'],
+      ['free', 'gratis', 'complimentary', 'zero cost'],
+      ['try', 'test', 'attempt', 'experiment'],
+      ['fail', 'failed', 'failure', 'disaster', 'mistake'],
+      ['win', 'won', 'success', 'victory', 'triumph'],
+      ['results', 'outcome', 'happened', 'transformation'],
+      ['truth', 'real', 'honest', 'actual', 'genuine', 'authentic']
+    ];
+    
+    // Extract words from text (lowercase, alpha-numeric only)
+    const extractWords = (text) => {
+      return text.toLowerCase()
+        .replace(/[^\w\s]/g, ' ')
+        .split(/\s+/)
+        .filter(w => w.length > 1);
+    };
+    
+    // Get meaningful words (exclude stop words)
+    const getMeaningfulWords = (words) => {
+      return words.filter(w => !stopWords.has(w));
+    };
+    
+    const titleWords = extractWords(title);
+    const thumbnailWords = extractWords(thumbnailText);
+    const titleMeaningful = getMeaningfulWords(titleWords);
+    const thumbnailMeaningful = getMeaningfulWords(thumbnailWords);
+    
+    const titleSet = new Set(titleMeaningful);
+    const thumbnailSet = new Set(thumbnailMeaningful);
+    
+    // Calculate word overlap
+    const overlappingWords = titleMeaningful.filter(w => thumbnailSet.has(w));
+    const uniqueOverlap = [...new Set(overlappingWords)];
+    
+    // Calculate overlap score (0-100)
+    const totalUniqueWords = new Set([...titleMeaningful, ...thumbnailMeaningful]).size;
+    const overlapScore = totalUniqueWords > 0 
+      ? Math.round((uniqueOverlap.length / totalUniqueWords) * 100) 
+      : 0;
+    
+    // Check for power word overlap (more significant)
+    const titlePowerWords = titleMeaningful.filter(w => powerWords.has(w));
+    const thumbnailPowerWords = thumbnailMeaningful.filter(w => powerWords.has(w));
+    const powerWordOverlap = titlePowerWords.filter(w => thumbnailSet.has(w));
+    
+    // Calculate semantic similarity
+    let semanticScore = 0;
+    let semanticMatches = [];
+    
+    for (const group of semanticGroups) {
+      const titleHas = titleMeaningful.some(w => group.includes(w));
+      const thumbHas = thumbnailMeaningful.some(w => group.includes(w));
+      
+      if (titleHas && thumbHas) {
+        const titleMatch = titleMeaningful.find(w => group.includes(w));
+        const thumbMatch = thumbnailMeaningful.find(w => group.includes(w));
+        if (titleMatch !== thumbMatch) {
+          // Different words but same meaning
+          semanticMatches.push({ title: titleMatch, thumbnail: thumbMatch, group: group[0] });
+          semanticScore += 15;
+        }
+      }
+    }
+    
+    semanticScore = Math.min(semanticScore, 100);
+    
+    // Calculate complementarity score
+    // Good complementarity: low direct overlap but some thematic connection
+    const titleOnly = titleMeaningful.filter(w => !thumbnailSet.has(w));
+    const thumbnailOnly = thumbnailMeaningful.filter(w => !titleSet.has(w));
+    
+    let complementarityScore = 0;
+    
+    // Ideal: thumbnail has hook words, title has detail
+    const hookWords = ['watch', 'stop', 'wait', 'omg', 'wow', 'yes', 'no', 'what', 'why', 'how'];
+    const thumbnailHasHook = thumbnailMeaningful.some(w => hookWords.includes(w));
+    const titleHasDetail = titleMeaningful.length >= 5;
+    
+    if (thumbnailHasHook && titleHasDetail && overlapScore < 50) {
+      complementarityScore += 40;
+    }
+    
+    // Good: different but related content
+    if (titleOnly.length >= 3 && thumbnailOnly.length >= 1 && overlapScore < 40) {
+      complementarityScore += 30;
+    }
+    
+    // Some thematic overlap is good (proves they're about same topic)
+    if (overlapScore >= 10 && overlapScore <= 40) {
+      complementarityScore += 30;
+    }
+    
+    complementarityScore = Math.min(complementarityScore, 100);
+    
+    // Determine relationship classification
+    let relationship = '';
+    let relationshipEmoji = '';
+    let relationshipDescription = '';
+    
+    const combinedOverlap = overlapScore + (semanticScore * 0.5);
+    
+    if (combinedOverlap >= 70) {
+      relationship = 'redundant';
+      relationshipEmoji = '🔴';
+      relationshipDescription = 'Your thumbnail text largely repeats your title — viewers see the same message twice.';
+    } else if (combinedOverlap >= 40) {
+      relationship = 'partial';
+      relationshipEmoji = '🟡';
+      relationshipDescription = 'Some overlap detected — consider differentiating your thumbnail text more.';
+    } else if (combinedOverlap >= 15) {
+      relationship = 'complementary';
+      relationshipEmoji = '🟢';
+      relationshipDescription = 'Good balance! Your title and thumbnail text work together without excessive repetition.';
+    } else {
+      relationship = 'independent';
+      relationshipEmoji = '🔵';
+      relationshipDescription = 'Very low overlap — ensure your thumbnail and title are clearly about the same topic.';
+    }
+    
+    // Generate recommendations
+    const recommendations = [];
+    
+    if (relationship === 'redundant') {
+      recommendations.push({
+        type: 'warning',
+        text: `Your thumbnail says "${thumbnailText}" — your title shouldn\'t repeat this. Try emphasizing a different angle.`,
+        suggestion: uniqueOverlap.length > 0 
+          ? `Consider removing "${uniqueOverlap[0]}" from your title since it's in the thumbnail.`
+          : null
+      });
+      
+      if (powerWordOverlap.length > 0) {
+        recommendations.push({
+          type: 'warning',
+          text: `Power words "${powerWordOverlap.join(', ')}" appear in both — pick ONE location for maximum impact.`
+        });
+      }
+    }
+    
+    if (relationship === 'independent') {
+      recommendations.push({
+        type: 'info',
+        text: 'Your title and thumbnail seem disconnected. Make sure they\'re clearly about the same topic.',
+        suggestion: 'Consider adding one shared keyword to connect them thematically.'
+      });
+    }
+    
+    if (relationship === 'complementary') {
+      recommendations.push({
+        type: 'success',
+        text: 'Great synergy! Your thumbnail text adds value without repeating your title.'
+      });
+    }
+    
+    if (relationship === 'partial') {
+      if (powerWordOverlap.length > 0) {
+        recommendations.push({
+          type: 'tip',
+          text: `"${powerWordOverlap[0]}" is in both — this is a high-impact word. Consider using different power words in each.`
+        });
+      }
+      recommendations.push({
+        type: 'tip',
+        text: 'You have some overlap which is okay, but there\'s room to make each more unique.'
+      });
+    }
+    
+    // Semantic matches insight
+    if (semanticMatches.length > 0) {
+      recommendations.push({
+        type: 'info',
+        text: `Similar meaning detected: "${semanticMatches[0].title}" (title) and "${semanticMatches[0].thumbnail}" (thumbnail) convey the same idea.`
+      });
+    }
+    
+    // Generate suggested thumbnail text alternatives
+    const thumbnailSuggestions = [];
+    
+    if (relationship === 'redundant' || relationship === 'partial') {
+      // Suggest hook-style alternatives
+      const hooks = ['WATCH THIS', 'OMG', 'NO WAY', 'WAIT...', 'FINALLY', 'IT WORKED', 'WOW', 'WHAT?!'];
+      const randomHook = hooks[Math.floor(Math.random() * hooks.length)];
+      thumbnailSuggestions.push({
+        text: randomHook,
+        reason: 'Pure hook - lets title carry all the detail'
+      });
+      
+      // Suggest result-focused alternative
+      if (!thumbnailText.toLowerCase().includes('result')) {
+        thumbnailSuggestions.push({
+          text: 'THE RESULTS',
+          reason: 'Promises outcome without repeating title'
+        });
+      }
+      
+      // Suggest emotion-focused alternative
+      thumbnailSuggestions.push({
+        text: 'I CAN\'T BELIEVE IT',
+        reason: 'Emotional reaction complements factual title'
+      });
+    }
+    
+    if (relationship === 'independent') {
+      // Extract main topic from title
+      const topicWord = titleMeaningful.find(w => !hookWords.includes(w)) || titleMeaningful[0];
+      if (topicWord) {
+        thumbnailSuggestions.push({
+          text: topicWord.toUpperCase(),
+          reason: 'Connects thumbnail to title topic'
+        });
+      }
+    }
+    
+    // Generate suggested title changes
+    const titleSuggestions = [];
+    
+    if (relationship === 'redundant' && uniqueOverlap.length > 0) {
+      // Suggest removing overlapping words
+      const wordToRemove = uniqueOverlap[0];
+      const alternatives = {
+        'insane': 'unexpected',
+        'crazy': 'wild',
+        'shocking': 'surprising',
+        'amazing': 'incredible',
+        'best': 'ultimate',
+        'worst': 'terrible',
+        'easy': 'simple',
+        'hard': 'challenging'
+      };
+      
+      const replacement = alternatives[wordToRemove] || '';
+      if (replacement) {
+        titleSuggestions.push({
+          change: `Replace "${wordToRemove}" with "${replacement}"`,
+          reason: `Keeps the meaning while reducing redundancy with thumbnail`
+        });
+      }
+    }
+    
+    // Best practices tips
+    const tips = [
+      {
+        title: 'Thumbnail = Hook, Title = Detail',
+        description: 'Your thumbnail text should grab attention (1-3 words). Your title provides the specifics.'
+      },
+      {
+        title: 'Avoid Power Word Duplication',
+        description: 'Words like "INSANE" or "SHOCKING" are more impactful when used in ONE location only.'
+      },
+      {
+        title: 'Some Overlap is Okay',
+        description: 'Having 1-2 shared words confirms they\'re about the same topic. Just avoid heavy repetition.'
+      },
+      {
+        title: 'Thumbnail Text: Emotional, Title: Informational',
+        description: 'Thumbnails work best with reactions ("WOW"). Titles work best with promises ("How I Made $1000").'
+      }
+    ];
+    
+    // Example good combinations
+    const examples = [
+      {
+        thumbnail: 'IT WORKED',
+        title: 'I Tried the Viral TikTok Cleaning Hack for 30 Days',
+        explanation: 'Thumbnail teases result, title provides specific context'
+      },
+      {
+        thumbnail: 'NO WAY',
+        title: '7 iPhone Settings You Need to Change RIGHT NOW',
+        explanation: 'Thumbnail creates curiosity, title delivers the promise'
+      },
+      {
+        thumbnail: '$10,000',
+        title: 'How I Built a Profitable Side Hustle in 3 Months',
+        explanation: 'Thumbnail shows outcome, title explains the journey'
+      }
+    ];
+    
+    // Calculate overall health score
+    let healthScore = 0;
+    if (relationship === 'complementary') healthScore = 90;
+    else if (relationship === 'partial') healthScore = 65;
+    else if (relationship === 'independent') healthScore = 50;
+    else if (relationship === 'redundant') healthScore = 30;
+    
+    // Bonus for good practices
+    if (thumbnailWords.length <= 4) healthScore += 5; // Short thumbnail text is good
+    if (titleWords.length >= 6) healthScore += 5; // Detailed title is good
+    
+    healthScore = Math.min(healthScore, 100);
+    
+    res.json({
+      title,
+      thumbnailText,
+      analysis: {
+        overlapScore,
+        semanticScore,
+        complementarityScore,
+        healthScore
+      },
+      relationship: {
+        type: relationship,
+        emoji: relationshipEmoji,
+        description: relationshipDescription
+      },
+      overlappingWords: uniqueOverlap,
+      powerWordOverlap,
+      semanticMatches,
+      titleOnlyWords: titleOnly.slice(0, 10),
+      thumbnailOnlyWords: thumbnailOnly.slice(0, 5),
+      recommendations,
+      thumbnailSuggestions,
+      titleSuggestions,
+      tips,
+      examples,
+      stats: {
+        titleWordCount: titleWords.length,
+        titleMeaningfulCount: titleMeaningful.length,
+        thumbnailWordCount: thumbnailWords.length,
+        thumbnailMeaningfulCount: thumbnailMeaningful.length
+      }
+    });
+    
+  } catch (error) {
+    console.error('Thumbnail text conflict error:', error);
+    res.status(500).json({ error: 'Failed to analyze thumbnail text conflict' });
+  }
+});
+
 // Serve the dashboard
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
