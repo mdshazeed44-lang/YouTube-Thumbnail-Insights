@@ -400,6 +400,7 @@
           <button id="toggle-formula-leaderboard" class="btn secondary formula-leaderboard-btn" title="See which title formulas are performing best">🏅 Formulas</button>
           <button id="toggle-channel-size-panel" class="btn secondary channel-size-btn" title="Analyze title patterns by channel subscriber size">📊 Channel Size</button>
           <button id="toggle-keyword-spotlight" class="btn secondary keyword-spotlight-btn" title="Track keywords you care about">🔑 Keywords</button>
+          <button id="toggle-top-channels" class="btn secondary top-channels-btn" title="See which channels dominate trending">👑 Top Channels</button>
           <button id="show-shortcuts" class="btn secondary" title="Keyboard shortcuts">⌨️</button>
         </div>
 
@@ -1015,6 +1016,60 @@
           <button id="qa-with-numbers" class="qa-btn">🔢 With Numbers</button>
           <button id="qa-toggle-heatmap" class="qa-btn">🌡️ Length Map</button>
           <button id="qa-clear-filter" class="qa-btn">✖ Clear</button>
+        </div>
+
+        <!-- Top Channels Leaderboard -->
+        <div id="top-channels-panel" class="top-channels-panel hidden">
+          <div class="top-channels-header">
+            <div class="top-channels-title-row">
+              <h3>👑 Top Channels Leaderboard</h3>
+              <span class="top-channels-badge" id="top-channels-badge">0 channels</span>
+            </div>
+            <div class="top-channels-actions">
+              <button id="refresh-top-channels" class="btn-small secondary" title="Refresh leaderboard">🔄</button>
+              <button id="toggle-top-channels-close" class="btn-small secondary">Hide</button>
+            </div>
+          </div>
+          <p class="top-channels-desc">Discover which channels dominate trending and study their title strategies.</p>
+          
+          <div class="top-channels-summary" id="top-channels-summary">
+            <div class="top-channels-stat">
+              <span class="top-channels-stat-value" id="tc-total-channels">-</span>
+              <span class="top-channels-stat-label">Unique Channels</span>
+            </div>
+            <div class="top-channels-stat highlight">
+              <span class="top-channels-stat-value" id="tc-top-channel">-</span>
+              <span class="top-channels-stat-label">Most Trending</span>
+            </div>
+            <div class="top-channels-stat">
+              <span class="top-channels-stat-value" id="tc-avg-score">-</span>
+              <span class="top-channels-stat-label">Avg Title Score</span>
+            </div>
+            <div class="top-channels-stat">
+              <span class="top-channels-stat-value" id="tc-top-score">-</span>
+              <span class="top-channels-stat-label">Best Avg Score</span>
+            </div>
+          </div>
+
+          <div class="top-channels-sort-row">
+            <label>Sort by:</label>
+            <select id="top-channels-sort">
+              <option value="count">Most Trending Videos</option>
+              <option value="score">Best Avg Title Score</option>
+              <option value="views">Most Total Views</option>
+            </select>
+          </div>
+
+          <div class="top-channels-list" id="top-channels-list">
+            <div class="top-channels-empty">
+              <span class="empty-icon">👑</span>
+              <p>Load trending videos to see the top channels leaderboard</p>
+            </div>
+          </div>
+          
+          <div class="top-channels-footer">
+            <span class="top-channels-tip">💡 Track channels you admire to learn from their title patterns over time</span>
+          </div>
         </div>
 
         <!-- Length Heatmap -->

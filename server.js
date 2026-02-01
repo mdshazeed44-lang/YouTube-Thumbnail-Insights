@@ -22098,6 +22098,162 @@ app.post('/api/trending/formula-leaderboard', express.json(), (req, res) => {
 });
 
 // ============================================
+// TOP CHANNELS LEADERBOARD 👑
+// ============================================
+
+// Analyze which channels dominate trending and their title strategies
+app.post('/api/trending/top-channels', express.json(), async (req, res) => {
+  try {
+    const { videos, sortBy = 'count' } = req.body;
+    
+    if (!videos || !Array.isArray(videos) || videos.length === 0) {
+      return res.status(400).json({ error: 'Videos array is required' });
+    }
+    
+    // Aggregate by channel
+    const channelMap = new Map();
+    
+    for (const video of videos) {
+      const channelId = video.channelId;
+      const channelTitle = video.channelTitle || 'Unknown Channel';
+      
+      if (!channelMap.has(channelId)) {
+        channelMap.set(channelId, {
+          channelId,
+          channelTitle,
+          channelThumbnail: video.channelThumbnail || null,
+          videos: [],
+          totalViews: 0,
+          scores: [],
+          titles: []
+        });
+      }
+      
+      const channel = channelMap.get(channelId);
+      channel.videos.push({
+        id: video.id,
+        title: video.title,
+        views: parseInt(video.viewCount) || 0,
+        publishedAt: video.publishedAt
+      });
+      channel.totalViews += parseInt(video.viewCount) || 0;
+      channel.titles.push(video.title);
+      
+      // Score the title if not already scored
+      if (video.titleScore) {
+        channel.scores.push(video.titleScore);
+      }
+    }
+    
+    // Calculate stats for each channel
+    const channels = [];
+    
+    for (const [channelId, data] of channelMap) {
+      // Score all titles if not already scored
+      const scores = data.scores.length > 0 ? data.scores : data.titles.map(title => {
+        const result = scoreTitle(title);
+        return result.score;
+      });
+      
+      const avgScore = scores.length > 0 
+        ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length)
+        : 0;
+      
+      const bestVideo = data.videos.reduce((best, v) => 
+        v.views > (best?.views || 0) ? v : best, null);
+      
+      channels.push({
+        channelId: data.channelId,
+        channelTitle: data.channelTitle,
+        channelThumbnail: data.channelThumbnail,
+        trendingCount: data.videos.length,
+        totalViews: data.totalViews,
+        avgViews: Math.round(data.totalViews / data.videos.length),
+        avgTitleScore: avgScore,
+        bestTitle: bestVideo?.title || '',
+        bestTitleViews: bestVideo?.views || 0,
+        bestVideoId: bestVideo?.id || '',
+        videos: data.videos
+      });
+    }
+    
+    // Sort channels
+    switch (sortBy) {
+      case 'score':
+        channels.sort((a, b) => b.avgTitleScore - a.avgTitleScore);
+        break;
+      case 'views':
+        channels.sort((a, b) => b.totalViews - a.totalViews);
+        break;
+      case 'count':
+      default:
+        channels.sort((a, b) => b.trendingCount - a.trendingCount);
+        break;
+    }
+    
+    // Calculate summary stats
+    const totalChannels = channels.length;
+    const topChannel = channels[0] || null;
+    const allScores = channels.map(c => c.avgTitleScore).filter(s => s > 0);
+    const overallAvgScore = allScores.length > 0
+      ? Math.round(allScores.reduce((a, b) => a + b, 0) / allScores.length)
+      : 0;
+    const topAvgScore = Math.max(...allScores, 0);
+    
+    // Identify interesting patterns
+    const insights = [];
+    
+    // Multi-video dominators
+    const multiVideo = channels.filter(c => c.trendingCount >= 3);
+    if (multiVideo.length > 0) {
+      insights.push({
+        type: 'dominators',
+        text: `${multiVideo.length} channel${multiVideo.length > 1 ? 's have' : ' has'} 3+ trending videos`,
+        channels: multiVideo.map(c => c.channelTitle).slice(0, 3)
+      });
+    }
+    
+    // Title craft leaders (high avg score)
+    const craftLeaders = channels.filter(c => c.avgTitleScore >= 80);
+    if (craftLeaders.length > 0) {
+      insights.push({
+        type: 'craft',
+        text: `${craftLeaders.length} channel${craftLeaders.length > 1 ? 's average' : ' averages'} 80+ title score`,
+        channels: craftLeaders.map(c => c.channelTitle).slice(0, 3)
+      });
+    }
+    
+    // Single-hit wonders (1 video but very high views)
+    const avgViews = channels.reduce((sum, c) => sum + c.avgViews, 0) / channels.length;
+    const singleHits = channels.filter(c => c.trendingCount === 1 && c.avgViews > avgViews * 2);
+    if (singleHits.length > 0) {
+      insights.push({
+        type: 'viral',
+        text: `${singleHits.length} channel${singleHits.length > 1 ? 's' : ''} went viral with a single video`,
+        channels: singleHits.map(c => c.channelTitle).slice(0, 3)
+      });
+    }
+    
+    res.json({
+      channels: channels.slice(0, 20), // Top 20 channels
+      summary: {
+        totalChannels,
+        totalVideos: videos.length,
+        topChannelName: topChannel?.channelTitle || '-',
+        topChannelCount: topChannel?.trendingCount || 0,
+        avgTitleScore: overallAvgScore,
+        topAvgScore
+      },
+      insights
+    });
+    
+  } catch (error) {
+    console.error('Top channels error:', error);
+    res.status(500).json({ error: 'Failed to analyze channels' });
+  }
+});
+
+// ============================================
 // CHANNEL SIZE ANALYSIS 📊
 // ============================================
 

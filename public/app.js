@@ -80,6 +80,7 @@ class TitleAnalyzer {
     this.setupNotifications();
     this.setupArchive();
     this.setupFormulaLeaderboard();
+    this.setupTopChannelsLeaderboard();
     this.setupNicheTags();
     this.setupCapsOptimizerCommands();
     await this.checkApiStatus();
@@ -2263,6 +2264,221 @@ ${tips}
   }
 
   // ============================================
+  // TOP CHANNELS LEADERBOARD 👑
+  // ============================================
+  
+  setupTopChannelsLeaderboard() {
+    // Toggle button
+    document.getElementById('toggle-top-channels')?.addEventListener('click', () => {
+      this.toggleTopChannelsPanel();
+    });
+    
+    // Close button inside panel
+    document.getElementById('toggle-top-channels-close')?.addEventListener('click', () => {
+      this.toggleTopChannelsPanel();
+    });
+    
+    // Refresh button
+    document.getElementById('refresh-top-channels')?.addEventListener('click', () => {
+      this.loadTopChannelsLeaderboard();
+    });
+    
+    // Sort dropdown
+    document.getElementById('top-channels-sort')?.addEventListener('change', (e) => {
+      this.topChannelsSortBy = e.target.value;
+      this.loadTopChannelsLeaderboard();
+    });
+    
+    // Initialize state
+    this.topChannelsData = null;
+    this.topChannelsSortBy = 'count';
+  }
+  
+  toggleTopChannelsPanel() {
+    const panel = document.getElementById('top-channels-panel');
+    const btn = document.getElementById('toggle-top-channels');
+    
+    if (!panel) return;
+    
+    const isHidden = panel.classList.contains('hidden');
+    panel.classList.toggle('hidden');
+    btn?.classList.toggle('active', isHidden);
+    
+    if (isHidden) {
+      // Load data when showing
+      this.loadTopChannelsLeaderboard();
+    }
+  }
+  
+  async loadTopChannelsLeaderboard() {
+    const listEl = document.getElementById('top-channels-list');
+    
+    if (!listEl) return;
+    
+    // Check if we have trending videos
+    if (!this.trendingVideos || this.trendingVideos.length === 0) {
+      listEl.innerHTML = `
+        <div class="top-channels-empty">
+          <span class="empty-icon">👑</span>
+          <p>Load trending videos first to see the top channels leaderboard</p>
+        </div>
+      `;
+      return;
+    }
+    
+    listEl.innerHTML = '<div class="top-channels-empty">🔄 Analyzing channels...</div>';
+    
+    try {
+      const response = await fetch('/api/trending/top-channels', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ 
+          videos: this.trendingVideos,
+          sortBy: this.topChannelsSortBy
+        })
+      });
+      
+      if (!response.ok) throw new Error('Failed to analyze channels');
+      
+      const data = await response.json();
+      this.topChannelsData = data;
+      
+      // Update summary stats
+      document.getElementById('tc-total-channels').textContent = data.summary.totalChannels;
+      document.getElementById('tc-top-channel').textContent = this.truncateText(data.summary.topChannelName, 15);
+      document.getElementById('tc-avg-score').textContent = data.summary.avgTitleScore || '-';
+      document.getElementById('tc-top-score').textContent = data.summary.topAvgScore || '-';
+      document.getElementById('top-channels-badge').textContent = `${data.summary.totalChannels} channels`;
+      
+      // Render leaderboard
+      this.renderTopChannelsLeaderboard(data.channels);
+      
+      this.trackAchievement('topChannelsUsed');
+      
+    } catch (error) {
+      console.error('Top channels error:', error);
+      listEl.innerHTML = '<div class="top-channels-empty">❌ Failed to analyze channels. Try again.</div>';
+    }
+  }
+  
+  renderTopChannelsLeaderboard(channels) {
+    const listEl = document.getElementById('top-channels-list');
+    if (!listEl || !channels || channels.length === 0) {
+      listEl.innerHTML = '<div class="top-channels-empty"><span class="empty-icon">🔍</span><p>No channels found</p></div>';
+      return;
+    }
+    
+    listEl.innerHTML = channels.map((channel, index) => {
+      const rank = index + 1;
+      const rankClass = rank === 1 ? 'gold' : rank === 2 ? 'silver' : rank === 3 ? 'bronze' : '';
+      const cardClass = rank <= 3 ? `top-${rank}` : '';
+      const rankEmoji = rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : rank;
+      
+      const isTracked = this.trackedChannels?.some(tc => tc.channelId === channel.channelId);
+      const trackBtnText = isTracked ? '👀 Tracked' : '➕ Track';
+      const trackBtnClass = isTracked ? 'tracked' : '';
+      
+      const avatarContent = channel.channelThumbnail 
+        ? `<img src="${channel.channelThumbnail}" alt="${this.escapeHtml(channel.channelTitle)}">`
+        : channel.channelTitle.charAt(0).toUpperCase();
+      
+      const gradeInfo = this.getGradeInfo(channel.avgTitleScore);
+      
+      return `
+        <div class="tc-channel-card ${cardClass}" data-channel-id="${channel.channelId}">
+          <div class="tc-rank ${rankClass}">${rankEmoji}</div>
+          <div class="tc-avatar">${avatarContent}</div>
+          <div class="tc-info">
+            <div class="tc-channel-name">${this.escapeHtml(channel.channelTitle)}</div>
+            <div class="tc-channel-meta">
+              <span>📺 ${channel.trendingCount} trending</span>
+              <span>👁️ ${this.formatViews(channel.totalViews)} total</span>
+            </div>
+          </div>
+          <div class="tc-stats">
+            <div class="tc-stat-box">
+              <span class="tc-stat-value">${channel.trendingCount}</span>
+              <span class="tc-stat-label">Videos</span>
+            </div>
+            <div class="tc-stat-box">
+              <span class="tc-stat-value" style="color: ${gradeInfo.color}">${channel.avgTitleScore}</span>
+              <span class="tc-stat-label">Avg Score</span>
+            </div>
+          </div>
+          <div class="tc-actions">
+            <button class="tc-track-btn ${trackBtnClass}" onclick="event.stopPropagation(); window.analyzer.quickTrackFromLeaderboard('${channel.channelId}', '${this.escapeHtml(channel.channelTitle).replace(/'/g, "\\'")}', this)">${trackBtnText}</button>
+            <button class="tc-view-btn" onclick="event.stopPropagation(); window.analyzer.filterByChannel('${channel.channelId}')" title="Show this channel's videos">👁️ View</button>
+          </div>
+          ${channel.bestTitle ? `
+            <div class="tc-best-title" onclick="event.stopPropagation(); window.analyzer.loadTitleInScorer('${this.escapeHtml(channel.bestTitle).replace(/'/g, "\\'")}')">
+              <strong>Best:</strong> ${this.escapeHtml(this.truncateText(channel.bestTitle, 60))}
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }).join('');
+  }
+  
+  async quickTrackFromLeaderboard(channelId, channelTitle, buttonEl) {
+    // Check if already tracked
+    if (this.trackedChannels?.some(tc => tc.channelId === channelId)) {
+      this.toast('Channel already tracked!', 'info');
+      return;
+    }
+    
+    try {
+      buttonEl.disabled = true;
+      buttonEl.textContent = '⏳';
+      
+      const response = await fetch('/api/channels/track', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ channelId })
+      });
+      
+      if (!response.ok) throw new Error('Failed to track channel');
+      
+      const data = await response.json();
+      
+      // Add to local tracked channels
+      if (!this.trackedChannels) this.trackedChannels = [];
+      this.trackedChannels.push(data.channel);
+      
+      // Update button
+      buttonEl.textContent = '👀 Tracked';
+      buttonEl.classList.add('tracked');
+      buttonEl.disabled = false;
+      
+      this.toast(`✅ Now tracking ${channelTitle}`, 'success');
+      this.trackAchievement('trackChannelTrack');
+      
+    } catch (error) {
+      console.error('Track error:', error);
+      buttonEl.textContent = '➕ Track';
+      buttonEl.disabled = false;
+      this.toast('Failed to track channel', 'error');
+    }
+  }
+  
+  filterByChannel(channelId) {
+    // Find the channel name
+    const channel = this.topChannelsData?.channels?.find(c => c.channelId === channelId);
+    if (channel) {
+      // Set the filter to show only this channel's videos
+      const filterInput = document.getElementById('title-filter');
+      if (filterInput) {
+        filterInput.value = channel.channelTitle;
+        filterInput.dispatchEvent(new Event('input'));
+        
+        // Scroll to video list
+        document.querySelector('.video-grid')?.scrollIntoView({ behavior: 'smooth' });
+        
+        this.toast(`Showing ${channel.trendingCount} videos from ${channel.channelTitle}`, 'info');
+      }
+    }
+  }
+
+  // ============================================
   // SMART NICHE TAGS
   // ============================================
   
@@ -2808,6 +3024,9 @@ ${tips}
       // Formula Leaderboard commands
       { id: 'formula-leaderboard', name: 'Formula Leaderboard', desc: 'See which title formulas are performing best right now', icon: '🏅', category: 'Trending Analysis', action: () => { this.switchTab('trending'); this.toggleFormulaLeaderboard(); } },
       { id: 'top-formulas', name: 'Top Trending Formulas', desc: 'View ranked list of best-performing title formulas', icon: '🏆', category: 'Trending Analysis', action: () => { this.switchTab('trending'); this.toggleFormulaLeaderboard(); } },
+      // Top Channels Leaderboard commands
+      { id: 'top-channels', name: 'Top Channels Leaderboard', desc: 'See which channels dominate trending and their title strategies', icon: '👑', category: 'Trending Analysis', action: () => { this.switchTab('trending'); this.toggleTopChannelsPanel(); } },
+      { id: 'channels-leaderboard', name: 'Channels Leaderboard', desc: 'View ranked list of channels by trending presence and title scores', icon: '👑', category: 'Trending Analysis', action: () => { this.switchTab('trending'); this.toggleTopChannelsPanel(); } },
       // Smart Niche Tags commands
       { id: 'niche-scan', name: 'Scan Sub-Niches', desc: 'Detect detailed sub-niches in trending titles', icon: '🏷️', category: 'Niche Tags', action: () => { this.switchTab('trending'); this.toggleNichePanel(); } },
       { id: 'niche-panel', name: 'Niche Distribution Panel', desc: 'View sub-niche breakdown and stats', icon: '🏷️', category: 'Niche Tags', action: () => { this.switchTab('trending'); const panel = document.getElementById('niche-distribution-panel'); if (panel?.classList.contains('hidden')) this.toggleNichePanel(); } },

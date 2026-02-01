@@ -2667,3 +2667,41 @@ Priority: HIGH — **DONE**
 
 Priority: MEDIUM — **DONE**
 
+
+---
+
+## ✅ Trending: Top Channels Leaderboard 👑 (COMPLETED 2026-02-01)
+**Feature:** Discover which channels dominate trending and study their title strategies
+
+**Problem:** Users can see individual trending videos but have no easy way to identify which channels consistently appear in trending. Understanding who's winning at titles helps users find the best channels to study and potentially track.
+
+**Implementation:**
+- ✅ New "👑 Top Channels" button in Trending filter bar (golden gradient)
+- ✅ Collapsible Top Channels panel with golden theme styling
+- ✅ Backend API: POST `/api/trending/top-channels` analyzes videos and aggregates by channel
+- ✅ Channel aggregation with: trending count, total views, average title score, best performing video
+- ✅ Summary stats: unique channels, top channel name, average title score, top average score
+- ✅ Sort options: Most Trending Videos, Best Avg Title Score, Most Total Views
+- ✅ Leaderboard display with ranked channel cards showing:
+  - Rank badges (🥇🥈🥉 for top 3)
+  - Channel avatar (thumbnail or initial)
+  - Channel name with meta info
+  - Stats boxes (videos count, avg score)
+  - Quick actions: Track channel, View channel's videos
+  - Best performing title preview (click to load in Scorer)
+- ✅ One-click tracking from leaderboard (integrates with Tracker)
+- ✅ Filter by channel: click "View" to filter trending to show only that channel's videos
+- ✅ Insights generation (channel dominators, title craft leaders, single-hit wonders)
+- ✅ Command Palette integration (⌘K → "Top Channels Leaderboard", "Channels Leaderboard")
+- ✅ CSS styling with golden gradient theme, rank highlighting, responsive design
+- ✅ Mobile responsive layout
+- ✅ Dark mode support
+
+**Why this matters:**
+- Helps identify the best channels to study for title inspiration
+- Shows who's consistently winning at titles (not just one viral video)
+- Quick tracking workflow for prolific trending channels
+- Channel-level insights complement video-level analysis
+- Different from outlier scanner (individual videos) — this is channel aggregation
+
+Priority: MEDIUM — **DONE**
