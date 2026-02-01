@@ -69554,3 +69554,224 @@ body.dark-mode .focus-template {
     justify-content: center;
   }
 }
+
+/* ============================================
+   DASHBOARD CUSTOMIZER
+   ============================================ */
+
+.home-header-actions {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+/* Customizer Modal */
+.customizer-modal {
+  max-width: 500px;
+  width: 90%;
+}
+
+.customizer-desc {
+  color: var(--text-secondary);
+  font-size: 13px;
+  margin-bottom: 16px;
+  line-height: 1.5;
+}
+
+.customizer-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.customizer-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  background: var(--bg-secondary);
+  border-radius: 10px;
+  border: 1px solid var(--border-color);
+  transition: all 0.2s ease;
+}
+
+.customizer-item:hover {
+  border-color: var(--primary-color);
+  background: rgba(139, 92, 246, 0.05);
+}
+
+.customizer-item.disabled {
+  opacity: 0.5;
+}
+
+.customizer-item-icon {
+  font-size: 20px;
+  width: 28px;
+  text-align: center;
+}
+
+.customizer-item-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.customizer-item-name {
+  font-weight: 600;
+  color: var(--text-primary);
+  font-size: 14px;
+}
+
+.customizer-item-desc {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.customizer-item-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.customizer-move-btns {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.customizer-move-btn {
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  width: 24px;
+  height: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 10px;
+  color: var(--text-secondary);
+  transition: all 0.15s ease;
+}
+
+.customizer-move-btn:hover {
+  background: var(--primary-color);
+  color: white;
+  border-color: var(--primary-color);
+}
+
+.customizer-move-btn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+/* Toggle Switch */
+.customizer-toggle {
+  position: relative;
+  width: 44px;
+  height: 24px;
+  background: var(--bg-tertiary);
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border: 1px solid var(--border-color);
+}
+
+.customizer-toggle.active {
+  background: linear-gradient(135deg, var(--primary-color), var(--primary-light));
+  border-color: var(--primary-color);
+}
+
+.customizer-toggle::after {
+  content: '';
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  background: white;
+  border-radius: 50%;
+  top: 2px;
+  left: 2px;
+  transition: all 0.2s ease;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+}
+
+.customizer-toggle.active::after {
+  left: 22px;
+}
+
+/* Modal footer */
+.customizer-modal .modal-footer {
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-color);
+  margin-top: 16px;
+}
+
+#customizer-reset {
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+}
+
+#customizer-reset:hover {
+  background: var(--bg-tertiary);
+}
+
+/* Home card hidden state */
+.home-card.card-hidden {
+  display: none !important;
+}
+
+/* Animation for card toggle */
+.home-card {
+  transition: opacity 0.3s ease, transform 0.3s ease;
+}
+
+/* Dark mode */
+body.dark-mode .customizer-item {
+  background: rgba(30, 30, 40, 0.6);
+}
+
+body.dark-mode .customizer-item:hover {
+  background: rgba(139, 92, 246, 0.1);
+}
+
+body.dark-mode .customizer-toggle {
+  background: rgba(50, 50, 60, 0.8);
+}
+
+body.dark-mode .customizer-move-btn {
+  background: rgba(50, 50, 60, 0.8);
+}
+
+/* Mobile responsive */
+@media (max-width: 600px) {
+  .customizer-modal {
+    max-width: 95%;
+    margin: 10px;
+  }
+  
+  .customizer-list {
+    max-height: 350px;
+  }
+  
+  .customizer-item {
+    padding: 10px 12px;
+  }
+  
+  .customizer-item-desc {
+    display: none;
+  }
+  
+  .customizer-modal .modal-footer {
+    flex-direction: column;
+    gap: 8px;
+  }
+  
+  .customizer-modal .modal-footer button {
+    width: 100%;
+  }
+}

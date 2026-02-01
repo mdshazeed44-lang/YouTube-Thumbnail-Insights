@@ -54,7 +54,31 @@
           <div class="home-header">
             <h2>👋 Welcome back!</h2>
             <p class="home-date" id="home-date"></p>
-            <button id="home-refresh" class="btn-icon" title="Refresh dashboard">🔄</button>
+            <div class="home-header-actions">
+              <button id="home-customize" class="btn-icon" title="Customize dashboard">⚙️</button>
+              <button id="home-refresh" class="btn-icon" title="Refresh dashboard">🔄</button>
+            </div>
+          </div>
+          
+          <!-- Dashboard Customizer Modal -->
+          <div id="dashboard-customizer-modal" class="modal hidden">
+            <div class="modal-backdrop"></div>
+            <div class="modal-content customizer-modal">
+              <div class="modal-header">
+                <h3>🎨 Customize Dashboard</h3>
+                <button class="modal-close" id="customizer-close">&times;</button>
+              </div>
+              <div class="modal-body">
+                <p class="customizer-desc">Toggle cards on/off and reorder them to create your ideal dashboard layout.</p>
+                <div class="customizer-list" id="customizer-list">
+                  <!-- Cards will be populated by JavaScript -->
+                </div>
+              </div>
+              <div class="modal-footer">
+                <button class="btn secondary" id="customizer-reset">↩️ Reset to Default</button>
+                <button class="btn primary" id="customizer-done">✓ Done</button>
+              </div>
+            </div>
           </div>
 
           <div class="home-grid">

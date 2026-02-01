@@ -45930,6 +45930,231 @@ https://github.com/youtube-title-analyzer
 })();
 
 // ============================================
+// DASHBOARD CUSTOMIZER
+// ============================================
+(function() {
+  const STORAGE_KEY = 'yta_dashboard_layout';
+  
+  // Default card configuration
+  const DEFAULT_CARDS = [
+    { id: 'quick-actions-card', name: 'Quick Actions', icon: '⚡', desc: 'Personalized suggestions for what to do next' },
+    { id: 'performance-card', name: 'Your Progress', icon: '📊', desc: 'Titles scored, averages, and streaks' },
+    { id: 'journey-card', name: 'Score Journey', icon: '📈', desc: 'Visual chart of your scoring progress over time' },
+    { id: 'trending-snapshot-card', name: 'Trending Now', icon: '🔥', desc: 'Current hot patterns in trending' },
+    { id: 'goals-card', name: 'Daily Goals', icon: '🎯', desc: 'Track your daily scoring goals' },
+    { id: 'focus-card', name: "Today's Focus", icon: '🎯', desc: 'Personalized daily recommendation' },
+    { id: 'blindspots-card', name: 'Blind Spots', icon: '🎯', desc: 'Patterns you\'re missing' },
+    { id: 'opportunities-card', name: 'Strike Now!', icon: '🎯', desc: 'Trending opportunities matching your strengths' },
+    { id: 'competitor-card', name: 'Competitor Activity', icon: '👀', desc: 'Recent activity from tracked channels' },
+    { id: 'fruit-card', name: 'Low-Hanging Fruit', icon: '🍎', desc: 'Published titles that could be improved' },
+    { id: 'totd-card', name: 'Title of the Day', icon: '🌟', desc: 'Featured trending title to learn from' },
+    { id: 'challenge-card', name: 'Daily Challenge', icon: '🎮', desc: 'Gamified title-writing practice' },
+    { id: 'cheatsheet-card', name: 'Title Cheat Sheet', icon: '📋', desc: 'Generate your personalized quick reference' },
+    { id: 'market-digest-card', name: 'Market Digest', icon: '📰', desc: 'Weekly summary of title trends' }
+  ];
+  
+  let layout = null;
+  
+  // DOM Elements
+  const modal = document.getElementById('dashboard-customizer-modal');
+  const customizeBtn = document.getElementById('home-customize');
+  const closeBtn = document.getElementById('customizer-close');
+  const resetBtn = document.getElementById('customizer-reset');
+  const doneBtn = document.getElementById('customizer-done');
+  const listEl = document.getElementById('customizer-list');
+  
+  if (!modal || !customizeBtn) return;
+  
+  // Load layout from localStorage
+  function loadLayout() {
+    try {
+      const stored = localStorage.getItem(STORAGE_KEY);
+      if (stored) {
+        layout = JSON.parse(stored);
+        // Validate layout has all cards (in case new cards were added)
+        const existingIds = layout.map(c => c.id);
+        DEFAULT_CARDS.forEach(card => {
+          if (!existingIds.includes(card.id)) {
+            layout.push({ ...card, visible: true });
+          }
+        });
+      } else {
+        layout = DEFAULT_CARDS.map(c => ({ ...c, visible: true }));
+      }
+    } catch (e) {
+      console.error('Failed to load dashboard layout:', e);
+      layout = DEFAULT_CARDS.map(c => ({ ...c, visible: true }));
+    }
+    applyLayout();
+  }
+  
+  // Save layout to localStorage
+  function saveLayout() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(layout));
+    } catch (e) {
+      console.error('Failed to save dashboard layout:', e);
+    }
+    applyLayout();
+  }
+  
+  // Apply layout to DOM
+  function applyLayout() {
+    const grid = document.querySelector('.home-grid');
+    if (!grid) return;
+    
+    // First, show/hide cards based on visibility
+    layout.forEach(card => {
+      const el = grid.querySelector('.' + card.id);
+      if (el) {
+        if (card.visible) {
+          el.classList.remove('card-hidden');
+        } else {
+          el.classList.add('card-hidden');
+        }
+      }
+    });
+    
+    // Then, reorder cards based on layout order
+    const cards = layout.map(card => grid.querySelector('.' + card.id)).filter(Boolean);
+    cards.forEach(card => {
+      grid.appendChild(card);
+    });
+  }
+  
+  // Render customizer list
+  function renderList() {
+    if (!listEl) return;
+    
+    listEl.innerHTML = layout.map((card, index) => `
+      <div class="customizer-item ${card.visible ? '' : 'disabled'}" data-id="${card.id}">
+        <span class="customizer-item-icon">${card.icon}</span>
+        <div class="customizer-item-info">
+          <div class="customizer-item-name">${card.name}</div>
+          <div class="customizer-item-desc">${card.desc}</div>
+        </div>
+        <div class="customizer-item-controls">
+          <div class="customizer-move-btns">
+            <button class="customizer-move-btn" data-dir="up" ${index === 0 ? 'disabled' : ''} title="Move up">▲</button>
+            <button class="customizer-move-btn" data-dir="down" ${index === layout.length - 1 ? 'disabled' : ''} title="Move down">▼</button>
+          </div>
+          <div class="customizer-toggle ${card.visible ? 'active' : ''}" data-id="${card.id}" title="${card.visible ? 'Click to hide' : 'Click to show'}"></div>
+        </div>
+      </div>
+    `).join('');
+    
+    // Add event listeners
+    listEl.querySelectorAll('.customizer-toggle').forEach(toggle => {
+      toggle.addEventListener('click', () => {
+        const cardId = toggle.dataset.id;
+        const card = layout.find(c => c.id === cardId);
+        if (card) {
+          card.visible = !card.visible;
+          toggle.classList.toggle('active');
+          toggle.closest('.customizer-item').classList.toggle('disabled');
+          saveLayout();
+        }
+      });
+    });
+    
+    listEl.querySelectorAll('.customizer-move-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const item = btn.closest('.customizer-item');
+        const cardId = item.dataset.id;
+        const dir = btn.dataset.dir;
+        const index = layout.findIndex(c => c.id === cardId);
+        
+        if (dir === 'up' && index > 0) {
+          [layout[index - 1], layout[index]] = [layout[index], layout[index - 1]];
+          saveLayout();
+          renderList();
+        } else if (dir === 'down' && index < layout.length - 1) {
+          [layout[index], layout[index + 1]] = [layout[index + 1], layout[index]];
+          saveLayout();
+          renderList();
+        }
+      });
+    });
+  }
+  
+  // Open modal
+  function openModal() {
+    modal.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+    renderList();
+  }
+  
+  // Close modal
+  function closeModal() {
+    modal.classList.add('hidden');
+    document.body.style.overflow = '';
+  }
+  
+  // Reset to default
+  function resetToDefault() {
+    if (confirm('Reset dashboard to default layout?')) {
+      layout = DEFAULT_CARDS.map(c => ({ ...c, visible: true }));
+      saveLayout();
+      renderList();
+      window.showToast?.('Dashboard reset to default', 'success');
+    }
+  }
+  
+  // Event listeners
+  customizeBtn.addEventListener('click', openModal);
+  closeBtn?.addEventListener('click', closeModal);
+  doneBtn?.addEventListener('click', closeModal);
+  resetBtn?.addEventListener('click', resetToDefault);
+  
+  modal.querySelector('.modal-backdrop')?.addEventListener('click', closeModal);
+  
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !modal.classList.contains('hidden')) {
+      closeModal();
+    }
+  });
+  
+  // Command Palette integration
+  if (window.commandPaletteCommands) {
+    window.commandPaletteCommands.push({
+      id: 'customize-dashboard',
+      name: 'Customize Dashboard',
+      desc: 'Choose which cards to show and their order',
+      icon: '🎨',
+      category: 'Actions',
+      action: () => {
+        window.app?.switchTab('home');
+        setTimeout(openModal, 100);
+      }
+    });
+    window.commandPaletteCommands.push({
+      id: 'reset-dashboard-layout',
+      name: 'Reset Dashboard Layout',
+      desc: 'Restore default dashboard card arrangement',
+      icon: '↩️',
+      category: 'Actions',
+      action: () => {
+        window.app?.switchTab('home');
+        resetToDefault();
+      }
+    });
+  }
+  
+  // Include in backup/restore
+  if (window.backupDataSources) {
+    window.backupDataSources.push({
+      key: 'dashboardLayout',
+      storageKey: STORAGE_KEY,
+      name: 'Dashboard Layout'
+    });
+  }
+  
+  // Initialize
+  loadLayout();
+  console.log('🎨 Dashboard Customizer ready');
+})();
+
+// ============================================
 // TITLE IDEAS SCRATCHPAD
 // ============================================
 (function() {

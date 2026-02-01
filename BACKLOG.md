@@ -4097,3 +4097,55 @@ Priority: HIGH — **DONE**
 - Fun and engaging way to see your title-writing profile
 
 Priority: MEDIUM — **DONE**
+
+---
+
+## ✅ Home: Dashboard Customizer 🎨 (COMPLETED 2026-02-01)
+**Feature:** Let users customize which cards appear on their Home dashboard and in what order
+
+**Problem:** The Home dashboard has 14 cards which can feel overwhelming. Different users have different workflows and priorities. Some may want to see Daily Challenge prominently, others may never use it. Currently there's no way to personalize the dashboard layout.
+
+**What makes this different:**
+- Not about CONTENT customization (that's Goals customization)
+- About LAYOUT customization — visibility and order of cards
+- Quality-of-life improvement for power users
+
+**Implementation:**
+- ✅ New ⚙️ "Customize" button next to refresh button in Home header
+- ✅ Modal with list of all 14 cards showing:
+  - Toggle switch to show/hide each card
+  - Move up/down buttons for reordering
+  - Card preview showing name and icon
+- ✅ Card list:
+  - ⚡ Quick Actions
+  - 📊 Your Progress
+  - 📈 Score Journey
+  - 🔥 Trending Now
+  - 🎯 Daily Goals
+  - 🎯 Today's Focus
+  - 🎯 Blind Spots
+  - 🎯 Strike Now!
+  - 👀 Competitor Activity
+  - 🍎 Low-Hanging Fruit
+  - 🌟 Title of the Day
+  - 🎮 Daily Challenge
+  - 📋 Title Cheat Sheet
+  - 📰 Market Digest
+- ✅ "Reset to Default" button restores original layout
+- ✅ Preferences saved to localStorage (yta_dashboard_layout)
+- ✅ JavaScript dynamically shows/hides cards based on prefs
+- ✅ JavaScript reorders cards in DOM based on prefs
+- ✅ Smooth animations when toggling cards
+- ✅ Included in backup/restore system
+- ✅ Command Palette integration (⌘K → "Customize Dashboard", "Reset Dashboard Layout")
+- ✅ Mobile responsive modal
+- ✅ Dark mode support
+
+**Why this matters:**
+- Reduces cognitive load by hiding unused features
+- Lets power users create their ideal workflow
+- Doesn't add complexity for new users (sensible defaults)
+- Personalization increases engagement
+- Quick way to declutter the dashboard
+
+Priority: MEDIUM — **DONE**
