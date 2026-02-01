@@ -2986,3 +2986,46 @@ Priority: MEDIUM — **DONE**
 
 Priority: MEDIUM — **DONE**
 
+---
+
+## ✅ Scorer: Title Post-Mortem Analyzer 🔍 (COMPLETED 2026-02-01)
+**Feature:** Analyze why a published title underperformed and learn from it with historical context
+
+**Problem:** When a video underperforms, creators don't know WHY the title failed. Existing tools score titles in isolation, but don't provide retrospective analysis comparing to what was trending WHEN the video was published. Creators need actionable post-mortems to avoid repeating mistakes.
+
+**Different from existing features:**
+- Published Titles Tracker: Shows stats but doesn't explain WHY underperformance happened
+- Score Improvement Roadmap: Works on current titles, not historical context
+- Before/After Explainer: Compares two versions, not against market conditions
+- This: Uses ARCHIVE data to contextualize what was working when you published
+
+**Implementation:**
+- ✅ Backend API: POST `/api/title-postmortem` — comprehensive failure analysis
+- ✅ Input: title text, publish date (YYYY-MM-DD), region selector
+- ✅ Fetch archived trending data from publish date (if available)
+- ✅ Score the title with current algorithm
+- ✅ Compare title patterns to what was trending on publish date
+- ✅ Analysis sections:
+  - ✅ **Title Score & Grade** — current scoring with visual ring and breakdown
+  - ✅ **Market Context** — what patterns were hot when you published (from archive)
+  - ✅ **Pattern Mismatch** — patterns you missed that were working (with high/medium/low impact)
+  - ✅ **Competitive Gap** — example trending titles that outperformed similar topics
+  - ✅ **Timing Issues** — day of week analysis
+  - ✅ **What You Should Have Done** — alternative titles using patterns that WERE working
+- ✅ Improvement recommendations with specific fixes
+- ✅ "Use Best Alternative" button loads improved version in Scorer
+- ✅ "Copy Report" exports full analysis as formatted text
+- ✅ Collapsible section in Scorer tab (after Success Patterns panel)
+- ✅ Command Palette integration (⌘K → "Title Post-Mortem", "Analyze Failed Title")
+- ✅ Mobile responsive design
+- ✅ Dark mode support
+
+**Why this matters:**
+- Turns failures into learning opportunities
+- Uses historical data (archive) to provide accurate context
+- Helps creators avoid repeating the same mistakes
+- Different angle than forward-looking tools — this is retrospective analysis
+- Closes the feedback loop between publishing and learning
+
+Priority: HIGH — **DONE**
+

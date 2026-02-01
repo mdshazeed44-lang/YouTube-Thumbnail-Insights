@@ -27144,6 +27144,329 @@ app.post('/api/word-impact', express.json(), (req, res) => {
   }
 });
 
+// Title Post-Mortem Analyzer - analyze why a title underperformed
+app.post('/api/title-postmortem', express.json(), async (req, res) => {
+  try {
+    const { title, publishDate, region = 'US', videoUrl } = req.body;
+    
+    if (!title || typeof title !== 'string') {
+      return res.status(400).json({ error: 'title string is required' });
+    }
+    
+    if (!publishDate || !/^\d{4}-\d{2}-\d{2}$/.test(publishDate)) {
+      return res.status(400).json({ error: 'publishDate (YYYY-MM-DD) is required' });
+    }
+    
+    // Score the title
+    const scoreResult = scoreTitle(title, null, DEFAULT_WEIGHTS);
+    const grade = getGrade(scoreResult.score);
+    
+    // Try to get archive data from publish date
+    let archiveData = null;
+    let archivePatterns = null;
+    const filename = getArchiveFilename(publishDate, region);
+    
+    if (fs.existsSync(filename)) {
+      archiveData = JSON.parse(fs.readFileSync(filename, 'utf8'));
+      
+      // Calculate what patterns were working on that date
+      if (archiveData.videos && archiveData.videos.length > 0) {
+        const videos = archiveData.videos;
+        const total = videos.length;
+        
+        let questions = 0, numbers = 0, emojis = 0, howTo = 0, brackets = 0;
+        let capsHeavy = 0, listicle = 0, colon = 0, urgency = 0, personal = 0;
+        let totalLength = 0;
+        
+        videos.forEach(v => {
+          const t = v.title || '';
+          totalLength += t.length;
+          if (/\?/.test(t)) questions++;
+          if (/\d/.test(t)) numbers++;
+          if (/[\u{1F300}-\u{1F9FF}]/u.test(t)) emojis++;
+          if (/^how\s+(to|i|we)/i.test(t)) howTo++;
+          if (/[\[\(].+[\]\)]/.test(t)) brackets++;
+          if (/[A-Z]{3,}/.test(t)) capsHeavy++;
+          if (/^\d+\s+\w+/.test(t) || /top\s+\d+/i.test(t)) listicle++;
+          if (/[:|\-–—]/.test(t)) colon++;
+          if (/now|today|hurry|limited|don't miss|must see|urgent|breaking/i.test(t)) urgency++;
+          if (/\bi\s|\bmy\s|\bme\b/i.test(t)) personal++;
+        });
+        
+        archivePatterns = {
+          questions: Math.round((questions / total) * 100),
+          numbers: Math.round((numbers / total) * 100),
+          emojis: Math.round((emojis / total) * 100),
+          howTo: Math.round((howTo / total) * 100),
+          brackets: Math.round((brackets / total) * 100),
+          capsHeavy: Math.round((capsHeavy / total) * 100),
+          listicle: Math.round((listicle / total) * 100),
+          colon: Math.round((colon / total) * 100),
+          urgency: Math.round((urgency / total) * 100),
+          personal: Math.round((personal / total) * 100),
+          avgLength: Math.round(totalLength / total),
+          totalVideos: total
+        };
+      }
+    }
+    
+    // Analyze what patterns the title uses
+    const titlePatterns = {
+      hasQuestion: /\?/.test(title),
+      hasNumber: /\d/.test(title),
+      hasEmoji: /[\u{1F300}-\u{1F9FF}]/u.test(title),
+      hasHowTo: /^how\s+(to|i|we)/i.test(title),
+      hasBrackets: /[\[\(].+[\]\)]/.test(title),
+      hasCaps: /[A-Z]{3,}/.test(title),
+      hasListicle: /^\d+\s+\w+/.test(title) || /top\s+\d+/i.test(title),
+      hasColon: /[:|\-–—]/.test(title),
+      hasUrgency: /now|today|hurry|limited|don't miss|must see|urgent|breaking/i.test(title),
+      hasPersonal: /\bi\s|\bmy\s|\bme\b/i.test(title),
+      length: title.length
+    };
+    
+    // Identify pattern mismatches (what was working that you didn't use)
+    const mismatches = [];
+    if (archivePatterns) {
+      if (archivePatterns.questions >= 25 && !titlePatterns.hasQuestion) {
+        mismatches.push({
+          pattern: 'Questions',
+          trending: archivePatterns.questions,
+          used: false,
+          impact: 'high',
+          suggestion: 'Questions were used in ' + archivePatterns.questions + '% of trending titles'
+        });
+      }
+      if (archivePatterns.numbers >= 40 && !titlePatterns.hasNumber) {
+        mismatches.push({
+          pattern: 'Numbers',
+          trending: archivePatterns.numbers,
+          used: false,
+          impact: 'high',
+          suggestion: 'Specific numbers appeared in ' + archivePatterns.numbers + '% of trending'
+        });
+      }
+      if (archivePatterns.emojis >= 20 && !titlePatterns.hasEmoji) {
+        mismatches.push({
+          pattern: 'Emojis',
+          trending: archivePatterns.emojis,
+          used: false,
+          impact: 'medium',
+          suggestion: 'Emojis were in ' + archivePatterns.emojis + '% of trending titles'
+        });
+      }
+      if (archivePatterns.brackets >= 25 && !titlePatterns.hasBrackets) {
+        mismatches.push({
+          pattern: 'Brackets',
+          trending: archivePatterns.brackets,
+          used: false,
+          impact: 'medium',
+          suggestion: 'Brackets/parentheses appeared in ' + archivePatterns.brackets + '% of trending'
+        });
+      }
+      if (archivePatterns.howTo >= 15 && !titlePatterns.hasHowTo) {
+        mismatches.push({
+          pattern: 'How-To Format',
+          trending: archivePatterns.howTo,
+          used: false,
+          impact: 'medium',
+          suggestion: 'How-To titles were ' + archivePatterns.howTo + '% of trending'
+        });
+      }
+      
+      // Length analysis
+      const optimalMin = 40, optimalMax = 60;
+      if (titlePatterns.length < optimalMin) {
+        mismatches.push({
+          pattern: 'Title Length',
+          trending: archivePatterns.avgLength,
+          used: titlePatterns.length,
+          impact: 'high',
+          suggestion: `Your title (${titlePatterns.length} chars) was shorter than optimal. Trending average: ${archivePatterns.avgLength} chars`
+        });
+      } else if (titlePatterns.length > 70) {
+        mismatches.push({
+          pattern: 'Title Length',
+          trending: archivePatterns.avgLength,
+          used: titlePatterns.length,
+          impact: 'medium',
+          suggestion: `Your title (${titlePatterns.length} chars) may truncate. Trending average: ${archivePatterns.avgLength} chars`
+        });
+      }
+    }
+    
+    // Find similar trending titles from that time (if archive exists)
+    const competitiveExamples = [];
+    if (archiveData && archiveData.videos) {
+      // Extract key words from the title
+      const titleWords = title.toLowerCase()
+        .replace(/[^\w\s]/g, '')
+        .split(/\s+/)
+        .filter(w => w.length > 3 && !['this', 'that', 'with', 'what', 'when', 'where', 'have', 'from', 'your', 'about'].includes(w));
+      
+      // Find videos with similar keywords
+      archiveData.videos.forEach(v => {
+        const vTitle = (v.title || '').toLowerCase();
+        const matches = titleWords.filter(w => vTitle.includes(w));
+        if (matches.length >= 2) {
+          const vScore = scoreTitle(v.title, null, DEFAULT_WEIGHTS);
+          competitiveExamples.push({
+            title: v.title,
+            channel: v.channelTitle || 'Unknown',
+            views: v.viewCount || 0,
+            score: vScore.score,
+            grade: getGrade(vScore.score),
+            matchedKeywords: matches
+          });
+        }
+      });
+      
+      // Sort by score and take top 3
+      competitiveExamples.sort((a, b) => b.score - a.score);
+      competitiveExamples.splice(3);
+    }
+    
+    // Generate "what you should have done" alternatives
+    const alternatives = [];
+    const words = title.split(/\s+/);
+    const topic = words.slice(0, 5).join(' ').replace(/[^\w\s]/g, '');
+    
+    // Generate alternatives based on mismatches
+    if (!titlePatterns.hasNumber) {
+      alternatives.push({
+        title: `7 ${topic} Tips That Actually Work`,
+        reason: 'Numbers were popular in trending',
+        pattern: 'Listicle'
+      });
+    }
+    if (!titlePatterns.hasQuestion) {
+      alternatives.push({
+        title: `Why ${topic} Changed Everything`,
+        reason: 'Questions drove engagement',
+        pattern: 'Question Hook'
+      });
+    }
+    if (!titlePatterns.hasHowTo) {
+      alternatives.push({
+        title: `How To ${topic} (Step-by-Step)`,
+        reason: 'How-To format was performing well',
+        pattern: 'Tutorial'
+      });
+    }
+    if (!titlePatterns.hasBrackets) {
+      alternatives.push({
+        title: `${title} (You Won't Believe #3)`,
+        reason: 'Brackets added curiosity hooks',
+        pattern: 'Curiosity'
+      });
+    }
+    if (!titlePatterns.hasPersonal) {
+      alternatives.push({
+        title: `I Tried ${topic} For 30 Days`,
+        reason: 'Personal stories connected with viewers',
+        pattern: 'Personal Story'
+      });
+    }
+    
+    // Score alternatives
+    alternatives.forEach(alt => {
+      const altScore = scoreTitle(alt.title, null, DEFAULT_WEIGHTS);
+      alt.score = altScore.score;
+      alt.grade = getGrade(altScore.score);
+      alt.improvement = altScore.score - scoreResult.score;
+    });
+    
+    // Sort by score
+    alternatives.sort((a, b) => b.score - a.score);
+    alternatives.splice(5); // Keep top 5
+    
+    // Generate insights
+    const insights = [];
+    
+    if (scoreResult.score < 60) {
+      insights.push({
+        type: 'critical',
+        text: `Your title scored ${scoreResult.score}/100 — significantly below the typical trending threshold of 70+`
+      });
+    } else if (scoreResult.score < 75) {
+      insights.push({
+        type: 'warning',
+        text: `Your title scored ${scoreResult.score}/100 — below average for trending titles`
+      });
+    }
+    
+    if (mismatches.length > 2) {
+      insights.push({
+        type: 'warning',
+        text: `You missed ${mismatches.length} patterns that were working at the time`
+      });
+    }
+    
+    if (competitiveExamples.length > 0 && competitiveExamples[0].score > scoreResult.score + 15) {
+      insights.push({
+        type: 'competitive',
+        text: `Similar topics scored up to ${competitiveExamples[0].score}/100 vs your ${scoreResult.score}`
+      });
+    }
+    
+    if (alternatives.length > 0 && alternatives[0].improvement > 10) {
+      insights.push({
+        type: 'opportunity',
+        text: `A different format could have scored ${alternatives[0].improvement} points higher`
+      });
+    }
+    
+    // Timing analysis
+    const publishDay = new Date(publishDate).getDay();
+    const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const timingNotes = [];
+    
+    if (publishDay === 0 || publishDay === 6) {
+      timingNotes.push({
+        type: 'info',
+        text: `Published on ${dayNames[publishDay]} — weekends typically have different audience behavior`
+      });
+    }
+    
+    // Build final response
+    res.json({
+      title,
+      publishDate,
+      region,
+      score: {
+        value: scoreResult.score,
+        grade,
+        breakdown: scoreResult.breakdown
+      },
+      archiveAvailable: !!archivePatterns,
+      marketContext: archivePatterns ? {
+        date: publishDate,
+        patterns: archivePatterns,
+        summary: `On ${publishDate}, trending titles averaged ${archivePatterns.avgLength} chars with ${archivePatterns.questions}% questions, ${archivePatterns.numbers}% numbers, ${archivePatterns.emojis}% emojis`
+      } : {
+        message: 'No archive data available for this date. Archive daily to enable historical analysis.'
+      },
+      titlePatterns,
+      mismatches,
+      competitiveExamples,
+      alternatives,
+      insights,
+      timingNotes,
+      recommendations: [
+        mismatches.length > 0 ? `Use more trending patterns: ${mismatches.map(m => m.pattern).join(', ')}` : null,
+        scoreResult.score < 70 ? 'Focus on stronger hooks and emotional triggers' : null,
+        titlePatterns.length < 40 ? 'Add more descriptive context to reach optimal length' : null,
+        titlePatterns.length > 65 ? 'Consider shortening to prevent truncation' : null,
+        alternatives.length > 0 ? `Try ${alternatives[0].pattern} format for similar future content` : null
+      ].filter(Boolean)
+    });
+    
+  } catch (error) {
+    console.error('Title post-mortem error:', error);
+    res.status(500).json({ error: 'Failed to analyze title' });
+  }
+});
+
 // Serve the dashboard
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));

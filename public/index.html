@@ -7017,6 +7017,141 @@
             </div>
           </div>
         </div>
+        
+        <!-- Title Post-Mortem Analyzer Panel -->
+        <div class="postmortem-panel" id="postmortem-panel">
+          <div class="postmortem-header" id="postmortem-toggle">
+            <div class="postmortem-title-row">
+              <span class="postmortem-icon">🔍</span>
+              <span class="postmortem-title">Title Post-Mortem</span>
+              <span class="postmortem-badge" id="postmortem-badge"></span>
+            </div>
+            <span class="postmortem-toggle-arrow">▼</span>
+          </div>
+          
+          <div id="postmortem-content" class="postmortem-content hidden">
+            <p class="postmortem-intro">Analyze why a published title underperformed. Compare against what was trending when you published to learn from mistakes.</p>
+            
+            <!-- Input Section -->
+            <div class="postmortem-input-section">
+              <div class="postmortem-form">
+                <div class="postmortem-input-row">
+                  <label class="postmortem-label">Title to Analyze</label>
+                  <input type="text" id="postmortem-title" placeholder="Paste your underperforming title" class="postmortem-input">
+                </div>
+                <div class="postmortem-input-row-split">
+                  <div class="postmortem-input-group">
+                    <label class="postmortem-label">Publish Date</label>
+                    <input type="date" id="postmortem-date" class="postmortem-input">
+                  </div>
+                  <div class="postmortem-input-group">
+                    <label class="postmortem-label">Region</label>
+                    <select id="postmortem-region" class="postmortem-select">
+                      <option value="US">United States</option>
+                      <option value="GB">United Kingdom</option>
+                      <option value="CA">Canada</option>
+                      <option value="AU">Australia</option>
+                      <option value="IN">India</option>
+                      <option value="DE">Germany</option>
+                      <option value="JP">Japan</option>
+                      <option value="BR">Brazil</option>
+                    </select>
+                  </div>
+                </div>
+                <button id="postmortem-analyze-btn" class="btn primary postmortem-btn">
+                  <span class="btn-text">🔍 Analyze Why It Failed</span>
+                  <span class="spinner hidden"></span>
+                </button>
+              </div>
+            </div>
+            
+            <!-- Loading State -->
+            <div id="postmortem-loading" class="postmortem-loading hidden">
+              <div class="postmortem-loading-spinner"></div>
+              <span>Analyzing title against historical trending data...</span>
+            </div>
+            
+            <!-- Results Section -->
+            <div id="postmortem-results" class="postmortem-results hidden">
+              <!-- Title Score Summary -->
+              <div class="postmortem-score-section">
+                <div class="postmortem-score-card">
+                  <div class="postmortem-score-ring">
+                    <span class="postmortem-score-value" id="pm-score-value">0</span>
+                  </div>
+                  <div class="postmortem-score-details">
+                    <span class="postmortem-grade" id="pm-grade">--</span>
+                    <span class="postmortem-title-preview" id="pm-title-preview"></span>
+                    <span class="postmortem-date-preview" id="pm-date-preview"></span>
+                  </div>
+                </div>
+              </div>
+              
+              <!-- Market Context -->
+              <div class="postmortem-section" id="pm-market-section">
+                <h4 class="postmortem-section-title">📊 Market Context (What Was Trending)</h4>
+                <div id="pm-no-archive" class="postmortem-no-archive hidden">
+                  <span class="pm-warning-icon">⚠️</span>
+                  <span>No archive data for this date. Archive daily to enable historical analysis.</span>
+                </div>
+                <div id="pm-market-context" class="postmortem-market-context hidden">
+                  <p class="pm-context-summary" id="pm-context-summary"></p>
+                  <div class="pm-pattern-grid" id="pm-pattern-grid">
+                    <!-- Pattern stats rendered by JS -->
+                  </div>
+                </div>
+              </div>
+              
+              <!-- Pattern Mismatches -->
+              <div class="postmortem-section" id="pm-mismatches-section">
+                <h4 class="postmortem-section-title">❌ Pattern Mismatches (What You Missed)</h4>
+                <div id="pm-mismatches" class="postmortem-mismatches">
+                  <!-- Rendered by JS -->
+                </div>
+                <div id="pm-no-mismatches" class="postmortem-empty hidden">
+                  <span>✅ No significant pattern mismatches detected</span>
+                </div>
+              </div>
+              
+              <!-- Competitive Examples -->
+              <div class="postmortem-section" id="pm-competitive-section">
+                <h4 class="postmortem-section-title">🏆 What Was Working (Similar Topics)</h4>
+                <div id="pm-competitive" class="postmortem-competitive">
+                  <!-- Rendered by JS -->
+                </div>
+                <div id="pm-no-competitive" class="postmortem-empty hidden">
+                  <span>No similar trending titles found for this date</span>
+                </div>
+              </div>
+              
+              <!-- What You Should Have Done -->
+              <div class="postmortem-section" id="pm-alternatives-section">
+                <h4 class="postmortem-section-title">💡 What You Should Have Done</h4>
+                <div id="pm-alternatives" class="postmortem-alternatives">
+                  <!-- Rendered by JS -->
+                </div>
+              </div>
+              
+              <!-- Insights & Recommendations -->
+              <div class="postmortem-section" id="pm-insights-section">
+                <h4 class="postmortem-section-title">📝 Key Insights</h4>
+                <div id="pm-insights" class="postmortem-insights">
+                  <!-- Rendered by JS -->
+                </div>
+              </div>
+              
+              <!-- Actions -->
+              <div class="postmortem-actions">
+                <button id="pm-use-best" class="btn secondary" title="Use the best alternative in Scorer">
+                  ✨ Use Best Alternative
+                </button>
+                <button id="pm-copy-report" class="btn secondary" title="Copy post-mortem report">
+                  📋 Copy Report
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
       </section>
 
       <!-- Generator Tab -->

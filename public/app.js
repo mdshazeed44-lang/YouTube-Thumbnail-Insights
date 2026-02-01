@@ -47715,3 +47715,359 @@ https://github.com/youtube-title-analyzer
   
   console.log('🎯 Word Impact Analyzer loaded');
 })();
+
+// ============================================
+// Title Post-Mortem Analyzer
+// ============================================
+(function() {
+  'use strict';
+  
+  // DOM Elements
+  const panel = document.getElementById('postmortem-panel');
+  const toggleBtn = document.getElementById('postmortem-toggle');
+  const content = document.getElementById('postmortem-content');
+  const titleInput = document.getElementById('postmortem-title');
+  const dateInput = document.getElementById('postmortem-date');
+  const regionSelect = document.getElementById('postmortem-region');
+  const analyzeBtn = document.getElementById('postmortem-analyze-btn');
+  const loadingEl = document.getElementById('postmortem-loading');
+  const resultsEl = document.getElementById('postmortem-results');
+  
+  if (!panel || !toggleBtn) {
+    console.log('Post-Mortem panel not found');
+    return;
+  }
+  
+  let lastAnalysis = null;
+  
+  // Initialize panel toggle
+  const savedState = localStorage.getItem('yta_postmortem_collapsed');
+  const collapsed = savedState !== 'false'; // Default to collapsed
+  
+  if (!collapsed) {
+    panel.classList.add('expanded');
+    content.classList.remove('hidden');
+  }
+  
+  toggleBtn.addEventListener('click', () => {
+    panel.classList.toggle('expanded');
+    content.classList.toggle('hidden');
+    localStorage.setItem('yta_postmortem_collapsed', panel.classList.contains('expanded') ? 'false' : 'true');
+  });
+  
+  // Set default date to a week ago
+  const weekAgo = new Date();
+  weekAgo.setDate(weekAgo.getDate() - 7);
+  dateInput.value = weekAgo.toISOString().split('T')[0];
+  
+  // Analyze button click handler
+  analyzeBtn.addEventListener('click', runPostMortem);
+  
+  async function runPostMortem() {
+    const title = titleInput.value.trim();
+    const publishDate = dateInput.value;
+    const region = regionSelect.value;
+    
+    if (!title) {
+      window.showToast?.('Please enter a title to analyze', 'warning');
+      titleInput.focus();
+      return;
+    }
+    
+    if (!publishDate) {
+      window.showToast?.('Please select a publish date', 'warning');
+      dateInput.focus();
+      return;
+    }
+    
+    // Show loading
+    analyzeBtn.disabled = true;
+    analyzeBtn.querySelector('.spinner')?.classList.remove('hidden');
+    analyzeBtn.querySelector('.btn-text').textContent = 'Analyzing...';
+    loadingEl.classList.remove('hidden');
+    resultsEl.classList.add('hidden');
+    
+    try {
+      const response = await fetch('/api/title-postmortem', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, publishDate, region })
+      });
+      
+      if (!response.ok) throw new Error('Analysis failed');
+      
+      const data = await response.json();
+      lastAnalysis = data;
+      renderResults(data);
+      
+      window.trackFeatureUse?.('postmortem_analyze');
+      
+    } catch (error) {
+      console.error('Post-mortem error:', error);
+      window.showToast?.('Failed to analyze title', 'error');
+    } finally {
+      analyzeBtn.disabled = false;
+      analyzeBtn.querySelector('.spinner')?.classList.add('hidden');
+      analyzeBtn.querySelector('.btn-text').textContent = '🔍 Analyze Why It Failed';
+      loadingEl.classList.add('hidden');
+    }
+  }
+  
+  function renderResults(data) {
+    resultsEl.classList.remove('hidden');
+    
+    // Score summary
+    document.getElementById('pm-score-value').textContent = data.score.value;
+    document.getElementById('pm-grade').textContent = data.score.grade;
+    document.getElementById('pm-title-preview').textContent = data.title.substring(0, 50) + (data.title.length > 50 ? '...' : '');
+    document.getElementById('pm-date-preview').textContent = `Published: ${data.publishDate}`;
+    
+    // Market Context
+    const noArchive = document.getElementById('pm-no-archive');
+    const marketContext = document.getElementById('pm-market-context');
+    
+    if (data.archiveAvailable && data.marketContext.patterns) {
+      noArchive.classList.add('hidden');
+      marketContext.classList.remove('hidden');
+      
+      document.getElementById('pm-context-summary').textContent = data.marketContext.summary;
+      
+      const patternGrid = document.getElementById('pm-pattern-grid');
+      const patterns = data.marketContext.patterns;
+      patternGrid.innerHTML = `
+        <div class="pm-pattern-stat">
+          <span class="pm-pattern-stat-value">${patterns.questions}%</span>
+          <span class="pm-pattern-stat-label">Questions</span>
+        </div>
+        <div class="pm-pattern-stat">
+          <span class="pm-pattern-stat-value">${patterns.numbers}%</span>
+          <span class="pm-pattern-stat-label">Numbers</span>
+        </div>
+        <div class="pm-pattern-stat">
+          <span class="pm-pattern-stat-value">${patterns.emojis}%</span>
+          <span class="pm-pattern-stat-label">Emojis</span>
+        </div>
+        <div class="pm-pattern-stat">
+          <span class="pm-pattern-stat-value">${patterns.howTo}%</span>
+          <span class="pm-pattern-stat-label">How-To</span>
+        </div>
+        <div class="pm-pattern-stat">
+          <span class="pm-pattern-stat-value">${patterns.brackets}%</span>
+          <span class="pm-pattern-stat-label">Brackets</span>
+        </div>
+        <div class="pm-pattern-stat">
+          <span class="pm-pattern-stat-value">${patterns.avgLength}</span>
+          <span class="pm-pattern-stat-label">Avg Length</span>
+        </div>
+      `;
+    } else {
+      noArchive.classList.remove('hidden');
+      marketContext.classList.add('hidden');
+    }
+    
+    // Pattern Mismatches
+    const mismatchesEl = document.getElementById('pm-mismatches');
+    const noMismatches = document.getElementById('pm-no-mismatches');
+    
+    if (data.mismatches && data.mismatches.length > 0) {
+      noMismatches.classList.add('hidden');
+      mismatchesEl.innerHTML = data.mismatches.map(m => `
+        <div class="pm-mismatch-item">
+          <div class="pm-mismatch-pattern">
+            <span class="pm-mismatch-name">${m.pattern}</span>
+            <span class="pm-mismatch-suggestion">${m.suggestion}</span>
+          </div>
+          <span class="pm-mismatch-impact ${m.impact}">${m.impact}</span>
+        </div>
+      `).join('');
+    } else {
+      noMismatches.classList.remove('hidden');
+      mismatchesEl.innerHTML = '';
+    }
+    
+    // Competitive Examples
+    const competitiveEl = document.getElementById('pm-competitive');
+    const noCompetitive = document.getElementById('pm-no-competitive');
+    
+    if (data.competitiveExamples && data.competitiveExamples.length > 0) {
+      noCompetitive.classList.add('hidden');
+      competitiveEl.innerHTML = data.competitiveExamples.map(ex => `
+        <div class="pm-competitive-item" onclick="window.postmortemUseTitle('${escapeHtml(ex.title)}')" title="Click to use in Scorer">
+          <div class="pm-competitive-info">
+            <span class="pm-competitive-title">${escapeHtml(ex.title)}</span>
+            <span class="pm-competitive-meta">${ex.channel} • ${formatViews(ex.views)} views</span>
+          </div>
+          <div class="pm-competitive-score">
+            <span class="pm-competitive-score-value">${ex.score}</span>
+            <span class="pm-competitive-grade">${ex.grade}</span>
+          </div>
+        </div>
+      `).join('');
+    } else {
+      noCompetitive.classList.remove('hidden');
+      competitiveEl.innerHTML = '';
+    }
+    
+    // Alternatives
+    const alternativesEl = document.getElementById('pm-alternatives');
+    
+    if (data.alternatives && data.alternatives.length > 0) {
+      alternativesEl.innerHTML = data.alternatives.map(alt => `
+        <div class="pm-alternative-item" onclick="window.postmortemUseTitle('${escapeHtml(alt.title)}')" title="Click to use in Scorer">
+          <div class="pm-alternative-info">
+            <span class="pm-alternative-title">${escapeHtml(alt.title)}</span>
+            <div class="pm-alternative-meta">
+              <span class="pm-alternative-pattern">${alt.pattern}</span>
+              <span class="pm-alternative-reason">${alt.reason}</span>
+            </div>
+          </div>
+          <div class="pm-alternative-score">
+            <span class="pm-alternative-score-value">${alt.score}</span>
+            ${alt.improvement > 0 ? `<span class="pm-alternative-improvement">+${alt.improvement} pts</span>` : ''}
+          </div>
+        </div>
+      `).join('');
+    } else {
+      alternativesEl.innerHTML = '<p class="postmortem-empty">No alternatives generated</p>';
+    }
+    
+    // Insights
+    const insightsEl = document.getElementById('pm-insights');
+    const insightIcons = {
+      critical: '🚨',
+      warning: '⚠️',
+      competitive: '📊',
+      opportunity: '💡'
+    };
+    
+    if (data.insights && data.insights.length > 0) {
+      insightsEl.innerHTML = data.insights.map(insight => `
+        <div class="pm-insight-item ${insight.type}">
+          <span class="pm-insight-icon">${insightIcons[insight.type] || '📝'}</span>
+          <span class="pm-insight-text">${insight.text}</span>
+        </div>
+      `).join('');
+      
+      // Add recommendations
+      if (data.recommendations && data.recommendations.length > 0) {
+        insightsEl.innerHTML += `
+          <div class="pm-insight-item opportunity">
+            <span class="pm-insight-icon">✅</span>
+            <span class="pm-insight-text"><strong>Recommendations:</strong> ${data.recommendations.join(' • ')}</span>
+          </div>
+        `;
+      }
+    } else {
+      insightsEl.innerHTML = '<p class="postmortem-empty">No specific insights</p>';
+    }
+  }
+  
+  function escapeHtml(str) {
+    return str.replace(/'/g, "\\'").replace(/"/g, '\\"');
+  }
+  
+  function formatViews(num) {
+    if (!num) return '0';
+    if (num >= 1000000) return (num / 1000000).toFixed(1) + 'M';
+    if (num >= 1000) return (num / 1000).toFixed(1) + 'K';
+    return num.toString();
+  }
+  
+  // Global function to use a title in Scorer
+  window.postmortemUseTitle = function(title) {
+    const scorerInput = document.getElementById('title-input');
+    if (scorerInput) {
+      scorerInput.value = title.replace(/\\'/g, "'").replace(/\\"/g, '"');
+      document.querySelector('[data-tab="scorer"]')?.click();
+      scorerInput.focus();
+      window.scoreTitle?.();
+      window.showToast?.('Title loaded in Scorer', 'success');
+    }
+  };
+  
+  // Use best alternative
+  document.getElementById('pm-use-best')?.addEventListener('click', () => {
+    if (lastAnalysis?.alternatives?.[0]?.title) {
+      window.postmortemUseTitle(lastAnalysis.alternatives[0].title);
+    } else {
+      window.showToast?.('No alternative available', 'warning');
+    }
+  });
+  
+  // Copy report
+  document.getElementById('pm-copy-report')?.addEventListener('click', () => {
+    if (!lastAnalysis) {
+      window.showToast?.('No analysis to copy', 'warning');
+      return;
+    }
+    
+    const report = `
+TITLE POST-MORTEM ANALYSIS
+==========================
+Title: ${lastAnalysis.title}
+Published: ${lastAnalysis.publishDate}
+Score: ${lastAnalysis.score.value}/100 (${lastAnalysis.score.grade})
+
+${lastAnalysis.archiveAvailable ? `MARKET CONTEXT
+${lastAnalysis.marketContext.summary}
+
+PATTERN MISMATCHES
+${lastAnalysis.mismatches?.map(m => `• ${m.pattern}: ${m.suggestion}`).join('\n') || 'None detected'}
+
+` : 'No archive data available for this date.\n\n'}WHAT YOU SHOULD HAVE DONE
+${lastAnalysis.alternatives?.map(a => `• ${a.title} (Score: ${a.score}, +${a.improvement} pts) - ${a.pattern}`).join('\n') || 'No alternatives generated'}
+
+KEY INSIGHTS
+${lastAnalysis.insights?.map(i => `• ${i.text}`).join('\n') || 'No insights'}
+
+RECOMMENDATIONS
+${lastAnalysis.recommendations?.join('\n• ') || 'None'}
+`.trim();
+    
+    navigator.clipboard.writeText(report).then(() => {
+      window.showToast?.('Report copied to clipboard', 'success');
+    });
+  });
+  
+  // Register Command Palette commands
+  if (window.commandPaletteCommands) {
+    window.commandPaletteCommands.push(
+      {
+        id: 'postmortem',
+        name: 'Title Post-Mortem',
+        desc: 'Analyze why a title underperformed',
+        icon: '🔍',
+        category: 'Scorer',
+        action: () => {
+          document.querySelector('[data-tab="scorer"]')?.click();
+          if (!panel.classList.contains('expanded')) {
+            toggleBtn.click();
+          }
+          titleInput.focus();
+        }
+      },
+      {
+        id: 'postmortem-analyze',
+        name: 'Analyze Failed Title',
+        desc: 'Run post-mortem analysis on current input',
+        icon: '🔍',
+        category: 'Scorer',
+        action: () => {
+          document.querySelector('[data-tab="scorer"]')?.click();
+          if (!panel.classList.contains('expanded')) {
+            toggleBtn.click();
+          }
+          runPostMortem();
+        }
+      }
+    );
+  }
+  
+  // Expose globally
+  window.titlePostMortem = {
+    analyze: runPostMortem,
+    useTitle: window.postmortemUseTitle
+  };
+  
+  console.log('🔍 Title Post-Mortem Analyzer loaded');
+})();
