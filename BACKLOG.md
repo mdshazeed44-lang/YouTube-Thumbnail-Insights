@@ -4899,3 +4899,58 @@ Priority: HIGH — **DONE**
 - Different workflow than any existing feature — fills a genuine gap
 
 Priority: HIGH — **DONE**
+
+---
+
+## ✅ Scorer: First Glance Preview ⏱️ (COMPLETED 2026-02-01)
+**Feature:** Simulate how viewers scan your title in real-time — what do they see in the first 0.5, 1, 1.5, and 2 seconds?
+
+**Problem:** YouTube research shows viewers spend approximately 1-2 seconds looking at a thumbnail+title before deciding to click or scroll. Users optimize for truncation (character limits), but not for READING TIME — how much of their title will actually be read in that critical first glance. Key information buried at the end may never be seen even if not truncated.
+
+**What makes this different:**
+- YouTube Title Preview: Shows how title LOOKS (truncation) — not how it's READ over time
+- Truncation warnings: Character-based (space) — not time-based (reading speed)
+- Word Position Power Map: Shows attention zones — not animated scanning simulation
+- Rhythm Analyzer: Shows tempo/flow — not reading time simulation
+- This: Animates the actual READING EXPERIENCE showing what's seen at each time threshold
+
+**Implementation:**
+- ✅ Backend API: POST `/api/first-glance` — analyzes title for first-glance impact
+- ✅ Research-based reading speed: 3.5 words per second at scanning speed (YouTube viewers scan, not read carefully)
+- ✅ Time thresholds: 0.5s (instant), 1.0s (quick glance), 1.5s (interested), 2.0s (engaged)
+- ✅ Word visibility at each threshold calculated based on reading speed
+- ✅ "First Glance Score" (0-100) measuring how much key information is in the fast-read zone
+- ✅ New collapsible panel in Scorer tab: "⏱️ First Glance Preview"
+- ✅ Visual preview showing:
+  - ✅ Title with progressive highlighting (which words are read by 0.5s, 1s, 1.5s, 2s)
+  - ✅ Color-coded zones (green = instant, blue = quick, yellow = interested, purple = engaged, red = may miss)
+  - ✅ "Play Simulation" button that animates word-by-word reveal at scanning speed
+  - ✅ Timer display during animation
+- ✅ Analysis sections:
+  - ✅ "Instant Impact" — what's guaranteed to be seen (first 1-2 words)
+  - ✅ "Quick Scan" — what's seen in first second (first 3-4 words)
+  - ✅ "Full Read" — what requires attention to see (words 5+)
+- ✅ Key element detection:
+  - ✅ Is the hook in the instant zone? ✓/✗
+  - ✅ Is the topic in the quick scan zone? ✓/✗  
+  - ✅ Are power words visible immediately? ✓/✗
+  - ✅ Are numbers front-loaded? ✓/✗
+- ✅ Auto-generated insights based on where key elements fall
+- ✅ Recommendations for front-loading important content with impact levels
+- ✅ Real-time analysis as you type (debounced 600ms)
+- ✅ Listens to titleScored events
+- ✅ Word chips show time-to-see on hover
+- ✅ Key element indicators (🪝 hook, 🔢 number, ⚡ power, ✨ emoji)
+- ✅ Command Palette integration (⌘K → "First Glance Preview", "Simulate Reading")
+- ✅ Blue/teal gradient theme styling
+- ✅ Mobile responsive design
+- ✅ Dark mode support
+
+**Why this matters:**
+- Viewers make decisions in 1-2 seconds — every word's position matters
+- Front-loading hooks and key info increases click-through rate
+- Educational: teaches creators to think about reading time, not just characters
+- Unique angle that complements existing truncation and position analysis
+- Animated simulation makes the concept tangible and memorable
+
+Priority: HIGH — **DONE**

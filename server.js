@@ -37809,6 +37809,241 @@ app.get('/api/brain-dump/prompts', (req, res) => {
   }
 });
 
+// ==========================================
+// FIRST GLANCE PREVIEW API
+// ==========================================
+app.post('/api/first-glance', (req, res) => {
+  try {
+    const { title } = req.body;
+    
+    if (!title || title.trim().length < 3) {
+      return res.status(400).json({ error: 'Title is required (minimum 3 characters)' });
+    }
+    
+    const words = title.trim().split(/\s+/);
+    const wordCount = words.length;
+    
+    // Research-based scanning speed: ~3.5 words per second at YouTube scanning speed
+    // Viewers scan faster than they read carefully
+    const scanningSpeed = 3.5; // words per second
+    
+    // Time thresholds in seconds
+    const thresholds = {
+      instant: 0.5,    // First glance - instant impact
+      quick: 1.0,      // Quick scan - deciding interest
+      interested: 1.5, // Showing interest - reading more
+      engaged: 2.0     // Engaged - reading most of title
+    };
+    
+    // Calculate which words are visible at each threshold
+    const wordsAtThreshold = (seconds) => Math.floor(seconds * scanningSpeed);
+    
+    const visibility = {
+      instant: wordsAtThreshold(thresholds.instant),      // ~1-2 words
+      quick: wordsAtThreshold(thresholds.quick),          // ~3-4 words
+      interested: wordsAtThreshold(thresholds.interested), // ~5-6 words
+      engaged: wordsAtThreshold(thresholds.engaged)        // ~7 words
+    };
+    
+    // Analyze each word's visibility zone
+    const wordAnalysis = words.map((word, index) => {
+      let zone = 'late'; // default
+      if (index < visibility.instant) zone = 'instant';
+      else if (index < visibility.quick) zone = 'quick';
+      else if (index < visibility.interested) zone = 'interested';
+      else if (index < visibility.engaged) zone = 'engaged';
+      
+      // Detect if this word is a key element
+      const isNumber = /\d/.test(word);
+      const isPowerWord = /^(how|why|what|this|secret|ultimate|best|top|easy|free|new|amazing|shocking|incredible|proven|simple|quick|revealed|truth|never|always|stop|don't|warning|mistake|wrong|perfect|complete|guide|tutorial)$/i.test(word.replace(/[^\w]/g, ''));
+      const isHook = /^(how|why|what|i|my|this|watch|see|the|stop|don't|never)$/i.test(word.replace(/[^\w]/g, '')) && index === 0;
+      const isEmoji = /[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/u.test(word);
+      const hasQuestionMark = word.includes('?');
+      
+      return {
+        word,
+        position: index + 1,
+        zone,
+        timeToSee: ((index + 1) / scanningSpeed).toFixed(2),
+        isKeyElement: isNumber || isPowerWord || isHook || isEmoji,
+        elementType: isHook ? 'hook' : isNumber ? 'number' : isPowerWord ? 'power' : isEmoji ? 'emoji' : hasQuestionMark ? 'question' : null
+      };
+    });
+    
+    // Calculate first glance score
+    let score = 50; // Base score
+    
+    // Check if hook is in instant zone
+    const hookInInstant = wordAnalysis.slice(0, visibility.instant).some(w => w.elementType === 'hook' || w.isPowerWord);
+    if (hookInInstant) score += 15;
+    
+    // Check if there's a number in quick zone
+    const numberInQuick = wordAnalysis.slice(0, visibility.quick).some(w => w.elementType === 'number');
+    if (numberInQuick) score += 10;
+    
+    // Check if power word in quick zone
+    const powerInQuick = wordAnalysis.slice(0, visibility.quick).some(w => w.elementType === 'power');
+    if (powerInQuick) score += 10;
+    
+    // Check key elements placement
+    const keyElementsCount = wordAnalysis.filter(w => w.isKeyElement).length;
+    const keyElementsInQuickZone = wordAnalysis.slice(0, visibility.quick).filter(w => w.isKeyElement).length;
+    if (keyElementsCount > 0) {
+      const keyElementRatio = keyElementsInQuickZone / keyElementsCount;
+      score += Math.round(keyElementRatio * 10);
+    }
+    
+    // Penalty for important content at the end
+    const lastThreeWords = wordAnalysis.slice(-3);
+    const importantAtEnd = lastThreeWords.filter(w => w.isKeyElement).length;
+    if (importantAtEnd >= 2) score -= 10;
+    
+    // Bonus for short titles (all visible quickly)
+    if (wordCount <= visibility.engaged) score += 5;
+    
+    // Clamp score
+    score = Math.min(100, Math.max(0, score));
+    
+    // Generate key element checks
+    const elementChecks = {
+      hookInInstant: wordAnalysis.slice(0, visibility.instant).some(w => w.elementType === 'hook'),
+      numberInQuick: numberInQuick,
+      powerWordVisible: powerInQuick,
+      topicInQuickScan: wordAnalysis.slice(0, visibility.quick).length >= 2, // At least 2 words visible
+      allKeysFrontLoaded: keyElementsCount === 0 || keyElementsInQuickZone === keyElementsCount
+    };
+    
+    // Generate insights
+    const insights = [];
+    
+    if (elementChecks.hookInInstant) {
+      insights.push({ type: 'success', text: 'Strong opening! Your hook is visible instantly.' });
+    } else if (wordAnalysis[0] && !wordAnalysis[0].isKeyElement) {
+      insights.push({ type: 'warning', text: `Your title starts with "${wordAnalysis[0].word}" — consider a stronger opening hook.` });
+    }
+    
+    if (numberInQuick) {
+      insights.push({ type: 'success', text: 'Number detected in quick-scan zone — adds specificity immediately.' });
+    }
+    
+    if (!powerInQuick && wordAnalysis.some(w => w.elementType === 'power')) {
+      insights.push({ type: 'warning', text: 'Power words are buried late in the title — consider moving them earlier.' });
+    }
+    
+    if (wordCount > visibility.engaged) {
+      const hiddenWords = wordCount - visibility.engaged;
+      insights.push({ type: 'info', text: `${hiddenWords} word${hiddenWords > 1 ? 's' : ''} may not be read by casual browsers (takes ${(wordCount / scanningSpeed).toFixed(1)}s to read fully).` });
+    }
+    
+    if (score >= 80) {
+      insights.push({ type: 'success', text: 'Excellent first-glance impact! Key information is front-loaded.' });
+    } else if (score < 60) {
+      insights.push({ type: 'opportunity', text: 'Consider front-loading your hook, numbers, or power words for faster impact.' });
+    }
+    
+    // Generate recommendations
+    const recommendations = [];
+    
+    if (!elementChecks.hookInInstant) {
+      recommendations.push({
+        issue: 'Weak opening',
+        suggestion: 'Start with a hook word like "How", "Why", "I", a number, or a power word.',
+        impact: 'high'
+      });
+    }
+    
+    if (!numberInQuick && wordAnalysis.some(w => w.elementType === 'number')) {
+      const numberWord = wordAnalysis.find(w => w.elementType === 'number');
+      recommendations.push({
+        issue: `Number "${numberWord.word}" is at position ${numberWord.position}`,
+        suggestion: 'Move numbers to the first 3-4 words for immediate specificity.',
+        impact: 'medium'
+      });
+    }
+    
+    if (importantAtEnd >= 2) {
+      recommendations.push({
+        issue: 'Key elements at the end',
+        suggestion: 'Casual browsers may not see the end — front-load important information.',
+        impact: 'high'
+      });
+    }
+    
+    // Zone summaries
+    const zoneSummaries = {
+      instant: {
+        label: 'Instant Impact',
+        time: '0-0.5s',
+        description: 'What everyone sees',
+        words: wordAnalysis.filter(w => w.zone === 'instant').map(w => w.word).join(' ') || '—',
+        wordCount: wordAnalysis.filter(w => w.zone === 'instant').length
+      },
+      quick: {
+        label: 'Quick Scan',
+        time: '0.5-1.0s',
+        description: 'What interested viewers see',
+        words: wordAnalysis.filter(w => w.zone === 'quick').map(w => w.word).join(' ') || '—',
+        wordCount: wordAnalysis.filter(w => w.zone === 'quick').length
+      },
+      interested: {
+        label: 'Interested',
+        time: '1.0-1.5s',
+        description: 'What engaged viewers see',
+        words: wordAnalysis.filter(w => w.zone === 'interested').map(w => w.word).join(' ') || '—',
+        wordCount: wordAnalysis.filter(w => w.zone === 'interested').length
+      },
+      engaged: {
+        label: 'Engaged',
+        time: '1.5-2.0s',
+        description: 'Committed readers',
+        words: wordAnalysis.filter(w => w.zone === 'engaged').map(w => w.word).join(' ') || '—',
+        wordCount: wordAnalysis.filter(w => w.zone === 'engaged').length
+      },
+      late: {
+        label: 'May Miss',
+        time: '2.0s+',
+        description: 'Only dedicated readers',
+        words: wordAnalysis.filter(w => w.zone === 'late').map(w => w.word).join(' ') || '—',
+        wordCount: wordAnalysis.filter(w => w.zone === 'late').length
+      }
+    };
+    
+    // Calculate grade
+    let grade;
+    if (score >= 95) grade = 'A+';
+    else if (score >= 90) grade = 'A';
+    else if (score >= 85) grade = 'A-';
+    else if (score >= 80) grade = 'B+';
+    else if (score >= 75) grade = 'B';
+    else if (score >= 70) grade = 'B-';
+    else if (score >= 65) grade = 'C+';
+    else if (score >= 60) grade = 'C';
+    else if (score >= 55) grade = 'C-';
+    else if (score >= 50) grade = 'D+';
+    else if (score >= 45) grade = 'D';
+    else grade = 'F';
+    
+    res.json({
+      title,
+      wordCount,
+      totalReadTime: (wordCount / scanningSpeed).toFixed(2),
+      scanningSpeed,
+      score,
+      grade,
+      visibility,
+      wordAnalysis,
+      zoneSummaries,
+      elementChecks,
+      insights,
+      recommendations
+    });
+    
+  } catch (error) {
+    console.error('First glance analysis error:', error);
+    res.status(500).json({ error: 'Failed to analyze first glance impact' });
+  }
+});
+
 // Serve the dashboard
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));

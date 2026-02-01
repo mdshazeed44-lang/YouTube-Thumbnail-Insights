@@ -59200,6 +59200,610 @@ body.dark-mode .benchmarks-footer {
 
 
 /* ============================================
+   FIRST GLANCE PREVIEW
+   ============================================ */
+
+.first-glance-section {
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.05) 0%, rgba(16, 185, 129, 0.05) 100%);
+  border: 1px solid rgba(59, 130, 246, 0.2);
+  border-radius: 12px;
+  margin-top: 1rem;
+  overflow: hidden;
+}
+
+.first-glance-header {
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.08) 0%, rgba(16, 185, 129, 0.08) 100%);
+  padding: 1rem;
+  cursor: pointer;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  transition: background 0.2s ease;
+}
+
+.first-glance-header:hover {
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.12) 0%, rgba(16, 185, 129, 0.12) 100%);
+}
+
+.first-glance-badge {
+  background: linear-gradient(135deg, #3b82f6, #10b981);
+  color: white;
+  padding: 0.25rem 0.75rem;
+  border-radius: 20px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  margin-right: 0.5rem;
+}
+
+#first-glance-body {
+  padding: 1rem;
+}
+
+.first-glance-overview {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  padding: 1rem;
+  background: rgba(59, 130, 246, 0.05);
+  border-radius: 8px;
+  margin-bottom: 1rem;
+}
+
+.first-glance-score-ring {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.first-glance-score-ring .score-circle {
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #3b82f6, #10b981);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3);
+}
+
+.first-glance-score-ring .score-value {
+  color: white;
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.first-glance-grade .grade-badge {
+  background: linear-gradient(135deg, #10b981, #059669);
+  color: white;
+  padding: 0.25rem 0.5rem;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.first-glance-stats {
+  display: flex;
+  gap: 1.5rem;
+}
+
+.first-glance-stats .stat-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.first-glance-stats .stat-label {
+  color: #64748b;
+  font-size: 0.75rem;
+  text-transform: uppercase;
+}
+
+.first-glance-stats .stat-value {
+  color: #1e293b;
+  font-size: 1.25rem;
+  font-weight: 600;
+}
+
+.first-glance-simulation {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.simulation-btn {
+  background: linear-gradient(135deg, #3b82f6, #10b981) !important;
+  color: white !important;
+  border: none !important;
+  padding: 0.6rem 1.2rem !important;
+  border-radius: 8px !important;
+  font-weight: 600 !important;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.simulation-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 15px rgba(59, 130, 246, 0.4);
+}
+
+.simulation-btn.playing {
+  background: linear-gradient(135deg, #f59e0b, #f97316) !important;
+}
+
+.simulation-timer {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 1rem;
+  background: rgba(59, 130, 246, 0.1);
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+.timer-label {
+  color: #64748b;
+  font-size: 0.85rem;
+}
+
+.timer-value {
+  color: #3b82f6;
+  font-size: 1.1rem;
+  font-family: monospace;
+}
+
+.first-glance-words {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 1rem;
+  background: rgba(255, 255, 255, 0.5);
+  border-radius: 8px;
+  margin-bottom: 1rem;
+  min-height: 60px;
+  border: 1px dashed rgba(59, 130, 246, 0.2);
+}
+
+.first-glance-words .placeholder-text {
+  color: #94a3b8;
+  font-style: italic;
+  width: 100%;
+  text-align: center;
+  padding: 1rem;
+}
+
+.first-glance-words .word-chip {
+  padding: 0.4rem 0.75rem;
+  border-radius: 6px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  transition: all 0.3s ease;
+  position: relative;
+  opacity: 1;
+}
+
+.first-glance-words .word-chip.hidden-word {
+  opacity: 0.2;
+  filter: blur(2px);
+}
+
+.first-glance-words .word-chip.instant {
+  background: linear-gradient(135deg, #10b981, #059669);
+  color: white;
+  box-shadow: 0 2px 8px rgba(16, 185, 129, 0.3);
+}
+
+.first-glance-words .word-chip.quick {
+  background: linear-gradient(135deg, #3b82f6, #2563eb);
+  color: white;
+  box-shadow: 0 2px 8px rgba(59, 130, 246, 0.3);
+}
+
+.first-glance-words .word-chip.interested {
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: white;
+  box-shadow: 0 2px 8px rgba(245, 158, 11, 0.3);
+}
+
+.first-glance-words .word-chip.engaged {
+  background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+  color: white;
+  box-shadow: 0 2px 8px rgba(139, 92, 246, 0.3);
+}
+
+.first-glance-words .word-chip.late {
+  background: linear-gradient(135deg, #ef4444, #dc2626);
+  color: white;
+  box-shadow: 0 2px 8px rgba(239, 68, 68, 0.3);
+}
+
+.first-glance-words .word-chip .word-time {
+  position: absolute;
+  top: -8px;
+  right: -5px;
+  background: rgba(0, 0, 0, 0.7);
+  color: white;
+  font-size: 0.65rem;
+  padding: 0.1rem 0.3rem;
+  border-radius: 4px;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+
+.first-glance-words .word-chip:hover .word-time {
+  opacity: 1;
+}
+
+.first-glance-words .word-chip .key-indicator {
+  position: absolute;
+  bottom: -6px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 0.6rem;
+}
+
+.first-glance-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  background: rgba(59, 130, 246, 0.03);
+  border-radius: 8px;
+  margin-bottom: 1rem;
+}
+
+.first-glance-legend .legend-item {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.75rem;
+  color: #64748b;
+}
+
+.first-glance-legend .legend-color {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+.first-glance-legend .legend-item.instant .legend-color {
+  background: linear-gradient(135deg, #10b981, #059669);
+}
+
+.first-glance-legend .legend-item.quick .legend-color {
+  background: linear-gradient(135deg, #3b82f6, #2563eb);
+}
+
+.first-glance-legend .legend-item.interested .legend-color {
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+}
+
+.first-glance-legend .legend-item.engaged .legend-color {
+  background: linear-gradient(135deg, #8b5cf6, #7c3aed);
+}
+
+.first-glance-legend .legend-item.late .legend-color {
+  background: linear-gradient(135deg, #ef4444, #dc2626);
+}
+
+.first-glance-checks {
+  margin-bottom: 1rem;
+}
+
+.first-glance-checks h5 {
+  margin: 0 0 0.75rem 0;
+  color: #1e293b;
+  font-size: 0.9rem;
+}
+
+.checks-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.5rem;
+}
+
+.checks-grid .check-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  background: rgba(148, 163, 184, 0.1);
+  border-radius: 6px;
+  font-size: 0.85rem;
+  transition: all 0.2s ease;
+}
+
+.checks-grid .check-item.passed {
+  background: rgba(16, 185, 129, 0.1);
+  border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+.checks-grid .check-item.failed {
+  background: rgba(239, 68, 68, 0.1);
+  border: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+.checks-grid .check-item .check-icon {
+  font-size: 1rem;
+}
+
+.checks-grid .check-item .check-label {
+  color: #475569;
+  font-size: 0.8rem;
+}
+
+.first-glance-zones {
+  margin-bottom: 1rem;
+}
+
+.first-glance-zones h5 {
+  margin: 0 0 0.75rem 0;
+  color: #1e293b;
+  font-size: 0.9rem;
+}
+
+.zones-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.zones-list .zone-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  background: white;
+  border-radius: 8px;
+  border-left: 4px solid #94a3b8;
+}
+
+.zones-list .zone-item.instant {
+  border-left-color: #10b981;
+}
+
+.zones-list .zone-item.quick {
+  border-left-color: #3b82f6;
+}
+
+.zones-list .zone-item.interested {
+  border-left-color: #f59e0b;
+}
+
+.zones-list .zone-item.engaged {
+  border-left-color: #8b5cf6;
+}
+
+.zones-list .zone-item.late {
+  border-left-color: #ef4444;
+}
+
+.zones-list .zone-info {
+  flex: 0 0 auto;
+}
+
+.zones-list .zone-label {
+  font-weight: 600;
+  font-size: 0.85rem;
+  color: #1e293b;
+}
+
+.zones-list .zone-time {
+  font-size: 0.7rem;
+  color: #64748b;
+}
+
+.zones-list .zone-words {
+  flex: 1;
+  font-size: 0.85rem;
+  color: #475569;
+}
+
+.first-glance-insights {
+  margin-bottom: 1rem;
+}
+
+.first-glance-insights .insight-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 6px;
+  margin-bottom: 0.5rem;
+  font-size: 0.85rem;
+}
+
+.first-glance-insights .insight-item.success {
+  background: rgba(16, 185, 129, 0.1);
+  color: #059669;
+}
+
+.first-glance-insights .insight-item.warning {
+  background: rgba(245, 158, 11, 0.1);
+  color: #b45309;
+}
+
+.first-glance-insights .insight-item.info {
+  background: rgba(59, 130, 246, 0.1);
+  color: #2563eb;
+}
+
+.first-glance-insights .insight-item.opportunity {
+  background: rgba(139, 92, 246, 0.1);
+  color: #7c3aed;
+}
+
+.first-glance-insights .insight-icon {
+  flex-shrink: 0;
+}
+
+.first-glance-recommendations {
+  margin-bottom: 1rem;
+}
+
+.first-glance-recommendations .recommendation-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.75rem;
+  background: rgba(59, 130, 246, 0.05);
+  border-radius: 8px;
+  margin-bottom: 0.5rem;
+  border-left: 3px solid #3b82f6;
+}
+
+.first-glance-recommendations .recommendation-item.high {
+  border-left-color: #ef4444;
+}
+
+.first-glance-recommendations .recommendation-item.medium {
+  border-left-color: #f59e0b;
+}
+
+.first-glance-recommendations .rec-issue {
+  font-weight: 600;
+  color: #1e293b;
+  font-size: 0.85rem;
+}
+
+.first-glance-recommendations .rec-suggestion {
+  color: #475569;
+  font-size: 0.8rem;
+}
+
+.first-glance-recommendations .rec-impact {
+  display: inline-block;
+  padding: 0.15rem 0.5rem;
+  border-radius: 4px;
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  margin-top: 0.25rem;
+  width: fit-content;
+}
+
+.first-glance-recommendations .rec-impact.high {
+  background: rgba(239, 68, 68, 0.15);
+  color: #dc2626;
+}
+
+.first-glance-recommendations .rec-impact.medium {
+  background: rgba(245, 158, 11, 0.15);
+  color: #d97706;
+}
+
+.first-glance-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  background: rgba(59, 130, 246, 0.05);
+  border-radius: 8px;
+  font-size: 0.8rem;
+  color: #64748b;
+  border: 1px dashed rgba(59, 130, 246, 0.2);
+}
+
+.first-glance-note .note-icon {
+  flex-shrink: 0;
+}
+
+/* Dark mode for First Glance Preview */
+body.dark-mode .first-glance-section {
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.08) 0%, rgba(16, 185, 129, 0.08) 100%);
+  border-color: rgba(59, 130, 246, 0.3);
+}
+
+body.dark-mode .first-glance-header {
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.12) 0%, rgba(16, 185, 129, 0.12) 100%);
+}
+
+body.dark-mode .first-glance-overview {
+  background: rgba(59, 130, 246, 0.1);
+}
+
+body.dark-mode .first-glance-stats .stat-label {
+  color: #94a3b8;
+}
+
+body.dark-mode .first-glance-stats .stat-value {
+  color: #f1f5f9;
+}
+
+body.dark-mode .first-glance-words {
+  background: rgba(30, 41, 59, 0.5);
+  border-color: rgba(59, 130, 246, 0.3);
+}
+
+body.dark-mode .first-glance-legend {
+  background: rgba(59, 130, 246, 0.05);
+}
+
+body.dark-mode .first-glance-legend .legend-label {
+  color: #94a3b8;
+}
+
+body.dark-mode .first-glance-checks h5,
+body.dark-mode .first-glance-zones h5 {
+  color: #f1f5f9;
+}
+
+body.dark-mode .checks-grid .check-item {
+  background: rgba(148, 163, 184, 0.15);
+}
+
+body.dark-mode .checks-grid .check-item .check-label {
+  color: #cbd5e1;
+}
+
+body.dark-mode .zones-list .zone-item {
+  background: rgba(30, 41, 59, 0.6);
+}
+
+body.dark-mode .zones-list .zone-label {
+  color: #f1f5f9;
+}
+
+body.dark-mode .zones-list .zone-words {
+  color: #cbd5e1;
+}
+
+body.dark-mode .first-glance-recommendations .recommendation-item {
+  background: rgba(59, 130, 246, 0.1);
+}
+
+body.dark-mode .first-glance-recommendations .rec-issue {
+  color: #f1f5f9;
+}
+
+body.dark-mode .first-glance-recommendations .rec-suggestion {
+  color: #cbd5e1;
+}
+
+body.dark-mode .first-glance-note {
+  background: rgba(59, 130, 246, 0.1);
+  border-color: rgba(59, 130, 246, 0.3);
+  color: #94a3b8;
+}
+
+/* Mobile responsive for First Glance Preview */
+@media (max-width: 768px) {
+  .first-glance-overview {
+    flex-direction: column;
+    text-align: center;
+  }
+  
+  .checks-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .first-glance-legend {
+    justify-content: center;
+  }
+}
+
+/* ============================================
    FIRST IMPRESSION TEST
    ============================================ */
 

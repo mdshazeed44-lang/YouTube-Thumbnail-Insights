@@ -59590,3 +59590,293 @@ function renderConflictResults(data) {
   
   console.log('🖼️ Thumbnail Text Conflict Detector loaded');
 })();
+
+// ==========================================
+// FIRST GLANCE PREVIEW
+// ==========================================
+(function() {
+  'use strict';
+  
+  let lastFirstGlanceData = null;
+  let simulationAnimationFrame = null;
+  let isSimulationPlaying = false;
+  
+  // Analyze first glance impact
+  async function analyzeFirstGlance(title) {
+    if (!title || title.trim().length < 3) return;
+    
+    try {
+      const response = await fetch('/api/first-glance', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title: title.trim() })
+      });
+      
+      if (!response.ok) throw new Error('Failed to analyze');
+      
+      const data = await response.json();
+      lastFirstGlanceData = data;
+      
+      renderFirstGlanceResults(data);
+      
+      // Show section
+      const section = document.getElementById('first-glance-section');
+      if (section) {
+        section.classList.remove('hidden');
+      }
+      
+    } catch (error) {
+      console.error('First glance analysis error:', error);
+    }
+  }
+  
+  // Render results
+  function renderFirstGlanceResults(data) {
+    // Update score
+    const scoreValue = document.getElementById('first-glance-score-value');
+    const scoreCircle = document.getElementById('first-glance-score-circle');
+    const gradeBadge = document.querySelector('.first-glance-grade .grade-badge');
+    const badge = document.getElementById('first-glance-badge');
+    
+    if (scoreValue) scoreValue.textContent = data.score;
+    if (gradeBadge) gradeBadge.textContent = data.grade;
+    if (badge) badge.textContent = `${data.score} ${data.grade}`;
+    
+    // Color the score circle based on score
+    if (scoreCircle) {
+      if (data.score >= 80) {
+        scoreCircle.style.background = 'linear-gradient(135deg, #10b981, #059669)';
+      } else if (data.score >= 60) {
+        scoreCircle.style.background = 'linear-gradient(135deg, #3b82f6, #10b981)';
+      } else if (data.score >= 40) {
+        scoreCircle.style.background = 'linear-gradient(135deg, #f59e0b, #3b82f6)';
+      } else {
+        scoreCircle.style.background = 'linear-gradient(135deg, #ef4444, #f59e0b)';
+      }
+    }
+    
+    // Color grade badge
+    if (gradeBadge) {
+      if (data.score >= 80) {
+        gradeBadge.style.background = 'linear-gradient(135deg, #10b981, #059669)';
+      } else if (data.score >= 60) {
+        gradeBadge.style.background = 'linear-gradient(135deg, #3b82f6, #2563eb)';
+      } else if (data.score >= 40) {
+        gradeBadge.style.background = 'linear-gradient(135deg, #f59e0b, #d97706)';
+      } else {
+        gradeBadge.style.background = 'linear-gradient(135deg, #ef4444, #dc2626)';
+      }
+    }
+    
+    // Update stats
+    const wordCount = document.getElementById('fg-word-count');
+    const readTime = document.getElementById('fg-read-time');
+    if (wordCount) wordCount.textContent = data.wordCount;
+    if (readTime) readTime.textContent = `${data.totalReadTime}s`;
+    
+    // Render word visualization
+    const wordsContainer = document.getElementById('first-glance-words');
+    if (wordsContainer) {
+      wordsContainer.innerHTML = data.wordAnalysis.map(w => {
+        const keyIndicator = w.isKeyElement ? 
+          `<span class="key-indicator">${w.elementType === 'number' ? '🔢' : w.elementType === 'power' ? '⚡' : w.elementType === 'hook' ? '🪝' : w.elementType === 'emoji' ? '✨' : '📍'}</span>` : '';
+        return `
+          <div class="word-chip ${w.zone}" title="${w.zone} zone (${w.timeToSee}s)">
+            ${w.word}
+            <span class="word-time">${w.timeToSee}s</span>
+            ${keyIndicator}
+          </div>
+        `;
+      }).join('');
+    }
+    
+    // Update element checks
+    updateElementCheck('fg-check-hook', data.elementChecks.hookInInstant);
+    updateElementCheck('fg-check-number', data.elementChecks.numberInQuick);
+    updateElementCheck('fg-check-power', data.elementChecks.powerWordVisible);
+    updateElementCheck('fg-check-frontload', data.elementChecks.allKeysFrontLoaded);
+    
+    // Render zone summaries
+    const zonesList = document.getElementById('fg-zones-list');
+    if (zonesList) {
+      const zones = ['instant', 'quick', 'interested', 'engaged', 'late'];
+      zonesList.innerHTML = zones.map(zone => {
+        const zoneData = data.zoneSummaries[zone];
+        if (!zoneData || zoneData.wordCount === 0) return '';
+        return `
+          <div class="zone-item ${zone}">
+            <div class="zone-info">
+              <div class="zone-label">${zoneData.label}</div>
+              <div class="zone-time">${zoneData.time}</div>
+            </div>
+            <div class="zone-words">"${zoneData.words}"</div>
+          </div>
+        `;
+      }).join('');
+    }
+    
+    // Render insights
+    const insightsContainer = document.getElementById('first-glance-insights');
+    if (insightsContainer && data.insights && data.insights.length > 0) {
+      const icons = { success: '✅', warning: '⚠️', info: 'ℹ️', opportunity: '💡' };
+      insightsContainer.innerHTML = data.insights.map(insight => `
+        <div class="insight-item ${insight.type}">
+          <span class="insight-icon">${icons[insight.type] || '📝'}</span>
+          <span class="insight-text">${insight.text}</span>
+        </div>
+      `).join('');
+    } else if (insightsContainer) {
+      insightsContainer.innerHTML = '';
+    }
+    
+    // Render recommendations
+    const recsContainer = document.getElementById('first-glance-recommendations');
+    if (recsContainer && data.recommendations && data.recommendations.length > 0) {
+      recsContainer.innerHTML = data.recommendations.map(rec => `
+        <div class="recommendation-item ${rec.impact}">
+          <div class="rec-issue">📍 ${rec.issue}</div>
+          <div class="rec-suggestion">${rec.suggestion}</div>
+          <span class="rec-impact ${rec.impact}">${rec.impact} impact</span>
+        </div>
+      `).join('');
+    } else if (recsContainer) {
+      recsContainer.innerHTML = '';
+    }
+  }
+  
+  // Update element check UI
+  function updateElementCheck(id, passed) {
+    const el = document.getElementById(id);
+    if (el) {
+      el.classList.remove('passed', 'failed');
+      el.classList.add(passed ? 'passed' : 'failed');
+      const icon = el.querySelector('.check-icon');
+      if (icon) icon.textContent = passed ? '✓' : '✗';
+    }
+  }
+  
+  // Play simulation
+  window.app = window.app || {};
+  window.app.playFirstGlanceSimulation = function() {
+    if (!lastFirstGlanceData || isSimulationPlaying) return;
+    
+    const wordsContainer = document.getElementById('first-glance-words');
+    const btn = document.getElementById('play-simulation-btn');
+    const timerEl = document.getElementById('simulation-timer');
+    const timerValue = document.getElementById('simulation-timer-value');
+    
+    if (!wordsContainer) return;
+    
+    isSimulationPlaying = true;
+    
+    // Update button state
+    if (btn) {
+      btn.textContent = '⏸️ Playing...';
+      btn.classList.add('playing');
+    }
+    
+    // Show timer
+    if (timerEl) timerEl.style.display = 'flex';
+    
+    // Hide all words initially
+    const wordChips = wordsContainer.querySelectorAll('.word-chip');
+    wordChips.forEach(chip => chip.classList.add('hidden-word'));
+    
+    // Simulate reading
+    const scanningSpeed = 3.5; // words per second
+    const wordInterval = 1000 / scanningSpeed; // ms per word
+    let currentWord = 0;
+    let startTime = Date.now();
+    
+    function revealNextWord() {
+      if (currentWord >= wordChips.length) {
+        // Simulation complete
+        isSimulationPlaying = false;
+        if (btn) {
+          btn.textContent = '▶️ Play Again';
+          btn.classList.remove('playing');
+        }
+        setTimeout(() => {
+          if (timerEl) timerEl.style.display = 'none';
+        }, 2000);
+        return;
+      }
+      
+      // Update timer
+      const elapsed = (Date.now() - startTime) / 1000;
+      if (timerValue) timerValue.textContent = `${elapsed.toFixed(1)}s`;
+      
+      // Reveal word
+      wordChips[currentWord].classList.remove('hidden-word');
+      currentWord++;
+      
+      // Schedule next word
+      setTimeout(revealNextWord, wordInterval);
+    }
+    
+    // Start simulation
+    setTimeout(revealNextWord, 100);
+  };
+  
+  // Listen for title scored events
+  document.addEventListener('titleScored', (e) => {
+    const title = e.detail?.title || document.getElementById('title-input')?.value;
+    if (title) {
+      analyzeFirstGlance(title);
+    }
+  });
+  
+  // Debounced input listener
+  let firstGlanceDebounce = null;
+  const titleInput = document.getElementById('title-input');
+  if (titleInput) {
+    titleInput.addEventListener('input', (e) => {
+      clearTimeout(firstGlanceDebounce);
+      firstGlanceDebounce = setTimeout(() => {
+        const title = e.target.value;
+        if (title && title.trim().length >= 5) {
+          analyzeFirstGlance(title);
+        }
+      }, 600);
+    });
+  }
+  
+  // Register command palette commands
+  if (window.commandPalette) {
+    window.commandPalette.registerCommand({
+      id: 'first-glance-preview',
+      name: 'First Glance Preview',
+      shortcut: '',
+      category: 'Quick Tools',
+      action: () => {
+        document.querySelector('[data-tab="scorer"]')?.click();
+        setTimeout(() => {
+          const section = document.getElementById('first-glance-section');
+          const body = document.getElementById('first-glance-body');
+          if (section) {
+            section.classList.remove('hidden');
+            if (body && body.classList.contains('collapsed')) {
+              window.app.toggleSection('first-glance-body');
+            }
+            section.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+        }, 100);
+      }
+    });
+    
+    window.commandPalette.registerCommand({
+      id: 'simulate-reading',
+      name: 'Simulate Reading',
+      shortcut: '',
+      category: 'Quick Tools',
+      action: () => {
+        document.querySelector('[data-tab="scorer"]')?.click();
+        setTimeout(() => {
+          window.app.playFirstGlanceSimulation();
+        }, 100);
+      }
+    });
+  }
+  
+  console.log('⏱️ First Glance Preview loaded');
+})();

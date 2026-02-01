@@ -5316,6 +5316,125 @@
               </div>
             </div>
 
+            <!-- First Glance Preview -->
+            <div id="first-glance-section" class="first-glance-section collapsible-section hidden">
+              <div class="first-glance-header section-header" onclick="app.toggleSection('first-glance-body')">
+                <div class="header-left">
+                  <span class="section-icon">⏱️</span>
+                  <h4>First Glance Preview</h4>
+                  <span class="section-subtitle">See what viewers read in 0.5-2 seconds</span>
+                </div>
+                <div class="header-right">
+                  <span class="first-glance-badge" id="first-glance-badge">--</span>
+                  <span class="collapse-icon">▼</span>
+                </div>
+              </div>
+              <div id="first-glance-body" class="section-body">
+                <!-- Score Overview -->
+                <div class="first-glance-overview">
+                  <div class="first-glance-score-ring">
+                    <div class="score-circle" id="first-glance-score-circle">
+                      <span class="score-value" id="first-glance-score-value">--</span>
+                    </div>
+                    <div class="first-glance-grade" id="first-glance-grade">
+                      <span class="grade-badge">?</span>
+                    </div>
+                  </div>
+                  <div class="first-glance-stats">
+                    <div class="stat-item">
+                      <span class="stat-label">Words</span>
+                      <span class="stat-value" id="fg-word-count">0</span>
+                    </div>
+                    <div class="stat-item">
+                      <span class="stat-label">Read Time</span>
+                      <span class="stat-value" id="fg-read-time">0s</span>
+                    </div>
+                  </div>
+                </div>
+                
+                <!-- Simulation Controls -->
+                <div class="first-glance-simulation">
+                  <button class="btn secondary simulation-btn" id="play-simulation-btn" onclick="app.playFirstGlanceSimulation()">
+                    ▶️ Play Simulation
+                  </button>
+                  <div class="simulation-timer" id="simulation-timer" style="display: none;">
+                    <span class="timer-label">Time:</span>
+                    <span class="timer-value" id="simulation-timer-value">0.0s</span>
+                  </div>
+                </div>
+                
+                <!-- Word Visualization -->
+                <div class="first-glance-words" id="first-glance-words">
+                  <div class="placeholder-text">Score a title to see first-glance analysis</div>
+                </div>
+                
+                <!-- Zone Legend -->
+                <div class="first-glance-legend">
+                  <div class="legend-item instant">
+                    <span class="legend-color"></span>
+                    <span class="legend-label">Instant (0-0.5s)</span>
+                  </div>
+                  <div class="legend-item quick">
+                    <span class="legend-color"></span>
+                    <span class="legend-label">Quick (0.5-1s)</span>
+                  </div>
+                  <div class="legend-item interested">
+                    <span class="legend-color"></span>
+                    <span class="legend-label">Interested (1-1.5s)</span>
+                  </div>
+                  <div class="legend-item engaged">
+                    <span class="legend-color"></span>
+                    <span class="legend-label">Engaged (1.5-2s)</span>
+                  </div>
+                  <div class="legend-item late">
+                    <span class="legend-color"></span>
+                    <span class="legend-label">May Miss (2s+)</span>
+                  </div>
+                </div>
+                
+                <!-- Element Checks -->
+                <div class="first-glance-checks" id="first-glance-checks">
+                  <h5>⚡ Key Element Placement</h5>
+                  <div class="checks-grid" id="fg-checks-grid">
+                    <div class="check-item" id="fg-check-hook">
+                      <span class="check-icon">⏳</span>
+                      <span class="check-label">Hook in instant zone</span>
+                    </div>
+                    <div class="check-item" id="fg-check-number">
+                      <span class="check-icon">⏳</span>
+                      <span class="check-label">Number visible quickly</span>
+                    </div>
+                    <div class="check-item" id="fg-check-power">
+                      <span class="check-icon">⏳</span>
+                      <span class="check-label">Power words visible</span>
+                    </div>
+                    <div class="check-item" id="fg-check-frontload">
+                      <span class="check-icon">⏳</span>
+                      <span class="check-label">Key info front-loaded</span>
+                    </div>
+                  </div>
+                </div>
+                
+                <!-- Zone Summaries -->
+                <div class="first-glance-zones" id="first-glance-zones">
+                  <h5>📖 What Viewers See</h5>
+                  <div class="zones-list" id="fg-zones-list"></div>
+                </div>
+                
+                <!-- Insights -->
+                <div class="first-glance-insights" id="first-glance-insights"></div>
+                
+                <!-- Recommendations -->
+                <div class="first-glance-recommendations" id="first-glance-recommendations"></div>
+                
+                <!-- Educational Note -->
+                <div class="first-glance-note">
+                  <span class="note-icon">ℹ️</span>
+                  <span class="note-text">Research shows viewers spend 1-2 seconds scanning a title before deciding to click. At ~3.5 words/second scanning speed, only the first few words are guaranteed to be seen.</span>
+                </div>
+              </div>
+            </div>
+
             <!-- First Impression Test -->
             <div id="first-impression-section" class="first-impression-section collapsible-section">
               <div class="first-impression-header section-header" onclick="app.toggleSection('first-impression-body')">
