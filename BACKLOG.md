@@ -3680,3 +3680,38 @@ Priority: HIGH — **DONE**
 - Achievement tracking adds gamification motivation
 
 Priority: MEDIUM — **DONE**
+
+---
+
+## Scorer: Title Improvement Challenge 🏋️
+**Feature:** Gamified editing mode where users must improve a low-scoring title to beat a target score with strategic edits
+
+**Problem:** Existing practice modes focus on WRITING titles from scratch (Daily Challenge, Rapid Fire) or practicing specific PATTERNS (Pattern Drill). But a critical skill for YouTube creators is EDITING and IMPROVING existing titles strategically. When you see a competitor's title or revisit your own underperforming videos, you need editing skills — knowing what to change and what to keep.
+
+**What makes this different:**
+- Daily Challenge: Write from scratch about a random topic
+- Pattern Drill: Practice using a specific pattern
+- Rapid Fire: Write many titles quickly (speed over quality)
+- This: IMPROVE an existing title to reach a target score
+
+**Implementation:**
+- New collapsible "🏋️ Title Improvement Challenge" panel in Scorer tab
+- Backend API: GET `/api/improvement-challenge/start` — generates a challenge
+- Backend API: POST `/api/improvement-challenge/submit` — validates improvement
+- Difficulty levels: Easy (target 65+), Medium (target 70+), Hard (target 75+), Expert (target 80+)
+- Challenge shows original title with weaknesses identified
+- User edits in real-time with live score updates
+- Visual progress bar toward target score
+- "Hint" button reveals one specific improvement (-10 points penalty)
+- Optional time limit (60/120/180 seconds)
+- Win conditions: beat target score, bonus stars for exceeding by 10+, no hints, under time
+- Challenge categories: Fix Clickbait, Wake Up Boring, Clear Clutter, Add Specificity, Hook Makeover
+- Stats tracking: total completed, win rate, best improvement, streaks
+- Achievement integration: Editor's Eye, Title Surgeon, Master Editor, Perfect Transformation
+- Before/After split view with animated transformation
+- Generates weak titles by: removing numbers, replacing power words, adding filler
+- Command Palette integration (⌘K → "Title Improvement Challenge")
+- Mobile responsive design
+- Dark mode support
+
+Priority: HIGH

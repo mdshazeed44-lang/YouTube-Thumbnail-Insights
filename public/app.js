@@ -52616,3 +52616,568 @@ ${lastAnalysis.recommendations?.join('\n• ') || 'None'}
     init();
   }
 })();
+
+// ============================================
+// TITLE IMPROVEMENT CHALLENGE 🏋️
+// Gamified editing mode where users improve low-scoring titles
+// ============================================
+(function() {
+  'use strict';
+  
+  // Elements
+  const panel = document.getElementById('improvement-challenge-panel');
+  const headerToggle = document.getElementById('improvement-challenge-header-toggle');
+  const content = document.getElementById('improvement-challenge-content');
+  const winsBadge = document.getElementById('improvement-challenge-wins');
+  
+  // Setup elements
+  const setupSection = document.getElementById('improvement-challenge-setup');
+  const categorySelect = document.getElementById('improvement-category-select');
+  const difficultyBtns = document.querySelectorAll('.improvement-difficulty-buttons .difficulty-btn');
+  const startBtn = document.getElementById('start-improvement-btn');
+  
+  // Records elements
+  const recordWins = document.getElementById('imp-record-wins');
+  const recordRate = document.getElementById('imp-record-rate');
+  const recordBest = document.getElementById('imp-record-best');
+  const recordStreak = document.getElementById('imp-record-streak');
+  
+  // Active elements
+  const activeSection = document.getElementById('improvement-challenge-active');
+  const catIcon = document.getElementById('improvement-cat-icon');
+  const catName = document.getElementById('improvement-cat-name');
+  const activeDifficulty = document.getElementById('improvement-active-difficulty');
+  const timerBar = document.getElementById('improvement-timer-bar');
+  const timerFill = document.getElementById('improvement-timer-fill');
+  const timerText = document.getElementById('improvement-timer-text');
+  const originalTitle = document.getElementById('improvement-original-title');
+  const originalScore = document.getElementById('improvement-original-score');
+  const weaknessTags = document.getElementById('improvement-weakness-tags');
+  const targetDisplay = document.getElementById('improvement-target');
+  const titleInput = document.getElementById('improvement-title-input');
+  const charCount = document.getElementById('improvement-char-count');
+  const liveScore = document.getElementById('improvement-live-score');
+  const progressFill = document.getElementById('improvement-progress-fill');
+  const progressTarget = document.getElementById('improvement-progress-target');
+  const startScore = document.getElementById('improvement-start-score');
+  const targetLabel = document.getElementById('improvement-target-label');
+  const hintBtn = document.getElementById('improvement-hint-btn');
+  const hintsRemaining = document.getElementById('improvement-hints-remaining');
+  const hintDisplay = document.getElementById('improvement-hint-display');
+  const hintText = document.getElementById('improvement-hint-text');
+  const submitBtn = document.getElementById('submit-improvement-btn');
+  const cancelBtn = document.getElementById('cancel-improvement-btn');
+  
+  // Results elements
+  const resultsSection = document.getElementById('improvement-challenge-results');
+  const resultHeader = document.getElementById('improvement-result-header');
+  const resultEmoji = document.getElementById('improvement-result-emoji');
+  const resultText = document.getElementById('improvement-result-text');
+  const resultStars = document.getElementById('improvement-result-stars');
+  const beforeTitle = document.getElementById('result-before-title');
+  const beforeScore = document.getElementById('result-before-score');
+  const afterTitle = document.getElementById('result-after-title');
+  const afterScore = document.getElementById('result-after-score');
+  const resultImprovement = document.getElementById('result-improvement');
+  const resultTargetStatus = document.getElementById('result-target-status');
+  const resultXp = document.getElementById('result-xp');
+  const changesList = document.getElementById('improvement-changes-list');
+  const feedbackEl = document.getElementById('improvement-feedback');
+  const playAgainBtn = document.getElementById('improvement-play-again-btn');
+  const saveBtn = document.getElementById('improvement-save-btn');
+  
+  // State
+  let selectedDifficulty = 'medium';
+  let currentChallenge = null;
+  let timerInterval = null;
+  let timeRemaining = 0;
+  let hintsUsed = 0;
+  let currentScore = 0;
+  let isCollapsed = true;
+  
+  // Load stats from localStorage
+  let stats = JSON.parse(localStorage.getItem('improvement_challenge_stats')) || {
+    totalChallenges: 0,
+    wins: 0,
+    losses: 0,
+    bestImprovement: 0,
+    currentStreak: 0,
+    bestStreak: 0,
+    totalXp: 0
+  };
+  
+  function init() {
+    if (!panel) return;
+    
+    loadStats();
+    setupEventListeners();
+    updateRecordsDisplay();
+    updateWinsBadge();
+    
+    console.log('🏋️ Title Improvement Challenge ready');
+  }
+  
+  function setupEventListeners() {
+    // Toggle panel
+    if (headerToggle) {
+      headerToggle.addEventListener('click', togglePanel);
+    }
+    
+    // Difficulty buttons
+    difficultyBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        difficultyBtns.forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        selectedDifficulty = btn.dataset.difficulty;
+      });
+    });
+    
+    // Start button
+    if (startBtn) {
+      startBtn.addEventListener('click', startChallenge);
+    }
+    
+    // Title input
+    if (titleInput) {
+      titleInput.addEventListener('input', onTitleInput);
+    }
+    
+    // Hint button
+    if (hintBtn) {
+      hintBtn.addEventListener('click', showHint);
+    }
+    
+    // Submit button
+    if (submitBtn) {
+      submitBtn.addEventListener('click', submitChallenge);
+    }
+    
+    // Cancel button
+    if (cancelBtn) {
+      cancelBtn.addEventListener('click', cancelChallenge);
+    }
+    
+    // Play again
+    if (playAgainBtn) {
+      playAgainBtn.addEventListener('click', () => {
+        showSection('setup');
+      });
+    }
+    
+    // Save to swipe file
+    if (saveBtn) {
+      saveBtn.addEventListener('click', saveToSwipeFile);
+    }
+  }
+  
+  function togglePanel() {
+    isCollapsed = !isCollapsed;
+    content.classList.toggle('hidden', isCollapsed);
+    panel.classList.toggle('expanded', !isCollapsed);
+    
+    const toggle = document.getElementById('improvement-challenge-toggle');
+    if (toggle) {
+      toggle.textContent = isCollapsed ? '▼' : '▲';
+    }
+  }
+  
+  function loadStats() {
+    stats = JSON.parse(localStorage.getItem('improvement_challenge_stats')) || {
+      totalChallenges: 0,
+      wins: 0,
+      losses: 0,
+      bestImprovement: 0,
+      currentStreak: 0,
+      bestStreak: 0,
+      totalXp: 0
+    };
+  }
+  
+  function saveStats() {
+    localStorage.setItem('improvement_challenge_stats', JSON.stringify(stats));
+  }
+  
+  function updateRecordsDisplay() {
+    if (recordWins) recordWins.textContent = stats.wins;
+    if (recordRate) {
+      const rate = stats.totalChallenges > 0 ? Math.round((stats.wins / stats.totalChallenges) * 100) : 0;
+      recordRate.textContent = rate + '%';
+    }
+    if (recordBest) recordBest.textContent = '+' + stats.bestImprovement;
+    if (recordStreak) recordStreak.textContent = stats.currentStreak;
+  }
+  
+  function updateWinsBadge() {
+    if (winsBadge) {
+      winsBadge.textContent = stats.wins + ' wins';
+    }
+  }
+  
+  function showSection(section) {
+    setupSection.classList.toggle('hidden', section !== 'setup');
+    activeSection.classList.toggle('hidden', section !== 'active');
+    resultsSection.classList.toggle('hidden', section !== 'results');
+  }
+  
+  async function startChallenge() {
+    const category = categorySelect.value;
+    
+    try {
+      startBtn.disabled = true;
+      startBtn.textContent = '⏳ Loading...';
+      
+      const params = new URLSearchParams({
+        difficulty: selectedDifficulty,
+        category: category === 'random' ? '' : category
+      });
+      
+      const response = await fetch(`/api/improvement-challenge/start?${params}`);
+      const data = await response.json();
+      
+      if (data.error) {
+        window.app?.toast(data.error, 'error');
+        return;
+      }
+      
+      currentChallenge = data;
+      hintsUsed = 0;
+      timeRemaining = data.timeLimit;
+      
+      // Update UI
+      catIcon.textContent = data.category.icon;
+      catName.textContent = data.category.name;
+      activeDifficulty.textContent = data.difficulty.emoji + ' ' + data.difficulty.label;
+      originalTitle.textContent = data.originalTitle;
+      originalScore.textContent = 'Score: ' + data.originalScore;
+      targetDisplay.textContent = data.targetScore;
+      startScore.textContent = data.originalScore;
+      targetLabel.textContent = 'Target: ' + data.targetScore;
+      progressTarget.style.left = data.targetScore + '%';
+      
+      // Render weaknesses
+      weaknessTags.innerHTML = data.weaknesses.slice(0, 3).map(w => 
+        `<span class="weakness-tag" title="${w.suggestion}">${w.issue}</span>`
+      ).join('');
+      
+      // Reset input
+      titleInput.value = data.originalTitle;
+      charCount.textContent = data.originalTitle.length + ' chars';
+      liveScore.textContent = 'Score: ' + data.originalScore;
+      currentScore = data.originalScore;
+      updateProgress();
+      
+      // Reset hints
+      hintsRemaining.textContent = '3';
+      hintDisplay.classList.add('hidden');
+      hintBtn.disabled = false;
+      
+      // Enable submit
+      submitBtn.disabled = true;
+      
+      showSection('active');
+      titleInput.focus();
+      
+      // Start timer
+      startTimer();
+      
+    } catch (error) {
+      console.error('Start challenge error:', error);
+      window.app?.toast('Failed to start challenge', 'error');
+    } finally {
+      startBtn.disabled = false;
+      startBtn.textContent = '🏋️ Start Challenge';
+    }
+  }
+  
+  function startTimer() {
+    updateTimerDisplay();
+    
+    timerInterval = setInterval(() => {
+      timeRemaining--;
+      updateTimerDisplay();
+      
+      if (timeRemaining <= 30) {
+        timerFill.classList.add('warning');
+      }
+      
+      if (timeRemaining <= 0) {
+        clearInterval(timerInterval);
+        submitChallenge(); // Auto-submit when time runs out
+      }
+    }, 1000);
+  }
+  
+  function updateTimerDisplay() {
+    const minutes = Math.floor(timeRemaining / 60);
+    const seconds = timeRemaining % 60;
+    timerText.textContent = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+    
+    const totalTime = currentChallenge?.timeLimit || 120;
+    const percentage = (timeRemaining / totalTime) * 100;
+    timerFill.style.width = percentage + '%';
+  }
+  
+  async function onTitleInput() {
+    const title = titleInput.value.trim();
+    charCount.textContent = title.length + ' chars';
+    
+    // Don't score if unchanged or too short
+    if (title === currentChallenge?.originalTitle || title.length < 10) {
+      submitBtn.disabled = true;
+      return;
+    }
+    
+    // Debounced score calculation
+    clearTimeout(titleInput._scoreTimeout);
+    titleInput._scoreTimeout = setTimeout(async () => {
+      try {
+        const response = await fetch('/api/score', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ title })
+        });
+        const data = await response.json();
+        currentScore = data.score;
+        liveScore.textContent = 'Score: ' + data.score;
+        updateProgress();
+        
+        // Enable submit if title changed
+        submitBtn.disabled = title === currentChallenge?.originalTitle;
+        
+      } catch (error) {
+        console.error('Score error:', error);
+      }
+    }, 300);
+  }
+  
+  function updateProgress() {
+    if (!currentChallenge) return;
+    
+    const original = currentChallenge.originalScore;
+    const target = currentChallenge.targetScore;
+    
+    // Progress is from original score to 100
+    const progress = Math.min(100, Math.max(0, currentScore));
+    progressFill.style.width = progress + '%';
+    
+    // Color the progress based on whether we've hit target
+    if (currentScore >= target) {
+      progressFill.style.background = 'linear-gradient(90deg, #22c55e, #16a34a)';
+    } else if (currentScore >= original + 10) {
+      progressFill.style.background = 'linear-gradient(90deg, #f59e0b, #22c55e)';
+    } else {
+      progressFill.style.background = 'linear-gradient(90deg, #ef4444, #f59e0b)';
+    }
+  }
+  
+  function showHint() {
+    if (hintsUsed >= 3 || !currentChallenge) return;
+    
+    const hints = currentChallenge.hints;
+    if (hintsUsed < hints.length) {
+      hintText.textContent = hints[hintsUsed];
+      hintDisplay.classList.remove('hidden');
+      hintsUsed++;
+      hintsRemaining.textContent = (3 - hintsUsed).toString();
+      
+      if (hintsUsed >= 3) {
+        hintBtn.disabled = true;
+      }
+    }
+  }
+  
+  async function submitChallenge() {
+    if (!currentChallenge) return;
+    
+    clearInterval(timerInterval);
+    
+    const improvedTitle = titleInput.value.trim();
+    const timeSpent = currentChallenge.timeLimit - timeRemaining;
+    
+    try {
+      submitBtn.disabled = true;
+      submitBtn.textContent = '⏳ Submitting...';
+      
+      const response = await fetch('/api/improvement-challenge/submit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          originalTitle: currentChallenge.originalTitle,
+          improvedTitle,
+          targetScore: currentChallenge.targetScore,
+          hintsUsed,
+          timeSpent,
+          difficulty: selectedDifficulty,
+          category: currentChallenge.category.id
+        })
+      });
+      
+      const result = await response.json();
+      
+      // Update stats
+      stats.totalChallenges++;
+      if (result.isWin) {
+        stats.wins++;
+        stats.currentStreak++;
+        if (stats.currentStreak > stats.bestStreak) {
+          stats.bestStreak = stats.currentStreak;
+        }
+      } else {
+        stats.losses++;
+        stats.currentStreak = 0;
+      }
+      
+      if (result.improvement > stats.bestImprovement) {
+        stats.bestImprovement = result.improvement;
+      }
+      
+      stats.totalXp += result.xp;
+      saveStats();
+      updateRecordsDisplay();
+      updateWinsBadge();
+      
+      // Show results
+      showResults(result, improvedTitle);
+      
+      // Track achievement
+      if (window.app?.trackAchievement) {
+        window.app.trackAchievement('improvement_challenge_complete');
+        if (result.isWin) {
+          window.app.trackAchievement('improvement_challenge_win');
+        }
+        if (result.improvement >= 30) {
+          window.app.trackAchievement('improvement_30');
+        }
+        if (result.stars === 3) {
+          window.app.trackAchievement('improvement_perfect');
+        }
+      }
+      
+    } catch (error) {
+      console.error('Submit error:', error);
+      window.app?.toast('Failed to submit challenge', 'error');
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = '✅ Submit Improvement';
+    }
+  }
+  
+  function showResults(result, improvedTitle) {
+    // Header
+    if (result.isWin) {
+      resultEmoji.textContent = result.stars === 3 ? '🌟' : result.stars === 2 ? '⭐' : '🎉';
+      resultText.textContent = result.stars === 3 ? 'Flawless Victory!' : result.stars === 2 ? 'Excellent Work!' : 'Challenge Complete!';
+      resultHeader.classList.add('win');
+      resultHeader.classList.remove('lose');
+    } else {
+      resultEmoji.textContent = '💪';
+      resultText.textContent = 'Keep Practicing!';
+      resultHeader.classList.remove('win');
+      resultHeader.classList.add('lose');
+    }
+    
+    // Stars
+    const stars = resultStars.querySelectorAll('.star');
+    stars.forEach((star, i) => {
+      star.classList.toggle('earned', i < result.stars);
+      // Delay animation for each star
+      if (i < result.stars) {
+        setTimeout(() => star.classList.add('earned'), i * 200);
+      }
+    });
+    
+    // Comparison
+    beforeTitle.textContent = currentChallenge.originalTitle;
+    beforeScore.textContent = result.originalScore;
+    afterTitle.textContent = improvedTitle;
+    afterScore.textContent = result.improvedScore;
+    
+    // Stats
+    resultImprovement.textContent = '+' + result.improvement;
+    resultTargetStatus.textContent = result.isWin ? '✅ ' + result.targetScore : '❌ ' + result.targetScore;
+    resultXp.textContent = '+' + result.xp;
+    
+    // Changes
+    if (result.changes && result.changes.length > 0) {
+      changesList.innerHTML = result.changes.map(c => 
+        `<span class="change-item ${c.positive ? '' : 'negative'}">${c.description}</span>`
+      ).join('');
+    } else {
+      changesList.innerHTML = '<span class="change-item">Title modified</span>';
+    }
+    
+    // Feedback
+    feedbackEl.textContent = result.feedback;
+    
+    showSection('results');
+  }
+  
+  function cancelChallenge() {
+    if (confirm('Are you sure you want to give up this challenge?')) {
+      clearInterval(timerInterval);
+      stats.totalChallenges++;
+      stats.losses++;
+      stats.currentStreak = 0;
+      saveStats();
+      updateRecordsDisplay();
+      showSection('setup');
+    }
+  }
+  
+  function saveToSwipeFile() {
+    const title = titleInput.value.trim();
+    if (window.app?.addToSwipeFile) {
+      window.app.addToSwipeFile(title, 'Improvement Challenge');
+      window.app.toast('Saved to Swipe File!', 'success');
+    }
+  }
+  
+  // Initialize
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+
+// Command Palette integration for Title Improvement Challenge
+(function() {
+  if (window.commandPaletteCommands) {
+    window.commandPaletteCommands.push({
+      id: 'improvement-challenge',
+      name: 'Title Improvement Challenge',
+      desc: 'Practice editing weak titles to beat target scores',
+      icon: '🏋️',
+      category: 'Quick Tools',
+      action: () => {
+        document.querySelector('[data-tab="scorer"]')?.click();
+        const panel = document.getElementById('improvement-challenge-panel');
+        const content = document.getElementById('improvement-challenge-content');
+        if (content?.classList.contains('hidden')) {
+          document.getElementById('improvement-challenge-header-toggle')?.click();
+        }
+        setTimeout(() => {
+          panel?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 100);
+      }
+    }, {
+      id: 'improvement-challenge-start',
+      name: 'Start Improvement Challenge',
+      desc: 'Begin a title improvement challenge',
+      icon: '🏋️',
+      category: 'Actions',
+      action: () => {
+        document.querySelector('[data-tab="scorer"]')?.click();
+        const content = document.getElementById('improvement-challenge-content');
+        if (content?.classList.contains('hidden')) {
+          document.getElementById('improvement-challenge-header-toggle')?.click();
+        }
+        setTimeout(() => {
+          document.getElementById('start-improvement-btn')?.click();
+        }, 200);
+      }
+    });
+  }
+})();
+
+console.log('🏋️ Title Improvement Challenge loaded');

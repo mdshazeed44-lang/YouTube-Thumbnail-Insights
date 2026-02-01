@@ -2609,6 +2609,215 @@
           </div>
         </div>
         
+        <!-- Title Improvement Challenge 🏋️ -->
+        <div id="improvement-challenge-panel" class="improvement-challenge-panel">
+          <div class="improvement-challenge-header" id="improvement-challenge-header-toggle">
+            <div class="improvement-challenge-header-left">
+              <h4><span>🏋️</span> Title Improvement Challenge</h4>
+              <span class="improvement-challenge-stats-badge" id="improvement-challenge-wins">0 wins</span>
+            </div>
+            <div class="improvement-challenge-header-right">
+              <span class="improvement-challenge-toggle" id="improvement-challenge-toggle">▼</span>
+            </div>
+          </div>
+          <div id="improvement-challenge-content" class="improvement-challenge-content hidden">
+            
+            <!-- Setup Section -->
+            <div id="improvement-challenge-setup" class="improvement-setup">
+              <p class="improvement-intro">
+                Practice editing skills! Improve a weak title to beat the target score.
+              </p>
+              
+              <div class="improvement-config">
+                <div class="improvement-config-row">
+                  <label>Category:</label>
+                  <select id="improvement-category-select" class="improvement-select">
+                    <option value="random">🎲 Random</option>
+                    <option value="fix-clickbait">🎭 Fix the Clickbait</option>
+                    <option value="wake-up-boring">😴 Wake Up Boring</option>
+                    <option value="clear-clutter">🧹 Clear the Clutter</option>
+                    <option value="add-specificity">🎯 Add Specificity</option>
+                    <option value="hook-makeover">🪝 Hook Makeover</option>
+                  </select>
+                </div>
+                <div class="improvement-config-row">
+                  <label>Difficulty:</label>
+                  <div class="improvement-difficulty-buttons">
+                    <button class="difficulty-btn" data-difficulty="easy">🟢 Easy</button>
+                    <button class="difficulty-btn active" data-difficulty="medium">🟡 Medium</button>
+                    <button class="difficulty-btn" data-difficulty="hard">🟠 Hard</button>
+                    <button class="difficulty-btn" data-difficulty="expert">🔴 Expert</button>
+                  </div>
+                </div>
+              </div>
+              
+              <button id="start-improvement-btn" class="btn primary improvement-start-btn">
+                🏋️ Start Challenge
+              </button>
+              
+              <div class="improvement-records" id="improvement-records">
+                <div class="improvement-records-title">📊 Your Records</div>
+                <div class="improvement-records-grid">
+                  <div class="record-item">
+                    <span class="record-label">Challenges Won</span>
+                    <span class="record-value" id="imp-record-wins">0</span>
+                  </div>
+                  <div class="record-item">
+                    <span class="record-label">Win Rate</span>
+                    <span class="record-value" id="imp-record-rate">--%</span>
+                  </div>
+                  <div class="record-item">
+                    <span class="record-label">Best Improvement</span>
+                    <span class="record-value" id="imp-record-best">+0</span>
+                  </div>
+                  <div class="record-item">
+                    <span class="record-label">Current Streak</span>
+                    <span class="record-value" id="imp-record-streak">0</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            
+            <!-- Active Challenge Section -->
+            <div id="improvement-challenge-active" class="improvement-active hidden">
+              <div class="improvement-challenge-info">
+                <div class="improvement-category-badge" id="improvement-active-category">
+                  <span class="category-icon" id="improvement-cat-icon">🎭</span>
+                  <span class="category-name" id="improvement-cat-name">Fix the Clickbait</span>
+                </div>
+                <div class="improvement-difficulty-badge" id="improvement-active-difficulty">🟡 Medium</div>
+              </div>
+              
+              <div class="improvement-timer-bar" id="improvement-timer-bar">
+                <div class="improvement-timer-fill" id="improvement-timer-fill" style="width: 100%"></div>
+                <span class="improvement-timer-text" id="improvement-timer-text">2:00</span>
+              </div>
+              
+              <div class="improvement-original-card">
+                <div class="original-card-header">
+                  <span class="original-label">Original Title</span>
+                  <span class="original-score" id="improvement-original-score">Score: 35</span>
+                </div>
+                <div class="original-title" id="improvement-original-title">
+                  YOU WON'T BELIEVE WHAT HAPPENED NEXT!!!
+                </div>
+                <div class="original-weaknesses" id="improvement-weaknesses">
+                  <span class="weakness-label">Weaknesses:</span>
+                  <div class="weakness-tags" id="improvement-weakness-tags">
+                    <!-- Weakness tags inserted dynamically -->
+                  </div>
+                </div>
+              </div>
+              
+              <div class="improvement-target-display">
+                <span class="target-label">🎯 Target Score:</span>
+                <span class="target-value" id="improvement-target">70</span>
+              </div>
+              
+              <div class="improvement-input-wrapper">
+                <textarea id="improvement-title-input" 
+                          class="improvement-input" 
+                          placeholder="Edit the title to improve it..."
+                          rows="2"></textarea>
+                <div class="improvement-input-meta">
+                  <span class="improvement-char-count" id="improvement-char-count">0 chars</span>
+                  <span class="improvement-current-score" id="improvement-live-score">Score: --</span>
+                </div>
+              </div>
+              
+              <div class="improvement-progress-bar">
+                <div class="improvement-progress-track">
+                  <div class="improvement-progress-fill" id="improvement-progress-fill" style="width: 0%"></div>
+                  <div class="improvement-progress-target" id="improvement-progress-target" style="left: 70%"></div>
+                </div>
+                <div class="improvement-progress-labels">
+                  <span class="label-start" id="improvement-start-score">35</span>
+                  <span class="label-target" id="improvement-target-label">Target: 70</span>
+                  <span class="label-max">100</span>
+                </div>
+              </div>
+              
+              <div class="improvement-hints-section">
+                <button id="improvement-hint-btn" class="hint-btn" title="Get a hint (-10 pts from final score)">
+                  💡 Hint (<span id="improvement-hints-remaining">3</span> left)
+                </button>
+                <div id="improvement-hint-display" class="hint-display hidden">
+                  <span class="hint-text" id="improvement-hint-text"></span>
+                </div>
+              </div>
+              
+              <div class="improvement-actions">
+                <button id="submit-improvement-btn" class="btn primary" disabled>
+                  ✅ Submit Improvement
+                </button>
+                <button id="cancel-improvement-btn" class="btn secondary">
+                  ❌ Give Up
+                </button>
+              </div>
+            </div>
+            
+            <!-- Results Section -->
+            <div id="improvement-challenge-results" class="improvement-results hidden">
+              <div class="improvement-result-header" id="improvement-result-header">
+                <span class="result-emoji" id="improvement-result-emoji">🎉</span>
+                <span class="result-text" id="improvement-result-text">Challenge Complete!</span>
+              </div>
+              
+              <div class="improvement-result-stars" id="improvement-result-stars">
+                <span class="star">⭐</span>
+                <span class="star">⭐</span>
+                <span class="star">⭐</span>
+              </div>
+              
+              <div class="improvement-comparison">
+                <div class="comparison-card before">
+                  <div class="comparison-label">Before</div>
+                  <div class="comparison-title" id="result-before-title">Original title...</div>
+                  <div class="comparison-score" id="result-before-score">35</div>
+                </div>
+                <div class="comparison-arrow">→</div>
+                <div class="comparison-card after">
+                  <div class="comparison-label">After</div>
+                  <div class="comparison-title" id="result-after-title">Improved title...</div>
+                  <div class="comparison-score" id="result-after-score">78</div>
+                </div>
+              </div>
+              
+              <div class="improvement-result-stats">
+                <div class="result-stat">
+                  <span class="stat-label">Improvement</span>
+                  <span class="stat-value improvement-delta" id="result-improvement">+43</span>
+                </div>
+                <div class="result-stat">
+                  <span class="stat-label">Target</span>
+                  <span class="stat-value" id="result-target-status">✅ 70</span>
+                </div>
+                <div class="result-stat">
+                  <span class="stat-label">XP Earned</span>
+                  <span class="stat-value xp-value" id="result-xp">+25</span>
+                </div>
+              </div>
+              
+              <div class="improvement-changes" id="improvement-changes">
+                <div class="changes-title">What You Improved:</div>
+                <div class="changes-list" id="improvement-changes-list">
+                  <!-- Changes listed here -->
+                </div>
+              </div>
+              
+              <div class="improvement-feedback" id="improvement-feedback">
+                🌟 Perfect! Flawless improvement with no hints!
+              </div>
+              
+              <div class="improvement-result-actions">
+                <button id="improvement-play-again-btn" class="btn primary">🔄 Play Again</button>
+                <button id="improvement-save-btn" class="btn secondary">💾 Save to Swipe File</button>
+              </div>
+            </div>
+            
+          </div>
+        </div>
+        
         <!-- Pattern Mastery Overview 🏆 -->
         <div id="mastery-overview-panel" class="mastery-overview-panel">
           <div class="mastery-overview-header" id="mastery-overview-header-toggle">

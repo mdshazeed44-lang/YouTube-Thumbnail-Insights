@@ -31480,6 +31480,365 @@ app.post('/api/pattern-mastery-overview', express.json(), (req, res) => {
   }
 });
 
+// ============================================
+// TITLE IMPROVEMENT CHALLENGE
+// ============================================
+// Gamified editing mode where users improve low-scoring titles
+
+const IMPROVEMENT_CHALLENGE_CATEGORIES = {
+  'fix-clickbait': {
+    name: 'Fix the Clickbait',
+    description: 'Overly sensational titles that need balance',
+    icon: '🎭',
+    color: '#f97316',
+    templates: [
+      "YOU WON'T BELIEVE WHAT HAPPENED NEXT!!!",
+      "THIS CHANGED EVERYTHING FOREVER (NOT CLICKBAIT)",
+      "OMG I FOUND THE SECRET TO EVERYTHING!!!",
+      "NOBODY KNOWS THIS INSANE TRICK",
+      "THE MOST SHOCKING THING EVER REVEALED",
+      "I LITERALLY CAN'T BELIEVE THIS ACTUALLY WORKS",
+      "WATCH BEFORE THEY DELETE THIS!!!",
+      "THIS IS THE CRAZIEST THING I'VE EVER SEEN"
+    ]
+  },
+  'wake-up-boring': {
+    name: 'Wake Up Boring',
+    description: 'Dull titles that need energy and hooks',
+    icon: '😴',
+    color: '#8b5cf6',
+    templates: [
+      "My video about cooking stuff",
+      "Some tips for doing things better",
+      "A review of the new product",
+      "How I did something interesting",
+      "Things you should probably know",
+      "My thoughts on the topic",
+      "An update about some news",
+      "Trying something for the first time"
+    ]
+  },
+  'clear-clutter': {
+    name: 'Clear the Clutter',
+    description: 'Too long and complex — needs trimming',
+    icon: '🧹',
+    color: '#06b6d4',
+    templates: [
+      "Here Is My Complete And Comprehensive Guide To Understanding Everything You Need To Know About Starting",
+      "I Am Going To Show You The Step By Step Process Of How To Actually Get Results With This Method",
+      "This Is Everything That I Have Learned Over The Past Several Years About How To Be More Successful",
+      "What You Really Need To Know About This Topic That Nobody Else Is Actually Talking About Right Now",
+      "The Full And Complete Story Of My Journey From The Beginning All The Way Until Now",
+      "All Of The Most Important Things That You Should Definitely Be Aware Of Before You Get Started",
+      "In This Video I Am Going To Be Talking About Some Very Important Information That You Need",
+      "My Detailed Analysis And Complete Review Of Everything About This New Release Product"
+    ]
+  },
+  'add-specificity': {
+    name: 'Add Specificity',
+    description: 'Vague titles needing numbers and details',
+    icon: '🎯',
+    color: '#10b981',
+    templates: [
+      "How to make money online",
+      "Tips for losing weight",
+      "Ways to be more productive",
+      "How to learn something faster",
+      "Ideas for making content",
+      "Things to help you succeed",
+      "Methods for improving your life",
+      "Strategies for getting results"
+    ]
+  },
+  'hook-makeover': {
+    name: 'Hook Makeover',
+    description: 'Weak openings needing stronger hooks',
+    icon: '🪝',
+    color: '#ec4899',
+    templates: [
+      "Another cooking tutorial for you all",
+      "Just a quick gaming session today",
+      "Sharing my skincare routine I guess",
+      "Some more photography stuff",
+      "Random vlog from last weekend",
+      "Just talking about my day here",
+      "Nothing special just doing what I do",
+      "Hey so I made another video"
+    ]
+  }
+};
+
+const DIFFICULTY_SETTINGS = {
+  easy: { startScoreMin: 45, startScoreMax: 55, targetBonus: 10, label: 'Easy', emoji: '🟢', timeLimit: 180 },
+  medium: { startScoreMin: 35, startScoreMax: 45, targetBonus: 25, label: 'Medium', emoji: '🟡', timeLimit: 120 },
+  hard: { startScoreMin: 25, startScoreMax: 35, targetBonus: 40, label: 'Hard', emoji: '🟠', timeLimit: 90 },
+  expert: { startScoreMin: 15, startScoreMax: 25, targetBonus: 55, label: 'Expert', emoji: '🔴', timeLimit: 60 }
+};
+
+// Generate a challenge title based on category and difficulty
+function generateChallengeTitle(category, difficulty) {
+  const categoryData = IMPROVEMENT_CHALLENGE_CATEGORIES[category];
+  const diffSettings = DIFFICULTY_SETTINGS[difficulty];
+  
+  // Pick a random template from the category
+  const templates = categoryData.templates;
+  const baseTitle = templates[Math.floor(Math.random() * templates.length)];
+  
+  return baseTitle;
+}
+
+// Analyze what's weak about a title
+function analyzeWeaknesses(title, score, breakdown) {
+  const weaknesses = [];
+  
+  // Length issues
+  if (title.length < 30) {
+    weaknesses.push({ type: 'length', issue: 'Too short', suggestion: 'Add more context or details', impact: 'medium' });
+  } else if (title.length > 70) {
+    weaknesses.push({ type: 'length', issue: 'Too long', suggestion: 'Trim unnecessary words', impact: 'medium' });
+  }
+  
+  // No numbers
+  if (!/\d/.test(title)) {
+    weaknesses.push({ type: 'specificity', issue: 'Missing numbers', suggestion: 'Add a specific number (3, 7, 10)', impact: 'high' });
+  }
+  
+  // No question
+  if (!title.includes('?') && !/^(why|how|what|when|where|who|which|can|do|does|is|are|will|should)/i.test(title)) {
+    weaknesses.push({ type: 'hook', issue: 'Not a question', suggestion: 'Consider question format for curiosity', impact: 'medium' });
+  }
+  
+  // No power words
+  const powerWords = ['secret', 'ultimate', 'essential', 'proven', 'guaranteed', 'amazing', 'incredible', 'shocking', 'surprising', 'truth', 'real', 'actually'];
+  const hasPowerWord = powerWords.some(w => title.toLowerCase().includes(w));
+  if (!hasPowerWord) {
+    weaknesses.push({ type: 'power', issue: 'No power words', suggestion: 'Add impact words like "ultimate", "proven", "truth"', impact: 'high' });
+  }
+  
+  // All caps abuse
+  const capsRatio = (title.match(/[A-Z]/g) || []).length / title.replace(/\s/g, '').length;
+  if (capsRatio > 0.5) {
+    weaknesses.push({ type: 'formatting', issue: 'Too many CAPS', suggestion: 'Reduce caps, use strategically', impact: 'medium' });
+  }
+  
+  // Weak opener
+  const weakOpeners = ['just', 'another', 'some', 'a', 'the', 'my', 'this', 'i', 'hey', 'so', 'here'];
+  const firstWord = title.split(' ')[0].toLowerCase();
+  if (weakOpeners.includes(firstWord)) {
+    weaknesses.push({ type: 'opener', issue: 'Weak opening word', suggestion: 'Start with a strong hook (How, Why, 7, I Tried)', impact: 'high' });
+  }
+  
+  // No brackets/parentheses
+  if (!title.includes('(') && !title.includes('[')) {
+    weaknesses.push({ type: 'structure', issue: 'No brackets', suggestion: 'Add context in brackets (2024 Update)', impact: 'low' });
+  }
+  
+  // Vague words
+  const vagueWords = ['stuff', 'things', 'something', 'someone', 'somehow', 'sometime', 'whatever', 'some'];
+  const hasVague = vagueWords.some(w => title.toLowerCase().includes(w));
+  if (hasVague) {
+    weaknesses.push({ type: 'specificity', issue: 'Vague language', suggestion: 'Replace vague words with specifics', impact: 'high' });
+  }
+  
+  // No year (for evergreen topics)
+  const currentYear = new Date().getFullYear();
+  if (!title.includes(String(currentYear)) && !title.includes(String(currentYear - 1))) {
+    weaknesses.push({ type: 'timeliness', issue: 'No year reference', suggestion: 'Add current year for relevance', impact: 'low' });
+  }
+  
+  // Sort by impact
+  const impactOrder = { high: 0, medium: 1, low: 2 };
+  weaknesses.sort((a, b) => impactOrder[a.impact] - impactOrder[b.impact]);
+  
+  return weaknesses;
+}
+
+app.get('/api/improvement-challenge/start', (req, res) => {
+  try {
+    const difficulty = req.query.difficulty || 'medium';
+    const category = req.query.category || Object.keys(IMPROVEMENT_CHALLENGE_CATEGORIES)[Math.floor(Math.random() * Object.keys(IMPROVEMENT_CHALLENGE_CATEGORIES).length)];
+    
+    const diffSettings = DIFFICULTY_SETTINGS[difficulty] || DIFFICULTY_SETTINGS.medium;
+    const categoryData = IMPROVEMENT_CHALLENGE_CATEGORIES[category];
+    
+    if (!categoryData) {
+      return res.status(400).json({ error: 'Invalid category' });
+    }
+    
+    // Generate the challenge title
+    const originalTitle = generateChallengeTitle(category, difficulty);
+    
+    // Score the original title
+    const originalScore = calculateTitleScore(originalTitle);
+    
+    // Calculate target score based on difficulty
+    const targetScore = Math.min(95, Math.max(65, originalScore.score + diffSettings.targetBonus));
+    
+    // Analyze weaknesses
+    const weaknesses = analyzeWeaknesses(originalTitle, originalScore.score, originalScore.breakdown);
+    
+    // Generate challenge ID
+    const challengeId = Date.now().toString(36) + Math.random().toString(36).substr(2, 5);
+    
+    res.json({
+      challengeId,
+      category: {
+        id: category,
+        ...categoryData
+      },
+      difficulty: {
+        id: difficulty,
+        ...diffSettings
+      },
+      originalTitle,
+      originalScore: originalScore.score,
+      originalGrade: originalScore.grade,
+      originalBreakdown: originalScore.breakdown,
+      targetScore,
+      weaknesses: weaknesses.slice(0, 5), // Top 5 weaknesses
+      timeLimit: diffSettings.timeLimit,
+      hints: weaknesses.slice(0, 3).map(w => w.suggestion) // First 3 hints available
+    });
+    
+  } catch (error) {
+    console.error('Improvement challenge start error:', error);
+    res.status(500).json({ error: 'Failed to start challenge' });
+  }
+});
+
+app.post('/api/improvement-challenge/submit', express.json(), (req, res) => {
+  try {
+    const { originalTitle, improvedTitle, targetScore, hintsUsed, timeSpent, difficulty, category } = req.body;
+    
+    if (!originalTitle || !improvedTitle) {
+      return res.status(400).json({ error: 'Missing required fields' });
+    }
+    
+    // Score both titles
+    const originalScoreData = calculateTitleScore(originalTitle);
+    const improvedScoreData = calculateTitleScore(improvedTitle);
+    
+    const originalScore = originalScoreData.score;
+    const improvedScore = improvedScoreData.score;
+    const improvement = improvedScore - originalScore;
+    
+    // Calculate if challenge is won
+    const isWin = improvedScore >= targetScore;
+    
+    // Calculate stars (1-3)
+    let stars = 0;
+    if (isWin) {
+      stars = 1;
+      if (improvedScore >= targetScore + 5) stars = 2;
+      if (improvedScore >= targetScore + 10 && hintsUsed === 0) stars = 3;
+    }
+    
+    // Calculate XP earned
+    let xp = 0;
+    if (isWin) {
+      xp = 10 + improvement; // Base + improvement bonus
+      if (stars === 2) xp += 10;
+      if (stars === 3) xp += 20;
+      if (hintsUsed === 0) xp += 5;
+      // Difficulty bonus
+      const diffMultiplier = { easy: 1, medium: 1.5, hard: 2, expert: 3 };
+      xp = Math.round(xp * (diffMultiplier[difficulty] || 1));
+    }
+    
+    // Analyze what changed
+    const changes = [];
+    
+    // Length change
+    if (improvedTitle.length !== originalTitle.length) {
+      const delta = improvedTitle.length - originalTitle.length;
+      changes.push({
+        type: 'length',
+        description: delta > 0 ? `Added ${delta} characters` : `Removed ${Math.abs(delta)} characters`,
+        positive: (improvedTitle.length >= 40 && improvedTitle.length <= 60) && (originalTitle.length < 40 || originalTitle.length > 60)
+      });
+    }
+    
+    // Number added
+    const origHasNumber = /\d/.test(originalTitle);
+    const newHasNumber = /\d/.test(improvedTitle);
+    if (!origHasNumber && newHasNumber) {
+      changes.push({ type: 'specificity', description: 'Added number', positive: true });
+    }
+    
+    // Question format
+    if (!originalTitle.includes('?') && improvedTitle.includes('?')) {
+      changes.push({ type: 'hook', description: 'Added question hook', positive: true });
+    }
+    
+    // Brackets added
+    if (!originalTitle.includes('(') && !originalTitle.includes('[') && (improvedTitle.includes('(') || improvedTitle.includes('['))) {
+      changes.push({ type: 'structure', description: 'Added brackets/context', positive: true });
+    }
+    
+    // CAPS reduced
+    const origCapsRatio = (originalTitle.match(/[A-Z]/g) || []).length / Math.max(1, originalTitle.replace(/\s/g, '').length);
+    const newCapsRatio = (improvedTitle.match(/[A-Z]/g) || []).length / Math.max(1, improvedTitle.replace(/\s/g, '').length);
+    if (origCapsRatio > 0.4 && newCapsRatio < 0.3) {
+      changes.push({ type: 'formatting', description: 'Reduced excessive CAPS', positive: true });
+    }
+    
+    // Generate feedback message
+    let feedback = '';
+    if (isWin) {
+      if (stars === 3) {
+        feedback = '🌟 Perfect! Flawless improvement with no hints!';
+      } else if (stars === 2) {
+        feedback = '⭐ Excellent work! You beat the target by 5+ points!';
+      } else {
+        feedback = '✅ Challenge complete! Target score reached.';
+      }
+    } else {
+      const gap = targetScore - improvedScore;
+      if (gap <= 5) {
+        feedback = '🔥 So close! Just a few more points needed.';
+      } else if (gap <= 10) {
+        feedback = '💪 Good progress! Keep refining the title.';
+      } else {
+        feedback = '📝 Try focusing on high-impact changes like adding numbers or power words.';
+      }
+    }
+    
+    res.json({
+      isWin,
+      stars,
+      xp,
+      originalScore,
+      improvedScore,
+      improvement,
+      targetScore,
+      targetReached: isWin,
+      overshoot: isWin ? improvedScore - targetScore : 0,
+      improvedGrade: improvedScoreData.grade,
+      improvedBreakdown: improvedScoreData.breakdown,
+      changes,
+      feedback,
+      stats: {
+        timeSpent,
+        hintsUsed,
+        difficulty,
+        category
+      }
+    });
+    
+  } catch (error) {
+    console.error('Improvement challenge submit error:', error);
+    res.status(500).json({ error: 'Failed to submit challenge' });
+  }
+});
+
+app.get('/api/improvement-challenge/categories', (req, res) => {
+  res.json(IMPROVEMENT_CHALLENGE_CATEGORIES);
+});
+
+app.get('/api/improvement-challenge/difficulties', (req, res) => {
+  res.json(DIFFICULTY_SETTINGS);
+});
+
 // Serve the dashboard
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
