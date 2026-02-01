@@ -3423,3 +3423,51 @@ Priority: MEDIUM — **DONE**
 - Increases feature adoption by surfacing the right tool at the right time
 
 Priority: MEDIUM — **DONE**
+
+---
+
+## Scorer: Title Win Probability Predictor 🎰
+**Feature:** Predict which of two titles would win a real YouTube A/B test with probability and confidence levels
+
+**Problem:** The Title Tournament compares titles by score, but a score is just one factor. Real YouTube A/B test performance depends on: current trending alignment, viewer psychology, market saturation, and contextual timing. Creators need a predictive tool that estimates real-world A/B test winners before publishing.
+
+**What makes this different:**
+- Title Tournament: Compares by score only
+- A/B Significance Calculator: Analyzes results AFTER the test
+- Before/After Explainer: Explains WHY scores differ, not which would win
+- This: PREDICTS the winner using multiple signals beyond score
+
+**Implementation:**
+- Backend API: POST `/api/predict-winner` — multi-factor prediction analysis
+- Input: Two titles (titleA, titleB)
+- Analysis factors:
+  - **Score Comparison** (30% weight): Raw scoring difference
+  - **Trending Alignment** (25% weight): Which title's patterns match current trending better
+  - **Psychological Edge** (20% weight): Curiosity gap, urgency, emotional hooks
+  - **Clarity Advantage** (15% weight): Scannability, comprehension speed
+  - **Distinctiveness** (10% weight): How different from typical trending titles
+- Win probability calculation (0-100%)
+- Confidence level (Low/Medium/High) based on:
+  - Score gap magnitude
+  - Factor agreement (do all factors point same direction?)
+  - Data availability (trending loaded?)
+- Output structure:
+  - `winner`: "A" or "B"
+  - `probability`: 0-100 (e.g., 72 = "Title A 72% likely to win")
+  - `confidence`: "low" | "medium" | "high"
+  - `factors`: Array of factor analyses with scores and explanations
+  - `recommendation`: Summary advice
+  - `caveats`: What could change the outcome
+- UI: New "🎰 Predict Winner" button in Scorer score-actions
+- Modal interface:
+  - Two title input fields (pre-fill from current + history/swipe file)
+  - Visual probability meter showing winner with percentage
+  - Factor breakdown cards showing contribution of each factor
+  - Confidence badge with explanation
+  - Winning factors highlighted
+  - "Use Winner" button loads predicted winner into Scorer
+- Command Palette integration (⌘K → "Predict Winner", "Title A/B Prediction")
+- Mobile responsive design
+- Dark mode support
+
+Priority: HIGH

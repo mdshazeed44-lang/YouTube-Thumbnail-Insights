@@ -3583,6 +3583,7 @@
               <button id="title-remix-btn" class="btn secondary title-remix-btn" title="Combine elements from multiple titles to create new variations">🔀 Title Remix</button>
               <button id="compare-versions-btn" class="btn secondary compare-versions-btn" title="Compare two title versions to understand why scores differ">🔍 Compare Versions</button>
               <button id="format-convert-btn" class="btn secondary format-convert-btn" title="Convert your title between different proven formats with one click">🔄 Quick Convert</button>
+              <button id="predict-winner-btn" class="btn secondary predict-winner-btn" title="Predict which of two titles would win an A/B test">🎰 Predict Winner</button>
             </div>
 
             <!-- What's Next Guide -->
@@ -10293,6 +10294,122 @@
       <div class="format-loading hidden" id="format-loading">
         <div class="loading-spinner"></div>
         <p>Generating conversions...</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Title Win Probability Predictor Modal -->
+  <div id="predict-winner-modal" class="modal predict-winner-modal hidden">
+    <div class="modal-content predict-winner-modal-content">
+      <div class="modal-header predict-winner-header">
+        <h2>🎰 Title Win Probability Predictor</h2>
+        <p class="modal-subtitle">Predict which title would win a real YouTube A/B test</p>
+        <button class="modal-close" id="close-predict-winner-modal">✕</button>
+      </div>
+      
+      <div class="predict-winner-body">
+        <!-- Title Inputs -->
+        <div class="predict-inputs">
+          <div class="predict-input-group">
+            <label class="predict-label">
+              <span class="predict-letter predict-a">A</span>
+              Title A
+              <button class="btn-tiny" id="predict-load-current-a" title="Load current title">📝</button>
+              <button class="btn-tiny" id="predict-load-history-a" title="Load from history">📊</button>
+            </label>
+            <input type="text" id="predict-title-a" class="predict-input" placeholder="Enter first title option...">
+            <div class="predict-char-count"><span id="predict-chars-a">0</span>/60</div>
+          </div>
+          
+          <div class="predict-vs">VS</div>
+          
+          <div class="predict-input-group">
+            <label class="predict-label">
+              <span class="predict-letter predict-b">B</span>
+              Title B
+              <button class="btn-tiny" id="predict-load-current-b" title="Load current title">📝</button>
+              <button class="btn-tiny" id="predict-load-history-b" title="Load from history">📊</button>
+            </label>
+            <input type="text" id="predict-title-b" class="predict-input" placeholder="Enter second title option...">
+            <div class="predict-char-count"><span id="predict-chars-b">0</span>/60</div>
+          </div>
+        </div>
+        
+        <!-- Predict Button -->
+        <div class="predict-action">
+          <button id="run-prediction-btn" class="btn primary predict-btn">🎰 Predict Winner</button>
+        </div>
+        
+        <!-- Loading State -->
+        <div class="predict-loading hidden" id="predict-loading">
+          <div class="loading-spinner"></div>
+          <p>Analyzing titles...</p>
+        </div>
+        
+        <!-- Results -->
+        <div class="predict-results hidden" id="predict-results">
+          <!-- Winner Banner -->
+          <div class="predict-winner-banner" id="predict-winner-banner">
+            <div class="predict-trophy">🏆</div>
+            <div class="predict-winner-info">
+              <span class="predict-winner-label">Predicted Winner:</span>
+              <span class="predict-winner-title" id="predict-winning-title">Title A</span>
+            </div>
+            <div class="predict-probability-display">
+              <span class="predict-probability-value" id="predict-probability">72%</span>
+              <span class="predict-probability-label">likely to win</span>
+            </div>
+          </div>
+          
+          <!-- Probability Meter -->
+          <div class="predict-meter">
+            <div class="predict-meter-labels">
+              <span class="predict-meter-label-a">A</span>
+              <span class="predict-meter-label-b">B</span>
+            </div>
+            <div class="predict-meter-bar">
+              <div class="predict-meter-fill" id="predict-meter-fill"></div>
+              <div class="predict-meter-marker" id="predict-meter-marker"></div>
+            </div>
+            <div class="predict-meter-scores">
+              <span id="predict-score-a">--</span>
+              <span id="predict-score-b">--</span>
+            </div>
+          </div>
+          
+          <!-- Confidence Badge -->
+          <div class="predict-confidence" id="predict-confidence">
+            <span class="confidence-badge confidence-medium">Medium Confidence</span>
+            <span class="confidence-explanation" id="confidence-explanation">Factors mostly agree on the winner</span>
+          </div>
+          
+          <!-- Factor Breakdown -->
+          <div class="predict-factors">
+            <h4>📊 Factor Breakdown</h4>
+            <div class="predict-factors-list" id="predict-factors-list">
+              <!-- Factor cards rendered here -->
+            </div>
+          </div>
+          
+          <!-- Recommendation -->
+          <div class="predict-recommendation" id="predict-recommendation">
+            <span class="recommendation-icon">💡</span>
+            <span class="recommendation-text">Loading recommendation...</span>
+          </div>
+          
+          <!-- Caveats -->
+          <div class="predict-caveats hidden" id="predict-caveats">
+            <h5>⚠️ Things to Consider</h5>
+            <ul class="predict-caveats-list" id="predict-caveats-list"></ul>
+          </div>
+          
+          <!-- Actions -->
+          <div class="predict-result-actions">
+            <button class="btn primary" id="use-winner-btn">✨ Use Winner in Scorer</button>
+            <button class="btn secondary" id="copy-winner-btn">📋 Copy Winner</button>
+            <button class="btn secondary" id="save-winner-btn">💾 Save Winner</button>
+          </div>
+        </div>
       </div>
     </div>
   </div>

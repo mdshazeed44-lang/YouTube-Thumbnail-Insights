@@ -29767,6 +29767,312 @@ app.post('/api/emerging-topics', express.json(), async (req, res) => {
   }
 });
 
+// ============================================
+// TITLE WIN PROBABILITY PREDICTOR
+// ============================================
+app.post('/api/predict-winner', express.json(), (req, res) => {
+  try {
+    const { titleA, titleB, trendingPatterns } = req.body;
+    
+    if (!titleA || !titleB) {
+      return res.status(400).json({ error: 'Both titles are required' });
+    }
+    
+    // Score both titles
+    const scoreResultA = scoreTitle(titleA);
+    const scoreResultB = scoreTitle(titleB);
+    const scoreA = { total: scoreResultA.score, ...scoreResultA };
+    const scoreB = { total: scoreResultB.score, ...scoreResultB };
+    
+    // Helper functions for analysis
+    const hasPattern = (title, patterns) => patterns.some(p => title.toLowerCase().includes(p));
+    const countMatches = (title, patterns) => patterns.filter(p => title.toLowerCase().includes(p)).length;
+    
+    // Pattern detection helpers
+    const hasNumber = (t) => /\d+/.test(t);
+    const hasQuestion = (t) => /\?|^(how|what|why|when|where|who|which|can|do|does|is|are|will|would|should)\b/i.test(t);
+    const hasEmoji = (t) => /[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]/u.test(t);
+    const hasBrackets = (t) => /[\[\(].*[\]\)]/.test(t);
+    const hasHowTo = (t) => /^how to\b/i.test(t);
+    const hasListicle = (t) => /^\d+\s+(ways|tips|things|reasons|secrets|mistakes|hacks|steps|ideas|facts|rules|signs|questions)/i.test(t);
+    const hasYear = (t) => /\b202[4-9]\b/.test(t);
+    const hasCaps = (t) => {
+      const words = t.split(/\s+/);
+      const capsWords = words.filter(w => w === w.toUpperCase() && w.length > 2 && /[A-Z]/.test(w));
+      return capsWords.length > 0;
+    };
+    
+    // Psychological triggers
+    const curiosityWords = ['secret', 'hidden', 'revealed', 'truth', 'actually', 'really', 'shocking', 'surprising', 'unexpected', 'discover'];
+    const urgencyWords = ['now', 'today', 'immediately', 'urgent', 'fast', 'quick', 'hurry', 'limited', 'before', 'don\'t miss', 'last chance'];
+    const emotionWords = ['amazing', 'incredible', 'insane', 'crazy', 'mind-blowing', 'epic', 'ultimate', 'perfect', 'worst', 'best', 'shocking', 'terrifying', 'beautiful', 'heartbreaking'];
+    const specificityWords = ['exactly', 'step-by-step', 'complete', 'full', 'detailed', 'ultimate', 'definitive', 'comprehensive'];
+    
+    const getCuriosityScore = (t) => countMatches(t, curiosityWords) * 15 + (hasQuestion(t) ? 10 : 0);
+    const getUrgencyScore = (t) => countMatches(t, urgencyWords) * 12;
+    const getEmotionScore = (t) => countMatches(t, emotionWords) * 10 + (hasCaps(t) ? 8 : 0);
+    const getSpecificityScore = (t) => countMatches(t, specificityWords) * 8 + (hasNumber(t) ? 15 : 0);
+    
+    // Clarity analysis
+    const getClarityScore = (t) => {
+      const length = t.length;
+      const wordCount = t.split(/\s+/).length;
+      const avgWordLen = length / wordCount;
+      let score = 50;
+      
+      // Optimal length: 40-60 chars
+      if (length >= 40 && length <= 60) score += 20;
+      else if (length >= 30 && length <= 70) score += 10;
+      else if (length < 30 || length > 80) score -= 10;
+      
+      // Readability: shorter words = clearer
+      if (avgWordLen <= 5) score += 15;
+      else if (avgWordLen <= 6) score += 10;
+      else if (avgWordLen > 7) score -= 10;
+      
+      // Structure clarity
+      if (hasBrackets(t)) score += 5; // Brackets add context
+      if (/[:|-]/.test(t)) score += 5; // Colons/dashes add structure
+      
+      return Math.min(100, Math.max(0, score));
+    };
+    
+    // Trending alignment (use provided patterns or defaults)
+    const getTrendingAlignmentScore = (t, patterns) => {
+      let score = 50;
+      const defaultTrending = {
+        emoji: 45, numbers: 55, questions: 35, howto: 25, brackets: 30, caps: 20
+      };
+      const p = patterns || defaultTrending;
+      
+      // Reward patterns that match trending
+      if (hasEmoji(t) && p.emoji > 40) score += 15;
+      if (hasNumber(t) && p.numbers > 40) score += 15;
+      if (hasQuestion(t) && p.questions > 30) score += 12;
+      if (hasHowTo(t) && p.howto > 20) score += 10;
+      if (hasBrackets(t) && p.brackets > 25) score += 8;
+      
+      // Penalty for missing popular patterns
+      if (!hasNumber(t) && p.numbers > 50) score -= 8;
+      if (!hasEmoji(t) && p.emoji > 50) score -= 8;
+      
+      return Math.min(100, Math.max(0, score));
+    };
+    
+    // Distinctiveness (how unique vs typical)
+    const getDistinctivenessScore = (t) => {
+      let score = 50;
+      const lower = t.toLowerCase();
+      
+      // Unique elements add distinctiveness
+      if (hasYear(t)) score += 10; // Timely
+      if (/\|/.test(t)) score += 5; // Uncommon structure
+      if (hasEmoji(t)) score += 8; // Visual standout
+      if (/[!?]{2,}/.test(t)) score += 5; // Emphasis
+      
+      // Clichés reduce distinctiveness
+      const cliches = ['you won\'t believe', 'gone wrong', 'goes wrong', 'watch this', 'must see'];
+      if (hasPattern(t, cliches)) score -= 15;
+      
+      // Very short or very long = distinctive (unusual)
+      if (t.length < 35 || t.length > 70) score += 5;
+      
+      return Math.min(100, Math.max(0, score));
+    };
+    
+    // Calculate all factor scores
+    const factorsA = {
+      score: scoreA.total,
+      curiosity: getCuriosityScore(titleA),
+      urgency: getUrgencyScore(titleA),
+      emotion: getEmotionScore(titleA),
+      specificity: getSpecificityScore(titleA),
+      clarity: getClarityScore(titleA),
+      trendingAlignment: getTrendingAlignmentScore(titleA, trendingPatterns),
+      distinctiveness: getDistinctivenessScore(titleA)
+    };
+    
+    const factorsB = {
+      score: scoreB.total,
+      curiosity: getCuriosityScore(titleB),
+      urgency: getUrgencyScore(titleB),
+      emotion: getEmotionScore(titleB),
+      specificity: getSpecificityScore(titleB),
+      clarity: getClarityScore(titleB),
+      trendingAlignment: getTrendingAlignmentScore(titleB, trendingPatterns),
+      distinctiveness: getDistinctivenessScore(titleB)
+    };
+    
+    // Psychological composite
+    const psychA = (factorsA.curiosity * 0.35 + factorsA.urgency * 0.25 + factorsA.emotion * 0.25 + factorsA.specificity * 0.15);
+    const psychB = (factorsB.curiosity * 0.35 + factorsB.urgency * 0.25 + factorsB.emotion * 0.25 + factorsB.specificity * 0.15);
+    
+    // Calculate weighted composite scores (0-100)
+    const weights = {
+      score: 0.30,
+      trendingAlignment: 0.25,
+      psychological: 0.20,
+      clarity: 0.15,
+      distinctiveness: 0.10
+    };
+    
+    const compositeA = 
+      (factorsA.score * weights.score) +
+      (factorsA.trendingAlignment * weights.trendingAlignment) +
+      (psychA * weights.psychological) +
+      (factorsA.clarity * weights.clarity) +
+      (factorsA.distinctiveness * weights.distinctiveness);
+    
+    const compositeB = 
+      (factorsB.score * weights.score) +
+      (factorsB.trendingAlignment * weights.trendingAlignment) +
+      (psychB * weights.psychological) +
+      (factorsB.clarity * weights.clarity) +
+      (factorsB.distinctiveness * weights.distinctiveness);
+    
+    // Determine winner and probability
+    const winner = compositeA >= compositeB ? 'A' : 'B';
+    const gap = Math.abs(compositeA - compositeB);
+    
+    // Probability calculation: 50% baseline + gap-based boost
+    // Max 95% confidence even with large gaps
+    let probability = 50 + Math.min(45, gap * 2);
+    probability = Math.round(probability);
+    
+    // Confidence level
+    let confidence = 'medium';
+    const factorAgreement = [
+      factorsA.score > factorsB.score ? 'A' : 'B',
+      factorsA.trendingAlignment > factorsB.trendingAlignment ? 'A' : 'B',
+      psychA > psychB ? 'A' : 'B',
+      factorsA.clarity > factorsB.clarity ? 'A' : 'B'
+    ].filter(f => f === winner).length;
+    
+    if (gap >= 10 && factorAgreement >= 3) {
+      confidence = 'high';
+    } else if (gap < 5 || factorAgreement < 2) {
+      confidence = 'low';
+    }
+    
+    // Build factor breakdown
+    const factors = [
+      {
+        name: 'Title Score',
+        weight: '30%',
+        icon: '📊',
+        scoreA: factorsA.score,
+        scoreB: factorsB.score,
+        winner: factorsA.score > factorsB.score ? 'A' : factorsA.score < factorsB.score ? 'B' : 'tie',
+        explanation: factorsA.score > factorsB.score 
+          ? `Title A scores ${factorsA.score - factorsB.score} points higher overall`
+          : factorsB.score > factorsA.score
+          ? `Title B scores ${factorsB.score - factorsA.score} points higher overall`
+          : 'Both titles have equal scores'
+      },
+      {
+        name: 'Trending Alignment',
+        weight: '25%',
+        icon: '📈',
+        scoreA: Math.round(factorsA.trendingAlignment),
+        scoreB: Math.round(factorsB.trendingAlignment),
+        winner: factorsA.trendingAlignment > factorsB.trendingAlignment ? 'A' : factorsA.trendingAlignment < factorsB.trendingAlignment ? 'B' : 'tie',
+        explanation: factorsA.trendingAlignment > factorsB.trendingAlignment
+          ? 'Title A uses patterns more aligned with current trending'
+          : factorsB.trendingAlignment > factorsA.trendingAlignment
+          ? 'Title B uses patterns more aligned with current trending'
+          : 'Both titles have similar trending pattern alignment'
+      },
+      {
+        name: 'Psychological Edge',
+        weight: '20%',
+        icon: '🧠',
+        scoreA: Math.round(psychA),
+        scoreB: Math.round(psychB),
+        winner: psychA > psychB ? 'A' : psychA < psychB ? 'B' : 'tie',
+        explanation: psychA > psychB
+          ? 'Title A has stronger psychological triggers (curiosity, urgency, emotion)'
+          : psychB > psychA
+          ? 'Title B has stronger psychological triggers (curiosity, urgency, emotion)'
+          : 'Both titles have similar psychological impact'
+      },
+      {
+        name: 'Clarity',
+        weight: '15%',
+        icon: '👁️',
+        scoreA: Math.round(factorsA.clarity),
+        scoreB: Math.round(factorsB.clarity),
+        winner: factorsA.clarity > factorsB.clarity ? 'A' : factorsA.clarity < factorsB.clarity ? 'B' : 'tie',
+        explanation: factorsA.clarity > factorsB.clarity
+          ? 'Title A is easier to scan and understand quickly'
+          : factorsB.clarity > factorsA.clarity
+          ? 'Title B is easier to scan and understand quickly'
+          : 'Both titles have similar readability'
+      },
+      {
+        name: 'Distinctiveness',
+        weight: '10%',
+        icon: '✨',
+        scoreA: Math.round(factorsA.distinctiveness),
+        scoreB: Math.round(factorsB.distinctiveness),
+        winner: factorsA.distinctiveness > factorsB.distinctiveness ? 'A' : factorsA.distinctiveness < factorsB.distinctiveness ? 'B' : 'tie',
+        explanation: factorsA.distinctiveness > factorsB.distinctiveness
+          ? 'Title A stands out more from typical titles'
+          : factorsB.distinctiveness > factorsA.distinctiveness
+          ? 'Title B stands out more from typical titles'
+          : 'Both titles have similar distinctiveness'
+      }
+    ];
+    
+    // Generate recommendation
+    const winningFactors = factors.filter(f => f.winner === winner).map(f => f.name);
+    const losingFactors = factors.filter(f => f.winner !== winner && f.winner !== 'tie').map(f => f.name);
+    
+    let recommendation = '';
+    if (confidence === 'high') {
+      recommendation = `Strong prediction: Title ${winner} should win. It dominates in ${winningFactors.join(', ')}.`;
+    } else if (confidence === 'medium') {
+      recommendation = `Title ${winner} has an edge, but consider testing both. ${winner === 'A' ? 'A' : 'B'} is stronger in ${winningFactors.slice(0, 2).join(' and ')}.`;
+    } else {
+      recommendation = `Too close to call confidently. The titles are competitive across factors. Consider other differentiators.`;
+    }
+    
+    // Caveats
+    const caveats = [];
+    if (!trendingPatterns) {
+      caveats.push('Trending data not provided — using default pattern estimates');
+    }
+    if (gap < 3) {
+      caveats.push('Extremely close match — real-world performance could go either way');
+    }
+    if (Math.abs(factorsA.score - factorsB.score) > 15 && winner !== (factorsA.score > factorsB.score ? 'A' : 'B')) {
+      caveats.push('Psychological factors outweighed raw score — test carefully');
+    }
+    
+    res.json({
+      winner,
+      probability,
+      confidence,
+      compositeScores: {
+        A: Math.round(compositeA),
+        B: Math.round(compositeB)
+      },
+      titleScores: {
+        A: factorsA.score,
+        B: factorsB.score
+      },
+      factors,
+      recommendation,
+      caveats,
+      winningFactors,
+      losingFactors: losingFactors.length > 0 ? losingFactors : null
+    });
+    
+  } catch (error) {
+    console.error('Predict winner error:', error);
+    res.status(500).json({ error: 'Failed to predict winner' });
+  }
+});
+
 // Serve the dashboard
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));

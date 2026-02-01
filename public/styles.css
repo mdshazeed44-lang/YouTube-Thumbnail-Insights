@@ -63460,3 +63460,579 @@ body.light .whats-next-insight {
     display: none;
   }
 }
+
+/* ============================================
+   TITLE WIN PROBABILITY PREDICTOR
+   ============================================ */
+.predict-winner-modal-content {
+  max-width: 700px;
+  width: 95%;
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.predict-winner-header {
+  background: linear-gradient(135deg, #a855f7 0%, #f472b6 50%, #facc15 100%);
+  padding: 1.5rem;
+  border-radius: 12px 12px 0 0;
+  margin: -1.5rem -1.5rem 1.5rem -1.5rem;
+}
+
+.predict-winner-header h2 {
+  color: white;
+  margin: 0 0 0.25rem 0;
+  text-shadow: 0 2px 4px rgba(0,0,0,0.2);
+}
+
+.predict-winner-header .modal-subtitle {
+  color: rgba(255,255,255,0.9);
+  margin: 0;
+  font-size: 0.9rem;
+}
+
+.predict-winner-header .modal-close {
+  color: white;
+  background: rgba(255,255,255,0.2);
+}
+
+.predict-winner-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+/* Title Inputs */
+.predict-inputs {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.predict-input-group {
+  background: rgba(168, 85, 247, 0.05);
+  border-radius: 10px;
+  padding: 1rem;
+  border: 1px solid rgba(168, 85, 247, 0.15);
+}
+
+.predict-label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+  font-size: 0.9rem;
+  margin-bottom: 0.5rem;
+  color: var(--text-secondary);
+}
+
+.predict-letter {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+.predict-letter.predict-a {
+  background: linear-gradient(135deg, #a855f7, #7c3aed);
+  color: white;
+}
+
+.predict-letter.predict-b {
+  background: linear-gradient(135deg, #f472b6, #ec4899);
+  color: white;
+}
+
+.btn-tiny {
+  padding: 0.2rem 0.4rem;
+  font-size: 0.75rem;
+  background: rgba(168, 85, 247, 0.1);
+  border: none;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.2s;
+  margin-left: auto;
+}
+
+.btn-tiny:hover {
+  background: rgba(168, 85, 247, 0.2);
+}
+
+.predict-input {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  border: 2px solid rgba(168, 85, 247, 0.2);
+  border-radius: 8px;
+  font-size: 1rem;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  transition: all 0.2s;
+}
+
+.predict-input:focus {
+  outline: none;
+  border-color: #a855f7;
+  box-shadow: 0 0 0 3px rgba(168, 85, 247, 0.15);
+}
+
+.predict-char-count {
+  text-align: right;
+  font-size: 0.75rem;
+  color: var(--text-tertiary);
+  margin-top: 0.25rem;
+}
+
+.predict-vs {
+  text-align: center;
+  font-weight: 800;
+  font-size: 1.25rem;
+  color: var(--text-tertiary);
+  padding: 0.5rem;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+}
+
+/* Predict Action */
+.predict-action {
+  text-align: center;
+}
+
+.predict-btn {
+  padding: 0.875rem 2rem;
+  font-size: 1.1rem;
+  font-weight: 600;
+  background: linear-gradient(135deg, #a855f7, #f472b6);
+  border: none;
+  color: white;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.3s;
+  box-shadow: 0 4px 15px rgba(168, 85, 247, 0.3);
+}
+
+.predict-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px rgba(168, 85, 247, 0.4);
+}
+
+.predict-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* Loading */
+.predict-loading {
+  text-align: center;
+  padding: 2rem;
+}
+
+.predict-loading p {
+  margin-top: 1rem;
+  color: var(--text-secondary);
+}
+
+/* Results */
+.predict-results {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  animation: fadeIn 0.4s ease-out;
+}
+
+/* Winner Banner */
+.predict-winner-banner {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  background: linear-gradient(135deg, rgba(250, 204, 21, 0.15), rgba(168, 85, 247, 0.15));
+  border: 2px solid rgba(250, 204, 21, 0.3);
+  border-radius: 12px;
+  padding: 1.25rem;
+  animation: winnerPop 0.5s ease-out;
+}
+
+@keyframes winnerPop {
+  0% { transform: scale(0.9); opacity: 0; }
+  50% { transform: scale(1.02); }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.predict-trophy {
+  font-size: 2.5rem;
+  animation: trophyBounce 0.6s ease-out;
+}
+
+@keyframes trophyBounce {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+
+.predict-winner-info {
+  flex: 1;
+}
+
+.predict-winner-label {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--text-tertiary);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 0.25rem;
+}
+
+.predict-winning-title {
+  font-weight: 700;
+  font-size: 1rem;
+  color: var(--text-primary);
+  display: block;
+  max-width: 350px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.predict-probability-display {
+  text-align: center;
+  padding: 0.75rem 1rem;
+  background: linear-gradient(135deg, #a855f7, #f472b6);
+  border-radius: 10px;
+}
+
+.predict-probability-value {
+  display: block;
+  font-size: 1.75rem;
+  font-weight: 800;
+  color: white;
+  line-height: 1;
+}
+
+.predict-probability-label {
+  font-size: 0.7rem;
+  color: rgba(255,255,255,0.8);
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+/* Probability Meter */
+.predict-meter {
+  background: rgba(168, 85, 247, 0.05);
+  border-radius: 10px;
+  padding: 1rem;
+}
+
+.predict-meter-labels {
+  display: flex;
+  justify-content: space-between;
+  font-weight: 700;
+  font-size: 0.9rem;
+  margin-bottom: 0.5rem;
+}
+
+.predict-meter-label-a {
+  color: #a855f7;
+}
+
+.predict-meter-label-b {
+  color: #f472b6;
+}
+
+.predict-meter-bar {
+  position: relative;
+  height: 12px;
+  background: linear-gradient(90deg, rgba(168, 85, 247, 0.3), rgba(244, 114, 182, 0.3));
+  border-radius: 6px;
+  overflow: visible;
+}
+
+.predict-meter-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 100%;
+  background: linear-gradient(90deg, #a855f7, #7c3aed);
+  border-radius: 6px;
+  transition: width 0.5s ease-out;
+}
+
+.predict-meter-marker {
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 20px;
+  height: 20px;
+  background: white;
+  border: 3px solid #facc15;
+  border-radius: 50%;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+  transition: left 0.5s ease-out;
+}
+
+.predict-meter-scores {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.8rem;
+  color: var(--text-tertiary);
+  margin-top: 0.5rem;
+}
+
+/* Confidence Badge */
+.predict-confidence {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  background: rgba(168, 85, 247, 0.05);
+  border-radius: 8px;
+}
+
+.confidence-badge {
+  padding: 0.3rem 0.75rem;
+  border-radius: 20px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.confidence-high {
+  background: rgba(34, 197, 94, 0.15);
+  color: #22c55e;
+}
+
+.confidence-medium {
+  background: rgba(250, 204, 21, 0.15);
+  color: #ca8a04;
+}
+
+.confidence-low {
+  background: rgba(239, 68, 68, 0.15);
+  color: #ef4444;
+}
+
+.confidence-explanation {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+/* Factor Breakdown */
+.predict-factors h4 {
+  margin: 0 0 0.75rem 0;
+  font-size: 0.95rem;
+  color: var(--text-primary);
+}
+
+.predict-factors-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.predict-factor-card {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  background: rgba(168, 85, 247, 0.03);
+  border-radius: 8px;
+  border-left: 3px solid transparent;
+  transition: all 0.2s;
+}
+
+.predict-factor-card.winner-a {
+  border-left-color: #a855f7;
+  background: rgba(168, 85, 247, 0.08);
+}
+
+.predict-factor-card.winner-b {
+  border-left-color: #f472b6;
+  background: rgba(244, 114, 182, 0.08);
+}
+
+.predict-factor-card.winner-tie {
+  border-left-color: #6b7280;
+}
+
+.predict-factor-icon {
+  font-size: 1.25rem;
+}
+
+.predict-factor-info {
+  flex: 1;
+}
+
+.predict-factor-name {
+  font-weight: 600;
+  font-size: 0.85rem;
+  color: var(--text-primary);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.predict-factor-weight {
+  font-size: 0.7rem;
+  color: var(--text-tertiary);
+  background: rgba(168, 85, 247, 0.1);
+  padding: 0.1rem 0.4rem;
+  border-radius: 4px;
+}
+
+.predict-factor-explanation {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  margin-top: 0.2rem;
+}
+
+.predict-factor-scores {
+  display: flex;
+  gap: 0.75rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.predict-factor-score-a {
+  color: #a855f7;
+}
+
+.predict-factor-score-b {
+  color: #f472b6;
+}
+
+.predict-factor-winner-badge {
+  font-size: 0.9rem;
+  margin-left: 0.25rem;
+}
+
+/* Recommendation */
+.predict-recommendation {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 1rem;
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.08), rgba(244, 114, 182, 0.08));
+  border-radius: 10px;
+  border: 1px solid rgba(168, 85, 247, 0.15);
+}
+
+.recommendation-icon {
+  font-size: 1.5rem;
+}
+
+.recommendation-text {
+  font-size: 0.9rem;
+  color: var(--text-primary);
+  line-height: 1.5;
+}
+
+/* Caveats */
+.predict-caveats {
+  background: rgba(250, 204, 21, 0.05);
+  border-radius: 8px;
+  padding: 0.875rem 1rem;
+  border: 1px solid rgba(250, 204, 21, 0.2);
+}
+
+.predict-caveats h5 {
+  margin: 0 0 0.5rem 0;
+  font-size: 0.85rem;
+  color: #ca8a04;
+}
+
+.predict-caveats-list {
+  margin: 0;
+  padding-left: 1.25rem;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.predict-caveats-list li {
+  margin-bottom: 0.25rem;
+}
+
+/* Result Actions */
+.predict-result-actions {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding-top: 0.5rem;
+  border-top: 1px solid rgba(168, 85, 247, 0.1);
+}
+
+.predict-result-actions .btn {
+  flex: 1;
+  min-width: 140px;
+}
+
+/* Light mode */
+body.light .predict-input-group {
+  background: rgba(168, 85, 247, 0.03);
+}
+
+body.light .predict-winner-banner {
+  background: linear-gradient(135deg, rgba(250, 204, 21, 0.1), rgba(168, 85, 247, 0.1));
+}
+
+body.light .predict-meter {
+  background: rgba(168, 85, 247, 0.03);
+}
+
+body.light .predict-factor-card {
+  background: rgba(168, 85, 247, 0.02);
+}
+
+/* Mobile responsive */
+@media (max-width: 600px) {
+  .predict-winner-modal-content {
+    max-width: 100%;
+    width: 100%;
+    margin: 0;
+    border-radius: 12px 12px 0 0;
+    max-height: 85vh;
+  }
+  
+  .predict-winner-header {
+    padding: 1.25rem;
+    margin: -1.5rem -1.5rem 1rem -1.5rem;
+  }
+  
+  .predict-winner-header h2 {
+    font-size: 1.25rem;
+  }
+  
+  .predict-winner-banner {
+    flex-direction: column;
+    text-align: center;
+    gap: 0.75rem;
+    padding: 1rem;
+  }
+  
+  .predict-trophy {
+    font-size: 2rem;
+  }
+  
+  .predict-winning-title {
+    max-width: 100%;
+  }
+  
+  .predict-factor-card {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
+  
+  .predict-factor-scores {
+    align-self: flex-start;
+  }
+  
+  .predict-result-actions {
+    flex-direction: column;
+  }
+  
+  .predict-result-actions .btn {
+    width: 100%;
+  }
+}

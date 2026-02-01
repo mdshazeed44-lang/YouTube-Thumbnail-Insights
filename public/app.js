@@ -50092,3 +50092,366 @@ ${lastAnalysis.recommendations?.join('\n• ') || 'None'}
     init();
   }
 })();
+
+// ============================================
+// Title Win Probability Predictor
+// ============================================
+(function() {
+  'use strict';
+  
+  let currentPrediction = null;
+  
+  function init() {
+    // Button handlers
+    const predictBtn = document.getElementById('predict-winner-btn');
+    if (predictBtn) {
+      predictBtn.addEventListener('click', openModal);
+    }
+    
+    const runPredictionBtn = document.getElementById('run-prediction-btn');
+    if (runPredictionBtn) {
+      runPredictionBtn.addEventListener('click', runPrediction);
+    }
+    
+    const closeBtn = document.getElementById('close-predict-winner-modal');
+    if (closeBtn) {
+      closeBtn.addEventListener('click', closeModal);
+    }
+    
+    // Input character counters
+    const inputA = document.getElementById('predict-title-a');
+    const inputB = document.getElementById('predict-title-b');
+    
+    if (inputA) {
+      inputA.addEventListener('input', () => updateCharCount('a'));
+    }
+    if (inputB) {
+      inputB.addEventListener('input', () => updateCharCount('b'));
+    }
+    
+    // Load buttons
+    document.getElementById('predict-load-current-a')?.addEventListener('click', () => loadCurrentTitle('a'));
+    document.getElementById('predict-load-current-b')?.addEventListener('click', () => loadCurrentTitle('b'));
+    document.getElementById('predict-load-history-a')?.addEventListener('click', () => loadFromHistory('a'));
+    document.getElementById('predict-load-history-b')?.addEventListener('click', () => loadFromHistory('b'));
+    
+    // Result actions
+    document.getElementById('use-winner-btn')?.addEventListener('click', useWinner);
+    document.getElementById('copy-winner-btn')?.addEventListener('click', copyWinner);
+    document.getElementById('save-winner-btn')?.addEventListener('click', saveWinner);
+    
+    // Modal backdrop close
+    const modal = document.getElementById('predict-winner-modal');
+    if (modal) {
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) closeModal();
+      });
+    }
+    
+    // Keyboard
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && modal && !modal.classList.contains('hidden')) {
+        closeModal();
+      }
+    });
+    
+    // Command palette integration
+    if (window.commandPalette && typeof window.commandPalette.registerCommand === 'function') {
+      window.commandPalette.registerCommand({
+        id: 'predict-winner',
+        name: 'Predict Winner',
+        keywords: ['predict', 'winner', 'a/b', 'ab test', 'probability', 'compare'],
+        category: 'Quick Tools',
+        action: openModal
+      });
+      
+      window.commandPalette.registerCommand({
+        id: 'ab-prediction',
+        name: 'Title A/B Prediction',
+        keywords: ['ab', 'prediction', 'test', 'winner'],
+        category: 'Quick Tools',
+        action: openModal
+      });
+    }
+    
+    console.log('🎰 Title Win Probability Predictor loaded');
+  }
+  
+  function openModal() {
+    const modal = document.getElementById('predict-winner-modal');
+    if (modal) {
+      modal.classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+      
+      // Reset state
+      document.getElementById('predict-results')?.classList.add('hidden');
+      document.getElementById('predict-loading')?.classList.add('hidden');
+      
+      // Focus first input
+      const inputA = document.getElementById('predict-title-a');
+      if (inputA) {
+        inputA.focus();
+      }
+      
+      // Pre-fill with current title if available
+      const currentTitle = document.getElementById('title-input')?.value?.trim();
+      if (currentTitle && inputA && !inputA.value) {
+        inputA.value = currentTitle;
+        updateCharCount('a');
+      }
+    }
+  }
+  
+  function closeModal() {
+    const modal = document.getElementById('predict-winner-modal');
+    if (modal) {
+      modal.classList.add('hidden');
+      document.body.style.overflow = '';
+    }
+  }
+  
+  function updateCharCount(which) {
+    const input = document.getElementById(`predict-title-${which}`);
+    const counter = document.getElementById(`predict-chars-${which}`);
+    if (input && counter) {
+      const len = input.value.length;
+      counter.textContent = len;
+      counter.parentElement.style.color = len > 60 ? '#ef4444' : len >= 40 ? '#22c55e' : '';
+    }
+  }
+  
+  function loadCurrentTitle(which) {
+    const currentTitle = document.getElementById('title-input')?.value?.trim();
+    if (currentTitle) {
+      const input = document.getElementById(`predict-title-${which}`);
+      if (input) {
+        input.value = currentTitle;
+        updateCharCount(which);
+        if (window.toast) window.toast('Title loaded from Scorer', 'success');
+      }
+    } else {
+      if (window.toast) window.toast('No title in Scorer', 'warning');
+    }
+  }
+  
+  function loadFromHistory(which) {
+    const history = JSON.parse(localStorage.getItem('yta_score_history') || '[]');
+    if (history.length === 0) {
+      if (window.toast) window.toast('No titles in history', 'warning');
+      return;
+    }
+    
+    // Show simple picker - use the last 10 titles
+    const titles = history.slice(0, 10).map(h => h.title);
+    const choice = prompt('Recent titles (enter number 1-10):\n\n' + 
+      titles.map((t, i) => `${i+1}. ${t.substring(0, 50)}${t.length > 50 ? '...' : ''}`).join('\n'));
+    
+    if (choice) {
+      const idx = parseInt(choice) - 1;
+      if (idx >= 0 && idx < titles.length) {
+        const input = document.getElementById(`predict-title-${which}`);
+        if (input) {
+          input.value = titles[idx];
+          updateCharCount(which);
+        }
+      }
+    }
+  }
+  
+  async function runPrediction() {
+    const titleA = document.getElementById('predict-title-a')?.value?.trim();
+    const titleB = document.getElementById('predict-title-b')?.value?.trim();
+    
+    if (!titleA || !titleB) {
+      if (window.toast) window.toast('Both titles are required', 'error');
+      return;
+    }
+    
+    if (titleA === titleB) {
+      if (window.toast) window.toast('Titles must be different', 'error');
+      return;
+    }
+    
+    // Get trending patterns if available
+    let trendingPatterns = null;
+    const patternHistory = JSON.parse(localStorage.getItem('yta_pattern_history') || '{}');
+    const regions = Object.keys(patternHistory);
+    if (regions.length > 0) {
+      const regionData = patternHistory[regions[0]];
+      if (regionData && regionData.length > 0) {
+        const latest = regionData[0];
+        trendingPatterns = {
+          emoji: latest.emoji || 45,
+          numbers: latest.numbers || 55,
+          questions: latest.questions || 35,
+          howto: latest.howTo || 25,
+          brackets: latest.brackets || 30,
+          caps: latest.caps || 20
+        };
+      }
+    }
+    
+    // Show loading
+    document.getElementById('predict-loading')?.classList.remove('hidden');
+    document.getElementById('predict-results')?.classList.add('hidden');
+    document.getElementById('run-prediction-btn').disabled = true;
+    
+    try {
+      const response = await fetch('/api/predict-winner', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ titleA, titleB, trendingPatterns })
+      });
+      
+      if (!response.ok) throw new Error('Prediction failed');
+      
+      const result = await response.json();
+      currentPrediction = { titleA, titleB, ...result };
+      
+      displayResults(result, titleA, titleB);
+      
+      // Track feature usage
+      if (window.trackFeatureUse) window.trackFeatureUse('predict_winner');
+      
+    } catch (error) {
+      console.error('Prediction error:', error);
+      if (window.toast) window.toast('Prediction failed', 'error');
+    } finally {
+      document.getElementById('predict-loading')?.classList.add('hidden');
+      document.getElementById('run-prediction-btn').disabled = false;
+    }
+  }
+  
+  function displayResults(result, titleA, titleB) {
+    const resultsEl = document.getElementById('predict-results');
+    if (!resultsEl) return;
+    
+    const winningTitle = result.winner === 'A' ? titleA : titleB;
+    const winnerLetter = result.winner;
+    
+    // Winner banner
+    document.getElementById('predict-winning-title').textContent = winningTitle;
+    document.getElementById('predict-winning-title').title = winningTitle;
+    document.getElementById('predict-probability').textContent = `${result.probability}%`;
+    
+    // Probability meter
+    const fillWidth = result.winner === 'A' ? result.probability : (100 - result.probability);
+    document.getElementById('predict-meter-fill').style.width = `${fillWidth}%`;
+    document.getElementById('predict-meter-marker').style.left = `${fillWidth}%`;
+    document.getElementById('predict-score-a').textContent = `Score: ${result.titleScores.A}`;
+    document.getElementById('predict-score-b').textContent = `Score: ${result.titleScores.B}`;
+    
+    // Confidence badge
+    const confidenceEl = document.getElementById('predict-confidence');
+    const badge = confidenceEl.querySelector('.confidence-badge');
+    badge.className = `confidence-badge confidence-${result.confidence}`;
+    badge.textContent = `${result.confidence.charAt(0).toUpperCase() + result.confidence.slice(1)} Confidence`;
+    
+    const explanations = {
+      high: 'All factors strongly agree on the winner',
+      medium: 'Most factors agree on the winner',
+      low: 'Factors are split — results uncertain'
+    };
+    document.getElementById('confidence-explanation').textContent = explanations[result.confidence];
+    
+    // Factor breakdown
+    const factorsList = document.getElementById('predict-factors-list');
+    factorsList.innerHTML = result.factors.map(f => {
+      const winnerClass = f.winner === 'A' ? 'winner-a' : f.winner === 'B' ? 'winner-b' : 'winner-tie';
+      const winnerBadge = f.winner === winnerLetter ? '👑' : f.winner === 'tie' ? '=' : '';
+      
+      return `
+        <div class="predict-factor-card ${winnerClass}">
+          <span class="predict-factor-icon">${f.icon}</span>
+          <div class="predict-factor-info">
+            <div class="predict-factor-name">
+              ${f.name}
+              <span class="predict-factor-weight">${f.weight}</span>
+            </div>
+            <div class="predict-factor-explanation">${f.explanation}</div>
+          </div>
+          <div class="predict-factor-scores">
+            <span class="predict-factor-score-a">${f.scoreA}${f.winner === 'A' ? ' ' + winnerBadge : ''}</span>
+            <span>vs</span>
+            <span class="predict-factor-score-b">${f.scoreB}${f.winner === 'B' ? ' ' + winnerBadge : ''}</span>
+          </div>
+        </div>
+      `;
+    }).join('');
+    
+    // Recommendation
+    const recEl = document.getElementById('predict-recommendation');
+    recEl.querySelector('.recommendation-text').textContent = result.recommendation;
+    
+    // Caveats
+    const caveatsEl = document.getElementById('predict-caveats');
+    if (result.caveats && result.caveats.length > 0) {
+      caveatsEl.classList.remove('hidden');
+      const list = document.getElementById('predict-caveats-list');
+      list.innerHTML = result.caveats.map(c => `<li>${c}</li>`).join('');
+    } else {
+      caveatsEl.classList.add('hidden');
+    }
+    
+    resultsEl.classList.remove('hidden');
+  }
+  
+  function useWinner() {
+    if (!currentPrediction) return;
+    
+    const winningTitle = currentPrediction.winner === 'A' ? 
+      currentPrediction.titleA : currentPrediction.titleB;
+    
+    const input = document.getElementById('title-input');
+    if (input) {
+      input.value = winningTitle;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      
+      // Trigger scoring
+      const scoreBtn = document.getElementById('score-btn');
+      if (scoreBtn) scoreBtn.click();
+      
+      // Switch to Scorer tab
+      const tab = document.querySelector('[data-tab="scorer"]');
+      if (tab) tab.click();
+    }
+    
+    closeModal();
+    if (window.toast) window.toast('Winner loaded in Scorer', 'success');
+  }
+  
+  function copyWinner() {
+    if (!currentPrediction) return;
+    
+    const winningTitle = currentPrediction.winner === 'A' ? 
+      currentPrediction.titleA : currentPrediction.titleB;
+    
+    navigator.clipboard.writeText(winningTitle).then(() => {
+      if (window.toast) window.toast('Winner copied!', 'success');
+    });
+  }
+  
+  function saveWinner() {
+    if (!currentPrediction) return;
+    
+    const winningTitle = currentPrediction.winner === 'A' ? 
+      currentPrediction.titleA : currentPrediction.titleB;
+    
+    if (window.addToSwipeFile) {
+      window.addToSwipeFile(winningTitle, 'Predict Winner');
+      if (window.toast) window.toast('Saved to Swipe File!', 'success');
+    }
+  }
+  
+  // Expose globally
+  window.predictWinner = {
+    open: openModal,
+    close: closeModal
+  };
+  
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
