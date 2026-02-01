@@ -28403,6 +28403,456 @@ app.post('/api/complexity-analyzer', express.json(), (req, res) => {
   });
 });
 
+// ============================================
+// TITLE TRANSLATION QUALITY CHECK API
+// ============================================
+app.post('/api/translation-check', express.json(), (req, res) => {
+  const { title } = req.body;
+  
+  if (!title || title.trim().length < 3) {
+    return res.status(400).json({ error: 'Title is required (min 3 characters)' });
+  }
+  
+  const cleanTitle = title.trim();
+  const words = cleanTitle.toLowerCase().split(/\s+/);
+  
+  // Comprehensive database of translation-problematic elements
+  
+  // Idioms that don't translate well
+  const idioms = {
+    'break the internet': { severity: 'high', literal: 'destroy the network', suggestion: 'went viral', explanation: 'Idiom about viral content doesn\'t translate' },
+    'spill the tea': { severity: 'high', literal: 'pour the drink', suggestion: 'share the gossip', explanation: 'Slang for gossip is culturally specific' },
+    'throw shade': { severity: 'high', literal: 'throw shadow', suggestion: 'criticize', explanation: 'Modern slang won\'t translate' },
+    'drop the ball': { severity: 'medium', literal: 'release the ball', suggestion: 'made a mistake', explanation: 'Sports idiom may confuse' },
+    'hit the ground running': { severity: 'medium', literal: 'land while running', suggestion: 'started fast', explanation: 'Idiom for quick start' },
+    'under the radar': { severity: 'low', literal: 'below detection device', suggestion: 'unnoticed', explanation: 'Military metaphor may work but is complex' },
+    'out of the box': { severity: 'medium', literal: 'outside container', suggestion: 'creative', explanation: 'Business jargon may confuse' },
+    'game changer': { severity: 'low', literal: 'changes the game', suggestion: 'revolutionary', explanation: 'Sports metaphor is common but not universal' },
+    'killing it': { severity: 'high', literal: 'murdering something', suggestion: 'succeeding', explanation: 'Slang praise translates as violence' },
+    'crushing it': { severity: 'high', literal: 'destroying something', suggestion: 'doing great', explanation: 'Similar to killing it' },
+    'no cap': { severity: 'high', literal: 'without hat', suggestion: 'honestly', explanation: 'Gen Z slang is untranslatable' },
+    'lowkey': { severity: 'high', literal: 'quiet key', suggestion: 'somewhat', explanation: 'Slang modifier won\'t translate' },
+    'highkey': { severity: 'high', literal: 'loud key', suggestion: 'definitely', explanation: 'Slang modifier won\'t translate' },
+    'hits different': { severity: 'high', literal: 'strikes differently', suggestion: 'feels special', explanation: 'Modern slang is confusing in translation' },
+    'slaps': { severity: 'high', literal: 'strikes with hand', suggestion: 'is amazing', explanation: 'Slang for quality translates as violence' },
+    'bussin': { severity: 'high', literal: 'riding a bus', suggestion: 'delicious', explanation: 'Slang for food quality' },
+    'goated': { severity: 'high', literal: 'turned into goat', suggestion: 'the best', explanation: 'GOAT abbreviation is culturally specific' },
+    'fire emoji': { severity: 'medium', literal: 'flame picture', suggestion: 'amazing', explanation: 'Emoji references may not convey meaning' },
+    'on point': { severity: 'low', literal: 'at the point', suggestion: 'perfect', explanation: 'Fairly translatable' },
+    'next level': { severity: 'low', literal: 'following stage', suggestion: 'exceptional', explanation: 'Gaming term that\'s fairly universal' },
+    'sleep on': { severity: 'high', literal: 'rest on top of', suggestion: 'ignore', explanation: 'Idiom for ignoring doesn\'t translate' },
+    'glow up': { severity: 'high', literal: 'shine upward', suggestion: 'transformation', explanation: 'Modern slang for improvement' },
+    'slay': { severity: 'high', literal: 'kill violently', suggestion: 'excel', explanation: 'Slang for doing well translates as violence' },
+    'bet': { severity: 'high', literal: 'gambling', suggestion: 'okay', explanation: 'Slang for agreement' },
+    'vibe check': { severity: 'high', literal: 'vibration inspection', suggestion: 'mood assessment', explanation: 'Modern slang' },
+    'living rent free': { severity: 'medium', literal: 'residing without payment', suggestion: 'can\'t stop thinking about', explanation: 'Meme reference won\'t translate' },
+    'main character': { severity: 'medium', literal: 'primary story person', suggestion: 'stand out', explanation: 'Narrative trope used as slang' },
+    'understood the assignment': { severity: 'medium', literal: 'comprehended homework', suggestion: 'did perfectly', explanation: 'Meme phrase' },
+    'ate and left no crumbs': { severity: 'high', literal: 'consumed food completely', suggestion: 'did amazingly', explanation: 'Slang for doing well' },
+    'catch feels': { severity: 'high', literal: 'capture emotions', suggestion: 'develop feelings', explanation: 'Slang grammar won\'t translate' },
+    'ghost': { severity: 'medium', literal: 'become a spirit', suggestion: 'ignore/disappear', explanation: 'Verb usage is slang' },
+    'snatched': { severity: 'high', literal: 'grabbed quickly', suggestion: 'amazing', explanation: 'Slang for looking good' },
+    'extra': { severity: 'medium', literal: 'additional', suggestion: 'over the top', explanation: 'Slang meaning differs from literal' },
+    'basic': { severity: 'medium', literal: 'fundamental', suggestion: 'generic', explanation: 'Slang meaning is insulting' },
+    'salty': { severity: 'medium', literal: 'containing salt', suggestion: 'bitter/upset', explanation: 'Emotion slang from gaming' },
+    'shook': { severity: 'high', literal: 'moved back and forth', suggestion: 'shocked', explanation: 'Past tense used as adjective' },
+    'tea': { severity: 'high', literal: 'hot drink', suggestion: 'gossip', explanation: 'Slang for gossip' },
+    'receipts': { severity: 'medium', literal: 'purchase records', suggestion: 'proof', explanation: 'Slang for evidence' },
+    'clap back': { severity: 'high', literal: 'applaud backward', suggestion: 'respond harshly', explanation: 'Slang for comeback' },
+    'shade': { severity: 'medium', literal: 'shadow', suggestion: 'subtle insult', explanation: 'Slang for criticism' },
+    'pressed': { severity: 'medium', literal: 'squeezed', suggestion: 'upset', explanation: 'Slang for being bothered' },
+    'iconic': { severity: 'low', literal: 'like an icon', suggestion: 'memorable', explanation: 'Overused but translates okay' },
+    'sus': { severity: 'high', literal: 'abbreviation', suggestion: 'suspicious', explanation: 'Gaming slang (Among Us)' },
+    'cringe': { severity: 'medium', literal: 'flinch', suggestion: 'embarrassing', explanation: 'Internet slang' },
+    'flex': { severity: 'high', literal: 'bend muscle', suggestion: 'show off', explanation: 'Slang for bragging' },
+    'drip': { severity: 'high', literal: 'liquid falling', suggestion: 'fashion/style', explanation: 'Slang for stylish appearance' },
+    'sauce': { severity: 'high', literal: 'liquid condiment', suggestion: 'style/skill', explanation: 'Slang for skill/coolness' },
+    'cap': { severity: 'high', literal: 'hat/limit', suggestion: 'lie', explanation: 'Slang for lying' },
+    'simp': { severity: 'high', literal: 'abbreviation', suggestion: 'overly devoted', explanation: 'Internet slang' },
+    'stan': { severity: 'high', literal: 'name', suggestion: 'obsessive fan', explanation: 'From Eminem song' },
+    'based': { severity: 'high', literal: 'founded on', suggestion: 'authentic/brave', explanation: 'Internet slang for authentic' },
+    'mid': { severity: 'high', literal: 'middle', suggestion: 'mediocre', explanation: 'Slang for average/bad' },
+    'rent free': { severity: 'medium', literal: 'no rent cost', suggestion: 'obsessing over', explanation: 'Meme about obsession' }
+  };
+  
+  // Wordplay and puns
+  const wordplayPatterns = [
+    { pattern: /(\w+)(?:er|est|ing|ed|s)?\s+\1/, type: 'repetition', severity: 'low', note: 'Word repetition may lose rhythm in translation' },
+    { pattern: /\b(\w+)\s+(\w+)\s+\1\b/i, type: 'echo', severity: 'low', note: 'Echo structure may not translate well' },
+    { pattern: /\b(\w)\w*\s+\1\w*/i, type: 'alliteration', severity: 'low', note: 'Alliteration is lost in translation' },
+    { pattern: /(?:^|\s)([a-z]{2,})(?=\s|$).*?(?:^|\s)\1/i, type: 'callback', severity: 'low', note: 'Word callbacks lose impact in translation' }
+  ];
+  
+  // Cultural references (US-centric)
+  const culturalReferences = {
+    'super bowl': { region: 'US', alternative: 'championship final' },
+    'thanksgiving': { region: 'US/Canada', alternative: 'holiday feast' },
+    'black friday': { region: 'US', alternative: 'big sale day' },
+    'cyber monday': { region: 'US', alternative: 'online sale day' },
+    'prime day': { region: 'US', alternative: 'Amazon sale' },
+    '401k': { region: 'US', alternative: 'retirement savings' },
+    'irs': { region: 'US', alternative: 'tax authority' },
+    'dmv': { region: 'US', alternative: 'vehicle registration office' },
+    'hoa': { region: 'US', alternative: 'neighborhood association' },
+    'march madness': { region: 'US', alternative: 'basketball tournament' },
+    'nfl': { region: 'US', alternative: 'American football league' },
+    'nba': { region: 'Global but US-centric', alternative: null },
+    'mlb': { region: 'US/Japan/Korea', alternative: 'baseball league' },
+    'fourth of july': { region: 'US', alternative: 'US independence day' },
+    'labor day': { region: 'US', alternative: 'workers\' holiday' },
+    'memorial day': { region: 'US', alternative: 'remembrance holiday' },
+    'groundhog day': { region: 'US', alternative: 'repetitive situation' },
+    'homecoming': { region: 'US', alternative: 'school celebration' },
+    'prom': { region: 'US', alternative: 'school dance' },
+    'varsity': { region: 'US', alternative: 'top school team' },
+    'tailgate': { region: 'US', alternative: 'pre-game party' },
+    'yard sale': { region: 'US', alternative: 'garage sale' },
+    'potluck': { region: 'US', alternative: 'shared meal' },
+    'costco': { region: 'US/select countries', alternative: 'warehouse store' },
+    'target': { region: 'US', alternative: 'department store' },
+    'walmart': { region: 'US/select countries', alternative: 'superstore' },
+    'trader joes': { region: 'US', alternative: 'grocery store' },
+    'whole foods': { region: 'US', alternative: 'organic grocery' },
+    'in-n-out': { region: 'US West', alternative: 'burger restaurant' },
+    'chick-fil-a': { region: 'US', alternative: 'chicken restaurant' },
+    'uber eats': { region: 'Global', alternative: null },
+    'doordash': { region: 'US/select countries', alternative: 'food delivery' }
+  };
+  
+  // Contractions that may cause issues
+  const problematicContractions = {
+    "y'all": { expansion: 'you all', severity: 'medium' },
+    "ain't": { expansion: 'is not / are not', severity: 'medium' },
+    "gonna": { expansion: 'going to', severity: 'low' },
+    "wanna": { expansion: 'want to', severity: 'low' },
+    "gotta": { expansion: 'got to / have to', severity: 'low' },
+    "kinda": { expansion: 'kind of', severity: 'low' },
+    "sorta": { expansion: 'sort of', severity: 'low' },
+    "dunno": { expansion: 'don\'t know', severity: 'medium' },
+    "lemme": { expansion: 'let me', severity: 'low' },
+    "gimme": { expansion: 'give me', severity: 'low' },
+    "coulda": { expansion: 'could have', severity: 'medium' },
+    "shoulda": { expansion: 'should have', severity: 'medium' },
+    "woulda": { expansion: 'would have', severity: 'medium' },
+    "c'mon": { expansion: 'come on', severity: 'low' },
+    "imma": { expansion: 'I am going to', severity: 'high' },
+    "finna": { expansion: 'fixing to / about to', severity: 'high' },
+    "tryna": { expansion: 'trying to', severity: 'medium' },
+    "outta": { expansion: 'out of', severity: 'low' },
+    "boutta": { expansion: 'about to', severity: 'high' }
+  };
+  
+  // Number/format issues
+  const formatIssues = [];
+  
+  // Check for currency without context
+  if (/\$[\d,]+/.test(cleanTitle) && !/usd|dollar/i.test(cleanTitle)) {
+    formatIssues.push({
+      type: 'currency',
+      detected: cleanTitle.match(/\$[\d,]+/)[0],
+      severity: 'low',
+      suggestion: 'Consider adding "USD" for international clarity',
+      reason: '$ is used by multiple countries (USD, CAD, AUD, etc.)'
+    });
+  }
+  
+  // Check for imperial measurements
+  const imperialMatches = cleanTitle.match(/\b(\d+)\s*(lbs?|pounds?|oz|ounces?|ft|feet|foot|inches?|in|miles?|mi|gallons?|gal|fahrenheit|°f)\b/i);
+  if (imperialMatches) {
+    formatIssues.push({
+      type: 'measurement',
+      detected: imperialMatches[0],
+      severity: 'medium',
+      suggestion: 'Most of the world uses metric (kg, cm, km, liters, °C)',
+      reason: 'Imperial measurements are primarily US/UK'
+    });
+  }
+  
+  // Check for US date format indicators
+  if (/\b(0?[1-9]|1[0-2])\/(0?[1-9]|[12]\d|3[01])\/(\d{2,4})\b/.test(cleanTitle)) {
+    formatIssues.push({
+      type: 'date',
+      detected: 'MM/DD/YYYY format detected',
+      severity: 'low',
+      suggestion: 'Consider using "Month Day, Year" or ISO format for clarity',
+      reason: 'Date formats vary by country (MM/DD vs DD/MM)'
+    });
+  }
+  
+  // Analyze the title
+  const issues = [];
+  const titleLower = cleanTitle.toLowerCase();
+  
+  // Check for idioms
+  Object.entries(idioms).forEach(([idiom, data]) => {
+    if (titleLower.includes(idiom)) {
+      issues.push({
+        type: 'idiom',
+        detected: idiom,
+        severity: data.severity,
+        literal: data.literal,
+        suggestion: data.suggestion,
+        explanation: data.explanation
+      });
+    }
+  });
+  
+  // Check for cultural references
+  Object.entries(culturalReferences).forEach(([ref, data]) => {
+    if (titleLower.includes(ref.toLowerCase())) {
+      issues.push({
+        type: 'cultural',
+        detected: ref,
+        severity: data.alternative ? 'medium' : 'low',
+        region: data.region,
+        suggestion: data.alternative,
+        explanation: `"${ref}" is primarily known in ${data.region}`
+      });
+    }
+  });
+  
+  // Check for problematic contractions
+  Object.entries(problematicContractions).forEach(([contraction, data]) => {
+    const regex = new RegExp(`\\b${contraction.replace("'", "'")}\\b`, 'i');
+    if (regex.test(titleLower)) {
+      issues.push({
+        type: 'contraction',
+        detected: contraction,
+        severity: data.severity,
+        suggestion: data.expansion,
+        explanation: 'Informal contractions may not translate properly'
+      });
+    }
+  });
+  
+  // Check for wordplay patterns
+  wordplayPatterns.forEach(({ pattern, type, severity, note }) => {
+    if (pattern.test(cleanTitle)) {
+      issues.push({
+        type: 'wordplay',
+        subtype: type,
+        detected: cleanTitle.match(pattern)?.[0] || 'pattern detected',
+        severity,
+        explanation: note
+      });
+    }
+  });
+  
+  // Add format issues
+  issues.push(...formatIssues.map(f => ({ ...f, type: 'format' })));
+  
+  // Check for emojis (they translate but meaning varies)
+  const emojiRegex = /[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/u;
+  const emojis = cleanTitle.match(new RegExp(emojiRegex.source, 'gu')) || [];
+  if (emojis.length > 0) {
+    issues.push({
+      type: 'emoji',
+      detected: emojis.join(' '),
+      severity: 'info',
+      explanation: 'Emojis are universal but cultural interpretation varies slightly'
+    });
+  }
+  
+  // Check for abbreviations
+  const abbreviations = cleanTitle.match(/\b[A-Z]{2,5}\b/g) || [];
+  const commonAbbreviations = ['USA', 'UK', 'EU', 'AI', 'PC', 'TV', 'DIY', 'CEO', 'FAQ', 'VS', 'FYI', 'TBH', 'IMO', 'ASAP', 'FOMO', 'YOLO', 'BTS', 'POV', 'ASMR'];
+  const uncommonAbbr = abbreviations.filter(a => !commonAbbreviations.includes(a));
+  if (uncommonAbbr.length > 0) {
+    issues.push({
+      type: 'abbreviation',
+      detected: uncommonAbbr.join(', '),
+      severity: 'low',
+      explanation: 'Abbreviations may not be recognized internationally',
+      suggestion: 'Consider spelling out for international audiences'
+    });
+  }
+  
+  // Calculate translation-friendliness score (0-100)
+  let score = 100;
+  
+  issues.forEach(issue => {
+    if (issue.severity === 'high') score -= 20;
+    else if (issue.severity === 'medium') score -= 10;
+    else if (issue.severity === 'low') score -= 5;
+    // 'info' doesn't reduce score
+  });
+  
+  score = Math.max(0, Math.min(100, score));
+  
+  // Determine status
+  let status, statusEmoji, statusColor;
+  if (score >= 90) {
+    status = 'Excellent';
+    statusEmoji = '🌍';
+    statusColor = 'green';
+  } else if (score >= 75) {
+    status = 'Good';
+    statusEmoji = '✅';
+    statusColor = 'green';
+  } else if (score >= 60) {
+    status = 'Fair';
+    statusEmoji = '⚠️';
+    statusColor = 'yellow';
+  } else if (score >= 40) {
+    status = 'Needs Work';
+    statusEmoji = '🔧';
+    statusColor = 'orange';
+  } else {
+    status = 'Poor';
+    statusEmoji = '❌';
+    statusColor = 'red';
+  }
+  
+  // Generate improved version
+  let improvedTitle = cleanTitle;
+  
+  // Apply suggestions for high-severity issues
+  issues.filter(i => i.severity === 'high' && i.suggestion).forEach(issue => {
+    const regex = new RegExp(issue.detected.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+    improvedTitle = improvedTitle.replace(regex, issue.suggestion);
+  });
+  
+  // Capitalize first letter after replacement
+  if (improvedTitle.length > 0) {
+    improvedTitle = improvedTitle.charAt(0).toUpperCase() + improvedTitle.slice(1);
+  }
+  
+  // Generate insights
+  const insights = [];
+  
+  const highSeverityCount = issues.filter(i => i.severity === 'high').length;
+  const mediumSeverityCount = issues.filter(i => i.severity === 'medium').length;
+  const idiomCount = issues.filter(i => i.type === 'idiom').length;
+  const culturalCount = issues.filter(i => i.type === 'cultural').length;
+  
+  if (score >= 90) {
+    insights.push({
+      type: 'success',
+      text: 'Your title is highly translation-friendly! It should work well for international audiences.'
+    });
+  }
+  
+  if (highSeverityCount > 0) {
+    insights.push({
+      type: 'warning',
+      text: `${highSeverityCount} high-severity issue${highSeverityCount > 1 ? 's' : ''} detected. These expressions will likely confuse or mislead non-English speakers.`
+    });
+  }
+  
+  if (idiomCount > 0) {
+    insights.push({
+      type: 'info',
+      text: `${idiomCount} idiom${idiomCount > 1 ? 's' : ''} found. Idioms rarely translate well — consider using literal alternatives.`
+    });
+  }
+  
+  if (culturalCount > 0) {
+    insights.push({
+      type: 'info',
+      text: `${culturalCount} cultural reference${culturalCount > 1 ? 's' : ''} detected. These may be unfamiliar to viewers outside specific regions.`
+    });
+  }
+  
+  if (issues.length === 0) {
+    insights.push({
+      type: 'success',
+      text: 'No translation issues detected! Your title uses clear, universally understood language.'
+    });
+  }
+  
+  // Recommendations
+  const recommendations = [];
+  
+  if (highSeverityCount > 0) {
+    recommendations.push({
+      priority: 'high',
+      text: 'Replace slang and idioms with their literal meanings to ensure accurate auto-translation.'
+    });
+  }
+  
+  if (culturalCount > 0) {
+    recommendations.push({
+      priority: 'medium',
+      text: 'Consider whether cultural references limit your potential audience reach.'
+    });
+  }
+  
+  if (issues.some(i => i.type === 'format' && i.subtype === 'measurement')) {
+    recommendations.push({
+      priority: 'low',
+      text: 'Including metric equivalents can help international viewers.'
+    });
+  }
+  
+  if (issues.length === 0 && score >= 85) {
+    recommendations.push({
+      priority: 'info',
+      text: 'Your title is globally accessible — great for reaching international audiences!'
+    });
+  }
+  
+  // Simulated translations (conceptual - shows what might happen)
+  const simulatedIssues = issues.filter(i => i.severity === 'high' || i.severity === 'medium');
+  const translations = [];
+  
+  if (simulatedIssues.length > 0) {
+    // Show what could go wrong
+    const problematicPhrases = simulatedIssues
+      .filter(i => i.literal)
+      .map(i => ({ original: i.detected, literal: i.literal }));
+    
+    if (problematicPhrases.length > 0) {
+      translations.push({
+        language: '🇪🇸 Spanish (example)',
+        issue: `"${problematicPhrases[0].original}" → literal translation would be "${problematicPhrases[0].literal}"`,
+        note: 'Auto-translation may produce confusing results'
+      });
+      translations.push({
+        language: '🇯🇵 Japanese (example)',
+        issue: `Idioms like "${problematicPhrases[0].original}" have no direct equivalent`,
+        note: 'Cultural context is lost'
+      });
+      translations.push({
+        language: '🇧🇷 Portuguese (example)',
+        issue: `Slang terms require localization, not just translation`,
+        note: 'Meaning may change significantly'
+      });
+    }
+  }
+  
+  // Languages most impacted
+  const languageImpact = [
+    { code: 'es', name: 'Spanish', flag: '🇪🇸', speakers: '548M', impact: score >= 80 ? 'low' : score >= 60 ? 'medium' : 'high' },
+    { code: 'zh', name: 'Chinese', flag: '🇨🇳', speakers: '1.1B', impact: score >= 75 ? 'low' : score >= 55 ? 'medium' : 'high' },
+    { code: 'hi', name: 'Hindi', flag: '🇮🇳', speakers: '602M', impact: score >= 80 ? 'low' : score >= 60 ? 'medium' : 'high' },
+    { code: 'pt', name: 'Portuguese', flag: '🇧🇷', speakers: '257M', impact: score >= 80 ? 'low' : score >= 60 ? 'medium' : 'high' },
+    { code: 'ja', name: 'Japanese', flag: '🇯🇵', speakers: '125M', impact: score >= 70 ? 'low' : score >= 50 ? 'medium' : 'high' },
+    { code: 'de', name: 'German', flag: '🇩🇪', speakers: '134M', impact: score >= 85 ? 'low' : score >= 65 ? 'medium' : 'high' }
+  ];
+  
+  res.json({
+    title: cleanTitle,
+    score,
+    status,
+    statusEmoji,
+    statusColor,
+    issues,
+    issueCount: {
+      total: issues.length,
+      high: highSeverityCount,
+      medium: mediumSeverityCount,
+      low: issues.filter(i => i.severity === 'low').length,
+      info: issues.filter(i => i.severity === 'info').length
+    },
+    improvedTitle: improvedTitle !== cleanTitle ? improvedTitle : null,
+    insights,
+    recommendations,
+    translations,
+    languageImpact,
+    tip: 'YouTube auto-translates titles for international viewers. Titles with idioms, slang, and cultural references often translate poorly, potentially confusing or misleading viewers.'
+  });
+});
+
 // Serve the dashboard
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));

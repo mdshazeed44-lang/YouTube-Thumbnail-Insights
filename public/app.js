@@ -48894,3 +48894,275 @@ ${lastAnalysis.recommendations?.join('\n• ') || 'None'}
   
   console.log('🔍 Title Post-Mortem Analyzer loaded');
 })();
+
+// ============================================
+// TRANSLATION QUALITY CHECK
+// ============================================
+(function() {
+  'use strict';
+  
+  // DOM Elements
+  const section = document.getElementById('translation-check-section');
+  const body = document.getElementById('translation-check-body');
+  const loading = document.getElementById('translation-check-loading');
+  const content = document.getElementById('translation-check-content');
+  const statusBadge = document.getElementById('translation-status-badge');
+  const scoreCircle = document.getElementById('translation-score-circle');
+  const scoreValue = document.getElementById('translation-score-value');
+  const statusEmoji = document.getElementById('translation-status-emoji');
+  const statusText = document.getElementById('translation-status-text');
+  const highCount = document.getElementById('translation-high-count');
+  const mediumCount = document.getElementById('translation-medium-count');
+  const lowCount = document.getElementById('translation-low-count');
+  const noIssues = document.getElementById('no-translation-issues');
+  const issuesList = document.getElementById('translation-issues-list');
+  const suggestionDiv = document.getElementById('translation-suggestion');
+  const suggestedTitle = document.getElementById('suggested-translation-title');
+  const languagesGrid = document.getElementById('languages-grid');
+  const insightsDiv = document.getElementById('translation-insights');
+  const recommendationsDiv = document.getElementById('translation-recommendations');
+  
+  if (!section) {
+    console.log('Translation Check section not found');
+    return;
+  }
+  
+  let lastTitle = '';
+  let lastAnalysis = null;
+  let analysisTimeout = null;
+  
+  // Show section when first score happens
+  section.classList.remove('hidden');
+  
+  // Initialize collapse state
+  const savedState = localStorage.getItem('yta_translation_check_collapsed');
+  const collapsed = savedState !== 'false';
+  
+  if (!collapsed) {
+    section.classList.add('expanded');
+    body.classList.remove('hidden');
+  }
+  
+  // Listen for title scored event
+  window.addEventListener('titleScored', (e) => {
+    const title = e.detail?.title || document.getElementById('title-input')?.value;
+    if (title && title.trim().length >= 3) {
+      clearTimeout(analysisTimeout);
+      analysisTimeout = setTimeout(() => analyzeTranslation(title.trim()), 500);
+    }
+  });
+  
+  // Analyze translation quality
+  async function analyzeTranslation(title) {
+    if (!title || title.trim().length < 3) return;
+    if (title === lastTitle) return;
+    
+    lastTitle = title;
+    loading?.classList.remove('hidden');
+    content?.classList.add('hidden');
+    
+    try {
+      const response = await fetch('/api/translation-check', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title })
+      });
+      
+      if (!response.ok) throw new Error('API error');
+      
+      const data = await response.json();
+      lastAnalysis = data;
+      renderAnalysis(data);
+    } catch (error) {
+      console.error('Translation check error:', error);
+      resetDisplay();
+      if (noIssues) {
+        noIssues.innerHTML = '<span class="check-icon">⚠️</span><span>Analysis failed. Please try again.</span>';
+      }
+    } finally {
+      loading?.classList.add('hidden');
+      content?.classList.remove('hidden');
+    }
+  }
+  
+  function resetDisplay() {
+    if (scoreValue) scoreValue.textContent = '--';
+    if (scoreCircle) scoreCircle.className = 'score-circle';
+    if (statusEmoji) statusEmoji.textContent = '🌍';
+    if (statusText) statusText.textContent = 'Score a title';
+    if (statusBadge) {
+      statusBadge.textContent = '🌍';
+      statusBadge.className = 'translation-status-badge hidden';
+    }
+    if (highCount) highCount.querySelector('.count').textContent = '0';
+    if (mediumCount) mediumCount.querySelector('.count').textContent = '0';
+    if (lowCount) lowCount.querySelector('.count').textContent = '0';
+    if (noIssues) noIssues.style.display = 'flex';
+    if (issuesList) issuesList.style.display = 'none';
+    if (suggestionDiv) suggestionDiv.style.display = 'none';
+    if (languagesGrid) languagesGrid.innerHTML = '';
+    if (insightsDiv) insightsDiv.innerHTML = '';
+    if (recommendationsDiv) recommendationsDiv.innerHTML = '';
+  }
+  
+  function renderAnalysis(data) {
+    const { score, status, statusEmoji: emoji, statusColor, issues, issueCount, improvedTitle, insights, recommendations, languageImpact } = data;
+    
+    // Update score display
+    if (scoreValue) scoreValue.textContent = score;
+    if (scoreCircle) scoreCircle.className = 'score-circle ' + statusColor;
+    if (statusEmoji) statusEmoji.textContent = emoji;
+    if (statusText) statusText.textContent = status;
+    
+    // Update status badge
+    if (statusBadge) {
+      statusBadge.textContent = score >= 90 ? '🌍 Excellent' : score >= 75 ? '✅ Good' : score >= 60 ? '⚠️ Fair' : '🔧 Needs Work';
+      statusBadge.className = 'translation-status-badge ' + statusColor;
+      statusBadge.classList.remove('hidden');
+    }
+    
+    // Update issue counts
+    if (highCount) highCount.querySelector('.count').textContent = issueCount.high;
+    if (mediumCount) mediumCount.querySelector('.count').textContent = issueCount.medium;
+    if (lowCount) lowCount.querySelector('.count').textContent = issueCount.low;
+    
+    // Render issues
+    if (issues && issues.length > 0) {
+      if (noIssues) noIssues.style.display = 'none';
+      if (issuesList) {
+        issuesList.style.display = 'flex';
+        issuesList.innerHTML = issues.map(issue => {
+          const typeLabel = issue.type.charAt(0).toUpperCase() + issue.type.slice(1);
+          const literalHtml = issue.literal ? 
+            `<div class="translation-issue-literal"><strong>Literal translation:</strong> "${issue.literal}"</div>` : '';
+          const suggestionHtml = issue.suggestion ? 
+            `<div class="translation-issue-suggestion">
+              <span class="suggestion-label">Try:</span>
+              <span class="suggestion-chip" data-original="${issue.detected}" data-replacement="${issue.suggestion}">${issue.suggestion}</span>
+            </div>` : '';
+          const regionHtml = issue.region ? 
+            `<div class="translation-issue-explanation"><strong>Region:</strong> ${issue.region}</div>` : '';
+          
+          return `
+            <div class="translation-issue-item ${issue.severity || 'info'}">
+              <div class="translation-issue-header">
+                <span class="translation-issue-type">${typeLabel}</span>
+                <span class="translation-issue-detected"><code>${issue.detected}</code></span>
+              </div>
+              ${regionHtml}
+              ${literalHtml}
+              <div class="translation-issue-explanation">${issue.explanation || ''}</div>
+              ${suggestionHtml}
+            </div>
+          `;
+        }).join('');
+        
+        // Add click handlers for suggestion chips
+        issuesList.querySelectorAll('.suggestion-chip').forEach(chip => {
+          chip.addEventListener('click', () => {
+            const original = chip.dataset.original;
+            const replacement = chip.dataset.replacement;
+            const titleInput = document.getElementById('title-input');
+            if (titleInput && original && replacement) {
+              const regex = new RegExp(original.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+              titleInput.value = titleInput.value.replace(regex, replacement);
+              titleInput.dispatchEvent(new Event('input'));
+              window.showToast?.(`Replaced "${original}" with "${replacement}"`, 'success');
+            }
+          });
+        });
+      }
+    } else {
+      if (noIssues) {
+        noIssues.style.display = 'flex';
+        noIssues.innerHTML = '<span class="check-icon">✅</span><span>No translation issues detected!</span>';
+      }
+      if (issuesList) issuesList.style.display = 'none';
+    }
+    
+    // Render improved version
+    if (improvedTitle && suggestionDiv && suggestedTitle) {
+      suggestionDiv.style.display = 'block';
+      suggestedTitle.textContent = improvedTitle;
+    } else if (suggestionDiv) {
+      suggestionDiv.style.display = 'none';
+    }
+    
+    // Render language impact
+    if (languageImpact && languagesGrid) {
+      languagesGrid.innerHTML = languageImpact.map(lang => `
+        <div class="language-item">
+          <span class="language-flag">${lang.flag}</span>
+          <div class="language-info">
+            <span class="language-name">${lang.name}</span>
+            <span class="language-speakers">${lang.speakers}</span>
+          </div>
+          <span class="impact-badge ${lang.impact}">${lang.impact}</span>
+        </div>
+      `).join('');
+    }
+    
+    // Render insights
+    if (insights && insightsDiv) {
+      insightsDiv.innerHTML = insights.map(insight => {
+        const icon = insight.type === 'success' ? '✅' : insight.type === 'warning' ? '⚠️' : 'ℹ️';
+        return `<div class="translation-insight ${insight.type}"><span class="insight-icon">${icon}</span><span>${insight.text}</span></div>`;
+      }).join('');
+    }
+    
+    // Render recommendations
+    if (recommendations && recommendationsDiv) {
+      recommendationsDiv.innerHTML = recommendations.map(rec => {
+        return `<div class="translation-recommendation ${rec.priority}"><span class="rec-priority">${rec.priority}</span><span>${rec.text}</span></div>`;
+      }).join('');
+    }
+  }
+  
+  // Apply translation-friendly version
+  window.applyTranslationTitle = function() {
+    if (lastAnalysis?.improvedTitle) {
+      const titleInput = document.getElementById('title-input');
+      if (titleInput) {
+        titleInput.value = lastAnalysis.improvedTitle;
+        titleInput.dispatchEvent(new Event('input'));
+        window.showToast?.('Translation-friendly version applied', 'success');
+        window.scoreTitle?.();
+      }
+    }
+  };
+  
+  // Expose globally for app.toggleSection
+  if (typeof app !== 'undefined') {
+    app.applyTranslationTitle = window.applyTranslationTitle;
+  }
+  
+  // Register Command Palette commands
+  if (window.commandPaletteCommands) {
+    window.commandPaletteCommands.push(
+      {
+        id: 'translation-check',
+        name: 'Translation Quality Check',
+        desc: 'Check if your title works globally',
+        icon: '🌍',
+        category: 'Scorer',
+        action: () => {
+          document.querySelector('[data-tab="scorer"]')?.click();
+          if (!section.classList.contains('expanded')) {
+            const header = section.querySelector('.section-header');
+            header?.click();
+          }
+          const title = document.getElementById('title-input')?.value;
+          if (title) analyzeTranslation(title);
+        }
+      }
+    );
+  }
+  
+  // Expose globally
+  window.translationCheck = {
+    analyze: analyzeTranslation,
+    applyImproved: window.applyTranslationTitle
+  };
+  
+  console.log('🌍 Translation Quality Check loaded');
+})();

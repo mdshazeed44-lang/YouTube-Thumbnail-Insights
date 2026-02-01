@@ -3822,6 +3822,94 @@
               </div>
             </div>
 
+            <!-- Translation Quality Check -->
+            <div id="translation-check-section" class="translation-check-section collapsible-section hidden">
+              <div class="translation-check-header section-header" onclick="app.toggleSection('translation-check-body')">
+                <div class="header-left">
+                  <span class="section-icon">🌍</span>
+                  <h4>Translation Quality Check</h4>
+                  <span class="section-subtitle">Will your title work globally?</span>
+                </div>
+                <div class="header-right">
+                  <span id="translation-status-badge" class="translation-status-badge hidden">🌍</span>
+                  <span class="collapse-icon">▼</span>
+                </div>
+              </div>
+              <div id="translation-check-body" class="section-body">
+                <div id="translation-check-loading" class="translation-loading hidden">
+                  <div class="loading-spinner"></div>
+                  <span>Analyzing translation quality...</span>
+                </div>
+                <div id="translation-check-content" class="translation-check-content">
+                  <!-- Translation Score Overview -->
+                  <div class="translation-overview">
+                    <div class="translation-score-ring">
+                      <div class="score-circle" id="translation-score-circle">
+                        <span class="score-value" id="translation-score-value">--</span>
+                      </div>
+                      <div class="score-status" id="translation-score-status">
+                        <span class="status-emoji" id="translation-status-emoji">🌍</span>
+                        <span class="status-text" id="translation-status-text">Score a title</span>
+                      </div>
+                    </div>
+                  </div>
+                  
+                  <!-- Issue Count Summary -->
+                  <div class="translation-issue-counts" id="translation-issue-counts">
+                    <div class="issue-count-item high" id="translation-high-count">
+                      <span class="count">0</span>
+                      <span class="label">High</span>
+                    </div>
+                    <div class="issue-count-item medium" id="translation-medium-count">
+                      <span class="count">0</span>
+                      <span class="label">Medium</span>
+                    </div>
+                    <div class="issue-count-item low" id="translation-low-count">
+                      <span class="count">0</span>
+                      <span class="label">Low</span>
+                    </div>
+                  </div>
+                  
+                  <!-- Issues List -->
+                  <div class="translation-issues" id="translation-issues">
+                    <div class="no-issues-message" id="no-translation-issues">
+                      <span class="check-icon">✅</span>
+                      <span>Score a title to check translation quality</span>
+                    </div>
+                    <div class="issues-list" id="translation-issues-list" style="display: none;"></div>
+                  </div>
+                  
+                  <!-- Improved Version Suggestion -->
+                  <div class="translation-suggestion" id="translation-suggestion" style="display: none;">
+                    <div class="suggestion-header">
+                      <span class="suggestion-icon">💡</span>
+                      <span class="suggestion-title">Translation-Friendly Version</span>
+                    </div>
+                    <div class="suggested-title" id="suggested-translation-title"></div>
+                    <button class="btn secondary apply-translation-btn" onclick="app.applyTranslationTitle()">Apply This Version</button>
+                  </div>
+                  
+                  <!-- Language Impact -->
+                  <div class="translation-languages" id="translation-languages">
+                    <h5>🗣️ Language Impact</h5>
+                    <div class="languages-grid" id="languages-grid"></div>
+                  </div>
+                  
+                  <!-- Insights -->
+                  <div class="translation-insights" id="translation-insights"></div>
+                  
+                  <!-- Recommendations -->
+                  <div class="translation-recommendations" id="translation-recommendations"></div>
+                  
+                  <!-- Educational Note -->
+                  <div class="translation-note">
+                    <span class="note-icon">ℹ️</span>
+                    <span class="note-text">YouTube auto-translates titles for international viewers. Idioms, slang, and cultural references often translate poorly, potentially confusing or misleading viewers.</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+
             <!-- First Impression Test -->
             <div id="first-impression-section" class="first-impression-section collapsible-section">
               <div class="first-impression-header section-header" onclick="app.toggleSection('first-impression-body')">

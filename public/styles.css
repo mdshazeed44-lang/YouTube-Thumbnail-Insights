@@ -54477,6 +54477,631 @@ body.dark-mode .safety-note .note-text {
 }
 
 /* ==========================================
+   TRANSLATION QUALITY CHECK
+   ========================================== */
+
+.translation-check-section {
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.05) 0%, rgba(14, 165, 233, 0.05) 100%);
+  border: 1px solid rgba(59, 130, 246, 0.2);
+  border-radius: 12px;
+  margin: 1rem 0;
+  overflow: hidden;
+}
+
+.translation-check-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem 1.25rem;
+  cursor: pointer;
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.08) 0%, rgba(14, 165, 233, 0.08) 100%);
+  transition: background 0.2s ease;
+}
+
+.translation-check-header:hover {
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.12) 0%, rgba(14, 165, 233, 0.12) 100%);
+}
+
+.translation-check-header .section-icon {
+  font-size: 1.25rem;
+  margin-right: 0.5rem;
+}
+
+.translation-check-header h4 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: #1f2937;
+}
+
+.translation-check-header .section-subtitle {
+  font-size: 0.75rem;
+  color: #6b7280;
+  margin-left: 0.75rem;
+}
+
+.translation-status-badge {
+  background: linear-gradient(135deg, #3b82f6, #0ea5e9);
+  color: white;
+  padding: 0.25rem 0.75rem;
+  border-radius: 20px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  margin-right: 0.75rem;
+}
+
+.translation-status-badge.green { background: linear-gradient(135deg, #22c55e, #10b981); }
+.translation-status-badge.yellow { background: linear-gradient(135deg, #f59e0b, #eab308); }
+.translation-status-badge.orange { background: linear-gradient(135deg, #f97316, #ea580c); }
+.translation-status-badge.red { background: linear-gradient(135deg, #ef4444, #dc2626); }
+
+.translation-check-content {
+  padding: 1rem 1.25rem;
+}
+
+.translation-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding: 2rem;
+  color: #3b82f6;
+}
+
+/* Translation Score Overview */
+.translation-overview {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 1.25rem;
+}
+
+.translation-score-ring {
+  text-align: center;
+}
+
+.translation-score-ring .score-circle {
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+  background: conic-gradient(#3b82f6 0%, #0ea5e9 50%, #06b6d4 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  margin: 0 auto 0.75rem;
+}
+
+.translation-score-ring .score-circle::before {
+  content: '';
+  position: absolute;
+  width: 80px;
+  height: 80px;
+  background: white;
+  border-radius: 50%;
+}
+
+.translation-score-ring .score-value {
+  position: relative;
+  z-index: 1;
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: #1e40af;
+}
+
+.translation-score-ring .score-status {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.translation-score-ring .status-emoji {
+  font-size: 1.5rem;
+}
+
+.translation-score-ring .status-text {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #1e40af;
+}
+
+.translation-score-ring .score-circle.green { background: conic-gradient(#22c55e 0%, #10b981 100%); }
+.translation-score-ring .score-circle.yellow { background: conic-gradient(#f59e0b 0%, #eab308 100%); }
+.translation-score-ring .score-circle.orange { background: conic-gradient(#f97316 0%, #ea580c 100%); }
+.translation-score-ring .score-circle.red { background: conic-gradient(#ef4444 0%, #dc2626 100%); }
+
+.translation-score-ring .score-circle.green + .score-status .status-text { color: #166534; }
+.translation-score-ring .score-circle.yellow + .score-status .status-text { color: #a16207; }
+.translation-score-ring .score-circle.orange + .score-status .status-text { color: #c2410c; }
+.translation-score-ring .score-circle.red + .score-status .status-text { color: #b91c1c; }
+
+/* Issue Count Summary */
+.translation-issue-counts {
+  display: flex;
+  justify-content: center;
+  gap: 1.5rem;
+  margin-bottom: 1.25rem;
+  padding: 0.75rem;
+  background: #f8fafc;
+  border-radius: 8px;
+}
+
+.issue-count-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.issue-count-item .count {
+  font-size: 1.5rem;
+  font-weight: 700;
+}
+
+.issue-count-item .label {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.issue-count-item.high .count { color: #dc2626; }
+.issue-count-item.high .label { color: #991b1b; }
+.issue-count-item.medium .count { color: #f59e0b; }
+.issue-count-item.medium .label { color: #b45309; }
+.issue-count-item.low .count { color: #6b7280; }
+.issue-count-item.low .label { color: #4b5563; }
+
+/* Translation Issues */
+.translation-issues {
+  margin-bottom: 1.25rem;
+}
+
+.translation-issues .no-issues-message {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 1rem;
+  background: #ecfdf5;
+  color: #065f46;
+  border-radius: 8px;
+  font-size: 0.9rem;
+}
+
+.translation-issues .issues-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.translation-issue-item {
+  padding: 0.875rem;
+  background: white;
+  border-radius: 8px;
+  border-left: 4px solid #e2e8f0;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+}
+
+.translation-issue-item.high { border-left-color: #dc2626; background: #fef2f2; }
+.translation-issue-item.medium { border-left-color: #f59e0b; background: #fffbeb; }
+.translation-issue-item.low { border-left-color: #6b7280; background: #f9fafb; }
+.translation-issue-item.info { border-left-color: #3b82f6; background: #eff6ff; }
+
+.translation-issue-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.translation-issue-type {
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 0.2rem 0.5rem;
+  background: rgba(0,0,0,0.08);
+  border-radius: 4px;
+  color: #4b5563;
+}
+
+.translation-issue-detected {
+  font-weight: 600;
+  color: #1f2937;
+}
+
+.translation-issue-detected code {
+  background: rgba(0,0,0,0.06);
+  padding: 0.2rem 0.4rem;
+  border-radius: 4px;
+  font-family: monospace;
+  font-size: 0.9em;
+}
+
+.translation-issue-explanation {
+  font-size: 0.85rem;
+  color: #4b5563;
+  margin-bottom: 0.5rem;
+  line-height: 1.4;
+}
+
+.translation-issue-literal {
+  font-size: 0.85rem;
+  color: #dc2626;
+  padding: 0.5rem;
+  background: rgba(220, 38, 38, 0.08);
+  border-radius: 6px;
+  margin-bottom: 0.5rem;
+}
+
+.translation-issue-literal strong {
+  color: #991b1b;
+}
+
+.translation-issue-suggestion {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.translation-issue-suggestion .suggestion-label {
+  font-size: 0.8rem;
+  color: #059669;
+}
+
+.translation-issue-suggestion .suggestion-chip {
+  display: inline-block;
+  padding: 0.25rem 0.6rem;
+  background: #ecfdf5;
+  color: #065f46;
+  border-radius: 20px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+  border: 1px solid #a7f3d0;
+  transition: all 0.2s ease;
+}
+
+.translation-issue-suggestion .suggestion-chip:hover {
+  background: #d1fae5;
+  transform: translateY(-1px);
+}
+
+/* Translation Suggestion */
+.translation-suggestion {
+  padding: 1rem;
+  background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+  border-radius: 8px;
+  border: 1px solid #93c5fd;
+  margin-bottom: 1.25rem;
+}
+
+.translation-suggestion .suggestion-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.translation-suggestion .suggestion-icon {
+  font-size: 1.25rem;
+}
+
+.translation-suggestion .suggestion-title {
+  font-weight: 600;
+  color: #1e40af;
+}
+
+.translation-suggestion .suggested-title {
+  padding: 0.75rem;
+  background: white;
+  border-radius: 6px;
+  font-size: 0.95rem;
+  color: #1f2937;
+  margin-bottom: 0.75rem;
+  border: 1px solid #bfdbfe;
+}
+
+.translation-suggestion .apply-translation-btn {
+  width: 100%;
+  background: linear-gradient(135deg, #3b82f6, #0ea5e9);
+  color: white;
+  border: none;
+  padding: 0.6rem 1rem;
+  border-radius: 6px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.translation-suggestion .apply-translation-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+}
+
+/* Language Impact */
+.translation-languages {
+  margin-bottom: 1.25rem;
+}
+
+.translation-languages h5 {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #1f2937;
+  margin-bottom: 0.75rem;
+}
+
+.languages-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.5rem;
+}
+
+.language-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  background: white;
+  border-radius: 6px;
+  border: 1px solid #e2e8f0;
+  font-size: 0.8rem;
+}
+
+.language-item .language-flag {
+  font-size: 1rem;
+}
+
+.language-item .language-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.language-item .language-name {
+  font-weight: 600;
+  color: #1f2937;
+}
+
+.language-item .language-speakers {
+  font-size: 0.7rem;
+  color: #6b7280;
+}
+
+.language-item .impact-badge {
+  margin-left: auto;
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  padding: 0.15rem 0.4rem;
+  border-radius: 4px;
+  font-weight: 600;
+}
+
+.language-item .impact-badge.low { background: #dcfce7; color: #166534; }
+.language-item .impact-badge.medium { background: #fef3c7; color: #92400e; }
+.language-item .impact-badge.high { background: #fee2e2; color: #991b1b; }
+
+/* Translation Insights */
+.translation-insights {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.translation-insight {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border-radius: 6px;
+  font-size: 0.85rem;
+}
+
+.translation-insight.success { background: #dcfce7; color: #166534; }
+.translation-insight.warning { background: #fef3c7; color: #92400e; }
+.translation-insight.info { background: #e0e7ff; color: #3730a3; }
+
+.translation-insight .insight-icon {
+  flex-shrink: 0;
+}
+
+/* Translation Recommendations */
+.translation-recommendations {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.translation-recommendation {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border-radius: 6px;
+  font-size: 0.85rem;
+  background: #f1f5f9;
+  border-left: 3px solid #94a3b8;
+}
+
+.translation-recommendation.high { border-left-color: #dc2626; background: #fef2f2; }
+.translation-recommendation.medium { border-left-color: #f59e0b; background: #fffbeb; }
+.translation-recommendation.low { border-left-color: #6b7280; }
+.translation-recommendation.info { border-left-color: #3b82f6; background: #eff6ff; }
+
+.translation-recommendation .rec-priority {
+  flex-shrink: 0;
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 0.15rem 0.4rem;
+  border-radius: 4px;
+  font-weight: 600;
+  background: rgba(0,0,0,0.1);
+}
+
+/* Translation Note */
+.translation-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  background: #f8fafc;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+}
+
+.translation-note .note-icon {
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+
+.translation-note .note-text {
+  font-size: 0.8rem;
+  color: #64748b;
+  line-height: 1.4;
+}
+
+/* Dark Mode */
+body.dark-mode .translation-check-section {
+  background: linear-gradient(135deg, #1e3a5f 0%, #164e63 100%);
+  border-color: #3b82f6;
+}
+
+body.dark-mode .translation-check-header h4 {
+  color: #93c5fd;
+}
+
+body.dark-mode .translation-check-header .section-subtitle {
+  color: #bae6fd;
+}
+
+body.dark-mode .translation-issue-counts {
+  background: #1e293b;
+}
+
+body.dark-mode .translation-score-ring .score-circle::before {
+  background: #1e293b;
+}
+
+body.dark-mode .translation-score-ring .score-value {
+  color: #93c5fd;
+}
+
+body.dark-mode .translation-score-ring .status-text {
+  color: #93c5fd;
+}
+
+body.dark-mode .translation-issues .no-issues-message {
+  background: #064e3b;
+  color: #6ee7b7;
+}
+
+body.dark-mode .translation-issue-item {
+  background: #1e293b;
+}
+
+body.dark-mode .translation-issue-detected {
+  color: #e2e8f0;
+}
+
+body.dark-mode .translation-issue-explanation {
+  color: #94a3b8;
+}
+
+body.dark-mode .translation-suggestion {
+  background: linear-gradient(135deg, #1e3a5f 0%, #1e40af 100%);
+  border-color: #3b82f6;
+}
+
+body.dark-mode .translation-suggestion .suggestion-title {
+  color: #93c5fd;
+}
+
+body.dark-mode .translation-suggestion .suggested-title {
+  background: #1e293b;
+  color: #f1f5f9;
+  border-color: #334155;
+}
+
+body.dark-mode .translation-languages h5 {
+  color: #e2e8f0;
+}
+
+body.dark-mode .language-item {
+  background: #1e293b;
+  border-color: #334155;
+}
+
+body.dark-mode .language-item .language-name {
+  color: #e2e8f0;
+}
+
+body.dark-mode .language-item .language-speakers {
+  color: #94a3b8;
+}
+
+body.dark-mode .translation-insight {
+  background: #1e293b;
+}
+
+body.dark-mode .translation-insight.success { background: #064e3b; color: #6ee7b7; }
+body.dark-mode .translation-insight.warning { background: #451a03; color: #fbbf24; }
+body.dark-mode .translation-insight.info { background: #1e1b4b; color: #a5b4fc; }
+
+body.dark-mode .translation-recommendation {
+  background: #1e293b;
+}
+
+body.dark-mode .translation-note {
+  background: #1e293b;
+  border-color: #334155;
+}
+
+body.dark-mode .translation-note .note-text {
+  color: #94a3b8;
+}
+
+/* Mobile Responsive */
+@media (max-width: 640px) {
+  .translation-check-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.5rem;
+  }
+  
+  .translation-check-header .header-right {
+    width: 100%;
+    justify-content: space-between;
+  }
+  
+  .translation-score-ring .score-circle {
+    width: 80px;
+    height: 80px;
+  }
+  
+  .translation-score-ring .score-circle::before {
+    width: 64px;
+    height: 64px;
+  }
+  
+  .translation-score-ring .score-value {
+    font-size: 1.4rem;
+  }
+  
+  .languages-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  
+  .translation-issue-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.25rem;
+  }
+}
+
+/* ==========================================
    CAPITALIZATION STRATEGY OPTIMIZER
    ========================================== */
 

@@ -3171,3 +3171,68 @@ But none group by TOPIC SIMILARITY — what's actually being discussed.
 - Actionable: see what's working for YOUR topic right now
 
 Priority: HIGH — **DONE**
+
+---
+
+## ✅ Scorer: Translation Quality Check 🌍 (COMPLETED 2026-02-01)
+**Feature:** Check if your title will work well globally when YouTube auto-translates it to other languages
+
+**Problem:** YouTube auto-translates titles for international viewers, but many titles use idioms, slang, wordplay, and cultural references that don't translate well. This can confuse or mislead international viewers, reducing global reach.
+
+**What makes this different from existing features:**
+- Content Safety Scanner: Checks for demonetization/age-restriction risks
+- Readability Analysis: Measures reading level (grade-based)
+- This: Checks translation quality for global audiences
+
+**Implementation:**
+- ✅ Backend API: POST `/api/translation-check` analyzes title for translation issues
+- ✅ Comprehensive database of 70+ problematic idioms and slang terms:
+  - Modern slang (bussin, no cap, lowkey, highkey, hits different, goated, slay)
+  - Internet culture (sus, cringe, flex, drip, simp, stan, based, mid)
+  - Common idioms (break the internet, spill the tea, throw shade, killing it)
+  - Phrasal expressions (glow up, catch feels, ghost, sleep on)
+- ✅ Cultural reference detection (30+ US-centric references):
+  - Events (Super Bowl, March Madness, Black Friday, Thanksgiving)
+  - Institutions (401k, IRS, DMV, HOA)
+  - Brands (Costco, Target, Walmart, Trader Joe's, In-N-Out)
+- ✅ Problematic contractions detection (y'all, ain't, gonna, wanna, imma, finna)
+- ✅ Wordplay pattern detection (alliteration, repetition, echo structures)
+- ✅ Format issues detection:
+  - Currency without context ($ could be USD, CAD, AUD)
+  - Imperial measurements (lbs, feet, miles, Fahrenheit)
+  - US date format (MM/DD/YYYY)
+- ✅ Abbreviation analysis
+- ✅ Translation-friendliness score (0-100)
+- ✅ Status classification: Excellent (90+), Good (75+), Fair (60+), Needs Work (40+), Poor (<40)
+- ✅ Visual score ring with color-coded status
+- ✅ Issue count summary (high/medium/low severity)
+- ✅ Detailed issues list with:
+  - Issue type badge (idiom, cultural, contraction, wordplay, format, abbreviation)
+  - Detected term highlighted
+  - Literal translation (what it would become in other languages)
+  - Explanation of why it's problematic
+  - Suggested replacement with one-click apply
+- ✅ Auto-generated translation-friendly version with one-click apply
+- ✅ Language impact grid showing 6 major languages (Spanish, Chinese, Hindi, Portuguese, Japanese, German) with:
+  - Speaker count
+  - Impact level (high/medium/low) based on translation score
+- ✅ Contextual insights (success, warning, info messages)
+- ✅ Prioritized recommendations
+- ✅ Educational note explaining YouTube auto-translation
+- ✅ Real-time analysis as you type (debounced 500ms)
+- ✅ Triggers on titleScored event
+- ✅ Collapsible section in Scorer tab
+- ✅ Command Palette integration (⌘K → "Translation Quality Check")
+- ✅ Blue gradient theme styling
+- ✅ Mobile responsive design
+- ✅ Dark mode support
+
+**Why this matters:**
+- YouTube has 2+ billion monthly users — majority are non-English speakers
+- Auto-translation is enabled by default for international viewers
+- Titles with idioms and slang literally translate to nonsense (e.g., "no cap" → "without hat")
+- Helps creators expand their global reach by crafting universally understood titles
+- Educational: teaches creators which expressions don't translate
+- Provides actionable replacements with one-click application
+
+Priority: MEDIUM — **DONE**
