@@ -2833,6 +2833,7 @@
               </select>
               <button id="extract-dna-btn" class="btn secondary" title="Extract title DNA - reverse-engineer into reusable template">🧬 Extract DNA</button>
               <button id="title-remix-btn" class="btn secondary title-remix-btn" title="Combine elements from multiple titles to create new variations">🔀 Title Remix</button>
+              <button id="compare-versions-btn" class="btn secondary compare-versions-btn" title="Compare two title versions to understand why scores differ">🔍 Compare Versions</button>
             </div>
 
             <div id="matched-patterns" class="matched-patterns hidden">
@@ -8952,6 +8953,130 @@
         <div class="remix-loading hidden" id="remix-loading">
           <div class="loading-spinner"></div>
           <p>Remixing titles...</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Compare Versions Modal -->
+  <div id="compare-versions-modal" class="modal compare-versions-modal hidden">
+    <div class="modal-content compare-versions-modal-content">
+      <div class="compare-versions-header">
+        <div class="compare-versions-title-row">
+          <span class="compare-versions-icon">🔍</span>
+          <h2>Before/After Score Explainer</h2>
+        </div>
+        <p class="compare-versions-subtitle">Understand exactly WHY two titles have different scores</p>
+        <button class="modal-close" id="close-compare-versions-modal">✕</button>
+      </div>
+      
+      <div class="compare-versions-body">
+        <!-- Input Section -->
+        <div class="compare-versions-input-section" id="compare-versions-input-section">
+          <div class="compare-input-row">
+            <div class="compare-input-card original">
+              <label class="compare-input-label">
+                <span class="label-badge original">📝 Original</span>
+                <button class="btn-icon load-from-history-original" title="Load from History">📊</button>
+              </label>
+              <input type="text" id="compare-original-input" class="compare-input" placeholder="Enter your original title..." maxlength="120">
+              <div class="input-char-count"><span id="compare-original-chars">0</span>/120</div>
+            </div>
+            
+            <button id="swap-compare-titles" class="btn-icon swap-btn" title="Swap titles">⇄</button>
+            
+            <div class="compare-input-card revised">
+              <label class="compare-input-label">
+                <span class="label-badge revised">✨ Revised</span>
+                <button class="btn-icon load-from-history-revised" title="Load from History">📊</button>
+              </label>
+              <input type="text" id="compare-revised-input" class="compare-input" placeholder="Enter your improved title..." maxlength="120">
+              <div class="input-char-count"><span id="compare-revised-chars">0</span>/120</div>
+            </div>
+          </div>
+          
+          <div class="compare-footer">
+            <button id="analyze-comparison" class="btn primary compare-analyze-btn" disabled>🔍 Analyze Differences</button>
+            <button id="clear-comparison" class="btn secondary">Clear</button>
+          </div>
+        </div>
+        
+        <!-- Results Section -->
+        <div class="compare-versions-results hidden" id="compare-versions-results">
+          <div class="compare-results-header">
+            <button id="back-to-compare-input" class="btn secondary">← Edit Titles</button>
+          </div>
+          
+          <!-- Score Summary -->
+          <div class="compare-score-summary">
+            <div class="score-card original">
+              <div class="score-label">Original</div>
+              <div class="score-value" id="compare-original-score">--</div>
+              <div class="score-grade" id="compare-original-grade">--</div>
+              <div class="score-title" id="compare-original-title-display">--</div>
+            </div>
+            
+            <div class="score-diff-arrow">
+              <span class="diff-value" id="compare-diff-value">--</span>
+              <span class="diff-arrow" id="compare-diff-arrow">→</span>
+            </div>
+            
+            <div class="score-card revised">
+              <div class="score-label">Revised</div>
+              <div class="score-value" id="compare-revised-score">--</div>
+              <div class="score-grade" id="compare-revised-grade">--</div>
+              <div class="score-title" id="compare-revised-title-display">--</div>
+            </div>
+          </div>
+          
+          <!-- Summary Message -->
+          <div class="compare-summary" id="compare-summary">
+            <p>--</p>
+          </div>
+          
+          <!-- Changes List -->
+          <div class="compare-changes-section">
+            <h3>📋 What Changed</h3>
+            <div class="compare-changes-list" id="compare-changes-list">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+          
+          <!-- Learning Insights -->
+          <div class="compare-insights-section" id="compare-insights-section">
+            <h3>💡 Learning Insights</h3>
+            <ul class="compare-insights-list" id="compare-insights-list">
+              <!-- Populated by JS -->
+            </ul>
+          </div>
+          
+          <!-- Word Analysis -->
+          <div class="compare-word-analysis" id="compare-word-analysis">
+            <h3>🔤 Word Changes</h3>
+            <div class="word-changes-row">
+              <div class="words-added">
+                <span class="word-badge added">+ Added</span>
+                <div id="words-added-list" class="word-list">--</div>
+              </div>
+              <div class="words-removed">
+                <span class="word-badge removed">− Removed</span>
+                <div id="words-removed-list" class="word-list">--</div>
+              </div>
+            </div>
+          </div>
+          
+          <!-- Actions -->
+          <div class="compare-actions">
+            <button id="use-original-btn" class="btn secondary">Use Original</button>
+            <button id="use-revised-btn" class="btn primary">Use Revised</button>
+            <button id="save-comparison" class="btn secondary" title="Save this comparison for future reference">💾 Save Comparison</button>
+          </div>
+        </div>
+        
+        <!-- Loading State -->
+        <div class="compare-loading hidden" id="compare-loading">
+          <div class="loading-spinner"></div>
+          <p>Analyzing differences...</p>
         </div>
       </div>
     </div>

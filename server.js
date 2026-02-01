@@ -3928,6 +3928,471 @@ app.post('/api/auto-improve', express.json(), (req, res) => {
 });
 
 // ============================================
+// BEFORE/AFTER SCORE EXPLAINER
+// ============================================
+
+// Analyze WHY two title versions have different scores
+app.post('/api/explain-difference', express.json(), (req, res) => {
+  try {
+    const { originalTitle, revisedTitle } = req.body;
+    
+    if (!originalTitle || typeof originalTitle !== 'string' || originalTitle.trim().length < 3) {
+      return res.status(400).json({ error: 'Valid original title is required (min 3 characters)' });
+    }
+    if (!revisedTitle || typeof revisedTitle !== 'string' || revisedTitle.trim().length < 3) {
+      return res.status(400).json({ error: 'Valid revised title is required (min 3 characters)' });
+    }
+    
+    const original = originalTitle.trim();
+    const revised = revisedTitle.trim();
+    
+    // Score both titles
+    const originalResult = scoreTitle(original);
+    const revisedResult = scoreTitle(revised);
+    
+    const scoreDiff = revisedResult.score - originalResult.score;
+    
+    // Helper functions for analysis
+    const hasNumber = (t) => /\d+/.test(t);
+    const hasEmoji = (t) => /[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/u.test(t);
+    const hasQuestion = (t) => /\?/.test(t);
+    const hasBrackets = (t) => /[\[\(].*[\]\)]/.test(t);
+    const hasYear = (t) => /20\d{2}/.test(t);
+    const hasColon = (t) => /:/.test(t);
+    const isQuestion = (t) => /^(how|why|what|when|where|who|can|do|does|is|are|will|should)\b/i.test(t) || /\?$/.test(t);
+    const isHowTo = (t) => /^how\s+to\b/i.test(t);
+    const isListicle = (t) => /^\d+\s+/i.test(t);
+    const hasAllCaps = (t) => {
+      const words = t.split(/\s+/);
+      const capsWords = words.filter(w => w === w.toUpperCase() && w.length > 1 && /[A-Z]/.test(w));
+      return capsWords.length > 0;
+    };
+    const getPowerWords = (t) => {
+      const powerWordList = ['ultimate', 'secret', 'amazing', 'incredible', 'proven', 'best', 'easy', 'simple', 'fast', 'complete', 'essential', 'powerful', 'insane', 'shocking', 'mind-blowing', 'epic', 'legendary', 'crazy', 'unbelievable', 'life-changing', 'game-changing', 'must-see', 'hidden', 'revealed', 'truth', 'exclusive', 'rare', 'massive', 'huge', 'free', 'new', 'finally', 'instantly', 'guaranteed', 'warning'];
+      const lower = t.toLowerCase();
+      return powerWordList.filter(w => lower.includes(w));
+    };
+    const getWords = (t) => t.toLowerCase().split(/\s+/).filter(w => w.length > 0);
+    
+    // Analyze changes
+    const changes = [];
+    const insights = [];
+    
+    // Length change
+    const lengthDiff = revised.length - original.length;
+    if (lengthDiff !== 0) {
+      let impact = 0;
+      let description = '';
+      
+      // Optimal length is 40-60 characters
+      const origOptimal = original.length >= 40 && original.length <= 60;
+      const revOptimal = revised.length >= 40 && revised.length <= 60;
+      
+      if (!origOptimal && revOptimal) {
+        impact = 5;
+        description = `Length improved to optimal range (${revised.length} chars)`;
+      } else if (origOptimal && !revOptimal) {
+        impact = -3;
+        description = `Length moved out of optimal range (${revised.length} chars)`;
+      } else if (lengthDiff > 0) {
+        description = `Expanded by ${lengthDiff} characters`;
+        impact = revised.length > 70 ? -2 : (revised.length > 40 && original.length < 40) ? 2 : 0;
+      } else {
+        description = `Shortened by ${Math.abs(lengthDiff)} characters`;
+        impact = revised.length < 30 ? -2 : (revised.length <= 60 && original.length > 60) ? 2 : 0;
+      }
+      
+      changes.push({
+        type: 'length',
+        category: 'Structure',
+        from: `${original.length} chars`,
+        to: `${revised.length} chars`,
+        impact,
+        description,
+        icon: '📏'
+      });
+    }
+    
+    // Number added/removed
+    const origHasNum = hasNumber(original);
+    const revHasNum = hasNumber(revised);
+    if (origHasNum !== revHasNum) {
+      if (revHasNum) {
+        changes.push({
+          type: 'number_added',
+          category: 'Specificity',
+          from: 'No number',
+          to: 'Has number',
+          impact: 5,
+          description: 'Added a number — increases specificity and perceived value',
+          icon: '🔢'
+        });
+        insights.push('Numbers in titles increase click-through rates by making content feel more concrete and actionable.');
+      } else {
+        changes.push({
+          type: 'number_removed',
+          category: 'Specificity',
+          from: 'Had number',
+          to: 'No number',
+          impact: -3,
+          description: 'Removed number — lost specificity signal',
+          icon: '🔢'
+        });
+        insights.push('Consider keeping numbers — they create expectation and improve scannability.');
+      }
+    }
+    
+    // Emoji added/removed
+    const origHasEmoji = hasEmoji(original);
+    const revHasEmoji = hasEmoji(revised);
+    if (origHasEmoji !== revHasEmoji) {
+      if (revHasEmoji) {
+        changes.push({
+          type: 'emoji_added',
+          category: 'Visual',
+          from: 'No emoji',
+          to: 'Has emoji',
+          impact: 3,
+          description: 'Added emoji — improves visual distinction in search results',
+          icon: '😊'
+        });
+        insights.push('Emojis help titles stand out in crowded feeds, but use sparingly (1-2 max).');
+      } else {
+        changes.push({
+          type: 'emoji_removed',
+          category: 'Visual',
+          from: 'Had emoji',
+          to: 'No emoji',
+          impact: -2,
+          description: 'Removed emoji — lost visual pop',
+          icon: '😊'
+        });
+      }
+    }
+    
+    // Question format change
+    const origIsQuestion = isQuestion(original);
+    const revIsQuestion = isQuestion(revised);
+    if (origIsQuestion !== revIsQuestion) {
+      if (revIsQuestion) {
+        changes.push({
+          type: 'question_added',
+          category: 'Format',
+          from: 'Statement',
+          to: 'Question',
+          impact: 4,
+          description: 'Changed to question format — triggers curiosity',
+          icon: '❓'
+        });
+        insights.push('Questions create open loops in the viewer\'s mind that they want to close by clicking.');
+      } else {
+        changes.push({
+          type: 'question_removed',
+          category: 'Format',
+          from: 'Question',
+          to: 'Statement',
+          impact: -2,
+          description: 'Changed from question — lost curiosity hook',
+          icon: '❓'
+        });
+      }
+    }
+    
+    // How-to format change
+    const origIsHowTo = isHowTo(original);
+    const revIsHowTo = isHowTo(revised);
+    if (origIsHowTo !== revIsHowTo) {
+      if (revIsHowTo) {
+        changes.push({
+          type: 'howto_added',
+          category: 'Format',
+          from: 'Other format',
+          to: 'How-To',
+          impact: 3,
+          description: 'Changed to How-To format — signals educational value',
+          icon: '📖'
+        });
+        insights.push('How-To titles rank well in search and attract viewers seeking solutions.');
+      } else {
+        changes.push({
+          type: 'howto_removed',
+          category: 'Format',
+          from: 'How-To',
+          to: 'Other format',
+          impact: 0,
+          description: 'Changed from How-To format',
+          icon: '📖'
+        });
+      }
+    }
+    
+    // Listicle format change
+    const origIsListicle = isListicle(original);
+    const revIsListicle = isListicle(revised);
+    if (origIsListicle !== revIsListicle) {
+      if (revIsListicle) {
+        changes.push({
+          type: 'listicle_added',
+          category: 'Format',
+          from: 'Other format',
+          to: 'Listicle',
+          impact: 4,
+          description: 'Changed to listicle format — promises structured, scannable content',
+          icon: '📋'
+        });
+        insights.push('Listicle titles (starting with numbers) promise structured, easy-to-digest content.');
+      } else {
+        changes.push({
+          type: 'listicle_removed',
+          category: 'Format',
+          from: 'Listicle',
+          to: 'Other format',
+          impact: -2,
+          description: 'Changed from listicle format',
+          icon: '📋'
+        });
+      }
+    }
+    
+    // Brackets added/removed
+    const origHasBrackets = hasBrackets(original);
+    const revHasBrackets = hasBrackets(revised);
+    if (origHasBrackets !== revHasBrackets) {
+      if (revHasBrackets) {
+        changes.push({
+          type: 'brackets_added',
+          category: 'Structure',
+          from: 'No brackets',
+          to: 'Has brackets',
+          impact: 2,
+          description: 'Added bracketed context — provides additional information',
+          icon: '[ ]'
+        });
+        insights.push('Brackets add useful context like year, format, or credibility signals.');
+      } else {
+        changes.push({
+          type: 'brackets_removed',
+          category: 'Structure',
+          from: 'Had brackets',
+          to: 'No brackets',
+          impact: -1,
+          description: 'Removed bracketed context',
+          icon: '[ ]'
+        });
+      }
+    }
+    
+    // Year reference added/removed
+    const origHasYear = hasYear(original);
+    const revHasYear = hasYear(revised);
+    if (origHasYear !== revHasYear) {
+      if (revHasYear) {
+        changes.push({
+          type: 'year_added',
+          category: 'Timing',
+          from: 'No year',
+          to: 'Has year',
+          impact: 2,
+          description: 'Added year — signals freshness and relevance',
+          icon: '📅'
+        });
+        insights.push('Year references improve search ranking for time-sensitive content.');
+      } else {
+        changes.push({
+          type: 'year_removed',
+          category: 'Timing',
+          from: 'Had year',
+          to: 'No year',
+          impact: -1,
+          description: 'Removed year reference',
+          icon: '📅'
+        });
+      }
+    }
+    
+    // Power words change
+    const origPowerWords = getPowerWords(original);
+    const revPowerWords = getPowerWords(revised);
+    const addedPowerWords = revPowerWords.filter(w => !origPowerWords.includes(w));
+    const removedPowerWords = origPowerWords.filter(w => !revPowerWords.includes(w));
+    
+    if (addedPowerWords.length > 0) {
+      changes.push({
+        type: 'power_words_added',
+        category: 'Emotion',
+        from: origPowerWords.length > 0 ? origPowerWords.join(', ') : 'None',
+        to: revPowerWords.join(', '),
+        impact: Math.min(addedPowerWords.length * 2, 6),
+        description: `Added power word${addedPowerWords.length > 1 ? 's' : ''}: ${addedPowerWords.join(', ')}`,
+        icon: '💪'
+      });
+      insights.push(`"${addedPowerWords[0]}" triggers emotional response and increases click-through rate.`);
+    }
+    
+    if (removedPowerWords.length > 0 && addedPowerWords.length === 0) {
+      changes.push({
+        type: 'power_words_removed',
+        category: 'Emotion',
+        from: origPowerWords.join(', '),
+        to: revPowerWords.length > 0 ? revPowerWords.join(', ') : 'None',
+        impact: -Math.min(removedPowerWords.length * 2, 4),
+        description: `Removed power word${removedPowerWords.length > 1 ? 's' : ''}: ${removedPowerWords.join(', ')}`,
+        icon: '💪'
+      });
+    }
+    
+    // ALL CAPS change
+    const origHasCaps = hasAllCaps(original);
+    const revHasCaps = hasAllCaps(revised);
+    if (origHasCaps !== revHasCaps) {
+      if (revHasCaps) {
+        changes.push({
+          type: 'caps_added',
+          category: 'Visual',
+          from: 'No ALL CAPS',
+          to: 'Has ALL CAPS',
+          impact: 1,
+          description: 'Added ALL CAPS words — creates emphasis',
+          icon: '🔠'
+        });
+        insights.push('Strategic CAPS on 1-2 words creates emphasis without looking spammy.');
+      } else {
+        changes.push({
+          type: 'caps_removed',
+          category: 'Visual',
+          from: 'Had ALL CAPS',
+          to: 'No ALL CAPS',
+          impact: 0,
+          description: 'Removed ALL CAPS — cleaner but less emphasis',
+          icon: '🔠'
+        });
+      }
+    }
+    
+    // Colon/structure change
+    const origHasColon = hasColon(original);
+    const revHasColon = hasColon(revised);
+    if (origHasColon !== revHasColon) {
+      if (revHasColon) {
+        changes.push({
+          type: 'colon_added',
+          category: 'Structure',
+          from: 'No colon',
+          to: 'Has colon',
+          impact: 1,
+          description: 'Added colon — creates two-part structure',
+          icon: ':'
+        });
+      } else {
+        changes.push({
+          type: 'colon_removed',
+          category: 'Structure',
+          from: 'Had colon',
+          to: 'No colon',
+          impact: 0,
+          description: 'Removed colon structure',
+          icon: ':'
+        });
+      }
+    }
+    
+    // Word-by-word diff
+    const origWords = getWords(original);
+    const revWords = getWords(revised);
+    
+    const addedWords = revWords.filter(w => !origWords.includes(w));
+    const removedWords = origWords.filter(w => !revWords.includes(w));
+    
+    // Generate diff visualization data
+    const wordDiff = [];
+    
+    // Simple diff algorithm
+    const origWordSet = new Set(origWords);
+    const revWordSet = new Set(revWords);
+    
+    // Process original title for highlighting
+    original.split(/\s+/).forEach(word => {
+      const lowerWord = word.toLowerCase().replace(/[^\w]/g, '');
+      if (!revWordSet.has(lowerWord)) {
+        wordDiff.push({ word, status: 'removed', title: 'original' });
+      } else {
+        wordDiff.push({ word, status: 'unchanged', title: 'original' });
+      }
+    });
+    
+    // Calculate net score impact
+    const estimatedImpact = changes.reduce((sum, c) => sum + c.impact, 0);
+    const actualImpact = scoreDiff;
+    
+    // Generate summary
+    let summary = '';
+    if (actualImpact > 10) {
+      summary = `🎉 Excellent improvement! Your revised title scores ${actualImpact} points higher.`;
+    } else if (actualImpact > 5) {
+      summary = `✨ Nice improvement! Your changes added ${actualImpact} points to the score.`;
+    } else if (actualImpact > 0) {
+      summary = `👍 Slight improvement of ${actualImpact} points. Consider more changes for bigger impact.`;
+    } else if (actualImpact === 0) {
+      summary = `➡️ Scores are the same. The changes are stylistic but don't impact the algorithm differently.`;
+    } else if (actualImpact > -5) {
+      summary = `⚠️ Slight decrease of ${Math.abs(actualImpact)} points. Review the changes to understand why.`;
+    } else {
+      summary = `📉 Score dropped by ${Math.abs(actualImpact)} points. The original may have been more optimized.`;
+    }
+    
+    // Add contextual learning insight
+    if (changes.length === 0) {
+      insights.push('The changes were too subtle for the algorithm to detect major differences. This could be word order, punctuation, or minor phrasing.');
+    }
+    
+    // Categorize changes for display
+    const positiveChanges = changes.filter(c => c.impact > 0);
+    const negativeChanges = changes.filter(c => c.impact < 0);
+    const neutralChanges = changes.filter(c => c.impact === 0);
+    
+    res.json({
+      success: true,
+      original: {
+        title: original,
+        score: originalResult.score,
+        grade: originalResult.grade,
+        length: original.length
+      },
+      revised: {
+        title: revised,
+        score: revisedResult.score,
+        grade: revisedResult.grade,
+        length: revised.length
+      },
+      scoreDiff: actualImpact,
+      direction: actualImpact > 0 ? 'improved' : actualImpact < 0 ? 'declined' : 'unchanged',
+      changes,
+      positiveChanges,
+      negativeChanges,
+      neutralChanges,
+      wordAnalysis: {
+        addedWords: addedWords.slice(0, 10),
+        removedWords: removedWords.slice(0, 10),
+        wordDiff
+      },
+      insights,
+      summary,
+      breakdown: {
+        estimatedImpact,
+        actualImpact,
+        changeCount: changes.length,
+        positiveCount: positiveChanges.length,
+        negativeCount: negativeChanges.length
+      }
+    });
+    
+  } catch (error) {
+    console.error('Explain difference error:', error);
+    res.status(500).json({ error: 'Failed to analyze title differences' });
+  }
+});
+
+// ============================================
 // TITLE ORIGINALITY ANALYZER
 // ============================================
 

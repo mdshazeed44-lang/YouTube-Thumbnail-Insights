@@ -2540,3 +2540,54 @@ Priority: MEDIUM — **DONE**
 - Connects Published Titles feature with Notifications system
 
 Priority: MEDIUM — **DONE**
+
+---
+
+## ✅ Scorer: Before/After Score Explainer 🔍 (COMPLETED 2026-02-01)
+**Feature:** Understand exactly WHY two title versions have different scores with detailed change analysis
+
+**Problem:** Users iterate on titles but don't understand which specific changes caused score improvements or drops. Side-by-side comparison shows scores but not the reasoning. Title Lab generates variations but users want to analyze their OWN iterations.
+
+**Implementation:**
+- ✅ New "🔍 Compare Versions" button in Scorer tab score-actions section
+- ✅ Modal interface with two input fields: "Original Title" and "Revised Title"
+- ✅ Backend API: POST `/api/explain-difference` — deep analysis of score differences
+- ✅ Score cards showing original vs revised with scores, grades, and title preview
+- ✅ Visual diff arrow showing point difference (+/-) with color coding
+- ✅ Change impact analysis detecting 10+ change types:
+  - Length changes (optimal range detection)
+  - Number added/removed (+5/-3 points)
+  - Emoji added/removed (+3/-2 points)
+  - Question format change (+4/-2 points)
+  - How-To format change (+3/0 points)
+  - Listicle format change (+4/-2 points)
+  - Brackets added/removed (+2/-1 points)
+  - Year reference added/removed (+2/-1 points)
+  - Power words added/removed (up to +6/-4 points)
+  - ALL CAPS changes (+1/0 points)
+  - Colon structure changes (+1/0 points)
+- ✅ Each change shows: icon, description, from → to, and point impact
+- ✅ Color-coded change items (green=positive, red=negative, gray=neutral)
+- ✅ Learning insights explaining WHY changes affect scores psychologically
+- ✅ Word analysis section showing added/removed words with chips
+- ✅ Summary message adapting to score difference (celebration, encouragement, warning)
+- ✅ Swap button to reverse original/revised titles
+- ✅ Load from History buttons (📊) opening picker modal
+- ✅ Save comparison to localStorage history (max 20)
+- ✅ Use Original / Use Revised buttons to load into Scorer
+- ✅ Character count displays for both inputs
+- ✅ Analyze button disabled until both titles valid and different
+- ✅ Command Palette integration (⌘K → "Compare Title Versions", "Explain Score Difference")
+- ✅ Mobile responsive design (stacked layout, adjusted score cards)
+- ✅ Dark mode support with full color scheme
+- ✅ Loading state with spinner
+- ✅ Escape to close, click backdrop to close
+
+**Why this matters:**
+- Teaches users WHY changes matter, not just that they do
+- Builds title optimization intuition over time
+- Helps creators learn from their own iteration process
+- Different from Title Lab (which generates variations) — this analyzes user's OWN changes
+- Fills the gap between "I improved my title" and "I understand why it improved"
+
+Priority: HIGH — **DONE**

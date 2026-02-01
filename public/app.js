@@ -44310,3 +44310,530 @@ https://github.com/youtube-title-analyzer
   
   console.log('🔀 Title Remix loaded');
 })();
+
+// ============================================
+// COMPARE VERSIONS (BEFORE/AFTER SCORE EXPLAINER)
+// ============================================
+
+(function() {
+  'use strict';
+  
+  let modal, inputSection, resultsSection, loadingEl;
+  let originalInput, revisedInput;
+  let originalChars, revisedChars;
+  let analyzeBtn, clearBtn;
+  
+  // History for loading titles
+  let comparisonHistory = JSON.parse(localStorage.getItem('yta_comparison_history') || '[]');
+  const maxHistory = 20;
+  
+  function init() {
+    // Get modal elements
+    modal = document.getElementById('compare-versions-modal');
+    inputSection = document.getElementById('compare-versions-input-section');
+    resultsSection = document.getElementById('compare-versions-results');
+    loadingEl = document.getElementById('compare-loading');
+    
+    originalInput = document.getElementById('compare-original-input');
+    revisedInput = document.getElementById('compare-revised-input');
+    originalChars = document.getElementById('compare-original-chars');
+    revisedChars = document.getElementById('compare-revised-chars');
+    
+    analyzeBtn = document.getElementById('analyze-comparison');
+    clearBtn = document.getElementById('clear-comparison');
+    
+    // Event listeners
+    document.getElementById('compare-versions-btn')?.addEventListener('click', openModal);
+    document.getElementById('close-compare-versions-modal')?.addEventListener('click', closeModal);
+    document.getElementById('swap-compare-titles')?.addEventListener('click', swapTitles);
+    document.getElementById('back-to-compare-input')?.addEventListener('click', showInputSection);
+    
+    analyzeBtn?.addEventListener('click', analyzeComparison);
+    clearBtn?.addEventListener('click', clearInputs);
+    
+    // Load from history buttons
+    document.querySelector('.load-from-history-original')?.addEventListener('click', () => showHistoryPicker('original'));
+    document.querySelector('.load-from-history-revised')?.addEventListener('click', () => showHistoryPicker('revised'));
+    
+    // Result actions
+    document.getElementById('use-original-btn')?.addEventListener('click', useOriginal);
+    document.getElementById('use-revised-btn')?.addEventListener('click', useRevised);
+    document.getElementById('save-comparison')?.addEventListener('click', saveComparison);
+    
+    // Input listeners
+    originalInput?.addEventListener('input', () => {
+      updateCharCount('original');
+      updateAnalyzeButton();
+    });
+    revisedInput?.addEventListener('input', () => {
+      updateCharCount('revised');
+      updateAnalyzeButton();
+    });
+    
+    // Close on backdrop click
+    modal?.addEventListener('click', (e) => {
+      if (e.target === modal) closeModal();
+    });
+    
+    // Close on Escape
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !modal?.classList.contains('hidden')) {
+        closeModal();
+      }
+    });
+    
+    registerCommands();
+  }
+  
+  function openModal() {
+    modal?.classList.remove('hidden');
+    showInputSection();
+    document.body.style.overflow = 'hidden';
+    
+    // Pre-fill with current title if in Scorer
+    const currentTitle = document.getElementById('title-input')?.value?.trim();
+    if (currentTitle && currentTitle.length >= 3) {
+      if (revisedInput && !revisedInput.value) {
+        revisedInput.value = currentTitle;
+        updateCharCount('revised');
+        updateAnalyzeButton();
+      }
+    }
+    
+    setTimeout(() => {
+      if (!originalInput?.value) {
+        originalInput?.focus();
+      } else if (!revisedInput?.value) {
+        revisedInput?.focus();
+      }
+    }, 100);
+  }
+  
+  function closeModal() {
+    modal?.classList.add('hidden');
+    document.body.style.overflow = '';
+  }
+  
+  function showInputSection() {
+    inputSection?.classList.remove('hidden');
+    resultsSection?.classList.add('hidden');
+    loadingEl?.classList.add('hidden');
+  }
+  
+  function showResultsSection() {
+    inputSection?.classList.add('hidden');
+    resultsSection?.classList.remove('hidden');
+    loadingEl?.classList.add('hidden');
+  }
+  
+  function showLoading() {
+    inputSection?.classList.add('hidden');
+    resultsSection?.classList.add('hidden');
+    loadingEl?.classList.remove('hidden');
+  }
+  
+  function updateCharCount(which) {
+    if (which === 'original' && originalInput && originalChars) {
+      originalChars.textContent = originalInput.value.length;
+    } else if (which === 'revised' && revisedInput && revisedChars) {
+      revisedChars.textContent = revisedInput.value.length;
+    }
+  }
+  
+  function updateAnalyzeButton() {
+    const original = originalInput?.value?.trim() || '';
+    const revised = revisedInput?.value?.trim() || '';
+    
+    const canAnalyze = original.length >= 3 && revised.length >= 3 && original !== revised;
+    
+    if (analyzeBtn) {
+      analyzeBtn.disabled = !canAnalyze;
+    }
+  }
+  
+  function swapTitles() {
+    if (!originalInput || !revisedInput) return;
+    
+    const temp = originalInput.value;
+    originalInput.value = revisedInput.value;
+    revisedInput.value = temp;
+    
+    updateCharCount('original');
+    updateCharCount('revised');
+    updateAnalyzeButton();
+    
+    window.showToast?.('Titles swapped', 'info');
+  }
+  
+  function clearInputs() {
+    if (originalInput) originalInput.value = '';
+    if (revisedInput) revisedInput.value = '';
+    updateCharCount('original');
+    updateCharCount('revised');
+    updateAnalyzeButton();
+    originalInput?.focus();
+  }
+  
+  function showHistoryPicker(target) {
+    // Get score history from the app
+    const scoreHistory = JSON.parse(localStorage.getItem('yta_score_history') || '[]');
+    
+    if (scoreHistory.length === 0) {
+      window.showToast?.('No score history yet. Score some titles first!', 'info');
+      return;
+    }
+    
+    // Create a simple picker modal
+    const picker = document.createElement('div');
+    picker.className = 'history-picker-overlay';
+    picker.innerHTML = `
+      <div class="history-picker-modal">
+        <div class="history-picker-header">
+          <h3>📊 Select from History</h3>
+          <button class="btn-icon close-picker">✕</button>
+        </div>
+        <div class="history-picker-list">
+          ${scoreHistory.slice(0, 20).map((item, i) => `
+            <div class="history-picker-item" data-title="${escapeHtml(item.title)}">
+              <span class="picker-title">${escapeHtml(item.title)}</span>
+              <span class="picker-score">${item.score}</span>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+    
+    document.body.appendChild(picker);
+    
+    // Handle selection
+    picker.addEventListener('click', (e) => {
+      const item = e.target.closest('.history-picker-item');
+      if (item) {
+        const title = item.dataset.title;
+        if (target === 'original' && originalInput) {
+          originalInput.value = title;
+          updateCharCount('original');
+        } else if (target === 'revised' && revisedInput) {
+          revisedInput.value = title;
+          updateCharCount('revised');
+        }
+        updateAnalyzeButton();
+        picker.remove();
+      }
+      
+      if (e.target.classList.contains('close-picker') || e.target === picker) {
+        picker.remove();
+      }
+    });
+    
+    // Add picker styles if not already present
+    if (!document.getElementById('history-picker-styles')) {
+      const style = document.createElement('style');
+      style.id = 'history-picker-styles';
+      style.textContent = `
+        .history-picker-overlay {
+          position: fixed;
+          top: 0;
+          left: 0;
+          right: 0;
+          bottom: 0;
+          background: rgba(0, 0, 0, 0.5);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          z-index: 10001;
+        }
+        .history-picker-modal {
+          background: white;
+          border-radius: 12px;
+          max-width: 500px;
+          width: 90%;
+          max-height: 400px;
+          overflow: hidden;
+          display: flex;
+          flex-direction: column;
+        }
+        body.dark-mode .history-picker-modal {
+          background: #1e293b;
+        }
+        .history-picker-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          padding: 16px;
+          border-bottom: 1px solid #e2e8f0;
+        }
+        body.dark-mode .history-picker-header {
+          border-bottom-color: #334155;
+        }
+        .history-picker-header h3 {
+          margin: 0;
+          font-size: 1.1rem;
+        }
+        body.dark-mode .history-picker-header h3 {
+          color: #f1f5f9;
+        }
+        .history-picker-list {
+          overflow-y: auto;
+          padding: 8px;
+        }
+        .history-picker-item {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          padding: 12px;
+          border-radius: 8px;
+          cursor: pointer;
+          transition: all 0.2s;
+        }
+        .history-picker-item:hover {
+          background: rgba(139, 92, 246, 0.1);
+        }
+        .picker-title {
+          flex: 1;
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          margin-right: 12px;
+        }
+        body.dark-mode .picker-title {
+          color: #e2e8f0;
+        }
+        .picker-score {
+          font-weight: 600;
+          padding: 4px 10px;
+          border-radius: 20px;
+          background: linear-gradient(135deg, #e9d5ff 0%, #ddd6fe 100%);
+          color: #6b21a8;
+          font-size: 0.85rem;
+        }
+        body.dark-mode .picker-score {
+          background: rgba(139, 92, 246, 0.3);
+          color: #c4b5fd;
+        }
+      `;
+      document.head.appendChild(style);
+    }
+  }
+  
+  async function analyzeComparison() {
+    const original = originalInput?.value?.trim();
+    const revised = revisedInput?.value?.trim();
+    
+    if (!original || !revised || original.length < 3 || revised.length < 3) {
+      window.showToast?.('Please enter both titles (min 3 characters)', 'error');
+      return;
+    }
+    
+    if (original === revised) {
+      window.showToast?.('Titles are identical. Make some changes!', 'warning');
+      return;
+    }
+    
+    showLoading();
+    
+    try {
+      const response = await fetch('/api/explain-difference', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ originalTitle: original, revisedTitle: revised })
+      });
+      
+      const data = await response.json();
+      
+      if (!response.ok) {
+        throw new Error(data.error || 'Failed to analyze');
+      }
+      
+      renderResults(data);
+      showResultsSection();
+      
+      // Track for achievements
+      window.trackAchievement?.('compare_versions_use');
+      
+    } catch (error) {
+      console.error('Compare analysis error:', error);
+      window.showToast?.(error.message || 'Failed to analyze differences', 'error');
+      showInputSection();
+    }
+  }
+  
+  function renderResults(data) {
+    // Score cards
+    document.getElementById('compare-original-score').textContent = data.original.score;
+    document.getElementById('compare-original-grade').textContent = data.original.grade;
+    document.getElementById('compare-original-title-display').textContent = truncate(data.original.title, 30);
+    document.getElementById('compare-original-title-display').title = data.original.title;
+    
+    document.getElementById('compare-revised-score').textContent = data.revised.score;
+    document.getElementById('compare-revised-grade').textContent = data.revised.grade;
+    document.getElementById('compare-revised-title-display').textContent = truncate(data.revised.title, 30);
+    document.getElementById('compare-revised-title-display').title = data.revised.title;
+    
+    // Diff value
+    const diffEl = document.getElementById('compare-diff-value');
+    const diff = data.scoreDiff;
+    diffEl.textContent = diff > 0 ? `+${diff}` : diff.toString();
+    diffEl.className = 'diff-value ' + (diff > 0 ? 'positive' : diff < 0 ? 'negative' : 'neutral');
+    
+    // Arrow direction
+    const arrowEl = document.getElementById('compare-diff-arrow');
+    arrowEl.textContent = diff > 0 ? '↑' : diff < 0 ? '↓' : '→';
+    
+    // Summary
+    document.getElementById('compare-summary').innerHTML = `<p>${escapeHtml(data.summary)}</p>`;
+    
+    // Changes list
+    const changesList = document.getElementById('compare-changes-list');
+    if (data.changes && data.changes.length > 0) {
+      changesList.innerHTML = data.changes.map(change => `
+        <div class="change-item ${change.impact > 0 ? 'positive' : change.impact < 0 ? 'negative' : 'neutral'}">
+          <span class="change-icon">${change.icon || '•'}</span>
+          <div class="change-content">
+            <div class="change-description">${escapeHtml(change.description)}</div>
+            <div class="change-detail">${escapeHtml(change.from)} → ${escapeHtml(change.to)}</div>
+          </div>
+          <span class="change-impact ${change.impact > 0 ? 'positive' : change.impact < 0 ? 'negative' : 'neutral'}">
+            ${change.impact > 0 ? '+' : ''}${change.impact} pts
+          </span>
+        </div>
+      `).join('');
+    } else {
+      changesList.innerHTML = '<p class="no-changes-message">No significant structural changes detected. The difference may be in subtle word choices or overall phrasing.</p>';
+    }
+    
+    // Insights
+    const insightsSection = document.getElementById('compare-insights-section');
+    const insightsList = document.getElementById('compare-insights-list');
+    if (data.insights && data.insights.length > 0) {
+      insightsSection.style.display = '';
+      insightsList.innerHTML = data.insights.map(insight => `<li>${escapeHtml(insight)}</li>`).join('');
+    } else {
+      insightsSection.style.display = 'none';
+    }
+    
+    // Word analysis
+    const addedList = document.getElementById('words-added-list');
+    const removedList = document.getElementById('words-removed-list');
+    
+    if (data.wordAnalysis?.addedWords?.length > 0) {
+      addedList.innerHTML = data.wordAnalysis.addedWords.map(w => `<span class="word-chip added">${escapeHtml(w)}</span>`).join('');
+    } else {
+      addedList.innerHTML = '<span style="color: #94a3b8;">None</span>';
+    }
+    
+    if (data.wordAnalysis?.removedWords?.length > 0) {
+      removedList.innerHTML = data.wordAnalysis.removedWords.map(w => `<span class="word-chip removed">${escapeHtml(w)}</span>`).join('');
+    } else {
+      removedList.innerHTML = '<span style="color: #94a3b8;">None</span>';
+    }
+    
+    // Store current comparison for use actions
+    window._currentComparison = data;
+  }
+  
+  function useOriginal() {
+    const data = window._currentComparison;
+    if (!data) return;
+    
+    const titleInput = document.getElementById('title-input');
+    if (titleInput) {
+      titleInput.value = data.original.title;
+      titleInput.dispatchEvent(new Event('input'));
+    }
+    
+    closeModal();
+    window.showToast?.('Original title loaded', 'success');
+    
+    // Switch to scorer tab
+    document.querySelector('[data-tab="scorer"]')?.click();
+  }
+  
+  function useRevised() {
+    const data = window._currentComparison;
+    if (!data) return;
+    
+    const titleInput = document.getElementById('title-input');
+    if (titleInput) {
+      titleInput.value = data.revised.title;
+      titleInput.dispatchEvent(new Event('input'));
+    }
+    
+    closeModal();
+    window.showToast?.('Revised title loaded', 'success');
+    
+    // Switch to scorer tab
+    document.querySelector('[data-tab="scorer"]')?.click();
+  }
+  
+  function saveComparison() {
+    const data = window._currentComparison;
+    if (!data) return;
+    
+    const comparison = {
+      id: Date.now(),
+      original: data.original,
+      revised: data.revised,
+      scoreDiff: data.scoreDiff,
+      direction: data.direction,
+      timestamp: new Date().toISOString()
+    };
+    
+    comparisonHistory.unshift(comparison);
+    if (comparisonHistory.length > maxHistory) {
+      comparisonHistory = comparisonHistory.slice(0, maxHistory);
+    }
+    
+    localStorage.setItem('yta_comparison_history', JSON.stringify(comparisonHistory));
+    window.showToast?.('Comparison saved to history', 'success');
+  }
+  
+  function truncate(str, len) {
+    if (!str) return '';
+    return str.length > len ? str.substring(0, len) + '...' : str;
+  }
+  
+  function escapeHtml(str) {
+    if (!str) return '';
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+  
+  function registerCommands() {
+    if (window.commandPaletteCommands) {
+      window.commandPaletteCommands.push({
+        id: 'compare-versions',
+        name: 'Compare Title Versions',
+        desc: 'Understand why two title versions have different scores',
+        icon: '🔍',
+        category: 'Scorer',
+        action: openModal
+      });
+      
+      window.commandPaletteCommands.push({
+        id: 'explain-score-difference',
+        name: 'Explain Score Difference',
+        desc: 'Before/After analysis of title iterations',
+        icon: '🔍',
+        category: 'Scorer',
+        action: openModal
+      });
+    }
+  }
+  
+  // Initialize
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+  
+  // Expose for external use
+  window.compareVersions = {
+    open: openModal,
+    close: closeModal
+  };
+  
+  console.log('🔍 Compare Versions loaded');
+})();
