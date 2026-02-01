@@ -5182,3 +5182,64 @@ Priority: HIGH — **DONE**
 - Educational: teaches creators to think about viewer mindset and timing
 
 Priority: MEDIUM — **DONE**
+
+---
+
+## Analysis: Title DNA Evolution Tracker 📈
+**Feature:** Track how your title-writing style has evolved over time — see pattern usage trends week by week
+
+**Problem:** The Title DNA Card shows a snapshot of your current title-writing profile, but users have no way to see how their style has CHANGED over time. Improvement is invisible. Users want to answer:
+- "Am I getting better at using questions?"
+- "When did I start using more emojis?"
+- "How has my average score trended over weeks/months?"
+- "Which patterns have I adopted vs abandoned?"
+
+**What makes this different:**
+- Title DNA Card: Shows current snapshot (single point in time)
+- Score Journey Chart: Shows score trend over time (but not pattern breakdown)
+- Pattern Coach: Compares you to trending (not your own history)
+- Activity Heatmap: Shows when you're active (binary presence)
+- This: Shows how YOUR PATTERNS have evolved week-by-week over time
+
+**Implementation:**
+- Backend API: POST `/api/title-dna-evolution` — analyzes score history grouped by time period
+- Groups scored titles by week (minimum 8 weeks for meaningful visualization)
+- For each week, calculates DNA profile: pattern percentages (Question, Number, Emoji, etc.), avg score, avg length
+- Calculates trend direction for each pattern (rising, falling, stable)
+- Identifies significant shifts: "You started using 40% more questions 4 weeks ago"
+- Milestone detection: "Week of Jan 15: Your first 90+ score!"
+- New card on Analysis tab: "📈 Your Title DNA Evolution"
+- Visual multi-line chart showing pattern evolution:
+  - X-axis: weeks (last 8-12 weeks)
+  - Y-axis: percentage (0-100%)
+  - Multiple lines for top 4-5 patterns (color-coded)
+  - Toggle to show/hide specific patterns
+  - Tooltip on hover showing week details
+- Score trend overlay showing average score per week
+- Summary cards showing:
+  - Biggest improvement: "Questions usage +25% over 8 weeks"
+  - Pattern milestone: "First week using brackets consistently"
+  - Score trend: "Avg score improved from 68 to 76 (+12%)"
+- Personalized insights:
+  - "You've been using more specific numbers lately — great for CTR!"
+  - "Your emoji usage peaked 4 weeks ago and has declined"
+  - "Your best scoring weeks correlate with high question usage"
+- Growth areas: patterns that improved vs declined
+- Correlation analysis: which pattern changes correlate with score improvements
+- Export as PNG for sharing progress
+- Requires minimum 20 scored titles across 4+ weeks
+- Progress indicator for users with insufficient data
+- Command Palette integration (⌘K → "Title DNA Evolution", "Track Style Evolution")
+- Purple/blue gradient theme matching Title DNA Card
+- Mobile responsive design (simplified chart on small screens)
+- Dark mode support
+
+**Why this matters:**
+- Makes improvement VISIBLE — users can see they're getting better
+- Identifies successful pattern adoptions (what worked when you changed)
+- Creates accountability: track whether you're acting on coach recommendations
+- Motivational: see your journey and growth over time
+- Connects learning (pattern recommendations) with results (actual usage change)
+- Different from all existing features — LONGITUDINAL pattern tracking
+
+Priority: HIGH

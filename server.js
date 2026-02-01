@@ -39324,6 +39324,307 @@ app.post('/api/dual-hook-detector', express.json(), (req, res) => {
   }
 });
 
+// ============================================
+// TITLE DNA EVOLUTION TRACKER API
+// ============================================
+app.post('/api/title-dna-evolution', express.json(), (req, res) => {
+  try {
+    const { scoreHistory } = req.body;
+    
+    if (!scoreHistory || !Array.isArray(scoreHistory) || scoreHistory.length < 20) {
+      return res.json({
+        error: 'insufficient_data',
+        message: 'Need at least 20 scored titles to track your evolution',
+        titlesNeeded: 20 - (scoreHistory?.length || 0),
+        currentCount: scoreHistory?.length || 0
+      });
+    }
+    
+    // Group by week
+    const weeklyData = {};
+    const now = Date.now();
+    const oneWeek = 7 * 24 * 60 * 60 * 1000;
+    
+    scoreHistory.forEach(item => {
+      const timestamp = item.timestamp || item.date || now;
+      const date = new Date(timestamp);
+      // Get the Monday of that week
+      const dayOfWeek = date.getDay();
+      const mondayOffset = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+      const monday = new Date(date);
+      monday.setDate(date.getDate() + mondayOffset);
+      monday.setHours(0, 0, 0, 0);
+      const weekKey = monday.toISOString().split('T')[0];
+      
+      if (!weeklyData[weekKey]) {
+        weeklyData[weekKey] = {
+          weekStart: weekKey,
+          weekLabel: monday.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+          titles: [],
+          scores: [],
+          patterns: {
+            question: 0, number: 0, emoji: 0, howTo: 0, brackets: 0,
+            caps: 0, listicle: 0, personal: 0, urgency: 0, colon: 0
+          }
+        };
+      }
+      
+      const title = item.title || item.query || '';
+      const score = item.score || 0;
+      
+      weeklyData[weekKey].titles.push(title);
+      weeklyData[weekKey].scores.push(score);
+      
+      // Count patterns
+      if (title) {
+        if (/\?/.test(title)) weeklyData[weekKey].patterns.question++;
+        if (/\d/.test(title)) weeklyData[weekKey].patterns.number++;
+        if (/[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]/u.test(title)) weeklyData[weekKey].patterns.emoji++;
+        if (/how\s+(to|i)/i.test(title)) weeklyData[weekKey].patterns.howTo++;
+        if (/[\[\(].*[\]\)]/.test(title)) weeklyData[weekKey].patterns.brackets++;
+        if (/[A-Z]{3,}/.test(title)) weeklyData[weekKey].patterns.caps++;
+        if (/^\d+\s+(ways?|tips?|things?|reasons?|steps?|ideas?|tricks?|hacks?|secrets?|mistakes?)/i.test(title)) weeklyData[weekKey].patterns.listicle++;
+        if (/\b(i|my|me)\b/i.test(title)) weeklyData[weekKey].patterns.personal++;
+        if (/\b(now|today|urgent|hurry|limited|fast|quick|immediately|don't\s+miss)\b/i.test(title)) weeklyData[weekKey].patterns.urgency++;
+        if (/:/.test(title)) weeklyData[weekKey].patterns.colon++;
+      }
+    });
+    
+    // Sort weeks and filter to recent ones with data
+    const sortedWeeks = Object.keys(weeklyData)
+      .sort((a, b) => new Date(a) - new Date(b))
+      .filter(key => weeklyData[key].titles.length > 0)
+      .slice(-12); // Last 12 weeks max
+    
+    if (sortedWeeks.length < 4) {
+      return res.json({
+        error: 'insufficient_weeks',
+        message: 'Need data from at least 4 different weeks to track evolution',
+        weeksFound: sortedWeeks.length,
+        weeksNeeded: 4
+      });
+    }
+    
+    // Calculate percentages and averages for each week
+    const weeklyStats = sortedWeeks.map(weekKey => {
+      const week = weeklyData[weekKey];
+      const titleCount = week.titles.length;
+      const avgScore = Math.round(week.scores.reduce((a, b) => a + b, 0) / titleCount);
+      const avgLength = Math.round(week.titles.reduce((sum, t) => sum + t.length, 0) / titleCount);
+      
+      const patternPercentages = {};
+      Object.keys(week.patterns).forEach(pattern => {
+        patternPercentages[pattern] = Math.round((week.patterns[pattern] / titleCount) * 100);
+      });
+      
+      return {
+        weekStart: week.weekStart,
+        weekLabel: week.weekLabel,
+        titleCount,
+        avgScore,
+        avgLength,
+        patterns: patternPercentages,
+        bestScore: Math.max(...week.scores),
+        bestTitle: week.titles[week.scores.indexOf(Math.max(...week.scores))]
+      };
+    });
+    
+    // Calculate trends (compare first half vs second half)
+    const halfPoint = Math.floor(weeklyStats.length / 2);
+    const firstHalf = weeklyStats.slice(0, halfPoint);
+    const secondHalf = weeklyStats.slice(halfPoint);
+    
+    const patternTrends = {};
+    const patternNames = ['question', 'number', 'emoji', 'howTo', 'brackets', 'caps', 'listicle', 'personal', 'urgency', 'colon'];
+    const patternLabels = {
+      question: 'Questions', number: 'Numbers', emoji: 'Emoji', howTo: 'How-To',
+      brackets: 'Brackets', caps: 'CAPS', listicle: 'Listicle', personal: 'Personal',
+      urgency: 'Urgency', colon: 'Colon'
+    };
+    
+    patternNames.forEach(pattern => {
+      const firstAvg = firstHalf.reduce((sum, w) => sum + w.patterns[pattern], 0) / firstHalf.length;
+      const secondAvg = secondHalf.reduce((sum, w) => sum + w.patterns[pattern], 0) / secondHalf.length;
+      const change = secondAvg - firstAvg;
+      const percentChange = firstAvg > 0 ? Math.round((change / firstAvg) * 100) : (secondAvg > 0 ? 100 : 0);
+      
+      patternTrends[pattern] = {
+        label: patternLabels[pattern],
+        firstHalfAvg: Math.round(firstAvg),
+        secondHalfAvg: Math.round(secondAvg),
+        change: Math.round(change),
+        percentChange,
+        trend: change > 5 ? 'rising' : change < -5 ? 'falling' : 'stable'
+      };
+    });
+    
+    // Calculate score trend
+    const firstHalfScoreAvg = Math.round(firstHalf.reduce((sum, w) => sum + w.avgScore, 0) / firstHalf.length);
+    const secondHalfScoreAvg = Math.round(secondHalf.reduce((sum, w) => sum + w.avgScore, 0) / secondHalf.length);
+    const scoreChange = secondHalfScoreAvg - firstHalfScoreAvg;
+    
+    // Find biggest movers
+    const sortedTrends = Object.entries(patternTrends)
+      .map(([key, trend]) => ({ key, ...trend }))
+      .sort((a, b) => Math.abs(b.percentChange) - Math.abs(a.percentChange));
+    
+    const biggestImprovement = sortedTrends.find(t => t.change > 0);
+    const biggestDecline = sortedTrends.find(t => t.change < 0);
+    
+    // Find milestones
+    const milestones = [];
+    let first90Plus = null;
+    let first80Plus = null;
+    
+    weeklyStats.forEach(week => {
+      if (!first90Plus && week.bestScore >= 90) {
+        first90Plus = { week: week.weekLabel, score: week.bestScore, title: week.bestTitle };
+      }
+      if (!first80Plus && week.bestScore >= 80) {
+        first80Plus = { week: week.weekLabel, score: week.bestScore, title: week.bestTitle };
+      }
+    });
+    
+    if (first90Plus) milestones.push({ type: 'score', emoji: '🏆', text: `First 90+ score in week of ${first90Plus.week}`, title: first90Plus.title });
+    if (first80Plus && !first90Plus) milestones.push({ type: 'score', emoji: '⭐', text: `First 80+ score in week of ${first80Plus.week}`, title: first80Plus.title });
+    
+    // Pattern adoption milestones
+    patternNames.forEach(pattern => {
+      const trend = patternTrends[pattern];
+      if (trend.firstHalfAvg < 10 && trend.secondHalfAvg >= 25) {
+        milestones.push({
+          type: 'pattern',
+          emoji: '📈',
+          text: `Started using ${trend.label} consistently`,
+          detail: `From ${trend.firstHalfAvg}% to ${trend.secondHalfAvg}%`
+        });
+      }
+    });
+    
+    // Generate insights
+    const insights = [];
+    
+    if (scoreChange > 5) {
+      insights.push({
+        type: 'success',
+        emoji: '🚀',
+        text: `Your average score improved by ${scoreChange} points! You're getting better.`
+      });
+    } else if (scoreChange < -5) {
+      insights.push({
+        type: 'warning',
+        emoji: '📉',
+        text: `Your average score dropped by ${Math.abs(scoreChange)} points. Consider revisiting proven patterns.`
+      });
+    }
+    
+    if (biggestImprovement && biggestImprovement.percentChange > 20) {
+      insights.push({
+        type: 'growth',
+        emoji: '🌱',
+        text: `You've increased ${biggestImprovement.label} usage by ${biggestImprovement.percentChange}% — keep it up!`
+      });
+    }
+    
+    if (biggestDecline && biggestDecline.percentChange < -20) {
+      insights.push({
+        type: 'info',
+        emoji: '💡',
+        text: `Your ${biggestDecline.label} usage dropped ${Math.abs(biggestDecline.percentChange)}%. Was this intentional?`
+      });
+    }
+    
+    // Correlation analysis: which pattern changes correlate with score improvement
+    const correlations = [];
+    patternNames.forEach(pattern => {
+      const trend = patternTrends[pattern];
+      if ((trend.change > 5 && scoreChange > 3) || (trend.change < -5 && scoreChange < -3)) {
+        correlations.push({
+          pattern: trend.label,
+          patternChange: trend.change,
+          scoreChange,
+          direction: trend.change > 0 ? 'increase' : 'decrease',
+          correlation: trend.change > 0 === scoreChange > 0 ? 'positive' : 'negative'
+        });
+      }
+    });
+    
+    if (correlations.length > 0) {
+      const positiveCorrelation = correlations.find(c => c.correlation === 'positive' && c.patternChange > 0);
+      if (positiveCorrelation) {
+        insights.push({
+          type: 'correlation',
+          emoji: '🔗',
+          text: `Using more ${positiveCorrelation.pattern} seems to correlate with your score improvements!`
+        });
+      }
+    }
+    
+    // Build chart data
+    const chartData = {
+      labels: weeklyStats.map(w => w.weekLabel),
+      patterns: patternNames.map(pattern => ({
+        name: patternLabels[pattern],
+        key: pattern,
+        data: weeklyStats.map(w => w.patterns[pattern]),
+        color: getPatternColor(pattern),
+        trend: patternTrends[pattern].trend
+      })),
+      scores: weeklyStats.map(w => w.avgScore)
+    };
+    
+    // Summary statistics
+    const totalTitles = scoreHistory.length;
+    const overallAvgScore = Math.round(scoreHistory.reduce((sum, h) => sum + (h.score || 0), 0) / totalTitles);
+    const risingPatterns = Object.values(patternTrends).filter(t => t.trend === 'rising').length;
+    const fallingPatterns = Object.values(patternTrends).filter(t => t.trend === 'falling').length;
+    
+    res.json({
+      weeklyStats,
+      chartData,
+      patternTrends,
+      summary: {
+        totalTitles,
+        weeksAnalyzed: weeklyStats.length,
+        overallAvgScore,
+        scoreChange,
+        scoreTrend: scoreChange > 3 ? 'improving' : scoreChange < -3 ? 'declining' : 'stable',
+        firstHalfScoreAvg,
+        secondHalfScoreAvg,
+        risingPatterns,
+        fallingPatterns
+      },
+      biggestMoves: {
+        improvement: biggestImprovement || null,
+        decline: biggestDecline || null
+      },
+      milestones,
+      insights,
+      correlations
+    });
+    
+    function getPatternColor(pattern) {
+      const colors = {
+        question: '#8b5cf6', // purple
+        number: '#f59e0b', // amber
+        emoji: '#ec4899', // pink
+        howTo: '#10b981', // emerald
+        brackets: '#3b82f6', // blue
+        caps: '#ef4444', // red
+        listicle: '#14b8a6', // teal
+        personal: '#f97316', // orange
+        urgency: '#dc2626', // red-600
+        colon: '#6366f1'  // indigo
+      };
+      return colors[pattern] || '#6b7280';
+    }
+    
+  } catch (error) {
+    console.error('Title DNA Evolution error:', error);
+    res.status(500).json({ error: 'Failed to analyze title evolution' });
+  }
+});
+
 // Serve the dashboard
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));

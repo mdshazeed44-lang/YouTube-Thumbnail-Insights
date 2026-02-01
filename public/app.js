@@ -60838,3 +60838,442 @@ function renderConflictResults(data) {
   
   console.log('🪝🪝 Dual-Hook Detector loaded');
 })();
+
+// ============================================
+// TITLE DNA EVOLUTION TRACKER
+// ============================================
+(function() {
+  'use strict';
+  
+  let evolutionData = null;
+  let currentChartMode = 'all';
+  
+  function getScoreHistory() {
+    try {
+      return JSON.parse(localStorage.getItem('yta_score_history') || '[]');
+    } catch {
+      return [];
+    }
+  }
+  
+  function showToast(msg, type = 'info') {
+    window.app?.toast?.(msg, type);
+  }
+  
+  function updateProgressState() {
+    const history = getScoreHistory();
+    const count = history.length;
+    
+    const emptyState = document.getElementById('evolution-empty-state');
+    const resultsDiv = document.getElementById('evolution-results');
+    const progressFill = document.getElementById('evolution-progress-fill');
+    const progressText = document.getElementById('evolution-progress-text');
+    
+    if (count < 20) {
+      if (emptyState) emptyState.classList.remove('hidden');
+      if (resultsDiv) resultsDiv.classList.add('hidden');
+      if (progressFill) progressFill.style.width = `${(count / 20) * 100}%`;
+      if (progressText) progressText.textContent = `${count}/20 titles scored`;
+    } else {
+      // Have enough data, load analysis
+      if (!evolutionData) {
+        loadDNAEvolution();
+      }
+    }
+  }
+  
+  async function loadDNAEvolution() {
+    const history = getScoreHistory();
+    
+    if (history.length < 20) {
+      showToast('Need at least 20 scored titles to track your evolution', 'warning');
+      return;
+    }
+    
+    const emptyState = document.getElementById('evolution-empty-state');
+    const loadingDiv = document.getElementById('evolution-loading');
+    const resultsDiv = document.getElementById('evolution-results');
+    
+    if (emptyState) emptyState.classList.add('hidden');
+    if (loadingDiv) loadingDiv.classList.remove('hidden');
+    if (resultsDiv) resultsDiv.classList.add('hidden');
+    
+    try {
+      const response = await fetch('/api/title-dna-evolution', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ scoreHistory: history })
+      });
+      
+      const data = await response.json();
+      
+      if (data.error) {
+        throw new Error(data.message || data.error);
+      }
+      
+      evolutionData = data;
+      renderEvolutionResults(data);
+      
+      if (loadingDiv) loadingDiv.classList.add('hidden');
+      if (resultsDiv) resultsDiv.classList.remove('hidden');
+      
+      // Update badge in header
+      const badge = document.getElementById('dna-evolution-trend-badge');
+      if (badge && data.summary) {
+        const trend = data.summary.scoreTrend;
+        badge.textContent = trend === 'improving' ? '↗ Improving' : 
+                          trend === 'declining' ? '↘ Declining' : '→ Stable';
+        badge.className = 'dna-evolution-badge ' + trend;
+        badge.classList.remove('hidden');
+      }
+      
+    } catch (error) {
+      console.error('DNA Evolution error:', error);
+      if (loadingDiv) loadingDiv.classList.add('hidden');
+      if (emptyState) emptyState.classList.remove('hidden');
+      showToast('Failed to analyze evolution: ' + error.message, 'error');
+    }
+  }
+  
+  function renderEvolutionResults(data) {
+    // Summary Stats
+    document.getElementById('evolution-weeks-count').textContent = data.summary.weeksAnalyzed;
+    document.getElementById('evolution-titles-count').textContent = data.summary.totalTitles;
+    document.getElementById('evolution-avg-score').textContent = data.summary.overallAvgScore;
+    
+    // Score trend
+    const trendBox = document.getElementById('evolution-score-trend-box');
+    const trendValue = document.getElementById('evolution-score-trend');
+    const trend = data.summary.scoreTrend;
+    const change = data.summary.scoreChange;
+    
+    if (trendBox) {
+      trendBox.className = 'evolution-stat-box highlight ' + trend;
+    }
+    if (trendValue) {
+      const arrow = change > 0 ? '↗' : change < 0 ? '↘' : '→';
+      const prefix = change > 0 ? '+' : '';
+      trendValue.textContent = `${arrow} ${prefix}${change}`;
+    }
+    
+    // Biggest Moves
+    const improvementText = document.getElementById('improvement-text');
+    const declineText = document.getElementById('decline-text');
+    
+    if (data.biggestMoves.improvement && improvementText) {
+      improvementText.textContent = `${data.biggestMoves.improvement.label} +${data.biggestMoves.improvement.percentChange}%`;
+    }
+    if (data.biggestMoves.decline && declineText) {
+      declineText.textContent = `${data.biggestMoves.decline.label} ${data.biggestMoves.decline.percentChange}%`;
+    }
+    
+    // Render chart
+    renderEvolutionChart(data.chartData, 'all');
+    
+    // Pattern Trends Grid
+    renderPatternTrends(data.patternTrends);
+    
+    // Milestones
+    renderMilestones(data.milestones);
+    
+    // Insights
+    renderInsights(data.insights);
+  }
+  
+  function renderEvolutionChart(chartData, mode) {
+    const container = document.getElementById('evolution-chart');
+    const legendContainer = document.getElementById('evolution-chart-legend');
+    if (!container || !chartData) return;
+    
+    const width = container.clientWidth || 600;
+    const height = 260;
+    const padding = { top: 20, right: 20, bottom: 40, left: 45 };
+    
+    const chartWidth = width - padding.left - padding.right;
+    const chartHeight = height - padding.top - padding.bottom;
+    
+    // Filter patterns to show
+    let patternsToShow = chartData.patterns;
+    if (mode === 'top3') {
+      // Get top 3 patterns by average value
+      patternsToShow = [...chartData.patterns]
+        .sort((a, b) => {
+          const avgA = a.data.reduce((s, v) => s + v, 0) / a.data.length;
+          const avgB = b.data.reduce((s, v) => s + v, 0) / b.data.length;
+          return avgB - avgA;
+        })
+        .slice(0, 3);
+    }
+    
+    // Build SVG
+    let svg = `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">`;
+    
+    // Background grid
+    const gridLines = 5;
+    for (let i = 0; i <= gridLines; i++) {
+      const y = padding.top + (i / gridLines) * chartHeight;
+      const value = 100 - (i / gridLines) * 100;
+      svg += `<line x1="${padding.left}" y1="${y}" x2="${width - padding.right}" y2="${y}" 
+               stroke="rgba(139, 92, 246, 0.1)" stroke-width="1"/>`;
+      svg += `<text x="${padding.left - 8}" y="${y + 4}" text-anchor="end" 
+               fill="var(--text-secondary)" font-size="10">${Math.round(value)}%</text>`;
+    }
+    
+    // X-axis labels
+    const xStep = chartWidth / (chartData.labels.length - 1 || 1);
+    chartData.labels.forEach((label, i) => {
+      const x = padding.left + i * xStep;
+      svg += `<text x="${x}" y="${height - 8}" text-anchor="middle" 
+               fill="var(--text-secondary)" font-size="10">${label}</text>`;
+    });
+    
+    // Draw lines for each pattern
+    patternsToShow.forEach(pattern => {
+      let pathD = '';
+      pattern.data.forEach((value, i) => {
+        const x = padding.left + i * xStep;
+        const y = padding.top + chartHeight - (value / 100) * chartHeight;
+        if (i === 0) {
+          pathD += `M ${x} ${y}`;
+        } else {
+          pathD += ` L ${x} ${y}`;
+        }
+      });
+      
+      svg += `<path d="${pathD}" fill="none" stroke="${pattern.color}" stroke-width="2.5" 
+               stroke-linecap="round" stroke-linejoin="round" opacity="0.85"/>`;
+      
+      // Data points
+      pattern.data.forEach((value, i) => {
+        const x = padding.left + i * xStep;
+        const y = padding.top + chartHeight - (value / 100) * chartHeight;
+        svg += `<circle cx="${x}" cy="${y}" r="4" fill="${pattern.color}" stroke="white" stroke-width="1.5">
+                  <title>${pattern.name}: ${value}% (${chartData.labels[i]})</title>
+                </circle>`;
+      });
+    });
+    
+    // Score overlay line (dashed)
+    if (chartData.scores && chartData.scores.length > 0) {
+      let scorePath = '';
+      chartData.scores.forEach((score, i) => {
+        const x = padding.left + i * xStep;
+        const y = padding.top + chartHeight - (score / 100) * chartHeight;
+        if (i === 0) {
+          scorePath += `M ${x} ${y}`;
+        } else {
+          scorePath += ` L ${x} ${y}`;
+        }
+      });
+      svg += `<path d="${scorePath}" fill="none" stroke="#fbbf24" stroke-width="2" 
+               stroke-dasharray="5,3" stroke-linecap="round" opacity="0.7"/>`;
+    }
+    
+    svg += '</svg>';
+    container.innerHTML = svg;
+    
+    // Render legend
+    if (legendContainer) {
+      let legendHtml = patternsToShow.map(pattern => `
+        <div class="evolution-legend-item" data-pattern="${pattern.key}">
+          <span class="evolution-legend-color" style="background: ${pattern.color}"></span>
+          <span>${pattern.name}</span>
+          <span class="evolution-legend-trend ${pattern.trend}">${
+            pattern.trend === 'rising' ? '↗' : pattern.trend === 'falling' ? '↘' : '→'
+          }</span>
+        </div>
+      `).join('');
+      
+      // Add score legend
+      legendHtml += `
+        <div class="evolution-legend-item">
+          <span class="evolution-legend-color" style="background: #fbbf24; opacity: 0.7; border: 1px dashed #fbbf24;"></span>
+          <span>Avg Score</span>
+        </div>
+      `;
+      
+      legendContainer.innerHTML = legendHtml;
+    }
+  }
+  
+  function renderPatternTrends(trends) {
+    const container = document.getElementById('evolution-patterns-grid');
+    if (!container || !trends) return;
+    
+    const html = Object.entries(trends).map(([key, trend]) => {
+      const changeClass = trend.change > 0 ? 'positive' : trend.change < 0 ? 'negative' : '';
+      const trendIcon = trend.trend === 'rising' ? '📈' : trend.trend === 'falling' ? '📉' : '➡️';
+      const changeText = trend.change > 0 ? `+${trend.change}%` : `${trend.change}%`;
+      
+      return `
+        <div class="evolution-pattern-card ${trend.trend}">
+          <span class="pattern-trend-icon">${trendIcon}</span>
+          <div class="pattern-trend-info">
+            <span class="pattern-trend-name">${trend.label}</span>
+            <span class="pattern-trend-change ${changeClass}">${trend.firstHalfAvg}% → ${trend.secondHalfAvg}% (${changeText})</span>
+          </div>
+          <span class="pattern-trend-badge ${trend.trend}">${
+            trend.trend === 'rising' ? 'Rising' : trend.trend === 'falling' ? 'Falling' : 'Stable'
+          }</span>
+        </div>
+      `;
+    }).join('');
+    
+    container.innerHTML = html;
+  }
+  
+  function renderMilestones(milestones) {
+    const container = document.getElementById('evolution-milestones-list');
+    const section = document.getElementById('evolution-milestones-section');
+    
+    if (!container) return;
+    
+    if (!milestones || milestones.length === 0) {
+      if (section) section.style.display = 'none';
+      return;
+    }
+    
+    if (section) section.style.display = 'block';
+    
+    const html = milestones.map(m => `
+      <div class="evolution-milestone-item">
+        <span class="milestone-emoji">${m.emoji}</span>
+        <div class="milestone-content">
+          <span class="milestone-text">${m.text}</span>
+          ${m.detail ? `<span class="milestone-detail">${m.detail}</span>` : ''}
+        </div>
+      </div>
+    `).join('');
+    
+    container.innerHTML = html;
+  }
+  
+  function renderInsights(insights) {
+    const container = document.getElementById('evolution-insights-list');
+    if (!container || !insights) return;
+    
+    if (insights.length === 0) {
+      container.innerHTML = '<p style="color: var(--text-secondary); font-size: 0.9rem;">Score more titles to unlock personalized insights!</p>';
+      return;
+    }
+    
+    const html = insights.map(insight => `
+      <div class="evolution-insight-item ${insight.type}">
+        <span class="insight-emoji">${insight.emoji}</span>
+        <span class="insight-text">${insight.text}</span>
+      </div>
+    `).join('');
+    
+    container.innerHTML = html;
+  }
+  
+  function init() {
+    // Chart mode toggle
+    document.querySelectorAll('.evolution-toggle-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.evolution-toggle-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        currentChartMode = btn.dataset.pattern;
+        if (evolutionData) {
+          renderEvolutionChart(evolutionData.chartData, currentChartMode);
+        }
+      });
+    });
+    
+    // Refresh button
+    const refreshBtn = document.getElementById('evolution-refresh-btn');
+    if (refreshBtn) {
+      refreshBtn.addEventListener('click', () => {
+        evolutionData = null;
+        loadDNAEvolution();
+      });
+    }
+    
+    // Export button
+    const exportBtn = document.getElementById('evolution-export-btn');
+    if (exportBtn) {
+      exportBtn.addEventListener('click', async () => {
+        const chartContainer = document.getElementById('evolution-chart');
+        if (!chartContainer) return;
+        
+        try {
+          if (typeof html2canvas === 'function') {
+            const canvas = await html2canvas(chartContainer.closest('.evolution-chart-section'), {
+              backgroundColor: null,
+              scale: 2
+            });
+            const link = document.createElement('a');
+            link.download = 'title-dna-evolution.png';
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+            showToast('Chart exported!', 'success');
+          } else {
+            showToast('Export not available', 'warning');
+          }
+        } catch (err) {
+          showToast('Failed to export chart', 'error');
+        }
+      });
+    }
+    
+    // Listen for score history changes
+    window.addEventListener('scoreHistoryUpdated', () => {
+      updateProgressState();
+    });
+    
+    // Check initial state
+    updateProgressState();
+  }
+  
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+  
+  // Expose for Command Palette
+  window.loadDNAEvolution = loadDNAEvolution;
+})();
+
+// Command Palette integration for DNA Evolution
+(function() {
+  if (window.commandPaletteCommands) {
+    window.commandPaletteCommands.push({
+      id: 'title-dna-evolution',
+      name: 'Title DNA Evolution',
+      desc: 'Track how your title style has changed over time',
+      icon: '📈',
+      category: 'Analysis',
+      action: () => {
+        document.querySelector('[data-tab="analysis"]')?.click();
+        setTimeout(() => {
+          const card = document.querySelector('.dna-evolution-card');
+          if (card?.classList.contains('collapsed')) {
+            card.querySelector('.collapsible-header')?.click();
+          }
+          card?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          window.loadDNAEvolution?.();
+        }, 100);
+      }
+    }, {
+      id: 'track-style-evolution',
+      name: 'Track Style Evolution',
+      desc: 'See how your patterns have evolved week by week',
+      icon: '🔄',
+      category: 'Analysis',
+      action: () => {
+        document.querySelector('[data-tab="analysis"]')?.click();
+        setTimeout(() => {
+          const card = document.querySelector('.dna-evolution-card');
+          if (card?.classList.contains('collapsed')) {
+            card.querySelector('.collapsible-header')?.click();
+          }
+          card?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          window.loadDNAEvolution?.();
+        }, 100);
+      }
+    });
+  }
+})();
+
+console.log('📈 Title DNA Evolution Tracker loaded');

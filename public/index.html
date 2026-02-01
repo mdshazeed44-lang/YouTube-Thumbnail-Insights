@@ -1593,6 +1593,132 @@
         
         <hr class="analysis-divider">
         
+        <!-- Title DNA Evolution Tracker -->
+        <div class="dna-evolution-card collapsible-section">
+          <div class="dna-evolution-header collapsible-header" onclick="this.parentElement.classList.toggle('collapsed')">
+            <div class="dna-evolution-title-row">
+              <h3>📈 Your Title DNA Evolution</h3>
+              <span class="dna-evolution-badge hidden" id="dna-evolution-trend-badge"></span>
+            </div>
+            <p class="section-desc">Track how your title-writing style has evolved over time</p>
+            <span class="collapse-icon">▼</span>
+          </div>
+          
+          <div class="collapsible-content">
+            <!-- Empty State -->
+            <div id="evolution-empty-state" class="evolution-empty-state">
+              <div class="evolution-empty-icon">📈</div>
+              <p>Score at least <strong>20 titles</strong> across <strong>4+ weeks</strong> to track your evolution</p>
+              <div class="evolution-progress-bar">
+                <div class="evolution-progress-fill" id="evolution-progress-fill" style="width: 0%"></div>
+              </div>
+              <span class="evolution-progress-text" id="evolution-progress-text">0/20 titles scored</span>
+              <button class="btn secondary" onclick="switchToTab('scorer')">✨ Start Scoring Titles</button>
+            </div>
+            
+            <!-- Loading State -->
+            <div id="evolution-loading" class="evolution-loading hidden">
+              <div class="spinner-large"></div>
+              <p>Analyzing your title-writing evolution...</p>
+            </div>
+            
+            <!-- Evolution Results -->
+            <div id="evolution-results" class="evolution-results hidden">
+              <!-- Summary Stats -->
+              <div class="evolution-summary-stats">
+                <div class="evolution-stat-box">
+                  <span class="evolution-stat-label">Weeks Analyzed</span>
+                  <span class="evolution-stat-value" id="evolution-weeks-count">0</span>
+                </div>
+                <div class="evolution-stat-box">
+                  <span class="evolution-stat-label">Titles Tracked</span>
+                  <span class="evolution-stat-value" id="evolution-titles-count">0</span>
+                </div>
+                <div class="evolution-stat-box highlight" id="evolution-score-trend-box">
+                  <span class="evolution-stat-label">Score Trend</span>
+                  <span class="evolution-stat-value" id="evolution-score-trend">—</span>
+                </div>
+                <div class="evolution-stat-box">
+                  <span class="evolution-stat-label">Avg Score</span>
+                  <span class="evolution-stat-value" id="evolution-avg-score">0</span>
+                </div>
+              </div>
+              
+              <!-- Biggest Moves Banner -->
+              <div class="evolution-moves-banner" id="evolution-moves-banner">
+                <div class="evolution-move improvement" id="evolution-biggest-improvement">
+                  <span class="move-emoji">📈</span>
+                  <div class="move-content">
+                    <span class="move-label">Biggest Growth</span>
+                    <span class="move-value" id="improvement-text">—</span>
+                  </div>
+                </div>
+                <div class="evolution-move decline" id="evolution-biggest-decline">
+                  <span class="move-emoji">📉</span>
+                  <div class="move-content">
+                    <span class="move-label">Biggest Drop</span>
+                    <span class="move-value" id="decline-text">—</span>
+                  </div>
+                </div>
+              </div>
+              
+              <!-- Chart Section -->
+              <div class="evolution-chart-section">
+                <div class="evolution-chart-header">
+                  <h4>📊 Pattern Evolution Over Time</h4>
+                  <div class="evolution-chart-controls">
+                    <button class="evolution-toggle-btn active" data-pattern="all" title="Show all patterns">All</button>
+                    <button class="evolution-toggle-btn" data-pattern="top3" title="Show top 3 patterns">Top 3</button>
+                  </div>
+                </div>
+                <div class="evolution-chart-container" id="evolution-chart">
+                  <!-- SVG chart will be rendered here -->
+                </div>
+                <div class="evolution-chart-legend" id="evolution-chart-legend">
+                  <!-- Legend items will be rendered here -->
+                </div>
+              </div>
+              
+              <!-- Pattern Trends Grid -->
+              <div class="evolution-patterns-section">
+                <h4>🔄 Pattern Trends</h4>
+                <p class="evolution-patterns-desc">Comparing first half vs second half of your history</p>
+                <div class="evolution-patterns-grid" id="evolution-patterns-grid">
+                  <!-- Pattern trend cards will be rendered here -->
+                </div>
+              </div>
+              
+              <!-- Milestones Section -->
+              <div class="evolution-milestones-section" id="evolution-milestones-section">
+                <h4>🏆 Milestones</h4>
+                <div class="evolution-milestones-list" id="evolution-milestones-list">
+                  <!-- Milestone items will be rendered here -->
+                </div>
+              </div>
+              
+              <!-- Insights Section -->
+              <div class="evolution-insights-section">
+                <h4>💡 Insights</h4>
+                <div class="evolution-insights-list" id="evolution-insights-list">
+                  <!-- Insight items will be rendered here -->
+                </div>
+              </div>
+              
+              <!-- Action Buttons -->
+              <div class="evolution-actions">
+                <button class="btn secondary" id="evolution-export-btn" title="Download chart as image">
+                  📥 Export Chart
+                </button>
+                <button class="btn secondary" id="evolution-refresh-btn" title="Refresh evolution data">
+                  🔄 Refresh
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <hr class="analysis-divider">
+        
         <!-- Your Creative Rhythm Section -->
         <div class="creativity-rhythm-card collapsible-section">
           <div class="creativity-rhythm-header collapsible-header" onclick="this.parentElement.classList.toggle('collapsed')">

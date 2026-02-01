@@ -78825,3 +78825,619 @@ body.dark-mode .conflict-stat strong {
     text-align: center;
   }
 }
+
+/* ===========================================
+   DNA EVOLUTION TRACKER STYLES
+   =========================================== */
+.dna-evolution-card {
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.05), rgba(59, 130, 246, 0.05), rgba(20, 184, 166, 0.03));
+  border: 1px solid rgba(139, 92, 246, 0.2);
+  border-radius: 12px;
+  margin-bottom: 1.5rem;
+}
+
+.dna-evolution-header {
+  padding: 1.25rem;
+  cursor: pointer;
+  border-bottom: 1px solid rgba(139, 92, 246, 0.1);
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.dna-evolution-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.dna-evolution-title-row h3 {
+  margin: 0;
+  font-size: 1.25rem;
+  background: linear-gradient(135deg, #8b5cf6, #3b82f6, #14b8a6);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.dna-evolution-badge {
+  padding: 0.25rem 0.75rem;
+  border-radius: 20px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.dna-evolution-badge.improving {
+  background: linear-gradient(135deg, #10b981, #059669);
+  color: white;
+}
+
+.dna-evolution-badge.declining {
+  background: linear-gradient(135deg, #ef4444, #dc2626);
+  color: white;
+}
+
+.dna-evolution-badge.stable {
+  background: linear-gradient(135deg, #6b7280, #4b5563);
+  color: white;
+}
+
+/* Empty State */
+.evolution-empty-state {
+  text-align: center;
+  padding: 2rem;
+}
+
+.evolution-empty-icon {
+  font-size: 3rem;
+  margin-bottom: 1rem;
+  animation: pulse-scale 2s ease-in-out infinite;
+}
+
+@keyframes pulse-scale {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.1); }
+}
+
+.evolution-empty-state p {
+  color: var(--text-secondary);
+  margin-bottom: 1rem;
+}
+
+.evolution-progress-bar {
+  width: 200px;
+  height: 8px;
+  background: rgba(139, 92, 246, 0.1);
+  border-radius: 4px;
+  margin: 0 auto 0.5rem;
+  overflow: hidden;
+}
+
+.evolution-progress-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #8b5cf6, #3b82f6);
+  border-radius: 4px;
+  transition: width 0.3s ease;
+}
+
+.evolution-progress-text {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  display: block;
+  margin-bottom: 1rem;
+}
+
+/* Loading State */
+.evolution-loading {
+  text-align: center;
+  padding: 3rem 2rem;
+}
+
+.evolution-loading p {
+  margin-top: 1rem;
+  color: var(--text-secondary);
+}
+
+/* Results */
+.evolution-results {
+  padding: 1rem;
+}
+
+/* Summary Stats */
+.evolution-summary-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.evolution-stat-box {
+  background: rgba(139, 92, 246, 0.05);
+  border: 1px solid rgba(139, 92, 246, 0.1);
+  border-radius: 8px;
+  padding: 1rem;
+  text-align: center;
+}
+
+.evolution-stat-box.highlight {
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.1), rgba(59, 130, 246, 0.1));
+  border-color: rgba(139, 92, 246, 0.2);
+}
+
+.evolution-stat-box.improving {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(5, 150, 105, 0.1));
+  border-color: rgba(16, 185, 129, 0.2);
+}
+
+.evolution-stat-box.declining {
+  background: linear-gradient(135deg, rgba(239, 68, 68, 0.1), rgba(220, 38, 38, 0.1));
+  border-color: rgba(239, 68, 68, 0.2);
+}
+
+.evolution-stat-label {
+  display: block;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  margin-bottom: 0.25rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.evolution-stat-value {
+  font-size: 1.5rem;
+  font-weight: 700;
+  background: linear-gradient(135deg, #8b5cf6, #3b82f6);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.evolution-stat-box.improving .evolution-stat-value {
+  background: linear-gradient(135deg, #10b981, #059669);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.evolution-stat-box.declining .evolution-stat-value {
+  background: linear-gradient(135deg, #ef4444, #dc2626);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Biggest Moves Banner */
+.evolution-moves-banner {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.evolution-move {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 1rem;
+  border-radius: 10px;
+  background: rgba(139, 92, 246, 0.05);
+  border: 1px solid rgba(139, 92, 246, 0.1);
+}
+
+.evolution-move.improvement {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.08), rgba(5, 150, 105, 0.05));
+  border-color: rgba(16, 185, 129, 0.2);
+}
+
+.evolution-move.decline {
+  background: linear-gradient(135deg, rgba(239, 68, 68, 0.08), rgba(220, 38, 38, 0.05));
+  border-color: rgba(239, 68, 68, 0.2);
+}
+
+.move-emoji {
+  font-size: 1.5rem;
+}
+
+.move-content {
+  display: flex;
+  flex-direction: column;
+}
+
+.move-label {
+  font-size: 0.7rem;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.move-value {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+/* Chart Section */
+.evolution-chart-section {
+  background: rgba(139, 92, 246, 0.03);
+  border: 1px solid rgba(139, 92, 246, 0.1);
+  border-radius: 10px;
+  padding: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.evolution-chart-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.evolution-chart-header h4 {
+  margin: 0;
+  font-size: 1rem;
+  color: var(--text-primary);
+}
+
+.evolution-chart-controls {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.evolution-toggle-btn {
+  padding: 0.25rem 0.75rem;
+  font-size: 0.75rem;
+  border-radius: 20px;
+  border: 1px solid rgba(139, 92, 246, 0.2);
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.evolution-toggle-btn:hover {
+  background: rgba(139, 92, 246, 0.1);
+  color: var(--text-primary);
+}
+
+.evolution-toggle-btn.active {
+  background: linear-gradient(135deg, #8b5cf6, #3b82f6);
+  color: white;
+  border-color: transparent;
+}
+
+.evolution-chart-container {
+  width: 100%;
+  height: 280px;
+  overflow: hidden;
+}
+
+.evolution-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 0.75rem;
+  justify-content: center;
+}
+
+.evolution-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+  cursor: pointer;
+  padding: 0.2rem 0.5rem;
+  border-radius: 4px;
+  transition: background 0.2s;
+}
+
+.evolution-legend-item:hover {
+  background: rgba(139, 92, 246, 0.1);
+}
+
+.evolution-legend-color {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+}
+
+.evolution-legend-trend {
+  font-size: 0.65rem;
+  padding: 0.1rem 0.3rem;
+  border-radius: 3px;
+  margin-left: 0.25rem;
+}
+
+.evolution-legend-trend.rising {
+  background: rgba(16, 185, 129, 0.2);
+  color: #10b981;
+}
+
+.evolution-legend-trend.falling {
+  background: rgba(239, 68, 68, 0.2);
+  color: #ef4444;
+}
+
+.evolution-legend-trend.stable {
+  background: rgba(107, 114, 128, 0.2);
+  color: #6b7280;
+}
+
+/* Pattern Trends Grid */
+.evolution-patterns-section {
+  margin-bottom: 1.5rem;
+}
+
+.evolution-patterns-section h4 {
+  margin: 0 0 0.5rem 0;
+  font-size: 1rem;
+}
+
+.evolution-patterns-desc {
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+  margin-bottom: 1rem;
+}
+
+.evolution-patterns-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 0.75rem;
+}
+
+.evolution-pattern-card {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  background: rgba(139, 92, 246, 0.03);
+  border: 1px solid rgba(139, 92, 246, 0.1);
+  border-radius: 8px;
+  transition: all 0.2s;
+}
+
+.evolution-pattern-card:hover {
+  background: rgba(139, 92, 246, 0.06);
+  transform: translateY(-1px);
+}
+
+.evolution-pattern-card.rising {
+  border-left: 3px solid #10b981;
+}
+
+.evolution-pattern-card.falling {
+  border-left: 3px solid #ef4444;
+}
+
+.evolution-pattern-card.stable {
+  border-left: 3px solid #6b7280;
+}
+
+.pattern-trend-icon {
+  font-size: 1.25rem;
+  width: 32px;
+  text-align: center;
+}
+
+.pattern-trend-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.pattern-trend-name {
+  font-weight: 600;
+  font-size: 0.85rem;
+  color: var(--text-primary);
+}
+
+.pattern-trend-change {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.pattern-trend-change.positive {
+  color: #10b981;
+}
+
+.pattern-trend-change.negative {
+  color: #ef4444;
+}
+
+.pattern-trend-badge {
+  font-size: 0.65rem;
+  padding: 0.15rem 0.4rem;
+  border-radius: 10px;
+  font-weight: 600;
+}
+
+.pattern-trend-badge.rising {
+  background: rgba(16, 185, 129, 0.15);
+  color: #10b981;
+}
+
+.pattern-trend-badge.falling {
+  background: rgba(239, 68, 68, 0.15);
+  color: #ef4444;
+}
+
+.pattern-trend-badge.stable {
+  background: rgba(107, 114, 128, 0.15);
+  color: #6b7280;
+}
+
+/* Milestones Section */
+.evolution-milestones-section {
+  margin-bottom: 1.5rem;
+}
+
+.evolution-milestones-section h4 {
+  margin: 0 0 0.75rem 0;
+  font-size: 1rem;
+}
+
+.evolution-milestones-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.evolution-milestone-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  background: linear-gradient(135deg, rgba(251, 191, 36, 0.08), rgba(245, 158, 11, 0.05));
+  border: 1px solid rgba(251, 191, 36, 0.2);
+  border-radius: 8px;
+}
+
+.milestone-emoji {
+  font-size: 1.25rem;
+}
+
+.milestone-content {
+  flex: 1;
+}
+
+.milestone-text {
+  font-size: 0.9rem;
+  color: var(--text-primary);
+}
+
+.milestone-detail {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+/* Insights Section */
+.evolution-insights-section {
+  margin-bottom: 1.5rem;
+}
+
+.evolution-insights-section h4 {
+  margin: 0 0 0.75rem 0;
+  font-size: 1rem;
+}
+
+.evolution-insights-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.evolution-insight-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  background: rgba(139, 92, 246, 0.03);
+  border: 1px solid rgba(139, 92, 246, 0.1);
+  border-radius: 8px;
+}
+
+.evolution-insight-item.success {
+  background: linear-gradient(135deg, rgba(16, 185, 129, 0.08), rgba(5, 150, 105, 0.03));
+  border-color: rgba(16, 185, 129, 0.2);
+}
+
+.evolution-insight-item.warning {
+  background: linear-gradient(135deg, rgba(239, 68, 68, 0.08), rgba(220, 38, 38, 0.03));
+  border-color: rgba(239, 68, 68, 0.2);
+}
+
+.evolution-insight-item.growth {
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.08), rgba(37, 99, 235, 0.03));
+  border-color: rgba(59, 130, 246, 0.2);
+}
+
+.evolution-insight-item.correlation {
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.08), rgba(139, 92, 246, 0.03));
+  border-color: rgba(168, 85, 247, 0.2);
+}
+
+.insight-emoji {
+  font-size: 1.25rem;
+}
+
+.insight-text {
+  font-size: 0.9rem;
+  color: var(--text-primary);
+  line-height: 1.4;
+}
+
+/* Actions */
+.evolution-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+/* Dark Mode */
+body.dark-mode .dna-evolution-card {
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.08), rgba(59, 130, 246, 0.08), rgba(20, 184, 166, 0.05));
+  border-color: rgba(139, 92, 246, 0.3);
+}
+
+body.dark-mode .dna-evolution-header {
+  border-bottom-color: rgba(139, 92, 246, 0.2);
+}
+
+body.dark-mode .evolution-stat-box {
+  background: rgba(139, 92, 246, 0.08);
+  border-color: rgba(139, 92, 246, 0.15);
+}
+
+body.dark-mode .evolution-chart-section {
+  background: rgba(139, 92, 246, 0.05);
+  border-color: rgba(139, 92, 246, 0.15);
+}
+
+body.dark-mode .evolution-pattern-card {
+  background: rgba(139, 92, 246, 0.05);
+  border-color: rgba(139, 92, 246, 0.15);
+}
+
+body.dark-mode .evolution-pattern-card:hover {
+  background: rgba(139, 92, 246, 0.1);
+}
+
+body.dark-mode .evolution-insight-item {
+  background: rgba(139, 92, 246, 0.05);
+  border-color: rgba(139, 92, 246, 0.15);
+}
+
+body.dark-mode .evolution-milestone-item {
+  background: linear-gradient(135deg, rgba(251, 191, 36, 0.12), rgba(245, 158, 11, 0.08));
+  border-color: rgba(251, 191, 36, 0.25);
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .evolution-summary-stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  
+  .evolution-moves-banner {
+    grid-template-columns: 1fr;
+  }
+  
+  .evolution-chart-container {
+    height: 220px;
+  }
+  
+  .evolution-patterns-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .evolution-chart-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+@media (max-width: 480px) {
+  .evolution-summary-stats {
+    grid-template-columns: 1fr;
+  }
+}
