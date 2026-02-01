@@ -41166,6 +41166,475 @@ app.post('/api/trending/emoji-analytics', express.json(), (req, res) => {
   }
 });
 
+// ============================================
+// NUMBER ANALYTICS DASHBOARD API
+// ============================================
+app.post('/api/trending/number-analytics', express.json(), (req, res) => {
+  try {
+    const { videos = [] } = req.body;
+    
+    if (!videos || !Array.isArray(videos) || videos.length === 0) {
+      return res.status(400).json({ error: 'Videos array is required' });
+    }
+    
+    // Number extraction patterns
+    const numberPatterns = {
+      // Standard numbers: 5, 10, 100, 1000
+      standard: /\b(\d{1,4})\b/g,
+      // K/M suffix: 10K, 100K, 1M
+      suffixed: /\b(\d+(?:\.\d+)?)\s*([KkMmBb])\b/g,
+      // Currency: $100, $10K, $1M
+      currency: /\$\s*(\d+(?:\.\d+)?)\s*([KkMmBb])?/g,
+      // Time durations: 24 Hours, 30 Days, 1 Year
+      timeDuration: /(\d+)\s*(hour|hours|day|days|week|weeks|month|months|year|years|minute|minutes|second|seconds)/gi,
+      // Years: 2024, 2025, 2026
+      years: /\b(20[1-3]\d)\b/g,
+      // Percentages: 50%, 100%
+      percentages: /(\d+(?:\.\d+)?)\s*%/g,
+      // Ordinals: 1st, 2nd, 3rd, 10th
+      ordinals: /\b(\d+)(?:st|nd|rd|th)\b/gi
+    };
+    
+    // Number categories
+    const categorizeNumber = (num, format) => {
+      const n = parseFloat(num);
+      if (format === 'year') return 'years';
+      if (format === 'percentage') return 'percentages';
+      if (format === 'currency') return 'money';
+      if (format === 'time') return 'time_durations';
+      if (format === 'ordinal') return 'ordinals';
+      if (n <= 10) return 'small_specific';
+      if (n <= 100) return 'medium_round';
+      return 'large_impressive';
+    };
+    
+    // Track number statistics
+    const numberStats = {};
+    let titlesWithNumber = 0;
+    let titlesWithoutNumber = 0;
+    let positionStart = 0;
+    let positionEnd = 0;
+    let positionMiddle = 0;
+    let totalViewsWithNumber = 0;
+    let totalViewsWithoutNumber = 0;
+    const categoryStats = {};
+    const topViewsWithNumber = [];
+    const formatStats = { raw: 0, suffixed: 0, currency: 0 };
+    
+    // Extract all numbers from a title
+    const extractNumbers = (title) => {
+      const numbers = [];
+      let match;
+      
+      // Extract years first (most specific)
+      const yearRegex = /\b(20[1-3]\d)\b/g;
+      while ((match = yearRegex.exec(title)) !== null) {
+        numbers.push({
+          value: match[1],
+          numericValue: parseInt(match[1]),
+          format: 'year',
+          display: match[1],
+          position: match.index
+        });
+      }
+      
+      // Extract percentages
+      const pctRegex = /(\d+(?:\.\d+)?)\s*%/g;
+      while ((match = pctRegex.exec(title)) !== null) {
+        numbers.push({
+          value: match[1],
+          numericValue: parseFloat(match[1]),
+          format: 'percentage',
+          display: match[0],
+          position: match.index
+        });
+      }
+      
+      // Extract currency
+      const currRegex = /\$\s*(\d+(?:\.\d+)?)\s*([KkMmBb])?/g;
+      while ((match = currRegex.exec(title)) !== null) {
+        const multiplier = match[2] ? ({ k: 1000, m: 1000000, b: 1000000000 }[match[2].toLowerCase()] || 1) : 1;
+        numbers.push({
+          value: match[1],
+          numericValue: parseFloat(match[1]) * multiplier,
+          format: 'currency',
+          display: match[0],
+          position: match.index
+        });
+      }
+      
+      // Extract time durations
+      const timeRegex = /(\d+)\s*(hour|hours|day|days|week|weeks|month|months|year|years|minute|minutes|second|seconds)/gi;
+      while ((match = timeRegex.exec(title)) !== null) {
+        // Skip if this is a year we already captured
+        if (parseInt(match[1]) >= 2010 && parseInt(match[1]) <= 2035) continue;
+        numbers.push({
+          value: match[1],
+          numericValue: parseInt(match[1]),
+          format: 'time',
+          display: match[0],
+          unit: match[2].toLowerCase(),
+          position: match.index
+        });
+      }
+      
+      // Extract ordinals
+      const ordRegex = /\b(\d+)(?:st|nd|rd|th)\b/gi;
+      while ((match = ordRegex.exec(title)) !== null) {
+        numbers.push({
+          value: match[1],
+          numericValue: parseInt(match[1]),
+          format: 'ordinal',
+          display: match[0],
+          position: match.index
+        });
+      }
+      
+      // Extract suffixed numbers (10K, 1M)
+      const suffixRegex = /\b(\d+(?:\.\d+)?)\s*([KkMmBb])\b/g;
+      while ((match = suffixRegex.exec(title)) !== null) {
+        // Skip if already captured as currency
+        const alreadyCaptured = numbers.some(n => Math.abs(n.position - match.index) < 3);
+        if (alreadyCaptured) continue;
+        
+        const multiplier = { k: 1000, m: 1000000, b: 1000000000 }[match[2].toLowerCase()] || 1;
+        numbers.push({
+          value: match[1],
+          numericValue: parseFloat(match[1]) * multiplier,
+          format: 'suffixed',
+          display: match[0],
+          position: match.index
+        });
+      }
+      
+      // Extract standard numbers (not already captured)
+      const stdRegex = /\b(\d{1,4})\b/g;
+      while ((match = stdRegex.exec(title)) !== null) {
+        const num = parseInt(match[1]);
+        // Skip years, very small numbers that might be noise, and already captured
+        if (num >= 2010 && num <= 2035) continue;
+        if (num === 0) continue;
+        
+        const alreadyCaptured = numbers.some(n => Math.abs(n.position - match.index) < 3);
+        if (alreadyCaptured) continue;
+        
+        numbers.push({
+          value: match[1],
+          numericValue: num,
+          format: 'raw',
+          display: match[0],
+          position: match.index
+        });
+      }
+      
+      return numbers;
+    };
+    
+    // Analyze each video
+    for (const video of videos) {
+      const title = video.title || '';
+      const views = parseInt(video.viewCount) || 0;
+      const numbers = extractNumbers(title);
+      
+      if (numbers.length > 0) {
+        titlesWithNumber++;
+        totalViewsWithNumber += views;
+        
+        // Track each number
+        for (const numInfo of numbers) {
+          const key = numInfo.display.toUpperCase();
+          
+          if (!numberStats[key]) {
+            numberStats[key] = {
+              display: numInfo.display,
+              value: numInfo.value,
+              numericValue: numInfo.numericValue,
+              format: numInfo.format,
+              count: 0,
+              totalViews: 0,
+              positions: { start: 0, middle: 0, end: 0 },
+              titles: []
+            };
+          }
+          numberStats[key].count++;
+          numberStats[key].totalViews += views;
+          if (numberStats[key].titles.length < 3) {
+            numberStats[key].titles.push({ title, views, videoId: video.videoId || video.id });
+          }
+          
+          // Track format stats
+          if (numInfo.format === 'currency') formatStats.currency++;
+          else if (numInfo.format === 'suffixed') formatStats.suffixed++;
+          else formatStats.raw++;
+          
+          // Track position
+          const titleLength = title.length;
+          if (numInfo.position < titleLength * 0.2) {
+            numberStats[key].positions.start++;
+            positionStart++;
+          } else if (numInfo.position > titleLength * 0.8) {
+            numberStats[key].positions.end++;
+            positionEnd++;
+          } else {
+            numberStats[key].positions.middle++;
+            positionMiddle++;
+          }
+          
+          // Track category
+          const category = categorizeNumber(numInfo.numericValue, numInfo.format);
+          if (!categoryStats[category]) {
+            categoryStats[category] = { count: 0, totalViews: 0 };
+          }
+          categoryStats[category].count++;
+          categoryStats[category].totalViews += views;
+        }
+        
+        topViewsWithNumber.push({ title, views, numbers, videoId: video.videoId || video.id });
+      } else {
+        titlesWithoutNumber++;
+        totalViewsWithoutNumber += views;
+      }
+    }
+    
+    // Calculate averages
+    const avgViewsWithNumber = titlesWithNumber > 0 ? Math.round(totalViewsWithNumber / titlesWithNumber) : 0;
+    const avgViewsWithoutNumber = titlesWithoutNumber > 0 ? Math.round(totalViewsWithoutNumber / titlesWithoutNumber) : 0;
+    const viewsBoost = avgViewsWithoutNumber > 0 ? Math.round(((avgViewsWithNumber - avgViewsWithoutNumber) / avgViewsWithoutNumber) * 100) : 0;
+    
+    // Calculate position effectiveness
+    const totalPositions = positionStart + positionMiddle + positionEnd;
+    const positionAnalysis = {
+      start: { count: positionStart, percentage: totalPositions > 0 ? Math.round((positionStart / totalPositions) * 100) : 0 },
+      middle: { count: positionMiddle, percentage: totalPositions > 0 ? Math.round((positionMiddle / totalPositions) * 100) : 0 },
+      end: { count: positionEnd, percentage: totalPositions > 0 ? Math.round((positionEnd / totalPositions) * 100) : 0 }
+    };
+    
+    // Create number leaderboard by usage and by avg views
+    const numberArray = Object.values(numberStats);
+    const byUsage = [...numberArray].sort((a, b) => b.count - a.count).slice(0, 15).map(n => ({
+      ...n,
+      avgViews: Math.round(n.totalViews / n.count)
+    }));
+    
+    const byPerformance = [...numberArray]
+      .filter(n => n.count >= 2) // Need at least 2 uses for meaningful avg
+      .sort((a, b) => (b.totalViews / b.count) - (a.totalViews / a.count))
+      .slice(0, 15)
+      .map(n => ({
+        ...n,
+        avgViews: Math.round(n.totalViews / n.count)
+      }));
+    
+    // Category display names
+    const categoryDisplayNames = {
+      small_specific: 'Small Specific (1-10)',
+      medium_round: 'Medium Round (10-100)',
+      large_impressive: 'Large Impressive (100+)',
+      money: 'Money Amounts',
+      time_durations: 'Time Durations',
+      years: 'Years',
+      percentages: 'Percentages',
+      ordinals: 'Ordinals'
+    };
+    
+    // Process category stats
+    const categoryBreakdown = Object.entries(categoryStats)
+      .map(([name, data]) => ({
+        name,
+        displayName: categoryDisplayNames[name] || name,
+        count: data.count,
+        avgViews: data.count > 0 ? Math.round(data.totalViews / data.count) : 0,
+        percentage: totalPositions > 0 ? Math.round((data.count / totalPositions) * 100) : 0
+      }))
+      .sort((a, b) => b.count - a.count);
+    
+    // Hot numbers (from top 10 viewed videos)
+    const hotNumbers = [];
+    topViewsWithNumber.sort((a, b) => b.views - a.views).slice(0, 10).forEach(v => {
+      v.numbers.forEach(n => {
+        if (!hotNumbers.find(h => h.display === n.display)) {
+          hotNumbers.push({ display: n.display, format: n.format });
+        }
+      });
+    });
+    
+    // Psychological insights
+    const psychInsights = [];
+    
+    // Check for odd vs even numbers
+    const oddNumbers = numberArray.filter(n => n.numericValue % 2 !== 0 && n.numericValue <= 10);
+    const evenNumbers = numberArray.filter(n => n.numericValue % 2 === 0 && n.numericValue <= 10 && n.numericValue > 0);
+    const oddAvg = oddNumbers.length > 0 ? oddNumbers.reduce((s, n) => s + n.totalViews / n.count, 0) / oddNumbers.length : 0;
+    const evenAvg = evenNumbers.length > 0 ? evenNumbers.reduce((s, n) => s + n.totalViews / n.count, 0) / evenNumbers.length : 0;
+    
+    if (oddAvg > evenAvg * 1.1) {
+      psychInsights.push({
+        icon: '🧠',
+        text: 'Odd numbers (3, 5, 7) outperform even numbers — they feel more specific and memorable'
+      });
+    }
+    
+    // Check for number 7 specifically
+    const sevenStats = numberStats['7'];
+    if (sevenStats && sevenStats.count >= 2) {
+      psychInsights.push({
+        icon: '7️⃣',
+        text: '"7" is often the magic number — it\'s memorable and feels achievable'
+      });
+    }
+    
+    // Check for round numbers
+    const roundNumbers = numberArray.filter(n => n.numericValue % 10 === 0 && n.numericValue <= 100);
+    if (roundNumbers.length > 3) {
+      psychInsights.push({
+        icon: '🎯',
+        text: 'Round numbers (10, 50, 100) signal completeness — great for listicles'
+      });
+    }
+    
+    // Generate insights
+    const insights = [];
+    
+    const numberUsagePct = Math.round((titlesWithNumber / videos.length) * 100);
+    if (numberUsagePct > 50) {
+      insights.push({
+        type: 'success',
+        icon: '📊',
+        text: `${numberUsagePct}% of trending titles include numbers — they're essential!`
+      });
+    } else {
+      insights.push({
+        type: 'info',
+        icon: '📊',
+        text: `${numberUsagePct}% of trending titles include numbers`
+      });
+    }
+    
+    if (viewsBoost > 10) {
+      insights.push({
+        type: 'success',
+        icon: '📈',
+        text: `Titles with numbers average ${viewsBoost}% more views than those without`
+      });
+    } else if (viewsBoost < -10) {
+      insights.push({
+        type: 'warning',
+        icon: '📉',
+        text: `In this trending set, titles WITHOUT numbers average ${Math.abs(viewsBoost)}% more views`
+      });
+    }
+    
+    if (byUsage.length > 0) {
+      insights.push({
+        type: 'tip',
+        icon: '🏆',
+        text: `"${byUsage[0].display}" is the most popular number (${byUsage[0].count} uses, ${byUsage[0].avgViews.toLocaleString()} avg views)`
+      });
+    }
+    
+    if (byPerformance.length > 0 && byPerformance[0].display !== byUsage[0]?.display) {
+      insights.push({
+        type: 'opportunity',
+        icon: '💎',
+        text: `Hidden gem: "${byPerformance[0].display}" has highest avg views (${byPerformance[0].avgViews.toLocaleString()}) but used less`
+      });
+    }
+    
+    const bestPosition = positionStart > positionMiddle && positionStart > positionEnd ? 'start' :
+                         positionEnd > positionMiddle ? 'end' : 'middle';
+    insights.push({
+      type: 'info',
+      icon: '📍',
+      text: `${bestPosition.charAt(0).toUpperCase() + bestPosition.slice(1)} position is most common (${positionAnalysis[bestPosition].percentage}% of number placements)`
+    });
+    
+    if (categoryBreakdown.length > 0) {
+      insights.push({
+        type: 'info',
+        icon: '📁',
+        text: `"${categoryBreakdown[0].displayName}" numbers are most used (${categoryBreakdown[0].percentage}%)`
+      });
+    }
+    
+    // Add psychological insights
+    insights.push(...psychInsights.map(p => ({ type: 'psychology', icon: p.icon, text: p.text })));
+    
+    // Recommendations based on data
+    const recommendations = [];
+    
+    if (viewsBoost > 0) {
+      recommendations.push({
+        priority: 'high',
+        text: `Use numbers in your titles — they correlate with ${viewsBoost}% higher views in trending`,
+        action: 'Add a specific number to your title'
+      });
+    }
+    
+    if (byPerformance.length > 0) {
+      recommendations.push({
+        priority: 'high',
+        text: `Try "${byPerformance[0].display}" — it has the highest average views (${byPerformance[0].avgViews.toLocaleString()})`,
+        number: byPerformance[0].display
+      });
+    }
+    
+    if (positionStart > positionEnd && positionStart > positionMiddle) {
+      recommendations.push({
+        priority: 'medium',
+        text: 'Lead with your number — successful titles often start with numbers',
+        action: 'Move number to the beginning'
+      });
+    }
+    
+    if (categoryBreakdown.length > 0) {
+      const bestCategory = [...categoryBreakdown].sort((a, b) => b.avgViews - a.avgViews)[0];
+      recommendations.push({
+        priority: 'medium',
+        text: `"${bestCategory.displayName}" numbers perform best by views — consider using this format`,
+        category: bestCategory.name
+      });
+    }
+    
+    // Odd number recommendation
+    if (oddAvg > evenAvg) {
+      recommendations.push({
+        priority: 'medium',
+        text: 'Use odd numbers (3, 5, 7, 9) — they\'re psychologically more appealing than even numbers',
+        action: 'Change 10 to 9 or 6 to 7'
+      });
+    }
+    
+    res.json({
+      success: true,
+      summary: {
+        totalVideos: videos.length,
+        titlesWithNumber,
+        titlesWithoutNumber,
+        numberUsagePercent: numberUsagePct,
+        uniqueNumbers: numberArray.length,
+        avgViewsWithNumber,
+        avgViewsWithoutNumber,
+        viewsBoost
+      },
+      leaderboards: {
+        byUsage,
+        byPerformance
+      },
+      positionAnalysis,
+      categoryBreakdown,
+      formatBreakdown: formatStats,
+      hotNumbers,
+      psychInsights,
+      insights,
+      recommendations
+    });
+    
+  } catch (error) {
+    console.error('Number Analytics error:', error);
+    res.status(500).json({ error: 'Failed to analyze number data' });
+  }
+});
+
 // Serve the dashboard
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));

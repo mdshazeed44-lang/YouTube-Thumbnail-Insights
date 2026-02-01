@@ -98,6 +98,7 @@ class TitleAnalyzer {
     this.setupEmergingTopics();
     this.setupLiveTemplates();
     this.setupEmojiAnalytics();
+    this.setupNumberAnalytics();
     this.setupNicheTags();
     this.setupCapsOptimizerCommands();
     this.initNichePublishTimes();
@@ -3653,6 +3654,344 @@ ${tips}
     
     if (hotEmojis.length === 0) {
       container.innerHTML = '<span style="color: rgba(255,255,255,0.4);">No emojis found in top titles</span>';
+    }
+  }
+
+  // ============================================
+  // NUMBER ANALYTICS DASHBOARD
+  // ============================================
+  
+  setupNumberAnalytics() {
+    // Toggle button
+    document.getElementById('toggle-number-analytics')?.addEventListener('click', () => {
+      this.toggleNumberAnalyticsPanel();
+    });
+    
+    // Close button inside panel
+    document.getElementById('close-number-analytics')?.addEventListener('click', () => {
+      this.toggleNumberAnalyticsPanel();
+    });
+    
+    // Analyze button
+    document.getElementById('analyze-numbers-btn')?.addEventListener('click', () => {
+      this.analyzeNumberPerformance();
+    });
+    
+    // Tab navigation
+    document.querySelectorAll('.na-tab').forEach(tab => {
+      tab.addEventListener('click', (e) => {
+        const tabName = e.target.dataset.tab;
+        this.switchNumberAnalyticsTab(tabName);
+      });
+    });
+    
+    // Initialize state
+    this.numberAnalyticsData = null;
+    
+    // Add command palette integration
+    if (this.commandPaletteCommands) {
+      this.commandPaletteCommands.push(
+        { id: 'number-analytics', text: 'Number Analytics Dashboard', keywords: ['number', 'analytics', 'trending', 'numbers', 'performance', 'listicle'], action: () => this.toggleNumberAnalyticsPanel() },
+        { id: 'analyze-numbers', text: 'Analyze Trending Numbers', keywords: ['analyze', 'number', 'trending'], action: () => { this.toggleNumberAnalyticsPanel(true); this.analyzeNumberPerformance(); } }
+      );
+    }
+  }
+  
+  toggleNumberAnalyticsPanel(forceOpen = false) {
+    const panel = document.getElementById('number-analytics-panel');
+    const btn = document.getElementById('toggle-number-analytics');
+    
+    if (!panel) return;
+    
+    const isHidden = panel.classList.contains('hidden');
+    
+    if (forceOpen && !isHidden) return; // Already open
+    
+    panel.classList.toggle('hidden', !forceOpen && !isHidden);
+    btn?.classList.toggle('active', forceOpen || isHidden);
+  }
+  
+  switchNumberAnalyticsTab(tabName) {
+    // Update tab buttons
+    document.querySelectorAll('.na-tab').forEach(tab => {
+      tab.classList.toggle('active', tab.dataset.tab === tabName);
+    });
+    
+    // Update tab content
+    document.querySelectorAll('.na-tab-content').forEach(content => {
+      content.classList.toggle('active', content.id === `na-tab-${tabName}`);
+    });
+  }
+  
+  async analyzeNumberPerformance() {
+    const panel = document.getElementById('number-analytics-panel');
+    if (!panel) return;
+    
+    const loadingEl = document.getElementById('number-analytics-loading');
+    const emptyEl = document.getElementById('number-analytics-empty');
+    const resultsEl = document.getElementById('number-analytics-results');
+    
+    // Check if we have trending videos
+    if (!this.trendingVideos || this.trendingVideos.length === 0) {
+      this.toast('Load trending videos first', 'warning');
+      return;
+    }
+    
+    // Show loading state
+    loadingEl?.classList.remove('hidden');
+    emptyEl?.classList.add('hidden');
+    resultsEl?.classList.add('hidden');
+    
+    try {
+      const response = await fetch('/api/trending/number-analytics', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          videos: this.trendingVideos.map(v => ({
+            id: v.id,
+            videoId: v.id,
+            title: v.title,
+            channelTitle: v.channelTitle,
+            viewCount: v.viewCount
+          }))
+        })
+      });
+      
+      if (!response.ok) throw new Error('Failed to analyze numbers');
+      
+      const data = await response.json();
+      this.numberAnalyticsData = data;
+      
+      // Update summary stats
+      document.getElementById('na-with-number').textContent = `${data.summary.numberUsagePercent}%`;
+      document.getElementById('na-unique').textContent = data.summary.uniqueNumbers;
+      
+      // Top number
+      const topNumber = data.leaderboards.byUsage[0];
+      document.getElementById('na-top-number').textContent = topNumber ? topNumber.display : '—';
+      
+      // Views boost
+      const boostEl = document.getElementById('na-boost');
+      const boost = data.summary.viewsBoost;
+      boostEl.textContent = boost >= 0 ? `+${boost}%` : `${boost}%`;
+      boostEl.closest('.summary-stat')?.classList.toggle('negative', boost < 0);
+      
+      // Badge
+      document.getElementById('number-analytics-badge').textContent = `${data.summary.numberUsagePercent}% use`;
+      
+      // Render insights
+      this.renderNumberInsights(data.insights);
+      
+      // Render leaderboard (by performance)
+      this.renderNumberLeaderboard(data.leaderboards.byPerformance);
+      
+      // Render usage list
+      this.renderNumberUsageList(data.leaderboards.byUsage);
+      
+      // Render position chart
+      this.renderNumberPositionChart(data.positionAnalysis);
+      
+      // Render categories
+      this.renderNumberCategories(data.categoryBreakdown);
+      
+      // Render psychology insights
+      this.renderNumberPsychology(data.psychInsights);
+      
+      // Render recommendations
+      this.renderNumberRecommendations(data.recommendations);
+      
+      // Render hot numbers
+      this.renderHotNumbers(data.hotNumbers);
+      
+      // Show results
+      loadingEl?.classList.add('hidden');
+      resultsEl?.classList.remove('hidden');
+      
+      this.toast(`Analyzed ${data.summary.uniqueNumbers} unique numbers`, 'success');
+      
+    } catch (error) {
+      console.error('Number Analytics error:', error);
+      loadingEl?.classList.add('hidden');
+      emptyEl?.classList.remove('hidden');
+      this.toast('Failed to analyze numbers', 'error');
+    }
+  }
+  
+  renderNumberInsights(insights) {
+    const container = document.getElementById('number-analytics-insights');
+    if (!container || !insights) return;
+    
+    container.innerHTML = insights.map(insight => `
+      <div class="na-insight ${insight.type}">
+        <span class="na-insight-icon">${insight.icon}</span>
+        <span class="na-insight-text">${insight.text}</span>
+      </div>
+    `).join('');
+  }
+  
+  renderNumberLeaderboard(numbers) {
+    const container = document.getElementById('number-leaderboard');
+    if (!container || !numbers) return;
+    
+    if (numbers.length === 0) {
+      container.innerHTML = '<p style="color: rgba(255,255,255,0.5); text-align: center;">Need at least 2 uses per number for performance ranking</p>';
+      return;
+    }
+    
+    container.innerHTML = numbers.slice(0, 10).map((n, i) => `
+      <div class="number-leaderboard-item">
+        <span class="number-leaderboard-rank">${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : i + 1}</span>
+        <span class="number-display" onclick="navigator.clipboard.writeText('${n.display}').then(() => app.toast('Copied ${n.display}!', 'success'))" title="Click to copy">${n.display}</span>
+        <div class="number-stats">
+          <span class="number-count">${this.formatViews(n.avgViews)} avg views</span>
+          <span class="number-avg-views">${n.count} uses</span>
+        </div>
+        <span class="number-format-badge">${this.getNumberFormatLabel(n.format)}</span>
+      </div>
+    `).join('');
+  }
+  
+  renderNumberUsageList(numbers) {
+    const container = document.getElementById('number-usage-list');
+    if (!container || !numbers) return;
+    
+    const maxCount = numbers[0]?.count || 1;
+    
+    container.innerHTML = numbers.slice(0, 10).map((n, i) => `
+      <div class="number-usage-item">
+        <span class="number-leaderboard-rank">${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : i + 1}</span>
+        <span class="number-display" onclick="navigator.clipboard.writeText('${n.display}').then(() => app.toast('Copied ${n.display}!', 'success'))" title="Click to copy">${n.display}</span>
+        <div class="number-stats">
+          <span class="number-count">${n.count} titles</span>
+          <span class="number-avg-views">${this.formatViews(n.avgViews)} avg views</span>
+        </div>
+        <div class="number-bar">
+          <div class="number-bar-fill" style="width: ${Math.round((n.count / maxCount) * 100)}%"></div>
+        </div>
+      </div>
+    `).join('');
+  }
+  
+  getNumberFormatLabel(format) {
+    const labels = {
+      raw: 'number',
+      year: 'year',
+      percentage: 'percent',
+      currency: 'money',
+      time: 'time',
+      ordinal: 'ordinal',
+      suffixed: 'K/M'
+    };
+    return labels[format] || format;
+  }
+  
+  renderNumberPositionChart(positionAnalysis) {
+    if (!positionAnalysis) return;
+    
+    // Update position bars
+    const startFill = document.getElementById('na-position-start-fill');
+    const middleFill = document.getElementById('na-position-middle-fill');
+    const endFill = document.getElementById('na-position-end-fill');
+    
+    if (startFill) startFill.style.setProperty('--start-width', `${positionAnalysis.start.percentage}%`);
+    if (middleFill) middleFill.style.setProperty('--middle-width', `${positionAnalysis.middle.percentage}%`);
+    if (endFill) endFill.style.setProperty('--end-width', `${positionAnalysis.end.percentage}%`);
+    
+    // Update values
+    document.getElementById('na-position-start-value').textContent = `${positionAnalysis.start.percentage}%`;
+    document.getElementById('na-position-middle-value').textContent = `${positionAnalysis.middle.percentage}%`;
+    document.getElementById('na-position-end-value').textContent = `${positionAnalysis.end.percentage}%`;
+    
+    // Update insight
+    const insightEl = document.getElementById('na-position-insight');
+    if (insightEl) {
+      const bestPos = positionAnalysis.start.percentage >= positionAnalysis.end.percentage && 
+                      positionAnalysis.start.percentage >= positionAnalysis.middle.percentage ? 'start' :
+                      positionAnalysis.end.percentage >= positionAnalysis.middle.percentage ? 'end' : 'middle';
+      
+      const insights = {
+        start: '🎯 Leading with a number immediately signals value and specificity!',
+        middle: '📍 Middle placement is common — consider leading with your number for more impact',
+        end: '✨ Numbers at the end can provide a satisfying payoff or reveal!'
+      };
+      
+      insightEl.querySelector('.insight-text').textContent = insights[bestPos];
+    }
+  }
+  
+  renderNumberCategories(categories) {
+    const container = document.getElementById('number-categories-list');
+    if (!container || !categories) return;
+    
+    const categoryIcons = {
+      small_specific: '🎯',
+      medium_round: '🔟',
+      large_impressive: '💯',
+      money: '💰',
+      time_durations: '⏱️',
+      years: '📅',
+      percentages: '📊',
+      ordinals: '#️⃣'
+    };
+    
+    const maxCount = categories[0]?.count || 1;
+    
+    container.innerHTML = categories.slice(0, 8).map(cat => `
+      <div class="number-category-card">
+        <div class="number-category-name">
+          ${categoryIcons[cat.name] || '📁'} ${cat.displayName}
+        </div>
+        <div class="number-category-stats">
+          <span>${cat.count} uses</span>
+          <span class="highlight">${this.formatViews(cat.avgViews)} avg</span>
+        </div>
+        <div class="number-category-bar">
+          <div class="number-category-bar-fill" style="width: ${Math.round((cat.count / maxCount) * 100)}%"></div>
+        </div>
+      </div>
+    `).join('');
+  }
+  
+  renderNumberPsychology(psychInsights) {
+    const container = document.getElementById('number-psychology-list');
+    if (!container) return;
+    
+    if (!psychInsights || psychInsights.length === 0) {
+      container.innerHTML = '<p style="color: rgba(255,255,255,0.5);">No strong psychological patterns detected yet</p>';
+      return;
+    }
+    
+    container.innerHTML = psychInsights.map(insight => `
+      <div class="psychology-item">
+        <span class="psychology-icon">${insight.icon}</span>
+        <span class="psychology-text">${insight.text}</span>
+      </div>
+    `).join('');
+  }
+  
+  renderNumberRecommendations(recommendations) {
+    const container = document.getElementById('number-recommendations-list');
+    if (!container || !recommendations) return;
+    
+    container.innerHTML = recommendations.map(rec => `
+      <div class="recommendation-item ${rec.priority}">
+        <span class="recommendation-priority">${rec.priority}</span>
+        <span class="recommendation-text">${rec.text}</span>
+        ${rec.number ? `<span class="recommendation-number" style="font-weight:700;color:#3b82f6;cursor:pointer;" onclick="navigator.clipboard.writeText('${rec.number}').then(() => app.toast('Copied ${rec.number}!', 'success'))" title="Click to copy">${rec.number}</span>` : ''}
+      </div>
+    `).join('');
+  }
+  
+  renderHotNumbers(hotNumbers) {
+    const container = document.getElementById('hot-numbers-grid');
+    if (!container || !hotNumbers) return;
+    
+    container.innerHTML = hotNumbers.map(n => `
+      <span class="hot-number-item" onclick="navigator.clipboard.writeText('${n.display}').then(() => app.toast('Copied ${n.display}!', 'success'))" title="${this.getNumberFormatLabel(n.format)} - Click to copy">${n.display}</span>
+    `).join('');
+    
+    if (hotNumbers.length === 0) {
+      container.innerHTML = '<span style="color: rgba(255,255,255,0.4);">No numbers found in top titles</span>';
     }
   }
 

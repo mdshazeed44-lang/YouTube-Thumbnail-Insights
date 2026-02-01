@@ -82813,3 +82813,558 @@ body.dark-mode .spark-card {
 [data-theme="light"] .hot-emojis-tip {
   color: rgba(0, 0, 0, 0.4);
 }
+
+/* ============================================
+   NUMBER ANALYTICS DASHBOARD
+   ============================================ */
+.number-analytics-btn {
+  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%) !important;
+  border: 1px solid rgba(59, 130, 246, 0.3) !important;
+  color: #fff !important;
+}
+
+.number-analytics-btn:hover {
+  background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%) !important;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(59, 130, 246, 0.3);
+}
+
+.number-analytics-panel {
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(99, 102, 241, 0.1) 100%);
+  border: 1px solid rgba(59, 130, 246, 0.2);
+  border-radius: 12px;
+  padding: 1.5rem;
+  margin-bottom: 1.5rem;
+  position: relative;
+}
+
+.number-analytics-header {
+  margin-bottom: 1rem;
+}
+
+.number-analytics-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.number-analytics-title-row h3 {
+  margin: 0;
+  font-size: 1.25rem;
+  background: linear-gradient(135deg, #3b82f6 0%, #6366f1 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.number-analytics-badge {
+  background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%);
+  color: #fff;
+  padding: 0.2rem 0.6rem;
+  border-radius: 12px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.number-analytics-desc {
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 0.85rem;
+  margin: 0;
+}
+
+.number-analytics-actions {
+  display: flex;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.number-analytics-loading {
+  text-align: center;
+  padding: 2rem;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.number-analytics-loading .spinner {
+  width: 32px;
+  height: 32px;
+  border: 3px solid rgba(59, 130, 246, 0.2);
+  border-top-color: #3b82f6;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+  margin: 0 auto 1rem;
+}
+
+.number-analytics-empty {
+  text-align: center;
+  padding: 2.5rem 1.5rem;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.number-analytics-empty .empty-icon {
+  font-size: 3rem;
+  margin-bottom: 1rem;
+}
+
+.number-analytics-empty p {
+  margin-bottom: 0.5rem;
+}
+
+.number-analytics-empty .empty-tip {
+  font-size: 0.8rem;
+  color: rgba(255, 255, 255, 0.4);
+}
+
+/* Number Analytics Summary Stats */
+.number-analytics-summary {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.number-analytics-summary .summary-stat {
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 8px;
+  padding: 0.75rem;
+  text-align: center;
+}
+
+.number-analytics-summary .stat-value {
+  display: block;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #3b82f6;
+  margin-bottom: 0.25rem;
+}
+
+.number-analytics-summary .stat-label {
+  font-size: 0.7rem;
+  color: rgba(255, 255, 255, 0.5);
+  text-transform: uppercase;
+}
+
+.number-analytics-summary .summary-stat.highlight .stat-value {
+  font-size: 2rem;
+}
+
+.number-analytics-summary .summary-stat.boost .stat-value {
+  color: #22c55e;
+}
+
+.number-analytics-summary .summary-stat.boost.negative .stat-value {
+  color: #ef4444;
+}
+
+/* Number Analytics Insights */
+.number-analytics-insights {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+}
+
+.na-insight {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.6rem 0.8rem;
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 8px;
+  font-size: 0.85rem;
+  border-left: 3px solid #3b82f6;
+}
+
+.na-insight.success { border-left-color: #22c55e; }
+.na-insight.warning { border-left-color: #f59e0b; }
+.na-insight.tip { border-left-color: #a855f7; }
+.na-insight.opportunity { border-left-color: #14b8a6; }
+.na-insight.info { border-left-color: #06b6d4; }
+.na-insight.psychology { border-left-color: #ec4899; background: rgba(236, 72, 153, 0.1); }
+
+.na-insight-icon {
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+
+.na-insight-text {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+/* Number Analytics Tab Navigation */
+.number-analytics-tabs {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  padding-bottom: 0.5rem;
+  overflow-x: auto;
+}
+
+.na-tab {
+  padding: 0.5rem 1rem;
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 6px;
+  color: rgba(255, 255, 255, 0.6);
+  cursor: pointer;
+  font-size: 0.8rem;
+  white-space: nowrap;
+  transition: all 0.2s;
+}
+
+.na-tab:hover {
+  background: rgba(59, 130, 246, 0.1);
+  border-color: rgba(59, 130, 246, 0.3);
+  color: #fff;
+}
+
+.na-tab.active {
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.2) 0%, rgba(99, 102, 241, 0.2) 100%);
+  border-color: #3b82f6;
+  color: #fff;
+}
+
+.na-tab-content {
+  display: none;
+}
+
+.na-tab-content.active {
+  display: block;
+}
+
+.na-tab-content h4 {
+  margin: 0 0 0.75rem 0;
+  font-size: 0.95rem;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.na-tab-desc {
+  font-size: 0.8rem;
+  color: rgba(255, 255, 255, 0.5);
+  margin-bottom: 1rem;
+}
+
+/* Number Leaderboard */
+.number-leaderboard,
+.number-usage-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.number-leaderboard-item,
+.number-usage-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem;
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 8px;
+  transition: all 0.2s;
+}
+
+.number-leaderboard-item:hover,
+.number-usage-item:hover {
+  background: rgba(59, 130, 246, 0.15);
+  transform: translateX(4px);
+}
+
+.number-leaderboard-rank {
+  font-size: 0.8rem;
+  color: rgba(255, 255, 255, 0.4);
+  width: 24px;
+  text-align: center;
+}
+
+.number-leaderboard-item:nth-child(1) .number-leaderboard-rank { color: #fbbf24; }
+.number-leaderboard-item:nth-child(2) .number-leaderboard-rank { color: #9ca3af; }
+.number-leaderboard-item:nth-child(3) .number-leaderboard-rank { color: #cd7f32; }
+
+.number-display {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: #3b82f6;
+  min-width: 60px;
+  cursor: pointer;
+  transition: transform 0.2s;
+}
+
+.number-display:hover {
+  transform: scale(1.1);
+}
+
+.number-stats {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.number-count {
+  font-size: 0.85rem;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.number-avg-views {
+  font-size: 0.75rem;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.number-format-badge {
+  font-size: 0.65rem;
+  padding: 0.15rem 0.4rem;
+  border-radius: 4px;
+  background: rgba(59, 130, 246, 0.2);
+  color: #60a5fa;
+  text-transform: uppercase;
+}
+
+.number-bar {
+  width: 80px;
+  height: 6px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.number-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #3b82f6, #6366f1);
+  border-radius: 3px;
+  transition: width 0.3s ease;
+}
+
+/* Number Position Chart */
+.number-position-chart {
+  margin-bottom: 1rem;
+}
+
+.na-position-fill::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.5s ease;
+}
+
+#na-position-start-fill::after { width: var(--start-width, 0%); background: linear-gradient(90deg, #22c55e, #16a34a); }
+#na-position-middle-fill::after { width: var(--middle-width, 0%); background: linear-gradient(90deg, #f59e0b, #d97706); }
+#na-position-end-fill::after { width: var(--end-width, 0%); background: linear-gradient(90deg, #a855f7, #7c3aed); }
+
+#na-position-insight {
+  background: rgba(59, 130, 246, 0.1);
+}
+
+/* Number Categories List */
+.number-categories-list {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.75rem;
+}
+
+.number-category-card {
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 8px;
+  padding: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.number-category-name {
+  font-size: 0.85rem;
+  color: rgba(255, 255, 255, 0.9);
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.number-category-stats {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.75rem;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.number-category-stats .highlight {
+  color: #3b82f6;
+  font-weight: 600;
+}
+
+.number-category-bar {
+  height: 4px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.number-category-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #3b82f6, #6366f1);
+  border-radius: 2px;
+}
+
+/* Psychology Insights */
+.number-psychology {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.number-psychology h4 {
+  margin: 0 0 0.75rem 0;
+  font-size: 0.95rem;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.psychology-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.psychology-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.6rem 0.8rem;
+  background: rgba(236, 72, 153, 0.1);
+  border-radius: 8px;
+  font-size: 0.85rem;
+  border-left: 3px solid #ec4899;
+}
+
+.psychology-icon {
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+
+.psychology-text {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+/* Number Recommendations */
+.number-recommendations {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.number-recommendations h4 {
+  margin: 0 0 0.75rem 0;
+  font-size: 0.95rem;
+}
+
+/* Hot Numbers Section */
+.hot-numbers-section {
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.hot-numbers-section h4 {
+  margin: 0 0 0.75rem 0;
+  font-size: 0.95rem;
+}
+
+.hot-numbers-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.hot-number-item {
+  font-size: 1rem;
+  font-weight: 600;
+  padding: 0.5rem 0.75rem;
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.2s;
+  border: 1px solid transparent;
+  color: #3b82f6;
+}
+
+.hot-number-item:hover {
+  background: rgba(59, 130, 246, 0.2);
+  border-color: rgba(59, 130, 246, 0.4);
+  transform: scale(1.05);
+}
+
+.hot-numbers-tip {
+  font-size: 0.75rem;
+  color: rgba(255, 255, 255, 0.4);
+}
+
+/* Number Analytics Footer */
+.number-analytics-footer {
+  margin-top: 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.number-analytics-tip {
+  font-size: 0.75rem;
+  color: rgba(255, 255, 255, 0.4);
+}
+
+/* Number Analytics Mobile Responsive */
+@media (max-width: 768px) {
+  .number-analytics-summary {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  
+  .number-categories-list {
+    grid-template-columns: 1fr;
+  }
+  
+  .number-analytics-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  
+  .na-tab {
+    flex-shrink: 0;
+  }
+}
+
+/* Number Analytics Light Mode */
+[data-theme="light"] .number-analytics-panel {
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.05) 0%, rgba(99, 102, 241, 0.05) 100%);
+  border-color: rgba(59, 130, 246, 0.15);
+}
+
+[data-theme="light"] .number-analytics-desc {
+  color: rgba(0, 0, 0, 0.5);
+}
+
+[data-theme="light"] .number-analytics-summary .summary-stat {
+  background: rgba(255, 255, 255, 0.5);
+}
+
+[data-theme="light"] .na-insight,
+[data-theme="light"] .number-leaderboard-item,
+[data-theme="light"] .number-usage-item,
+[data-theme="light"] .number-category-card,
+[data-theme="light"] .psychology-item,
+[data-theme="light"] .hot-number-item {
+  background: rgba(255, 255, 255, 0.5);
+}
+
+[data-theme="light"] .number-count,
+[data-theme="light"] .na-insight-text,
+[data-theme="light"] .psychology-text {
+  color: rgba(0, 0, 0, 0.7);
+}
+
+[data-theme="light"] .number-avg-views,
+[data-theme="light"] .number-analytics-tip,
+[data-theme="light"] .hot-numbers-tip {
+  color: rgba(0, 0, 0, 0.4);
+}

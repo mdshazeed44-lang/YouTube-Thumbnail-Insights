@@ -505,6 +505,7 @@
           <button id="toggle-emerging-topics" class="btn secondary emerging-topics-btn" title="Find new topics appearing in trending">🔭 Emerging</button>
           <button id="toggle-live-templates" class="btn secondary live-templates-btn" title="Extract reusable templates from top trending titles">📋 Live Templates</button>
           <button id="toggle-emoji-analytics" class="btn secondary emoji-analytics-btn" title="Analyze which emojis perform best in trending">🎭 Emoji Analytics</button>
+          <button id="toggle-number-analytics" class="btn secondary number-analytics-btn" title="Analyze which numbers perform best in trending">🔢 Number Analytics</button>
           <button id="show-shortcuts" class="btn secondary" title="Keyboard shortcuts">⌨️</button>
         </div>
 
@@ -1516,6 +1517,148 @@
           
           <div class="emoji-analytics-footer">
             <span class="emoji-analytics-tip">💡 Data is based on currently loaded trending videos — refresh trending for updated insights!</span>
+          </div>
+        </div>
+
+        <!-- Number Analytics Panel -->
+        <div id="number-analytics-panel" class="number-analytics-panel hidden">
+          <div class="number-analytics-header">
+            <div class="number-analytics-title-row">
+              <h3>🔢 Number Analytics Dashboard</h3>
+              <span class="number-analytics-badge" id="number-analytics-badge">—</span>
+            </div>
+            <p class="number-analytics-desc">Discover which numbers perform best in trending titles</p>
+            <button id="close-number-analytics" class="panel-close-btn">✕</button>
+          </div>
+          
+          <div class="number-analytics-actions">
+            <button id="analyze-numbers-btn" class="btn primary">📊 Analyze Numbers</button>
+          </div>
+          
+          <div id="number-analytics-loading" class="number-analytics-loading hidden">
+            <div class="spinner"></div>
+            <p>Analyzing number performance...</p>
+          </div>
+          
+          <div id="number-analytics-empty" class="number-analytics-empty">
+            <div class="empty-icon">🔢</div>
+            <p>Click "Analyze Numbers" to see which numbers perform best in trending</p>
+            <span class="empty-tip">💡 Get data-driven number recommendations based on actual trending performance</span>
+          </div>
+          
+          <div id="number-analytics-results" class="number-analytics-results hidden">
+            <!-- Summary Stats -->
+            <div class="number-analytics-summary" id="number-analytics-summary">
+              <div class="summary-stat">
+                <span class="stat-value" id="na-with-number">0%</span>
+                <span class="stat-label">Use Numbers</span>
+              </div>
+              <div class="summary-stat">
+                <span class="stat-value" id="na-unique">0</span>
+                <span class="stat-label">Unique Numbers</span>
+              </div>
+              <div class="summary-stat highlight">
+                <span class="stat-value" id="na-top-number">—</span>
+                <span class="stat-label">Most Popular</span>
+              </div>
+              <div class="summary-stat boost">
+                <span class="stat-value" id="na-boost">+0%</span>
+                <span class="stat-label">Views Boost</span>
+              </div>
+            </div>
+            
+            <!-- Insights -->
+            <div class="number-analytics-insights" id="number-analytics-insights"></div>
+            
+            <!-- Tab Navigation -->
+            <div class="number-analytics-tabs">
+              <button class="na-tab active" data-tab="leaderboard">🏆 Leaderboard</button>
+              <button class="na-tab" data-tab="performance">📊 Most Used</button>
+              <button class="na-tab" data-tab="position">📍 Position</button>
+              <button class="na-tab" data-tab="categories">📁 Categories</button>
+            </div>
+            
+            <!-- Leaderboard Tab -->
+            <div class="na-tab-content active" id="na-tab-leaderboard">
+              <h4>Highest Performing Numbers by Views</h4>
+              <p class="na-tab-desc">Numbers with highest average views (min 2 uses)</p>
+              <div class="number-leaderboard" id="number-leaderboard">
+                <!-- Will be populated by JavaScript -->
+              </div>
+            </div>
+            
+            <!-- Most Used Tab -->
+            <div class="na-tab-content" id="na-tab-performance">
+              <h4>Most Used Numbers in Trending</h4>
+              <div class="number-usage-list" id="number-usage-list">
+                <!-- Will be populated by JavaScript -->
+              </div>
+            </div>
+            
+            <!-- Position Tab -->
+            <div class="na-tab-content" id="na-tab-position">
+              <h4>Number Position Effectiveness</h4>
+              <div class="number-position-chart" id="number-position-chart">
+                <div class="position-bar-container">
+                  <div class="position-bar" id="na-position-start-bar">
+                    <span class="position-label">Start</span>
+                    <div class="position-fill na-position-fill" id="na-position-start-fill"></div>
+                    <span class="position-value" id="na-position-start-value">0%</span>
+                  </div>
+                  <div class="position-bar" id="na-position-middle-bar">
+                    <span class="position-label">Middle</span>
+                    <div class="position-fill na-position-fill" id="na-position-middle-fill"></div>
+                    <span class="position-value" id="na-position-middle-value">0%</span>
+                  </div>
+                  <div class="position-bar" id="na-position-end-bar">
+                    <span class="position-label">End</span>
+                    <div class="position-fill na-position-fill" id="na-position-end-fill"></div>
+                    <span class="position-value" id="na-position-end-value">0%</span>
+                  </div>
+                </div>
+              </div>
+              <div class="position-insight" id="na-position-insight">
+                <span class="insight-icon">💡</span>
+                <span class="insight-text">Analyze numbers to see position insights</span>
+              </div>
+            </div>
+            
+            <!-- Categories Tab -->
+            <div class="na-tab-content" id="na-tab-categories">
+              <h4>Number Categories Breakdown</h4>
+              <div class="number-categories-list" id="number-categories-list">
+                <!-- Will be populated by JavaScript -->
+              </div>
+            </div>
+            
+            <!-- Psychology Insights -->
+            <div class="number-psychology" id="number-psychology">
+              <h4>🧠 Psychology Insights</h4>
+              <div class="psychology-list" id="number-psychology-list">
+                <!-- Will be populated by JavaScript -->
+              </div>
+            </div>
+            
+            <!-- Recommendations -->
+            <div class="number-recommendations" id="number-recommendations">
+              <h4>📋 Recommendations</h4>
+              <div class="recommendations-list" id="number-recommendations-list">
+                <!-- Will be populated by JavaScript -->
+              </div>
+            </div>
+            
+            <!-- Hot Numbers Quick Add -->
+            <div class="hot-numbers-section">
+              <h4>🔥 Hot Numbers (from top 10 titles)</h4>
+              <div class="hot-numbers-grid" id="hot-numbers-grid">
+                <!-- Will be populated by JavaScript -->
+              </div>
+              <p class="hot-numbers-tip">Click any number to copy it to clipboard</p>
+            </div>
+          </div>
+          
+          <div class="number-analytics-footer">
+            <span class="number-analytics-tip">💡 Data is based on currently loaded trending videos — refresh trending for updated insights!</span>
           </div>
         </div>
 
