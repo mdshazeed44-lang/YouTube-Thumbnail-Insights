@@ -1,5 +1,54 @@
 # YouTube Title Analyzer - Backlog
 
+## ✅ Scorer: Quick Insights Bar — Summary of all panels at a glance 📊 (COMPLETED 2026-02-01)
+**Feature:** A compact insight bar showing key findings from all Scorer panels at a glance, helping users prioritize which panels to explore
+
+**Problem:** The Scorer tab now has 30+ collapsible analysis panels. After scoring, users must open each panel individually to find actionable insights. This creates:
+- Analysis paralysis — too many options
+- Missed important insights — users skip panels with critical findings
+- Slow workflow — expanding/collapsing panels to find what matters
+- Cognitive overload — especially for new users
+
+**What makes this different:**
+- What's Next Guide: Recommends which FEATURES to use (meta-level)
+- Score Story: Narrative about the SCORE itself (single paragraph)
+- This: Shows FINDINGS from across ALL panels in one compact bar
+
+**Implementation:**
+- ✅ New "📊 Quick Insights" bar appears after scoring (between Score Story and detailed panels)
+- ✅ Compact horizontal row of insight chips/badges
+- ✅ Each chip shows: icon + key finding + panel name
+- ✅ Click any chip to expand/scroll to that panel
+- ✅ Dynamic updates as each analysis completes (Content Safety, Translation, Goals, etc.)
+- ✅ Priority-based display — shows most critical insights first
+- ✅ Color-coded by type: ⚠️ warnings (red), 💡 opportunities (amber), ✅ strengths (green), ℹ️ info (blue)
+- ✅ Insights collected from:
+  - Content Safety Scanner → "⚠️ 2 safety concerns"
+  - Translation Quality Check → "🌍 3 translation issues"
+  - Goal Optimizer → "🎯 92% Watch Time fit"
+  - Auto-Improve → "⚡ +12 pts possible"
+  - Burnout Detector → "🔥 Pattern overuse warning"
+  - Complexity Analyzer → "🧩 Too complex (82)"
+  - Context Optimizer → "📱 Mobile truncation risk"
+  - Word Position Map → "📍 2 buried power words"
+- ✅ Max 6 insights shown (most important), "Show all" button for rest
+- ✅ Dismissible per session (remembers in sessionStorage)
+- ✅ Collapsible with smooth animation
+- ✅ Command Palette integration (⌘K → "Quick Insights Bar")
+- ✅ Mobile responsive design (vertical stack on small screens)
+- ✅ Dark mode support
+
+**Why this matters:**
+- Reduces decision fatigue — see what needs attention immediately
+- Saves time — no need to open every panel to find issues
+- Guides users to relevant panels — especially helpful for beginners
+- Creates a "dashboard view" of title health at a glance
+- Increases feature adoption — surfaces insights from panels users might skip
+
+Priority: HIGH — **DONE**
+
+---
+
 ## ✅ Trending: Emerging Topics Radar 🔭 (COMPLETED 2026-02-01)
 **Feature:** Surface NEW topics appearing in trending for the first time — early mover opportunities!
 
@@ -3683,7 +3732,7 @@ Priority: MEDIUM — **DONE**
 
 ---
 
-## Scorer: Title Improvement Challenge 🏋️
+## ✅ Scorer: Title Improvement Challenge 🏋️ (COMPLETED 2026-02-01)
 **Feature:** Gamified editing mode where users must improve a low-scoring title to beat a target score with strategic edits
 
 **Problem:** Existing practice modes focus on WRITING titles from scratch (Daily Challenge, Rapid Fire) or practicing specific PATTERNS (Pattern Drill). But a critical skill for YouTube creators is EDITING and IMPROVING existing titles strategically. When you see a competitor's title or revisit your own underperforming videos, you need editing skills — knowing what to change and what to keep.
@@ -3695,23 +3744,33 @@ Priority: MEDIUM — **DONE**
 - This: IMPROVE an existing title to reach a target score
 
 **Implementation:**
-- New collapsible "🏋️ Title Improvement Challenge" panel in Scorer tab
-- Backend API: GET `/api/improvement-challenge/start` — generates a challenge
-- Backend API: POST `/api/improvement-challenge/submit` — validates improvement
-- Difficulty levels: Easy (target 65+), Medium (target 70+), Hard (target 75+), Expert (target 80+)
-- Challenge shows original title with weaknesses identified
-- User edits in real-time with live score updates
-- Visual progress bar toward target score
-- "Hint" button reveals one specific improvement (-10 points penalty)
-- Optional time limit (60/120/180 seconds)
-- Win conditions: beat target score, bonus stars for exceeding by 10+, no hints, under time
-- Challenge categories: Fix Clickbait, Wake Up Boring, Clear Clutter, Add Specificity, Hook Makeover
-- Stats tracking: total completed, win rate, best improvement, streaks
-- Achievement integration: Editor's Eye, Title Surgeon, Master Editor, Perfect Transformation
-- Before/After split view with animated transformation
-- Generates weak titles by: removing numbers, replacing power words, adding filler
-- Command Palette integration (⌘K → "Title Improvement Challenge")
-- Mobile responsive design
-- Dark mode support
+- ✅ New collapsible "🏋️ Title Improvement Challenge" panel in Scorer tab
+- ✅ Backend API: GET `/api/improvement-challenge/start` — generates a challenge
+- ✅ Backend API: POST `/api/improvement-challenge/submit` — validates improvement
+- ✅ Backend API: GET `/api/improvement-challenge/categories` — lists all challenge types
+- ✅ Backend API: GET `/api/improvement-challenge/difficulties` — lists difficulty settings
+- ✅ Difficulty levels: Easy (target 65+), Medium (target 70+), Hard (target 75+), Expert (target 80+)
+- ✅ Challenge shows original title with weaknesses identified (weakness tags)
+- ✅ User edits in real-time with live score updates
+- ✅ Visual progress bar toward target score with color transitions
+- ✅ "Hint" button reveals one specific improvement (-10 points penalty)
+- ✅ Time limits by difficulty (180/120/90/60 seconds)
+- ✅ Win conditions: beat target score, bonus stars for exceeding by 10+, no hints used
+- ✅ 5 Challenge categories: Fix Clickbait, Wake Up Boring, Clear Clutter, Add Specificity, Hook Makeover
+- ✅ Stats tracking: total completed, wins, win rate, best improvement, streaks (localStorage)
+- ✅ 1-3 star rating system based on performance
+- ✅ XP rewards with difficulty multipliers
+- ✅ Before/After comparison with score improvement display
+- ✅ Changes detection showing what user improved
+- ✅ Generates weak titles from category-specific templates
+- ✅ Command Palette integration (⌘K → "Title Improvement Challenge", "Start Improvement Challenge")
+- ✅ Mobile responsive design
+- ✅ Dark mode support
 
-Priority: HIGH
+**Why this matters:**
+- Teaches a DIFFERENT skill than existing practice modes — editing vs writing
+- Directly applicable to: optimizing old videos, improving competitor research findings
+- Creates "editor's eye" — ability to quickly spot and fix title weaknesses
+- Fills the gap between seeing a bad title and knowing how to make it great
+
+Priority: HIGH — **DONE**

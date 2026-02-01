@@ -81,6 +81,7 @@ class TitleAnalyzer {
     this.setupNotifications();
     this.setupArchive();
     this.setupFormulaLeaderboard();
+    this.initQuickInsightsBar();
     this.setupTopChannelsLeaderboard();
     this.setupTopicClusters();
     this.setupEmergingTopics();
@@ -3698,6 +3699,7 @@ ${tips}
       { id: 'tool-totd', name: 'Title of the Day', desc: 'View today\'s featured title with educational breakdown', icon: '🌟', category: 'Quick Tools', action: () => { this.switchTab('trending'); localStorage.removeItem('yta_totd_dismissed'); this.updateTitleOfDay(); document.getElementById('title-of-day')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); } },
       { id: 'tool-anatomy', name: 'Title Anatomy', desc: 'See visual breakdown of title structure and components', icon: '🧬', category: 'Quick Tools', action: () => this.openTitleAnatomy() },
       { id: 'tool-score-story', name: 'Score Story', desc: 'See plain-English explanation of why your title got its score', icon: '📖', category: 'Quick Tools', action: () => { this.switchTab('scorer'); this.scrollToSection('score-story-section'); if (this.lastScoreResult) { this.fetchScoreStory(document.getElementById('title-input')?.value, this.lastScoreResult); } } },
+      { id: 'tool-quick-insights', name: 'Quick Insights Bar', desc: 'Show summary of all panel insights at a glance', icon: '📊', category: 'Quick Tools', action: () => { this.switchTab('scorer'); sessionStorage.removeItem('yta_insights_dismissed'); if (this.lastScoreResult) { this.showQuickInsightsBar(); } this.scrollToSection('quick-insights-bar'); } },
       { id: 'tool-test-audience', name: 'Test Audience', desc: 'See how different viewer personas react to your title', icon: '👥', category: 'Quick Tools', action: () => { this.switchTab('scorer'); this.scrollToSection('test-audience-section'); if (this.lastScoreResult) { this.fetchTestAudience(document.getElementById('title-input')?.value); } } },
       { id: 'tool-focus-mode', name: 'Focus Mode', desc: 'Distraction-free zen writing mode for crafting titles', icon: '🧘', category: 'Quick Tools', shortcut: ['⌘', '⇧', 'F'], action: () => this.openFocusMode() },
       { id: 'tool-clipboard-history', name: 'Clipboard History', desc: 'View and reuse recently copied titles', icon: '📋', category: 'Quick Tools', shortcut: ['⌘', '⇧', 'V'], action: () => { const w = document.getElementById('clipboard-history-widget'); if (w) { w.classList.remove('collapsed'); w.classList.add('expanded'); } } },
@@ -9121,6 +9123,9 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
       // Fetch and display Score Story (narrative explanation)
       this.fetchScoreStory(title, data);
       
+      // Show Quick Insights Bar and start collecting insights
+      this.showQuickInsightsBar();
+      
       // Enable "Mark as Published" button
       const markPublishedBtn = document.getElementById('mark-published-btn');
       if (markPublishedBtn) {
@@ -10333,6 +10338,452 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
       storyTextEl.textContent = 'Unable to generate story analysis.';
       storyTextEl.classList.remove('loading');
     }
+  }
+
+  // Quick Insights Bar - Summary of all panels at a glance
+  initQuickInsightsBar() {
+    // Check if dismissed for this session
+    if (sessionStorage.getItem('yta_insights_dismissed')) {
+      return;
+    }
+    
+    // Initialize insights storage
+    this.quickInsights = [];
+    this.insightsShowAll = false;
+    
+    // Setup event listeners
+    document.getElementById('insights-dismiss-btn')?.addEventListener('click', () => {
+      this.dismissQuickInsights();
+    });
+    
+    document.getElementById('insights-refresh-btn')?.addEventListener('click', () => {
+      this.refreshQuickInsights();
+    });
+    
+    document.getElementById('show-all-insights-btn')?.addEventListener('click', () => {
+      this.insightsShowAll = !this.insightsShowAll;
+      this.renderQuickInsights();
+    });
+  }
+  
+  showQuickInsightsBar() {
+    // Don't show if dismissed
+    if (sessionStorage.getItem('yta_insights_dismissed')) {
+      return;
+    }
+    
+    const bar = document.getElementById('quick-insights-bar');
+    if (bar) {
+      bar.classList.remove('hidden');
+      // Show loading state initially
+      const content = document.getElementById('quick-insights-content');
+      if (content) {
+        content.innerHTML = '<div class="insights-loading"><span class="loading-dot"></span><span>Gathering insights...</span></div>';
+      }
+    }
+    
+    // Initialize insights array
+    this.quickInsights = [];
+    
+    // Start collecting insights as analyses complete
+    this.startInsightsCollection();
+  }
+  
+  startInsightsCollection() {
+    // Clear any existing collection timeout
+    if (this.insightsCollectionTimeout) {
+      clearTimeout(this.insightsCollectionTimeout);
+    }
+    
+    // Collect initial insights from score result
+    if (this.lastScoreResult) {
+      this.collectScoreInsights(this.lastScoreResult);
+    }
+    
+    // Update the bar after a short delay to allow analyses to complete
+    this.insightsCollectionTimeout = setTimeout(() => {
+      this.renderQuickInsights();
+    }, 500);
+    
+    // Set up periodic updates as more analyses complete (for 5 seconds)
+    let updateCount = 0;
+    const updateInterval = setInterval(() => {
+      this.collectAllInsights();
+      this.renderQuickInsights();
+      updateCount++;
+      if (updateCount >= 10) {
+        clearInterval(updateInterval);
+      }
+    }, 500);
+    
+    // Store interval for cleanup
+    this.insightsUpdateInterval = updateInterval;
+  }
+  
+  collectScoreInsights(scoreData) {
+    // Insight from main score
+    if (scoreData.score >= 85) {
+      this.addQuickInsight({
+        type: 'success',
+        icon: '🏆',
+        text: `Excellent score (${scoreData.score})`,
+        panel: 'score-results',
+        priority: 1
+      });
+    } else if (scoreData.score < 60) {
+      this.addQuickInsight({
+        type: 'warning',
+        icon: '📉',
+        text: `Low score (${scoreData.score})`,
+        panel: 'score-results',
+        priority: 1
+      });
+    }
+    
+    // Length warnings
+    const title = document.getElementById('title-input')?.value || '';
+    if (title.length > 70) {
+      this.addQuickInsight({
+        type: 'warning',
+        icon: '📏',
+        text: 'Title may truncate',
+        panel: 'context-optimizer-section',
+        priority: 2
+      });
+    } else if (title.length < 35) {
+      this.addQuickInsight({
+        type: 'opportunity',
+        icon: '✏️',
+        text: 'Title could be longer',
+        panel: 'roadmap-section',
+        priority: 3
+      });
+    }
+  }
+  
+  collectAllInsights() {
+    // Content Safety insights
+    this.collectContentSafetyInsights();
+    
+    // Translation insights
+    this.collectTranslationInsights();
+    
+    // Goal Optimizer insights
+    this.collectGoalInsights();
+    
+    // Complexity insights
+    this.collectComplexityInsights();
+    
+    // Context Optimizer insights
+    this.collectContextInsights();
+    
+    // Burnout insights
+    this.collectBurnoutInsights();
+    
+    // Word Position insights
+    this.collectWordPositionInsights();
+    
+    // Auto-Improve insights
+    this.collectAutoImproveInsights();
+  }
+  
+  collectContentSafetyInsights() {
+    const safetyBadge = document.getElementById('safety-status-badge');
+    if (safetyBadge && !safetyBadge.classList.contains('hidden')) {
+      const status = safetyBadge.textContent.toLowerCase();
+      if (status.includes('risk') || status.includes('caution')) {
+        const issueCount = document.querySelectorAll('#safety-issues-list .safety-issue-item').length;
+        this.addQuickInsight({
+          type: 'warning',
+          icon: '⚠️',
+          text: issueCount ? `${issueCount} safety concern${issueCount > 1 ? 's' : ''}` : 'Safety risk detected',
+          panel: 'content-safety-section',
+          priority: 1
+        });
+      } else if (status.includes('safe')) {
+        this.addQuickInsight({
+          type: 'success',
+          icon: '🛡️',
+          text: 'Content safe',
+          panel: 'content-safety-section',
+          priority: 5
+        });
+      }
+    }
+  }
+  
+  collectTranslationInsights() {
+    const translationBadge = document.querySelector('#translation-status-badge');
+    if (translationBadge && !translationBadge.classList.contains('hidden')) {
+      const score = parseInt(translationBadge.textContent);
+      if (!isNaN(score) && score < 70) {
+        const issueCount = document.querySelectorAll('#translation-issues-list .translation-issue').length;
+        this.addQuickInsight({
+          type: 'warning',
+          icon: '🌍',
+          text: issueCount ? `${issueCount} translation issue${issueCount > 1 ? 's' : ''}` : 'Translation concerns',
+          panel: 'translation-check-section',
+          priority: 2
+        });
+      } else if (!isNaN(score) && score >= 90) {
+        this.addQuickInsight({
+          type: 'success',
+          icon: '🌐',
+          text: 'Global-friendly',
+          panel: 'translation-check-section',
+          priority: 6
+        });
+      }
+    }
+  }
+  
+  collectGoalInsights() {
+    const goalSection = document.getElementById('goal-optimizer-section');
+    if (goalSection && !goalSection.classList.contains('hidden')) {
+      // Find the best goal fit
+      const goalBars = goalSection.querySelectorAll('.goal-bar-fill');
+      let bestGoal = null;
+      let bestScore = 0;
+      let worstGoal = null;
+      let worstScore = 100;
+      
+      goalBars.forEach(bar => {
+        const score = parseInt(bar.style.width);
+        const label = bar.closest('.goal-bar-item')?.querySelector('.goal-bar-label')?.textContent;
+        if (!isNaN(score) && label) {
+          if (score > bestScore) {
+            bestScore = score;
+            bestGoal = label.replace(' Fit', '');
+          }
+          if (score < worstScore) {
+            worstScore = score;
+            worstGoal = label.replace(' Fit', '');
+          }
+        }
+      });
+      
+      if (bestGoal && bestScore >= 80) {
+        this.addQuickInsight({
+          type: 'success',
+          icon: '🎯',
+          text: `${bestScore}% ${bestGoal} fit`,
+          panel: 'goal-optimizer-section',
+          priority: 3
+        });
+      }
+      
+      if (worstGoal && worstScore < 50) {
+        this.addQuickInsight({
+          type: 'info',
+          icon: '📊',
+          text: `Weak for ${worstGoal}`,
+          panel: 'goal-optimizer-section',
+          priority: 4
+        });
+      }
+    }
+  }
+  
+  collectComplexityInsights() {
+    const complexityBadge = document.querySelector('#complexity-grade-badge');
+    if (complexityBadge && !complexityBadge.classList.contains('hidden')) {
+      const text = complexityBadge.textContent.toLowerCase();
+      if (text.includes('complex') || text.includes('high')) {
+        this.addQuickInsight({
+          type: 'warning',
+          icon: '🧩',
+          text: 'Too complex',
+          panel: 'complexity-section',
+          priority: 2
+        });
+      } else if (text.includes('simple')) {
+        this.addQuickInsight({
+          type: 'opportunity',
+          icon: '🧩',
+          text: 'Too simple',
+          panel: 'complexity-section',
+          priority: 3
+        });
+      }
+    }
+  }
+  
+  collectContextInsights() {
+    const contextSection = document.getElementById('context-optimizer-section');
+    if (contextSection && !contextSection.classList.contains('hidden')) {
+      // Check for truncation warnings
+      const truncationWarnings = contextSection.querySelectorAll('.truncation-warning');
+      if (truncationWarnings.length > 0) {
+        this.addQuickInsight({
+          type: 'warning',
+          icon: '📱',
+          text: 'Mobile truncation risk',
+          panel: 'context-optimizer-section',
+          priority: 2
+        });
+      }
+    }
+  }
+  
+  collectBurnoutInsights() {
+    const burnoutBadge = document.querySelector('#burnout-freshness-badge');
+    if (burnoutBadge && !burnoutBadge.classList.contains('hidden')) {
+      const score = parseInt(burnoutBadge.textContent);
+      if (!isNaN(score) && score < 60) {
+        this.addQuickInsight({
+          type: 'warning',
+          icon: '🔥',
+          text: 'Pattern burnout',
+          panel: 'burnout-section',
+          priority: 2
+        });
+      }
+    }
+  }
+  
+  collectWordPositionInsights() {
+    const positionSection = document.getElementById('word-position-section');
+    if (positionSection && !positionSection.classList.contains('hidden')) {
+      const buriedCount = positionSection.querySelectorAll('.buried-indicator').length;
+      if (buriedCount > 0) {
+        this.addQuickInsight({
+          type: 'opportunity',
+          icon: '📍',
+          text: `${buriedCount} buried power word${buriedCount > 1 ? 's' : ''}`,
+          panel: 'word-position-section',
+          priority: 3
+        });
+      }
+    }
+  }
+  
+  collectAutoImproveInsights() {
+    // Check roadmap section for potential gains
+    const roadmapSection = document.getElementById('roadmap-section');
+    if (roadmapSection && !roadmapSection.classList.contains('hidden')) {
+      const potentialGain = roadmapSection.querySelector('.roadmap-potential-gain');
+      if (potentialGain) {
+        const gainText = potentialGain.textContent;
+        const match = gainText.match(/\+(\d+)/);
+        if (match && parseInt(match[1]) >= 10) {
+          this.addQuickInsight({
+            type: 'opportunity',
+            icon: '⚡',
+            text: `+${match[1]} pts possible`,
+            panel: 'roadmap-section',
+            priority: 2
+          });
+        }
+      }
+    }
+  }
+  
+  addQuickInsight(insight) {
+    // Check if insight already exists (by text)
+    const exists = this.quickInsights.some(i => i.text === insight.text);
+    if (!exists) {
+      this.quickInsights.push(insight);
+    }
+  }
+  
+  renderQuickInsights() {
+    const content = document.getElementById('quick-insights-content');
+    const footer = document.getElementById('quick-insights-footer');
+    
+    if (!content) return;
+    
+    // Sort by priority (lower = more important)
+    const sortedInsights = [...this.quickInsights].sort((a, b) => a.priority - b.priority);
+    
+    // Determine how many to show
+    const maxDisplay = this.insightsShowAll ? sortedInsights.length : 6;
+    const displayInsights = sortedInsights.slice(0, maxDisplay);
+    const hasMore = sortedInsights.length > 6 && !this.insightsShowAll;
+    
+    if (displayInsights.length === 0) {
+      content.innerHTML = '<div class="no-insights-message"><span>✨</span><span>Analyzing title...</span></div>';
+      if (footer) footer.classList.add('hidden');
+      return;
+    }
+    
+    // Render chips
+    const chips = displayInsights.map(insight => `
+      <div class="insight-chip ${insight.type}" 
+           onclick="app.scrollToInsightPanel('${insight.panel}')" 
+           title="Click to view ${insight.panel.replace(/-section$/, '').replace(/-/g, ' ')}">
+        <span class="insight-icon">${insight.icon}</span>
+        <span class="insight-text">${this.escapeHtml(insight.text)}</span>
+      </div>
+    `).join('');
+    
+    content.innerHTML = chips;
+    
+    // Show/hide footer
+    if (footer) {
+      if (hasMore) {
+        footer.classList.remove('hidden');
+        document.getElementById('show-all-insights-btn').textContent = `Show all ${sortedInsights.length} insights`;
+      } else if (this.insightsShowAll && sortedInsights.length > 6) {
+        footer.classList.remove('hidden');
+        document.getElementById('show-all-insights-btn').textContent = 'Show fewer';
+      } else {
+        footer.classList.add('hidden');
+      }
+    }
+  }
+  
+  scrollToInsightPanel(panelId) {
+    const panel = document.getElementById(panelId);
+    if (panel) {
+      // Expand the panel if it's collapsible and collapsed
+      const body = panel.querySelector('.section-body');
+      if (body && body.style.display === 'none') {
+        body.style.display = 'block';
+        const collapseIcon = panel.querySelector('.collapse-icon');
+        if (collapseIcon) collapseIcon.textContent = '▲';
+      }
+      
+      // Scroll to it
+      panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      
+      // Add a brief highlight
+      panel.style.transition = 'box-shadow 0.3s ease';
+      panel.style.boxShadow = '0 0 0 3px rgba(59, 130, 246, 0.5)';
+      setTimeout(() => {
+        panel.style.boxShadow = '';
+      }, 1500);
+    }
+  }
+  
+  dismissQuickInsights() {
+    const bar = document.getElementById('quick-insights-bar');
+    if (bar) {
+      bar.classList.add('hidden');
+    }
+    sessionStorage.setItem('yta_insights_dismissed', 'true');
+    this.toast('Insights bar hidden for this session', 'info');
+  }
+  
+  refreshQuickInsights() {
+    const refreshBtn = document.getElementById('insights-refresh-btn');
+    if (refreshBtn) {
+      refreshBtn.classList.add('spinning');
+    }
+    
+    // Reset and recollect
+    this.quickInsights = [];
+    
+    if (this.lastScoreResult) {
+      this.collectScoreInsights(this.lastScoreResult);
+    }
+    this.collectAllInsights();
+    this.renderQuickInsights();
+    
+    setTimeout(() => {
+      if (refreshBtn) {
+        refreshBtn.classList.remove('spinning');
+      }
+    }, 500);
   }
 
   // Test Audience - Persona-based feedback

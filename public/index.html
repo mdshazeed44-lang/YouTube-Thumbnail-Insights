@@ -3963,6 +3963,30 @@
               </div>
             </div>
 
+            <!-- Quick Insights Bar - Summary of all panels at a glance -->
+            <div id="quick-insights-bar" class="quick-insights-bar hidden">
+              <div class="quick-insights-header">
+                <div class="insights-header-left">
+                  <span class="insights-icon">📊</span>
+                  <span class="insights-title">Quick Insights</span>
+                  <span class="insights-subtitle">Click to jump to panel</span>
+                </div>
+                <div class="insights-header-right">
+                  <button id="insights-refresh-btn" class="insights-refresh-btn" title="Refresh insights">🔄</button>
+                  <button id="insights-dismiss-btn" class="insights-dismiss-btn" title="Dismiss for this session">✕</button>
+                </div>
+              </div>
+              <div class="quick-insights-content" id="quick-insights-content">
+                <div class="insights-loading">
+                  <span class="loading-dot"></span>
+                  <span>Analyzing...</span>
+                </div>
+              </div>
+              <div class="quick-insights-footer hidden" id="quick-insights-footer">
+                <button id="show-all-insights-btn" class="show-all-insights-btn">Show all insights</button>
+              </div>
+            </div>
+
             <!-- Score Calculator Transparency - How the score is calculated -->
             <div id="calculator-transparency-section" class="calculator-transparency-section collapsible-section">
               <div class="calc-transparency-header section-header" onclick="app.toggleSection('calculator-transparency-body')">
