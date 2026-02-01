@@ -24314,6 +24314,543 @@ app.post('/api/first-impression/score', express.json(), (req, res) => {
   }
 });
 
+// ============================================
+// TITLE REMIX 🔀
+// Intelligently combine elements from multiple titles
+// ============================================
+app.post('/api/title-remix', express.json(), (req, res) => {
+  try {
+    const { titles } = req.body;
+    
+    if (!titles || !Array.isArray(titles) || titles.length < 2) {
+      return res.status(400).json({ error: 'At least 2 titles are required for remixing' });
+    }
+    
+    if (titles.length > 5) {
+      return res.status(400).json({ error: 'Maximum 5 titles allowed for remixing' });
+    }
+    
+    // Clean and validate input titles
+    const cleanTitles = titles
+      .map(t => (typeof t === 'string' ? t.trim() : ''))
+      .filter(t => t.length >= 3);
+    
+    if (cleanTitles.length < 2) {
+      return res.status(400).json({ error: 'At least 2 valid titles are required (min 3 chars each)' });
+    }
+    
+    // Extract elements from each title
+    const extractedElements = cleanTitles.map(title => extractTitleElements(title));
+    
+    // Generate remixed titles
+    const remixedTitles = generateRemixes(extractedElements, cleanTitles);
+    
+    // Score each remix
+    const scoredRemixes = remixedTitles.map(remix => {
+      const result = scoreTitle(remix.title);
+      return {
+        ...remix,
+        score: result.score,
+        grade: result.grade || getGrade(result.score),
+        factors: result.factors?.slice(0, 3) || []
+      };
+    });
+    
+    // Sort by score
+    scoredRemixes.sort((a, b) => b.score - a.score);
+    
+    // Get best remix
+    const bestRemix = scoredRemixes[0];
+    
+    // Calculate statistics
+    const avgScore = Math.round(scoredRemixes.reduce((sum, r) => sum + r.score, 0) / scoredRemixes.length);
+    const originalScores = cleanTitles.map(t => scoreTitle(t).score);
+    const avgOriginalScore = Math.round(originalScores.reduce((sum, s) => sum + s, 0) / originalScores.length);
+    
+    res.json({
+      success: true,
+      inputTitles: cleanTitles.map((t, i) => ({ title: t, score: originalScores[i] })),
+      remixes: scoredRemixes.slice(0, 10), // Return top 10 remixes
+      bestRemix,
+      stats: {
+        totalGenerated: remixedTitles.length,
+        avgRemixScore: avgScore,
+        avgOriginalScore,
+        improvement: avgScore - avgOriginalScore,
+        bestScore: bestRemix.score
+      },
+      elements: extractedElements // Return extracted elements for transparency
+    });
+    
+  } catch (error) {
+    console.error('Title remix error:', error);
+    res.status(500).json({ error: 'Failed to remix titles' });
+  }
+});
+
+// Helper: Extract elements from a title
+function extractTitleElements(title) {
+  const lower = title.toLowerCase();
+  
+  const elements = {
+    original: title,
+    hooks: [],
+    numbers: [],
+    powerWords: [],
+    emojis: [],
+    brackets: [],
+    structure: null,
+    keywords: [],
+    punctuation: []
+  };
+  
+  // Extract hooks (opening patterns) - capture complete opening phrases
+  const hookPatterns = [
+    { pattern: /^how\s+to\b/i, type: 'how-to' },
+    { pattern: /^why\s+\w+/i, type: 'why' },
+    { pattern: /^what\s+(happens|if|is|are)\b/i, type: 'what' },
+    { pattern: /^i\s+(tried|tested|bought|made|built)\s+\S+/i, type: 'personal' }, // capture "I tried X"
+    { pattern: /^i\s+spent\s+\$?\d+[\dkKmM]*\s*(on|for)?/i, type: 'personal-money' }, // capture "I spent $5000 on"
+    { pattern: /^the\s+(truth|secret|real|hidden)\s+(about|of)?/i, type: 'reveal' },
+    { pattern: /^stop\s+\w+/i, type: 'warning' },
+    { pattern: /^don't\s+\w+/i, type: 'warning' },
+    { pattern: /^\d+\s+(ways|tips|reasons|things|mistakes|secrets|hacks)\s+to/i, type: 'listicle' }, // capture "10 tips to"
+    { pattern: /^\d+\s+\w+/i, type: 'number-lead' },
+    { pattern: /^this\s+\w+/i, type: 'this' },
+    { pattern: /^you\s+(won't|need|should|must)/i, type: 'you' }
+  ];
+  
+  for (const { pattern, type } of hookPatterns) {
+    const match = title.match(pattern);
+    if (match) {
+      elements.hooks.push({ text: match[0], type });
+    }
+  }
+  
+  // Extract numbers
+  const numberMatches = title.match(/\d+(\.\d+)?(%|k|K|M|x|X)?/g) || [];
+  elements.numbers = numberMatches.map(n => ({
+    value: n,
+    position: title.indexOf(n) < title.length / 2 ? 'start' : 'end'
+  }));
+  
+  // Extract power words
+  const powerWordList = [
+    'ultimate', 'secret', 'amazing', 'incredible', 'proven', 'best', 'easy', 'simple',
+    'fast', 'complete', 'essential', 'powerful', 'insane', 'crazy', 'shocking', 'truth',
+    'real', 'hidden', 'free', 'new', 'finally', 'discover', 'revealed', 'exclusive',
+    'urgent', 'limited', 'massive', 'epic', 'legendary', 'guaranteed', 'instant'
+  ];
+  
+  for (const word of powerWordList) {
+    if (lower.includes(word)) {
+      elements.powerWords.push(word);
+    }
+  }
+  
+  // Extract emojis
+  const emojiMatches = title.match(/[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/gu) || [];
+  elements.emojis = emojiMatches;
+  
+  // Extract bracketed content
+  const bracketMatches = title.match(/[\[\(][^\]\)]+[\]\)]/g) || [];
+  elements.brackets = bracketMatches;
+  
+  // Detect structure
+  if (/^how\s+to\b/i.test(title)) elements.structure = 'how-to';
+  else if (/^\d+\s+(ways|tips|reasons|things|mistakes|secrets)/i.test(title)) elements.structure = 'listicle';
+  else if (/\bvs\.?\b/i.test(title)) elements.structure = 'versus';
+  else if (/\?$/.test(title)) elements.structure = 'question';
+  else if (/^i\s+(tried|tested|bought)/i.test(title)) elements.structure = 'personal-story';
+  else if (/^(the\s+)?secret/i.test(title)) elements.structure = 'reveal';
+  else if (/^(stop|don't|never)/i.test(title)) elements.structure = 'warning';
+  else elements.structure = 'statement';
+  
+  // Extract main keywords (nouns, significant words)
+  const stopWords = new Set(['the', 'a', 'an', 'is', 'are', 'was', 'were', 'be', 'been', 'being', 'have', 'has', 'had', 'do', 'does', 'did', 'will', 'would', 'could', 'should', 'may', 'might', 'must', 'can', 'to', 'of', 'in', 'for', 'on', 'with', 'at', 'by', 'from', 'as', 'into', 'through', 'during', 'before', 'after', 'above', 'below', 'between', 'under', 'again', 'further', 'then', 'once', 'here', 'there', 'when', 'where', 'why', 'how', 'all', 'each', 'few', 'more', 'most', 'other', 'some', 'such', 'no', 'nor', 'not', 'only', 'own', 'same', 'so', 'than', 'too', 'very', 'just', 'and', 'but', 'if', 'or', 'because', 'until', 'while', 'this', 'that', 'these', 'those', 'i', 'me', 'my', 'you', 'your', 'it', 'its', 'we', 'our', 'they', 'their', 'what', 'which', 'who', 'whom']);
+  
+  const words = lower.replace(/[^\w\s]/g, ' ').split(/\s+/).filter(w => w.length > 2 && !stopWords.has(w));
+  elements.keywords = [...new Set(words)].slice(0, 5);
+  
+  // Extract punctuation patterns
+  if (title.includes('?')) elements.punctuation.push('?');
+  if (title.includes('!')) elements.punctuation.push('!');
+  if (title.includes(':')) elements.punctuation.push(':');
+  if (title.includes('|')) elements.punctuation.push('|');
+  if (title.includes('-')) elements.punctuation.push('-');
+  
+  return elements;
+}
+
+// Helper: Generate remixed titles from extracted elements
+function generateRemixes(elementsList, originalTitles) {
+  const remixes = [];
+  
+  // Collect all elements
+  const allHooks = elementsList.flatMap(e => e.hooks);
+  const allNumbers = elementsList.flatMap(e => e.numbers);
+  const allPowerWords = [...new Set(elementsList.flatMap(e => e.powerWords))];
+  const allEmojis = [...new Set(elementsList.flatMap(e => e.emojis))];
+  const allBrackets = elementsList.flatMap(e => e.brackets);
+  const allKeywords = [...new Set(elementsList.flatMap(e => e.keywords))];
+  const allStructures = [...new Set(elementsList.map(e => e.structure).filter(Boolean))];
+  
+  // Strategy 1: Hook swap - Take hook from one, body from another
+  // This is tricky - we need to ensure grammatical correctness
+  if (allHooks.length > 0 && originalTitles.length >= 2) {
+    for (let i = 0; i < Math.min(allHooks.length, 3); i++) {
+      for (let j = 0; j < originalTitles.length; j++) {
+        const hook = allHooks[i];
+        const target = originalTitles[j];
+        
+        // Skip if this hook is from this title
+        if (target.toLowerCase().startsWith(hook.text.toLowerCase())) continue;
+        
+        const targetHook = elementsList[j].hooks[0];
+        
+        // Only do hook swap when hooks are of compatible types
+        const compatibleHookTypes = {
+          'how-to': ['how-to', 'listicle'], // "How to" can swap with "How to" or "10 ways to"
+          'personal': ['personal', 'personal-money'], // "I tried" can swap with "I spent"
+          'personal-money': ['personal', 'personal-money'],
+          'listicle': ['listicle', 'number-lead'], // "10 tips" can swap with "7 ways"
+          'number-lead': ['listicle', 'number-lead'],
+          'reveal': ['reveal', 'warning'], // "The secret" can swap with "Stop"
+          'warning': ['reveal', 'warning']
+        };
+        
+        // Check if hooks are compatible for swapping
+        if (targetHook) {
+          const compatible = compatibleHookTypes[hook.type]?.includes(targetHook.type) ||
+                            compatibleHookTypes[targetHook.type]?.includes(hook.type);
+          
+          if (compatible) {
+            // Find where the body content starts (after the target hook)
+            const bodyStart = targetHook.text.length;
+            let body = target.slice(bodyStart).trim();
+            
+            // Skip if body doesn't start with a verb or noun (grammatical check)
+            if (/^[a-z]/i.test(body)) {
+              const firstWord = body.split(/\s+/)[0].toLowerCase();
+              // Skip grammatically incorrect combinations
+              const badStarters = ['to', 'the', 'a', 'an', 'is', 'are', 'was', 'were', 'my', 'your'];
+              
+              // "How to" requires a verb after it
+              if (hook.type === 'how-to' && badStarters.includes(firstWord) && firstWord !== 'the') {
+                continue;
+              }
+              
+              // Numbers need a noun after
+              if ((hook.type === 'listicle' || hook.type === 'number-lead') && 
+                  ['to', 'a', 'the', 'is', 'are'].includes(firstWord)) {
+                continue;
+              }
+            }
+            
+            let newTitle = (hook.text + ' ' + body).replace(/\s+/g, ' ').trim();
+            
+            if (newTitle !== target && newTitle.length >= 25 && newTitle.length <= 80) {
+              // Final validation
+              const lowerNew = newTitle.toLowerCase();
+              if (newTitle.split(' ').length >= 5 &&
+                  !lowerNew.match(/how to\s+(my|the\s+\w+\s+-|is|are)/)) {
+                remixes.push({
+                  title: newTitle,
+                  method: 'Hook Swap',
+                  description: `Combined "${hook.text}" hook with content from another title`,
+                  sources: [hook.text, target]
+                });
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+  
+  // Strategy 2: Power word injection
+  if (allPowerWords.length > 0) {
+    for (const title of originalTitles) {
+      const titleLower = title.toLowerCase();
+      for (const powerWord of allPowerWords.slice(0, 3)) {
+        if (titleLower.includes(powerWord)) continue;
+        
+        // Try inserting power word in grammatically correct positions
+        let newTitle;
+        
+        // "How to Build X" -> "How to Build the ULTIMATE X" or add to end
+        if (/^how\s+to\b/i.test(title)) {
+          // Add power word at the end with brackets
+          newTitle = `${title} (${powerWord.toUpperCase()} Results)`;
+        }
+        // "The X" -> "The ULTIMATE X"
+        else if (/^the\s+/i.test(title)) {
+          newTitle = title.replace(/^(the)\s+/i, `$1 ${powerWord.toUpperCase()} `);
+        }
+        // "I Tried/Spent X" -> "I Tried X - INSANE Results"
+        else if (/^i\s+(tried|tested|bought|spent)/i.test(title)) {
+          newTitle = `${title.replace(/\?$/, '')} - ${powerWord.toUpperCase()} Results`;
+        }
+        // "10 Tips" -> "10 INSANE Tips"  
+        else if (/^\d+\s+/i.test(title)) {
+          newTitle = title.replace(/^(\d+)\s+/, `$1 ${powerWord.toUpperCase()} `);
+        }
+        // Short titles: prepend "The ULTIMATE..."
+        else if (title.length < 45 && !title.startsWith('The ')) {
+          newTitle = `The ${powerWord.toUpperCase()} ${title}`;
+        }
+        else {
+          continue;
+        }
+        
+        // Clean up and validate
+        newTitle = newTitle.replace(/\s+/g, ' ').trim();
+        
+        if (newTitle && newTitle !== title && newTitle.length >= 20 && newTitle.length <= 80) {
+          remixes.push({
+            title: newTitle,
+            method: 'Power Word Injection',
+            description: `Injected "${powerWord.toUpperCase()}" from another title`,
+            sources: [powerWord, title]
+          });
+        }
+      }
+    }
+  }
+  
+  // Strategy 3: Emoji transplant
+  if (allEmojis.length > 0) {
+    for (const title of originalTitles) {
+      const hasEmoji = /[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/u.test(title);
+      if (hasEmoji) continue;
+      
+      for (const emoji of allEmojis.slice(0, 2)) {
+        const newTitle = `${title} ${emoji}`;
+        if (newTitle.length <= 80) {
+          remixes.push({
+            title: newTitle,
+            method: 'Emoji Transplant',
+            description: `Added ${emoji} from another title`,
+            sources: [emoji, title]
+          });
+        }
+      }
+    }
+  }
+  
+  // Strategy 4: Number enhancement
+  if (allNumbers.length > 0) {
+    for (const title of originalTitles) {
+      if (/\d/.test(title)) continue;
+      
+      for (const numObj of allNumbers.slice(0, 2)) {
+        let newTitle;
+        if (/^how\s+to\b/i.test(title)) {
+          newTitle = `${title} in ${numObj.value} Steps`;
+        } else if (title.length < 40) {
+          newTitle = `${numObj.value} ${title}`;
+        } else {
+          newTitle = `${title} (${numObj.value}X Results)`;
+        }
+        
+        if (newTitle && newTitle.length <= 80) {
+          remixes.push({
+            title: newTitle,
+            method: 'Number Enhancement',
+            description: `Added "${numObj.value}" from another title`,
+            sources: [numObj.value, title]
+          });
+        }
+      }
+    }
+  }
+  
+  // Strategy 5: Bracket transplant
+  if (allBrackets.length > 0) {
+    for (const title of originalTitles) {
+      if (/[\[\(].*[\]\)]/.test(title)) continue;
+      
+      for (const bracket of allBrackets.slice(0, 2)) {
+        const newTitle = `${title} ${bracket}`;
+        if (newTitle.length <= 80) {
+          remixes.push({
+            title: newTitle,
+            method: 'Bracket Transplant',
+            description: `Added "${bracket}" from another title`,
+            sources: [bracket, title]
+          });
+        }
+      }
+    }
+  }
+  
+  // Strategy 6: Keyword fusion - combine keywords from different titles
+  if (allKeywords.length >= 2) {
+    // Helper to capitalize first letter
+    const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+    
+    // Words that don't make good fusion keywords
+    const skipWords = new Set([
+      'insane', 'crazy', 'amazing', 'incredible', 'ultimate', 'secret', 'hidden',
+      'best', 'worst', 'easy', 'simple', 'fast', 'quick', 'truth', 'real',
+      'level', 'step', 'part', 'tips', 'ways', 'things', 'secrets', 'hacks',
+      'results', 'free', 'new', 'old', 'big', 'small', 'good', 'bad'
+    ]);
+    
+    // Filter to good content keywords (3+ chars, not numbers, not generic words)
+    const goodKeywords = allKeywords.filter(k => 
+      k.length >= 3 && 
+      !/^\d+$/.test(k) && 
+      !skipWords.has(k.toLowerCase())
+    );
+    
+    if (goodKeywords.length >= 2) {
+      const templates = [
+        (kw) => `How to Master ${cap(kw[0])} for Better ${cap(kw[1])}`,
+        (kw) => `${cap(kw[0])} vs ${cap(kw[1])}: Which One is BETTER?`,
+        (kw) => `Why ${cap(kw[0])} is the Key to ${cap(kw[1])} Success`,
+        (kw) => `I Combined ${cap(kw[0])} and ${cap(kw[1])} - Results Were INSANE`,
+        (kw) => `The ${cap(kw[0])} ${cap(kw[1])} Guide Nobody Talks About`,
+        (kw) => `7 ${cap(kw[0])} Tricks to Level Up Your ${cap(kw[1])}`,
+        (kw) => `${cap(kw[0])} Changed My ${cap(kw[1])} Forever (Here's How)`,
+        (kw) => `Stop Making These ${cap(kw[0])} Mistakes in ${cap(kw[1])}`
+      ];
+      
+      // Shuffle keywords
+      const shuffled = [...goodKeywords].sort(() => Math.random() - 0.5);
+      
+      for (const template of templates.slice(0, 5)) {
+        try {
+          const newTitle = template(shuffled);
+          if (newTitle.length >= 25 && newTitle.length <= 75) {
+            remixes.push({
+              title: newTitle,
+              method: 'Keyword Fusion',
+              description: `Fused keywords "${shuffled[0]}" and "${shuffled[1]}" into proven structure`,
+              sources: shuffled.slice(0, 2)
+            });
+          }
+        } catch (e) {
+          // Skip if template fails
+        }
+      }
+    }
+  }
+  
+  // Strategy 7: Structure swap with content
+  if (allStructures.length >= 1) {
+    // Helper to capitalize
+    const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+    
+    // Words that don't make good structure swap keywords  
+    const skipWordsStruct = new Set([
+      'insane', 'crazy', 'amazing', 'incredible', 'ultimate', 'secret', 'hidden',
+      'best', 'worst', 'easy', 'simple', 'fast', 'quick', 'truth', 'real',
+      'level', 'step', 'part', 'tips', 'ways', 'things', 'secrets', 'hacks',
+      'results', 'free', 'new', 'old', 'big', 'small', 'good', 'bad'
+    ]);
+    
+    const goodKeywords = allKeywords.filter(k => 
+      k.length >= 3 && 
+      !/^\d+$/.test(k) &&
+      !skipWordsStruct.has(k.toLowerCase())
+    );
+    
+    if (goodKeywords.length >= 1) {
+      const structureTemplates = {
+        'how-to': (kw) => `How to Master ${cap(kw[0])} Step by Step`,
+        'listicle': (kw) => `7 ${cap(kw[0])} Secrets That Will Blow Your Mind`,
+        'question': (kw) => `What Happens When You Try ${cap(kw[0])}?`,
+        'personal-story': (kw) => `I Tried ${cap(kw[0])} for 30 Days - Here's What Happened`,
+        'reveal': (kw) => `The HIDDEN Truth About ${cap(kw[0])} Nobody Tells You`,
+        'warning': (kw) => `STOP Making This ${cap(kw[0])} Mistake Right Now`,
+        'versus': (kw) => `${cap(kw[0])} vs ${cap(kw[1] || 'Traditional')}: The Ultimate Comparison`
+      };
+      
+      for (const structure of allStructures.slice(0, 3)) {
+        if (structureTemplates[structure]) {
+          try {
+            const template = structureTemplates[structure];
+            const newTitle = template(goodKeywords.slice(0, 2));
+            if (newTitle.length >= 25 && newTitle.length <= 75) {
+              remixes.push({
+                title: newTitle,
+                method: 'Structure Swap',
+                description: `Applied "${structure}" format with keyword "${goodKeywords[0]}"`,
+                sources: [structure, ...goodKeywords.slice(0, 2)]
+              });
+            }
+          } catch (e) {
+            // Skip if template fails
+          }
+        }
+      }
+    }
+  }
+  
+  // Strategy 8: Full mashup - Take half from one, half from another
+  if (originalTitles.length >= 2) {
+    for (let i = 0; i < originalTitles.length; i++) {
+      for (let j = i + 1; j < originalTitles.length; j++) {
+        const title1 = originalTitles[i];
+        const title2 = originalTitles[j];
+        
+        // Find natural break points
+        const breakChars = [':', '-', '|', '–', '—'];
+        let break1 = -1;
+        let break2 = -1;
+        
+        for (const char of breakChars) {
+          if (break1 === -1 && title1.includes(char)) {
+            break1 = title1.indexOf(char);
+          }
+          if (break2 === -1 && title2.includes(char)) {
+            break2 = title2.indexOf(char);
+          }
+        }
+        
+        if (break1 > 0 && break2 > 0) {
+          // Swap the second halves
+          const mashup1 = title1.slice(0, break1 + 1) + title2.slice(break2 + 1);
+          const mashup2 = title2.slice(0, break2 + 1) + title1.slice(break1 + 1);
+          
+          if (mashup1.length >= 20 && mashup1.length <= 80 && mashup1 !== title1 && mashup1 !== title2) {
+            remixes.push({
+              title: mashup1.trim(),
+              method: 'Full Mashup',
+              description: 'Combined first half of one title with second half of another',
+              sources: [title1, title2]
+            });
+          }
+          
+          if (mashup2.length >= 20 && mashup2.length <= 80 && mashup2 !== title1 && mashup2 !== title2) {
+            remixes.push({
+              title: mashup2.trim(),
+              method: 'Full Mashup',
+              description: 'Combined first half of one title with second half of another',
+              sources: [title2, title1]
+            });
+          }
+        }
+      }
+    }
+  }
+  
+  // Deduplicate remixes
+  const seen = new Set();
+  const uniqueRemixes = [];
+  
+  for (const remix of remixes) {
+    const key = remix.title.toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      uniqueRemixes.push(remix);
+    }
+  }
+  
+  return uniqueRemixes;
+}
+
 // Serve the dashboard
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));

@@ -2453,3 +2453,53 @@ Priority: MEDIUM — **DONE**
 - Integrates with existing undo system — easy to revert if needed
 
 Priority: MEDIUM — **DONE**
+
+---
+
+## ✅ Scorer: Title Remix 🔀 (COMPLETED 2026-02-01)
+**Feature:** Intelligently combine elements from multiple titles to create new hybrid variations
+
+**Problem:** Creators often have multiple title ideas or reference titles they like, but struggle to manually combine the best elements from each. This feature automates creative remixing.
+
+**Implementation:**
+- ✅ New "🔀 Title Remix" button in score-actions section (purple/pink gradient)
+- ✅ Modal interface for entering 2-5 titles to remix
+- ✅ Load titles from: manual entry, Score History, or Swipe File
+- ✅ Backend API: POST `/api/title-remix` — extracts elements and generates remixes
+- ✅ Element extraction for each title:
+  - Hooks (How-to, I tried, 10 tips, Why, What, etc.)
+  - Numbers with position tracking
+  - Power words (30+ detected: ultimate, secret, insane, etc.)
+  - Emojis
+  - Bracketed content
+  - Structure type (how-to, listicle, question, personal-story, etc.)
+  - Keywords (filtered stop words)
+- ✅ Eight remix strategies:
+  - Hook Swap — combine opening hook from one title with body from another (compatible hook type matching)
+  - Power Word Injection — inject power words in grammatically correct positions
+  - Emoji Transplant — add emojis from one title to another
+  - Number Enhancement — add numbers in context-appropriate formats
+  - Bracket Transplant — add bracketed context
+  - Keyword Fusion — combine keywords into proven template structures
+  - Structure Swap — apply title formats to keywords from other titles
+  - Full Mashup — combine halves at natural break points
+- ✅ Smart filtering removes generic words from keyword fusion
+- ✅ Grammatical validation ensures hook swaps produce sensible titles
+- ✅ All remixes automatically scored with grades (A+ to F)
+- ✅ Results panel showing:
+  - Best remix with trophy badge, score, method, description
+  - Stats: total generated, avg score, improvement vs originals
+  - Scrollable list of all remixes with quick actions
+- ✅ Quick actions: Use in Scorer, Copy, Save to Swipe File
+- ✅ Command Palette integration (⌘K → "Title Remix")
+- ✅ Purple/pink gradient modal styling with animated header icon
+- ✅ Mobile responsive design
+- ✅ Dark mode support
+
+**Why this matters:**
+- Creative brainstorming tool for exploring hybrid variations
+- Finds combinations you might not have thought of
+- Learns from your best titles and competitor titles
+- Faster ideation than manual mixing
+
+Priority: MEDIUM — **DONE**

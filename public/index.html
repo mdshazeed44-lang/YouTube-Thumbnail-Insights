@@ -2832,6 +2832,7 @@
                 <option value="markdown">📑 Markdown</option>
               </select>
               <button id="extract-dna-btn" class="btn secondary" title="Extract title DNA - reverse-engineer into reusable template">🧬 Extract DNA</button>
+              <button id="title-remix-btn" class="btn secondary title-remix-btn" title="Combine elements from multiple titles to create new variations">🔀 Title Remix</button>
             </div>
 
             <div id="matched-patterns" class="matched-patterns hidden">
@@ -8858,6 +8859,99 @@
         <button id="wizard-back" class="btn secondary wizard-nav-btn hidden">← Back</button>
         <button id="wizard-next" class="btn primary wizard-nav-btn">Next →</button>
         <button id="wizard-generate" class="btn primary wizard-nav-btn hidden">✨ Generate Titles</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Title Remix Modal -->
+  <div id="title-remix-modal" class="modal remix-modal hidden">
+    <div class="modal-content remix-modal-content">
+      <div class="remix-modal-header">
+        <div class="remix-header-title">
+          <span class="remix-header-icon">🔀</span>
+          <h2>Title Remix</h2>
+        </div>
+        <p class="remix-subtitle">Combine elements from multiple titles to create new variations</p>
+        <button class="modal-close" id="close-remix-modal">✕</button>
+      </div>
+      
+      <div class="remix-body">
+        <!-- Input Section -->
+        <div class="remix-input-section" id="remix-input-section">
+          <h3>Add Titles to Remix</h3>
+          <p class="remix-hint">Enter 2-5 titles. We'll extract the best elements from each and combine them into new variations.</p>
+          
+          <div class="remix-inputs" id="remix-inputs">
+            <div class="remix-input-row">
+              <span class="input-number">1</span>
+              <input type="text" class="remix-input" placeholder="e.g., How to Build a PC in 2026" maxlength="100">
+              <button class="btn-icon remix-remove-btn hidden" title="Remove">✕</button>
+            </div>
+            <div class="remix-input-row">
+              <span class="input-number">2</span>
+              <input type="text" class="remix-input" placeholder="e.g., I Spent $5000 on Gaming Setup - Was It Worth It?" maxlength="100">
+              <button class="btn-icon remix-remove-btn hidden" title="Remove">✕</button>
+            </div>
+          </div>
+          
+          <div class="remix-input-actions">
+            <button id="add-remix-input" class="btn secondary">+ Add Another Title</button>
+            <button id="load-from-history" class="btn secondary" title="Load titles from your score history">📊 From History</button>
+            <button id="load-from-swipefile" class="btn secondary" title="Load titles from your Swipe File">📚 From Swipe File</button>
+          </div>
+          
+          <div class="remix-source-panel hidden" id="remix-source-panel">
+            <div class="source-panel-header">
+              <h4 id="source-panel-title">Select Titles</h4>
+              <button id="close-source-panel" class="btn-icon">✕</button>
+            </div>
+            <div class="source-panel-list" id="source-panel-list">
+              <!-- Populated by JS -->
+            </div>
+          </div>
+          
+          <div class="remix-footer">
+            <span class="remix-count"><span id="remix-title-count">2</span>/5 titles</span>
+            <button id="generate-remixes" class="btn primary remix-generate-btn" disabled>🔀 Generate Remixes</button>
+          </div>
+        </div>
+        
+        <!-- Results Section -->
+        <div class="remix-results-section hidden" id="remix-results-section">
+          <div class="remix-results-header">
+            <button id="back-to-remix-input" class="btn secondary">← Back to Input</button>
+            <div class="remix-stats" id="remix-stats">
+              <span class="stat-item">Generated: <strong id="remix-generated-count">0</strong></span>
+              <span class="stat-item">Avg Score: <strong id="remix-avg-score">--</strong></span>
+              <span class="stat-item">Improvement: <strong id="remix-improvement">+0</strong></span>
+            </div>
+          </div>
+          
+          <div class="remix-best" id="remix-best">
+            <div class="best-badge">🏆 Best Remix</div>
+            <div class="best-title" id="remix-best-title">--</div>
+            <div class="best-meta">
+              <span class="best-score" id="remix-best-score">Score: --</span>
+              <span class="best-method" id="remix-best-method">Method: --</span>
+            </div>
+            <div class="best-actions">
+              <button class="btn primary use-best-remix" title="Use this title">✨ Use in Scorer</button>
+              <button class="btn secondary copy-best-remix" title="Copy to clipboard">📋 Copy</button>
+              <button class="btn secondary save-best-remix" title="Save to Swipe File">💾 Save</button>
+            </div>
+          </div>
+          
+          <h3>All Remixes</h3>
+          <div class="remix-list" id="remix-list">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+        
+        <!-- Loading State -->
+        <div class="remix-loading hidden" id="remix-loading">
+          <div class="loading-spinner"></div>
+          <p>Remixing titles...</p>
+        </div>
       </div>
     </div>
   </div>

@@ -43592,3 +43592,491 @@ https://github.com/youtube-title-analyzer
   
   console.log('📊 Channel Size Analysis loaded');
 })();
+
+// ============================================
+// TITLE REMIX 🔀
+// Combine elements from multiple titles
+// ============================================
+(function() {
+  'use strict';
+  
+  // DOM Elements
+  let modal, inputSection, resultsSection, loadingEl;
+  let inputsContainer, generateBtn, titleCountEl;
+  let sourcePanel, sourcePanelList, sourcePanelTitle;
+  let remixList, bestTitle, bestScore, bestMethod;
+  let statsGenerated, statsAvg, statsImprovement;
+  
+  // State
+  let maxInputs = 5;
+  let minInputs = 2;
+  let currentSource = null; // 'history' or 'swipefile'
+  
+  function init() {
+    // Get DOM elements
+    modal = document.getElementById('title-remix-modal');
+    if (!modal) return;
+    
+    inputSection = document.getElementById('remix-input-section');
+    resultsSection = document.getElementById('remix-results-section');
+    loadingEl = document.getElementById('remix-loading');
+    inputsContainer = document.getElementById('remix-inputs');
+    generateBtn = document.getElementById('generate-remixes');
+    titleCountEl = document.getElementById('remix-title-count');
+    sourcePanel = document.getElementById('remix-source-panel');
+    sourcePanelList = document.getElementById('source-panel-list');
+    sourcePanelTitle = document.getElementById('source-panel-title');
+    remixList = document.getElementById('remix-list');
+    bestTitle = document.getElementById('remix-best-title');
+    bestScore = document.getElementById('remix-best-score');
+    bestMethod = document.getElementById('remix-best-method');
+    statsGenerated = document.getElementById('remix-generated-count');
+    statsAvg = document.getElementById('remix-avg-score');
+    statsImprovement = document.getElementById('remix-improvement');
+    
+    // Event listeners
+    document.getElementById('title-remix-btn')?.addEventListener('click', openModal);
+    document.getElementById('close-remix-modal')?.addEventListener('click', closeModal);
+    document.getElementById('add-remix-input')?.addEventListener('click', addInput);
+    document.getElementById('load-from-history')?.addEventListener('click', () => showSourcePanel('history'));
+    document.getElementById('load-from-swipefile')?.addEventListener('click', () => showSourcePanel('swipefile'));
+    document.getElementById('close-source-panel')?.addEventListener('click', closeSourcePanel);
+    document.getElementById('back-to-remix-input')?.addEventListener('click', showInputSection);
+    generateBtn?.addEventListener('click', generateRemixes);
+    
+    // Best remix actions
+    document.querySelector('.use-best-remix')?.addEventListener('click', useBestRemix);
+    document.querySelector('.copy-best-remix')?.addEventListener('click', copyBestRemix);
+    document.querySelector('.save-best-remix')?.addEventListener('click', saveBestRemix);
+    
+    // Close on backdrop click
+    modal?.addEventListener('click', (e) => {
+      if (e.target === modal) closeModal();
+    });
+    
+    // Close on Escape
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !modal?.classList.contains('hidden')) {
+        closeModal();
+      }
+    });
+    
+    // Input change listeners
+    inputsContainer?.addEventListener('input', updateInputState);
+    inputsContainer?.addEventListener('click', (e) => {
+      if (e.target.classList.contains('remix-remove-btn')) {
+        removeInput(e.target);
+      }
+    });
+    
+    registerCommands();
+  }
+  
+  function openModal() {
+    modal?.classList.remove('hidden');
+    showInputSection();
+    document.body.style.overflow = 'hidden';
+    
+    // Pre-fill with current title if in Scorer
+    const currentTitle = document.getElementById('title-input')?.value?.trim();
+    if (currentTitle && currentTitle.length >= 3) {
+      const inputs = inputsContainer?.querySelectorAll('.remix-input');
+      if (inputs?.[0] && !inputs[0].value) {
+        inputs[0].value = currentTitle;
+        updateInputState();
+      }
+    }
+    
+    // Focus first empty input
+    setTimeout(() => {
+      const inputs = inputsContainer?.querySelectorAll('.remix-input');
+      for (const input of inputs || []) {
+        if (!input.value) {
+          input.focus();
+          break;
+        }
+      }
+    }, 100);
+  }
+  
+  function closeModal() {
+    modal?.classList.add('hidden');
+    document.body.style.overflow = '';
+  }
+  
+  function showInputSection() {
+    inputSection?.classList.remove('hidden');
+    resultsSection?.classList.add('hidden');
+    loadingEl?.classList.add('hidden');
+    closeSourcePanel();
+  }
+  
+  function showResultsSection() {
+    inputSection?.classList.add('hidden');
+    resultsSection?.classList.remove('hidden');
+    loadingEl?.classList.add('hidden');
+  }
+  
+  function showLoading() {
+    inputSection?.classList.add('hidden');
+    resultsSection?.classList.add('hidden');
+    loadingEl?.classList.remove('hidden');
+  }
+  
+  function addInput() {
+    const currentInputs = inputsContainer?.querySelectorAll('.remix-input-row').length || 0;
+    if (currentInputs >= maxInputs) {
+      window.showToast?.('Maximum 5 titles allowed', 'warning');
+      return;
+    }
+    
+    const row = document.createElement('div');
+    row.className = 'remix-input-row';
+    row.innerHTML = `
+      <span class="input-number">${currentInputs + 1}</span>
+      <input type="text" class="remix-input" placeholder="Enter another title..." maxlength="100">
+      <button class="btn-icon remix-remove-btn" title="Remove">✕</button>
+    `;
+    inputsContainer?.appendChild(row);
+    
+    // Show all remove buttons if > 2 inputs
+    updateRemoveButtons();
+    updateInputState();
+    
+    // Focus new input
+    row.querySelector('.remix-input')?.focus();
+  }
+  
+  function removeInput(btn) {
+    const row = btn.closest('.remix-input-row');
+    const currentInputs = inputsContainer?.querySelectorAll('.remix-input-row').length || 0;
+    
+    if (currentInputs <= minInputs) {
+      window.showToast?.('Minimum 2 titles required', 'warning');
+      return;
+    }
+    
+    row?.remove();
+    
+    // Renumber inputs
+    const rows = inputsContainer?.querySelectorAll('.remix-input-row');
+    rows?.forEach((row, i) => {
+      const num = row.querySelector('.input-number');
+      if (num) num.textContent = i + 1;
+    });
+    
+    updateRemoveButtons();
+    updateInputState();
+  }
+  
+  function updateRemoveButtons() {
+    const rows = inputsContainer?.querySelectorAll('.remix-input-row');
+    const count = rows?.length || 0;
+    
+    rows?.forEach(row => {
+      const btn = row.querySelector('.remix-remove-btn');
+      if (btn) {
+        btn.classList.toggle('hidden', count <= minInputs);
+      }
+    });
+  }
+  
+  function updateInputState() {
+    const inputs = inputsContainer?.querySelectorAll('.remix-input');
+    const filledCount = Array.from(inputs || []).filter(i => i.value.trim().length >= 3).length;
+    
+    titleCountEl.textContent = filledCount;
+    generateBtn.disabled = filledCount < minInputs;
+  }
+  
+  function showSourcePanel(source) {
+    currentSource = source;
+    sourcePanel?.classList.remove('hidden');
+    
+    if (source === 'history') {
+      sourcePanelTitle.textContent = '📊 Select from Score History';
+      loadFromHistory();
+    } else {
+      sourcePanelTitle.textContent = '📚 Select from Swipe File';
+      loadFromSwipeFile();
+    }
+  }
+  
+  function closeSourcePanel() {
+    sourcePanel?.classList.add('hidden');
+    currentSource = null;
+  }
+  
+  function loadFromHistory() {
+    const history = JSON.parse(localStorage.getItem('scoreHistory') || '[]');
+    renderSourceList(history.slice(0, 20).map(h => ({
+      title: h.title,
+      score: h.score
+    })));
+  }
+  
+  function loadFromSwipeFile() {
+    const swipeFile = JSON.parse(localStorage.getItem('swipeFile') || '[]');
+    const swipeScores = JSON.parse(localStorage.getItem('swipeScores') || '{}');
+    
+    renderSourceList(swipeFile.slice(0, 20).map(item => ({
+      title: item.title,
+      score: swipeScores[item.title] || '--'
+    })));
+  }
+  
+  function renderSourceList(items) {
+    if (!sourcePanelList) return;
+    
+    if (items.length === 0) {
+      sourcePanelList.innerHTML = '<p class="empty-state">No titles found. Score some titles first!</p>';
+      return;
+    }
+    
+    sourcePanelList.innerHTML = items.map(item => `
+      <div class="source-item" data-title="${escapeHtml(item.title)}">
+        <span class="source-item-title">${escapeHtml(item.title)}</span>
+        <span class="source-item-score">${item.score}</span>
+      </div>
+    `).join('');
+    
+    // Add click handlers
+    sourcePanelList.querySelectorAll('.source-item').forEach(el => {
+      el.addEventListener('click', () => {
+        addTitleFromSource(el.dataset.title);
+      });
+    });
+  }
+  
+  function addTitleFromSource(title) {
+    const inputs = inputsContainer?.querySelectorAll('.remix-input');
+    
+    // Find first empty input
+    for (const input of inputs || []) {
+      if (!input.value.trim()) {
+        input.value = title;
+        updateInputState();
+        closeSourcePanel();
+        window.showToast?.('Title added', 'success');
+        return;
+      }
+    }
+    
+    // All filled, add new input if possible
+    const currentCount = inputs?.length || 0;
+    if (currentCount < maxInputs) {
+      addInput();
+      const newInputs = inputsContainer?.querySelectorAll('.remix-input');
+      const lastInput = newInputs?.[newInputs.length - 1];
+      if (lastInput) {
+        lastInput.value = title;
+        updateInputState();
+        closeSourcePanel();
+        window.showToast?.('Title added', 'success');
+      }
+    } else {
+      window.showToast?.('All input slots are filled', 'warning');
+    }
+  }
+  
+  async function generateRemixes() {
+    const inputs = inputsContainer?.querySelectorAll('.remix-input');
+    const titles = Array.from(inputs || [])
+      .map(i => i.value.trim())
+      .filter(t => t.length >= 3);
+    
+    if (titles.length < minInputs) {
+      window.showToast?.('Enter at least 2 titles', 'warning');
+      return;
+    }
+    
+    showLoading();
+    
+    try {
+      const response = await fetch('/api/title-remix', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ titles })
+      });
+      
+      if (!response.ok) {
+        throw new Error('Failed to generate remixes');
+      }
+      
+      const data = await response.json();
+      renderResults(data);
+      showResultsSection();
+      
+      // Track achievement
+      window.trackAchievement?.('remix_use');
+      
+    } catch (error) {
+      console.error('Remix error:', error);
+      window.showToast?.('Failed to generate remixes. Try again.', 'error');
+      showInputSection();
+    }
+  }
+  
+  function renderResults(data) {
+    // Stats
+    statsGenerated.textContent = data.remixes?.length || 0;
+    statsAvg.textContent = data.stats?.avgRemixScore || '--';
+    
+    const improvement = data.stats?.improvement || 0;
+    statsImprovement.textContent = improvement >= 0 ? `+${improvement}` : improvement;
+    statsImprovement.style.color = improvement >= 0 ? '#10b981' : '#ef4444';
+    
+    // Best remix
+    const best = data.bestRemix;
+    if (best) {
+      bestTitle.textContent = best.title;
+      bestTitle.dataset.title = best.title;
+      bestScore.textContent = `Score: ${best.score} (${best.grade || getGrade(best.score)})`;
+      bestMethod.textContent = `Method: ${best.method}`;
+    }
+    
+    // All remixes
+    if (!remixList) return;
+    
+    remixList.innerHTML = (data.remixes || []).map((remix, i) => {
+      const grade = remix.grade || getGrade(remix.score);
+      const gradeClass = grade.replace('+', '-plus').toLowerCase();
+      
+      return `
+        <div class="remix-item" data-index="${i}">
+          <div class="remix-item-header">
+            <span class="remix-item-title">${escapeHtml(remix.title)}</span>
+            <span class="remix-item-score grade-${gradeClass}">${remix.score} ${grade}</span>
+          </div>
+          <div class="remix-item-meta">
+            <span class="remix-item-method">${remix.method}</span>
+            <div class="remix-item-actions">
+              <button class="btn-icon remix-use" title="Use in Scorer" data-title="${escapeHtml(remix.title)}">✨</button>
+              <button class="btn-icon remix-copy" title="Copy" data-title="${escapeHtml(remix.title)}">📋</button>
+              <button class="btn-icon remix-save" title="Save to Swipe File" data-title="${escapeHtml(remix.title)}">💾</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
+    
+    // Add action handlers
+    remixList.querySelectorAll('.remix-use').forEach(btn => {
+      btn.addEventListener('click', () => useTitle(btn.dataset.title));
+    });
+    
+    remixList.querySelectorAll('.remix-copy').forEach(btn => {
+      btn.addEventListener('click', () => copyTitle(btn.dataset.title));
+    });
+    
+    remixList.querySelectorAll('.remix-save').forEach(btn => {
+      btn.addEventListener('click', () => saveTitle(btn.dataset.title));
+    });
+  }
+  
+  function useBestRemix() {
+    const title = bestTitle?.dataset?.title || bestTitle?.textContent;
+    if (title) useTitle(title);
+  }
+  
+  function copyBestRemix() {
+    const title = bestTitle?.dataset?.title || bestTitle?.textContent;
+    if (title) copyTitle(title);
+  }
+  
+  function saveBestRemix() {
+    const title = bestTitle?.dataset?.title || bestTitle?.textContent;
+    if (title) saveTitle(title);
+  }
+  
+  function useTitle(title) {
+    const input = document.getElementById('title-input');
+    if (input) {
+      input.value = title;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    
+    // Switch to Scorer tab
+    document.querySelector('[data-tab="scorer"]')?.click();
+    
+    // Auto-score
+    setTimeout(() => {
+      document.getElementById('score-btn')?.click();
+    }, 100);
+    
+    closeModal();
+    window.showToast?.('Title loaded in Scorer', 'success');
+  }
+  
+  function copyTitle(title) {
+    navigator.clipboard.writeText(title).then(() => {
+      window.showToast?.('Title copied to clipboard', 'success');
+    }).catch(() => {
+      window.showToast?.('Failed to copy', 'error');
+    });
+  }
+  
+  function saveTitle(title) {
+    if (window.addToSwipeFile) {
+      window.addToSwipeFile(title, 'Title Remix');
+      window.showToast?.('Saved to Swipe File', 'success');
+    } else {
+      // Fallback
+      const swipeFile = JSON.parse(localStorage.getItem('swipeFile') || '[]');
+      if (!swipeFile.some(item => item.title === title)) {
+        swipeFile.unshift({
+          title,
+          source: 'Title Remix',
+          addedAt: new Date().toISOString()
+        });
+        localStorage.setItem('swipeFile', JSON.stringify(swipeFile));
+        window.showToast?.('Saved to Swipe File', 'success');
+      } else {
+        window.showToast?.('Already in Swipe File', 'info');
+      }
+    }
+  }
+  
+  function getGrade(score) {
+    if (score >= 90) return 'A+';
+    if (score >= 80) return 'A';
+    if (score >= 70) return 'B';
+    if (score >= 60) return 'C';
+    if (score >= 50) return 'D';
+    return 'F';
+  }
+  
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+  
+  function registerCommands() {
+    if (window.commandPaletteCommands) {
+      window.commandPaletteCommands.push({
+        id: 'title-remix',
+        name: 'Title Remix',
+        desc: 'Combine elements from multiple titles to create new variations',
+        icon: '🔀',
+        category: 'Scorer',
+        action: openModal
+      });
+    }
+  }
+  
+  // Initialize
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+  
+  // Expose for external use
+  window.titleRemix = {
+    open: openModal,
+    close: closeModal
+  };
+  
+  console.log('🔀 Title Remix loaded');
+})();
