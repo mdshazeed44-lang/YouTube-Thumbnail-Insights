@@ -3522,6 +3522,8 @@ ${tips}
       { id: 'action-copy-analysis', name: 'Copy with Analysis', desc: 'Copy title with full analysis to clipboard (score, patterns, strengths)', icon: '📋✨', category: 'Actions', action: () => { this.switchTab('scorer'); setTimeout(() => this.copyWithAnalysis(), 100); } },
       { id: 'action-copy-analysis-compact', name: 'Copy Analysis (Compact)', desc: 'Copy title with compact one-line analysis', icon: '📝', category: 'Quick Tools', action: () => { document.getElementById('copy-analysis-format').value = 'compact'; this.switchTab('scorer'); setTimeout(() => this.copyWithAnalysis(), 100); } },
       { id: 'action-copy-analysis-markdown', name: 'Copy Analysis (Markdown)', desc: 'Copy title with markdown-formatted analysis', icon: '📑', category: 'Quick Tools', action: () => { document.getElementById('copy-analysis-format').value = 'markdown'; this.switchTab('scorer'); setTimeout(() => this.copyWithAnalysis(), 100); } },
+      { id: 'action-full-report', name: 'Generate Full Report', desc: 'Create comprehensive analysis report combining all scoring results', icon: '📋', category: 'Actions', action: () => { this.switchTab('scorer'); setTimeout(() => this.openFullReportModal(), 100); } },
+      { id: 'action-export-analysis-report', name: 'Export Analysis Report', desc: 'Generate a shareable title analysis document', icon: '📄', category: 'Quick Tools', action: () => { this.switchTab('scorer'); setTimeout(() => this.openFullReportModal(), 100); } },
       { id: 'action-auto-improve', name: 'Auto-Improve Title', desc: 'One-click automatic title improvement applying top suggestions', icon: '⚡', category: 'Quick Tools', action: () => { this.switchTab('scorer'); setTimeout(() => this.autoImproveTitle(), 100); } },
       
       // Actions - Analysis
@@ -5689,6 +5691,10 @@ ${tips}
 
     // Copy with Analysis - rich clipboard format
     document.getElementById('copy-with-analysis')?.addEventListener('click', () => this.copyWithAnalysis());
+
+    // Full Report - comprehensive analysis report
+    document.getElementById('full-report-btn')?.addEventListener('click', () => this.openFullReportModal());
+    this.setupFullReportModal();
 
     // One-Click Auto-Improver
     document.getElementById('auto-improve-btn')?.addEventListener('click', () => this.autoImproveTitle());
@@ -22724,6 +22730,207 @@ Scored with YouTube Title Analyzer`;
       toast.classList.remove('show');
       setTimeout(() => toast.remove(), 300);
     }, 3000);
+  }
+
+  // ============================================
+  // FULL REPORT - COMPREHENSIVE ANALYSIS REPORT 📋
+  // ============================================
+  setupFullReportModal() {
+    const modal = document.getElementById('full-report-modal');
+    const closeBtn = document.getElementById('close-full-report-modal');
+    const copyBtn = document.getElementById('copy-full-report-btn');
+    const downloadBtn = document.getElementById('download-full-report-btn');
+    const formatMarkdown = document.getElementById('format-markdown-btn');
+    const formatHtml = document.getElementById('format-html-btn');
+    
+    if (!modal) return;
+    
+    // Close modal
+    closeBtn?.addEventListener('click', () => this.closeFullReportModal());
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) this.closeFullReportModal();
+    });
+    
+    // Format buttons
+    formatMarkdown?.addEventListener('click', () => {
+      this.fullReportFormat = 'markdown';
+      formatMarkdown.classList.add('active');
+      formatHtml?.classList.remove('active');
+      this.generateFullReport();
+    });
+    
+    formatHtml?.addEventListener('click', () => {
+      this.fullReportFormat = 'html';
+      formatHtml.classList.add('active');
+      formatMarkdown?.classList.remove('active');
+      this.generateFullReport();
+    });
+    
+    // Copy report
+    copyBtn?.addEventListener('click', () => this.copyFullReport());
+    
+    // Download report
+    downloadBtn?.addEventListener('click', () => this.downloadFullReport());
+    
+    // Store current data
+    this.fullReportData = null;
+    this.fullReportFormat = 'markdown';
+  }
+  
+  openFullReportModal() {
+    const input = document.getElementById('title-input');
+    const title = input?.value?.trim();
+    
+    if (!title || title.length < 3) {
+      this.toast('Enter a title first!', 'error');
+      return;
+    }
+    
+    const modal = document.getElementById('full-report-modal');
+    if (!modal) return;
+    
+    modal.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+    
+    // Reset format selection
+    this.fullReportFormat = 'markdown';
+    document.getElementById('format-markdown-btn')?.classList.add('active');
+    document.getElementById('format-html-btn')?.classList.remove('active');
+    
+    // Show loading state
+    const preview = document.getElementById('full-report-preview');
+    if (preview) {
+      preview.innerHTML = `<div class="full-report-loading"><div class="loading-spinner"></div><p>Generating comprehensive report...</p></div>`;
+      preview.classList.remove('html-preview');
+    }
+    
+    // Update footer with title preview
+    const titlePreview = document.getElementById('full-report-title-preview');
+    if (titlePreview) {
+      titlePreview.textContent = title.length > 50 ? title.substring(0, 50) + '...' : title;
+    }
+    
+    // Generate report
+    this.generateFullReport();
+    
+    // Track feature usage
+    if (window.achievementTracker?.track) {
+      window.achievementTracker.track('full_report');
+    }
+  }
+  
+  closeFullReportModal() {
+    const modal = document.getElementById('full-report-modal');
+    if (modal) {
+      modal.classList.add('hidden');
+      document.body.style.overflow = '';
+    }
+  }
+  
+  async generateFullReport() {
+    const input = document.getElementById('title-input');
+    const title = input?.value?.trim();
+    
+    if (!title) return;
+    
+    const preview = document.getElementById('full-report-preview');
+    const scoreBadge = document.getElementById('full-report-score-badge');
+    
+    // Show loading
+    if (preview) {
+      preview.innerHTML = `<div class="full-report-loading"><div class="loading-spinner"></div><p>Generating comprehensive report...</p></div>`;
+      preview.classList.remove('html-preview');
+    }
+    
+    try {
+      const res = await fetch('/api/full-report', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, format: this.fullReportFormat })
+      });
+      
+      if (!res.ok) throw new Error('Failed to generate report');
+      
+      const data = await res.json();
+      
+      if (data.success) {
+        this.fullReportData = data;
+        
+        // Update score badge
+        if (scoreBadge) {
+          scoreBadge.textContent = `${data.score}/100 (${data.grade})`;
+        }
+        
+        // Display report
+        if (preview) {
+          if (this.fullReportFormat === 'html') {
+            // HTML format - use iframe for proper rendering
+            preview.classList.add('html-preview');
+            const iframe = document.createElement('iframe');
+            iframe.srcdoc = data.report;
+            preview.innerHTML = '';
+            preview.appendChild(iframe);
+          } else {
+            // Markdown format - show as preformatted text
+            preview.classList.remove('html-preview');
+            preview.textContent = data.report;
+          }
+        }
+      } else {
+        throw new Error(data.error || 'Unknown error');
+      }
+      
+    } catch (error) {
+      console.error('Full report error:', error);
+      if (preview) {
+        preview.innerHTML = `<div style="color: #ef4444; text-align: center; padding: 40px;">❌ Failed to generate report. Please try again.</div>`;
+      }
+      this.toast('Failed to generate report', 'error');
+    }
+  }
+  
+  async copyFullReport() {
+    if (!this.fullReportData?.report) {
+      this.toast('Generate a report first!', 'error');
+      return;
+    }
+    
+    try {
+      await navigator.clipboard.writeText(this.fullReportData.report);
+      this.toast(`📋 ${this.fullReportFormat === 'html' ? 'HTML' : 'Markdown'} report copied to clipboard!`, 'success');
+    } catch (error) {
+      console.error('Copy error:', error);
+      this.toast('Failed to copy report', 'error');
+    }
+  }
+  
+  downloadFullReport() {
+    if (!this.fullReportData?.report) {
+      this.toast('Generate a report first!', 'error');
+      return;
+    }
+    
+    const title = this.fullReportData.title || 'title-analysis';
+    const safeTitle = title.toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '')
+      .substring(0, 30);
+    
+    const extension = this.fullReportFormat === 'html' ? 'html' : 'md';
+    const mimeType = this.fullReportFormat === 'html' ? 'text/html' : 'text/markdown';
+    const filename = `report-${safeTitle}.${extension}`;
+    
+    const blob = new Blob([this.fullReportData.report], { type: mimeType });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    
+    this.toast(`⬇️ Report downloaded as ${filename}`, 'success');
   }
 
   // ============================================

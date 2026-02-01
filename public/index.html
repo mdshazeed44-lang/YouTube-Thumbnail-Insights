@@ -4344,6 +4344,7 @@
               <button id="format-convert-btn" class="btn secondary format-convert-btn" title="Convert your title between different proven formats with one click">🔄 Quick Convert</button>
               <button id="predict-winner-btn" class="btn secondary predict-winner-btn" title="Predict which of two titles would win an A/B test">🎰 Predict Winner</button>
               <button id="decision-matrix-btn" class="btn secondary decision-matrix-btn" title="Compare multiple titles across weighted criteria to make the best choice">🎯 Decision Matrix</button>
+              <button id="full-report-btn" class="btn secondary full-report-btn" title="Generate a comprehensive analysis report combining all scoring results">📋 Full Report</button>
             </div>
 
             <!-- What's Next Guide -->
@@ -11663,6 +11664,51 @@
         <div id="decision-matrix-loading" class="decision-matrix-loading hidden">
           <div class="loading-spinner"></div>
           <p>Analyzing titles across all criteria...</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Full Report Modal -->
+  <div id="full-report-modal" class="modal full-report-modal hidden">
+    <div class="modal-content full-report-modal-content">
+      <div class="modal-header full-report-header">
+        <h3>📋 Comprehensive Analysis Report</h3>
+        <p class="modal-subtitle">Complete analysis of your title in one shareable document</p>
+        <button class="modal-close" id="close-full-report-modal">✕</button>
+      </div>
+      
+      <div class="full-report-body">
+        <!-- Format Selection -->
+        <div class="full-report-format-section">
+          <label>Export Format:</label>
+          <div class="full-report-format-btns">
+            <button class="btn-format active" data-format="markdown" id="format-markdown-btn">📝 Markdown</button>
+            <button class="btn-format" data-format="html" id="format-html-btn">🌐 HTML</button>
+          </div>
+        </div>
+        
+        <!-- Preview Section -->
+        <div class="full-report-preview-section">
+          <h4>📄 Preview</h4>
+          <div class="full-report-preview" id="full-report-preview">
+            <div class="full-report-loading">
+              <div class="loading-spinner"></div>
+              <p>Generating comprehensive report...</p>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Actions -->
+        <div class="full-report-actions">
+          <button class="btn primary" id="copy-full-report-btn">📋 Copy Report</button>
+          <button class="btn secondary" id="download-full-report-btn">⬇️ Download</button>
+        </div>
+        
+        <!-- Stats Footer -->
+        <div class="full-report-footer">
+          <span id="full-report-title-preview" class="report-title-preview">—</span>
+          <span id="full-report-score-badge" class="report-score-badge">—</span>
         </div>
       </div>
     </div>

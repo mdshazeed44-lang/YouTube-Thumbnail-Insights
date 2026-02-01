@@ -33966,6 +33966,380 @@ app.post('/api/title-dna-card', express.json(), (req, res) => {
   }
 });
 
+// ============================================
+// COMPREHENSIVE ANALYSIS REPORT
+// ============================================
+app.post('/api/full-report', express.json(), (req, res) => {
+  try {
+    const { title, format = 'markdown' } = req.body;
+    
+    if (!title || typeof title !== 'string' || title.trim().length < 3) {
+      return res.status(400).json({ error: 'Valid title is required (min 3 characters)' });
+    }
+    
+    const cleanTitle = title.trim();
+    const timestamp = new Date().toISOString();
+    const dateStr = new Date().toLocaleDateString('en-US', { 
+      weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' 
+    });
+    
+    // ============================================
+    // 1. CORE SCORE ANALYSIS
+    // ============================================
+    const scoreData = scoreTitleInternal(cleanTitle);
+    const score = scoreData.score;
+    const grade = getGrade(score);
+    const patterns = detectTitlePatterns(cleanTitle);
+    
+    // ============================================
+    // 2. TITLE CHARACTERISTICS
+    // ============================================
+    const charCount = cleanTitle.length;
+    const wordCount = cleanTitle.split(/\s+/).length;
+    const hasNumber = /\d/.test(cleanTitle);
+    const hasQuestion = /\?/.test(cleanTitle);
+    const hasEmoji = /[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]/u.test(cleanTitle);
+    const hasBrackets = /[\[\(].*[\]\)]/.test(cleanTitle);
+    const hasCAPS = /[A-Z]{3,}/.test(cleanTitle);
+    const hasColon = /:/.test(cleanTitle);
+    const isHowTo = /how\s+(to|i)/i.test(cleanTitle);
+    const isListicle = /^\d+\s+(ways?|tips?|things?|reasons?|steps?|ideas?)/i.test(cleanTitle);
+    const isPersonal = /^(i|my|we)\s/i.test(cleanTitle);
+    
+    // ============================================
+    // 3. STRENGTHS ANALYSIS
+    // ============================================
+    const strengths = [];
+    if (charCount >= 40 && charCount <= 60) strengths.push({ point: 'Optimal length (40-60 chars)', impact: 'high' });
+    if (hasNumber) strengths.push({ point: 'Specific number adds credibility', impact: 'high' });
+    if (hasQuestion) strengths.push({ point: 'Question hook creates curiosity', impact: 'medium' });
+    if (hasEmoji) strengths.push({ point: 'Visual emoji catches attention', impact: 'medium' });
+    if (hasBrackets) strengths.push({ point: 'Bracketed context adds clarity', impact: 'low' });
+    if (isHowTo) strengths.push({ point: 'How-to format signals value', impact: 'high' });
+    if (isListicle) strengths.push({ point: 'Listicle format promises organized content', impact: 'high' });
+    if (isPersonal) strengths.push({ point: 'Personal angle builds connection', impact: 'medium' });
+    
+    // Power words detection
+    const powerWords = ['secret', 'ultimate', 'amazing', 'shocking', 'revealed', 'truth', 'hack', 'mistake', 'never', 'always', 'best', 'worst', 'insane', 'free', 'easy', 'fast', 'proven', 'simple', 'complete', 'essential', 'actually', 'finally', 'changed', 'discovered'];
+    const lower = cleanTitle.toLowerCase();
+    const foundPower = powerWords.filter(w => lower.includes(w));
+    if (foundPower.length > 0) {
+      strengths.push({ point: `Power words: ${foundPower.join(', ')}`, impact: 'high' });
+    }
+    
+    // ============================================
+    // 4. IMPROVEMENT OPPORTUNITIES
+    // ============================================
+    const improvements = [];
+    if (!hasNumber) improvements.push({ suggestion: 'Add a specific number for credibility', gain: '+4-5 pts' });
+    if (!hasQuestion && !isHowTo) improvements.push({ suggestion: 'Try a question or how-to format', gain: '+3-4 pts' });
+    if (charCount > 65) improvements.push({ suggestion: 'Shorten to avoid truncation in search', gain: '+2 pts' });
+    if (charCount < 35) improvements.push({ suggestion: 'Expand for better SEO coverage', gain: '+2-3 pts' });
+    if (!hasEmoji && charCount < 55) improvements.push({ suggestion: 'Add a relevant emoji for visual appeal', gain: '+2 pts' });
+    if (!hasBrackets && charCount < 55) improvements.push({ suggestion: 'Add [bracketed context] for clarity', gain: '+2 pts' });
+    if (foundPower.length === 0) improvements.push({ suggestion: 'Include a power word (secret, ultimate, etc.)', gain: '+3-4 pts' });
+    
+    // ============================================
+    // 5. PSYCHOLOGY ANALYSIS
+    // ============================================
+    const psychologyFactors = [];
+    if (hasQuestion) psychologyFactors.push({ trigger: 'Curiosity Gap', explanation: 'Questions create an information gap the brain wants to close' });
+    if (/\b(secret|hidden|revealed|truth)\b/i.test(cleanTitle)) psychologyFactors.push({ trigger: 'Insider Knowledge', explanation: 'Promises exclusive information creates FOMO' });
+    if (/\b(mistake|wrong|fail|problem)\b/i.test(cleanTitle)) psychologyFactors.push({ trigger: 'Loss Aversion', explanation: 'Fear of missing out on avoiding mistakes is powerful' });
+    if (hasNumber) psychologyFactors.push({ trigger: 'Specificity Bias', explanation: 'Specific numbers feel more credible than vague claims' });
+    if (isPersonal) psychologyFactors.push({ trigger: 'Social Proof', explanation: 'Personal experience signals authenticity' });
+    if (/\b(easy|simple|quick|fast)\b/i.test(cleanTitle)) psychologyFactors.push({ trigger: 'Effort Heuristic', explanation: 'Low effort promises increase click appeal' });
+    if (/\b(now|today|urgent|limited)\b/i.test(cleanTitle)) psychologyFactors.push({ trigger: 'Urgency/Scarcity', explanation: 'Time pressure drives immediate action' });
+    
+    // ============================================
+    // 6. AUDIENCE PREDICTION
+    // ============================================
+    const audienceInsights = {
+      primaryAge: isHowTo || /tutorial|guide|learn/i.test(cleanTitle) ? '25-44 (Learners)' : 
+                  /game|play|stream/i.test(cleanTitle) ? '16-34 (Gamers)' :
+                  /money|invest|finance/i.test(cleanTitle) ? '25-54 (Professionals)' : '18-44 (General)',
+      intent: isHowTo ? 'Problem-solving' : isListicle ? 'Entertainment/Discovery' : hasQuestion ? 'Curiosity' : 'General interest',
+      patience: charCount > 55 ? 'Patient readers' : 'Quick scanners'
+    };
+    
+    // ============================================
+    // 7. PLATFORM FIT ANALYSIS
+    // ============================================
+    const platformFit = {
+      search: {
+        score: Math.min(100, score + (charCount <= 50 ? 5 : 0) + (hasNumber ? 3 : 0)),
+        truncates: charCount > 48,
+        truncateAt: 48
+      },
+      suggested: {
+        score: Math.min(100, score + (hasEmoji ? 3 : 0) + (charCount <= 55 ? 3 : 0)),
+        truncates: charCount > 55,
+        truncateAt: 55
+      },
+      mobile: {
+        score: Math.min(100, score + (charCount <= 40 ? 5 : 0)),
+        truncates: charCount > 40,
+        truncateAt: 40
+      },
+      notifications: {
+        score: Math.min(100, score + (charCount <= 35 ? 5 : 0) + (/^\w+:?\s/i.test(cleanTitle) ? 3 : 0)),
+        truncates: charCount > 35,
+        truncateAt: 35
+      }
+    };
+    
+    // ============================================
+    // 8. SAFETY QUICK CHECK
+    // ============================================
+    const riskyWords = ['kill', 'death', 'murder', 'drug', 'sex', 'naked', 'nude', 'porn', 'violence', 'blood', 'gore', 'hate', 'scam', 'fraud'];
+    const foundRisky = riskyWords.filter(w => lower.includes(w));
+    const safetyStatus = foundRisky.length === 0 ? 'Safe' : 'Review recommended';
+    
+    // ============================================
+    // 9. TRANSLATION QUICK CHECK
+    // ============================================
+    const idioms = ["break the internet", "spill the tea", "no cap", "lowkey", "hits different", "bussin", "slay", "goated", "based", "sus"];
+    const foundIdioms = idioms.filter(i => lower.includes(i));
+    const translationStatus = foundIdioms.length === 0 ? 'Good for global reach' : `Contains idioms that may not translate well: ${foundIdioms.join(', ')}`;
+    
+    // ============================================
+    // 10. GENERATE VERDICT
+    // ============================================
+    let verdict = '';
+    if (score >= 90) verdict = '🏆 Excellent title! Ready to perform.';
+    else if (score >= 80) verdict = '✨ Great title with strong potential.';
+    else if (score >= 70) verdict = '👍 Good title, minor improvements possible.';
+    else if (score >= 60) verdict = '📝 Decent title, consider the suggested improvements.';
+    else verdict = '⚠️ Title needs work. Apply the suggestions below.';
+    
+    // ============================================
+    // 11. GENERATE REPORT
+    // ============================================
+    let report = '';
+    
+    if (format === 'html') {
+      // HTML format for sharing/printing
+      report = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Title Analysis Report</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; line-height: 1.6; color: #1a1a2e; background: #f8f9fa; padding: 20px; }
+    .report { max-width: 800px; margin: 0 auto; background: white; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.1); overflow: hidden; }
+    .header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 30px; text-align: center; }
+    .header h1 { font-size: 24px; margin-bottom: 10px; }
+    .title-display { background: rgba(255,255,255,0.15); padding: 15px 20px; border-radius: 8px; font-size: 18px; margin-top: 15px; word-break: break-word; }
+    .score-badge { display: inline-flex; align-items: center; gap: 10px; background: white; color: #667eea; padding: 8px 20px; border-radius: 50px; font-weight: bold; font-size: 20px; margin-top: 15px; }
+    .section { padding: 25px 30px; border-bottom: 1px solid #eee; }
+    .section:last-child { border-bottom: none; }
+    .section h2 { font-size: 16px; color: #667eea; margin-bottom: 15px; display: flex; align-items: center; gap: 8px; }
+    .verdict { font-size: 18px; font-weight: 500; color: #333; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 15px; }
+    .stat { background: #f8f9fa; padding: 12px 15px; border-radius: 8px; text-align: center; }
+    .stat-value { font-size: 24px; font-weight: bold; color: #667eea; }
+    .stat-label { font-size: 12px; color: #666; margin-top: 4px; }
+    .list { list-style: none; }
+    .list li { padding: 10px 0; border-bottom: 1px solid #f0f0f0; display: flex; align-items: flex-start; gap: 10px; }
+    .list li:last-child { border-bottom: none; }
+    .badge { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+    .badge-high { background: #d4edda; color: #155724; }
+    .badge-medium { background: #fff3cd; color: #856404; }
+    .badge-low { background: #e2e3e5; color: #383d41; }
+    .improvement { background: #fff8e1; padding: 12px 15px; border-radius: 8px; margin-bottom: 10px; border-left: 3px solid #ffc107; }
+    .improvement:last-child { margin-bottom: 0; }
+    .gain { color: #28a745; font-weight: 600; font-size: 12px; margin-top: 5px; }
+    .platform-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+    .platform { background: #f8f9fa; padding: 12px; border-radius: 8px; }
+    .platform-name { font-weight: 600; font-size: 13px; }
+    .platform-score { font-size: 20px; font-weight: bold; color: #667eea; }
+    .truncate-warning { color: #dc3545; font-size: 11px; margin-top: 4px; }
+    .footer { text-align: center; padding: 20px; background: #f8f9fa; color: #666; font-size: 12px; }
+    @media print { body { background: white; padding: 0; } .report { box-shadow: none; } }
+  </style>
+</head>
+<body>
+  <div class="report">
+    <div class="header">
+      <h1>📊 Title Analysis Report</h1>
+      <div class="title-display">${cleanTitle}</div>
+      <div class="score-badge">Score: ${score}/100 (${grade})</div>
+    </div>
+    
+    <div class="section">
+      <h2>📋 Executive Summary</h2>
+      <p class="verdict">${verdict}</p>
+      <div class="grid" style="margin-top: 15px;">
+        <div class="stat"><div class="stat-value">${charCount}</div><div class="stat-label">Characters</div></div>
+        <div class="stat"><div class="stat-value">${wordCount}</div><div class="stat-label">Words</div></div>
+        <div class="stat"><div class="stat-value">${patterns.length}</div><div class="stat-label">Patterns</div></div>
+        <div class="stat"><div class="stat-value">${strengths.length}</div><div class="stat-label">Strengths</div></div>
+      </div>
+    </div>
+    
+    ${strengths.length > 0 ? `
+    <div class="section">
+      <h2>✅ Strengths</h2>
+      <ul class="list">
+        ${strengths.map(s => `<li><span class="badge badge-${s.impact}">${s.impact}</span> ${s.point}</li>`).join('')}
+      </ul>
+    </div>
+    ` : ''}
+    
+    ${psychologyFactors.length > 0 ? `
+    <div class="section">
+      <h2>🧠 Psychology Triggers</h2>
+      <ul class="list">
+        ${psychologyFactors.map(p => `<li><strong>${p.trigger}:</strong> ${p.explanation}</li>`).join('')}
+      </ul>
+    </div>
+    ` : ''}
+    
+    <div class="section">
+      <h2>👥 Audience Insights</h2>
+      <div class="grid">
+        <div class="stat"><div class="stat-value" style="font-size: 16px;">${audienceInsights.primaryAge}</div><div class="stat-label">Primary Age Group</div></div>
+        <div class="stat"><div class="stat-value" style="font-size: 16px;">${audienceInsights.intent}</div><div class="stat-label">Viewer Intent</div></div>
+        <div class="stat"><div class="stat-value" style="font-size: 16px;">${audienceInsights.patience}</div><div class="stat-label">Attention Type</div></div>
+      </div>
+    </div>
+    
+    <div class="section">
+      <h2>📱 Platform Performance</h2>
+      <div class="platform-grid">
+        <div class="platform"><div class="platform-name">🔍 Search</div><div class="platform-score">${platformFit.search.score}</div>${platformFit.search.truncates ? `<div class="truncate-warning">⚠️ Truncates at ${platformFit.search.truncateAt} chars</div>` : ''}</div>
+        <div class="platform"><div class="platform-name">📺 Suggested</div><div class="platform-score">${platformFit.suggested.score}</div>${platformFit.suggested.truncates ? `<div class="truncate-warning">⚠️ Truncates at ${platformFit.suggested.truncateAt} chars</div>` : ''}</div>
+        <div class="platform"><div class="platform-name">📱 Mobile</div><div class="platform-score">${platformFit.mobile.score}</div>${platformFit.mobile.truncates ? `<div class="truncate-warning">⚠️ Truncates at ${platformFit.mobile.truncateAt} chars</div>` : ''}</div>
+        <div class="platform"><div class="platform-name">🔔 Notifications</div><div class="platform-score">${platformFit.notifications.score}</div>${platformFit.notifications.truncates ? `<div class="truncate-warning">⚠️ Truncates at ${platformFit.notifications.truncateAt} chars</div>` : ''}</div>
+      </div>
+    </div>
+    
+    ${improvements.length > 0 ? `
+    <div class="section">
+      <h2>💡 Improvement Opportunities</h2>
+      ${improvements.map(i => `<div class="improvement">${i.suggestion}<div class="gain">Potential: ${i.gain}</div></div>`).join('')}
+    </div>
+    ` : ''}
+    
+    <div class="section">
+      <h2>🛡️ Safety & Reach</h2>
+      <p><strong>Content Safety:</strong> ${safetyStatus}</p>
+      <p style="margin-top: 8px;"><strong>Translation:</strong> ${translationStatus}</p>
+    </div>
+    
+    <div class="footer">
+      Generated by YouTube Title Analyzer • ${dateStr}
+    </div>
+  </div>
+</body>
+</html>`;
+    } else {
+      // Markdown format (default)
+      report = `# 📊 Title Analysis Report
+
+**Generated:** ${dateStr}
+
+---
+
+## Title Under Analysis
+
+> **"${cleanTitle}"**
+
+**Score:** ${score}/100 (Grade ${grade})
+
+${verdict}
+
+---
+
+## 📋 Quick Stats
+
+| Metric | Value |
+|--------|-------|
+| Characters | ${charCount} |
+| Words | ${wordCount} |
+| Patterns Detected | ${patterns.length > 0 ? patterns.join(', ') : 'None'} |
+
+---
+
+## ✅ Strengths
+
+${strengths.length > 0 ? strengths.map(s => `- **[${s.impact.toUpperCase()}]** ${s.point}`).join('\n') : '_No major strengths detected_'}
+
+---
+
+## 🧠 Psychology Triggers
+
+${psychologyFactors.length > 0 ? psychologyFactors.map(p => `### ${p.trigger}\n${p.explanation}`).join('\n\n') : '_No specific psychology triggers detected_'}
+
+---
+
+## 👥 Audience Prediction
+
+- **Primary Age Group:** ${audienceInsights.primaryAge}
+- **Viewer Intent:** ${audienceInsights.intent}
+- **Attention Type:** ${audienceInsights.patience}
+
+---
+
+## 📱 Platform Performance
+
+| Platform | Score | Truncation |
+|----------|-------|------------|
+| 🔍 Search | ${platformFit.search.score}/100 | ${platformFit.search.truncates ? `⚠️ Cuts at ${platformFit.search.truncateAt} chars` : '✅ Safe'} |
+| 📺 Suggested | ${platformFit.suggested.score}/100 | ${platformFit.suggested.truncates ? `⚠️ Cuts at ${platformFit.suggested.truncateAt} chars` : '✅ Safe'} |
+| 📱 Mobile | ${platformFit.mobile.score}/100 | ${platformFit.mobile.truncates ? `⚠️ Cuts at ${platformFit.mobile.truncateAt} chars` : '✅ Safe'} |
+| 🔔 Notifications | ${platformFit.notifications.score}/100 | ${platformFit.notifications.truncates ? `⚠️ Cuts at ${platformFit.notifications.truncateAt} chars` : '✅ Safe'} |
+
+---
+
+## 💡 Improvement Opportunities
+
+${improvements.length > 0 ? improvements.map(i => `- ${i.suggestion} — *Potential: ${i.gain}*`).join('\n') : '_Title is well-optimized!_'}
+
+---
+
+## 🛡️ Safety & Global Reach
+
+- **Content Safety:** ${safetyStatus}
+- **Translation Friendliness:** ${translationStatus}
+
+---
+
+*Report generated by [YouTube Title Analyzer](http://localhost:3847)*
+`;
+    }
+    
+    res.json({
+      success: true,
+      title: cleanTitle,
+      score,
+      grade,
+      format,
+      report,
+      data: {
+        charCount,
+        wordCount,
+        patterns,
+        strengths,
+        improvements,
+        psychologyFactors,
+        audienceInsights,
+        platformFit,
+        safetyStatus,
+        translationStatus,
+        verdict
+      },
+      generatedAt: timestamp
+    });
+    
+  } catch (error) {
+    console.error('Full Report error:', error);
+    res.status(500).json({ error: 'Failed to generate report' });
+  }
+});
+
 // Serve the dashboard
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
