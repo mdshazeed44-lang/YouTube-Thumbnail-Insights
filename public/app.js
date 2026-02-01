@@ -32444,9 +32444,40 @@ Scored with YouTube Title Analyzer`;
       }
 
       // Update status
-      status.textContent = `${videos.length} video${videos.length !== 1 ? 's' : ''} found`;
+      status.textContent = `${videos.length} video${videos.length !== 1 ? 's' : ''} — scoring titles...`;
 
-      // Render activity list
+      // Auto-score competitor titles
+      try {
+        const titles = videos.map(v => v.title);
+        const scoreRes = await fetch('/api/batch-score-titles', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ titles })
+        });
+        const scoreData = await scoreRes.json();
+        
+        if (scoreData.results) {
+          // Attach scores to videos
+          videos.forEach((v, i) => {
+            if (scoreData.results[i]) {
+              v.titleScore = scoreData.results[i].score;
+              v.titleGrade = scoreData.results[i].grade;
+            }
+          });
+          
+          // Store insights for display
+          this.activityScoreInsights = scoreData.insights || [];
+          this.activityScoreSummary = scoreData.summary;
+          
+          status.textContent = `${videos.length} video${videos.length !== 1 ? 's' : ''} (avg score: ${scoreData.summary?.avgScore || '--'})`;
+        }
+      } catch (scoreErr) {
+        console.error('Activity auto-score failed:', scoreErr);
+        // Continue without scores
+        status.textContent = `${videos.length} video${videos.length !== 1 ? 's' : ''} found`;
+      }
+
+      // Render activity list (with scores)
       this.renderActivityList(videos);
 
       // Show footer
@@ -32466,18 +32497,58 @@ Scored with YouTube Title Analyzer`;
   renderActivityList(videos) {
     const list = document.getElementById('activity-list');
     
-    list.innerHTML = videos.map(v => {
+    // Helper to get score badge class
+    const getScoreBadgeClass = (score) => {
+      if (score >= 90) return 'score-excellent';
+      if (score >= 80) return 'score-great';
+      if (score >= 70) return 'score-good';
+      if (score >= 60) return 'score-fair';
+      return 'score-weak';
+    };
+    
+    // Helper to get score emoji
+    const getScoreEmoji = (score) => {
+      if (score >= 90) return '🏆';
+      if (score >= 80) return '🌟';
+      if (score >= 70) return '✨';
+      if (score >= 60) return '📝';
+      return '📋';
+    };
+    
+    // Build insights banner if we have score data
+    let insightsBanner = '';
+    if (this.activityScoreInsights?.length > 0) {
+      insightsBanner = `
+        <div class="activity-score-insights">
+          ${this.activityScoreInsights.map(insight => `
+            <span class="activity-insight activity-insight-${insight.type}">
+              ${insight.icon} ${insight.text}
+            </span>
+          `).join('')}
+        </div>
+      `;
+    }
+    
+    list.innerHTML = insightsBanner + videos.map(v => {
       const isSeen = this.seenActivityVideos.includes(v.id);
       const publishedAgo = this.timeAgo(new Date(v.publishedAt));
       const isNew = !isSeen && (Date.now() - new Date(v.publishedAt)) < 24 * 60 * 60 * 1000;
       
+      // Build score badge HTML if score is available
+      const scoreBadge = v.titleScore !== undefined 
+        ? `<span class="activity-score-badge ${getScoreBadgeClass(v.titleScore)}" title="Title Score: ${v.titleScore}">
+             ${getScoreEmoji(v.titleScore)} ${v.titleScore}
+           </span>`
+        : '';
+      
       return `
-        <div class="activity-item ${isSeen ? 'seen' : ''}" data-video-id="${v.id}">
+        <div class="activity-item ${isSeen ? 'seen' : ''} ${v.titleScore >= 80 ? 'high-score' : ''}" data-video-id="${v.id}">
           <img class="activity-thumbnail" src="${v.thumbnail}" alt="" loading="lazy">
           <div class="activity-info">
             <div class="activity-channel">
               <img class="activity-channel-thumb" src="${v.channelThumbnail}" alt="">
               <span class="activity-channel-name">${this.escapeHtml(v.channelTitle)}</span>
+              ${scoreBadge}
             </div>
             <div class="activity-title">${this.escapeHtml(v.title)}</div>
             <div class="activity-meta">
@@ -32488,7 +32559,7 @@ Scored with YouTube Title Analyzer`;
             </div>
           </div>
           <div class="activity-actions">
-            <button class="btn-activity-score" data-title="${this.escapeHtml(v.title)}" title="Score this title">✨</button>
+            <button class="btn-activity-score" data-title="${this.escapeHtml(v.title)}" title="Analyze this title in Scorer">✨</button>
             <button class="btn-activity-save" data-title="${this.escapeHtml(v.title)}" data-channel="${this.escapeHtml(v.channelTitle)}" title="Save to Swipe File">💾</button>
             <button class="btn-activity-watch" data-video-id="${v.id}" title="Watch on YouTube">▶️</button>
           </div>

@@ -3193,6 +3193,99 @@ app.post('/api/score', express.json(), (req, res) => {
   }
 });
 
+// Batch Score Titles - efficient scoring of multiple titles at once
+// Used for auto-scoring competitor activity and bulk operations
+app.post('/api/batch-score-titles', express.json(), (req, res) => {
+  try {
+    const { titles } = req.body;
+    
+    if (!titles || !Array.isArray(titles)) {
+      return res.status(400).json({ error: 'titles array is required' });
+    }
+    
+    // Limit to prevent abuse (max 50 titles at once)
+    const titlesToScore = titles.slice(0, 50);
+    
+    const results = titlesToScore.map(title => {
+      if (!title || typeof title !== 'string') {
+        return { title, score: 0, grade: 'F', error: 'Invalid title' };
+      }
+      
+      const result = scoreTitle(title.trim());
+      
+      // Calculate grade
+      const score = result.score;
+      let grade;
+      if (score >= 95) grade = 'A+';
+      else if (score >= 90) grade = 'A';
+      else if (score >= 80) grade = 'B';
+      else if (score >= 70) grade = 'C';
+      else if (score >= 60) grade = 'D';
+      else grade = 'F';
+      
+      return {
+        title: title.trim(),
+        score: result.score,
+        grade
+      };
+    });
+    
+    // Calculate summary statistics
+    const validResults = results.filter(r => !r.error);
+    const avgScore = validResults.length > 0 
+      ? Math.round(validResults.reduce((sum, r) => sum + r.score, 0) / validResults.length)
+      : 0;
+    const highScoreCount = validResults.filter(r => r.score >= 80).length;
+    const lowScoreCount = validResults.filter(r => r.score < 60).length;
+    
+    // Generate insights
+    const insights = [];
+    if (highScoreCount > 0) {
+      insights.push({
+        type: 'success',
+        icon: '🏆',
+        text: `${highScoreCount} title${highScoreCount !== 1 ? 's have' : ' has'} excellent title craft (80+)`
+      });
+    }
+    if (lowScoreCount > 0) {
+      insights.push({
+        type: 'opportunity',
+        icon: '🎯',
+        text: `${lowScoreCount} title${lowScoreCount !== 1 ? 's are' : ' is'} weak — opportunity to outperform!`
+      });
+    }
+    if (avgScore >= 75) {
+      insights.push({
+        type: 'warning',
+        icon: '⚠️',
+        text: `Competitors averaging ${avgScore} — bring your A-game`
+      });
+    } else if (avgScore < 65) {
+      insights.push({
+        type: 'tip',
+        icon: '💡',
+        text: `Competitors averaging only ${avgScore} — easy to stand out!`
+      });
+    }
+    
+    res.json({
+      results,
+      summary: {
+        total: results.length,
+        avgScore,
+        highScoreCount,
+        lowScoreCount,
+        bestScore: Math.max(...validResults.map(r => r.score)),
+        worstScore: Math.min(...validResults.map(r => r.score))
+      },
+      insights
+    });
+  } catch (error) {
+    console.error('Batch scoring error:', error);
+    res.status(500).json({ error: 'Batch scoring failed' });
+  }
+});
+
 // "What If" Score Simulator - show potential improvements
 app.post('/api/whatif', express.json(), (req, res) => {
   try {

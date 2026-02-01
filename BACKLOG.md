@@ -4586,3 +4586,46 @@ Priority: MEDIUM — **DONE**
 - Different from all existing features — focuses on TEST DESIGN not just variations
 
 Priority: HIGH — **DONE**
+
+---
+
+## ✅ Tracker: Auto-Score Competitor Activity 🎯 (COMPLETED 2026-02-01)
+**Feature:** Automatically score competitor titles when viewing activity, showing instant quality insights
+
+**Problem:** The Competitor Activity Monitor shows new videos from tracked channels with views/likes/publish time, but users must click "Score" individually on each title to understand quality. This creates friction and misses the opportunity for immediate competitive intelligence.
+
+**What makes this different:**
+- Competitor Activity Monitor: Shows new videos but requires manual scoring
+- Quick Channel Audit: Analyzes ONE channel at a time (not activity stream)
+- Multi-Channel Score Trends: Shows historical trends, not real-time activity
+- This: Auto-scores ALL competitor titles immediately when activity loads
+
+**Implementation:**
+- ✅ Backend API: POST `/api/batch-score-titles` — efficient batch scoring of multiple titles at once
+  - Accepts array of titles (max 50)
+  - Returns scores, grades (A+ to F), and summary statistics
+  - Generates competitive insights based on score distribution
+- ✅ Modified `checkCompetitorActivity` to auto-score titles after fetching videos
+- ✅ Score badges displayed on each activity item:
+  - 🏆 Gold gradient for 90+ (excellent)
+  - 🌟 Green gradient for 80-89 (great)
+  - ✨ Blue for 70-79 (good)
+  - 📝 Gray for 60-69 (fair)
+  - 📋 Red-tinted for <60 (weak)
+- ✅ High-score items (80+) get subtle green left border highlight
+- ✅ Activity Score Insights banner showing:
+  - How many titles have excellent craft (80+)
+  - How many titles are weak (opportunity to outperform)
+  - Competitor average score with strategic context
+- ✅ Status bar shows average score: "5 videos (avg score: 72)"
+- ✅ CSS styling with gradient badges, dark mode support
+- ✅ Mobile responsive design
+
+**Why this matters:**
+- Instant competitive intelligence — see competitor title quality at a glance
+- Saves clicks — no need to manually score each title
+- Strategic insights — know if competitors are bringing their A-game or slacking
+- Identifies opportunities — weak competitor titles = easy to outperform
+- Makes Competitor Activity Monitor significantly more actionable
+
+Priority: MEDIUM — **DONE**
