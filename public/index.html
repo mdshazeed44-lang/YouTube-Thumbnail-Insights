@@ -8563,6 +8563,120 @@
           </div>
         </div>
         
+        <!-- Series Title Consistency Checker Panel -->
+        <div class="series-consistency-panel" id="series-consistency-panel">
+          <div class="series-consistency-header" id="series-consistency-toggle">
+            <div class="series-consistency-title-row">
+              <span class="series-consistency-icon">📺</span>
+              <span class="series-consistency-title">Series Consistency</span>
+              <span class="series-consistency-badge" id="series-consistency-badge"></span>
+            </div>
+            <span class="series-consistency-toggle-arrow">▼</span>
+          </div>
+          
+          <div id="series-consistency-content" class="series-consistency-content hidden">
+            <p class="series-consistency-intro">Detect series titles (Part 1, Day 5, Episode 3, etc.) and ensure consistent naming across your video series.</p>
+            
+            <!-- Loading State -->
+            <div id="series-consistency-loading" class="series-loading hidden">
+              <div class="series-loading-spinner"></div>
+              <span>Analyzing series consistency...</span>
+            </div>
+            
+            <!-- Not a Series State -->
+            <div id="series-not-detected" class="series-not-detected hidden">
+              <span class="series-not-icon">ℹ️</span>
+              <p class="series-not-title">Not a Series Title</p>
+              <p class="series-not-desc">This title doesn't appear to be part of a series. Series titles typically include patterns like "Part 1", "Day 5", "Episode 3", etc.</p>
+              <div class="series-tips" id="series-not-tips">
+                <!-- Tips rendered by JS -->
+              </div>
+            </div>
+            
+            <!-- New Series State -->
+            <div id="series-new" class="series-new hidden">
+              <span class="series-new-icon">🎬</span>
+              <p class="series-new-title">Starting a New Series!</p>
+              <p class="series-new-desc" id="series-new-desc"></p>
+              <div class="series-template-card" id="series-template-card">
+                <span class="series-template-label">📋 Suggested Template for Future Installments:</span>
+                <code class="series-template-code" id="series-template-code"></code>
+              </div>
+              <div class="series-tips" id="series-new-tips">
+                <!-- Tips rendered by JS -->
+              </div>
+            </div>
+            
+            <!-- Analysis Results -->
+            <div id="series-results" class="series-results hidden">
+              <!-- Series Detection Info -->
+              <div class="series-detection-info">
+                <span class="series-detected-badge" id="series-type-badge"></span>
+                <span class="series-detected-text" id="series-detected-text"></span>
+              </div>
+              
+              <!-- Consistency Score -->
+              <div class="series-score-container">
+                <div class="series-score-ring" id="series-score-ring">
+                  <span class="series-score-value" id="series-score-value">--%</span>
+                </div>
+                <div class="series-score-meta">
+                  <span class="series-score-label">Consistency Score</span>
+                  <span class="series-score-status" id="series-score-status">Checking...</span>
+                </div>
+              </div>
+              
+              <!-- Related Titles -->
+              <div class="series-related-section" id="series-related-section">
+                <h4 class="series-section-title">📚 Previous Titles in This Series</h4>
+                <div class="series-related-list" id="series-related-list">
+                  <!-- Rendered by JS -->
+                </div>
+              </div>
+              
+              <!-- Inconsistencies Found -->
+              <div class="series-inconsistencies" id="series-inconsistencies-section">
+                <h4 class="series-section-title">⚠️ Inconsistencies Detected</h4>
+                <div class="series-issues-list" id="series-issues-list">
+                  <!-- Rendered by JS -->
+                </div>
+              </div>
+              
+              <!-- Suggested Title -->
+              <div class="series-suggestion" id="series-suggestion-section">
+                <h4 class="series-section-title">✨ Suggested Consistent Title</h4>
+                <div class="series-suggestion-card">
+                  <div class="series-suggestion-current">
+                    <span class="series-suggestion-label">Your Current:</span>
+                    <span class="series-suggestion-title" id="series-current-title"></span>
+                  </div>
+                  <div class="series-suggestion-arrow">↓</div>
+                  <div class="series-suggestion-new">
+                    <span class="series-suggestion-label">Consistent Version:</span>
+                    <span class="series-suggestion-title suggested" id="series-suggested-title"></span>
+                  </div>
+                  <button id="series-apply-suggestion" class="btn primary series-apply-btn">✓ Apply Consistent Title</button>
+                </div>
+              </div>
+              
+              <!-- Insights -->
+              <div class="series-insights" id="series-insights-section">
+                <div class="series-insights-list" id="series-insights-list">
+                  <!-- Rendered by JS -->
+                </div>
+              </div>
+              
+              <!-- Tips -->
+              <div class="series-tips" id="series-tips-section">
+                <h4 class="series-section-title">💡 Series Naming Best Practices</h4>
+                <div class="series-tips-list" id="series-tips-list">
+                  <!-- Rendered by JS -->
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        
         <!-- Title Post-Mortem Analyzer Panel -->
         <div class="postmortem-panel" id="postmortem-panel">
           <div class="postmortem-header" id="postmortem-toggle">

@@ -53459,6 +53459,357 @@ https://github.com/youtube-title-analyzer
 })();
 
 // ============================================
+// Series Title Consistency Checker
+// ============================================
+(function() {
+  'use strict';
+  
+  // DOM Elements
+  const panel = document.getElementById('series-consistency-panel');
+  const toggleBtn = document.getElementById('series-consistency-toggle');
+  const content = document.getElementById('series-consistency-content');
+  const badge = document.getElementById('series-consistency-badge');
+  const loadingEl = document.getElementById('series-consistency-loading');
+  const notDetectedEl = document.getElementById('series-not-detected');
+  const newSeriesEl = document.getElementById('series-new');
+  const resultsEl = document.getElementById('series-results');
+  
+  if (!panel || !toggleBtn) {
+    console.log('Series Consistency panel not found');
+    return;
+  }
+  
+  let lastAnalysis = null;
+  let currentTitle = '';
+  
+  // Initialize panel toggle
+  const savedState = localStorage.getItem('yta_series_consistency_collapsed');
+  const collapsed = savedState !== 'false'; // Default to collapsed
+  
+  if (!collapsed) {
+    panel.classList.add('expanded');
+    content.classList.remove('hidden');
+  }
+  
+  toggleBtn.addEventListener('click', () => {
+    panel.classList.toggle('expanded');
+    content.classList.toggle('hidden');
+    localStorage.setItem('yta_series_consistency_collapsed', panel.classList.contains('expanded') ? 'false' : 'true');
+    
+    // Auto-analyze when opened if we have a title
+    if (panel.classList.contains('expanded') && currentTitle) {
+      analyzeSeriesConsistency(currentTitle);
+    }
+  });
+  
+  // Listen for title scored events
+  document.addEventListener('title-scored', (e) => {
+    const title = e.detail?.title;
+    if (title && title !== currentTitle) {
+      currentTitle = title;
+      if (panel.classList.contains('expanded')) {
+        analyzeSeriesConsistency(title);
+      } else {
+        // Quick check to update badge
+        quickSeriesCheck(title);
+      }
+    }
+  });
+  
+  // Quick check to update badge without full analysis
+  function quickSeriesCheck(title) {
+    const seriesPatterns = [
+      /\b(part|pt\.?)\s*(\d+)/i,
+      /\b(day)\s*(\d+)/i,
+      /\b(episode|ep\.?|e)\s*(\d+)/i,
+      /\b(week)\s*(\d+)/i,
+      /\b(chapter|ch\.?)\s*(\d+)/i,
+      /\b(vol\.?|volume)\s*(\d+)/i,
+      /\b(season|s)\s*(\d+)/i,
+      /#(\d+)\b/,
+      /^(\d+)[.\)]\s/
+    ];
+    
+    const isSeries = seriesPatterns.some(p => p.test(title));
+    
+    if (isSeries) {
+      badge.textContent = '📺';
+      badge.style.display = 'inline-block';
+      badge.title = 'Series title detected';
+    } else {
+      badge.style.display = 'none';
+    }
+  }
+  
+  // Full analysis
+  async function analyzeSeriesConsistency(title) {
+    if (!title) return;
+    
+    // Show loading
+    loadingEl.classList.remove('hidden');
+    notDetectedEl.classList.add('hidden');
+    newSeriesEl.classList.add('hidden');
+    resultsEl.classList.add('hidden');
+    
+    try {
+      // Gather score history and swipe file
+      const scoreHistory = JSON.parse(localStorage.getItem('yta_score_history') || '[]');
+      const swipeFile = JSON.parse(localStorage.getItem('yta_swipe_file') || '[]');
+      
+      const response = await fetch('/api/series-consistency', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title,
+          scoreHistory: scoreHistory.slice(0, 100), // Send last 100 titles
+          swipeFile: swipeFile.slice(0, 100)
+        })
+      });
+      
+      if (!response.ok) throw new Error('Analysis failed');
+      
+      const data = await response.json();
+      lastAnalysis = data;
+      
+      renderAnalysis(data, title);
+      
+    } catch (error) {
+      console.error('Series consistency error:', error);
+      window.showToast?.('Failed to analyze series consistency', 'error');
+      notDetectedEl.classList.remove('hidden');
+    } finally {
+      loadingEl.classList.add('hidden');
+    }
+  }
+  
+  function renderAnalysis(data, title) {
+    if (!data.isSeries) {
+      // Not a series title
+      notDetectedEl.classList.remove('hidden');
+      const tipsContainer = document.getElementById('series-not-tips');
+      if (data.tips && tipsContainer) {
+        tipsContainer.innerHTML = data.tips.map(tip => `
+          <div class="series-tip-item">
+            <span class="series-tip-icon">${tip.icon}</span>
+            <span>${tip.text}</span>
+          </div>
+        `).join('');
+      }
+      badge.style.display = 'none';
+      return;
+    }
+    
+    if (data.isNewSeries) {
+      // New series - show template
+      newSeriesEl.classList.remove('hidden');
+      document.getElementById('series-new-desc').textContent = 
+        `This appears to be ${data.seriesLabel} ${data.seriesNumber}. Since this is your first title in this series, establish a consistent naming pattern.`;
+      
+      if (data.suggestedTemplate) {
+        document.getElementById('series-template-code').textContent = data.suggestedTemplate;
+      }
+      
+      const tipsContainer = document.getElementById('series-new-tips');
+      if (data.tips && tipsContainer) {
+        tipsContainer.innerHTML = data.tips.map(tip => `
+          <div class="series-tip-item">
+            <span class="series-tip-icon">${tip.icon}</span>
+            <span>${tip.text}</span>
+          </div>
+        `).join('');
+      }
+      
+      badge.textContent = '🆕';
+      badge.style.display = 'inline-block';
+      badge.title = 'New series detected';
+      return;
+    }
+    
+    // Full results
+    resultsEl.classList.remove('hidden');
+    
+    // Series detection info
+    const typeBadge = document.getElementById('series-type-badge');
+    const detectedText = document.getElementById('series-detected-text');
+    typeBadge.textContent = `${data.seriesLabel} ${data.seriesNumber}`;
+    detectedText.textContent = `Detected as ${data.seriesLabel.toLowerCase()} series. Found ${data.totalRelated} related title${data.totalRelated !== 1 ? 's' : ''} in your history.`;
+    
+    // Consistency score
+    const scoreRing = document.getElementById('series-score-ring');
+    const scoreValue = document.getElementById('series-score-value');
+    const scoreStatus = document.getElementById('series-score-status');
+    
+    scoreValue.textContent = `${data.consistencyScore}%`;
+    scoreRing.style.background = `conic-gradient(${getScoreColor(data.consistencyScore)} ${data.consistencyScore * 3.6}deg, #e5e7eb 0deg)`;
+    
+    scoreStatus.textContent = data.consistencyScore >= 75 ? 'Good' : data.consistencyScore >= 50 ? 'Fair' : 'Needs Work';
+    scoreStatus.className = 'series-score-status ' + data.consistencyStatus;
+    
+    // Update badge
+    badge.textContent = `${data.consistencyScore}%`;
+    badge.className = 'series-consistency-badge ' + data.consistencyStatus;
+    badge.style.display = 'inline-block';
+    
+    // Related titles
+    const relatedSection = document.getElementById('series-related-section');
+    const relatedList = document.getElementById('series-related-list');
+    
+    if (data.relatedTitles && data.relatedTitles.length > 0) {
+      relatedSection.classList.remove('hidden');
+      relatedList.innerHTML = data.relatedTitles.map(item => `
+        <div class="series-related-item">
+          <span class="series-related-title" title="${escapeHtml(item.title)}">${escapeHtml(item.title)}</span>
+          <span class="series-related-number">${data.seriesLabel} ${item.number}</span>
+          <span class="series-related-source">${item.source === 'history' ? '📊' : '📚'}</span>
+        </div>
+      `).join('');
+    } else {
+      relatedSection.classList.add('hidden');
+    }
+    
+    // Inconsistencies
+    const inconsistenciesSection = document.getElementById('series-inconsistencies-section');
+    const issuesList = document.getElementById('series-issues-list');
+    
+    if (data.inconsistencies && data.inconsistencies.length > 0) {
+      inconsistenciesSection.classList.remove('hidden');
+      issuesList.innerHTML = data.inconsistencies.map(issue => `
+        <div class="series-issue-item severity-${issue.severity}">
+          <div class="series-issue-header">
+            <span class="series-issue-type">${issue.type}</span>
+            <span class="series-issue-severity">${issue.severity} priority</span>
+          </div>
+          <div class="series-issue-message">${escapeHtml(issue.message)}</div>
+          <div class="series-issue-suggestion">💡 ${escapeHtml(issue.suggestion)}</div>
+        </div>
+      `).join('');
+    } else {
+      inconsistenciesSection.classList.add('hidden');
+    }
+    
+    // Suggested title
+    const suggestionSection = document.getElementById('series-suggestion-section');
+    const currentTitleEl = document.getElementById('series-current-title');
+    const suggestedTitleEl = document.getElementById('series-suggested-title');
+    const applyBtn = document.getElementById('series-apply-suggestion');
+    
+    if (data.suggestedTitle && data.suggestedTitle !== title) {
+      suggestionSection.classList.remove('hidden');
+      currentTitleEl.textContent = title;
+      suggestedTitleEl.textContent = data.suggestedTitle;
+      
+      applyBtn.onclick = () => {
+        const input = document.getElementById('title-input');
+        if (input) {
+          input.value = data.suggestedTitle;
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+          window.showToast?.('Applied consistent title', 'success');
+          
+          // Re-score
+          setTimeout(() => {
+            document.getElementById('score-btn')?.click();
+          }, 100);
+        }
+      };
+    } else {
+      suggestionSection.classList.add('hidden');
+    }
+    
+    // Insights
+    const insightsSection = document.getElementById('series-insights-section');
+    const insightsList = document.getElementById('series-insights-list');
+    
+    if (data.insights && data.insights.length > 0) {
+      insightsSection.classList.remove('hidden');
+      insightsList.innerHTML = data.insights.map(insight => `
+        <div class="series-insight-item ${insight.type}">
+          ${escapeHtml(insight.text)}
+        </div>
+      `).join('');
+    } else {
+      insightsSection.classList.add('hidden');
+    }
+    
+    // Tips
+    const tipsSection = document.getElementById('series-tips-section');
+    const tipsList = document.getElementById('series-tips-list');
+    
+    if (data.tips && data.tips.length > 0) {
+      tipsSection.classList.remove('hidden');
+      tipsList.innerHTML = data.tips.map(tip => `
+        <div class="series-tip-item priority-${tip.priority || 'none'}">
+          <span class="series-tip-icon">${tip.icon}</span>
+          <span>${tip.text}</span>
+        </div>
+      `).join('');
+    } else {
+      tipsSection.classList.add('hidden');
+    }
+  }
+  
+  function getScoreColor(score) {
+    if (score >= 75) return '#22c55e';
+    if (score >= 50) return '#fbbf24';
+    return '#ef4444';
+  }
+  
+  function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+  }
+  
+  // Expose for command palette
+  window.seriesConsistency = {
+    analyze: analyzeSeriesConsistency,
+    toggle: () => toggleBtn.click()
+  };
+  
+  // Register Command Palette commands
+  if (window.commandPaletteCommands) {
+    window.commandPaletteCommands.push(
+      {
+        id: 'series-consistency',
+        name: 'Series Consistency Checker',
+        desc: 'Check series title naming consistency',
+        icon: '📺',
+        category: 'Scorer',
+        action: () => {
+          document.querySelector('[data-tab="scorer"]')?.click();
+          if (!panel.classList.contains('expanded')) {
+            toggleBtn.click();
+          }
+          setTimeout(() => {
+            panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }, 100);
+        }
+      },
+      {
+        id: 'series-analyze',
+        name: 'Analyze Series Consistency',
+        desc: 'Check if current title matches your series format',
+        icon: '📺',
+        category: 'Scorer',
+        action: () => {
+          document.querySelector('[data-tab="scorer"]')?.click();
+          if (!panel.classList.contains('expanded')) {
+            toggleBtn.click();
+          }
+          const titleInput = document.getElementById('title-input');
+          if (titleInput?.value) {
+            analyzeSeriesConsistency(titleInput.value);
+          } else {
+            window.showToast?.('Enter a title first', 'warning');
+          }
+        }
+      }
+    );
+  }
+  
+  console.log('📺 Series Title Consistency Checker loaded');
+})();
+
+// ============================================
 // Title Post-Mortem Analyzer
 // ============================================
 (function() {

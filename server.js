@@ -35604,6 +35604,417 @@ app.post('/api/trending-sentiment-pulse', express.json(), (req, res) => {
   }
 });
 
+// Series Title Consistency Checker API
+app.post('/api/series-consistency', express.json(), (req, res) => {
+  try {
+    const { title, scoreHistory = [], swipeFile = [] } = req.body;
+    
+    if (!title) {
+      return res.status(400).json({ error: 'Title is required' });
+    }
+    
+    // Series pattern definitions with regex and metadata
+    const seriesPatterns = [
+      { type: 'part', regex: /\b(part|pt\.?)\s*(\d+)/i, label: 'Part', example: 'Part 1' },
+      { type: 'day', regex: /\b(day)\s*(\d+)/i, label: 'Day', example: 'Day 1' },
+      { type: 'episode', regex: /\b(episode|ep\.?|e)\s*(\d+)/i, label: 'Episode', example: 'Episode 1' },
+      { type: 'week', regex: /\b(week)\s*(\d+)/i, label: 'Week', example: 'Week 1' },
+      { type: 'chapter', regex: /\b(chapter|ch\.?)\s*(\d+)/i, label: 'Chapter', example: 'Chapter 1' },
+      { type: 'volume', regex: /\b(vol\.?|volume)\s*(\d+)/i, label: 'Volume', example: 'Vol. 1' },
+      { type: 'season', regex: /\b(season|s)\s*(\d+)/i, label: 'Season', example: 'Season 1' },
+      { type: 'hash', regex: /#(\d+)\b/, label: 'Number', example: '#1' },
+      { type: 'numbered', regex: /^(\d+)[.\)]\s/, label: 'Numbered', example: '1.' }
+    ];
+    
+    // Detect if current title is a series title
+    let detectedPattern = null;
+    let seriesNumber = null;
+    let seriesMatch = null;
+    
+    for (const pattern of seriesPatterns) {
+      const match = title.match(pattern.regex);
+      if (match) {
+        detectedPattern = pattern;
+        seriesMatch = match[0];
+        seriesNumber = parseInt(match[2] || match[1], 10);
+        break;
+      }
+    }
+    
+    // If no series pattern detected, return early
+    if (!detectedPattern) {
+      return res.json({
+        success: true,
+        isSeries: false,
+        message: 'This title does not appear to be part of a series',
+        tips: [
+          { icon: '💡', text: 'Series titles typically include "Part 1", "Day 5", "Episode 3", etc.' },
+          { icon: '📺', text: 'If creating a series, consider adding a consistent numbering format' }
+        ]
+      });
+    }
+    
+    // Find related series titles in history
+    const allTitles = [
+      ...scoreHistory.map(h => ({ title: h.title, source: 'history', timestamp: h.timestamp })),
+      ...swipeFile.map(s => ({ title: s.title, source: 'swipe', timestamp: s.savedAt }))
+    ];
+    
+    // Search for titles with the same series type (e.g., "Day X" titles)
+    const relatedTitles = [];
+    for (const item of allTitles) {
+      const match = item.title.match(detectedPattern.regex);
+      if (match && item.title !== title) {
+        const num = parseInt(match[2] || match[1], 10);
+        relatedTitles.push({
+          title: item.title,
+          number: num,
+          match: match[0],
+          source: item.source,
+          timestamp: item.timestamp
+        });
+      }
+    }
+    
+    // Sort by series number
+    relatedTitles.sort((a, b) => a.number - b.number);
+    
+    // Analyze consistency issues
+    const inconsistencies = [];
+    const consistencyChecks = [];
+    
+    if (relatedTitles.length > 0) {
+      // Extract formatting details from current and previous titles
+      const currentFormat = analyzeSeriesFormat(title, seriesMatch);
+      
+      for (const related of relatedTitles) {
+        const relatedFormat = analyzeSeriesFormat(related.title, related.match);
+        
+        // Check number format consistency (1 vs 01 vs 001)
+        if (currentFormat.numberPadding !== relatedFormat.numberPadding) {
+          inconsistencies.push({
+            type: 'number-format',
+            severity: 'medium',
+            current: currentFormat.numberDisplay,
+            previous: relatedFormat.numberDisplay,
+            message: `Number format differs: "${currentFormat.numberDisplay}" vs "${relatedFormat.numberDisplay}"`,
+            suggestion: `Use "${relatedFormat.numberDisplay}" format to match previous titles`
+          });
+        }
+        
+        // Check position consistency (start, middle, end)
+        if (currentFormat.position !== relatedFormat.position) {
+          inconsistencies.push({
+            type: 'position',
+            severity: 'high',
+            current: currentFormat.position,
+            previous: relatedFormat.position,
+            message: `Series marker position differs: ${currentFormat.position} vs ${relatedFormat.position}`,
+            suggestion: `Move series marker to ${relatedFormat.position} to match previous titles`
+          });
+        }
+        
+        // Check separator consistency
+        if (currentFormat.separator !== relatedFormat.separator) {
+          inconsistencies.push({
+            type: 'separator',
+            severity: 'medium',
+            current: currentFormat.separator || 'none',
+            previous: relatedFormat.separator || 'none',
+            message: `Separator differs: "${currentFormat.separator || 'none'}" vs "${relatedFormat.separator || 'none'}"`,
+            suggestion: `Use "${relatedFormat.separator || 'space only'}" separator to match previous titles`
+          });
+        }
+        
+        // Check capitalization consistency
+        if (currentFormat.capitalization !== relatedFormat.capitalization) {
+          inconsistencies.push({
+            type: 'capitalization',
+            severity: 'low',
+            current: currentFormat.capitalization,
+            previous: relatedFormat.capitalization,
+            message: `Capitalization differs: "${currentFormat.capitalization}" vs "${relatedFormat.capitalization}"`,
+            suggestion: `Use "${relatedFormat.capitalization}" capitalization to match previous titles`
+          });
+        }
+        
+        break; // Only compare with one previous title for now
+      }
+      
+      // Dedupe inconsistencies
+      const uniqueInconsistencies = [];
+      const seen = new Set();
+      for (const inc of inconsistencies) {
+        if (!seen.has(inc.type)) {
+          seen.add(inc.type);
+          uniqueInconsistencies.push(inc);
+        }
+      }
+      
+      // Calculate consistency score
+      const maxIssues = 4; // position, separator, number-format, capitalization
+      const consistencyScore = Math.max(0, 100 - (uniqueInconsistencies.length * 25));
+      
+      // Generate suggested title that matches the previous format
+      let suggestedTitle = null;
+      if (relatedTitles.length > 0 && uniqueInconsistencies.length > 0) {
+        const prevTitle = relatedTitles[relatedTitles.length - 1]; // Most recent related title
+        suggestedTitle = generateConsistentTitle(title, prevTitle.title, seriesNumber, detectedPattern);
+      }
+      
+      // Build response
+      res.json({
+        success: true,
+        isSeries: true,
+        seriesType: detectedPattern.type,
+        seriesLabel: detectedPattern.label,
+        seriesNumber: seriesNumber,
+        seriesMatch: seriesMatch,
+        relatedTitles: relatedTitles.slice(0, 5), // Return up to 5 related titles
+        totalRelated: relatedTitles.length,
+        consistencyScore: consistencyScore,
+        consistencyStatus: consistencyScore >= 75 ? 'good' : consistencyScore >= 50 ? 'fair' : 'needs-work',
+        inconsistencies: uniqueInconsistencies,
+        suggestedTitle: suggestedTitle,
+        insights: generateSeriesInsights(uniqueInconsistencies, relatedTitles, consistencyScore),
+        tips: generateSeriesTips(uniqueInconsistencies)
+      });
+      
+    } else {
+      // No previous series titles found - this is a new series
+      res.json({
+        success: true,
+        isSeries: true,
+        isNewSeries: true,
+        seriesType: detectedPattern.type,
+        seriesLabel: detectedPattern.label,
+        seriesNumber: seriesNumber,
+        seriesMatch: seriesMatch,
+        relatedTitles: [],
+        totalRelated: 0,
+        consistencyScore: 100, // No comparison, so assume consistent
+        consistencyStatus: 'new-series',
+        inconsistencies: [],
+        suggestedTemplate: generateSeriesTemplate(title, seriesMatch, detectedPattern),
+        insights: [
+          { type: 'info', text: `Starting a new ${detectedPattern.label.toLowerCase()} series! This appears to be ${detectedPattern.label} ${seriesNumber}.` },
+          { type: 'tip', text: 'Save this title to your Swipe File to establish a consistent format for future installments.' }
+        ],
+        tips: [
+          { icon: '📋', text: 'Establish a consistent pattern now for all future episodes' },
+          { icon: '🔢', text: `Keep number format consistent (e.g., always "${detectedPattern.label} ${seriesNumber}" not "${detectedPattern.label} ${seriesNumber.toString().padStart(2, '0')}")` },
+          { icon: '➡️', text: 'Use the same separator throughout (colon, dash, or space)' },
+          { icon: '📍', text: 'Keep the series marker in the same position (start, middle, or end)' }
+        ]
+      });
+    }
+    
+  } catch (error) {
+    console.error('Series consistency error:', error);
+    res.status(500).json({ error: 'Failed to analyze series consistency' });
+  }
+});
+
+// Helper: Analyze series format details
+function analyzeSeriesFormat(title, match) {
+  const matchIndex = title.indexOf(match);
+  const titleLength = title.length;
+  
+  // Determine position
+  let position = 'middle';
+  if (matchIndex < titleLength * 0.2) {
+    position = 'start';
+  } else if (matchIndex > titleLength * 0.7) {
+    position = 'end';
+  }
+  
+  // Check separator after series marker
+  const afterMatch = title.substring(matchIndex + match.length, matchIndex + match.length + 3);
+  let separator = null;
+  if (afterMatch.startsWith(':')) separator = 'colon';
+  else if (afterMatch.startsWith(' -') || afterMatch.startsWith('-')) separator = 'dash';
+  else if (afterMatch.startsWith(' |') || afterMatch.startsWith('|')) separator = 'pipe';
+  else if (afterMatch.trim().length > 0) separator = 'space';
+  
+  // Extract number format
+  const numberMatch = match.match(/\d+/);
+  const number = numberMatch ? numberMatch[0] : '0';
+  const numberPadding = number.length > 1 && number.startsWith('0') ? 'padded' : 'normal';
+  
+  // Check capitalization of series word
+  const wordMatch = match.match(/[a-zA-Z]+/);
+  let capitalization = 'title';
+  if (wordMatch) {
+    if (wordMatch[0] === wordMatch[0].toUpperCase()) capitalization = 'upper';
+    else if (wordMatch[0] === wordMatch[0].toLowerCase()) capitalization = 'lower';
+    else if (wordMatch[0][0] === wordMatch[0][0].toUpperCase()) capitalization = 'title';
+  }
+  
+  return {
+    position,
+    separator,
+    numberPadding,
+    numberDisplay: number,
+    capitalization,
+    matchIndex
+  };
+}
+
+// Helper: Generate consistent title suggestion
+function generateConsistentTitle(currentTitle, previousTitle, currentNumber, pattern) {
+  try {
+    // Extract the structure from previous title
+    const prevMatch = previousTitle.match(pattern.regex);
+    if (!prevMatch) return null;
+    
+    const prevNumber = parseInt(prevMatch[2] || prevMatch[1], 10);
+    const prevSeriesMarker = prevMatch[0];
+    
+    // Build new series marker matching previous format
+    const prevNumberStr = (prevMatch[2] || prevMatch[1]).toString();
+    const paddingLength = prevNumberStr.length;
+    const newNumberStr = paddingLength > 1 && prevNumberStr.startsWith('0') 
+      ? currentNumber.toString().padStart(paddingLength, '0')
+      : currentNumber.toString();
+    
+    // Replace number in the pattern
+    let newMarker = prevSeriesMarker.replace(/\d+/, newNumberStr);
+    
+    // Get the content after the series marker in current title
+    const currentMatch = currentTitle.match(pattern.regex);
+    if (!currentMatch) return null;
+    
+    const currentAfter = currentTitle.substring(currentTitle.indexOf(currentMatch[0]) + currentMatch[0].length);
+    const prevAfter = previousTitle.substring(previousTitle.indexOf(prevSeriesMarker) + prevSeriesMarker.length);
+    
+    // Check if separator should be preserved
+    const prevSeparator = prevAfter.match(/^[\s]*[:|\-|][\s]*/);
+    const currentSeparator = currentAfter.match(/^[\s]*[:|\-|][\s]*/);
+    
+    // Get content without separator
+    const contentWithoutSeparator = currentAfter.replace(/^[\s]*[:|\-|][\s]*/, '').trim();
+    
+    // Reconstruct with previous format
+    const prevIndex = previousTitle.indexOf(prevSeriesMarker);
+    let newTitle = '';
+    
+    if (prevIndex === 0) {
+      // Series marker at start
+      newTitle = newMarker + (prevSeparator ? prevSeparator[0] : ' ') + contentWithoutSeparator;
+    } else {
+      // Extract before part from previous
+      const prevBefore = previousTitle.substring(0, prevIndex);
+      // For end position, we need the content from current title
+      const currentIndex = currentTitle.indexOf(currentMatch[0]);
+      const currentBefore = currentTitle.substring(0, currentIndex).trim();
+      newTitle = currentBefore + ' ' + newMarker;
+    }
+    
+    return newTitle.trim();
+  } catch (e) {
+    return null;
+  }
+}
+
+// Helper: Generate series template
+function generateSeriesTemplate(title, match, pattern) {
+  const matchIndex = title.indexOf(match);
+  const before = title.substring(0, matchIndex).trim();
+  const after = title.substring(matchIndex + match.length).trim();
+  
+  // Create template with placeholder
+  if (before && after) {
+    return `${before} ${pattern.label} [N]${after ? (after.startsWith(':') || after.startsWith('-') ? '' : ' ') + after : ''}`;
+  } else if (after) {
+    return `${pattern.label} [N]${after.startsWith(':') || after.startsWith('-') ? '' : ': '}${after}`;
+  } else if (before) {
+    return `${before} ${pattern.label} [N]`;
+  }
+  return `${pattern.label} [N]: [Your Topic]`;
+}
+
+// Helper: Generate insights based on analysis
+function generateSeriesInsights(inconsistencies, relatedTitles, score) {
+  const insights = [];
+  
+  if (score === 100 && relatedTitles.length > 0) {
+    insights.push({
+      type: 'success',
+      text: `✅ Great job! Your title is consistent with your ${relatedTitles.length} previous titles in this series.`
+    });
+  } else if (score >= 75) {
+    insights.push({
+      type: 'good',
+      text: `Your title is mostly consistent with previous installments. Minor adjustments could improve uniformity.`
+    });
+  } else if (inconsistencies.length > 0) {
+    const highSeverity = inconsistencies.filter(i => i.severity === 'high');
+    if (highSeverity.length > 0) {
+      insights.push({
+        type: 'warning',
+        text: `⚠️ ${highSeverity.length} significant inconsistency detected. Viewers may have trouble finding this episode.`
+      });
+    }
+  }
+  
+  if (relatedTitles.length >= 3) {
+    insights.push({
+      type: 'info',
+      text: `📊 Found ${relatedTitles.length} related titles in your history. Maintaining consistency helps viewers follow along.`
+    });
+  }
+  
+  return insights;
+}
+
+// Helper: Generate tips based on issues found
+function generateSeriesTips(inconsistencies) {
+  const tips = [];
+  
+  for (const issue of inconsistencies) {
+    switch (issue.type) {
+      case 'position':
+        tips.push({
+          icon: '📍',
+          text: 'Keep series markers in the same position across all episodes for easy recognition',
+          priority: 'high'
+        });
+        break;
+      case 'separator':
+        tips.push({
+          icon: '➡️',
+          text: 'Use consistent separators — viewers subconsciously expect the same format',
+          priority: 'medium'
+        });
+        break;
+      case 'number-format':
+        tips.push({
+          icon: '🔢',
+          text: 'Consistent number formatting helps with sorting and looks more professional',
+          priority: 'medium'
+        });
+        break;
+      case 'capitalization':
+        tips.push({
+          icon: '🔤',
+          text: 'Keep capitalization uniform for a polished series appearance',
+          priority: 'low'
+        });
+        break;
+    }
+  }
+  
+  if (tips.length === 0) {
+    tips.push({
+      icon: '✨',
+      text: 'Your series naming is consistent! Keep up the great work.',
+      priority: 'none'
+    });
+  }
+  
+  return tips;
+}
+
 // Serve the dashboard
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
