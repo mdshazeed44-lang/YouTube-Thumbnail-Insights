@@ -6620,6 +6620,124 @@
             </div>
           </div>
         </div>
+        
+        <!-- Success Pattern Learning Panel -->
+        <div class="success-patterns-panel" id="success-patterns-panel">
+          <div class="success-patterns-header" id="success-patterns-toggle">
+            <div class="success-patterns-title-row">
+              <span class="success-patterns-icon">🧠</span>
+              <span class="success-patterns-title">Your Success Patterns</span>
+              <span class="success-patterns-badge" id="success-patterns-badge" title="Successful titles analyzed"></span>
+            </div>
+            <span class="success-patterns-toggle-arrow">▼</span>
+          </div>
+          
+          <div id="success-patterns-content" class="success-patterns-content hidden">
+            <p class="success-patterns-intro">Learn from YOUR successful titles. This analysis finds patterns that work specifically for your audience — not generic trending advice.</p>
+            
+            <!-- Loading/Empty State -->
+            <div id="success-patterns-loading" class="success-patterns-loading hidden">
+              <div class="sp-loading-spinner"></div>
+              <span>Analyzing your successful titles...</span>
+            </div>
+            
+            <div id="success-patterns-empty" class="success-patterns-empty">
+              <span class="sp-empty-icon">🧠</span>
+              <p class="sp-empty-title">Not Enough Data Yet</p>
+              <span class="sp-empty-hint" id="sp-empty-hint">Track and publish more videos with "Viral" or "Excellent" performance to unlock personalized success patterns.</span>
+              <button class="btn secondary" onclick="document.getElementById('published-header-toggle').click()">📺 Go to Published Titles</button>
+            </div>
+            
+            <!-- Success Profile Section -->
+            <div id="success-profile-section" class="success-profile-section hidden">
+              <!-- Winning Formula -->
+              <div class="sp-winning-formula">
+                <h4 class="sp-section-title">🏆 Your Winning Formula</h4>
+                <div id="sp-winning-patterns" class="sp-winning-patterns">
+                  <!-- Rendered by JS -->
+                </div>
+                <div id="sp-insights" class="sp-insights">
+                  <!-- Insights rendered by JS -->
+                </div>
+              </div>
+              
+              <!-- Pattern Strength Bars -->
+              <div class="sp-pattern-strengths">
+                <h4 class="sp-section-title">📊 Pattern Strengths in Your Successful Titles</h4>
+                <div id="sp-pattern-bars" class="sp-pattern-bars">
+                  <!-- Rendered by JS -->
+                </div>
+              </div>
+              
+              <!-- Top Power Words -->
+              <div class="sp-power-words" id="sp-power-words-section">
+                <h4 class="sp-section-title">⚡ Your Top Power Words</h4>
+                <div id="sp-power-words" class="sp-power-words-list">
+                  <!-- Rendered by JS -->
+                </div>
+              </div>
+              
+              <!-- Top Openers -->
+              <div class="sp-openers" id="sp-openers-section">
+                <h4 class="sp-section-title">🎬 Your Winning Openers</h4>
+                <div id="sp-openers" class="sp-openers-list">
+                  <!-- Rendered by JS -->
+                </div>
+              </div>
+              
+              <!-- Sample Successful Titles -->
+              <div class="sp-sample-titles">
+                <h4 class="sp-section-title">🌟 Your Best Performing Titles</h4>
+                <div id="sp-sample-titles" class="sp-sample-titles-list">
+                  <!-- Rendered by JS -->
+                </div>
+              </div>
+            </div>
+            
+            <!-- Personal Match Section (shows after scoring) -->
+            <div id="success-match-section" class="success-match-section hidden">
+              <div class="sp-match-header">
+                <h4 class="sp-section-title">📐 Personal Match Score</h4>
+                <div class="sp-match-score-container">
+                  <div class="sp-match-score-ring" id="sp-match-ring">
+                    <span class="sp-match-score-value" id="sp-match-score">--%</span>
+                  </div>
+                  <span class="sp-match-label">Match to Your Winning Formula</span>
+                </div>
+              </div>
+              
+              <div class="sp-match-details">
+                <div class="sp-match-column sp-matches">
+                  <h5 class="sp-match-column-title">✅ Matches</h5>
+                  <div id="sp-pattern-matches" class="sp-match-list">
+                    <!-- Rendered by JS -->
+                  </div>
+                </div>
+                <div class="sp-match-column sp-misses">
+                  <h5 class="sp-match-column-title">⚠️ Missing from Your Formula</h5>
+                  <div id="sp-pattern-misses" class="sp-match-list">
+                    <!-- Rendered by JS -->
+                  </div>
+                </div>
+              </div>
+              
+              <!-- Personalized Recommendations -->
+              <div class="sp-recommendations">
+                <h4 class="sp-section-title">💡 Apply Your Success Patterns</h4>
+                <div id="sp-recommendations" class="sp-recommendations-list">
+                  <!-- Rendered by JS -->
+                </div>
+              </div>
+            </div>
+            
+            <!-- Refresh Button -->
+            <div class="sp-actions">
+              <button id="sp-refresh-btn" class="btn secondary" title="Re-analyze your success patterns">
+                🔄 Refresh Analysis
+              </button>
+            </div>
+          </div>
+        </div>
       </section>
 
       <!-- Generator Tab -->

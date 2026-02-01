@@ -69,6 +69,7 @@ class TitleAnalyzer {
     this.setupTitleAnatomy();
     this.setupPreflightChecklist();
     this.setupPublishedTitles();
+    this.setupSuccessPatterns();
     this.restoreTitleDraft();
     this.setupFocusMode();
     this.setupCompareStack();
@@ -8383,6 +8384,9 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
       
       // Fetch and display Niche Score Benchmarks
       this.fetchNicheBenchmarks(data.total);
+      
+      // Update Success Pattern Learning panel (if expanded)
+      this.updateSuccessPatternsOnScore(title);
       
       // Show Market Scout section (user can click to scout)
       const marketScoutSection = document.getElementById('market-scout-section');
@@ -33253,6 +33257,445 @@ ${scores.map(s => `| ${s.title.substring(0, 50)}${s.title.length > 50 ? '...' : 
         }
       }
     );
+  }
+
+  // ===========================================
+  // SUCCESS PATTERN LEARNING
+  // ===========================================
+  // Learn from YOUR successful titles to create personalized recommendations
+  // Different from Pattern Coach (compares to trending) — this compares to YOUR OWN successes
+  
+  setupSuccessPatterns() {
+    // Setup toggle
+    const headerToggle = document.getElementById('success-patterns-toggle');
+    const content = document.getElementById('success-patterns-content');
+    const panel = document.getElementById('success-patterns-panel');
+    
+    if (headerToggle && content) {
+      // Load saved collapse state
+      const isExpanded = localStorage.getItem('yta_success_patterns_expanded') === 'true';
+      if (isExpanded) {
+        content.classList.remove('hidden');
+        panel?.classList.add('expanded');
+      }
+      
+      headerToggle.addEventListener('click', () => {
+        content.classList.toggle('hidden');
+        panel?.classList.toggle('expanded');
+        localStorage.setItem('yta_success_patterns_expanded', !content.classList.contains('hidden'));
+        
+        // Load success patterns when expanded
+        if (!content.classList.contains('hidden')) {
+          this.loadSuccessPatterns();
+        }
+      });
+    }
+    
+    // Refresh button
+    const refreshBtn = document.getElementById('sp-refresh-btn');
+    if (refreshBtn) {
+      refreshBtn.addEventListener('click', () => this.loadSuccessPatterns());
+    }
+    
+    // Add to command palette
+    this.addSuccessPatternsToCommandPalette();
+    
+    // Initial load if expanded
+    if (localStorage.getItem('yta_success_patterns_expanded') === 'true') {
+      this.loadSuccessPatterns();
+    }
+  }
+  
+  async loadSuccessPatterns(currentTitle = null) {
+    const loadingEl = document.getElementById('success-patterns-loading');
+    const emptyEl = document.getElementById('success-patterns-empty');
+    const profileSection = document.getElementById('success-profile-section');
+    const matchSection = document.getElementById('success-match-section');
+    const badgeEl = document.getElementById('success-patterns-badge');
+    
+    // Get current title from scorer if not provided
+    if (!currentTitle) {
+      const titleInput = document.getElementById('title-input');
+      currentTitle = titleInput?.value?.trim() || '';
+    }
+    
+    // Show loading
+    if (loadingEl) loadingEl.classList.remove('hidden');
+    if (emptyEl) emptyEl.classList.add('hidden');
+    if (profileSection) profileSection.classList.add('hidden');
+    if (matchSection) matchSection.classList.add('hidden');
+    
+    try {
+      const publishedTitles = JSON.parse(localStorage.getItem('yta_published_titles') || '[]');
+      
+      const response = await fetch('/api/success-patterns', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ 
+          publishedTitles,
+          currentTitle: currentTitle || null
+        })
+      });
+      
+      const data = await response.json();
+      
+      // Hide loading
+      if (loadingEl) loadingEl.classList.add('hidden');
+      
+      // Check if we have enough data
+      if (!data.hasEnoughData) {
+        if (emptyEl) emptyEl.classList.remove('hidden');
+        const hintEl = document.getElementById('sp-empty-hint');
+        if (hintEl) {
+          hintEl.textContent = data.message || 'Track more successful videos to unlock personalized success patterns.';
+        }
+        if (badgeEl) badgeEl.textContent = `${data.successfulCount || 0} / ${data.requiredCount || 3} needed`;
+        return;
+      }
+      
+      // Update badge
+      if (badgeEl) {
+        badgeEl.textContent = `${data.successfulCount} analyzed`;
+      }
+      
+      // Show profile section
+      if (profileSection) profileSection.classList.remove('hidden');
+      
+      // Render winning patterns
+      this.renderWinningPatterns(data.winningPatterns || [], data.insights || []);
+      
+      // Render pattern strength bars
+      this.renderPatternStrengthBars(data.successProfile?.patterns || {});
+      
+      // Render power words
+      this.renderSuccessPowerWords(data.successProfile?.topPowerWords || []);
+      
+      // Render top openers
+      this.renderSuccessOpeners(data.successProfile?.topOpenings || []);
+      
+      // Render sample titles
+      this.renderSuccessSampleTitles(data.successProfile?.sampleTitles || []);
+      
+      // If current title and we have a personal match score, show it
+      if (currentTitle && data.personalMatch) {
+        this.renderPersonalMatch(data.personalMatch, data.recommendations || []);
+      }
+      
+    } catch (error) {
+      console.error('Error loading success patterns:', error);
+      if (loadingEl) loadingEl.classList.add('hidden');
+      if (emptyEl) {
+        emptyEl.classList.remove('hidden');
+        const hintEl = document.getElementById('sp-empty-hint');
+        if (hintEl) hintEl.textContent = 'Error loading success patterns. Please try again.';
+      }
+    }
+  }
+  
+  renderWinningPatterns(patterns, insights) {
+    const container = document.getElementById('sp-winning-patterns');
+    const insightsContainer = document.getElementById('sp-insights');
+    
+    if (container) {
+      if (patterns.length === 0) {
+        container.innerHTML = '<span class="sp-no-patterns">No dominant patterns found yet</span>';
+      } else {
+        container.innerHTML = patterns.map(p => `
+          <span class="sp-winning-pattern">
+            ${p.label}
+            <span class="sp-pattern-pct">${p.percentage}%</span>
+          </span>
+        `).join('');
+      }
+    }
+    
+    if (insightsContainer) {
+      insightsContainer.innerHTML = insights.map(i => `
+        <div class="sp-insight">${i}</div>
+      `).join('');
+    }
+  }
+  
+  renderPatternStrengthBars(patterns) {
+    const container = document.getElementById('sp-pattern-bars');
+    if (!container) return;
+    
+    // Show only patterns with > 0%
+    const sortedPatterns = Object.entries(patterns)
+      .filter(([_, pct]) => pct > 0)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 10);
+    
+    if (sortedPatterns.length === 0) {
+      container.innerHTML = '<span class="sp-no-patterns">Not enough data to show pattern strengths</span>';
+      return;
+    }
+    
+    const patternLabels = {
+      question: 'Questions',
+      number: 'Numbers',
+      emoji: 'Emojis',
+      howTo: 'How-To',
+      brackets: 'Brackets',
+      caps: 'ALL CAPS',
+      listicle: 'Listicles',
+      colon: 'Colons',
+      urgency: 'Urgency',
+      powerWords: 'Power Words',
+      personal: 'Personal',
+      versus: 'Versus',
+      story: 'Story',
+      challenge: 'Challenge',
+      reveal: 'Reveal',
+      year: 'Year'
+    };
+    
+    container.innerHTML = sortedPatterns.map(([pattern, pct]) => {
+      const fillClass = pct >= 50 ? 'high' : pct >= 25 ? 'medium' : '';
+      return `
+        <div class="sp-pattern-bar-item">
+          <span class="sp-pattern-bar-label">${patternLabels[pattern] || pattern}</span>
+          <div class="sp-pattern-bar-track">
+            <div class="sp-pattern-bar-fill ${fillClass}" style="width: ${pct}%"></div>
+          </div>
+          <span class="sp-pattern-bar-value">${pct}%</span>
+        </div>
+      `;
+    }).join('');
+  }
+  
+  renderSuccessPowerWords(powerWords) {
+    const container = document.getElementById('sp-power-words');
+    const section = document.getElementById('sp-power-words-section');
+    
+    if (!container || !section) return;
+    
+    if (powerWords.length === 0) {
+      section.classList.add('hidden');
+      return;
+    }
+    
+    section.classList.remove('hidden');
+    container.innerHTML = powerWords.map(pw => `
+      <span class="sp-power-word" title="Click to add to title" onclick="window.app.addPowerWordToTitle('${pw.word}')">
+        ${pw.word}
+        <span class="sp-word-count">×${pw.count}</span>
+      </span>
+    `).join('');
+  }
+  
+  renderSuccessOpeners(openers) {
+    const container = document.getElementById('sp-openers');
+    const section = document.getElementById('sp-openers-section');
+    
+    if (!container || !section) return;
+    
+    if (openers.length === 0) {
+      section.classList.add('hidden');
+      return;
+    }
+    
+    section.classList.remove('hidden');
+    container.innerHTML = openers.map(o => `
+      <span class="sp-opener" title="Click to use this opener">
+        ${o.pattern}
+        <span class="sp-opener-pct">${o.percentage}%</span>
+      </span>
+    `).join('');
+  }
+  
+  renderSuccessSampleTitles(titles) {
+    const container = document.getElementById('sp-sample-titles');
+    if (!container) return;
+    
+    if (titles.length === 0) {
+      container.innerHTML = '<span class="sp-no-titles">No sample titles available</span>';
+      return;
+    }
+    
+    container.innerHTML = titles.map(t => `
+      <div class="sp-sample-title" title="Click to use this title" onclick="window.app.useSuccessTitle('${this.escapeHtml(t.title)}')">
+        <span class="sp-sample-title-text">${this.escapeHtml(t.title)}</span>
+        <span class="sp-sample-title-views">${this.formatNumber(t.viewsPerDay)}/day</span>
+      </div>
+    `).join('');
+  }
+  
+  renderPersonalMatch(match, recommendations) {
+    const section = document.getElementById('success-match-section');
+    const matchRing = document.getElementById('sp-match-ring');
+    const matchScore = document.getElementById('sp-match-score');
+    const matchesContainer = document.getElementById('sp-pattern-matches');
+    const missesContainer = document.getElementById('sp-pattern-misses');
+    const recsContainer = document.getElementById('sp-recommendations');
+    
+    if (!section) return;
+    
+    section.classList.remove('hidden');
+    
+    // Set score ring
+    if (matchRing) {
+      matchRing.style.setProperty('--match-score', match.score);
+    }
+    if (matchScore) {
+      matchScore.textContent = `${match.score}%`;
+    }
+    
+    // Render matches
+    if (matchesContainer) {
+      if (match.matches && match.matches.length > 0) {
+        matchesContainer.innerHTML = match.matches.map(m => `
+          <div class="sp-match-item">
+            <span class="sp-match-pattern">${m.pattern}</span>
+            <span class="sp-match-pct">(${m.yourUsage}% of your hits)</span>
+          </div>
+        `).join('');
+      } else {
+        matchesContainer.innerHTML = '<div class="sp-match-item">No pattern matches found</div>';
+      }
+    }
+    
+    // Render misses
+    if (missesContainer) {
+      if (match.misses && match.misses.length > 0) {
+        missesContainer.innerHTML = match.misses.map(m => `
+          <div class="sp-match-item">
+            <span class="sp-match-pattern">${m.pattern}</span>
+            <span class="sp-match-pct">(${m.yourUsage}% of your hits)</span>
+          </div>
+        `).join('');
+      } else {
+        missesContainer.innerHTML = '<div class="sp-match-item">Great job! Using your winning patterns.</div>';
+      }
+    }
+    
+    // Render recommendations
+    if (recsContainer) {
+      if (recommendations.length > 0) {
+        recsContainer.innerHTML = recommendations.map(r => `
+          <div class="sp-recommendation">
+            <div class="sp-recommendation-tip">${r.tip}</div>
+            ${r.template ? `<div class="sp-recommendation-template" onclick="window.app.useSuccessTemplate('${this.escapeHtml(r.template)}')" title="Click to apply">${r.template}</div>` : ''}
+          </div>
+        `).join('');
+      } else {
+        recsContainer.innerHTML = '<div class="sp-recommendation"><div class="sp-recommendation-tip">Looking good! Your title matches your success patterns well.</div></div>';
+      }
+    }
+  }
+  
+  // Helper: Add power word to title input
+  addPowerWordToTitle(word) {
+    const titleInput = document.getElementById('title-input');
+    if (!titleInput) return;
+    
+    const currentTitle = titleInput.value.trim();
+    if (!currentTitle) {
+      titleInput.value = word;
+    } else if (!currentTitle.toLowerCase().includes(word.toLowerCase())) {
+      // Add to beginning with proper capitalization
+      titleInput.value = word.charAt(0).toUpperCase() + word.slice(1) + ' ' + currentTitle;
+    }
+    
+    titleInput.dispatchEvent(new Event('input'));
+    this.toast(`Added "${word}" to title`, 'success');
+  }
+  
+  // Helper: Use a successful title in scorer
+  useSuccessTitle(title) {
+    const titleInput = document.getElementById('title-input');
+    if (titleInput) {
+      titleInput.value = title;
+      titleInput.dispatchEvent(new Event('input'));
+      this.toast('Title loaded', 'success');
+      
+      // Scroll to title input
+      titleInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }
+  
+  // Helper: Use a template suggestion
+  useSuccessTemplate(template) {
+    // Extract just the example part (after "Try: ")
+    let toUse = template;
+    if (template.startsWith('Try:')) {
+      toUse = template.replace(/^Try:\s*/, '').replace(/^"(.+)"$/, '$1');
+    }
+    
+    const titleInput = document.getElementById('title-input');
+    if (titleInput) {
+      titleInput.value = toUse;
+      titleInput.dispatchEvent(new Event('input'));
+      this.toast('Template applied', 'success');
+      
+      // Auto-select first placeholder if exists
+      const match = toUse.match(/\[([^\]]+)\]/);
+      if (match) {
+        const start = toUse.indexOf(match[0]);
+        const end = start + match[0].length;
+        titleInput.setSelectionRange(start, end);
+        titleInput.focus();
+      }
+    }
+  }
+  
+  addSuccessPatternsToCommandPalette() {
+    this.commandPaletteCommands.push(
+      {
+        id: 'success-patterns',
+        name: 'Success Patterns',
+        desc: 'View your personalized success patterns from published titles',
+        icon: '🧠',
+        category: 'Quick Tools',
+        action: () => {
+          this.switchTab('scorer');
+          const content = document.getElementById('success-patterns-content');
+          const panel = document.getElementById('success-patterns-panel');
+          content?.classList.remove('hidden');
+          panel?.classList.add('expanded');
+          localStorage.setItem('yta_success_patterns_expanded', 'true');
+          this.loadSuccessPatterns();
+          panel?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      },
+      {
+        id: 'success-patterns-refresh',
+        name: 'Refresh Success Patterns',
+        desc: 'Re-analyze your successful published titles',
+        icon: '🔄',
+        category: 'Quick Tools',
+        action: () => {
+          this.loadSuccessPatterns();
+          this.toast('Refreshing success patterns...', 'info');
+        }
+      },
+      {
+        id: 'my-winning-formula',
+        name: 'My Winning Formula',
+        desc: 'See what patterns work best for YOUR audience',
+        icon: '🏆',
+        category: 'Quick Tools',
+        action: () => {
+          this.switchTab('scorer');
+          const content = document.getElementById('success-patterns-content');
+          const panel = document.getElementById('success-patterns-panel');
+          content?.classList.remove('hidden');
+          panel?.classList.add('expanded');
+          localStorage.setItem('yta_success_patterns_expanded', 'true');
+          this.loadSuccessPatterns();
+          panel?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }
+    );
+  }
+  
+  // Update success patterns when a title is scored
+  updateSuccessPatternsOnScore(title) {
+    // Only update if the panel is expanded
+    const content = document.getElementById('success-patterns-content');
+    if (content && !content.classList.contains('hidden')) {
+      this.loadSuccessPatterns(title);
+    }
   }
 
   // ===========================================

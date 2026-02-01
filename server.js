@@ -16612,6 +16612,365 @@ app.post('/api/published/analyze', express.json(), (req, res) => {
 });
 
 // ============================================
+// SUCCESS PATTERN LEARNING - Learn from YOUR Successful Titles
+// ============================================
+// Analyzes published titles with Viral/Excellent performance to create a personalized "success profile"
+// Different from Pattern Coach (compares to trending) — this compares to YOUR OWN successes
+
+app.post('/api/success-patterns', express.json(), (req, res) => {
+  try {
+    const { publishedTitles, currentTitle } = req.body;
+    
+    if (!publishedTitles || !Array.isArray(publishedTitles)) {
+      return res.status(400).json({ error: 'publishedTitles array is required' });
+    }
+    
+    // Filter to only successful titles (Viral or Excellent performance tiers)
+    // Performance tiers based on views/day: viral=10K+, excellent=1K+, good=100+
+    const successfulTitles = publishedTitles.filter(p => {
+      if (!p.actualStats || !p.actualStats.viewsPerDay) return false;
+      const vpd = p.actualStats.viewsPerDay;
+      // Consider "Viral" (10K+/day) and "Excellent" (1K+/day) as successful
+      return vpd >= 1000;
+    });
+    
+    // Need minimum 3 successful titles for meaningful analysis
+    if (successfulTitles.length < 3) {
+      return res.json({
+        hasEnoughData: false,
+        successfulCount: successfulTitles.length,
+        requiredCount: 3,
+        message: `Track ${3 - successfulTitles.length} more successful videos to unlock personalized success patterns.`,
+        successProfile: null,
+        personalMatch: null
+      });
+    }
+    
+    // Extract patterns from each successful title
+    const patternCounts = {
+      question: 0,
+      number: 0,
+      emoji: 0,
+      howTo: 0,
+      brackets: 0,
+      caps: 0,
+      listicle: 0,
+      colon: 0,
+      urgency: 0,
+      powerWords: 0,
+      personal: 0,
+      versus: 0,
+      story: 0,
+      challenge: 0,
+      reveal: 0,
+      year: 0
+    };
+    
+    const lengthSum = [];
+    const openingPatterns = {};
+    const powerWordsFound = {};
+    const allTitles = [];
+    
+    const powerWordsList = [
+      'amazing', 'incredible', 'unbelievable', 'shocking', 'insane', 'epic',
+      'ultimate', 'best', 'worst', 'perfect', 'crazy', 'mind-blowing',
+      'secret', 'hidden', 'revealed', 'exposed', 'truth', 'real',
+      'finally', 'breaking', 'exclusive', 'first', 'last', 'only',
+      'free', 'new', 'easy', 'simple', 'quick', 'fast', 'proven', 'guaranteed'
+    ];
+    
+    successfulTitles.forEach(p => {
+      const title = p.title || '';
+      const lower = title.toLowerCase();
+      allTitles.push({ title, views: p.actualStats?.views || 0, viewsPerDay: p.actualStats?.viewsPerDay || 0 });
+      
+      // Track length
+      lengthSum.push(title.length);
+      
+      // Detect patterns
+      if (title.includes('?')) patternCounts.question++;
+      if (/\d/.test(title)) patternCounts.number++;
+      if (/[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/u.test(title)) patternCounts.emoji++;
+      if (/^how\s+(to|i)\b/i.test(title)) patternCounts.howTo++;
+      if (/[\[\(]/.test(title)) patternCounts.brackets++;
+      if (/\b[A-Z]{2,}\b/.test(title)) patternCounts.caps++;
+      if (/^\d+\s|\b\d+\s+(ways|tips|things|reasons|steps|tricks|secrets|facts|ideas|hacks|mistakes)\b/i.test(title)) patternCounts.listicle++;
+      if (title.includes(':')) patternCounts.colon++;
+      if (/\b(now|today|urgent|hurry|limited|fast|quick|immediately)\b/i.test(title)) patternCounts.urgency++;
+      if (/\b(i|i'm|my|me)\b/i.test(title)) patternCounts.personal++;
+      if (/\b(vs\.?|versus)\b/i.test(title)) patternCounts.versus++;
+      if (/\b(story|i tried|i spent|i did|i went|i made|day in|my first)\b/i.test(title)) patternCounts.story++;
+      if (/\b(challenge|experiment|test)\b/i.test(title)) patternCounts.challenge++;
+      if (/\b(reveal|secret|truth|exposed|finally|hidden)\b/i.test(title)) patternCounts.reveal++;
+      if (/20\d{2}/.test(title)) patternCounts.year++;
+      
+      // Track power words used
+      powerWordsList.forEach(pw => {
+        if (lower.includes(pw)) {
+          powerWordsFound[pw] = (powerWordsFound[pw] || 0) + 1;
+          patternCounts.powerWords++;
+        }
+      });
+      
+      // Track opening patterns
+      const firstWord = title.split(/\s+/)[0]?.toLowerCase() || '';
+      const firstTwoWords = title.split(/\s+/).slice(0, 2).join(' ').toLowerCase();
+      
+      if (/^how\s+to/i.test(title)) openingPatterns['How To'] = (openingPatterns['How To'] || 0) + 1;
+      else if (/^how\s+i/i.test(title)) openingPatterns['How I'] = (openingPatterns['How I'] || 0) + 1;
+      else if (/^why\s/i.test(title)) openingPatterns['Why'] = (openingPatterns['Why'] || 0) + 1;
+      else if (/^what\s/i.test(title)) openingPatterns['What'] = (openingPatterns['What'] || 0) + 1;
+      else if (/^i\s+(tried|tested|spent|made|built)/i.test(title)) openingPatterns['I Tried/Tested'] = (openingPatterns['I Tried/Tested'] || 0) + 1;
+      else if (/^\d+\s/i.test(title)) openingPatterns['Number Start'] = (openingPatterns['Number Start'] || 0) + 1;
+      else if (/^the\s/i.test(title)) openingPatterns['The'] = (openingPatterns['The'] || 0) + 1;
+      else if (/^this\s/i.test(title)) openingPatterns['This'] = (openingPatterns['This'] || 0) + 1;
+    });
+    
+    const total = successfulTitles.length;
+    
+    // Calculate success profile (percentage of successful titles using each pattern)
+    const successProfile = {
+      patterns: {
+        question: Math.round((patternCounts.question / total) * 100),
+        number: Math.round((patternCounts.number / total) * 100),
+        emoji: Math.round((patternCounts.emoji / total) * 100),
+        howTo: Math.round((patternCounts.howTo / total) * 100),
+        brackets: Math.round((patternCounts.brackets / total) * 100),
+        caps: Math.round((patternCounts.caps / total) * 100),
+        listicle: Math.round((patternCounts.listicle / total) * 100),
+        colon: Math.round((patternCounts.colon / total) * 100),
+        urgency: Math.round((patternCounts.urgency / total) * 100),
+        powerWords: Math.round((patternCounts.powerWords / total) * 100),
+        personal: Math.round((patternCounts.personal / total) * 100),
+        versus: Math.round((patternCounts.versus / total) * 100),
+        story: Math.round((patternCounts.story / total) * 100),
+        challenge: Math.round((patternCounts.challenge / total) * 100),
+        reveal: Math.round((patternCounts.reveal / total) * 100),
+        year: Math.round((patternCounts.year / total) * 100)
+      },
+      avgLength: Math.round(lengthSum.reduce((a, b) => a + b, 0) / lengthSum.length),
+      topOpenings: Object.entries(openingPatterns)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 5)
+        .map(([pattern, count]) => ({ pattern, count, percentage: Math.round((count / total) * 100) })),
+      topPowerWords: Object.entries(powerWordsFound)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 8)
+        .map(([word, count]) => ({ word, count })),
+      sampleTitles: allTitles.sort((a, b) => b.viewsPerDay - a.viewsPerDay).slice(0, 5)
+    };
+    
+    // Identify winning patterns (used in 50%+ of successful titles)
+    const winningPatterns = [];
+    Object.entries(successProfile.patterns).forEach(([pattern, pct]) => {
+      if (pct >= 50) {
+        winningPatterns.push({ 
+          pattern, 
+          percentage: pct,
+          label: getPatternLabel(pattern)
+        });
+      }
+    });
+    winningPatterns.sort((a, b) => b.percentage - a.percentage);
+    
+    // Calculate personal match score if currentTitle provided
+    let personalMatch = null;
+    if (currentTitle && currentTitle.trim().length > 0) {
+      const title = currentTitle.trim();
+      const lower = title.toLowerCase();
+      
+      // Check which success patterns the current title matches
+      const matches = [];
+      const misses = [];
+      
+      // Check each pattern
+      const currentPatterns = {
+        question: title.includes('?'),
+        number: /\d/.test(title),
+        emoji: /[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/u.test(title),
+        howTo: /^how\s+(to|i)\b/i.test(title),
+        brackets: /[\[\(]/.test(title),
+        caps: /\b[A-Z]{2,}\b/.test(title),
+        listicle: /^\d+\s|\b\d+\s+(ways|tips|things|reasons|steps|tricks|secrets|facts|ideas|hacks|mistakes)\b/i.test(title),
+        colon: title.includes(':'),
+        urgency: /\b(now|today|urgent|hurry|limited|fast|quick|immediately)\b/i.test(title),
+        powerWords: powerWordsList.some(pw => lower.includes(pw)),
+        personal: /\b(i|i'm|my|me)\b/i.test(title),
+        versus: /\b(vs\.?|versus)\b/i.test(title),
+        story: /\b(story|i tried|i spent|i did|i went|i made|day in|my first)\b/i.test(title),
+        challenge: /\b(challenge|experiment|test)\b/i.test(title),
+        reveal: /\b(reveal|secret|truth|exposed|finally|hidden)\b/i.test(title),
+        year: /20\d{2}/.test(title)
+      };
+      
+      // Score: For patterns you use 50%+ of the time in successes, check if current title has them
+      let matchScore = 0;
+      let maxScore = 0;
+      
+      Object.entries(successProfile.patterns).forEach(([pattern, pct]) => {
+        if (pct >= 30) { // Consider patterns used in 30%+ of successful titles
+          const weight = pct / 100; // Higher percentage = more important
+          maxScore += weight;
+          if (currentPatterns[pattern]) {
+            matchScore += weight;
+            matches.push({
+              pattern: getPatternLabel(pattern),
+              yourUsage: pct,
+              description: `You use ${pattern} in ${pct}% of your successful titles`
+            });
+          } else if (pct >= 50) {
+            // Only flag as miss if it's a major pattern (50%+)
+            misses.push({
+              pattern: getPatternLabel(pattern),
+              yourUsage: pct,
+              description: `Your Viral titles use ${pattern} ${pct}% of the time`
+            });
+          }
+        }
+      });
+      
+      // Length match
+      const lenDiff = Math.abs(title.length - successProfile.avgLength);
+      const lengthMatch = lenDiff <= 10 ? 1 : lenDiff <= 20 ? 0.7 : 0.3;
+      maxScore += 0.5;
+      matchScore += 0.5 * lengthMatch;
+      
+      const personalMatchScore = maxScore > 0 ? Math.round((matchScore / maxScore) * 100) : 0;
+      
+      personalMatch = {
+        score: personalMatchScore,
+        matches,
+        misses,
+        lengthComparison: {
+          current: title.length,
+          successAvg: successProfile.avgLength,
+          difference: title.length - successProfile.avgLength,
+          isOptimal: lenDiff <= 10
+        }
+      };
+    }
+    
+    // Generate personalized recommendations
+    const recommendations = [];
+    
+    // Recommend patterns from winning formula
+    winningPatterns.forEach(wp => {
+      if (personalMatch && !personalMatch.matches.find(m => m.pattern === wp.label)) {
+        let tip = '';
+        let template = '';
+        
+        switch (wp.pattern) {
+          case 'number':
+            tip = `Add a specific number — ${wp.percentage}% of your successful titles use numbers`;
+            template = 'Try: "7 [Topic] Tips That Actually Work"';
+            break;
+          case 'question':
+            tip = `Try a question format — ${wp.percentage}% of your winners are questions`;
+            template = 'Try: "Is [Topic] Worth It in 2026?"';
+            break;
+          case 'emoji':
+            tip = `Add an emoji — ${wp.percentage}% of your best performers have them`;
+            template = 'Try: Adding 🔥 or ⚡ to emphasize key points';
+            break;
+          case 'powerWords':
+            tip = `Include a power word — ${wp.percentage}% of your hits use them`;
+            template = `Your top power words: ${successProfile.topPowerWords.slice(0, 3).map(p => p.word).join(', ')}`;
+            break;
+          case 'personal':
+            tip = `Make it personal — ${wp.percentage}% of your successes use "I" or "My"`;
+            template = 'Try: "How I [Action] [Topic]" or "My [Experience] With [Topic]"';
+            break;
+          case 'howTo':
+            tip = `Use How-To format — ${wp.percentage}% of your viral titles are tutorials`;
+            template = 'Try: "How To [Action] in [Timeframe]"';
+            break;
+          case 'story':
+            tip = `Tell a story — ${wp.percentage}% of your best titles use story format`;
+            template = 'Try: "I Tried [Thing] For [Time] — Here\'s What Happened"';
+            break;
+          case 'brackets':
+            tip = `Add brackets for context — ${wp.percentage}% of your winners use them`;
+            template = 'Try: "[Topic] [Key Point] (2026 Guide)" or "[Topic] [RESULT]"';
+            break;
+          case 'year':
+            tip = `Include the year — ${wp.percentage}% of your successful titles are dated`;
+            template = 'Try: Adding "2026" or "(Updated 2026)" for freshness';
+            break;
+          default:
+            tip = `Use ${wp.label} — it appears in ${wp.percentage}% of your successful titles`;
+            break;
+        }
+        
+        if (tip) {
+          recommendations.push({ pattern: wp.label, tip, template, importance: wp.percentage });
+        }
+      }
+    });
+    
+    // Sort by importance
+    recommendations.sort((a, b) => b.importance - a.importance);
+    
+    // Generate insights
+    const insights = [];
+    
+    if (winningPatterns.length > 0) {
+      insights.push(`Your winning formula: ${winningPatterns.slice(0, 3).map(p => p.label).join(' + ')}`);
+    }
+    
+    if (successProfile.topOpenings.length > 0) {
+      const topOpening = successProfile.topOpenings[0];
+      insights.push(`Your most successful opener: "${topOpening.pattern}" (${topOpening.percentage}% of hits)`);
+    }
+    
+    if (successProfile.avgLength >= 40 && successProfile.avgLength <= 60) {
+      insights.push(`Your successful titles average ${successProfile.avgLength} chars — right in the sweet spot!`);
+    } else if (successProfile.avgLength < 40) {
+      insights.push(`Your hits tend to be shorter (avg ${successProfile.avgLength} chars) — concise works for your audience`);
+    } else {
+      insights.push(`Your successful titles average ${successProfile.avgLength} chars — your audience likes detail`);
+    }
+    
+    res.json({
+      hasEnoughData: true,
+      successfulCount: successfulTitles.length,
+      successProfile,
+      winningPatterns,
+      personalMatch,
+      recommendations: recommendations.slice(0, 5),
+      insights,
+      analyzedAt: new Date().toISOString()
+    });
+    
+  } catch (error) {
+    console.error('Success patterns error:', error);
+    res.status(500).json({ error: 'Failed to analyze success patterns' });
+  }
+});
+
+// Helper: Get human-readable pattern label
+function getPatternLabel(pattern) {
+  const labels = {
+    question: 'Questions',
+    number: 'Numbers',
+    emoji: 'Emojis',
+    howTo: 'How-To',
+    brackets: 'Brackets',
+    caps: 'ALL CAPS',
+    listicle: 'Listicles',
+    colon: 'Colons',
+    urgency: 'Urgency Words',
+    powerWords: 'Power Words',
+    personal: 'Personal ("I/My")',
+    versus: 'Versus/Comparisons',
+    story: 'Story Format',
+    challenge: 'Challenge/Experiment',
+    reveal: 'Reveal/Secret',
+    year: 'Year Reference'
+  };
+  return labels[pattern] || pattern;
+}
+
+// ============================================
 // SCORE STORY - Narrative Score Explanation
 // ============================================
 // Generates a plain-English paragraph explaining WHY a title got its score
