@@ -4520,3 +4520,69 @@ Priority: MEDIUM — **DONE**
 - Educational: teaches series naming best practices
 
 Priority: MEDIUM — **DONE**
+
+---
+
+## ✅ Scorer: Title A/B Test Planner 📋 (COMPLETED 2026-02-01)
+**Feature:** Help creators plan scientifically rigorous A/B tests before running them on YouTube
+
+**Problem:** Existing features help generate variations (Title Lab) and analyze results (Significance Calculator), but there's no tool to help PLAN a structured test. Users often test multiple variables at once, making results inconclusive. Proper A/B testing requires:
+- Single variable isolation (change ONE thing)
+- Clear hypotheses
+- Sample size estimation
+- Success criteria definition
+
+**What makes this different:**
+- Title Lab: Generates variations without test structure
+- Significance Calculator: Post-test analysis only
+- Win Probability Predictor: Predicts winner but doesn't help plan tests
+- This: Pre-test PLANNING with single-variable isolation and scientific test design
+
+**Implementation:**
+- ✅ Backend API: POST `/api/ab-test-planner` — generates comprehensive test plan
+- ✅ Input: Control title
+- ✅ Auto-generate 6-8 single-variable test variations:
+  - ✅ Number change (add/remove/modify number)
+  - ✅ Format change (question vs statement)
+  - ✅ Hook change (how-to vs why vs what)
+  - ✅ Emotion change (add/remove power word)
+  - ✅ Structure change (add/remove brackets, emoji)
+  - ✅ Length change (shorter vs longer version)
+  - ✅ Freshness (add year reference)
+- ✅ Each variation shows:
+  - ✅ Test variation title
+  - ✅ Variable being tested (isolated)
+  - ✅ Clear hypothesis (e.g., "Adding a number will increase specificity and CTR")
+  - ✅ Expected impact prediction (High/Medium/Low)
+  - ✅ Risk assessment (Low risk = small change, High risk = major change)
+  - ✅ Reasoning explaining the psychology behind the test
+  - ✅ Metrics to track (CTR, Watch Time, etc.)
+- ✅ Test plan generation:
+  - ✅ Prioritized test ordering (highest impact first)
+  - ✅ Sample size recommendations based on channel size (small/medium/large)
+  - ✅ Success criteria suggestions (10%+ CTR improvement)
+  - ✅ Test duration recommendations (3-14 days based on channel size)
+  - ✅ Best practice tips
+- ✅ Export options:
+  - ✅ Copy test plan as formatted markdown document
+  - ✅ Download as text file
+  - ✅ Use Variation button loads into Scorer
+- ✅ New collapsible panel in Scorer tab (after Title Lab)
+- ✅ Auto-shows when title is scored, regenerates when panel is opened
+- ✅ Channel size selector affects sample size recommendations
+- ✅ Expandable test cards with full hypothesis and comparison view
+- ✅ Insights banner with prioritized recommendations
+- ✅ Command Palette integration (⌘K → "A/B Test Planner", "Plan Title Test")
+- ✅ Green gradient theme styling (distinct from Title Lab's purple)
+- ✅ Mobile responsive design with stacked layouts
+- ✅ Dark mode support
+
+**Why this matters:**
+- Teaches proper A/B testing methodology (single variable isolation)
+- Increases test success rate by ensuring clear hypotheses
+- Saves time by generating structured test plans
+- Helps smaller creators understand sample size requirements
+- Bridges gap between "generate variations" and "run actual tests"
+- Different from all existing features — focuses on TEST DESIGN not just variations
+
+Priority: HIGH — **DONE**

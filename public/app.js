@@ -57612,3 +57612,371 @@ console.log('🧬 Title DNA Card loaded');
 })();
 
 console.log('🎲 Confidence & Variance Analyzer loaded');
+
+// ============================================
+// A/B TEST PLANNER
+// ============================================
+(function() {
+  'use strict';
+  
+  const section = document.getElementById('ab-test-planner-section');
+  const toggleBtn = document.querySelector('.planner-header');
+  const body = document.getElementById('planner-body');
+  const loading = document.getElementById('planner-loading');
+  const content = document.getElementById('planner-content');
+  const controlTitleEl = document.getElementById('planner-control-title');
+  const testCountBadge = document.getElementById('planner-test-count');
+  const testsContainer = document.getElementById('planner-tests');
+  const insightsContainer = document.getElementById('planner-insights');
+  const channelSizeSelect = document.getElementById('planner-channel-size');
+  const copyBtn = document.getElementById('planner-copy-btn');
+  const downloadBtn = document.getElementById('planner-download-btn');
+  const tipsContainer = document.getElementById('planner-tips');
+  
+  let currentPlanData = null;
+  let panelOpen = false;
+  
+  if (!section) {
+    console.log('📋 A/B Test Planner section not found');
+    return;
+  }
+  
+  // Toggle function
+  window.app = window.app || {};
+  window.app.toggleABTestPlanner = function() {
+    panelOpen = !panelOpen;
+    body.style.display = panelOpen ? 'block' : 'none';
+    section.classList.toggle('collapsed', !panelOpen);
+    
+    // If opening and we have a title, regenerate the plan
+    if (panelOpen) {
+      const titleInput = document.getElementById('title-input');
+      if (titleInput && titleInput.value.trim().length >= 5) {
+        generateTestPlan(titleInput.value.trim());
+      }
+    }
+  };
+  
+  // Generate test plan
+  async function generateTestPlan(title) {
+    if (!title || title.length < 5) {
+      testsContainer.innerHTML = '<div class="planner-empty">Score a title to see available A/B tests</div>';
+      return;
+    }
+    
+    loading.classList.remove('hidden');
+    content.style.opacity = '0.5';
+    
+    try {
+      const channelSize = channelSizeSelect?.value || 'medium';
+      
+      const response = await fetch('/api/ab-test-planner', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, channelSize })
+      });
+      
+      if (!response.ok) throw new Error('Failed to generate test plan');
+      
+      const data = await response.json();
+      currentPlanData = data;
+      
+      // Update control title
+      controlTitleEl.textContent = data.controlTitle;
+      
+      // Update test count badge
+      testCountBadge.textContent = `${data.totalTests} tests`;
+      
+      // Render insights
+      if (insightsContainer && data.insights && data.insights.length > 0) {
+        insightsContainer.innerHTML = data.insights.map(insight => `
+          <div class="planner-insight">${insight}</div>
+        `).join('');
+      }
+      
+      // Render test cards
+      renderTestCards(data.tests);
+      
+      // Update recommendations
+      if (data.recommendations) {
+        const rec = data.recommendations;
+        document.getElementById('planner-sample-size').textContent = rec.sampleSize?.toLocaleString() + '+ impressions';
+        document.getElementById('planner-duration').textContent = rec.testDuration;
+        document.getElementById('planner-confidence').textContent = rec.confidenceLevel;
+        document.getElementById('planner-success').textContent = rec.successCriteria;
+        
+        // Render tips
+        if (tipsContainer && rec.tips) {
+          tipsContainer.innerHTML = rec.tips.map(tip => `
+            <div class="planner-tip">${tip}</div>
+          `).join('');
+        }
+      }
+      
+      // Enable buttons
+      if (copyBtn) copyBtn.disabled = false;
+      if (downloadBtn) downloadBtn.disabled = false;
+      
+      // Show section
+      section.classList.remove('hidden');
+      
+    } catch (error) {
+      console.error('A/B Test Planner error:', error);
+      testsContainer.innerHTML = `<div class="planner-empty">Failed to generate test plan. Please try again.</div>`;
+    } finally {
+      loading.classList.add('hidden');
+      content.style.opacity = '1';
+    }
+  }
+  
+  // Render test cards
+  function renderTestCards(tests) {
+    if (!tests || tests.length === 0) {
+      testsContainer.innerHTML = '<div class="planner-empty">No test variations could be generated for this title.</div>';
+      return;
+    }
+    
+    testsContainer.innerHTML = tests.map((test, index) => `
+      <div class="planner-test-card ${test.expectedImpact}-impact" data-test-id="${test.id}">
+        <div class="planner-test-header" onclick="window.toggleTestCard('${test.id}')">
+          <div class="planner-test-left">
+            <div class="planner-test-icon">${test.icon || '🧪'}</div>
+            <div class="planner-test-info">
+              <div class="planner-test-variable">${test.variable}</div>
+              <div class="planner-test-category">${test.category}</div>
+            </div>
+          </div>
+          <div class="planner-test-badges">
+            <span class="planner-impact-badge ${test.expectedImpact}">${test.expectedImpact} impact</span>
+            <span class="planner-risk-badge ${test.risk}">${test.risk} risk</span>
+          </div>
+        </div>
+        <div class="planner-test-body">
+          <div class="planner-variation-compare">
+            <div class="planner-compare-box control">
+              <span class="planner-compare-label">Control (A)</span>
+              <div class="planner-compare-title">${escapeHtml(test.control)}</div>
+            </div>
+            <div class="planner-compare-box variation">
+              <span class="planner-compare-label">Variation (B)</span>
+              <div class="planner-compare-title">${escapeHtml(test.variation)}</div>
+            </div>
+          </div>
+          <div class="planner-hypothesis">
+            <span class="planner-hypothesis-label">📊 Hypothesis</span>
+            <div class="planner-hypothesis-text">${test.hypothesis}</div>
+          </div>
+          <div class="planner-reasoning">💡 ${test.reasoning}</div>
+          <div class="planner-metrics">
+            ${test.metrics?.map(m => `<span class="planner-metric-tag">📈 ${m}</span>`).join('') || ''}
+          </div>
+          <div class="planner-test-actions">
+            <button class="btn secondary" onclick="window.useVariationInScorer('${escapeAttr(test.variation)}')">
+              ✨ Use Variation
+            </button>
+            <button class="btn secondary" onclick="window.copyToClipboard('${escapeAttr(test.variation)}')">
+              📋 Copy
+            </button>
+          </div>
+        </div>
+      </div>
+    `).join('');
+  }
+  
+  // Helper to escape HTML
+  function escapeHtml(str) {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  }
+  
+  // Helper to escape attribute
+  function escapeAttr(str) {
+    return str.replace(/'/g, "\\'").replace(/"/g, '\\"');
+  }
+  
+  // Toggle test card expansion
+  window.toggleTestCard = function(testId) {
+    const card = document.querySelector(`.planner-test-card[data-test-id="${testId}"]`);
+    if (card) {
+      card.classList.toggle('expanded');
+    }
+  };
+  
+  // Use variation in scorer
+  window.useVariationInScorer = function(variation) {
+    const titleInput = document.getElementById('title-input');
+    if (titleInput) {
+      titleInput.value = variation;
+      titleInput.dispatchEvent(new Event('input', { bubbles: true }));
+      
+      // Trigger score
+      const scoreBtn = document.getElementById('score-btn');
+      if (scoreBtn) scoreBtn.click();
+      
+      // Show toast
+      if (window.analyzer) {
+        window.analyzer.toast('Variation loaded in Scorer', 'success');
+      }
+    }
+  };
+  
+  // Copy test plan
+  window.app.copyTestPlan = function() {
+    if (!currentPlanData) return;
+    
+    const plan = generatePlanText(currentPlanData);
+    navigator.clipboard.writeText(plan).then(() => {
+      if (window.analyzer) {
+        window.analyzer.toast('Test plan copied to clipboard!', 'success');
+      }
+    });
+  };
+  
+  // Download test plan
+  window.app.downloadTestPlan = function() {
+    if (!currentPlanData) return;
+    
+    const plan = generatePlanText(currentPlanData);
+    const blob = new Blob([plan], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `ab-test-plan-${new Date().toISOString().split('T')[0]}.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
+    
+    if (window.analyzer) {
+      window.analyzer.toast('Test plan downloaded!', 'success');
+    }
+  };
+  
+  // Generate plan text for export
+  function generatePlanText(data) {
+    const lines = [
+      '═══════════════════════════════════════════════════════════════════',
+      '                     📋 A/B TEST PLAN',
+      '═══════════════════════════════════════════════════════════════════',
+      '',
+      `Generated: ${new Date().toLocaleDateString()} ${new Date().toLocaleTimeString()}`,
+      '',
+      '───────────────────────────────────────────────────────────────────',
+      '🎯 CONTROL TITLE',
+      '───────────────────────────────────────────────────────────────────',
+      data.controlTitle,
+      '',
+      '───────────────────────────────────────────────────────────────────',
+      '📊 TESTING RECOMMENDATIONS',
+      '───────────────────────────────────────────────────────────────────',
+      `• Sample Size: ${data.recommendations?.sampleSize?.toLocaleString()}+ impressions`,
+      `• Duration: ${data.recommendations?.testDuration}`,
+      `• Confidence Level: ${data.recommendations?.confidenceLevel}`,
+      `• Success Criteria: ${data.recommendations?.successCriteria}`,
+      '',
+      '───────────────────────────────────────────────────────────────────',
+      `🧪 TEST VARIATIONS (${data.tests?.length || 0} tests)`,
+      '───────────────────────────────────────────────────────────────────',
+      ''
+    ];
+    
+    data.tests?.forEach((test, i) => {
+      lines.push(`TEST ${i + 1}: ${test.variable}`);
+      lines.push(`Category: ${test.category} | Impact: ${test.expectedImpact?.toUpperCase()} | Risk: ${test.risk}`);
+      lines.push('');
+      lines.push(`  Control (A): ${test.control}`);
+      lines.push(`  Variation (B): ${test.variation}`);
+      lines.push('');
+      lines.push(`  📊 Hypothesis: ${test.hypothesis}`);
+      lines.push(`  💡 Reasoning: ${test.reasoning}`);
+      lines.push(`  📈 Metrics: ${test.metrics?.join(', ') || 'CTR'}`);
+      lines.push('');
+      lines.push('─'.repeat(67));
+      lines.push('');
+    });
+    
+    lines.push('');
+    lines.push('───────────────────────────────────────────────────────────────────');
+    lines.push('💡 BEST PRACTICES');
+    lines.push('───────────────────────────────────────────────────────────────────');
+    data.recommendations?.tips?.forEach(tip => {
+      lines.push(`• ${tip}`);
+    });
+    lines.push('');
+    lines.push('═══════════════════════════════════════════════════════════════════');
+    lines.push('Generated by YouTube Title Analyzer - localhost:3847');
+    lines.push('═══════════════════════════════════════════════════════════════════');
+    
+    return lines.join('\n');
+  }
+  
+  // Listen for title scored events
+  document.addEventListener('titleScored', (e) => {
+    if (e.detail && e.detail.title && e.detail.title.length >= 5) {
+      // Show the section
+      section.classList.remove('hidden');
+      
+      // Generate plan if panel is open
+      if (panelOpen) {
+        generateTestPlan(e.detail.title);
+      } else {
+        // Update control title preview
+        controlTitleEl.textContent = e.detail.title;
+      }
+    }
+  });
+  
+  // Channel size change handler
+  if (channelSizeSelect) {
+    channelSizeSelect.addEventListener('change', () => {
+      const titleInput = document.getElementById('title-input');
+      if (titleInput && titleInput.value.trim().length >= 5 && panelOpen) {
+        generateTestPlan(titleInput.value.trim());
+      }
+    });
+  }
+  
+  // Register with Command Palette
+  if (window.commandPalette) {
+    window.commandPalette.registerCommand({
+      id: 'ab-test-planner',
+      name: 'A/B Test Planner',
+      shortcut: '',
+      category: 'Tools',
+      action: () => {
+        document.querySelector('[data-tab="scorer"]')?.click();
+        setTimeout(() => {
+          if (!panelOpen) {
+            window.app.toggleABTestPlanner();
+          }
+          section.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          const titleInput = document.getElementById('title-input');
+          if (titleInput && titleInput.value.trim().length >= 5) {
+            generateTestPlan(titleInput.value.trim());
+          }
+        }, 100);
+      }
+    });
+    
+    window.commandPalette.registerCommand({
+      id: 'plan-title-test',
+      name: 'Plan Title A/B Test',
+      shortcut: '',
+      category: 'Quick Tools',
+      action: () => {
+        document.querySelector('[data-tab="scorer"]')?.click();
+        setTimeout(() => {
+          if (!panelOpen) {
+            window.app.toggleABTestPlanner();
+          }
+          section.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          const titleInput = document.getElementById('title-input');
+          if (titleInput && titleInput.value.trim().length >= 5) {
+            generateTestPlan(titleInput.value.trim());
+          }
+        }, 100);
+      }
+    });
+  }
+  
+  console.log('📋 A/B Test Planner loaded');
+})();

@@ -5403,6 +5403,90 @@
               </div>
             </div>
 
+            <!-- A/B Test Planner -->
+            <div id="ab-test-planner-section" class="ab-test-planner-section collapsible-section hidden">
+              <div class="planner-header section-header" onclick="app.toggleABTestPlanner()">
+                <div class="section-header-left">
+                  <span class="section-icon">📋</span>
+                  <div>
+                    <span class="section-title">A/B Test Planner</span>
+                    <span class="section-subtitle">Plan scientifically rigorous title tests</span>
+                  </div>
+                </div>
+                <span class="planner-badge" id="planner-test-count">0 tests</span>
+                <span class="section-toggle" id="planner-toggle">▼</span>
+              </div>
+              <div id="planner-body" class="section-body" style="display: none;">
+                <div id="planner-loading" class="planner-loading hidden">
+                  <div class="loading-spinner"></div>
+                  <span>Generating test plan...</span>
+                </div>
+                <div id="planner-content" class="planner-content">
+                  <!-- Control Title Display -->
+                  <div class="planner-control">
+                    <div class="planner-control-label">🎯 Control Title (Original)</div>
+                    <div class="planner-control-title" id="planner-control-title">Score a title to generate test plan</div>
+                  </div>
+                  
+                  <!-- Channel Size Selector -->
+                  <div class="planner-channel-size">
+                    <label>Your Channel Size:</label>
+                    <select id="planner-channel-size">
+                      <option value="small">Small (&lt;10K subs)</option>
+                      <option value="medium" selected>Medium (10K-100K subs)</option>
+                      <option value="large">Large (100K+ subs)</option>
+                    </select>
+                  </div>
+                  
+                  <!-- Insights Banner -->
+                  <div class="planner-insights" id="planner-insights">
+                    <!-- Insights will be rendered here -->
+                  </div>
+                  
+                  <!-- Test Cards -->
+                  <div class="planner-tests" id="planner-tests">
+                    <div class="planner-empty">Score a title to see available A/B tests</div>
+                  </div>
+                  
+                  <!-- Recommendations Panel -->
+                  <div class="planner-recommendations" id="planner-recommendations">
+                    <div class="planner-rec-header">📊 Testing Recommendations</div>
+                    <div class="planner-rec-grid">
+                      <div class="planner-rec-item">
+                        <span class="rec-label">Sample Size</span>
+                        <span class="rec-value" id="planner-sample-size">--</span>
+                      </div>
+                      <div class="planner-rec-item">
+                        <span class="rec-label">Duration</span>
+                        <span class="rec-value" id="planner-duration">--</span>
+                      </div>
+                      <div class="planner-rec-item">
+                        <span class="rec-label">Confidence</span>
+                        <span class="rec-value" id="planner-confidence">--</span>
+                      </div>
+                      <div class="planner-rec-item">
+                        <span class="rec-label">Success Criteria</span>
+                        <span class="rec-value" id="planner-success">--</span>
+                      </div>
+                    </div>
+                    <div class="planner-tips" id="planner-tips">
+                      <!-- Tips will be rendered here -->
+                    </div>
+                  </div>
+                  
+                  <!-- Export Actions -->
+                  <div class="planner-actions">
+                    <button class="btn secondary" onclick="app.copyTestPlan()" id="planner-copy-btn" disabled>
+                      📋 Copy Test Plan
+                    </button>
+                    <button class="btn secondary" onclick="app.downloadTestPlan()" id="planner-download-btn" disabled>
+                      📄 Download Plan
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
             <!-- Title Mashup Generator -->
             <div id="title-mashup-section" class="title-mashup-section collapsible-section">
               <div class="section-header mashup-header" onclick="window.mashupGenerator?.toggle()">

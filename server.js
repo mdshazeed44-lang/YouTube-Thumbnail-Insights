@@ -36015,6 +36015,362 @@ function generateSeriesTips(inconsistencies) {
   return tips;
 }
 
+// A/B Test Planner API - Generate scientifically rigorous test plans
+app.post('/api/ab-test-planner', express.json(), (req, res) => {
+  try {
+    const { title, channelSize = 'medium' } = req.body;
+    
+    if (!title || title.trim().length < 5) {
+      return res.status(400).json({ error: 'Title must be at least 5 characters' });
+    }
+    
+    const controlTitle = title.trim();
+    const tests = [];
+    
+    // Analyze current title
+    const hasNumber = /\d+/.test(controlTitle);
+    const hasQuestion = controlTitle.includes('?') || /^(how|what|why|when|where|who|which|is|can|do|does|will|should)\b/i.test(controlTitle);
+    const hasEmoji = /[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/u.test(controlTitle);
+    const hasBrackets = /[\[\(\{]/.test(controlTitle);
+    const hasHowTo = /^how (to|i)/i.test(controlTitle);
+    const hasWhy = /^why\b/i.test(controlTitle);
+    const hasCaps = controlTitle.split(/\s+/).some(w => w === w.toUpperCase() && w.length > 2);
+    const hasColon = controlTitle.includes(':');
+    const hasPowerWord = /\b(secret|shocking|insane|amazing|ultimate|revealed|truth|hidden|crazy|unbelievable|epic|incredible|mind-blowing|game-changing)\b/i.test(controlTitle);
+    const titleLength = controlTitle.length;
+    
+    // Extract topic for generating variations
+    const topic = controlTitle
+      .replace(/^(how to|why|what|i tried|i tested|the|this)\s+/i, '')
+      .replace(/\?$/, '')
+      .replace(/[\[\(\{].*?[\]\)\}]/g, '')
+      .replace(/\d+\s*(ways?|tips?|reasons?|things?|steps?|tricks?|hacks?)/i, '')
+      .trim()
+      .split(/\s+/).slice(0, 5).join(' ');
+    
+    // Test 1: Number Variable
+    if (hasNumber) {
+      const currentNum = controlTitle.match(/\d+/)[0];
+      const altNumbers = [3, 5, 7, 10].filter(n => n !== parseInt(currentNum));
+      const altNum = altNumbers[0] || 5;
+      tests.push({
+        id: 'number-change',
+        variable: 'Number Value',
+        category: 'Specificity',
+        control: controlTitle,
+        variation: controlTitle.replace(/\d+/, String(altNum)),
+        hypothesis: `Testing whether "${altNum}" performs differently than "${currentNum}". Smaller numbers often feel more achievable, while larger numbers promise more value.`,
+        expectedImpact: 'medium',
+        risk: 'low',
+        reasoning: 'Number value affects perceived effort and value proposition',
+        metrics: ['CTR', 'Impressions'],
+        icon: '🔢'
+      });
+    } else {
+      // Add number
+      const numberVariation = /^(how|why|what)/i.test(controlTitle)
+        ? controlTitle.replace(/^(how to|why|what)\s+/i, (m) => `${m}7 Ways to `)
+        : `7 ${controlTitle}`;
+      tests.push({
+        id: 'number-add',
+        variable: 'Add Number',
+        category: 'Specificity',
+        control: controlTitle,
+        variation: numberVariation,
+        hypothesis: 'Numbers create specific expectations and help viewers evaluate effort required. Testing if adding a number increases click appeal.',
+        expectedImpact: 'high',
+        risk: 'low',
+        reasoning: 'Numbers are one of the most proven CTR boosters on YouTube',
+        metrics: ['CTR', 'Impressions'],
+        icon: '🔢'
+      });
+    }
+    
+    // Test 2: Question Format
+    if (hasQuestion) {
+      const statementVersion = controlTitle
+        .replace(/\?$/, '')
+        .replace(/^(can|do|does|is|will|should|are)\s+you\s+/i, 'You Can ')
+        .replace(/^why\s+/i, 'The Reason ')
+        .replace(/^how\s+/i, 'Here\'s How ')
+        .replace(/^what\s+/i, 'What ');
+      tests.push({
+        id: 'question-to-statement',
+        variable: 'Question → Statement',
+        category: 'Format',
+        control: controlTitle,
+        variation: statementVersion,
+        hypothesis: 'Questions create curiosity loops, but statements can feel more authoritative. Testing if a declarative format performs differently.',
+        expectedImpact: 'medium',
+        risk: 'medium',
+        reasoning: 'Format change affects viewer psychology and expectations',
+        metrics: ['CTR', 'Watch Time'],
+        icon: '❓'
+      });
+    } else {
+      // Convert to question
+      const questionVersion = controlTitle.endsWith('?') ? controlTitle :
+        (/^(i tried|i tested|we tested)/i.test(controlTitle)
+          ? `What Happens When ${controlTitle.replace(/^(i|we)\s+/i, 'You ')}?`
+          : `Want to Know ${controlTitle}?`);
+      tests.push({
+        id: 'statement-to-question',
+        variable: 'Statement → Question',
+        category: 'Format',
+        control: controlTitle,
+        variation: questionVersion,
+        hypothesis: 'Questions create open curiosity loops that viewers want to close by clicking. Testing if question format increases engagement.',
+        expectedImpact: 'medium',
+        risk: 'low',
+        reasoning: 'Questions trigger the brain\'s need for cognitive closure',
+        metrics: ['CTR', 'Watch Time'],
+        icon: '❓'
+      });
+    }
+    
+    // Test 3: Hook Type
+    if (hasHowTo) {
+      tests.push({
+        id: 'hook-why',
+        variable: 'How-To → Why Hook',
+        category: 'Hook',
+        control: controlTitle,
+        variation: controlTitle.replace(/^how (to|i)\s+/i, 'Why You Should '),
+        hypothesis: '"Why" hooks trigger curiosity about underlying reasons, while "How-to" promises utility. Testing which hook resonates more.',
+        expectedImpact: 'medium',
+        risk: 'medium',
+        reasoning: 'Different hooks attract different viewer mindsets',
+        metrics: ['CTR', 'Retention'],
+        icon: '🪝'
+      });
+    } else if (hasWhy) {
+      tests.push({
+        id: 'hook-howto',
+        variable: 'Why → How-To Hook',
+        category: 'Hook',
+        control: controlTitle,
+        variation: controlTitle.replace(/^why\s+/i, 'How to '),
+        hypothesis: '"How-to" signals clear instructional value, while "Why" creates curiosity. Testing which approach drives more clicks.',
+        expectedImpact: 'medium',
+        risk: 'medium',
+        reasoning: 'Hook type sets expectations for content type',
+        metrics: ['CTR', 'Retention'],
+        icon: '🪝'
+      });
+    } else {
+      tests.push({
+        id: 'hook-add',
+        variable: 'Add How-To Hook',
+        category: 'Hook',
+        control: controlTitle,
+        variation: `How to ${controlTitle}`,
+        hypothesis: '"How-to" is the most searched format on YouTube, signaling clear instructional value. Testing if adding this hook increases searchability.',
+        expectedImpact: 'high',
+        risk: 'low',
+        reasoning: '"How to" titles have higher search volume and click-through rates',
+        metrics: ['CTR', 'Search Impressions'],
+        icon: '🪝'
+      });
+    }
+    
+    // Test 4: Emotion/Power Word
+    if (hasPowerWord) {
+      const noPowerWordVersion = controlTitle.replace(/\b(secret|shocking|insane|amazing|ultimate|revealed|truth|hidden|crazy|unbelievable|epic|incredible|mind-blowing|game-changing)\s*/gi, '').replace(/\s+/g, ' ').trim();
+      tests.push({
+        id: 'emotion-remove',
+        variable: 'Remove Power Word',
+        category: 'Emotion',
+        control: controlTitle,
+        variation: noPowerWordVersion,
+        hypothesis: 'Power words boost emotional appeal but can feel clickbaity. Testing if a more understated version performs better with your audience.',
+        expectedImpact: 'medium',
+        risk: 'medium',
+        reasoning: 'Some audiences prefer authentic over sensational',
+        metrics: ['CTR', 'Watch Time', 'Comments'],
+        icon: '💪'
+      });
+    } else {
+      const withPowerWord = titleLength > 50 ? controlTitle : `${controlTitle} (This Is AMAZING)`;
+      tests.push({
+        id: 'emotion-add',
+        variable: 'Add Power Word',
+        category: 'Emotion',
+        control: controlTitle,
+        variation: withPowerWord.replace(/\(This Is AMAZING\)/, '').trim() + ' - SHOCKING Results',
+        hypothesis: 'Power words create emotional spikes that drive clicks. Testing if adding emotional language increases engagement.',
+        expectedImpact: 'medium',
+        risk: 'low',
+        reasoning: 'Emotional triggers bypass rational decision-making',
+        metrics: ['CTR', 'Watch Time'],
+        icon: '💪'
+      });
+    }
+    
+    // Test 5: Structure - Brackets
+    if (hasBrackets) {
+      const noBracketsVersion = controlTitle.replace(/\s*[\[\(\{].*?[\]\)\}]\s*/g, ' ').replace(/\s+/g, ' ').trim();
+      tests.push({
+        id: 'brackets-remove',
+        variable: 'Remove Brackets',
+        category: 'Structure',
+        control: controlTitle,
+        variation: noBracketsVersion,
+        hypothesis: 'Brackets add context but take up valuable characters. Testing if a cleaner title without brackets performs better.',
+        expectedImpact: 'low',
+        risk: 'low',
+        reasoning: 'Bracket content may be redundant or distracting',
+        metrics: ['CTR', 'Mobile Truncation'],
+        icon: '📎'
+      });
+    } else {
+      const withBrackets = titleLength <= 50 ? `${controlTitle} [Step by Step]` : controlTitle;
+      if (withBrackets !== controlTitle) {
+        tests.push({
+          id: 'brackets-add',
+          variable: 'Add Brackets',
+          category: 'Structure',
+          control: controlTitle,
+          variation: withBrackets,
+          hypothesis: 'Brackets provide additional context and can highlight key selling points. Testing if added context improves click appeal.',
+          expectedImpact: 'low',
+          risk: 'low',
+          reasoning: 'Bracket context can address viewer hesitation',
+          metrics: ['CTR'],
+          icon: '📎'
+        });
+      }
+    }
+    
+    // Test 6: Emoji
+    if (hasEmoji) {
+      const noEmojiVersion = controlTitle.replace(/[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/gu, '').replace(/\s+/g, ' ').trim();
+      tests.push({
+        id: 'emoji-remove',
+        variable: 'Remove Emoji',
+        category: 'Visual',
+        control: controlTitle,
+        variation: noEmojiVersion,
+        hypothesis: 'Emojis add visual pop but may feel unprofessional to some audiences. Testing if a text-only version resonates better.',
+        expectedImpact: 'low',
+        risk: 'low',
+        reasoning: 'Emoji perception varies by audience demographics',
+        metrics: ['CTR', 'Audience Demographics'],
+        icon: '😊'
+      });
+    } else {
+      tests.push({
+        id: 'emoji-add',
+        variable: 'Add Emoji',
+        category: 'Visual',
+        control: controlTitle,
+        variation: `${controlTitle} 🔥`,
+        hypothesis: 'Emojis create visual standout in search results and feeds. Testing if emoji addition increases attention capture.',
+        expectedImpact: 'low',
+        risk: 'low',
+        reasoning: 'Visual differentiation in crowded feeds',
+        metrics: ['CTR', 'Impressions'],
+        icon: '😊'
+      });
+    }
+    
+    // Test 7: Length
+    if (titleLength > 55) {
+      const shorterVersion = controlTitle.substring(0, 50).trim().replace(/\s+\S*$/, '') + '...';
+      tests.push({
+        id: 'length-shorter',
+        variable: 'Shorter Version',
+        category: 'Length',
+        control: controlTitle,
+        variation: controlTitle.split(/[:\-–|]/).slice(0, 1).join('').trim() || controlTitle.split(' ').slice(0, 6).join(' '),
+        hypothesis: 'Shorter titles avoid truncation on mobile and may be more punchy. Testing if a concise version improves performance.',
+        expectedImpact: 'medium',
+        risk: 'low',
+        reasoning: 'Mobile viewers see truncated titles at ~40 characters',
+        metrics: ['Mobile CTR', 'Overall CTR'],
+        icon: '📏'
+      });
+    } else if (titleLength < 35) {
+      tests.push({
+        id: 'length-longer',
+        variable: 'Longer Version',
+        category: 'Length',
+        control: controlTitle,
+        variation: `${controlTitle} (You Won't Believe What Happened)`,
+        hypothesis: 'Longer titles can include more selling points and keywords. Testing if additional context improves click appeal.',
+        expectedImpact: 'low',
+        risk: 'low',
+        reasoning: 'More keywords = more search visibility',
+        metrics: ['Search CTR', 'Impressions'],
+        icon: '📏'
+      });
+    }
+    
+    // Test 8: Year Reference
+    const currentYear = new Date().getFullYear();
+    const hasYear = new RegExp(`${currentYear}|${currentYear + 1}`).test(controlTitle);
+    if (!hasYear && titleLength <= 55) {
+      tests.push({
+        id: 'year-add',
+        variable: 'Add Year',
+        category: 'Freshness',
+        control: controlTitle,
+        variation: `${controlTitle} (${currentYear})`,
+        hypothesis: 'Year references signal freshness and current relevance. Testing if adding the year improves click-through for viewers seeking updated content.',
+        expectedImpact: 'low',
+        risk: 'low',
+        reasoning: 'Viewers often filter for recent content',
+        metrics: ['CTR', 'Search Rankings'],
+        icon: '📅'
+      });
+    }
+    
+    // Calculate sample size recommendations
+    const sampleSizes = {
+      small: { impressions: 5000, duration: '7-14 days', confidence: '80%' },
+      medium: { impressions: 10000, duration: '5-7 days', confidence: '90%' },
+      large: { impressions: 25000, duration: '3-5 days', confidence: '95%' }
+    };
+    
+    const sampleRec = sampleSizes[channelSize] || sampleSizes.medium;
+    
+    // Generate overall recommendations
+    const prioritizedTests = tests.sort((a, b) => {
+      const impactOrder = { high: 0, medium: 1, low: 2 };
+      const riskOrder = { low: 0, medium: 1, high: 2 };
+      return (impactOrder[a.expectedImpact] - impactOrder[b.expectedImpact]) ||
+             (riskOrder[a.risk] - riskOrder[b.risk]);
+    });
+    
+    res.json({
+      controlTitle,
+      totalTests: tests.length,
+      tests: prioritizedTests,
+      recommendations: {
+        sampleSize: sampleRec.impressions,
+        testDuration: sampleRec.duration,
+        confidenceLevel: sampleRec.confidence,
+        successCriteria: '10%+ CTR improvement (statistically significant)',
+        testingApproach: 'Test one variable at a time. Run each test for the full duration before moving to the next.',
+        tips: [
+          'Start with high-impact, low-risk tests first',
+          'Ensure each test runs long enough to collect sufficient data',
+          'Document your hypothesis BEFORE seeing results to avoid bias',
+          'Consider your specific audience — what works for others may not work for you'
+        ]
+      },
+      insights: [
+        prioritizedTests[0] ? `🎯 **Top Priority**: Test "${prioritizedTests[0].variable}" first — highest expected impact with ${prioritizedTests[0].risk} risk.` : null,
+        tests.filter(t => t.expectedImpact === 'high').length > 1 ? `⚡ You have ${tests.filter(t => t.expectedImpact === 'high').length} high-impact tests available. Focus here first.` : null,
+        `📊 With your channel size, aim for ${sampleRec.impressions.toLocaleString()}+ impressions per test for reliable results.`
+      ].filter(Boolean)
+    });
+    
+  } catch (error) {
+    console.error('A/B Test Planner error:', error);
+    res.status(500).json({ error: 'Failed to generate test plan' });
+  }
+});
+
 // Serve the dashboard
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
