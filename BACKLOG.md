@@ -5542,3 +5542,72 @@ Priority: HIGH — **DONE**
 - Helps users build muscle memory for their favorite tools
 
 Priority: MEDIUM
+
+---
+
+## ✅ Scorer: Hook Strength Meter 💪 (COMPLETED 2026-02-01)
+**Feature:** Specifically analyze the opening hook (first 3-4 words) of your title with dedicated scoring, comparison to trending, and one-click improvements
+
+**Problem:** Dual-Hook Detector finds ALL hooks throughout a title, but doesn't specifically analyze the OPENING hook — the first 3-4 words that viewers scan first. Research shows the opening hook determines whether viewers keep reading. Users need dedicated analysis of this critical "hook zone."
+
+**What makes this different:**
+- Dual-Hook Detector: Finds multiple hooks throughout the entire title
+- First Glance Preview: Simulates reading time across the whole title
+- Word Position Power Map: Shows attention zones but not hook-specific analysis
+- This: Specifically analyzes the OPENING HOOK (first 3-4 words) with type detection, strength scoring, and targeted improvements
+
+**Implementation:**
+- ✅ Backend API: POST `/api/hook-strength` — dedicated opening hook analysis
+- ✅ Hook type detection for 12 types:
+  - How-To (85 strength): "How to", "How I", "Learn to"
+  - Question (90 strength): "Why", "What if", "Should you", "Can you"
+  - Number Lead (88 strength): "7 ways", "Top 10", Numbers first
+  - Personal Story (92 strength): "I tried", "I tested", "My story"
+  - Warning (87 strength): "Stop", "Don't", "Never", "Avoid"
+  - Reveal/Secret (91 strength): "The secret", "The truth", "Finally"
+  - This/Here's (83 strength): "This is why", "Here's what"
+  - Superlative (80 strength): "The ultimate", "The best", "The worst"
+  - Challenge (89 strength): "I survived", "24 hours"
+  - Breaking/News (78 strength): "Breaking:", "Just announced"
+  - Comparison (84 strength): "vs", "versus", "or"
+  - Weak Opening (35 strength): "A", "The", "Another" — penalized
+- ✅ Hook strength score (0-100) with grade (A+ to F)
+- ✅ Strength modifiers that boost/reduce score:
+  - +5 for numbers in hook zone
+  - +3 for punctuation emphasis
+  - +7 for power words in hook
+  - -10 for weak opening words
+  - -5 for long first word (>12 chars)
+- ✅ Visual score ring with gradient fill animation
+- ✅ Hook type card showing: emoji, name, description, grade
+- ✅ Hook words display showing the analyzed first 4 words
+- ✅ Modifiers list showing what boosted/reduced the score
+- ✅ Alternative hook suggestions (4-5 stronger alternatives):
+  - Different hook types with expected improvements
+  - One-click to use alternative in Scorer
+  - One-click to copy
+  - Shows improvement potential (+X pts)
+- ✅ Trending hook comparison:
+  - Shows which hook types are popular in current trending
+  - Highlights if your hook type is "hot" right now
+  - Top 5 trending hook types with percentages
+- ✅ Contextual insights based on score and hook type
+- ✅ Recommendations for improving opening hooks
+- ✅ Real-time analysis as you type (debounced 600ms)
+- ✅ Triggers on titleScored event
+- ✅ New collapsible "💪 Hook Strength Meter" panel in Scorer tab (after Dual-Hook Detector)
+- ✅ Educational note explaining hook zone importance
+- ✅ Command Palette integration (⌘K → "Hook Strength Meter", "Analyze Hook Strength")
+- ✅ Pink/purple gradient theme styling
+- ✅ Mobile responsive design
+- ✅ Dark mode support
+
+**Why this matters:**
+- The first 3-4 words are the most critical for capturing attention
+- Strong opening hooks like Questions (90) and Personal Stories (92) consistently outperform weak starters (35)
+- Provides specific, actionable alternatives to improve the opening
+- Complements Dual-Hook Detector with specialized opening analysis
+- Teaches creators about hook types and their relative effectiveness
+- One-click alternatives make improvement effortless
+
+Priority: HIGH — **DONE**

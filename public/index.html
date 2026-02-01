@@ -5916,6 +5916,90 @@
               </div>
             </div>
 
+            <!-- Hook Strength Meter 💪 -->
+            <div id="hook-strength-section" class="hook-strength-section collapsible-section hidden">
+              <div class="hook-strength-header section-header" onclick="app.toggleSection('hook-strength-body')">
+                <div class="header-left">
+                  <span class="section-icon">💪</span>
+                  <h4>Hook Strength Meter</h4>
+                  <span class="section-subtitle">Analyze your opening hook power</span>
+                </div>
+                <div class="header-right">
+                  <span class="hook-strength-badge" id="hook-strength-badge">--</span>
+                  <span class="collapse-icon">▼</span>
+                </div>
+              </div>
+              <div id="hook-strength-body" class="section-body">
+                <!-- Hook Score Ring -->
+                <div class="hook-strength-overview">
+                  <div class="hook-score-ring-container">
+                    <svg class="hook-score-ring" viewBox="0 0 100 100">
+                      <defs>
+                        <linearGradient id="hookGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+                          <stop offset="0%" style="stop-color:#ec4899;stop-opacity:1" />
+                          <stop offset="100%" style="stop-color:#a855f7;stop-opacity:1" />
+                        </linearGradient>
+                      </defs>
+                      <circle class="hook-score-bg" cx="50" cy="50" r="42" />
+                      <circle class="hook-score-fill" id="hook-score-fill" cx="50" cy="50" r="42" stroke-dasharray="264" stroke-dashoffset="264" stroke="url(#hookGradient)" />
+                    </svg>
+                    <div class="hook-score-center">
+                      <span class="hook-score-value" id="hook-score-value">--</span>
+                      <span class="hook-score-label">/ 100</span>
+                    </div>
+                  </div>
+                  <div class="hook-type-card" id="hook-type-card">
+                    <div class="hook-type-emoji" id="hook-type-emoji">🪝</div>
+                    <div class="hook-type-info">
+                      <div class="hook-type-name" id="hook-type-name">Hook Type</div>
+                      <div class="hook-type-desc" id="hook-type-desc">Score a title to analyze</div>
+                    </div>
+                    <div class="hook-type-grade" id="hook-type-grade">--</div>
+                  </div>
+                </div>
+                
+                <!-- Hook Words Display -->
+                <div class="hook-words-section">
+                  <h5>🎯 Your Hook Zone (First 4 Words)</h5>
+                  <div class="hook-words-display" id="hook-words-display">
+                    <span class="placeholder-text">Your opening words will appear here</span>
+                  </div>
+                </div>
+                
+                <!-- Strength Modifiers -->
+                <div class="hook-modifiers-section" id="hook-modifiers-section" style="display: none;">
+                  <h5>📊 Strength Modifiers</h5>
+                  <div class="hook-modifiers-list" id="hook-modifiers-list"></div>
+                </div>
+                
+                <!-- Alternative Hooks -->
+                <div class="hook-alternatives-section" id="hook-alternatives-section">
+                  <h5>✨ Stronger Hook Alternatives</h5>
+                  <div class="hook-alternatives-list" id="hook-alternatives-list">
+                    <div class="placeholder-text">Alternatives will appear after scoring</div>
+                  </div>
+                </div>
+                
+                <!-- Trending Comparison -->
+                <div class="hook-trending-section" id="hook-trending-section" style="display: none;">
+                  <h5>🔥 Hook Types in Trending</h5>
+                  <div class="hook-trending-stats" id="hook-trending-stats"></div>
+                </div>
+                
+                <!-- Insights -->
+                <div class="hook-strength-insights" id="hook-strength-insights"></div>
+                
+                <!-- Recommendations -->
+                <div class="hook-recommendations" id="hook-recommendations"></div>
+                
+                <!-- Educational Note -->
+                <div class="hook-strength-note">
+                  <span class="note-icon">ℹ️</span>
+                  <span class="note-text">Your first 3-4 words are the "hook zone" — viewers decide whether to keep reading based on these opening words. Strong hooks like Questions, Personal Stories, and Numbers consistently outperform generic openings.</span>
+                </div>
+              </div>
+            </div>
+
             <!-- First Impression Test -->
             <div id="first-impression-section" class="first-impression-section collapsible-section">
               <div class="first-impression-header section-header" onclick="app.toggleSection('first-impression-body')">

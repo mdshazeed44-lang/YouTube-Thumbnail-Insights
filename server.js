@@ -39623,6 +39623,372 @@ app.post('/api/dual-hook-detector', express.json(), (req, res) => {
 });
 
 // ============================================
+// TITLE HOOK STRENGTH METER API 💪
+// ============================================
+// Specifically analyzes the opening hook (first 3-4 words)
+// Different from Dual-Hook (which finds all hooks) - this focuses on the OPENING
+app.post('/api/hook-strength', express.json(), (req, res) => {
+  try {
+    const { title, trendingTitles = [] } = req.body;
+    
+    if (!title || title.trim().length < 5) {
+      return res.json({
+        error: 'Title too short',
+        hookStrength: 0,
+        hookType: 'none'
+      });
+    }
+    
+    const words = title.split(/\s+/).filter(w => w);
+    const hookWords = words.slice(0, 4).join(' '); // First 4 words are the "hook zone"
+    const hookLower = hookWords.toLowerCase();
+    const titleLower = title.toLowerCase();
+    
+    // ===== HOOK TYPE DETECTION =====
+    const hookTypes = {
+      howTo: {
+        name: 'How-To',
+        emoji: '📚',
+        patterns: [/^how\s+to\b/i, /^how\s+i\b/i, /^learn\s+to\b/i, /^learn\s+how\b/i],
+        strength: 85,
+        description: 'Educational promise - highly searchable',
+        tip: 'How-To hooks work best with specific outcomes'
+      },
+      question: {
+        name: 'Question',
+        emoji: '❓',
+        patterns: [/^why\s+/i, /^what\s+(if|is|are|makes?|happens?)/i, /^when\s+(should|will|did)/i, /^who\s+/i, /^can\s+you\b/i, /^is\s+it\b/i, /^should\s+you\b/i, /^do\s+you\b/i, /^are\s+you\b/i, /^did\s+you\b/i],
+        strength: 90,
+        description: 'Creates curiosity gap viewers must resolve',
+        tip: 'Questions work best when they challenge assumptions'
+      },
+      number: {
+        name: 'Number Lead',
+        emoji: '🔢',
+        patterns: [/^\d+\s+/i, /^top\s+\d+/i],
+        strength: 88,
+        description: 'Specific value promise with clear structure',
+        tip: 'Odd numbers (7, 9, 11) often outperform even numbers'
+      },
+      personal: {
+        name: 'Personal Story',
+        emoji: '👤',
+        patterns: [/^i\s+(tried|tested|spent|quit|made|lost|found|discovered|bought|built|created)/i, /^my\s+/i, /^i'm\s+/i, /^i\s+was\b/i],
+        strength: 92,
+        description: 'Authentic experience builds trust and relatability',
+        tip: 'Personal hooks work best with stakes or transformation'
+      },
+      warning: {
+        name: 'Warning',
+        emoji: '⚠️',
+        patterns: [/^stop\s+/i, /^don'?t\s+/i, /^never\s+/i, /^avoid\s+/i, /^warning:?\s*/i, /^the\s+problem\s+with/i],
+        strength: 87,
+        description: 'Fear of loss motivates clicks',
+        tip: 'Warnings work best with specific consequences'
+      },
+      reveal: {
+        name: 'Reveal/Secret',
+        emoji: '🤫',
+        patterns: [/^the\s+(secret|truth|real\s+reason|hidden)/i, /^secret:?\s*/i, /^revealed?:?\s*/i, /^finally:?\s*/i, /^exposing?\s+/i],
+        strength: 91,
+        description: 'Promises exclusive or hidden knowledge',
+        tip: 'Reveals work best when they challenge common beliefs'
+      },
+      thisIs: {
+        name: 'This/Here\'s',
+        emoji: '👉',
+        patterns: [/^this\s+(is|was|will|might|could)/i, /^here'?s?\s+(why|what|how|the)/i, /^that'?s?\s+why/i],
+        strength: 83,
+        description: 'Direct presentation creates immediate relevance',
+        tip: 'Works best with a follow-up curiosity element'
+      },
+      theUltimate: {
+        name: 'Superlative',
+        emoji: '🏆',
+        patterns: [/^the\s+(ultimate|best|worst|biggest|craziest|most|easiest|fastest|hardest)/i, /^ultimate\s+/i],
+        strength: 80,
+        description: 'Promises definitive or extreme content',
+        tip: 'Superlatives need proof/specificity to avoid feeling clickbaity'
+      },
+      challenge: {
+        name: 'Challenge',
+        emoji: '💪',
+        patterns: [/^i\s+(survived|attempted|did|completed)\s+/i, /^\d+\s+(day|hour|week)/i, /^surviving\s+/i, /^attempting\s+/i],
+        strength: 89,
+        description: 'Vicarious thrill and outcome curiosity',
+        tip: 'Challenges work best with clear stakes or difficulty'
+      },
+      breaking: {
+        name: 'Breaking/News',
+        emoji: '📰',
+        patterns: [/^breaking:?\s*/i, /^just\s+(announced|released|happened|in)/i, /^new:?\s*/i, /^update:?\s*/i],
+        strength: 78,
+        description: 'Urgency and timeliness drive immediate clicks',
+        tip: 'News hooks have short shelf life - use for timely content'
+      },
+      comparison: {
+        name: 'Comparison',
+        emoji: '⚖️',
+        patterns: [/\bvs\.?\b/i, /^.+\s+or\s+.+\?/i, /^which\s+(is|one)/i, /^.+\s+versus\s+/i],
+        strength: 84,
+        description: 'Decision-making curiosity drives engagement',
+        tip: 'Comparisons work best when both options are compelling'
+      },
+      weak: {
+        name: 'Weak Opening',
+        emoji: '😴',
+        patterns: [/^(a|an|the)\s+\w+\s+\w+$/i, /^my\s+new\s+/i, /^another\s+/i, /^some\s+/i, /^just\s+a\s+/i],
+        strength: 35,
+        description: 'Generic openings fail to capture attention',
+        tip: 'Replace with a stronger hook type'
+      }
+    };
+    
+    // Detect hook type
+    let detectedHook = null;
+    let hookStrength = 50; // Default for unrecognized hooks
+    
+    for (const [hookKey, hookData] of Object.entries(hookTypes)) {
+      for (const pattern of hookData.patterns) {
+        if (pattern.test(hookLower) || pattern.test(titleLower.slice(0, 50))) {
+          detectedHook = {
+            key: hookKey,
+            ...hookData,
+            matchedText: hookWords
+          };
+          hookStrength = hookData.strength;
+          break;
+        }
+      }
+      if (detectedHook) break;
+    }
+    
+    // If no hook detected, classify as generic statement
+    if (!detectedHook) {
+      // Check if first word is a power word
+      const firstWord = words[0]?.toLowerCase() || '';
+      const powerFirstWords = ['shocking', 'insane', 'unbelievable', 'incredible', 'amazing', 'watch', 'see', 'meet', 'introducing', 'presenting'];
+      
+      if (powerFirstWords.includes(firstWord)) {
+        detectedHook = {
+          key: 'powerWord',
+          name: 'Power Word Lead',
+          emoji: '⚡',
+          strength: 75,
+          description: 'Emotional word captures attention',
+          tip: 'Follow power words with specific content',
+          matchedText: hookWords
+        };
+        hookStrength = 75;
+      } else {
+        detectedHook = {
+          key: 'statement',
+          name: 'Statement',
+          emoji: '📝',
+          strength: 55,
+          description: 'Neutral statement - not bad but could be stronger',
+          tip: 'Try converting to a question or adding a hook element',
+          matchedText: hookWords
+        };
+        hookStrength = 55;
+      }
+    }
+    
+    // ===== HOOK STRENGTH MODIFIERS =====
+    // Boost or reduce based on additional factors
+    const modifiers = [];
+    
+    // Positive modifiers
+    if (/\d/.test(hookWords)) {
+      hookStrength = Math.min(100, hookStrength + 5);
+      modifiers.push({ type: 'positive', text: 'Number in hook zone (+5)', impact: '+5' });
+    }
+    
+    if (/[!?]/.test(hookWords)) {
+      hookStrength = Math.min(100, hookStrength + 3);
+      modifiers.push({ type: 'positive', text: 'Punctuation emphasis (+3)', impact: '+3' });
+    }
+    
+    const powerWords = ['secret', 'revealed', 'truth', 'shocking', 'insane', 'unbelievable', 'finally', 'ultimate', 'never', 'always', 'exactly', 'proven'];
+    const hookHasPowerWord = powerWords.some(pw => hookLower.includes(pw));
+    if (hookHasPowerWord) {
+      hookStrength = Math.min(100, hookStrength + 7);
+      modifiers.push({ type: 'positive', text: 'Power word in hook (+7)', impact: '+7' });
+    }
+    
+    // Negative modifiers
+    const weakStarters = ['the', 'a', 'an', 'my new', 'another', 'some', 'just'];
+    if (weakStarters.some(ws => hookLower.startsWith(ws + ' '))) {
+      hookStrength = Math.max(0, hookStrength - 10);
+      modifiers.push({ type: 'negative', text: 'Weak opening word (-10)', impact: '-10' });
+    }
+    
+    if (words[0] && words[0].length > 12) {
+      hookStrength = Math.max(0, hookStrength - 5);
+      modifiers.push({ type: 'negative', text: 'Long first word reduces scanability (-5)', impact: '-5' });
+    }
+    
+    // ===== GENERATE ALTERNATIVE HOOKS =====
+    const topic = words.slice(Math.min(2, words.length)).join(' ') || 'your topic';
+    const alternatives = [];
+    
+    // Only suggest alternatives if hook isn't already excellent
+    if (hookStrength < 90) {
+      // Generate 4-5 alternative hooks
+      const altHookTemplates = [
+        { type: 'question', template: `Why ${topic} Changes Everything`, strength: 90 },
+        { type: 'howTo', template: `How to Master ${topic} (Complete Guide)`, strength: 85 },
+        { type: 'personal', template: `I Tried ${topic} For 30 Days`, strength: 92 },
+        { type: 'number', template: `7 ${topic.charAt(0).toUpperCase() + topic.slice(1)} Secrets No One Tells You`, strength: 88 },
+        { type: 'warning', template: `Stop ${topic.split(' ')[0]} Until You See This`, strength: 87 },
+        { type: 'reveal', template: `The Truth About ${topic} (Nobody Talks About)`, strength: 91 },
+        { type: 'challenge', template: `I Survived ${topic} For 24 Hours`, strength: 89 },
+        { type: 'thisIs', template: `This Is Why ${topic} Matters`, strength: 83 }
+      ];
+      
+      // Filter out current hook type and sort by strength
+      const filteredAlts = altHookTemplates
+        .filter(alt => alt.type !== detectedHook.key)
+        .sort((a, b) => b.strength - a.strength)
+        .slice(0, 5);
+      
+      filteredAlts.forEach(alt => {
+        alternatives.push({
+          title: alt.template,
+          hookType: alt.type,
+          strength: alt.strength,
+          improvement: alt.strength - hookStrength
+        });
+      });
+    }
+    
+    // ===== TRENDING HOOK COMPARISON =====
+    let trendingComparison = null;
+    if (trendingTitles && trendingTitles.length > 0) {
+      const trendingHookTypes = {};
+      let totalTrending = 0;
+      
+      trendingTitles.slice(0, 50).forEach(t => {
+        const tTitle = typeof t === 'string' ? t : t.title;
+        if (!tTitle) return;
+        
+        const tLower = tTitle.toLowerCase();
+        totalTrending++;
+        
+        // Detect hook type in trending
+        for (const [hookKey, hookData] of Object.entries(hookTypes)) {
+          if (hookKey === 'weak') continue;
+          for (const pattern of hookData.patterns) {
+            if (pattern.test(tLower.slice(0, 40))) {
+              trendingHookTypes[hookKey] = (trendingHookTypes[hookKey] || 0) + 1;
+              break;
+            }
+          }
+        }
+      });
+      
+      // Calculate percentages
+      const trendingStats = Object.entries(trendingHookTypes)
+        .map(([type, count]) => ({
+          type,
+          name: hookTypes[type]?.name || type,
+          count,
+          percentage: Math.round((count / totalTrending) * 100)
+        }))
+        .sort((a, b) => b.count - a.count);
+      
+      const yourHookInTrending = trendingStats.find(s => s.type === detectedHook.key);
+      
+      trendingComparison = {
+        totalAnalyzed: totalTrending,
+        topHookTypes: trendingStats.slice(0, 5),
+        yourHookRank: yourHookInTrending ? trendingStats.findIndex(s => s.type === detectedHook.key) + 1 : null,
+        yourHookTrendingPercent: yourHookInTrending?.percentage || 0,
+        isHotHookType: yourHookInTrending && trendingStats.indexOf(yourHookInTrending) < 3
+      };
+    }
+    
+    // ===== GENERATE INSIGHTS =====
+    const insights = [];
+    
+    if (hookStrength >= 90) {
+      insights.push({
+        type: 'success',
+        icon: '🌟',
+        text: `Excellent ${detectedHook.name} hook! This opening grabs attention immediately.`
+      });
+    } else if (hookStrength >= 75) {
+      insights.push({
+        type: 'good',
+        icon: '✨',
+        text: `Good ${detectedHook.name} hook. Consider the alternatives below for a potential boost.`
+      });
+    } else if (hookStrength >= 55) {
+      insights.push({
+        type: 'warning',
+        icon: '💡',
+        text: `Your ${detectedHook.name} hook is decent but could be stronger. Try one of the alternatives below.`
+      });
+    } else {
+      insights.push({
+        type: 'alert',
+        icon: '⚠️',
+        text: `Weak opening — viewers may scroll past. Strongly recommend using a proven hook type.`
+      });
+    }
+    
+    // Add contextual insight
+    if (detectedHook.key === 'personal' && !titleLower.includes('day') && !titleLower.includes('hour')) {
+      insights.push({
+        type: 'tip',
+        icon: '💡',
+        text: 'Personal hooks work even better with timeframes ("I tried X for 30 days")'
+      });
+    }
+    
+    if (detectedHook.key === 'question' && !title.endsWith('?')) {
+      insights.push({
+        type: 'tip',
+        icon: '❓',
+        text: 'Question hooks should end with a question mark for clarity'
+      });
+    }
+    
+    if (trendingComparison?.isHotHookType) {
+      insights.push({
+        type: 'success',
+        icon: '🔥',
+        text: `${detectedHook.name} hooks are hot right now! Top ${trendingComparison.yourHookRank} in trending.`
+      });
+    }
+    
+    // ===== FINAL RESPONSE =====
+    const grade = hookStrength >= 90 ? 'A+' : hookStrength >= 85 ? 'A' : hookStrength >= 75 ? 'B+' : hookStrength >= 65 ? 'B' : hookStrength >= 55 ? 'C' : hookStrength >= 45 ? 'D' : 'F';
+    
+    res.json({
+      title,
+      hookWords,
+      hookType: detectedHook,
+      hookStrength,
+      grade,
+      modifiers,
+      alternatives,
+      trendingComparison,
+      insights,
+      recommendations: [
+        detectedHook.tip,
+        hookStrength < 80 ? 'Try starting with a question or personal story for stronger engagement' : null,
+        hookStrength < 60 ? 'Avoid generic starters like "A", "The", "My new" — lead with value' : null
+      ].filter(Boolean)
+    });
+    
+  } catch (error) {
+    console.error('Hook strength error:', error);
+    res.status(500).json({ error: 'Failed to analyze hook strength' });
+  }
+});
+
+// ============================================
 // TITLE DNA EVOLUTION TRACKER API
 // ============================================
 app.post('/api/title-dna-evolution', express.json(), (req, res) => {

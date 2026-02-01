@@ -61912,6 +61912,257 @@ function renderConflictResults(data) {
 })();
 
 // ============================================
+// HOOK STRENGTH METER 💪
+// ============================================
+(function() {
+  'use strict';
+  console.log('💪 Loading Hook Strength Meter...');
+  
+  // Analyze hook strength for a title
+  async function analyzeHookStrength(title) {
+    if (!title || title.trim().length < 5) return;
+    
+    try {
+      // Get trending titles for comparison
+      const trendingTitles = window.trendingVideos?.map(v => ({
+        title: v.title,
+        viewCount: v.viewCount
+      })) || [];
+      
+      const response = await fetch('/api/hook-strength', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, trendingTitles })
+      });
+      
+      if (!response.ok) throw new Error('API error');
+      
+      const data = await response.json();
+      updateHookStrengthUI(data);
+      
+    } catch (error) {
+      console.error('Hook strength analysis error:', error);
+    }
+  }
+  
+  // Update the UI with analysis results
+  function updateHookStrengthUI(data) {
+    const section = document.getElementById('hook-strength-section');
+    if (!section) return;
+    
+    // Show the section
+    section.classList.remove('hidden');
+    
+    // Update badge
+    const badge = document.getElementById('hook-strength-badge');
+    if (badge) {
+      const strength = data.hookStrength;
+      let badgeClass = 'weak';
+      let badgeText = data.grade;
+      if (strength >= 90) badgeClass = 'excellent';
+      else if (strength >= 75) badgeClass = 'strong';
+      else if (strength >= 55) badgeClass = 'moderate';
+      
+      badge.textContent = badgeText;
+      badge.className = 'hook-strength-badge ' + badgeClass;
+    }
+    
+    // Update score ring
+    const scoreValue = document.getElementById('hook-score-value');
+    const scoreFill = document.getElementById('hook-score-fill');
+    if (scoreValue) scoreValue.textContent = data.hookStrength;
+    if (scoreFill) {
+      const circumference = 2 * Math.PI * 42;
+      const offset = circumference - (data.hookStrength / 100) * circumference;
+      scoreFill.style.strokeDashoffset = offset;
+    }
+    
+    // Update hook type card
+    const hookType = data.hookType || {};
+    document.getElementById('hook-type-emoji').textContent = hookType.emoji || '🪝';
+    document.getElementById('hook-type-name').textContent = hookType.name || 'Unknown';
+    document.getElementById('hook-type-desc').textContent = hookType.description || '';
+    document.getElementById('hook-type-grade').textContent = data.grade || '--';
+    
+    // Update hook words display
+    const hookWordsDisplay = document.getElementById('hook-words-display');
+    if (hookWordsDisplay) {
+      hookWordsDisplay.innerHTML = data.hookWords 
+        ? `<strong>"${escapeHtml(data.hookWords)}"</strong>`
+        : '<span class="placeholder-text">Your opening words will appear here</span>';
+    }
+    
+    // Update modifiers
+    const modifiersSection = document.getElementById('hook-modifiers-section');
+    const modifiersList = document.getElementById('hook-modifiers-list');
+    if (modifiersSection && modifiersList && data.modifiers && data.modifiers.length > 0) {
+      modifiersSection.style.display = 'block';
+      modifiersList.innerHTML = data.modifiers.map(mod => `
+        <div class="hook-modifier ${mod.type}">
+          <span class="mod-text">${escapeHtml(mod.text)}</span>
+          <span class="mod-impact">${mod.impact}</span>
+        </div>
+      `).join('');
+    } else if (modifiersSection) {
+      modifiersSection.style.display = 'none';
+    }
+    
+    // Update alternatives
+    const alternativesSection = document.getElementById('hook-alternatives-section');
+    const alternativesList = document.getElementById('hook-alternatives-list');
+    if (alternativesSection && alternativesList) {
+      if (data.alternatives && data.alternatives.length > 0 && data.hookStrength < 90) {
+        alternativesList.innerHTML = data.alternatives.slice(0, 4).map(alt => `
+          <div class="hook-alternative-card" onclick="window.hookStrengthMeter.useAlternative('${escapeHtml(alt.title)}')">
+            <div class="hook-alt-header">
+              <span class="hook-alt-type">${alt.hookType}</span>
+              <span class="hook-alt-improvement">+${alt.improvement} pts</span>
+            </div>
+            <div class="hook-alt-title">${escapeHtml(alt.title)}</div>
+            <div class="hook-alt-actions">
+              <button class="btn-tiny" onclick="event.stopPropagation(); window.hookStrengthMeter.useAlternative('${escapeHtml(alt.title)}')">✨ Use</button>
+              <button class="btn-tiny" onclick="event.stopPropagation(); window.hookStrengthMeter.copyAlternative('${escapeHtml(alt.title)}')">📋 Copy</button>
+            </div>
+          </div>
+        `).join('');
+      } else if (data.hookStrength >= 90) {
+        alternativesList.innerHTML = '<div class="placeholder-text">🌟 Your hook is excellent! No improvements needed.</div>';
+      } else {
+        alternativesList.innerHTML = '<div class="placeholder-text">Alternatives will appear after scoring</div>';
+      }
+    }
+    
+    // Update trending comparison
+    const trendingSection = document.getElementById('hook-trending-section');
+    const trendingStats = document.getElementById('hook-trending-stats');
+    if (trendingSection && trendingStats && data.trendingComparison) {
+      trendingSection.style.display = 'block';
+      const topTypes = data.trendingComparison.topHookTypes || [];
+      trendingStats.innerHTML = topTypes.slice(0, 5).map(t => `
+        <div class="hook-trending-item ${t.type === data.hookType?.key ? 'current' : ''}">
+          <span class="hook-trending-name">${t.name}</span>
+          <span class="hook-trending-pct">${t.percentage}%</span>
+        </div>
+      `).join('');
+    } else if (trendingSection) {
+      trendingSection.style.display = 'none';
+    }
+    
+    // Update insights
+    const insightsDiv = document.getElementById('hook-strength-insights');
+    if (insightsDiv && data.insights) {
+      insightsDiv.innerHTML = data.insights.map(ins => `
+        <div class="hook-insight ${ins.type}">
+          <span class="insight-icon">${ins.icon}</span>
+          <span class="insight-text">${escapeHtml(ins.text)}</span>
+        </div>
+      `).join('');
+    }
+    
+    // Update recommendations
+    const recsDiv = document.getElementById('hook-recommendations');
+    if (recsDiv && data.recommendations) {
+      recsDiv.innerHTML = data.recommendations.map(rec => `
+        <div class="hook-recommendation">${escapeHtml(rec)}</div>
+      `).join('');
+    }
+  }
+  
+  function escapeHtml(text) {
+    if (!text) return '';
+    return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
+  }
+  
+  function showToast(msg, type = 'info') {
+    window.app?.toast?.(msg, type);
+  }
+  
+  // Expose public methods
+  window.hookStrengthMeter = {
+    analyze: analyzeHookStrength,
+    useAlternative: (title) => {
+      const input = document.getElementById('title-input');
+      if (input) {
+        input.value = title;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        showToast('Alternative hook loaded! Click Score to analyze.', 'success');
+        input.focus();
+      }
+    },
+    copyAlternative: (title) => {
+      navigator.clipboard.writeText(title).then(() => {
+        showToast('Copied to clipboard!', 'success');
+      });
+    }
+  };
+  
+  // Listen for title scored events
+  document.addEventListener('titleScored', (e) => {
+    const title = e.detail?.title || document.getElementById('title-input')?.value;
+    if (title) {
+      analyzeHookStrength(title);
+    }
+  });
+  
+  // Debounced input listener
+  let hookStrengthDebounce = null;
+  const titleInput = document.getElementById('title-input');
+  if (titleInput) {
+    titleInput.addEventListener('input', (e) => {
+      clearTimeout(hookStrengthDebounce);
+      hookStrengthDebounce = setTimeout(() => {
+        const title = e.target.value;
+        if (title && title.trim().length >= 5) {
+          analyzeHookStrength(title);
+        }
+      }, 600);
+    });
+  }
+  
+  // Register command palette commands
+  if (window.commandPalette) {
+    window.commandPalette.registerCommand({
+      id: 'hook-strength-meter',
+      name: 'Hook Strength Meter',
+      shortcut: '',
+      category: 'Quick Tools',
+      action: () => {
+        document.querySelector('[data-tab="scorer"]')?.click();
+        setTimeout(() => {
+          const section = document.getElementById('hook-strength-section');
+          const body = document.getElementById('hook-strength-body');
+          if (section) {
+            section.classList.remove('hidden');
+            if (body && body.classList.contains('collapsed')) {
+              window.app.toggleSection('hook-strength-body');
+            }
+            section.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }
+        }, 100);
+      }
+    });
+    
+    window.commandPalette.registerCommand({
+      id: 'analyze-hook-strength',
+      name: 'Analyze Hook Strength',
+      shortcut: '',
+      category: 'Quick Tools',
+      action: () => {
+        const title = document.getElementById('title-input')?.value;
+        if (title) {
+          analyzeHookStrength(title);
+          showToast('Analyzing opening hook...', 'info');
+        } else {
+          showToast('Enter a title first', 'warning');
+        }
+      }
+    });
+  }
+  
+  console.log('💪 Hook Strength Meter loaded');
+})();
+
+// ============================================
 // TITLE DNA EVOLUTION TRACKER
 // ============================================
 (function() {

@@ -79609,6 +79609,479 @@ body.dark-mode .conflict-stat strong {
 }
 
 /* ===========================================
+   HOOK STRENGTH METER STYLES 💪
+   =========================================== */
+
+.hook-strength-section {
+  margin-top: 1rem;
+  border-radius: 12px;
+  overflow: hidden;
+  background: linear-gradient(135deg, rgba(236, 72, 153, 0.1), rgba(168, 85, 247, 0.1));
+  border: 1px solid rgba(236, 72, 153, 0.2);
+}
+
+.hook-strength-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1rem 1.25rem;
+  cursor: pointer;
+  background: linear-gradient(135deg, rgba(236, 72, 153, 0.15), rgba(168, 85, 247, 0.15));
+  border-bottom: 1px solid rgba(236, 72, 153, 0.1);
+}
+
+.hook-strength-header:hover {
+  background: linear-gradient(135deg, rgba(236, 72, 153, 0.2), rgba(168, 85, 247, 0.2));
+}
+
+.hook-strength-badge {
+  background: linear-gradient(135deg, #ec4899, #a855f7);
+  color: white;
+  padding: 0.25rem 0.75rem;
+  border-radius: 20px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  margin-right: 0.5rem;
+}
+
+.hook-strength-badge.weak { background: linear-gradient(135deg, #ef4444, #dc2626); }
+.hook-strength-badge.moderate { background: linear-gradient(135deg, #f59e0b, #d97706); }
+.hook-strength-badge.strong { background: linear-gradient(135deg, #10b981, #059669); }
+.hook-strength-badge.excellent { background: linear-gradient(135deg, #8b5cf6, #7c3aed); }
+
+#hook-strength-body {
+  padding: 1.25rem;
+}
+
+/* Hook Score Ring */
+.hook-strength-overview {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  margin-bottom: 1.5rem;
+}
+
+.hook-score-ring-container {
+  position: relative;
+  width: 100px;
+  height: 100px;
+  flex-shrink: 0;
+}
+
+.hook-score-ring {
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.hook-score-bg {
+  fill: none;
+  stroke: rgba(236, 72, 153, 0.15);
+  stroke-width: 8;
+}
+
+.hook-score-fill {
+  fill: none;
+  stroke: url(#hookGradient);
+  stroke-width: 8;
+  stroke-linecap: round;
+  transition: stroke-dashoffset 0.6s ease;
+}
+
+.hook-score-center {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+}
+
+.hook-score-value {
+  font-size: 1.75rem;
+  font-weight: 700;
+  background: linear-gradient(135deg, #ec4899, #a855f7);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  line-height: 1;
+  display: block;
+}
+
+.hook-score-label {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+}
+
+/* Hook Type Card */
+.hook-type-card {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  background: rgba(236, 72, 153, 0.1);
+  border-radius: 12px;
+  padding: 1rem 1.25rem;
+  border: 1px solid rgba(236, 72, 153, 0.2);
+}
+
+.hook-type-emoji {
+  font-size: 2rem;
+  line-height: 1;
+}
+
+.hook-type-info {
+  flex: 1;
+}
+
+.hook-type-name {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 0.25rem;
+}
+
+.hook-type-desc {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.hook-type-grade {
+  font-size: 1.5rem;
+  font-weight: 700;
+  background: linear-gradient(135deg, #ec4899, #a855f7);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* Hook Words Display */
+.hook-words-section {
+  margin-bottom: 1.25rem;
+}
+
+.hook-words-section h5 {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 0.75rem;
+}
+
+.hook-words-display {
+  background: rgba(236, 72, 153, 0.08);
+  border-radius: 8px;
+  padding: 1rem;
+  font-size: 1.1rem;
+  font-weight: 500;
+  color: var(--text-primary);
+  border-left: 4px solid #ec4899;
+}
+
+.hook-words-display .placeholder-text {
+  color: var(--text-muted);
+  font-style: italic;
+  font-weight: 400;
+}
+
+/* Strength Modifiers */
+.hook-modifiers-section {
+  margin-bottom: 1.25rem;
+}
+
+.hook-modifiers-section h5 {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 0.75rem;
+}
+
+.hook-modifiers-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.hook-modifier {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.4rem 0.75rem;
+  border-radius: 6px;
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.hook-modifier.positive {
+  background: rgba(16, 185, 129, 0.15);
+  color: #10b981;
+  border: 1px solid rgba(16, 185, 129, 0.3);
+}
+
+.hook-modifier.negative {
+  background: rgba(239, 68, 68, 0.15);
+  color: #ef4444;
+  border: 1px solid rgba(239, 68, 68, 0.3);
+}
+
+.hook-modifier .mod-impact {
+  font-weight: 700;
+}
+
+/* Alternative Hooks */
+.hook-alternatives-section {
+  margin-bottom: 1.25rem;
+}
+
+.hook-alternatives-section h5 {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 0.75rem;
+}
+
+.hook-alternatives-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.hook-alternative-card {
+  background: rgba(168, 85, 247, 0.08);
+  border-radius: 10px;
+  padding: 1rem;
+  border: 1px solid rgba(168, 85, 247, 0.15);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.hook-alternative-card:hover {
+  background: rgba(168, 85, 247, 0.15);
+  transform: translateY(-2px);
+  border-color: rgba(168, 85, 247, 0.3);
+}
+
+.hook-alt-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 0.5rem;
+}
+
+.hook-alt-type {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.75rem;
+  color: #a855f7;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.hook-alt-improvement {
+  background: linear-gradient(135deg, #10b981, #059669);
+  color: white;
+  padding: 0.2rem 0.5rem;
+  border-radius: 12px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.hook-alt-title {
+  font-size: 0.95rem;
+  color: var(--text-primary);
+  line-height: 1.4;
+}
+
+.hook-alt-actions {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.hook-alt-actions .btn-tiny {
+  padding: 0.3rem 0.6rem;
+  font-size: 0.75rem;
+  border-radius: 6px;
+  background: rgba(168, 85, 247, 0.15);
+  color: #a855f7;
+  border: none;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.hook-alt-actions .btn-tiny:hover {
+  background: rgba(168, 85, 247, 0.3);
+}
+
+/* Trending Comparison */
+.hook-trending-section {
+  margin-bottom: 1.25rem;
+  background: rgba(236, 72, 153, 0.05);
+  border-radius: 10px;
+  padding: 1rem;
+}
+
+.hook-trending-section h5 {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  margin-bottom: 0.75rem;
+}
+
+.hook-trending-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.hook-trending-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: rgba(168, 85, 247, 0.1);
+  padding: 0.5rem 0.75rem;
+  border-radius: 8px;
+  font-size: 0.8rem;
+}
+
+.hook-trending-item.current {
+  background: linear-gradient(135deg, rgba(236, 72, 153, 0.2), rgba(168, 85, 247, 0.2));
+  border: 1px solid rgba(236, 72, 153, 0.3);
+}
+
+.hook-trending-name {
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.hook-trending-pct {
+  color: var(--text-muted);
+}
+
+/* Insights */
+.hook-strength-insights {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.hook-insight {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.hook-insight.success {
+  background: rgba(16, 185, 129, 0.1);
+  color: #10b981;
+}
+
+.hook-insight.good {
+  background: rgba(168, 85, 247, 0.1);
+  color: #a855f7;
+}
+
+.hook-insight.warning {
+  background: rgba(245, 158, 11, 0.1);
+  color: #f59e0b;
+}
+
+.hook-insight.alert {
+  background: rgba(239, 68, 68, 0.1);
+  color: #ef4444;
+}
+
+.hook-insight.tip {
+  background: rgba(59, 130, 246, 0.1);
+  color: #3b82f6;
+}
+
+/* Recommendations */
+.hook-recommendations {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  margin-bottom: 1rem;
+}
+
+.hook-recommendation {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  padding-left: 0.25rem;
+}
+
+.hook-recommendation::before {
+  content: '💡';
+  flex-shrink: 0;
+}
+
+/* Educational Note */
+.hook-strength-note {
+  display: flex;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  background: rgba(236, 72, 153, 0.05);
+  border-radius: 8px;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.hook-strength-note .note-icon {
+  flex-shrink: 0;
+}
+
+/* Light Mode */
+[data-theme="light"] .hook-strength-section {
+  background: linear-gradient(135deg, rgba(236, 72, 153, 0.06), rgba(168, 85, 247, 0.06));
+}
+
+[data-theme="light"] .hook-strength-header {
+  background: linear-gradient(135deg, rgba(236, 72, 153, 0.1), rgba(168, 85, 247, 0.1));
+}
+
+[data-theme="light"] .hook-type-card {
+  background: white;
+}
+
+[data-theme="light"] .hook-alternative-card {
+  background: white;
+}
+
+[data-theme="light"] .hook-alternative-card:hover {
+  background: rgba(168, 85, 247, 0.08);
+}
+
+/* Mobile Responsive */
+@media (max-width: 600px) {
+  .hook-strength-overview {
+    flex-direction: column;
+    text-align: center;
+  }
+  
+  .hook-type-card {
+    flex-direction: column;
+    text-align: center;
+    width: 100%;
+  }
+  
+  .hook-trending-stats {
+    flex-direction: column;
+  }
+  
+  .hook-trending-item {
+    justify-content: space-between;
+  }
+}
+
+/* ===========================================
    DNA EVOLUTION TRACKER STYLES
    =========================================== */
 .dna-evolution-card {
