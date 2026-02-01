@@ -3517,3 +3517,47 @@ Priority: HIGH — **DONE**
 - Reduces decision fatigue when stuck between multiple good options
 
 Priority: MEDIUM — **DONE**
+
+---
+
+## 🚧 Tracker: Quick Channel Title Audit ⚡
+**Feature:** Instant one-shot title pattern analysis for ANY YouTube channel without tracking
+
+**Problem:** To analyze a competitor's title patterns, users must first track them. But creators often want quick, one-off analysis of channels they discover without cluttering their tracked list. "Should I track this channel?" requires seeing their patterns first!
+
+**What makes this different:**
+- Tracker: Requires tracking, ongoing monitoring, stored data
+- Score Timeline: Requires tracking, shows scores over time
+- Style Advisor: Requires tracked channels, focused on style matching
+- This: Instant one-shot audit for ANY channel, no commitment needed
+
+**Implementation:**
+- New "⚡ Quick Audit" button in Tracker tab header
+- Input: channel URL, @handle, or channel name
+- Backend API: POST `/api/channel-audit` fetches 30-50 recent videos
+- Analysis includes:
+  - **Pattern Breakdown:** Questions %, Numbers %, Emojis %, How-To %, Brackets %, CAPS %, Listicles %, Personal (I/My) %, Urgency %, Year references %
+  - **Average Title Score:** Score all titles, show distribution
+  - **Best Performers:** Top 5 titles by view count with scores and patterns
+  - **Style Profile:** Energy level, formality, clickbait level, common opening words
+  - **Signature Elements:** Most-used words, recurring patterns, unique style markers
+  - **Strengths Summary:** What this channel does well
+  - **Opportunities:** Patterns they're missing that are hot in trending
+- Compare to trending benchmarks (if trending data loaded)
+- "Track This Channel" one-click button if user wants ongoing monitoring
+- "Copy Report" exports analysis as markdown
+- "Save to Notes" stores audit for future reference
+- Audit history (localStorage, last 10 channels audited)
+- Quick actions: Use best title in Scorer, Save to Swipe File, Watch on YouTube
+- Command Palette integration (⌘K → "Quick Channel Audit")
+- Mobile responsive design
+- Dark mode support
+
+**Why this matters:**
+- Reduces friction in competitive research workflow
+- Quick validation before committing to track a channel
+- One-shot research for any channel, not just competitors
+- Helps discover channels worth following
+- Educational: see how successful creators structure titles
+
+Priority: HIGH — IN PROGRESS

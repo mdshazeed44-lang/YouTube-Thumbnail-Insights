@@ -74,6 +74,7 @@ class TitleAnalyzer {
     this.setupFocusMode();
     this.setupCompareStack();
     this.setupActivityMonitor();
+    this.setupQuickAudit();
     this.setupPollGenerator();
     this.setupCheatSheetListeners();
     this.setupMarketDigestListeners();
@@ -30585,6 +30586,484 @@ Scored with YouTube Title Analyzer`;
       badge?.classList.add('hidden');
       monitor?.classList.remove('has-new');
     }
+  }
+
+  // ============================================
+  // QUICK CHANNEL AUDIT
+  // ============================================
+
+  setupQuickAudit() {
+    const toggle = document.getElementById('quick-audit-toggle');
+    const content = document.getElementById('quick-audit-content');
+    const input = document.getElementById('audit-channel-input');
+    const runBtn = document.getElementById('run-audit-btn');
+    const trackBtn = document.getElementById('audit-track-btn');
+    const copyBtn = document.getElementById('audit-copy-btn');
+
+    // Load audit history from localStorage
+    this.auditHistory = JSON.parse(localStorage.getItem('yta_audit_history') || '[]');
+    this.renderAuditHistory();
+
+    // Toggle expand/collapse
+    toggle?.addEventListener('click', () => {
+      content.classList.toggle('collapsed');
+      toggle.querySelector('.section-chevron').textContent = 
+        content.classList.contains('collapsed') ? '▶' : '▼';
+    });
+
+    // Run audit
+    runBtn?.addEventListener('click', () => {
+      const channel = input.value.trim();
+      if (channel) {
+        this.runChannelAudit(channel);
+      }
+    });
+
+    // Enter key to run
+    input?.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') {
+        const channel = input.value.trim();
+        if (channel) {
+          this.runChannelAudit(channel);
+        }
+      }
+    });
+
+    // Track button
+    trackBtn?.addEventListener('click', () => {
+      if (this.lastAuditData && this.lastAuditData.channelId) {
+        this.trackChannelFromAudit(this.lastAuditData);
+      }
+    });
+
+    // Copy report
+    copyBtn?.addEventListener('click', () => {
+      if (this.lastAuditData) {
+        this.copyAuditReport(this.lastAuditData);
+      }
+    });
+
+    // Register command palette
+    this.registerAuditCommands();
+  }
+
+  registerAuditCommands() {
+    // Add to command palette after initialization
+    setTimeout(() => {
+      if (this.commands) {
+        this.commands.push(
+          { id: 'quick-channel-audit', name: 'Quick Channel Audit', desc: 'Instant title analysis for any channel', icon: '⚡', category: 'Tracker', action: () => { 
+            this.switchTab('tracker'); 
+            document.getElementById('quick-audit-content')?.classList.remove('collapsed');
+            document.getElementById('audit-channel-input')?.focus();
+          }},
+          { id: 'run-quick-audit', name: 'Run Quick Audit', desc: 'Analyze a channel\'s title patterns', icon: '🔍', category: 'Tracker', action: () => { 
+            this.switchTab('tracker'); 
+            document.getElementById('quick-audit-content')?.classList.remove('collapsed');
+            document.getElementById('audit-channel-input')?.focus();
+          }}
+        );
+      }
+    }, 500);
+  }
+
+  async runChannelAudit(channel) {
+    const results = document.getElementById('audit-results');
+    const loading = document.getElementById('audit-loading');
+    const empty = document.getElementById('audit-empty');
+    const runBtn = document.getElementById('run-audit-btn');
+
+    // Show loading
+    results?.classList.add('hidden');
+    empty?.classList.add('hidden');
+    loading?.classList.remove('hidden');
+    runBtn.disabled = true;
+    runBtn.textContent = '⏳ Analyzing...';
+
+    try {
+      const res = await fetch('/api/channel-audit', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ channel })
+      });
+
+      const data = await res.json();
+
+      loading?.classList.add('hidden');
+      runBtn.disabled = false;
+      runBtn.textContent = '⚡ Audit';
+
+      if (data.error) {
+        empty?.classList.remove('hidden');
+        this.toast(data.error, 'error');
+        return;
+      }
+
+      this.lastAuditData = data;
+      this.renderAuditResults(data);
+      this.saveToAuditHistory(data);
+      this.trackFeatureUse('channel_audit');
+
+    } catch (err) {
+      loading?.classList.add('hidden');
+      empty?.classList.remove('hidden');
+      runBtn.disabled = false;
+      runBtn.textContent = '⚡ Audit';
+      this.toast('Failed to audit channel', 'error');
+    }
+  }
+
+  renderAuditResults(data) {
+    const results = document.getElementById('audit-results');
+    results?.classList.remove('hidden');
+
+    // Channel header
+    document.getElementById('audit-channel-thumb').src = data.channelThumbnail || '';
+    document.getElementById('audit-channel-title').textContent = data.channelTitle;
+    document.getElementById('audit-subs').textContent = `${data.subscriberCount} subscribers`;
+    document.getElementById('audit-videos').textContent = `${data.videoCount} videos analyzed`;
+
+    // Update track button
+    const trackBtn = document.getElementById('audit-track-btn');
+    if (data.isTracked) {
+      trackBtn.textContent = '✓ Tracked';
+      trackBtn.disabled = true;
+    } else {
+      trackBtn.textContent = '👀 Track';
+      trackBtn.disabled = false;
+    }
+
+    // Score overview
+    document.getElementById('audit-avg-score').textContent = data.avgScore;
+    
+    // Score distribution
+    const distContainer = document.getElementById('audit-score-dist');
+    distContainer.innerHTML = '';
+    const grades = ['A+', 'A', 'B', 'C', 'D', 'F'];
+    const total = Object.values(data.scoreDistribution).reduce((a, b) => a + b, 0);
+    
+    grades.forEach(grade => {
+      const count = data.scoreDistribution[grade] || 0;
+      const pct = total > 0 ? Math.round((count / total) * 100) : 0;
+      const gradeClass = grade.replace('+', '-plus').toLowerCase();
+      
+      distContainer.innerHTML += `
+        <div class="audit-dist-bar">
+          <div class="bar-fill">
+            <div class="bar-fill-inner grade-${gradeClass}" style="width: ${pct}%"></div>
+          </div>
+          <span class="bar-label">${grade}</span>
+          <span class="bar-count">${count}</span>
+        </div>
+      `;
+    });
+
+    // Pattern breakdown
+    const patternsContainer = document.getElementById('audit-patterns');
+    patternsContainer.innerHTML = '';
+    
+    const patternLabels = {
+      questions: '❓ Questions',
+      numbers: '🔢 Numbers',
+      emojis: '😊 Emojis',
+      howTo: '📚 How-To',
+      brackets: '📦 Brackets',
+      caps: '📢 CAPS',
+      listicles: '📋 Listicles',
+      personal: '👤 Personal',
+      urgency: '⏰ Urgency',
+      yearRef: '📅 Year'
+    };
+
+    Object.entries(data.patternBreakdown).forEach(([key, pct]) => {
+      const label = patternLabels[key] || key;
+      patternsContainer.innerHTML += `
+        <div class="audit-pattern-item">
+          <span class="pattern-label">${label}</span>
+          <span class="pattern-pct">${pct}%</span>
+          <div class="pattern-bar">
+            <div class="pattern-bar-fill" style="width: ${Math.min(100, pct)}%"></div>
+          </div>
+        </div>
+      `;
+    });
+
+    // Style profile
+    const styleContainer = document.getElementById('audit-style');
+    styleContainer.innerHTML = `
+      <div class="audit-style-item">
+        <div class="style-value">${data.styleProfile.energyLevel}</div>
+        <div class="style-label">Energy</div>
+      </div>
+      <div class="audit-style-item">
+        <div class="style-value">${data.styleProfile.formality}</div>
+        <div class="style-label">Formality</div>
+      </div>
+      <div class="audit-style-item">
+        <div class="style-value">${data.styleProfile.clickbaitLevel}</div>
+        <div class="style-label">Clickbait</div>
+      </div>
+      <div class="audit-style-item">
+        <div class="style-value">${data.styleProfile.avgLength}</div>
+        <div class="style-label">Avg Length</div>
+      </div>
+    `;
+
+    // Signature elements
+    const sigContainer = document.getElementById('audit-signature');
+    sigContainer.innerHTML = '';
+
+    // Top words
+    if (data.signatureElements.topWords?.length > 0) {
+      const topWords = data.signatureElements.topWords.slice(0, 8);
+      sigContainer.innerHTML += `
+        <div class="audit-signature-row">
+          <span class="sig-label">Top Words:</span>
+          <div class="sig-tags">
+            ${topWords.map(w => `<span class="sig-tag">${w.word} (${w.pct}%)</span>`).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // Top openers
+    if (data.signatureElements.topOpeners?.length > 0) {
+      const topOpeners = data.signatureElements.topOpeners.slice(0, 5);
+      sigContainer.innerHTML += `
+        <div class="audit-signature-row">
+          <span class="sig-label">Openers:</span>
+          <div class="sig-tags">
+            ${topOpeners.map(o => `<span class="sig-tag opener">${o.word} (${o.pct}%)</span>`).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // Unique markers
+    if (data.signatureElements.uniqueMarkers?.length > 0) {
+      sigContainer.innerHTML += `
+        <div class="unique-markers">
+          ${data.signatureElements.uniqueMarkers.map(m => `<div class="unique-marker">${m}</div>`).join('')}
+        </div>
+      `;
+    }
+
+    // Best performers
+    const titlesContainer = document.getElementById('audit-best-titles');
+    titlesContainer.innerHTML = '';
+    
+    const rankEmojis = ['🥇', '🥈', '🥉', '4️⃣', '5️⃣'];
+    
+    data.bestPerformers?.forEach((video, i) => {
+      const gradeClass = this.getGradeClass(video.grade);
+      const viewsFormatted = this.formatViewCount(video.views);
+      
+      titlesContainer.innerHTML += `
+        <div class="audit-title-item" data-video-id="${video.id}" data-title="${this.escapeHtml(video.title)}">
+          <span class="title-rank">${rankEmojis[i] || '•'}</span>
+          <div class="title-info">
+            <div class="title-text">${this.escapeHtml(video.title)}</div>
+            <div class="title-meta">
+              <span>👁️ ${viewsFormatted}</span>
+              <span class="title-patterns">
+                ${(video.patterns || []).slice(0, 3).map(p => `<span class="pattern-badge">${p}</span>`).join('')}
+              </span>
+            </div>
+          </div>
+          <div class="title-score">
+            <span class="score-badge ${gradeClass}">${video.score}</span>
+          </div>
+        </div>
+      `;
+    });
+
+    // Click handler for title items
+    titlesContainer.querySelectorAll('.audit-title-item').forEach(item => {
+      item.addEventListener('click', () => {
+        const title = item.dataset.title;
+        this.loadTitleInScorer(title);
+        this.switchTab('scorer');
+      });
+    });
+
+    // Strengths
+    const strengthsList = document.getElementById('audit-strengths-list');
+    strengthsList.innerHTML = (data.strengths || []).map(s => `<li>${s}</li>`).join('') || '<li>No specific strengths identified</li>';
+
+    // Opportunities
+    const oppsList = document.getElementById('audit-opportunities-list');
+    oppsList.innerHTML = (data.opportunities || []).map(o => `<li>${o}</li>`).join('') || '<li>No specific opportunities found</li>';
+
+    // vs Trending
+    const aboveAvg = document.getElementById('audit-above-avg');
+    const belowAvg = document.getElementById('audit-below-avg');
+    
+    aboveAvg.innerHTML = (data.comparisonToTrending?.aboveAvg || [])
+      .map(p => `<span class="trend-tag">${patternLabels[p] || p}</span>`).join('') || '<span class="empty-hint">—</span>';
+    
+    belowAvg.innerHTML = (data.comparisonToTrending?.belowAvg || [])
+      .map(p => `<span class="trend-tag">${patternLabels[p] || p}</span>`).join('') || '<span class="empty-hint">—</span>';
+  }
+
+  getGradeClass(grade) {
+    const classes = {
+      'A+': 'grade-a-plus',
+      'A': 'grade-a',
+      'B': 'grade-b',
+      'C': 'grade-c',
+      'D': 'grade-d',
+      'F': 'grade-f'
+    };
+    return classes[grade] || 'grade-c';
+  }
+
+  formatViewCount(views) {
+    if (views >= 1000000) return (views / 1000000).toFixed(1).replace(/\.0$/, '') + 'M';
+    if (views >= 1000) return (views / 1000).toFixed(1).replace(/\.0$/, '') + 'K';
+    return views.toString();
+  }
+
+  escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+  }
+
+  loadTitleInScorer(title) {
+    const input = document.getElementById('title-input');
+    if (input) {
+      input.value = title;
+      this.scoreTitle();
+    }
+  }
+
+  async trackChannelFromAudit(data) {
+    try {
+      const res = await fetch('/api/channels/track', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: data.channelId,
+          title: data.channelTitle,
+          thumbnail: data.channelThumbnail
+        })
+      });
+
+      const result = await res.json();
+
+      if (result.error) {
+        this.toast(result.error, 'error');
+        return;
+      }
+
+      const trackBtn = document.getElementById('audit-track-btn');
+      trackBtn.textContent = '✓ Tracked';
+      trackBtn.disabled = true;
+
+      this.trackedChannels.push({
+        id: data.channelId,
+        title: data.channelTitle,
+        thumbnail: data.channelThumbnail
+      });
+
+      this.renderTrackedChannels();
+      this.toast(`Now tracking ${data.channelTitle}`, 'success');
+
+    } catch (err) {
+      this.toast('Failed to track channel', 'error');
+    }
+  }
+
+  copyAuditReport(data) {
+    const patternLabels = {
+      questions: 'Questions', numbers: 'Numbers', emojis: 'Emojis',
+      howTo: 'How-To', brackets: 'Brackets', caps: 'CAPS',
+      listicles: 'Listicles', personal: 'Personal', urgency: 'Urgency', yearRef: 'Year'
+    };
+
+    const report = `
+# Channel Title Audit: ${data.channelTitle}
+
+## Overview
+- **Subscribers:** ${data.subscriberCount}
+- **Videos Analyzed:** ${data.videoCount}
+- **Average Title Score:** ${data.avgScore}
+
+## Pattern Breakdown
+${Object.entries(data.patternBreakdown).map(([k, v]) => `- ${patternLabels[k] || k}: ${v}%`).join('\n')}
+
+## Style Profile
+- Energy Level: ${data.styleProfile.energyLevel}/100
+- Formality: ${data.styleProfile.formality}/100
+- Clickbait Level: ${data.styleProfile.clickbaitLevel}/100
+- Average Title Length: ${data.styleProfile.avgLength} chars
+
+## Top Words
+${data.signatureElements.topWords?.slice(0, 5).map(w => `- ${w.word} (${w.pct}%)`).join('\n') || 'N/A'}
+
+## Signature Elements
+${data.signatureElements.uniqueMarkers?.map(m => `- ${m}`).join('\n') || 'N/A'}
+
+## Best Performing Titles
+${data.bestPerformers?.map((v, i) => `${i+1}. ${v.title} (Score: ${v.score}, Views: ${this.formatViewCount(v.views)})`).join('\n') || 'N/A'}
+
+## Strengths
+${data.strengths?.map(s => `✓ ${s}`).join('\n') || 'None identified'}
+
+## Opportunities
+${data.opportunities?.map(o => `→ ${o}`).join('\n') || 'None identified'}
+
+---
+Generated by YouTube Title Analyzer
+`.trim();
+
+    navigator.clipboard.writeText(report).then(() => {
+      this.toast('Report copied to clipboard', 'success');
+    });
+  }
+
+  saveToAuditHistory(data) {
+    // Add to history (avoid duplicates)
+    this.auditHistory = this.auditHistory.filter(h => h.channelId !== data.channelId);
+    this.auditHistory.unshift({
+      channelId: data.channelId,
+      channelTitle: data.channelTitle,
+      channelThumbnail: data.channelThumbnail,
+      avgScore: data.avgScore,
+      timestamp: Date.now()
+    });
+
+    // Keep only last 10
+    this.auditHistory = this.auditHistory.slice(0, 10);
+    localStorage.setItem('yta_audit_history', JSON.stringify(this.auditHistory));
+    this.renderAuditHistory();
+  }
+
+  renderAuditHistory() {
+    const container = document.getElementById('audit-history-list');
+    if (!container) return;
+
+    if (!this.auditHistory || this.auditHistory.length === 0) {
+      container.innerHTML = '<p class="empty-hint">No audits yet</p>';
+      return;
+    }
+
+    container.innerHTML = this.auditHistory.map(h => `
+      <div class="audit-history-item" data-channel="${h.channelTitle}" title="Re-audit ${h.channelTitle}">
+        ${h.channelThumbnail ? `<img class="history-thumb" src="${h.channelThumbnail}" alt="">` : ''}
+        <span class="history-name">${h.channelTitle}</span>
+        <span class="history-score">${h.avgScore}</span>
+      </div>
+    `).join('');
+
+    // Click to re-audit
+    container.querySelectorAll('.audit-history-item').forEach(item => {
+      item.addEventListener('click', () => {
+        const channel = item.dataset.channel;
+        document.getElementById('audit-channel-input').value = channel;
+        this.runChannelAudit(channel);
+      });
+    });
   }
 
   // ============================================

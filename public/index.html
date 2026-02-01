@@ -7995,6 +7995,134 @@
             </div>
           </div>
 
+          <!-- Quick Channel Audit Section -->
+          <div id="quick-audit-section" class="quick-audit-section">
+            <div class="section-header collapsible" id="quick-audit-toggle">
+              <div class="section-header-left">
+                <span class="section-icon">⚡</span>
+                <h3>Quick Channel Title Audit</h3>
+              </div>
+              <span class="section-chevron">▼</span>
+            </div>
+            <p class="section-desc">Instant title pattern analysis for any channel — no tracking required</p>
+            
+            <div class="quick-audit-content" id="quick-audit-content">
+              <div class="quick-audit-input">
+                <input type="text" id="audit-channel-input" placeholder="Enter channel URL, @handle, or name...">
+                <button id="run-audit-btn" class="btn primary">⚡ Audit</button>
+              </div>
+              
+              <!-- Audit Results -->
+              <div id="audit-results" class="audit-results hidden">
+                <!-- Channel Header -->
+                <div class="audit-channel-header">
+                  <img id="audit-channel-thumb" class="audit-channel-thumb" src="" alt="">
+                  <div class="audit-channel-info">
+                    <h4 id="audit-channel-title"></h4>
+                    <div class="audit-channel-stats">
+                      <span id="audit-subs"></span>
+                      <span id="audit-videos"></span>
+                    </div>
+                  </div>
+                  <div class="audit-actions">
+                    <button id="audit-track-btn" class="btn secondary small" title="Track this channel">👀 Track</button>
+                    <button id="audit-copy-btn" class="btn secondary small" title="Copy report">📋 Copy</button>
+                  </div>
+                </div>
+                
+                <!-- Score Overview -->
+                <div class="audit-score-overview">
+                  <div class="audit-score-ring">
+                    <span class="audit-score-value" id="audit-avg-score">--</span>
+                    <span class="audit-score-label">Avg Score</span>
+                  </div>
+                  <div class="audit-score-dist" id="audit-score-dist">
+                    <!-- Grade distribution bars -->
+                  </div>
+                </div>
+                
+                <!-- Pattern Breakdown -->
+                <div class="audit-section">
+                  <h5>📊 Pattern Breakdown</h5>
+                  <div class="audit-patterns" id="audit-patterns">
+                    <!-- Pattern bars will be rendered here -->
+                  </div>
+                </div>
+                
+                <!-- Style Profile -->
+                <div class="audit-section">
+                  <h5>🎨 Style Profile</h5>
+                  <div class="audit-style" id="audit-style">
+                    <!-- Style metrics -->
+                  </div>
+                </div>
+                
+                <!-- Signature Elements -->
+                <div class="audit-section">
+                  <h5>✨ Signature Elements</h5>
+                  <div class="audit-signature" id="audit-signature">
+                    <!-- Top words, openers, unique markers -->
+                  </div>
+                </div>
+                
+                <!-- Best Performers -->
+                <div class="audit-section">
+                  <h5>🏆 Best Performing Titles</h5>
+                  <div class="audit-best-titles" id="audit-best-titles">
+                    <!-- Top titles by views -->
+                  </div>
+                </div>
+                
+                <!-- Strengths & Opportunities -->
+                <div class="audit-section audit-insights-row">
+                  <div class="audit-strengths">
+                    <h5>💪 Strengths</h5>
+                    <ul id="audit-strengths-list"></ul>
+                  </div>
+                  <div class="audit-opportunities">
+                    <h5>💡 Opportunities</h5>
+                    <ul id="audit-opportunities-list"></ul>
+                  </div>
+                </div>
+                
+                <!-- vs Trending -->
+                <div class="audit-section audit-vs-trending" id="audit-vs-trending">
+                  <h5>📈 vs Trending Average</h5>
+                  <div class="audit-trending-comparison">
+                    <div class="trending-above">
+                      <span class="trend-label">Above Average:</span>
+                      <span class="trend-tags" id="audit-above-avg"></span>
+                    </div>
+                    <div class="trending-below">
+                      <span class="trend-label">Below Average:</span>
+                      <span class="trend-tags" id="audit-below-avg"></span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              
+              <!-- Loading State -->
+              <div id="audit-loading" class="audit-loading hidden">
+                <div class="loading-spinner"></div>
+                <span>Analyzing channel titles...</span>
+              </div>
+              
+              <!-- Empty/Error State -->
+              <div id="audit-empty" class="audit-empty hidden">
+                <p>Enter a YouTube channel URL, @handle, or name to get instant title analysis.</p>
+                <p class="audit-examples">Examples: <code>@MrBeast</code>, <code>youtube.com/@veritasium</code>, <code>MKBHD</code></p>
+              </div>
+              
+              <!-- Audit History -->
+              <div id="audit-history" class="audit-history">
+                <h5>📜 Recent Audits</h5>
+                <div id="audit-history-list" class="audit-history-list">
+                  <p class="empty-hint">No audits yet</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
           <!-- Search Section -->
           <div class="tracker-search">
             <h2>👀 Competitor Tracker</h2>
