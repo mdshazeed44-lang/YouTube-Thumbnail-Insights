@@ -83,6 +83,7 @@ class TitleAnalyzer {
     this.setupTopChannelsLeaderboard();
     this.setupNicheTags();
     this.setupCapsOptimizerCommands();
+    this.initNichePublishTimes();
     await this.checkApiStatus();
     await this.loadRegions();
     await this.loadCategories();
@@ -2946,6 +2947,7 @@ ${tips}
       // Actions - Cross-Niche
       { id: 'action-scan-niches', name: 'Scan All Niches', desc: 'Discover viral patterns across categories', icon: '🔍', category: 'Actions', action: () => { this.switchTab('crossniche'); document.getElementById('scan-cross-niche')?.click(); } },
       { id: 'action-publish-times', name: 'Peak Publishing Times', desc: 'See when top videos are published', icon: '⏰', category: 'Actions', action: () => { this.switchTab('analysis'); this.scrollToSection('publish-times-section'); } },
+      { id: 'action-niche-times', name: 'Niche Publishing Times', desc: 'Compare publish times across categories', icon: '🎯', category: 'Actions', action: () => { this.switchTab('analysis'); this.scrollToSection('niche-times-section'); } },
       
       // Quick Tools
       { id: 'tool-dark-mode', name: 'Toggle Dark/Light Mode', desc: 'Switch color theme', icon: '🌙', category: 'Quick Tools', action: () => document.getElementById('theme-toggle')?.click() },
@@ -22942,6 +22944,231 @@ Scored with YouTube Title Analyzer`;
         `).join('')}
       </div>
     `;
+  }
+
+  // ============================================
+  // NICHE PUBLISHING TIMES
+  // ============================================
+  
+  initNichePublishTimes() {
+    this.selectedNiches = [];
+    
+    // Category pill selection
+    const pills = document.querySelectorAll('.niche-pill');
+    pills.forEach(pill => {
+      pill.addEventListener('click', () => {
+        const categoryId = pill.dataset.category;
+        
+        if (pill.classList.contains('selected')) {
+          pill.classList.remove('selected');
+          this.selectedNiches = this.selectedNiches.filter(c => c !== categoryId);
+        } else {
+          if (this.selectedNiches.length >= 5) {
+            this.showToast('Maximum 5 categories', 'warning');
+            return;
+          }
+          pill.classList.add('selected');
+          this.selectedNiches.push(categoryId);
+        }
+        
+        this.updateNicheTimesBadge();
+      });
+    });
+    
+    // Analyze button
+    const analyzeBtn = document.getElementById('niche-times-analyze-btn');
+    if (analyzeBtn) {
+      analyzeBtn.addEventListener('click', () => this.analyzeNichePublishTimes());
+    }
+  }
+  
+  updateNicheTimesBadge() {
+    const badge = document.getElementById('niche-times-badge');
+    const emptyState = document.getElementById('niche-times-empty');
+    const results = document.getElementById('niche-times-results');
+    
+    if (this.selectedNiches.length === 0) {
+      if (badge) badge.textContent = 'Select categories';
+      if (emptyState) emptyState.classList.remove('hidden');
+      if (results) results.classList.add('hidden');
+    } else {
+      if (badge) badge.textContent = `${this.selectedNiches.length} selected`;
+    }
+  }
+  
+  async analyzeNichePublishTimes() {
+    if (this.selectedNiches.length === 0) {
+      this.showToast('Select at least one category', 'warning');
+      return;
+    }
+    
+    const analyzeBtn = document.getElementById('niche-times-analyze-btn');
+    const emptyState = document.getElementById('niche-times-empty');
+    const results = document.getElementById('niche-times-results');
+    
+    if (analyzeBtn) {
+      analyzeBtn.disabled = true;
+      analyzeBtn.innerHTML = '<span class="btn-icon">⏳</span> Analyzing...';
+    }
+    
+    try {
+      const response = await fetch('/api/niche-publish-times', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ 
+          categories: this.selectedNiches,
+          region: this.currentRegion || 'US'
+        })
+      });
+      
+      const data = await response.json();
+      
+      if (data.error) {
+        this.showToast(data.error, 'error');
+        return;
+      }
+      
+      // Render results
+      this.renderNicheTimesResults(data);
+      
+      if (emptyState) emptyState.classList.add('hidden');
+      if (results) results.classList.remove('hidden');
+      
+      // Track achievement
+      this.trackAchievement('niche_times_use');
+      
+    } catch (err) {
+      console.error('Niche publish times error:', err);
+      this.showToast('Failed to analyze niche times', 'error');
+    } finally {
+      if (analyzeBtn) {
+        analyzeBtn.disabled = false;
+        analyzeBtn.innerHTML = '<span class="btn-icon">📊</span> Analyze Timing';
+      }
+    }
+  }
+  
+  renderNicheTimesResults(data) {
+    const summaryEl = document.getElementById('niche-times-summary');
+    const comparisonEl = document.getElementById('niche-times-comparison');
+    const insightsEl = document.getElementById('niche-times-insights');
+    const bestSlotsEl = document.getElementById('niche-times-best-slots');
+    const badge = document.getElementById('niche-times-badge');
+    
+    const { categories, summary, insights } = data;
+    
+    // Update badge
+    if (badge) {
+      badge.textContent = `${summary.totalVideos} videos analyzed`;
+    }
+    
+    // Render summary stats
+    if (summaryEl) {
+      summaryEl.innerHTML = `
+        <div class="niche-summary-stat highlight">
+          <span class="niche-summary-value">${summary.bestCategory}</span>
+          <span class="niche-summary-label">Most Active</span>
+        </div>
+        <div class="niche-summary-stat highlight">
+          <span class="niche-summary-value">${summary.goldenSlot}</span>
+          <span class="niche-summary-label">Golden Slot</span>
+        </div>
+        <div class="niche-summary-stat">
+          <span class="niche-summary-value">${summary.totalVideos}</span>
+          <span class="niche-summary-label">Videos</span>
+        </div>
+        <div class="niche-summary-stat">
+          <span class="niche-summary-value">${summary.weekendPct}%</span>
+          <span class="niche-summary-label">Weekend</span>
+        </div>
+      `;
+    }
+    
+    // Render category comparison cards
+    if (comparisonEl) {
+      comparisonEl.innerHTML = categories.map(cat => `
+        <div class="niche-category-card">
+          <div class="niche-category-card-header">
+            <span class="niche-category-name">${cat.icon} ${cat.name}</span>
+            <span class="niche-video-count">${cat.videoCount} videos</span>
+          </div>
+          <div class="niche-best-times">
+            ${cat.topSlots.slice(0, 3).map((slot, i) => `
+              <div class="niche-best-time">
+                <span class="niche-time-rank rank-${i + 1}">${i + 1}</span>
+                <span class="niche-time-slot">${slot.label}</span>
+                <span class="niche-time-pct">${slot.pct}%</span>
+              </div>
+            `).join('')}
+          </div>
+          <div class="niche-day-distribution">
+            <div class="niche-day-bars">
+              ${cat.dayDistribution.map((pct, i) => `
+                <div class="niche-day-bar" 
+                     style="height: ${Math.max(pct * 2, 4)}px" 
+                     title="${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][i]}: ${pct}%">
+                </div>
+              `).join('')}
+            </div>
+            <div class="niche-day-labels">
+              <span class="niche-day-label">M</span>
+              <span class="niche-day-label">T</span>
+              <span class="niche-day-label">W</span>
+              <span class="niche-day-label">T</span>
+              <span class="niche-day-label">F</span>
+              <span class="niche-day-label">S</span>
+              <span class="niche-day-label">S</span>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+    
+    // Render insights
+    if (insightsEl && insights && insights.length > 0) {
+      insightsEl.innerHTML = `
+        <div class="niche-insights-header">
+          <span class="insight-icon">💡</span>
+          <span>Strategic Insights</span>
+        </div>
+        <div class="niche-insights-list">
+          ${insights.map(insight => `
+            <div class="niche-insight-item">
+              <span class="niche-insight-icon">${insight.icon}</span>
+              <span>${insight.text}</span>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
+    
+    // Render best slots summary
+    if (bestSlotsEl) {
+      const allSlots = categories
+        .map(cat => ({
+          category: cat.name,
+          icon: cat.icon,
+          slot: cat.topSlots[0]
+        }))
+        .filter(s => s.slot)
+        .sort((a, b) => b.slot.pct - a.slot.pct);
+      
+      bestSlotsEl.innerHTML = `
+        <h4>🏆 Best Slot Per Category</h4>
+        <div class="niche-slots-grid">
+          ${allSlots.map(s => `
+            <div class="niche-slot-card">
+              <span class="niche-slot-icon">${s.icon}</span>
+              <div class="niche-slot-info">
+                <span class="niche-slot-category">${s.category}</span>
+                <span class="niche-slot-time">${s.slot.label}</span>
+              </div>
+              <span class="niche-slot-badge">${s.slot.pct}%</span>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    }
   }
 
   renderTopicsRadar(topics) {

@@ -1,5 +1,43 @@
 # YouTube Title Analyzer - Backlog
 
+## ✅ Analysis: Niche Publishing Times 🎯 (COMPLETED 2026-02-01)
+**Feature:** Compare publish times across YouTube categories to find optimal posting time for YOUR niche
+
+**Problem:** Peak Publishing Times shows when trending videos are published overall, but different niches have different optimal posting times. Gaming uploads might peak in evenings while Education peaks midday. Creators need niche-specific timing guidance.
+
+**Implementation:**
+- ✅ New section in Analysis tab: "🎯 Niche Publishing Times"
+- ✅ Category selector with 10 key YouTube categories (Gaming, Tech, Education, Entertainment, Cooking, Sports, Music, People, News, Comedy)
+- ✅ Select 1-5 categories to compare side-by-side
+- ✅ Backend API: POST `/api/niche-publish-times` — fetches trending for each selected category
+- ✅ Summary stats: total videos analyzed, most active category, golden slot, weekend percentage
+- ✅ Category comparison cards showing:
+  - Top 3 best time slots per category with percentages
+  - Day distribution visualization (Mon-Sun bar chart)
+  - Video count per category
+- ✅ Strategic insights generated based on comparison:
+  - Which category is most active
+  - Weekend vs weekday differences between categories
+  - Morning vs evening peak differences
+  - General timing tips
+- ✅ Best slot summary showing optimal time for each category
+- ✅ Demo mode with sample data when no API key
+- ✅ Command Palette integration (⌘K → "Niche Publishing Times")
+- ✅ CSS styling with purple/pink gradient theme
+- ✅ Mobile responsive design
+- ✅ Dark mode support
+
+**Why this matters:**
+- Different niches have different viewer behavior and upload patterns
+- Helps creators time uploads for THEIR specific category
+- Extends Peak Publishing Times with category-level granularity
+- Strategic insights show cross-category timing differences
+- Answers "When should I post for MY type of content?"
+
+Priority: MEDIUM — **DONE**
+
+---
+
 ## ✅ Scorer: Success Pattern Learning 🧠 (COMPLETED 2026-02-01)
 **Feature:** Learn from YOUR successful published titles and apply those patterns to future scoring
 

@@ -22562,6 +22562,254 @@ app.post('/api/trending/channel-size-analysis', express.json(), async (req, res)
 });
 
 // ============================================
+// NICHE PUBLISHING TIMES 🎯
+// ============================================
+
+// Category metadata for niche publish times display
+const nicheTimingCategoryMeta = {
+  '20': { name: 'Gaming', icon: '🎮' },
+  '28': { name: 'Tech', icon: '📱' },
+  '27': { name: 'Education', icon: '📚' },
+  '24': { name: 'Entertainment', icon: '🎬' },
+  '26': { name: 'Cooking', icon: '🍽️' },
+  '17': { name: 'Sports', icon: '⚽' },
+  '10': { name: 'Music', icon: '🎵' },
+  '22': { name: 'People', icon: '👥' },
+  '25': { name: 'News', icon: '📰' },
+  '23': { name: 'Comedy', icon: '😂' }
+};
+
+app.post('/api/niche-publish-times', express.json(), async (req, res) => {
+  try {
+    const { categories, region } = req.body;
+    
+    if (!categories || !Array.isArray(categories) || categories.length === 0) {
+      return res.status(400).json({ error: 'At least one category is required' });
+    }
+    
+    if (categories.length > 5) {
+      return res.status(400).json({ error: 'Maximum 5 categories allowed' });
+    }
+    
+    const dayNames = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
+    const formatHour = (h) => {
+      if (h === 0) return '12am';
+      if (h < 12) return `${h}am`;
+      if (h === 12) return '12pm';
+      return `${h - 12}pm`;
+    };
+    const toDisplayDay = (jsDay) => jsDay === 0 ? 6 : jsDay - 1; // Sun=0 becomes 6
+    
+    // Demo mode if no API key
+    if (!YOUTUBE_API_KEY) {
+      const demoCategories = categories.map(catId => {
+        const meta = nicheTimingCategoryMeta[catId] || { name: `Category ${catId}`, icon: '📁' };
+        const videoCount = Math.floor(Math.random() * 30) + 20;
+        
+        // Generate random day distribution
+        const dayDistribution = Array(7).fill(0).map(() => Math.floor(Math.random() * 25) + 5);
+        const dayTotal = dayDistribution.reduce((a, b) => a + b, 0);
+        const normalizedDays = dayDistribution.map(d => Math.round((d / dayTotal) * 100));
+        
+        // Generate top slots
+        const topSlots = [
+          { day: Math.floor(Math.random() * 7), hour: Math.floor(Math.random() * 5) + 14, count: Math.floor(Math.random() * 10) + 8 },
+          { day: Math.floor(Math.random() * 7), hour: Math.floor(Math.random() * 5) + 10, count: Math.floor(Math.random() * 8) + 5 },
+          { day: Math.floor(Math.random() * 7), hour: Math.floor(Math.random() * 5) + 17, count: Math.floor(Math.random() * 6) + 3 }
+        ].map(slot => ({
+          ...slot,
+          label: `${dayNames[slot.day]} ${formatHour(slot.hour)}`,
+          pct: Math.round((slot.count / videoCount) * 100)
+        }));
+        
+        return {
+          categoryId: catId,
+          name: meta.name,
+          icon: meta.icon,
+          videoCount,
+          topSlots,
+          dayDistribution: normalizedDays
+        };
+      });
+      
+      return res.json({
+        categories: demoCategories,
+        summary: {
+          totalVideos: demoCategories.reduce((sum, c) => sum + c.videoCount, 0),
+          bestCategory: demoCategories[0]?.name || 'N/A',
+          goldenSlot: demoCategories[0]?.topSlots[0]?.label || 'N/A',
+          weekendPct: Math.floor(Math.random() * 30) + 20
+        },
+        insights: [
+          { icon: '🎯', text: `${demoCategories[0]?.name || 'Gaming'} peaks on ${dayNames[Math.floor(Math.random() * 7)]} afternoons — schedule uploads accordingly.` },
+          { icon: '⏰', text: 'Different niches have different optimal times — Entertainment peaks late, Education peaks midday.' },
+          { icon: '💡', text: 'Weekday uploads tend to have less competition in most niches.' }
+        ],
+        demoMode: true
+      });
+    }
+    
+    // Fetch trending for each category
+    const categoryResults = [];
+    
+    for (const catId of categories) {
+      const meta = nicheTimingCategoryMeta[catId] || { name: `Category ${catId}`, icon: '📁' };
+      
+      const url = `${YOUTUBE_API_BASE}/videos?part=snippet,statistics&chart=mostPopular&regionCode=${region || 'US'}&videoCategoryId=${catId}&maxResults=50&key=${YOUTUBE_API_KEY}`;
+      trackQuota('videos.list');
+      
+      const response = await fetch(url);
+      const data = await response.json();
+      
+      if (!data.items || data.items.length === 0) {
+        categoryResults.push({
+          categoryId: catId,
+          name: meta.name,
+          icon: meta.icon,
+          videoCount: 0,
+          topSlots: [],
+          dayDistribution: [0, 0, 0, 0, 0, 0, 0]
+        });
+        continue;
+      }
+      
+      // Analyze publish times for this category
+      const dayCount = [0, 0, 0, 0, 0, 0, 0]; // Mon-Sun (display order)
+      const heatmap = {}; // "day-hour" -> count
+      let weekendCount = 0;
+      
+      data.items.forEach(video => {
+        const publishedAt = video.snippet?.publishedAt;
+        if (!publishedAt) return;
+        
+        const d = new Date(publishedAt);
+        const jsDay = d.getDay(); // 0=Sun, 6=Sat
+        const hour = d.getHours();
+        const displayDay = toDisplayDay(jsDay);
+        
+        dayCount[displayDay]++;
+        
+        const key = `${displayDay}-${hour}`;
+        heatmap[key] = (heatmap[key] || 0) + 1;
+        
+        if (jsDay === 0 || jsDay === 6) weekendCount++;
+      });
+      
+      const videoCount = data.items.length;
+      
+      // Calculate day distribution percentages
+      const dayDistribution = dayCount.map(c => Math.round((c / Math.max(videoCount, 1)) * 100));
+      
+      // Get top time slots
+      const topSlots = Object.entries(heatmap)
+        .map(([key, count]) => {
+          const [day, hour] = key.split('-').map(Number);
+          return {
+            day,
+            hour,
+            count,
+            label: `${dayNames[day]} ${formatHour(hour)}`,
+            pct: Math.round((count / videoCount) * 100)
+          };
+        })
+        .sort((a, b) => b.count - a.count)
+        .slice(0, 5);
+      
+      categoryResults.push({
+        categoryId: catId,
+        name: meta.name,
+        icon: meta.icon,
+        videoCount,
+        topSlots,
+        dayDistribution,
+        weekendPct: Math.round((weekendCount / Math.max(videoCount, 1)) * 100)
+      });
+    }
+    
+    // Generate summary
+    const totalVideos = categoryResults.reduce((sum, c) => sum + c.videoCount, 0);
+    const avgWeekendPct = categoryResults.length > 0 
+      ? Math.round(categoryResults.reduce((sum, c) => sum + (c.weekendPct || 0), 0) / categoryResults.length)
+      : 0;
+    
+    // Find most active category
+    const mostActiveCategory = [...categoryResults].sort((a, b) => b.videoCount - a.videoCount)[0];
+    
+    // Find overall golden slot
+    const allSlots = categoryResults.flatMap(c => c.topSlots);
+    const goldenSlot = allSlots.sort((a, b) => b.count - a.count)[0]?.label || 'N/A';
+    
+    // Generate insights
+    const insights = [];
+    
+    if (mostActiveCategory && mostActiveCategory.topSlots[0]) {
+      insights.push({
+        icon: '🎯',
+        text: `${mostActiveCategory.name} is most active with ${mostActiveCategory.videoCount} trending videos. Best time: ${mostActiveCategory.topSlots[0].label}.`
+      });
+    }
+    
+    // Compare categories for interesting differences
+    if (categoryResults.length >= 2) {
+      const sorted = [...categoryResults].sort((a, b) => b.weekendPct - a.weekendPct);
+      if (sorted[0].weekendPct - sorted[sorted.length - 1].weekendPct > 15) {
+        insights.push({
+          icon: '📅',
+          text: `${sorted[0].name} has ${sorted[0].weekendPct}% weekend uploads vs ${sorted[sorted.length - 1].name}'s ${sorted[sorted.length - 1].weekendPct}% — weekend strategies differ by niche.`
+        });
+      }
+      
+      // Find categories with different peak times
+      const peakHours = categoryResults
+        .filter(c => c.topSlots[0])
+        .map(c => ({ name: c.name, hour: c.topSlots[0].hour }));
+      
+      if (peakHours.length >= 2) {
+        const early = peakHours.find(p => p.hour < 12);
+        const late = peakHours.find(p => p.hour >= 17);
+        
+        if (early && late) {
+          insights.push({
+            icon: '⏰',
+            text: `${early.name} peaks in the morning while ${late.name} peaks in the evening — time your uploads for YOUR niche.`
+          });
+        }
+      }
+    }
+    
+    // Add general tips if few insights
+    if (insights.length < 2) {
+      insights.push({
+        icon: '💡',
+        text: 'Upload when YOUR audience is online — check YouTube Studio analytics for your specific viewer patterns.'
+      });
+    }
+    
+    if (insights.length < 3) {
+      insights.push({
+        icon: '📊',
+        text: 'Consider uploading 2-3 hours BEFORE peak viewing times to give the algorithm time to index and recommend.'
+      });
+    }
+    
+    res.json({
+      categories: categoryResults,
+      summary: {
+        totalVideos,
+        bestCategory: mostActiveCategory?.name || 'N/A',
+        goldenSlot,
+        weekendPct: avgWeekendPct
+      },
+      insights
+    });
+    
+  } catch (error) {
+    console.error('Niche publish times error:', error);
+    res.status(500).json({ error: 'Failed to analyze niche publishing times' });
+  }
+});
+
+// ============================================
 // RAPID FIRE MODE 🚀
 // ============================================
 
