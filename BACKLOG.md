@@ -2503,3 +2503,40 @@ Priority: MEDIUM — **DONE**
 - Faster ideation than manual mixing
 
 Priority: MEDIUM — **DONE**
+
+---
+
+## ✅ Scorer: Published Title Milestone Alerts 🎯 (COMPLETED 2026-02-01)
+**Feature:** Proactive notifications when your tracked published videos hit performance milestones
+
+**Problem:** The Published Titles Tracker shows stats when you manually refresh, but users have to remember to check. Creators want to know immediately when their videos hit milestones or need attention.
+
+**Implementation:**
+- ✅ New milestone tracking system (localStorage: yta_published_milestones)
+- ✅ Milestone detection during stats refresh:
+  - First 1K views — "Your video 'X' just hit 1,000 views! 🎉"
+  - First 10K views — "Your video 'X' is taking off! 10K views! 🚀"
+  - First 100K views — "Congratulations! 'X' hit 100K views! 🔥"
+  - First 1M views — "VIRAL! 'X' reached 1 MILLION views! 🏆"
+  - High engagement (5%+ rate) — "'X' has exceptional engagement (X%)! 💎"
+  - Underperforming alert (views/day < 10 after 7 days) — "'X' may need a title update 📉"
+- ✅ Push notifications to Notification Center with:
+  - Type: 'milestone' (new notification type)
+  - Icon based on milestone level
+  - Link to video stats in Published Titles panel
+- ✅ Visual milestone badges on published entry cards (circular badges with icons)
+- ✅ Milestone history stored per video ID to avoid repeat notifications
+- ✅ Command Palette integration (⌘K → "Check Published Milestones")
+- ✅ CSS styling with celebration animations (pop animation, pulse for warnings)
+- ✅ Included in full backup/restore system
+- ✅ Mobile responsive design
+- ✅ Dark mode support
+
+**Why this matters:**
+- Closes the feedback loop — know when your titles succeed or fail
+- Celebrates wins to motivate creators
+- Warns about underperformers early so you can take action (title update)
+- Makes the app proactive instead of passive
+- Connects Published Titles feature with Notifications system
+
+Priority: MEDIUM — **DONE**

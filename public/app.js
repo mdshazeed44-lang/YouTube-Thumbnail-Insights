@@ -17820,6 +17820,10 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
     // Scratchpad
     const scratchpad = JSON.parse(localStorage.getItem('yta_scratchpad_ideas') || '[]');
     document.getElementById('backup-scratchpad-count').textContent = scratchpad.length;
+    
+    // Published milestones
+    const milestones = JSON.parse(localStorage.getItem('yta_published_milestones') || '{}');
+    document.getElementById('backup-milestones-count').textContent = Object.keys(milestones).length;
   }
   
   async exportFullBackup() {
@@ -17845,7 +17849,8 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
         swipefileSort: localStorage.getItem('yta_swipe_sort'),
         tournamentHistory: JSON.parse(localStorage.getItem('yta_tournament_history') || '[]'),
         notifications: JSON.parse(localStorage.getItem('yta_notifications') || '[]'),
-        scratchpad: JSON.parse(localStorage.getItem('yta_scratchpad_ideas') || '[]')
+        scratchpad: JSON.parse(localStorage.getItem('yta_scratchpad_ideas') || '[]'),
+        publishedMilestones: JSON.parse(localStorage.getItem('yta_published_milestones') || '{}')
       };
       
       // Fetch server data (tracked channels)
@@ -18009,6 +18014,10 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
           localStorage.setItem('yta_scratchpad_ideas', JSON.stringify(local.scratchpad));
           if (window.scratchpadBackup?.restoreData) window.scratchpadBackup.restoreData(local.scratchpad);
         }
+        if (local.publishedMilestones) {
+          localStorage.setItem('yta_published_milestones', JSON.stringify(local.publishedMilestones));
+          this.publishedMilestones = local.publishedMilestones;
+        }
         imported.local++;
       } else {
         // Merge mode: combine data
@@ -18157,6 +18166,31 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
             localStorage.setItem('yta_scratchpad_ideas', JSON.stringify(merged));
             if (window.scratchpadBackup?.restoreData) window.scratchpadBackup.restoreData(merged);
             imported.local += newIdeas.length;
+          }
+        }
+        
+        // Merge published milestones (by videoId - combine milestone states)
+        if (local.publishedMilestones && Object.keys(local.publishedMilestones).length) {
+          const existing = JSON.parse(localStorage.getItem('yta_published_milestones') || '{}');
+          let merged = 0;
+          Object.entries(local.publishedMilestones).forEach(([videoId, milestones]) => {
+            if (!existing[videoId]) {
+              existing[videoId] = milestones;
+              merged++;
+            } else {
+              // Merge individual milestone states (keep true if either is true)
+              Object.entries(milestones).forEach(([key, value]) => {
+                if (value && !existing[videoId][key]) {
+                  existing[videoId][key] = true;
+                  merged++;
+                }
+              });
+            }
+          });
+          if (merged > 0) {
+            localStorage.setItem('yta_published_milestones', JSON.stringify(existing));
+            this.publishedMilestones = existing;
+            imported.local += merged;
           }
         }
       }
@@ -32358,6 +32392,7 @@ ${scores.map(s => `| ${s.title.substring(0, 50)}${s.title.length > 50 ? '...' : 
   
   setupPublishedTitles() {
     this.publishedTitles = JSON.parse(localStorage.getItem('yta_published_titles') || '[]');
+    this.publishedMilestones = JSON.parse(localStorage.getItem('yta_published_milestones') || '{}');
     
     // Setup toggle
     const headerToggle = document.getElementById('published-header-toggle');
@@ -32416,6 +32451,179 @@ ${scores.map(s => `| ${s.title.substring(0, 50)}${s.title.length > 50 ? '...' : 
   savePublishedTitles() {
     localStorage.setItem('yta_published_titles', JSON.stringify(this.publishedTitles));
     this.updatePublishedCount();
+  }
+  
+  savePublishedMilestones() {
+    localStorage.setItem('yta_published_milestones', JSON.stringify(this.publishedMilestones));
+  }
+  
+  // Check for and notify about performance milestones
+  checkPublishedMilestones(entry) {
+    if (!entry || !entry.videoId || !entry.actualStats) return;
+    
+    const videoId = entry.videoId;
+    const views = entry.actualStats.views || 0;
+    const engagement = entry.actualStats.engagement || 0;
+    const viewsPerDay = entry.actualStats.viewsPerDay || 0;
+    const videoAge = entry.actualStats.videoAgeDays || 0;
+    const title = entry.title;
+    const shortTitle = title.length > 35 ? title.substring(0, 35) + '...' : title;
+    
+    // Initialize milestones for this video if not exists
+    if (!this.publishedMilestones[videoId]) {
+      this.publishedMilestones[videoId] = {
+        views_1k: false,
+        views_10k: false,
+        views_100k: false,
+        views_1m: false,
+        engagement_high: false,
+        underperforming_warned: false
+      };
+    }
+    
+    const milestones = this.publishedMilestones[videoId];
+    const newMilestones = [];
+    
+    // Check view milestones (only notify once per milestone)
+    if (views >= 1000000 && !milestones.views_1m) {
+      milestones.views_1m = true;
+      newMilestones.push({
+        type: 'milestone',
+        icon: '🏆',
+        title: 'VIRAL! 1 Million Views!',
+        body: `"${shortTitle}" reached 1,000,000 views! You made it!`,
+        level: 'viral',
+        videoId
+      });
+    } else if (views >= 100000 && !milestones.views_100k) {
+      milestones.views_100k = true;
+      newMilestones.push({
+        type: 'milestone',
+        icon: '🔥',
+        title: '100K Views Milestone!',
+        body: `Congratulations! "${shortTitle}" hit 100,000 views!`,
+        level: 'excellent',
+        videoId
+      });
+    } else if (views >= 10000 && !milestones.views_10k) {
+      milestones.views_10k = true;
+      newMilestones.push({
+        type: 'milestone',
+        icon: '🚀',
+        title: '10K Views - Taking Off!',
+        body: `"${shortTitle}" is gaining momentum with 10,000 views!`,
+        level: 'good',
+        videoId
+      });
+    } else if (views >= 1000 && !milestones.views_1k) {
+      milestones.views_1k = true;
+      newMilestones.push({
+        type: 'milestone',
+        icon: '🎉',
+        title: 'First 1K Views!',
+        body: `"${shortTitle}" just hit 1,000 views!`,
+        level: 'starter',
+        videoId
+      });
+    }
+    
+    // Check engagement milestone (5%+ is exceptional)
+    if (engagement >= 5 && !milestones.engagement_high) {
+      milestones.engagement_high = true;
+      newMilestones.push({
+        type: 'milestone',
+        icon: '💎',
+        title: 'Exceptional Engagement!',
+        body: `"${shortTitle}" has ${engagement.toFixed(1)}% engagement rate - your audience loves it!`,
+        level: 'engagement',
+        videoId
+      });
+    }
+    
+    // Check underperforming (views/day < 10 after 7 days, and not already warned)
+    if (videoAge >= 7 && viewsPerDay < 10 && !milestones.underperforming_warned) {
+      milestones.underperforming_warned = true;
+      newMilestones.push({
+        type: 'milestone',
+        icon: '📉',
+        title: 'Title May Need Update',
+        body: `"${shortTitle}" is getting ${viewsPerDay.toFixed(1)} views/day. Consider testing a new title.`,
+        level: 'warning',
+        videoId
+      });
+    }
+    
+    // Save updated milestones
+    this.savePublishedMilestones();
+    
+    // Send notifications for new milestones
+    newMilestones.forEach(m => {
+      this.addNotification({
+        type: m.type,
+        icon: m.icon,
+        title: m.title,
+        body: m.body,
+        data: { videoId: m.videoId, level: m.level },
+        action: () => {
+          this.switchTab('scorer');
+          document.getElementById('published-titles-panel')?.scrollIntoView({ behavior: 'smooth' });
+          const content = document.getElementById('published-content');
+          if (content?.classList.contains('hidden')) {
+            document.getElementById('published-header-toggle')?.click();
+          }
+        }
+      });
+      
+      // Show toast for positive milestones
+      if (m.level !== 'warning') {
+        this.toast(`${m.icon} ${m.title}`, 'success');
+      }
+    });
+    
+    return newMilestones;
+  }
+  
+  // Check milestones for all published titles (triggered from Command Palette)
+  async checkAllPublishedMilestones() {
+    const withVideoIds = this.publishedTitles.filter(p => p.videoId);
+    if (withVideoIds.length === 0) {
+      this.toast('No videos with IDs to check milestones', 'warning');
+      return;
+    }
+    
+    this.toast(`Checking milestones for ${withVideoIds.length} videos...`, 'info');
+    
+    let totalMilestones = 0;
+    for (const entry of withVideoIds) {
+      // Fetch fresh stats first
+      await this.fetchPublishedStats(entry.id);
+      await new Promise(r => setTimeout(r, 200));
+    }
+    
+    // Count how many milestones were triggered
+    const unreadMilestones = this.notifications.filter(n => n.type === 'milestone' && !n.read).length;
+    
+    if (unreadMilestones > 0) {
+      this.toast(`🎯 ${unreadMilestones} new milestone${unreadMilestones > 1 ? 's' : ''}!`, 'success');
+    } else {
+      this.toast('No new milestones — keep going!', 'info');
+    }
+  }
+  
+  // Get milestone badges for display
+  getPublishedMilestoneBadges(videoId) {
+    const milestones = this.publishedMilestones?.[videoId] || {};
+    const badges = [];
+    
+    if (milestones.views_1m) badges.push({ icon: '🏆', label: '1M+', class: 'milestone-viral' });
+    else if (milestones.views_100k) badges.push({ icon: '🔥', label: '100K+', class: 'milestone-excellent' });
+    else if (milestones.views_10k) badges.push({ icon: '🚀', label: '10K+', class: 'milestone-good' });
+    else if (milestones.views_1k) badges.push({ icon: '🎉', label: '1K+', class: 'milestone-starter' });
+    
+    if (milestones.engagement_high) badges.push({ icon: '💎', label: 'High Engagement', class: 'milestone-engagement' });
+    if (milestones.underperforming_warned) badges.push({ icon: '📉', label: 'Needs Attention', class: 'milestone-warning' });
+    
+    return badges;
   }
   
   async markCurrentAsPublished() {
@@ -32493,6 +32701,9 @@ ${scores.map(s => `| ${s.title.substring(0, 50)}${s.title.length > 50 ? '...' : 
         this.savePublishedTitles();
         this.renderPublishedTitles();
         this.updatePublishedAccuracy();
+        
+        // Check for performance milestones and notify
+        this.checkPublishedMilestones(entry);
       }
     } catch (error) {
       console.error('Failed to fetch published stats:', error);
@@ -32632,10 +32843,21 @@ ${scores.map(s => `| ${s.title.substring(0, 50)}${s.title.length > 50 ? '...' : 
     const timeAgo = this.formatRelativeDate(entry.publishedAt);
     const lastFetched = entry.lastFetched ? `Updated ${this.formatRelativeDate(entry.lastFetched)}` : '';
     
+    // Get milestone badges
+    const milestoneBadges = entry.videoId ? this.getPublishedMilestoneBadges(entry.videoId) : [];
+    const badgesHtml = milestoneBadges.length > 0 
+      ? `<div class="published-milestone-badges">${milestoneBadges.map(b => 
+          `<span class="milestone-badge ${b.class}" title="${b.label}">${b.icon}</span>`
+        ).join('')}</div>`
+      : '';
+    
     return `
       <div class="published-entry ${performanceClass}" data-id="${entry.id}">
         <div class="published-entry-main">
-          <div class="published-entry-title">${this.escapeHtml(entry.title)}</div>
+          <div class="published-entry-header">
+            <div class="published-entry-title">${this.escapeHtml(entry.title)}</div>
+            ${badgesHtml}
+          </div>
           <div class="published-entry-meta">
             <span class="predicted-score">Predicted: <strong>${entry.predictedScore}</strong></span>
             ${entry.predictedCTR ? `<span class="predicted-ctr">CTR: <strong>${entry.predictedCTR}%</strong></span>` : ''}
@@ -32814,6 +33036,14 @@ ${scores.map(s => `| ${s.title.substring(0, 50)}${s.title.length > 50 ? '...' : 
           icon: '📥', 
           category: 'Quick Tools', 
           action: () => this.exportPublishedTitles()
+        },
+        { 
+          id: 'published-milestones', 
+          name: 'Check Published Milestones', 
+          desc: 'Refresh stats and check for performance milestones (1K, 10K, 100K, 1M views)', 
+          icon: '🎯', 
+          category: 'Quick Tools', 
+          action: () => this.checkAllPublishedMilestones()
         }
       );
     }
