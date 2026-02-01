@@ -4307,3 +4307,49 @@ Priority: MEDIUM — **DONE**
 - Quick sharing without needing to screenshot and crop
 
 Priority: MEDIUM — **DONE**
+
+---
+
+## ✅ Home: Trending Sentiment Pulse 😊 (COMPLETED 2026-02-01)
+**Feature:** Real-time emotional landscape of trending titles — see what emotional tone is working RIGHT NOW
+
+**Problem:** Users can analyze patterns (How-To, Listicle), categories (Gaming, Tech), and structural elements, but they don't have insight into the EMOTIONAL TONE of trending titles. Is trending currently dominated by positive, enthusiastic content? Or are drama and controversy winning? Understanding the emotional landscape helps creators craft titles that match (or strategically contrast with) what's working.
+
+**What makes this different:**
+- Sentiment Analyzer: Analyzes ONE title for emotional content
+- Voice & Tone Analyzer: Measures formality/energy dimensions
+- Pattern Analysis: Tracks structural patterns (emoji%, questions%)
+- This: Aggregates sentiment across ALL trending titles for emotional landscape overview
+
+**Implementation:**
+- ✅ Backend API: POST `/api/trending-sentiment-pulse` — analyzes sentiment of all trending titles
+- ✅ Uses sentiment lexicon (200+ emotional words with scores -100 to +100)
+- ✅ Overall sentiment calculation: average across all titles
+- ✅ Mood classification: Very Positive 🤩, Positive 😊, Neutral 😐, Negative 😟, Very Negative 😰
+- ✅ Distribution visualization: stacked bar showing positive/neutral/negative percentages
+- ✅ Top emotional words: most-used positive and negative words across trending
+- ✅ Example titles: most positive and most negative currently trending
+- ✅ Emotional winners: high-view titles with strong sentiment (shows what's working)
+- ✅ Auto-generated insights based on sentiment distribution
+- ✅ Actionable recommendations: how to leverage the current emotional landscape
+- ✅ New "😊 Sentiment Pulse" card on Home dashboard
+- ✅ Mood badge updates with overall sentiment classification
+- ✅ Animated emoji with pulse glow effect
+- ✅ Color-coded distribution bar (green/gray/red)
+- ✅ Top words displayed as chips with counts
+- ✅ Insights section with icon-prefixed observations
+- ✅ Recommendations section with actionable advice
+- ✅ Command Palette integration (⌘K → "Sentiment Pulse")
+- ✅ Dashboard Customizer integration (can show/hide/reorder card)
+- ✅ Mobile responsive design
+- ✅ Dark mode support
+
+**Why this matters:**
+- Emotional intelligence for title creation
+- Know whether to match the trending mood or contrast with it
+- Understand which emotional words are currently working
+- Strategic insight: if everything is positive, maybe drama stands out (and vice versa)
+- Complements pattern analysis with emotional analysis
+- Helps creators craft emotionally resonant titles
+
+Priority: MEDIUM — **DONE**

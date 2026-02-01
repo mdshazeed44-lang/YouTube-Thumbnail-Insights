@@ -3647,6 +3647,7 @@ ${tips}
       { id: 'tool-session-summary', name: 'Session Summary', desc: 'See what you accomplished this session', icon: '📋', category: 'Quick Tools', action: () => this.showSessionSummary() },
       { id: 'tool-cheatsheet', name: 'Title Cheat Sheet', desc: 'Generate a personalized quick-reference card', icon: '📋', category: 'Quick Tools', action: () => this.generateCheatSheet() },
       { id: 'tool-market-digest', name: 'Market Digest', desc: 'See what\'s happening in YouTube titles this week', icon: '📰', category: 'Quick Tools', action: () => this.showMarketDigest() },
+      { id: 'tool-sentiment-pulse', name: 'Sentiment Pulse', desc: 'View emotional landscape of trending titles', icon: '😊', category: 'Quick Tools', action: () => { this.switchTab('home'); setTimeout(() => document.getElementById('sentiment-pulse-content')?.scrollIntoView({ behavior: 'smooth' }), 100); } },
       { id: 'tool-activity-heatmap', name: 'Activity Heatmap', desc: 'View your title-scoring activity over time', icon: '🗓️', category: 'Quick Tools', action: () => { this.switchTab('scorer'); this.showActivityHeatmap(); } },
       { id: 'tool-personal-best', name: 'View Personal Best', desc: 'See your all-time highest title score', icon: '🏆', category: 'Quick Tools', action: () => this.showPersonalBestInfo() },
       { id: 'tool-undo', name: 'Undo Title Edit', desc: 'Revert to previous title version', icon: '↶', category: 'Quick Tools', shortcut: ['⌘', 'Z'], action: () => { this.switchTab('scorer'); this.undoTitleInput(); } },
@@ -44810,6 +44811,7 @@ https://github.com/youtube-title-analyzer
       loadPerformanceCard(),
       loadJourneyChart(),
       loadTrendingSnapshot(),
+      loadSentimentPulse(),
       loadGoalsCard(),
       loadTodaysFocusCard(),
       loadBlindSpotsCard(),
@@ -45416,6 +45418,141 @@ https://github.com/youtube-title-analyzer
         </button>
       </div>
     `;
+  }
+  
+  async function loadSentimentPulse() {
+    const content = document.getElementById('sentiment-pulse-content');
+    const moodBadge = document.getElementById('sentiment-mood-badge');
+    if (!content) return;
+    
+    // Get trending data from the main app
+    const videos = window.app?.videos || [];
+    
+    if (videos.length === 0) {
+      content.innerHTML = `
+        <div class="no-sentiment-data">
+          <span class="empty-icon">😊</span>
+          <p>Load trending data to see sentiment pulse</p>
+          <button class="btn primary" onclick="window.app?.switchTab('trending')">
+            Load Trending →
+          </button>
+        </div>
+      `;
+      if (moodBadge) {
+        moodBadge.textContent = '--';
+        moodBadge.classList.remove('positive', 'negative', 'neutral');
+      }
+      return;
+    }
+    
+    try {
+      const response = await fetch('/api/trending-sentiment-pulse', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ videos: videos.slice(0, 50) })
+      });
+      
+      const data = await response.json();
+      
+      if (data.error) {
+        content.innerHTML = `
+          <div class="no-sentiment-data">
+            <span class="empty-icon">😊</span>
+            <p>${data.message}</p>
+          </div>
+        `;
+        return;
+      }
+      
+      // Update mood badge
+      if (moodBadge) {
+        const moodLabel = data.overallSentiment.mood === 'very-positive' ? '😍 Very Positive' :
+                         data.overallSentiment.mood === 'positive' ? '😊 Positive' :
+                         data.overallSentiment.mood === 'neutral' ? '😐 Neutral' :
+                         data.overallSentiment.mood === 'negative' ? '😟 Negative' : '😰 Very Negative';
+        moodBadge.textContent = moodLabel;
+        moodBadge.classList.remove('positive', 'negative', 'neutral');
+        if (data.overallSentiment.score >= 10) moodBadge.classList.add('positive');
+        else if (data.overallSentiment.score <= -10) moodBadge.classList.add('negative');
+        else moodBadge.classList.add('neutral');
+      }
+      
+      // Build distribution bar widths
+      const posWidth = Math.max(data.distribution.positive.percentage, 5);
+      const neuWidth = Math.max(data.distribution.neutral.percentage, 5);
+      const negWidth = Math.max(data.distribution.negative.percentage, 5);
+      
+      // Build HTML
+      content.innerHTML = `
+        <div class="sentiment-pulse-mood">
+          <span class="sentiment-mood-emoji">${data.overallSentiment.emoji}</span>
+          <div class="sentiment-mood-label ${data.overallSentiment.score >= 10 ? 'positive' : data.overallSentiment.score <= -10 ? 'negative' : 'neutral'}">
+            ${data.overallSentiment.mood.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')}
+          </div>
+          <div class="sentiment-mood-score">
+            Avg Score: ${data.overallSentiment.score > 0 ? '+' : ''}${data.overallSentiment.score}
+          </div>
+        </div>
+        
+        <div class="sentiment-distribution">
+          <div class="sentiment-bar positive" style="width: ${posWidth}%">${data.distribution.positive.percentage}%</div>
+          <div class="sentiment-bar neutral" style="width: ${neuWidth}%">${data.distribution.neutral.percentage}%</div>
+          <div class="sentiment-bar negative" style="width: ${negWidth}%">${data.distribution.negative.percentage}%</div>
+        </div>
+        
+        <div class="sentiment-words">
+          <div class="sentiment-word-group positive">
+            <div class="sentiment-word-title">💚 Top Positive Words</div>
+            <div class="sentiment-word-list">
+              ${data.topPositiveWords.slice(0, 4).map(w => `
+                <span class="sentiment-word-chip positive">${w.word} (${w.count})</span>
+              `).join('')}
+              ${data.topPositiveWords.length === 0 ? '<span style="font-size: 0.8rem; color: var(--text-secondary)">None detected</span>' : ''}
+            </div>
+          </div>
+          <div class="sentiment-word-group negative">
+            <div class="sentiment-word-title">❤️‍🔥 Top Negative Words</div>
+            <div class="sentiment-word-list">
+              ${data.topNegativeWords.slice(0, 4).map(w => `
+                <span class="sentiment-word-chip negative">${w.word} (${w.count})</span>
+              `).join('')}
+              ${data.topNegativeWords.length === 0 ? '<span style="font-size: 0.8rem; color: var(--text-secondary)">None detected</span>' : ''}
+            </div>
+          </div>
+        </div>
+        
+        ${data.insights.length > 0 ? `
+          <div class="sentiment-insights">
+            ${data.insights.slice(0, 3).map(insight => `
+              <div class="sentiment-insight">
+                <span class="sentiment-insight-icon">${insight.icon}</span>
+                <span>${insight.text}</span>
+              </div>
+            `).join('')}
+          </div>
+        ` : ''}
+        
+        ${data.recommendations.length > 0 ? `
+          <div class="sentiment-recommendations">
+            <div class="sentiment-rec-title">💡 Recommendations</div>
+            ${data.recommendations.slice(0, 2).map(rec => `
+              <div class="sentiment-rec-item">
+                <strong>${rec.action}:</strong> ${rec.description}
+              </div>
+            `).join('')}
+          </div>
+        ` : ''}
+      `;
+      
+    } catch (error) {
+      console.error('Error loading sentiment pulse:', error);
+      content.innerHTML = `
+        <div class="no-sentiment-data">
+          <span class="empty-icon">⚠️</span>
+          <p>Error loading sentiment pulse</p>
+        </div>
+      `;
+    }
   }
   
   async function loadGoalsCard() {
@@ -46425,6 +46562,7 @@ https://github.com/youtube-title-analyzer
     { id: 'performance-card', name: 'Your Progress', icon: '📊', desc: 'Titles scored, averages, and streaks' },
     { id: 'journey-card', name: 'Score Journey', icon: '📈', desc: 'Visual chart of your scoring progress over time' },
     { id: 'trending-snapshot-card', name: 'Trending Now', icon: '🔥', desc: 'Current hot patterns in trending' },
+    { id: 'sentiment-pulse-card', name: 'Sentiment Pulse', icon: '😊', desc: 'Emotional landscape of trending titles' },
     { id: 'goals-card', name: 'Daily Goals', icon: '🎯', desc: 'Track your daily scoring goals' },
     { id: 'focus-card', name: "Today's Focus", icon: '🎯', desc: 'Personalized daily recommendation' },
     { id: 'blindspots-card', name: 'Blind Spots', icon: '🎯', desc: 'Patterns you\'re missing' },

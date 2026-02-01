@@ -34754,6 +34754,280 @@ app.post('/api/confidence-variance', express.json(), (req, res) => {
   }
 });
 
+// ============================================
+// API: TRENDING SENTIMENT PULSE - Aggregate emotional landscape
+// ============================================
+app.post('/api/trending-sentiment-pulse', express.json(), (req, res) => {
+  try {
+    const { videos = [], patternHistory = {} } = req.body;
+    
+    if (!videos || !Array.isArray(videos) || videos.length === 0) {
+      return res.json({
+        error: 'no_data',
+        message: 'Load trending data first to see sentiment pulse'
+      });
+    }
+    
+    // Sentiment lexicon (subset of full lexicon for efficiency)
+    const sentimentLexicon = {
+      // Very negative
+      'terrible': -95, 'awful': -90, 'horrible': -90, 'disaster': -85, 'nightmare': -85,
+      'scam': -90, 'fraud': -90, 'waste': -75, 'ruined': -85, 'garbage': -80,
+      // Negative
+      'bad': -60, 'wrong': -55, 'fail': -70, 'failed': -70, 'failure': -75, 'mistake': -65,
+      'problem': -50, 'problems': -55, 'struggle': -55, 'stress': -60, 'annoying': -55,
+      'frustrating': -60, 'disappointing': -65, 'boring': -50, 'regret': -70,
+      'warning': -45, 'danger': -60, 'avoid': -45, 'never': -50, 'hate': -75, 'worst': -80,
+      'lost': -55, 'lose': -50, 'broke': -60, 'broken': -65, 'dead': -70, 'ugly': -60,
+      'lie': -70, 'lies': -70, 'fake': -65, 'sad': -55, 'depressing': -70, 'angry': -60,
+      // Mildly negative
+      'challenging': -20, 'tough': -25, 'confusing': -30, 'expensive': -30, 'slow': -25,
+      'outdated': -35, 'controversial': -20, 'questionable': -30, 'overrated': -55,
+      // Neutral
+      'the': 0, 'a': 0, 'an': 0, 'is': 0, 'are': 0, 'how': 0, 'what': 0, 'why': 0,
+      'new': 5, 'different': 5, 'unique': 8, 'interesting': 8,
+      // Mildly positive
+      'good': 35, 'nice': 30, 'helpful': 35, 'useful': 35, 'effective': 35,
+      'simple': 25, 'easy': 30, 'quick': 25, 'fast': 25, 'better': 35, 'smart': 35,
+      'learn': 25, 'discover': 30, 'guide': 25, 'tips': 25, 'tricks': 25, 'hacks': 30,
+      'real': 25, 'honest': 30, 'true': 30, 'truth': 25,
+      // Positive
+      'great': 55, 'awesome': 65, 'excellent': 70, 'fantastic': 70, 'wonderful': 65,
+      'amazing': 75, 'incredible': 75, 'unbelievable': 70, 'insane': 60, 'crazy': 50,
+      'best': 70, 'top': 50, 'ultimate': 65, 'perfect': 75, 'beautiful': 60,
+      'love': 70, 'loved': 70, 'favorite': 65, 'happy': 60, 'exciting': 65, 'excited': 65,
+      'success': 70, 'successful': 70, 'win': 65, 'winner': 65, 'winning': 65,
+      'powerful': 55, 'brilliant': 70, 'genius': 70, 'free': 50, 'save': 45, 'bonus': 50,
+      'transform': 55, 'secret': 45, 'revealed': 50, 'exclusive': 55, 'special': 50,
+      'proven': 55, 'guaranteed': 60, 'results': 50, 'works': 45,
+      // Very positive
+      'legendary': 85, 'epic': 80, 'phenomenal': 90, 'spectacular': 85, 'breathtaking': 90,
+      'life-changing': 95, 'game-changer': 90, 'revolutionary': 85, 'magical': 80,
+      'viral': 75, 'trending': 60, 'millionaire': 70, 'rich': 60, 'fortune': 70
+    };
+    
+    // Analyze each video title
+    const titleAnalyses = [];
+    let totalScore = 0;
+    let positiveCount = 0;
+    let negativeCount = 0;
+    let neutralCount = 0;
+    const positiveWords = {};
+    const negativeWords = {};
+    
+    for (const video of videos.slice(0, 50)) { // Limit to 50 for performance
+      const title = video.title || '';
+      const cleanTitle = title.toLowerCase().replace(/[^\w\s'-]/g, ' ').replace(/\s+/g, ' ').trim();
+      const words = cleanTitle.split(' ').filter(w => w.length > 0);
+      
+      let videoScore = 0;
+      let scoredWordCount = 0;
+      const titlePositive = [];
+      const titleNegative = [];
+      
+      for (const word of words) {
+        const cleanWord = word.replace(/^[^a-z]+|[^a-z]+$/gi, '').toLowerCase();
+        const score = sentimentLexicon[cleanWord] || 0;
+        
+        if (score !== 0) {
+          videoScore += score;
+          scoredWordCount++;
+          
+          if (score > 0) {
+            titlePositive.push({ word: cleanWord, score });
+            positiveWords[cleanWord] = (positiveWords[cleanWord] || 0) + 1;
+          } else {
+            titleNegative.push({ word: cleanWord, score });
+            negativeWords[cleanWord] = (negativeWords[cleanWord] || 0) + 1;
+          }
+        }
+      }
+      
+      const avgScore = scoredWordCount > 0 ? Math.round(videoScore / scoredWordCount) : 0;
+      
+      let classification;
+      if (avgScore >= 40) classification = 'positive';
+      else if (avgScore >= 10) classification = 'mildly-positive';
+      else if (avgScore <= -40) classification = 'negative';
+      else if (avgScore <= -10) classification = 'mildly-negative';
+      else classification = 'neutral';
+      
+      if (avgScore >= 10) positiveCount++;
+      else if (avgScore <= -10) negativeCount++;
+      else neutralCount++;
+      
+      totalScore += avgScore;
+      
+      titleAnalyses.push({
+        title,
+        score: avgScore,
+        classification,
+        views: video.viewCount || video.views || 0,
+        channel: video.channelTitle || video.channel || '',
+        positiveWords: titlePositive.slice(0, 3),
+        negativeWords: titleNegative.slice(0, 3)
+      });
+    }
+    
+    // Calculate aggregate stats
+    const avgSentiment = titleAnalyses.length > 0 ? Math.round(totalScore / titleAnalyses.length) : 0;
+    
+    // Overall mood classification
+    let overallMood, moodEmoji, moodDescription;
+    if (avgSentiment >= 40) {
+      overallMood = 'very-positive';
+      moodEmoji = '🤩';
+      moodDescription = 'Trending is feeling EXCITED — high energy, enthusiastic titles are winning';
+    } else if (avgSentiment >= 20) {
+      overallMood = 'positive';
+      moodEmoji = '😊';
+      moodDescription = 'Trending has a positive vibe — uplifting, helpful content is performing well';
+    } else if (avgSentiment >= -20) {
+      overallMood = 'neutral';
+      moodEmoji = '😐';
+      moodDescription = 'Trending is balanced — mix of informational and emotional content';
+    } else if (avgSentiment >= -40) {
+      overallMood = 'negative';
+      moodEmoji = '😟';
+      moodDescription = 'Trending has tension — drama, warnings, and controversy are getting attention';
+    } else {
+      overallMood = 'very-negative';
+      moodEmoji = '😰';
+      moodDescription = 'Trending is emotionally charged — high drama and negative content dominating';
+    }
+    
+    // Distribution
+    const total = positiveCount + negativeCount + neutralCount;
+    const distribution = {
+      positive: { count: positiveCount, percentage: total > 0 ? Math.round((positiveCount / total) * 100) : 0 },
+      neutral: { count: neutralCount, percentage: total > 0 ? Math.round((neutralCount / total) * 100) : 0 },
+      negative: { count: negativeCount, percentage: total > 0 ? Math.round((negativeCount / total) * 100) : 0 }
+    };
+    
+    // Top emotional words
+    const topPositiveWords = Object.entries(positiveWords)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5)
+      .map(([word, count]) => ({ word, count, score: sentimentLexicon[word] || 0 }));
+    
+    const topNegativeWords = Object.entries(negativeWords)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5)
+      .map(([word, count]) => ({ word, count, score: sentimentLexicon[word] || 0 }));
+    
+    // Most positive and negative titles
+    const sortedByScore = [...titleAnalyses].sort((a, b) => b.score - a.score);
+    const mostPositive = sortedByScore.slice(0, 3);
+    const mostNegative = sortedByScore.slice(-3).reverse();
+    
+    // High-performing emotional titles (positive sentiment + high views)
+    const highViewThreshold = Math.max(...titleAnalyses.map(t => t.views)) * 0.5;
+    const emotionalWinners = titleAnalyses
+      .filter(t => t.views >= highViewThreshold && Math.abs(t.score) >= 25)
+      .sort((a, b) => b.views - a.views)
+      .slice(0, 3);
+    
+    // Generate insights
+    const insights = [];
+    
+    if (distribution.positive.percentage > 60) {
+      insights.push({
+        type: 'trend',
+        icon: '📈',
+        text: `${distribution.positive.percentage}% of trending titles are positive — optimistic content is winning`
+      });
+    } else if (distribution.negative.percentage > 40) {
+      insights.push({
+        type: 'trend',
+        icon: '📉',
+        text: `${distribution.negative.percentage}% have negative sentiment — drama and controversy are hot`
+      });
+    }
+    
+    if (topPositiveWords.length > 0) {
+      const topWord = topPositiveWords[0];
+      insights.push({
+        type: 'word',
+        icon: '💚',
+        text: `"${topWord.word}" is the most-used positive word (${topWord.count} titles)`
+      });
+    }
+    
+    if (topNegativeWords.length > 0) {
+      const topNeg = topNegativeWords[0];
+      insights.push({
+        type: 'word',
+        icon: '❤️‍🔥',
+        text: `"${topNeg.word}" is the most-used negative word (${topNeg.count} titles)`
+      });
+    }
+    
+    if (emotionalWinners.length > 0) {
+      const winner = emotionalWinners[0];
+      insights.push({
+        type: 'winner',
+        icon: '🏆',
+        text: `High-emotion + high-views: "${winner.title.substring(0, 40)}..."`
+      });
+    }
+    
+    // Recommendations based on current mood
+    const recommendations = [];
+    
+    if (overallMood === 'positive' || overallMood === 'very-positive') {
+      recommendations.push({
+        action: 'Match the energy',
+        description: 'Use positive, enthusiastic language — words like "amazing", "incredible", "best"'
+      });
+      recommendations.push({
+        action: 'Add excitement',
+        description: 'Emojis and exclamation points are performing well right now'
+      });
+    } else if (overallMood === 'negative' || overallMood === 'very-negative') {
+      recommendations.push({
+        action: 'Tap into tension',
+        description: 'Warning hooks, controversy, and problem-focused titles are working'
+      });
+      recommendations.push({
+        action: 'Use negative hooks',
+        description: 'Words like "mistake", "warning", "why X failed" are getting attention'
+      });
+    } else {
+      recommendations.push({
+        action: 'Stand out emotionally',
+        description: 'Neutral landscape = opportunity for emotional contrast'
+      });
+      recommendations.push({
+        action: 'Go positive or dramatic',
+        description: 'Either extreme could help you break through the neutral noise'
+      });
+    }
+    
+    res.json({
+      success: true,
+      videosAnalyzed: titleAnalyses.length,
+      overallSentiment: {
+        score: avgSentiment,
+        mood: overallMood,
+        emoji: moodEmoji,
+        description: moodDescription
+      },
+      distribution,
+      topPositiveWords,
+      topNegativeWords,
+      mostPositive,
+      mostNegative,
+      emotionalWinners,
+      insights,
+      recommendations
+    });
+    
+  } catch (error) {
+    console.error('Trending sentiment pulse error:', error);
+    res.status(500).json({ error: 'Failed to analyze trending sentiment' });
+  }
+});
+
 // Serve the dashboard
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
