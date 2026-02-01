@@ -97,6 +97,7 @@ class TitleAnalyzer {
     this.setupTopicClusters();
     this.setupEmergingTopics();
     this.setupLiveTemplates();
+    this.setupEmojiAnalytics();
     this.setupNicheTags();
     this.setupCapsOptimizerCommands();
     this.initNichePublishTimes();
@@ -3349,6 +3350,310 @@ ${tips}
   capitalizeFirst(str) {
     if (!str) return '';
     return str.charAt(0).toUpperCase() + str.slice(1).replace(/-/g, ' ');
+  }
+
+  // ============================================
+  // EMOJI ANALYTICS DASHBOARD
+  // ============================================
+  
+  setupEmojiAnalytics() {
+    // Toggle button
+    document.getElementById('toggle-emoji-analytics')?.addEventListener('click', () => {
+      this.toggleEmojiAnalyticsPanel();
+    });
+    
+    // Close button inside panel
+    document.getElementById('close-emoji-analytics')?.addEventListener('click', () => {
+      this.toggleEmojiAnalyticsPanel();
+    });
+    
+    // Analyze button
+    document.getElementById('analyze-emojis-btn')?.addEventListener('click', () => {
+      this.analyzeEmojiPerformance();
+    });
+    
+    // Tab navigation
+    document.querySelectorAll('.ea-tab').forEach(tab => {
+      tab.addEventListener('click', (e) => {
+        const tabName = e.target.dataset.tab;
+        this.switchEmojiAnalyticsTab(tabName);
+      });
+    });
+    
+    // Initialize state
+    this.emojiAnalyticsData = null;
+    
+    // Add command palette integration
+    if (this.commandPaletteCommands) {
+      this.commandPaletteCommands.push(
+        { id: 'emoji-analytics', text: 'Emoji Analytics Dashboard', keywords: ['emoji', 'analytics', 'trending', 'emojis', 'performance'], action: () => this.toggleEmojiAnalyticsPanel() },
+        { id: 'analyze-emojis', text: 'Analyze Trending Emojis', keywords: ['analyze', 'emoji', 'trending'], action: () => { this.toggleEmojiAnalyticsPanel(true); this.analyzeEmojiPerformance(); } }
+      );
+    }
+  }
+  
+  toggleEmojiAnalyticsPanel(forceOpen = false) {
+    const panel = document.getElementById('emoji-analytics-panel');
+    const btn = document.getElementById('toggle-emoji-analytics');
+    
+    if (!panel) return;
+    
+    const isHidden = panel.classList.contains('hidden');
+    
+    if (forceOpen && !isHidden) return; // Already open
+    
+    panel.classList.toggle('hidden', !forceOpen && !isHidden);
+    btn?.classList.toggle('active', forceOpen || isHidden);
+  }
+  
+  switchEmojiAnalyticsTab(tabName) {
+    // Update tab buttons
+    document.querySelectorAll('.ea-tab').forEach(tab => {
+      tab.classList.toggle('active', tab.dataset.tab === tabName);
+    });
+    
+    // Update tab content
+    document.querySelectorAll('.ea-tab-content').forEach(content => {
+      content.classList.toggle('active', content.id === `ea-tab-${tabName}`);
+    });
+  }
+  
+  async analyzeEmojiPerformance() {
+    const panel = document.getElementById('emoji-analytics-panel');
+    if (!panel) return;
+    
+    const loadingEl = document.getElementById('emoji-analytics-loading');
+    const emptyEl = document.getElementById('emoji-analytics-empty');
+    const resultsEl = document.getElementById('emoji-analytics-results');
+    
+    // Check if we have trending videos
+    if (!this.trendingVideos || this.trendingVideos.length === 0) {
+      this.toast('Load trending videos first', 'warning');
+      return;
+    }
+    
+    // Show loading state
+    loadingEl?.classList.remove('hidden');
+    emptyEl?.classList.add('hidden');
+    resultsEl?.classList.add('hidden');
+    
+    try {
+      const response = await fetch('/api/trending/emoji-analytics', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          videos: this.trendingVideos.map(v => ({
+            id: v.id,
+            videoId: v.id,
+            title: v.title,
+            channelTitle: v.channelTitle,
+            viewCount: v.viewCount
+          }))
+        })
+      });
+      
+      if (!response.ok) throw new Error('Failed to analyze emojis');
+      
+      const data = await response.json();
+      this.emojiAnalyticsData = data;
+      
+      // Update summary stats
+      document.getElementById('ea-with-emoji').textContent = `${data.summary.emojiUsagePercent}%`;
+      document.getElementById('ea-unique').textContent = data.summary.uniqueEmojis;
+      
+      // Top emoji
+      const topEmoji = data.leaderboards.byUsage[0];
+      document.getElementById('ea-top-emoji').textContent = topEmoji ? topEmoji.emoji : '—';
+      
+      // Views boost
+      const boostEl = document.getElementById('ea-boost');
+      const boost = data.summary.viewsBoost;
+      boostEl.textContent = boost >= 0 ? `+${boost}%` : `${boost}%`;
+      boostEl.closest('.summary-stat')?.classList.toggle('negative', boost < 0);
+      
+      // Badge
+      document.getElementById('emoji-analytics-badge').textContent = `${data.summary.emojiUsagePercent}% use`;
+      
+      // Render insights
+      this.renderEmojiInsights(data.insights);
+      
+      // Render leaderboard
+      this.renderEmojiLeaderboard(data.leaderboards.byUsage);
+      
+      // Render performance list
+      this.renderEmojiPerformanceList(data.leaderboards.byPerformance);
+      
+      // Render position chart
+      this.renderEmojiPositionChart(data.positionAnalysis);
+      
+      // Render categories
+      this.renderEmojiCategories(data.categoryBreakdown);
+      
+      // Render recommendations
+      this.renderEmojiRecommendations(data.recommendations);
+      
+      // Render hot emojis
+      this.renderHotEmojis(data.hotEmojis);
+      
+      // Show results
+      loadingEl?.classList.add('hidden');
+      resultsEl?.classList.remove('hidden');
+      
+      this.toast(`Analyzed ${data.summary.uniqueEmojis} unique emojis`, 'success');
+      
+    } catch (error) {
+      console.error('Emoji Analytics error:', error);
+      loadingEl?.classList.add('hidden');
+      emptyEl?.classList.remove('hidden');
+      this.toast('Failed to analyze emojis', 'error');
+    }
+  }
+  
+  renderEmojiInsights(insights) {
+    const container = document.getElementById('emoji-analytics-insights');
+    if (!container || !insights) return;
+    
+    container.innerHTML = insights.map(insight => `
+      <div class="ea-insight ${insight.type}">
+        <span class="ea-insight-icon">${insight.icon}</span>
+        <span class="ea-insight-text">${insight.text}</span>
+      </div>
+    `).join('');
+  }
+  
+  renderEmojiLeaderboard(emojis) {
+    const container = document.getElementById('emoji-leaderboard');
+    if (!container || !emojis) return;
+    
+    const maxCount = emojis[0]?.count || 1;
+    
+    container.innerHTML = emojis.slice(0, 10).map((e, i) => `
+      <div class="emoji-leaderboard-item">
+        <span class="emoji-leaderboard-rank">${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : i + 1}</span>
+        <span class="emoji-display" onclick="navigator.clipboard.writeText('${e.emoji}').then(() => app.toast('Copied ${e.emoji}!', 'success'))" title="Click to copy">${e.emoji}</span>
+        <div class="emoji-stats">
+          <span class="emoji-count">${e.count} titles</span>
+          <span class="emoji-avg-views">${this.formatViews(e.avgViews)} avg views</span>
+        </div>
+        <div class="emoji-bar">
+          <div class="emoji-bar-fill" style="width: ${Math.round((e.count / maxCount) * 100)}%"></div>
+        </div>
+      </div>
+    `).join('');
+  }
+  
+  renderEmojiPerformanceList(emojis) {
+    const container = document.getElementById('emoji-performance-list');
+    if (!container || !emojis) return;
+    
+    container.innerHTML = emojis.slice(0, 10).map((e, i) => `
+      <div class="emoji-performance-item">
+        <span class="emoji-display" onclick="navigator.clipboard.writeText('${e.emoji}').then(() => app.toast('Copied ${e.emoji}!', 'success'))" title="Click to copy">${e.emoji}</span>
+        <div class="emoji-stats">
+          <span class="emoji-perf-views">${this.formatViews(e.avgViews)} avg</span>
+          <span class="emoji-perf-uses">${e.count} uses</span>
+        </div>
+      </div>
+    `).join('');
+    
+    if (emojis.length === 0) {
+      container.innerHTML = '<p style="color: rgba(255,255,255,0.5); text-align: center;">Need at least 2 uses per emoji for performance ranking</p>';
+    }
+  }
+  
+  renderEmojiPositionChart(positionAnalysis) {
+    if (!positionAnalysis) return;
+    
+    // Update position bars
+    const startFill = document.getElementById('position-start-fill');
+    const middleFill = document.getElementById('position-middle-fill');
+    const endFill = document.getElementById('position-end-fill');
+    
+    if (startFill) startFill.style.setProperty('--start-width', `${positionAnalysis.start.percentage}%`);
+    if (middleFill) middleFill.style.setProperty('--middle-width', `${positionAnalysis.middle.percentage}%`);
+    if (endFill) endFill.style.setProperty('--end-width', `${positionAnalysis.end.percentage}%`);
+    
+    // Update values
+    document.getElementById('position-start-value').textContent = `${positionAnalysis.start.percentage}%`;
+    document.getElementById('position-middle-value').textContent = `${positionAnalysis.middle.percentage}%`;
+    document.getElementById('position-end-value').textContent = `${positionAnalysis.end.percentage}%`;
+    
+    // Update insight
+    const insightEl = document.getElementById('position-insight');
+    if (insightEl) {
+      const bestPos = positionAnalysis.end.percentage >= positionAnalysis.start.percentage && 
+                      positionAnalysis.end.percentage >= positionAnalysis.middle.percentage ? 'end' :
+                      positionAnalysis.start.percentage >= positionAnalysis.middle.percentage ? 'start' : 'middle';
+      
+      const insights = {
+        start: '🚀 Starting with an emoji grabs immediate attention!',
+        middle: '📍 Middle placement is common — consider start or end for more impact',
+        end: '✨ Ending with an emoji is most popular — provides visual punctuation!'
+      };
+      
+      insightEl.querySelector('.insight-text').textContent = insights[bestPos];
+    }
+  }
+  
+  renderEmojiCategories(categories) {
+    const container = document.getElementById('emoji-categories-list');
+    if (!container || !categories) return;
+    
+    const categoryIcons = {
+      faces: '😊',
+      gestures: '👍',
+      fire_stars: '🔥',
+      hearts: '❤️',
+      symbols: '✅',
+      arrows: '➡️',
+      objects: '💼',
+      nature: '🌿',
+      food: '🍕',
+      animals: '🐱'
+    };
+    
+    const maxCount = categories[0]?.count || 1;
+    
+    container.innerHTML = categories.slice(0, 8).map(cat => `
+      <div class="emoji-category-card">
+        <div class="emoji-category-name">
+          ${categoryIcons[cat.name] || '📁'} ${cat.displayName}
+        </div>
+        <div class="emoji-category-stats">
+          <span>${cat.count} uses</span>
+          <span class="highlight">${this.formatViews(cat.avgViews)} avg</span>
+        </div>
+        <div class="category-bar">
+          <div class="category-bar-fill" style="width: ${Math.round((cat.count / maxCount) * 100)}%"></div>
+        </div>
+      </div>
+    `).join('');
+  }
+  
+  renderEmojiRecommendations(recommendations) {
+    const container = document.getElementById('recommendations-list');
+    if (!container || !recommendations) return;
+    
+    container.innerHTML = recommendations.map(rec => `
+      <div class="recommendation-item ${rec.priority}">
+        <span class="recommendation-priority">${rec.priority}</span>
+        <span class="recommendation-text">${rec.text}</span>
+        ${rec.emoji ? `<span class="recommendation-emoji" onclick="navigator.clipboard.writeText('${rec.emoji}').then(() => app.toast('Copied ${rec.emoji}!', 'success'))" title="Click to copy">${rec.emoji}</span>` : ''}
+      </div>
+    `).join('');
+  }
+  
+  renderHotEmojis(hotEmojis) {
+    const container = document.getElementById('hot-emojis-grid');
+    if (!container || !hotEmojis) return;
+    
+    container.innerHTML = hotEmojis.map(emoji => `
+      <span class="hot-emoji-item" onclick="navigator.clipboard.writeText('${emoji}').then(() => app.toast('Copied ${emoji}!', 'success'))" title="Click to copy">${emoji}</span>
+    `).join('');
+    
+    if (hotEmojis.length === 0) {
+      container.innerHTML = '<span style="color: rgba(255,255,255,0.4);">No emojis found in top titles</span>';
+    }
   }
 
   // ============================================

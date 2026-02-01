@@ -504,6 +504,7 @@
           <button id="toggle-topic-clusters" class="btn secondary topic-clusters-btn" title="Group trending videos by topic similarity">🔗 Clusters</button>
           <button id="toggle-emerging-topics" class="btn secondary emerging-topics-btn" title="Find new topics appearing in trending">🔭 Emerging</button>
           <button id="toggle-live-templates" class="btn secondary live-templates-btn" title="Extract reusable templates from top trending titles">📋 Live Templates</button>
+          <button id="toggle-emoji-analytics" class="btn secondary emoji-analytics-btn" title="Analyze which emojis perform best in trending">🎭 Emoji Analytics</button>
           <button id="show-shortcuts" class="btn secondary" title="Keyboard shortcuts">⌨️</button>
         </div>
 
@@ -1381,6 +1382,140 @@
           
           <div class="live-templates-footer">
             <span class="live-templates-tip">💡 Click any template to load it into the Scorer — replace [PLACEHOLDERS] with your topic!</span>
+          </div>
+        </div>
+
+        <!-- Emoji Analytics Panel -->
+        <div id="emoji-analytics-panel" class="emoji-analytics-panel hidden">
+          <div class="emoji-analytics-header">
+            <div class="emoji-analytics-title-row">
+              <h3>🎭 Emoji Analytics Dashboard</h3>
+              <span class="emoji-analytics-badge" id="emoji-analytics-badge">—</span>
+            </div>
+            <p class="emoji-analytics-desc">Discover which emojis perform best in trending titles</p>
+            <button id="close-emoji-analytics" class="panel-close-btn">✕</button>
+          </div>
+          
+          <div class="emoji-analytics-actions">
+            <button id="analyze-emojis-btn" class="btn primary">📊 Analyze Emojis</button>
+          </div>
+          
+          <div id="emoji-analytics-loading" class="emoji-analytics-loading hidden">
+            <div class="spinner"></div>
+            <p>Analyzing emoji performance...</p>
+          </div>
+          
+          <div id="emoji-analytics-empty" class="emoji-analytics-empty">
+            <div class="empty-icon">🎭</div>
+            <p>Click "Analyze Emojis" to see which emojis perform best in trending</p>
+            <span class="empty-tip">💡 Get data-driven emoji recommendations based on actual trending performance</span>
+          </div>
+          
+          <div id="emoji-analytics-results" class="emoji-analytics-results hidden">
+            <!-- Summary Stats -->
+            <div class="emoji-analytics-summary" id="emoji-analytics-summary">
+              <div class="summary-stat">
+                <span class="stat-value" id="ea-with-emoji">0%</span>
+                <span class="stat-label">Use Emojis</span>
+              </div>
+              <div class="summary-stat">
+                <span class="stat-value" id="ea-unique">0</span>
+                <span class="stat-label">Unique Emojis</span>
+              </div>
+              <div class="summary-stat highlight">
+                <span class="stat-value" id="ea-top-emoji">—</span>
+                <span class="stat-label">Most Popular</span>
+              </div>
+              <div class="summary-stat boost">
+                <span class="stat-value" id="ea-boost">+0%</span>
+                <span class="stat-label">Views Boost</span>
+              </div>
+            </div>
+            
+            <!-- Insights -->
+            <div class="emoji-analytics-insights" id="emoji-analytics-insights"></div>
+            
+            <!-- Tab Navigation -->
+            <div class="emoji-analytics-tabs">
+              <button class="ea-tab active" data-tab="leaderboard">🏆 Leaderboard</button>
+              <button class="ea-tab" data-tab="performance">📈 By Performance</button>
+              <button class="ea-tab" data-tab="position">📍 Position</button>
+              <button class="ea-tab" data-tab="categories">📁 Categories</button>
+            </div>
+            
+            <!-- Leaderboard Tab -->
+            <div class="ea-tab-content active" id="ea-tab-leaderboard">
+              <h4>Most Used Emojis in Trending</h4>
+              <div class="emoji-leaderboard" id="emoji-leaderboard">
+                <!-- Will be populated by JavaScript -->
+              </div>
+            </div>
+            
+            <!-- Performance Tab -->
+            <div class="ea-tab-content" id="ea-tab-performance">
+              <h4>Highest Performing Emojis by Views</h4>
+              <p class="ea-tab-desc">Emojis with highest average views (min 2 uses)</p>
+              <div class="emoji-performance-list" id="emoji-performance-list">
+                <!-- Will be populated by JavaScript -->
+              </div>
+            </div>
+            
+            <!-- Position Tab -->
+            <div class="ea-tab-content" id="ea-tab-position">
+              <h4>Emoji Position Effectiveness</h4>
+              <div class="emoji-position-chart" id="emoji-position-chart">
+                <div class="position-bar-container">
+                  <div class="position-bar" id="position-start-bar">
+                    <span class="position-label">Start</span>
+                    <div class="position-fill" id="position-start-fill"></div>
+                    <span class="position-value" id="position-start-value">0%</span>
+                  </div>
+                  <div class="position-bar" id="position-middle-bar">
+                    <span class="position-label">Middle</span>
+                    <div class="position-fill" id="position-middle-fill"></div>
+                    <span class="position-value" id="position-middle-value">0%</span>
+                  </div>
+                  <div class="position-bar" id="position-end-bar">
+                    <span class="position-label">End</span>
+                    <div class="position-fill" id="position-end-fill"></div>
+                    <span class="position-value" id="position-end-value">0%</span>
+                  </div>
+                </div>
+              </div>
+              <div class="position-insight" id="position-insight">
+                <span class="insight-icon">💡</span>
+                <span class="insight-text">Analyze emojis to see position insights</span>
+              </div>
+            </div>
+            
+            <!-- Categories Tab -->
+            <div class="ea-tab-content" id="ea-tab-categories">
+              <h4>Emoji Categories Breakdown</h4>
+              <div class="emoji-categories-list" id="emoji-categories-list">
+                <!-- Will be populated by JavaScript -->
+              </div>
+            </div>
+            
+            <!-- Recommendations -->
+            <div class="emoji-recommendations" id="emoji-recommendations">
+              <h4>📋 Recommendations</h4>
+              <div class="recommendations-list" id="recommendations-list">
+                <!-- Will be populated by JavaScript -->
+              </div>
+            </div>
+            
+            <!-- Hot Emojis Quick Add -->
+            <div class="hot-emojis-section">
+              <h4>🔥 Hot Emojis (from top 10 titles)</h4>
+              <div class="hot-emojis-grid" id="hot-emojis-grid">
+                <!-- Will be populated by JavaScript -->
+              </div>
+              <p class="hot-emojis-tip">Click any emoji to copy it to clipboard</p>
+            </div>
+          </div>
+          
+          <div class="emoji-analytics-footer">
+            <span class="emoji-analytics-tip">💡 Data is based on currently loaded trending videos — refresh trending for updated insights!</span>
           </div>
         </div>
 

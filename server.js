@@ -40898,6 +40898,274 @@ app.post('/api/similar-trending', express.json(), (req, res) => {
   }
 });
 
+// Emoji Analytics Dashboard - Analyzes emoji performance in trending
+// ==================================================================
+app.post('/api/trending/emoji-analytics', express.json(), (req, res) => {
+  try {
+    const { videos = [] } = req.body;
+    
+    if (!videos || !Array.isArray(videos) || videos.length === 0) {
+      return res.status(400).json({ error: 'Videos array is required' });
+    }
+    
+    // Comprehensive emoji regex
+    const emojiRegex = /[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]|[\u{1F000}-\u{1F02F}]|[\u{1F0A0}-\u{1F0FF}]|[\u{1FA00}-\u{1FAFF}]|[\u{2300}-\u{23FF}]|[\u{2B50}]|[\u{2934}-\u{2935}]|[\u{25AA}-\u{25AB}]|[\u{25FB}-\u{25FE}]|[\u{2328}]|[\u{23CF}]|[\u{23E9}-\u{23F3}]|[\u{23F8}-\u{23FA}]/gu;
+    
+    // Emoji categories for classification
+    const emojiCategories = {
+      faces: /[\u{1F600}-\u{1F64F}]|[\u{1F910}-\u{1F92F}]|[\u{1F970}-\u{1F976}]|[\u{1F978}-\u{1F97A}]|[\u{1F90C}-\u{1F90F}]/gu,
+      gestures: /[\u{1F44A}-\u{1F44F}]|[\u{1F450}]|[\u{1F4AA}]|[\u{1F595}-\u{1F596}]|[\u{1F91A}-\u{1F91E}]|[\u{1F919}]|[\u{1F448}-\u{1F449}]|[\u{270A}-\u{270D}]/gu,
+      fire_stars: /[\u{1F525}]|[\u{2B50}]|[\u{1F31F}]|[\u{2728}]|[\u{1F4AB}]|[\u{1F4A5}]|[\u{1F4A8}]|[\u{1F4A2}]/gu,
+      hearts: /[\u{2764}]|[\u{1F493}-\u{1F49F}]|[\u{1F90D}-\u{1F90E}]|[\u{1FA77}-\u{1FA79}]|[\u{2763}]|[\u{1F9E1}]|[\u{1F499}-\u{1F49C}]/gu,
+      symbols: /[\u{2705}]|[\u{274C}]|[\u{274E}]|[\u{2611}]|[\u{2714}]|[\u{2716}]|[\u{203C}]|[\u{2049}]|[\u{2753}-\u{2757}]|[\u{1F4A1}]|[\u{1F6A8}]|[\u{26A0}]/gu,
+      arrows: /[\u{27A1}]|[\u{2B05}-\u{2B07}]|[\u{2B1B}-\u{2B1C}]|[\u{25B6}]|[\u{25C0}]|[\u{1F53A}-\u{1F53D}]|[\u{2934}]|[\u{2935}]/gu,
+      objects: /[\u{1F4B0}-\u{1F4B8}]|[\u{1F381}]|[\u{1F3AF}]|[\u{1F4E2}]|[\u{1F50D}]|[\u{1F511}]|[\u{1F4DD}]|[\u{1F4BB}]|[\u{1F4F1}]|[\u{1F4F0}]|[\u{1F3A5}-\u{1F3AC}]/gu,
+      nature: /[\u{1F332}-\u{1F335}]|[\u{1F340}]|[\u{1F33B}-\u{1F33E}]|[\u{1F308}]|[\u{2600}]|[\u{1F324}-\u{1F327}]|[\u{1F300}-\u{1F30F}]/gu,
+      food: /[\u{1F34A}-\u{1F37F}]|[\u{1F950}-\u{1F96B}]|[\u{1F9C0}-\u{1F9C9}]/gu,
+      animals: /[\u{1F400}-\u{1F43F}]|[\u{1F54A}]|[\u{1F981}-\u{1F984}]/gu
+    };
+    
+    // Track emoji statistics
+    const emojiStats = {};
+    let titlesWithEmoji = 0;
+    let titlesWithoutEmoji = 0;
+    let positionStart = 0;
+    let positionEnd = 0;
+    let positionMiddle = 0;
+    let totalViewsWithEmoji = 0;
+    let totalViewsWithoutEmoji = 0;
+    const categoryStats = {};
+    const topViewsWithEmoji = [];
+    
+    // Analyze each video
+    for (const video of videos) {
+      const title = video.title || '';
+      const views = parseInt(video.viewCount) || 0;
+      const emojis = title.match(emojiRegex) || [];
+      
+      if (emojis.length > 0) {
+        titlesWithEmoji++;
+        totalViewsWithEmoji += views;
+        
+        // Track each emoji
+        for (const emoji of emojis) {
+          if (!emojiStats[emoji]) {
+            emojiStats[emoji] = {
+              emoji,
+              count: 0,
+              totalViews: 0,
+              positions: { start: 0, middle: 0, end: 0 },
+              titles: []
+            };
+          }
+          emojiStats[emoji].count++;
+          emojiStats[emoji].totalViews += views;
+          if (emojiStats[emoji].titles.length < 3) {
+            emojiStats[emoji].titles.push({ title, views, videoId: video.videoId || video.id });
+          }
+          
+          // Track position
+          const emojiIndex = title.indexOf(emoji);
+          const titleLength = title.length;
+          if (emojiIndex < titleLength * 0.15) {
+            emojiStats[emoji].positions.start++;
+            positionStart++;
+          } else if (emojiIndex > titleLength * 0.85) {
+            emojiStats[emoji].positions.end++;
+            positionEnd++;
+          } else {
+            emojiStats[emoji].positions.middle++;
+            positionMiddle++;
+          }
+          
+          // Track category
+          for (const [category, regex] of Object.entries(emojiCategories)) {
+            if (emoji.match(regex)) {
+              if (!categoryStats[category]) {
+                categoryStats[category] = { count: 0, totalViews: 0 };
+              }
+              categoryStats[category].count++;
+              categoryStats[category].totalViews += views;
+              break;
+            }
+          }
+        }
+        
+        topViewsWithEmoji.push({ title, views, emojis, videoId: video.videoId || video.id });
+      } else {
+        titlesWithoutEmoji++;
+        totalViewsWithoutEmoji += views;
+      }
+    }
+    
+    // Calculate averages
+    const avgViewsWithEmoji = titlesWithEmoji > 0 ? Math.round(totalViewsWithEmoji / titlesWithEmoji) : 0;
+    const avgViewsWithoutEmoji = titlesWithoutEmoji > 0 ? Math.round(totalViewsWithoutEmoji / titlesWithoutEmoji) : 0;
+    const viewsBoost = avgViewsWithoutEmoji > 0 ? Math.round(((avgViewsWithEmoji - avgViewsWithoutEmoji) / avgViewsWithoutEmoji) * 100) : 0;
+    
+    // Calculate position effectiveness
+    const totalPositions = positionStart + positionMiddle + positionEnd;
+    const positionAnalysis = {
+      start: { count: positionStart, percentage: totalPositions > 0 ? Math.round((positionStart / totalPositions) * 100) : 0 },
+      middle: { count: positionMiddle, percentage: totalPositions > 0 ? Math.round((positionMiddle / totalPositions) * 100) : 0 },
+      end: { count: positionEnd, percentage: totalPositions > 0 ? Math.round((positionEnd / totalPositions) * 100) : 0 }
+    };
+    
+    // Create emoji leaderboard by usage and by avg views
+    const emojiArray = Object.values(emojiStats);
+    const byUsage = [...emojiArray].sort((a, b) => b.count - a.count).slice(0, 15).map(e => ({
+      ...e,
+      avgViews: Math.round(e.totalViews / e.count)
+    }));
+    
+    const byPerformance = [...emojiArray]
+      .filter(e => e.count >= 2) // Need at least 2 uses for meaningful avg
+      .sort((a, b) => (b.totalViews / b.count) - (a.totalViews / a.count))
+      .slice(0, 15)
+      .map(e => ({
+        ...e,
+        avgViews: Math.round(e.totalViews / e.count)
+      }));
+    
+    // Process category stats
+    const categoryBreakdown = Object.entries(categoryStats)
+      .map(([name, data]) => ({
+        name,
+        displayName: name.charAt(0).toUpperCase() + name.slice(1).replace('_', ' & '),
+        count: data.count,
+        avgViews: data.count > 0 ? Math.round(data.totalViews / data.count) : 0,
+        percentage: totalPositions > 0 ? Math.round((data.count / totalPositions) * 100) : 0
+      }))
+      .sort((a, b) => b.count - a.count);
+    
+    // Hot emojis (from top 10 viewed videos)
+    const hotEmojis = new Set();
+    topViewsWithEmoji.sort((a, b) => b.views - a.views).slice(0, 10).forEach(v => {
+      v.emojis.forEach(e => hotEmojis.add(e));
+    });
+    
+    // Generate insights
+    const insights = [];
+    
+    if (titlesWithEmoji > titlesWithoutEmoji) {
+      insights.push({
+        type: 'success',
+        icon: '📊',
+        text: `${Math.round((titlesWithEmoji / videos.length) * 100)}% of trending titles use emojis — they're mainstream!`
+      });
+    }
+    
+    if (viewsBoost > 10) {
+      insights.push({
+        type: 'success',
+        icon: '📈',
+        text: `Titles with emojis average ${viewsBoost}% more views than those without`
+      });
+    } else if (viewsBoost < -10) {
+      insights.push({
+        type: 'warning',
+        icon: '📉',
+        text: `In this trending set, titles WITHOUT emojis average ${Math.abs(viewsBoost)}% more views`
+      });
+    }
+    
+    if (byUsage.length > 0) {
+      insights.push({
+        type: 'tip',
+        icon: '🏆',
+        text: `"${byUsage[0].emoji}" is the most popular emoji (${byUsage[0].count} uses, ${byUsage[0].avgViews.toLocaleString()} avg views)`
+      });
+    }
+    
+    if (byPerformance.length > 0 && byPerformance[0].emoji !== byUsage[0]?.emoji) {
+      insights.push({
+        type: 'opportunity',
+        icon: '💎',
+        text: `Hidden gem: "${byPerformance[0].emoji}" has highest avg views (${byPerformance[0].avgViews.toLocaleString()}) but used less`
+      });
+    }
+    
+    const bestPosition = positionEnd > positionStart && positionEnd > positionMiddle ? 'end' :
+                         positionStart > positionMiddle ? 'start' : 'middle';
+    insights.push({
+      type: 'info',
+      icon: '📍',
+      text: `${bestPosition.charAt(0).toUpperCase() + bestPosition.slice(1)} position is most common (${positionAnalysis[bestPosition].percentage}% of emoji placements)`
+    });
+    
+    if (categoryBreakdown.length > 0) {
+      insights.push({
+        type: 'info',
+        icon: '📁',
+        text: `"${categoryBreakdown[0].displayName}" emojis are most used (${categoryBreakdown[0].percentage}%)`
+      });
+    }
+    
+    // Recommendations based on data
+    const recommendations = [];
+    
+    if (viewsBoost > 0) {
+      recommendations.push({
+        priority: 'high',
+        text: `Use emojis in your titles — they correlate with ${viewsBoost}% higher views in trending`,
+        action: 'Add an emoji to your title'
+      });
+    }
+    
+    if (byPerformance.length > 0) {
+      recommendations.push({
+        priority: 'high',
+        text: `Try "${byPerformance[0].emoji}" — it has the highest average views (${byPerformance[0].avgViews.toLocaleString()})`,
+        emoji: byPerformance[0].emoji
+      });
+    }
+    
+    if (positionEnd > positionStart) {
+      recommendations.push({
+        priority: 'medium',
+        text: 'Place emojis at the end of your title — most successful titles do this',
+        action: 'Move emoji to the end'
+      });
+    }
+    
+    if (categoryBreakdown.length > 0) {
+      const bestCategory = categoryBreakdown.sort((a, b) => b.avgViews - a.avgViews)[0];
+      recommendations.push({
+        priority: 'medium',
+        text: `"${bestCategory.displayName}" emojis perform best by views — consider using one`,
+        category: bestCategory.name
+      });
+    }
+    
+    res.json({
+      success: true,
+      summary: {
+        totalVideos: videos.length,
+        titlesWithEmoji,
+        titlesWithoutEmoji,
+        emojiUsagePercent: Math.round((titlesWithEmoji / videos.length) * 100),
+        uniqueEmojis: emojiArray.length,
+        avgViewsWithEmoji,
+        avgViewsWithoutEmoji,
+        viewsBoost
+      },
+      leaderboards: {
+        byUsage,
+        byPerformance
+      },
+      positionAnalysis,
+      categoryBreakdown,
+      hotEmojis: [...hotEmojis],
+      insights,
+      recommendations
+    });
+    
+  } catch (error) {
+    console.error('Emoji Analytics error:', error);
+    res.status(500).json({ error: 'Failed to analyze emoji data' });
+  }
+});
+
 // Serve the dashboard
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
