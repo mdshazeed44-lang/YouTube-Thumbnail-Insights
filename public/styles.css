@@ -46211,6 +46211,329 @@ body.dark-mode .search-result-item.selected {
 }
 
 /* ============================================
+   TITLE REVISION TIMELINE
+   ============================================ */
+
+.revision-timeline {
+  background: var(--card-bg);
+  border-radius: 12px;
+  border: 1px solid var(--border-color);
+  margin-bottom: 20px;
+  overflow: hidden;
+}
+
+.revision-timeline-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 20px;
+  cursor: pointer;
+  transition: background 0.2s;
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.1), rgba(139, 92, 246, 0.1));
+}
+
+.revision-timeline-header:hover {
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.15), rgba(139, 92, 246, 0.15));
+}
+
+.revision-timeline-title-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.revision-timeline-icon {
+  font-size: 1.3rem;
+}
+
+.revision-timeline-title {
+  font-weight: 600;
+  font-size: 1rem;
+}
+
+.revision-timeline-badge {
+  font-size: 0.75rem;
+  padding: 4px 10px;
+  background: linear-gradient(135deg, var(--primary), #8b5cf6);
+  color: white;
+  border-radius: 20px;
+}
+
+.revision-timeline-toggle-arrow {
+  transition: transform 0.3s ease;
+  color: var(--text-muted);
+}
+
+.revision-timeline.expanded .revision-timeline-toggle-arrow {
+  transform: rotate(180deg);
+}
+
+.revision-timeline-content {
+  padding: 20px;
+  border-top: 1px solid var(--border-color);
+}
+
+.revision-timeline-content.hidden {
+  display: none;
+}
+
+.revision-timeline-intro {
+  font-size: 0.85rem;
+  color: var(--text-muted);
+  margin-bottom: 16px;
+  line-height: 1.5;
+}
+
+/* Empty state */
+.revision-timeline-empty {
+  text-align: center;
+  padding: 30px 20px;
+  color: var(--text-muted);
+}
+
+.rt-empty-icon {
+  font-size: 2.5rem;
+  display: block;
+  margin-bottom: 12px;
+  opacity: 0.5;
+}
+
+.revision-timeline-empty p {
+  margin: 4px 0;
+}
+
+.rt-empty-hint {
+  font-size: 0.85rem;
+  opacity: 0.7;
+}
+
+/* Stats Summary */
+.revision-timeline-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 20px;
+  padding: 16px;
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.08), rgba(139, 92, 246, 0.08));
+  border-radius: 10px;
+  border: 1px solid rgba(139, 92, 246, 0.2);
+}
+
+.rt-stat {
+  text-align: center;
+}
+
+.rt-stat-value {
+  display: block;
+  font-size: 1.4rem;
+  font-weight: 700;
+  background: linear-gradient(135deg, var(--primary), #8b5cf6);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.rt-stat-label {
+  font-size: 0.7rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+/* Timeline List */
+.revision-timeline-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-height: 400px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+/* Timeline Card */
+.rt-card {
+  position: relative;
+  padding: 16px;
+  background: var(--bg-secondary);
+  border-radius: 10px;
+  border: 1px solid var(--border-color);
+  transition: all 0.2s ease;
+}
+
+.rt-card:hover {
+  border-color: rgba(139, 92, 246, 0.4);
+  transform: translateX(4px);
+}
+
+.rt-card.best-version {
+  background: linear-gradient(135deg, rgba(251, 191, 36, 0.08), rgba(245, 158, 11, 0.08));
+  border-color: rgba(251, 191, 36, 0.4);
+}
+
+.rt-card.best-version::before {
+  content: '🏆 BEST';
+  position: absolute;
+  top: -8px;
+  right: 12px;
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 2px 8px;
+  background: linear-gradient(135deg, #fbbf24, #f59e0b);
+  color: #1a1a2e;
+  border-radius: 10px;
+  letter-spacing: 0.5px;
+}
+
+.rt-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.rt-version-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.rt-version-number {
+  font-weight: 700;
+  font-size: 0.85rem;
+  color: var(--primary);
+}
+
+.rt-timestamp {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.rt-score-info {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.rt-score-badge {
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+.rt-score-badge.grade-a-plus { background: linear-gradient(135deg, #22c55e, #16a34a); color: white; }
+.rt-score-badge.grade-a { background: linear-gradient(135deg, #3b82f6, #2563eb); color: white; }
+.rt-score-badge.grade-b { background: linear-gradient(135deg, #8b5cf6, #7c3aed); color: white; }
+.rt-score-badge.grade-c { background: linear-gradient(135deg, #eab308, #ca8a04); color: #1a1a2e; }
+.rt-score-badge.grade-d { background: linear-gradient(135deg, #f97316, #ea580c); color: white; }
+.rt-score-badge.grade-f { background: linear-gradient(135deg, #ef4444, #dc2626); color: white; }
+
+.rt-score-delta {
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.rt-score-delta.positive {
+  color: #22c55e;
+}
+
+.rt-score-delta.negative {
+  color: #ef4444;
+}
+
+.rt-score-delta.unchanged {
+  color: var(--text-muted);
+}
+
+/* Title Diff */
+.rt-title-diff {
+  font-size: 0.95rem;
+  line-height: 1.5;
+  padding: 12px;
+  background: var(--bg);
+  border-radius: 6px;
+  margin-bottom: 10px;
+  word-break: break-word;
+}
+
+.rt-diff-del {
+  background: rgba(239, 68, 68, 0.2);
+  color: #ef4444;
+  text-decoration: line-through;
+  padding: 1px 3px;
+  border-radius: 3px;
+  margin: 0 1px;
+}
+
+.rt-diff-ins {
+  background: rgba(34, 197, 94, 0.2);
+  color: #22c55e;
+  font-weight: 600;
+  padding: 1px 3px;
+  border-radius: 3px;
+  margin: 0 1px;
+}
+
+/* Card Actions */
+.rt-card-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.rt-card-actions .btn {
+  padding: 6px 12px;
+  font-size: 0.75rem;
+}
+
+/* Timeline Actions */
+.revision-timeline-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border-color);
+}
+
+/* Mobile responsive */
+@media (max-width: 768px) {
+  .revision-timeline-stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  
+  .rt-card-header {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  
+  .rt-score-info {
+    align-self: flex-end;
+  }
+  
+  .rt-card-actions {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 480px) {
+  .revision-timeline-header {
+    padding: 14px 16px;
+  }
+  
+  .revision-timeline-title {
+    font-size: 0.9rem;
+  }
+  
+  .rt-stat-value {
+    font-size: 1.2rem;
+  }
+  
+  .rt-title-diff {
+    font-size: 0.85rem;
+  }
+}
+
+/* ============================================
    PERSONAL VOCABULARY DASHBOARD
    ============================================ */
 

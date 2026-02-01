@@ -5146,6 +5146,9 @@ ${tips}
     // Personal Vocabulary Dashboard
     this.setupVocabularyDashboard();
     
+    // Title Revision Timeline
+    this.setupRevisionTimeline();
+    
     // A/B Test Significance Calculator
     this.setupABSignificanceCalculator();
   }
@@ -8508,6 +8511,9 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
       document.getElementById('score-results').classList.remove('hidden');
       document.getElementById('style-advisor-section').classList.remove('hidden');
       this.addToScoreHistory(data);
+      
+      // Add to Revision Timeline (session-only)
+      this.addToRevisionTimeline(title, data.score, data.grade);
       
       // Fetch and display Score Story (narrative explanation)
       this.fetchScoreStory(title, data);
@@ -27906,6 +27912,315 @@ Scored with YouTube Title Analyzer`;
     }
     
     return insights.slice(0, 6);
+  }
+
+  // ============================================
+  // TITLE REVISION TIMELINE
+  // ============================================
+
+  setupRevisionTimeline() {
+    // Session-only storage (resets on page reload)
+    this.revisionTimeline = [];
+    this.revisionTimelineStartTime = Date.now();
+    
+    const panel = document.getElementById('revision-timeline');
+    const headerToggle = document.getElementById('revision-timeline-header-toggle');
+    const content = document.getElementById('revision-timeline-content');
+    const clearBtn = document.getElementById('clear-revision-timeline');
+    
+    // Collapse state from localStorage (collapsed by default)
+    const isCollapsed = localStorage.getItem('yta_revision_timeline_collapsed') !== 'false';
+    if (!isCollapsed) {
+      content?.classList.remove('hidden');
+      panel?.classList.add('expanded');
+    }
+    
+    // Toggle panel
+    headerToggle?.addEventListener('click', () => {
+      content?.classList.toggle('hidden');
+      panel?.classList.toggle('expanded');
+      localStorage.setItem('yta_revision_timeline_collapsed', content?.classList.contains('hidden'));
+    });
+    
+    // Clear button
+    clearBtn?.addEventListener('click', () => {
+      if (this.revisionTimeline.length === 0) {
+        this.toast('Timeline is already empty', 'info');
+        return;
+      }
+      if (confirm('Clear all revisions from this session?')) {
+        this.revisionTimeline = [];
+        this.revisionTimelineStartTime = Date.now();
+        this.renderRevisionTimeline();
+        this.toast('Revision timeline cleared', 'success');
+      }
+    });
+    
+    // Register command palette commands
+    if (window.commandPaletteCommands) {
+      window.commandPaletteCommands.push({
+        id: 'revision-timeline',
+        title: 'Revision Timeline',
+        category: 'Quick Tools',
+        shortcut: null,
+        action: () => {
+          window.app?.switchTab('scorer');
+          document.getElementById('revision-timeline')?.classList.add('expanded');
+          document.getElementById('revision-timeline-content')?.classList.remove('hidden');
+          setTimeout(() => {
+            document.getElementById('revision-timeline')?.scrollIntoView({ behavior: 'smooth' });
+          }, 100);
+        }
+      });
+      
+      window.commandPaletteCommands.push({
+        id: 'clear-revision-timeline',
+        title: 'Clear Revision Timeline',
+        category: 'Quick Tools',
+        shortcut: null,
+        action: () => {
+          document.getElementById('clear-revision-timeline')?.click();
+        }
+      });
+    }
+  }
+  
+  // Add a scored title to the revision timeline
+  addToRevisionTimeline(title, score, grade) {
+    if (!title || title.trim().length < 3) return;
+    
+    const now = Date.now();
+    const cleanTitle = title.trim();
+    
+    // Don't add exact duplicates (same title as last entry)
+    if (this.revisionTimeline.length > 0) {
+      const last = this.revisionTimeline[this.revisionTimeline.length - 1];
+      if (last.title === cleanTitle) return;
+    }
+    
+    const revision = {
+      id: `rev-${now}`,
+      title: cleanTitle,
+      score: score,
+      grade: grade,
+      timestamp: now
+    };
+    
+    this.revisionTimeline.push(revision);
+    
+    // Limit to 20 revisions
+    if (this.revisionTimeline.length > 20) {
+      this.revisionTimeline.shift();
+    }
+    
+    this.renderRevisionTimeline();
+  }
+  
+  // Render the revision timeline
+  renderRevisionTimeline() {
+    const emptyEl = document.getElementById('revision-timeline-empty');
+    const statsEl = document.getElementById('revision-timeline-stats');
+    const listEl = document.getElementById('revision-timeline-list');
+    const actionsEl = document.getElementById('revision-timeline-actions');
+    const badge = document.getElementById('revision-timeline-badge');
+    
+    if (!listEl) return;
+    
+    const revisions = this.revisionTimeline;
+    
+    // Update badge
+    if (badge) {
+      badge.textContent = `${revisions.length} revision${revisions.length !== 1 ? 's' : ''}`;
+    }
+    
+    if (revisions.length === 0) {
+      emptyEl?.classList.remove('hidden');
+      statsEl?.classList.add('hidden');
+      actionsEl?.classList.add('hidden');
+      listEl.innerHTML = '';
+      return;
+    }
+    
+    emptyEl?.classList.add('hidden');
+    statsEl?.classList.remove('hidden');
+    actionsEl?.classList.remove('hidden');
+    
+    // Calculate stats
+    const bestRevision = revisions.reduce((best, rev) => rev.score > best.score ? rev : best, revisions[0]);
+    const netImprovement = revisions[revisions.length - 1].score - revisions[0].score;
+    const timeSpent = Math.floor((Date.now() - this.revisionTimelineStartTime) / 60000);
+    
+    // Update stats
+    document.getElementById('rt-stat-total').textContent = revisions.length;
+    document.getElementById('rt-stat-best').textContent = bestRevision.score;
+    document.getElementById('rt-stat-improvement').textContent = (netImprovement >= 0 ? '+' : '') + netImprovement;
+    document.getElementById('rt-stat-improvement').className = netImprovement > 0 ? 'rt-stat-value positive' : 
+                                                                netImprovement < 0 ? 'rt-stat-value negative' : 'rt-stat-value';
+    document.getElementById('rt-stat-time').textContent = timeSpent < 1 ? '<1m' : `${timeSpent}m`;
+    
+    // Render cards
+    listEl.innerHTML = revisions.map((rev, idx) => {
+      const isBest = rev.id === bestRevision.id && revisions.length > 1;
+      const prevTitle = idx > 0 ? revisions[idx - 1].title : null;
+      const diffHtml = prevTitle ? this.computeRevisionDiff(prevTitle, rev.title) : this.escapeHtml(rev.title);
+      
+      // Score delta
+      let deltaHtml = '';
+      if (idx > 0) {
+        const delta = rev.score - revisions[idx - 1].score;
+        const deltaClass = delta > 0 ? 'positive' : delta < 0 ? 'negative' : 'unchanged';
+        const deltaSign = delta > 0 ? '+' : '';
+        const deltaArrow = delta > 0 ? '↗' : delta < 0 ? '↘' : '=';
+        deltaHtml = `<span class="rt-score-delta ${deltaClass}">${deltaSign}${delta} ${deltaArrow}</span>`;
+      }
+      
+      // Grade class
+      const gradeClass = this.getGradeClass(rev.grade);
+      
+      // Time ago
+      const timeAgo = this.getRelativeTime(rev.timestamp);
+      
+      return `
+        <div class="rt-card ${isBest ? 'best-version' : ''}" data-id="${rev.id}">
+          <div class="rt-card-header">
+            <div class="rt-version-info">
+              <span class="rt-version-number">v${idx + 1}</span>
+              <span class="rt-timestamp">${timeAgo}</span>
+            </div>
+            <div class="rt-score-info">
+              <span class="rt-score-badge ${gradeClass}">${rev.score} ${rev.grade}</span>
+              ${deltaHtml}
+            </div>
+          </div>
+          <div class="rt-title-diff">${diffHtml}</div>
+          <div class="rt-card-actions">
+            <button class="btn secondary btn-small" onclick="window.app?.restoreRevision('${rev.id}')" title="Load this version">🔄 Restore</button>
+            <button class="btn secondary btn-small" onclick="window.app?.copyToClipboard('${this.escapeAttr(rev.title)}')" title="Copy to clipboard">📋 Copy</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+    
+    // Scroll to bottom to show newest
+    listEl.scrollTop = listEl.scrollHeight;
+  }
+  
+  // Compute word-level diff between two titles
+  computeRevisionDiff(oldTitle, newTitle) {
+    const oldWords = oldTitle.split(/\s+/);
+    const newWords = newTitle.split(/\s+/);
+    
+    // Simple word-level diff using longest common subsequence approach
+    const result = [];
+    let oldIdx = 0;
+    let newIdx = 0;
+    
+    // Build a map of words in new title for quick lookup
+    const newWordSet = new Set(newWords.map(w => w.toLowerCase()));
+    const oldWordSet = new Set(oldWords.map(w => w.toLowerCase()));
+    
+    // Iterate through old and new words
+    while (oldIdx < oldWords.length || newIdx < newWords.length) {
+      if (oldIdx >= oldWords.length) {
+        // Rest of new words are additions
+        result.push(`<span class="rt-diff-ins">${this.escapeHtml(newWords[newIdx])}</span>`);
+        newIdx++;
+      } else if (newIdx >= newWords.length) {
+        // Rest of old words are deletions
+        result.push(`<span class="rt-diff-del">${this.escapeHtml(oldWords[oldIdx])}</span>`);
+        oldIdx++;
+      } else if (oldWords[oldIdx].toLowerCase() === newWords[newIdx].toLowerCase()) {
+        // Same word (case-insensitive match)
+        result.push(this.escapeHtml(newWords[newIdx]));
+        oldIdx++;
+        newIdx++;
+      } else {
+        // Words differ - check if old word was removed or new word was added
+        const oldWordInNew = newWords.slice(newIdx).findIndex(w => w.toLowerCase() === oldWords[oldIdx].toLowerCase());
+        const newWordInOld = oldWords.slice(oldIdx).findIndex(w => w.toLowerCase() === newWords[newIdx].toLowerCase());
+        
+        if (oldWordInNew !== -1 && (newWordInOld === -1 || oldWordInNew <= newWordInOld)) {
+          // Old word exists later in new - mark intervening new words as additions
+          result.push(`<span class="rt-diff-ins">${this.escapeHtml(newWords[newIdx])}</span>`);
+          newIdx++;
+        } else if (newWordInOld !== -1) {
+          // New word exists later in old - mark current old word as deletion
+          result.push(`<span class="rt-diff-del">${this.escapeHtml(oldWords[oldIdx])}</span>`);
+          oldIdx++;
+        } else {
+          // Neither found - both changed (deletion + addition)
+          result.push(`<span class="rt-diff-del">${this.escapeHtml(oldWords[oldIdx])}</span>`);
+          result.push(`<span class="rt-diff-ins">${this.escapeHtml(newWords[newIdx])}</span>`);
+          oldIdx++;
+          newIdx++;
+        }
+      }
+    }
+    
+    return result.join(' ');
+  }
+  
+  // Get relative time string
+  getRelativeTime(timestamp) {
+    const seconds = Math.floor((Date.now() - timestamp) / 1000);
+    if (seconds < 5) return 'just now';
+    if (seconds < 60) return `${seconds}s ago`;
+    const minutes = Math.floor(seconds / 60);
+    if (minutes < 60) return `${minutes}m ago`;
+    const hours = Math.floor(minutes / 60);
+    return `${hours}h ago`;
+  }
+  
+  // Get grade class for styling
+  getGradeClass(grade) {
+    if (!grade) return 'grade-c';
+    if (grade.includes('A+')) return 'grade-a-plus';
+    if (grade.includes('A')) return 'grade-a';
+    if (grade.includes('B')) return 'grade-b';
+    if (grade.includes('C')) return 'grade-c';
+    if (grade.includes('D')) return 'grade-d';
+    return 'grade-f';
+  }
+  
+  // Restore a revision to the scorer
+  restoreRevision(revisionId) {
+    const revision = this.revisionTimeline.find(r => r.id === revisionId);
+    if (!revision) {
+      this.toast('Revision not found', 'error');
+      return;
+    }
+    
+    const input = document.getElementById('title-input');
+    if (input) {
+      input.value = revision.title;
+      input.dispatchEvent(new Event('input'));
+      this.toast(`Restored v${this.revisionTimeline.indexOf(revision) + 1}`, 'success');
+      
+      // Auto-score if the scorer has auto-score
+      if (this.autoScoreEnabled) {
+        this.scoreTitle();
+      }
+    }
+  }
+  
+  // Escape HTML for safe rendering
+  escapeHtml(text) {
+    if (!text) return '';
+    return text
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
+  }
+  
+  // Escape for HTML attributes
+  escapeAttr(text) {
+    if (!text) return '';
+    return text
+      .replace(/\\/g, '\\\\')
+      .replace(/'/g, "\\'")
+      .replace(/"/g, '\\"');
   }
 
   // ============================================

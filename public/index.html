@@ -6413,6 +6413,57 @@
           </div>
         </div>
 
+        <!-- Title Revision Timeline -->
+        <div class="revision-timeline" id="revision-timeline">
+          <div class="revision-timeline-header" id="revision-timeline-header-toggle">
+            <div class="revision-timeline-title-row">
+              <span class="revision-timeline-icon">🕐</span>
+              <span class="revision-timeline-title">Revision Timeline</span>
+              <span class="revision-timeline-badge" id="revision-timeline-badge">0 revisions</span>
+            </div>
+            <span class="revision-timeline-toggle-arrow">▼</span>
+          </div>
+          
+          <div id="revision-timeline-content" class="revision-timeline-content hidden">
+            <p class="revision-timeline-intro">Track your title iterations in this session. See how your changes affect the score with visual diffs.</p>
+            
+            <!-- Empty state -->
+            <div class="revision-timeline-empty" id="revision-timeline-empty">
+              <span class="rt-empty-icon">✨</span>
+              <p>No revisions yet this session</p>
+              <p class="rt-empty-hint">Score a title, make changes, and score again to see your revision history!</p>
+            </div>
+            
+            <!-- Stats summary -->
+            <div class="revision-timeline-stats hidden" id="revision-timeline-stats">
+              <div class="rt-stat">
+                <span class="rt-stat-value" id="rt-stat-total">0</span>
+                <span class="rt-stat-label">Revisions</span>
+              </div>
+              <div class="rt-stat">
+                <span class="rt-stat-value" id="rt-stat-best">0</span>
+                <span class="rt-stat-label">Best Score</span>
+              </div>
+              <div class="rt-stat">
+                <span class="rt-stat-value" id="rt-stat-improvement">+0</span>
+                <span class="rt-stat-label">Net Change</span>
+              </div>
+              <div class="rt-stat">
+                <span class="rt-stat-value" id="rt-stat-time">0m</span>
+                <span class="rt-stat-label">Time Spent</span>
+              </div>
+            </div>
+            
+            <!-- Timeline list -->
+            <div class="revision-timeline-list" id="revision-timeline-list"></div>
+            
+            <!-- Actions -->
+            <div class="revision-timeline-actions" id="revision-timeline-actions">
+              <button class="btn secondary btn-small" id="clear-revision-timeline" title="Clear all revisions">🗑️ Clear Timeline</button>
+            </div>
+          </div>
+        </div>
+
         <!-- Personal Vocabulary Dashboard -->
         <div class="vocabulary-dashboard" id="vocabulary-dashboard">
           <div class="vocabulary-header" id="vocabulary-header-toggle">

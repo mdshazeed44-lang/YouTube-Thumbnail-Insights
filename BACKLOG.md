@@ -2751,3 +2751,57 @@ Priority: MEDIUM — **DONE**
 - Reduces cognitive load — key insights come to you
 
 Priority: MEDIUM — **DONE**
+
+---
+
+## ✅ Scorer: Title Revision Timeline 🕐 (COMPLETED 2026-02-01)
+**Feature:** Visual timeline showing all title revisions in the current session with diff highlighting
+
+**Problem:** Creators iterate on titles but lose track of what they tried. The existing Title Evolution Tracker shows edit history, but there's no clear visual diff showing exactly what changed between versions. Creators want to:
+- See their full iteration journey at a glance
+- Understand which specific word/phrase changes affected the score
+- Quickly restore any previous version
+- Learn from their editing patterns
+
+**Different from existing features:**
+- Title Evolution Tracker: shows history with scores but no visual diffs
+- Undo/Redo: single-step navigation, no overview
+- Before/After Explainer: compares two specific titles, not a timeline
+
+**Implementation:**
+- ✅ New collapsible "🕐 Revision Timeline" panel in Scorer tab (after Score History Stats)
+- ✅ Track all scored title versions in current session (max 20)
+- ✅ Session tracking starts fresh on page reload (intentional - focuses on current work session)
+- ✅ Timeline cards showing:
+  - Version number (v1, v2, v3...)
+  - Timestamp (relative: "2 min ago", "just now")
+  - Score + Grade badge (color-coded)
+  - Score delta from previous version (+5 ↗ / -3 ↘ / = unchanged)
+- ✅ Visual diff highlighting:
+  - Strikethrough for removed text (red)
+  - Highlight for added text (green)
+  - Smart word-level diff algorithm (not character-level)
+- ✅ Quick actions per version:
+  - 🔄 Restore: load this version into the scorer
+  - 📋 Copy: copy title to clipboard
+- ✅ Timeline summary stats:
+  - Total revisions this session
+  - Best score achieved (with version number)
+  - Net improvement (final - first score)
+  - Time spent iterating
+- ✅ "Clear Timeline" button to reset
+- ✅ Best version highlighted with gold badge
+- ✅ Auto-scrolls to show newest revision
+- ✅ Empty state when no revisions yet (guidance to score a title)
+- ✅ Command Palette integration (⌘K → "Revision Timeline", "Clear Revision Timeline")
+- ✅ Mobile responsive design
+- ✅ Dark mode support
+
+**Why this matters:**
+- Makes the iteration process visible and learnable
+- Helps creators understand which changes improved their titles
+- Quick restoration of any version they preferred
+- Session-focused design keeps it relevant to current work
+- Visual diffs make changes obvious at a glance
+
+Priority: MEDIUM — **DONE**
