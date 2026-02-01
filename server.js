@@ -26071,6 +26071,408 @@ app.post('/api/market-digest', express.json(), (req, res) => {
 });
 
 // ========================================
+// TODAY'S FOCUS CARD API
+// ========================================
+// Generates a personalized daily recommendation for exactly ONE thing to work on
+// Based on: pattern mastery, blind spots, trending changes, and user history
+
+app.post('/api/todays-focus', express.json(), (req, res) => {
+  try {
+    const {
+      patternMastery = {},      // From Pattern Drill mastery data
+      scoreHistory = [],        // User's score history
+      trendingPatterns = {},    // Current trending pattern percentages
+      patternHistory = {},      // Historical pattern data
+      dailyGoals = {},          // Today's goals status
+      lastFocusDate = null,     // When they last saw a focus recommendation
+      completedFocus = []       // Focus items they've acted on
+    } = req.body;
+    
+    const now = new Date();
+    const today = now.toISOString().split('T')[0];
+    
+    // Seed for consistent daily recommendation (changes each day)
+    const daySeed = parseInt(today.replace(/-/g, ''), 10);
+    const seededRandom = (max) => ((daySeed * 9301 + 49297) % 233280) / 233280 * max;
+    
+    // Pattern definitions with focus recommendations
+    const patternDefs = {
+      question: {
+        label: 'Question Hook',
+        emoji: '❓',
+        action: 'Try a question title',
+        why: 'Questions create curiosity gaps that compel clicks',
+        template: 'Why [TOPIC] Is More Important Than You Think?',
+        alternateTemplates: [
+          'What Happens When You [ACTION]?',
+          'Is [TOPIC] Actually Worth It in 2026?',
+          'How Did [SUBJECT] Become So [ADJECTIVE]?'
+        ],
+        detect: (t) => /\?$/.test(t) || /^(why|what|how|when|where|who|is|are|can|does|will|should)\b/i.test(t)
+      },
+      number: {
+        label: 'Number Hook',
+        emoji: '🔢',
+        action: 'Add a specific number',
+        why: 'Numbers promise concrete value and set clear expectations',
+        template: '7 [TOPIC] Tips That Actually Work',
+        alternateTemplates: [
+          '5 [TOPIC] Mistakes Everyone Makes',
+          '10 Things I Wish I Knew About [TOPIC]',
+          '3 [TOPIC] Secrets Experts Don\'t Share'
+        ],
+        detect: (t) => /^\d+\s|\b\d+\s+(ways|tips|things|reasons|steps|tricks|secrets|facts|ideas|hacks|mistakes)\b/i.test(t)
+      },
+      emoji: {
+        label: 'Emoji Enhanced',
+        emoji: '😍',
+        action: 'Add an emoji for visual pop',
+        why: 'Emojis catch the eye in crowded feeds and convey emotion instantly',
+        template: 'The BEST [TOPIC] Strategy 🔥 (Step-by-Step)',
+        alternateTemplates: [
+          'I Found the PERFECT [TOPIC] ✨',
+          '[TOPIC] Changed My Life 🤯 Here\'s How',
+          'This [TOPIC] Trick Is INSANE 💥'
+        ],
+        detect: (t) => /[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]|[\u{2700}-\u{27BF}]/u.test(t)
+      },
+      howto: {
+        label: 'How-To Tutorial',
+        emoji: '📚',
+        action: 'Try a How-To format',
+        why: 'How-To titles promise clear, actionable value and rank well in search',
+        template: 'How to [ACTION] [TOPIC] (Step-by-Step)',
+        alternateTemplates: [
+          'How I [VERB] [RESULT] in [TIME]',
+          'How to [ACTION] [TOPIC] for Beginners',
+          'How to Master [TOPIC] in 2026'
+        ],
+        detect: (t) => /^how\s+(to|i)\b/i.test(t)
+      },
+      brackets: {
+        label: 'Brackets Context',
+        emoji: '📦',
+        action: 'Add brackets for context',
+        why: 'Brackets add valuable context without disrupting the main hook',
+        template: '[TOPIC] Explained (Why It Matters)',
+        alternateTemplates: [
+          'The Complete [TOPIC] Guide [2026]',
+          '[TOPIC] Tutorial (From Zero to Pro)',
+          '[TOPIC] Review (Honest Opinion)'
+        ],
+        detect: (t) => /[\[\(].*[\]\)]/.test(t)
+      },
+      listicle: {
+        label: 'Listicle Format',
+        emoji: '📋',
+        action: 'Try a listicle structure',
+        why: 'Listicles promise scannable, organized content viewers can consume quickly',
+        template: 'Top 5 [TOPIC] Tips for [AUDIENCE]',
+        alternateTemplates: [
+          'Best [TOPIC] of 2026 (Ranked)',
+          '[NUMBER] [TOPIC] Hacks Nobody Talks About',
+          'The [NUMBER] Best [TOPIC] for [PURPOSE]'
+        ],
+        detect: (t) => /^(top|best|worst)\s+\d+|\d+\s+(best|top|worst)|things|ways|tips|reasons|secrets|mistakes/i.test(t)
+      },
+      story: {
+        label: 'Personal Story',
+        emoji: '📖',
+        action: 'Share a personal experience',
+        why: 'Personal stories create emotional connection and feel authentic',
+        template: 'I Tried [TOPIC] for [TIME] — Here\'s What Happened',
+        alternateTemplates: [
+          'I [VERB] [AMOUNT] on [TOPIC] and...',
+          'My [ADJECTIVE] [TOPIC] Journey (Honest Results)',
+          'What I Learned From [EXPERIENCE]'
+        ],
+        detect: (t) => /^(i|my)\s+(tried|spent|tested|bought|made|built|quit|started|went|got|found|discovered)\b/i.test(t)
+      },
+      urgency: {
+        label: 'Urgency/FOMO',
+        emoji: '⚡',
+        action: 'Add urgency to your title',
+        why: 'Urgency creates FOMO and motivates immediate action',
+        template: 'Stop Making This [TOPIC] Mistake NOW',
+        alternateTemplates: [
+          '[TOPIC] Is Changing — Here\'s What You Need to Know',
+          'The [TOPIC] Secret They Don\'t Want You to Know',
+          'Before You [ACTION] — Watch This First'
+        ],
+        detect: (t) => /\b(stop|now|urgent|limited|last\s+chance|don\'?t\s+miss|hurry|act\s+fast|before\s+it\'?s?\s+too\s+late|finally|just)\b/i.test(t)
+      },
+      reveal: {
+        label: 'Reveal/Secret',
+        emoji: '🔮',
+        action: 'Promise hidden information',
+        why: 'Reveal hooks tap into our desire to know exclusive information',
+        template: 'The HIDDEN Truth About [TOPIC] Nobody Tells You',
+        alternateTemplates: [
+          'The SECRET to [RESULT] (Finally Revealed)',
+          'What [EXPERTS] Don\'t Want You to Know About [TOPIC]',
+          '[TOPIC]: The Untold Story'
+        ],
+        detect: (t) => /\b(secret|reveal|truth|hidden|nobody|untold|exposed|what they|don\'t want)\b/i.test(t)
+      },
+      caps: {
+        label: 'CAPS Emphasis',
+        emoji: '🔥',
+        action: 'Use strategic CAPS for emphasis',
+        why: 'Strategic CAPS draw attention to key words and convey excitement',
+        template: 'This [TOPIC] Method is INSANE',
+        alternateTemplates: [
+          'The REAL Reason [TOPIC] [VERB]',
+          'Why NOBODY Talks About [TOPIC]',
+          'The BEST [TOPIC] I\'ve EVER [VERB]'
+        ],
+        detect: (t) => {
+          const words = t.split(/\s+/);
+          const capsWords = words.filter(w => w.length > 2 && w === w.toUpperCase() && /[A-Z]/.test(w));
+          return capsWords.length >= 1;
+        }
+      }
+    };
+    
+    // Calculate user's pattern usage from score history
+    const userPatterns = {};
+    const patternScores = {};
+    
+    Object.keys(patternDefs).forEach(p => {
+      userPatterns[p] = 0;
+      patternScores[p] = [];
+    });
+    
+    scoreHistory.forEach(entry => {
+      const title = entry.title || '';
+      const score = entry.score || 0;
+      
+      Object.entries(patternDefs).forEach(([key, def]) => {
+        if (def.detect(title)) {
+          userPatterns[key]++;
+          patternScores[key].push(score);
+        }
+      });
+    });
+    
+    const totalScored = scoreHistory.length;
+    const userPatternPcts = {};
+    Object.keys(userPatterns).forEach(p => {
+      userPatternPcts[p] = totalScored > 0 ? (userPatterns[p] / totalScored) * 100 : 0;
+    });
+    
+    // Calculate average scores per pattern
+    const avgPatternScores = {};
+    Object.entries(patternScores).forEach(([key, scores]) => {
+      avgPatternScores[key] = scores.length > 0 
+        ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length)
+        : null;
+    });
+    
+    // Calculate trending pattern changes
+    const patternChanges = {};
+    const sortedDates = Object.keys(patternHistory || {}).sort().reverse();
+    const currentTrending = sortedDates.length > 0 ? patternHistory[sortedDates[0]] : trendingPatterns;
+    const previousTrending = sortedDates.length > 3 ? patternHistory[sortedDates[3]] : null;
+    
+    if (currentTrending) {
+      const trendingMap = {
+        emoji: currentTrending.emoji || 0,
+        numbers: currentTrending.numbers || 0,
+        questions: currentTrending.questions || 0,
+        howTo: currentTrending.howTo || 0,
+        brackets: currentTrending.brackets || 0,
+        listicle: currentTrending.listicle || 0,
+        caps: currentTrending.caps || 0
+      };
+      
+      // Map to our pattern keys
+      const keyMapping = {
+        emoji: 'emoji',
+        numbers: 'number',
+        questions: 'question',
+        howTo: 'howto',
+        brackets: 'brackets',
+        listicle: 'listicle',
+        caps: 'caps'
+      };
+      
+      Object.entries(trendingMap).forEach(([tKey, current]) => {
+        const pKey = keyMapping[tKey];
+        if (pKey) {
+          const previous = previousTrending ? (previousTrending[tKey] || current) : current;
+          const change = previous > 0 ? ((current - previous) / previous) * 100 : 0;
+          patternChanges[pKey] = {
+            current,
+            change: Math.round(change),
+            trending: change > 15 ? 'rising' : change < -15 ? 'falling' : 'stable'
+          };
+        }
+      });
+    }
+    
+    // Generate focus candidates with scores
+    const candidates = [];
+    
+    Object.entries(patternDefs).forEach(([key, def]) => {
+      const userUsage = userPatternPcts[key] || 0;
+      const trendingData = patternChanges[key] || { current: 30, change: 0, trending: 'stable' };
+      const mastery = patternMastery[key] || { level: 0, xp: 0 };
+      const avgScore = avgPatternScores[key];
+      
+      // Calculate opportunity score (0-100)
+      let opportunityScore = 0;
+      let reasons = [];
+      
+      // Blind spot bonus: patterns you rarely use
+      if (userUsage < 15 && totalScored >= 5) {
+        opportunityScore += 30;
+        reasons.push(`You only use ${def.label} ${Math.round(userUsage)}% of the time`);
+      } else if (userUsage < 25 && totalScored >= 5) {
+        opportunityScore += 15;
+        reasons.push(`${def.label} is underused in your titles (${Math.round(userUsage)}%)`);
+      }
+      
+      // Trending bonus: patterns that are rising
+      if (trendingData.trending === 'rising') {
+        opportunityScore += 25;
+        reasons.push(`${def.label} is up ${trendingData.change}% in trending right now`);
+      } else if (trendingData.current > 40) {
+        opportunityScore += 10;
+        reasons.push(`${def.label} appears in ${Math.round(trendingData.current)}% of trending titles`);
+      }
+      
+      // Mastery bonus: patterns you haven't practiced
+      if (mastery.level === 0 || mastery.xp < 50) {
+        opportunityScore += 15;
+        reasons.push(`You haven\'t mastered ${def.label} yet — great time to practice!`);
+      }
+      
+      // Performance bonus: patterns where you score well
+      if (avgScore && avgScore >= 75) {
+        opportunityScore += 20;
+        reasons.push(`When you use ${def.label}, you average ${avgScore} — that's strong!`);
+      }
+      
+      // Variety bonus: haven't recently completed this focus
+      if (!completedFocus.includes(key)) {
+        opportunityScore += 10;
+      }
+      
+      // Add some daily variation using seed
+      opportunityScore += Math.floor(seededRandom(10));
+      
+      if (opportunityScore > 20) {
+        candidates.push({
+          pattern: key,
+          label: def.label,
+          emoji: def.emoji,
+          action: def.action,
+          why: def.why,
+          template: def.template,
+          alternateTemplates: def.alternateTemplates,
+          opportunityScore,
+          reasons,
+          userUsage: Math.round(userUsage),
+          trendingPct: trendingData.current ? Math.round(trendingData.current) : null,
+          trendingChange: trendingData.change || 0,
+          avgScore,
+          masteryLevel: mastery.level || 0
+        });
+      }
+    });
+    
+    // Sort by opportunity score
+    candidates.sort((a, b) => b.opportunityScore - a.opportunityScore);
+    
+    // Pick the top candidate as today's focus
+    const focus = candidates[0] || null;
+    
+    if (!focus) {
+      // Default recommendation if no clear winner
+      const randomPattern = Object.keys(patternDefs)[Math.floor(seededRandom(Object.keys(patternDefs).length))];
+      const def = patternDefs[randomPattern];
+      
+      return res.json({
+        success: true,
+        hasFocus: true,
+        focus: {
+          pattern: randomPattern,
+          label: def.label,
+          emoji: def.emoji,
+          action: def.action,
+          why: def.why,
+          template: def.template,
+          alternateTemplates: def.alternateTemplates,
+          reasons: ['Try something new today — variety builds title-writing versatility!'],
+          insight: `Experiment with ${def.label} titles to expand your repertoire.`
+        },
+        alternatives: [],
+        date: today,
+        message: 'Mix it up! Trying different patterns keeps your titles fresh.'
+      });
+    }
+    
+    // Generate personalized insight
+    let insight = '';
+    if (focus.trendingChange > 15 && focus.userUsage < 20) {
+      insight = `${focus.label} is HOT right now (+${focus.trendingChange}% in trending) and you barely use it. Strike while it's trending!`;
+    } else if (focus.avgScore && focus.avgScore >= 80) {
+      insight = `You're GREAT at ${focus.label} (avg ${focus.avgScore}) — lean into your strength today!`;
+    } else if (focus.masteryLevel === 0) {
+      insight = `Level up your ${focus.label} skills! This is untapped potential in your title toolkit.`;
+    } else {
+      insight = `${focus.label} is a smart choice today based on your history and what's working in trending.`;
+    }
+    
+    // Get 2 alternatives
+    const alternatives = candidates.slice(1, 3).map(c => ({
+      pattern: c.pattern,
+      label: c.label,
+      emoji: c.emoji,
+      action: c.action,
+      template: c.template,
+      reason: c.reasons[0] || 'Good opportunity'
+    }));
+    
+    res.json({
+      success: true,
+      hasFocus: true,
+      focus: {
+        pattern: focus.pattern,
+        label: focus.label,
+        emoji: focus.emoji,
+        action: focus.action,
+        why: focus.why,
+        template: focus.template,
+        alternateTemplates: focus.alternateTemplates,
+        reasons: focus.reasons.slice(0, 3),
+        insight,
+        userUsage: focus.userUsage,
+        trendingPct: focus.trendingPct,
+        trendingChange: focus.trendingChange,
+        avgScore: focus.avgScore,
+        masteryLevel: focus.masteryLevel,
+        opportunityScore: focus.opportunityScore
+      },
+      alternatives,
+      date: today,
+      stats: {
+        totalScored,
+        patternsAnalyzed: Object.keys(patternDefs).length,
+        candidatesEvaluated: candidates.length
+      },
+      message: totalScored < 5 
+        ? 'Score more titles to get personalized recommendations!'
+        : `Based on your ${totalScored} scored titles and current trending patterns.`
+    });
+    
+  } catch (err) {
+    console.error('Today\'s focus error:', err);
+    res.status(500).json({ error: 'Failed to generate focus recommendation' });
+  }
+});
+
+// ========================================
 // NICHE SCORE BENCHMARKS API
 // ========================================
 // POST /api/niche-benchmarks

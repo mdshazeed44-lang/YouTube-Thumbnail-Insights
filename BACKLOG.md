@@ -3928,3 +3928,66 @@ Priority: MEDIUM — **DONE**
 - Different from analysis (which looks at data) — this captures INSIGHTS
 
 Priority: HIGH — **DONE**
+
+---
+
+## ✅ Home: Today's Focus Card 🎯 (COMPLETED 2026-02-01)
+**Feature:** A personalized daily recommendation telling users exactly ONE thing to work on today
+
+**Problem:** The app has 50+ features and many analysis panels. Users often feel overwhelmed or don't know where to start. "What should I work on today?" is a common question that existing features don't directly answer. Users need a single, focused recommendation to guide their daily practice.
+
+**What makes this different:**
+- What's Next Guide: Recommends features to use AFTER scoring (reactive)
+- Pattern Coach: Shows all blind spots at once (overwhelming)
+- Trending Opportunities: Shows multiple patterns when conditions align
+- This: ONE focused daily recommendation based on the BEST opportunity
+
+**Implementation:**
+- ✅ Backend API: POST `/api/todays-focus` — generates personalized daily focus
+- ✅ Smart recommendation algorithm considers:
+  - Pattern mastery levels (from Pattern Drill)
+  - User's pattern usage history (from score history)
+  - Trending pattern changes (what's rising/falling)
+  - Patterns user scores well on (play to strengths)
+  - Variety (don't repeat recently completed focus)
+- ✅ Day-seeded randomization for consistent daily recommendations
+- ✅ 10 pattern types analyzed: Question, Number, Emoji, How-To, Brackets, Listicle, Story, Urgency, Reveal/Secret, CAPS
+- ✅ Each pattern includes: action, why it works, template, 3 alternate templates
+- ✅ Opportunity score calculated (0-100) based on:
+  - Blind spot bonus (patterns you underuse)
+  - Trending bonus (patterns that are rising)
+  - Mastery bonus (patterns you haven't practiced)
+  - Performance bonus (patterns where you score well)
+  - Variety bonus (haven't completed recently)
+- ✅ Response includes:
+  - Primary focus with emoji, action, why, template, alternates
+  - Up to 3 personalized reasons
+  - Insight message tailored to user's situation
+  - Usage stats (your %, trending %, avg score)
+  - 2 alternative recommendations
+- ✅ Home dashboard card showing:
+  - Today's focus pattern with emoji
+  - Why this matters (1-2 sentence insight)
+  - Ready-to-use template with click-to-load
+  - "Start Now" button opens Scorer with template
+  - Alternative options (collapsible)
+- ✅ Personalized insights based on context:
+  - "Pattern X is HOT (+25% trending) and you rarely use it!"
+  - "You're GREAT at Pattern Y (avg 82) — lean into your strength!"
+  - "Level up your Pattern Z skills — untapped potential!"
+- ✅ Daily refresh (changes each day)
+- ✅ Requires 5+ scored titles for personalized recommendations
+- ✅ Fallback to exploration recommendation for new users
+- ✅ Command Palette integration (⌘K → "Today's Focus")
+- ✅ Mobile responsive design
+- ✅ Dark mode support
+
+**Why this matters:**
+- Reduces decision paralysis with a single focused recommendation
+- Creates daily engagement habit — "what's my focus today?"
+- Combines multiple data sources into one actionable insight
+- Helps users systematically improve by addressing blind spots
+- Makes the app feel like a personal coach, not just a tool
+- Different from overwhelming multi-option displays
+
+Priority: HIGH — **DONE**
