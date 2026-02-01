@@ -4194,3 +4194,50 @@ Priority: MEDIUM — **DONE**
 - Differentiates from competitors that only show isolated metrics
 
 Priority: MEDIUM — **DONE**
+
+---
+
+## ✅ Scorer: Visual Score Share Card 🖼️ (COMPLETED 2026-02-01)
+**Feature:** Generate a beautiful, branded image showing the title score that users can download and share on social media
+
+**Problem:** The current shareScore function only copies text to clipboard. Users who want to share their results on social media (Twitter, LinkedIn, Discord, etc.) need a visually appealing image, not plain text. Visual content gets significantly more engagement on social platforms.
+
+**What makes this different:**
+- Title Cheat Sheet Export: Reference card with templates (not individual score results)
+- Title DNA Card: Comprehensive profile visualization (not quick share-friendly)
+- Thumbnail Preview: Mockup of how title looks (not score visualization)
+- Full Report: Markdown/HTML document (not visual image)
+- This: Quick, beautiful share card image specifically designed for social media sharing
+
+**Implementation:**
+- ✅ New "🖼️ Share Card" button in Scorer score-actions section
+- ✅ Backend API: POST `/api/score-share-card` — generates share card data
+- ✅ HTML/CSS share card design with:
+  - App branding header with logo
+  - Title text (with ellipsis if too long)
+  - Large visual score ring (animated fill)
+  - Grade badge (A+ to F with appropriate colors)
+  - Quick metrics row: Length • Clarity • Emotion • Curiosity • Specificity
+  - Pattern badges detected (How-To, Listicle, Question, etc.)
+  - Key strengths (2-3 bullet points)
+  - Footer with app URL and timestamp
+- ✅ Dark and light theme variants
+- ✅ Download as PNG (via html2canvas)
+- ✅ Direct share buttons for:
+  - Twitter/X (opens compose with image)
+  - Copy to clipboard
+  - Download
+- ✅ Preview modal before download/share
+- ✅ Aspect ratio optimized for social media (1200x630 for link previews)
+- ✅ Command Palette integration (⌘K → "Generate Share Card", "Share Score as Image")
+- ✅ Mobile responsive preview
+- ✅ Dark mode support
+
+**Why this matters:**
+- Visual content gets 2-3x more engagement on social media
+- Users can showcase their title optimization skills
+- Free marketing for the app when users share
+- Professional-looking output for client presentations
+- Quick sharing without needing to screenshot and crop
+
+Priority: MEDIUM — **DONE**

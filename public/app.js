@@ -3523,6 +3523,8 @@ ${tips}
       { id: 'action-copy-analysis-compact', name: 'Copy Analysis (Compact)', desc: 'Copy title with compact one-line analysis', icon: '📝', category: 'Quick Tools', action: () => { document.getElementById('copy-analysis-format').value = 'compact'; this.switchTab('scorer'); setTimeout(() => this.copyWithAnalysis(), 100); } },
       { id: 'action-copy-analysis-markdown', name: 'Copy Analysis (Markdown)', desc: 'Copy title with markdown-formatted analysis', icon: '📑', category: 'Quick Tools', action: () => { document.getElementById('copy-analysis-format').value = 'markdown'; this.switchTab('scorer'); setTimeout(() => this.copyWithAnalysis(), 100); } },
       { id: 'action-full-report', name: 'Generate Full Report', desc: 'Create comprehensive analysis report combining all scoring results', icon: '📋', category: 'Actions', action: () => { this.switchTab('scorer'); setTimeout(() => this.openFullReportModal(), 100); } },
+      { id: 'action-share-card', name: 'Generate Share Card', desc: 'Create a beautiful visual score card image to share on social media', icon: '🖼️', category: 'Actions', action: () => { this.switchTab('scorer'); setTimeout(() => this.openShareCardModal(), 100); } },
+      { id: 'action-share-card-image', name: 'Share Score as Image', desc: 'Download your score as a shareable image', icon: '📸', category: 'Quick Tools', action: () => { this.switchTab('scorer'); setTimeout(() => this.openShareCardModal(), 100); } },
       { id: 'action-export-analysis-report', name: 'Export Analysis Report', desc: 'Generate a shareable title analysis document', icon: '📄', category: 'Quick Tools', action: () => { this.switchTab('scorer'); setTimeout(() => this.openFullReportModal(), 100); } },
       { id: 'action-auto-improve', name: 'Auto-Improve Title', desc: 'One-click automatic title improvement applying top suggestions', icon: '⚡', category: 'Quick Tools', action: () => { this.switchTab('scorer'); setTimeout(() => this.autoImproveTitle(), 100); } },
       
@@ -5694,6 +5696,10 @@ ${tips}
 
     // Full Report - comprehensive analysis report
     document.getElementById('full-report-btn')?.addEventListener('click', () => this.openFullReportModal());
+    
+    // Share Card button
+    document.getElementById('share-card-btn')?.addEventListener('click', () => this.openShareCardModal());
+    this.setupShareCardModal();
     this.setupFullReportModal();
 
     // One-Click Auto-Improver
@@ -22931,6 +22937,277 @@ Scored with YouTube Title Analyzer`;
     URL.revokeObjectURL(url);
     
     this.toast(`⬇️ Report downloaded as ${filename}`, 'success');
+  }
+
+  // ============================================
+  // VISUAL SCORE SHARE CARD 🖼️
+  // ============================================
+  setupShareCardModal() {
+    const modal = document.getElementById('share-card-modal');
+    if (!modal) return;
+    
+    // Close button
+    document.getElementById('close-share-card-modal')?.addEventListener('click', () => this.closeShareCardModal());
+    
+    // Click backdrop to close
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal || e.target.classList.contains('modal-content')) {
+        this.closeShareCardModal();
+      }
+    });
+    
+    // Theme toggle buttons
+    document.getElementById('share-card-dark-btn')?.addEventListener('click', () => this.setShareCardTheme('dark'));
+    document.getElementById('share-card-light-btn')?.addEventListener('click', () => this.setShareCardTheme('light'));
+    
+    // Action buttons
+    document.getElementById('share-card-download-btn')?.addEventListener('click', () => this.downloadShareCard());
+    document.getElementById('share-card-twitter-btn')?.addEventListener('click', () => this.shareToTwitter());
+    document.getElementById('share-card-copy-btn')?.addEventListener('click', () => this.copyShareCardText());
+    
+    // Escape key to close
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !modal.classList.contains('hidden')) {
+        this.closeShareCardModal();
+      }
+    });
+    
+    // Store card data
+    this.shareCardData = null;
+    this.shareCardTheme = 'dark';
+  }
+  
+  async openShareCardModal() {
+    if (!this.lastScoreResult) {
+      this.toast('Score a title first!', 'error');
+      return;
+    }
+    
+    const modal = document.getElementById('share-card-modal');
+    if (!modal) return;
+    
+    modal.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+    
+    // Fetch share card data from API
+    try {
+      const res = await fetch('/api/score-share-card', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: this.lastScoreResult.title,
+          score: this.lastScoreResult.score,
+          grade: this.lastScoreResult.grade,
+          scores: this.lastScoreResult.scores,
+          breakdown: this.lastScoreResult.breakdown
+        })
+      });
+      
+      if (!res.ok) throw new Error('Failed to generate share card');
+      
+      const data = await res.json();
+      
+      if (data.success) {
+        this.shareCardData = data;
+        this.renderShareCard(data);
+      }
+    } catch (e) {
+      console.error('Share card error:', e);
+      // Use local data as fallback
+      this.shareCardData = {
+        title: this.lastScoreResult.title,
+        displayTitle: this.lastScoreResult.title.length > 80 ? this.lastScoreResult.title.substring(0, 77) + '...' : this.lastScoreResult.title,
+        score: this.lastScoreResult.score,
+        grade: this.lastScoreResult.grade,
+        scores: this.lastScoreResult.scores,
+        detectedPatterns: [],
+        strengths: [],
+        verdict: this.lastScoreResult.score >= 80 ? '✨ Great title!' : '👍 Good title',
+        shareText: `📊 My title scored ${this.lastScoreResult.score}/100!`
+      };
+      this.renderShareCard(this.shareCardData);
+    }
+    
+    // Track feature usage
+    if (window.achievementTracker?.track) {
+      window.achievementTracker.track('share_card');
+    }
+  }
+  
+  closeShareCardModal() {
+    const modal = document.getElementById('share-card-modal');
+    if (modal) {
+      modal.classList.add('hidden');
+      document.body.style.overflow = '';
+    }
+  }
+  
+  renderShareCard(data) {
+    // Update title
+    const titleEl = document.getElementById('share-card-title');
+    if (titleEl) titleEl.textContent = data.displayTitle || data.title;
+    
+    // Update score ring
+    const scoreValue = document.getElementById('share-card-score-value');
+    if (scoreValue) scoreValue.textContent = data.score;
+    
+    // Animate the ring fill
+    const ringFill = document.getElementById('share-card-ring-fill');
+    if (ringFill) {
+      const circumference = 2 * Math.PI * 52;
+      const offset = circumference - (data.score / 100) * circumference;
+      ringFill.style.strokeDashoffset = offset;
+      
+      // Create gradient for ring
+      const svg = ringFill.closest('svg');
+      if (svg && !svg.querySelector('#scoreGradient')) {
+        const defs = document.createElementNS('http://www.w3.org/2000/svg', 'defs');
+        defs.innerHTML = `
+          <linearGradient id="scoreGradient" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" style="stop-color:#f093fb"/>
+            <stop offset="50%" style="stop-color:#f5576c"/>
+            <stop offset="100%" style="stop-color:#4facfe"/>
+          </linearGradient>
+        `;
+        svg.insertBefore(defs, svg.firstChild);
+      }
+    }
+    
+    // Update grade
+    const gradeEl = document.getElementById('share-card-grade');
+    if (gradeEl) {
+      gradeEl.textContent = data.grade;
+      gradeEl.setAttribute('data-grade', data.grade);
+    }
+    
+    // Update metrics
+    const scores = data.scores || {};
+    document.getElementById('metric-length').textContent = scores.length !== undefined ? `${scores.length}/20` : '--';
+    document.getElementById('metric-clarity').textContent = scores.clarity !== undefined ? `${scores.clarity}/20` : '--';
+    document.getElementById('metric-emotion').textContent = scores.emotion !== undefined ? `${scores.emotion}/20` : '--';
+    document.getElementById('metric-curiosity').textContent = scores.curiosity !== undefined ? `${scores.curiosity}/20` : '--';
+    document.getElementById('metric-specificity').textContent = scores.specificity !== undefined ? `${scores.specificity}/20` : '--';
+    
+    // Update patterns
+    const patternsEl = document.getElementById('share-card-patterns');
+    if (patternsEl && data.detectedPatterns) {
+      patternsEl.innerHTML = data.detectedPatterns.map(p => 
+        `<span class="pattern-badge">${p.emoji} ${p.name}</span>`
+      ).join('');
+    }
+    
+    // Update verdict
+    const verdictEl = document.getElementById('share-card-verdict');
+    if (verdictEl) verdictEl.textContent = data.verdict;
+    
+    // Update date
+    const dateEl = document.getElementById('share-card-date');
+    if (dateEl) dateEl.textContent = new Date().toLocaleDateString();
+    
+    // Apply current theme
+    this.setShareCardTheme(this.shareCardTheme);
+  }
+  
+  setShareCardTheme(theme) {
+    this.shareCardTheme = theme;
+    
+    // Update theme buttons
+    const darkBtn = document.getElementById('share-card-dark-btn');
+    const lightBtn = document.getElementById('share-card-light-btn');
+    
+    if (theme === 'dark') {
+      darkBtn?.classList.add('active');
+      lightBtn?.classList.remove('active');
+    } else {
+      lightBtn?.classList.add('active');
+      darkBtn?.classList.remove('active');
+    }
+    
+    // Update card theme
+    const card = document.getElementById('share-card-content');
+    if (card) {
+      card.setAttribute('data-theme', theme);
+    }
+  }
+  
+  async downloadShareCard() {
+    const card = document.getElementById('share-card-content');
+    if (!card || typeof html2canvas === 'undefined') {
+      this.toast('Could not generate image', 'error');
+      return;
+    }
+    
+    const btn = document.getElementById('share-card-download-btn');
+    const originalText = btn?.innerHTML;
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = '⏳ Generating...';
+    }
+    
+    try {
+      this.toast('Generating image...', 'info');
+      
+      // Temporarily adjust the card for optimal rendering
+      const originalWidth = card.style.width;
+      card.style.width = '600px';
+      
+      const canvas = await html2canvas(card, {
+        scale: 2, // 2x for high resolution (1200x630)
+        backgroundColor: null,
+        useCORS: true,
+        logging: false
+      });
+      
+      // Restore original width
+      card.style.width = originalWidth;
+      
+      // Download the image
+      const url = canvas.toDataURL('image/png');
+      const link = document.createElement('a');
+      const title = this.shareCardData?.title || 'title';
+      const safeTitle = title.toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '')
+        .substring(0, 30);
+      link.download = `score-card-${safeTitle}.png`;
+      link.href = url;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      
+      this.toast('✅ Share card downloaded!', 'success');
+    } catch (e) {
+      console.error('Download share card error:', e);
+      this.toast('Failed to generate image', 'error');
+    } finally {
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = originalText;
+      }
+    }
+  }
+  
+  shareToTwitter() {
+    if (!this.shareCardData) {
+      this.toast('Generate a share card first!', 'error');
+      return;
+    }
+    
+    const text = encodeURIComponent(this.shareCardData.shareText || `📊 My YouTube title scored ${this.shareCardData.score}/100!`);
+    const url = `https://twitter.com/intent/tweet?text=${text}`;
+    
+    window.open(url, '_blank', 'width=550,height=420');
+    this.toast('Opening Twitter...', 'info');
+  }
+  
+  copyShareCardText() {
+    if (!this.shareCardData) {
+      this.toast('Generate a share card first!', 'error');
+      return;
+    }
+    
+    const text = this.shareCardData.shareText || `📊 My YouTube title scored ${this.shareCardData.score}/100 (${this.shareCardData.grade})!`;
+    this.copyToClipboard(text);
   }
 
   // ============================================

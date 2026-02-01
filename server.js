@@ -34340,6 +34340,96 @@ ${improvements.length > 0 ? improvements.map(i => `- ${i.suggestion} — *Potent
   }
 });
 
+// SCORE SHARE CARD GENERATOR 🖼️
+// Generates data for a beautiful, shareable score card image
+app.post('/api/score-share-card', async (req, res) => {
+  try {
+    const { title, score, grade, scores, breakdown, patterns } = req.body;
+    
+    if (!title || score === undefined) {
+      return res.status(400).json({ error: 'Title and score are required' });
+    }
+    
+    const cleanTitle = title.trim();
+    
+    // Detect patterns in the title
+    const detectedPatterns = [];
+    const lowerTitle = cleanTitle.toLowerCase();
+    
+    if (/^how (to|i)/i.test(lowerTitle)) detectedPatterns.push({ name: 'How-To', emoji: '📝' });
+    if (/^\d+\s|top\s*\d+/i.test(lowerTitle) || /\d+\s*(tips|ways|reasons|things|secrets)/i.test(lowerTitle)) detectedPatterns.push({ name: 'Listicle', emoji: '📋' });
+    if (/\?$/.test(cleanTitle)) detectedPatterns.push({ name: 'Question', emoji: '❓' });
+    if (/\d/.test(cleanTitle) && !detectedPatterns.find(p => p.name === 'Listicle')) detectedPatterns.push({ name: 'Numbers', emoji: '🔢' });
+    if (/[\u{1F300}-\u{1F9FF}]/u.test(cleanTitle)) detectedPatterns.push({ name: 'Emoji', emoji: '😊' });
+    if (/\[.*?\]|\(.*?\)/.test(cleanTitle)) detectedPatterns.push({ name: 'Brackets', emoji: '📌' });
+    if (/\b(i |i'm|my |me )/i.test(lowerTitle)) detectedPatterns.push({ name: 'Personal', emoji: '👤' });
+    if (/vs\.?|versus|\bor\b/i.test(lowerTitle)) detectedPatterns.push({ name: 'Versus', emoji: '⚔️' });
+    if (/secret|reveal|truth|hidden/i.test(lowerTitle)) detectedPatterns.push({ name: 'Reveal', emoji: '🔓' });
+    if (/\bnow\b|today|hurry|limited|urgent/i.test(lowerTitle)) detectedPatterns.push({ name: 'Urgency', emoji: '⏰' });
+    
+    // Generate strengths based on score components
+    const strengths = [];
+    const scoreData = scores || {};
+    
+    if (scoreData.length >= 16) strengths.push('Optimal title length');
+    if (scoreData.clarity >= 16) strengths.push('Highly readable');
+    if (scoreData.emotion >= 16) strengths.push('Strong emotional appeal');
+    if (scoreData.curiosity >= 16) strengths.push('Creates curiosity');
+    if (scoreData.specificity >= 16) strengths.push('Great specificity');
+    if (detectedPatterns.length > 0) strengths.push(`Uses ${detectedPatterns.length} viral pattern${detectedPatterns.length > 1 ? 's' : ''}`);
+    
+    // Add general strengths if not enough
+    if (strengths.length < 2 && score >= 70) {
+      strengths.push('Above average title');
+    }
+    if (strengths.length < 2 && score >= 80) {
+      strengths.push('Ready for publishing');
+    }
+    if (strengths.length < 3 && score >= 60) {
+      strengths.push('Good foundation');
+    }
+    
+    // Get grade color
+    const gradeColors = {
+      'A+': { bg: '#FFD700', text: '#000' },
+      'A': { bg: '#4CAF50', text: '#fff' },
+      'B': { bg: '#2196F3', text: '#fff' },
+      'C': { bg: '#FF9800', text: '#000' },
+      'D': { bg: '#f44336', text: '#fff' },
+      'F': { bg: '#9E9E9E', text: '#fff' }
+    };
+    
+    const gradeColor = gradeColors[grade] || gradeColors['C'];
+    
+    // Get verdict based on score
+    let verdict = '';
+    if (score >= 90) verdict = '🔥 Exceptional title!';
+    else if (score >= 80) verdict = '✨ Great title!';
+    else if (score >= 70) verdict = '👍 Good title';
+    else if (score >= 60) verdict = '📝 Decent, room to improve';
+    else verdict = '💡 Needs optimization';
+    
+    res.json({
+      success: true,
+      title: cleanTitle,
+      displayTitle: cleanTitle.length > 80 ? cleanTitle.substring(0, 77) + '...' : cleanTitle,
+      score,
+      grade,
+      gradeColor,
+      scores: scoreData,
+      detectedPatterns: detectedPatterns.slice(0, 4), // Max 4 patterns for display
+      strengths: strengths.slice(0, 3), // Max 3 strengths
+      verdict,
+      generatedAt: new Date().toISOString(),
+      shareText: `📊 My YouTube title scored ${score}/100 (${grade})!\n\n"${cleanTitle.length > 60 ? cleanTitle.substring(0, 57) + '...' : cleanTitle}"\n\n${verdict}\n\nAnalyzed with YouTube Title Analyzer`
+    });
+    
+  } catch (error) {
+    console.error('Score Share Card error:', error);
+    res.status(500).json({ error: 'Failed to generate share card data' });
+  }
+});
+
 // Serve the dashboard
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));

@@ -4332,6 +4332,7 @@
             <div class="score-actions">
               <button id="auto-improve-btn" class="btn secondary auto-improve-btn" title="Auto-apply top improvements with one click">⚡ Auto-Improve</button>
               <button id="share-score" class="btn secondary">📤 Share Score</button>
+              <button id="share-card-btn" class="btn secondary share-card-btn" title="Generate a beautiful share card image">🖼️ Share Card</button>
               <button id="copy-with-analysis" class="btn secondary" title="Copy title with full analysis to clipboard">📋+ Copy with Analysis</button>
               <select id="copy-analysis-format" class="copy-format-select" title="Choose format">
                 <option value="detailed">📄 Detailed</option>
@@ -11709,6 +11710,115 @@
         <div class="full-report-footer">
           <span id="full-report-title-preview" class="report-title-preview">—</span>
           <span id="full-report-score-badge" class="report-score-badge">—</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Score Share Card Modal -->
+  <div id="share-card-modal" class="modal share-card-modal hidden">
+    <div class="modal-content share-card-modal-content">
+      <div class="modal-header share-card-header">
+        <h3>🖼️ Share Score Card</h3>
+        <p class="modal-subtitle">Generate a beautiful image to share on social media</p>
+        <button class="modal-close" id="close-share-card-modal">✕</button>
+      </div>
+      
+      <div class="share-card-body">
+        <!-- Theme Toggle -->
+        <div class="share-card-theme-toggle">
+          <label>Theme:</label>
+          <button class="theme-btn active" data-theme="dark" id="share-card-dark-btn">🌙 Dark</button>
+          <button class="theme-btn" data-theme="light" id="share-card-light-btn">☀️ Light</button>
+        </div>
+        
+        <!-- Card Preview Container -->
+        <div class="share-card-preview-container">
+          <div class="share-card-preview" id="share-card-preview">
+            <!-- The actual share card that will be rendered to image -->
+            <div class="share-card" id="share-card-content" data-theme="dark">
+              <div class="share-card-header-section">
+                <div class="share-card-brand">
+                  <span class="brand-icon">📊</span>
+                  <span class="brand-text">YouTube Title Analyzer</span>
+                </div>
+              </div>
+              
+              <div class="share-card-title-section">
+                <div class="share-card-quote">"</div>
+                <p class="share-card-title" id="share-card-title">Your title here</p>
+                <div class="share-card-quote end">"</div>
+              </div>
+              
+              <div class="share-card-score-section">
+                <div class="share-card-ring">
+                  <svg class="score-ring-svg" viewBox="0 0 120 120">
+                    <circle class="score-ring-bg" cx="60" cy="60" r="52" />
+                    <circle class="score-ring-fill" id="share-card-ring-fill" cx="60" cy="60" r="52" />
+                  </svg>
+                  <div class="score-ring-text">
+                    <span class="score-value" id="share-card-score-value">0</span>
+                    <span class="score-label">SCORE</span>
+                  </div>
+                </div>
+                <div class="share-card-grade" id="share-card-grade">A+</div>
+              </div>
+              
+              <div class="share-card-metrics" id="share-card-metrics">
+                <div class="metric-item">
+                  <span class="metric-icon">📏</span>
+                  <span class="metric-value" id="metric-length">--</span>
+                </div>
+                <div class="metric-item">
+                  <span class="metric-icon">✨</span>
+                  <span class="metric-value" id="metric-clarity">--</span>
+                </div>
+                <div class="metric-item">
+                  <span class="metric-icon">❤️</span>
+                  <span class="metric-value" id="metric-emotion">--</span>
+                </div>
+                <div class="metric-item">
+                  <span class="metric-icon">🎯</span>
+                  <span class="metric-value" id="metric-curiosity">--</span>
+                </div>
+                <div class="metric-item">
+                  <span class="metric-icon">📍</span>
+                  <span class="metric-value" id="metric-specificity">--</span>
+                </div>
+              </div>
+              
+              <div class="share-card-patterns" id="share-card-patterns">
+                <!-- Pattern badges will be inserted here -->
+              </div>
+              
+              <div class="share-card-verdict" id="share-card-verdict">
+                🔥 Exceptional title!
+              </div>
+              
+              <div class="share-card-footer-section">
+                <span class="footer-url">youtube-title-analyzer.app</span>
+                <span class="footer-date" id="share-card-date"></span>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Actions -->
+        <div class="share-card-actions">
+          <button class="btn primary share-card-download-btn" id="share-card-download-btn">
+            <span>⬇️ Download PNG</span>
+          </button>
+          <button class="btn secondary share-card-twitter-btn" id="share-card-twitter-btn">
+            <span>🐦 Share on X</span>
+          </button>
+          <button class="btn secondary share-card-copy-btn" id="share-card-copy-btn">
+            <span>📋 Copy Text</span>
+          </button>
+        </div>
+        
+        <!-- Tips -->
+        <div class="share-card-tips">
+          <p>💡 <strong>Tip:</strong> The card is optimized for social media (1200×630px). Perfect for Twitter, LinkedIn, and Discord!</p>
         </div>
       </div>
     </div>
