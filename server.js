@@ -43038,6 +43038,25 @@ app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
+// Health endpoint for local checks (used by automated runners)
+app.get('/health', (req, res) => {
+  try {
+    const uptime = process.uptime();
+    const quota = getQuotaStatus();
+    res.json({
+      status: 'ok',
+      pid: process.pid,
+      uptimeSeconds: Math.round(uptime),
+      startedAt: new Date(Date.now() - uptime * 1000).toISOString(),
+      port: PORT,
+      youtubeApiKeyConfigured: !!YOUTUBE_API_KEY,
+      quota
+    });
+  } catch (err) {
+    res.status(500).json({ status: 'error', error: err.message });
+  }
+});
+
 app.listen(PORT, () => {
   console.log(`YouTube Title Analyzer running at http://localhost:${PORT}`);
   if (!YOUTUBE_API_KEY) {
