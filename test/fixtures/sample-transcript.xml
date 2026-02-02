@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<transcript>
+  <text start="0.0" dur="3.2">Welcome to our channel where we talk about machine learning and video analysis.</text>
+  <text start="3.2" dur="2.1">In this video we'll explain topic modeling, tf idf, and keyword extraction.</text>
+  <text start="5.4" dur="2.6">You'll learn how to extract topics from transcripts and generate titles.</text>
+  <text start="8.0" dur="3.0">Machine learning examples, text processing, natural language and analysis.</text>
+</transcript>

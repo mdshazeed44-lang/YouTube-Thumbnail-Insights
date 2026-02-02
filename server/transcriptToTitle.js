@@ -9,14 +9,37 @@ const STOP_WORDS = new Set([
 ]);
 
 function parseYouTubeId(url) {
-  const m = url.match(/(?:v=|youtu\.be\/|\/v\/|embed\/)([A-Za-z0-9_-]{11})/);
+  if (!url || typeof url !== 'string') return null;
+  // common patterns including unlisted and short links
+  const m = url.match(/(?:v=|youtu\.be\/|\/v\/|embed\/|\/shorts\/)([A-Za-z0-9_-]{11})/);
   return m ? m[1] : null;
 }
 
+const transcriptCache = require('./transcriptCache');
+
+async function fetchWithRetry(url, opts = {}, attempts = 3, backoffMs = 300) {
+  let lastErr;
+  for (let i = 0; i < attempts; i++) {
+    try {
+      const res = await fetch(url, opts);
+      return res;
+    } catch (err) {
+      lastErr = err;
+      // don't busy-loop; wait with exponential backoff
+      await new Promise(r => setTimeout(r, backoffMs * Math.pow(2, i)));
+    }
+  }
+  throw lastErr;
+}
+
 async function fetchTranscript(videoId) {
+  // check cache first
+  const cached = transcriptCache.get(videoId);
+  if (cached) return cached;
+
   // First, request the list of available caption tracks and try to pick English if present.
   const listUrl = `https://video.google.com/timedtext?type=list&v=${videoId}`;
-  let res = await fetch(listUrl, { timeout: 10000 });
+  let res = await fetchWithRetry(listUrl, { timeout: 10000 }, 2, 200);
   if (!res.ok) {
     const err = new Error('Transcript list fetch failed');
     err.status = res.status;
@@ -25,7 +48,9 @@ async function fetchTranscript(videoId) {
   const listText = await res.text();
   if (!listText || listText.trim() === '') {
     // No tracks listed — fall back to direct english timedtext endpoint
-    return await fetchTranscriptDirect(videoId, 'en');
+    const t = await fetchTranscriptDirect(videoId, 'en');
+    transcriptCache.put(videoId, t);
+    return t;
   }
 
   let parsedList;
@@ -33,17 +58,27 @@ async function fetchTranscript(videoId) {
     parsedList = await xml2js.parseStringPromise(listText);
   } catch (e) {
     // If parsing fails, try direct english fetch
-    return await fetchTranscriptDirect(videoId, 'en');
+    try {
+      const t = await fetchTranscriptDirect(videoId, 'en');
+      transcriptCache.put(videoId, t);
+      return t;
+    } catch (ee) {
+      // rethrow original parse error if fallback also fails
+      throw e;
+    }
   }
 
   // If the response is already a full transcript (some endpoints return transcript directly), handle it.
   if (parsedList && parsedList.transcript && parsedList.transcript.text) {
     const segments = parsedList.transcript.text.map(t => (t._ || '').replace(/\s+/g, ' ').trim());
     const joined = segments.join(' ');
-    if (joined.trim()) return joined;
+    if (joined.trim()) {
+      transcriptCache.put(videoId, joined);
+      return joined;
+    }
   }
 
-  const tracks = (parsedList && parsedList.transcript_list && parsedList.transcript_list.track) || [];
+  const tracks = (parsedList && (parsedList.transcript_list || parsedList.transcript) && (parsedList.transcript_list ? parsedList.transcript_list.track : parsedList.transcript.track)) || [];
   // Try to find an English track (lang_code en) or any track with 'en' in lang
   let chosen = null;
   for (const t of tracks) {
@@ -53,22 +88,27 @@ async function fetchTranscript(videoId) {
   }
   if (!chosen && tracks.length > 0) {
     // pick the first available track
-    chosen = tracks[0].$ || {};
+    chosen = (tracks[0].$ || {});
   }
 
-  if (chosen && chosen.lang_code) {
-    return await fetchTranscriptDirect(videoId, chosen.lang_code, chosen.name);
+  if (chosen && (chosen.lang_code || chosen.lang)) {
+    const langCode = chosen.lang_code || chosen.lang || 'en';
+    const t = await fetchTranscriptDirect(videoId, langCode, chosen.name);
+    transcriptCache.put(videoId, t);
+    return t;
   }
 
   // final fallback to english
-  return await fetchTranscriptDirect(videoId, 'en');
+  const t = await fetchTranscriptDirect(videoId, 'en');
+  transcriptCache.put(videoId, t);
+  return t;
 }
 
 async function fetchTranscriptDirect(videoId, lang, name) {
   // Fetch specific caption track. If name is provided, include it.
   const nameParam = name ? `&name=${encodeURIComponent(name)}` : '';
   const url = `https://video.google.com/timedtext?lang=${encodeURIComponent(lang)}&v=${videoId}${nameParam}`;
-  const res = await fetch(url, { timeout: 10000 });
+  const res = await fetchWithRetry(url, { timeout: 10000 }, 3, 300);
   if (!res.ok) {
     const err = new Error('Transcript fetch failed');
     err.status = res.status;
@@ -84,7 +124,7 @@ async function fetchTranscriptDirect(videoId, lang, name) {
 }
 
 function extractTopics(text, topN = 5) {
-  const words = text.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(Boolean);
+  const words = (text || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(Boolean);
   const freqs = {};
   for (const w of words) {
     if (w.length < 3) continue;

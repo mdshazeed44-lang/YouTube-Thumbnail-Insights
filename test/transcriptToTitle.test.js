@@ -4,13 +4,17 @@ const nock = require('nock');
 const fs = require('fs');
 
 const route = require('../server/transcriptToTitle');
+const cache = require('../server/transcriptCache');
 
 const app = express();
 app.use(express.json());
 app.use(route);
 
 describe('POST /api/transcript-to-title', () => {
-  afterEach(()=> nock.cleanAll());
+  afterEach(()=> {
+    nock.cleanAll();
+    cache.clear();
+  });
 
   test('returns titles and topics for valid mocked transcript', async () => {
     const sampleXml = fs.readFileSync(__dirname + '/fixtures/sample-transcript.xml', 'utf8');
@@ -40,5 +44,28 @@ describe('POST /api/transcript-to-title', () => {
   test('returns 400 for missing url', async () => {
     const res = await request(app).post('/api/transcript-to-title').send({}).expect(400);
     expect(res.body.status).toBe('error');
+  });
+
+  test('uses cache to avoid duplicate external fetches', async () => {
+    const sampleXml = fs.readFileSync(__dirname + '/fixtures/sample-transcript.xml', 'utf8');
+    // Expect only one external call even though we hit the endpoint twice
+    const scope = nock('https://video.google.com')
+      .get(uri => uri.includes('timedtext'))
+      .once()
+      .reply(200, sampleXml);
+
+    // First request populates cache
+    await request(app)
+      .post('/api/transcript-to-title')
+      .send({ url: 'https://www.youtube.com/watch?v=bbbbbbbbBBB' })
+      .expect(200);
+
+    // Second request should be served from cache; if an external request is attempted nock will throw
+    await request(app)
+      .post('/api/transcript-to-title')
+      .send({ url: 'https://www.youtube.com/watch?v=bbbbbbbbBBB' })
+      .expect(200);
+
+    expect(scope.isDone()).toBe(true);
   });
 });
