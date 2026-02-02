@@ -35,6 +35,7 @@
 - 2026-02-02: Dev: Accessibility: make header quota meter screen-reader friendly (role=status + aria-live) — updated public/index.html and committed locally (no push).
 - 2026-02-02 13:19: Transcript MVP: Added POST /api/transcript-to-title route (server/transcriptToTitle.js), unit tests (test/transcriptToTitle.test.js + fixtures), and simple transcript fetcher using Google's timedtext endpoint. Returns 5 candidate titles + topics. Committed locally (no push).
 - 2026-02-02 14:07: Transcript: Improve caption track discovery — request timedtext type=list to enumerate available caption tracks, prefer English if present, fallback to first available track or direct English fetch when needed. Committed locally (no push).
+- 2026-02-02 16:08: Test/Robustness: Ran full test suite (jest) locally — 3 test suites, 6 tests passed. Confirmed transcript caching prevents duplicate external fetches via nock-based test. No code changes required. Committed test run and results to PROGRESS.md. (local commit only)
 
 
 (End of automated progress log)

@@ -10,9 +10,25 @@ const STOP_WORDS = new Set([
 
 function parseYouTubeId(url) {
   if (!url || typeof url !== 'string') return null;
-  // common patterns including unlisted and short links
-  const m = url.match(/(?:v=|youtu\.be\/|\/v\/|embed\/|\/shorts\/)([A-Za-z0-9_-]{11})/);
-  return m ? m[1] : null;
+  // Trim whitespace
+  url = url.trim();
+  // Direct ID
+  if (/^[A-Za-z0-9_-]{11}$/.test(url)) return url;
+  // Try common URL patterns including youtu.be, watch?v=, embed/, /v/, shorts/
+  let m = url.match(/(?:v=|youtu\.be\/|\/v\/|embed\/|\/shorts\/)([A-Za-z0-9_-]{11})/);
+  if (m) return m[1];
+  // Watch URLs may include additional params (e.g., &t=123s) — try to parse query param
+  try {
+    const u = new URL(url);
+    const v = u.searchParams.get('v');
+    if (v && /^[A-Za-z0-9_-]{11}$/.test(v)) return v;
+    // Some short links include the id in the pathname (e.g., youtu.be/ID?t=)
+    const pathMatch = u.pathname.match(/([A-Za-z0-9_-]{11})/);
+    if (pathMatch) return pathMatch[1];
+  } catch (e) {
+    // not a valid URL — fall back to regex match above
+  }
+  return null;
 }
 
 const transcriptCache = require('./transcriptCache');
@@ -124,15 +140,51 @@ async function fetchTranscriptDirect(videoId, lang, name) {
 }
 
 function extractTopics(text, topN = 5) {
-  const words = (text || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(Boolean);
-  const freqs = {};
-  for (const w of words) {
-    if (w.length < 3) continue;
-    if (STOP_WORDS.has(w)) continue;
-    freqs[w] = (freqs[w] || 0) + 1;
+  // Improved topic extraction: include unigrams and frequent bigrams, de-duplicate, and prefer longer meaningful tokens.
+  const clean = (text || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ');
+  const tokens = clean.split(/\s+/).filter(Boolean);
+  const unigrams = [];
+  for (const t of tokens) {
+    if (t.length < 3) continue;
+    if (STOP_WORDS.has(t)) continue;
+    unigrams.push(t);
   }
-  const items = Object.entries(freqs).sort((a,b)=>b[1]-a[1]);
-  return items.slice(0, topN).map(i=>i[0]);
+
+  const freqs = {};
+  for (const w of unigrams) freqs[w] = (freqs[w] || 0) + 1;
+
+  // Build bigrams and give them a small boost if they appear frequently
+  const bigramFreqs = {};
+  for (let i = 0; i < unigrams.length - 1; i++) {
+    const b = `${unigrams[i]} ${unigrams[i+1]}`;
+    bigramFreqs[b] = (bigramFreqs[b] || 0) + 1;
+  }
+
+  // Score candidates: bigrams get +1.5x weight per occurrence, unigrams keep base weight.
+  const scores = {};
+  for (const [w, c] of Object.entries(freqs)) scores[w] = (scores[w] || 0) + c;
+  for (const [b, c] of Object.entries(bigramFreqs)) scores[b] = (scores[b] || 0) + c * 1.5;
+
+  // Rank by score, but prefer tokens with more characters (longer tokens are often more specific)
+  const items = Object.entries(scores).sort((a,b) => {
+    if (b[1] !== a[1]) return b[1] - a[1];
+    return b[0].length - a[0].length;
+  });
+
+  const chosen = [];
+  for (const [token] of items) {
+    // Avoid near-duplicates: if a bigram contains a previously chosen unigram, skip the unigram
+    const simple = token.split(' ');
+    let skip = false;
+    for (const c of chosen) {
+      if (c.includes(token) || token.includes(c)) { skip = true; break; }
+    }
+    if (skip) continue;
+    chosen.push(token);
+    if (chosen.length >= topN) break;
+  }
+
+  return chosen;
 }
 
 function generateTitlesFromTopics(topics) {
