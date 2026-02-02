@@ -5,6 +5,8 @@ const fetch = require('node-fetch');
 const path = require('path');
 const fs = require('fs');
 
+const { detectWinningFormats } = require('./server/winningFormats');
+
 const app = express();
 const PORT = process.env.PORT || 3847;
 
@@ -30,6 +32,7 @@ app.use((req, res, next) => {
 
 // YouTube API config
 const YOUTUBE_API_KEY = process.env.YOUTUBE_API_KEY;
+const YTA_TEST_STUB = process.env.YTA_TEST_STUB === '1';
 const YOUTUBE_API_BASE = 'https://www.googleapis.com/youtube/v3';
 
 // Cache for API responses (reduce API calls)
@@ -1898,6 +1901,19 @@ function analyzeTopicTitles(titles, topic) {
 // Scan multiple categories/niches at once
 app.get('/api/cross-niche', async (req, res) => {
   try {
+    if (YTA_TEST_STUB) {
+      return res.json({
+        results: [
+          { id: 'stub10', title: 'Music Title', channelTitle: 'A', categoryId: '10', publishedAt: new Date().toISOString(), viewCount: 1000, likeCount: 10 },
+          { id: 'stub20', title: 'Gaming Title', channelTitle: 'B', categoryId: '20', publishedAt: new Date().toISOString(), viewCount: 2000, likeCount: 20 }
+        ],
+        patterns: {},
+        insights: [],
+        fetchedAt: new Date().toISOString(),
+        stubMode: true
+      });
+    }
+
     if (!YOUTUBE_API_KEY) {
       return res.status(500).json({ error: 'YouTube API key not configured' });
     }
@@ -13096,6 +13112,23 @@ app.post('/api/channels/track', express.json(), async (req, res) => {
     }
 
     // Get channel details
+    if (YTA_TEST_STUB) {
+      const tracked = {
+        id: channelId,
+        title: 'Stub Channel',
+        thumbnail: '',
+        subscriberCount: 1000,
+        videoCount: 10,
+        addedAt: new Date().toISOString(),
+        lastChecked: null,
+        videos: []
+      };
+
+      trackedChannels.push(tracked);
+      saveTrackedChannels();
+      return res.json({ success: true, channel: tracked, stubMode: true });
+    }
+
     if (!YOUTUBE_API_KEY) {
       return res.status(500).json({ error: 'YouTube API key not configured' });
     }
@@ -13149,6 +13182,21 @@ app.delete('/api/channels/track/:channelId', (req, res) => {
 // Get recent videos from a channel
 app.get('/api/channels/:channelId/videos', async (req, res) => {
   try {
+    if (YTA_TEST_STUB) {
+      const { channelId } = req.params;
+      const maxResults = Math.min(parseInt(req.query.limit) || 15, 50);
+      const videos = Array.from({ length: Math.min(5, maxResults) }).map((_, i) => ({
+        id: `stubv${i + 1}`,
+        title: `I Tried Something for ${30 + i} Days — Here's What Happened`,
+        publishedAt: new Date(Date.now() - (i + 5) * 86400000).toISOString(),
+        thumbnail: '',
+        viewCount: 1000 * (i + 1),
+        likeCount: 10 * (i + 1),
+        commentCount: 2 * (i + 1)
+      }));
+      return res.json({ videos, channelId, stubMode: true });
+    }
+
     if (!YOUTUBE_API_KEY) {
       return res.status(500).json({ error: 'YouTube API key not configured' });
     }
@@ -13254,6 +13302,57 @@ app.get('/api/channels/:channelId/videos', async (req, res) => {
 // ============================================
 // COMPETITOR SCORE TIMELINE
 // ============================================
+
+// Detect recurring winning title formats for a creator
+app.get('/api/channels/:channelId/winning-formats', async (req, res) => {
+  try {
+    const { channelId } = req.params;
+
+    if (YTA_TEST_STUB) {
+      const now = Date.now();
+      const videos = [
+        { id: 'a', title: 'Random vlog day 1', publishedAt: new Date(now - 10 * 86400000).toISOString(), viewCount: 1000 },
+        { id: 'b', title: 'Another random upload', publishedAt: new Date(now - 10 * 86400000).toISOString(), viewCount: 900 },
+        { id: 'c', title: 'Just chatting', publishedAt: new Date(now - 10 * 86400000).toISOString(), viewCount: 1100 },
+        { id: 'w1', title: "I Tried Cold Showers for 30 Days — Here's What Happened", publishedAt: new Date(now - 10 * 86400000).toISOString(), viewCount: 8000 },
+        { id: 'w2', title: "I Tried No Sugar for 30 Days — Here's What Happened", publishedAt: new Date(now - 10 * 86400000).toISOString(), viewCount: 9000 },
+        { id: 'w3', title: "I Tried Walking for 30 Days — Here's What Happened", publishedAt: new Date(now - 10 * 86400000).toISOString(), viewCount: 8500 }
+      ];
+
+      const detection = detectWinningFormats(videos, {
+        minClusterSize: Math.max(3, parseInt(req.query.minCluster) || 3),
+        now
+      });
+
+      return res.json({
+        channel: { id: channelId, title: 'Stub Channel' },
+        window: { limit: videos.length },
+        ...detection,
+        stubMode: true
+      });
+    }
+
+    if (!YOUTUBE_API_KEY) {
+      return res.status(500).json({ error: 'YouTube API key not configured' });
+    }
+
+    const limit = Math.min(parseInt(req.query.limit) || 50, 200);
+
+    const data = await fetchAllChannelVideos(channelId, limit);
+    const detection = detectWinningFormats(data.videos, {
+      minClusterSize: Math.max(3, parseInt(req.query.minCluster) || 3)
+    });
+
+    res.json({
+      channel: data.channel,
+      window: { limit },
+      ...detection
+    });
+  } catch (error) {
+    console.error('Winning formats error:', error);
+    res.status(500).json({ error: error.message || 'Failed to detect winning formats' });
+  }
+});
 
 app.get('/api/channels/:channelId/score-timeline', async (req, res) => {
   try {
@@ -43053,11 +43152,6 @@ app.post('/api/trending/punctuation-analytics', express.json(), (req, res) => {
   }
 });
 
-// Serve the dashboard
-app.get('/', (req, res) => {
-  res.sendFile(path.join(__dirname, 'public', 'index.html'));
-});
-
 // Health endpoint for local checks (used by automated runners)
 app.get('/health', (req, res) => {
   try {
@@ -43108,9 +43202,18 @@ app.get('/version', (req, res) => {
   }
 });
 
-app.listen(PORT, () => {
-  console.log(`YouTube Title Analyzer running at http://localhost:${PORT}`);
-  if (!YOUTUBE_API_KEY) {
-    console.warn('⚠️  YOUTUBE_API_KEY not set. Set it with: export YOUTUBE_API_KEY=your_key');
-  }
+// Serve the dashboard
+app.get('/', (req, res) => {
+  res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
+
+if (require.main === module) {
+  app.listen(PORT, () => {
+    console.log(`YouTube Title Analyzer running at http://localhost:${PORT}`);
+    if (!YOUTUBE_API_KEY) {
+      console.warn('⚠️  YOUTUBE_API_KEY not set. Set it with: export YOUTUBE_API_KEY=your_key');
+    }
+  });
+}
+
+module.exports = app;

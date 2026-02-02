@@ -11610,6 +11610,7 @@
               <div class="section-actions">
                 <button id="find-outliers" class="btn secondary">🎯 Find Outliers</button>
                 <button id="analyze-channel" class="btn secondary">📊 Analyze Titles</button>
+                <button id="detect-winning-formats" class="btn secondary">🏆 Winning Formats</button>
                 <button id="compare-to-trending" class="btn secondary">⚡ vs Trending</button>
                 <button id="export-channel-report" class="btn secondary">📄 Export</button>
                 <button id="close-videos" class="btn-icon">✕</button>
@@ -11619,6 +11620,17 @@
               <h4>🎯 Outlier Titles (3x+ above average)</h4>
               <p class="section-desc">These titles massively outperformed — study them closely</p>
               <div id="outliers-list" class="outliers-list"></div>
+            </div>
+
+            <div id="winning-formats-panel" class="winning-formats-panel hidden">
+              <div class="panel-header">
+                <h4>🏆 Recurring Winning Formats</h4>
+                <div class="panel-actions">
+                  <button id="export-winning-formats" class="btn secondary small">📋 Copy Templates</button>
+                </div>
+              </div>
+              <p class="section-desc">Formats this creator reuses that consistently outperform their baseline (views/day)</p>
+              <div id="winning-formats-list" class="winning-formats-list"></div>
             </div>
 
             <div id="competitor-insights" class="competitor-insights hidden">

@@ -86161,3 +86161,54 @@ body.dark-mode .spark-card {
 [data-theme="light"] .punct-rec-action {
   color: rgba(0, 0, 0, 0.5);
 }
+
+/* --- Winning Formats (Recurring Winner Format Detector) --- */
+.winning-formats-panel {
+  margin-top: 14px;
+  padding: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.winning-formats-panel .panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.winning-formats-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.winning-format-card {
+  padding: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.18);
+}
+
+.winning-format-template {
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.winning-format-metrics {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  opacity: 0.9;
+  font-size: 13px;
+  margin-bottom: 8px;
+}
+
+.winning-format-examples {
+  margin: 0;
+  padding-left: 18px;
+  opacity: 0.9;
+  font-size: 13px;
+}
