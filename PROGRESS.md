@@ -39,4 +39,8 @@
 
 - 2026-02-02 17:30: Test: Add smoke test for /api/transcript-to-title that uses transcriptCache to avoid network calls. Adds test/transcriptToTitle.cache.test.js and clears cache between tests. (local commit only)
 
+- 2026-02-02 19:21: Dev: Add YouTube URL -> videoId extractor (server/ytUtils.js) + unit tests (test/ytUtils.test.js). Committed locally. This helper will be used to accept full YouTube URLs (including youtu.be, shorts, unlisted links) in the transcript-to-title endpoint input.
+
+- 2026-02-02 19:45: Add: transcript-to-title endpoint now accepts raw `videoId` or full YouTube `url` (server/transcriptToTitle.js). Added unit tests (test/transcriptToTitle.videoId.test.js) that mock transcript cache to avoid network calls. Committed locally (no push).
+
 (End of automated progress log)
