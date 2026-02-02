@@ -19712,7 +19712,7 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
             <div class="competitor-actions">
               <button class="btn-icon-small" onclick="window.app.useTitleFromScout('${this.escapeHtml(comp.title.replace(/'/g, "\\'"))}')" title="Use this title">✨</button>
               <button class="btn-icon-small" onclick="window.app.copyToClipboard('${this.escapeHtml(comp.title.replace(/'/g, "\\'"))}')" title="Copy title">📋</button>
-              <a class="btn-icon-small" href="https://youtube.com/watch?v=${comp.id}" target="_blank" title="Watch video">▶️</a>
+              <a class="btn-icon-small" href="https://youtube.com/watch?v=${comp.id}" target="_blank" rel="noopener noreferrer" title="Watch video">▶️</a>
             </div>
           </div>
         `;
@@ -34430,7 +34430,7 @@ Scored with YouTube Title Analyzer`;
         
         <div class="title-change-footer">
           <span class="title-change-date">Detected ${timeLabel}</span>
-          <a href="https://youtube.com/watch?v=${c.videoId}" target="_blank" class="btn-small secondary">Watch ↗</a>
+          <a href="https://youtube.com/watch?v=${c.videoId}" target="_blank" rel="noopener noreferrer" class="btn-small secondary">Watch ↗</a>
         </div>
       </div>
     `;
@@ -35998,7 +35998,7 @@ Scored with YouTube Title Analyzer`;
             <button class="timeline-top-use" title="Use in Scorer">✨</button>
             <button class="timeline-top-save" title="Save to Swipe File">💾</button>
             <button class="timeline-top-copy" title="Copy">📋</button>
-            <a href="https://youtube.com/watch?v=${video.id}" target="_blank" class="timeline-top-watch" title="Watch on YouTube">▶️</a>
+            <a href="https://youtube.com/watch?v=${video.id}" target="_blank" rel="noopener noreferrer" class="timeline-top-watch" title="Watch on YouTube">▶️</a>
           </div>
         </div>
       `;
@@ -43728,7 +43728,7 @@ window.addEventListener('appinstalled', () => {
               </div>
             </div>
             <div class="opt-video-actions">
-              <a href="https://youtube.com/watch?v=${video.id}" target="_blank" class="btn secondary">▶️ Watch Video</a>
+              <a href="https://youtube.com/watch?v=${video.id}" target="_blank" rel="noopener noreferrer" class="btn secondary">▶️ Watch Video</a>
               <button class="btn secondary score-original" data-title="${escapeHtml(video.title)}">✨ Score in Scorer</button>
               <button class="btn secondary copy-original" data-title="${escapeHtml(video.title)}">📋 Copy Title</button>
             </div>
