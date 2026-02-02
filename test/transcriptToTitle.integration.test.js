@@ -1,6 +1,15 @@
 const request = require('supertest');
 const nock = require('nock');
-const app = require('../server/app'); // assume server exports express app
+const express = require('express');
+
+const transcriptRouter = require('../server/transcriptToTitle');
+
+function makeApp() {
+  const app = express();
+  app.use(express.json());
+  app.use(transcriptRouter);
+  return app;
+}
 
 describe('POST /api/transcript-to-title', () => {
   afterEach(() => {
@@ -8,10 +17,11 @@ describe('POST /api/transcript-to-title', () => {
   });
 
   it('returns generated titles when timedtext list returns transcript directly', async () => {
+    const app = makeApp();
     const videoId = 'TESTVIDEO01';
     // mock timedtext?type=list returning a direct <transcript><text> segments</transcript>
     nock('https://video.google.com')
-      .get(`/timedtext`) 
+      .get(`/timedtext`)
       .query(true)
       .reply(200, `<?xml version="1.0" encoding="utf-8" ?><transcript><text t="0">Hello world</text><text t="2">This is a test transcript</text></transcript>`);
 
@@ -24,7 +34,7 @@ describe('POST /api/transcript-to-title', () => {
     expect(res.body).toHaveProperty('titles');
     expect(Array.isArray(res.body.titles)).toBe(true);
     expect(res.body.titles.length).toBeGreaterThan(0);
-    // topics should include "test" or "transcript" word
+    // topics should include some terms
     expect(res.body.topics.length).toBeGreaterThan(0);
   }, 10000);
 });
