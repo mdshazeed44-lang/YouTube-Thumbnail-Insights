@@ -43057,6 +43057,37 @@ app.get('/health', (req, res) => {
   }
 });
 
+// Version endpoint - returns package version and latest git commit (if available)
+app.get('/version', (req, res) => {
+  try {
+    let commit = null;
+    try {
+      const head = fs.readFileSync(path.join(__dirname, '.git', 'HEAD'), 'utf8').trim();
+      if (head.startsWith('ref:')) {
+        const ref = head.split(':')[1].trim();
+        const refPath = path.join(__dirname, '.git', ref);
+        if (fs.existsSync(refPath)) {
+          commit = fs.readFileSync(refPath, 'utf8').trim();
+        }
+      } else {
+        commit = head;
+      }
+    } catch (e) {
+      // ignore - not a git repo or inaccessible
+    }
+
+    const pkg = JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf8'));
+
+    res.json({
+      name: pkg.name || 'youtube-title-analyzer',
+      version: pkg.version || '0.0.0',
+      gitCommit: commit
+    });
+  } catch (err) {
+    res.status(500).json({ status: 'error', error: err.message });
+  }
+});
+
 app.listen(PORT, () => {
   console.log(`YouTube Title Analyzer running at http://localhost:${PORT}`);
   if (!YOUTUBE_API_KEY) {
