@@ -42,12 +42,18 @@
 ---
 
 ## Changelog
+- 2026-02-02 11:02: Dev: Added safe security headers to dev server responses (X-Content-Type-Options, X-Frame-Options, Referrer-Policy). Committed locally (no push).
 - 2026-02-02 10:03: Accessibility: add aria-label to Install button (public/index.html). Committed locally (no push).
 - 2026-02-02 09:45: Perf: Added preconnect/dns-prefetch for Google APIs to reduce YouTube API latency (public/index.html). Committed locally (no push).
 - 2026-02-02: Dev: Local commit — Fixed header quota meter visibility and polished header controls (public/index.html, public/styles.css, server.js). Committed locally (no push).
 - 2026-02-02: Fix: Header quota meter now visible and updates correctly — Frontend now supports header quota IDs (quota-fill / quota-text) and unhides the header quota meter when the API returns quota info. This restores the quota indicator in the header so users can see daily YouTube API usage at a glance. (public/app.js)
 - 2026-02-02: Dev: Added X-Quota-* response headers to server (server.js) — exposes daily quota used, limit, and percent used on every HTTP response to help local dev and automated tests read quota status without calling /health. Committed locally (no push).
 - 2026-02-02: Cron run: BACKLOG empty — scanned localhost:3847 and applied a small dev-only improvement (X-Quota-* headers). Committed locally (no push).
+- 2026-02-02: Dev: Added lightweight /health endpoint to server.js — returns uptime, PID, port, YouTube API key presence, and quota status (getQuotaStatus). Committed locally (no push).
+- 2026-02-02: Dev: Added public/robots.txt to disallow crawling on local development server. Committed locally (no push).
+- 2026-02-02: Dev: Added /version endpoint that returns package name/version and latest git commit hash (if available). Committed locally (no push).
+- 2026-02-02: Dev: Accessibility: make header quota meter screen-reader friendly (role=status + aria-live) — updated public/index.html and committed locally (no push).
+- 2026-02-02 10:34: Accessibility: add aria-labels to header notification & achievements buttons (public/index.html). Committed locally (no push). (commit d8b8240)
 - 2026-02-02: Dev: Added lightweight /health endpoint to server.js — returns uptime, PID, port, YouTube API key presence, and quota status (getQuotaStatus). Committed locally (no push).
 - 2026-02-02: Dev: Added public/robots.txt to disallow crawling on local development server. Committed locally (no push).
 - 2026-02-02: Dev: Added /version endpoint that returns package name/version and latest git commit hash (if available). Committed locally (no push).
