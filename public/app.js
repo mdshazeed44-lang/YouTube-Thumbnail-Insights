@@ -102,6 +102,7 @@ class TitleAnalyzer {
     this.setupLengthAnalytics();
     this.setupHookAnalytics();
     this.setupEndingAnalytics();
+    this.setupPunctuationAnalytics();
     this.setupNicheTags();
     this.setupCapsOptimizerCommands();
     this.initNichePublishTimes();
@@ -203,8 +204,9 @@ class TitleAnalyzer {
       if (quotaRes.ok) {
         const quota = await quotaRes.json();
         const percentUsed = quota.percentUsed || 0;
-        const fill = document.getElementById('status-quota-fill');
-        const text = document.getElementById('status-quota-text');
+        // Support two possible ID schemes: status-quota-* (status bar) and quota-*(header)
+        const fill = document.getElementById('status-quota-fill') || document.getElementById('quota-fill');
+        const text = document.getElementById('status-quota-text') || document.getElementById('quota-text');
         
         if (fill && text) {
           fill.style.width = `${percentUsed}%`;
@@ -216,6 +218,10 @@ class TitleAnalyzer {
           }
           text.textContent = `${quota.used}/${quota.limit}`;
         }
+
+        // Unhide header quota meter if present (when API key/config is available)
+        const headerQuota = document.getElementById('quota-meter');
+        if (headerQuota) headerQuota.classList.remove('hidden');
       }
     } catch (e) {
       // Silently fail for quota
@@ -4853,6 +4859,343 @@ ${tips}
         <div class="ending-rec-content">
           <div class="ending-rec-text">${rec.text}</div>
           ${rec.action ? `<div class="ending-rec-action">💡 ${rec.action}</div>` : ''}
+        </div>
+      </div>
+    `).join('');
+  }
+
+  // ============================================
+  // PUNCTUATION ANALYTICS DASHBOARD
+  // ============================================
+  
+  setupPunctuationAnalytics() {
+    // Toggle button
+    document.getElementById('toggle-punctuation-analytics')?.addEventListener('click', () => {
+      this.togglePunctuationAnalyticsPanel();
+    });
+    
+    // Close button inside panel
+    document.getElementById('close-punctuation-analytics')?.addEventListener('click', () => {
+      this.togglePunctuationAnalyticsPanel();
+    });
+    
+    // Analyze button
+    document.getElementById('analyze-punctuation-btn')?.addEventListener('click', () => {
+      this.analyzePunctuationDistribution();
+    });
+    
+    // Tab navigation
+    document.querySelectorAll('.pa-tab').forEach(tab => {
+      tab.addEventListener('click', (e) => {
+        const tabName = e.target.dataset.tab;
+        this.switchPunctuationAnalyticsTab(tabName);
+      });
+    });
+    
+    // Initialize state
+    this.punctuationAnalyticsData = null;
+    
+    // Add command palette integration
+    if (this.commandPaletteCommands) {
+      this.commandPaletteCommands.push(
+        { id: 'punctuation-analytics', text: 'Punctuation Analytics Dashboard', keywords: ['punctuation', 'analytics', 'trending', 'question', 'exclamation', 'colon', 'brackets'], action: () => this.togglePunctuationAnalyticsPanel() },
+        { id: 'analyze-punctuation', text: 'Analyze Punctuation Patterns', keywords: ['analyze', 'punctuation', 'trending', 'marks'], action: () => { this.togglePunctuationAnalyticsPanel(true); this.analyzePunctuationDistribution(); } }
+      );
+    }
+  }
+  
+  togglePunctuationAnalyticsPanel(forceOpen = false) {
+    const panel = document.getElementById('punctuation-analytics-panel');
+    const btn = document.getElementById('toggle-punctuation-analytics');
+    
+    if (!panel) return;
+    
+    const isHidden = panel.classList.contains('hidden');
+    
+    if (forceOpen && !isHidden) return; // Already open
+    
+    panel.classList.toggle('hidden', !forceOpen && !isHidden);
+    btn?.classList.toggle('active', forceOpen || isHidden);
+  }
+  
+  switchPunctuationAnalyticsTab(tabName) {
+    // Update tab buttons
+    document.querySelectorAll('.pa-tab').forEach(tab => {
+      tab.classList.toggle('active', tab.dataset.tab === tabName);
+    });
+    
+    // Update tab content
+    document.querySelectorAll('.pa-tab-content').forEach(content => {
+      content.classList.toggle('active', content.id === `pa-tab-${tabName}`);
+    });
+  }
+  
+  async analyzePunctuationDistribution() {
+    const panel = document.getElementById('punctuation-analytics-panel');
+    if (!panel) return;
+    
+    const loadingEl = document.getElementById('punctuation-analytics-loading');
+    const emptyEl = document.getElementById('punctuation-analytics-empty');
+    const resultsEl = document.getElementById('punctuation-analytics-results');
+    
+    // Check if we have trending videos
+    if (!this.trendingVideos || this.trendingVideos.length === 0) {
+      this.toast('Load trending videos first', 'warning');
+      return;
+    }
+    
+    // Show loading state
+    loadingEl?.classList.remove('hidden');
+    emptyEl?.classList.add('hidden');
+    resultsEl?.classList.add('hidden');
+    
+    try {
+      const response = await fetch('/api/trending/punctuation-analytics', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          videos: this.trendingVideos.map(v => ({
+            id: v.id,
+            videoId: v.id,
+            title: v.title,
+            channelTitle: v.channelTitle,
+            viewCount: v.viewCount
+          }))
+        })
+      });
+      
+      if (!response.ok) throw new Error('Failed to analyze punctuation');
+      
+      const data = await response.json();
+      this.punctuationAnalyticsData = data;
+      
+      // Update summary stats
+      document.getElementById('pa-total-videos').textContent = data.summary.totalVideos;
+      document.getElementById('pa-with-punctuation').textContent = `${data.summary.withPunctuationPct}%`;
+      document.getElementById('pa-most-common').textContent = data.summary.mostCommon ? 
+        `${data.summary.mostCommon.emoji} ${data.summary.mostCommon.name}` : '—';
+      document.getElementById('pa-views-boost').textContent = data.summary.viewsBoost;
+      
+      // Badge
+      document.getElementById('punctuation-analytics-badge').textContent = 
+        data.summary.topPerformer ? `Top: ${data.summary.topPerformer.emoji}` : '—';
+      
+      // Render insights
+      this.renderPunctuationInsights(data.insights);
+      
+      // Render leaderboard
+      this.renderPunctuationLeaderboard(data.leaderboard);
+      
+      // Render usage list
+      this.renderPunctuationUsageList(data.byUsage);
+      
+      // Render position chart
+      this.renderPunctuationPositionChart(data.positionData);
+      
+      // Render combos
+      this.renderPunctuationCombos(data.topCombos);
+      
+      // Render hot punctuation
+      this.renderHotPunctuation(data.hotPunctuation);
+      
+      // Render recommendations
+      this.renderPunctuationRecommendations(data.recommendations);
+      
+      // Show results
+      loadingEl?.classList.add('hidden');
+      resultsEl?.classList.remove('hidden');
+      
+      this.toast(`✏️ Analyzed punctuation in ${data.summary.totalVideos} titles`, 'success');
+      
+    } catch (error) {
+      console.error('Punctuation Analytics error:', error);
+      loadingEl?.classList.add('hidden');
+      emptyEl?.classList.remove('hidden');
+      this.toast('Failed to analyze punctuation', 'error');
+    }
+  }
+  
+  renderPunctuationInsights(insights) {
+    const container = document.getElementById('punctuation-analytics-insights');
+    if (!container || !insights) return;
+    
+    container.innerHTML = insights.map(insight => `
+      <div class="pa-insight ${insight.type}">
+        <span class="pa-insight-icon">${insight.icon}</span>
+        <span class="pa-insight-text">${insight.text}</span>
+      </div>
+    `).join('');
+  }
+  
+  renderPunctuationLeaderboard(leaderboard) {
+    const container = document.getElementById('punctuation-leaderboard');
+    if (!container || !leaderboard) return;
+    
+    if (leaderboard.length === 0) {
+      container.innerHTML = '<p style="text-align:center;color:rgba(255,255,255,0.5);">Not enough data for leaderboard</p>';
+      return;
+    }
+    
+    const maxViews = Math.max(...leaderboard.map(p => p.avgViews));
+    
+    container.innerHTML = leaderboard.map((punct, index) => `
+      <div class="punctuation-leaderboard-item">
+        <span class="punct-rank">${index < 3 ? ['🥇', '🥈', '🥉'][index] : `#${index + 1}`}</span>
+        <div class="punct-info">
+          <span class="punct-name">${punct.emoji} ${punct.name}</span>
+          <span class="punct-tip">${punct.tip}</span>
+        </div>
+        <div class="punct-stats">
+          <span class="punct-avg-views">${this.formatViews(punct.avgViews)}</span>
+          <span class="punct-count">${punct.count} titles</span>
+        </div>
+        <div class="punct-bar">
+          <div class="punct-bar-fill" style="width: ${Math.max(10, (punct.avgViews / maxViews) * 100)}%"></div>
+        </div>
+      </div>
+    `).join('');
+  }
+  
+  renderPunctuationUsageList(byUsage) {
+    const container = document.getElementById('punctuation-usage-list');
+    if (!container || !byUsage) return;
+    
+    if (byUsage.length === 0) {
+      container.innerHTML = '<p style="text-align:center;color:rgba(255,255,255,0.5);">No punctuation data available</p>';
+      return;
+    }
+    
+    const maxPct = Math.max(...byUsage.map(p => p.percentage));
+    
+    container.innerHTML = byUsage.map(punct => `
+      <div class="punctuation-usage-item">
+        <span class="punct-usage-emoji">${punct.emoji}</span>
+        <div class="punct-usage-info">
+          <span class="punct-usage-name">${punct.name}</span>
+          <div class="punct-usage-bar-wrap">
+            <div class="punct-usage-bar">
+              <div class="punct-usage-bar-fill" style="width: ${Math.max(5, (punct.percentage / maxPct) * 100)}%"></div>
+            </div>
+            <span class="punct-usage-pct">${punct.percentage}%</span>
+          </div>
+        </div>
+      </div>
+    `).join('');
+  }
+  
+  renderPunctuationPositionChart(positionData) {
+    const container = document.getElementById('punctuation-position-chart');
+    if (!container || !positionData) return;
+    
+    const total = positionData.start + positionData.middle + positionData.end;
+    if (total === 0) {
+      container.innerHTML = '<p style="text-align:center;color:rgba(255,255,255,0.5);">No position data available</p>';
+      return;
+    }
+    
+    const startPct = Math.round((positionData.start / total) * 100);
+    const middlePct = Math.round((positionData.middle / total) * 100);
+    const endPct = Math.round((positionData.end / total) * 100);
+    
+    container.innerHTML = `
+      <div class="position-bar-row">
+        <span class="position-label">🟢 Start (1st third)</span>
+        <div class="position-bar-wrap">
+          <div class="position-bar">
+            <div class="position-bar-fill start" style="width: ${startPct}%">${startPct > 10 ? startPct + '%' : ''}</div>
+          </div>
+          <span class="position-pct">${startPct}%</span>
+        </div>
+      </div>
+      <div class="position-bar-row">
+        <span class="position-label">🟡 Middle</span>
+        <div class="position-bar-wrap">
+          <div class="position-bar">
+            <div class="position-bar-fill middle" style="width: ${middlePct}%">${middlePct > 10 ? middlePct + '%' : ''}</div>
+          </div>
+          <span class="position-pct">${middlePct}%</span>
+        </div>
+      </div>
+      <div class="position-bar-row">
+        <span class="position-label">🔵 End (last third)</span>
+        <div class="position-bar-wrap">
+          <div class="position-bar">
+            <div class="position-bar-fill end" style="width: ${endPct}%">${endPct > 10 ? endPct + '%' : ''}</div>
+          </div>
+          <span class="position-pct">${endPct}%</span>
+        </div>
+      </div>
+      <p class="pa-tab-desc" style="margin-top:1rem;">💡 Punctuation at the <strong>end</strong> creates curiosity, while <strong>start</strong> punctuation grabs immediate attention.</p>
+    `;
+  }
+  
+  renderPunctuationCombos(topCombos) {
+    const container = document.getElementById('punctuation-combos-list');
+    if (!container) return;
+    
+    if (!topCombos || topCombos.length === 0) {
+      container.innerHTML = '<p style="text-align:center;color:rgba(255,255,255,0.5);">Not enough combo data (need 2+ punctuation types per title)</p>';
+      return;
+    }
+    
+    // Get punctuation emoji mapping
+    const punctEmojis = {
+      'question': '❓',
+      'exclamation': '❗',
+      'colon': '▶️',
+      'pipe': '|',
+      'dash': '➖',
+      'brackets': '📦',
+      'parentheses': '📝',
+      'ellipsis': '⏳',
+      'caps': '🔠',
+      'ampersand': '&',
+      'hashtag': '#️⃣',
+      'number-sign': '🔢'
+    };
+    
+    container.innerHTML = topCombos.map(combo => `
+      <div class="combo-item">
+        <div class="combo-types">
+          <span>${punctEmojis[combo.types[0]] || '•'}</span>
+          <span class="combo-plus">+</span>
+          <span>${punctEmojis[combo.types[1]] || '•'}</span>
+        </div>
+        <div class="combo-stats">
+          <span class="combo-views">${this.formatViews(combo.avgViews)} avg</span>
+          <span class="combo-count">${combo.count} titles</span>
+        </div>
+      </div>
+    `).join('');
+  }
+  
+  renderHotPunctuation(hotPunctuation) {
+    const container = document.getElementById('punctuation-hot-list');
+    if (!container) return;
+    
+    if (!hotPunctuation || hotPunctuation.length === 0) {
+      container.innerHTML = '<p style="color:rgba(255,255,255,0.5);font-size:0.85rem;">No hot punctuation data in top 10 videos</p>';
+      return;
+    }
+    
+    container.innerHTML = hotPunctuation.map(punct => `
+      <div class="punct-hot-item" title="${punct.exampleTitle}">
+        <span class="punct-hot-emoji">${punct.emoji}</span>
+        <span class="punct-hot-name">${punct.name}</span>
+      </div>
+    `).join('');
+  }
+  
+  renderPunctuationRecommendations(recommendations) {
+    const container = document.getElementById('punctuation-recommendations-list');
+    if (!container || !recommendations) return;
+    
+    container.innerHTML = recommendations.map(rec => `
+      <div class="punct-rec ${rec.priority}">
+        <span class="punct-rec-priority ${rec.priority}">${rec.priority}</span>
+        <div class="punct-rec-content">
+          <div class="punct-rec-text">${rec.text}</div>
+          ${rec.action ? `<div class="punct-rec-action">💡 ${rec.action}</div>` : ''}
         </div>
       </div>
     `).join('');
