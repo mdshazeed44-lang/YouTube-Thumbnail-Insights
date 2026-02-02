@@ -213,10 +213,19 @@ function generateTitlesFromTopics(topics) {
 }
 
 router.post('/api/transcript-to-title', async (req, res) => {
-  const { url } = req.body || {};
-  if (!url) return res.status(400).json({ status: 'error', message: 'missing url' });
-  const videoId = parseYouTubeId(url);
-  if (!videoId) return res.status(400).json({ status: 'error', message: 'invalid youtube url' });
+  // Accept either a full YouTube URL in `url` or a raw `videoId` in the body.
+  const body = req.body || {};
+  const url = body.url;
+  const videoIdInput = body.videoId || body.id || null;
+
+  let videoId = null;
+  if (videoIdInput && typeof videoIdInput === 'string' && /^[A-Za-z0-9_-]{11}$/.test(videoIdInput)) {
+    videoId = videoIdInput;
+  } else if (url) {
+    videoId = parseYouTubeId(url);
+  }
+
+  if (!videoId) return res.status(400).json({ status: 'error', message: 'missing_or_invalid_video_id_or_url' });
 
   try {
     const transcript = await fetchTranscript(videoId);
