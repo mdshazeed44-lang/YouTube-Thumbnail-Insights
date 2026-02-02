@@ -235,4 +235,7 @@ router.post('/api/transcript-to-title', async (req, res) => {
   }
 });
 
-module.exports = { router, parseYouTubeId, fetchTranscript, fetchTranscriptDirect };
+module.exports = router;
+module.exports.parseYouTubeId = parseYouTubeId;
+module.exports.fetchTranscript = fetchTranscript;
+module.exports.fetchTranscriptDirect = fetchTranscriptDirect;
