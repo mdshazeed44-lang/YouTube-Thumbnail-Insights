@@ -5529,6 +5529,7 @@
               <button id="focus-mode-btn" class="btn secondary focus-btn" title="Distraction-free zen writing mode (⌘⇧F)">🧘 Focus</button>
               <button id="brain-dump-btn" class="btn secondary brain-dump-btn" title="Brainstorm many titles, score all at once (⌘⇧B)">✍️ Brain Dump</button>
               <button id="generate-btn" class="btn secondary">Generate Variations</button>
+              <button id="yt-generate-btn" class="btn secondary" title="Generate title ideas from a YouTube video's transcript">▶ Generate from YouTube</button>
               <button id="compare-btn" class="btn secondary">Compare Two</button>
               <button id="vs-trending" class="btn secondary" title="Compare against trending">vs Trending</button>
               <button id="batch-score-btn" class="btn secondary" title="Score multiple titles">📋 Batch</button>
@@ -14294,6 +14295,38 @@ Just write — don't judge! Score everything when you're done."
           <button class="btn secondary" id="sparks-shuffle">🎲 Shuffle All</button>
           <button class="btn primary" id="sparks-close-btn">Done</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Generate From YouTube Modal -->
+  <div id="yt-generate-modal" class="modal hidden">
+    <div class="modal-content" style="max-width: 720px;">
+      <div class="modal-header">
+        <h3>▶ Generate from YouTube</h3>
+        <button class="modal-close" id="yt-generate-close">×</button>
+      </div>
+      <div class="modal-body">
+        <p class="section-desc" style="margin-top: 0;">Paste a YouTube URL (or video ID) and generate title ideas from the transcript.</p>
+
+        <div style="display:flex; gap:10px; align-items:center; margin: 10px 0 12px;">
+          <input type="text" id="yt-gen-url" placeholder="https://www.youtube.com/watch?v=..." style="flex:1; padding:10px; border-radius:10px; border:1px solid rgba(255,255,255,0.15); background: rgba(0,0,0,0.2); color: inherit;" />
+          <button class="btn primary" id="yt-gen-fetch">Fetch</button>
+        </div>
+
+        <div id="yt-gen-loading" class="hidden" style="display:flex; gap:10px; align-items:center; padding:10px 0;">
+          <div class="spinner"></div>
+          <span>Fetching transcript & generating titles…</span>
+        </div>
+
+        <div id="yt-gen-error" class="hidden" style="color:#ffb3b3; padding:8px 0;"></div>
+
+        <div id="yt-gen-topics" class="hidden" style="padding:8px 0; opacity:0.9;"></div>
+
+        <div id="yt-gen-results" style="display:flex; flex-direction:column; gap:10px;"></div>
+      </div>
+      <div class="modal-footer" style="display:flex; justify-content:flex-end; gap:10px;">
+        <button class="btn secondary" id="yt-gen-close-footer">Close</button>
       </div>
     </div>
   </div>

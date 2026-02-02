@@ -7569,6 +7569,7 @@ ${tips}
     // Scorer controls
     document.getElementById('score-btn').addEventListener('click', () => this.scoreTitle());
     document.getElementById('generate-btn').addEventListener('click', () => this.generateVariations());
+    document.getElementById('yt-generate-btn')?.addEventListener('click', () => this.openYouTubeGenerateModal());
     document.getElementById('focus-mode-btn')?.addEventListener('click', () => this.openFocusMode());
     
     // Market Scout
@@ -42940,6 +42941,161 @@ ${scores.map(s => `| ${s.title.substring(0, 50)}${s.title.length > 50 ? '...' : 
       this.toast(`Saved ${saved} titles to Swipe File!`, 'success');
     } else {
       this.toast('All titles already in Swipe File', 'info');
+    }
+  }
+
+  // -----------------------------
+  // Generate from YouTube (Transcript → Titles)
+  // -----------------------------
+  openYouTubeGenerateModal() {
+    const modal = document.getElementById('yt-generate-modal');
+    if (!modal) return;
+
+    // One-time wiring
+    if (!this._ytGenWired) {
+      this._ytGenWired = true;
+
+      const close = () => this.closeYouTubeGenerateModal();
+      document.getElementById('yt-generate-close')?.addEventListener('click', close);
+      document.getElementById('yt-gen-close-footer')?.addEventListener('click', close);
+
+      // Close when clicking backdrop (modal itself)
+      modal.addEventListener('click', (e) => {
+        if (e.target === modal) close();
+      });
+
+      document.getElementById('yt-gen-fetch')?.addEventListener('click', () => this.fetchYouTubeGeneratedTitles());
+
+      const input = document.getElementById('yt-gen-url');
+      input?.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          this.fetchYouTubeGeneratedTitles();
+        }
+      });
+    }
+
+    // Reset
+    document.getElementById('yt-gen-error')?.classList.add('hidden');
+    document.getElementById('yt-gen-loading')?.classList.add('hidden');
+    document.getElementById('yt-gen-results') && (document.getElementById('yt-gen-results').innerHTML = '');
+    document.getElementById('yt-gen-topics')?.classList.add('hidden');
+
+    modal.classList.remove('hidden');
+    setTimeout(() => document.getElementById('yt-gen-url')?.focus(), 50);
+  }
+
+  closeYouTubeGenerateModal() {
+    const modal = document.getElementById('yt-generate-modal');
+    if (!modal) return;
+    modal.classList.add('hidden');
+  }
+
+  async fetchYouTubeGeneratedTitles() {
+    const inputEl = document.getElementById('yt-gen-url');
+    const url = (inputEl?.value || '').trim();
+
+    const loadingEl = document.getElementById('yt-gen-loading');
+    const errorEl = document.getElementById('yt-gen-error');
+    const resultsEl = document.getElementById('yt-gen-results');
+    const topicsEl = document.getElementById('yt-gen-topics');
+
+    if (errorEl) {
+      errorEl.textContent = '';
+      errorEl.classList.add('hidden');
+    }
+    if (topicsEl) {
+      topicsEl.textContent = '';
+      topicsEl.classList.add('hidden');
+    }
+    if (resultsEl) resultsEl.innerHTML = '';
+
+    if (!url) {
+      if (errorEl) {
+        errorEl.textContent = 'Paste a YouTube URL (or video ID) first.';
+        errorEl.classList.remove('hidden');
+      }
+      return;
+    }
+
+    loadingEl?.classList.remove('hidden');
+
+    try {
+      const res = await fetch('/api/transform/transcript-to-titles', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url })
+      });
+
+      const data = await res.json().catch(() => null);
+
+      if (!res.ok || !data || data.status !== 'ok') {
+        const msg = data && (data.message || data.error) ? (data.message || data.error) : `Request failed (${res.status})`;
+        throw new Error(msg);
+      }
+
+      const topics = Array.isArray(data.topics) ? data.topics : [];
+      if (topicsEl) {
+        topicsEl.innerHTML = topics.length
+          ? `<strong>Topics:</strong> ${topics.map(t => this.escapeHtml(t.term)).join(', ')}`
+          : '';
+        topicsEl.classList.toggle('hidden', topics.length === 0);
+      }
+
+      const titles = Array.isArray(data.titles) ? data.titles : [];
+
+      if (!titles.length) {
+        if (resultsEl) resultsEl.innerHTML = '<div style="opacity:0.85;">No titles generated.</div>';
+        return;
+      }
+
+      titles.forEach((t) => {
+        const card = document.createElement('div');
+        card.className = 'result-item';
+        card.style.display = 'flex';
+        card.style.justifyContent = 'space-between';
+        card.style.alignItems = 'center';
+        card.style.gap = '12px';
+
+        const left = document.createElement('div');
+        left.style.flex = '1';
+
+        const titleText = document.createElement('div');
+        titleText.style.fontWeight = '600';
+        titleText.textContent = t.title;
+
+        const meta = document.createElement('div');
+        meta.style.opacity = '0.85';
+        meta.style.fontSize = '0.9em';
+        const scoreStr = (typeof t.score === 'number') ? `${t.score}/100` : '—';
+        const hits = Array.isArray(t.topicHighlights) ? t.topicHighlights.map(h => h.term) : [];
+        meta.textContent = hits.length ? `Score: ${scoreStr} • Hits: ${hits.join(', ')}` : `Score: ${scoreStr}`;
+
+        left.appendChild(titleText);
+        left.appendChild(meta);
+
+        const useBtn = document.createElement('button');
+        useBtn.className = 'btn secondary';
+        useBtn.textContent = 'Use';
+        useBtn.addEventListener('click', () => {
+          this.useTitleInScorer(t.title);
+          this.switchTab?.('scorer');
+          this.closeYouTubeGenerateModal();
+          this.toast('Title loaded into Scorer', 'success');
+        });
+
+        card.appendChild(left);
+        card.appendChild(useBtn);
+
+        resultsEl?.appendChild(card);
+      });
+    } catch (e) {
+      if (errorEl) {
+        errorEl.textContent = e && e.message ? e.message : 'Failed to generate titles.';
+        errorEl.classList.remove('hidden');
+      }
+    } finally {
+      loadingEl?.classList.add('hidden');
     }
   }
 }

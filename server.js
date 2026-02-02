@@ -1305,6 +1305,9 @@ function analyzeSEO(title) {
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
+// Routes
+app.use(require('./src/routes/transcriptToTitles'));
+
 // Demo data for when no API key (with varied publish dates for freshness filter demo)
 function getDemoPublishDate(hoursAgo) {
   return new Date(Date.now() - hoursAgo * 60 * 60 * 1000).toISOString();
@@ -43201,6 +43204,9 @@ app.get('/version', (req, res) => {
     res.status(500).json({ status: 'error', error: err.message });
   }
 });
+
+// Make scoring available to routers without creating circular imports
+app.locals.scoreTitle = scoreTitle;
 
 // Serve the dashboard
 app.get('/', (req, res) => {
