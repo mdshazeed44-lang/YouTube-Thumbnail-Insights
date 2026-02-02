@@ -23,11 +23,11 @@
           <button id="notifications-btn" class="btn-icon notifications-btn" title="Notifications">🔔<span class="notification-badge hidden" id="notification-badge">0</span></button>
           <button id="achievements-btn" class="btn-icon achievements-btn" title="Achievements">🏆</button>
           <button id="install-btn" class="btn-icon install-btn hidden" title="Install App">📲</button>
-          <div id="quota-meter" class="quota-meter hidden" title="YouTube API quota usage today">
+          <div id="quota-meter" class="quota-meter hidden" title="YouTube API quota usage today" role="status" aria-live="polite">
             <div class="quota-bar">
               <div class="quota-fill" id="quota-fill"></div>
             </div>
-            <span class="quota-text" id="quota-text">0 / 10,000</span>
+            <span class="quota-text" id="quota-text" aria-hidden="false">0 / 10,000</span>
           </div>
           <button id="theme-toggle" class="btn-icon" title="Toggle light/dark mode">🌙</button>
         </div>
