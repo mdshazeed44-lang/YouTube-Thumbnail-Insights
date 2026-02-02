@@ -42,6 +42,8 @@
 ---
 
 ## Changelog
+- 2026-02-02 12:29: Privacy: align server Referrer-Policy header with meta referrer (server.js). Committed locally (no push).
+
 - 2026-02-02 12:13: Privacy: add <meta name="referrer" content="no-referrer"> to public/index.html to prevent referrer leakage from external links. Committed locally (no push).
 
 - 2026-02-02 11:56: UX: Privacy: add rel="noreferrer" to external YouTube links (public/app.js). Committed locally (no push).
