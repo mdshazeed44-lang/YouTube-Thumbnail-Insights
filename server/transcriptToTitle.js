@@ -120,6 +120,24 @@ async function fetchTranscript(videoId) {
   return t;
 }
 
+async function fetchVideoDescription(videoId) {
+  // Fallback: use YouTube Data API video's description when captions are unavailable.
+  const key = process.env.YOUTUBE_API_KEY || process.env.YT_API_KEY || null;
+  if (!key) return null;
+  const url = `https://www.googleapis.com/youtube/v3/videos?part=snippet&id=${encodeURIComponent(videoId)}&key=${encodeURIComponent(key)}`;
+  try {
+    const res = await fetchWithRetry(url, { timeout: 8000 }, 2, 200);
+    if (!res.ok) return null;
+    const j = await res.json();
+    if (j && j.items && j.items[0] && j.items[0].snippet && j.items[0].snippet.description) {
+      return j.items[0].snippet.description.replace(/\n+/g, ' ').trim();
+    }
+  } catch (e) {
+    return null;
+  }
+  return null;
+}
+
 async function fetchTranscriptDirect(videoId, lang, name) {
   // Fetch specific caption track. If name is provided, include it.
   const nameParam = name ? `&name=${encodeURIComponent(name)}` : '';
@@ -131,10 +149,20 @@ async function fetchTranscriptDirect(videoId, lang, name) {
     throw err;
   }
   const text = await res.text();
-  if (!text || text.trim() === '') throw new Error('no-transcript');
+  if (!text || text.trim() === '') {
+    // Try fallback to video description via YouTube Data API (helps when captions are missing)
+    const desc = await fetchVideoDescription(videoId);
+    if (desc) return desc;
+    throw new Error('no-transcript');
+  }
 
   const parsed = await xml2js.parseStringPromise(text);
-  if (!parsed || !parsed.transcript || !parsed.transcript.text) throw new Error('no-transcript');
+  if (!parsed || !parsed.transcript || !parsed.transcript.text) {
+    // If parsing fails, try description fallback
+    const desc = await fetchVideoDescription(videoId);
+    if (desc) return desc;
+    throw new Error('no-transcript');
+  }
   const segments = parsed.transcript.text.map(t => (t._ || '').replace(/\s+/g, ' ').trim());
   return segments.join(' ');
 }
@@ -248,3 +276,5 @@ module.exports = router;
 module.exports.parseYouTubeId = parseYouTubeId;
 module.exports.fetchTranscript = fetchTranscript;
 module.exports.fetchTranscriptDirect = fetchTranscriptDirect;
+module.exports.extractTopics = extractTopics;
+module.exports.generateTitlesFromTopics = generateTitlesFromTopics;
