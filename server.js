@@ -8,6 +8,19 @@ const fs = require('fs');
 const app = express();
 const PORT = process.env.PORT || 3847;
 
+// Middleware: expose simple quota headers on all responses for dev/debug convenience
+app.use((req, res, next) => {
+  try {
+    const qs = getQuotaStatus();
+    res.setHeader('X-Quota-Used', String(qs.used));
+    res.setHeader('X-Quota-Limit', String(qs.limit));
+    res.setHeader('X-Quota-Percent', String(qs.percentUsed));
+  } catch (e) {
+    // ignore header failure
+  }
+  next();
+});
+
 // YouTube API config
 const YOUTUBE_API_KEY = process.env.YOUTUBE_API_KEY;
 const YOUTUBE_API_BASE = 'https://www.googleapis.com/youtube/v3';
