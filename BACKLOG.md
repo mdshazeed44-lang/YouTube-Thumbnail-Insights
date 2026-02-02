@@ -1,5 +1,17 @@
 # YouTube Title Analyzer - Backlog
 
+## 🛠️ Quick Win: Accessibility — Theme Toggle aria-label (ADDED 2026-02-02)
+**Feature:** Add aria-label to theme toggle button to improve screen reader accessibility.
+
+**Why:** Theme toggle had a title but lacked an aria-label, which helps assistive tech announce the button purpose clearly.
+
+**Implementation:**
+- Added aria-label="Toggle theme (light or dark)" to the theme-toggle button in public/index.html
+- Committed locally. No remote push.
+
+**Status:** ✅ Completed
+
+
 ## ✅ Scorer: Panel Search Filter 🔍 (COMPLETED 2026-02-01)
 **Feature:** Quick search/filter to find analysis panels by name — navigate 30+ panels instantly
 
