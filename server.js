@@ -42631,6 +42631,408 @@ app.post('/api/trending/ending-analytics', express.json(), (req, res) => {
   }
 });
 
+// Punctuation Analytics Dashboard endpoint
+app.post('/api/trending/punctuation-analytics', express.json(), (req, res) => {
+  try {
+    const { videos = [] } = req.body;
+    
+    if (!videos || !Array.isArray(videos) || videos.length === 0) {
+      return res.status(400).json({ error: 'Videos array is required' });
+    }
+    
+    // Punctuation type definitions
+    const punctuationTypes = {
+      'question': {
+        name: 'Question Mark',
+        emoji: '❓',
+        char: '?',
+        pattern: /\?/g,
+        description: 'Creates curiosity and cognitive tension',
+        psychology: 'Questions force the brain to seek answers — powerful engagement trigger',
+        tip: 'End with a compelling question to maximize curiosity'
+      },
+      'exclamation': {
+        name: 'Exclamation',
+        emoji: '❗',
+        char: '!',
+        pattern: /!/g,
+        description: 'Conveys excitement, urgency, or emphasis',
+        psychology: 'Emotional contagion — excitement transfers to the viewer',
+        tip: 'Use sparingly for genuine emphasis, not hype'
+      },
+      'colon': {
+        name: 'Colon',
+        emoji: '▶️',
+        char: ':',
+        pattern: /:/g,
+        description: 'Introduces context or creates two-part structure',
+        psychology: 'Creates anticipation — promises delivery after the setup',
+        tip: 'Use for [Topic]: [Promise] or [Series]: [Episode] formats'
+      },
+      'pipe': {
+        name: 'Pipe/Bar',
+        emoji: '|',
+        char: '|',
+        pattern: /\|/g,
+        description: 'Creates visual separation between segments',
+        psychology: 'Clean scanning — viewers can process multiple info chunks',
+        tip: 'Great for separating main title from tags/context'
+      },
+      'dash': {
+        name: 'Dash',
+        emoji: '➖',
+        char: '-',
+        pattern: /\s[-–—]\s/g,
+        description: 'Creates pause or adds parenthetical info',
+        psychology: 'Natural reading pause draws attention to what follows',
+        tip: 'Use before reveals or outcomes for dramatic effect'
+      },
+      'brackets': {
+        name: 'Square Brackets',
+        emoji: '📦',
+        char: '[]',
+        pattern: /\[[^\]]*\]/g,
+        description: 'Adds tags, warnings, or context markers',
+        psychology: 'Signals extra info — often authenticity or intrigue markers',
+        tip: 'Use for [NOT CLICKBAIT], [SHOCKING], [2025] style tags'
+      },
+      'parentheses': {
+        name: 'Parentheses',
+        emoji: '📝',
+        char: '()',
+        pattern: /\([^)]*\)/g,
+        description: 'Adds clarification or secondary info',
+        psychology: 'Bonus information feel — creates completeness',
+        tip: 'Use for (Full Guide), (Updated 2025), (With Examples)'
+      },
+      'ellipsis': {
+        name: 'Ellipsis',
+        emoji: '⏳',
+        char: '...',
+        pattern: /\.{2,}/g,
+        description: 'Creates suspense or implies continuation',
+        psychology: 'Zeigarnik effect — incomplete thoughts demand resolution',
+        tip: 'Perfect for mystery/story titles: "And then..."'
+      },
+      'caps': {
+        name: 'ALL CAPS Words',
+        emoji: '🔠',
+        char: 'CAPS',
+        pattern: /\b[A-Z]{3,}\b/g,
+        description: 'Creates visual emphasis and urgency',
+        psychology: 'Pattern interruption — CAPS words grab attention in scanning',
+        tip: 'Use 1-2 strategic CAPS words for emphasis (not whole title)'
+      },
+      'ampersand': {
+        name: 'Ampersand',
+        emoji: '&',
+        char: '&',
+        pattern: /&/g,
+        description: 'Connects related concepts compactly',
+        psychology: 'Signals comprehensiveness — two things in one',
+        tip: 'Great for comparison or dual-topic titles'
+      },
+      'hashtag': {
+        name: 'Hashtag',
+        emoji: '#️⃣',
+        char: '#',
+        pattern: /#\w+/g,
+        description: 'Tags for discoverability or series',
+        psychology: 'Signals trending/popular content',
+        tip: 'Use for #shorts or series identifiers'
+      },
+      'number-sign': {
+        name: 'Number Sign/Ranking',
+        emoji: '🔢',
+        char: '#',
+        pattern: /#\d+/g,
+        description: 'Indicates ranking or episode number',
+        psychology: 'Specificity and position signals (Top #1, Episode #5)',
+        tip: 'Use for listicles or series numbering'
+      }
+    };
+    
+    // Track punctuation statistics
+    const punctStats = {};
+    for (const [key, punct] of Object.entries(punctuationTypes)) {
+      punctStats[key] = {
+        ...punct,
+        key,
+        count: 0,
+        totalOccurrences: 0,
+        totalViews: 0,
+        titles: [],
+        positions: { start: 0, middle: 0, end: 0 }
+      };
+    }
+    
+    // Track titles without any special punctuation
+    let plainTitles = { count: 0, totalViews: 0 };
+    
+    // Analyze each video
+    for (const video of videos) {
+      const title = video.title || '';
+      const views = parseInt(video.viewCount) || 0;
+      let hasSpecialPunct = false;
+      
+      // Check each punctuation type
+      for (const [key, punct] of Object.entries(punctuationTypes)) {
+        const matches = title.match(punct.pattern);
+        if (matches && matches.length > 0) {
+          hasSpecialPunct = true;
+          punctStats[key].count++;
+          punctStats[key].totalOccurrences += matches.length;
+          punctStats[key].totalViews += views;
+          
+          // Determine position (first third / middle third / last third)
+          const firstMatch = title.search(punct.pattern);
+          const titleLen = title.length;
+          if (firstMatch < titleLen * 0.33) {
+            punctStats[key].positions.start++;
+          } else if (firstMatch < titleLen * 0.66) {
+            punctStats[key].positions.middle++;
+          } else {
+            punctStats[key].positions.end++;
+          }
+          
+          // Keep top titles
+          if (punctStats[key].titles.length < 10) {
+            punctStats[key].titles.push({
+              title,
+              views,
+              videoId: video.videoId || video.id,
+              channelTitle: video.channelTitle || 'Unknown'
+            });
+          }
+        }
+      }
+      
+      if (!hasSpecialPunct) {
+        plainTitles.count++;
+        plainTitles.totalViews += views;
+      }
+    }
+    
+    // Calculate statistics
+    const totalVideos = videos.length;
+    const punctAnalysis = Object.values(punctStats)
+      .map(punct => ({
+        key: punct.key,
+        name: punct.name,
+        emoji: punct.emoji,
+        char: punct.char,
+        description: punct.description,
+        psychology: punct.psychology,
+        tip: punct.tip,
+        count: punct.count,
+        totalOccurrences: punct.totalOccurrences,
+        percentage: Math.round((punct.count / totalVideos) * 100),
+        avgViews: punct.count > 0 ? Math.round(punct.totalViews / punct.count) : 0,
+        positions: punct.positions,
+        topTitles: punct.titles.sort((a, b) => b.views - a.views).slice(0, 5)
+      }))
+      .filter(p => p.count > 0);
+    
+    // Leaderboard by average views (min 2 uses for validity)
+    const leaderboard = [...punctAnalysis]
+      .filter(p => p.count >= 2)
+      .sort((a, b) => b.avgViews - a.avgViews);
+    
+    // By usage frequency
+    const byUsage = [...punctAnalysis].sort((a, b) => b.count - a.count);
+    
+    // Plain titles baseline
+    const plainAvgViews = plainTitles.count > 0 ? Math.round(plainTitles.totalViews / plainTitles.count) : 0;
+    
+    // Calculate views boost vs plain titles
+    const topPerformerAvg = leaderboard[0]?.avgViews || 0;
+    const viewsBoost = plainAvgViews > 0 ? Math.round(((topPerformerAvg - plainAvgViews) / plainAvgViews) * 100) : 0;
+    
+    // Find hot punctuation (from top 10 videos)
+    const top10Videos = [...videos]
+      .sort((a, b) => (parseInt(b.viewCount) || 0) - (parseInt(a.viewCount) || 0))
+      .slice(0, 10);
+    
+    const hotPunctuation = [];
+    for (const video of top10Videos) {
+      const title = video.title || '';
+      for (const [key, punct] of Object.entries(punctuationTypes)) {
+        if (punct.pattern.test(title)) {
+          if (!hotPunctuation.find(p => p.key === key)) {
+            hotPunctuation.push({
+              key,
+              name: punct.name,
+              emoji: punct.emoji,
+              exampleTitle: title,
+              views: parseInt(video.viewCount) || 0
+            });
+          }
+        }
+      }
+    }
+    
+    // Generate insights
+    const insights = [];
+    
+    // Usage insight
+    const withPunct = totalVideos - plainTitles.count;
+    const punctPercentage = Math.round((withPunct / totalVideos) * 100);
+    insights.push({
+      type: punctPercentage >= 70 ? 'success' : 'info',
+      icon: punctPercentage >= 70 ? '✅' : 'ℹ️',
+      text: `${punctPercentage}% of trending titles use special punctuation — ${punctPercentage >= 70 ? 'punctuation matters!' : 'there\'s room to stand out'}`
+    });
+    
+    // Top performer insight
+    if (leaderboard[0] && plainAvgViews > 0) {
+      const boost = Math.round(((leaderboard[0].avgViews - plainAvgViews) / plainAvgViews) * 100);
+      if (boost > 0) {
+        insights.push({
+          type: 'success',
+          icon: '🏆',
+          text: `${leaderboard[0].emoji} ${leaderboard[0].name} titles average ${boost}% more views than plain titles`
+        });
+      }
+    }
+    
+    // Question mark insight (special case - often powerful)
+    const questionStat = punctAnalysis.find(p => p.key === 'question');
+    if (questionStat && questionStat.count >= 2) {
+      insights.push({
+        type: 'tip',
+        icon: '❓',
+        text: `Questions appear in ${questionStat.percentage}% of trending — ${questionStat.percentage >= 15 ? 'a proven engagement driver' : 'underutilized opportunity'}`
+      });
+    }
+    
+    // Position insight
+    const positionData = punctAnalysis.reduce((acc, p) => {
+      acc.start += p.positions.start;
+      acc.middle += p.positions.middle;
+      acc.end += p.positions.end;
+      return acc;
+    }, { start: 0, middle: 0, end: 0 });
+    
+    const totalPositions = positionData.start + positionData.middle + positionData.end;
+    if (totalPositions > 0) {
+      const dominantPos = Object.entries(positionData).sort((a, b) => b[1] - a[1])[0];
+      const posLabels = { start: 'beginning', middle: 'middle', end: 'ending' };
+      insights.push({
+        type: 'info',
+        icon: '📍',
+        text: `Punctuation works best at the ${posLabels[dominantPos[0]]} of titles (${Math.round((dominantPos[1] / totalPositions) * 100)}% of uses)`
+      });
+    }
+    
+    // Generate recommendations
+    const recommendations = [];
+    
+    if (leaderboard[0]) {
+      recommendations.push({
+        priority: 'high',
+        text: `Use ${leaderboard[0].emoji} ${leaderboard[0].name} for maximum impact`,
+        action: leaderboard[0].tip
+      });
+    }
+    
+    if (leaderboard[1]) {
+      recommendations.push({
+        priority: 'high',
+        text: `${leaderboard[1].emoji} ${leaderboard[1].name} also performs well`,
+        action: leaderboard[1].tip
+      });
+    }
+    
+    // Combination tip
+    const colonAndDash = punctAnalysis.filter(p => p.key === 'colon' || p.key === 'dash');
+    if (colonAndDash.length === 2) {
+      recommendations.push({
+        priority: 'medium',
+        text: 'Colons and dashes both create two-part structures — choose one per title',
+        action: 'Format: [Setup]: [Payoff] OR [Setup] — [Reveal]'
+      });
+    }
+    
+    recommendations.push({
+      priority: 'low',
+      text: 'Strategic punctuation creates visual breaks and psychological hooks',
+      action: 'Aim for 1-2 meaningful punctuation elements per title'
+    });
+    
+    // Punctuation combinations analysis
+    const combinations = {};
+    for (const video of videos) {
+      const title = video.title || '';
+      const views = parseInt(video.viewCount) || 0;
+      const foundTypes = [];
+      
+      for (const [key, punct] of Object.entries(punctuationTypes)) {
+        if (punct.pattern.test(title)) {
+          foundTypes.push(key);
+        }
+      }
+      
+      if (foundTypes.length >= 2) {
+        foundTypes.sort();
+        const comboKey = foundTypes.slice(0, 2).join('+');
+        if (!combinations[comboKey]) {
+          combinations[comboKey] = { count: 0, totalViews: 0, types: foundTypes.slice(0, 2) };
+        }
+        combinations[comboKey].count++;
+        combinations[comboKey].totalViews += views;
+      }
+    }
+    
+    const topCombos = Object.entries(combinations)
+      .map(([key, data]) => ({
+        key,
+        types: data.types,
+        count: data.count,
+        avgViews: Math.round(data.totalViews / data.count)
+      }))
+      .filter(c => c.count >= 2)
+      .sort((a, b) => b.avgViews - a.avgViews)
+      .slice(0, 5);
+    
+    res.json({
+      success: true,
+      summary: {
+        totalVideos,
+        withPunctuation: withPunct,
+        withPunctuationPct: punctPercentage,
+        uniqueTypesUsed: punctAnalysis.length,
+        mostCommon: byUsage[0] ? {
+          name: byUsage[0].name,
+          emoji: byUsage[0].emoji,
+          percentage: byUsage[0].percentage
+        } : null,
+        topPerformer: leaderboard[0] ? {
+          name: leaderboard[0].name,
+          emoji: leaderboard[0].emoji,
+          avgViews: leaderboard[0].avgViews
+        } : null,
+        viewsBoost: viewsBoost > 0 ? `+${viewsBoost}%` : '0%',
+        plainTitles: {
+          count: plainTitles.count,
+          avgViews: plainAvgViews
+        }
+      },
+      leaderboard,
+      byUsage,
+      hotPunctuation,
+      topCombos,
+      positionData,
+      insights,
+      recommendations,
+      allPunctuation: punctAnalysis
+    });
+    
+  } catch (error) {
+    console.error('Punctuation Analytics error:', error);
+    res.status(500).json({ error: 'Failed to analyze punctuation data' });
+  }
+});
+
 // Serve the dashboard
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));

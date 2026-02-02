@@ -85462,3 +85462,702 @@ body.dark-mode .spark-card {
 [data-theme="light"] .ending-analytics-tip {
   color: rgba(0, 0, 0, 0.5);
 }
+
+/* ===== PUNCTUATION ANALYTICS DASHBOARD ===== */
+.punctuation-analytics-panel {
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.1) 0%, rgba(99, 102, 241, 0.1) 100%);
+  border: 1px solid rgba(59, 130, 246, 0.2);
+  border-radius: 12px;
+  padding: 1.5rem;
+  margin-bottom: 1.5rem;
+  position: relative;
+}
+
+.punctuation-analytics-header {
+  margin-bottom: 1rem;
+}
+
+.punctuation-analytics-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.5rem;
+}
+
+.punctuation-analytics-title-row h3 {
+  margin: 0;
+  font-size: 1.25rem;
+  background: linear-gradient(135deg, #3b82f6 0%, #6366f1 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.punctuation-analytics-badge {
+  background: linear-gradient(135deg, #3b82f6 0%, #6366f1 100%);
+  color: #fff;
+  padding: 0.2rem 0.6rem;
+  border-radius: 12px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.punctuation-analytics-desc {
+  color: rgba(255, 255, 255, 0.6);
+  font-size: 0.85rem;
+  margin: 0;
+}
+
+.punctuation-analytics-btn {
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.2) 0%, rgba(99, 102, 241, 0.2) 100%) !important;
+  border-color: rgba(59, 130, 246, 0.3) !important;
+}
+
+.punctuation-analytics-btn:hover {
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.3) 0%, rgba(99, 102, 241, 0.3) 100%) !important;
+  border-color: #3b82f6 !important;
+}
+
+.punctuation-analytics-actions {
+  display: flex;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.punctuation-analytics-loading {
+  text-align: center;
+  padding: 2rem;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.punctuation-analytics-loading .spinner {
+  width: 32px;
+  height: 32px;
+  border: 3px solid rgba(59, 130, 246, 0.2);
+  border-top-color: #3b82f6;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+  margin: 0 auto 1rem;
+}
+
+.punctuation-analytics-empty {
+  text-align: center;
+  padding: 2.5rem 1.5rem;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+.punctuation-analytics-empty .empty-icon {
+  font-size: 3rem;
+  margin-bottom: 1rem;
+}
+
+.punctuation-analytics-empty p {
+  margin-bottom: 0.5rem;
+}
+
+.punctuation-analytics-empty .empty-tip {
+  font-size: 0.8rem;
+  color: rgba(255, 255, 255, 0.4);
+}
+
+/* Summary Stats */
+.punctuation-analytics-summary {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.punctuation-analytics-summary .summary-stat {
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 8px;
+  padding: 0.75rem;
+  text-align: center;
+}
+
+.punctuation-analytics-summary .stat-value {
+  display: block;
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: #3b82f6;
+  margin-bottom: 0.25rem;
+}
+
+.punctuation-analytics-summary .stat-label {
+  font-size: 0.7rem;
+  color: rgba(255, 255, 255, 0.5);
+  text-transform: uppercase;
+}
+
+.punctuation-analytics-summary .summary-stat.highlight .stat-value {
+  font-size: 1.1rem;
+  background: linear-gradient(135deg, #3b82f6 0%, #6366f1 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* Insights */
+.punctuation-analytics-insights {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 1.25rem;
+}
+
+.pa-insight {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  padding: 0.6rem 0.8rem;
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 8px;
+  font-size: 0.85rem;
+  border-left: 3px solid #3b82f6;
+}
+
+.pa-insight.success { border-left-color: #22c55e; }
+.pa-insight.warning { border-left-color: #f59e0b; }
+.pa-insight.tip { border-left-color: #3b82f6; }
+.pa-insight.info { border-left-color: #06b6d4; }
+.pa-insight.opportunity { border-left-color: #eab308; }
+
+.pa-insight-icon {
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+
+.pa-insight-text {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+/* Tab Navigation */
+.punctuation-analytics-tabs {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  padding-bottom: 0.5rem;
+  overflow-x: auto;
+}
+
+.pa-tab {
+  padding: 0.5rem 1rem;
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 6px;
+  color: rgba(255, 255, 255, 0.6);
+  cursor: pointer;
+  font-size: 0.8rem;
+  white-space: nowrap;
+  transition: all 0.2s;
+}
+
+.pa-tab:hover {
+  background: rgba(59, 130, 246, 0.1);
+  border-color: rgba(59, 130, 246, 0.3);
+  color: #fff;
+}
+
+.pa-tab.active {
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.2) 0%, rgba(99, 102, 241, 0.2) 100%);
+  border-color: #3b82f6;
+  color: #fff;
+}
+
+.pa-tab-content {
+  display: none;
+}
+
+.pa-tab-content.active {
+  display: block;
+}
+
+.pa-tab-content h4 {
+  margin: 0 0 0.5rem 0;
+  font-size: 1rem;
+  color: #fff;
+}
+
+.pa-tab-desc {
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 0.8rem;
+  margin: 0 0 1rem 0;
+}
+
+/* Punctuation Leaderboard */
+.punctuation-leaderboard {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.punctuation-leaderboard-item {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 8px;
+  border-left: 3px solid transparent;
+  transition: all 0.2s;
+}
+
+.punctuation-leaderboard-item:nth-child(1) {
+  background: linear-gradient(135deg, rgba(255, 215, 0, 0.15) 0%, rgba(255, 165, 0, 0.1) 100%);
+  border-left-color: #ffd700;
+}
+
+.punctuation-leaderboard-item:nth-child(2) {
+  background: linear-gradient(135deg, rgba(192, 192, 192, 0.1) 0%, rgba(169, 169, 169, 0.05) 100%);
+  border-left-color: #c0c0c0;
+}
+
+.punctuation-leaderboard-item:nth-child(3) {
+  background: linear-gradient(135deg, rgba(205, 127, 50, 0.1) 0%, rgba(184, 115, 51, 0.05) 100%);
+  border-left-color: #cd7f32;
+}
+
+.punctuation-leaderboard-item:hover {
+  transform: translateX(4px);
+}
+
+.punct-rank {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: rgba(255, 255, 255, 0.4);
+  min-width: 2rem;
+  text-align: center;
+}
+
+.punctuation-leaderboard-item:nth-child(1) .punct-rank { color: #ffd700; }
+.punctuation-leaderboard-item:nth-child(2) .punct-rank { color: #c0c0c0; }
+.punctuation-leaderboard-item:nth-child(3) .punct-rank { color: #cd7f32; }
+
+.punct-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.punct-name {
+  font-weight: 600;
+  color: #fff;
+  font-size: 0.95rem;
+}
+
+.punct-tip {
+  font-size: 0.75rem;
+  color: rgba(255, 255, 255, 0.5);
+  font-style: italic;
+}
+
+.punct-stats {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.2rem;
+}
+
+.punct-avg-views {
+  font-weight: 700;
+  color: #3b82f6;
+  font-size: 1rem;
+}
+
+.punct-count {
+  font-size: 0.75rem;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.punct-bar {
+  width: 80px;
+  height: 6px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.punct-bar-fill {
+  height: 100%;
+  background: linear-gradient(135deg, #3b82f6 0%, #6366f1 100%);
+  border-radius: 3px;
+  transition: width 0.5s ease;
+}
+
+/* Usage List */
+.punctuation-usage-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.punctuation-usage-item {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 8px;
+}
+
+.punct-usage-emoji {
+  font-size: 1.5rem;
+}
+
+.punct-usage-info {
+  flex: 1;
+}
+
+.punct-usage-name {
+  font-weight: 600;
+  color: #fff;
+  font-size: 0.9rem;
+  margin-bottom: 0.25rem;
+}
+
+.punct-usage-bar-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.punct-usage-bar {
+  flex: 1;
+  height: 8px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.punct-usage-bar-fill {
+  height: 100%;
+  background: linear-gradient(135deg, #3b82f6 0%, #6366f1 100%);
+  border-radius: 4px;
+  transition: width 0.5s ease;
+}
+
+.punct-usage-pct {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #3b82f6;
+  min-width: 3rem;
+  text-align: right;
+}
+
+/* Position Chart */
+.punctuation-position-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.position-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.position-label {
+  min-width: 80px;
+  font-size: 0.85rem;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.position-bar-wrap {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.position-bar {
+  flex: 1;
+  height: 24px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.position-bar-fill {
+  height: 100%;
+  border-radius: 4px;
+  transition: width 0.5s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #fff;
+}
+
+.position-bar-fill.start {
+  background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+}
+
+.position-bar-fill.middle {
+  background: linear-gradient(135deg, #eab308 0%, #ca8a04 100%);
+}
+
+.position-bar-fill.end {
+  background: linear-gradient(135deg, #3b82f6 0%, #6366f1 100%);
+}
+
+.position-pct {
+  min-width: 3rem;
+  text-align: right;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #fff;
+}
+
+/* Combos List */
+.punctuation-combos-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.combo-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1rem;
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 8px;
+  border-left: 3px solid #3b82f6;
+}
+
+.combo-types {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 1.25rem;
+}
+
+.combo-plus {
+  font-size: 0.85rem;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+.combo-stats {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+.combo-views {
+  font-weight: 700;
+  color: #3b82f6;
+  font-size: 0.95rem;
+}
+
+.combo-count {
+  font-size: 0.75rem;
+  color: rgba(255, 255, 255, 0.5);
+}
+
+/* Hot Section */
+.punctuation-hot-section {
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.punctuation-hot-section h4 {
+  margin: 0 0 0.5rem 0;
+  font-size: 1rem;
+  color: #fff;
+}
+
+.punctuation-hot-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.75rem;
+}
+
+.punct-hot-item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.15) 0%, rgba(99, 102, 241, 0.1) 100%);
+  border: 1px solid rgba(59, 130, 246, 0.2);
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.punct-hot-item:hover {
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.25) 0%, rgba(99, 102, 241, 0.2) 100%);
+  transform: translateY(-2px);
+}
+
+.punct-hot-emoji {
+  font-size: 1.1rem;
+}
+
+.punct-hot-name {
+  font-size: 0.8rem;
+  color: #fff;
+}
+
+/* Recommendations */
+.punctuation-recommendations {
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.punctuation-recommendations h4 {
+  margin: 0 0 0.75rem 0;
+  font-size: 1rem;
+  color: #fff;
+}
+
+.punct-rec {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  background: rgba(0, 0, 0, 0.2);
+  border-radius: 8px;
+  margin-bottom: 0.5rem;
+}
+
+.punct-rec-priority {
+  padding: 0.15rem 0.5rem;
+  border-radius: 4px;
+  font-size: 0.65rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  flex-shrink: 0;
+}
+
+.punct-rec-priority.high {
+  background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+  color: #fff;
+}
+
+.punct-rec-priority.medium {
+  background: linear-gradient(135deg, #eab308 0%, #ca8a04 100%);
+  color: #000;
+}
+
+.punct-rec-priority.low {
+  background: rgba(255, 255, 255, 0.2);
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.punct-rec-content {
+  flex: 1;
+}
+
+.punct-rec-text {
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 0.85rem;
+  margin-bottom: 0.25rem;
+}
+
+.punct-rec-action {
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 0.75rem;
+  font-style: italic;
+}
+
+/* Footer */
+.punctuation-analytics-footer {
+  margin-top: 1.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  text-align: center;
+}
+
+.punctuation-analytics-tip {
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 0.8rem;
+}
+
+/* Mobile responsive */
+@media (max-width: 768px) {
+  .punctuation-analytics-summary {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  
+  .punctuation-leaderboard-item {
+    grid-template-columns: auto 1fr;
+    gap: 0.75rem;
+  }
+  
+  .punct-stats {
+    align-items: flex-start;
+    margin-top: 0.5rem;
+    grid-column: span 2;
+  }
+  
+  .punctuation-analytics-tabs {
+    flex-wrap: nowrap;
+    -webkit-overflow-scrolling: touch;
+  }
+  
+  .position-bar-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.5rem;
+  }
+  
+  .position-label {
+    min-width: unset;
+  }
+}
+
+/* Light mode */
+[data-theme="light"] .punctuation-analytics-panel {
+  background: linear-gradient(135deg, rgba(59, 130, 246, 0.08) 0%, rgba(99, 102, 241, 0.08) 100%);
+  border-color: rgba(59, 130, 246, 0.2);
+}
+
+[data-theme="light"] .punctuation-analytics-desc,
+[data-theme="light"] .punctuation-analytics-tip {
+  color: rgba(0, 0, 0, 0.6);
+}
+
+[data-theme="light"] .pa-tab {
+  color: rgba(0, 0, 0, 0.6);
+  border-color: rgba(0, 0, 0, 0.1);
+}
+
+[data-theme="light"] .pa-tab.active {
+  color: #000;
+}
+
+[data-theme="light"] .punctuation-leaderboard-item,
+[data-theme="light"] .punctuation-usage-item,
+[data-theme="light"] .combo-item,
+[data-theme="light"] .punct-rec {
+  background: rgba(0, 0, 0, 0.05);
+}
+
+[data-theme="light"] .punct-name,
+[data-theme="light"] .punct-usage-name,
+[data-theme="light"] .punct-hot-name,
+[data-theme="light"] .pa-tab-content h4 {
+  color: #000;
+}
+
+[data-theme="light"] .punct-tip,
+[data-theme="light"] .punct-count,
+[data-theme="light"] .combo-count {
+  color: rgba(0, 0, 0, 0.5);
+}
+
+[data-theme="light"] .pa-insight-text,
+[data-theme="light"] .punct-rec-text {
+  color: rgba(0, 0, 0, 0.85);
+}
+
+[data-theme="light"] .punct-rec-action {
+  color: rgba(0, 0, 0, 0.5);
+}
