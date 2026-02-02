@@ -1,5 +1,11 @@
 # YouTube Title Analyzer - Backlog
 
+## ✅ Dev: Add noreferrer to external _blank links (COMPLETED 2026-02-02)
+**Feature:** Add rel="noreferrer" alongside rel="noopener" on external target="_blank" links to prevent leaking referrer info and improve privacy.
+
+**Implementation:** Updated public/app.js instances of YouTube watch links to include rel="noopener noreferrer". Committed locally (no push).
+
+
 ## 🛠️ Quick Win: Accessibility — Theme Toggle aria-label (ADDED 2026-02-02)
 **Feature:** Add aria-label to theme toggle button to improve screen reader accessibility.
 
