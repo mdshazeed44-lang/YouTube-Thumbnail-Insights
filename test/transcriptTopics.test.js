@@ -1,26 +1,25 @@
-const { extractTopics, generateTitlesFromTopics } = require('../server/transcriptToTitle');
+const { extractTopics, generateTitlesFromTopics } = require('../server/transcriptTopics');
 
-test('extractTopics returns top tokens and bigrams', () => {
-  const text = 'This is a test about electric cars and battery technology. Electric cars are evolving. Battery technology improves range.';
-  const topics = extractTopics(text, 5);
-  expect(Array.isArray(topics)).toBe(true);
-  expect(topics.length).toBeGreaterThan(0);
-  // Should prefer multi-word like 'battery technology' or 'electric cars'
-  const joined = topics.join(' ');
-  expect(joined).toMatch(/electric|battery/);
+test('extractTopics from string transcript', () => {
+  const text = "Today we're going to talk about javascript and web development. JavaScript fundamentals are important. Web frameworks and javascript libraries. Learn javascript now.";
+  const topics = extractTopics(text, 3);
+  expect(topics.length).toBe(3);
+  expect(topics[0].term).toBe('javascript');
 });
 
-test('generateTitlesFromTopics produces scored titles containing topics', () => {
-  const topics = ['electric cars', 'battery technology', 'range'];
+test('extractTopics from segments', () => {
+  const segs = [
+    {start:0, dur:3, text:'how to bake a cake'},
+    {start:3, dur:4, text:'best cake recipe for beginners'},
+    {start:7, dur:2, text:'cake tips and tricks'}
+  ];
+  const topics = extractTopics(segs, 2);
+  expect(topics[0].term).toBe('cake');
+});
+
+test('generateTitlesFromTopics returns templates filled', () => {
+  const topics = [{term:'cake', count:5}];
   const titles = generateTitlesFromTopics(topics);
-  expect(Array.isArray(titles)).toBe(true);
   expect(titles.length).toBeGreaterThan(0);
-  for (const t of titles) {
-    expect(t).toHaveProperty('text');
-    expect(t).toHaveProperty('score');
-    expect(typeof t.score).toBe('number');
-  }
-  // At least one title should include a topic word
-  const anyHasTopic = titles.some(t => /electric|battery|range/i.test(t.text));
-  expect(anyHasTopic).toBe(true);
+  expect(titles[0].toLowerCase()).toContain('cake');
 });
