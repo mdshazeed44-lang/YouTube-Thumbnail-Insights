@@ -20,7 +20,8 @@ app.use((req, res, next) => {
     // Helpful dev headers to reduce accidental content sniffing and clickjacking
     res.setHeader('X-Content-Type-Options', 'nosniff');
     res.setHeader('X-Frame-Options', 'DENY');
-    res.setHeader('Referrer-Policy', 'no-referrer-when-downgrade');
+    // Match the <meta name="referrer" content="no-referrer"> in index.html for stronger privacy
+    res.setHeader('Referrer-Policy', 'no-referrer');
   } catch (e) {
     // ignore header failure
   }
