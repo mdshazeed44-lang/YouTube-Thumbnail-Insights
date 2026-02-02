@@ -9,12 +9,18 @@ const app = express();
 const PORT = process.env.PORT || 3847;
 
 // Middleware: expose simple quota headers on all responses for dev/debug convenience
+// Also add a few safe security headers useful for local dev and testing
 app.use((req, res, next) => {
   try {
     const qs = getQuotaStatus();
     res.setHeader('X-Quota-Used', String(qs.used));
     res.setHeader('X-Quota-Limit', String(qs.limit));
     res.setHeader('X-Quota-Percent', String(qs.percentUsed));
+
+    // Helpful dev headers to reduce accidental content sniffing and clickjacking
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'DENY');
+    res.setHeader('Referrer-Policy', 'no-referrer-when-downgrade');
   } catch (e) {
     // ignore header failure
   }
