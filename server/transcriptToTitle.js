@@ -36,6 +36,13 @@ async function fetchTranscript(videoId) {
     return await fetchTranscriptDirect(videoId, 'en');
   }
 
+  // If the response is already a full transcript (some endpoints return transcript directly), handle it.
+  if (parsedList && parsedList.transcript && parsedList.transcript.text) {
+    const segments = parsedList.transcript.text.map(t => (t._ || '').replace(/\s+/g, ' ').trim());
+    const joined = segments.join(' ');
+    if (joined.trim()) return joined;
+  }
+
   const tracks = (parsedList && parsedList.transcript_list && parsedList.transcript_list.track) || [];
   // Try to find an English track (lang_code en) or any track with 'en' in lang
   let chosen = null;
