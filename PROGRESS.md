@@ -42,6 +42,8 @@
 ---
 
 ## Changelog
+- 2026-02-02 11:39: Accessibility: Added skip link and main landmark for keyboard users (public/index.html). Committed locally (no push).
+
 - 2026-02-02 11:23: Accessibility: Added aria-label to theme toggle button (public/index.html). Committed locally (no push).
 - 2026-02-02 11:02: Dev: Added safe security headers to dev server responses (X-Content-Type-Options, X-Frame-Options, Referrer-Policy). Committed locally (no push).
 - 2026-02-02 10:03: Accessibility: add aria-label to Install button (public/index.html). Committed locally (no push).
