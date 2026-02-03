@@ -11,3 +11,17 @@ Notes / next steps:
 3) A2: Topic extraction from transcript + title candidate generation + scoring pipeline.
 
 No HTTP 429 encountered.
+
+
+Run: 2026-02-03 01:17 Europe/London
+Task picked (A): Improve transcript caching — add TTL-based freshness and atomic cache writes; add unit test for cache freshness.
+What I built:
+- src/transcript_fetcher.py: honor TRANSCRIPT_CACHE_TTL (seconds, default 24h); only return cached transcript if fresh; write cache atomically via .tmp replace.
+- tests/test_transcript_cache.py: unit test for _is_cache_fresh ensuring TTL behavior.
+- Committed changes locally (git commit). No push.
+Notes / next steps:
+1) Integrate Redis as optional cache backend (config flag) for multi-instance deployments.
+2) Add higher-level cache invalidation UI or admin endpoint to purge transcript cache when needed.
+3) Add integration test that mocks YouTubeTranscriptApi to verify fetch+cache cycle end-to-end.
+
+No HTTP 429 encountered.

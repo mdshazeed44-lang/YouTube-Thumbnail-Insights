@@ -2,6 +2,7 @@ from typing import Optional
 import hashlib
 import json
 import os
+import time
 from pathlib import Path
 
 from youtube_transcript_api import YouTubeTranscriptApi, TranscriptsDisabled
@@ -9,12 +10,15 @@ from youtube_transcript_api import YouTubeTranscriptApi, TranscriptsDisabled
 CACHE_DIR = Path(__file__).resolve().parents[1] / ".cache" / "transcripts"
 CACHE_DIR.mkdir(parents=True, exist_ok=True)
 
+# TTL in seconds for cached transcripts. Default 24 hours. Set via env var TRANSCRIPT_CACHE_TTL
+CACHE_TTL = int(os.getenv("TRANSCRIPT_CACHE_TTL", str(60 * 60 * 24)))
+
 
 def _video_id_from_url(url: str) -> str:
     # crude extraction to support common YouTube URL formats
     if "v=" in url:
         return url.split("v=")[1].split("&")[0]
-    if url.endswith('/'): 
+    if url.endswith('/'):
         url = url[:-1]
     parts = url.split('/')
     return parts[-1]
@@ -26,6 +30,15 @@ def _cache_path(video_id: str) -> Path:
     return CACHE_DIR / f"{h}.json"
 
 
+def _is_cache_fresh(cache_file: Path) -> bool:
+    try:
+        stat = cache_file.stat()
+        age = time.time() - stat.st_mtime
+        return age <= CACHE_TTL
+    except Exception:
+        return False
+
+
 def fetch_transcript_from_url(url: str, languages: Optional[list] = None) -> dict:
     """Fetch transcript for a YouTube video URL.
 
@@ -35,8 +48,8 @@ def fetch_transcript_from_url(url: str, languages: Optional[list] = None) -> dic
     video_id = _video_id_from_url(url)
     cache_file = _cache_path(video_id)
 
-    # return cached copy if present
-    if cache_file.exists():
+    # return cached copy if present and fresh
+    if cache_file.exists() and _is_cache_fresh(cache_file):
         try:
             with cache_file.open('r', encoding='utf-8') as f:
                 data = json.load(f)
@@ -70,8 +83,11 @@ def fetch_transcript_from_url(url: str, languages: Optional[list] = None) -> dic
     out = {"video_id": video_id, "transcript": transcript, "cached": False}
 
     try:
-        with cache_file.open('w', encoding='utf-8') as f:
+        # write fresh cache atomically
+        tmp = cache_file.with_suffix('.tmp')
+        with tmp.open('w', encoding='utf-8') as f:
             json.dump(out, f)
+        tmp.replace(cache_file)
     except Exception:
         pass
 
