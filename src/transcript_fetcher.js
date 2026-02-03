@@ -36,6 +36,7 @@ async function fetchTranscriptForUrl(url) {
     const res = await fetchTranscriptFromYouTube(url);
     if (res) {
       cache.set(videoId, res);
+      cache.set(url, res);
     }
     return res;
   } catch (e) {
