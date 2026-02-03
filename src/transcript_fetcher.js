@@ -22,6 +22,7 @@ async function fetchTranscriptForUrl(url) {
         if (tr && tr.length > 0) {
           const normalized = tr.map(t => ({ start: t.start || 0, dur: t.duration || t.dur || 0, text: t.text }));
           cache.set(videoId, normalized);
+          cache.set(url, normalized);
           return normalized;
         }
       }
@@ -63,4 +64,4 @@ function decodeHtmlEntities(str) {
   return str.replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
 }
 
-module.exports = { fetchTranscriptForUrl };
+module.exports = { fetchTranscriptForUrl, fetch_transcript_from_url: fetchTranscriptForUrl };
