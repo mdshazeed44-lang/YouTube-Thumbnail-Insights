@@ -20072,7 +20072,13 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
         throw new Error(msg);
       }
 
-      pre.textContent = JSON.stringify(data, null, 2);
+      // Show cached indicator when backend signals the fingerprint came from cache
+      let out = JSON.stringify(data, null, 2);
+      if (data.fromCache) {
+        out += "\n\n// NOTE: This fingerprint was returned from cache and may be stale.\n";
+      }
+
+      pre.textContent = out;
     } catch (e) {
       pre.textContent = `Failed to load fingerprint: ${e.message || e}`;
     }

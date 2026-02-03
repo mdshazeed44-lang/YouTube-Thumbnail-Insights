@@ -107,11 +107,11 @@ describe('UI: fingerprint rendering on transcript→titles response', () => {
           fingerprint: fingerprintPayload
         })
       })
-      // Second call: view-full fingerprint modal
+      // Second call: view-full fingerprint modal (returned from cache)
       .mockResolvedValueOnce({
         ok: true,
         status: 200,
-        json: async () => ({ channelId: 'UC123', fingerprint: { sample_size: 10 } })
+        json: async () => ({ channelId: 'UC123', fingerprint: { sample_size: 10 }, fromCache: true })
       });
 
     const ctx = {
