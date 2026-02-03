@@ -1,13 +1,13 @@
-Run: 2026-02-03 00:30 Europe/London
-Task picked (A): Implement transcript fetching from YouTube URL as foundation for Transcript → Title pipeline.
+Run: 2026-02-03 00:45 Europe/London
+Task picked (A): Add HTTP endpoint (FastAPI) to accept YouTube URL and return transcript JSON.
 What I built:
-- src/transcript.py: extract_video_id(url), fetch_transcript_from_url(url, fetcher=None) with injectable fetcher for tests.
-- tests/test_transcript.py: unit tests covering id extraction, successful fetch with dummy fetcher, and failure case.
-- requirements.txt listing youtube-transcript-api and pytest.
+- src/api.py: FastAPI app with POST /api/transcript accepting JSON {"url": "<youtube_url>"} and returning {video_url, transcript}.
+- tests/test_api.py: TestClient unit test that monkeypatches transcript.fetch_transcript_from_url to use a dummy fetcher and asserts endpoint returns expected JSON structure.
+- requirements.txt: added fastapi and uvicorn to support running the API.
 Commit: local git commit created (see HEAD) - no push.
 Notes / next steps:
-1) Add HTTP endpoint (FastAPI) to accept YouTube URL and return transcript JSON.
-2) Integrate real YouTubeTranscriptApi in CI / container; add caching layer.
-3) Follow-up task: A2 - extract topics from transcript + generate title candidates + scoring.
+1) Integrate real YouTubeTranscriptApi in production container; ensure API key usage isn't required for transcripts (captions). Add server-side caching (Redis or file-cache) to avoid repeated transcript fetches and rate limits.
+2) Add endpoint docs (OpenAPI) and simple frontend UI to paste URL and view transcript.
+3) A2: Topic extraction from transcript + title candidate generation + scoring pipeline.
 
 No HTTP 429 encountered.
