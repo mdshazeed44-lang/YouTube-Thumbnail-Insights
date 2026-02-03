@@ -1,4 +1,4 @@
-from typing import Optional
+from typing import Optional, Callable
 import hashlib
 import json
 import os
@@ -46,7 +46,7 @@ def _is_cache_fresh(cache_file: Path) -> bool:
         return False
 
 
-def _attempt_captions_api(video_id: str) -> Optional[list]:
+def _attempt_captions_api(video_id: str, fetch_func: Optional[Callable] = None) -> Optional[list]:
     """Attempt to fetch captions via YouTube Data API captions.list -> downloadCaption.
     This will only work for captions that are publicly accessible with an API key. Private captions will require OAuth; in that case this will fail gracefully.
     Returns list of transcript segments ({'text', 'start', 'duration'}) or None on failure.
@@ -55,14 +55,17 @@ def _attempt_captions_api(video_id: str) -> Optional[list]:
         LOG.debug("No YouTube API key provided; skipping captions API fallback")
         return None
 
+    # allow tests to inject a custom fetch function (signature: (url, timeout) -> response-like)
+    fetch = fetch_func or requests.get
+
     try:
         # List captions for the video
         url = (
             f"https://www.googleapis.com/youtube/v3/captions?part=snippet&videoId={video_id}&key={YT_API_KEY}"
         )
-        r = requests.get(url, timeout=10)
-        if r.status_code != 200:
-            LOG.debug("YouTube captions.list returned %s: %s", r.status_code, r.text)
+        r = fetch(url, timeout=10)
+        if getattr(r, 'status_code', None) != 200:
+            LOG.debug("YouTube captions.list returned %s: %s", getattr(r, 'status_code', None), getattr(r, 'text', None))
             return None
         data = r.json()
         items = data.get('items', [])
@@ -83,9 +86,9 @@ def _attempt_captions_api(video_id: str) -> Optional[list]:
 
         # Download caption. The API requires an OAuth authorized request to download non-trascript formats; however there is a vtt download endpoint for some captions
         download_url = f"https://www.youtube.com/api/timedtext?v={video_id}&id={caption_id}&fmt=vtt"
-        r2 = requests.get(download_url, timeout=10)
-        if r2.status_code != 200:
-            LOG.debug("Failed to download caption %s via timedtext: %s", caption_id, r2.status_code)
+        r2 = fetch(download_url, timeout=10)
+        if getattr(r2, 'status_code', None) != 200:
+            LOG.debug("Failed to download caption %s via timedtext: %s", caption_id, getattr(r2, 'status_code', None))
             return None
 
         vtt = r2.text
@@ -135,7 +138,7 @@ def _vtt_time_to_seconds(ts: str) -> float:
     return parts[0]
 
 
-def fetch_transcript_from_url(url: str, languages: Optional[list] = None) -> dict:
+def fetch_transcript_from_url(url: str, languages: Optional[list] = None, fetch_func: Optional[Callable] = None) -> dict:
     """Fetch transcript for a YouTube video URL.
 
     Returns dict: {"video_id": str, "transcript": [ {"text":..., "start":..., "duration":...}, ... ], "cached": bool}
@@ -174,7 +177,7 @@ def fetch_transcript_from_url(url: str, languages: Optional[list] = None) -> dic
     except TranscriptsDisabled:
         # try captions API fallback for cases like unlisted videos where transcript API refuses
         LOG.debug("TranscriptsDisabled for %s; attempting captions API fallback", video_id)
-        captions = _attempt_captions_api(video_id)
+        captions = _attempt_captions_api(video_id, fetch_func=fetch_func)
         if captions:
             transcript = captions
         else:
