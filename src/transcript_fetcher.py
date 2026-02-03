@@ -51,7 +51,10 @@ def _attempt_captions_api(video_id: str, fetch_func: Optional[Callable] = None) 
     This will only work for captions that are publicly accessible with an API key. Private captions will require OAuth; in that case this will fail gracefully.
     Returns list of transcript segments ({'text', 'start', 'duration'}) or None on failure.
     """
-    if not YT_API_KEY:
+    # If no YT API key is provided, still allow tests to inject a fetch_func to exercise the
+    # captions fallback behaviour. In normal operation we require an API key to use the
+    # captions.list endpoint.
+    if not YT_API_KEY and not fetch_func:
         LOG.debug("No YouTube API key provided; skipping captions API fallback")
         return None
 
