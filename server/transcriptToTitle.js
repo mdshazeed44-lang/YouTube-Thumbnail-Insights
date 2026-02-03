@@ -301,7 +301,7 @@ router.post('/api/transcript-to-title', async (req, res) => {
         const entry = tracked.find(c => c.id === channelId);
         if (entry && Array.isArray(entry.videos) && entry.videos.length > 0) {
           const titlesForChannel = entry.videos.map(v => v.title).filter(Boolean);
-          const fingerprint = creatorFingerprint.extractFingerprint(titlesForChannel);
+          const { fingerprint, fromCache } = creatorFingerprint.extractFingerprintWithCache(titlesForChannel, { ttlMs: 10 * 60 * 1000 });
           returnedFingerprint = fingerprint;
           // numeric preference: if creator uses numbers >30% of time, boost titles containing digits
           const boostNumbers = (fingerprint.pct_with_numbers || 0) > 30;

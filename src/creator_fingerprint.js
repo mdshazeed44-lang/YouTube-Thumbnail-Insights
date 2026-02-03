@@ -1,6 +1,9 @@
 // Simple creator fingerprint extractor
 // Given an array of video title strings, returns basic style metrics
 
+const CACHE_TTL_MS = 10 * 60 * 1000; // default 10 minutes
+const cache = new Map(); // key -> { ts, value }
+
 function tokenize(title) {
   return title.split(/\s+/).filter(Boolean);
 }
@@ -10,7 +13,7 @@ function containsEmoji(text) {
   return /[\u{1F300}-\u{1F6FF}\u{1F900}-\u{1F9FF}\u{1F600}-\u{1F64F}]/u.test(text);
 }
 
-function extractFingerprint(titles = []) {
+function computeFingerprint(titles = []) {
   if (!Array.isArray(titles)) throw new TypeError('titles must be an array');
   const n = titles.length || 0;
   const stats = {
@@ -53,4 +56,30 @@ function extractFingerprint(titles = []) {
   return stats;
 }
 
-module.exports = { extractFingerprint };
+function makeKey(titles) {
+  // titles is an array of strings; join with \u0001 as unlikely separator
+  return (titles || []).join('\u0001');
+}
+
+function extractFingerprint(titles = []) {
+  return computeFingerprint(titles);
+}
+
+function extractFingerprintWithCache(titles = [], opts = {}) {
+  const ttl = typeof opts.ttlMs === 'number' ? opts.ttlMs : CACHE_TTL_MS;
+  const key = makeKey(titles);
+  const now = Date.now();
+  const existing = cache.get(key);
+  if (existing && (now - existing.ts) < ttl) {
+    return { fingerprint: existing.value, fromCache: true };
+  }
+  const fp = computeFingerprint(titles);
+  cache.set(key, { ts: now, value: fp });
+  return { fingerprint: fp, fromCache: false };
+}
+
+function _clearCache() {
+  cache.clear();
+}
+
+module.exports = { extractFingerprint, extractFingerprintWithCache, _clearCache };
