@@ -1,8 +1,13 @@
 const { fetchTranscriptFromYouTube, extractVideoId } = require('./transcriptService');
+const cache = require('./transcriptCache');
 
 async function fetchTranscriptForUrl(url) {
   const videoId = extractVideoId(url);
   if (!videoId) throw new Error('Invalid YouTube URL');
+
+  // Check cache first
+  const cached = cache.get(videoId);
+  if (cached) return cached;
 
   // First, try youtube-transcript-api if available
   try {
@@ -14,7 +19,11 @@ async function fetchTranscriptForUrl(url) {
       const fn = yta.get_transcript || yta.getTranscript || yta.getTranscriptForVideo || yta.get;
       if (typeof fn === 'function') {
         const tr = await fn(videoId);
-        if (tr && tr.length > 0) return tr.map(t => ({ start: t.start || 0, dur: t.duration || t.dur || 0, text: t.text }));
+        if (tr && tr.length > 0) {
+          const normalized = tr.map(t => ({ start: t.start || 0, dur: t.duration || t.dur || 0, text: t.text }));
+          cache.set(videoId, normalized);
+          return normalized;
+        }
       }
     }
   } catch (e) {
@@ -23,7 +32,11 @@ async function fetchTranscriptForUrl(url) {
 
   // Fallback: use direct YouTube timedtext endpoints (handled by transcriptService)
   try {
-    return await fetchTranscriptFromYouTube(url);
+    const res = await fetchTranscriptFromYouTube(url);
+    if (res) {
+      cache.set(videoId, res);
+    }
+    return res;
   } catch (e) {
     // As final fallback: try video description from watch page
     try {
@@ -34,7 +47,9 @@ async function fetchTranscriptForUrl(url) {
         const m = html.match(/<meta name="description" content="([^"]+)"/i);
         if (m && m[1]) {
           const text = decodeHtmlEntities(m[1]);
-          return [{ start: 0, dur: 0, text }];
+          const out = [{ start: 0, dur: 0, text }];
+          cache.set(videoId, out);
+          return out;
         }
       }
     } catch (e2) {
