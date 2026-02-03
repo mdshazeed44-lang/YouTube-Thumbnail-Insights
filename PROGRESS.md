@@ -37,3 +37,57 @@ BACKLOG summary (top items):
 Status: coding — implemented quick heuristic and caching header; tests pending.
 
 Run: 2026-02-03 19:24 - implemented /api/channel/:id/fingerprint (see PROGRESS_RUN_2026-02-03_19-24.md)
+
+Run: 2026-02-03 20:05 (Europe/London)
+
+Selected task (from priority A-D):
+- D) Testing & robustness — add unit test to verify creator-fingerprint scoring boost and make tracked-channels path overridable for tests.
+
+What I did this run:
+- Added a unit test that writes a test tracked-channels JSON with >30% numbered titles and verifies titles containing digits receive the creator boost and note.
+- Made server/transcriptToTitle.js accept an override via process.env.TRACKED_CHANNELS_PATH so tests can inject test data without touching production files.
+- Ran the test suite for transcript-to-title and confirmed all tests pass.
+- Committed changes locally with message: "test(transcript): add unit test for creator fingerprint number-boost + make tracked path overridable for tests"
+
+Commits this run:
+- test(transcript): add unit test for creator fingerprint number-boost + make tracked path overridable for tests
+
+Next steps (next run):
+1) Surface fingerprint summary in UI Analysis card and add UI tests (priority B/A mix).
+2) Expand fingerprint signals (emoji, ALL-CAPS) and add more scoring rules.
+3) Add integration test that fetches channel titles (mocked API) and verifies fingerprint extraction.
+
+Files changed this run:
+- test/transcriptToTitle.test.js (modified)
+- server/transcriptToTitle.js (modified)
+
+Status: testing — unit test added and passing. No external API rate limits encountered.
+
+Run: 2026-02-03 20:40 (Europe/London)
+
+Selected task (from priority A-D):
+- B) Creator-specific learning / UI — surface creator fingerprint in Analysis card when available and indicate creator-biased scoring.
+
+What I did this run:
+- Read the project progress and backlog to pick the highest-impact next task (surface fingerprint summary in UI).
+- Implemented a minimal, reliable UI integration:
+  1) When the transcript-to-titles response includes a fingerprint object (data.fingerprint), the frontend now calls the existing renderStyleFingerprint(profile, channelName) renderer to populate the Style Fingerprint panel and unhide it.
+  2) Added a small defensive wrapper so failures to render the fingerprint are non-fatal and logged to console.
+  3) Committed the frontend change locally with message: "ui(style): surface creator fingerprint summary when transcript-to-title returns fingerprint".
+
+Commits this run:
+- ui(style): surface creator fingerprint summary when transcript-to-title returns fingerprint
+
+Next steps (next run):
+1) Add a Jest UI test (jsdom) to assert that when the transcript-to-title API returns a fingerprint, the renderer is invoked and the fingerprint panel shows the expected values. This will require initializing a minimal DOM and stubbing window.analyzer.renderStyleFingerprint.
+2) Expand the fingerprint UI to include a "View full fingerprint" link that opens the /api/channel/:id/fingerprint endpoint in a modal (UX + API integration).
+3) Iterate scoring heuristics to use more fingerprint signals (emoji %, ALL-CAPS %) and add caching for fingerprint computation on server side.
+
+Notes:
+- No HTTP 429 encountered.
+- Kept changes small and defensive — no breakage to existing flows.
+
+Files changed this run:
+- public/app.js (modified)
+
+Status: coding — UI surfaced; tests planned next run.
