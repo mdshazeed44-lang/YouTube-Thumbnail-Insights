@@ -43044,12 +43044,27 @@ ${scores.map(s => `| ${s.title.substring(0, 50)}${s.title.length > 50 ? '...' : 
 
       const titles = Array.isArray(data.titles) ? data.titles : [];
 
+      // If backend returned a creator fingerprint, surface a compact summary in the Analysis panel
+      if (data.fingerprint) {
+        try {
+          // Reuse existing renderer if available
+          if (window.analyzer && typeof window.analyzer.renderStyleFingerprint === 'function') {
+            window.analyzer.renderStyleFingerprint(data.fingerprint, data.channelName || '');
+            // Also show a small badge indicating creator-specific scoring was applied
+            document.getElementById('style-advisor-content')?.classList.remove('hidden');
+          }
+        } catch (e) {
+          // Non-fatal
+          console.warn('Failed to render fingerprint summary', e);
+        }
+      }
+
       if (!titles.length) {
         if (resultsEl) resultsEl.innerHTML = '<div style="opacity:0.85;">No titles generated.</div>';
         return;
       }
 
-      titles.forEach((t) => {
+      titles.forEach((t) => {"}'}),{
         const card = document.createElement('div');
         card.className = 'result-item';
         card.style.display = 'flex';
