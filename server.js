@@ -478,23 +478,25 @@ function generateChallengeFeedback(passed, score, target, constraintResult, bonu
 // ============================================
 
 // Count syllables in a word (approximation)
-function countSyllables(word) {
-  word = word.toLowerCase().replace(/[^a-z]/g, '');
-  if (word.length <= 2) return 1;
-  
-  // Special cases
-  const specialWords = {
-    'the': 1, 'every': 2, 'different': 3, 'interesting': 4,
-    'beautiful': 3, 'everything': 3, 'something': 2, 'anyone': 3,
-    'really': 2, 'actually': 4, 'basically': 4, 'literally': 4
+if (typeof global.countSyllables === 'undefined') {
+  global.countSyllables = function countSyllables(word) {
+    word = word.toLowerCase().replace(/[^a-z]/g, '');
+    if (word.length <= 2) return 1;
+    
+    // Special cases
+    const specialWords = {
+      'the': 1, 'every': 2, 'different': 3, 'interesting': 4,
+      'beautiful': 3, 'everything': 3, 'something': 2, 'anyone': 3,
+      'really': 2, 'actually': 4, 'basically': 4, 'literally': 4
+    };
+    if (specialWords[word]) return specialWords[word];
+    
+    // Count vowel groups
+    word = word.replace(/(?:[^laeiouy]|ed|[^laeiouy]e)$/, '');
+    word = word.replace(/^y/, '');
+    const matches = word.match(/[aeiouy]{1,2}/g);
+    return matches ? matches.length : 1;
   };
-  if (specialWords[word]) return specialWords[word];
-  
-  // Count vowel groups
-  word = word.replace(/(?:[^laeiouy]|ed|[^laeiouy]e)$/, '');
-  word = word.replace(/^y/, '');
-  const matches = word.match(/[aeiouy]{1,2}/g);
-  return matches ? matches.length : 1;
 }
 
 // Calculate Flesch Reading Ease score (adapted for short titles)
