@@ -2,6 +2,7 @@ const request = require('supertest');
 const express = require('express');
 const nock = require('nock');
 const fs = require('fs');
+const path = require('path');
 
 const route = require('../server/transcriptToTitle');
 const cache = require('../server/transcriptCache');
@@ -14,6 +15,8 @@ describe('POST /api/transcript-to-title', () => {
   afterEach(()=> {
     nock.cleanAll();
     cache.clear();
+    // cleanup any test tracked data
+    try { fs.unlinkSync(path.join(__dirname, '..', 'data', 'tracked-channels.test.json')); } catch (e) {}
   });
 
   test('returns titles and topics for valid mocked transcript', async () => {
@@ -67,5 +70,49 @@ describe('POST /api/transcript-to-title', () => {
       .expect(200);
 
     expect(scope.isDone()).toBe(true);
+  });
+
+  test('applies creator fingerprint boost when channel tracked and prefers numbers', async () => {
+    const sampleXml = fs.readFileSync(__dirname + '/fixtures/sample-transcript.xml', 'utf8');
+    // mock google timedtext endpoint
+    nock('https://video.google.com')
+      .get(uri => uri.includes('timedtext'))
+      .reply(200, sampleXml);
+
+    // create a mock tracked-channels.json with one channel that has >30% titles containing numbers
+    const tracked = [
+      {
+        id: 'channel-123',
+        videos: [
+          { id: 'v1', title: '5 Tips for Cooking' },
+          { id: 'v2', title: '10 Easy Recipes' },
+          { id: 'v3', title: 'How to boil an egg' },
+          { id: 'v4', title: '7-minute meals' }
+        ]
+      }
+    ];
+    const trackedPath = path.join(__dirname, '..', 'data', 'tracked-channels.test.json');
+    fs.writeFileSync(trackedPath, JSON.stringify(tracked), 'utf8');
+
+    // Temporarily patch server code to point to our test tracked file by setting an env var that server checks in tests
+    process.env.TRACKED_CHANNELS_PATH = trackedPath;
+
+    // Now call endpoint with channelId set
+    const res = await request(app)
+      .post('/api/transcript-to-title')
+      .send({ url: 'https://www.youtube.com/watch?v=ccccccccCCC', channelId: 'channel-123' })
+      .expect(200);
+
+    expect(res.body.status).toBe('ok');
+    // find any title that contains a digit
+    const digitTitles = res.body.titles.filter(t => /\d/.test(t.text));
+    // when fingerprint prefers numbers, those titles should have a note indicating boost
+    expect(digitTitles.length).toBeGreaterThan(0);
+    for (const dt of digitTitles) {
+      expect(dt.note && dt.note.includes('creator-prefers-numbers')).toBe(true);
+    }
+
+    // cleanup env var
+    delete process.env.TRACKED_CHANNELS_PATH;
   });
 });

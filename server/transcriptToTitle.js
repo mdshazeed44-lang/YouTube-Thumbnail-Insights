@@ -289,7 +289,8 @@ router.post('/api/transcript-to-title', async (req, res) => {
         const path = require('path');
         const fs = require('fs');
         const creatorFingerprint = require('../src/creator_fingerprint');
-        const trackedPath = path.join(__dirname, '..', 'data', 'tracked-channels.json');
+        // Allow tests to override tracked channels path via env var
+        const trackedPath = process.env.TRACKED_CHANNELS_PATH || path.join(__dirname, '..', 'data', 'tracked-channels.json');
         let tracked = [];
         try {
           tracked = JSON.parse(fs.readFileSync(trackedPath, 'utf8'));
