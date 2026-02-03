@@ -114,7 +114,64 @@ async function fetchTranscript(videoId) {
     return t;
   }
 
-  // final fallback to english
+  // If no tracks found via timedtext list, attempt YouTube Captions API as a fallback.
+  // This can sometimes return caption metadata for unlisted videos or alternate tracks.
+  const ytApiKey = process.env.YOUTUBE_API_KEY || process.env.YT_API_KEY || null;
+  if (ytApiKey) {
+    try {
+      const captionsListUrl = `https://www.googleapis.com/youtube/v3/captions?part=snippet&videoId=${encodeURIComponent(videoId)}&key=${encodeURIComponent(ytApiKey)}`;
+      const capRes = await fetchWithRetry(captionsListUrl, { timeout: 8000 }, 2, 200);
+      if (capRes.ok) {
+        const capJson = await capRes.json();
+        if (capJson.items && capJson.items.length > 0) {
+          // Prefer English caption snippet if available
+          let cap = capJson.items.find(i => (i.snippet && (i.snippet.language || '').toLowerCase().startsWith('en')));
+          if (!cap) cap = capJson.items[0];
+          if (cap && cap.snippet && cap.snippet.language) {
+            // Try to download via timedtext endpoint using the language code
+            try {
+              const t = await fetchTranscriptDirect(videoId, cap.snippet.language);
+              transcriptCache.put(videoId, t);
+              return t;
+            } catch (e) {
+              // If download failed due to auth (captions.download requires OAuth), log and continue to other fallback
+              if ((e && e.status === 401) || (e && e.status === 403)) {
+                const msg = 'Captions API returned items but download blocked by auth/permissions.';
+                console.warn(msg, 'Caption id:', cap.id, 'snippet:', cap.snippet);
+                // Store developer-readable debug info in cache so devs can inspect why captions were skipped
+                transcriptCache.put(`${videoId}__debug`, {
+                  reason: 'captions_auth_blocked',
+                  captionId: cap.id,
+                  snippet: cap.snippet,
+                  timestamp: Date.now()
+                });
+                // Don't cache a null transcript (so other fallbacks still run in the same process), but surface a specific error to caller
+                const err = new Error('captions_auth_blocked');
+                err.status = e.status || 403;
+                throw err;
+              }
+              // otherwise continue to next fallback
+            }
+          }
+        }
+      } else {
+        // If API returned 403/401, surface a helpful error for developers and store debug info
+        if (capRes.status === 401 || capRes.status === 403) {
+          const msg = 'YouTube Captions API access blocked (401/403). Ensure OAuth credentials are available for private/unlisted captions.';
+          console.warn(msg, 'status:', capRes.status);
+          transcriptCache.put(`${videoId}__debug`, { reason: 'captions_api_blocked', status: capRes.status, timestamp: Date.now() });
+        }
+      }
+    } catch (e) {
+      // If we hit rate limits, bubble up so caller can handle 429
+      if (e && e.status === 429) throw e;
+      console.error('Captions API fallback error:', e && e.message ? e.message : e);
+      transcriptCache.put(`${videoId}__debug`, { reason: 'captions_api_error', message: e && e.message ? e.message : String(e), timestamp: Date.now() });
+      // fall through to description fallback
+    }
+  }
+
+  // final fallback to english (timedtext direct) or video description when captions unavailable
   const t = await fetchTranscriptDirect(videoId, 'en');
   transcriptCache.put(videoId, t);
   return t;
