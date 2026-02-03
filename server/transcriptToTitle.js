@@ -279,7 +279,44 @@ router.post('/api/transcript-to-title', async (req, res) => {
   try {
     const transcript = await fetchTranscript(videoId);
     const topics = extractTopics(transcript, 5);
-    const titles = generateTitlesFromTopics(topics);
+    let titles = generateTitlesFromTopics(topics);
+
+    // Optional: if caller provided channelId, attempt to read cached tracked channel fingerprint
+    // and nudge title scores toward creator style (simple heuristic: prefer numbers if creator uses numbers often).
+    const channelId = body.channelId || body.channel || null;
+    if (channelId) {
+      try {
+        const path = require('path');
+        const fs = require('fs');
+        const creatorFingerprint = require('../src/creator_fingerprint');
+        const trackedPath = path.join(__dirname, '..', 'data', 'tracked-channels.json');
+        let tracked = [];
+        try {
+          tracked = JSON.parse(fs.readFileSync(trackedPath, 'utf8'));
+        } catch (e) {
+          // ignore — no tracked data
+        }
+        const entry = tracked.find(c => c.id === channelId);
+        if (entry && Array.isArray(entry.videos) && entry.videos.length > 0) {
+          const titlesForChannel = entry.videos.map(v => v.title).filter(Boolean);
+          const fingerprint = creatorFingerprint.extractFingerprint(titlesForChannel);
+          // simple rule: if creator uses numbers >30% of time, boost titles containing digits
+          const boostNumbers = (fingerprint.pct_with_numbers || 0) > 30;
+          for (const t of titles) {
+            if (boostNumbers && /\d/.test(t.text)) {
+              t.score = Math.min(100, t.score + 7);
+              t.note = (t.note || '') + ' +creator-prefers-numbers';
+            }
+          }
+        }
+      } catch (e) {
+        // non-fatal
+        console.warn('creator fingerprint adjustment failed', e && e.message);
+      }
+    }
+
+    // Cache-control: short TTL to avoid re-fetching transcripts repeatedly
+    res.set('Cache-Control', 'public, max-age=300');
     return res.json({ status: 'ok', titles, topics });
   } catch (err) {
     if (err.message === 'no-transcript') {
