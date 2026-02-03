@@ -1317,6 +1317,10 @@ app.get('/ui/transcript', (req, res) => {
 });
 
 // Routes
+// Mount server-level transcript -> title endpoint (legacy server/transcriptToTitle.js)
+app.use(require('./server/transcriptToTitle'));
+
+// Mount newer src routes
 app.use(require('./src/routes/transcriptToTitles'));
 
 // Demo data for when no API key (with varied publish dates for freshness filter demo)
