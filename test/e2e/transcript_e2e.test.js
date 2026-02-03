@@ -1,44 +1,64 @@
-const { fetchTranscriptForUrl } = require('../../src/transcript_fetcher');
-const cache = require('../../src/transcriptCache');
-
-jest.mock('youtube-transcript-api', () => {
-  // Simulate the package throwing a TranscriptsDisabled-like error
-  const err = new Error('TranscriptsDisabled');
-  err.name = 'TranscriptsDisabled';
-  throw err;
-});
-
-jest.mock('node-fetch', () => {
-  return jest.fn(() => Promise.resolve({
-    ok: true,
-    text: () => Promise.resolve('WEBVTT\n\n00:00.000 --> 00:02.000\nHello world\n\n00:02.000 --> 00:04.000\nGoodbye world')
-  }));
-});
+const nock = require('nock');
 
 describe('End-to-end transcript fetch (fallback + cache)', () => {
   const url = 'https://www.youtube.com/watch?v=TEST_VIDEO_ID';
+  const videoId = 'TEST_VIDEO_ID';
 
   beforeEach(() => {
-    cache.clear();
     jest.resetModules();
+    nock.cleanAll();
   });
 
-  test('falls back from youtube-transcript-api to timedtext and writes cache', async () => {
-    // First call should fetch and return parsed WEBVTT
-    const tr = await fetchTranscriptForUrl(url);
-    expect(Array.isArray(tr)).toBe(true);
-    expect(tr.map(t => t.text).join(' ')).toContain('Hello world');
+  afterEach(() => {
+    nock.cleanAll();
+    nock.enableNetConnect();
+  });
 
-    // Ensure cache write - the cache key is likely the URL; check stored value shape
-    const cached = cache.get('https://www.youtube.com/watch?v=TEST_VIDEO_ID');
-    expect(cached).toBeDefined();
-    expect(Array.isArray(cached)).toBe(true);
+  test('falls back from youtube-transcript-api to timedtext and caches the result', async () => {
+    nock.disableNetConnect();
 
-    // Second call should read from cache (no additional network calls) — simulate by changing fetch mock
-    const fetch = require('node-fetch');
-    fetch.mockImplementation(() => { throw new Error('network should not be called when cache hits'); });
+    jest.doMock('youtube-transcript-api', () => {
+      class TranscriptsDisabledError extends Error {
+        constructor(message = 'TranscriptsDisabled') {
+          super(message);
+          this.name = 'TranscriptsDisabledError';
+        }
+      }
 
-    const tr2 = await fetchTranscriptForUrl(url);
-    expect(tr2).toEqual(cached);
+      return {
+        get_transcript: jest.fn(() => { throw new TranscriptsDisabledError('disabled'); }),
+        TranscriptsDisabledError,
+      };
+    });
+
+    const timedtextXml = `<?xml version="1.0" encoding="utf-8" ?>
+<transcript>
+  <text start="0" dur="2">Hello world</text>
+  <text start="2" dur="2">Goodbye world</text>
+</transcript>`;
+
+    nock('https://www.youtube.com')
+      .get('/api/timedtext')
+      .query(true)
+      .reply(200, timedtextXml);
+
+    const transcriptCache = require('../../src/transcriptCache');
+    const { fetch_transcript_from_url } = require('../../src/fetch_transcript_from_url');
+
+    transcriptCache.clear();
+
+    const res1 = await fetch_transcript_from_url(url);
+    expect(res1.cached).toBe(false);
+    expect(res1.video_id).toBe(videoId);
+    expect(res1.transcript.map(t => t.text).join(' ')).toContain('Hello world');
+
+    const cached = transcriptCache.get(url);
+    expect(cached).toEqual(res1.transcript);
+
+    // Second call should be served from cache (no HTTP requests).
+    nock.cleanAll();
+    const res2 = await fetch_transcript_from_url(url);
+    expect(res2.cached).toBe(true);
+    expect(res2.transcript).toEqual(res1.transcript);
   });
 });

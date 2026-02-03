@@ -14,11 +14,14 @@ describe('Transcript fetcher captions API fallback', () => {
 
   test('falls back to video description when timedtext missing and captions API blocked', async () => {
     const videoId = 'TESTVIDEO01A';
+    process.env.YOUTUBE_API_KEY = 'DUMMY_KEY_FOR_TESTS';
 
     // Mock timedtext list endpoint to return empty body
     // Use a regex to match the timedtext path including query params
+    // This endpoint is called twice: once for the track list (type=list) and once for the direct transcript fetch.
     nock('https://video.google.com')
-      .get(/\/timedtext/) 
+      .get(/\/timedtext/)
+      .twice()
       .reply(200, '');
 
     // Mock Captions API to return 403 (auth blocked)
@@ -37,5 +40,7 @@ describe('Transcript fetcher captions API fallback', () => {
 
     const transcript = await fetchTranscript(videoId);
     expect(transcript).toBe('This is the video description used as fallback.');
+
+    delete process.env.YOUTUBE_API_KEY;
   }, 10000);
 });

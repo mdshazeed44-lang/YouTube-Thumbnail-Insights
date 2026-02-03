@@ -14,7 +14,7 @@ describe('GET /analyze (cache-backed smoke test)', () => {
   it('returns OK when transcript cache present', async () => {
     // Use internal transcriptCache to pre-populate
     const tcache = require('../server/transcriptCache');
-    const vid = 'TESTVID12345';
+    const vid = 'TESTVID1234';
     // put a fake transcript so fetchTranscript will return quickly
     tcache.put(vid, 'this is a cached transcript about testing and titles');
 
