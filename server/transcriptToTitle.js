@@ -282,8 +282,9 @@ router.post('/api/transcript-to-title', async (req, res) => {
     let titles = generateTitlesFromTopics(topics);
 
     // Optional: if caller provided channelId, attempt to read cached tracked channel fingerprint
-    // and nudge title scores toward creator style (simple heuristic: prefer numbers if creator uses numbers often).
+    // and nudge title scores toward creator style (heuristics: numbers, emoji, ALL-CAPS)
     const channelId = body.channelId || body.channel || null;
+    let returnedFingerprint = null;
     if (channelId) {
       try {
         const path = require('path');
@@ -301,12 +302,64 @@ router.post('/api/transcript-to-title', async (req, res) => {
         if (entry && Array.isArray(entry.videos) && entry.videos.length > 0) {
           const titlesForChannel = entry.videos.map(v => v.title).filter(Boolean);
           const fingerprint = creatorFingerprint.extractFingerprint(titlesForChannel);
-          // simple rule: if creator uses numbers >30% of time, boost titles containing digits
+          returnedFingerprint = fingerprint;
+          // numeric preference: if creator uses numbers >30% of time, boost titles containing digits
           const boostNumbers = (fingerprint.pct_with_numbers || 0) > 30;
+          // emoji preference: if creator uses emoji >15% of time, boost titles containing emoji
+          const boostEmoji = (fingerprint.pct_with_emoji || 0) > 15;
+          // ALL-CAPS preference: if creator uses ALL-CAPS words >25% of time, boost titles with ALL-CAPS words
+          const boostAllCaps = (fingerprint.pct_all_caps || 0) > 25;
+
           for (const t of titles) {
             if (boostNumbers && /\d/.test(t.text)) {
               t.score = Math.min(100, t.score + 7);
               t.note = (t.note || '') + ' +creator-prefers-numbers';
+            }
+            if (boostEmoji && /[\u{1F300}-\u{1F6FF}\u{1F900}-\u{1F9FF}\u{1F600}-\u{1F64F}]/u.test(t.text)) {
+              t.score = Math.min(100, t.score + 5);
+              t.note = (t.note || '') + ' +creator-prefers-emoji';
+            }
+            // detect ALL-CAPS word in generated title
+            const words = String(t.text).split(/\s+/).filter(Boolean);
+            const hasAllCapsWord = words.some(w => {
+              const cleaned = String(w).replace(/[^A-Za-z]/g, '');
+              return cleaned.length >= 3 && cleaned === cleaned.toUpperCase();
+            });
+            if (boostAllCaps && hasAllCapsWord) {
+              t.score = Math.min(100, t.score + 6);
+              t.note = (t.note || '') + ' +creator-prefers-allcaps';
+            }
+          }
+          // If preferences exist but none of the generated titles matched the signal, create small variants
+          if (returnedFingerprint) {
+            if (boostEmoji) {
+              const hasEmoji = titles.some(tt => /[\u{1F300}-\u{1F6FF}\u{1F900}-\u{1F9FF}\u{1F600}-\u{1F64F}]/u.test(tt.text));
+              if (!hasEmoji && titles.length > 0) {
+                titles[0].text = titles[0].text + ' 🔥';
+                titles[0].note = (titles[0].note || '') + ' +creator-prefers-emoji';
+                titles[0].score = Math.min(100, titles[0].score + 5);
+              }
+            }
+            if (boostAllCaps) {
+              const hasCaps = titles.some(tt => {
+                return String(tt.text).split(/\s+/).some(w => {
+                  const cleaned = String(w).replace(/[^A-Za-z]/g, '');
+                  return cleaned.length >= 3 && cleaned === cleaned.toUpperCase();
+                });
+              });
+              if (!hasCaps && titles.length > 1) {
+                // uppercase first significant word of second title
+                const parts = titles[1].text.split(/(\s+)/);
+                for (let i = 0; i < parts.length; i++) {
+                  if (parts[i].trim() && /[A-Za-z]/.test(parts[i])) {
+                    parts[i] = parts[i].toUpperCase();
+                    break;
+                  }
+                }
+                titles[1].text = parts.join('');
+                titles[1].note = (titles[1].note || '') + ' +creator-prefers-allcaps';
+                titles[1].score = Math.min(100, titles[1].score + 6);
+              }
             }
           }
         }
@@ -318,7 +371,8 @@ router.post('/api/transcript-to-title', async (req, res) => {
 
     // Cache-control: short TTL to avoid re-fetching transcripts repeatedly
     res.set('Cache-Control', 'public, max-age=300');
-    return res.json({ status: 'ok', titles, topics });
+    // include fingerprint in response when available
+    return res.json({ status: 'ok', titles, topics, fingerprint: returnedFingerprint });
   } catch (err) {
     if (err.message === 'no-transcript') {
       return res.status(404).json({ status: 'error', message: 'transcript unavailable' });

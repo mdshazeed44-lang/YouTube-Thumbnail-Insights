@@ -115,4 +115,72 @@ describe('POST /api/transcript-to-title', () => {
     // cleanup env var
     delete process.env.TRACKED_CHANNELS_PATH;
   });
+
+  test('applies creator fingerprint boost for emoji preference', async () => {
+    const sampleXml = fs.readFileSync(__dirname + '/fixtures/sample-transcript.xml', 'utf8');
+    nock('https://video.google.com')
+      .get(uri => uri.includes('timedtext'))
+      .reply(200, sampleXml);
+
+    const tracked = [
+      {
+        id: 'channel-emoji',
+        videos: [
+          { id: 'v1', title: 'Cooking 🍳' },
+          { id: 'v2', title: 'Delicious 😋' },
+          { id: 'v3', title: 'Simple Recipes' },
+          { id: 'v4', title: 'Quick Snacks' }
+        ]
+      }
+    ];
+    const trackedPath = path.join(__dirname, '..', 'data', 'tracked-channels.test.json');
+    fs.writeFileSync(trackedPath, JSON.stringify(tracked), 'utf8');
+    process.env.TRACKED_CHANNELS_PATH = trackedPath;
+
+    const res = await request(app)
+      .post('/api/transcript-to-title')
+      .send({ url: 'https://www.youtube.com/watch?v=ddddddddDDD', channelId: 'channel-emoji' })
+      .expect(200);
+
+    expect(res.body.status).toBe('ok');
+    expect(res.body.fingerprint).toBeDefined();
+    expect(res.body.fingerprint.pct_with_emoji).toBeGreaterThan(0);
+    const emojiBoosted = res.body.titles.filter(t => (t.note || '').includes('creator-prefers-emoji'));
+    expect(emojiBoosted.length).toBeGreaterThan(0);
+    delete process.env.TRACKED_CHANNELS_PATH;
+  });
+
+  test('applies creator fingerprint boost for ALL-CAPS preference', async () => {
+    const sampleXml = fs.readFileSync(__dirname + '/fixtures/sample-transcript.xml', 'utf8');
+    nock('https://video.google.com')
+      .get(uri => uri.includes('timedtext'))
+      .reply(200, sampleXml);
+
+    const tracked = [
+      {
+        id: 'channel-caps',
+        videos: [
+          { id: 'v1', title: 'TOP 10 HACKS' },
+          { id: 'v2', title: 'BEST TIPS EVER' },
+          { id: 'v3', title: 'how to cook' },
+          { id: 'v4', title: 'easy recipes' }
+        ]
+      }
+    ];
+    const trackedPath = path.join(__dirname, '..', 'data', 'tracked-channels.test.json');
+    fs.writeFileSync(trackedPath, JSON.stringify(tracked), 'utf8');
+    process.env.TRACKED_CHANNELS_PATH = trackedPath;
+
+    const res = await request(app)
+      .post('/api/transcript-to-title')
+      .send({ url: 'https://www.youtube.com/watch?v=eeeeeeeeEEE', channelId: 'channel-caps' })
+      .expect(200);
+
+    expect(res.body.status).toBe('ok');
+    expect(res.body.fingerprint).toBeDefined();
+    expect(res.body.fingerprint.pct_all_caps).toBeGreaterThan(0);
+    const capsBoosted = res.body.titles.filter(t => (t.note || '').includes('creator-prefers-allcaps'));
+    expect(capsBoosted.length).toBeGreaterThan(0);
+    delete process.env.TRACKED_CHANNELS_PATH;
+  });
 });

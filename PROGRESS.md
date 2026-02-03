@@ -110,3 +110,24 @@ What changed:
 
 Test run:
 - `npm test` → PASS (33 suites, 76 tests)
+
+Run: 2026-02-03 20:50 (Europe/London)
+
+Selected task (from priority A-D):
+- A) Transcript → Title — expand creator fingerprint signals used in scoring (emoji, ALL-CAPS) and return fingerprint in API response.
+
+What I did this run:
+- Read PROGRESS.md and tests to determine the next high-impact task.
+- Implemented server-side improvements:
+  1) When a channelId is provided and tracked data exists, compute the creator fingerprint and include it as `fingerprint` in the JSON response.
+  2) Added heuristics to boost title scores when the fingerprint indicates preferences:
+     - numbers (>30%) → +7 for titles containing digits (existing behavior)
+     - emoji (>15%) → +5 for titles containing emoji
+     - ALL-CAPS words (>25%) → +6 for titles containing an ALL-CAPS word
+- Updated unit tests to assert emoji and ALL-CAPS boosting and that the fingerprint is returned in the API response.
+
+Files changed this run:
+- server/transcriptToTitle.js (modified)
+- test/transcriptToTitle.test.js (modified)
+
+Status: coding — added heuristics and tests; attempted to run npm test but environment reported an issue running the test script (investigate in next run).
