@@ -301,7 +301,10 @@ router.post('/api/transcript-to-title', async (req, res) => {
         const entry = tracked.find(c => c.id === channelId);
         if (entry && Array.isArray(entry.videos) && entry.videos.length > 0) {
           const titlesForChannel = entry.videos.map(v => v.title).filter(Boolean);
-          const { fingerprint, fromCache } = creatorFingerprint.extractFingerprintWithCache(titlesForChannel, { ttlMs: 10 * 60 * 1000 });
+          // Use centralized per-channel cache that invalidates when tracked-channels.json changes
+          const fingerprintCache = require('../src/fingerprint_cache');
+          const trackedPath = process.env.TRACKED_CHANNELS_PATH || path.join(__dirname, '..', 'data', 'tracked-channels.json');
+          const { fingerprint, fromCache } = fingerprintCache.getCachedFingerprint(channelId, trackedPath, titlesForChannel, 10 * 60 * 1000);
           returnedFingerprint = fingerprint;
           // numeric preference: if creator uses numbers >30% of time, boost titles containing digits
           const boostNumbers = (fingerprint.pct_with_numbers || 0) > 30;
