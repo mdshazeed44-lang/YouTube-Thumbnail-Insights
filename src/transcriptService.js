@@ -9,7 +9,35 @@ async function fetchTimedTextXml(url) {
   return text;
 }
 
+function parseWebVtt(vtt) {
+  // Simple WEBVTT parser: collect text lines and group by cue
+  const lines = vtt.split(/\r?\n/).map(l => l.trim());
+  const transcripts = [];
+  let buffer = [];
+  for (const line of lines) {
+    if (!line) {
+      if (buffer.length > 0) {
+        const text = buffer.filter(l => !/-->/.test(l) && !/^WEBVTT/.test(l)).join(' ');
+        transcripts.push({ start: 0, dur: 0, text: text.trim() });
+        buffer = [];
+      }
+    } else {
+      buffer.push(line);
+    }
+  }
+  if (buffer.length > 0) {
+    const text = buffer.filter(l => !/-->/.test(l) && !/^WEBVTT/.test(l)).join(' ');
+    transcripts.push({ start: 0, dur: 0, text: text.trim() });
+  }
+  return transcripts;
+}
+
 function parseTimedtextXml(xml) {
+  // If it looks like WEBVTT, use the simple parser
+  if (typeof xml === 'string' && xml.trim().startsWith('WEBVTT')) {
+    return Promise.resolve(parseWebVtt(xml));
+  }
+
   return xml2js.parseStringPromise(xml, { explicitArray: false }).then((parsed) => {
     const transcripts = [];
     const text = parsed.transcript && parsed.transcript.text;

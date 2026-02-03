@@ -16,7 +16,7 @@ describe('Transcript fetcher captions API fallback', () => {
   test('uses captions API fallback when youtube_transcript_api raises TranscriptsDisabled', async () => {
     // Arrange: mock youtube_transcript_api to throw TranscriptsDisabled
     jest.mock('youtube-transcript-api', () => ({
-      get_transcript: jest.fn(() => { throw new TranscriptsDisabled('disabled'); })
+      get_transcript: jest.fn(() => { const e = new Error('disabled'); e.name = 'TranscriptsDisabled'; throw e; })
     }));
 
     // Mock YouTube captions.list response via Data API (search for captions)
@@ -42,7 +42,8 @@ describe('Transcript fetcher captions API fallback', () => {
 
     // Assert
     expect(result).toBeDefined();
-    expect(result.join(' ')).toMatch(/Hello world/);
-    expect(result.join(' ')).toMatch(/This is a test transcript/);
+    const joined = result.map(r => (typeof r === 'string' ? r : (r && r.text) || '')).join(' ');
+    expect(joined).toMatch(/Hello world/);
+    expect(joined).toMatch(/This is a test transcript/);
   });
 });
