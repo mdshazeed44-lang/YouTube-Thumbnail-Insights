@@ -1305,6 +1305,15 @@ function analyzeSEO(title) {
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
+// Serve the standalone transcript → title UI at /ui/transcript
+app.get('/ui/transcript', (req, res) => {
+  try {
+    res.sendFile(path.join(__dirname, 'public', 'transcript_ui.html'));
+  } catch (e) {
+    res.status(500).send('Failed to load UI')
+  }
+});
+
 // Routes
 app.use(require('./src/routes/transcriptToTitles'));
 

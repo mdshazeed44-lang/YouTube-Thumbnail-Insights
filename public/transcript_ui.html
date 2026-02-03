@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Transcript → Title (UI)</title>
+  <style>
+    body{font-family:system-ui,Segoe UI,Roboto,Helvetica,Arial;color:#0f172a;padding:20px;background:#f8fafc}
+    .card{background:#fff;border-radius:8px;padding:16px;box-shadow:0 1px 3px rgba(0,0,0,.08);max-width:900px;margin:12px auto}
+    textarea{width:100%;height:80px}
+    input[type=text]{width:100%}
+    pre{white-space:pre-wrap;background:#f1f5f9;padding:12px;border-radius:6px}
+    .muted{color:#64748b;font-size:13px}
+    .title{font-weight:600}
+    .candidate{padding:8px;border-radius:6px;border:1px solid #e2e8f0;margin:6px 0}
+    .score{float:right;font-weight:700}
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>Transcript → Title (Paste YouTube URL)</h2>
+    <p class="muted">Paste a YouTube watch URL (public or unlisted). The backend will fetch captions (if available), extract topics, and generate title candidates.</p>
+    <label class="muted">YouTube URL</label>
+    <input id="url" type="text" placeholder="https://www.youtube.com/watch?v=..." />
+    <div style="height:8px"></div>
+    <button id="go">Generate</button>
+    <div id="status" class="muted" style="margin-top:8px"></div>
+  </div>
+
+  <div id="result"></div>
+
+  <script>
+    const go = document.getElementById('go')
+    const status = document.getElementById('status')
+    const urlInput = document.getElementById('url')
+    const result = document.getElementById('result')
+
+    async function postTranscript(u){
+      status.textContent = 'Fetching transcript and generating titles...'
+      result.innerHTML = ''
+      try{
+        const resp = await fetch('/api/transcript',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:u})})
+        if(!resp.ok){
+          const txt = await resp.text()
+          status.textContent = 'Error: '+resp.status+' '+txt
+          return
+        }
+        const data = await resp.json()
+        status.textContent = 'Done.'
+        render(data)
+      }catch(e){
+        status.textContent = 'Network error: '+e.message
+      }
+    }
+
+    function render(data){
+      const el = document.createElement('div')
+      el.className = 'card'
+      el.innerHTML = `<h3>Topics</h3><p class="muted">${(data.topics||[]).join(', ') || 'No topics found'}</p>`
+      if(data.transcript){
+        const t = document.createElement('div')
+        t.innerHTML = '<h3>Transcript (snippet)</h3><pre>'+escapeHtml((data.transcript||'').slice(0,2000))+'</pre>'
+        el.appendChild(t)
+      }
+      if(Array.isArray(data.title_candidates)){
+        const c = document.createElement('div')
+        c.innerHTML = '<h3>Title Candidates</h3>'
+        data.title_candidates.forEach(tc=>{
+          const d = document.createElement('div')
+          d.className='candidate'
+          d.innerHTML = `<span class="title">${escapeHtml(tc.title)}</span><span class="score">${tc.score?.toFixed?tc.score.toFixed(1):''}</span><div class=muted style="clear:both">Style: ${tc.style||'default'}</div>`
+          c.appendChild(d)
+        })
+        el.appendChild(c)
+      }
+      result.appendChild(el)
+    }
+
+    function escapeHtml(s){return s.replace(/[&<>"']/g, c=>({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":"&#39;" })[c])}
+
+    go.addEventListener('click',()=>{
+      const u = urlInput.value.trim()
+      if(!u){status.textContent='Please enter a YouTube URL';return}
+      postTranscript(u)
+    })
+
+    urlInput.addEventListener('keydown',e=>{ if(e.key==='Enter'){go.click()} })
+  </script>
+</body>
+</html>
