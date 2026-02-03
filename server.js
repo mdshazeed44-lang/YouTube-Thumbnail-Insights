@@ -1322,6 +1322,9 @@ app.use(require('./server/transcriptToTitle'));
 
 // Mount newer src routes
 app.use(require('./src/routes/transcriptToTitles'));
+// Convenience analyze endpoint (proxies transcript -> title for quick CLI/browser checks)
+app.use(require('./src/routes/analyze'));
+
 
 // Demo data for when no API key (with varied publish dates for freshness filter demo)
 function getDemoPublishDate(hoursAgo) {
