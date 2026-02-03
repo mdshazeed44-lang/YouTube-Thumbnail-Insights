@@ -1,3 +1,18 @@
+Run: 2026-02-03 01:50 Europe/London
+Task picked (A): Topic extraction + Title candidate generation + simple scoring pipeline
+What I built:
+- src/title_generator.py: utilities to extract topic keywords from transcripts, generate title candidates (default/clickbait/concise styles), and score titles by topic coverage and length.
+- tests/test_title_generator.py: unit tests for topic extraction, candidate generation, scoring, and empty-input edge cases.
+- Committed changes locally (git commit). No push.
+Notes / next steps:
+1) Integrate extractor with transcript endpoint to return topics + title candidates after fetching transcript.
+2) Improve topic extraction: add noun-chunking (spaCy), phrase/bigram extraction, and stop-word expansion; add weighting by recency and speaker emphasis.
+3) Add UI: simple paste-URL → show transcript, topics, candidates, and scores; debounce generation on paste.
+
+No HTTP 429 encountered.
+
+
+
 Run: 2026-02-03 00:45 Europe/London
 Task picked (A): Add HTTP endpoint (FastAPI) to accept YouTube URL and return transcript JSON.
 What I built:
