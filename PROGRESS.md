@@ -30,3 +30,58 @@ Files touched this run:
 - __mocks__/youtube-transcript-api.js (auto-created by commit)
 
 I'll run the Jest suites and iterate on any failures next run (priority A).
+
+---
+
+Run: 2026-02-03 18:03 (Europe/London)
+
+Selected task (from priority A-D):
+- D) Testing & robustness — Run the Jest test suites and fix any failures introduced by recent changes.
+
+What I did this run:
+- Executed the full Jest test suite locally (npm test).
+- All test suites passed: 29 suites, 68 tests — no failures.
+- No code changes were required.
+
+Commits this run:
+- none (no code changes were necessary)
+
+Next steps (next run):
+1) Replace the temporary node_modules stub with a proper __mocks__/youtube-transcript-api.js mapping in Jest config (still on the backlog).
+2) Continue work on A) Transcript → Title flow (creator-specific fingerprinting and title generation improvements).
+
+Notes:
+- No HTTP 429 encountered.
+
+Files checked this run:
+- package.json (test scripts)
+- All test files under test/ and tests/ (sanity, e2e, unit)
+
+Status: green — test suite healthy.
+
+---
+
+Run: 2026-02-03 18:43 (Europe/London)
+
+Selected task (from priority A-D):
+- D) Testing & robustness — Replace the temporary node_modules stub with a proper __mocks__/youtube-transcript-api.js mapping in Jest config and ensure tests still pass.
+
+What I did this run:
+- Updated package.json to include a jest config that maps the module name "youtube-transcript-api" to the project's __mocks__/youtube-transcript-api.js file. Also set testEnvironment: "node" for consistency.
+- Ran the full Jest suite (`npm test`). All tests passed: 29 suites, 68 tests.
+- Committed the package.json change locally.
+
+Commits this run:
+- 8cf9710 — test(jest): map youtube-transcript-api to __mocks__ in package.json jest config
+
+Next steps (next run):
+1) Continue work on A) Transcript → Title flow (creator-specific fingerprinting and title generation improvements).
+2) Move the mock into Jest's manual mocks if any tests need jest.mock() calls (follow-up only if needed).
+
+Notes:
+- No HTTP 429 encountered.
+
+Files changed this run:
+- package.json (jest config added)
+
+Status: green — all tests passing.
