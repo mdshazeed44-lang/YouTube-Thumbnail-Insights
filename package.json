@@ -8,6 +8,12 @@
     "dev": "node server.js",
     "test": "jest --runInBand --detectOpenHandles --silent"
   },
+  "jest": {
+    "testEnvironment": "node",
+    "moduleNameMapper": {
+      "^youtube-transcript-api$": "<rootDir>/__mocks__/youtube-transcript-api.js"
+    }
+  },
   "dependencies": {
     "dotenv": "^17.2.3",
     "express": "^4.18.2",
