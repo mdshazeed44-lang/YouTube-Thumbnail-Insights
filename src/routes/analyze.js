@@ -50,7 +50,8 @@ router.get('/api/channel/:id/fingerprint', async (req, res) => {
     if (!channelId) return res.status(400).json({ error: 'channel id required' });
 
     // Default fetch: read tracked-channels.json and return titles if available
-    const trackedPath = path.join(__dirname, '..', '..', 'data', 'tracked-channels.json');
+    // Allow tests to override tracked channels path via env var
+    const trackedPath = process.env.TRACKED_CHANNELS_PATH || path.join(__dirname, '..', '..', 'data', 'tracked-channels.json');
     let tracked = [];
     try {
       tracked = JSON.parse(fs.readFileSync(trackedPath, 'utf8'));

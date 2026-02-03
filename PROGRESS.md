@@ -91,3 +91,22 @@ Files changed this run:
 - public/app.js (modified)
 
 Status: coding — UI surfaced; tests planned next run.
+
+Run: 2026-02-03 20:05
+
+Task: UI test for fingerprint rendering + "View full fingerprint" modal stub.
+
+What changed:
+- Added "View full fingerprint" link to the Style Fingerprint panel; clicking opens a stub modal and fetches `/api/channel/:id/fingerprint`.
+- Wired frontend to surface the link defensively only when a channelId is known (including when returned from transcript→titles transform response).
+- Added Jest jsdom UI test asserting:
+  - when transcript→titles API returns `data.fingerprint`, the frontend calls `window.analyzer.renderStyleFingerprint(...)`
+  - Style Advisor content + fingerprint panel are shown
+  - "View full fingerprint" opens modal and issues fetch to `/api/channel/:id/fingerprint`.
+- Made `TRACKED_CHANNELS_PATH` env var override apply to `/api/channel/:id/fingerprint` route as well.
+- Fixed a small syntax issue in `public/app.js` (bad `titles.forEach` token) that prevented evaluation in tests.
+- Installed `jest-environment-jsdom` (required by Jest >=28).
+- Updated creator fingerprint caps heuristic to match existing test expectations.
+
+Test run:
+- `npm test` → PASS (33 suites, 76 tests)

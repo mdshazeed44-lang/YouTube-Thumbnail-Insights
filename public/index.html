@@ -7317,7 +7317,10 @@
                 
                 <!-- Style Fingerprint -->
                 <div class="style-fingerprint" id="style-fingerprint">
-                  <h5>📋 Channel Style Fingerprint</h5>
+                  <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;">
+                    <h5 style="margin:0;">📋 Channel Style Fingerprint</h5>
+                    <a id="fp-view-full" href="#" class="btn-small secondary hidden" style="text-decoration:none;">View full fingerprint</a>
+                  </div>
                   <div class="fingerprint-grid">
                     <div class="fingerprint-stat">
                       <span class="fingerprint-value" id="fp-avg-length">0</span>
@@ -14328,6 +14331,23 @@ Just write — don't judge! Score everything when you're done."
       </div>
       <div class="modal-footer" style="display:flex; justify-content:flex-end; gap:10px;">
         <button class="btn secondary" id="yt-gen-close-footer">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fingerprint Modal (stub) -->
+  <div id="fingerprint-modal" class="modal hidden">
+    <div class="modal-content" style="max-width: 760px;">
+      <div class="modal-header">
+        <h3>📋 Full Channel Fingerprint</h3>
+        <button class="modal-close" id="fingerprint-modal-close">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="section-desc" style="margin-top:0;">Raw fingerprint payload from <code>/api/channel/:id/fingerprint</code>.</div>
+        <pre id="fingerprint-modal-pre" style="white-space:pre-wrap; max-height: 55vh; overflow:auto; background: rgba(0,0,0,0.2); padding: 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.12);"></pre>
+      </div>
+      <div class="modal-footer" style="display:flex; justify-content:flex-end; gap:10px;">
+        <button class="btn secondary" id="fingerprint-modal-close-footer">Close</button>
       </div>
     </div>
   </div>

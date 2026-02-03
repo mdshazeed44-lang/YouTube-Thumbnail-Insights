@@ -36,12 +36,13 @@ function extractFingerprint(titles = []) {
     sumWords += words.length;
     if (containsEmoji(s)) withEmoji++;
     if (/\d/.test(s)) withNumbers++;
-    // consider title ALL CAPS if at least 50% of letters are uppercase and has >=3 letters
-    const letters = (s.match(/[A-Za-z]/g) || []).join('');
-    if (letters.length >= 3) {
-      const upperLetters = (letters.match(/[A-Z]/g) || []).length;
-      if (upperLetters / letters.length >= 0.5) allCaps++;
-    }
+    // consider title "capsy" if it contains at least one ALL-CAPS word (>=3 letters)
+    // This better matches how YouTube titles use emphasis words like "TOP", "NEW", "BEST".
+    const hasAllCapsWord = words.some(w => {
+      const cleaned = String(w).replace(/[^A-Za-z]/g, '');
+      return cleaned.length >= 3 && cleaned === cleaned.toUpperCase();
+    });
+    if (hasAllCapsWord) allCaps++;
   }
 
   stats.avg_length_chars = +(sumChars / n).toFixed(2);

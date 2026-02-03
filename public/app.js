@@ -66,6 +66,7 @@ class TitleAnalyzer {
     this.setupTheme();
     this.setupTips();
     this.setupTabs();
+    this.setupFingerprintModal();
     this.setupControls();
     this.setupKeyboardShortcuts();
     this.setupYouTubePreview();
@@ -20019,6 +20020,64 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
     }
   }
   
+  setupFingerprintModal() {
+    const modal = document.getElementById('fingerprint-modal');
+    if (!modal) return;
+
+    const close = () => modal.classList.add('hidden');
+
+    document.getElementById('fingerprint-modal-close')?.addEventListener('click', close);
+    document.getElementById('fingerprint-modal-close-footer')?.addEventListener('click', close);
+
+    // Click outside the modal content to close
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) close();
+    });
+  }
+
+  setViewFullFingerprintLink(channelId) {
+    const link = document.getElementById('fp-view-full');
+    if (!link) return;
+
+    if (!channelId) {
+      link.classList.add('hidden');
+      link.dataset.channelId = '';
+      return;
+    }
+
+    link.classList.remove('hidden');
+    link.dataset.channelId = channelId;
+
+    link.onclick = (e) => {
+      e.preventDefault();
+      this.openFingerprintModal(channelId);
+    };
+  }
+
+  async openFingerprintModal(channelId) {
+    const modal = document.getElementById('fingerprint-modal');
+    const pre = document.getElementById('fingerprint-modal-pre');
+    if (!modal || !pre) return;
+
+    modal.classList.remove('hidden');
+    pre.textContent = 'Loading…';
+
+    try {
+      const url = `/api/channel/${encodeURIComponent(channelId)}/fingerprint`;
+      const res = await fetch(url);
+      const data = await res.json().catch(() => null);
+
+      if (!res.ok || !data) {
+        const msg = (data && (data.message || data.error)) ? (data.message || data.error) : `Request failed (${res.status})`;
+        throw new Error(msg);
+      }
+
+      pre.textContent = JSON.stringify(data, null, 2);
+    } catch (e) {
+      pre.textContent = `Failed to load fingerprint: ${e.message || e}`;
+    }
+  }
+
   renderStyleFingerprint(profile, channelName) {
     // Update fingerprint stats
     document.getElementById('fp-avg-length').textContent = profile.avgLength + ' chars';
@@ -20048,6 +20107,9 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
     document.getElementById('tone-clickbait-fill').style.width = profile.tone.clickbait + '%';
     document.getElementById('tone-curiosity-fill').style.width = profile.tone.curiosity + '%';
     
+    // Setup "View full fingerprint" link (defensive: hide if we don't have a channel ID)
+    this.setViewFullFingerprintLink(this.currentStyleChannelId);
+
     // Show fingerprint
     document.getElementById('style-fingerprint')?.classList.remove('hidden');
   }
@@ -43049,9 +43111,19 @@ ${scores.map(s => `| ${s.title.substring(0, 50)}${s.title.length > 50 ? '...' : 
         try {
           // Reuse existing renderer if available
           if (window.analyzer && typeof window.analyzer.renderStyleFingerprint === 'function') {
+            // If backend provided channel metadata, keep it around for follow-up UI actions (like viewing full fingerprint)
+            if (data.channelId) window.analyzer.currentStyleChannelId = data.channelId;
+            if (data.channelName) window.analyzer.currentStyleChannelName = data.channelName;
+
             window.analyzer.renderStyleFingerprint(data.fingerprint, data.channelName || '');
+
             // Also show a small badge indicating creator-specific scoring was applied
             document.getElementById('style-advisor-content')?.classList.remove('hidden');
+
+            // Defensive: only show link if we have a channel id
+            if (typeof window.analyzer.setViewFullFingerprintLink === 'function') {
+              window.analyzer.setViewFullFingerprintLink(data.channelId);
+            }
           }
         } catch (e) {
           // Non-fatal
@@ -43064,7 +43136,7 @@ ${scores.map(s => `| ${s.title.substring(0, 50)}${s.title.length > 50 ? '...' : 
         return;
       }
 
-      titles.forEach((t) => {"}'}),{
+      titles.forEach((t) => {
         const card = document.createElement('div');
         card.className = 'result-item';
         card.style.display = 'flex';
