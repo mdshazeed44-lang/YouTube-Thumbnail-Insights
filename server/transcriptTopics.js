@@ -1,7 +1,19 @@
 const stopwords = new Set(require('./stopwords').words || []);
+const { extractPhraseTopics } = require('./phraseExtractor');
 
-function extractTopics(transcriptSegments, topN = 5) {
+function extractTopics(transcriptSegments, topN = 5, opts = {}) {
   // transcriptSegments: [{start, dur, text}, ...] or plain text string
+  // Returns: [{term, count, score, kind}, ...]
+
+  const topics = extractPhraseTopics(transcriptSegments, {
+    topN,
+    stopwords: opts.stopwords || stopwords,
+    minBigramCount: opts.minBigramCount ?? 2,
+  });
+
+  // Fallback to unigram-only frequency if phrase extraction yields nothing.
+  if (topics.length) return topics;
+
   let text = '';
   if (Array.isArray(transcriptSegments)) {
     text = transcriptSegments.map(s => s.text).join(' ');
@@ -17,12 +29,12 @@ function extractTopics(transcriptSegments, topN = 5) {
   const freq = Object.create(null);
   for (const t of tokens) {
     if (stopwords.has(t)) continue;
+    if (t.length < 3) continue;
     freq[t] = (freq[t] || 0) + 1;
   }
 
-  const entries = Object.entries(freq).sort((a,b)=>b[1]-a[1]);
-  const topics = entries.slice(0, topN).map(e=>({term: e[0], count: e[1]}));
-  return topics;
+  const entries = Object.entries(freq).sort((a, b) => b[1] - a[1]);
+  return entries.slice(0, topN).map(([term, count]) => ({ term, count, kind: 'unigram', score: count }));
 }
 
 function generateTitlesFromTopics(topics, opts = {}) {

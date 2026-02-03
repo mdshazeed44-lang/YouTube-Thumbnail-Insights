@@ -31,8 +31,8 @@ describe('POST /api/transcript-to-title (cache-backed smoke test)', () => {
     expect(res.body).toHaveProperty('titles');
     expect(Array.isArray(res.body.titles)).toBe(true);
     expect(res.body.titles.length).toBeGreaterThan(0);
-    // Ensure topics were extracted and include 'robots' or 'testing'
-    expect(res.body.topics.some(t => /robot|test|ai/i.test(t))).toBe(true);
+    // Ensure topics were extracted and include a meaningful phrase (bigram)
+    expect(res.body.topics.some(t => /fast robots/i.test(t))).toBe(true);
   });
 
   test('returns 400 for missing url', async () => {

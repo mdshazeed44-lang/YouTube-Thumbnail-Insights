@@ -167,52 +167,16 @@ async function fetchTranscriptDirect(videoId, lang, name) {
   return segments.join(' ');
 }
 
+const { extractPhraseTopics } = require('./phraseExtractor');
+
 function extractTopics(text, topN = 5) {
-  // Improved topic extraction: include unigrams and frequent bigrams, de-duplicate, and prefer longer meaningful tokens.
-  const clean = (text || '').toLowerCase().replace(/[^a-z0-9\s]/g, ' ');
-  const tokens = clean.split(/\s+/).filter(Boolean);
-  const unigrams = [];
-  for (const t of tokens) {
-    if (t.length < 3) continue;
-    if (STOP_WORDS.has(t)) continue;
-    unigrams.push(t);
-  }
-
-  const freqs = {};
-  for (const w of unigrams) freqs[w] = (freqs[w] || 0) + 1;
-
-  // Build bigrams and give them a small boost if they appear frequently
-  const bigramFreqs = {};
-  for (let i = 0; i < unigrams.length - 1; i++) {
-    const b = `${unigrams[i]} ${unigrams[i+1]}`;
-    bigramFreqs[b] = (bigramFreqs[b] || 0) + 1;
-  }
-
-  // Score candidates: bigrams get +1.5x weight per occurrence, unigrams keep base weight.
-  const scores = {};
-  for (const [w, c] of Object.entries(freqs)) scores[w] = (scores[w] || 0) + c;
-  for (const [b, c] of Object.entries(bigramFreqs)) scores[b] = (scores[b] || 0) + c * 1.5;
-
-  // Rank by score, but prefer tokens with more characters (longer tokens are often more specific)
-  const items = Object.entries(scores).sort((a,b) => {
-    if (b[1] !== a[1]) return b[1] - a[1];
-    return b[0].length - a[0].length;
+  // Return array of topic terms (strings) for backward-compatible API response.
+  const topics = extractPhraseTopics(text, {
+    topN,
+    stopwords: STOP_WORDS,
+    minBigramCount: 2,
   });
-
-  const chosen = [];
-  for (const [token] of items) {
-    // Avoid near-duplicates: if a bigram contains a previously chosen unigram, skip the unigram
-    const simple = token.split(' ');
-    let skip = false;
-    for (const c of chosen) {
-      if (c.includes(token) || token.includes(c)) { skip = true; break; }
-    }
-    if (skip) continue;
-    chosen.push(token);
-    if (chosen.length >= topN) break;
-  }
-
-  return chosen;
+  return topics.map(t => t.term);
 }
 
 function generateTitlesFromTopics(topics) {

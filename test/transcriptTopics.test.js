@@ -5,6 +5,7 @@ test('extractTopics from string transcript', () => {
   const topics = extractTopics(text, 3);
   expect(topics.length).toBe(3);
   expect(topics[0].term).toBe('javascript');
+  expect(typeof topics[0].score).toBe('number');
 });
 
 test('extractTopics from segments', () => {
