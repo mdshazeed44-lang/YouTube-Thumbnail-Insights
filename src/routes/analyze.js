@@ -38,4 +38,41 @@ router.get('/analyze', async (req, res) => {
   }
 });
 
+// GET /api/channel/:id/fingerprint
+// Returns a basic creator fingerprint computed from cached/tracked channel titles.
+const path = require('path');
+const fs = require('fs');
+const creatorFingerprint = require('../creator_fingerprint');
+
+router.get('/api/channel/:id/fingerprint', async (req, res) => {
+  try {
+    const channelId = req.params.id;
+    if (!channelId) return res.status(400).json({ error: 'channel id required' });
+
+    // Default fetch: read tracked-channels.json and return titles if available
+    const trackedPath = path.join(__dirname, '..', '..', 'data', 'tracked-channels.json');
+    let tracked = [];
+    try {
+      tracked = JSON.parse(fs.readFileSync(trackedPath, 'utf8'));
+    } catch (e) {
+      console.warn('Failed to read tracked channels file', e.message);
+    }
+
+    const entry = tracked.find(c => c.id === channelId);
+    if (!entry || !Array.isArray(entry.videos) || entry.videos.length === 0) {
+      return res.status(404).json({ error: 'no cached titles for channel', sample: creatorFingerprint.extractFingerprint([]) });
+    }
+
+    const titles = entry.videos.map(v => v.title).filter(Boolean);
+    const fingerprint = creatorFingerprint.extractFingerprint(titles);
+
+    // Cache-control short TTL (30 minutes)
+    res.set('Cache-Control', 'public, max-age=1800');
+    return res.json({ channelId, fingerprint, sample_size: fingerprint.sample_size });
+  } catch (err) {
+    console.error('fingerprint error', err && err.stack || err);
+    return res.status(500).json({ error: 'internal_error' });
+  }
+});
+
 module.exports = router;
