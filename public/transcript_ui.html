@@ -14,6 +14,9 @@
     .title{font-weight:600}
     .candidate{padding:8px;border-radius:6px;border:1px solid #e2e8f0;margin:6px 0}
     .score{float:right;font-weight:700}
+    .skeleton{background:linear-gradient(90deg,#f1f5f9 25%,#e2e8f0 50%,#f1f5f9 75%);background-size:200% 100%;animation:shimmer 1.2s linear infinite;height:16px;border-radius:4px}
+    @keyframes shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+    .hidden{display:none}
   </style>
 </head>
 <body>
@@ -21,10 +24,10 @@
     <h2>Transcript → Title (Paste YouTube URL)</h2>
     <p class="muted">Paste a YouTube watch URL (public or unlisted). The backend will fetch captions (if available), extract topics, and generate title candidates.</p>
     <label class="muted">YouTube URL</label>
-    <input id="url" type="text" placeholder="https://www.youtube.com/watch?v=..." />
+    <input id="url" type="text" placeholder="https://www.youtube.com/watch?v=..." aria-label="YouTube URL" />
     <div style="height:8px"></div>
     <button id="go">Generate</button>
-    <div id="status" class="muted" style="margin-top:8px"></div>
+    <div id="status" class="muted" style="margin-top:8px" aria-live="polite"></div>
   </div>
 
   <div id="result"></div>
@@ -35,21 +38,39 @@
     const urlInput = document.getElementById('url')
     const result = document.getElementById('result')
 
+    let debounceTimer = null
+    let inFlight = false
+
+    function setLoading(loading){
+      inFlight = loading
+      go.disabled = loading
+      status.textContent = loading ? 'Fetching transcript and generating titles...' : ''
+    }
+
     async function postTranscript(u){
-      status.textContent = 'Fetching transcript and generating titles...'
+      setLoading(true)
       result.innerHTML = ''
+      // show skeleton
+      const skeletonCard = document.createElement('div')
+      skeletonCard.className='card'
+      skeletonCard.innerHTML = '<h3>Loading…</h3><div class="skeleton" style="width:40%;height:18px;margin:8px 0"></div><div class="skeleton" style="width:90%;height:12px;margin:6px 0"></div><div class="skeleton" style="width:90%;height:12px;margin:6px 0"></div>'
+      result.appendChild(skeletonCard)
       try{
         const resp = await fetch('/api/transcript',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url:u})})
         if(!resp.ok){
           const txt = await resp.text()
           status.textContent = 'Error: '+resp.status+' '+txt
+          setLoading(false)
           return
         }
         const data = await resp.json()
         status.textContent = 'Done.'
+        result.innerHTML = ''
         render(data)
       }catch(e){
         status.textContent = 'Network error: '+e.message
+      }finally{
+        setLoading(false)
       }
     }
 
@@ -85,6 +106,29 @@
     })
 
     urlInput.addEventListener('keydown',e=>{ if(e.key==='Enter'){go.click()} })
+
+    // Debounce auto-generate on paste/input: wait until user stops typing for 700ms
+    urlInput.addEventListener('input',()=>{
+      status.textContent = ''
+      if(debounceTimer) clearTimeout(debounceTimer)
+      debounceTimer = setTimeout(()=>{
+        const u = urlInput.value.trim()
+        if(!u) return
+        // if already loading, ignore
+        if(inFlight) return
+        postTranscript(u)
+      },700)
+    })
+
+    // Also handle paste event to trigger immediately after paste
+    urlInput.addEventListener('paste', (e)=>{
+      setTimeout(()=>{
+        const u = urlInput.value.trim()
+        if(!u) return
+        if(inFlight) return
+        postTranscript(u)
+      },100)
+    })
   </script>
 </body>
 </html>
