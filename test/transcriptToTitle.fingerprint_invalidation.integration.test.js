@@ -6,6 +6,8 @@ const path = require('path');
 // We'll programmatically mock the creator_fingerprint module to return deterministic fingerprints
 // and verify that when tracked-channels.json mtime changes the server picks up a new fingerprint.
 
+// Also mock network fetches (node-fetch) to return a tiny inline transcript so tests don't hit external APIs.
+
 describe('transcript-to-title fingerprint cache invalidation (integration)', () => {
   const TMP_TRACKED = path.join(__dirname, 'tmp-tracked-channels.json');
   let app;
@@ -13,6 +15,17 @@ describe('transcript-to-title fingerprint cache invalidation (integration)', () 
   beforeEach(() => {
     // ensure any existing mock state cleared
     jest.resetModules();
+
+    // mock node-fetch to avoid external HTTP calls
+    jest.doMock('node-fetch', () => {
+      return async function fetchMock(url, opts) {
+        return {
+          ok: true,
+          text: async () => '<transcript><text>hello world</text></transcript>'
+        };
+      };
+    });
+
     // mock creator_fingerprint to produce deterministic fingerprints based on provided titles
     jest.doMock('../src/creator_fingerprint', () => ({
       extractFingerprintWithCache: (titles, opts) => {
@@ -42,6 +55,7 @@ describe('transcript-to-title fingerprint cache invalidation (integration)', () 
     try { fs.unlinkSync(TMP_TRACKED); } catch (e) {}
     jest.resetModules();
     jest.dontMock('../src/creator_fingerprint');
+    try { jest.dontMock('node-fetch'); } catch (e) {}
   });
 
   it('returns updated fingerprint after tracked-channels.json is changed (cache invalidation)', async () => {
