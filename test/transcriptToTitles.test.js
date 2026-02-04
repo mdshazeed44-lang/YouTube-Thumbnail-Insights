@@ -76,7 +76,7 @@ describe('POST /api/transform/transcript-to-titles (unit)', () => {
 
     const res = await request(app)
       .post('/api/transform/transcript-to-titles')
-      .send({ videoId: 'TESTVIDEO01' })
+      .send({ videoId: 'TESTVIDEO02' })
       .set('Accept', 'application/json');
 
     expect(res.status).toBe(404);
