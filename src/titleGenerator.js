@@ -64,4 +64,54 @@ function capitalize(s){
   return s.split(' ').map(w=>w[0]?w[0].toUpperCase()+w.slice(1):w).join(' ');
 }
 
-module.exports = { generateTitlesFromTranscript, scoreTitle };
+// Compatibility exports expected by tests/older modules
+function extractTopicsFromTranscript(text){
+  return extractTopics(text);
+}
+
+function generateTitles(text, opts){
+  // preserve old behavior: accept transcript text or topics object
+  if(typeof text === 'string') return generateTitlesFromTranscript(text, opts).map(t=>t.title);
+  if(text && typeof text === 'object'){
+    // generate titles given a topics object
+    const topics = text;
+    const main = topics.mainTopic || topics.keywords && topics.keywords[0] || 'this';
+    const n = opts.n || 7;
+    const power = pick(POWER_WORDS);
+    const neg = pick(NEGATIVE_ACTIONS);
+    const pos = pick(POSITIVE_ACTIONS);
+
+    const raw = TEMPLATES.map(t => t
+      .replace('{topic}', capitalize(main))
+      .replace('{n}', n)
+      .replace('{powerWord}', power)
+      .replace('{negativeAction}', neg)
+      .replace('{positiveAction}', pos)
+    );
+    // return titles (strings)
+    return Array.from(new Set(raw)).slice(0,8);
+  }
+  return [];
+}
+
+function fillTemplate(template, vars){
+  return String(template).replace(/\{(\w+)\}/g, (_,k)=> vars[k] !== undefined ? String(vars[k]) : `{${k}}`);
+}
+
+function scoreTitleHeuristic(title, topics){
+  return scoreTitle(title, topics);
+}
+
+// Simple retriever stub - tests can override by requiring and setting this
+let _retriever = null;
+function _getRetriever(){ return _retriever; }
+function _setRetriever(r){ _retriever = r; }
+
+module.exports = { 
+  extractTopicsFromTranscript, 
+  generateTitles, 
+  fillTemplate, 
+  scoreTitleHeuristic, 
+  _getRetriever,
+  _setRetriever
+};
