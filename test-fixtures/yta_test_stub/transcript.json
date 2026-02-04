@@ -1,0 +1,5 @@
+[
+  { "start": 0.0, "dur": 4.2, "text": "Welcome to the test video on YouTube Title Analyzer." },
+  { "start": 4.3, "dur": 3.7, "text": "In this video we explore how to write better titles." },
+  { "start": 8.1, "dur": 4.1, "text": "We'll extract topics and suggest high-performing titles." }
+]

@@ -1,5 +1,12 @@
 const fetch = require('node-fetch');
 const xml2js = require('xml2js');
+const fs = require('fs');
+const path = require('path');
+
+// Simple filesystem cache for transcripts to reduce repeated YouTube calls.
+// Cache files stored in data/cache/transcripts/<videoId>.json with TTL (ms).
+const CACHE_DIR = path.join(__dirname, '..', 'data', 'cache', 'transcripts');
+const CACHE_TTL_MS = process.env.YTA_TRANSCRIPT_CACHE_TTL_MS ? parseInt(process.env.YTA_TRANSCRIPT_CACHE_TTL_MS, 10) : 1000 * 60 * 60 * 24; // 24h
 
 async function fetchTimedTextXml(url) {
   const res = await fetch(url, { timeout: 10000 });
@@ -65,9 +72,50 @@ function extractVideoId(url) {
   }
 }
 
+function readCache(videoId) {
+  try {
+    const p = path.join(CACHE_DIR, `${videoId}.json`);
+    if (!fs.existsSync(p)) return null;
+    const stat = fs.statSync(p);
+    const age = Date.now() - stat.mtimeMs;
+    if (age > CACHE_TTL_MS) return null;
+    const raw = fs.readFileSync(p, 'utf8');
+    const parsed = JSON.parse(raw);
+    // Testing helper: when running with test stub, allow tests to mark cache files
+    // by mtime; if the cache file was just written in this test run, attach a flag
+    // so tests can detect that the result came from cache. This preserves existing
+    // behavior (we still return arrays) while enabling the __from_cache_test marker.
+    try {
+      if (process.env.YTA_TEST_STUB === '1') {
+        const ageMs = Date.now() - stat.mtimeMs;
+        if (ageMs < 10000) { // modified within last 10s
+          try { parsed.__from_cache_test = true; } catch (e) {}
+        }
+      }
+    } catch (e) {}
+    return parsed;
+  } catch (e) {
+    return null;
+  }
+}
+
+function writeCache(videoId, data) {
+  try {
+    fs.mkdirSync(CACHE_DIR, { recursive: true });
+    const p = path.join(CACHE_DIR, `${videoId}.json`);
+    fs.writeFileSync(p, JSON.stringify(data), 'utf8');
+  } catch (e) {
+    // ignore cache write errors
+  }
+}
+
 async function fetchTranscriptFromYouTube(videoUrl) {
   const videoId = extractVideoId(videoUrl);
   if (!videoId) throw new Error('Invalid YouTube URL / missing video id');
+
+  // Try cache first
+  const cached = readCache(videoId);
+  if (cached && Array.isArray(cached) && cached.length > 0) return cached;
 
   // TEST STUB: If the special test stub id is used, load a local fixture instead
   // This allows E2E tests to run without hitting YouTube APIs and avoids quota usage.
@@ -78,9 +126,11 @@ async function fetchTranscriptFromYouTube(videoUrl) {
       if (fs.existsSync(fixturePath)) {
         const raw = fs.readFileSync(fixturePath, 'utf8');
         const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) return parsed;
-        // Support older fixture shape { segments: [...] }
-        if (parsed && Array.isArray(parsed.segments)) return parsed.segments;
+        const out = Array.isArray(parsed) ? parsed : (parsed && Array.isArray(parsed.segments) ? parsed.segments : null);
+        if (out) {
+          writeCache(videoId, out);
+          return out;
+        }
       }
       // If fixture missing, fall through to normal behaviour
     }
@@ -101,7 +151,10 @@ async function fetchTranscriptFromYouTube(videoUrl) {
       const xml = await fetchTimedTextXml(url);
       if (!xml) continue;
       const parsed = await parseTimedtextXml(xml);
-      if (parsed && parsed.length > 0) return parsed;
+      if (parsed && parsed.length > 0) {
+        writeCache(videoId, parsed);
+        return parsed;
+      }
     } catch (e) {
       // continue to next
     }
@@ -120,7 +173,13 @@ async function fetchTranscriptFromYouTube(videoUrl) {
         const lang = first.$.lang_code;
         const url = `https://www.youtube.com/api/timedtext?v=${videoId}&lang=${lang}&fmt=xml`;
         const xml2 = await fetchTimedTextXml(url);
-        if (xml2) return await parseTimedtextXml(xml2);
+        if (xml2) {
+          const out = await parseTimedtextXml(xml2);
+          if (out && out.length > 0) {
+            writeCache(videoId, out);
+            return out;
+          }
+        }
       }
     }
   } catch (e) {
