@@ -1324,6 +1324,8 @@ app.use(require('./server/transcriptToTitle'));
 app.use(require('./src/routes/transcriptToTitles'));
 // Mount transcript fetch endpoint (accepts YouTube URL, returns transcript/topics/candidates)
 app.use(require('./src/routes/fetchTranscript'));
+// Extract topics directly from transcript text or videoId
+app.use(require('./src/routes/api/extractTopics'));
 // Convenience analyze endpoint (proxies transcript -> title for quick CLI/browser checks)
 app.use(require('./src/routes/analyze'));
 
