@@ -65,11 +65,14 @@ router.get('/api/channel/:id/fingerprint', async (req, res) => {
     }
 
     const titles = entry.videos.map(v => v.title).filter(Boolean);
-    const fingerprint = creatorFingerprint.extractFingerprint(titles);
+    const fingerprintCache = require('../fingerprint_cache');
+
+    // Use per-channel fingerprint cache so UI can know when payload is served from cache
+    const { fingerprint, fromCache } = fingerprintCache.getCachedFingerprint(channelId, trackedPath, titles);
 
     // Cache-control short TTL (30 minutes)
     res.set('Cache-Control', 'public, max-age=1800');
-    return res.json({ channelId, fingerprint, sample_size: fingerprint.sample_size });
+    return res.json({ channelId, fingerprint, sample_size: fingerprint.sample_size, fromCache });
   } catch (err) {
     console.error('fingerprint error', err && err.stack || err);
     return res.status(500).json({ error: 'internal_error' });
