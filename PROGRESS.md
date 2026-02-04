@@ -38,3 +38,68 @@ Notes:
 - Changes are local-only; no remote pushes were performed.
 
 Status: progress — transcript→title analyzer service added (local). Tests included (Jest).
+
+
+---
+
+Run: 2026-02-04 09:18 (Europe/London)
+
+This automated run followed the project's RUN rules.
+
+Selected task (from priority A-D):
+- D) Testing & robustness — run the full test suite locally and surface results.
+
+What I did this run:
+- Installed dependencies (npm install --no-audit --no-fund).
+- Executed the full test suite (npm test). All tests passed.
+- Verified 47 test suites and 99 tests: all PASS.
+
+Commits this run (local only):
+- (no code changes; no commits required)
+
+Files added/changed this run:
+- PROGRESS.md (this file, updated)
+
+Next steps (next run):
+1) Wire the frontend transcript UI to POST /api/transcript-to-title (integration smoke test). If blocked, add a small stub UI that posts a sample transcript to the API and shows results.
+2) Begin improving analyzers: add TF-IDF topic extractor and named-entity detection; start a small local vector store + retriever for creator-specific scoring (Priority B groundwork).
+3) Add CI-like smoke test that starts the server and runs a small end-to-end transcript->title flow (Playwright or node-fetch), include in test/e2e.
+
+Notes:
+- No HTTP 429 encountered.
+- Tests completed in ~5.4s locally.
+
+Status: progress — full test suite green locally.
+
+
+---
+
+Run: 2026-02-04 09:34 (Europe/London)
+
+This automated run followed the project's RUN rules.
+
+Selected task (from priority A-D):
+- A/D) Wire frontend transcript UI to POST /api/transcript-to-title and add an integration smoke test (end-to-end transcript->title flow).
+
+What I did this run:
+- Added a minimal frontend stub that POSTs transcripts to /api/transcript-to-title and displays the returned topics and scored candidates: src/frontend/transcriptUIStub.html.
+- Implemented an e2e smoke test that starts the Express app and posts a sample transcript to the API, asserting the response contains topics and candidate titles: test/e2e/transcript_to_title_smoke.test.js.
+- Committed changes locally.
+
+Commits this run (local only):
+- feat(ui): add transcript UI stub and e2e smoke test
+
+Files added/changed this run:
+- src/frontend/transcriptUIStub.html (new)
+- test/e2e/transcript_to_title_smoke.test.js (new)
+
+Next steps (next run):
+1) Run the e2e smoke test in CI-like fashion (npm test). If failures occur, fix API or test harness.
+2) Improve topic extraction using TF-IDF or lightweight embeddings; add named-entity detection.
+3) Start building small local retriever (file-based or in-memory) to support creator-specific scoring (Priority B groundwork).
+
+Notes:
+- No HTTP 429 encountered.
+- All commits are local; no pushes were performed.
+
+Status: progress — frontend stub + e2e smoke test added (local).
