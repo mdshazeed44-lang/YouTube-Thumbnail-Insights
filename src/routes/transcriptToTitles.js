@@ -5,6 +5,10 @@ const { extractTopics, generateTitlesFromTopics } = require('../../server/transc
 
 const router = express.Router();
 
+// Simple in-memory cache for transcript-to-titles results to allow quick subsequent calls
+const transcriptTitlesCache = {}; // videoId -> { fetchedAt, result }
+const CACHE_TTL = 1000 * 60 * 60; // 1 hour
+
 function parseYouTubeVideoId(input) {
   if (!input || typeof input !== 'string') return null;
   const s = input.trim();
@@ -56,6 +60,16 @@ router.post('/api/transform/transcript-to-titles', async (req, res) => {
   }
 
   try {
+    // Check cache first
+    const cached = transcriptTitlesCache[videoId];
+    const now = Date.now();
+    if (cached && (now - cached.fetchedAt) < CACHE_TTL) {
+      // Return cached result with a fromCache flag for clients/tests
+      const cachedCopy = JSON.parse(JSON.stringify(cached.result));
+      cachedCopy.fromCache = true;
+      return res.json(cachedCopy);
+    }
+
     const videoUrl = `https://www.youtube.com/watch?v=${videoId}`;
     const transcriptSegments = await fetchTranscriptFromYouTube(videoUrl);
 
@@ -74,12 +88,18 @@ router.post('/api/transform/transcript-to-titles', async (req, res) => {
 
     titles.sort((a, b) => (b.score || 0) - (a.score || 0));
 
-    return res.json({
+    const result = {
       status: 'ok',
       videoId,
       topics,
-      titles
-    });
+      titles,
+      fromCache: false
+    };
+
+    // Cache the result
+    transcriptTitlesCache[videoId] = { fetchedAt: now, result };
+
+    return res.json(result);
   } catch (err) {
     const msg = (err && err.message) ? err.message : String(err);
 
