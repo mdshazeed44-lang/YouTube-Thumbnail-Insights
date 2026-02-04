@@ -94,7 +94,7 @@ describe('UI: fingerprint rendering on transcript→titles response', () => {
 
     global.fetch = jest
       .fn()
-      // First call: transcript-to-titles
+      // First call: transcript-to-titles (note: fingerprint returned from cache)
       .mockResolvedValueOnce({
         ok: true,
         status: 200,
@@ -104,7 +104,7 @@ describe('UI: fingerprint rendering on transcript→titles response', () => {
           topics: [],
           channelId: 'UC123',
           channelName: 'Test Channel',
-          fingerprint: fingerprintPayload
+          fingerprint: Object.assign({}, fingerprintPayload, { fromCache: true })
         })
       })
       // Second call: view-full fingerprint modal (returned from cache)

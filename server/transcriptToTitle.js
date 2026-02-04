@@ -306,6 +306,8 @@ router.post('/api/transcript-to-title', async (req, res) => {
           const trackedPath = process.env.TRACKED_CHANNELS_PATH || path.join(__dirname, '..', 'data', 'tracked-channels.json');
           const { fingerprint, fromCache } = fingerprintCache.getCachedFingerprint(channelId, trackedPath, titlesForChannel, 10 * 60 * 1000);
           returnedFingerprint = fingerprint;
+          // preserve whether the fingerprint was returned from cache so the API can signal the UI
+          const returnedFingerprintFromCache = !!fromCache;
           // numeric preference: if creator uses numbers >30% of time, boost titles containing digits
           const boostNumbers = (fingerprint.pct_with_numbers || 0) > 30;
           // emoji preference: if creator uses emoji >15% of time, boost titles containing emoji
@@ -374,7 +376,11 @@ router.post('/api/transcript-to-title', async (req, res) => {
 
     // Cache-control: short TTL to avoid re-fetching transcripts repeatedly
     res.set('Cache-Control', 'public, max-age=300');
-    // include fingerprint in response when available
+    // include fingerprint in response when available; signal if it came from cache
+    if (returnedFingerprint && typeof returnedFingerprint === 'object' && returnedFingerprint.fromCache === undefined) {
+      // attach flag if we previously detected cache hit
+      try { if (typeof returnedFingerprintFromCache !== 'undefined' && returnedFingerprintFromCache) returnedFingerprint.fromCache = true; } catch (e) {}
+    }
     return res.json({ status: 'ok', titles, topics, fingerprint: returnedFingerprint });
   } catch (err) {
     if (err.message === 'no-transcript') {

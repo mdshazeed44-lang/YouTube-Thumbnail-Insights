@@ -43130,6 +43130,19 @@ ${scores.map(s => `| ${s.title.substring(0, 50)}${s.title.length > 50 ? '...' : 
             if (typeof window.analyzer.setViewFullFingerprintLink === 'function') {
               window.analyzer.setViewFullFingerprintLink(data.channelId);
             }
+
+            // Show a small "Cached" badge if the fingerprint was returned from cache
+            try {
+              const badge = document.getElementById('fp-cached-badge');
+              if (badge) {
+                if (data.fingerprint && data.fingerprint.fromCache) {
+                  badge.classList.remove('hidden');
+                } else {
+                  badge.classList.add('hidden');
+                }
+              }
+            } catch (e) { /* non-fatal */ }
+          }
           }
         } catch (e) {
           // Non-fatal
