@@ -1,5 +1,9 @@
-[
-  {"text":"Welcome to the test video. Today we talk about building resilient title generators.","start":0.0,"duration":5.0},
-  {"text":"We will extract topics and suggest multiple title options.","start":5.0,"duration":4.0},
-  {"text":"This is a stub transcript used for unit and E2E tests.","start":9.0,"duration":3.0}
-]
+{
+  "videoId": "YTA_TEST_STUB",
+  "language": "en",
+  "segments": [
+    { "text": "Welcome to the test transcript.", "start": 0.0 },
+    { "text": "This video demonstrates a sample transcript used for unit tests.", "start": 5.2 },
+    { "text": "It contains several short segments to mimic YouTube captions.", "start": 12.4 }
+  ]
+}
