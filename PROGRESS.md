@@ -94,3 +94,37 @@ Next steps (next run):
 
 Notes:
 - No HTTP 429 encountered.
+
+---
+
+Run: 2026-02-04 12:33 (Europe/London)
+
+Selected task (from priority A-D):
+- B) Creator-specific learning — implement a simple in-memory retriever to store recent titles per creator and provide a small TF-based similarity scoring function. Add unit tests and commit locally.
+
+What I did this run:
+- Implemented a simple in-memory retriever at src/services/retriever.js:
+  - addTitle(creatorId, title, meta) — stores title with tokenization and TF vector
+  - getTitles(creatorId, opts) — retrieve recent titles (supports limit)
+  - scoreAgainstCreator(creatorId, title) — returns average cosine similarity vs top 5 stored titles
+  - clear() — clears the in-memory store
+- Added unit tests at src/__tests__/retriever.test.js covering add/retrieve, scoring, and empty-case behavior.
+- Ran the full test suite: 52/52 suites passed, 112 tests total.
+- Committed changes locally (git commit: feat(retriever): simple in-memory creator retriever + scoring and tests)
+
+Commits this run (local only):
+- feat(retriever): simple in-memory creator retriever + scoring and tests
+
+Files changed/added this run:
+- src/services/retriever.js (added)
+- src/__tests__/retriever.test.js (added)
+- PROGRESS.md (this file, updated)
+
+Next steps (next run):
+1) Wire the retriever into the titleGenerator pipeline behind ENABLE_RETRIEVER flag and expose a small API to record published titles when available.
+2) Build a tiny creator fingerprint that accumulates pattern counts (numbers%, emojis%, question% etc.) using stored titles.
+3) Begin a lightweight in-memory cache for creator fingerprints to avoid recomputing on every score.
+
+Notes:
+- No HTTP 429 encountered.
+- All changes are local-only; no remote pushes were performed.

@@ -42980,6 +42980,44 @@ app.post('/api/trending/punctuation-analytics', express.json(), (req, res) => {
   }
 });
 
+// Creator titles API: record and retrieve published titles
+// POST /api/creators/:id/titles  -> body: { title, date? }
+// GET  /api/creators/:id/titles  -> query: ?limit=10
+app.post('/api/creators/:id/titles', express.json(), (req, res) => {
+  try {
+    const creatorId = req.params.id;
+    const { title, date } = req.body || {};
+    if (!creatorId) return res.status(400).json({ error: 'creator id required' });
+    if (!title || typeof title !== 'string' || title.trim().length < 3) {
+      return res.status(400).json({ error: 'valid title is required (min 3 chars)' });
+    }
+    // Use the singleton retriever from the title generator so tests share same instance
+    const tg = require('./src/titleGenerator');
+    const retriever = tg._getRetriever();
+
+    const entry = retriever.addTitle(creatorId, title.trim(), { date: date ? new Date(date).getTime() : Date.now() });
+    res.status(201).json({ success: true, entry });
+  } catch (e) {
+    console.error('Failed to record creator title:', e);
+    res.status(500).json({ error: 'failed to record title' });
+  }
+});
+
+app.get('/api/creators/:id/titles', (req, res) => {
+  try {
+    const creatorId = req.params.id;
+    const limit = parseInt(req.query.limit || '10', 10) || 10;
+    if (!creatorId) return res.status(400).json({ error: 'creator id required' });
+    const tg = require('./src/titleGenerator');
+    const retriever = tg._getRetriever();
+    const titles = retriever.getTitles(creatorId, { limit });
+    res.json({ creatorId, count: titles.length, titles });
+  } catch (e) {
+    console.error('Failed to fetch creator titles:', e);
+    res.status(500).json({ error: 'failed to fetch titles' });
+  }
+});
+
 // Health endpoint for local checks (used by automated runners)
 app.get('/health', (req, res) => {
   try {

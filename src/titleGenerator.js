@@ -1,5 +1,6 @@
 const { extractTopics: extractTfidfTopics } = require('./services/tfidfTopicExtractor');
 const { extractEntities } = require('./services/nerExtractor');
+const InMemoryRetriever = require('./services/retriever');
 
 function isTfidfEnabled() {
   const v = String(process.env.ENABLE_TFIDF || '').toLowerCase();
@@ -8,6 +9,17 @@ function isTfidfEnabled() {
 function isNerEnabled() {
   const v = String(process.env.ENABLE_NER || '').toLowerCase();
   return v === 'true' || v === '1' || v === 'yes';
+}
+function isRetrieverEnabled() {
+  const v = String(process.env.ENABLE_RETRIEVER || '').toLowerCase();
+  return v === 'true' || v === '1' || v === 'yes';
+}
+
+// Create a singleton retriever for in-process use. Tests may override process.env to control behavior.
+let retrieverInstance = null;
+function getRetriever() {
+  if (!retrieverInstance) retrieverInstance = new InMemoryRetriever();
+  return retrieverInstance;
 }
 
 function extractTopicsFromTranscript(transcript, maxTopics = 6) {
@@ -67,6 +79,24 @@ function extractTopicsFromTranscript(transcript, maxTopics = 6) {
     merged.push(term);
   }
 
+  // If retriever is enabled and a creator is present in env (for pipeline tests), bias topics toward creator's history
+  if (isRetrieverEnabled() && process.env.CREATOR_ID) {
+    try {
+      const retriever = getRetriever();
+      // Score each merged topic as a short phrase against creator past titles and re-order by score
+      const scored = merged.map(t => {
+        const result = retriever.scoreAgainstCreator(process.env.CREATOR_ID, t + '');
+        return { topic: t, score: result.score || 0 };
+      });
+      scored.sort((a,b)=>b.score - a.score);
+      const reordered = scored.map(s=>s.topic);
+      // keep original ordering for ties; return top maxTopics
+      return reordered.slice(0, maxTopics);
+    } catch (e) {
+      // ignore retriever failures
+    }
+  }
+
   return merged.slice(0, maxTopics);
 }
 
@@ -84,4 +114,4 @@ function generateTitles(topics, style = 'general') {
   return titles;
 }
 
-module.exports = { extractTopicsFromTranscript, generateTitles };
+module.exports = { extractTopicsFromTranscript, generateTitles, _getRetriever: getRetriever };
