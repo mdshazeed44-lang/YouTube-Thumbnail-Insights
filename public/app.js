@@ -20074,8 +20074,12 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
 
       // Show cached indicator when backend signals the fingerprint came from cache
       let out = JSON.stringify(data, null, 2);
+      const cachedBadge = document.getElementById('fingerprint-modal-cached');
       if (data.fromCache) {
         out += "\n\n// NOTE: This fingerprint was returned from cache and may be stale.\n";
+        if (cachedBadge) cachedBadge.classList.remove('hidden');
+      } else {
+        if (cachedBadge) cachedBadge.classList.add('hidden');
       }
 
       pre.textContent = out;

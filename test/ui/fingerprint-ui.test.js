@@ -68,6 +68,7 @@ describe('UI: fingerprint rendering on transcript→titles response', () => {
       <div id="fingerprint-modal" class="modal hidden">
         <button id="fingerprint-modal-close">x</button>
         <button id="fingerprint-modal-close-footer">close</button>
+        <span id="fingerprint-modal-cached" class="badge hidden">Cached</span>
         <pre id="fingerprint-modal-pre"></pre>
       </div>
     `;
