@@ -1,0 +1,21 @@
+const express = require('express');
+const generateTitlesRouter = require('./routes/api/generateTitles');
+const winningFormatsRouter = require('./routes/api/winning-formats');
+
+const app = express();
+
+// attach helpers the tests expect (scoreTitle stub if available)
+try {
+  const titleGen = require('./titleGenerator');
+  if (typeof titleGen.scoreTitleHeuristic === 'function') {
+    app.locals.scoreTitle = titleGen.scoreTitleHeuristic;
+  }
+} catch (e) {
+  // ignore - not critical for tests
+}
+
+// mount routes
+app.use('/', generateTitlesRouter);
+app.use('/', winningFormatsRouter);
+
+module.exports = app;
