@@ -17,8 +17,8 @@ function parseWebVtt(vtt) {
   for (const line of lines) {
     if (!line) {
       if (buffer.length > 0) {
-        const text = buffer.filter(l => !/-->/.test(l) && !/^WEBVTT/.test(l)).join(' ');
-        transcripts.push({ start: 0, dur: 0, text: text.trim() });
+        const text = buffer.filter(l => !/-->/.test(l) && !/^WEBVTT/.test(l)).join(' ').trim();
+        if (text) transcripts.push({ start: 0, dur: 0, text });
         buffer = [];
       }
     } else {
@@ -26,8 +26,8 @@ function parseWebVtt(vtt) {
     }
   }
   if (buffer.length > 0) {
-    const text = buffer.filter(l => !/-->/.test(l) && !/^WEBVTT/.test(l)).join(' ');
-    transcripts.push({ start: 0, dur: 0, text: text.trim() });
+    const text = buffer.filter(l => !/-->/.test(l) && !/^WEBVTT/.test(l)).join(' ').trim();
+    if (text) transcripts.push({ start: 0, dur: 0, text });
   }
   return transcripts;
 }

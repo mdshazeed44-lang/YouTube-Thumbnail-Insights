@@ -9,17 +9,20 @@ describe('POST /api/fetchTranscript (smoke)', function () {
     const app = express();
     app.use(express.json());
 
-    // Create a fake transcriptFetcher that returns a simple fixture
-    const fixture = [
-      { text: 'Hello world', start: 0, dur: 2 },
-      { text: 'This is a test transcript', start: 2, dur: 3 }
-    ];
+    // Create a fake transcriptFetcher that returns a JSON3-style timedtext payload
+    // so we exercise the route's parser integration.
+    const fixtureJson3 = {
+      events: [
+        { t: 0, d: 2000, segs: [{ t: 'Hello world' }] },
+        { t: 2000, d: 3000, segs: [{ t: 'This is a test transcript' }] }
+      ]
+    };
 
     const router = createRouter({
       transcriptFetcher: async (videoId, url) => {
         // validate that the handler passes through the videoId
         if (!videoId || videoId.length !== 11) throw new Error('bad-video-id');
-        return fixture;
+        return JSON.stringify(fixtureJson3);
       },
       cache: new Map(),
       cacheTtlMs: 1000 * 60
@@ -29,13 +32,14 @@ describe('POST /api/fetchTranscript (smoke)', function () {
 
     const res = await request(app)
       .post('/api/fetchTranscript')
-      .send({ url: 'https://www.youtube.com/watch?v=abcdefghijkl' })
+      .send({ url: 'https://www.youtube.com/watch?v=abcdefghijk' })
       .expect(200);
 
     assert.ok(res.body.transcript, 'transcript should be present');
     assert.ok(Array.isArray(res.body.transcript), 'transcript should be array');
-    assert.strictEqual(res.body.transcript.length, fixture.length);
+    assert.strictEqual(res.body.transcript.length, 2);
     assert.strictEqual(res.body.transcript[0].text, 'Hello world');
-    assert.strictEqual(res.body.videoId, 'abcdefghijkl');
+    assert.strictEqual(res.body.videoId, 'abcdefghijk');
+    assert.strictEqual(res.body.transcriptParseMethod, 'json3');
   });
 });

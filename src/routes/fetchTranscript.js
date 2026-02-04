@@ -1,4 +1,6 @@
 const express = require('express');
+const { parseTranscript } = require('../transcriptParser');
+const { logTranscriptFetchAttempt } = require('../transcriptFetchAnalytics');
 
 // Extract videoId from YouTube URL
 function extractVideoId(url) {
@@ -50,22 +52,26 @@ function createFetchTranscriptRouter(deps = {}) {
       }
 
       // Attempt to fetch captions (injected for testability)
-      let transcriptLines;
+      let rawTranscript;
       try {
-        transcriptLines = await transcriptFetcher(videoId, url);
+        rawTranscript = await transcriptFetcher(videoId, url);
       } catch (err) {
+        logTranscriptFetchAttempt({ success: false, method: 'failed', videoId, timestamp: new Date().toISOString() });
         return res.status(404).json({
           error: 'transcript_not_found',
           message: 'No auto-captions available. Please paste transcript manually.'
         });
       }
 
-      // Normalize transcript segments to a stable shape
-      const transcript = Array.isArray(transcriptLines) ? transcriptLines.map(l => ({
-        text: l.text,
-        start: typeof l.start === 'number' ? l.start : (typeof l.offset === 'number' ? l.offset : undefined),
-        dur: typeof l.dur === 'number' ? l.dur : (typeof l.duration === 'number' ? l.duration : undefined)
-      })) : [];
+      // Parse transcript in whichever format the fetcher returns (JSON → JSON3 → XML)
+      const parsed = parseTranscript(rawTranscript);
+      const transcript = parsed.segments;
+      logTranscriptFetchAttempt({
+        success: Array.isArray(transcript) && transcript.length > 0,
+        method: parsed.method,
+        videoId,
+        timestamp: new Date().toISOString()
+      });
 
       // Consolidate transcript text
       const transcriptText = transcript.map(l => l.text).join(' ');
@@ -92,6 +98,7 @@ function createFetchTranscriptRouter(deps = {}) {
       const payload = {
         videoId,
         transcript,
+        transcriptParseMethod: parsed.method,
         transcriptText: transcriptText.slice(0, 20000),
         topics,
         candidates
