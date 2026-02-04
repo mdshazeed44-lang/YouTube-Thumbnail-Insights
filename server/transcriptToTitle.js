@@ -305,9 +305,11 @@ router.post('/api/transcript-to-title', async (req, res) => {
           const fingerprintCache = require('../src/fingerprint_cache');
           const trackedPath = process.env.TRACKED_CHANNELS_PATH || path.join(__dirname, '..', 'data', 'tracked-channels.json');
           const { fingerprint, fromCache } = fingerprintCache.getCachedFingerprint(channelId, trackedPath, titlesForChannel, 10 * 60 * 1000);
-          returnedFingerprint = fingerprint;
-          // preserve whether the fingerprint was returned from cache so the API can signal the UI
+          // record returned fingerprint and whether it came from cache so the API can signal the UI
+          returnedFingerprint = Object.assign({}, fingerprint || {});
           const returnedFingerprintFromCache = !!fromCache;
+          if (returnedFingerprint) returnedFingerprint.fromCache = returnedFingerprintFromCache;
+
           // numeric preference: if creator uses numbers >30% of time, boost titles containing digits
           const boostNumbers = (fingerprint.pct_with_numbers || 0) > 30;
           // emoji preference: if creator uses emoji >15% of time, boost titles containing emoji
