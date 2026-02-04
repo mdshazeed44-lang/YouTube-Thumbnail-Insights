@@ -28,7 +28,8 @@ function extractEntities(text, { topK = 6 } = {}) {
     const s = m[0].trim();
     // ignore single-word sentence starts like "This"/"The" via small blacklist
     if (/^(The|A|An|This|That|These|Those|In|On|For|With|And|But|Or)$/.test(s)) continue;
-    candidates.set(s, (candidates.get(s)||0) + 2);
+    // stronger boost for capitalized phrases to prefer proper nouns
+    candidates.set(s, (candidates.get(s)||0) + 4);
   }
 
   // 3) Frequent nouns: fallback to simple word frequency for longer words
