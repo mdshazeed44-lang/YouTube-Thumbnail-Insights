@@ -69,6 +69,25 @@ async function fetchTranscriptFromYouTube(videoUrl) {
   const videoId = extractVideoId(videoUrl);
   if (!videoId) throw new Error('Invalid YouTube URL / missing video id');
 
+  // TEST STUB: If the special test stub id is used, load a local fixture instead
+  // This allows E2E tests to run without hitting YouTube APIs and avoids quota usage.
+  try {
+    const useStub = process.env.YTA_TEST_STUB === '1' || process.env.VIDEO_ID_YTA_TEST_STUB === videoId;
+    if (useStub || videoId === 'VIDEO_ID_YTA_TEST_STUB') {
+      const fixturePath = path.join(__dirname, '..', 'test-fixtures', 'yta_test_stub', 'transcript.json');
+      if (fs.existsSync(fixturePath)) {
+        const raw = fs.readFileSync(fixturePath, 'utf8');
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed;
+        // Support older fixture shape { segments: [...] }
+        if (parsed && Array.isArray(parsed.segments)) return parsed.segments;
+      }
+      // If fixture missing, fall through to normal behaviour
+    }
+  } catch (e) {
+    // ignore fixture errors and continue to attempt live fetches
+  }
+
   // Try common timedtext endpoints and languages.
   const tries = [
     `https://www.youtube.com/api/timedtext?v=${videoId}&lang=en&fmt=xml`,
