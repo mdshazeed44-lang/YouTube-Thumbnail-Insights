@@ -53,7 +53,7 @@ What I did this run:
 - Ran full test suite: 49/49 suites passed (104 tests).
 
 Commits this run (local only):
-- (see git log; commits added below)
+- feat(tf-idf): integrate into transcript→title pipeline behind flag (b279f0d)
 
 Files changed/added this run:
 - src/titleGenerator.js (modified)
