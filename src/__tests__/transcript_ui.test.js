@@ -1,5 +1,5 @@
 /** @jest-environment jsdom */
-import { initTranscriptUI } from '../components/transcript_ui';
+const { initTranscriptUI } = require('../components/transcript_ui');
 
 describe('transcript UI', () => {
   beforeEach(() => {

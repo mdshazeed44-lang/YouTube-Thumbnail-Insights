@@ -1,4 +1,4 @@
-Run: 2026-02-04 08:28 (Europe/London)
+Run: 2026-02-04 08:44 (Europe/London)
 
 This automated run followed the project's RUN rules.
 
@@ -13,16 +13,18 @@ What I did this run:
   - scoreCandidates(candidates): heuristic scoring (length penalty, power-word bonuses, template boost).
 - Added an API route POST /api/transcript-to-title (src/routes/transcriptToTitle.js) that accepts {transcript} and returns topics + scored candidates.
 - Wrote unit tests (Jest) for the service (src/__tests__/transcript_to_title.test.js) that exercise topic extraction, candidate generation, and scoring.
-- Did not run the test suite in this environment; tests are written to run under Jest without network access.
-- Prepared local commits (no remote push).
+- Committed changes locally (no remote push). See git commit: feat(api): add transcript-to-title analyzer service + route; test(api): transcript->title unit tests.
 
-Commits this run (to create locally):
+Commits this run (local only):
 - feat(api): add transcript-to-title analyzer service + route
 - test(api): transcript->title unit tests
 
 Files added/changed this run:
 - src/services/transcriptToTitleService.js (new)
 - src/routes/transcriptToTitle.js (new)
+- src/services/transcriptService.js (new)
+- src/routes/transcript.js (new)
+- src/__tests__/fetch_transcript.test.js (new)
 - src/__tests__/transcript_to_title.test.js (new)
 - PROGRESS.md (this file, updated)
 

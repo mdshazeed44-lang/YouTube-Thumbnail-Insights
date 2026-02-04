@@ -12,7 +12,7 @@ async function postJSON(url, body) {
 
 function el(id) { return document.getElementById(id); }
 
-export async function initTranscriptUI() {
+async function initTranscriptUI() {
   const form = el('yt-transcript-form');
   if (!form) return;
   const urlInput = el('yt-url');
@@ -54,4 +54,5 @@ export async function initTranscriptUI() {
   });
 }
 
-export default initTranscriptUI;
+module.exports = { initTranscriptUI };
+module.exports.default = initTranscriptUI;
