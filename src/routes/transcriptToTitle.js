@@ -9,7 +9,8 @@ router.post('/transcript-to-title', express.json(), async (req, res)=>{
     const topics = extractTopics(transcript, 6);
     const candidates = generateCandidates(transcript, topics);
     const scored = scoreCandidates(candidates);
-    return res.json({topics, candidates: scored});
+    // Return as `titles` for UI convenience (each item: {title, reason, score, retrieverScore?})
+    return res.json({ topics, titles: scored });
   }catch(err){
     console.error('transcript-to-title error', err);
     return res.status(500).json({error: 'internal error'});

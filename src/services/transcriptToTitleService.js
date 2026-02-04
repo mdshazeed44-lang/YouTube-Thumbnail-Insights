@@ -12,6 +12,7 @@ function tokenize(text) {
 }
 
 const tfidfExtractor = require('./tfidfTopicExtractor');
+const InMemoryRetriever = require('./retriever');
 
 function extractTopics(transcript, topN = 6) {
   // Prefer TF-IDF extractor when available; fall back to simple frequency if it fails
@@ -85,9 +86,34 @@ function extractPhrases(text){
   return Object.entries(bigrams).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
 }
 
+function isRetrieverEnabled() {
+  const v = String(process.env.ENABLE_RETRIEVER || '').toLowerCase();
+  return v === 'true' || v === '1' || v === 'yes';
+}
+
 function scoreCandidates(candidates, opts = {}){
   // simple scoring: length penalty + power word bonus + template boost
   const power = new Set(['secret','truth','why','how','best','amazing','revealed','surprising']);
+
+  // optional retriever scoring: if enabled, compute retriever score per title and mix into final score
+  let retriever = null;
+  if (isRetrieverEnabled() && process.env.CREATOR_ID) {
+    try {
+      // Prefer an injected retriever (opts.retriever) for testability and single shared instance.
+      if (opts && opts.retriever) {
+        retriever = opts.retriever;
+      } else {
+        // Fallback to a shared singleton if available, then to a fresh instance.
+        try {
+          const singleton = require('./retrieverSingleton');
+          retriever = singleton.get();
+        } catch (e) {
+          retriever = new InMemoryRetriever();
+        }
+      }
+    }catch(e){ retriever = null; }
+  }
+
   return candidates.map(c=>{
     let score = 50;
     const words = c.title.toLowerCase().split(/\s+/).filter(Boolean);
@@ -95,9 +121,19 @@ function scoreCandidates(candidates, opts = {}){
     if (words.length > 12) score -= 5;
     for (const w of words) if (power.has(w)) score += 4;
     if (c.reason === 'template') score += 3;
-    // clamp
+
+    let retrieverScore = 0;
+    if (retriever) {
+      try{
+        const r = retriever.scoreAgainstCreator(process.env.CREATOR_ID, c.title || '');
+        retrieverScore = (r && r.score) ? r.score : 0;
+        // retrieverScore is cosine [0..1], map to 0..20 pts
+        score += retrieverScore * 20;
+      }catch(e){ retrieverScore = 0; }
+    }
+
     score = Math.max(0, Math.min(100, score));
-    return {...c, score};
+    return {...c, score, retrieverScore};
   }).sort((a,b)=>b.score-a.score);
 }
 
