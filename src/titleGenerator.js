@@ -1,6 +1,14 @@
+const { extractTopics: extractTfidfTopics } = require('./services/tfidfTopicExtractor');
+
+function isTfidfEnabled() {
+  const v = String(process.env.ENABLE_TFIDF || '').toLowerCase();
+  return v === 'true' || v === '1' || v === 'yes';
+}
+
 function extractTopicsFromTranscript(transcript, maxTopics = 6) {
   if (!transcript) return [];
-  // Very simple heuristic: word frequency for nouns-ish words
+
+  // Baseline: simple word frequency for nouns-ish words
   const stop = new Set(['the','and','to','of','a','in','is','it','that','for','on','with','as','are','this','be','you','i','we','they','he','she']);
   const words = transcript.toLowerCase().replace(/[^a-z0-9\s]/g,' ').split(/\s+/).filter(Boolean);
   const freq = {};
@@ -9,8 +17,36 @@ function extractTopicsFromTranscript(transcript, maxTopics = 6) {
     if (stop.has(w)) continue;
     freq[w] = (freq[w] || 0) + 1;
   }
-  const topics = Object.keys(freq).sort((a,b)=>freq[b]-freq[a]).slice(0, maxTopics);
-  return topics;
+  const freqTopics = Object.keys(freq).sort((a,b)=>freq[b]-freq[a]);
+
+  // Optional: TF-IDF topics (when enabled) merged into the topic list used for title generation.
+  let tfidfTopics = [];
+  if (isTfidfEnabled()) {
+    try {
+      tfidfTopics = extractTfidfTopics(transcript, { topK: Math.max(maxTopics, 8) }) || [];
+    } catch (e) {
+      // Keep generation resilient; fall back to frequency-only.
+      tfidfTopics = [];
+    }
+  }
+
+  // Merge unique topics, preferring TF-IDF ordering first.
+  const merged = [];
+  const seen = new Set();
+  for (const t of tfidfTopics) {
+    const term = String(t).toLowerCase();
+    if (!term || seen.has(term)) continue;
+    seen.add(term);
+    merged.push(term);
+  }
+  for (const t of freqTopics) {
+    const term = String(t).toLowerCase();
+    if (!term || seen.has(term)) continue;
+    seen.add(term);
+    merged.push(term);
+  }
+
+  return merged.slice(0, maxTopics);
 }
 
 function generateTitles(topics, style = 'general') {
