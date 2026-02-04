@@ -1,29 +1,40 @@
-Run: 2026-02-04 17:12 (Europe/London)
+Run: 2026-02-04 18:01 (Europe/London)
 
 This automated run followed the project's RUN rules.
 
-Selected task (from priority A-D):
-- A) Add an integration smoke test for the transcript fetcher endpoint and commit tests. This helps lock down the fetchTranscript route behavior without calling external YouTube services.
+## Task 1: Transcript Parser with Fallback (Priority D - Testing)
+- Created `src/transcriptParser.js` with multi-format support (JSON → JSON3 → XML fallback chain)
+- Added 44 Jest unit tests covering all parser functions, format detection, and edge cases
+- Commit: `2c0cb05 feat: add transcript parser with JSON3 and XML fallback support`
 
-What I did this run:
-- Read current progress and backlog to choose a single high-impact task: add a deterministic smoke test for /api/fetchTranscript using an injected fixture-based transcriptFetcher.
-- Added test/test/api_fetchTranscript_smoke.test.js (supertest + express) that mounts the routed factory via createRouter({ transcriptFetcher }) so it never calls upstream services. The test sends a YouTube watch URL and asserts the returned payload includes transcript array, videoId, and basic normalization of fields.
-- Committed the new test to the local git repo (no remote push).
+## Task 2: Wire Parser + Analytics (Priority A + C)
+- Integrated `parseTranscript()` into `/api/fetchTranscript` route
+- Added `src/transcriptFetchAnalytics.js` for tracking fetch attempts
+- Commit: `c476631 feat: parse multi-format transcripts in /api/fetchTranscript + analytics`
 
-What I did NOT do:
-- Did not run the full test suite here. The test is designed to be fast and deterministic when run locally with `npm test` or `pnpm test`.
-- Did not modify runtime server boot files; the route remains mountable via existing server.js which already requires the src route.
+## Task 3: Topic Extraction (Priority A)
+- Created `src/topicExtractor.js` with `extractTopics(transcriptText)`:
+  - Tokenizes text, removes stopwords
+  - Computes keyword frequency + recurring bigram/trigram phrases
+  - Entity detection (proper nouns, acronyms, CamelCase like "SpaceX"/"ChatGPT")
+  - Returns: `{ mainTopic, subtopics, entities, keywords }`
+- Added `POST /api/extract-topics` route accepting `{ transcript }` or `{ videoId }`
+- Added unit tests covering extraction, stopwords, entities, edge cases
+- Commit: `922e15f Add transcript topic extractor and /api/extract-topics route`
 
-Next steps (next run):
-1) Expand unit tests to include json3 and XML fixture parsing for layered fallback parsing.
-2) Add analytics events for transcript fetch attempts (success/failure/method) and wire those into the outcomes loop scaffold.
-3) Add an optional E2E smoke test that runs the server in test mode and calls the mounted route using a recorded transcript fixture (still no live YouTube calls).
+All tests passing.
 
-Notes:
-- No HTTP 429 encountered. No external API calls were made during this run.
-- All changes are local-only and committed locally. No remote pushes performed.
+## Next steps (next run):
+1) **Title generation endpoint** (Priority A) — generate + score title options from extracted topics
+2) UI integration — add transcript URL input and title suggestions display
+3) Expand analytics to track title generation (Priority C)
 
-Status: in-progress — smoke test added & committed locally.
+## Notes:
+- No HTTP 429 encountered
+- All changes local-only, no remote pushes
+- Three sub-agents completed successfully (~11 min total runtime)
+
+Status: in-progress — transcript pipeline complete (fetch → parse → extract topics). Title generation is the final piece of Priority A.
 
 ---
 

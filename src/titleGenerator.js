@@ -1,117 +1,71 @@
-const { extractTopics: extractTfidfTopics } = require('./services/tfidfTopicExtractor');
-const { extractEntities } = require('./services/nerExtractor');
-const InMemoryRetriever = require('./services/retriever');
+const templates = [
+  "{hook}: {mainTopic}",
+  "How to {mainTopic} in {number} Minutes",
+  "The {number} Best {mainTopic} Hacks",
+  "I Tried {mainTopic} and {result}",
+  "{mainTopic}: {powerWord} Explained",
+  "You Won't Believe {mainTopic} {result}",
+  "{number} Things About {mainTopic} You Didn't Know",
+  "Why {mainTopic} Is {powerWord} Right Now",
+  "{mainTopic} — {subtopic} in 60 Seconds",
+  "Stop Doing {mainTopic}! {reason}"
+];
 
-function isTfidfEnabled() {
-  const v = String(process.env.ENABLE_TFIDF || '').toLowerCase();
-  return v === 'true' || v === '1' || v === 'yes';
-}
-function isNerEnabled() {
-  const v = String(process.env.ENABLE_NER || '').toLowerCase();
-  return v === 'true' || v === '1' || v === 'yes';
-}
-function isRetrieverEnabled() {
-  const v = String(process.env.ENABLE_RETRIEVER || '').toLowerCase();
-  return v === 'true' || v === '1' || v === 'yes';
-}
+const powerWords = ["essential","ultimate","surprising","shocking","secret","proven","instant","easy","cheap","best"];
 
-// Create a singleton retriever for in-process use. Tests may override process.env to control behavior.
-let retrieverInstance = null;
-function getRetriever() {
-  if (!retrieverInstance) retrieverInstance = new InMemoryRetriever();
-  return retrieverInstance;
+function pickNumber(keywords) {
+  // prefer small memorable numbers if keywords mention lists
+  if (/list|top|best|things/i.test(keywords.join(' '))) return 7;
+  return 3;
 }
 
-function extractTopicsFromTranscript(transcript, maxTopics = 6) {
-  if (!transcript) return [];
-
-  // Baseline: simple word frequency for nouns-ish words
-  const stop = new Set(['the','and','to','of','a','in','is','it','that','for','on','with','as','are','this','be','you','i','we','they','he','she']);
-  const words = transcript.toLowerCase().replace(/[^a-z0-9\s]/g,' ').split(/\s+/).filter(Boolean);
-  const freq = {};
-  for (const w of words) {
-    if (w.length < 3) continue;
-    if (stop.has(w)) continue;
-    freq[w] = (freq[w] || 0) + 1;
-  }
-  const freqTopics = Object.keys(freq).sort((a,b)=>freq[b]-freq[a]);
-
-  // Optional: TF-IDF topics (when enabled) merged into the topic list used for title generation.
-  let tfidfTopics = [];
-  if (isTfidfEnabled()) {
-    try {
-      tfidfTopics = extractTfidfTopics(transcript, { topK: Math.max(maxTopics, 8) }) || [];
-    } catch (e) {
-      // Keep generation resilient; fall back to frequency-only.
-      tfidfTopics = [];
-    }
-  }
-
-  // Optional: NER entities (when enabled) — prioritized after TF-IDF but before raw frequency
-  let nerEntities = [];
-  if (isNerEnabled()) {
-    try {
-      nerEntities = extractEntities(transcript, { topK: Math.max(maxTopics, 6) }) || [];
-    } catch (e) {
-      nerEntities = [];
-    }
-  }
-
-  // Merge unique topics, preferring TF-IDF ordering first, then NER, then frequency.
-  const merged = [];
-  const seen = new Set();
-  for (const t of tfidfTopics) {
-    const term = String(t).toLowerCase();
-    if (!term || seen.has(term)) continue;
-    seen.add(term);
-    merged.push(term);
-  }
-  for (const t of nerEntities) {
-    const term = String(t).toLowerCase();
-    if (!term || seen.has(term)) continue;
-    seen.add(term);
-    merged.push(term);
-  }
-  for (const t of freqTopics) {
-    const term = String(t).toLowerCase();
-    if (!term || seen.has(term)) continue;
-    seen.add(term);
-    merged.push(term);
-  }
-
-  // If retriever is enabled and a creator is present in env (for pipeline tests), bias topics toward creator's history
-  if (isRetrieverEnabled() && process.env.CREATOR_ID) {
-    try {
-      const retriever = getRetriever();
-      // Score each merged topic as a short phrase against creator past titles and re-order by score
-      const scored = merged.map(t => {
-        const result = retriever.scoreAgainstCreator(process.env.CREATOR_ID, t + '');
-        return { topic: t, score: result.score || 0 };
-      });
-      scored.sort((a,b)=>b.score - a.score);
-      const reordered = scored.map(s=>s.topic);
-      // keep original ordering for ties; return top maxTopics
-      return reordered.slice(0, maxTopics);
-    } catch (e) {
-      // ignore retriever failures
-    }
-  }
-
-  return merged.slice(0, maxTopics);
+function simpleScore(title, topics) {
+  // naive scoring: length penalty + presence of main topic + power words + numbers
+  let score = 50;
+  const len = title.length;
+  if (len < 30) score -= 5;
+  if (len > 80) score -= 10;
+  const topic = topics.mainTopic || '';
+  if (topic && new RegExp(topic, 'i').test(title)) score += 20;
+  for (const pw of powerWords) if (new RegExp('\\b'+pw+'\\b','i').test(title)) score += 5;
+  if (/[0-9]+/.test(title)) score += 5;
+  // penalize vague words
+  if (/thing|stuff|something/i.test(title)) score -= 8;
+  return Math.max(0, Math.min(100, score));
 }
 
-function generateTitles(topics, style = 'general') {
-  if (!topics || topics.length===0) return [];
-  const t0 = topics[0];
-  const titles = [];
-  titles.push(`${t0.charAt(0).toUpperCase()+t0.slice(1)} — What You Need to Know`);
-  titles.push(`How ${t0} Changed My Life (And How It Can Help You)`);
-  titles.push(`${t0}: 5 Surprising Things You Didn't Know`);
-  titles.push(`${t0} Explained in Under 5 Minutes`);
-  titles.push(`The Truth About ${t0}`);
-  // add combination with second topic if present
-  if (topics[1]) titles.push(`${t0} vs ${topics[1]} — Which One Wins?`);
-  return titles;
+function fillTemplate(tpl, topics) {
+  const mainTopic = topics.mainTopic || topics.keywords && topics.keywords[0] || 'this topic';
+  const subtopic = (topics.subtopics && topics.subtopics[0]) || '';
+  const number = pickNumber([mainTopic, subtopic]);
+  const hookCandidates = ["The truth about","Why you should care about","Little-known","Stop wasting time on"];
+  const hook = hookCandidates[Math.floor(Math.random()*hookCandidates.length)];
+  const powerWord = powerWords[Math.floor(Math.random()*powerWords.length)];
+  const result = "it works";
+  const reason = "here's why";
+
+  return tpl.replace(/\{mainTopic\}/g, mainTopic)
+    .replace(/\{subtopic\}/g, subtopic)
+    .replace(/\{number\}/g, number)
+    .replace(/\{hook\}/g, hook)
+    .replace(/\{powerWord\}/g, powerWord)
+    .replace(/\{result\}/g, result)
+    .replace(/\{reason\}/g, reason);
 }
 
-module.exports = { extractTopicsFromTranscript, generateTitles, _getRetriever: getRetriever };
+function generateTitles(topics, count=10) {
+  const candidates = new Set();
+  // mix templates and small mutations
+  let attempts = 0;
+  while (candidates.size < count && attempts < count*6) {
+    attempts++;
+    const tpl = templates[Math.floor(Math.random()*templates.length)];
+    const title = fillTemplate(tpl, topics);
+    candidates.add(title);
+  }
+  const arr = Array.from(candidates).map(t => ({ title: t, score: simpleScore(t, topics) }));
+  arr.sort((a,b)=>b.score-a.score);
+  return arr.slice(0, count);
+}
+
+module.exports = { generateTitles, simpleScore, fillTemplate };

@@ -1326,6 +1326,8 @@ app.use(require('./src/routes/transcriptToTitles'));
 app.use(require('./src/routes/fetchTranscript'));
 // Extract topics directly from transcript text or videoId
 app.use(require('./src/routes/api/extractTopics'));
+// Generate titles from { videoId } | { transcript } | { topics }
+app.use(require('./src/routes/api/generateTitles'));
 // Convenience analyze endpoint (proxies transcript -> title for quick CLI/browser checks)
 app.use(require('./src/routes/analyze'));
 
