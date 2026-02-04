@@ -11,7 +11,18 @@ function tokenize(text) {
     .filter(Boolean);
 }
 
+const tfidfExtractor = require('./tfidfTopicExtractor');
+
 function extractTopics(transcript, topN = 6) {
+  // Prefer TF-IDF extractor when available; fall back to simple frequency if it fails
+  try {
+    const topics = tfidfExtractor.extractTopics(transcript, { topK: topN });
+    if (Array.isArray(topics) && topics.length) return topics.slice(0, topN);
+  } catch (e) {
+    // ignore and fallback
+    console.warn('TF-IDF extractor failed, falling back to frequency extractor:', e && e.message);
+  }
+
   const tokens = tokenize(transcript);
   const freq = {};
   for (const t of tokens) {
