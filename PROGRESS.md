@@ -62,3 +62,35 @@ Files changed/added this run:
 
 Notes:
 - No HTTP 429 encountered.
+
+---
+
+Run: 2026-02-04 12:15 (Europe/London)
+
+Selected task (from priority A-D):
+- A) Start named-entity recognition (NER) pass using a lightweight rule-based approach.
+
+What I did this run:
+- Added a lightweight rule-based NER extractor at src/services/nerExtractor.js.
+  - Extracts dates, money/percent patterns, times, and capitalized phrases as candidate entities.
+  - Uses simple scoring combining regex matches and frequency to rank entities.
+- Integrated NER into the transcript→title pipeline behind ENABLE_NER (true/1/yes) in src/titleGenerator.js.
+  - NER entities are prioritized after TF-IDF topics but before raw frequency topics.
+- Added unit tests for the NER extractor (src/__tests__/ner_extractor.test.js).
+
+Commits this run (local only):
+- feat(ner): add rule-based NER extractor and integrate behind ENABLE_NER flag
+
+Files changed/added this run:
+- src/services/nerExtractor.js (added)
+- src/titleGenerator.js (modified)
+- src/__tests__/ner_extractor.test.js (added)
+- PROGRESS.md (updated)
+
+Next steps (next run):
+1) Begin a simple in-memory retriever for creator-specific scoring (store past titles + TF vectors or small embeddings).
+2) Start NER-driven title templates (e.g., include person/company names when NER finds them).
+3) Add more unit tests around titleGenerator when NER and TF-IDF are both enabled.
+
+Notes:
+- No HTTP 429 encountered.

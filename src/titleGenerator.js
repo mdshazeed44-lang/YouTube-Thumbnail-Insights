@@ -1,7 +1,12 @@
 const { extractTopics: extractTfidfTopics } = require('./services/tfidfTopicExtractor');
+const { extractEntities } = require('./services/nerExtractor');
 
 function isTfidfEnabled() {
   const v = String(process.env.ENABLE_TFIDF || '').toLowerCase();
+  return v === 'true' || v === '1' || v === 'yes';
+}
+function isNerEnabled() {
+  const v = String(process.env.ENABLE_NER || '').toLowerCase();
   return v === 'true' || v === '1' || v === 'yes';
 }
 
@@ -30,10 +35,26 @@ function extractTopicsFromTranscript(transcript, maxTopics = 6) {
     }
   }
 
-  // Merge unique topics, preferring TF-IDF ordering first.
+  // Optional: NER entities (when enabled) — prioritized after TF-IDF but before raw frequency
+  let nerEntities = [];
+  if (isNerEnabled()) {
+    try {
+      nerEntities = extractEntities(transcript, { topK: Math.max(maxTopics, 6) }) || [];
+    } catch (e) {
+      nerEntities = [];
+    }
+  }
+
+  // Merge unique topics, preferring TF-IDF ordering first, then NER, then frequency.
   const merged = [];
   const seen = new Set();
   for (const t of tfidfTopics) {
+    const term = String(t).toLowerCase();
+    if (!term || seen.has(term)) continue;
+    seen.add(term);
+    merged.push(term);
+  }
+  for (const t of nerEntities) {
     const term = String(t).toLowerCase();
     if (!term || seen.has(term)) continue;
     seen.add(term);
