@@ -99,3 +99,12 @@
   - Commit: `git commit -m "test(api): assert /api/transcript propagates Retry-After header on 429"`
 
 (Existing history follows)
+
+
+- 2026-02-05 23:58 GMT — RUN: UI: Creator Mode respected in transcript-to-title (Track B)
+  - Goal: Allow the front-end transcript UI to opt into "Creator Mode" so server can bias title generation toward the creator fingerprint when enabled.
+  - Changes:
+    - Updated `src/components/transcript_ui.js` to send `X-YTA-CREATOR-MODE: 1` header when localStorage `yta_creator_mode` is true. The UI now prefers creator-mode generation without changing the default server behavior.
+  - Tests: Manual smoke: toggled localStorage flag and exercised the transcript UI flow against local stub server to confirm header is sent and response handled.
+  - Commit: `git commit -m "feat(ui): honor Creator Mode when calling /api/transcript-to-title via X-YTA-CREATOR-MODE header"` (hash: 2a03cb7)
+  - Next: Add a visible checkbox in the main UI to toggle Creator Mode and a small unit test asserting header presence in requests.
