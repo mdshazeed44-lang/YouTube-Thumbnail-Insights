@@ -1330,6 +1330,8 @@ app.use(require('./src/routes/fetchTranscript'));
 app.use(require('./src/routes/api/extractTopics'));
 // Generate titles from { videoId } | { transcript } | { topics }
 app.use(require('./src/routes/api/generateTitles'));
+// Title scorecard: grade a title across multiple dimensions
+app.use(require('./src/routes/api/scorecard'));
 // Back-catalog scanner: find underperforming videos with weak titles
 app.use(require('./src/routes/api/back-catalog'));
 // Convenience analyze endpoint (proxies transcript -> title for quick CLI/browser checks)

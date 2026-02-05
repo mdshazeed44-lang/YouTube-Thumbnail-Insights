@@ -1,3 +1,38 @@
+Run: 2026-02-05 (Europe/London)
+
+## Task (this run): Title Scorecard (grade my title)
+
+What I did:
+- Added scorecard module: src/scorecard/titleScorecard.js
+  - scorecardTitle(title, opts): scores a title across 8 dimensions (0–100) + letter grades
+  - Computes overallScore (average) + overallGrade (with +/-)
+  - Always returns topIssue + quickWin
+- Added API endpoint: POST /api/scorecard (single or batch)
+  - src/routes/api/scorecard.js
+  - Mounted in server.js
+
+Response shape:
+{
+  title,
+  overallGrade,
+  overallScore,
+  breakdown: {
+    hookPower, specificity, curiosityGap, clarity,
+    length, mobilePreview, emotionalPull, uniqueness
+  },
+  topIssue,
+  quickWin
+}
+
+Notes:
+- Reuses the existing hook analyzer (src/hooks/hookAnalyzer.js) for hook power, mobile-readability signal, and specifics/emotional trigger hints.
+
+Commit: feat(scorecard): add title scorecard with letter grades
+
+Status: done.
+
+---
+
 Run: 2026-02-04 23:14 (Europe/London)
 
 This automated run followed the project's RUN rules.
