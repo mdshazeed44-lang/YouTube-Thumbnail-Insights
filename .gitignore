@@ -4,3 +4,7 @@ node_modules/
 *.log
 data/
 .env.local
+
+# OAuth encrypted tokens
+.ga-tokens.enc
+.test-ga-tokens.enc

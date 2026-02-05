@@ -60,6 +60,59 @@ Visit [http://localhost:3847](http://localhost:3847)
 - `GET /api/trending` - Get trending videos
 - `GET /api/search` - Search videos by query
 
+## Google Analytics / YouTube Analytics OAuth Integration
+
+To enable the outcomes tracking feature (connecting your Google Analytics or YouTube Analytics data), configure the following environment variables:
+
+### Required Environment Variables
+
+| Variable | Description |
+|----------|-------------|
+| `GA_CLIENT_ID` | Google OAuth 2.0 Client ID (from Google Cloud Console) |
+| `GA_CLIENT_SECRET` | Google OAuth 2.0 Client Secret |
+| `GA_REDIRECT_URI` | OAuth callback URL (default: `http://localhost:3847/api/oauth/callback`) |
+| `GA_TOKEN_ENCRYPTION_KEY` | 64-character hex string (32 bytes) for AES-256-GCM token encryption |
+
+### Setup Instructions
+
+1. **Create OAuth Credentials in Google Cloud Console:**
+   - Go to [Google Cloud Console](https://console.cloud.google.com/apis/credentials)
+   - Create OAuth 2.0 Client ID (Web application type)
+   - Add authorized redirect URI: `http://localhost:3847/api/oauth/callback`
+   - Enable the following APIs:
+     - Google Analytics Data API
+     - YouTube Analytics API
+
+2. **Generate an encryption key:**
+   ```bash
+   # Generate a secure 32-byte hex key
+   node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+   ```
+
+3. **Set environment variables:**
+   ```bash
+   export GA_CLIENT_ID="your-client-id.apps.googleusercontent.com"
+   export GA_CLIENT_SECRET="your-client-secret"
+   export GA_REDIRECT_URI="http://localhost:3847/api/oauth/callback"
+   export GA_TOKEN_ENCRYPTION_KEY="your-64-char-hex-key"
+   ```
+
+   Or add to `.env.local`:
+   ```
+   GA_CLIENT_ID=your-client-id.apps.googleusercontent.com
+   GA_CLIENT_SECRET=your-client-secret
+   GA_REDIRECT_URI=http://localhost:3847/api/oauth/callback
+   GA_TOKEN_ENCRYPTION_KEY=your-64-char-hex-key
+   ```
+
+### Security Notes
+
+- **Never commit secrets** to version control
+- Tokens are stored encrypted using AES-256-GCM
+- The encrypted token file (`.ga-tokens.enc`) is gitignored
+- In production, use HTTPS for the redirect URI
+- Tokens are automatically refreshed when they expire
+
 ## Free Tier Limits
 
 YouTube Data API free tier includes 10,000 units/day. Each trending request uses ~1 unit. The app caches results for 15 minutes to minimize API usage.

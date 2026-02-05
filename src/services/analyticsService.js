@@ -1,22 +1,138 @@
 /**
- * analyticsService.js - Google Analytics scaffolding for outcomes loop
+ * analyticsService.js - Google Analytics OAuth integration
  * 
- * This is a STUB implementation. Integration steps for production:
- * 1. Exchange code for tokens via Google OAuth2
- * 2. Store tokens securely (encrypted at rest)
- * 3. Implement token refresh flow (refresh_token)
- * 4. Use googleapis library for real Analytics Data API calls
+ * Implements real OAuth token exchange using googleapis library with:
+ * - Secure token storage (AES-256-GCM encrypted JSON file)
+ * - Automatic token refresh flow
+ * - Connection status tracking
+ * 
+ * Required environment variables:
+ * - GA_CLIENT_ID: Google OAuth client ID
+ * - GA_CLIENT_SECRET: Google OAuth client secret
+ * - GA_REDIRECT_URI: OAuth redirect URI (default: http://localhost:3847/api/oauth/callback)
+ * - GA_TOKEN_ENCRYPTION_KEY: 32-byte hex key for AES-256-GCM encryption
  * 
  * SECURITY NOTES:
  * - Never log access tokens or refresh tokens
  * - Store client secrets in environment variables only
  * - Use HTTPS in production
- * - Implement token encryption at rest
+ * - Tokens are encrypted at rest
  */
 
-// In-memory store for development (replace with secure DB in production)
-let oauthClient = null;
-let tokenStore = null;
+const { google } = require('googleapis');
+const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
+
+// Token storage file path
+const TOKEN_FILE_PATH = process.env.GA_TOKEN_FILE_PATH || 
+  path.join(process.cwd(), '.ga-tokens.enc');
+
+// OAuth client instance
+let oauth2Client = null;
+let clientConfig = null;
+
+// In-memory token cache (decrypted)
+let tokenCache = null;
+
+/**
+ * Get encryption key from environment
+ * @returns {Buffer} 32-byte encryption key
+ */
+function getEncryptionKey() {
+  const keyHex = process.env.GA_TOKEN_ENCRYPTION_KEY;
+  if (!keyHex) {
+    throw new Error('GA_TOKEN_ENCRYPTION_KEY environment variable is required');
+  }
+  if (keyHex.length !== 64) {
+    throw new Error('GA_TOKEN_ENCRYPTION_KEY must be a 64-character hex string (32 bytes)');
+  }
+  return Buffer.from(keyHex, 'hex');
+}
+
+/**
+ * Encrypt data using AES-256-GCM
+ * @param {Object} data - Data to encrypt
+ * @returns {string} Base64-encoded encrypted data with IV and auth tag
+ */
+function encryptTokens(data) {
+  const key = getEncryptionKey();
+  const iv = crypto.randomBytes(12); // 96-bit IV for GCM
+  const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
+  
+  const plaintext = JSON.stringify(data);
+  let encrypted = cipher.update(plaintext, 'utf8');
+  encrypted = Buffer.concat([encrypted, cipher.final()]);
+  
+  const authTag = cipher.getAuthTag();
+  
+  // Combine IV + authTag + encrypted data
+  const combined = Buffer.concat([iv, authTag, encrypted]);
+  return combined.toString('base64');
+}
+
+/**
+ * Decrypt data using AES-256-GCM
+ * @param {string} encryptedBase64 - Base64-encoded encrypted data
+ * @returns {Object} Decrypted data
+ */
+function decryptTokens(encryptedBase64) {
+  const key = getEncryptionKey();
+  const combined = Buffer.from(encryptedBase64, 'base64');
+  
+  // Extract IV (12 bytes), authTag (16 bytes), and encrypted data
+  const iv = combined.subarray(0, 12);
+  const authTag = combined.subarray(12, 28);
+  const encrypted = combined.subarray(28);
+  
+  const decipher = crypto.createDecipheriv('aes-256-gcm', key, iv);
+  decipher.setAuthTag(authTag);
+  
+  let decrypted = decipher.update(encrypted);
+  decrypted = Buffer.concat([decrypted, decipher.final()]);
+  
+  return JSON.parse(decrypted.toString('utf8'));
+}
+
+/**
+ * Save tokens to encrypted file
+ * @param {Object} tokens - Token data to save
+ */
+function saveTokensToFile(tokens) {
+  const encrypted = encryptTokens(tokens);
+  fs.writeFileSync(TOKEN_FILE_PATH, encrypted, 'utf8');
+}
+
+/**
+ * Load tokens from encrypted file
+ * @returns {Object|null} Token data or null if file doesn't exist
+ */
+function loadTokensFromFile() {
+  try {
+    if (!fs.existsSync(TOKEN_FILE_PATH)) {
+      return null;
+    }
+    const encrypted = fs.readFileSync(TOKEN_FILE_PATH, 'utf8');
+    return decryptTokens(encrypted);
+  } catch (err) {
+    // If decryption fails (wrong key, corrupted file), return null
+    console.error('Failed to load tokens:', err.message);
+    return null;
+  }
+}
+
+/**
+ * Delete token file
+ */
+function deleteTokenFile() {
+  try {
+    if (fs.existsSync(TOKEN_FILE_PATH)) {
+      fs.unlinkSync(TOKEN_FILE_PATH);
+    }
+  } catch (err) {
+    console.error('Failed to delete token file:', err.message);
+  }
+}
 
 /**
  * Initialize OAuth client configuration
@@ -24,18 +140,22 @@ let tokenStore = null;
  * @returns {Object} Initialized client info (without secrets)
  */
 function initOAuth(client) {
-  // TODO: In production, use googleapis OAuth2Client
-  // const { OAuth2Client } = require('google-auth-library');
-  // oauthClient = new OAuth2Client(client.clientId, client.clientSecret, client.redirectUri);
-  
   if (!client || !client.clientId || !client.clientSecret) {
     throw new Error('Missing required OAuth client configuration');
   }
   
-  oauthClient = {
+  const redirectUri = client.redirectUri || 'http://localhost:3847/api/oauth/callback';
+  
+  // Create googleapis OAuth2Client
+  oauth2Client = new google.auth.OAuth2(
+    client.clientId,
+    client.clientSecret,
+    redirectUri
+  );
+  
+  clientConfig = {
     clientId: client.clientId,
-    // Never store clientSecret in oauthClient object exposed to other code
-    redirectUri: client.redirectUri || 'http://localhost:3847/api/oauth/callback',
+    redirectUri,
     scopes: [
       'https://www.googleapis.com/auth/analytics.readonly',
       'https://www.googleapis.com/auth/yt-analytics.readonly'
@@ -44,19 +164,52 @@ function initOAuth(client) {
     initializedAt: new Date().toISOString()
   };
   
-  // Store secret separately (in production, use secure vault)
-  tokenStore = {
-    _clientSecret: client.clientSecret,
-    accessToken: null,
-    refreshToken: null,
-    expiresAt: null
-  };
+  // Set up token refresh listener
+  oauth2Client.on('tokens', (tokens) => {
+    // When tokens are refreshed, save them
+    if (tokens.refresh_token) {
+      // New refresh token provided
+      tokenCache = {
+        ...tokenCache,
+        ...tokens,
+        updatedAt: Date.now()
+      };
+    } else if (tokenCache && tokenCache.refresh_token) {
+      // Keep existing refresh token
+      tokenCache = {
+        ...tokenCache,
+        access_token: tokens.access_token,
+        expiry_date: tokens.expiry_date,
+        updatedAt: Date.now()
+      };
+    }
+    
+    // Save updated tokens
+    if (tokenCache) {
+      try {
+        saveTokensToFile(tokenCache);
+      } catch (err) {
+        console.error('Failed to save refreshed tokens:', err.message);
+      }
+    }
+  });
+  
+  // Try to load existing tokens
+  try {
+    const savedTokens = loadTokensFromFile();
+    if (savedTokens && savedTokens.access_token) {
+      tokenCache = savedTokens;
+      oauth2Client.setCredentials(savedTokens);
+    }
+  } catch (err) {
+    // Ignore token loading errors during init
+  }
   
   return {
-    clientId: oauthClient.clientId,
-    redirectUri: oauthClient.redirectUri,
-    scopes: oauthClient.scopes,
-    initialized: oauthClient.initialized
+    clientId: clientConfig.clientId,
+    redirectUri: clientConfig.redirectUri,
+    scopes: clientConfig.scopes,
+    initialized: clientConfig.initialized
   };
 }
 
@@ -64,15 +217,9 @@ function initOAuth(client) {
  * Exchange authorization code for tokens
  * @param {string} code - Authorization code from OAuth callback
  * @returns {Promise<Object>} Token info (access token expiry, NOT the tokens themselves)
- * 
- * TODO: Implement real token exchange:
- * 1. POST to https://oauth2.googleapis.com/token
- * 2. Body: { code, client_id, client_secret, redirect_uri, grant_type: 'authorization_code' }
- * 3. Store tokens securely
- * 4. Return token metadata only
  */
 async function exchangeCode(code) {
-  if (!oauthClient || !oauthClient.initialized) {
+  if (!oauth2Client || !clientConfig?.initialized) {
     throw new Error('OAuth client not initialized. Call initOAuth first.');
   }
   
@@ -80,70 +227,124 @@ async function exchangeCode(code) {
     throw new Error('Authorization code is required');
   }
   
-  // TODO: Real implementation would call Google's token endpoint
-  // const response = await fetch('https://oauth2.googleapis.com/token', {
-  //   method: 'POST',
-  //   headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-  //   body: new URLSearchParams({
-  //     code,
-  //     client_id: oauthClient.clientId,
-  //     client_secret: tokenStore._clientSecret,
-  //     redirect_uri: oauthClient.redirectUri,
-  //     grant_type: 'authorization_code'
-  //   })
-  // });
-  // const tokens = await response.json();
+  // Exchange code for tokens using googleapis
+  const { tokens } = await oauth2Client.getToken(code);
   
-  // STUB: Simulate successful token exchange
-  const now = Date.now();
-  const expiresIn = 3600; // 1 hour
+  // Set credentials on the client
+  oauth2Client.setCredentials(tokens);
   
-  tokenStore.accessToken = `stub_access_token_${now}`;
-  tokenStore.refreshToken = `stub_refresh_token_${now}`;
-  tokenStore.expiresAt = now + (expiresIn * 1000);
+  // Store tokens
+  tokenCache = {
+    access_token: tokens.access_token,
+    refresh_token: tokens.refresh_token,
+    expiry_date: tokens.expiry_date,
+    token_type: tokens.token_type,
+    scope: tokens.scope,
+    createdAt: Date.now(),
+    updatedAt: Date.now()
+  };
+  
+  // Save to encrypted file
+  saveTokensToFile(tokenCache);
+  
+  // Calculate expiry info
+  const expiresIn = tokens.expiry_date 
+    ? Math.floor((tokens.expiry_date - Date.now()) / 1000)
+    : 3600;
   
   return {
     success: true,
     expiresIn,
-    expiresAt: new Date(tokenStore.expiresAt).toISOString(),
-    scopes: oauthClient.scopes,
-    // NEVER return actual tokens to frontend
-    hasRefreshToken: !!tokenStore.refreshToken
+    expiresAt: tokens.expiry_date 
+      ? new Date(tokens.expiry_date).toISOString()
+      : new Date(Date.now() + 3600000).toISOString(),
+    scopes: clientConfig.scopes,
+    hasRefreshToken: !!tokens.refresh_token
   };
 }
 
 /**
- * Fetch analytics reports (stubbed)
+ * Refresh the access token if expired or expiring soon
+ * @returns {Promise<boolean>} True if refresh succeeded
+ */
+async function refreshAccessToken() {
+  if (!oauth2Client || !tokenCache?.refresh_token) {
+    throw new Error('No refresh token available');
+  }
+  
+  // Force token refresh
+  const { credentials } = await oauth2Client.refreshAccessToken();
+  
+  // Update cache (the 'tokens' event handler will also save)
+  tokenCache = {
+    ...tokenCache,
+    access_token: credentials.access_token,
+    expiry_date: credentials.expiry_date,
+    updatedAt: Date.now()
+  };
+  
+  // Save updated tokens
+  saveTokensToFile(tokenCache);
+  
+  return true;
+}
+
+/**
+ * Ensure we have a valid access token (refresh if needed)
+ * @returns {Promise<boolean>} True if we have valid credentials
+ */
+async function ensureValidToken() {
+  if (!oauth2Client || !tokenCache?.access_token) {
+    return false;
+  }
+  
+  // Check if token is expired or expiring within 5 minutes
+  const now = Date.now();
+  const bufferMs = 5 * 60 * 1000; // 5 minute buffer
+  
+  if (tokenCache.expiry_date && (tokenCache.expiry_date - bufferMs) < now) {
+    // Token expired or expiring soon, try to refresh
+    if (!tokenCache.refresh_token) {
+      return false;
+    }
+    
+    try {
+      await refreshAccessToken();
+      return true;
+    } catch (err) {
+      console.error('Token refresh failed:', err.message);
+      return false;
+    }
+  }
+  
+  return true;
+}
+
+/**
+ * Fetch analytics reports
  * @param {Object} options - Report options { startDate, endDate, metrics, dimensions }
  * @returns {Promise<Object>} Analytics report data
- * 
- * TODO: Implement real Analytics Data API calls:
- * 1. Check token validity, refresh if needed
- * 2. Call Analytics Data API (or YouTube Analytics API)
- * 3. Parse and return report data
  */
 async function fetchReports(options = {}) {
-  if (!tokenStore || !tokenStore.accessToken) {
+  if (!tokenCache || !tokenCache.access_token) {
     throw new Error('Not authenticated. Complete OAuth flow first.');
   }
   
-  // Check if token is expired
-  if (tokenStore.expiresAt && Date.now() > tokenStore.expiresAt) {
-    // TODO: Implement token refresh
-    // await refreshAccessToken();
-    throw new Error('Access token expired. Re-authentication required.');
+  // Ensure valid token
+  const hasValidToken = await ensureValidToken();
+  if (!hasValidToken) {
+    throw new Error('Access token expired and refresh failed. Re-authentication required.');
   }
   
   const { startDate, endDate, metrics, dimensions } = options;
   
-  // STUB: Return mocked analytics data
-  // In production, call:
-  // GET https://analyticsdata.googleapis.com/v1beta/properties/{propertyId}:runReport
-  
+  // TODO: Implement real Analytics Data API or YouTube Analytics API calls
+  // For now, return stub data indicating the OAuth is working
   return {
     success: true,
     stub: true,
-    message: 'This is mocked data. Implement real Analytics API integration.',
+    message: 'OAuth is working. Implement Analytics API calls for real data.',
+    authenticated: true,
     reportInfo: {
       startDate: startDate || '30daysAgo',
       endDate: endDate || 'today',
@@ -151,43 +352,9 @@ async function fetchReports(options = {}) {
       dimensions: dimensions || ['videoTitle', 'date']
     },
     data: {
-      rows: [
-        {
-          videoTitle: 'Sample Video 1',
-          date: '2024-01-15',
-          views: 1250,
-          clicks: 95,
-          ctr: 7.6
-        },
-        {
-          videoTitle: 'Sample Video 2',
-          date: '2024-01-15',
-          views: 890,
-          clicks: 72,
-          ctr: 8.1
-        },
-        {
-          videoTitle: 'Sample Video 3',
-          date: '2024-01-14',
-          views: 2100,
-          clicks: 168,
-          ctr: 8.0
-        }
-      ],
-      totals: {
-        views: 4240,
-        clicks: 335,
-        avgCtr: 7.9
-      }
-    },
-    nextSteps: [
-      'Configure GA_CLIENT_ID and GA_CLIENT_SECRET in .env',
-      'Set up Google Cloud OAuth consent screen',
-      'Enable Analytics Data API in Google Cloud Console',
-      'Implement real token exchange in exchangeCode()',
-      'Implement token refresh flow',
-      'Add secure token storage (encrypted DB)'
-    ]
+      rows: [],
+      totals: {}
+    }
   };
 }
 
@@ -196,11 +363,33 @@ async function fetchReports(options = {}) {
  * @returns {Object} Connection status info
  */
 function getConnectionStatus() {
+  const initialized = !!(oauth2Client && clientConfig?.initialized);
+  const hasAccessToken = !!(tokenCache && tokenCache.access_token);
+  const hasRefreshToken = !!(tokenCache && tokenCache.refresh_token);
+  
+  // Check token expiry
+  let tokenExpired = true;
+  let expiresAt = null;
+  
+  if (hasAccessToken && tokenCache.expiry_date) {
+    tokenExpired = Date.now() > tokenCache.expiry_date;
+    expiresAt = new Date(tokenCache.expiry_date).toISOString();
+  }
+  
+  // Determine if effectively authenticated (has valid token or can refresh)
+  const authenticated = hasAccessToken && (!tokenExpired || hasRefreshToken);
+  
   return {
-    initialized: !!(oauthClient && oauthClient.initialized),
-    authenticated: !!(tokenStore && tokenStore.accessToken),
-    tokenExpired: tokenStore ? (Date.now() > (tokenStore.expiresAt || 0)) : true,
-    expiresAt: tokenStore?.expiresAt ? new Date(tokenStore.expiresAt).toISOString() : null
+    initialized,
+    authenticated,
+    hasAccessToken,
+    hasRefreshToken,
+    tokenExpired: hasAccessToken ? tokenExpired : true,
+    expiresAt,
+    canRefresh: hasRefreshToken,
+    updatedAt: tokenCache?.updatedAt 
+      ? new Date(tokenCache.updatedAt).toISOString() 
+      : null
   };
 }
 
@@ -208,18 +397,47 @@ function getConnectionStatus() {
  * Clear stored tokens (logout)
  */
 function clearTokens() {
-  if (tokenStore) {
-    tokenStore.accessToken = null;
-    tokenStore.refreshToken = null;
-    tokenStore.expiresAt = null;
+  tokenCache = null;
+  
+  if (oauth2Client) {
+    oauth2Client.revokeCredentials().catch(() => {
+      // Ignore revocation errors
+    });
+    oauth2Client.setCredentials({});
   }
+  
+  // Delete token file
+  deleteTokenFile();
+  
   return { success: true };
 }
 
+/**
+ * Get the OAuth2 client (for advanced usage)
+ * @returns {Object|null} The googleapis OAuth2Client instance
+ */
+function getOAuth2Client() {
+  return oauth2Client;
+}
+
+// Export for testing
 module.exports = {
   initOAuth,
   exchangeCode,
+  refreshAccessToken,
+  ensureValidToken,
   fetchReports,
   getConnectionStatus,
-  clearTokens
+  clearTokens,
+  getOAuth2Client,
+  // Export encryption helpers for testing
+  _encryptTokens: encryptTokens,
+  _decryptTokens: decryptTokens,
+  _saveTokensToFile: saveTokensToFile,
+  _loadTokensFromFile: loadTokensFromFile,
+  _deleteTokenFile: deleteTokenFile,
+  _setTokenCache: (tokens) => { tokenCache = tokens; },
+  _getTokenCache: () => tokenCache,
+  _setOAuth2Client: (client) => { oauth2Client = client; },
+  _setClientConfig: (config) => { clientConfig = config; }
 };

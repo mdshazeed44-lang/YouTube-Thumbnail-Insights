@@ -188,16 +188,42 @@ router.get('/callback', async (req, res) => {
   }
   
   try {
-    // Exchange code for tokens
+    // Ensure OAuth client is initialized before exchanging code
+    if (!analyticsService.getConnectionStatus().initialized) {
+      analyticsService.initOAuth({
+        clientId: GA_CLIENT_ID,
+        clientSecret: GA_CLIENT_SECRET,
+        redirectUri: GA_REDIRECT_URI
+      });
+    }
+    
+    // Exchange code for tokens (real implementation)
     const tokenInfo = await analyticsService.exchangeCode(code);
     
+    // Set cookie expiry based on whether we have refresh token capability
+    // If we have refresh token, set longer cookie (tokens can be refreshed)
+    const cookieMaxAge = tokenInfo.hasRefreshToken 
+      ? 30 * 24 * 60 * 60 * 1000  // 30 days if refresh token available
+      : 24 * 60 * 60 * 1000;       // 24 hours otherwise
+    
     // Set secure session cookie to indicate authenticated state
-    // TODO: In production, use proper session management (express-session, etc.)
     res.cookie('ga_connected', 'true', {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: 'lax',
-      maxAge: 24 * 60 * 60 * 1000 // 24 hours
+      maxAge: cookieMaxAge
+    });
+    
+    // Also set a non-httpOnly cookie for frontend status checks
+    res.cookie('ga_status', JSON.stringify({
+      connected: true,
+      expiresAt: tokenInfo.expiresAt,
+      hasRefresh: tokenInfo.hasRefreshToken
+    }), {
+      httpOnly: false,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'lax',
+      maxAge: cookieMaxAge
     });
     
     // Redirect back to settings page with success
@@ -205,6 +231,9 @@ router.get('/callback', async (req, res) => {
     
   } catch (err) {
     console.error('OAuth callback error:', err);
+    // Clear any partial state
+    res.clearCookie('ga_connected');
+    res.clearCookie('ga_status');
     return res.redirect(`/settings/outcomes?error=${encodeURIComponent(err.message)}`);
   }
 });
@@ -214,14 +243,36 @@ router.get('/callback', async (req, res) => {
  * Returns current OAuth connection status
  */
 router.get('/status', (req, res) => {
+  // Try to initialize client if not already (to load saved tokens)
+  if (GA_CLIENT_ID && GA_CLIENT_SECRET) {
+    try {
+      const currentStatus = analyticsService.getConnectionStatus();
+      if (!currentStatus.initialized) {
+        analyticsService.initOAuth({
+          clientId: GA_CLIENT_ID,
+          clientSecret: GA_CLIENT_SECRET,
+          redirectUri: GA_REDIRECT_URI
+        });
+      }
+    } catch (err) {
+      // Ignore init errors in status check
+    }
+  }
+  
   const status = analyticsService.getConnectionStatus();
   const gaConnectedCookie = req.cookies?.ga_connected;
+  const configured = !!(GA_CLIENT_ID && GA_CLIENT_SECRET);
+  const encryptionKeySet = !!process.env.GA_TOKEN_ENCRYPTION_KEY;
   
   return res.json({
     ok: true,
     ...status,
-    configured: !!(GA_CLIENT_ID && GA_CLIENT_SECRET),
-    sessionActive: gaConnectedCookie === 'true'
+    configured,
+    encryptionKeySet,
+    sessionActive: gaConnectedCookie === 'true',
+    // Warn if encryption key is missing
+    warnings: !encryptionKeySet && configured ? 
+      ['GA_TOKEN_ENCRYPTION_KEY not set - tokens cannot be persisted'] : []
   });
 });
 
@@ -233,6 +284,7 @@ router.post('/logout', (req, res) => {
   try {
     analyticsService.clearTokens();
     res.clearCookie('ga_connected');
+    res.clearCookie('ga_status');
     
     return res.json({
       ok: true,
