@@ -1,5 +1,25 @@
 # Progress — automated update
 
+- 2026-02-05 12:30 GMT — RUN: Expand transcript tests for SBV/SRT/XML formats (Track A/D)
+  - Goal: Ensure stripCaptionText() handles all caption formats and fallback order is tested.
+  - Changes:
+    - Enhanced server/transcriptToTitle.js stripCaptionText() to normalize SBV, SRT/VTT, and XML timedtext formats
+    - Added HTML entity decoding (&amp;, &quot;, &#39;, etc.)
+    - Added parseCaptionsBody() wrapper for future extensibility
+    - Updated timedtext fallback to use stripCaptionText() consistently
+    - Fixed Express router export shape so app.use() works while tests can still destructure helpers
+    - Added test/transcriptFetch.captionFormats.integration.test.js with nock mocks for:
+      - captions.list + captions.download (SBV)
+      - captions.download failing SBV then succeeding with XML
+      - video.google.com/timedtext fallback when captions list empty
+    - Fixed src/__tests__/integration/transcript_captions_api.test.js and transcript_captions_formats.test.js
+  - Tests: All 3 caption test suites pass. (Note: broader suite has pre-existing failures unrelated to this work.)
+  - Commit: a13092c test: captions API transcript parsing for SBV/SRT/XML
+  - Next:
+    - Track A: Document YOUTUBE_API_KEY usage in README + update .env.example
+    - Track C: Implement real Google OAuth token exchange (googleapis library)
+    - Track D: Consider test suite cleanup as separate effort
+
 - 2026-02-05 11:11 GMT — RUN: Add integration tests for YouTube Data API captions (Track A/D)
   - Goal: Ensure server transcript fetch tries YouTube Data API captions when a YOUTUBE_API_KEY is present and correctly parses downloaded captions.
   - Changes:
@@ -83,3 +103,31 @@
 
 
 (Existing history follows)
+
+- 2026-02-05 — Creator Style Fingerprint (Track B)
+  - Built backend style fingerprint extractor + creator-matched title suggestions.
+  - Backend:
+    - Added `src/services/styleFingerprint.js` with `extractFingerprint(titles[])` returning:
+      - avgLength + lengthRange
+      - patternFrequencies (questions, numbers, emojis, howTo, brackets, caps, urgency, secrets)
+      - commonOpeningWords (top 5)
+      - commonPhrases (bigrams/trigrams appearing 2+ times)
+      - toneIndicators (formal/casual score, energy level, emotional valence)
+      - signatureElements (deviations vs a small baseline)
+    - Added `src/services/titleForCreator.js` to generate creator-style-matching suggestions and compute Style Match % + “why this matches”.
+    - Added API endpoints in `server.js`:
+      - `POST /api/style-fingerprint` ({ channelId } or { titles })
+      - `POST /api/title-for-creator` ({ topic, fingerprint } or { topic, channelId })
+    - Added 24h in-memory cache per channel for fingerprints.
+  - Frontend:
+    - Added “🎭 Creator Mode” toggle in Scorer.
+    - Added fingerprint panel (select tracked channel or paste channel URL/@handle/UC… and Load Style).
+    - Brainstormer uses `/api/title-for-creator` when Creator Mode is enabled and a fingerprint is loaded.
+    - Brainstorm results show “Style Match: XX%” badge + short “Why this matches” line when available.
+  - Tests:
+    - Added `test/styleFingerprint.test.js` basic unit tests for `extractFingerprint()`.
+  - Commit: (run locally) `git add -A && git commit -m "feat: creator style fingerprint + creator-mode title suggestions"`
+
+- 2026-02-05 12:46 GMT — RUN: Document YOUTUBE_API_KEY usage + update .env.example (Track A)
+  - Goal: Document how the server uses YOUTUBE_API_KEY for captions fetching and provide a clear .env.example.
+  - Changes: Updated README.md with a YOUTUBE_API_KEY
