@@ -152,3 +152,27 @@ What I did:
 Commit: feat(ab): add title A/B variant generator
 
 Status: done.
+
+---
+
+## Task (this run): Hook Analyzer (title opening / stopping power)
+
+What I did:
+- Added hook analyzer module: src/hooks/hookAnalyzer.js
+  - Exports analyzeHook(title)
+  - Focuses scoring on the opening words (first 40–50 chars), including:
+    - Power-word start detection
+    - Hook type classification (personal, question, curiosity gap, listicle, how-to, contrarian)
+    - Specificity extraction + specificityScore
+    - Emotional trigger classification (fear/curiosity/greed/belonging/urgency)
+    - Mobile preview + mobileScore
+  - Returns actionable strengths/weaknesses/suggestions (plus an optional improved variant)
+- Added "strongest hooks" reference list: src/hooks/strongestHooks.js
+- Added API endpoint: POST /api/analyze-hook
+  - Accepts { title } or { titles: [...] }
+  - Implemented in: src/routes/api/analyze-hook.js
+- Mounted new router in src/server.js.
+
+Commit: feat(hooks): add hook analyzer for title openings
+
+Status: done.

@@ -3,6 +3,7 @@ const generateTitlesRouter = require('./routes/api/generateTitles');
 const abTitlesRouter = require('./routes/api/abTitles');
 const winningFormatsRouter = require('./routes/api/winning-formats');
 const fullAuditRouter = require('./routes/api/full-audit');
+const analyzeHookRouter = require('./routes/api/analyze-hook');
 
 const app = express();
 
@@ -21,5 +22,6 @@ app.use('/', generateTitlesRouter);
 app.use('/', abTitlesRouter);
 app.use('/', winningFormatsRouter);
 app.use('/', fullAuditRouter);
+app.use('/', analyzeHookRouter);
 
 module.exports = app;

@@ -7,6 +7,7 @@ const fs = require('fs');
 
 const { detectWinningFormats } = require('./server/winningFormats');
 const { generateABVariants } = require('./src/abTest/titleVariants');
+const { analyzeHook } = require('./src/hooks/hookAnalyzer');
 
 const app = express();
 const PORT = process.env.PORT || 3847;
@@ -14731,6 +14732,35 @@ app.post('/api/ab-titles', express.json(), (req, res) => {
   } catch (error) {
     console.error('A/B title generation error:', error);
     return res.status(500).json({ error: 'Failed to generate A/B titles' });
+  }
+});
+
+// API endpoint: Analyze title hook (opening words)
+app.post('/api/analyze-hook', express.json(), (req, res) => {
+  try {
+    const body = req.body || {};
+
+    if (typeof body.title === 'string') {
+      const title = body.title.trim();
+      if (!title) return res.status(400).json({ error: 'title is required' });
+      return res.json(analyzeHook(title));
+    }
+
+    if (Array.isArray(body.titles)) {
+      const titles = body.titles
+        .filter((t) => typeof t === 'string')
+        .map((t) => t.trim())
+        .filter(Boolean);
+
+      if (titles.length === 0) return res.status(400).json({ error: 'titles must be a non-empty string[]' });
+
+      return res.json({ results: titles.map((t) => analyzeHook(t)) });
+    }
+
+    return res.status(400).json({ error: 'provide { title } or { titles: [...] }' });
+  } catch (error) {
+    console.error('Hook analysis error:', error);
+    return res.status(500).json({ error: 'Failed to analyze hook' });
   }
 });
 
