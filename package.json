@@ -10,6 +10,9 @@
   },
   "jest": {
     "testEnvironment": "node",
+    "setupFilesAfterEnv": [
+      "<rootDir>/jest.setup.js"
+    ],
     "moduleNameMapper": {
       "^youtube-transcript-api$": "<rootDir>/__mocks__/youtube-transcript-api.js"
     }

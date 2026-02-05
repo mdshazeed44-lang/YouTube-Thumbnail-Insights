@@ -4,12 +4,15 @@ const { detectLanguageSync, loadStopwords, loadIdfWeights } = require('./languag
 
 // Minimal transcript fetcher: uses youtube_transcript_api.py helper if available (shell out),
 // otherwise attempts to use YouTube captions via no-auth approach (very limited).
+// New behavior: if YOUTUBE_API_KEY is available in env, try the YouTube Captions API via the Data API
+// as an additional fallback (helps with unlisted videos when captions are available).
 
 async function fetchTranscriptForYouTube(url) {
   // Preferred flow:
   // 1) try the included python helper (youtube_transcript_api.py)
-  // 2) fallback to YouTube timedtext endpoint (public captions) for common langs (en, en-GB)
-  // 3) return null if none available
+  // 2) try the YouTube Data API captions (if API key provided)
+  // 3) fallback to YouTube timedtext endpoint (public captions)
+  // 4) return null if none available
   const { exec } = require('child_process');
   const id = extractYouTubeId(url);
   if (!id) return null;
@@ -29,6 +32,37 @@ async function fetchTranscriptForYouTube(url) {
     });
   });
 
+  const tryYouTubeApiCaptions = async () => {
+    const apiKey = process.env.YOUTUBE_API_KEY || process.env.GOOGLE_API_KEY;
+    if (!apiKey) return null;
+    try {
+      // List captions for the video
+      const listUrl = `https://www.googleapis.com/youtube/v3/captions?part=snippet&videoId=${id}&key=${apiKey}`;
+      const listResp = await fetch(listUrl);
+      if (!listResp.ok) return null;
+      const listJson = await listResp.json();
+      if (!listJson.items || listJson.items.length === 0) return null;
+      // Prefer captions with language 'en' or those marked as 'asr' or 'standard' order
+      const preferred = listJson.items.find(i => i.snippet.language === 'en') || listJson.items[0];
+      if (!preferred) return null;
+      const captionId = preferred.id;
+      // Download caption track (requires auth for some tracks) - use the download endpoint
+      const downloadUrl = `https://www.googleapis.com/youtube/v3/captions/${captionId}?tfmt=sbv&key=${apiKey}`;
+      const dlResp = await fetch(downloadUrl);
+      if (!dlResp.ok) {
+        // try plain text format without tfmt
+        const dlResp2 = await fetch(`https://www.googleapis.com/youtube/v3/captions/${captionId}?key=${apiKey}`);
+        if (!dlResp2.ok) return null;
+        const body2 = await dlResp2.text();
+        return stripCaptionText(body2);
+      }
+      const body = await dlResp.text();
+      return stripCaptionText(body);
+    } catch (e) {
+      return null;
+    }
+  };
+
   const tryTimedText = async () => {
     // Try a small list of likely langs without auth. Many videos expose English captions via this endpoint.
     const langs = ['en', 'en-GB', 'en-US'];
@@ -39,7 +73,7 @@ async function fetchTranscriptForYouTube(url) {
         const xml = await resp.text();
         if (!xml || xml.trim().length === 0) continue;
         // simple XML strip: extract <text> nodes
-        const texts = Array.from(xml.matchAll(/<text[^>]*>(.*?)<\/text>/gs)).map(m=>m[1].replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&lt;/g,'<').replace(/&gt;/g,'>'));
+        const texts = Array.from(xml.matchAll(/<text[^>]*>(.*?)<\/text>/gs)).map(m=>m[1].replace(/&amp;/g,'&').replace(/&quot;/g,'\"').replace(/&lt;/g,'<').replace(/&gt;/g,'>'));
         if (texts.length) return texts.join(' ');
       } catch (e) {
         // ignore and try next
@@ -51,10 +85,25 @@ async function fetchTranscriptForYouTube(url) {
   const pythonResult = await tryPythonHelper();
   if (pythonResult) return pythonResult;
 
+  const apiResult = await tryYouTubeApiCaptions();
+  if (apiResult) return apiResult;
+
   const timedResult = await tryTimedText();
   if (timedResult) return timedResult;
 
   return null;
+}
+
+function stripCaptionText(body) {
+  if (!body) return null;
+  // strip common caption formats (SBV, SRT, XML timedtext)
+  // Remove timestamps and tags, keep readable text
+  // SBV/SRT: remove lines that match timestamps
+  const lines = body.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+  const filtered = lines.filter(l => !/^\d{1,2}:\d{2}:\d{2}[\.,]\d+/.test(l) && !/^\d+$/.test(l) && !/^<[^>]+>$/i.test(l));
+  const joined = filtered.join(' ');
+  // Remove any remaining XML tags
+  return joined.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
 }
 
 function extractYouTubeId(input) {
