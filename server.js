@@ -1332,6 +1332,8 @@ app.use(require('./src/routes/api/extractTopics'));
 app.use(require('./src/routes/api/generateTitles'));
 // Title scorecard: grade a title across multiple dimensions
 app.use(require('./src/routes/api/scorecard'));
+// Viral predictor: "will my title go viral?"
+app.use(require('./src/routes/api/viral-predict'));
 // Back-catalog scanner: find underperforming videos with weak titles
 app.use(require('./src/routes/api/back-catalog'));
 // Convenience analyze endpoint (proxies transcript -> title for quick CLI/browser checks)

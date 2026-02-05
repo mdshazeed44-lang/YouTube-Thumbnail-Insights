@@ -5,6 +5,7 @@ const winningFormatsRouter = require('./routes/api/winning-formats');
 const fullAuditRouter = require('./routes/api/full-audit');
 const analyzeHookRouter = require('./routes/api/analyze-hook');
 const optimizeTitleRouter = require('./routes/api/optimize-title');
+const viralPredictRouter = require('./routes/api/viral-predict');
 
 const app = express();
 
@@ -25,5 +26,6 @@ app.use('/', winningFormatsRouter);
 app.use('/', fullAuditRouter);
 app.use('/', analyzeHookRouter);
 app.use('/', optimizeTitleRouter);
+app.use('/', viralPredictRouter);
 
 module.exports = app;

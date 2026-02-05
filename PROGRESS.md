@@ -1,5 +1,43 @@
 Run: 2026-02-05 (Europe/London)
 
+## Task (this run): Viral Title Predictor ("will my title go viral?")
+
+What I did:
+- Added viral patterns database: src/viral/viralPatterns.js
+  - Includes common breakout structures + examples (experiment-with-timeframe, numbered list with emotional payoff, "truth about", authority-is-wrong, status contrast)
+- Added predictor module: src/viral/viralPredictor.js
+  - predictViralPotential(title) returns:
+    - viralScore (0–100)
+    - viralProbability (low|medium|high)
+    - factor breakdown (pattern match, curiosity, shareability, emotional intensity, specificity, contrarian factor, stakes)
+    - detected viralElements + missingElements
+    - a plain-English verdict (honest: signals ≠ guaranteed virality)
+- Added API endpoint: POST /api/viral-predict
+  - src/routes/api/viral-predict.js
+  - Mounted in both server.js (main) and src/server.js (modular app)
+
+Response shape:
+{
+  title,
+  viralScore,
+  viralProbability,
+  factors: {
+    patternMatch, curiosityMultiplier, shareability, emotionalIntensity,
+    specificity, contrarianFactor, stakes
+  },
+  viralElements,
+  missingElements,
+  verdict
+}
+
+Commit: feat(viral): add viral title predictor
+
+Status: done.
+
+---
+
+Run: 2026-02-05 (Europe/London)
+
 ## Task (this run): Title Scorecard (grade my title)
 
 What I did:
