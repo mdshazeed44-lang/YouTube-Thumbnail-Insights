@@ -34,20 +34,40 @@ async function initTranscriptUI() {
       status.textContent = data.cached ? 'Transcript (cached)' : 'Transcript fetched';
       transcriptPre.textContent = data.transcript.map(t => t.text).join('\n');
 
-      // Call transcript-to-title stub endpoint
+      // Call transcript-to-title endpoint (respect Creator Mode if enabled)
       status.textContent = 'Generating titles...';
-      const titlesResp = await postJSON('/api/transcript-to-title', { video_id: data.video_id, transcript: data.transcript });
-      if (titlesResp.error) {
-        status.textContent = 'Title generation error: ' + titlesResp.error;
-        return;
+      try {
+        const creatorMode = JSON.parse(localStorage.getItem('yta_creator_mode') || 'false');
+        const headers = { 'Content-Type': 'application/json' };
+        if (creatorMode) headers['X-YTA-CREATOR-MODE'] = '1';
+
+        const resp = await fetch('/api/transcript-to-title', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ video_id: data.video_id, transcript: data.transcript })
+        });
+        const titlesResp = await resp.json();
+
+        if (!resp.ok) {
+          status.textContent = `Title generation failed (${resp.status}): ${titlesResp.error || resp.statusText}`;
+          return;
+        }
+
+        if (titlesResp.error) {
+          status.textContent = 'Title generation error: ' + titlesResp.error;
+          return;
+        }
+
+        status.textContent = 'Done';
+        titlesResp.titles = titlesResp.titles || [];
+        titlesResp.titles.forEach(t => {
+          const li = document.createElement('li');
+          li.textContent = `${t.title} (${(t.score||0).toFixed(2)})`;
+          titlesList.appendChild(li);
+        });
+      } catch (e) {
+        status.textContent = 'Title generation unexpected error: ' + e.message;
       }
-      status.textContent = 'Done';
-      titlesResp.titles = titlesResp.titles || [];
-      titlesResp.titles.forEach(t => {
-        const li = document.createElement('li');
-        li.textContent = `${t.title} (${(t.score||0).toFixed(2)})`;
-        titlesList.appendChild(li);
-      });
     } catch (err) {
       status.textContent = 'Unexpected error: ' + err.message;
     }
