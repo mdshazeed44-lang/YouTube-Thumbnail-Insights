@@ -43604,6 +43604,67 @@ function initOnboarding() {
       // Fetch transcript
       const transcriptResponse = await fetch(`/api/transcript/${videoId}`);
       
+      // Handle rate limiting (propagated from server)
+      if (transcriptResponse.status === 429) {
+        // Attempt to parse retry info from body or headers
+        let retrySeconds = null;
+        try { const body = await transcriptResponse.json(); if (body && body.retryAfter) retrySeconds = Number(body.retryAfter); } catch(e) {}
+        const hdr = transcriptResponse.headers.get('retry-after');
+        if (!retrySeconds && hdr) {
+          const parsed = Number(hdr);
+          if (!isNaN(parsed)) retrySeconds = parsed;
+          else {
+            const date = Date.parse(hdr);
+            if (!isNaN(date)) retrySeconds = Math.max(0, Math.floor((date - Date.now())/1000));
+          }
+        }
+        if (!retrySeconds) retrySeconds = 60; // sensible default
+
+        // Disable analyze button and show banner with countdown
+        const analyzeBtnEl = document.getElementById('analyze-btn');
+        if (analyzeBtnEl) analyzeBtnEl.disabled = true;
+
+        const bannerId = 'transcript-rate-limit-banner';
+        let banner = document.getElementById(bannerId);
+        if (!banner) {
+          banner = document.createElement('div');
+          banner.id = bannerId;
+          banner.className = 'warning rate-limit-banner';
+          banner.setAttribute('role', 'status');
+          banner.setAttribute('aria-live', 'polite');
+          const msg = document.createElement('span');
+          msg.className = 'rate-limit-message';
+          banner.appendChild(msg);
+          const closeBtn = document.createElement('button');
+          closeBtn.className = 'rate-limit-close btn-icon';
+          closeBtn.title = 'Dismiss';
+          closeBtn.innerText = '✕';
+          closeBtn.addEventListener('click', () => { banner.remove(); if (analyzeBtnEl) analyzeBtnEl.disabled = false; });
+          banner.appendChild(closeBtn);
+          const container = document.querySelector('.controls') || document.body;
+          container.insertBefore(banner, container.firstChild);
+        }
+
+        // Start countdown
+        let remaining = Math.max(1, Math.floor(retrySeconds));
+        const msgEl = banner.querySelector('.rate-limit-message');
+        msgEl.textContent = `YouTube rate limit encountered. Retry possible in ${remaining}s.`;
+        const iv = setInterval(() => {
+          remaining -= 1;
+          if (remaining <= 0) {
+            clearInterval(iv);
+            if (banner) banner.remove();
+            if (analyzeBtnEl) analyzeBtnEl.disabled = false;
+            return;
+          }
+          if (msgEl) msgEl.textContent = `YouTube rate limit encountered. Retry possible in ${remaining}s.`;
+        }, 1000);
+
+        // Surface a friendly toast and stop analysis flow
+        if (window.analyzer) window.analyzer.toast('Rate limited by YouTube when fetching transcript. Retry later.', 'error');
+        return;
+      }
+
       if (!transcriptResponse.ok) {
         const errorData = await transcriptResponse.json();
         throw new Error(errorData.error || 'Failed to fetch transcript');
