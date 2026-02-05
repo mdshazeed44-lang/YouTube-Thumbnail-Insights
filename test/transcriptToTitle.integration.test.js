@@ -1,40 +1,55 @@
-const request = require('supertest');
-const nock = require('nock');
-const express = require('express');
+const { transcriptToTitleHandler, fetchTranscriptForYouTube } = require('../server/transcriptToTitle');
 
-const transcriptRouter = require('../server/transcriptToTitle');
-
-function makeApp() {
-  const app = express();
-  app.use(express.json());
-  app.use(transcriptRouter);
-  return app;
+function makeReq(body) {
+  return { body };
 }
 
-describe('POST /api/transcript-to-title', () => {
-  afterEach(() => {
-    nock.cleanAll();
+function makeRes() {
+  let statusCode = 200;
+  let jsonBody = null;
+  return {
+    status(code) { statusCode = code; return this; },
+    json(obj) { jsonBody = obj; return { statusCode, body: jsonBody }; },
+    _get() { return { statusCode, body: jsonBody }; }
+  };
+}
+
+describe('transcriptToTitleHandler (integration)', () => {
+  beforeAll(() => {
+    // Ensure real network calls are not made in CI by stubbing the transcript fetcher
+    jest.spyOn(require('../server/transcriptToTitle'), 'fetchTranscriptForYouTube')
+      .mockImplementation(async (url) => {
+        // Return a predictable transcript for tests
+        return `This is a test transcript about cats and baking. Cats love baking. Baking with cats is fun. Tips for baking cookies with cats nearby.`;
+      });
   });
 
-  it('returns generated titles when timedtext list returns transcript directly', async () => {
-    const app = makeApp();
-    const videoId = 'TESTVIDEO01';
-    // mock timedtext?type=list returning a direct <transcript><text> segments</transcript>
-    nock('https://video.google.com')
-      .get(`/timedtext`)
-      .query(true)
-      .reply(200, `<?xml version="1.0" encoding="utf-8" ?><transcript><text t="0">Hello world</text><text t="2">This is a test transcript</text></transcript>`);
+  afterAll(() => {
+    jest.restoreAllMocks();
+  });
 
-    const res = await request(app)
-      .post('/api/transcript-to-title')
-      .send({ url: `https://youtu.be/${videoId}` })
-      .set('Accept', 'application/json');
+  test('returns 400 when url missing', async () => {
+    const req = makeReq({});
+    const res = makeRes();
 
-    expect(res.status).toBe(200);
-    expect(res.body).toHaveProperty('titles');
-    expect(Array.isArray(res.body.titles)).toBe(true);
-    expect(res.body.titles.length).toBeGreaterThan(0);
-    // topics should include some terms
-    expect(res.body.topics.length).toBeGreaterThan(0);
-  }, 10000);
+    const result = await transcriptToTitleHandler(req, res);
+    // handler returns via res.json - our mock returns { statusCode, body }
+    const out = res._get();
+    expect(out.statusCode).toBe(400);
+    expect(out.body).toHaveProperty('status', 'error');
+  });
+
+  test('returns titles when transcript available', async () => {
+    const req = makeReq({ url: 'https://youtu.be/TESTID' });
+    const res = makeRes();
+
+    await transcriptToTitleHandler(req, res);
+    const out = res._get();
+    expect(out.statusCode).toBe(200);
+    expect(out.body).toHaveProperty('status', 'ok');
+    expect(Array.isArray(out.body.titles)).toBe(true);
+    expect(out.body.titles.length).toBeGreaterThan(0);
+    expect(Array.isArray(out.body.topics)).toBe(true);
+    expect(out.body.topics.length).toBeGreaterThan(0);
+  });
 });

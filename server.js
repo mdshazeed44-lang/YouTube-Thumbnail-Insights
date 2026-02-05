@@ -477,6 +477,19 @@ function generateChallengeFeedback(passed, score, target, constraintResult, bonu
   return feedback;
 }
 
+const { transcriptToTitleHandler } = require('./server/transcriptToTitle');
+
+// API endpoint: Transcript → Title (POST)
+app.post('/api/transcript-to-title', express.json(), async (req, res) => {
+  try {
+    // Delegate to handler which returns proper HTTP responses for common cases
+    return await transcriptToTitleHandler(req, res);
+  } catch (err) {
+    console.error('transcript-to-title error:', err);
+    res.status(500).json({ status: 'error', message: 'internal_error' });
+  }
+});
+
 // ============================================
 // READABILITY ANALYSIS
 // ============================================
