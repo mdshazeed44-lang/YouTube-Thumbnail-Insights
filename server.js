@@ -1351,6 +1351,8 @@ app.use(require('./src/routes/api/scorecard'));
 app.use(require('./src/routes/api/viral-predict'));
 // Back-catalog scanner: find underperforming videos with weak titles
 app.use(require('./src/routes/api/back-catalog'));
+// Channel comparison (URL-based) for the UI dashboard
+app.use(require('./src/routes/api/compare'));
 // Convenience analyze endpoint (proxies transcript -> title for quick CLI/browser checks)
 app.use(require('./src/routes/analyze'));
 

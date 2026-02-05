@@ -26,5 +26,22 @@
     - Add integration test that simulates timedtext XML response and ensure endpoint returns titles when python helper missing.
     - Improve topic extraction to use TF-IDF and expand language handling for transcripts.
 
+- 2026-02-05 08:10 GMT — RUN: Add simple UI dashboard for core API tools
+  - Added a lightweight single-page dashboard at /ui/dashboard.html (vanilla JS/CSS).
+  - Three sections wired to existing API endpoints:
+    - Channel Analyzer: /api/winning-formats, /api/back-catalog, /api/full-audit, /api/compare
+    - Title Tools: /api/scorecard, /api/optimize-title, /api/viral-predict, /api/analyze-hook
+    - Idea Generator: /api/ideas, /api/ab-titles, /api/niche
+  - Includes per-action loading state, error rendering, and readable scorecard rendering.
+  - Added /api/compare endpoint (URL-based) to support dashboard compare UX.
+  - Added quick link (🧰) in main app header to open the dashboard.
+  - Files changed:
+    - public/ui/dashboard.html (new)
+    - public/ui/dashboard.css (new)
+    - public/ui/dashboard.js (new)
+    - src/routes/api/compare.js (new)
+    - server.js (mount compare route)
+    - public/index.html (add dashboard link)
+
 ---
 

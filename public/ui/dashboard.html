@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="referrer" content="no-referrer" />
+  <title>YouTube Title Analyzer — Dashboard</title>
+  <link rel="stylesheet" href="/ui/dashboard.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div>
+        <div class="kicker">YouTube Title Analyzer</div>
+        <h1 class="title">UI Dashboard</h1>
+        <div class="subtitle">Channel analyzer • Title tools • Idea generator</div>
+      </div>
+      <div class="top-actions">
+        <a class="btn ghost" href="/">← Main app</a>
+        <a class="btn ghost" href="/ui/transcript">Transcript → Titles</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="notice" id="server-status">Server: checking…</div>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>1) Channel Analyzer</h2>
+        <p class="muted">Paste a channel URL (works with /channel/UC…, @handle URLs, etc).</p>
+      </div>
+
+      <div class="grid">
+        <div class="field">
+          <label for="channelUrl">Channel URL</label>
+          <input id="channelUrl" type="url" placeholder="https://www.youtube.com/@SomeCreator" />
+          <div class="help">Tip: For compare, paste multiple URLs (one per line) in the Compare box below.</div>
+        </div>
+
+        <div class="field">
+          <label>Actions</label>
+          <div class="btn-row">
+            <button class="btn" data-action="winning-formats">Winning formats</button>
+            <button class="btn" data-action="back-catalog">Back catalog</button>
+            <button class="btn" data-action="full-audit">Full audit</button>
+          </div>
+          <div class="help">Each action calls the matching <code>/api/…</code> endpoint and renders results below.</div>
+        </div>
+
+        <div class="field span2">
+          <label for="compareUrls">Compare channels (2–5 URLs)</label>
+          <textarea id="compareUrls" rows="3" placeholder="https://www.youtube.com/@CreatorA\nhttps://www.youtube.com/@CreatorB"></textarea>
+          <div class="btn-row">
+            <button class="btn" data-action="compare">Compare</button>
+          </div>
+          <div class="help">This UI calls <code>/api/compare</code> (or falls back to <code>/api/channels/compare</code> if needed).</div>
+        </div>
+      </div>
+
+      <div class="results">
+        <div class="result-head">
+          <h3>Results</h3>
+          <div class="result-actions">
+            <button class="btn ghost" id="clear-channel-results">Clear</button>
+          </div>
+        </div>
+        <div id="channelResults" class="result-body"></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>2) Title Tools</h2>
+        <p class="muted">Paste a title. Get scoring, hook analysis, virality prediction, and optimization suggestions.</p>
+      </div>
+
+      <div class="grid">
+        <div class="field span2">
+          <label for="titleInput">Title</label>
+          <input id="titleInput" type="text" placeholder="I Tried X For 7 Days (Here’s What Happened)" />
+        </div>
+
+        <div class="field">
+          <label for="titleChannelUrl">Optional: Channel URL (for optimize context)</label>
+          <input id="titleChannelUrl" type="url" placeholder="https://www.youtube.com/@YourChannel" />
+        </div>
+
+        <div class="field span2">
+          <label>Actions</label>
+          <div class="btn-row">
+            <button class="btn" data-action="scorecard">Scorecard</button>
+            <button class="btn" data-action="optimize-title">Optimize title</button>
+            <button class="btn" data-action="viral-predict">Viral predict</button>
+            <button class="btn" data-action="analyze-hook">Analyze hook</button>
+          </div>
+          <div class="help">All actions POST JSON to <code>/api/…</code>.</div>
+        </div>
+      </div>
+
+      <div class="results">
+        <div class="result-head">
+          <h3>Results</h3>
+          <div class="result-actions">
+            <button class="btn ghost" id="clear-title-results">Clear</button>
+          </div>
+        </div>
+        <div id="titleResults" class="result-body"></div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>3) Idea Generator</h2>
+        <p class="muted">Enter a topic / niche and generate ideas + A/B variants.</p>
+      </div>
+
+      <div class="grid">
+        <div class="field span2">
+          <label for="topicInput">Topic / Niche</label>
+          <input id="topicInput" type="text" placeholder="e.g., productivity for ADHD" />
+        </div>
+
+        <div class="field">
+          <label for="ideaCount">Idea count (for /api/ideas)</label>
+          <input id="ideaCount" type="number" min="1" max="50" value="12" />
+        </div>
+
+        <div class="field span2">
+          <label>Actions</label>
+          <div class="btn-row">
+            <button class="btn" data-action="ideas">Ideas</button>
+            <button class="btn" data-action="ab-titles">A/B titles</button>
+            <button class="btn" data-action="niche">Niche analysis</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="results">
+        <div class="result-head">
+          <h3>Results</h3>
+          <div class="result-actions">
+            <button class="btn ghost" id="clear-ideas-results">Clear</button>
+          </div>
+        </div>
+        <div id="ideaResults" class="result-body"></div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <div class="muted">Notes: This is a lightweight dashboard UI. If an endpoint returns a large JSON payload, it will be collapsed by default.</div>
+    </footer>
+  </main>
+
+  <script src="/ui/dashboard.js" defer></script>
+</body>
+</html>
