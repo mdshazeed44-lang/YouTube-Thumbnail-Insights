@@ -75,12 +75,64 @@ function extractYouTubeId(input) {
 
 function extractTopicsFromText(text, topN = 5) {
   if (!text) return [];
-  const stop = new Set(require('fs').readFileSync(require('path').join(__dirname,'..','data','stopwords.txt'),'utf8').split(/\n/).map(s=>s.trim()).filter(Boolean));
-  const words = text.toLowerCase().replace(/[^a-z0-9\s]/g,' ').split(/\s+/).filter(Boolean).filter(w=>!stop.has(w) && w.length>2);
-  const freq = {};
-  for (const w of words) freq[w] = (freq[w]||0)+1;
-  const sorted = Object.entries(freq).sort((a,b)=>b[1]-a[1]).slice(0, topN).map(e=>e[0]);
-  return sorted;
+  const fs = require('fs');
+  const path = require('path');
+  const dataDir = path.join(__dirname,'..','data');
+
+  // Naive language detection: look for a few high-frequency tokens for Spanish/Portuguese
+  const lc = text.toLowerCase();
+  let lang = 'en';
+  if (/\b(que|para|del|las|los|esta|está|por)\b/.test(lc)) lang = 'es';
+  if (/\b(o que|para que|não|é|esta)\b/.test(lc)) lang = 'pt';
+
+  // Load stopwords with fallback to English
+  let stopwords = [];
+  try {
+    const candidate = path.join(dataDir, `stopwords_${lang}.txt`);
+    if (fs.existsSync(candidate)) {
+      stopwords = fs.readFileSync(candidate,'utf8').split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+    } else {
+      stopwords = fs.readFileSync(path.join(dataDir,'stopwords.txt'),'utf8').split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+    }
+  } catch (e) {
+    stopwords = [];
+  }
+  const stop = new Set(stopwords);
+
+  // Break into sentences (treat each sentence as a mini-document for TF-IDF within transcript)
+  const sentences = text.replace(/\r/g,'').split(/[\n\.\!\?]+/).map(s=>s.trim()).filter(Boolean);
+  const docs = sentences.map(s => s.toLowerCase().replace(/[^\p{L}0-9\s]/gu,' ').split(/\s+/).filter(Boolean));
+
+  // Build document frequency (DF)
+  const df = {};
+  for (const doc of docs) {
+    const seen = new Set();
+    for (let w of doc) {
+      w = w.trim();
+      if (!w || stop.has(w) || w.length < 3) continue;
+      seen.add(w);
+    }
+    for (const w of seen) df[w] = (df[w]||0)+1;
+  }
+
+  // Term frequency (TF) across full text
+  const tf = {};
+  for (const w of text.toLowerCase().replace(/[^\p{L}0-9\s]/gu,' ').split(/\s+/).filter(Boolean)) {
+    if (stop.has(w) || w.length < 3) continue;
+    tf[w] = (tf[w]||0)+1;
+  }
+
+  const N = Math.max(1, docs.length);
+  // compute TF-IDF = tf * log(N / (1+df))
+  const scores = Object.keys(tf).map(w => {
+    const score = tf[w] * Math.log(N / (1 + (df[w]||0)) + 1);
+    // boost longer tokens a bit
+    const boost = Math.min(1.5, 1 + (w.length - 4) * 0.03);
+    return { w, score: score * boost };
+  }).sort((a,b)=>b.score - a.score);
+
+  const top = scores.slice(0, topN).map(s=>s.w);
+  return top;
 }
 
 function generateTitlesFromTopics(topics) {
