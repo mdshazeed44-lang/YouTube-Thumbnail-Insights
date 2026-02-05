@@ -1,4 +1,7 @@
-require('dotenv').config({ path: '.env.local' });
+const { loadEnv, requireYouTubeApiKey } = require('./server/env');
+
+// Load .env.local (gitignored) for local development.
+loadEnv();
 
 const express = require('express');
 const fetch = require('node-fetch');
@@ -41,8 +44,9 @@ app.use((req, res, next) => {
 });
 
 // YouTube API config
-const YOUTUBE_API_KEY = process.env.YOUTUBE_API_KEY;
 const YTA_TEST_STUB = process.env.YTA_TEST_STUB === '1';
+requireYouTubeApiKey();
+const YOUTUBE_API_KEY = process.env.YOUTUBE_API_KEY;
 const YOUTUBE_API_BASE = 'https://www.googleapis.com/youtube/v3';
 
 // Cache for API responses (reduce API calls)

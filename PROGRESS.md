@@ -1,5 +1,33 @@
 # Progress — automated update
 
+- 2026-02-05 20:15 GMT — RUN: Add dotenv-based .env.local loading + startup env checks (Track A/D)
+  - Goal: Ensure server loads YOUTUBE_API_KEY from .env.local, aborts early with a clear message if missing, and add a unit test for env loading.
+  - Changes:
+    - Added server/env.js with loadEnv() (dotenv config for .env.local) and requireYouTubeApiKey() (startup guard; bypasses when YTA_TEST_STUB=1).
+    - Updated server.js to use server/env.js and to fail fast on missing YOUTUBE_API_KEY (unless stub mode).
+    - Verified .env.local is gitignored.
+  - Tests:
+    - Added __tests__/envLoader.test.js (loads env from temp .env.local; asserts requireYouTubeApiKey exits when missing and does not exit in stub mode)
+  - Errors: none
+
+- 2026-02-05 19:05 GMT — RUN: Integrate YouTube Data API captions download (Track A)
+  - Task chosen: Implement real YouTube Data API captions.list + captions.download flow in transcriptService, with apiKey and OAuth paths, 429 handling, and fallback to proxy.
+  - Work performed:
+    - Updated src/services/transcriptService.js to use googleapis for captions.list (prefers en tracks) + captions.download (tfmt=vtt).
+    - apiKey path: attempts captions API with key= parameter.
+    - oauthToken/oauthClient path: creates OAuth2 client, supports token refresh retry on 401/403.
+    - 429 handling: propagates retryAfter, does NOT fall back (prevents hammering).
+    - Fallback: on 401/403 or "no captions", falls back to youtubetranscript.com proxy.
+    - VTT text cleaning: strips tags, timestamps, headers.
+  - Tests added/updated:
+    - src/__tests__/transcriptService.integration.test.js — apiKey success, oauthToken success, 403 fallback, 429 propagation
+    - src/__tests__/transcriptService.oauthRefresh.test.js — 401 triggers oauthClient refresh + retry
+    - src/__tests__/transcriptToTitles.api.test.js — fixed require paths, updated expectations
+  - Commit: `git commit -m "feat(transcript): integrate YouTube Data API captions download (apiKey + oauth) + tests"` (hash: 5e557cd)
+  - Next:
+    - Test end-to-end with real API key and unlisted video URL.
+    - Add UI feedback for 429 rate-limit state in dashboard-preview.html.
+
 - 2026-02-05 12:30 GMT — RUN: Expand transcript tests for SBV/SRT/XML formats (Track A/D)
   - Goal: Ensure stripCaptionText() handles all caption formats and fallback order is tested.
   - Changes:
