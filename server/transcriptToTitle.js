@@ -296,17 +296,75 @@ function generateTitlesFromTopics(topics) {
   return titles;
 }
 
-function scoreTitles(titles, topics) {
+function isRetrieverEnabled() {
+  const v = String(process.env.ENABLE_RETRIEVER || '').toLowerCase();
+  return v === 'true' || v === '1' || v === 'yes';
+}
+
+function scoreTitles(titles, topics, opts = {}) {
   // Simple scoring: presence of primary topic + length penalty
   const primary = topics[0] || '';
-  return titles.map(t => {
+
+  // Optional retriever-based bonus, guarded behind ENABLE_RETRIEVER.
+  // This is intentionally lightweight so it can run synchronously during request handling.
+  const enableRetriever = isRetrieverEnabled();
+  const creatorId = process.env.CREATOR_ID;
+  let retriever = null;
+  let fingerprint = null;
+
+  if (enableRetriever && creatorId) {
+    try {
+      retriever = opts.retriever || require('../src/services/retrieverSingleton').get();
+    } catch (e) {
+      retriever = null;
+    }
+
+    if (retriever && typeof retriever.getTitles === 'function') {
+      try {
+        const stored = retriever.getTitles(creatorId, { limit: 50 }) || [];
+        const priorTitles = stored.map((e) => (e && e.title ? String(e.title) : '')).filter(Boolean);
+        fingerprint = require('../src/creator_fingerprint').extractFingerprint(priorTitles);
+      } catch (e) {
+        fingerprint = null;
+      }
+    }
+  }
+
+  const scored = titles.map((t) => {
     let score = 50;
     if (primary && t.text.toLowerCase().includes(primary)) score += 25;
     const len = t.text.length;
     if (len < 40) score += 10;
     if (len > 80) score -= 10;
+
+    // Only attach retriever-derived fields when retriever is enabled and available.
+    if (retriever && typeof retriever.scoreAgainstCreator === 'function') {
+      let retrieverScore = 0;
+      let similar = undefined;
+      try {
+        const r = retriever.scoreAgainstCreator(creatorId, t.text);
+        retrieverScore = (r && typeof r.score === 'number') ? r.score : 0;
+        similar = (r && Array.isArray(r.matches)) ? r.matches : undefined;
+        score += retrieverScore * 20;
+      } catch (e) {
+        retrieverScore = 0;
+      }
+
+      if (fingerprint) {
+        if (fingerprint.pct_with_numbers >= 30 && /\d/.test(t.text)) score += 3;
+        if (fingerprint.pct_all_caps >= 30 && /\b[A-Z]{3,}\b/.test(t.text)) score += 3;
+        if (fingerprint.pct_with_emoji >= 20 && /[\u{1F300}-\u{1FAFF}]/u.test(t.text)) score += 3;
+      }
+
+      score = Math.max(0, Math.min(100, Math.round(score)));
+      return { ...t, score, retrieverScore, similar, fingerprint };
+    }
+
+    score = Math.max(0, Math.min(100, Math.round(score)));
     return { ...t, score };
-  }).sort((a,b)=>b.score-a.score);
+  });
+
+  return scored.sort((a, b) => b.score - a.score);
 }
 
 // Express route handler

@@ -60,6 +60,19 @@ Visit [http://localhost:3847](http://localhost:3847)
 - `GET /api/trending` - Get trending videos
 - `GET /api/search` - Search videos by query
 
+## Feature Flags
+
+### ENABLE_RETRIEVER (creator-style bias)
+
+If you maintain an in-memory history of prior titles per creator (via `src/services/retriever.js`), you can enable a light creator-style bias during transcript → title generation.
+
+Environment variables:
+
+- `ENABLE_RETRIEVER=true` — turn on retriever-based scoring and style bias
+- `CREATOR_ID=<id>` — which creator profile to score against
+
+When enabled, responses may include additional fields like `retrieverScore`, `similar` (top matches), and a basic `fingerprint` computed from the creator's stored titles.
+
 ## Google Analytics / YouTube Analytics OAuth Integration
 
 To enable the outcomes tracking feature (connecting your Google Analytics or YouTube Analytics data), configure the following environment variables:
