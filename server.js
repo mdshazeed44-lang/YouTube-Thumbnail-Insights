@@ -1335,8 +1335,8 @@ app.get('/ui/transcript', (req, res) => {
 });
 
 // Routes
-// Mount server-level transcript -> title endpoint (legacy server/transcriptToTitle.js)
-app.use(require('./server/transcriptToTitle'));
+// Note: server/transcriptToTitle.js exports helper functions, not a router.
+// The actual route is served by src/routes/transcriptToTitle.js mounted below.
 
 // Mount newer src routes
 app.use(require('./src/routes/transcriptToTitles'));
