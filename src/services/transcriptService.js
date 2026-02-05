@@ -1,36 +1,45 @@
-const url = require('url');
-const { execSync } = require('child_process');
+const fetch = require('node-fetch');
 
-function extractVideoId(youtubeUrl) {
-  if (!youtubeUrl) return null;
+// Lightweight helper: fetch transcript text for a YouTube video ID using the public captions endpoint
+// NOTE: This is a best-effort fetch for regular captions. For private/unlisted or OAuth-backed captions,
+// the real implementation should use the YouTube Data API and OAuth tokens. This function returns null
+// when captions are not available.
+
+async function fetchTranscriptText(videoId) {
+  // Use a simple third-party captions proxy (placeholder) — in prod replace with Google API
+  const url = `https://youtubetranscript.com/?server_vid=${videoId}`;
   try {
-    const u = new URL(youtubeUrl);
-    if (u.hostname.includes('youtu.be')) return u.pathname.slice(1);
-    if (u.hostname.includes('youtube.com')) return u.searchParams.get('v');
+    const res = await fetch(url, { timeout: 10000 });
+    if (!res.ok) return null;
+    const text = await res.text();
+    // crude extraction: strip HTML tags
+    const stripped = text.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+    return stripped || null;
   } catch (e) {
     return null;
   }
-  return null;
 }
 
-async function fetchTranscriptFromUrl(rawUrl) {
-  const vid = extractVideoId(rawUrl);
-  if (!vid) throw new Error('invalid YouTube url');
+function extractVideoId(url) {
+  if (!url) return null;
+  const m = url.match(/[?&]v=([a-zA-Z0-9_-]{11})/) || url.match(/youtu\.be\/([a-zA-Z0-9_-]{11})/);
+  return m ? m[1] : null;
+}
 
-  // Try to call local python helper youtube_transcript_api.py via child process
-  // If transcripts are disabled, that module raises and script exits non-zero.
-  try {
-    // Node child process to run a small python snippet that imports module
-    const out = execSync(`python3 -c "from youtube_transcript_api import YouTubeTranscriptApi; print('__OK__')"`, { encoding: 'utf8' });
-    // if we get here, transcripts module exists but may still be disabled; attempt to call a helper script if present
-  } catch (e) {
-    throw new Error('transcripts not available in this environment');
+// Very small keyword extractor: return top N words by frequency after stopword removal
+function extractTopics(text, topN = 8) {
+  if (!text) return [];
+  const stopwords = new Set(["the","and","is","in","to","of","a","that","it","for","on","with","as","are","this","be","by","an","or","from","at","you","we","i"]);
+  const tokens = text.toLowerCase().replace(/[^a-z0-9\s]/g, ' ').split(/\s+/).filter(Boolean);
+  const freq = {};
+  for (const t of tokens) {
+    if (t.length < 3) continue;
+    if (stopwords.has(t)) continue;
+    freq[t] = (freq[t] || 0) + 1;
   }
-
-  // For now, return a stubbed transcript structure to allow downstream work
-  return [
-    { text: 'Transcript not enabled in this environment - stubbed result.', start: 0.0, duration: 5.0 }
-  ];
+  const items = Object.keys(freq).map(k => ({ word: k, count: freq[k] }));
+  items.sort((a,b)=>b.count - a.count);
+  return items.slice(0, topN).map(x=>x.word);
 }
 
-module.exports = { fetchTranscriptFromUrl, extractVideoId };
+module.exports = { fetchTranscriptText, extractVideoId, extractTopics };
