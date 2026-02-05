@@ -1,16 +1,21 @@
 const nock = require('nock');
+const fs = require('fs');
+const path = require('path');
 const { getTranscriptForVideo } = require('../../server/transcriptToTitle');
 
 describe('YouTube Data API captions fallback', () => {
   const videoId = 'abc123';
   const apiKey = 'FAKE_KEY';
   const captionsListPath = `/youtube/v3/captions`;
+  const fixturesDir = path.resolve(__dirname, '../../../test/fixtures/captions');
 
   afterEach(() => {
     nock.cleanAll();
   });
 
-  test('fetches captions via YouTube Data API when available and returns normalized text', async () => {
+  test('fetches SRT captions via YouTube Data API and returns normalized text', async () => {
+    const srt = fs.readFileSync(path.join(fixturesDir, 'sample_en.srt'), 'utf8');
+
     // mock captions list response
     nock('https://www.googleapis.com')
       .get(captionsListPath)
@@ -18,7 +23,7 @@ describe('YouTube Data API captions fallback', () => {
       .reply(200, {
         items: [
           {
-            id: 'caption-1',
+            id: 'caption-srt',
             snippet: { language: 'en', trackKind: 'standard' }
           }
         ]
@@ -26,14 +31,41 @@ describe('YouTube Data API captions fallback', () => {
 
     // mock captions download endpoint (returns SRT)
     nock('https://www.googleapis.com')
-      .get(/\/youtube\/v3\/captions\/caption-1/)
+      .get(/\/youtube\/v3\/captions\/caption-srt/)
       .query(true)
-      .reply(200, '1\n00:00:00,000 --> 00:00:02,000\nHello world\n\n2\n00:00:02,000 --> 00:00:04,000\nThis is a caption.');
+      .reply(200, srt);
 
     const transcript = await getTranscriptForVideo({ videoId, youtubeApiKey: apiKey });
     expect(typeof transcript).toBe('string');
-    expect(transcript).toMatch(/Hello world/);
-    expect(transcript).toMatch(/This is a caption/);
+    expect(transcript).toMatch(/Capybara quantum waffle/);
+    expect(transcript).toMatch(/Second line for topic extraction/);
+  });
+
+  test('fetches XML captions via YouTube Data API and returns normalized text', async () => {
+    const xml = fs.readFileSync(path.join(fixturesDir, 'sample_en.xml'), 'utf8');
+
+    // mock captions list response with xml caption id
+    nock('https://www.googleapis.com')
+      .get(captionsListPath)
+      .query({ part: 'snippet', videoId, key: apiKey })
+      .reply(200, {
+        items: [
+          {
+            id: 'caption-xml',
+            snippet: { language: 'en', trackKind: 'standard' }
+          }
+        ]
+      });
+
+    // mock captions download endpoint (returns XML timedtext)
+    nock('https://www.googleapis.com')
+      .get(/\/youtube\/v3\/captions\/caption-xml/)
+      .query(true)
+      .reply(200, xml);
+
+    const transcript = await getTranscriptForVideo({ videoId, youtubeApiKey: apiKey });
+    expect(transcript).toMatch(/Capybara & waffles/);
+    expect(transcript).toMatch(/Quantum topics appear here/);
   });
 
   test('falls back to timedtext when YouTube Data API returns empty list', async () => {
@@ -43,9 +75,7 @@ describe('YouTube Data API captions fallback', () => {
       .query({ part: 'snippet', videoId, key: apiKey })
       .reply(200, { items: [] });
 
-    // timedtext endpoint mocked by python helper fallback path (simulate failure in this test)
     // For this test we expect getTranscriptForVideo to throw since previous fallbacks are mocked elsewhere
-
     await expect(getTranscriptForVideo({ videoId, youtubeApiKey: apiKey })).rejects.toThrow();
   });
 });
