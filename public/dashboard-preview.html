@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <title>Title Preview — YouTube Title Analyzer</title>
-  <style>body{font-family:system-ui,Arial;margin:24px} .candidate{padding:8px;border:1px solid #ddd;margin:8px 0;border-radius:6px} .score{float:right;color:#666}</style>
+  <style>body{font-family:system-ui,Arial;margin:24px} .candidate{padding:8px;border:1px solid #ddd;margin:8px 0;border-radius:6px} .score{float:right;color:#666} .muted{color:#999;font-size:90%}</style>
 </head>
 <body>
   <h1>YouTube Title Preview</h1>
@@ -18,6 +18,20 @@
       const res = await fetch(path, {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)});
       return res;
     }
+
+    function startRetryCountdown(seconds){
+      const btn = document.getElementById('go');
+      const status = document.getElementById('status');
+      btn.disabled = true;
+      let remaining = Math.max(1, Math.floor(seconds));
+      status.textContent = 'Rate limited. Retry in ' + remaining + 's';
+      const iv = setInterval(()=>{
+        remaining -= 1;
+        if(remaining <= 0){ clearInterval(iv); btn.disabled = false; status.textContent = ''; return; }
+        status.textContent = 'Rate limited. Retry in ' + remaining + 's';
+      }, 1000);
+    }
+
     document.getElementById('go').addEventListener('click', async ()=>{
       const url = document.getElementById('url').value.trim();
       if(!url) return alert('Paste a YouTube URL');
@@ -26,7 +40,21 @@
       status.textContent = 'Generating...'; results.innerHTML='';
       try{
         const res = await postJSON('/api/transcript-to-topics', { url });
-        if(res.status === 429){ const body = await res.json(); status.textContent = 'Rate limited. Retry after: ' + (body.retryAfter || 'unknown'); return; }
+        if(res.status === 429){
+          // Try to parse retry information from body or headers
+          let retrySeconds = null;
+          try{ const body = await res.json(); if(body && body.retryAfter) retrySeconds = Number(body.retryAfter); }catch(e){}
+          const hdr = res.headers.get('retry-after');
+          if(!retrySeconds && hdr){ const parsed = Number(hdr); if(!isNaN(parsed)) retrySeconds = parsed; }
+          // If retrySeconds is a HTTP-date, convert to seconds
+          if(!retrySeconds && hdr && isNaN(Number(hdr))){ const date = Date.parse(hdr); if(!isNaN(date)){ retrySeconds = Math.max(0, Math.floor((date - Date.now())/1000)); } }
+          if(!retrySeconds) retrySeconds = 60; // sensible default
+          startRetryCountdown(retrySeconds);
+          const info = document.createElement('div'); info.className='muted'; info.textContent = 'You hit a rate limit from YouTube. We will re-enable the Generate button when it is safe to retry.';
+          status.appendChild(document.createElement('br'));
+          status.appendChild(info);
+          return;
+        }
         if(!res.ok){ const b = await res.json(); status.textContent = 'Error: ' + (b.error||res.status); return; }
         const j = await res.json(); status.textContent = '';
         const cands = (j.candidates || []).slice(0,3);
