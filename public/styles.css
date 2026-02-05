@@ -86463,3 +86463,65 @@ body.dark-mode .analytics-card {
   background: linear-gradient(135deg, rgba(66, 133, 244, 0.12) 0%, rgba(52, 168, 83, 0.08) 100%);
   border-color: rgba(66, 133, 244, 0.25);
 }
+
+/* ============================================
+   Creator Mode (Style Fingerprint)
+   ============================================ */
+.creator-mode-bar {
+  margin: 10px 0 6px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.creator-mode-panel {
+  margin: 8px 0 14px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-secondary);
+}
+
+.creator-mode-row {
+  display: grid;
+  grid-template-columns: 220px 1fr auto auto;
+  gap: 10px;
+  align-items: center;
+}
+
+.creator-channel-select,
+.creator-channel-input {
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+}
+
+.creator-fingerprint-summary {
+  margin-top: 10px;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+  line-height: 1.35;
+}
+
+.style-match-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: rgba(255,255,255,0.06);
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+}
+
+.style-match-badge.good {
+  color: var(--success);
+  border-color: rgba(46, 204, 113, 0.35);
+}
+
+.style-match-why {
+  margin-top: 6px;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}

@@ -4,6 +4,11 @@ class TitleAnalyzer {
   constructor() {
     this.videos = [];
     this.trackedChannels = [];
+
+    // Creator Mode (Style Fingerprint)
+    this.creatorModeEnabled = JSON.parse(localStorage.getItem('yta_creator_mode') || 'false');
+    this.creatorFingerprint = JSON.parse(localStorage.getItem('yta_creator_fingerprint') || 'null');
+    this.creatorFingerprintChannel = localStorage.getItem('yta_creator_channel') || '';
     // Title evolution tracker
     this.titleEvolution = [];
     this.evolutionDebounceTimer = null;
@@ -68,6 +73,7 @@ class TitleAnalyzer {
     this.setupTabs();
     this.setupFingerprintModal();
     this.setupControls();
+    this.setupCreatorMode();
     this.setupKeyboardShortcuts();
     this.setupYouTubePreview();
     this.setupUndoRedo();
@@ -29124,6 +29130,142 @@ Scored with YouTube Title Analyzer`;
   // TITLE BRAINSTORMER
   // ============================================
   
+  // ============================================
+  // Creator Mode (Style Fingerprint)
+  // ============================================
+
+  setupCreatorMode() {
+    const toggle = document.getElementById('creator-mode-toggle');
+    const panel = document.getElementById('creator-mode-panel');
+    const select = document.getElementById('creator-channel-select');
+    const input = document.getElementById('creator-channel-input');
+    const loadBtn = document.getElementById('creator-load-fingerprint');
+    const clearBtn = document.getElementById('creator-clear-fingerprint');
+    const summary = document.getElementById('creator-fingerprint-summary');
+
+    if (!toggle || !panel) return;
+
+    const renderSummary = () => {
+      if (!summary) return;
+      if (!this.creatorFingerprint) {
+        summary.textContent = 'Creator Mode is on — load a channel to see their style fingerprint.';
+        return;
+      }
+
+      const fp = this.creatorFingerprint;
+      const pf = fp.patternFrequencies || {};
+      const tone = fp.toneIndicators || {};
+
+      const parts = [];
+      if (fp.avgLength) parts.push(`Avg length: ${fp.avgLength} chars (range ${fp.lengthRange?.min || 0}-${fp.lengthRange?.max || 0})`);
+      parts.push(`Questions: ${pf.questions || 0}% • Numbers: ${pf.numbers || 0}% • Emojis: ${pf.emojis || 0}% • How-to: ${pf.howTo || 0}%`);
+      parts.push(`Brackets: ${pf.brackets || 0}% • CAPS: ${pf.caps || 0}% • Urgency: ${pf.urgency || 0}% • Secrets: ${pf.secrets || 0}%`);
+      parts.push(`Tone: formal ${tone.formalScore ?? 0} • casual ${tone.casualScore ?? 0} • energy ${tone.energyLevel ?? 0} • valence ${tone.emotionalValence ?? 0}`);
+
+      if (Array.isArray(fp.commonOpeningWords) && fp.commonOpeningWords.length) {
+        parts.push(`Openers: ${fp.commonOpeningWords.slice(0, 5).join(', ')}`);
+      }
+
+      if (Array.isArray(fp.signatureElements) && fp.signatureElements.length) {
+        const sig = fp.signatureElements.slice(0, 3).map(s => `${s.element} (${s.deltaPct > 0 ? '+' : ''}${s.deltaPct}%)`).join(', ');
+        parts.push(`Signature: ${sig}`);
+      }
+
+      summary.textContent = parts.join(' | ');
+    };
+
+    const showHide = () => {
+      toggle.checked = !!this.creatorModeEnabled;
+      panel.classList.toggle('hidden', !this.creatorModeEnabled);
+      renderSummary();
+    };
+
+    // Populate tracked channels dropdown (local cache if available)
+    const populateSelect = () => {
+      if (!select) return;
+      const channels = this.trackedChannels || JSON.parse(localStorage.getItem('yta_tracked_channels') || '[]');
+      select.innerHTML = '<option value="">Select a tracked channel...</option>';
+      (channels || []).forEach((ch) => {
+        const id = ch && (ch.channelId || ch.id);
+        const name = ch && (ch.channelTitle || ch.title || ch.name || id);
+        if (!id) return;
+        const opt = document.createElement('option');
+        opt.value = id;
+        opt.textContent = name;
+        select.appendChild(opt);
+      });
+
+      if (this.creatorFingerprintChannel) {
+        select.value = this.creatorFingerprintChannel;
+      }
+    };
+
+    populateSelect();
+
+    toggle.addEventListener('change', () => {
+      this.creatorModeEnabled = !!toggle.checked;
+      localStorage.setItem('yta_creator_mode', JSON.stringify(this.creatorModeEnabled));
+      showHide();
+    });
+
+    const loadFingerprint = async () => {
+      const channelValue = (select && select.value) ? select.value : '';
+      const inputValue = (input && input.value) ? input.value.trim() : '';
+      const channelId = channelValue || inputValue;
+      if (!channelId) {
+        this.showToast?.('Select a tracked channel or paste a channel URL/ID', 'error');
+        return;
+      }
+
+      if (loadBtn) {
+        loadBtn.disabled = true;
+        loadBtn.textContent = 'Loading...';
+      }
+
+      try {
+        const resp = await fetch('/api/style-fingerprint', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ channelId })
+        });
+        const data = await resp.json();
+        if (!resp.ok || data.error) throw new Error(data.error || 'Failed to load fingerprint');
+
+        this.creatorFingerprint = data.fingerprint;
+        this.creatorFingerprintChannel = channelId;
+        localStorage.setItem('yta_creator_fingerprint', JSON.stringify(this.creatorFingerprint));
+        localStorage.setItem('yta_creator_channel', String(channelId));
+
+        this.showToast?.('Loaded creator style fingerprint', 'success');
+        renderSummary();
+      } catch (e) {
+        console.error('Creator fingerprint load failed:', e);
+        this.showToast?.('Failed to load creator style', 'error');
+      } finally {
+        if (loadBtn) {
+          loadBtn.disabled = false;
+          loadBtn.textContent = 'Load Style';
+        }
+      }
+    };
+
+    loadBtn?.addEventListener('click', loadFingerprint);
+    input?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') loadFingerprint();
+    });
+
+    clearBtn?.addEventListener('click', () => {
+      this.creatorFingerprint = null;
+      this.creatorFingerprintChannel = '';
+      localStorage.removeItem('yta_creator_fingerprint');
+      localStorage.removeItem('yta_creator_channel');
+      renderSummary();
+      this.showToast?.('Cleared creator style', 'info');
+    });
+
+    showHide();
+  }
+
   setupBrainstormer() {
     // Toggle collapse
     const toggle = document.getElementById('brainstormer-toggle');
@@ -29189,10 +29331,14 @@ Scored with YouTube Title Analyzer`;
     btn.innerHTML = '⏳ Generating...';
     
     try {
-      const response = await fetch('/api/brainstorm', {
+      const useCreator = !!this.creatorModeEnabled && !!this.creatorFingerprint;
+      const endpoint = useCreator ? '/api/title-for-creator' : '/api/brainstorm';
+      const payload = useCreator ? { topic, fingerprint: this.creatorFingerprint } : { topic, niche };
+
+      const response = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ topic, niche })
+        body: JSON.stringify(payload)
       });
       
       const data = await response.json();
@@ -29201,13 +29347,41 @@ Scored with YouTube Title Analyzer`;
         throw new Error(data.error);
       }
       
-      this.brainstormIdeas = data.ideas;
+      const useCreator = !!this.creatorModeEnabled && !!this.creatorFingerprint;
+
+      const toGrade = (score) => {
+        const s = Number(score) || 0;
+        if (s >= 90) return 'A+';
+        if (s >= 80) return 'A';
+        if (s >= 70) return 'B';
+        if (s >= 60) return 'C';
+        return 'D';
+      };
+
+      const ideas = useCreator
+        ? (data.suggestions || []).map((sug) => ({
+            title: sug.title,
+            score: sug.styleMatch,
+            grade: toGrade(sug.styleMatch),
+            category: 'Creator',
+            pattern: 'Creator Match',
+            emoji: '🎭',
+            styleMatch: sug.styleMatch,
+            why: sug.why || []
+          }))
+        : (data.ideas || []);
+
+      const count = ideas.length;
+      const avg = count ? Math.round(ideas.reduce((s, x) => s + (Number(x.score) || 0), 0) / count) : 0;
+      const topIdea = ideas.slice().sort((a, b) => (b.score || 0) - (a.score || 0))[0];
+
+      this.brainstormIdeas = ideas;
       this.brainstormTopic = topic;
-      
+
       // Update summary stats
-      document.getElementById('brainstorm-count').textContent = data.count;
-      document.getElementById('brainstorm-avg').textContent = data.avgScore;
-      document.getElementById('brainstorm-top-score').textContent = data.topIdea?.score || 0;
+      document.getElementById('brainstorm-count').textContent = count;
+      document.getElementById('brainstorm-avg').textContent = avg;
+      document.getElementById('brainstorm-top-score').textContent = topIdea?.score || 0;
       
       // Reset filters
       document.querySelectorAll('.brainstormer-filters .filter-btn').forEach(btn => {
@@ -29222,7 +29396,7 @@ Scored with YouTube Title Analyzer`;
       // Show results
       resultsDiv?.classList.remove('hidden');
       
-      this.showToast(`Generated ${data.count} title ideas for "${topic}"`, 'success');
+      this.showToast(`Generated ${count} title ideas for "${topic}"`, 'success');
       
     } catch (error) {
       console.error('Brainstorm error:', error);
@@ -29266,7 +29440,9 @@ Scored with YouTube Title Analyzer`;
             <div class="idea-score">
               <span class="score-value">${idea.score}</span>
               <span class="score-grade ${gradeClass}">${idea.grade}</span>
+              ${typeof idea.styleMatch === 'number' ? `<span class="style-match-badge ${idea.styleMatch >= 80 ? 'good' : ''}">Style Match: ${idea.styleMatch}%</span>` : ''}
             </div>
+            ${Array.isArray(idea.why) && idea.why.length ? `<div class="style-match-why">Why this matches: ${idea.why.slice(0,3).map(w => this.escapeHtml(w)).join(' • ')}</div>` : ''}
             <div class="idea-actions">
               <button class="idea-use-btn" onclick="app.useBrainstormIdea('${this.escapeHtml(idea.title)}')">Use</button>
               <button class="idea-copy-btn" onclick="app.copyBrainstormIdea('${this.escapeHtml(idea.title)}')" title="Copy to clipboard">📋</button>

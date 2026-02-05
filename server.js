@@ -12,6 +12,11 @@ const { analyzeNiche, listNiches } = require('./src/niche/nicheAnalyzer');
 const { generateIdeas } = require('./src/ideas/titleIdeas');
 const { predictCTR, getSupportedNiches } = require('./server/ctrPredictor');
 
+// Creator Style Fingerprint (Track B)
+const { extractFingerprint } = require('./src/services/styleFingerprint');
+const { generateTitlesForCreator } = require('./src/services/titleForCreator');
+const { fetchChannelVideos } = require('./src/winningFormats/channelFetcher');
+
 const app = express();
 const PORT = process.env.PORT || 3847;
 
@@ -47,6 +52,10 @@ const cache = {
   lastCategoryFetch: 0
 };
 const CACHE_DURATION = 15 * 60 * 1000; // 15 minutes
+
+// Creator fingerprint cache (per channel) — 24h in-memory
+const CREATOR_FP_TTL_MS = 24 * 60 * 60 * 1000;
+const creatorFingerprintCache = new Map(); // channelId -> { ts, fingerprint, sampleTitles }
 
 // ============================================
 // API QUOTA TRACKING
@@ -488,6 +497,102 @@ app.post('/api/transcript-to-title', express.json(), async (req, res) => {
   } catch (err) {
     console.error('transcript-to-title error:', err);
     res.status(500).json({ status: 'error', message: 'internal_error' });
+  }
+});
+
+// ============================================
+// CREATOR STYLE FINGERPRINT (Track B)
+// ============================================
+
+function getCachedCreatorFingerprint(channelId) {
+  const key = String(channelId || '').trim();
+  if (!key) return null;
+  const hit = creatorFingerprintCache.get(key);
+  if (!hit) return null;
+  if ((Date.now() - hit.ts) > CREATOR_FP_TTL_MS) {
+    creatorFingerprintCache.delete(key);
+    return null;
+  }
+  return hit;
+}
+
+async function computeFingerprintForChannel(channelIdOrUrl, { maxVideos = 120 } = {}) {
+  const cached = getCachedCreatorFingerprint(channelIdOrUrl);
+  if (cached) return { fingerprint: cached.fingerprint, sampleTitles: cached.sampleTitles, fromCache: true };
+
+  const { videos } = await fetchChannelVideos(channelIdOrUrl, { maxVideos });
+  const titles = (videos || []).map(v => v && v.title).filter(Boolean);
+  const fingerprint = extractFingerprint(titles);
+  const sampleTitles = titles.slice(0, 80);
+
+  creatorFingerprintCache.set(String(channelIdOrUrl).trim(), { ts: Date.now(), fingerprint, sampleTitles });
+  return { fingerprint, sampleTitles, fromCache: false };
+}
+
+// POST /api/style-fingerprint
+// Body: { channelId } OR { titles: string[] }
+app.post('/api/style-fingerprint', express.json(), async (req, res) => {
+  try {
+    const { channelId, titles } = req.body || {};
+
+    if (channelId) {
+      const out = await computeFingerprintForChannel(channelId, { maxVideos: 120 });
+      return res.json({
+        fingerprint: out.fingerprint,
+        sampleTitles: out.sampleTitles,
+        fromCache: out.fromCache,
+        channelId: String(channelId)
+      });
+    }
+
+    if (Array.isArray(titles)) {
+      const cleaned = titles.map(t => String(t || '').trim()).filter(Boolean);
+      const fingerprint = extractFingerprint(cleaned);
+      return res.json({ fingerprint, sampleTitles: cleaned.slice(0, 80) });
+    }
+
+    return res.status(400).json({ error: 'Provide { channelId } or { titles: string[] }' });
+  } catch (e) {
+    console.error('style-fingerprint error:', e);
+    return res.status(500).json({ error: e && e.message ? e.message : 'internal' });
+  }
+});
+
+// POST /api/title-for-creator
+// Body: { topic, fingerprint } OR { topic, channelId }
+app.post('/api/title-for-creator', express.json(), async (req, res) => {
+  try {
+    const { topic, fingerprint, channelId } = req.body || {};
+    const t = String(topic || '').trim();
+    if (!t) return res.status(400).json({ error: 'topic required' });
+
+    let fp = fingerprint;
+    let sampleTitles = undefined;
+    let fromCache = undefined;
+
+    if (!fp && channelId) {
+      const out = await computeFingerprintForChannel(channelId, { maxVideos: 120 });
+      fp = out.fingerprint;
+      sampleTitles = out.sampleTitles;
+      fromCache = out.fromCache;
+    }
+
+    if (!fp || typeof fp !== 'object') {
+      return res.status(400).json({ error: 'Provide { fingerprint } or { channelId }' });
+    }
+
+    const suggestions = generateTitlesForCreator(t, fp, { count: 10 });
+
+    return res.json({
+      topic: t,
+      fingerprint: fp,
+      suggestions,
+      sampleTitles,
+      fromCache
+    });
+  } catch (e) {
+    console.error('title-for-creator error:', e);
+    return res.status(500).json({ error: e && e.message ? e.message : 'internal' });
   }
 });
 
