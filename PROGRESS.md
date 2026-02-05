@@ -61,3 +61,42 @@ Notes:
 - If YouTube returns 429 during pagination/stats fetch, endpoint returns 206 Partial Content with warnings + partial data.
 
 Status: done.
+
+---
+
+Run: 2026-02-06 (Europe/London)
+
+## Task (this run): Back-Catalog Scanner (underperformers + title upgrade suggestions)
+
+What I did:
+- Added back-catalog scanning modules under src/backCatalog/:
+  - scanner.js: fetches a channel’s recent videos (title, views, likes, publishedAt, descriptionSnippet), estimates expected views by age bucket, and flags underperformers (views < 0.5x expected) where engagement is decent (like-rate >= channel median or likes >= 25).
+  - weaknessDetector.js: detects common title weaknesses (too long/short, no hook/power words, no number/specific claim, vague/generic, main keyword not early) and returns flags + concrete suggestions.
+  - upgradeSuggester.js: generates 3–5 improved title options, leveraging detected winning format patterns from the channel when available, and scores each candidate.
+  - index.js: exports scanBackCatalog(channelUrlOrId, opts).
+- Extended src/winningFormats/channelFetcher.js to include likes and a descriptionSnippet for each fetched video (non-breaking additive fields).
+- Added POST /api/back-catalog (src/routes/api/back-catalog.js) accepting { channelUrl | channelId, maxVideos?, maxOpportunities?, minAgeDays?, underperformRatio? }.
+- Mounted the new route in the main server.js.
+
+Response shape (high level):
+{
+  channel: { id, name, totalVideos },
+  winningPatterns: [{ pattern, score, examples, variations }],
+  opportunities: [
+    {
+      video: { id, title, views, likes, publishedAt, expectedViews },
+      weaknesses: ["too_long", "no_hook", ...],
+      suggestions: [{ title: "...", score: 0.85 }, ...]
+    }
+  ],
+  summary: { totalOpportunities, topPotentialGain, scannedVideos },
+  warnings: []
+}
+
+Notes:
+- Uses existing YouTube API integration via src/winningFormats/channelFetcher.js.
+- "Expected views" is age-adjusted using median views per age bucket.
+
+Commit: feat(back-catalog): add scanner for underperforming videos with title upgrade suggestions
+
+Status: done.

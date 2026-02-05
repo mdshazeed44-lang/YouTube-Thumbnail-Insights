@@ -1328,6 +1328,8 @@ app.use(require('./src/routes/fetchTranscript'));
 app.use(require('./src/routes/api/extractTopics'));
 // Generate titles from { videoId } | { transcript } | { topics }
 app.use(require('./src/routes/api/generateTitles'));
+// Back-catalog scanner: find underperforming videos with weak titles
+app.use(require('./src/routes/api/back-catalog'));
 // Convenience analyze endpoint (proxies transcript -> title for quick CLI/browser checks)
 app.use(require('./src/routes/analyze'));
 

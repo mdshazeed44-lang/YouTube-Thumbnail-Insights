@@ -269,12 +269,17 @@ async function fetchChannelVideos(channelUrlOrId, opts = {}) {
     const items = (data && data.items) || [];
     for (const v of items) {
       const viewCount = v && v.statistics && v.statistics.viewCount ? Number(v.statistics.viewCount) : 0;
+      const likeCount = v && v.statistics && v.statistics.likeCount ? Number(v.statistics.likeCount) : 0;
       const title = v && v.snippet && v.snippet.title ? v.snippet.title : '';
       const publishedAt = v && v.snippet && v.snippet.publishedAt ? v.snippet.publishedAt : null;
+      const description = v && v.snippet && v.snippet.description ? String(v.snippet.description) : '';
+      const descriptionSnippet = description
+        ? description.replace(/\s+/g, ' ').trim().slice(0, 240)
+        : '';
       const isShort = v && v.snippet && v.snippet.categoryId === '42' ? false : false; // placeholder; API doesn't flag shorts directly
 
       if (!includeShorts && isShort) continue;
-      videos.push({ id: v.id, title, views: viewCount, publishedAt });
+      videos.push({ id: v.id, title, views: viewCount, likes: likeCount, publishedAt, descriptionSnippet });
     }
 
     await sleep(60);
