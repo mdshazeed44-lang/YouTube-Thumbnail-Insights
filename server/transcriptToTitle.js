@@ -138,14 +138,33 @@ function extractTopicsFromText(text, topN = 5) {
 
   const N = Math.max(1, docs.length);
 
+  // Try to load a global IDF map (precomputed from a larger corpus) to boost rare words.
+  let globalIdf = {};
+  try {
+    const gidfPath = path.join(dataDir,'idf.json');
+    if (fs.existsSync(gidfPath)) {
+      const raw = fs.readFileSync(gidfPath,'utf8');
+      globalIdf = JSON.parse(raw);
+    }
+  } catch (e) {
+    globalIdf = {};
+  }
+
   // compute TF-IDF-like score with smoothing and boost for rare words/bigrams
   const scores = [];
   for (const w of Object.keys(tf)) {
     const dfw = df[w]||0;
-    const idf = Math.log((N + 1) / (1 + dfw)) + 0.01; // smoothing
+    let idf = Math.log((N + 1) / (1 + dfw)) + 0.01; // corpus-local smoothing
+    // If we have a global IDF, combine them to prefer globally rare terms.
+    if (globalIdf && globalIdf[w]) {
+      // globalIdf is expected to be log(N/df) style; blend them
+      idf = 0.6 * idf + 0.4 * globalIdf[w];
+    }
     const base = tf[w] * idf;
     const boost = Math.min(2.0, 1 + (w.length - 4) * 0.04);
-    scores.push({ w, score: base * boost, kind: 'unigram' });
+    // extra boost for globally rare terms
+    const globalBoost = Math.min(2.5, 1 + ((globalIdf[w]||0) * 0.15));
+    scores.push({ w, score: base * boost * globalBoost, kind: 'unigram' });
   }
 
   for (const bg of Object.keys(bigrams)) {
@@ -156,11 +175,13 @@ function extractTopicsFromText(text, topN = 5) {
       const s = doc.join(' ');
       if (s.includes(bg)) dfCount++;
     }
-    const idf = Math.log((N + 1) / (1 + dfCount)) + 0.01;
+    let idf = Math.log((N + 1) / (1 + dfCount)) + 0.01;
+    if (globalIdf && globalIdf[bg]) idf = 0.6 * idf + 0.4 * globalIdf[bg];
     const base = bigrams[bg] * idf;
     // bigrams get a heavier boost to surface phrases
     const boost = Math.min(3.0, 1 + (bg.length - 6) * 0.03);
-    scores.push({ w: bg, score: base * boost * 1.2, kind: 'bigram' });
+    const globalBoost = Math.min(2.5, 1 + ((globalIdf[bg]||0) * 0.15));
+    scores.push({ w: bg, score: base * boost * 1.2 * globalBoost, kind: 'bigram' });
   }
 
   scores.sort((a,b)=>b.score - a.score);
