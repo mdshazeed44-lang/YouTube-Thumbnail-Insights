@@ -1,5 +1,20 @@
 # Progress — automated update
 
+- 2026-02-05 07:47 GMT — RUN: Integration tests for transcript fetch fallback
+  - Added integration test suite for POST /api/fetchTranscript endpoint.
+  - Uses dependency injection pattern (createRouter factory) to inject mock fetcher.
+  - Tests cover: successful transcript parsing → topics + candidates, 404 when fetcher fails, 400 for invalid URLs.
+  - Added test/fixtures/timedtext.xml fixture with sample transcript data.
+  - Files changed:
+    - test/integration/timedtext-fallback.test.js (new, 3 tests)
+    - test/fixtures/timedtext.xml (new fixture)
+  - Tests: All 3 integration tests pass locally.
+  - Commit: 86b71c3 "test: integration - timedtext XML fallback for transcript fetch"
+  - Next:
+    - Improve topic extraction with TF-IDF scoring (weight rare words higher).
+    - Add language detection for non-English transcripts.
+    - Consider adding E2E test that actually hits YouTube (with skip flag for CI).
+
 - 2026-02-05 07:10 GMT — RUN: Improve transcript fetch fallback
   - Implemented timedtext fallback for public captions when python helper is absent or fails.
   - Added data/stopwords.txt (test helper) so unit tests run in CI-like environments.
