@@ -6,6 +6,7 @@ const path = require('path');
 const fs = require('fs');
 
 const { detectWinningFormats } = require('./server/winningFormats');
+const { generateABVariants } = require('./src/abTest/titleVariants');
 
 const app = express();
 const PORT = process.env.PORT || 3847;
@@ -14709,6 +14710,27 @@ app.post('/api/generate-titles', express.json(), async (req, res) => {
   } catch (error) {
     console.error('Title generation error:', error);
     res.status(500).json({ error: 'Failed to generate titles' });
+  }
+});
+
+// API endpoint: Generate A/B title variants
+app.post('/api/ab-titles', express.json(), (req, res) => {
+  try {
+    const { topic, transcript, creatorFingerprint } = req.body || {};
+
+    if (!topic || typeof topic !== 'string' || !topic.trim()) {
+      return res.status(400).json({ error: 'topic is required' });
+    }
+
+    const payload = generateABVariants(topic.trim(), {
+      transcript: typeof transcript === 'string' ? transcript : undefined,
+      creatorFingerprint: typeof creatorFingerprint === 'string' ? creatorFingerprint : undefined,
+    });
+
+    return res.json(payload);
+  } catch (error) {
+    console.error('A/B title generation error:', error);
+    return res.status(500).json({ error: 'Failed to generate A/B titles' });
   }
 });
 

@@ -134,3 +134,21 @@ Output shape (high level):
 Commit: feat(audit): add full channel audit combining all analyses
 
 Status: done.
+
+---
+
+## Task (this run): Title A/B Suggester (two meaningfully different variants)
+
+What I did:
+- Added A/B title variant generator: src/abTest/titleVariants.js
+  - Exports generateABVariants(topic, opts)
+  - Produces two meaningfully different title variants (A vs B) using contrasting strategies
+  - Returns { topic, variants: {A,B}, testHypothesis, whatYoullLearn }
+- Added API endpoint: POST /api/ab-titles
+  - Accepts { topic, transcript?, creatorFingerprint? }
+  - Implemented in both src router (src/routes/api/abTitles.js) and the main server (server.js)
+- Mounted new router in src/server.js.
+
+Commit: feat(ab): add title A/B variant generator
+
+Status: done.
