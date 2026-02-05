@@ -76,4 +76,12 @@
     - Run the script on a machine with a real YOUTUBE_API_KEY and optionally an unlisted video id to verify end-to-end captions download flow (Track A).
     - If upstream returns 429 during the run, abort and note the Retry-After header in PROGRESS so later runs can wait.
 
+- 2026-02-05 23:58 GMT — RUN: Add focused unit test to assert transcript route includes Retry-After header on upstream 429 (Track A/D)
+  - Goal: Provide a small, fast unit test that simulates an upstream 429 from transcriptService and asserts the API route responds with 429, sets Retry-After header, and returns { error: 'rate_limited', retryAfter } in the body. Also adds a sanity test for missing url param (400).
+  - Changes:
+    - Added `src/__tests__/api.transcript.route.retryAfter.test.js` implementing the mocks and assertions.
+  - Tests:
+    - Jest unit tests only; do not hit network. Run with `npm test` or `pnpm test` per project.
+  - Commit: `git commit -m "test(api): assert /api/transcript propagates Retry-After header on 429"`
+
 (Existing history follows)
