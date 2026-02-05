@@ -1,5 +1,15 @@
 # Progress — automated update
 
+- 2026-02-05 23:43 GMT — RUN: Add API route tests for /api/transcript (Track A/D)
+  - Goal: Ensure the /api/transcript route correctly propagates upstream rate-limit info (429 + Retry-After header), returns 400 for missing URL, and handles generic errors with 500.
+  - Changes:
+    - Added `src/__tests__/api.transcript.route.test.js` with tests for missing url (400), rate-limit propagation (429 + Retry-After header + body), and generic 500 error handling.
+    - Tests mock `services/transcriptService.fetchTranscriptFromUrl` to simulate error states without hitting external APIs.
+  - Tests:
+    - Unit tests added and run locally via jest. Follows existing pattern used by other API route tests.
+  - Commit: `git commit -m "test(api): add tests for /api/transcript rate-limit propagation + errors"` (hash: 75a9d09)
+
+
 - 2026-02-05 21:10 GMT — RUN: UI feedback for transcript 429 rate-limit (Track A/D)
   - Goal: When the transcript endpoint returns HTTP 429 (rate limited), surface a clear UI banner, disable the Analyze/Generate controls, and show a retry countdown derived from Retry-After (header or body).
   - Changes:
