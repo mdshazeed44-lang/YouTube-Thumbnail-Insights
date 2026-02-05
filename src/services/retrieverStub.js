@@ -1,9 +1,9 @@
-// Simple deterministic stub retriever for tests
-// Exports a getTranscript(url) function that returns a fixed transcript
+// Deterministic retriever stub for tests
+// Exports fetchTranscript(url) -> Promise<string>
 
 module.exports = {
-  async getTranscript(url) {
-    // Return a predictable, short transcript useful for unit tests
-    return `This is a test transcript. It contains multiple sentences. Topic: testing. Topic: unit tests.`;
+  async fetchTranscript(url) {
+    // Return a simple deterministic transcript suitable for unit tests
+    return `This is a test transcript. Topic: baking bread. Steps: mix ingredients, knead dough, let rise, bake at 220C. Duration: 45 minutes. Tip: use a Dutch oven.`;
   }
 };
