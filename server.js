@@ -1462,8 +1462,14 @@ app.use(require('./src/routes/fetchTranscript'));
 app.use(require('./src/routes/api/extractTopics'));
 // Generate titles from { videoId } | { transcript } | { topics }
 app.use(require('./src/routes/api/generateTitles'));
+// Multi-language title variants (heuristic localization)
+app.use(require('./src/routes/api/translate-title'));
 // Title scorecard: grade a title across multiple dimensions
 app.use(require('./src/routes/api/scorecard'));
+// Emotion / sentiment pull scorer
+app.use(require('./src/routes/api/emotion-score'));
+// Re-title suggester: modernize older titles
+app.use(require('./src/routes/api/retitle-suggestions'));
 // CTR predictor (range + confidence)
 app.use(require('./src/routes/api/ctr-predict'));
 // Thumbnail + title combo analyzer
@@ -1476,6 +1482,8 @@ app.use(require('./src/routes/api/back-catalog'));
 app.use(require('./src/routes/api/compare'));
 // Trending topics detector (curated/heuristic)
 app.use(require('./src/routes/api/trending-topics'));
+// SEO keyword suggester (title -> keyword ideas)
+app.use(require('./src/routes/api/seo-keywords'));
 // Convenience analyze endpoint (proxies transcript -> title for quick CLI/browser checks)
 app.use(require('./src/routes/analyze'));
 
