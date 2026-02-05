@@ -1,0 +1,12 @@
+[
+  { "text": "Bienvenidos de nuevo al canal", "start": 0.0, "dur": 2.0 },
+  { "text": "hoy vamos a hablar sobre programación y desarrollo de software", "start": 2.0, "dur": 4.0 },
+  { "text": "aprenderemos sobre inteligencia artificial", "start": 6.0, "dur": 2.5 },
+  { "text": "y aprendizaje automático que es muy importante", "start": 8.5, "dur": 3.0 },
+  { "text": "este tutorial te enseñará las mejores técnicas", "start": 11.5, "dur": 3.0 },
+  { "text": "para crear aplicaciones web modernas", "start": 14.5, "dur": 2.5 },
+  { "text": "también discutiremos sobre bases de datos", "start": 17.0, "dur": 2.5 },
+  { "text": "y servidores que son fundamentales", "start": 19.5, "dur": 2.0 },
+  { "text": "la tecnología está cambiando rápidamente", "start": 21.5, "dur": 2.5 },
+  { "text": "y necesitamos mantenernos actualizados", "start": 24.0, "dur": 2.0 }
+]

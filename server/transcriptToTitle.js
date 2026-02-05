@@ -1,5 +1,6 @@
 const fetch = require('node-fetch');
 const { URL } = require('url');
+const { detectLanguageSync, loadStopwords, loadIdfWeights } = require('./languageDetector');
 
 // Minimal transcript fetcher: uses youtube_transcript_api.py helper if available (shell out),
 // otherwise attempts to use YouTube captions via no-auth approach (very limited).
@@ -73,32 +74,20 @@ function extractYouTubeId(input) {
   }
 }
 
-function extractTopicsFromText(text, topN = 5) {
+function extractTopicsFromText(text, topN = 5, options = {}) {
   if (!text) return [];
   const fs = require('fs');
   const path = require('path');
   const dataDir = path.join(__dirname,'..','data');
 
-  // Slightly improved language detection: look for common tokens across several langs
-  const lc = text.toLowerCase();
-  let lang = 'en';
-  if (/\b(que|para|del|las|los|esta|est\u00e1|por)\b/.test(lc)) lang = 'es';
-  if (/\b(o que|para que|n\u00e3o|\u00e9|esta)\b/.test(lc)) lang = 'pt';
-  if (/\b(le|la|les|est|pour|dans)\b/.test(lc)) lang = 'fr';
+  // Detect language using the language detector module
+  const lang = options.lang || detectLanguageSync(text);
+  
+  // Store detected language for testing/debugging
+  extractTopicsFromText._lastDetectedLang = lang;
 
-  // Load stopwords with fallback to English
-  let stopwords = [];
-  try {
-    const candidate = path.join(dataDir, `stopwords_${lang}.txt`);
-    if (fs.existsSync(candidate)) {
-      stopwords = fs.readFileSync(candidate,'utf8').split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
-    } else {
-      stopwords = fs.readFileSync(path.join(dataDir,'stopwords.txt'),'utf8').split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
-    }
-  } catch (e) {
-    stopwords = [];
-  }
-  const stop = new Set(stopwords);
+  // Load stopwords using the language detector module (handles fallback automatically)
+  const stop = loadStopwords(lang, dataDir);
 
   // Break into sentences (treat each sentence as a mini-document for TF-IDF within transcript)
   const sentences = text.replace(/\r/g,'').split(/[\n\.\!\?]+/).map(s=>s.trim()).filter(Boolean);
@@ -138,17 +127,8 @@ function extractTopicsFromText(text, topN = 5) {
 
   const N = Math.max(1, docs.length);
 
-  // Try to load a global IDF map (precomputed from a larger corpus) to boost rare words.
-  let globalIdf = {};
-  try {
-    const gidfPath = path.join(dataDir,'idf.json');
-    if (fs.existsSync(gidfPath)) {
-      const raw = fs.readFileSync(gidfPath,'utf8');
-      globalIdf = JSON.parse(raw);
-    }
-  } catch (e) {
-    globalIdf = {};
-  }
+  // Load IDF weights using the language detector module (handles language-specific files + fallback)
+  const globalIdf = loadIdfWeights(lang, dataDir);
 
   // compute TF-IDF-like score with smoothing and boost for rare words/bigrams
   const scores = [];
