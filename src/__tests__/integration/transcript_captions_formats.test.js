@@ -1,7 +1,7 @@
 const fs = require('fs')
 const path = require('path')
 const nock = require('nock')
-const {parseCaptionsBody, stripCaptionText} = require('../../server/transcriptToTitle')
+const { parseCaptionsBody, stripCaptionText } = require('../../../server/transcriptToTitle')
 
 describe('Caption format parsing and stripCaptionText', () => {
   const fixturesDir = path.resolve(__dirname, '../../../test/fixtures/captions')
@@ -12,14 +12,14 @@ describe('Caption format parsing and stripCaptionText', () => {
     const stripped = stripCaptionText(srt)
     expect(typeof stripped).toBe('string')
     expect(stripped.length).toBeGreaterThan(20)
-    expect(stripped).toMatch(/hello/i)
+    expect(stripped).toMatch(/capybara/i)
   })
 
   test('stripCaptionText should normalize XML timedtext to plain text', () => {
     const stripped = stripCaptionText(xml)
     expect(typeof stripped).toBe('string')
     expect(stripped.length).toBeGreaterThan(20)
-    expect(stripped).toMatch(/hello/i)
+    expect(stripped).toMatch(/capybara/i)
   })
 
   test('parseCaptionsBody fallback handles both SRT and XML', () => {
@@ -27,7 +27,7 @@ describe('Caption format parsing and stripCaptionText', () => {
     const xmlParsed = parseCaptionsBody(xml)
     expect(srtParsed.trim().length).toBeGreaterThan(20)
     expect(xmlParsed.trim().length).toBeGreaterThan(20)
-    expect(srtParsed).toMatch(/hello/i)
-    expect(xmlParsed).toMatch(/hello/i)
+    expect(srtParsed).toMatch(/capybara/i)
+    expect(xmlParsed).toMatch(/capybara/i)
   })
 })

@@ -1,7 +1,12 @@
 const nock = require('nock');
 const fs = require('fs');
 const path = require('path');
-const { getTranscriptForVideo } = require('../../server/transcriptToTitle');
+// mock python helper so this test uses the captions API path
+jest.mock('child_process', () => ({
+  exec: (cmd, opts, cb) => cb(new Error('python helper unavailable'), ''),
+}));
+
+const { fetchTranscriptForYouTube } = require('../../../server/transcriptToTitle');
 
 describe('YouTube Data API captions fallback', () => {
   const videoId = 'abc123';
@@ -11,6 +16,8 @@ describe('YouTube Data API captions fallback', () => {
 
   afterEach(() => {
     nock.cleanAll();
+    delete process.env.YOUTUBE_API_KEY;
+    delete process.env.GOOGLE_API_KEY;
   });
 
   test('fetches SRT captions via YouTube Data API and returns normalized text', async () => {
@@ -35,7 +42,8 @@ describe('YouTube Data API captions fallback', () => {
       .query(true)
       .reply(200, srt);
 
-    const transcript = await getTranscriptForVideo({ videoId, youtubeApiKey: apiKey });
+    process.env.YOUTUBE_API_KEY = apiKey;
+    const transcript = await fetchTranscriptForYouTube(`https://www.youtube.com/watch?v=${videoId}`);
     expect(typeof transcript).toBe('string');
     expect(transcript).toMatch(/Capybara quantum waffle/);
     expect(transcript).toMatch(/Second line for topic extraction/);
@@ -63,19 +71,29 @@ describe('YouTube Data API captions fallback', () => {
       .query(true)
       .reply(200, xml);
 
-    const transcript = await getTranscriptForVideo({ videoId, youtubeApiKey: apiKey });
+    process.env.YOUTUBE_API_KEY = apiKey;
+    const transcript = await fetchTranscriptForYouTube(`https://www.youtube.com/watch?v=${videoId}`);
     expect(transcript).toMatch(/Capybara & waffles/);
     expect(transcript).toMatch(/Quantum topics appear here/);
   });
 
   test('falls back to timedtext when YouTube Data API returns empty list', async () => {
+    const xml = fs.readFileSync(path.join(fixturesDir, 'sample_en.xml'), 'utf8');
+
     // captions list empty
     nock('https://www.googleapis.com')
       .get(captionsListPath)
       .query({ part: 'snippet', videoId, key: apiKey })
       .reply(200, { items: [] });
 
-    // For this test we expect getTranscriptForVideo to throw since previous fallbacks are mocked elsewhere
-    await expect(getTranscriptForVideo({ videoId, youtubeApiKey: apiKey })).rejects.toThrow();
+    // timedtext fallback (first lang tried: en)
+    nock('https://video.google.com')
+      .get('/timedtext')
+      .query({ lang: 'en', v: videoId })
+      .reply(200, xml);
+
+    process.env.YOUTUBE_API_KEY = apiKey;
+    const transcript = await fetchTranscriptForYouTube(`https://www.youtube.com/watch?v=${videoId}`);
+    expect(transcript).toMatch(/Capybara & waffles/);
   });
 });

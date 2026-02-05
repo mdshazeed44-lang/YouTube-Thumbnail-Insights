@@ -72,9 +72,8 @@ async function fetchTranscriptForYouTube(url) {
         if (!resp.ok) continue;
         const xml = await resp.text();
         if (!xml || xml.trim().length === 0) continue;
-        // simple XML strip: extract <text> nodes
-        const texts = Array.from(xml.matchAll(/<text[^>]*>(.*?)<\/text>/gs)).map(m=>m[1].replace(/&amp;/g,'&').replace(/&quot;/g,'\"').replace(/&lt;/g,'<').replace(/&gt;/g,'>'));
-        if (texts.length) return texts.join(' ');
+        const parsed = stripCaptionText(xml);
+        if (parsed) return parsed;
       } catch (e) {
         // ignore and try next
       }
@@ -94,16 +93,69 @@ async function fetchTranscriptForYouTube(url) {
   return null;
 }
 
+function decodeHtmlEntities(s) {
+  if (!s) return s;
+  return String(s)
+    .replace(/&amp;/g, '&')
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&apos;/g, "'")
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&#10;/g, '\n')
+    .replace(/&#13;/g, '\r');
+}
+
+function parseCaptionsBody(body) {
+  return stripCaptionText(body);
+}
+
 function stripCaptionText(body) {
   if (!body) return null;
-  // strip common caption formats (SBV, SRT, XML timedtext)
-  // Remove timestamps and tags, keep readable text
-  // SBV/SRT: remove lines that match timestamps
-  const lines = body.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
-  const filtered = lines.filter(l => !/^\d{1,2}:\d{2}:\d{2}[\.,]\d+/.test(l) && !/^\d+$/.test(l) && !/^<[^>]+>$/i.test(l));
-  const joined = filtered.join(' ');
-  // Remove any remaining XML tags
-  return joined.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
+  const raw = String(body);
+
+  // 1) XML timedtext (<transcript><text ...>...)
+  if (/<transcript[\s>]/i.test(raw) || /<text[\s>]/i.test(raw)) {
+    const texts = Array.from(raw.matchAll(/<text[^>]*>([\s\S]*?)<\/text>/gi))
+      .map(m => m[1])
+      .map(t => t.replace(/<br\s*\/?\s*>/gi, ' '))
+      .map(decodeHtmlEntities)
+      .map(t => t.replace(/\s+/g, ' ').trim())
+      .filter(Boolean);
+    if (texts.length) return texts.join(' ').replace(/\s+/g, ' ').trim();
+    // If it looks like XML but we couldn't parse <text>, fall through to generic cleanup.
+  }
+
+  // 2) Generic line-based cleanup for SBV / SRT / VTT
+  const lines = raw
+    .replace(/^WEBVTT[\s\S]*?\n\n/i, '')
+    .split(/\r?\n/)
+    .map(l => l.trim());
+
+  const filtered = lines.filter((l) => {
+    if (!l) return false;
+
+    // SRT cue index
+    if (/^\d+$/.test(l)) return false;
+
+    // SRT/VTT timestamps: 00:00:00,000 --> 00:00:02,000
+    if (/^\d{2}:\d{2}:\d{2}[\.,]\d{3}\s*-->\s*\d{2}:\d{2}:\d{2}[\.,]\d{3}/.test(l)) return false;
+
+    // SBV timestamps: 0:00:01.000,0:00:03.000
+    if (/^\d{1,2}:\d{2}:\d{2}\.\d{3},\d{1,2}:\d{2}:\d{2}\.\d{3}$/.test(l)) return false;
+
+    // XML-ish pure tag lines
+    if (/^<[^>]+>$/.test(l)) return false;
+
+    return true;
+  });
+
+  const joined = decodeHtmlEntities(filtered.join(' '))
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  return joined || null;
 }
 
 function extractYouTubeId(input) {
@@ -272,11 +324,20 @@ async function transcriptToTitleHandler(req, res) {
   return res.json({ status: 'ok', titles: scored, topics });
 }
 
-module.exports = {
-  transcriptToTitleHandler,
-  extractYouTubeId,
-  fetchTranscriptForYouTube,
-  extractTopicsFromText,
-  generateTitlesFromTopics,
-  scoreTitles,
-};
+const express = require('express');
+
+// Export an Express router (legacy behavior expected by server.js + tests),
+// but also attach helpers as properties so tests can import them.
+const router = express.Router();
+router.post('/api/transcript-to-title', express.json(), transcriptToTitleHandler);
+
+router.transcriptToTitleHandler = transcriptToTitleHandler;
+router.extractYouTubeId = extractYouTubeId;
+router.fetchTranscriptForYouTube = fetchTranscriptForYouTube;
+router.parseCaptionsBody = parseCaptionsBody;
+router.stripCaptionText = stripCaptionText;
+router.extractTopicsFromText = extractTopicsFromText;
+router.generateTitlesFromTopics = generateTitlesFromTopics;
+router.scoreTitles = scoreTitles;
+
+module.exports = router;
