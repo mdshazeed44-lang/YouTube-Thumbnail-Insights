@@ -19,20 +19,36 @@ Analyze trending YouTube titles to improve your own. Discover patterns, get scor
 4. Create credentials → API Key
 5. (Optional) Restrict the key to YouTube Data API only
 
-### 2. Install & Run
+### 2. YOUTUBE_API_KEY usage (important)
+
+- The server will use the YOUTUBE_API_KEY (if present) to call the YouTube Data API captions endpoints as an intermediate fallback when fetching transcripts/captions.
+- This improves transcript availability for videos (including some unlisted videos) when captions exist and are accessible via the Data API.
+- Behavior summary:
+  - Primary: try the local python helper (if configured)
+  - If that fails and YOUTUBE_API_KEY is set: call captions.list → captions.download and attempt to parse SRT/SBV/XML payloads
+  - Final fallback: public timedtext endpoint (video.google.com/timedtext)
+- If you hit HTTP 429 (quota exhausted or rate-limited), the server will surface the error; consider adding a key with higher quota or reducing request rates.
+
+Set the key in your environment or `.env.local` before starting the server:
+
+```bash
+# Export env var (Linux / macOS)
+export YOUTUBE_API_KEY=your_api_key_here
+
+# OR put it in .env.local (copy from .env.example)
+```
+
+### 3. Install & Run
 
 ```bash
 # Install dependencies
 npm install
 
-# Set your API key
-export YOUTUBE_API_KEY=your_api_key_here
-
 # Start the server
 npm start
 ```
 
-### 3. Open the Dashboard
+### 4. Open the Dashboard
 
 Visit [http://localhost:3847](http://localhost:3847)
 
