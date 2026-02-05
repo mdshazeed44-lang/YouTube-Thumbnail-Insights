@@ -1,5 +1,19 @@
 # Progress — automated update
 
+- 2026-02-05 22:46 GMT — RUN: Wire retriever into titleGenerator (Track B)
+  - Goal: When ENABLE_RETRIEVER=true, bias title generation toward creator-style candidates using the in-memory retriever.
+  - Changes:
+    - Updated `src/services/titleGenerator.js` to accept optional retriever client, pull creator history, compute fingerprint, generate creator-style variants, and adjust scores with cosine similarity bonus.
+    - Updated `server/transcriptToTitle.js` to integrate retriever scoring in the /api/transcript-to-title pipeline when flag enabled + CREATOR_ID set.
+    - Response now includes `retrieverScore`, `similar`, and `fingerprint` fields when retriever is active.
+  - Tests:
+    - Added `src/services/__tests__/titleGenerator.retriever.test.js` (unit tests mocking retriever, asserting creator-style variants and score adjustments).
+    - Added `test/transcriptToTitle.retriever_flag.integration.test.js` (integration test exercising flag on/off via supertest).
+  - Docs:
+    - Updated README.md with Feature Flags section documenting ENABLE_RETRIEVER + CREATOR_ID.
+  - Commit: `git commit -m "feat: bias transcript title generation with in-memory retriever (flagged)"` (hash: d8afa88)
+  - Next: Test end-to-end with real creator data; consider UI toggle for "Best for this creator" mode.
+
 - 2026-02-05 23:43 GMT — RUN: Add API route tests for /api/transcript (Track A/D)
   - Goal: Ensure the /api/transcript route correctly propagates upstream rate-limit info (429 + Retry-After header), returns 400 for missing URL, and handles generic errors with 500.
   - Changes:
