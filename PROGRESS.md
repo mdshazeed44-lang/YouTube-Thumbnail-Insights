@@ -100,3 +100,37 @@ Notes:
 Commit: feat(back-catalog): add scanner for underperforming videos with title upgrade suggestions
 
 Status: done.
+
+---
+
+Run: 2026-02-05 (Europe/London)
+
+## Task (this run): Full Channel Audit (combine winning formats + fingerprint + back-catalog)
+
+What I did:
+- Added orchestration module src/audit/fullAudit.js with runFullAudit(channelUrl, opts) that:
+  - Fetches channel videos once (via src/winningFormats/channelFetcher.js)
+  - Runs winning formats detection on the in-memory video list
+  - Builds a creator fingerprint from titles (reusing src/creator_fingerprint.js), plus question-rate
+  - Runs back-catalog scan reusing the same fetched videos
+  - Generates an executive summary
+- Added executive summary generator src/audit/summary.js:
+  - Produces top formats, style highlights, top opportunity, and top 3 quick wins
+  - Includes a human-readable narrative payload (headline + bullets)
+- Refactored src/backCatalog/scanner.js to export scanBackCatalogFromVideos(...) so full audits can reuse the fetched videos without re-fetching.
+- Added API endpoint POST /api/full-audit (src/routes/api/full-audit.js) accepting { channelUrl, maxVideos?, outlierMultiplier?, topWinningFormatsN?, minAgeDays?, underperformRatio?, maxOpportunities? }.
+- Mounted the new router in src/server.js.
+
+Output shape (high level):
+{
+  channel: { id, name, videoCount, medianViews },
+  winningFormats: [...],
+  creatorFingerprint: { avgLength, usesNumbersPct, usesQuestionsPct, ... },
+  opportunities: [...],
+  executiveSummary: { topFormats, styleHighlights, topOpportunity, quickWins, narrative },
+  warnings: []
+}
+
+Commit: feat(audit): add full channel audit combining all analyses
+
+Status: done.

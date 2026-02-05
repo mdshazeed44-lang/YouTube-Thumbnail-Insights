@@ -1,6 +1,7 @@
 const express = require('express');
 const generateTitlesRouter = require('./routes/api/generateTitles');
 const winningFormatsRouter = require('./routes/api/winning-formats');
+const fullAuditRouter = require('./routes/api/full-audit');
 
 const app = express();
 
@@ -17,5 +18,6 @@ try {
 // mount routes
 app.use('/', generateTitlesRouter);
 app.use('/', winningFormatsRouter);
+app.use('/', fullAuditRouter);
 
 module.exports = app;

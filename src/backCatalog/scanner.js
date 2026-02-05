@@ -87,17 +87,20 @@ function estimatePotentialGain({ views, expectedViews }) {
   return Math.max(1, Math.round(ratio * 10) / 10);
 }
 
-async function scanChannelBackCatalog(channelUrlOrId, opts = {}) {
+function scanBackCatalogFromVideos(input, opts = {}) {
   const {
-    maxVideos = 200,
+    channel,
+    videos,
+    warnings
+  } = input || {};
+
+  const {
     minAgeDays = 14,
     underperformRatio = 0.5,
     maxOpportunities = 30,
     topPatternN = 5,
     outlierMultiplier = 2
   } = opts;
-
-  const { channel, videos, warnings } = await fetchChannelVideos(channelUrlOrId, { maxVideos });
 
   const now = new Date();
   const { expectedForVideo } = computeExpectedViewsByAge(videos, { now, minAgeDays: 7 });
@@ -175,21 +178,37 @@ async function scanChannelBackCatalog(channelUrlOrId, opts = {}) {
 
   return {
     channel: {
-      id: channel.id,
-      name: channel.name,
-      totalVideos: videos.length
+      id: channel && channel.id,
+      name: channel && channel.name,
+      totalVideos: (Array.isArray(videos) ? videos : []).length
     },
     winningPatterns: winningPatterns.map((p) => ({ pattern: p.pattern, score: p.score, examples: p.examples, variations: p.variations })),
     opportunities: top,
     summary: {
       totalOpportunities: top.length,
       topPotentialGain: topPotentialGain || 'n/a',
-      scannedVideos: videos.length
+      scannedVideos: (Array.isArray(videos) ? videos : []).length
     },
     warnings
   };
 }
 
+async function scanChannelBackCatalog(channelUrlOrId, opts = {}) {
+  const {
+    maxVideos = 200,
+    minAgeDays = 14,
+    underperformRatio = 0.5,
+    maxOpportunities = 30,
+    topPatternN = 5,
+    outlierMultiplier = 2
+  } = opts;
+
+  const { channel, videos, warnings } = await fetchChannelVideos(channelUrlOrId, { maxVideos });
+
+  return scanBackCatalogFromVideos({ channel, videos, warnings }, { minAgeDays, underperformRatio, maxOpportunities, topPatternN, outlierMultiplier });
+}
+
 module.exports = {
-  scanChannelBackCatalog
+  scanChannelBackCatalog,
+  scanBackCatalogFromVideos
 };
