@@ -61,8 +61,19 @@
   - Changes:
     - Added `src/__tests__/transcriptService.e2e.test.js` — skips by default unless YTA_E2E=1 and YOUTUBE_API_KEY are set. The test reads YTA_E2E_VIDEO_ID from env to avoid checking secrets into the repo.
     - Test asserts returned transcript text exists, has length > 20, and includes source metadata (youtube/proxy).
-  - Tests:
-    - This test is intentionally opt-in (set YTA_E2E=1 and YTA_E2E_VIDEO_ID in your environment to run). Keeps CI and local dev safe from accidental quota use.
+    - Test is intentionally opt-in (set YTA_E2E=1 and YTA_E2E_VIDEO_ID in your environment to run). Keeps CI and local dev safe from accidental quota use.
   - Commit: `git commit -m "test(e2e): add guarded transcriptService e2e smoke test (opt-in via YTA_E2E)"`
+
+- 2026-02-05 21:26 GMT — RUN: Prepare guarded e2e runner script + progress note (Track A)
+  - Goal: Add an explicit, easy-to-run, guarded shell script to run the opt-in transcriptService e2e smoke test locally without risking accidental quota use.
+  - Changes:
+    - Added `scripts/run-e2e.sh` (executable) which requires YTA_E2E=1, YTA_E2E_VIDEO_ID and YOUTUBE_API_KEY to run. The script exits safely if flags are not set, prints helpful messages, and runs the specific e2e jest test in-band.
+    - Committed locally: `git commit -m "test(e2e): add guarded runner script for transcriptService e2e (opt-in via YTA_E2E)"`
+  - How to run safely:
+    - In your shell: YTA_E2E=1 YTA_E2E_VIDEO_ID=<video id> YOUTUBE_API_KEY=<key> ./scripts/run-e2e.sh
+    - The script exits if YTA_E2E!=1 or YOUTUBE_API_KEY is missing to avoid accidental quota usage.
+  - Next:
+    - Run the script on a machine with a real YOUTUBE_API_KEY and optionally an unlisted video id to verify end-to-end captions download flow (Track A).
+    - If upstream returns 429 during the run, abort and note the Retry-After header in PROGRESS so later runs can wait.
 
 (Existing history follows)
