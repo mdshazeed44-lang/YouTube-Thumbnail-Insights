@@ -8,6 +8,7 @@ const fs = require('fs');
 const { detectWinningFormats } = require('./server/winningFormats');
 const { generateABVariants } = require('./src/abTest/titleVariants');
 const { analyzeHook } = require('./src/hooks/hookAnalyzer');
+const { analyzeNiche, listNiches } = require('./src/niche/nicheAnalyzer');
 
 const app = express();
 const PORT = process.env.PORT || 3847;
@@ -14715,6 +14716,33 @@ app.post('/api/generate-titles', express.json(), async (req, res) => {
   } catch (error) {
     console.error('Title generation error:', error);
     res.status(500).json({ error: 'Failed to generate titles' });
+  }
+});
+
+// API endpoint: List available niches
+app.get('/api/niches', (req, res) => {
+  try {
+    return res.json({ niches: listNiches() });
+  } catch (error) {
+    console.error('List niches error:', error);
+    return res.status(500).json({ error: 'Failed to list niches' });
+  }
+});
+
+// API endpoint: Analyze niche title patterns
+// POST /api/niche { niche }
+app.post('/api/niche', express.json(), (req, res) => {
+  try {
+    const { niche, opts } = req.body || {};
+    if (!niche || typeof niche !== 'string' || !niche.trim()) {
+      return res.status(400).json({ error: 'niche is required' });
+    }
+
+    const result = analyzeNiche(niche.trim(), opts && typeof opts === 'object' ? opts : undefined);
+    return res.json(result);
+  } catch (error) {
+    console.error('Niche analysis error:', error);
+    return res.status(500).json({ error: 'Failed to analyze niche' });
   }
 });
 

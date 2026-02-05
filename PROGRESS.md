@@ -1,5 +1,23 @@
 Run: 2026-02-05 (Europe/London)
 
+## Task (this run): Niche Analyzer (what works in my niche?)
+
+What I did:
+- Added niche analyzer module: src/niche/nicheAnalyzer.js
+  - analyzeNiche(niche, opts) returns niche-specific title patterns, power words, and actionable recommendations
+  - Includes built-in profiles: tech, fitness, finance, gaming, lifestyle, education, entertainment, cooking
+- Added API endpoints:
+  - GET /api/niches → { niches: [...] }
+  - POST /api/niche { niche, opts? } → niche insights + recommendations + example titles
+
+Commit: feat(niche): add niche-specific title analyzer
+
+Status: done.
+
+---
+
+Run: 2026-02-05 (Europe/London)
+
 ## Task (this run): Viral Title Predictor ("will my title go viral?")
 
 What I did:
