@@ -1,5 +1,37 @@
 # Progress — automated update
 
+- 2026-02-05 09:32 GMT — RUN: Analytics OAuth scaffolding (Track C)
+  - Created server/analytics/ module with clean architecture:
+    - oauth.js (auth URL generator, token exchange stubs, storage interface)
+    - client.js (getVideoPerformance, getChannelStats, compareVideos — mock data)
+    - types.js (JSDoc type definitions)
+    - index.js (clean exports)
+  - Added API routes: /api/analytics/auth-url, /callback, /status, /video/:videoId, /channel, /compare, /disconnect
+  - Added UI placeholder in dashboard: "📊 Analytics" section with Connect button, coming soon modal, placeholder stat cards
+  - Tests: 32 passing for analytics module
+  - Commit: 448120d "feat: analytics OAuth scaffolding + UI placeholders (outcomes loop groundwork)"
+  - Next:
+    - Implement real OAuth when YouTube API credentials available
+    - Add performance tracking to Published Titles (connect outcomes to titles)
+    - Build correlation analysis between title patterns and real performance
+
+- 2026-02-05 09:20 GMT — RUN: Language detection for transcripts
+  - Added language detection module using franc-min (lightweight, 100KB).
+  - Detects language and loads language-specific stopwords + IDF weights.
+  - New files:
+    - server/languageDetector.js (detectLanguage, loadStopwords, loadIdfWeights)
+    - lang-resources/stopwords.txt, stopwords.es.txt (English + Spanish)
+    - lang-resources/idf.json, idf.es.json (English + Spanish IDF weights)
+    - test/languageDetection.test.js (32 tests)
+    - test/fixtures/sampleTranscriptSpanish.json
+  - Modified: server/transcriptToTitle.js (uses language detector), package.json (added franc-min@6)
+  - Tests: 32 passed
+  - Commit: 6e19251 "feat: transcript language detection + lang resources + tests"
+  - Next:
+    - Add more language resources (French, German, Portuguese).
+    - Consider E2E test hitting a real non-English YouTube video.
+    - Improve topic extraction with Named Entity Recognition for better noun/brand detection.
+
 - 2026-02-05 07:47 GMT — RUN: Integration tests for transcript fetch fallback
   - Added integration test suite for POST /api/fetchTranscript endpoint.
   - Uses dependency injection pattern (createRouter factory) to inject mock fetcher.
@@ -42,6 +74,18 @@
     - src/routes/api/compare.js (new)
     - server.js (mount compare route)
     - public/index.html (add dashboard link)
+
+- 2026-02-05 09:04 GMT — RUN: Topic extraction - TF-IDF & bigram boost
+  - Added a small idf.json with example global IDF weights to boost globally rare but informative terms.
+  - Added unit test to validate TF-IDF-like behavior and bigram surfacing: test/unit/topics-tfidf.test.js
+  - Files changed:
+    - data/idf.json (new)
+    - test/unit/topics-tfidf.test.js (new)
+  - Tests: Local unit test asserts presence of 'machine learning' bigram and 'transformers' or 'attention' unigrams.
+  - Commit: (not pushed) - please run `git add -A && git commit -m "feat: topics TF-IDF + bigram boost; add idf.json and unit test"` locally.
+  - Next:
+    - Expand idf.json from a real corpus (build small offline script to compute IDF from CommonCrawl/news subset).
+    - Add language-specific stopword files and hook in language detection to pick stopword set per transcript.
 
 ---
 

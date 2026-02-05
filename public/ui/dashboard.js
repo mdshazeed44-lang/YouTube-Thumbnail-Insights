@@ -54,6 +54,128 @@ function badgeForStatus(httpStatus) {
   return { cls: '', text: String(httpStatus) };
 }
 
+function renderCTRPredictorCard(data) {
+  const ctr = data.predictedCTR || {};
+  const rating = data.rating || {};
+  const factors = data.factors || [];
+  const suggestions = data.suggestions || [];
+  const potential = data.potential || {};
+  
+  // Determine gauge color based on CTR
+  const ctrMid = parseFloat(ctr.mid) || 3.5;
+  let gaugeColor = '#f87171'; // red
+  if (ctrMid >= 10) gaugeColor = '#a855f7'; // purple - viral
+  else if (ctrMid >= 7) gaugeColor = '#60a5fa'; // blue - excellent
+  else if (ctrMid >= 5) gaugeColor = '#34d399'; // green - good
+  else if (ctrMid >= 3.5) gaugeColor = '#fbbf24'; // yellow - average
+  
+  const gaugePercent = Math.min(100, (ctrMid / 15) * 100);
+  
+  const card = el('div', { class: 'card ctr-card' });
+  
+  // Header with rating
+  const head = el('div', { class: 'card-head' }, [
+    el('div', { class: 'card-title', text: `${rating.emoji || '🎯'} CTR Prediction` }),
+    el('div', { class: `badge ${rating.tier === 'viral' ? 'ok' : rating.tier === 'excellent' ? 'ok' : rating.tier === 'good' ? 'ok' : 'warn'}`, text: rating.label || 'Unknown' })
+  ]);
+  card.appendChild(head);
+  
+  const body = el('div', { class: 'card-body' });
+  
+  // CTR Gauge visualization
+  const gaugeContainer = el('div', { class: 'ctr-gauge-container' });
+  gaugeContainer.innerHTML = `
+    <div class="ctr-gauge">
+      <div class="ctr-gauge-bg"></div>
+      <div class="ctr-gauge-fill" style="width: ${gaugePercent}%; background: ${gaugeColor};"></div>
+      <div class="ctr-gauge-marks">
+        <span style="left:0%">0%</span>
+        <span style="left:23%">3.5%</span>
+        <span style="left:33%">5%</span>
+        <span style="left:47%">7%</span>
+        <span style="left:67%">10%</span>
+        <span style="left:100%">15%</span>
+      </div>
+    </div>
+    <div class="ctr-value">
+      <span class="ctr-range">${ctr.low || '?'}% – ${ctr.high || '?'}%</span>
+      <span class="ctr-mid">${ctr.mid || '?'}%</span>
+      <span class="ctr-confidence">Confidence: ${data.confidence || 'unknown'}</span>
+    </div>
+  `;
+  body.appendChild(gaugeContainer);
+  
+  // Factor breakdown
+  const factorSection = el('div', { class: 'ctr-factors' });
+  factorSection.appendChild(el('h4', { text: 'Factor Analysis' }));
+  
+  const factorGrid = el('div', { class: 'factor-grid' });
+  factors.forEach(f => {
+    const factorEl = el('div', { class: `factor-item ${f.matched ? 'matched' : 'missed'}` });
+    factorEl.innerHTML = `
+      <span class="factor-icon">${f.matched ? '✅' : '○'}</span>
+      <span class="factor-label">${f.label}</span>
+      <span class="factor-boost">${f.matched ? '+' + f.boost + '%' : '--'}</span>
+    `;
+    factorGrid.appendChild(factorEl);
+  });
+  factorSection.appendChild(factorGrid);
+  body.appendChild(factorSection);
+  
+  // Suggestions
+  if (suggestions.length > 0) {
+    const suggestSection = el('div', { class: 'ctr-suggestions' });
+    suggestSection.appendChild(el('h4', { text: '💡 Improvement Suggestions' }));
+    
+    const suggestList = el('ul', { class: 'suggest-list' });
+    suggestions.slice(0, 4).forEach(s => {
+      const li = el('li', { class: `priority-${s.priority || 'low'}` });
+      li.innerHTML = `
+        <span class="suggest-text">${s.text}</span>
+        <span class="suggest-boost">+${s.potentialBoost || 0}%</span>
+      `;
+      suggestList.appendChild(li);
+    });
+    suggestSection.appendChild(suggestList);
+    
+    // Potential CTR
+    if (potential.improvement && potential.improvement > 0) {
+      const potentialEl = el('div', { class: 'ctr-potential' });
+      potentialEl.innerHTML = `
+        <span>Potential CTR with improvements:</span>
+        <strong>${potential.ctr}%</strong>
+        <span class="potential-gain">(+${potential.improvement}%)</span>
+      `;
+      suggestSection.appendChild(potentialEl);
+    }
+    
+    body.appendChild(suggestSection);
+  }
+  
+  // Benchmarks
+  const benchmarks = data.benchmarks || {};
+  const benchSection = el('div', { class: 'ctr-benchmarks' });
+  benchSection.innerHTML = `
+    <h4>📊 Benchmarks</h4>
+    <div class="benchmark-grid">
+      <span class="bench-label">YouTube Average:</span><span>${benchmarks.youtube_average || '3-5%'}</span>
+      <span class="bench-label">Good:</span><span>${benchmarks.good || '5-7%'}</span>
+      <span class="bench-label">Excellent:</span><span>${benchmarks.excellent || '7-10%'}</span>
+      <span class="bench-label">Viral:</span><span>${benchmarks.viral || '10%+'}</span>
+    </div>
+  `;
+  body.appendChild(benchSection);
+  
+  // Collapsible raw JSON
+  const details = el('details', { class: 'raw-json' });
+  details.appendChild(el('summary', { text: 'Raw JSON Response' }));
+  details.appendChild(el('pre', {}, prettyJson(data)));
+  body.appendChild(details);
+  
+  card.appendChild(body);
+  return card;
+}
+
 function renderJsonCard({ title, status, data, error }) {
   const isError = !!error;
   const badge = isError ? { cls: 'bad', text: 'Error' } : badgeForStatus(status || 200);
@@ -72,6 +194,11 @@ function renderJsonCard({ title, status, data, error }) {
       el('div', { text: 'Details' }), el('div', { text: prettyJson(error.details || {}) })
     ]));
     return el('div', { class: 'card' }, [head, body]);
+  }
+
+  // Special-case: CTR Predictor
+  if (data && typeof data === 'object' && data.predictedCTR && data.factors) {
+    return renderCTRPredictorCard(data);
   }
 
   // Special-case: scorecard
@@ -167,6 +294,7 @@ async function run() {
 
   wireClear('clear-channel-results', 'channelResults');
   wireClear('clear-title-results', 'titleResults');
+  wireClear('clear-ctr-results', 'ctrResults');
   wireClear('clear-ideas-results', 'ideaResults');
 
   document.querySelectorAll('button[data-action]').forEach((btn) => {
@@ -179,10 +307,13 @@ async function run() {
       const titleChannelUrl = document.getElementById('titleChannelUrl')?.value?.trim();
       const topic = document.getElementById('topicInput')?.value?.trim();
       const ideaCount = parseInt(document.getElementById('ideaCount')?.value, 10) || 12;
+      const ctrTitle = document.getElementById('ctrTitleInput')?.value?.trim();
+      const ctrNiche = document.getElementById('ctrNicheSelect')?.value || '';
 
       const target =
         ['winning-formats', 'back-catalog', 'full-audit', 'compare'].includes(action) ? document.getElementById('channelResults')
         : ['scorecard', 'optimize-title', 'viral-predict', 'analyze-hook'].includes(action) ? document.getElementById('titleResults')
+        : action === 'ctr-predict' ? document.getElementById('ctrResults')
         : document.getElementById('ideaResults');
 
       const titleLabel = `/${action}`;
@@ -254,6 +385,16 @@ async function run() {
         if (action === 'analyze-hook') {
           const { status, data } = await postJson('/api/analyze-hook', { title });
           target.prepend(renderJsonCard({ title: `${titleLabel} (title)`, status, data }));
+          return;
+        }
+
+        // CTR Predictor
+        if (action === 'ctr-predict') {
+          if (!ctrTitle) throw Object.assign(new Error('Enter a title to predict CTR'), { details: { hint: 'Type a YouTube title in the CTR Predictor field.' } });
+          const payload = { title: ctrTitle };
+          if (ctrNiche) payload.niche = ctrNiche;
+          const { status, data } = await postJson('/api/ctr-predict', payload);
+          target.prepend(renderJsonCard({ title: `CTR Prediction`, status, data }));
           return;
         }
 

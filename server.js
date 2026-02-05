@@ -10,6 +10,7 @@ const { generateABVariants } = require('./src/abTest/titleVariants');
 const { analyzeHook } = require('./src/hooks/hookAnalyzer');
 const { analyzeNiche, listNiches } = require('./src/niche/nicheAnalyzer');
 const { generateIdeas } = require('./src/ideas/titleIdeas');
+const { predictCTR, getSupportedNiches } = require('./server/ctrPredictor');
 
 const app = express();
 const PORT = process.env.PORT || 3847;
@@ -5907,6 +5908,34 @@ app.post('/api/ctr', express.json(), (req, res) => {
   } catch (error) {
     console.error('CTR analysis error:', error);
     res.status(500).json({ error: 'CTR analysis failed' });
+  }
+});
+
+// ============================================
+// CTR PREDICTOR (Factor-based prediction)
+// ============================================
+app.post('/api/ctr-predict', express.json(), (req, res) => {
+  try {
+    const { title, niche } = req.body;
+    
+    if (!title || typeof title !== 'string') {
+      return res.status(400).json({ error: 'title string is required' });
+    }
+    
+    const result = predictCTR(title, { niche });
+    res.json(result);
+  } catch (error) {
+    console.error('CTR prediction error:', error);
+    res.status(500).json({ error: 'CTR prediction failed', details: error.message });
+  }
+});
+
+app.get('/api/ctr-predict/niches', (req, res) => {
+  try {
+    const niches = getSupportedNiches();
+    res.json({ niches });
+  } catch (error) {
+    res.status(500).json({ error: 'Failed to get niches' });
   }
 });
 

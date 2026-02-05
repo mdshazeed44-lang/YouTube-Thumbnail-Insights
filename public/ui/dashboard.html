@@ -109,6 +109,58 @@
       </div>
     </section>
 
+    <section class="panel ctr-predictor-panel">
+      <div class="panel-head">
+        <h2>🎯 CTR Predictor</h2>
+        <p class="muted">Predict expected click-through rate based on title characteristics. Get actionable feedback on what's helping or hurting.</p>
+      </div>
+
+      <div class="grid">
+        <div class="field span2">
+          <label for="ctrTitleInput">Title to Analyze</label>
+          <input id="ctrTitleInput" type="text" placeholder="Why I Quit My Job After 10 Years (The Truth)" />
+        </div>
+
+        <div class="field">
+          <label for="ctrNicheSelect">Content Niche (optional)</label>
+          <select id="ctrNicheSelect">
+            <option value="">Auto-detect</option>
+            <option value="tech">Technology</option>
+            <option value="gaming">Gaming</option>
+            <option value="entertainment">Entertainment</option>
+            <option value="education">Education</option>
+            <option value="howto">How-To & DIY</option>
+            <option value="finance">Finance</option>
+            <option value="lifestyle">Lifestyle</option>
+            <option value="news">News & Politics</option>
+            <option value="music">Music</option>
+            <option value="sports">Sports</option>
+            <option value="beauty">Beauty & Fashion</option>
+            <option value="food">Food & Cooking</option>
+            <option value="travel">Travel</option>
+            <option value="fitness">Fitness & Health</option>
+          </select>
+        </div>
+
+        <div class="field span2">
+          <label>Predict</label>
+          <div class="btn-row">
+            <button class="btn" data-action="ctr-predict">🎯 Predict CTR</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="results">
+        <div class="result-head">
+          <h3>CTR Prediction</h3>
+          <div class="result-actions">
+            <button class="btn ghost" id="clear-ctr-results">Clear</button>
+          </div>
+        </div>
+        <div id="ctrResults" class="result-body"></div>
+      </div>
+    </section>
+
     <section class="panel">
       <div class="panel-head">
         <h2>3) Idea Generator</h2>
