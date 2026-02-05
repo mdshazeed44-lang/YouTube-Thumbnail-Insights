@@ -9,6 +9,7 @@ const { detectWinningFormats } = require('./server/winningFormats');
 const { generateABVariants } = require('./src/abTest/titleVariants');
 const { analyzeHook } = require('./src/hooks/hookAnalyzer');
 const { analyzeNiche, listNiches } = require('./src/niche/nicheAnalyzer');
+const { generateIdeas } = require('./src/ideas/titleIdeas');
 
 const app = express();
 const PORT = process.env.PORT || 3847;
@@ -43155,6 +43156,23 @@ app.get('/version', (req, res) => {
     });
   } catch (err) {
     res.status(500).json({ status: 'error', error: err.message });
+  }
+});
+
+// Quick title ideas (instant brainstorming)
+// POST /api/ideas { topic, count? }
+app.post('/api/ideas', express.json(), (req, res) => {
+  try {
+    const { topic, count } = req.body || {};
+    if (!topic || typeof topic !== 'string' || !topic.trim()) {
+      return res.status(400).json({ error: 'topic required' });
+    }
+
+    const result = generateIdeas(topic, { count });
+    res.json(result);
+  } catch (err) {
+    console.error('Ideas error:', err);
+    res.status(500).json({ error: 'Failed to generate ideas' });
   }
 });
 

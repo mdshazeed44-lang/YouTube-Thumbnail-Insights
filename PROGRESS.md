@@ -1,5 +1,22 @@
 Run: 2026-02-05 (Europe/London)
 
+## Task (this run): Quick Title Ideas Generator (instant brainstorming)
+
+What I did:
+- Added ideas module: src/ideas/titleIdeas.js
+  - generateIdeas(topic, opts) returns instant template-based title ideas (no external calls)
+  - Always returns the 10 required formats; supports opts.count (1–10) to return fewer
+- Added API endpoint:
+  - POST /api/ideas { topic, count? } → { topic, ideas:[{title, format}], tip }
+
+Commit: feat(ideas): add quick title ideas generator
+
+Status: done.
+
+---
+
+Run: 2026-02-05 (Europe/London)
+
 ## Task (this run): Niche Analyzer (what works in my niche?)
 
 What I did:
