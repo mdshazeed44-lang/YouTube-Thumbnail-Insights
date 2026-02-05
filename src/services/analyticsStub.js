@@ -1,24 +1,20 @@
-// analyticsStub.js
-// Simple analytics stub for local/dev: records events in memory and exposes basic query interface.
+// analyticsStub.js - simple analytics stub for development
 
 const events = [];
 
-function recordEvent(event) {
+function trackEvent(eventName, payload = {}) {
   const e = {
     id: events.length + 1,
-    timestamp: new Date().toISOString(),
-    ...event,
+    event: eventName,
+    payload,
+    ts: new Date().toISOString(),
   };
   events.push(e);
   return e;
 }
 
-function listEvents({ limit = 50, since } = {}) {
-  let res = events.slice().reverse();
-  if (since) {
-    res = res.filter(e => new Date(e.timestamp) >= new Date(since));
-  }
-  return res.slice(0, limit);
+function getEvents(limit = 50) {
+  return events.slice(-limit).reverse();
 }
 
 function clearEvents() {
@@ -26,7 +22,7 @@ function clearEvents() {
 }
 
 module.exports = {
-  recordEvent,
-  listEvents,
+  trackEvent,
+  getEvents,
   clearEvents,
 };
