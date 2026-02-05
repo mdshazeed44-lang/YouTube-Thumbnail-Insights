@@ -17,4 +17,17 @@ Status: done.
 
 ---
 
+Run: 2026-02-05 (Europe/London) - THIS RUN
 
+## Task (this run): Tests & robustness for transcript→titles (Priority D)
+
+What I did:
+- Added unit tests for transcript→titles flow:
+  - __tests__/transcriptToTitles.test.js
+  - Covers: missing transcript -> returns no_transcript error; transcript present -> returns topics + primaryTopic + ideas limited by count
+- Added Jest mock for youtube-transcript-api (project already has __mocks__ mapping in package.json)
+- Committed locally: "test(transcript): add unit tests for transcriptToTitles"
+
+Status: done.
+
+---
