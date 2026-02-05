@@ -10,7 +10,7 @@ const { generateABVariants } = require('./src/abTest/titleVariants');
 const { analyzeHook } = require('./src/hooks/hookAnalyzer');
 const { analyzeNiche, listNiches } = require('./src/niche/nicheAnalyzer');
 const { generateIdeas } = require('./src/ideas/titleIdeas');
-const { predictCTR, getSupportedNiches } = require('./server/ctrPredictor');
+// (ctr predictor moved to src/services/ctrPredictor)
 
 // Creator Style Fingerprint (Track B)
 const { extractFingerprint } = require('./src/services/styleFingerprint');
@@ -1464,12 +1464,18 @@ app.use(require('./src/routes/api/extractTopics'));
 app.use(require('./src/routes/api/generateTitles'));
 // Title scorecard: grade a title across multiple dimensions
 app.use(require('./src/routes/api/scorecard'));
+// CTR predictor (range + confidence)
+app.use(require('./src/routes/api/ctr-predict'));
+// Thumbnail + title combo analyzer
+app.use(require('./src/routes/api/thumbnail-title-combo'));
 // Viral predictor: "will my title go viral?"
 app.use(require('./src/routes/api/viral-predict'));
 // Back-catalog scanner: find underperforming videos with weak titles
 app.use(require('./src/routes/api/back-catalog'));
 // Channel comparison (URL-based) for the UI dashboard
 app.use(require('./src/routes/api/compare'));
+// Trending topics detector (curated/heuristic)
+app.use(require('./src/routes/api/trending-topics'));
 // Convenience analyze endpoint (proxies transcript -> title for quick CLI/browser checks)
 app.use(require('./src/routes/analyze'));
 
@@ -6030,32 +6036,9 @@ app.post('/api/ctr', express.json(), (req, res) => {
 });
 
 // ============================================
-// CTR PREDICTOR (Factor-based prediction)
+// CTR PREDICTOR
 // ============================================
-app.post('/api/ctr-predict', express.json(), (req, res) => {
-  try {
-    const { title, niche } = req.body;
-    
-    if (!title || typeof title !== 'string') {
-      return res.status(400).json({ error: 'title string is required' });
-    }
-    
-    const result = predictCTR(title, { niche });
-    res.json(result);
-  } catch (error) {
-    console.error('CTR prediction error:', error);
-    res.status(500).json({ error: 'CTR prediction failed', details: error.message });
-  }
-});
-
-app.get('/api/ctr-predict/niches', (req, res) => {
-  try {
-    const niches = getSupportedNiches();
-    res.json({ niches });
-  } catch (error) {
-    res.status(500).json({ error: 'Failed to get niches' });
-  }
-});
+// Implemented as a dedicated router: src/routes/api/ctr-predict.js
 
 // ============================================
 // VIRAL SHAREABILITY ANALYSIS
