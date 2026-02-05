@@ -1,28 +1,39 @@
 const express = require('express');
 const router = express.Router();
-const { fetchTranscriptText, extractVideoId, extractTopics } = require('../services/transcriptService');
+const { fetchTranscriptTextWithOptions, extractVideoId, extractTopics } = require('../services/transcriptService');
 
 // POST /api/transcript-to-topics
-// body: { url: string }
+// body: { url: string, apiKey?: string, oauthToken?: string }
 router.post('/transcript-to-topics', async (req, res) => {
-  const { url } = req.body || {};
+  const { url, apiKey, oauthToken } = req.body || {};
   const videoId = extractVideoId(url);
   if (!videoId) return res.status(400).json({ error: 'invalid_url', message: 'Could not parse YouTube video id from url' });
 
-  const transcript = await fetchTranscriptText(videoId);
-  if (!transcript) return res.status(404).json({ error: 'no_transcript', message: 'Transcript not available for this video (or proxy failed)' });
+  try {
+    const transcript = await fetchTranscriptTextWithOptions(videoId, { apiKey, oauthToken });
+    if (!transcript) return res.status(404).json({ error: 'no_transcript', message: 'Transcript not available for this video (or all fetch methods failed)' });
 
-  const topics = extractTopics(transcript, 8);
+    const topics = extractTopics(transcript, 8);
 
-  // simple title generation: join top topics into a few candidate titles
-  const candidates = [];
-  if (topics.length) {
-    candidates.push(`${topics.slice(0,3).map(t=>capitalize(t)).join(' • ')} — Explained`);
-    candidates.push(`How to ${topics[0]} and ${topics[1] || 'more'}`);
-    candidates.push(`${capitalize(topics[0])}: ${topics.slice(1,4).join(', ')}`);
+    // simple title generation: join top topics into a few candidate titles
+    const candidates = [];
+    if (topics.length) {
+      candidates.push(`${topics.slice(0,3).map(t=>capitalize(t)).join(' • ')} — Explained`);
+      candidates.push(`How to ${topics[0]} and ${topics[1] || 'more'}`);
+      candidates.push(`${capitalize(topics[0])}: ${topics.slice(1,4).join(', ')}`);
+    }
+
+    res.json({ videoId, topics, candidates });
+  } catch (err) {
+    // handle rate limiting and other upstream errors gracefully
+    const status = err && err.status ? err.status : 500;
+    if (status === 429) {
+      const retryAfter = err && err.retryAfter ? err.retryAfter : null;
+      return res.status(429).json({ error: 'rate_limited', message: 'Upstream rate limit encountered. Please retry after some time.', retryAfter });
+    }
+    console.error('transcript-to-topics error:', err);
+    res.status(status).json({ error: 'server_error', message: err.message || 'Unexpected error while fetching transcript' });
   }
-
-  res.json({ videoId, topics, candidates });
 });
 
 function capitalize(s){ return s.charAt(0).toUpperCase()+s.slice(1); }
