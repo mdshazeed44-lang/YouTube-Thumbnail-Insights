@@ -5,19 +5,21 @@ const { URL } = require('url');
 // otherwise attempts to use YouTube captions via no-auth approach (very limited).
 
 async function fetchTranscriptForYouTube(url) {
-  // For reliability in CI, this function prefers a local mock or the included helper script.
-  // If the helper script fails or isn't present, we return null to indicate no transcript.
+  // Preferred flow:
+  // 1) try the included python helper (youtube_transcript_api.py)
+  // 2) fallback to YouTube timedtext endpoint (public captions) for common langs (en, en-GB)
+  // 3) return null if none available
   const { exec } = require('child_process');
   const id = extractYouTubeId(url);
   if (!id) return null;
 
-  return new Promise((resolve) => {
-    // Try the included python helper first
+  // Try the included python helper first (fast + reliable when available)
+  const tryPythonHelper = () => new Promise((resolve) => {
     exec(`python3 youtube_transcript_api.py '${id}'`, { timeout: 10_000 }, (err, stdout) => {
       if (err || !stdout) return resolve(null);
       try {
         const parsed = JSON.parse(stdout);
-        // Expect parsed to be an array of {text, start, duration}
+        if (!Array.isArray(parsed)) return resolve(null);
         const text = parsed.map(p => p.text).join(' ');
         return resolve(text);
       } catch (e) {
@@ -25,6 +27,33 @@ async function fetchTranscriptForYouTube(url) {
       }
     });
   });
+
+  const tryTimedText = async () => {
+    // Try a small list of likely langs without auth. Many videos expose English captions via this endpoint.
+    const langs = ['en', 'en-GB', 'en-US'];
+    for (const lang of langs) {
+      try {
+        const resp = await fetch(`https://video.google.com/timedtext?lang=${lang}&v=${id}`);
+        if (!resp.ok) continue;
+        const xml = await resp.text();
+        if (!xml || xml.trim().length === 0) continue;
+        // simple XML strip: extract <text> nodes
+        const texts = Array.from(xml.matchAll(/<text[^>]*>(.*?)<\/text>/gs)).map(m=>m[1].replace(/&amp;/g,'&').replace(/&quot;/g,'"').replace(/&lt;/g,'<').replace(/&gt;/g,'>'));
+        if (texts.length) return texts.join(' ');
+      } catch (e) {
+        // ignore and try next
+      }
+    }
+    return null;
+  };
+
+  const pythonResult = await tryPythonHelper();
+  if (pythonResult) return pythonResult;
+
+  const timedResult = await tryTimedText();
+  if (timedResult) return timedResult;
+
+  return null;
 }
 
 function extractYouTubeId(input) {
