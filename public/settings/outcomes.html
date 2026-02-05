@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Outcomes Settings — YouTube Title Analyzer</title>
+  <link rel="stylesheet" href="/ui/dashboard.css" />
+  <style>
+    /* Outcomes-specific styles */
+    .connection-card {
+      background: var(--bg-elevated, #1a1a2e);
+      border: 1px solid var(--border, #333);
+      border-radius: 12px;
+      padding: 24px;
+      margin-bottom: 24px;
+    }
+    
+    .connection-header {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    
+    .connection-icon {
+      width: 48px;
+      height: 48px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #4285f4, #34a853, #fbbc05, #ea4335);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+    }
+    
+    .connection-title {
+      font-size: 1.25rem;
+      font-weight: 600;
+      margin: 0;
+    }
+    
+    .connection-subtitle {
+      color: var(--text-muted, #888);
+      font-size: 0.875rem;
+      margin: 4px 0 0 0;
+    }
+    
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 20px;
+      font-size: 0.8125rem;
+      font-weight: 500;
+    }
+    
+    .status-badge.connected {
+      background: rgba(52, 168, 83, 0.15);
+      color: #34a853;
+      border: 1px solid rgba(52, 168, 83, 0.3);
+    }
+    
+    .status-badge.disconnected {
+      background: rgba(234, 67, 53, 0.15);
+      color: #ea4335;
+      border: 1px solid rgba(234, 67, 53, 0.3);
+    }
+    
+    .status-badge.pending {
+      background: rgba(251, 188, 5, 0.15);
+      color: #fbbc05;
+      border: 1px solid rgba(251, 188, 5, 0.3);
+    }
+    
+    .status-badge.not-configured {
+      background: rgba(128, 128, 128, 0.15);
+      color: #888;
+      border: 1px solid rgba(128, 128, 128, 0.3);
+    }
+    
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+    
+    .connection-actions {
+      display: flex;
+      gap: 12px;
+      margin-top: 16px;
+    }
+    
+    .btn-connect {
+      background: linear-gradient(135deg, #4285f4, #357abd);
+      color: white;
+      border: none;
+      padding: 12px 24px;
+      border-radius: 8px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: transform 0.2s, box-shadow 0.2s;
+    }
+    
+    .btn-connect:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(66, 133, 244, 0.4);
+    }
+    
+    .btn-connect:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+    
+    .btn-disconnect {
+      background: transparent;
+      border: 1px solid var(--border, #333);
+      color: var(--text-secondary, #aaa);
+      padding: 12px 24px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    
+    .btn-disconnect:hover {
+      border-color: #ea4335;
+      color: #ea4335;
+    }
+    
+    .info-box {
+      background: rgba(66, 133, 244, 0.1);
+      border: 1px solid rgba(66, 133, 244, 0.3);
+      border-radius: 8px;
+      padding: 16px;
+      margin-top: 16px;
+    }
+    
+    .info-box.warning {
+      background: rgba(251, 188, 5, 0.1);
+      border-color: rgba(251, 188, 5, 0.3);
+    }
+    
+    .info-box h4 {
+      margin: 0 0 8px 0;
+      font-size: 0.875rem;
+      color: var(--text-primary, #fff);
+    }
+    
+    .info-box p, .info-box ul {
+      margin: 0;
+      font-size: 0.8125rem;
+      color: var(--text-muted, #888);
+    }
+    
+    .info-box ul {
+      padding-left: 20px;
+      margin-top: 8px;
+    }
+    
+    .info-box li {
+      margin: 4px 0;
+    }
+    
+    .info-box code {
+      background: rgba(0,0,0,0.3);
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-family: monospace;
+      font-size: 0.75rem;
+    }
+    
+    /* Modal styles */
+    .modal-backdrop {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.7);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+    }
+    
+    .modal-backdrop.active {
+      display: flex;
+    }
+    
+    .modal {
+      background: var(--bg-elevated, #1a1a2e);
+      border: 1px solid var(--border, #333);
+      border-radius: 12px;
+      padding: 24px;
+      max-width: 400px;
+      width: 90%;
+    }
+    
+    .modal h3 {
+      margin: 0 0 16px 0;
+    }
+    
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 12px;
+      margin-top: 20px;
+    }
+    
+    .cached-badge {
+      display: none;
+      background: rgba(52, 168, 83, 0.15);
+      color: #34a853;
+      font-size: 0.75rem;
+      padding: 4px 8px;
+      border-radius: 4px;
+      margin-left: 8px;
+    }
+    
+    .cached-badge.visible {
+      display: inline-block;
+    }
+    
+    /* Toast notifications */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      padding: 16px 24px;
+      border-radius: 8px;
+      background: var(--bg-elevated, #1a1a2e);
+      border: 1px solid var(--border, #333);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+      transform: translateY(100px);
+      opacity: 0;
+      transition: transform 0.3s, opacity 0.3s;
+      z-index: 1001;
+    }
+    
+    .toast.show {
+      transform: translateY(0);
+      opacity: 1;
+    }
+    
+    .toast.success {
+      border-color: rgba(52, 168, 83, 0.5);
+    }
+    
+    .toast.error {
+      border-color: rgba(234, 67, 53, 0.5);
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div>
+        <div class="kicker">YouTube Title Analyzer</div>
+        <h1 class="title">Outcomes Settings</h1>
+        <div class="subtitle">Connect analytics to track title performance</div>
+      </div>
+      <div class="top-actions">
+        <a class="btn ghost" href="/">← Main app</a>
+        <a class="btn ghost" href="/ui/dashboard">Dashboard</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Status notice -->
+    <div class="notice" id="page-status">Loading...</div>
+    
+    <!-- Google Analytics Connection -->
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Analytics Connections</h2>
+        <p class="muted">Connect your analytics accounts to track how your titles perform in the real world.</p>
+      </div>
+      
+      <div class="connection-card" id="ga-connection">
+        <div class="connection-header">
+          <div class="connection-icon">📊</div>
+          <div>
+            <h3 class="connection-title">
+              Google Analytics
+              <span class="cached-badge" id="ga-cached-badge">cached</span>
+            </h3>
+            <p class="connection-subtitle">Track video views, CTR, and audience retention</p>
+          </div>
+          <span class="status-badge not-configured" id="ga-status-badge">
+            <span class="status-dot"></span>
+            <span id="ga-status-text">Checking...</span>
+          </span>
+        </div>
+        
+        <p id="ga-description">
+          Connect your Google Analytics account to automatically track how your video titles perform.
+          See which titles get the most clicks, views, and engagement.
+        </p>
+        
+        <div class="connection-actions">
+          <button class="btn-connect" id="btn-connect-ga" disabled>
+            <span>🔗</span>
+            Connect Google Analytics
+          </button>
+          <button class="btn-disconnect" id="btn-disconnect-ga" style="display: none;">
+            Disconnect
+          </button>
+        </div>
+        
+        <div class="info-box warning" id="ga-setup-info">
+          <h4>⚠️ Setup Required</h4>
+          <p>To enable Google Analytics integration, add these environment variables:</p>
+          <ul>
+            <li><code>GA_CLIENT_ID</code> — Your Google OAuth client ID</li>
+            <li><code>GA_CLIENT_SECRET</code> — Your Google OAuth client secret</li>
+            <li><code>GA_REDIRECT_URI</code> — Callback URL (default: http://localhost:3847/api/oauth/callback)</li>
+          </ul>
+          <p style="margin-top: 12px;">
+            Get credentials from the <a href="https://console.cloud.google.com/apis/credentials" target="_blank" style="color: #4285f4;">Google Cloud Console</a>.
+          </p>
+        </div>
+        
+        <div class="info-box" id="ga-connected-info" style="display: none;">
+          <h4>✅ Connected</h4>
+          <p>Your Google Analytics account is connected. Title performance data will be tracked automatically.</p>
+        </div>
+      </div>
+      
+      <!-- Future: YouTube Analytics connection -->
+      <div class="connection-card" style="opacity: 0.6;">
+        <div class="connection-header">
+          <div class="connection-icon" style="background: linear-gradient(135deg, #ff0000, #cc0000);">▶️</div>
+          <div>
+            <h3 class="connection-title">YouTube Analytics</h3>
+            <p class="connection-subtitle">Direct YouTube Studio metrics</p>
+          </div>
+          <span class="status-badge pending">
+            <span class="status-dot"></span>
+            Coming Soon
+          </span>
+        </div>
+        <p class="muted">Direct integration with YouTube Analytics API for more detailed performance metrics.</p>
+      </div>
+    </section>
+    
+    <!-- What you'll get -->
+    <section class="panel">
+      <div class="panel-head">
+        <h2>What You'll Get</h2>
+        <p class="muted">Benefits of connecting your analytics</p>
+      </div>
+      
+      <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 16px;">
+        <div class="info-box">
+          <h4>📈 Performance Tracking</h4>
+          <p>See how your optimized titles perform compared to your original titles.</p>
+        </div>
+        <div class="info-box">
+          <h4>🎯 CTR Analysis</h4>
+          <p>Track click-through rates and identify which title patterns work best for your audience.</p>
+        </div>
+        <div class="info-box">
+          <h4>🔄 A/B Test Results</h4>
+          <p>Compare title variants and see real performance data to guide future titles.</p>
+        </div>
+        <div class="info-box">
+          <h4>💡 Smart Suggestions</h4>
+          <p>Get AI-powered recommendations based on what actually works for your channel.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+  
+  <!-- OAuth Popup Modal -->
+  <div class="modal-backdrop" id="oauth-modal">
+    <div class="modal">
+      <h3>Connecting to Google Analytics...</h3>
+      <p id="oauth-modal-text">A popup window should have opened. Please complete the authorization in that window.</p>
+      <p class="muted" style="font-size: 0.8125rem; margin-top: 12px;">
+        If the popup was blocked, <a href="#" id="oauth-retry-link">click here</a> to try again.
+      </p>
+      <div class="modal-actions">
+        <button class="btn ghost" id="oauth-cancel">Cancel</button>
+      </div>
+    </div>
+  </div>
+  
+  <!-- Toast container -->
+  <div class="toast" id="toast"></div>
+  
+  <script src="/settings/outcomes.js"></script>
+</body>
+</html>

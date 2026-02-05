@@ -1323,6 +1323,8 @@ function analyzeSEO(title) {
 
 // Middleware
 app.use(express.json());
+const cookieParser = require('cookie-parser');
+app.use(cookieParser());
 app.use(express.static(path.join(__dirname, 'public')));
 
 // Serve the standalone transcript → title UI at /ui/transcript
@@ -1331,6 +1333,15 @@ app.get('/ui/transcript', (req, res) => {
     res.sendFile(path.join(__dirname, 'public', 'transcript_ui.html'));
   } catch (e) {
     res.status(500).send('Failed to load UI')
+  }
+});
+
+// Serve the outcomes settings page at /settings/outcomes
+app.get('/settings/outcomes', (req, res) => {
+  try {
+    res.sendFile(path.join(__dirname, 'public', 'settings', 'outcomes.html'));
+  } catch (e) {
+    res.status(500).send('Failed to load outcomes settings')
   }
 });
 
@@ -1357,6 +1368,8 @@ app.use(require('./src/routes/api/compare'));
 // Convenience analyze endpoint (proxies transcript -> title for quick CLI/browser checks)
 app.use(require('./src/routes/analyze'));
 
+// OAuth endpoints for Google Analytics integration (outcomes loop)
+app.use('/api/oauth', require('./src/routes/api/oauth'));
 
 // Demo data for when no API key (with varied publish dates for freshness filter demo)
 function getDemoPublishDate(hoursAgo) {

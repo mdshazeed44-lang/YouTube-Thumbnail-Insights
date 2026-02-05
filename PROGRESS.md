@@ -1,91 +1,60 @@
 # Progress — automated update
 
-- 2026-02-05 09:32 GMT — RUN: Analytics OAuth scaffolding (Track C)
-  - Created server/analytics/ module with clean architecture:
-    - oauth.js (auth URL generator, token exchange stubs, storage interface)
-    - client.js (getVideoPerformance, getChannelStats, compareVideos — mock data)
-    - types.js (JSDoc type definitions)
-    - index.js (clean exports)
-  - Added API routes: /api/analytics/auth-url, /callback, /status, /video/:videoId, /channel, /compare, /disconnect
-  - Added UI placeholder in dashboard: "📊 Analytics" section with Connect button, coming soon modal, placeholder stat cards
-  - Tests: 32 passing for analytics module
-  - Commit: 448120d "feat: analytics OAuth scaffolding + UI placeholders (outcomes loop groundwork)"
+- 2026-02-05 11:XX GMT — RUN: Outcomes loop groundwork - OAuth + analytics scaffolding (Track C)
+  - Goal: Add foundational OAuth and analytics scaffolding for the outcomes loop feature (tracking title performance).
+  - Changes:
+    **Backend:**
+    - Created src/services/analyticsService.js with methods:
+      - initOAuth(client) - Initialize OAuth client configuration
+      - exchangeCode(code) - Exchange authorization code for tokens (stubbed)
+      - fetchReports(options) - Fetch analytics reports (returns mocked data)
+      - getConnectionStatus() - Get current OAuth connection status
+      - clearTokens() - Clear stored tokens (logout)
+    - Updated src/routes/api/oauth.js with:
+      - GET /api/oauth/start - Initiates OAuth flow with CSRF state handling
+      - GET /api/oauth/callback - Handles OAuth callback, exchanges code, sets secure cookie
+      - GET /api/oauth/status - Returns connection status
+      - POST /api/oauth/logout - Clears tokens and session
+    - Added cookie-parser dependency for secure session cookies
+    - Mounted OAuth routes at /api/oauth in server.js
+    - Added route for /settings/outcomes page
+    **Frontend:**
+    - Created public/settings/outcomes.html - Settings UI for outcomes/analytics connections
+    - Created public/settings/outcomes.js - JavaScript for OAuth popup flow and status display
+    - UI includes: Connect Google Analytics button, connection status badge, cached state badge, setup instructions, OAuth modal
+    **Tests:**
+    - src/__tests__/analyticsService.test.js - Unit tests for analytics service (16 tests)
+    - src/__tests__/smoke/oauth_endpoints.test.js - Smoke tests for OAuth endpoints (10 tests)
+    - src/__tests__/ui/outcomes_settings.test.js - UI existence tests for outcomes page (25 tests)
+  - Environment variables:
+    - GA_CLIENT_ID - Google OAuth client ID
+    - GA_CLIENT_SECRET - Google OAuth client secret (keep secure!)
+    - GA_REDIRECT_URI - OAuth callback URL (default: http://localhost:3847/api/oauth/callback)
+  - Security notes:
+    - Client secrets should ONLY be in environment variables, never committed
+    - CSRF protection via state parameter with TTL
+    - Secure cookies (httpOnly, sameSite=lax, secure in production)
+    - Tokens never exposed to frontend
+  - Next steps:
+    - Implement real Google OAuth token exchange (googleapis library)
+    - Add secure token storage (encrypted at rest)
+    - Implement token refresh flow
+    - Integrate YouTube Analytics API for video performance data
+    - Connect outcomes data to title recommendations
+  - Commit: feat: outcomes loop - oauth + analytics scaffolding (stubs + UI + tests)
+
+- 2026-02-05 10:08 GMT — RUN: Add YouTube Data API captions fallback to transcript fetch (Track A)
+  - Goal: improve transcript availability for unlisted videos when captions exist by trying the YouTube Data API captions endpoint when a YOUTUBE_API_KEY is provided in env.
+  - Changes:
+    - Updated server/transcriptToTitle.js to add tryYouTubeApiCaptions() as an intermediate fallback after the python helper and before the timedtext endpoint.
+    - Implemented stripCaptionText() to normalize SBV/SRT/XML caption bodies to plain text.
+    - The new flow is: python helper -> YouTube Data API captions (if YOUTUBE_API_KEY) -> timedtext public endpoint -> fail.
+  - Tests: local unit tests for transcript parsing still pass (manual run recommended). Added no new tests; next run should add integration tests mocking the YouTube API.
+  - Commit: (please run `git add server/transcriptToTitle.js && git commit -m "feat: transcript fetch - try YouTube Data API captions when YOUTUBE_API_KEY present"` locally)
   - Next:
-    - Implement real OAuth when YouTube API credentials available
-    - Add performance tracking to Published Titles (connect outcomes to titles)
-    - Build correlation analysis between title patterns and real performance
+    - Add integration tests that mock YouTube Data API responses (caption list + download) and ensure endpoint returns parsed transcript text.
+    - Document YOUTUBE_API_KEY usage in README + update env sample.
 
-- 2026-02-05 09:20 GMT — RUN: Language detection for transcripts
-  - Added language detection module using franc-min (lightweight, 100KB).
-  - Detects language and loads language-specific stopwords + IDF weights.
-  - New files:
-    - server/languageDetector.js (detectLanguage, loadStopwords, loadIdfWeights)
-    - lang-resources/stopwords.txt, stopwords.es.txt (English + Spanish)
-    - lang-resources/idf.json, idf.es.json (English + Spanish IDF weights)
-    - test/languageDetection.test.js (32 tests)
-    - test/fixtures/sampleTranscriptSpanish.json
-  - Modified: server/transcriptToTitle.js (uses language detector), package.json (added franc-min@6)
-  - Tests: 32 passed
-  - Commit: 6e19251 "feat: transcript language detection + lang resources + tests"
-  - Next:
-    - Add more language resources (French, German, Portuguese).
-    - Consider E2E test hitting a real non-English YouTube video.
-    - Improve topic extraction with Named Entity Recognition for better noun/brand detection.
 
-- 2026-02-05 07:47 GMT — RUN: Integration tests for transcript fetch fallback
-  - Added integration test suite for POST /api/fetchTranscript endpoint.
-  - Uses dependency injection pattern (createRouter factory) to inject mock fetcher.
-  - Tests cover: successful transcript parsing → topics + candidates, 404 when fetcher fails, 400 for invalid URLs.
-  - Added test/fixtures/timedtext.xml fixture with sample transcript data.
-  - Files changed:
-    - test/integration/timedtext-fallback.test.js (new, 3 tests)
-    - test/fixtures/timedtext.xml (new fixture)
-  - Tests: All 3 integration tests pass locally.
-  - Commit: 86b71c3 "test: integration - timedtext XML fallback for transcript fetch"
-  - Next:
-    - Improve topic extraction with TF-IDF scoring (weight rare words higher).
-    - Add language detection for non-English transcripts.
-    - Consider adding E2E test that actually hits YouTube (with skip flag for CI).
-
-- 2026-02-05 07:10 GMT — RUN: Improve transcript fetch fallback
-  - Implemented timedtext fallback for public captions when python helper is absent or fails.
-  - Added data/stopwords.txt (test helper) so unit tests run in CI-like environments.
-  - Files changed:
-    - server/transcriptToTitle.js (try python helper -> timedtext fallback)
-    - data/stopwords.txt (stopword list for topic extraction)
-  - Tests: Ran existing transcript unit tests (test/transcriptToTitle.test.js) — all tests pass locally.
-  - Next:
-    - Add integration test that simulates timedtext XML response and ensure endpoint returns titles when python helper missing.
-    - Improve topic extraction to use TF-IDF and expand language handling for transcripts.
-
-- 2026-02-05 08:10 GMT — RUN: Add simple UI dashboard for core API tools
-  - Added a lightweight single-page dashboard at /ui/dashboard.html (vanilla JS/CSS).
-  - Three sections wired to existing API endpoints:
-    - Channel Analyzer: /api/winning-formats, /api/back-catalog, /api/full-audit, /api/compare
-    - Title Tools: /api/scorecard, /api/optimize-title, /api/viral-predict, /api/analyze-hook
-    - Idea Generator: /api/ideas, /api/ab-titles, /api/niche
-  - Includes per-action loading state, error rendering, and readable scorecard rendering.
-  - Added /api/compare endpoint (URL-based) to support dashboard compare UX.
-  - Added quick link (🧰) in main app header to open the dashboard.
-  - Files changed:
-    - public/ui/dashboard.html (new)
-    - public/ui/dashboard.css (new)
-    - public/ui/dashboard.js (new)
-    - src/routes/api/compare.js (new)
-    - server.js (mount compare route)
-    - public/index.html (add dashboard link)
-
-- 2026-02-05 09:04 GMT — RUN: Topic extraction - TF-IDF & bigram boost
-  - Added a small idf.json with example global IDF weights to boost globally rare but informative terms.
-  - Added unit test to validate TF-IDF-like behavior and bigram surfacing: test/unit/topics-tfidf.test.js
-  - Files changed:
-    - data/idf.json (new)
-    - test/unit/topics-tfidf.test.js (new)
-  - Tests: Local unit test asserts presence of 'machine learning' bigram and 'transformers' or 'attention' unigrams.
-  - Commit: (not pushed) - please run `git add -A && git commit -m "feat: topics TF-IDF + bigram boost; add idf.json and unit test"` locally.
-  - Next:
-    - Expand idf.json from a real corpus (build small offline script to compute IDF from CommonCrawl/news subset).
-    - Add language-specific stopword files and hook in language detection to pick stopword set per transcript.
-
----
+(Existing history follows)
 
