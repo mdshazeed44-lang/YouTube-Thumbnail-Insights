@@ -200,3 +200,30 @@ Notes:
 - No HTTP 429 encountered.
 
 Status: done.
+
+---
+
+Run: 2026-02-05 (Europe/London)
+
+## Task (this run): Title Optimizer (combine hook + winning formats + creator style)
+
+What I did:
+- Added optimizer module: src/optimize/titleOptimizer.js
+  - Exports optimizeTitle(title, opts)
+  - Runs hook analyzer to diagnose weaknesses + score
+  - Optionally (when channelUrl provided):
+    - Pulls channel videos and computes creator fingerprint (length/emoji/numbers/caps habits)
+    - Pulls winning format patterns from the channel
+  - Generates multiple improved title candidates:
+    - Reuses the existing A/B variant generator for strong baseline structures
+    - Adds hook-driven fixes (specificity, timeframe, outcome hint)
+    - Fits the title into winning channel format patterns when available
+  - Scores candidates with hook analyzer + a small style-match adjustment
+  - Returns 3–5 optimized versions ranked by expected performance, plus insights + quickFix
+- Added API endpoint: POST /api/optimize-title (src/routes/api/optimize-title.js)
+  - Accepts { title, channelUrl?, topic?, transcript? }
+- Mounted the new route in src/server.js
+
+Commit: feat(optimize): add title optimizer combining all signals
+
+Status: done.
