@@ -338,13 +338,25 @@ async function fetchReports(options = {}) {
   
   const { startDate, endDate, metrics, dimensions } = options;
   
-  // TODO: Implement real Analytics Data API or YouTube Analytics API calls
-  // For now, return stub data indicating the OAuth is working
+  // If we have an OAuth2 client available, delegate to analyticsReports.fetchVideoReports
+  try {
+    const analyticsReports = require('./analyticsReports');
+    const oauthClient = oauth2Client || null;
+    if (oauthClient) {
+      const report = await analyticsReports.fetchVideoReports(oauthClient, { channelId: options.channelId, startDate, endDate, metrics, dimensions, filters: options.filters });
+      return { success: true, authenticated: true, report };
+    }
+  } catch (err) {
+    // If fetching reports fails, fall back to stubbed response but include the error message
+    console.error('fetchVideoReports failed:', err.message);
+  }
+
+  // Fallback stub response when OAuth client not configured
   return {
     success: true,
     stub: true,
-    message: 'OAuth is working. Implement Analytics API calls for real data.',
-    authenticated: true,
+    message: 'OAuth not configured or analytics fetch failed. Implement Analytics API calls for real data.',
+    authenticated: !!(oauth2Client && tokenCache && tokenCache.access_token),
     reportInfo: {
       startDate: startDate || '30daysAgo',
       endDate: endDate || 'today',
