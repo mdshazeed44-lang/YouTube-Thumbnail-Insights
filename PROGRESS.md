@@ -1,5 +1,17 @@
 # Progress — automated update
 
+- 2026-02-05 10:39 GMT — RUN: Add integration tests for YouTube Data API captions (Track D - Testing)
+  - Goal: Add integration tests that mock YouTube Data API captions endpoints and verify transcript fetch fallback order.
+  - Changes:
+    - Created src/__tests__/integration/transcript_captions_api.test.js with nock-mocked YouTube captions list + download endpoints
+    - Added test/fixtures/captions/sample_en.srt and sample_en.xml
+    - Created jest.setup.js with nock.disableNetConnect() (localhost allowed)
+    - Updated package.json with setupFilesAfterEnv for Jest
+    - Minor tweak to server/transcriptToTitle.js to ensure fallback order
+  - Tests: New integration tests pass. Full suite has pre-existing failures (unrelated to this work).
+  - Commit: test(integration): mock YouTube Data API captions for transcript fetch
+  - Next: Continue with Track A-D priorities; consider test suite cleanup as separate effort.
+
 - 2026-02-05 11:XX GMT — RUN: Outcomes loop groundwork - OAuth + analytics scaffolding (Track C)
   - Goal: Add foundational OAuth and analytics scaffolding for the outcomes loop feature (tracking title performance).
   - Changes:
