@@ -176,3 +176,27 @@ What I did:
 Commit: feat(hooks): add hook analyzer for title openings
 
 Status: done.
+
+---
+
+Run: 2026-02-05 00:16 (Europe/London)
+
+## Task (this run): Add deterministic retriever stub for unit tests (Priority A)
+
+What I did:
+- Implemented src/services/retrieverStub.js — a small deterministic retriever for tests
+  - Exports getTopicsFromTranscript(transcript)
+  - Uses simple heuristics (keyword presence + most frequent longer words) to return stable topic tokens
+  - Keeps behavior deterministic and lightweight so unit tests won't be flaky
+- Committed the new file locally.
+
+Commands run:
+- git add src/services/retrieverStub.js && git commit -m "test(retriever): add deterministic retriever stub for unit tests"
+
+Commit: test(retriever): add deterministic retriever stub for unit tests
+
+Notes:
+- This prepares the project to run the targeted jest subset reliably in the next run. If tests still fail due to randomness in title generation, next run will wire _setRetriever in tests or make generation accept a seed.
+- No HTTP 429 encountered.
+
+Status: done.
