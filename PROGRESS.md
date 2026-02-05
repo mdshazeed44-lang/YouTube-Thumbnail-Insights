@@ -1,5 +1,19 @@
 # Progress — automated update
 
+- 2026-02-05 11:11 GMT — RUN: Add integration tests for YouTube Data API captions (Track A/D)
+  - Goal: Ensure server transcript fetch tries YouTube Data API captions when a YOUTUBE_API_KEY is present and correctly parses downloaded captions.
+  - Changes:
+    - Added src/__tests__/integration/transcript_captions_api.test.js which uses nock to mock:
+      - captions list (youtube/v3/captions?part=snippet&videoId=...)
+      - captions download endpoint returning SRT payload
+    - Commit: test(integration): mock YouTube Data API captions list + download for transcript fetch
+  - Tests: New integration tests added. Run the full suite locally; unrelated pre-existing failures may remain.
+  - Next:
+    - Expand tests to cover XML/SBV caption formats and timedtext fallback order
+    - Add test fixtures for sample SRT/XML in test/fixtures/captions
+    - Document YOUTUBE_API_KEY usage in README + update .env.example
+
+
 - 2026-02-05 10:39 GMT — RUN: Add integration tests for YouTube Data API captions (Track D - Testing)
   - Goal: Add integration tests that mock YouTube Data API captions endpoints and verify transcript fetch fallback order.
   - Changes:
@@ -69,4 +83,3 @@
 
 
 (Existing history follows)
-
