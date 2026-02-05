@@ -79,11 +79,12 @@ function extractTopicsFromText(text, topN = 5) {
   const path = require('path');
   const dataDir = path.join(__dirname,'..','data');
 
-  // Naive language detection: look for a few high-frequency tokens for Spanish/Portuguese
+  // Slightly improved language detection: look for common tokens across several langs
   const lc = text.toLowerCase();
   let lang = 'en';
-  if (/\b(que|para|del|las|los|esta|está|por)\b/.test(lc)) lang = 'es';
-  if (/\b(o que|para que|não|é|esta)\b/.test(lc)) lang = 'pt';
+  if (/\b(que|para|del|las|los|esta|est\u00e1|por)\b/.test(lc)) lang = 'es';
+  if (/\b(o que|para que|n\u00e3o|\u00e9|esta)\b/.test(lc)) lang = 'pt';
+  if (/\b(le|la|les|est|pour|dans)\b/.test(lc)) lang = 'fr';
 
   // Load stopwords with fallback to English
   let stopwords = [];
@@ -117,21 +118,67 @@ function extractTopicsFromText(text, topN = 5) {
 
   // Term frequency (TF) across full text
   const tf = {};
-  for (const w of text.toLowerCase().replace(/[^\p{L}0-9\s]/gu,' ').split(/\s+/).filter(Boolean)) {
+  const tokens = text.toLowerCase().replace(/[^\p{L}0-9\s]/gu,' ').split(/\s+/).filter(Boolean);
+  for (const w0 of tokens) {
+    const w = w0.trim();
     if (stop.has(w) || w.length < 3) continue;
     tf[w] = (tf[w]||0)+1;
   }
 
-  const N = Math.max(1, docs.length);
-  // compute TF-IDF = tf * log(N / (1+df))
-  const scores = Object.keys(tf).map(w => {
-    const score = tf[w] * Math.log(N / (1 + (df[w]||0)) + 1);
-    // boost longer tokens a bit
-    const boost = Math.min(1.5, 1 + (w.length - 4) * 0.03);
-    return { w, score: score * boost };
-  }).sort((a,b)=>b.score - a.score);
+  // Also compute bigram frequencies to capture multi-word topics (e.g., "machine learning")
+  const bigrams = {};
+  for (let i = 0; i < tokens.length - 1; i++) {
+    const a = tokens[i].trim();
+    const b = tokens[i+1].trim();
+    if (!a || !b) continue;
+    if (stop.has(a) || stop.has(b) || a.length < 3 || b.length < 3) continue;
+    const key = `${a} ${b}`;
+    bigrams[key] = (bigrams[key]||0)+1;
+  }
 
-  const top = scores.slice(0, topN).map(s=>s.w);
+  const N = Math.max(1, docs.length);
+
+  // compute TF-IDF-like score with smoothing and boost for rare words/bigrams
+  const scores = [];
+  for (const w of Object.keys(tf)) {
+    const dfw = df[w]||0;
+    const idf = Math.log((N + 1) / (1 + dfw)) + 0.01; // smoothing
+    const base = tf[w] * idf;
+    const boost = Math.min(2.0, 1 + (w.length - 4) * 0.04);
+    scores.push({ w, score: base * boost, kind: 'unigram' });
+  }
+
+  for (const bg of Object.keys(bigrams)) {
+    // approximate document frequency for bigram as number of docs that contain both tokens
+    const parts = bg.split(' ');
+    let dfCount = 0;
+    for (const doc of docs) {
+      const s = doc.join(' ');
+      if (s.includes(bg)) dfCount++;
+    }
+    const idf = Math.log((N + 1) / (1 + dfCount)) + 0.01;
+    const base = bigrams[bg] * idf;
+    // bigrams get a heavier boost to surface phrases
+    const boost = Math.min(3.0, 1 + (bg.length - 6) * 0.03);
+    scores.push({ w: bg, score: base * boost * 1.2, kind: 'bigram' });
+  }
+
+  scores.sort((a,b)=>b.score - a.score);
+
+  const seen = new Set();
+  const top = [];
+  for (const s of scores) {
+    if (top.length >= topN) break;
+    const token = s.w;
+    // avoid returning overlapping unigrams when bigram already present
+    const parts = token.split(' ');
+    if (parts.length === 2) {
+      if (seen.has(parts[0]) || seen.has(parts[1])) continue;
+    }
+    top.push(token);
+    for (const p of parts) seen.add(p);
+  }
+
   return top;
 }
 

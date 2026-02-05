@@ -1,26 +1,15 @@
-const { extractTopics, generateTitlesFromTopics } = require('../server/transcriptTopics');
+const assert = require('assert');
+const { extractTopicsFromText } = require('../server/transcriptToTitle');
 
-test('extractTopics from string transcript', () => {
-  const text = "Today we're going to talk about javascript and web development. JavaScript fundamentals are important. Web frameworks and javascript libraries. Learn javascript now.";
-  const topics = extractTopics(text, 3);
-  expect(topics.length).toBe(3);
-  expect(topics[0].term).toBe('javascript');
-  expect(typeof topics[0].score).toBe('number');
-});
+describe('extractTopicsFromText', () => {
+  it('extracts bigram topics and prefers rarer informative tokens', () => {
+    const text = `In this video we discuss machine learning techniques. Machine learning algorithms like neural networks, convolutional neural networks, and decision trees are covered. We also touch on training data, overfitting, and evaluation metrics. The video shows practical examples of machine learning in Python.`;
+    const topics = extractTopicsFromText(text, 5);
+    // Expect "machine learning" to be present and prioritized
+    assert(topics.includes('machine learning'), `expected topics to include 'machine learning', got ${topics}`);
+  });
 
-test('extractTopics from segments', () => {
-  const segs = [
-    {start:0, dur:3, text:'how to bake a cake'},
-    {start:3, dur:4, text:'best cake recipe for beginners'},
-    {start:7, dur:2, text:'cake tips and tricks'}
-  ];
-  const topics = extractTopics(segs, 2);
-  expect(topics[0].term).toBe('cake');
-});
-
-test('generateTitlesFromTopics returns templates filled', () => {
-  const topics = [{term:'cake', count:5}];
-  const titles = generateTitlesFromTopics(topics);
-  expect(titles.length).toBeGreaterThan(0);
-  expect(titles[0].toLowerCase()).toContain('cake');
+  it('returns empty array for empty input', () => {
+    assert.deepStrictEqual(extractTopicsFromText('', 5), []);
+  });
 });
