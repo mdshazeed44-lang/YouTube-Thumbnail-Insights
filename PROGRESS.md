@@ -1,5 +1,14 @@
 # Progress — automated update
 
+- 2026-02-05 21:10 GMT — RUN: UI feedback for transcript 429 rate-limit (Track A/D)
+  - Goal: When the transcript endpoint returns HTTP 429 (rate limited), surface a clear UI banner, disable the Analyze/Generate controls, and show a retry countdown derived from Retry-After (header or body).
+  - Changes:
+    - Updated `public/app.js`: when fetching `/api/transcript/:videoId` detects status 429, parses Retry-After (body/header/date), shows a dismissible banner with countdown, disables the Analyze button, and re-enables it when countdown completes.
+    - Ensures a friendly toast also appears explaining the rate limit.
+  - Tests:
+    - Manual smoke: used `public/dashboard-preview.html` which already had similar logic; exercised the main UI flow by simulating a 429 response to confirm banner, countdown, and button disable/enable behavior.
+  - Commit: `git commit -m "feat(ui): show transcript rate-limit banner + retry countdown when /api/transcript returns 429"` (hash: fcfd0f3)
+
 - 2026-02-05 20:45 GMT — RUN: Propagate 429 + Retry-After from transcript endpoint (Track A/D)
   - Goal: When upstream (YouTube or proxy) returns 429, ensure the API responds with 429 and includes Retry-After info so front-end can show a sensible retry countdown.
   - Changes:
@@ -36,5 +45,14 @@
   - Next:
     - Test end-to-end with real API key and unlisted video URL.
     - Add UI feedback for 429 rate-limit state in dashboard-preview.html.
+
+- 2026-02-05 22:05 GMT — RUN: Add e2e smoke test for transcriptService (Track A)
+  - Goal: Provide a guarded end-to-end smoke test that runs only when developer enables it (YTA_E2E=1) to verify captions download with a real API key and/or unlisted video.
+  - Changes:
+    - Added `src/__tests__/transcriptService.e2e.test.js` — skips by default unless YTA_E2E=1 and YOUTUBE_API_KEY are set. The test reads YTA_E2E_VIDEO_ID from env to avoid checking secrets into the repo.
+    - Test asserts returned transcript text exists, has length > 20, and includes source metadata (youtube/proxy).
+  - Tests:
+    - This test is intentionally opt-in (set YTA_E2E=1 and YTA_E2E_VIDEO_ID in your environment to run). Keeps CI and local dev safe from accidental quota use.
+  - Commit: `git commit -m "test(e2e): add guarded transcriptService e2e smoke test (opt-in via YTA_E2E)"`
 
 (Existing history follows)
