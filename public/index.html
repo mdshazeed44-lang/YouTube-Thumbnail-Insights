@@ -299,6 +299,85 @@
               </div>
             </div>
 
+            <!-- YouTube Analytics Card (Outcomes Loop) -->
+            <div class="home-card analytics-card collapsed" id="analytics-card">
+              <div class="card-header analytics-header" id="analytics-toggle">
+                <h3>📊 Analytics</h3>
+                <span class="card-badge analytics-badge" id="analytics-status-badge">Not Connected</span>
+                <span class="collapse-icon">▼</span>
+              </div>
+              <div class="card-content analytics-content" id="analytics-content">
+                <!-- Connection Status -->
+                <div class="analytics-connection" id="analytics-connection">
+                  <div class="analytics-icon">🔗</div>
+                  <p class="analytics-desc">Connect your YouTube account to track real video performance and close the feedback loop.</p>
+                  <button class="btn primary analytics-connect-btn" id="analytics-connect-btn" title="Coming soon: Connect your YouTube account to track real performance">
+                    🔗 Connect YouTube Analytics
+                  </button>
+                  <span class="analytics-coming-soon">Coming Soon</span>
+                </div>
+                
+                <!-- Placeholder Stats (shown when connected, hidden for now) -->
+                <div class="analytics-stats hidden" id="analytics-stats">
+                  <div class="analytics-stat-row">
+                    <div class="analytics-stat">
+                      <span class="stat-value" id="analytics-views">--</span>
+                      <span class="stat-label">Views (28d)</span>
+                    </div>
+                    <div class="analytics-stat">
+                      <span class="stat-value" id="analytics-ctr">--%</span>
+                      <span class="stat-label">Avg CTR</span>
+                    </div>
+                    <div class="analytics-stat">
+                      <span class="stat-value" id="analytics-watchtime">--</span>
+                      <span class="stat-label">Watch Time</span>
+                    </div>
+                  </div>
+                  <div class="analytics-insight" id="analytics-insight">
+                    <span class="insight-icon">💡</span>
+                    <span class="insight-text">Connect to see how your titles perform in the real world</span>
+                  </div>
+                </div>
+                
+                <!-- Feature Preview -->
+                <div class="analytics-preview">
+                  <p class="preview-title">What you'll get:</p>
+                  <ul class="preview-list">
+                    <li>📈 Real CTR data for your videos</li>
+                    <li>⏱️ Watch time & retention metrics</li>
+                    <li>🎯 Title score vs actual performance</li>
+                    <li>💡 Data-driven title improvements</li>
+                  </ul>
+                </div>
+              </div>
+            </div>
+
+            <!-- Analytics Coming Soon Modal -->
+            <div id="analytics-modal" class="modal hidden">
+              <div class="modal-backdrop" id="analytics-modal-backdrop"></div>
+              <div class="modal-content analytics-modal-content">
+                <div class="modal-header">
+                  <h3>📊 YouTube Analytics Integration</h3>
+                  <button class="modal-close" id="analytics-modal-close">&times;</button>
+                </div>
+                <div class="modal-body">
+                  <div class="analytics-modal-icon">🚀</div>
+                  <h4>Coming Soon!</h4>
+                  <p>We're building a direct connection to YouTube Analytics so you can:</p>
+                  <ul class="analytics-features-list">
+                    <li><strong>Track real performance:</strong> See actual views, CTR, and watch time for your videos</li>
+                    <li><strong>Close the feedback loop:</strong> Compare title scores to real-world results</li>
+                    <li><strong>Learn what works:</strong> Discover which title patterns drive the best performance for YOUR audience</li>
+                    <li><strong>A/B insights:</strong> See how different titles perform over time</li>
+                  </ul>
+                  <p class="modal-note">This feature requires YouTube API OAuth integration. Stay tuned for updates!</p>
+                </div>
+                <div class="modal-footer">
+                  <button class="btn primary" id="analytics-modal-ok">Got it!</button>
+                </div>
+              </div>
+            </div>
+
             <!-- Daily Challenge Card -->
             <div class="home-card challenge-card">
               <div class="card-header">

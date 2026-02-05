@@ -1393,6 +1393,111 @@ app.get('/api/quota', (req, res) => {
   res.json(getQuotaStatus());
 });
 
+// ============================================
+// YOUTUBE ANALYTICS API ROUTES
+// ============================================
+const analytics = require('./server/analytics');
+
+// Get OAuth authorization URL for YouTube Analytics
+app.get('/api/analytics/auth-url', (req, res) => {
+  try {
+    const authData = analytics.generateAuthUrl();
+    res.json(authData);
+  } catch (error) {
+    console.error('Analytics auth-url error:', error);
+    res.status(500).json({ error: 'Failed to generate authorization URL' });
+  }
+});
+
+// OAuth callback - exchange code for tokens
+app.post('/api/analytics/callback', express.json(), async (req, res) => {
+  try {
+    const { code, state } = req.body;
+    
+    if (!code) {
+      return res.status(400).json({ error: 'Authorization code is required' });
+    }
+    
+    const result = await analytics.exchangeCodeForTokens(code, state);
+    
+    if (result.success) {
+      res.json({ success: true, message: 'Connected to YouTube Analytics' });
+    } else {
+      res.status(400).json(result);
+    }
+  } catch (error) {
+    console.error('Analytics callback error:', error);
+    res.status(500).json({ error: 'Token exchange failed' });
+  }
+});
+
+// Get analytics connection status
+app.get('/api/analytics/status', (req, res) => {
+  try {
+    const status = analytics.getConnectionStatus();
+    res.json(status);
+  } catch (error) {
+    console.error('Analytics status error:', error);
+    res.status(500).json({ error: 'Failed to get analytics status' });
+  }
+});
+
+// Get video performance metrics
+app.get('/api/analytics/video/:videoId', async (req, res) => {
+  try {
+    const { videoId } = req.params;
+    
+    if (!videoId) {
+      return res.status(400).json({ error: 'Video ID is required' });
+    }
+    
+    const performance = await analytics.getVideoPerformance(videoId);
+    res.json(performance);
+  } catch (error) {
+    console.error('Analytics video error:', error);
+    res.status(500).json({ error: 'Failed to get video performance' });
+  }
+});
+
+// Get channel statistics
+app.get('/api/analytics/channel', async (req, res) => {
+  try {
+    const stats = await analytics.getChannelStats();
+    res.json(stats);
+  } catch (error) {
+    console.error('Analytics channel error:', error);
+    res.status(500).json({ error: 'Failed to get channel statistics' });
+  }
+});
+
+// Compare two videos
+app.get('/api/analytics/compare', async (req, res) => {
+  try {
+    const { video1, video2 } = req.query;
+    
+    if (!video1 || !video2) {
+      return res.status(400).json({ error: 'Two video IDs are required' });
+    }
+    
+    const comparison = await analytics.compareVideos(video1, video2);
+    res.json(comparison);
+  } catch (error) {
+    console.error('Analytics compare error:', error);
+    res.status(500).json({ error: 'Failed to compare videos' });
+  }
+});
+
+// Disconnect analytics
+app.post('/api/analytics/disconnect', (req, res) => {
+  try {
+    analytics.clearTokens();
+    res.json({ success: true, message: 'Disconnected from YouTube Analytics' });
+  } catch (error) {
+    console.error('Analytics disconnect error:', error);
+    res.status(500).json({ error: 'Failed to disconnect' });
+  }
+});
+
 // Get video categories
 app.get('/api/categories', async (req, res) => {
   try {

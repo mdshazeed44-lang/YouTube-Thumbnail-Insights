@@ -65443,3 +65443,200 @@ console.log('📈 Title DNA Evolution Tracker loaded');
 })();
 
 console.log('✨ Creativity Sparks feature loaded');
+
+// ============================================
+// YOUTUBE ANALYTICS INTEGRATION (Scaffolding)
+// ============================================
+(function() {
+  'use strict';
+  
+  // DOM elements
+  const analyticsCard = document.getElementById('analytics-card');
+  const analyticsToggle = document.getElementById('analytics-toggle');
+  const analyticsConnectBtn = document.getElementById('analytics-connect-btn');
+  const analyticsModal = document.getElementById('analytics-modal');
+  const analyticsModalClose = document.getElementById('analytics-modal-close');
+  const analyticsModalBackdrop = document.getElementById('analytics-modal-backdrop');
+  const analyticsModalOk = document.getElementById('analytics-modal-ok');
+  const analyticsStatusBadge = document.getElementById('analytics-status-badge');
+  const analyticsConnection = document.getElementById('analytics-connection');
+  const analyticsStats = document.getElementById('analytics-stats');
+  
+  // Initialize analytics card
+  function initAnalytics() {
+    if (!analyticsCard) return;
+    
+    // Toggle collapse
+    if (analyticsToggle) {
+      analyticsToggle.addEventListener('click', toggleAnalyticsCard);
+    }
+    
+    // Connect button -> open modal
+    if (analyticsConnectBtn) {
+      analyticsConnectBtn.addEventListener('click', openAnalyticsModal);
+    }
+    
+    // Modal close handlers
+    if (analyticsModalClose) {
+      analyticsModalClose.addEventListener('click', closeAnalyticsModal);
+    }
+    if (analyticsModalBackdrop) {
+      analyticsModalBackdrop.addEventListener('click', closeAnalyticsModal);
+    }
+    if (analyticsModalOk) {
+      analyticsModalOk.addEventListener('click', closeAnalyticsModal);
+    }
+    
+    // Check analytics status on load
+    checkAnalyticsStatus();
+  }
+  
+  // Toggle card collapse state
+  function toggleAnalyticsCard() {
+    if (analyticsCard) {
+      analyticsCard.classList.toggle('collapsed');
+      // Save preference
+      localStorage.setItem('analytics-card-collapsed', analyticsCard.classList.contains('collapsed'));
+    }
+  }
+  
+  // Open coming soon modal
+  function openAnalyticsModal() {
+    if (analyticsModal) {
+      analyticsModal.classList.remove('hidden');
+    }
+  }
+  
+  // Close modal
+  function closeAnalyticsModal() {
+    if (analyticsModal) {
+      analyticsModal.classList.add('hidden');
+    }
+  }
+  
+  // Check analytics connection status
+  async function checkAnalyticsStatus() {
+    try {
+      const response = await fetch('/api/analytics/status');
+      const status = await response.json();
+      
+      updateAnalyticsUI(status);
+    } catch (error) {
+      console.log('Analytics status check:', error.message);
+      // Keep default "Not Connected" state
+    }
+  }
+  
+  // Update UI based on connection status
+  function updateAnalyticsUI(status) {
+    if (!status) return;
+    
+    if (status.connected) {
+      // Connected state
+      analyticsCard?.classList.add('connected');
+      if (analyticsStatusBadge) {
+        analyticsStatusBadge.textContent = 'Connected';
+        analyticsStatusBadge.style.background = 'rgba(52, 168, 83, 0.2)';
+        analyticsStatusBadge.style.color = '#34a853';
+      }
+      // Show stats, hide connection prompt
+      analyticsConnection?.classList.add('hidden');
+      analyticsStats?.classList.remove('hidden');
+      
+      // If we have channel stats, update them
+      if (status.channelName) {
+        updateAnalyticsStats();
+      }
+    } else {
+      // Not connected state (default)
+      analyticsCard?.classList.remove('connected');
+      if (analyticsStatusBadge) {
+        analyticsStatusBadge.textContent = 'Not Connected';
+      }
+      analyticsConnection?.classList.remove('hidden');
+      analyticsStats?.classList.add('hidden');
+    }
+    
+    // Restore collapse state from localStorage
+    const wasCollapsed = localStorage.getItem('analytics-card-collapsed');
+    if (wasCollapsed === null) {
+      // Default to collapsed
+      analyticsCard?.classList.add('collapsed');
+    } else if (wasCollapsed === 'false') {
+      analyticsCard?.classList.remove('collapsed');
+    }
+  }
+  
+  // Update stats display (for when connected)
+  async function updateAnalyticsStats() {
+    try {
+      const response = await fetch('/api/analytics/channel');
+      const stats = await response.json();
+      
+      if (stats.isMock) return; // Don't update with mock data
+      
+      const viewsEl = document.getElementById('analytics-views');
+      const ctrEl = document.getElementById('analytics-ctr');
+      const watchtimeEl = document.getElementById('analytics-watchtime');
+      const insightEl = document.getElementById('analytics-insight');
+      
+      if (viewsEl && stats.last28Days) {
+        viewsEl.textContent = formatNumber(stats.last28Days.views);
+      }
+      if (ctrEl && stats.last28Days) {
+        ctrEl.textContent = stats.last28Days.avgCtr.toFixed(1) + '%';
+      }
+      if (watchtimeEl && stats.last28Days) {
+        watchtimeEl.textContent = formatWatchTime(stats.last28Days.watchTimeHours);
+      }
+      if (insightEl) {
+        insightEl.querySelector('.insight-text').textContent = generateInsight(stats);
+      }
+    } catch (error) {
+      console.log('Failed to fetch analytics stats:', error.message);
+    }
+  }
+  
+  // Format large numbers
+  function formatNumber(num) {
+    if (num >= 1000000) return (num / 1000000).toFixed(1) + 'M';
+    if (num >= 1000) return (num / 1000).toFixed(1) + 'K';
+    return num.toString();
+  }
+  
+  // Format watch time hours
+  function formatWatchTime(hours) {
+    if (hours >= 1000) return (hours / 1000).toFixed(1) + 'K hrs';
+    return Math.round(hours) + ' hrs';
+  }
+  
+  // Generate insight text
+  function generateInsight(stats) {
+    if (!stats.last28Days || !stats.last7Days) {
+      return 'Connect to see how your titles perform in the real world';
+    }
+    
+    const ctrDiff = stats.last7Days.avgCtr - stats.last28Days.avgCtr;
+    if (ctrDiff > 0.5) {
+      return `🔥 Your CTR is up ${ctrDiff.toFixed(1)}% this week! Keep it up.`;
+    } else if (ctrDiff < -0.5) {
+      return `📊 CTR dipped ${Math.abs(ctrDiff).toFixed(1)}% this week. Try stronger hooks.`;
+    }
+    return '💡 Your performance is steady. Experiment with new title styles!';
+  }
+  
+  // Expose functions for external use
+  window.analyticsUI = {
+    refresh: checkAnalyticsStatus,
+    openModal: openAnalyticsModal
+  };
+  
+  // Initialize on DOM ready
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initAnalytics);
+  } else {
+    initAnalytics();
+  }
+  
+  console.log('📊 Analytics UI scaffolding loaded');
+})();
