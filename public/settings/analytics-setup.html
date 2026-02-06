@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Analytics Setup — YouTube Title Analyzer</title>
+  <link rel="stylesheet" href="/ui/dashboard.css" />
+  <style>
+    .card { background: var(--bg-elevated, #1a1a2e); border: 1px solid var(--border, #333); border-radius: 12px; padding: 16px; }
+    .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+    .badge { display: inline-flex; gap: 8px; align-items: center; padding: 6px 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.12); font-size: 0.85rem; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+    .badge.ok { color: #34a853; border-color: rgba(52,168,83,0.35); background: rgba(52,168,83,0.10); }
+    .badge.warn { color: #fbbc05; border-color: rgba(251,188,5,0.35); background: rgba(251,188,5,0.10); }
+    .badge.off { color: #ea4335; border-color: rgba(234,67,53,0.35); background: rgba(234,67,53,0.10); }
+    .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+    input[type="text"]{ background: rgba(0,0,0,0.25); border: 1px solid var(--border, #333); color: var(--text-primary, #fff); padding: 10px 12px; border-radius: 8px; min-width: 260px; }
+    pre { white-space: pre-wrap; word-break: break-word; background: rgba(0,0,0,0.25); border: 1px solid var(--border, #333); padding: 12px; border-radius: 8px; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div>
+        <div class="kicker">YouTube Title Analyzer</div>
+        <h1 class="title">Analytics Setup</h1>
+        <div class="subtitle">Scaffolding for the Outcomes Loop (OAuth + performance snapshots)</div>
+      </div>
+      <div class="top-actions">
+        <a class="btn ghost" href="/">← Main app</a>
+        <a class="btn ghost" href="/settings/outcomes">Outcomes Settings</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="panel">
+      <div class="panel-head">
+        <h2>OAuth Status</h2>
+        <p class="muted">This page is safe-by-default: it will not break when OAuth is unconfigured. Data is mock until wired.</p>
+      </div>
+
+      <div class="card">
+        <div class="row" style="justify-content: space-between;">
+          <div class="row">
+            <strong>YouTube Analytics (via Google OAuth)</strong>
+            <span class="badge warn" id="oauth-badge"><span class="dot"></span><span id="oauth-text">Checking…</span></span>
+          </div>
+          <div class="row">
+            <button class="btn" id="btn-connect" disabled>Connect (placeholder)</button>
+            <button class="btn ghost" id="btn-refresh">Refresh</button>
+          </div>
+        </div>
+        <div class="muted" style="margin-top: 12px;">
+          Uses <code>/api/oauth/status</code> and <code>/api/oauth/start</code>. OAuth might be intentionally stubbed/unconfigured.
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head">
+        <h2>Performance Snapshots (Mock)</h2>
+        <p class="muted">Enter a videoId to fetch mock performance and store an “outcome” record.</p>
+      </div>
+
+      <div class="grid2">
+        <div class="card">
+          <div class="row">
+            <input type="text" id="video-id" placeholder="Video ID (e.g. dQw4w9WgXcQ)" />
+            <button class="btn" id="btn-pull">Pull snapshot → store outcome</button>
+          </div>
+          <div class="muted" style="margin-top: 10px;">Calls <code>POST /api/outcomes/pull</code> (stub) which uses mock YouTube Analytics data.</div>
+        </div>
+
+        <div class="card">
+          <strong>Latest stored outcomes</strong>
+          <div class="muted" style="margin: 8px 0 12px;">Calls <code>GET /api/outcomes/list</code></div>
+          <pre id="outcomes-preview">Loading…</pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/settings/analytics-setup.js"></script>
+</body>
+</html>
