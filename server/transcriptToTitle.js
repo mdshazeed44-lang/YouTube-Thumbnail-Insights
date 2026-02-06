@@ -19,7 +19,9 @@ async function fetchTranscriptForYouTube(url) {
 
   // Try the included python helper first (fast + reliable when available)
   const tryPythonHelper = () => new Promise((resolve) => {
-    exec(`python3 youtube_transcript_api.py '${id}'`, { timeout: 10_000 }, (err, stdout) => {
+    // Use the venv python and the renamed transcript_fetcher.py
+    const pythonPath = process.env.PYTHON_PATH || '.venv/bin/python3';
+    exec(`${pythonPath} transcript_fetcher.py '${id}'`, { timeout: 15_000 }, (err, stdout) => {
       if (err || !stdout) return resolve(null);
       try {
         const parsed = JSON.parse(stdout);
