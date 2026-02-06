@@ -24,7 +24,6 @@ function makeApp() {
 describe('POST /api/transcript-to-title retriever flag (integration)', () => {
   beforeEach(() => {
     retrieverSingleton.clear();
-    process.env.CREATOR_ID = 'creator-123';
     process.env.ENABLE_RETRIEVER = '';
   });
 
@@ -48,15 +47,11 @@ describe('POST /api/transcript-to-title retriever flag (integration)', () => {
 
     // Seed singleton retriever instance used by server/transcriptToTitle.
     const fakeRetriever = {
-      getTitles: jest.fn(() => [
-        { title: '7 EDITING Secrets 🔥' },
-        { title: 'WATCH TIME TRUTH' }
-      ]),
-      scoreAgainstCreator: jest.fn(() => ({
+      scoreAgainstCreator: jest.fn(async () => ({
         score: 0.6,
         matches: [{ title: '7 EDITING Secrets 🔥', score: 0.9 }]
       })),
-      clear: jest.fn()
+      clear: jest.fn(async () => {})
     };
     retrieverSingleton.set(fakeRetriever);
 
@@ -64,18 +59,27 @@ describe('POST /api/transcript-to-title retriever flag (integration)', () => {
 
     const res = await request(app)
       .post('/api/transcript-to-title')
-      .send({ url: 'https://youtu.be/dQw4w9WgXcQ' })
+      .send({
+        url: 'https://youtu.be/dQw4w9WgXcQ',
+        channelId: 'creator-123',
+        channelFingerprint: {
+          channelId: 'creator-123',
+          fromCache: false,
+          fingerprint: { pct_with_numbers: 40, pct_with_emoji: 30, pct_all_caps: 20, sample_size: 10 }
+        }
+      })
       .expect(200);
 
     expect(res.body).toHaveProperty('status', 'ok');
     expect(Array.isArray(res.body.titles)).toBe(true);
+    expect(res.body).toHaveProperty('fingerprint');
+    expect(res.body.fingerprint).toHaveProperty('fromCache', false);
+    expect(res.body.fingerprint).toHaveProperty('channelId', 'creator-123');
 
     const first = res.body.titles[0];
     expect(first).toHaveProperty('retrieverScore');
     expect(typeof first.retrieverScore).toBe('number');
-    expect(first).toHaveProperty('fingerprint');
-    expect(first.fingerprint).toBeTruthy();
-    expect(typeof first.fingerprint.sample_size).toBe('number');
+    expect(first).toHaveProperty('source', 'retriever');
 
     expect(fakeRetriever.scoreAgainstCreator).toHaveBeenCalled();
   });

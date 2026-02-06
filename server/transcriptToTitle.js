@@ -301,91 +301,145 @@ function isRetrieverEnabled() {
   return v === 'true' || v === '1' || v === 'yes';
 }
 
-function scoreTitles(titles, topics, opts = {}) {
+async function scoreTitles(titles, topics, opts = {}) {
   // Simple scoring: presence of primary topic + length penalty
   const primary = topics[0] || '';
 
-  // Optional retriever-based bonus, guarded behind ENABLE_RETRIEVER.
-  // This is intentionally lightweight so it can run synchronously during request handling.
+  // Retriever + creator-style boosts are guarded behind ENABLE_RETRIEVER and require a
+  // channel fingerprint to be present.
   const enableRetriever = isRetrieverEnabled();
-  const creatorId = process.env.CREATOR_ID;
-  let retriever = null;
-  let fingerprint = null;
+  const creatorId = opts.creatorId ? String(opts.creatorId) : '';
+  const fingerprint = opts.fingerprint || null;
 
-  if (enableRetriever && creatorId) {
+  let retriever = null;
+  let canUseRetriever = false;
+
+  if (enableRetriever && creatorId && fingerprint) {
     try {
       retriever = opts.retriever || require('../src/services/retrieverSingleton').get();
+      canUseRetriever = !!(retriever && typeof retriever.scoreAgainstCreator === 'function');
     } catch (e) {
       retriever = null;
-    }
-
-    if (retriever && typeof retriever.getTitles === 'function') {
-      try {
-        const stored = retriever.getTitles(creatorId, { limit: 50 }) || [];
-        const priorTitles = stored.map((e) => (e && e.title ? String(e.title) : '')).filter(Boolean);
-        fingerprint = require('../src/creator_fingerprint').extractFingerprint(priorTitles);
-      } catch (e) {
-        fingerprint = null;
-      }
+      canUseRetriever = false;
     }
   }
 
-  const scored = titles.map((t) => {
+  const scored = [];
+  for (const t of titles) {
     let score = 50;
     if (primary && t.text.toLowerCase().includes(primary)) score += 25;
     const len = t.text.length;
     if (len < 40) score += 10;
     if (len > 80) score -= 10;
 
-    // Only attach retriever-derived fields when retriever is enabled and available.
-    if (retriever && typeof retriever.scoreAgainstCreator === 'function') {
-      let retrieverScore = 0;
-      let similar = undefined;
+    // Style boosts: apply whenever a fingerprint is available (even if retriever is disabled).
+    if (fingerprint) {
+      if (fingerprint.pct_with_numbers >= 30 && /\d/.test(t.text)) score += 3;
+      if (fingerprint.pct_all_caps >= 30 && /\b[A-Z]{3,}\b/.test(t.text)) score += 3;
+      if (fingerprint.pct_with_emoji >= 20 && /[\u{1F300}-\u{1FAFF}]/u.test(t.text)) score += 3;
+    }
+
+    // Similarity boost: only when ENABLE_RETRIEVER=true and we have a channel fingerprint.
+    let retrieverScore = undefined;
+    let similar = undefined;
+    let source = 'model';
+
+    if (canUseRetriever) {
+      source = 'retriever';
       try {
-        const r = retriever.scoreAgainstCreator(creatorId, t.text);
+        const r = await retriever.scoreAgainstCreator(creatorId, t.text);
         retrieverScore = (r && typeof r.score === 'number') ? r.score : 0;
         similar = (r && Array.isArray(r.matches)) ? r.matches : undefined;
-        score += retrieverScore * 20;
+        score += (retrieverScore || 0) * 20;
       } catch (e) {
         retrieverScore = 0;
       }
-
-      if (fingerprint) {
-        if (fingerprint.pct_with_numbers >= 30 && /\d/.test(t.text)) score += 3;
-        if (fingerprint.pct_all_caps >= 30 && /\b[A-Z]{3,}\b/.test(t.text)) score += 3;
-        if (fingerprint.pct_with_emoji >= 20 && /[\u{1F300}-\u{1FAFF}]/u.test(t.text)) score += 3;
-      }
-
-      score = Math.max(0, Math.min(100, Math.round(score)));
-      return { ...t, score, retrieverScore, similar, fingerprint };
     }
 
     score = Math.max(0, Math.min(100, Math.round(score)));
-    return { ...t, score };
-  });
+    const out = { ...t, score, source };
+    if (canUseRetriever) {
+      out.retrieverScore = retrieverScore;
+      if (similar) out.similar = similar;
+    }
+    scored.push(out);
+  }
 
   return scored.sort((a, b) => b.score - a.score);
 }
 
 // Express route handler
 async function transcriptToTitleHandler(req, res) {
-  const { url } = req.body || {};
+  const { url, channelId, channelFingerprint } = req.body || {};
   if (!url) return res.status(400).json({ status: 'error', message: 'missing url' });
 
-  const transcript = await fetchTranscriptForYouTube(url);
+  // Allow tests to override the transcript fetcher by assigning to the exported router.
+  const exported = module.exports;
+  const fetchFn = (exported && typeof exported.fetchTranscript === 'function')
+    ? exported.fetchTranscript
+    : fetchTranscriptForYouTube;
+
+  const transcript = await fetchFn(url);
   if (!transcript) return res.status(422).json({ status: 'error', message: 'transcript_unavailable' });
+
+  // Resolve creator-style fingerprint (optional)
+  let fingerprint = null;
+  let fingerprintFromCache = false;
+  let fingerprintChannelId = channelId ? String(channelId) : '';
+
+  if (channelFingerprint && typeof channelFingerprint === 'object') {
+    // Client-provided fingerprint payload (e.g., fetched from /api/channel/:id/fingerprint)
+    const fp = channelFingerprint.fingerprint || channelFingerprint;
+    fingerprint = (fp && typeof fp === 'object') ? fp : null;
+    fingerprintFromCache = !!channelFingerprint.fromCache;
+    if (channelFingerprint.channelId) fingerprintChannelId = String(channelFingerprint.channelId);
+  } else if (fingerprintChannelId) {
+    // Server-resolved fingerprint from tracked channel titles, via cache
+    try {
+      const path = require('path');
+      const fs = require('fs');
+      const trackedPath = process.env.TRACKED_CHANNELS_PATH || path.join(__dirname, '..', 'data', 'tracked-channels.json');
+      let tracked = [];
+      try {
+        tracked = JSON.parse(fs.readFileSync(trackedPath, 'utf8'));
+      } catch (e) {
+        tracked = [];
+      }
+
+      const entry = tracked.find(c => c && String(c.id) === fingerprintChannelId);
+      const titlesForChannel = entry && Array.isArray(entry.videos)
+        ? entry.videos.map(v => v && v.title).filter(Boolean)
+        : [];
+
+      if (titlesForChannel.length) {
+        const fingerprintCache = require('../src/fingerprint_cache');
+        const out = fingerprintCache.getCachedFingerprint(fingerprintChannelId, trackedPath, titlesForChannel);
+        fingerprint = out && out.fingerprint ? out.fingerprint : null;
+        fingerprintFromCache = !!(out && out.fromCache);
+      }
+    } catch (e) {
+      fingerprint = null;
+      fingerprintFromCache = false;
+    }
+  }
 
   const topics = extractTopicsFromText(transcript, 5);
   const candidates = generateTitlesFromTopics(topics);
-  const scored = scoreTitles(candidates, topics);
+  const scored = await scoreTitles(candidates, topics, {
+    creatorId: fingerprintChannelId,
+    fingerprint
+  });
 
-  return res.json({ status: 'ok', titles: scored, topics });
+  const fingerprintPayload = fingerprint
+    ? { ...fingerprint, fromCache: fingerprintFromCache, channelId: fingerprintChannelId }
+    : null;
+
+  return res.json({ status: 'ok', titles: scored, topics, fingerprint: fingerprintPayload });
 }
 
 const express = require('express');
 
-// Export an Express router (legacy behavior expected by server.js + tests),
-// but also attach helpers as properties so tests can import them.
+// Export an Express router, but also attach helpers as properties so tests can import them.
 const router = express.Router();
 router.post('/api/transcript-to-title', express.json(), transcriptToTitleHandler);
 
@@ -397,5 +451,10 @@ router.stripCaptionText = stripCaptionText;
 router.extractTopicsFromText = extractTopicsFromText;
 router.generateTitlesFromTopics = generateTitlesFromTopics;
 router.scoreTitles = scoreTitles;
+
+// Back-compat exports used by src/routes/analyze.js (older naming)
+router.parseYouTubeId = extractYouTubeId;
+router.fetchTranscript = fetchTranscriptForYouTube;
+router.extractTopics = extractTopicsFromText;
 
 module.exports = router;

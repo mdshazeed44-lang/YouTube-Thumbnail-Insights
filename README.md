@@ -64,14 +64,18 @@ Visit [http://localhost:3847](http://localhost:3847)
 
 ### ENABLE_RETRIEVER (creator-style bias)
 
-If you maintain an in-memory history of prior titles per creator (via `src/services/retriever.js`), you can enable a light creator-style bias during transcript → title generation.
+If you maintain a per-channel history of prior titles (via `src/services/retriever.js`), you can enable a light creator-style bias during transcript → title generation.
 
 Environment variables:
 
-- `ENABLE_RETRIEVER=true` — turn on retriever-based scoring and style bias
-- `CREATOR_ID=<id>` — which creator profile to score against
+- `ENABLE_RETRIEVER=true` — turns on retriever-based similarity boosting (only applied when a channel fingerprint is available)
 
-When enabled, responses may include additional fields like `retrieverScore`, `similar` (top matches), and a basic `fingerprint` computed from the creator's stored titles.
+Request fields:
+
+- Provide `channelId` (used as the retriever key)
+- Provide `channelFingerprint` (or let the server derive it from tracked titles when `TRACKED_CHANNELS_PATH` is set)
+
+When enabled and a fingerprint is present, each returned title may include fields like `retrieverScore`, `similar` (top matches), and `source: "retriever"`. The response also includes a top-level `fingerprint` payload with `fromCache`.
 
 ## Google Analytics / YouTube Analytics OAuth Integration
 

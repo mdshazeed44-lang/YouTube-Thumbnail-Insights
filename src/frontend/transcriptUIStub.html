@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Transcript → Title (Stub)</title>
+  <style>
+    body { font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; max-width: 900px; margin: 24px auto; padding: 0 16px; }
+    label { display:block; margin: 12px 0 6px; font-weight: 600; }
+    input[type=text] { width: 100%; padding: 10px; font-size: 14px; }
+    button { margin-top: 12px; padding: 10px 14px; font-size: 14px; }
+    .row { display:flex; gap: 12px; align-items:center; flex-wrap: wrap; }
+    .pill { display:inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; border: 1px solid #ddd; }
+    .pill.cached { border-color: #3b82f6; color: #1d4ed8; }
+    .pill.retriever { border-color: #10b981; color: #047857; }
+    .pill.model { border-color: #6b7280; color: #374151; }
+    ul { padding-left: 18px; }
+    li { margin: 8px 0; }
+    pre { background:#f6f6f6; padding:12px; overflow:auto; }
+  </style>
+</head>
+<body>
+  <h1>Transcript → Title (Stub)</h1>
+
+  <label>YouTube URL</label>
+  <input id="url" type="text" placeholder="https://youtu.be/..." />
+
+  <div class="row">
+    <div style="flex:1; min-width: 240px;">
+      <label>Channel ID (optional)</label>
+      <input id="channelId" type="text" placeholder="UC... or internal id" />
+    </div>
+    <div style="min-width: 220px; margin-top: 26px;">
+      <label style="display:flex; gap:8px; align-items:center; font-weight: 500;">
+        <input id="creatorStyle" type="checkbox" />
+        Creator-style (use channel fingerprint)
+      </label>
+    </div>
+  </div>
+
+  <button id="run">Generate titles</button>
+
+  <div id="status" style="margin-top: 14px;"></div>
+  <div id="out" style="margin-top: 10px;"></div>
+
+  <script>
+    async function postJson(url, body) {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const msg = (json && (json.error || json.message)) ? (json.error || json.message) : ('HTTP ' + res.status);
+        throw new Error(msg);
+      }
+      return json;
+    }
+
+    function esc(s) {
+      return String(s).replace(/[&<>\"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[c]));
+    }
+
+    document.getElementById('run').addEventListener('click', async () => {
+      const url = document.getElementById('url').value.trim();
+      const channelId = document.getElementById('channelId').value.trim();
+      const creatorStyle = document.getElementById('creatorStyle').checked;
+
+      document.getElementById('status').textContent = 'Loading…';
+      document.getElementById('out').innerHTML = '';
+
+      try {
+        let channelFingerprint = null;
+        if (creatorStyle && channelId) {
+          // Optional: fetch cached fingerprint (if server supports it)
+          try {
+            const fpRes = await fetch('/api/channel/' + encodeURIComponent(channelId) + '/fingerprint');
+            if (fpRes.ok) channelFingerprint = await fpRes.json();
+          } catch (e) {
+            // ignore; API can still work without it
+          }
+        }
+
+        const payload = { url };
+        if (channelId) payload.channelId = channelId;
+        if (creatorStyle && channelFingerprint) payload.channelFingerprint = channelFingerprint;
+
+        const data = await postJson('/api/transcript-to-title', payload);
+
+        const fp = data.fingerprint;
+        const fpBadges = [];
+        if (fp && fp.fromCache) fpBadges.push('<span class="pill cached">cached</span>');
+        if (fp && fp.channelId) fpBadges.push('<span class="pill">channelId: ' + esc(fp.channelId) + '</span>');
+
+        document.getElementById('status').innerHTML =
+          'OK ' + (fpBadges.length ? ('— ' + fpBadges.join(' ')) : '');
+
+        const titles = Array.isArray(data.titles) ? data.titles : [];
+        const items = titles.map(t => {
+          const src = t.source || 'model';
+          const srcPill = src === 'retriever'
+            ? '<span class="pill retriever">retriever</span>'
+            : '<span class="pill model">model</span>';
+          const cachedPill = (t.fromCache || false) ? '<span class="pill cached">cached</span>' : '';
+          const score = (typeof t.score === 'number') ? ('<span class="pill">score: ' + t.score + '</span>') : '';
+          const rscore = (typeof t.retrieverScore === 'number') ? ('<span class="pill">sim: ' + t.retrieverScore.toFixed(2) + '</span>') : '';
+          return '<li>' +
+            '<div><strong>' + esc(t.text) + '</strong></div>' +
+            '<div style="margin-top:4px; display:flex; gap:8px; flex-wrap:wrap;">' +
+              srcPill + cachedPill + score + rscore +
+            '</div>' +
+          '</li>';
+        }).join('');
+
+        document.getElementById('out').innerHTML =
+          '<h3>Suggestions</h3>' +
+          '<ul>' + items + '</ul>' +
+          '<h3>Raw response</h3>' +
+          '<pre>' + esc(JSON.stringify(data, null, 2)) + '</pre>';
+      } catch (e) {
+        document.getElementById('status').textContent = 'Error: ' + (e && e.message ? e.message : String(e));
+      }
+    });
+  </script>
+</body>
+</html>
