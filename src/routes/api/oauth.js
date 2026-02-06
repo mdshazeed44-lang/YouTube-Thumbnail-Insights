@@ -54,15 +54,30 @@ function validateState(state) {
 
 /**
  * Clean expired states periodically
+ *
+ * NOTE: Do NOT start timers at module-import time (tests import routes without
+ * wanting background timers). Provide start/stop helpers so the caller (eg
+ * src/server.js) can control lifecycle. Tests can call startStateCleaner() in
+ * integration runs or skip it entirely.
  */
-setInterval(() => {
-  const now = Date.now();
-  for (const [state, entry] of stateStore.entries()) {
-    if (now > entry.expiresAt) {
-      stateStore.delete(state);
+let stateCleanerInterval = null;
+function startStateCleaner() {
+  if (stateCleanerInterval) return;
+  stateCleanerInterval = setInterval(() => {
+    const now = Date.now();
+    for (const [state, entry] of stateStore.entries()) {
+      if (now > entry.expiresAt) {
+        stateStore.delete(state);
+      }
     }
+  }, 60000); // Every minute
+}
+function stopStateCleaner() {
+  if (stateCleanerInterval) {
+    clearInterval(stateCleanerInterval);
+    stateCleanerInterval = null;
   }
-}, 60000); // Every minute
+}
 
 /**
  * GET /api/oauth/start
@@ -298,4 +313,7 @@ router.post('/logout', (req, res) => {
   }
 });
 
+// Export router and lifecycle controls. Keep backwards-compatible default export (router)
 module.exports = router;
+module.exports.startStateCleaner = startStateCleaner;
+module.exports.stopStateCleaner = stopStateCleaner;
