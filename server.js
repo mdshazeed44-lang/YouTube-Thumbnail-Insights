@@ -1488,6 +1488,8 @@ app.use(require('./src/routes/api/compare'));
 app.use(require('./src/routes/api/trending-topics'));
 // SEO keyword suggester (title -> keyword ideas)
 app.use(require('./src/routes/api/seo-keywords'));
+// Winning Formats Detector: find repeated title structures in outlier videos
+app.use(require('./src/routes/api/winning-formats'));
 // Convenience analyze endpoint (proxies transcript -> title for quick CLI/browser checks)
 app.use(require('./src/routes/analyze'));
 

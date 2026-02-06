@@ -3546,6 +3546,32 @@ select:focus {
   background: var(--border);
 }
 
+/* Gold/amber button for "Winning Formats" */
+.btn.gold {
+  background: linear-gradient(135deg, #f59e0b, #fbbf24);
+  color: #111827;
+  border: 1px solid rgba(0,0,0,0.12);
+  box-shadow: 0 6px 18px rgba(245, 158, 11, 0.22);
+}
+
+/* Small inputs used in compact tool panels */
+.input.small {
+  height: 32px;
+  padding: 6px 10px;
+  font-size: 0.85rem;
+  border-radius: 10px;
+}
+
+.btn.gold:hover {
+  filter: brightness(0.98);
+}
+
+.btn.gold:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
 /* Compare Mode */
 .compare-mode {
   background: var(--bg-secondary);
@@ -86211,6 +86237,29 @@ body.dark-mode .spark-card {
   padding-left: 18px;
   opacity: 0.9;
   font-size: 13px;
+}
+
+.winning-format-actions {
+  display: flex;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.winning-formats-grid {
+  display: contents;
+}
+
+.insights-box {
+  grid-column: 1 / -1;
+  padding: 10px 12px;
+  border: 1px solid rgba(245, 158, 11, 0.25);
+  background: rgba(245, 158, 11, 0.08);
+  border-radius: 12px;
+}
+
+.insights-box .insight {
+  font-size: 13px;
+  opacity: 0.95;
 }
 
 /* ============================================
