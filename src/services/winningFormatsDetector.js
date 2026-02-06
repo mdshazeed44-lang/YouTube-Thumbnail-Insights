@@ -1,4 +1,5 @@
-const natural = require('natural')
+let natural
+try { natural = require('natural') } catch (e) { natural = null }
 
 // Simple winning formats detector
 // Input: array of {videoId, title, views, avgViewsForChannel}

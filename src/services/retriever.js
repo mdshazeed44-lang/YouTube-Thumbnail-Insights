@@ -179,4 +179,4 @@ function createRetriever(opts = {}) {
   return new InMemoryRetriever(opts);
 }
 
-module.exports = { createRetriever, InMemoryRetriever };
+module.exports = { createRetriever, InMemoryRetriever, default: InMemoryRetriever };
