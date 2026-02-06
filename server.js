@@ -9896,14 +9896,44 @@ app.post('/api/rewrite', express.json(), (req, res) => {
 function rewriteTitle(original, style = 'all') {
   const rewrites = [];
   
-  // Extract the core topic (rough extraction)
-  const topic = original
+  // Extract the core topic (improved extraction)
+  let topic = original
     .replace(/[[\](){}]/g, '')
     .replace(/\d+/g, '')
     .replace(/[!?.,]/g, '')
-    .replace(/\b(the|a|an|is|are|was|were|this|that|how|why|what)\b/gi, '')
-    .trim()
-    .substring(0, 50);
+    .trim();
+  
+  // Handle "how to X" patterns - convert verb to gerund (cooking, learning, etc.)
+  const howToMatch = topic.match(/^how\s+to\s+(\S+)(.*)$/i);
+  if (howToMatch) {
+    let verb = howToMatch[1].trim().toLowerCase();
+    const rest = (howToMatch[2] || '').trim();
+    
+    // Convert verb to gerund (-ing form)
+    if (!verb.endsWith('ing')) {
+      if (verb.endsWith('e') && !verb.endsWith('ee')) {
+        verb = verb.slice(0, -1) + 'ing';
+      } else if (verb.match(/[aeiou][bcdfgmnpt]$/i)) {
+        // Double final consonant for short vowel + consonant
+        verb = verb + verb.slice(-1) + 'ing';
+      } else {
+        verb = verb + 'ing';
+      }
+    }
+    topic = verb.charAt(0).toUpperCase() + verb.slice(1) + (rest ? ' ' + rest : '');
+  } else {
+    // Remove other common prefixes
+    topic = topic
+      .replace(/^(why|what|the|my|i|we|they|you|your|this|that|these|those)\s+/gi, '')
+      .replace(/\b(the|a|an|is|are|was|were)\b/gi, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+  
+  topic = topic.substring(0, 50);
+  
+  // Title case the topic for better output
+  topic = topic.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ');
 
   // Question rewrites
   if (style === 'all' || style === 'question') {
@@ -11757,36 +11787,45 @@ function generateVariations(input) {
   const variations = [];
   const words = input.split(/\s+/);
   
+  // Title case the input for better output
+  const Topic = input.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ');
+  
+  // Check if topic is plural (simple heuristic)
+  const isPlural = input.toLowerCase().trim().endsWith('s') && 
+                   !input.toLowerCase().trim().endsWith('ss') &&
+                   !input.toLowerCase().trim().endsWith('us');
+  const isAre = isPlural ? 'Are' : 'Is';
+  
   // Templates based on successful YouTube patterns
   const templates = [
     // Question formats
-    `Why ${input} Changes Everything`,
-    `What Happens When ${input}?`,
-    `Is ${input} Worth It in 2024?`,
+    `Why ${Topic} Changes Everything`,
+    `What Happens When You Try ${Topic}?`,
+    `${isAre} ${Topic} Worth It in 2024?`,
     
     // Number formats
-    `7 ${input} Secrets Nobody Tells You`,
-    `${input}: 5 Things I Wish I Knew Sooner`,
-    `Top 10 ${input} Mistakes to Avoid`,
+    `7 ${Topic} Secrets Nobody Tells You`,
+    `${Topic}: 5 Things I Wish I Knew Sooner`,
+    `Top 10 ${Topic} Mistakes to Avoid`,
     
     // Hook formats
-    `I Tried ${input} for 30 Days - Here's What Happened`,
-    `The Truth About ${input} (Nobody's Talking About This)`,
-    `${input} - Everything You Need to Know`,
+    `I Tried ${Topic} for 30 Days - Here's What Happened`,
+    `The Truth About ${Topic} (Nobody's Talking About This)`,
+    `${Topic} - Everything You Need to Know`,
     
     // Emotional formats
-    `The ULTIMATE Guide to ${input}`,
-    `${input} Changed My Life (Not Clickbait)`,
-    `Why Everyone's WRONG About ${input}`,
+    `The ULTIMATE Guide to ${Topic}`,
+    `${Topic} Changed My Life (Not Clickbait)`,
+    `Why Everyone's WRONG About ${Topic}`,
     
     // Tutorial formats
-    `${input} Tutorial for Beginners (2024)`,
-    `How to Master ${input} in 10 Minutes`,
-    `${input} Explained Simply`,
+    `${Topic} Tutorial for Beginners (2024)`,
+    `How to Master ${Topic} in 10 Minutes`,
+    `${Topic} Explained Simply`,
     
     // Comparison/review
-    `${input} Review: Honest Opinion After 1 Year`,
-    `${input} vs The Competition - Which Is Better?`
+    `${Topic} Review: Honest Opinion After 1 Year`,
+    `${Topic} vs The Competition - Which Is Better?`
   ];
   
   // Add power word variations of the original
