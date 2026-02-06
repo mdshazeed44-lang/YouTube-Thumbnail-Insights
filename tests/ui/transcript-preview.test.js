@@ -1,182 +1,199 @@
 /**
  * @jest-environment jsdom
  */
-
 const fs = require('fs');
 const path = require('path');
 
-describe('Transcript Preview Toggle', () => {
-  let previewRow, previewSection, previewTextEl, showPreviewCheckbox;
+/**
+ * Helper to load HTML fixture.
+ */
+function loadFixture(relativePath) {
+  const html = fs.readFileSync(path.resolve(__dirname, relativePath), 'utf8');
+  document.documentElement.innerHTML = html;
+}
 
-  // Helper to set up the DOM from the HTML file
-  function loadTranscriptUI() {
-    const htmlPath = path.resolve(__dirname, '../../public/ui/transcript.html');
-    const html = fs.readFileSync(htmlPath, 'utf-8');
+/**
+ * Wait for async DOM updates (microtasks + macrotasks).
+ */
+async function flushPromises() {
+  await new Promise(resolve => setTimeout(resolve, 0));
+}
 
-    // Extract body content and load it
-    const bodyMatch = html.match(/<body[^>]*>([\s\S]*)<\/body>/i);
-    document.body.innerHTML = bodyMatch ? bodyMatch[1] : html;
+/**
+ * Create a mock response for fetch.
+ */
+function createMockResponse(data, status = 200) {
+  return Promise.resolve({
+    ok: status >= 200 && status < 300,
+    status,
+    json: () => Promise.resolve(data)
+  });
+}
 
-    // Re-grab elements
-    previewRow = document.getElementById('transcript-preview-row');
-    previewSection = document.getElementById('transcript-preview');
-    previewTextEl = document.getElementById('transcript-preview-text');
-    showPreviewCheckbox = document.getElementById('show-transcript-preview');
-  }
-
+describe('Transcript Preview UI', () => {
   beforeEach(() => {
-    loadTranscriptUI();
+    // Load the HTML fixture
+    loadFixture('../../public/ui/transcript.html');
+    
+    // Mock fetch
+    global.fetch = jest.fn();
+    
+    // Mock clipboard
+    Object.assign(navigator, {
+      clipboard: { writeText: jest.fn().mockResolvedValue() }
+    });
+    
+    // Load the UI script fresh for each test
+    jest.isolateModules(() => {
+      require('../../public/ui/transcript.js');
+    });
   });
 
   afterEach(() => {
-    document.body.innerHTML = '';
+    jest.resetModules();
+    delete global.fetch;
   });
 
-  describe('when transcriptText is present in server response', () => {
-    function simulateServerResponseWithTranscript(transcriptText) {
-      // Mimic the logic from transcript.js when server returns transcriptText
-      if (transcriptText && transcriptText.trim()) {
-        previewTextEl.textContent = transcriptText.trim();
-        previewRow.style.display = '';
-        previewSection.style.display = 'none';
-        previewSection.classList.add('hidden');
-        showPreviewCheckbox.checked = false;
-      }
-    }
+  describe('when transcriptText is present in response', () => {
+    const mockResponse = {
+      titles: [{ title: 'Test Title', score: 85, confidence: 'high' }],
+      transcriptText: 'Hello world\nThis is a sample transcript.'
+    };
 
-    test('preview row appears when transcriptText is returned', () => {
-      simulateServerResponseWithTranscript('This is the fetched transcript content.');
-
-      expect(previewRow.style.display).not.toBe('none');
-      expect(previewTextEl.textContent).toBe('This is the fetched transcript content.');
+    beforeEach(() => {
+      global.fetch.mockReturnValueOnce(createMockResponse(mockResponse));
     });
 
-    test('preview pane is hidden by default', () => {
-      simulateServerResponseWithTranscript('Some transcript text here.');
+    test('shows the "Show fetched transcript preview" row after generate', async () => {
+      const generateBtn = document.getElementById('generate-btn');
+      const previewRow = document.getElementById('transcript-preview-row');
+
+      // Sanity: row starts hidden
+      expect(previewRow.style.display).toBe('none');
+
+      generateBtn.click();
+      await flushPromises();
+
+      // Row should now be visible
+      expect(previewRow.style.display).toBe('');
+    });
+
+    test('preview pane is hidden by default', async () => {
+      const generateBtn = document.getElementById('generate-btn');
+      generateBtn.click();
+      await flushPromises();
+
+      const previewSection = document.getElementById('transcript-preview');
+      const checkbox = document.getElementById('show-transcript-preview');
 
       expect(previewSection.style.display).toBe('none');
       expect(previewSection.classList.contains('hidden')).toBe(true);
-      expect(showPreviewCheckbox.checked).toBe(false);
+      expect(checkbox.checked).toBe(false);
     });
 
-    test('checking the checkbox shows the preview pane', () => {
-      simulateServerResponseWithTranscript('Some transcript text here.');
+    test('checking the checkbox shows the preview pane', async () => {
+      const generateBtn = document.getElementById('generate-btn');
+      generateBtn.click();
+      await flushPromises();
 
-      // Simulate checkbox change event
-      showPreviewCheckbox.checked = true;
-      showPreviewCheckbox.dispatchEvent(new Event('change'));
+      const previewSection = document.getElementById('transcript-preview');
+      const checkbox = document.getElementById('show-transcript-preview');
 
-      // Mimic the event handler logic from transcript.js
-      if (showPreviewCheckbox.checked) {
-        previewSection.classList.remove('hidden');
-        previewSection.style.display = '';
-      }
+      // Toggle on
+      checkbox.checked = true;
+      checkbox.dispatchEvent(new Event('change'));
 
+      expect(previewSection.style.display).toBe('');
       expect(previewSection.classList.contains('hidden')).toBe(false);
-      expect(previewSection.style.display).not.toBe('none');
     });
 
-    test('unchecking the checkbox hides the preview pane', () => {
-      simulateServerResponseWithTranscript('Some transcript text here.');
+    test('unchecking the checkbox hides the preview pane', async () => {
+      const generateBtn = document.getElementById('generate-btn');
+      generateBtn.click();
+      await flushPromises();
 
-      // First show it
-      showPreviewCheckbox.checked = true;
-      previewSection.classList.remove('hidden');
-      previewSection.style.display = '';
+      const previewSection = document.getElementById('transcript-preview');
+      const checkbox = document.getElementById('show-transcript-preview');
 
-      // Now uncheck
-      showPreviewCheckbox.checked = false;
-      showPreviewCheckbox.dispatchEvent(new Event('change'));
+      // Toggle on
+      checkbox.checked = true;
+      checkbox.dispatchEvent(new Event('change'));
+      expect(previewSection.style.display).toBe('');
 
-      // Mimic the event handler logic
-      if (!showPreviewCheckbox.checked) {
-        previewSection.classList.add('hidden');
-        previewSection.style.display = 'none';
-      }
-
-      expect(previewSection.classList.contains('hidden')).toBe(true);
-      expect(previewSection.style.display).toBe('none');
-    });
-  });
-
-  describe('when transcriptText is absent from server response', () => {
-    function simulateServerResponseWithoutTranscript() {
-      // Mimic the logic from transcript.js when server returns no transcriptText
-      previewTextEl.textContent = '';
-      previewRow.style.display = 'none';
-      previewSection.style.display = 'none';
-      previewSection.classList.add('hidden');
-    }
-
-    test('preview row is not rendered (hidden) when transcriptText is absent', () => {
-      simulateServerResponseWithoutTranscript();
-
-      expect(previewRow.style.display).toBe('none');
-    });
-
-    test('preview section remains hidden when transcriptText is absent', () => {
-      simulateServerResponseWithoutTranscript();
-
+      // Toggle off
+      checkbox.checked = false;
+      checkbox.dispatchEvent(new Event('change'));
       expect(previewSection.style.display).toBe('none');
       expect(previewSection.classList.contains('hidden')).toBe(true);
     });
 
-    test('preview text element is empty when transcriptText is absent', () => {
-      simulateServerResponseWithoutTranscript();
+    test('preview text content contains the transcriptText', async () => {
+      const generateBtn = document.getElementById('generate-btn');
+      generateBtn.click();
+      await flushPromises();
 
-      expect(previewTextEl.textContent).toBe('');
+      const previewText = document.getElementById('transcript-preview-text');
+      expect(previewText.textContent).toContain('Hello world');
+      expect(previewText.textContent).toContain('sample transcript');
     });
   });
 
-  describe('edge cases', () => {
-    test('whitespace-only transcriptText is treated as absent', () => {
-      const transcriptText = '   \n\t  ';
+  describe('when transcriptText is absent from response', () => {
+    const mockResponse = {
+      titles: [{ title: 'Another Title', score: 90 }]
+    };
 
-      // Mimic the conditional logic
-      if (transcriptText && transcriptText.trim()) {
-        previewTextEl.textContent = transcriptText.trim();
-        previewRow.style.display = '';
-      } else {
-        previewTextEl.textContent = '';
-        previewRow.style.display = 'none';
-        previewSection.style.display = 'none';
-        previewSection.classList.add('hidden');
-      }
-
-      expect(previewRow.style.display).toBe('none');
-      expect(previewTextEl.textContent).toBe('');
+    beforeEach(() => {
+      global.fetch.mockReturnValueOnce(createMockResponse(mockResponse));
     });
 
-    test('null transcriptText is treated as absent', () => {
-      const transcriptText = null;
+    test('preview row is not rendered (stays hidden)', async () => {
+      const generateBtn = document.getElementById('generate-btn');
+      const previewRow = document.getElementById('transcript-preview-row');
 
-      if (transcriptText && transcriptText.trim()) {
-        previewTextEl.textContent = transcriptText.trim();
-        previewRow.style.display = '';
-      } else {
-        previewTextEl.textContent = '';
-        previewRow.style.display = 'none';
-        previewSection.style.display = 'none';
-        previewSection.classList.add('hidden');
-      }
+      generateBtn.click();
+      await flushPromises();
 
       expect(previewRow.style.display).toBe('none');
     });
 
-    test('undefined transcriptText is treated as absent', () => {
-      const transcriptText = undefined;
+    test('preview section remains hidden', async () => {
+      const generateBtn = document.getElementById('generate-btn');
+      generateBtn.click();
+      await flushPromises();
 
-      if (transcriptText && transcriptText.trim()) {
-        previewTextEl.textContent = transcriptText.trim();
-        previewRow.style.display = '';
-      } else {
-        previewTextEl.textContent = '';
-        previewRow.style.display = 'none';
-        previewSection.style.display = 'none';
-        previewSection.classList.add('hidden');
-      }
+      const previewSection = document.getElementById('transcript-preview');
+      expect(previewSection.classList.contains('hidden')).toBe(true);
+      expect(previewSection.style.display).toBe('none');
+    });
 
-      expect(previewRow.style.display).toBe('none');
+    test('preview text is empty', async () => {
+      const generateBtn = document.getElementById('generate-btn');
+      generateBtn.click();
+      await flushPromises();
+
+      const previewText = document.getElementById('transcript-preview-text');
+      expect(previewText.textContent).toBe('');
+    });
+  });
+
+  describe('smoke tests', () => {
+    test('DOM elements exist after fixture load', () => {
+      expect(document.getElementById('generate-btn')).not.toBeNull();
+      expect(document.getElementById('transcript-preview-row')).not.toBeNull();
+      expect(document.getElementById('transcript-preview')).not.toBeNull();
+      expect(document.getElementById('show-transcript-preview')).not.toBeNull();
+      expect(document.getElementById('transcript-preview-text')).not.toBeNull();
+    });
+
+    test('fetch is called when generate button is clicked', async () => {
+      global.fetch.mockReturnValueOnce(createMockResponse({ titles: [] }));
+
+      const generateBtn = document.getElementById('generate-btn');
+      generateBtn.click();
+      await flushPromises();
+
+      expect(global.fetch).toHaveBeenCalledWith('/api/generate-titles', expect.any(Object));
     });
   });
 });

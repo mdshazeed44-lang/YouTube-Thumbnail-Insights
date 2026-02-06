@@ -6,7 +6,8 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node server.js",
-    "test": "jest --runInBand --detectOpenHandles --silent"
+    "test": "jest --runInBand --detectOpenHandles --silent",
+    "test:ui": "jest --testEnvironment=jsdom --testPathPatterns='tests/ui/' --runInBand"
   },
   "jest": {
     "testEnvironment": "node",

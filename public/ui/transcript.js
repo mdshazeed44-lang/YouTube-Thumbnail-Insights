@@ -123,4 +123,15 @@
   clearBtn.addEventListener('click', ()=>{
     urlInput.value=''; transcriptInput.value=''; titlesList.innerHTML=''; resultsEl.classList.add('hidden'); setStatus('');
   });
+
+  // Toggle transcript preview visibility when checkbox changes
+  showPreviewCheckbox.addEventListener('change', ()=>{
+    if (showPreviewCheckbox.checked) {
+      previewSection.classList.remove('hidden');
+      previewSection.style.display = '';
+    } else {
+      previewSection.classList.add('hidden');
+      previewSection.style.display = 'none';
+    }
+  });
 })();
