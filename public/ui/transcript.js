@@ -6,6 +6,10 @@
   const statusEl = document.getElementById('status');
   const resultsEl = document.getElementById('results');
   const titlesList = document.getElementById('titles-list');
+  const previewRow = document.getElementById('transcript-preview-row');
+  const previewSection = document.getElementById('transcript-preview');
+  const previewTextEl = document.getElementById('transcript-preview-text');
+  const showPreviewCheckbox = document.getElementById('show-transcript-preview');
 
   function setStatus(text, isError){
     statusEl.textContent = text || '';
@@ -88,6 +92,23 @@
       if (!res.ok) {
         setStatus(friendlyError(data || { error: res.statusText }), true);
         return;
+      }
+
+      // If the server returned a fetched transcriptText, expose the preview toggle
+      const transcriptText = data && data.transcriptText;
+      if (transcriptText && transcriptText.trim()) {
+        previewTextEl.textContent = transcriptText.trim();
+        previewRow.style.display = '';
+        // default to hidden until user opts in
+        previewSection.style.display = 'none';
+        previewSection.classList.add('hidden');
+        showPreviewCheckbox.checked = false;
+      } else {
+        // hide preview controls if nothing to show
+        previewTextEl.textContent = '';
+        previewRow.style.display = 'none';
+        previewSection.style.display = 'none';
+        previewSection.classList.add('hidden');
       }
 
       renderTitles((data && data.titles) || []);

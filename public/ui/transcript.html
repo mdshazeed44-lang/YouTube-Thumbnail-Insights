@@ -34,6 +34,14 @@
 
     <div id="status" role="status" aria-live="polite"></div>
 
+    <div class="form-row" id="transcript-preview-row" style="display:none; margin-top:12px;">
+      <label><input id="show-transcript-preview" type="checkbox" /> Show fetched transcript preview</label>
+    </div>
+    <section id="transcript-preview" class="results hidden" style="display:none;">
+      <h3>Fetched Transcript Preview</h3>
+      <div id="transcript-preview-text" style="white-space:pre-wrap; max-height:240px; overflow:auto; border:1px solid var(--muted); padding:8px; border-radius:4px; background:var(--panel-bg);"></div>
+    </section>
+
     <section id="results" class="results hidden">
       <h3>Suggested Titles</h3>
       <div id="titles-list"></div>
