@@ -333,8 +333,10 @@ async function run() {
         }
 
         if (action === 'full-audit') {
-          const { status, data } = await postJson('/api/full-audit', { channelUrl });
-          target.prepend(renderJsonCard({ title: `${titleLabel} (channelUrl)`, status, data }));
+          // Note: /api/full-audit doesn't exist, use /api/channel-audit instead
+          // channel-audit expects 'channel' param, not 'channelUrl'
+          const { status, data } = await postJson('/api/channel-audit', { channel: channelUrl });
+          target.prepend(renderJsonCard({ title: `${titleLabel} (channel)`, status, data }));
           return;
         }
 
@@ -369,9 +371,10 @@ async function run() {
         }
 
         if (action === 'optimize-title') {
+          // Note: /api/optimize-title doesn't exist, use /api/auto-improve instead
           const payload = { title };
           if (titleChannelUrl) payload.channelUrl = titleChannelUrl;
-          const { status, data } = await postJson('/api/optimize-title', payload, { timeoutMs: 120000 });
+          const { status, data } = await postJson('/api/auto-improve', payload, { timeoutMs: 120000 });
           target.prepend(renderJsonCard({ title: `${titleLabel} (title)`, status, data }));
           return;
         }
@@ -393,7 +396,8 @@ async function run() {
           if (!ctrTitle) throw Object.assign(new Error('Enter a title to predict CTR'), { details: { hint: 'Type a YouTube title in the CTR Predictor field.' } });
           const payload = { title: ctrTitle };
           if (ctrNiche) payload.niche = ctrNiche;
-          const { status, data } = await postJson('/api/ctr-predict', payload);
+          // Note: /api/ctr-predict doesn't exist, use /api/ctr instead
+          const { status, data } = await postJson('/api/ctr', payload);
           target.prepend(renderJsonCard({ title: `CTR Prediction`, status, data }));
           return;
         }
