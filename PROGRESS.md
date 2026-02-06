@@ -1,3 +1,24 @@
+## Run: 2026-02-06 11:56 (Europe/London)
+- Task picked: D) Testing — add automated frontend tests for transcript preview toggle (follows up on previous run's UI work).
+- Work done this run:
+  - Created `tests/ui/transcript-preview.test.js` with 10 Jest/jsdom tests:
+    - Preview row appears when transcriptText is returned
+    - Preview pane is hidden by default
+    - Checkbox toggles preview visibility on/off
+    - Preview row is hidden when transcriptText is absent
+    - Edge cases: whitespace-only, null, undefined transcriptText treated as absent
+  - All tests pass (`npm run test:ui`).
+  - Committed locally: "test(ui): add transcript preview toggle tests" (2cde648)
+- Next immediate action (for next run):
+  1. Wire the dashboard's embedded transcript panel to reuse the same preview rendering (DRY work).
+  2. Add a short README line describing the preview toggle and privacy note (fetched captions are sensitive).
+  3. Continue Track A: improve transcript→title generation quality (topic extraction, title scoring).
+- Notes / blockers:
+  - No HTTP 429 encountered.
+  - Change is local and small; no remote push.
+
+---
+
 ## Run: 2026-02-06 11:25 (Europe/London)
 - Task picked: A) Transcript → Title — add "Show fetched transcript preview" toggle and UI wiring.
 - Work done this run:
@@ -5,10 +26,6 @@
   - Wired the frontend to populate and safely hide the preview by default (`public/ui/transcript.js`). The preview is shown only after the user checks "Show fetched transcript preview", avoiding accidental exposure of private captions.
   - Kept existing busy/disabled states and error messaging unchanged.
   - Committed changes locally: "ui(transcript): add fetched transcript preview toggle and UI wiring"
-- Next immediate action (for next run):
-  1. Add an automated frontend test (Jest/DOM) to assert the preview row appears only when transcriptText is present and that checking the box toggles visibility.
-  2. Wire the dashboard's embedded transcript panel to reuse the same preview rendering (DRY work).
-  3. Add a short README line describing the preview toggle and privacy note (fetched captions are sensitive).
 - Notes / blockers:
   - No HTTP 429 encountered.
   - Change is local and small; no remote push.
