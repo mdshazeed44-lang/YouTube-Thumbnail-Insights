@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Creator Fingerprint — Title Analyzer</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body class="ui-page">
+  <main class="container">
+    <h2>Creator Fingerprint</h2>
+    <p>Analyze a channel's past title style (from the retriever store) and generate creator-biased title suggestions.</p>
+
+    <section class="card">
+      <h3>1) Load creator title history</h3>
+
+      <div class="form-group">
+        <label for="channel-id">Channel ID (preferred)</label>
+        <input id="channel-id" type="text" placeholder="e.g. UC_x5XG1OV2P6uZZ5FSM9Ttw" />
+        <small class="muted">Uses server-side retriever history for this ID. If empty, paste titles below.</small>
+      </div>
+
+      <div class="form-group">
+        <label for="titles-text">Or paste titles (one per line)</label>
+        <textarea id="titles-text" rows="6" placeholder="Title 1\nTitle 2\nTitle 3..."></textarea>
+      </div>
+
+      <div class="form-actions">
+        <button id="analyze-btn" class="btn primary">Analyze Fingerprint</button>
+        <button id="clear-btn" class="btn" type="button">Clear</button>
+      </div>
+
+      <div id="fp-status" role="status" aria-live="polite"></div>
+
+      <div id="fingerprint" class="results hidden">
+        <h4>Fingerprint Summary</h4>
+        <div id="fp-summary" class="grid"></div>
+
+        <h4>Top Patterns</h4>
+        <div class="grid">
+          <div>
+            <h5>Common bigrams</h5>
+            <ul id="fp-bigrams"></ul>
+          </div>
+          <div>
+            <h5>Common trigrams</h5>
+            <ul id="fp-trigrams"></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card" style="margin-top:16px;">
+      <h3>2) Generate titles from transcript</h3>
+      <div class="form-group">
+        <label for="transcript-text">Transcript text</label>
+        <textarea id="transcript-text" rows="8" placeholder="Paste transcript here..."></textarea>
+      </div>
+
+      <div class="form-row">
+        <label><input type="radio" name="mode" value="overall" checked> Best overall</label>
+        <label style="margin-left:12px;"><input type="radio" name="mode" value="creator"> Best for this creator</label>
+      </div>
+
+      <div class="form-actions">
+        <button id="generate-btn" class="btn primary">Generate</button>
+      </div>
+
+      <div id="gen-status" role="status" aria-live="polite"></div>
+
+      <div id="titles" class="results hidden">
+        <h4>Suggested Titles</h4>
+        <div id="titles-list"></div>
+      </div>
+    </section>
+
+    <p class="muted" style="margin-top:18px;">
+      Note: Creator fingerprints are heuristic. Use as a starting point.
+    </p>
+  </main>
+
+  <script src="/ui/creator.js"></script>
+</body>
+</html>

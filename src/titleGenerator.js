@@ -99,7 +99,56 @@ function fillTemplate(template, vars){
 }
 
 function scoreTitleHeuristic(title, topics){
-  return scoreTitle(title, topics);
+  // Return a structured object for tests/UI consumers.
+  const score = scoreTitle(title, topics);
+  return { score };
+}
+
+function generateTitlesFromExtractedTopics(topics, opts = {}) {
+  const main = (topics && (topics.mainTopic || (topics.keywords && topics.keywords[0]))) || 'this';
+  const t = capitalize(main);
+  const n = opts.n || 7;
+
+  const patterns = [
+    { pattern: 'how-to', template: 'How to {topic} (Step-by-Step)', reasoning: 'Clear promise + practical framing' },
+    { pattern: 'listicle', template: '{n} Ways to {topic} That Actually Work', reasoning: 'Listicle specificity drives clicks' },
+    { pattern: 'truth', template: 'The Truth About {topic}', reasoning: 'Curiosity/contrarian hook' },
+    { pattern: 'mistakes', template: '{topic} — {n} Mistakes You\'re Making', reasoning: 'Avoidance + self-improvement angle' },
+    { pattern: 'secrets', template: '{topic}: {powerWord} Secrets Revealed', reasoning: 'Power word + exclusivity' },
+    { pattern: 'story', template: 'I Tried {topic} — Here\'s What Happened', reasoning: 'Story hook increases watch intent' },
+    { pattern: 'belief', template: 'You Won\'t Believe {topic} (But You Should)', reasoning: 'Strong curiosity gap' },
+    { pattern: 'explainer', template: 'Stop {negativeAction} and Start {positiveAction} — {topic} Explained', reasoning: 'Clear contrast + explanation' },
+  ];
+
+  const vars = {
+    topic: t,
+    n,
+    powerWord: pick(POWER_WORDS),
+    negativeAction: pick(NEGATIVE_ACTIONS),
+    positiveAction: pick(POSITIVE_ACTIONS)
+  };
+
+  const candidates = patterns
+    .map(p => {
+      const title = fillTemplate(p.template, vars)
+        .replace('{topic}', t)
+        .replace('{n}', n)
+        .replace('{powerWord}', vars.powerWord)
+        .replace('{negativeAction}', vars.negativeAction)
+        .replace('{positiveAction}', vars.positiveAction);
+
+      const score = scoreTitle(title, topics);
+      return { title, score, pattern: p.pattern, reasoning: p.reasoning };
+    })
+    .sort((a,b)=>b.score-a.score);
+
+  // Return 5-10, keep unique
+  const unique = Array.from(new Map(candidates.map(c => [c.title, c])).values());
+  const out = unique.slice(0, Math.min(10, Math.max(5, opts.limit || 8)));
+  return {
+    titles: out,
+    suggestions: out.map(x => x.title)
+  };
 }
 
 // Simple retriever stub - tests can override by requiring and setting this
@@ -110,6 +159,8 @@ function _setRetriever(r){ _retriever = r; }
 module.exports = { 
   extractTopicsFromTranscript, 
   generateTitles, 
+  generateTitlesFromTranscript,
+  generateTitlesFromExtractedTopics,
   fillTemplate, 
   scoreTitleHeuristic, 
   _getRetriever,

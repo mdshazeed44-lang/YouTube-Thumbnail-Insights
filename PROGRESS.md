@@ -1,3 +1,34 @@
+## Run: 2026-02-06 11:05 (Europe/London)
+- Task picked: **Creator-Specific Learning — Creator Fingerprint API + UI**
+- Work done this run:
+  - Backend:
+    - Added `src/services/creatorFingerprint.js` to compute creator style fingerprints from title history:
+      - Length stats (avg/min/max/p50/p75)
+      - Common n-grams (bigrams/trigrams, stopword-filtered)
+      - Format rates (questions, listicles, how-to, vs, story hooks)
+      - Tone scoring via simple lexicon
+      - Punctuation pattern rates + capitalization style distribution
+    - Upgraded `POST /api/creator-fingerprint` (`src/routes/api/creator-fingerprint.js`):
+      - Accepts `{ channelId }` (pulls title history via `src/services/retrieverSingleton`) or `{ titles: string[] }`
+      - Returns `{ fingerprint, sampleTitles, fromCache }` and optional `suggestions` when `{ topic }` provided
+      - Added basic per-channel TTL caching (10 min)
+      - Added TODOs for OAuth/analytics in code comments
+  - UI:
+    - Added `/creator` page (served from `public/ui/creator.html` + `public/ui/creator.js`)
+      - Shows fingerprint summary + top n-grams
+      - Toggle: “Best overall” vs “Best for this creator”
+      - Uses existing `/api/transcript-to-title` and client-side reranking to bias toward fingerprint features
+  - Tests:
+    - Unit tests for fingerprint calculations: `src/services/__tests__/creatorFingerprint.test.js`
+    - Integration tests for `POST /api/creator-fingerprint`: `src/__tests__/api_creator_fingerprint.test.js`
+  - Misc:
+    - Ensured tests can boot server without real API keys by setting `YTA_TEST_STUB=1` in `jest.setup.js`
+
+- Known notes:
+  - Repo test suite has many pre-existing failures unrelated to this feature; new fingerprint tests pass.
+
+---
+
 ## Run: 2026-02-06 03:36 (Europe/London)
 - Task picked (from backlog/progress): Transcript → Title — implement /api/transcript-to-titles server route and supporting tests (priority A). This run starts the feature work: route spec, transcript fetcher flow, topic extraction, title suggestion stub, and tests.
 - Work done this run:

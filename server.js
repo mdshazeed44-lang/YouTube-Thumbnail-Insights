@@ -1445,6 +1445,15 @@ app.get('/ui/transcript', (req, res) => {
   }
 });
 
+// Creator fingerprint UI
+app.get('/creator', (req, res) => {
+  try {
+    res.sendFile(path.join(__dirname, 'public', 'ui', 'creator.html'));
+  } catch (e) {
+    res.status(500).send('Failed to load creator UI');
+  }
+});
+
 // Serve the outcomes settings page at /settings/outcomes
 app.get('/settings/outcomes', (req, res) => {
   try {
@@ -1482,6 +1491,8 @@ app.use(require('./src/routes/api/thumbnail-title-combo'));
 app.use(require('./src/routes/api/viral-predict'));
 // Back-catalog scanner: find underperforming videos with weak titles
 app.use(require('./src/routes/api/back-catalog'));
+// Creator fingerprinting: style features + creator-biased suggestions
+app.use(require('./src/routes/api/creator-fingerprint'));
 // Channel comparison (URL-based) for the UI dashboard
 app.use(require('./src/routes/api/compare'));
 // Trending topics detector (curated/heuristic)
