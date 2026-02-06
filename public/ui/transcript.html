@@ -21,6 +21,12 @@
       <textarea id="transcript-text" rows="8" placeholder="Paste transcript here..."></textarea>
     </div>
 
+    <div class="form-row">
+      <label><input id="enable-retriever" type="checkbox" /> Enable retriever (use creator history)</label>
+      <label for="creator-id" style="margin-left:12px;">Creator ID (optional)</label>
+      <input id="creator-id" type="text" placeholder="e.g. UC_x5XG1OV2P6uZZ5FSM9Ttw" style="width:320px; margin-left:8px;" />
+    </div>
+
     <div class="form-actions">
       <button id="generate-btn" class="btn primary">Generate Titles</button>
       <button id="clear-btn" class="btn" type="button">Clear</button>

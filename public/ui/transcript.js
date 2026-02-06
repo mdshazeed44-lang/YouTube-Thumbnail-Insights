@@ -50,6 +50,12 @@
     if (transcript) payload.transcript = transcript;
     if (url && !transcript) payload.videoUrl = url;
 
+    // Include retriever options if present
+    const retrieverEl = document.getElementById('enable-retriever');
+    const creatorIdEl = document.getElementById('creator-id');
+    if (retrieverEl && retrieverEl.checked) payload.enableRetriever = true;
+    if (creatorIdEl && creatorIdEl.value.trim()) payload.creatorId = creatorIdEl.value.trim();
+
     try {
       const res = await fetch('/api/generate-titles', {
         method: 'POST',

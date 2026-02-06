@@ -41,10 +41,16 @@ async function initTranscriptUI() {
         const headers = { 'Content-Type': 'application/json' };
         if (creatorMode) headers['X-YTA-CREATOR-MODE'] = '1';
 
+        // New: allow toggling retriever usage and supplying a creatorId for creator-specific scoring
+        const retrieverToggle = el('yt-enable-retriever');
+        const creatorIdInput = el('yt-creator-id');
+        const enableRetriever = retrieverToggle ? retrieverToggle.checked : false;
+        const creatorId = creatorIdInput ? creatorIdInput.value.trim() : undefined;
+
         const resp = await fetch('/api/transcript-to-title', {
           method: 'POST',
           headers,
-          body: JSON.stringify({ video_id: data.video_id, transcript: data.transcript })
+          body: JSON.stringify({ video_id: data.video_id, transcript: data.transcript, enableRetriever, creatorId })
         });
         const titlesResp = await resp.json();
 
