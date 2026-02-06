@@ -9,6 +9,7 @@
   <h1>YouTube Title Preview</h1>
   <p>Paste a YouTube URL (public or unlisted). This preview calls the transcript->titles endpoint and shows the top 3 scored candidates.</p>
   <input id="url" placeholder="https://youtube.com/watch?v=..." style="width:60%" />
+  <label style="margin-left:12px; font-size:90%"><input type="checkbox" id="creatorModeToggle" style="margin-right:6px" /> Creator Mode (bias titles to creator fingerprint)</label>
   <button id="go">Generate</button>
   <div id="status"></div>
   <div id="results"></div>
@@ -39,7 +40,11 @@
       const results = document.getElementById('results');
       status.textContent = 'Generating...'; results.innerHTML='';
       try{
-        const res = await postJSON('/api/transcript-to-topics', { url });
+        // Respect Creator Mode toggle when calling the API
+        const creatorMode = JSON.parse(localStorage.getItem('yta_creator_mode') || 'false');
+        const headers = { 'Content-Type': 'application/json' };
+        if (creatorMode) headers['X-YTA-CREATOR-MODE'] = '1';
+        const res = await fetch('/api/transcript-to-topics', { method: 'POST', headers, body: JSON.stringify({ url }) });
         if(res.status === 429){
           // Try to parse retry information from body or headers
           let retrySeconds = null;
@@ -71,6 +76,16 @@
         });
       }catch(err){ status.textContent = 'Network error: '+err.message }
     })
+
+    // Initialize Creator Mode toggle from localStorage
+    (function(){
+      try{
+        const chk = document.getElementById('creatorModeToggle');
+        const val = JSON.parse(localStorage.getItem('yta_creator_mode') || 'false');
+        chk.checked = !!val;
+        chk.addEventListener('change', ()=>{ localStorage.setItem('yta_creator_mode', JSON.stringify(!!chk.checked)); });
+      }catch(e){ /* ignore DOM/init errors in preview */ }
+    })();
   </script>
 </body>
 </html>
