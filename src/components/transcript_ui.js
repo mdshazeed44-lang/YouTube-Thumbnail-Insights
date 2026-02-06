@@ -42,9 +42,10 @@ async function initTranscriptUI() {
         if (creatorMode) headers['X-YTA-CREATOR-MODE'] = '1';
 
         // New: allow toggling retriever usage and supplying a creatorId for creator-specific scoring
-        const retrieverToggle = el('yt-enable-retriever');
-        const creatorIdInput = el('yt-creator-id');
-        const enableRetriever = retrieverToggle ? retrieverToggle.checked : false;
+        // Support both the app's internal stub IDs (yt-*) and the public UI IDs (enable-retriever / creator-id)
+        const retrieverToggle = el('yt-enable-retriever') || el('enable-retriever');
+        const creatorIdInput = el('yt-creator-id') || el('creator-id');
+        const enableRetriever = retrieverToggle ? Boolean(retrieverToggle.checked) : false;
         const creatorId = creatorIdInput ? creatorIdInput.value.trim() : undefined;
 
         const resp = await fetch('/api/transcript-to-title', {
