@@ -12,8 +12,13 @@ const dotenv = require('dotenv');
  */
 function loadEnv(opts = {}) {
   const envPath = opts.envPath || path.resolve(process.cwd(), '.env.local');
+
+  // Do not override existing process.env values (dotenv default), but also
+  // do not treat a missing local env file as an error.
   const out = dotenv.config({ path: envPath });
-  return { envPath, parsed: out.parsed, error: out.error };
+  const error = out && out.error && out.error.code === 'ENOENT' ? undefined : out.error;
+
+  return { envPath, parsed: out.parsed, error };
 }
 
 /**

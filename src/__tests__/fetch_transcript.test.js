@@ -3,9 +3,9 @@ const express = require('express');
 
 // Stub the transcriptService before requiring the route
 jest.mock('../services/transcriptService', () => ({
-  getTranscriptByVideoId: jest.fn(async (id) => {
+  fetchTranscriptTextWithOptions: jest.fn(async (id) => {
     // Expect 11-char video IDs as extracted by the route
-    if (id === 'FOUND12345A') return [{ text: 'hello world', offset: 0 }];
+    if (id === 'FOUND12345A') return 'hello world';
     return null;
   }),
 }));

@@ -1,32 +1,40 @@
-## Run: 2026-02-06 09:43 (Europe/London)
-- Task picked: Transcript → Title — add root-level services/transcriptService shim to satisfy legacy imports in tests
+## Run: 2026-02-06 10:15 (Europe/London)
+- Task picked: D) Testing & robustness — triage open-handle warnings by preventing setInterval from starting at module import in src/routes/api/oauth.js
 - Work done this run:
-  - Created services/transcriptService.js at project root that re-exports the implementation from src/services/transcriptService. This lets tests that require('services/transcriptService') resolve to the real implementation or be mocked by Jest as expected.
-  - Committed changes locally: "tests: add root services/transcriptService shim re-exporting src implementation".
-  - Did not run the full test subset this run to keep the run short; next run will re-run the focused transcript-to-titles tests to observe remaining failures.
+  - Refactored oauth routes to avoid starting background timers on module import. Added startStateCleaner() and stopStateCleaner() helpers and attached them to the exported router for callers (server/tests) to control lifecycle.
+  - Kept default export compatible (module.exports = router) and exposed start/stop as properties for minimal test changes.
+  - Committed changes locally: "tests: avoid starting setInterval at import in oauth routes; add start/stop helpers"
+  - Did not start the state cleaner automatically; the server should call startStateCleaner() during normal startup. Tests can opt-in or mock as needed.
 - Next immediate action (for next run):
-  1. Add a minimal test-time shim for src/app.js so e2e tests requiring ../../src/app can load an express app instance without starting a server.
-  2. Triage open-handle warnings by adjusting src/routes/api/oauth.js to avoid starting setInterval during module import time (introduce start/stop functions or guards) and update tests to mock timers.
-  3. Re-run focused transcript-to-titles Jest subset and record failures; iterate on any remaining module-resolution or API status issues.
+  1. Re-run the focused transcript-to-titles Jest subset and observe remaining failures (if any).
+  2. Update tests to call startStateCleaner() in integration scenarios or mock timers to avoid flakiness.
+  3. If tests pass, implement transcript -> topic extraction glue for the title generator pipeline (track under A).
 - Notes / blockers:
   - No HTTP 429 encountered.
-  - This change is local and reversible; no remote push performed.
+  - Change is local and reversible; no remote push performed.
 
+---
 
-## Run: 2026-02-06 09:59 (Europe/London)
-- Task picked: Transcript → Title — add minimal test shim src/app.js so e2e tests can require ../../src/app without starting the server.
+## Run: 2026-02-06 11:00 (Europe/London)
+- Task picked: Add dotenv support + env loading for YouTube API key; add a smoke test for POST /api/fetch-transcript.
 - Work done this run:
-  - Created src/app.js (test shim) that requires and exports the express app from src/server.js without calling listen. This allows tests to import the app instance safely in-process.
-  - Committed changes locally: "tests: add src/app.js test shim exporting express app without starting server".
-  - Did NOT run the full Jest suite to keep the run short; next run will run the targeted transcript-to-titles test subset and triage any remaining failures or open-handle warnings.
+  - Hardened `server/env.js` dotenv loader:
+    - Loads `.env.local` by default.
+    - Ignores missing `.env.local` (ENOENT) so test/CI runs don’t error if the file isn’t present.
+    - Does **not** override existing `process.env` values (dotenv default), so `process.env.YOUTUBE_API_KEY` always wins.
+  - Updated `src/routes/transcript.js` (`POST /api/fetch-transcript`) to:
+    - Call `loadEnv()` so it can run standalone (tests/dev) without depending on `server.js` startup ordering.
+    - Read `YOUTUBE_API_KEY` from `process.env` (populated by `.env.local` or real env vars).
+    - Use `transcriptService.fetchTranscriptTextWithOptions(videoId, { apiKey })` and return `{ videoId, transcript, transcriptText }`.
+  - Testing:
+    - Updated existing unit test to stub `fetchTranscriptTextWithOptions`.
+    - Added a lightweight smoke test that **mocks the YouTube Data API** via a `googleapis` mock and verifies the API key is forwarded.
+  - Added `scripts/run-tests.sh` to run Jest via `npm test`.
 - Next immediate action (for next run):
-  1. Triage open-handle warnings by adjusting src/routes/api/oauth.js to avoid starting setInterval during module import time (introduce start/stop functions or guards) and update tests to mock timers.
-  2. Re-run focused transcript-to-titles Jest subset and record failures; iterate on any remaining module-resolution or API status issues.
-  3. If tests pass, proceed to implement transcript -> topic extraction glue for the title generator pipeline.
+  1. Consider consolidating `/api/fetchTranscript` vs `/api/fetch-transcript` naming (currently both exist in different routers).
+  2. Optionally add a tiny doc line in README about `.env.local` and `YOUTUBE_API_KEY` precedence.
+  3. Run full test suite in a clean environment (no `.env.local`) to confirm everything stays green.
 - Notes / blockers:
-  - No HTTP 429 encountered.
-  - All changes are local and reversible; no remote push performed.
+  - This change should keep local dev stable while making tests more deterministic.
 
-
-<!-- previous runs follow -->
 
