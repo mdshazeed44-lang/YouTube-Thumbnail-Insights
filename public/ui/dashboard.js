@@ -422,6 +422,67 @@ async function run() {
       }
     }));
   });
+
+  // Transcript → Titles panel
+  const transcriptGenerateBtn = document.getElementById('transcriptGenerateBtn');
+  const transcriptClearBtn = document.getElementById('transcriptClearBtn');
+  const transcriptResults = document.getElementById('transcriptResults');
+  const transcriptStatus = document.getElementById('transcriptStatus');
+
+  function setTranscriptStatus(text, isError) {
+    if (!transcriptStatus) return;
+    transcriptStatus.textContent = text || '';
+    transcriptStatus.style.color = isError ? '#ef4444' : '';
+  }
+
+  function friendlyTranscriptError(details) {
+    const code = details && (details.error || details.code);
+    const msg = details && (details.message || details.details);
+
+    if (code === 'invalid_url') return 'Please paste a valid YouTube video URL.';
+    if (code === 'missing_input') return 'Paste a YouTube URL or transcript text first.';
+    if (code === 'private_video') return msg || 'This video is private/unlisted. Transcript can’t be fetched without access.';
+    if (code === 'no_captions') return 'No captions/transcript available for this video.';
+    if (code === 'video_not_found') return 'Video not found (private/removed) or URL is incorrect.';
+    if (code === 'rate_limited') return 'Rate limited while fetching transcript. Try again in a bit.';
+
+    return msg || (code ? `Error: ${code}` : 'Something went wrong.');
+  }
+
+  if (transcriptGenerateBtn && transcriptResults) {
+    transcriptGenerateBtn.addEventListener('click', withLoading(transcriptGenerateBtn, async () => {
+      transcriptResults.innerHTML = '';
+      setTranscriptStatus('');
+
+      const videoUrl = document.getElementById('transcriptVideoUrl')?.value?.trim();
+      const transcript = document.getElementById('transcriptText')?.value?.trim();
+
+      const payload = {};
+      if (transcript) payload.transcript = transcript;
+      else if (videoUrl) payload.videoUrl = videoUrl;
+
+      try {
+        const { status, data } = await postJson('/api/generate-titles', payload, { timeoutMs: 120000 });
+        setTranscriptStatus(`Generated ${(data && data.titles ? data.titles.length : 0)} titles.`);
+        transcriptResults.prepend(renderJsonCard({ title: '/generate-titles', status, data }));
+      } catch (e) {
+        const details = e && e.details ? e.details : null;
+        setTranscriptStatus(friendlyTranscriptError(details), true);
+        transcriptResults.prepend(renderJsonCard({ title: '/generate-titles', error: e }));
+      }
+    }));
+  }
+
+  if (transcriptClearBtn && transcriptResults) {
+    transcriptClearBtn.addEventListener('click', () => {
+      const v = document.getElementById('transcriptVideoUrl');
+      const t = document.getElementById('transcriptText');
+      if (v) v.value = '';
+      if (t) t.value = '';
+      transcriptResults.innerHTML = '';
+      setTranscriptStatus('');
+    });
+  }
 }
 
 run();

@@ -10,6 +10,19 @@ const CACHE_TTL_MS = process.env.YTA_TRANSCRIPT_CACHE_TTL_MS ? parseInt(process.
 
 async function fetchTimedTextXml(url) {
   const res = await fetch(url, { timeout: 10000 });
+
+  // Some YouTube endpoints will rate limit aggressively.
+  if (res.status === 429) {
+    const err = new Error('Rate limited by YouTube timedtext endpoint');
+    err.status = 429;
+    const ra = res.headers && typeof res.headers.get === 'function' ? res.headers.get('retry-after') : null;
+    if (ra) {
+      const n = Number(ra);
+      err.retryAfter = Number.isFinite(n) ? n : ra;
+    }
+    throw err;
+  }
+
   if (!res.ok) return null;
   const text = await res.text();
   if (!text || text.trim().length === 0) return null;

@@ -109,6 +109,44 @@
       </div>
     </section>
 
+    <section class="panel">
+      <div class="panel-head">
+        <h2>3) Transcript → Titles</h2>
+        <p class="muted">Paste a YouTube URL to fetch captions, then generate scored title suggestions. (Or paste transcript text directly.)</p>
+      </div>
+
+      <div class="grid">
+        <div class="field span2">
+          <label for="transcriptVideoUrl">YouTube URL</label>
+          <input id="transcriptVideoUrl" type="url" placeholder="https://www.youtube.com/watch?v=..." />
+        </div>
+
+        <div class="field span2">
+          <label for="transcriptText">Transcript text (optional)</label>
+          <textarea id="transcriptText" rows="4" placeholder="Paste transcript here to skip fetching…"></textarea>
+        </div>
+
+        <div class="field span2">
+          <label>Action</label>
+          <div class="btn-row">
+            <button class="btn" id="transcriptGenerateBtn">Generate titles from transcript</button>
+            <button class="btn ghost" id="transcriptClearBtn">Clear</button>
+          </div>
+          <div class="help">Calls <code>/api/generate-titles</code> with <code>{ videoUrl }</code> or <code>{ transcript }</code>.</div>
+        </div>
+      </div>
+
+      <div class="results">
+        <div class="result-head">
+          <h3>Results</h3>
+          <div class="result-actions">
+            <span class="muted" id="transcriptStatus"></span>
+          </div>
+        </div>
+        <div id="transcriptResults" class="result-body"></div>
+      </div>
+    </section>
+
     <section class="panel ctr-predictor-panel">
       <div class="panel-head">
         <h2>🎯 CTR Predictor</h2>

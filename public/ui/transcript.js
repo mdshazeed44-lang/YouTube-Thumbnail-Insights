@@ -39,8 +39,28 @@
     resultsEl.classList.remove('hidden');
   }
 
+  function setBusy(isBusy){
+    generateBtn.disabled = !!isBusy;
+    generateBtn.textContent = isBusy ? 'Generating…' : 'Generate Titles';
+  }
+
+  function friendlyError(err){
+    const code = err && (err.error || err.code);
+    const message = err && (err.message || err.details);
+
+    if (code === 'invalid_url') return 'Please paste a valid YouTube video URL.';
+    if (code === 'missing_input') return 'Paste a YouTube URL or transcript text first.';
+    if (code === 'private_video') return message || 'This video is private/unlisted. Transcript can’t be fetched without access.';
+    if (code === 'no_captions') return 'No captions/transcript available for this video.';
+    if (code === 'video_not_found') return 'Video not found (private/removed) or URL is incorrect.';
+    if (code === 'rate_limited') return 'Rate limited while fetching transcript. Try again in a bit.';
+
+    return message || (code ? `Error: ${code}` : 'Something went wrong.');
+  }
+
   generateBtn.addEventListener('click', async ()=>{
-    setStatus('Generating…');
+    setStatus('');
+    setBusy(true);
     resultsEl.classList.add('hidden');
     titlesList.innerHTML = '';
 
@@ -62,17 +82,20 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
+
+      const data = await res.json().catch(()=>null);
+
       if (!res.ok) {
-        const err = await res.json().catch(()=>({error: res.statusText}));
-        setStatus('Error: ' + (err.error || res.statusText), true);
+        setStatus(friendlyError(data || { error: res.statusText }), true);
         return;
       }
-      const data = await res.json();
-      // Expect data.titles = [{title, score, confidence}] per server contract
-      renderTitles(data.titles || []);
-      setStatus(`Generated ${ (data.titles||[]).length } titles.`);
+
+      renderTitles((data && data.titles) || []);
+      setStatus(`Generated ${ ((data && data.titles) || []).length } titles.`);
     } catch (e){
       setStatus('Network error: '+e.message, true);
+    } finally {
+      setBusy(false);
     }
   });
 
