@@ -43465,7 +43465,11 @@ document.addEventListener('DOMContentLoaded', () => {
   
   // Check for first-time user and show onboarding
   if (!localStorage.getItem('yta_onboarded')) {
-    initOnboarding();
+    try {
+      initOnboarding();
+    } catch (e) {
+      console.warn('initOnboarding failed:', e.message);
+    }
   }
 });
 
