@@ -86,7 +86,7 @@ class TitleAnalyzer {
     try { this.setupPreflightChecklist(); } catch(e) { console.warn("setupPreflightChecklist failed:", e.message); }
     try { this.setupPublishedTitles(); } catch(e) { console.warn("setupPublishedTitles failed:", e.message); }
     try { this.setupSuccessPatterns(); } catch(e) { console.warn("setupSuccessPatterns failed:", e.message); }
-    this.restoreTitleDraft();
+    try { this.restoreTitleDraft(); } catch(e) { console.warn("restoreTitleDraft failed:", e.message); }
     try { this.setupFocusMode(); } catch(e) { console.warn("setupFocusMode failed:", e.message); }
     try { this.setupBrainDumpMode(); } catch(e) { console.warn("setupBrainDumpMode failed:", e.message); }
     try { this.setupCompareStack(); } catch(e) { console.warn("setupCompareStack failed:", e.message); }
@@ -98,10 +98,10 @@ class TitleAnalyzer {
     try { this.setupNotifications(); } catch(e) { console.warn("setupNotifications failed:", e.message); }
     try { this.setupArchive(); } catch(e) { console.warn("setupArchive failed:", e.message); }
     try { this.setupFormulaLeaderboard(); } catch(e) { console.warn("setupFormulaLeaderboard failed:", e.message); }
-    this.initQuickInsightsBar();
+    try { this.initQuickInsightsBar(); } catch(e) { console.warn("initQuickInsightsBar failed:", e.message); }
     try { this.setupPanelFavorites(); } catch(e) { console.warn("setupPanelFavorites failed:", e.message); }
     try { this.setupPanelSearch(); } catch(e) { console.warn("setupPanelSearch failed:", e.message); }
-    this.initCompetitivePositioning();
+    try { this.initCompetitivePositioning(); } catch(e) { console.warn("initCompetitivePositioning failed:", e.message); }
     try { this.setupTopChannelsLeaderboard(); } catch(e) { console.warn("setupTopChannelsLeaderboard failed:", e.message); }
     try { this.setupTopicClusters(); } catch(e) { console.warn("setupTopicClusters failed:", e.message); }
     try { this.setupEmergingTopics(); } catch(e) { console.warn("setupEmergingTopics failed:", e.message); }
@@ -114,11 +114,11 @@ class TitleAnalyzer {
     try { this.setupPunctuationAnalytics(); } catch(e) { console.warn("setupPunctuationAnalytics failed:", e.message); }
     try { this.setupNicheTags(); } catch(e) { console.warn("setupNicheTags failed:", e.message); }
     try { this.setupCapsOptimizerCommands(); } catch(e) { console.warn("setupCapsOptimizerCommands failed:", e.message); }
-    this.initNichePublishTimes();
-    await this.checkApiStatus();
-    await this.loadRegions();
-    await this.loadCategories();
-    await this.loadTrending();
+    try { this.initNichePublishTimes(); } catch(e) { console.warn("initNichePublishTimes failed:", e.message); }
+    try { await this.checkApiStatus(); } catch(e) { console.warn("checkApiStatus failed:", e.message); }
+    try { await this.loadRegions(); } catch(e) { console.warn("loadRegions failed:", e.message); }
+    try { await this.loadCategories(); } catch(e) { console.warn("loadCategories failed:", e.message); }
+    try { await this.loadTrending(); } catch(e) { console.warn("loadTrending failed:", e.message); }
     this.updateStatusBar();
     // Refresh status bar periodically
     setInterval(() => this.updateStatusBar(), 60000);
