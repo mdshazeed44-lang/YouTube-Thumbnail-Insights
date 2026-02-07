@@ -29348,8 +29348,6 @@ Scored with YouTube Title Analyzer`;
         throw new Error(data.error);
       }
       
-      const useCreator = !!this.creatorModeEnabled && !!this.creatorFingerprint;
-
       const toGrade = (score) => {
         const s = Number(score) || 0;
         if (s >= 90) return 'A+';
@@ -43384,7 +43382,6 @@ ${scores.map(s => `| ${s.title.substring(0, 50)}${s.title.length > 50 ? '...' : 
                 }
               }
             } catch (e) { /* non-fatal */ }
-          }
           }
         } catch (e) {
           // Non-fatal
