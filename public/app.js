@@ -7475,7 +7475,9 @@ ${tips}
   }
 
   setupTabs() {
+    console.log('🔧 setupTabs starting...');
     const activateTab = (tabId) => {
+      console.log('➡️ activateTab called with:', tabId);
       document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
       document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
       document.querySelectorAll('.mobile-nav-item').forEach(i => i.classList.remove('active'));
@@ -7501,14 +7503,25 @@ ${tips}
       if (tabId === 'scorer') {
         this.updateStarterPanelVisibility?.();
       }
+      
+      // Load home dashboard when switching to home tab
+      if (tabId === 'home') {
+        this.loadHomeDashboard?.();
+      }
 
       // Persist last tab
       try { localStorage.setItem('yta_last_tab', tabId); } catch {}
     };
 
     // Desktop tab clicks
-    document.querySelectorAll('.tab').forEach(tab => {
-      tab.addEventListener('click', () => activateTab(tab.dataset.tab));
+    const tabs = document.querySelectorAll('.tab');
+    console.log('📌 Found', tabs.length, 'tabs');
+    tabs.forEach((tab, i) => {
+      console.log('  Adding listener to tab', i, ':', tab.dataset.tab);
+      tab.addEventListener('click', (e) => {
+        console.log('🖱️ Tab clicked:', tab.dataset.tab);
+        activateTab(tab.dataset.tab);
+      });
     });
 
     // Mobile nav clicks
@@ -7526,19 +7539,8 @@ ${tips}
       this.loadHomeDashboard();
     }
     
-    // Load home dashboard when switching to home tab
-    const originalActivate = activateTab;
-    const self = this;
-    document.querySelectorAll('.tab').forEach(tab => {
-      tab.removeEventListener('click', () => {});
-      tab.addEventListener('click', () => {
-        const tabId = tab.dataset.tab;
-        originalActivate(tabId);
-        if (tabId === 'home') {
-          self.loadHomeDashboard();
-        }
-      });
-    });
+    // Note: home dashboard loading is now handled in activateTab via loadHomeDashboard
+    console.log('✅ setupTabs completed');
   }
 
   setupControls() {
