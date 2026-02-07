@@ -70,7 +70,7 @@
 
     <nav class="tabs">
       <button class="tab active" data-tab="home">🏠 Home</button>
-      <button class="tab" data-tab="trending">🔥 Trending</button>
+      <button class="tab" data-tab="trending" onclick="console.log('TRENDING CLICKED!'); alert('Trending clicked!');">🔥 Trending</button>
       <button class="tab" data-tab="crossniche">🌐 Cross-Niche</button>
       <button class="tab" data-tab="analysis">📈 Analysis</button>
       <button class="tab" data-tab="scorer">✨ Score Title</button>
@@ -14489,6 +14489,40 @@ Just write — don't judge! Score everything when you're done."
   </div>
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <script>
+    // ERROR DISPLAY - shows errors on screen
+    window.onerror = function(msg, url, line, col, error) {
+      var div = document.createElement('div');
+      div.style.cssText = 'position:fixed;top:0;left:0;right:0;background:red;color:white;padding:20px;z-index:999999;font-family:monospace;white-space:pre-wrap;';
+      div.textContent = '❌ JS ERROR:\\n' + msg + '\\nLine: ' + line + ', Col: ' + col + '\\n' + (error && error.stack ? error.stack : '');
+      document.body.insertBefore(div, document.body.firstChild);
+      return false;
+    };
+    window.addEventListener('unhandledrejection', function(e) {
+      var div = document.createElement('div');
+      div.style.cssText = 'position:fixed;top:0;left:0;right:0;background:orange;color:black;padding:20px;z-index:999999;font-family:monospace;white-space:pre-wrap;';
+      div.textContent = '⚠️ PROMISE REJECTION:\\n' + (e.reason && e.reason.stack ? e.reason.stack : e.reason);
+      document.body.insertBefore(div, document.body.firstChild);
+    });
+    console.log('🔧 Error handlers installed');
+  </script>
   <script src="app.js"></script>
+  <script>
+    // Verify app loaded
+    setTimeout(function() {
+      if (!window.analyzer) {
+        var div = document.createElement('div');
+        div.style.cssText = 'position:fixed;top:50px;left:0;right:0;background:purple;color:white;padding:20px;z-index:999998;font-family:monospace;';
+        div.textContent = '❌ window.analyzer is undefined - TitleAnalyzer failed to initialize';
+        document.body.insertBefore(div, document.body.firstChild);
+      } else {
+        console.log('✅ window.analyzer exists');
+      }
+    }, 3000);
+    // Click logger
+    document.addEventListener('click', function(e) {
+      console.log('🖱️ CLICK:', e.target.tagName, e.target.className, e.target.id || '(no id)');
+    }, true);
+  </script>
 </body>
 </html>

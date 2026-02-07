@@ -69,15 +69,15 @@ class TitleAnalyzer {
   async init() {
     console.log('🚀 TitleAnalyzer init starting...');
     try {
-    this.setupToastContainer();
-    this.setupTheme();
-    this.setupTips();
-    this.setupTabs();
-    this.setupFingerprintModal();
-    this.setupControls();
-    this.setupCreatorMode();
-    this.setupKeyboardShortcuts();
-    this.setupYouTubePreview();
+    this.setupToastContainer(); console.log("✓ setupToastContainer");
+    this.setupTheme(); console.log("✓ setupTheme");
+    this.setupTips(); console.log("✓ setupTips");
+    this.setupTabs(); console.log("✓ setupTabs");
+    this.setupFingerprintModal(); console.log("✓ setupFingerprintModal");
+    this.setupControls(); console.log("✓ setupControls");
+    this.setupCreatorMode(); console.log("✓ setupCreatorMode");
+    this.setupKeyboardShortcuts(); console.log("✓ setupKeyboardShortcuts");
+    this.setupYouTubePreview(); console.log("✓ setupYouTubePreview");
     this.setupUndoRedo();
     this.setupVoiceInput();
     this.setupVideoLookup();
