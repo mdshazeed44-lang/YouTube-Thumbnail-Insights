@@ -67,6 +67,8 @@ class TitleAnalyzer {
   }
 
   async init() {
+    console.log('🚀 TitleAnalyzer init starting...');
+    try {
     this.setupToastContainer();
     this.setupTheme();
     this.setupTips();
@@ -120,6 +122,10 @@ class TitleAnalyzer {
     this.updateStatusBar();
     // Refresh status bar periodically
     setInterval(() => this.updateStatusBar(), 60000);
+    console.log('✅ TitleAnalyzer init completed successfully!');
+    } catch (error) {
+      console.error('❌ TitleAnalyzer init FAILED:', error);
+    }
   }
 
   // Tips
@@ -43447,7 +43453,13 @@ ${scores.map(s => `| ${s.title.substring(0, 50)}${s.title.length > 50 ? '...' : 
 
 // Initialize when DOM is ready
 document.addEventListener('DOMContentLoaded', () => {
-  window.analyzer = new TitleAnalyzer();
+  console.log('📄 DOM loaded, creating TitleAnalyzer...');
+  try {
+    window.analyzer = new TitleAnalyzer();
+    console.log('✅ window.analyzer created');
+  } catch (error) {
+    console.error('❌ Failed to create TitleAnalyzer:', error);
+  }
   
   // Check for first-time user and show onboarding
   if (!localStorage.getItem('yta_onboarded')) {
