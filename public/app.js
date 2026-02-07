@@ -69,51 +69,51 @@ class TitleAnalyzer {
   async init() {
     console.log('🚀 TitleAnalyzer init starting...');
     try {
-    this.setupToastContainer(); console.log("✓ setupToastContainer");
-    this.setupTheme(); console.log("✓ setupTheme");
-    this.setupTips(); console.log("✓ setupTips");
-    this.setupTabs(); console.log("✓ setupTabs");
-    this.setupFingerprintModal(); console.log("✓ setupFingerprintModal");
-    this.setupControls(); console.log("✓ setupControls");
-    this.setupCreatorMode(); console.log("✓ setupCreatorMode");
-    this.setupKeyboardShortcuts(); console.log("✓ setupKeyboardShortcuts");
-    this.setupYouTubePreview(); console.log("✓ setupYouTubePreview");
-    this.setupUndoRedo();
-    this.setupVoiceInput();
-    this.setupVideoLookup();
-    this.setupAutocomplete();
-    this.setupTitleAnatomy();
-    this.setupPreflightChecklist();
-    this.setupPublishedTitles();
-    this.setupSuccessPatterns();
+    try { this.setupToastContainer(); } catch(e) { console.warn("setupToastContainer failed:", e.message); } console.log("✓ setupToastContainer");
+    try { this.setupTheme(); } catch(e) { console.warn("setupTheme failed:", e.message); } console.log("✓ setupTheme");
+    try { this.setupTips(); } catch(e) { console.warn("setupTips failed:", e.message); } console.log("✓ setupTips");
+    try { this.setupTabs(); } catch(e) { console.warn("setupTabs failed:", e.message); } console.log("✓ setupTabs");
+    try { this.setupFingerprintModal(); } catch(e) { console.warn("setupFingerprintModal failed:", e.message); } console.log("✓ setupFingerprintModal");
+    try { this.setupControls(); } catch(e) { console.warn("setupControls failed:", e.message); } console.log("✓ setupControls");
+    try { this.setupCreatorMode(); } catch(e) { console.warn("setupCreatorMode failed:", e.message); } console.log("✓ setupCreatorMode");
+    try { this.setupKeyboardShortcuts(); } catch(e) { console.warn("setupKeyboardShortcuts failed:", e.message); } console.log("✓ setupKeyboardShortcuts");
+    try { this.setupYouTubePreview(); } catch(e) { console.warn("setupYouTubePreview failed:", e.message); } console.log("✓ setupYouTubePreview");
+    try { this.setupUndoRedo(); } catch(e) { console.warn("setupUndoRedo failed:", e.message); }
+    try { this.setupVoiceInput(); } catch(e) { console.warn("setupVoiceInput failed:", e.message); }
+    try { this.setupVideoLookup(); } catch(e) { console.warn("setupVideoLookup failed:", e.message); }
+    try { this.setupAutocomplete(); } catch(e) { console.warn("setupAutocomplete failed:", e.message); }
+    try { this.setupTitleAnatomy(); } catch(e) { console.warn("setupTitleAnatomy failed:", e.message); }
+    try { this.setupPreflightChecklist(); } catch(e) { console.warn("setupPreflightChecklist failed:", e.message); }
+    try { this.setupPublishedTitles(); } catch(e) { console.warn("setupPublishedTitles failed:", e.message); }
+    try { this.setupSuccessPatterns(); } catch(e) { console.warn("setupSuccessPatterns failed:", e.message); }
     this.restoreTitleDraft();
-    this.setupFocusMode();
-    this.setupBrainDumpMode();
-    this.setupCompareStack();
-    this.setupActivityMonitor();
-    this.setupQuickAudit();
-    this.setupPollGenerator();
-    this.setupCheatSheetListeners();
-    this.setupMarketDigestListeners();
-    this.setupNotifications();
-    this.setupArchive();
-    this.setupFormulaLeaderboard();
+    try { this.setupFocusMode(); } catch(e) { console.warn("setupFocusMode failed:", e.message); }
+    try { this.setupBrainDumpMode(); } catch(e) { console.warn("setupBrainDumpMode failed:", e.message); }
+    try { this.setupCompareStack(); } catch(e) { console.warn("setupCompareStack failed:", e.message); }
+    try { this.setupActivityMonitor(); } catch(e) { console.warn("setupActivityMonitor failed:", e.message); }
+    try { this.setupQuickAudit(); } catch(e) { console.warn("setupQuickAudit failed:", e.message); }
+    try { this.setupPollGenerator(); } catch(e) { console.warn("setupPollGenerator failed:", e.message); }
+    try { this.setupCheatSheetListeners(); } catch(e) { console.warn("setupCheatSheetListeners failed:", e.message); }
+    try { this.setupMarketDigestListeners(); } catch(e) { console.warn("setupMarketDigestListeners failed:", e.message); }
+    try { this.setupNotifications(); } catch(e) { console.warn("setupNotifications failed:", e.message); }
+    try { this.setupArchive(); } catch(e) { console.warn("setupArchive failed:", e.message); }
+    try { this.setupFormulaLeaderboard(); } catch(e) { console.warn("setupFormulaLeaderboard failed:", e.message); }
     this.initQuickInsightsBar();
-    this.setupPanelFavorites();
-    this.setupPanelSearch();
+    try { this.setupPanelFavorites(); } catch(e) { console.warn("setupPanelFavorites failed:", e.message); }
+    try { this.setupPanelSearch(); } catch(e) { console.warn("setupPanelSearch failed:", e.message); }
     this.initCompetitivePositioning();
-    this.setupTopChannelsLeaderboard();
-    this.setupTopicClusters();
-    this.setupEmergingTopics();
-    this.setupLiveTemplates();
-    this.setupEmojiAnalytics();
-    this.setupNumberAnalytics();
-    this.setupLengthAnalytics();
-    this.setupHookAnalytics();
-    this.setupEndingAnalytics();
-    this.setupPunctuationAnalytics();
-    this.setupNicheTags();
-    this.setupCapsOptimizerCommands();
+    try { this.setupTopChannelsLeaderboard(); } catch(e) { console.warn("setupTopChannelsLeaderboard failed:", e.message); }
+    try { this.setupTopicClusters(); } catch(e) { console.warn("setupTopicClusters failed:", e.message); }
+    try { this.setupEmergingTopics(); } catch(e) { console.warn("setupEmergingTopics failed:", e.message); }
+    try { this.setupLiveTemplates(); } catch(e) { console.warn("setupLiveTemplates failed:", e.message); }
+    try { this.setupEmojiAnalytics(); } catch(e) { console.warn("setupEmojiAnalytics failed:", e.message); }
+    try { this.setupNumberAnalytics(); } catch(e) { console.warn("setupNumberAnalytics failed:", e.message); }
+    try { this.setupLengthAnalytics(); } catch(e) { console.warn("setupLengthAnalytics failed:", e.message); }
+    try { this.setupHookAnalytics(); } catch(e) { console.warn("setupHookAnalytics failed:", e.message); }
+    try { this.setupEndingAnalytics(); } catch(e) { console.warn("setupEndingAnalytics failed:", e.message); }
+    try { this.setupPunctuationAnalytics(); } catch(e) { console.warn("setupPunctuationAnalytics failed:", e.message); }
+    try { this.setupNicheTags(); } catch(e) { console.warn("setupNicheTags failed:", e.message); }
+    try { this.setupCapsOptimizerCommands(); } catch(e) { console.warn("setupCapsOptimizerCommands failed:", e.message); }
     this.initNichePublishTimes();
     await this.checkApiStatus();
     await this.loadRegions();
@@ -149,7 +149,7 @@ class TitleAnalyzer {
     this.currentTip = Math.floor(Math.random() * this.tips.length);
     this.showTip();
     
-    document.getElementById('next-tip').addEventListener('click', () => {
+    document.getElementById('next-tip')?.addEventListener('click', () => {
       this.currentTip = (this.currentTip + 1) % this.tips.length;
       this.showTip();
     });
@@ -170,7 +170,7 @@ class TitleAnalyzer {
     document.documentElement.setAttribute('data-theme', saved);
     this.updateThemeIcon(saved);
 
-    document.getElementById('theme-toggle').addEventListener('click', () => {
+    document.getElementById('theme-toggle')?.addEventListener('click', () => {
       const current = document.documentElement.getAttribute('data-theme') || 'dark';
       const next = current === 'dark' ? 'light' : 'dark';
       document.documentElement.setAttribute('data-theme', next);
@@ -685,7 +685,7 @@ class TitleAnalyzer {
             <div class="session-empty-icon">🎯</div>
             <div class="session-empty-title">Ready to start?</div>
             <div class="session-empty-text">You haven't scored any titles this session yet.</div>
-            <button class="btn primary" onclick="document.getElementById('session-summary-modal').classList.add('hidden'); window.app.switchTab('scorer'); document.getElementById('title-input')?.focus();">
+            <button class="btn primary" onclick="document.getElementById('session-summary-modal')?.classList.add('hidden'); window.app.switchTab('scorer'); document.getElementById('title-input')?.focus();">
               ✨ Score Your First Title
             </button>
           </div>
@@ -1009,12 +1009,12 @@ class TitleAnalyzer {
   }
   
   getCheatSheetTextData() {
-    const yourPatterns = document.getElementById('cheatsheet-your-patterns').innerText;
-    const hotNow = document.getElementById('cheatsheet-hot-now').innerText;
-    const blindSpots = document.getElementById('cheatsheet-blind-spots').innerText;
-    const powerWords = document.getElementById('cheatsheet-power-words').innerText;
-    const templates = document.getElementById('cheatsheet-templates').innerText;
-    const tips = document.getElementById('cheatsheet-tips').innerText;
+    const yourPatterns = document.getElementById('cheatsheet-your-patterns')?.innerText;
+    const hotNow = document.getElementById('cheatsheet-hot-now')?.innerText;
+    const blindSpots = document.getElementById('cheatsheet-blind-spots')?.innerText;
+    const powerWords = document.getElementById('cheatsheet-power-words')?.innerText;
+    const templates = document.getElementById('cheatsheet-templates')?.innerText;
+    const tips = document.getElementById('cheatsheet-tips')?.innerText;
     
     return `🎬 YouTube Title Cheat Sheet
 Generated: ${new Date().toLocaleDateString()}
@@ -1042,12 +1042,12 @@ Generated by YouTube Title Analyzer`;
   }
   
   getCheatSheetMarkdown() {
-    const yourPatterns = document.getElementById('cheatsheet-your-patterns').innerText;
-    const hotNow = document.getElementById('cheatsheet-hot-now').innerText;
-    const blindSpots = document.getElementById('cheatsheet-blind-spots').innerText;
-    const powerWords = document.getElementById('cheatsheet-power-words').innerText;
-    const templates = document.getElementById('cheatsheet-templates').innerText;
-    const tips = document.getElementById('cheatsheet-tips').innerText;
+    const yourPatterns = document.getElementById('cheatsheet-your-patterns')?.innerText;
+    const hotNow = document.getElementById('cheatsheet-hot-now')?.innerText;
+    const blindSpots = document.getElementById('cheatsheet-blind-spots')?.innerText;
+    const powerWords = document.getElementById('cheatsheet-power-words')?.innerText;
+    const templates = document.getElementById('cheatsheet-templates')?.innerText;
+    const tips = document.getElementById('cheatsheet-tips')?.innerText;
     
     return `# 🎬 YouTube Title Cheat Sheet
 
@@ -1085,7 +1085,7 @@ ${tips}
     
     // Modal controls
     document.getElementById('close-cheatsheet')?.addEventListener('click', () => {
-      document.getElementById('cheatsheet-modal').classList.add('hidden');
+      document.getElementById('cheatsheet-modal')?.classList.add('hidden');
     });
     
     document.getElementById('copy-cheatsheet')?.addEventListener('click', () => {
@@ -1107,14 +1107,14 @@ ${tips}
     // Close on backdrop click
     document.getElementById('cheatsheet-modal')?.addEventListener('click', (e) => {
       if (e.target.id === 'cheatsheet-modal') {
-        document.getElementById('cheatsheet-modal').classList.add('hidden');
+        document.getElementById('cheatsheet-modal')?.classList.add('hidden');
       }
     });
     
     // Close on Escape
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && !document.getElementById('cheatsheet-modal').classList.contains('hidden')) {
-        document.getElementById('cheatsheet-modal').classList.add('hidden');
+      if (e.key === 'Escape' && !document.getElementById('cheatsheet-modal')?.classList.contains('hidden')) {
+        document.getElementById('cheatsheet-modal')?.classList.add('hidden');
       }
     });
   }
@@ -1205,12 +1205,12 @@ ${tips}
     document.body.appendChild(modal);
     
     // Event listeners
-    document.getElementById('close-digest').addEventListener('click', () => modal.remove());
+    document.getElementById('close-digest')?.addEventListener('click', () => modal.remove());
     modal.addEventListener('click', (e) => {
       if (e.target === modal) modal.remove();
     });
     
-    document.getElementById('copy-digest').addEventListener('click', () => {
+    document.getElementById('copy-digest')?.addEventListener('click', () => {
       this.copyDigestSummary(data);
     });
     
@@ -5598,15 +5598,15 @@ ${tips}
     });
     
     // Setup command palette
-    this.setupCommandPalette();
+    try { this.setupCommandPalette(); } catch(e) { console.warn("setupCommandPalette failed:", e.message); }
   }
 
   showShortcuts() {
-    document.getElementById('shortcuts-modal').classList.remove('hidden');
+    document.getElementById('shortcuts-modal')?.classList.remove('hidden');
   }
 
   hideShortcuts() {
-    document.getElementById('shortcuts-modal').classList.add('hidden');
+    document.getElementById('shortcuts-modal')?.classList.add('hidden');
   }
 
   // ============================================
@@ -6218,7 +6218,7 @@ ${tips}
     document.getElementById('save-all-new-folder-input').value = '';
     
     // Show modal
-    document.getElementById('save-all-modal').classList.remove('hidden');
+    document.getElementById('save-all-modal')?.classList.remove('hidden');
   }
 
   // Populate folder dropdown
@@ -6270,7 +6270,7 @@ ${tips}
   confirmSaveAll() {
     const videos = this.pendingSaveAllVideos || [];
     const source = this.pendingSaveAllSource || 'Trending';
-    const folder = document.getElementById('save-all-folder').value;
+    const folder = document.getElementById('save-all-folder')?.value;
     
     if (videos.length === 0) {
       this.toast('No videos to save', 'error');
@@ -6315,7 +6315,7 @@ ${tips}
     localStorage.setItem('yta_swipe_file', JSON.stringify(swipeFile));
     
     // Close modal
-    document.getElementById('save-all-modal').classList.add('hidden');
+    document.getElementById('save-all-modal')?.classList.add('hidden');
     this.pendingSaveAllVideos = null;
     this.pendingSaveAllSource = null;
     
@@ -6334,7 +6334,7 @@ ${tips}
 
   // Close save all modal
   closeSaveAllModal() {
-    document.getElementById('save-all-modal').classList.add('hidden');
+    document.getElementById('save-all-modal')?.classList.add('hidden');
     this.pendingSaveAllVideos = null;
     this.pendingSaveAllSource = null;
   }
@@ -6367,7 +6367,7 @@ ${tips}
 
       this.crossNicheData = data;
       this.renderCrossNicheResults(data);
-      document.getElementById('crossniche-results').classList.remove('hidden');
+      document.getElementById('crossniche-results')?.classList.remove('hidden');
       document.getElementById('export-crossniche').disabled = false;
       this.toast(`Scanned ${data.videos.length} titles across ${categories.length} niches`, 'success');
       
@@ -6581,7 +6581,7 @@ ${tips}
   sortPatterns() {
     if (!this.crossNicheData || !this.crossNicheData.patterns) return;
     
-    const sortBy = document.getElementById('pattern-sort').value;
+    const sortBy = document.getElementById('pattern-sort')?.value;
     const sorted = [...this.crossNicheData.patterns].sort((a, b) => {
       switch (sortBy) {
         case 'views': return b.avgViews - a.avgViews;
@@ -6788,10 +6788,10 @@ ${tips}
   filterScannedTitles() {
     if (!this.crossNicheData) return;
 
-    const nicheFilter = document.getElementById('filter-niche').value;
-    const viewsFilter = document.getElementById('filter-views').value;
+    const nicheFilter = document.getElementById('filter-niche')?.value;
+    const viewsFilter = document.getElementById('filter-views')?.value;
     const performanceFilter = document.getElementById('filter-performance')?.value || '';
-    const textFilter = document.getElementById('crossniche-filter').value.toLowerCase();
+    const textFilter = document.getElementById('crossniche-filter')?.value.toLowerCase();
 
     // Calculate category stats using ALL videos (before filtering)
     const categoryStats = this.calculateCategoryStats(this.crossNicheData.videos);
@@ -7542,46 +7542,46 @@ ${tips}
   }
 
   setupControls() {
-    document.getElementById('refresh-btn').addEventListener('click', () => this.loadTrending());
-    document.getElementById('region').addEventListener('change', () => this.loadTrending());
-    document.getElementById('category').addEventListener('change', () => this.loadTrending());
-    document.getElementById('sort-by').addEventListener('change', () => this.sortAndRenderVideos());
+    document.getElementById('refresh-btn')?.addEventListener('click', () => this.loadTrending());
+    document.getElementById('region')?.addEventListener('change', () => this.loadTrending());
+    document.getElementById('category')?.addEventListener('change', () => this.loadTrending());
+    document.getElementById('sort-by')?.addEventListener('change', () => this.sortAndRenderVideos());
     
     // Region/category presets
-    this.setupPresets();
+    try { this.setupPresets(); } catch(e) { console.warn("setupPresets failed:", e.message); }
     
     // Research view presets (full filter state)
-    this.setupResearchViews();
+    try { this.setupResearchViews(); } catch(e) { console.warn("setupResearchViews failed:", e.message); }
 
     // Quick actions
-    document.getElementById('qa-best-titles').addEventListener('click', () => this.quickFilter('best'));
-    document.getElementById('qa-short-titles').addEventListener('click', () => this.quickFilter('short'));
-    document.getElementById('qa-questions').addEventListener('click', () => this.quickFilter('questions'));
-    document.getElementById('qa-with-numbers').addEventListener('click', () => this.quickFilter('numbers'));
-    document.getElementById('qa-clear-filter').addEventListener('click', () => this.quickFilter('clear'));
-    document.getElementById('qa-toggle-heatmap').addEventListener('click', () => this.toggleLengthHeatmap());
-    document.getElementById('run-analysis').addEventListener('click', () => this.runAnalysis());
-    this.setupHeatmapControls();
-    document.getElementById('batch-score').addEventListener('click', () => this.batchScoreTitles());
+    document.getElementById('qa-best-titles')?.addEventListener('click', () => this.quickFilter('best'));
+    document.getElementById('qa-short-titles')?.addEventListener('click', () => this.quickFilter('short'));
+    document.getElementById('qa-questions')?.addEventListener('click', () => this.quickFilter('questions'));
+    document.getElementById('qa-with-numbers')?.addEventListener('click', () => this.quickFilter('numbers'));
+    document.getElementById('qa-clear-filter')?.addEventListener('click', () => this.quickFilter('clear'));
+    document.getElementById('qa-toggle-heatmap')?.addEventListener('click', () => this.toggleLengthHeatmap());
+    document.getElementById('run-analysis')?.addEventListener('click', () => this.runAnalysis());
+    try { this.setupHeatmapControls(); } catch(e) { console.warn("setupHeatmapControls failed:", e.message); }
+    document.getElementById('batch-score')?.addEventListener('click', () => this.batchScoreTitles());
 
     // Topic Research
-    this.setupTopicResearch();
+    try { this.setupTopicResearch(); } catch(e) { console.warn("setupTopicResearch failed:", e.message); }
     
     // Playlist Analyzer
-    this.setupPlaylistAnalyzer();
+    try { this.setupPlaylistAnalyzer(); } catch(e) { console.warn("setupPlaylistAnalyzer failed:", e.message); }
 
     // Cross-niche
-    document.getElementById('scan-niches').addEventListener('click', () => this.scanNiches());
-    document.getElementById('filter-niche').addEventListener('change', () => this.filterScannedTitles());
-    document.getElementById('crossniche-filter').addEventListener('input', () => this.filterScannedTitles());
-    document.getElementById('pattern-sort').addEventListener('change', () => this.sortPatterns());
-    document.getElementById('filter-views').addEventListener('change', () => this.filterScannedTitles());
+    document.getElementById('scan-niches')?.addEventListener('click', () => this.scanNiches());
+    document.getElementById('filter-niche')?.addEventListener('change', () => this.filterScannedTitles());
+    document.getElementById('crossniche-filter')?.addEventListener('input', () => this.filterScannedTitles());
+    document.getElementById('pattern-sort')?.addEventListener('change', () => this.sortPatterns());
+    document.getElementById('filter-views')?.addEventListener('change', () => this.filterScannedTitles());
     document.getElementById('filter-performance')?.addEventListener('change', () => this.filterScannedTitles());
-    document.getElementById('export-crossniche').addEventListener('click', () => this.exportCrossNicheData());
+    document.getElementById('export-crossniche')?.addEventListener('click', () => this.exportCrossNicheData());
     
     // Scorer controls
-    document.getElementById('score-btn').addEventListener('click', () => this.scoreTitle());
-    document.getElementById('generate-btn').addEventListener('click', () => this.generateVariations());
+    document.getElementById('score-btn')?.addEventListener('click', () => this.scoreTitle());
+    document.getElementById('generate-btn')?.addEventListener('click', () => this.generateVariations());
     document.getElementById('yt-generate-btn')?.addEventListener('click', () => this.openYouTubeGenerateModal());
     document.getElementById('focus-mode-btn')?.addEventListener('click', () => this.openFocusMode());
     
@@ -7593,7 +7593,7 @@ ${tips}
     });
     
     // Weights panel
-    this.setupWeightsPanel();
+    try { this.setupWeightsPanel(); } catch(e) { console.warn("setupWeightsPanel failed:", e.message); }
     
     // Character count with visual feedback + power word suggestions
     const titleInput = document.getElementById('title-input');
@@ -7652,8 +7652,8 @@ ${tips}
     this.initRecentTitlesPicker();
     
     // Setup déjà vu banner buttons
-    this.setupDejaVuBanner();
-    this.setupTitleStarterPanel();
+    try { this.setupDejaVuBanner(); } catch(e) { console.warn("setupDejaVuBanner failed:", e.message); }
+    try { this.setupTitleStarterPanel(); } catch(e) { console.warn("setupTitleStarterPanel failed:", e.message); }
     
     // Setup roadmap toggle
     this.initRoadmapToggle();
@@ -7730,25 +7730,25 @@ ${tips}
     });
     
     // Export controls
-    document.getElementById('export-csv').addEventListener('click', () => this.exportCSV());
-    document.getElementById('export-json').addEventListener('click', () => this.exportJSON());
+    document.getElementById('export-csv')?.addEventListener('click', () => this.exportCSV());
+    document.getElementById('export-json')?.addEventListener('click', () => this.exportJSON());
 
     // Filter
-    document.getElementById('title-filter').addEventListener('input', (e) => this.filterVideos(e.target.value));
-    document.getElementById('pattern-filter').addEventListener('change', () => this.filterVideos());
-    document.getElementById('age-filter').addEventListener('change', () => this.filterVideos());
-    document.getElementById('outlier-filter').addEventListener('change', () => this.filterVideos());
-    document.getElementById('velocity-filter').addEventListener('change', () => this.filterVideos());
+    document.getElementById('title-filter')?.addEventListener('input', (e) => this.filterVideos(e.target.value));
+    document.getElementById('pattern-filter')?.addEventListener('change', () => this.filterVideos());
+    document.getElementById('age-filter')?.addEventListener('change', () => this.filterVideos());
+    document.getElementById('outlier-filter')?.addEventListener('change', () => this.filterVideos());
+    document.getElementById('velocity-filter')?.addEventListener('change', () => this.filterVideos());
     document.getElementById('longevity-filter')?.addEventListener('change', () => this.filterVideos());
-    document.getElementById('tracked-filter').addEventListener('change', () => this.filterVideos());
+    document.getElementById('tracked-filter')?.addEventListener('change', () => this.filterVideos());
     document.getElementById('engagement-filter')?.addEventListener('change', () => this.filterVideos());
     
     // Channel Diversity Mode toggle
     document.getElementById('toggle-diversity')?.addEventListener('click', () => this.toggleDiversityMode());
 
     // Outlier scanner
-    document.getElementById('scan-outliers').addEventListener('click', () => this.scanTrendingOutliers());
-    document.getElementById('clear-outlier-scan').addEventListener('click', () => this.clearOutlierScan());
+    document.getElementById('scan-outliers')?.addEventListener('click', () => this.scanTrendingOutliers());
+    document.getElementById('clear-outlier-scan')?.addEventListener('click', () => this.clearOutlierScan());
 
     // Rising Creator Spotlight
     document.getElementById('scan-rising-btn')?.addEventListener('click', () => this.scanRisingCreators());
@@ -7756,112 +7756,112 @@ ${tips}
     document.getElementById('toggle-rising-creators')?.addEventListener('click', () => this.toggleRisingCreatorsPanel());
 
     // Analyze trending (quick jump to analysis)
-    document.getElementById('analyze-trending').addEventListener('click', () => this.analyzeTrending());
+    document.getElementById('analyze-trending')?.addEventListener('click', () => this.analyzeTrending());
 
     // Copy all titles
-    document.getElementById('copy-all-titles').addEventListener('click', () => this.copyAllTitles());
+    document.getElementById('copy-all-titles')?.addEventListener('click', () => this.copyAllTitles());
     
     // Save all to Swipe File
-    document.getElementById('save-all-swipe').addEventListener('click', () => this.openSaveAllModal('Trending'));
+    document.getElementById('save-all-swipe')?.addEventListener('click', () => this.openSaveAllModal('Trending'));
     
     // Save All modal controls
-    document.getElementById('close-save-all').addEventListener('click', () => this.closeSaveAllModal());
-    document.getElementById('save-all-cancel').addEventListener('click', () => this.closeSaveAllModal());
-    document.getElementById('save-all-confirm').addEventListener('click', () => this.confirmSaveAll());
-    document.getElementById('save-all-create-folder').addEventListener('click', () => this.createSaveAllFolder());
-    document.getElementById('save-all-modal').addEventListener('click', (e) => {
+    document.getElementById('close-save-all')?.addEventListener('click', () => this.closeSaveAllModal());
+    document.getElementById('save-all-cancel')?.addEventListener('click', () => this.closeSaveAllModal());
+    document.getElementById('save-all-confirm')?.addEventListener('click', () => this.confirmSaveAll());
+    document.getElementById('save-all-create-folder')?.addEventListener('click', () => this.createSaveAllFolder());
+    document.getElementById('save-all-modal')?.addEventListener('click', (e) => {
       if (e.target.id === 'save-all-modal') this.closeSaveAllModal();
     });
 
     // Shortcuts modal
-    document.getElementById('show-shortcuts').addEventListener('click', () => this.showShortcuts());
-    document.getElementById('close-shortcuts').addEventListener('click', () => this.hideShortcuts());
-    document.getElementById('shortcuts-modal').addEventListener('click', (e) => {
+    document.getElementById('show-shortcuts')?.addEventListener('click', () => this.showShortcuts());
+    document.getElementById('close-shortcuts')?.addEventListener('click', () => this.hideShortcuts());
+    document.getElementById('shortcuts-modal')?.addEventListener('click', (e) => {
       if (e.target.id === 'shortcuts-modal') this.hideShortcuts();
     });
     
     // Tracker controls
-    document.getElementById('search-channels-btn').addEventListener('click', () => this.searchChannels());
-    document.getElementById('channel-search').addEventListener('keydown', (e) => {
+    document.getElementById('search-channels-btn')?.addEventListener('click', () => this.searchChannels());
+    document.getElementById('channel-search')?.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') this.searchChannels();
     });
-    document.getElementById('close-videos').addEventListener('click', () => {
-      document.getElementById('channel-videos-section').classList.add('hidden');
-      document.getElementById('channel-analysis').classList.add('hidden');
+    document.getElementById('close-videos')?.addEventListener('click', () => {
+      document.getElementById('channel-videos-section')?.classList.add('hidden');
+      document.getElementById('channel-analysis')?.classList.add('hidden');
     });
-    document.getElementById('analyze-channel').addEventListener('click', () => this.analyzeChannelTitles());
-    document.getElementById('find-outliers').addEventListener('click', () => this.findOutliers());
+    document.getElementById('analyze-channel')?.addEventListener('click', () => this.analyzeChannelTitles());
+    document.getElementById('find-outliers')?.addEventListener('click', () => this.findOutliers());
     document.getElementById('detect-winning-formats')?.addEventListener('click', () => this.detectWinningFormats());
     document.getElementById('run-winning-formats')?.addEventListener('click', () => this.detectWinningFormats());
     document.getElementById('export-winning-formats')?.addEventListener('click', () => this.copyWinningFormatTemplates());
-    document.getElementById('compare-to-trending').addEventListener('click', () => this.compareToTrending());
-    document.getElementById('export-channel-report').addEventListener('click', () => this.exportChannelReport());
+    document.getElementById('compare-to-trending')?.addEventListener('click', () => this.compareToTrending());
+    document.getElementById('export-channel-report')?.addEventListener('click', () => this.exportChannelReport());
     
     // Favorites + Score history
     this.loadFavorites();
-    document.getElementById('clear-history').addEventListener('click', () => this.clearScoreHistory());
-    document.getElementById('toggle-history-stats').addEventListener('click', () => this.toggleHistoryStats());
+    document.getElementById('clear-history')?.addEventListener('click', () => this.clearScoreHistory());
+    document.getElementById('toggle-history-stats')?.addEventListener('click', () => this.toggleHistoryStats());
     document.getElementById('use-best-title')?.addEventListener('click', () => this.useBestTitle());
     this.loadScoreHistory();
     
     // Score history search & filter
-    document.getElementById('history-search').addEventListener('input', () => this.filterScoreHistory());
-    document.getElementById('history-score-filter').addEventListener('change', () => this.filterScoreHistory());
-    document.getElementById('history-grade-filter').addEventListener('change', () => this.filterScoreHistory());
-    document.getElementById('export-history-csv').addEventListener('click', () => this.exportScoreHistoryCSV());
+    document.getElementById('history-search')?.addEventListener('input', () => this.filterScoreHistory());
+    document.getElementById('history-score-filter')?.addEventListener('change', () => this.filterScoreHistory());
+    document.getElementById('history-grade-filter')?.addEventListener('change', () => this.filterScoreHistory());
+    document.getElementById('export-history-csv')?.addEventListener('click', () => this.exportScoreHistoryCSV());
 
     // Load templates
     this.loadTemplates();
     
     // Niche Template Packs
-    this.setupNicheTemplates();
+    try { this.setupNicheTemplates(); } catch(e) { console.warn("setupNicheTemplates failed:", e.message); }
     
     // My Custom Templates
-    this.setupMyTemplates();
+    try { this.setupMyTemplates(); } catch(e) { console.warn("setupMyTemplates failed:", e.message); }
     
     // Personal Winning Templates Generator
-    this.setupWinningTemplates();
+    try { this.setupWinningTemplates(); } catch(e) { console.warn("setupWinningTemplates failed:", e.message); }
 
     // Load hooks library
-    this.setupHooksLibrary();
+    try { this.setupHooksLibrary(); } catch(e) { console.warn("setupHooksLibrary failed:", e.message); }
     
     // Trending Topics Radar filters
-    this.setupTopicsRadarFilters();
+    try { this.setupTopicsRadarFilters(); } catch(e) { console.warn("setupTopicsRadarFilters failed:", e.message); }
     
     // Title Brainstormer
-    this.setupBrainstormer();
+    try { this.setupBrainstormer(); } catch(e) { console.warn("setupBrainstormer failed:", e.message); }
     
     // Style-Aware Title Advisor
-    this.setupStyleAdvisor();
+    try { this.setupStyleAdvisor(); } catch(e) { console.warn("setupStyleAdvisor failed:", e.message); }
     
     // Interactive Word Swap Tool
-    this.setupWordSwapTool();
+    try { this.setupWordSwapTool(); } catch(e) { console.warn("setupWordSwapTool failed:", e.message); }
 
     // Compare mode
-    document.getElementById('compare-btn').addEventListener('click', () => this.showCompareMode());
-    document.getElementById('close-compare').addEventListener('click', () => this.hideCompareMode());
-    document.getElementById('run-compare').addEventListener('click', () => this.runComparison());
+    document.getElementById('compare-btn')?.addEventListener('click', () => this.showCompareMode());
+    document.getElementById('close-compare')?.addEventListener('click', () => this.hideCompareMode());
+    document.getElementById('run-compare')?.addEventListener('click', () => this.runComparison());
 
     // Random title
-    document.getElementById('random-btn').addEventListener('click', () => this.insertRandomTitle());
+    document.getElementById('random-btn')?.addEventListener('click', () => this.insertRandomTitle());
 
     // vs Trending comparison
-    document.getElementById('vs-trending').addEventListener('click', () => this.compareTitleVsTrending());
+    document.getElementById('vs-trending')?.addEventListener('click', () => this.compareTitleVsTrending());
 
     // Batch scoring
-    document.getElementById('batch-score-btn').addEventListener('click', () => this.showBatchScoreModal());
+    document.getElementById('batch-score-btn')?.addEventListener('click', () => this.showBatchScoreModal());
 
     // Decode title
-    document.getElementById('decode-btn').addEventListener('click', () => this.decodeTitle());
+    document.getElementById('decode-btn')?.addEventListener('click', () => this.decodeTitle());
 
     // Rewrite title
-    document.getElementById('rewrite-btn').addEventListener('click', () => this.rewriteTitle());
+    document.getElementById('rewrite-btn')?.addEventListener('click', () => this.rewriteTitle());
     
     // Find similar titles
-    document.getElementById('find-similar-btn').addEventListener('click', () => this.findSimilarTitles());
+    document.getElementById('find-similar-btn')?.addEventListener('click', () => this.findSimilarTitles());
 
     // Share score
-    document.getElementById('share-score').addEventListener('click', () => this.shareScore());
+    document.getElementById('share-score')?.addEventListener('click', () => this.shareScore());
 
     // Copy with Analysis - rich clipboard format
     document.getElementById('copy-with-analysis')?.addEventListener('click', () => this.copyWithAnalysis());
@@ -7871,8 +7871,8 @@ ${tips}
     
     // Share Card button
     document.getElementById('share-card-btn')?.addEventListener('click', () => this.openShareCardModal());
-    this.setupShareCardModal();
-    this.setupFullReportModal();
+    try { this.setupShareCardModal(); } catch(e) { console.warn("setupShareCardModal failed:", e.message); }
+    try { this.setupFullReportModal(); } catch(e) { console.warn("setupFullReportModal failed:", e.message); }
 
     // One-Click Auto-Improver
     document.getElementById('auto-improve-btn')?.addEventListener('click', () => this.autoImproveTitle());
@@ -7888,20 +7888,20 @@ ${tips}
     });
 
     // Swipe file
-    document.getElementById('export-swipefile').addEventListener('click', () => this.exportSwipeFile());
-    document.getElementById('clear-swipefile').addEventListener('click', () => this.clearSwipeFile());
-    this.setupSwipeFile();
+    document.getElementById('export-swipefile')?.addEventListener('click', () => this.exportSwipeFile());
+    document.getElementById('clear-swipefile')?.addEventListener('click', () => this.clearSwipeFile());
+    try { this.setupSwipeFile(); } catch(e) { console.warn("setupSwipeFile failed:", e.message); }
     
     // Random Inspiration Mode
     document.getElementById('inspire-me-btn')?.addEventListener('click', () => this.openInspirationModal());
-    this.setupInspirationModal();
+    try { this.setupInspirationModal(); } catch(e) { console.warn("setupInspirationModal failed:", e.message); }
 
     // Swipe File Health Check
     document.getElementById('swipe-health-check-btn')?.addEventListener('click', () => this.openSwipeHealthCheck());
-    this.setupSwipeHealthModal();
+    try { this.setupSwipeHealthModal(); } catch(e) { console.warn("setupSwipeHealthModal failed:", e.message); }
 
     // Title evolution tracker
-    document.getElementById('clear-evolution').addEventListener('click', () => this.clearTitleEvolution());
+    document.getElementById('clear-evolution')?.addEventListener('click', () => this.clearTitleEvolution());
     this.loadTitleEvolution();
 
     // Load tracked channels on init
@@ -7912,7 +7912,7 @@ ${tips}
     document.querySelector('[data-tab="swipefile"]').addEventListener('click', () => this.renderSwipeFile());
 
     // Refresh title changes
-    document.getElementById('refresh-changes').addEventListener('click', () => this.loadTitleChanges());
+    document.getElementById('refresh-changes')?.addEventListener('click', () => this.loadTitleChanges());
     
     // A/B Test Tracker - refresh stats
     document.getElementById('refresh-ab-stats')?.addEventListener('click', () => this.refreshAbTestStats());
@@ -7922,31 +7922,31 @@ ${tips}
 
     // Competitor Comparison Matrix
     document.getElementById('run-comparison')?.addEventListener('click', () => this.runCompetitorComparison());
-    this.setupCompetitorComparison();
+    try { this.setupCompetitorComparison(); } catch(e) { console.warn("setupCompetitorComparison failed:", e.message); }
 
     // Score Timeline
-    this.setupScoreTimeline();
+    try { this.setupScoreTimeline(); } catch(e) { console.warn("setupScoreTimeline failed:", e.message); }
     
     // Compare Channel Trends
-    this.setupCompareTrends();
+    try { this.setupCompareTrends(); } catch(e) { console.warn("setupCompareTrends failed:", e.message); }
 
     // Grade Report Card
-    this.setupGradeReport();
+    try { this.setupGradeReport(); } catch(e) { console.warn("setupGradeReport failed:", e.message); }
     
     // Title Tournament
-    this.setupTournament();
+    try { this.setupTournament(); } catch(e) { console.warn("setupTournament failed:", e.message); }
     
     // Tournament History
-    this.setupTournamentHistory();
+    try { this.setupTournamentHistory(); } catch(e) { console.warn("setupTournamentHistory failed:", e.message); }
     
     // Personal Vocabulary Dashboard
-    this.setupVocabularyDashboard();
+    try { this.setupVocabularyDashboard(); } catch(e) { console.warn("setupVocabularyDashboard failed:", e.message); }
     
     // Title Revision Timeline
-    this.setupRevisionTimeline();
+    try { this.setupRevisionTimeline(); } catch(e) { console.warn("setupRevisionTimeline failed:", e.message); }
     
     // A/B Test Significance Calculator
-    this.setupABSignificanceCalculator();
+    try { this.setupABSignificanceCalculator(); } catch(e) { console.warn("setupABSignificanceCalculator failed:", e.message); }
   }
 
   async checkApiStatus() {
@@ -7955,9 +7955,9 @@ ${tips}
       const data = await res.json();
       
       if (data.demoMode) {
-        document.getElementById('demo-notice').classList.remove('hidden');
+        document.getElementById('demo-notice')?.classList.remove('hidden');
       } else if (!data.apiKeyConfigured) {
-        document.getElementById('api-warning').classList.remove('hidden');
+        document.getElementById('api-warning')?.classList.remove('hidden');
       }
       
       // Update cache status
@@ -8074,8 +8074,8 @@ ${tips}
     `).join('');
 
     try {
-      const region = document.getElementById('region').value;
-      const category = document.getElementById('category').value;
+      const region = document.getElementById('region')?.value;
+      const category = document.getElementById('category')?.value;
       
       const url = `/api/trending?region=${region}&category=${category}`;
       const res = await fetch(url);
@@ -8884,7 +8884,7 @@ ${tips}
         </div>
         
         <div class="decode-actions">
-          <button class="btn primary" onclick="this.closest('.modal').remove(); document.querySelector('[data-tab=\\'scorer\\']').click(); document.getElementById('title-input').value='${this.escapeHtml(title).replace(/'/g, "\\'")}'; document.getElementById('char-count').textContent='${title.length}';">
+          <button class="btn primary" onclick="this.closest('.modal').remove(); document.querySelector('[data-tab=\\'scorer\\']').click(); document.getElementById('title-input').value ='${this.escapeHtml(title).replace(/'/g, "\\'")}'; document.getElementById('char-count').textContent ='${title.length}';">
             ✨ Score This Title
           </button>
           <button class="btn secondary" onclick="navigator.clipboard.writeText('${this.escapeHtml(title).replace(/'/g, "\\'")}'); this.textContent='Copied!'; setTimeout(() => this.textContent='📋 Copy Title', 1500);">
@@ -9041,7 +9041,7 @@ ${tips}
         
         <!-- Actions -->
         <div class="trending-actions">
-          <button class="btn primary" onclick="this.closest('.modal').remove(); document.querySelector('[data-tab=\\'scorer\\']').click(); document.getElementById('title-input').value='${this.escapeHtml(video.title).replace(/'/g, "\\'")}'; document.getElementById('char-count').textContent='${video.title.length}';">
+          <button class="btn primary" onclick="this.closest('.modal').remove(); document.querySelector('[data-tab=\\'scorer\\']').click(); document.getElementById('title-input').value ='${this.escapeHtml(video.title).replace(/'/g, "\\'")}'; document.getElementById('char-count').textContent ='${video.title.length}';">
             ✨ Score This Title
           </button>
           <button class="btn secondary" onclick="window.app.addToSwipeFile('${this.escapeHtml(video.title).replace(/'/g, "\\'")}', 'Why Trending Analysis'); this.textContent='Saved!'; setTimeout(() => this.textContent='💾 Save to Swipe File', 1500);">
@@ -10764,8 +10764,8 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
 
       this.renderAnalysis(data);
       
-      document.getElementById('analysis-empty').classList.add('hidden');
-      document.getElementById('analysis-results').classList.remove('hidden');
+      document.getElementById('analysis-empty')?.classList.add('hidden');
+      document.getElementById('analysis-results')?.classList.remove('hidden');
 
     } catch (e) {
       console.error('Analysis failed:', e);
@@ -11304,8 +11304,8 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
 
       this.lastScoreResult = data;
       this.renderScoreResults(data);
-      document.getElementById('score-results').classList.remove('hidden');
-      document.getElementById('style-advisor-section').classList.remove('hidden');
+      document.getElementById('score-results')?.classList.remove('hidden');
+      document.getElementById('style-advisor-section')?.classList.remove('hidden');
       this.addToScoreHistory(data);
       
       // Add to Revision Timeline (session-only)
@@ -11455,7 +11455,7 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
   // Weights panel setup
   setupWeightsPanel() {
     // Toggle panel
-    document.getElementById('toggle-weights').addEventListener('click', () => {
+    document.getElementById('toggle-weights')?.addEventListener('click', () => {
       const panel = document.getElementById('weights-panel');
       panel.classList.toggle('hidden');
     });
@@ -11472,7 +11472,7 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
     };
     
     // Preset selector
-    document.getElementById('weight-preset').addEventListener('change', (e) => {
+    document.getElementById('weight-preset')?.addEventListener('change', (e) => {
       const preset = e.target.value;
       if (preset !== 'custom' && this.weightPresets[preset]) {
         this.applyWeightPreset(this.weightPresets[preset]);
@@ -11538,7 +11538,7 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
     this.renderPresetOptions();
     
     // Preset selector
-    document.getElementById('region-presets').addEventListener('change', (e) => {
+    document.getElementById('region-presets')?.addEventListener('change', (e) => {
       const idx = parseInt(e.target.value);
       if (!isNaN(idx) && this.regionPresets[idx]) {
         const preset = this.regionPresets[idx];
@@ -11551,7 +11551,7 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
     });
     
     // Save preset button
-    document.getElementById('save-preset').addEventListener('click', () => this.saveCurrentAsPreset());
+    document.getElementById('save-preset')?.addEventListener('click', () => this.saveCurrentAsPreset());
   }
   
   renderPresetOptions() {
@@ -11580,8 +11580,8 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
   }
   
   async saveCurrentAsPreset() {
-    const region = document.getElementById('region').value;
-    const category = document.getElementById('category').value;
+    const region = document.getElementById('region')?.value;
+    const category = document.getElementById('category')?.value;
     const regionName = document.getElementById('region').selectedOptions[0]?.text || region;
     const categoryName = document.getElementById('category').selectedOptions[0]?.text || 'All';
     
@@ -11774,7 +11774,7 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
       document.getElementById('outlier-filter').value = filters.outlierFilter || '';
       // Show outlier filter if it has a value
       if (filters.outlierFilter) {
-        document.getElementById('outlier-filter').classList.remove('hidden');
+        document.getElementById('outlier-filter')?.classList.remove('hidden');
       }
     }
     if (document.getElementById('velocity-filter')) {
@@ -14301,7 +14301,7 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
     // Render quick wins
     const quickwins = data.quickWins || [];
     if (quickwins.length > 0) {
-      document.getElementById('roadmap-quickwins').classList.remove('hidden');
+      document.getElementById('roadmap-quickwins')?.classList.remove('hidden');
       quickwinsList.innerHTML = quickwins.map(qw => `
         <div class="quickwin-item" data-title="${this.escapeHtml(qw.examples[0])}">
           <span class="quickwin-icon">${qw.icon}</span>
@@ -14315,7 +14315,7 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
         item.addEventListener('click', () => this.applyRoadmapExample(item.dataset.title));
       });
     } else {
-      document.getElementById('roadmap-quickwins').classList.add('hidden');
+      document.getElementById('roadmap-quickwins')?.classList.add('hidden');
     }
     
     // Update summary message
@@ -14629,7 +14629,7 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
     }
     
     // Setup goal selector tabs
-    this.setupGoalTabs();
+    try { this.setupGoalTabs(); } catch(e) { console.warn("setupGoalTabs failed:", e.message); }
     
     // Default to showing the best goal details
     this.showGoalDetails(bestGoal?.id || 'views');
@@ -14686,9 +14686,9 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
             <span class="goal-impact">${f.impact}</span>
           </li>
         `).join('');
-        document.getElementById('goal-factors').classList.remove('hidden');
+        document.getElementById('goal-factors')?.classList.remove('hidden');
       } else {
-        document.getElementById('goal-factors').classList.add('hidden');
+        document.getElementById('goal-factors')?.classList.add('hidden');
       }
     }
     
@@ -14702,9 +14702,9 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
             <span class="goal-impact">${g.impact}</span>
           </li>
         `).join('');
-        document.getElementById('goal-gaps').classList.remove('hidden');
+        document.getElementById('goal-gaps')?.classList.remove('hidden');
       } else {
-        document.getElementById('goal-gaps').classList.add('hidden');
+        document.getElementById('goal-gaps')?.classList.add('hidden');
       }
     }
     
@@ -14746,9 +14746,9 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
           });
         });
         
-        document.getElementById('goal-variations').classList.remove('hidden');
+        document.getElementById('goal-variations')?.classList.remove('hidden');
       } else {
-        document.getElementById('goal-variations').classList.add('hidden');
+        document.getElementById('goal-variations')?.classList.add('hidden');
       }
     }
     
@@ -18178,9 +18178,9 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
             <span>${this.escapeHtml(i.text)}</span>
           </div>
         `).join('');
-        document.getElementById('psychology-insights').classList.remove('hidden');
+        document.getElementById('psychology-insights')?.classList.remove('hidden');
       } else {
-        document.getElementById('psychology-insights').classList.add('hidden');
+        document.getElementById('psychology-insights')?.classList.add('hidden');
       }
     }
   }
@@ -18346,9 +18346,9 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
             <span class="insight-text">${this.escapeHtml(i.text)}</span>
           </div>
         `).join('');
-        document.getElementById('audience-insights').classList.remove('hidden');
+        document.getElementById('audience-insights')?.classList.remove('hidden');
       } else {
-        document.getElementById('audience-insights').classList.add('hidden');
+        document.getElementById('audience-insights')?.classList.add('hidden');
       }
     }
   }
@@ -18996,7 +18996,7 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
     }
 
     // Setup insert position buttons
-    this.setupEmojiInsertButtons();
+    try { this.setupEmojiInsertButtons(); } catch(e) { console.warn("setupEmojiInsertButtons failed:", e.message); }
   }
 
   setupEmojiInsertButtons() {
@@ -20505,7 +20505,7 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
       }
 
       this.renderVariations(data.variations);
-      document.getElementById('variations-results').classList.remove('hidden');
+      document.getElementById('variations-results')?.classList.remove('hidden');
 
     } catch (e) {
       console.error('Generation failed:', e);
@@ -20613,7 +20613,7 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
     });
     
     // Content Calendar setup
-    this.setupContentCalendar();
+    try { this.setupContentCalendar(); } catch(e) { console.warn("setupContentCalendar failed:", e.message); }
   }
   
   // ============================================
@@ -20904,9 +20904,9 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
           <div class="calendar-day-title-item">
             <div class="title-text">${this.escapeHtml(item.title)}</div>
             <div class="title-actions">
-              <button onclick="window.app.quickScore('${this.escapeHtml(item.title).replace(/'/g, "\\'")}'); document.getElementById('calendar-day-modal').classList.remove('visible');">✨ Score</button>
+              <button onclick="window.app.quickScore('${this.escapeHtml(item.title).replace(/'/g, "\\'")}'); document.getElementById('calendar-day-modal')?.classList.remove('visible');">✨ Score</button>
               <button onclick="window.app.copyToClipboard('${this.escapeHtml(item.title).replace(/'/g, "\\'")}')">📋 Copy</button>
-              <button onclick="window.app.editScheduleDate(${index}); document.getElementById('calendar-day-modal').classList.remove('visible');">📅 Reschedule</button>
+              <button onclick="window.app.editScheduleDate(${index}); document.getElementById('calendar-day-modal')?.classList.remove('visible');">📅 Reschedule</button>
             </div>
           </div>
         `;
@@ -20967,7 +20967,7 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
     clearBtn.parentNode.replaceChild(newClearBtn, clearBtn);
     
     newSaveBtn.addEventListener('click', () => {
-      const dateValue = document.getElementById('schedule-date-input').value;
+      const dateValue = document.getElementById('schedule-date-input')?.value;
       if (dateValue) {
         this.favorites[index].plannedDate = dateValue;
         this.saveFavorites();
@@ -20995,7 +20995,7 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
     
     // Stop event propagation
     setTimeout(() => {
-      document.getElementById('schedule-date-input').focus();
+      document.getElementById('schedule-date-input')?.focus();
     }, 100);
   }
   
@@ -27474,21 +27474,21 @@ Scored with YouTube Title Analyzer`;
   }
 
   showCompareMode() {
-    document.getElementById('compare-mode').classList.remove('hidden');
+    document.getElementById('compare-mode')?.classList.remove('hidden');
     document.getElementById('scorer-input-section')?.classList.add('hidden');
-    document.getElementById('score-results').classList.add('hidden');
-    document.getElementById('variations-results').classList.add('hidden');
-    document.getElementById('compare-a').focus();
+    document.getElementById('score-results')?.classList.add('hidden');
+    document.getElementById('variations-results')?.classList.add('hidden');
+    document.getElementById('compare-a')?.focus();
   }
 
   hideCompareMode() {
-    document.getElementById('compare-mode').classList.add('hidden');
+    document.getElementById('compare-mode')?.classList.add('hidden');
     document.querySelector('.scorer-input-section')?.classList.remove('hidden');
   }
 
   async runComparison() {
-    const titleA = document.getElementById('compare-a').value.trim();
-    const titleB = document.getElementById('compare-b').value.trim();
+    const titleA = document.getElementById('compare-a')?.value.trim();
+    const titleB = document.getElementById('compare-b')?.value.trim();
 
     if (!titleA || !titleB) {
       this.toast('Enter both titles to compare', 'error');
@@ -27514,7 +27514,7 @@ Scored with YouTube Title Analyzer`;
       ]);
 
       this.renderComparison(resA, resB);
-      document.getElementById('compare-results').classList.remove('hidden');
+      document.getElementById('compare-results')?.classList.remove('hidden');
       
       // Track achievement
       if (window.achievementTracker) {
@@ -29028,8 +29028,8 @@ Scored with YouTube Title Analyzer`;
     this.trendingTopics = topics;
     
     // Get filter values
-    const minCount = parseInt(document.getElementById('topic-min-count').value) || 3;
-    const sortBy = document.getElementById('topic-sort').value;
+    const minCount = parseInt(document.getElementById('topic-min-count')?.value) || 3;
+    const sortBy = document.getElementById('topic-sort')?.value;
     
     // Filter and sort
     let filteredTopics = topics.filter(t => t.count >= minCount);
@@ -29712,7 +29712,7 @@ Scored with YouTube Title Analyzer`;
     container.innerHTML = `
       <div class="emotion-examples-header">
         <h4>${config.icon} ${config.name} Examples</h4>
-        <button class="emotion-examples-close" onclick="document.getElementById('emotion-examples').classList.add('hidden'); document.querySelectorAll('.emotion-card').forEach(c => c.classList.remove('active'));">✕</button>
+        <button class="emotion-examples-close" onclick="document.getElementById('emotion-examples')?.classList.add('hidden'); document.querySelectorAll('.emotion-card').forEach(c => c.classList.remove('active'));">✕</button>
       </div>
       <div class="emotion-examples-list">
         ${examples.map(v => `
@@ -32746,7 +32746,7 @@ Scored with YouTube Title Analyzer`;
     resultsDiv.innerHTML = html;
     
     // Add event listeners
-    this.setupBeatVariationListeners();
+    try { this.setupBeatVariationListeners(); } catch(e) { console.warn("setupBeatVariationListeners failed:", e.message); }
   }
   
   renderBeatVariation(variation, index) {
@@ -34001,8 +34001,8 @@ Scored with YouTube Title Analyzer`;
     modal.classList.add('active');
     
     // Reset to ideation phase
-    document.getElementById('brain-dump-ideation').classList.remove('hidden');
-    document.getElementById('brain-dump-results').classList.remove('active');
+    document.getElementById('brain-dump-ideation')?.classList.remove('hidden');
+    document.getElementById('brain-dump-results')?.classList.remove('active');
     
     // Focus textarea
     setTimeout(() => {
@@ -34194,8 +34194,8 @@ Scored with YouTube Title Analyzer`;
       this.brainDumpProductivity = data.productivity;
       
       // Switch to results view
-      document.getElementById('brain-dump-ideation').classList.add('hidden');
-      document.getElementById('brain-dump-results').classList.add('active');
+      document.getElementById('brain-dump-ideation')?.classList.add('hidden');
+      document.getElementById('brain-dump-results')?.classList.add('active');
       
       // Render results
       this.renderBrainDumpResults();
@@ -34441,12 +34441,12 @@ Scored with YouTube Title Analyzer`;
     document.querySelectorAll('.timer-btn').forEach(b => b.classList.remove('active'));
     document.querySelector('.timer-btn[data-time="0"]')?.classList.add('active');
     document.getElementById('brain-dump-timer').textContent = '--:--';
-    document.getElementById('brain-dump-timer').classList.remove('warning');
+    document.getElementById('brain-dump-timer')?.classList.remove('warning');
     this.stopBrainDumpTimer();
     
     // Switch back to ideation view
-    document.getElementById('brain-dump-ideation').classList.remove('hidden');
-    document.getElementById('brain-dump-results').classList.remove('active');
+    document.getElementById('brain-dump-ideation')?.classList.remove('hidden');
+    document.getElementById('brain-dump-results')?.classList.remove('active');
     
     // Update count
     this.updateBrainDumpCount();
@@ -34479,7 +34479,7 @@ Scored with YouTube Title Analyzer`;
       }
 
       this.renderChannelSearchResults(data.channels);
-      document.getElementById('channel-search-results').classList.remove('hidden');
+      document.getElementById('channel-search-results')?.classList.remove('hidden');
 
     } catch (e) {
       console.error('Channel search failed:', e);
@@ -34980,7 +34980,7 @@ Scored with YouTube Title Analyzer`;
     
     if (channels.length < 2) {
       document.getElementById('compare-error').textContent = 'Not enough channels could be analyzed.';
-      document.getElementById('compare-error').classList.remove('hidden');
+      document.getElementById('compare-error')?.classList.remove('hidden');
       return;
     }
     
@@ -38229,7 +38229,7 @@ Generated by YouTube Title Analyzer
     document.getElementById('generic-poll-preview').textContent = genericPoll;
 
     // Show results
-    document.getElementById('poll-results').classList.remove('hidden');
+    document.getElementById('poll-results')?.classList.remove('hidden');
 
     // Track achievement
     window.achievementTracker?.track('pollGenerated');
@@ -38487,7 +38487,7 @@ Generated by YouTube Title Analyzer
       this.showOutlierStatsBanner(data.stats);
 
       // Show the outlier filter dropdown
-      document.getElementById('outlier-filter').classList.remove('hidden');
+      document.getElementById('outlier-filter')?.classList.remove('hidden');
 
       // Re-render videos with outlier badges
       this.filterVideos();
@@ -38522,8 +38522,8 @@ Generated by YouTube Title Analyzer
 
   clearOutlierScan() {
     this.outlierData = null;
-    document.getElementById('outlier-stats-banner').classList.add('hidden');
-    document.getElementById('outlier-filter').classList.add('hidden');
+    document.getElementById('outlier-stats-banner')?.classList.add('hidden');
+    document.getElementById('outlier-filter')?.classList.add('hidden');
     document.getElementById('outlier-filter').value = '';
     this.filterVideos();
     this.toast('Outlier scan cleared', 'info');
@@ -39471,8 +39471,8 @@ Generated by YouTube Title Analyzer
     this.currentViewingChannel = channelId;
     
     // Hide outliers panel when switching channels
-    document.getElementById('outliers-panel').classList.add('hidden');
-    document.getElementById('channel-analysis').classList.add('hidden');
+    document.getElementById('outliers-panel')?.classList.add('hidden');
+    document.getElementById('channel-analysis')?.classList.add('hidden');
     
     const channel = this.trackedChannels.find(c => c.id === channelId);
     if (channel) {
@@ -39829,7 +39829,7 @@ Generated by YouTube Title Analyzer
 
   async exportChannelReport() {
     const container = document.getElementById('channel-videos');
-    const channelName = document.getElementById('viewing-channel').textContent;
+    const channelName = document.getElementById('viewing-channel')?.textContent;
     
     // Get titles from currently displayed videos
     const videos = [];
@@ -41115,17 +41115,17 @@ ${scores.map(s => `| ${s.title.substring(0, 50)}${s.title.length > 50 ? '...' : 
     modal.classList.add('show');
     
     // Event listeners
-    document.getElementById('th-view-close').addEventListener('click', () => modal.classList.remove('show'));
+    document.getElementById('th-view-close')?.addEventListener('click', () => modal.classList.remove('show'));
     modal.addEventListener('click', (e) => {
       if (e.target === modal) modal.classList.remove('show');
     });
     
-    document.getElementById('th-view-rerun').addEventListener('click', () => {
+    document.getElementById('th-view-rerun')?.addEventListener('click', () => {
       modal.classList.remove('show');
       this.rerunTournamentFromHistory(tournament.id);
     });
     
-    document.getElementById('th-view-use').addEventListener('click', () => {
+    document.getElementById('th-view-use')?.addEventListener('click', () => {
       modal.classList.remove('show');
       const input = document.getElementById('title-input');
       if (input) {
@@ -41135,7 +41135,7 @@ ${scores.map(s => `| ${s.title.substring(0, 50)}${s.title.length > 50 ? '...' : 
       }
     });
     
-    document.getElementById('th-view-export').addEventListener('click', () => {
+    document.getElementById('th-view-export')?.addEventListener('click', () => {
       this.exportTournamentAsMarkdown(tournament);
     });
   }
@@ -42881,23 +42881,23 @@ ${scores.map(s => `| ${s.title.substring(0, 50)}${s.title.length > 50 ? '...' : 
     document.body.appendChild(modal);
     
     // Event listeners
-    document.getElementById('compare-stack-close').addEventListener('click', () => {
+    document.getElementById('compare-stack-close')?.addEventListener('click', () => {
       this.closeCompareStackModal();
     });
     
-    document.getElementById('compare-stack-score-all').addEventListener('click', () => {
+    document.getElementById('compare-stack-score-all')?.addEventListener('click', () => {
       this.scoreAllCompareStack();
     });
     
-    document.getElementById('compare-stack-clear').addEventListener('click', () => {
+    document.getElementById('compare-stack-clear')?.addEventListener('click', () => {
       this.clearCompareStack();
     });
     
-    document.getElementById('compare-stack-use-best').addEventListener('click', () => {
+    document.getElementById('compare-stack-use-best')?.addEventListener('click', () => {
       this.useCompareStackBest();
     });
     
-    document.getElementById('compare-stack-save-all').addEventListener('click', () => {
+    document.getElementById('compare-stack-save-all')?.addEventListener('click', () => {
       this.saveAllCompareStack();
     });
     
@@ -44006,8 +44006,8 @@ function initOnboarding() {
         regenerateBtn.disabled = true;
         regenerateBtn.textContent = '⏳ Generating...';
         await generateTitles(
-          document.getElementById('video-current-title').textContent,
-          document.getElementById('video-channel').textContent
+          document.getElementById('video-current-title')?.textContent,
+          document.getElementById('video-channel')?.textContent
         );
         regenerateBtn.disabled = false;
         regenerateBtn.textContent = '🔄 Regenerate';
@@ -49485,7 +49485,7 @@ https://github.com/youtube-title-analyzer
       });
       
     } else if (q.type === 'score') {
-      const guessed = parseInt(document.getElementById('quiz-score-input').value);
+      const guessed = parseInt(document.getElementById('quiz-score-input')?.value);
       const actual = q.actualScore;
       const diff = Math.abs(guessed - actual);
       
@@ -60675,9 +60675,9 @@ ${lastAnalysis.recommendations?.join('\n• ') || 'None'}
       strengthsList.innerHTML = result.winner.strengths.map(s => 
         `<li>${criterionLabels[s.criterion]} (+${s.advantage} pts above others)</li>`
       ).join('');
-      document.getElementById('decision-strengths').classList.remove('hidden');
+      document.getElementById('decision-strengths')?.classList.remove('hidden');
     } else {
-      document.getElementById('decision-strengths').classList.add('hidden');
+      document.getElementById('decision-strengths')?.classList.add('hidden');
     }
     
     // Weaknesses
@@ -60686,18 +60686,18 @@ ${lastAnalysis.recommendations?.join('\n• ') || 'None'}
       weaknessesList.innerHTML = result.winner.weaknesses.map(w => 
         `<li>${criterionLabels[w.criterion]} (-${w.deficit} pts vs others)</li>`
       ).join('');
-      document.getElementById('decision-weaknesses').classList.remove('hidden');
+      document.getElementById('decision-weaknesses')?.classList.remove('hidden');
     } else {
-      document.getElementById('decision-weaknesses').classList.add('hidden');
+      document.getElementById('decision-weaknesses')?.classList.add('hidden');
     }
     
     // Caveats
     const caveatsList = document.getElementById('decision-caveats-list');
     if (result.caveats && result.caveats.length > 0) {
       caveatsList.innerHTML = result.caveats.map(c => `<li>${c}</li>`).join('');
-      document.getElementById('decision-caveats').classList.remove('hidden');
+      document.getElementById('decision-caveats')?.classList.remove('hidden');
     } else {
-      document.getElementById('decision-caveats').classList.add('hidden');
+      document.getElementById('decision-caveats')?.classList.add('hidden');
     }
   }
   
