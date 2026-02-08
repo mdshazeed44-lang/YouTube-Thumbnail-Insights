@@ -77,6 +77,7 @@ class TitleAnalyzer {
     try { this.setupControls(); } catch(e) { console.warn("setupControls failed:", e.message); } console.log("✓ setupControls");
     try { this.setupCreatorMode(); } catch(e) { console.warn("setupCreatorMode failed:", e.message); } console.log("✓ setupCreatorMode");
     try { this.setupKeyboardShortcuts(); } catch(e) { console.warn("setupKeyboardShortcuts failed:", e.message); } console.log("✓ setupKeyboardShortcuts");
+    try { this.setupToolbarDropdowns(); } catch(e) { console.warn("setupToolbarDropdowns failed:", e.message); } console.log("✓ setupToolbarDropdowns");
     try { this.setupYouTubePreview(); } catch(e) { console.warn("setupYouTubePreview failed:", e.message); } console.log("✓ setupYouTubePreview");
     try { this.setupUndoRedo(); } catch(e) { console.warn("setupUndoRedo failed:", e.message); }
     try { this.setupVoiceInput(); } catch(e) { console.warn("setupVoiceInput failed:", e.message); }
@@ -5601,6 +5602,26 @@ ${tips}
     try { this.setupCommandPalette(); } catch(e) { console.warn("setupCommandPalette failed:", e.message); }
   }
 
+  // Toolbar dropdown toggles
+  setupToolbarDropdowns() {
+    // Add click handlers for dropdown buttons
+    document.querySelectorAll('.toolbar-dropdown-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const dropdown = btn.closest('.toolbar-dropdown');
+        const wasOpen = dropdown.classList.contains('open');
+        // Close all dropdowns first
+        document.querySelectorAll('.toolbar-dropdown.open').forEach(d => d.classList.remove('open'));
+        if (!wasOpen) dropdown.classList.add('open');
+      });
+    });
+
+    // Close dropdowns when clicking elsewhere
+    document.addEventListener('click', () => {
+      document.querySelectorAll('.toolbar-dropdown.open').forEach(d => d.classList.remove('open'));
+    });
+  }
+
   showShortcuts() {
     document.getElementById('shortcuts-modal')?.classList.remove('hidden');
   }
@@ -6352,7 +6373,7 @@ ${tips}
       return;
     }
 
-    const btn = document.getElementById('scan-niches');
+    const btn = document.getElementById('scan-cross-niche');
     btn.disabled = true;
     btn.textContent = 'Scanning...';
 
@@ -7573,7 +7594,7 @@ ${tips}
     try { this.setupPlaylistAnalyzer(); } catch(e) { console.warn("setupPlaylistAnalyzer failed:", e.message); }
 
     // Cross-niche
-    document.getElementById('scan-niches')?.addEventListener('click', () => this.scanNiches());
+    document.getElementById('scan-cross-niche')?.addEventListener('click', () => this.scanNiches());
     document.getElementById('filter-niche')?.addEventListener('change', () => this.filterScannedTitles());
     document.getElementById('crossniche-filter')?.addEventListener('input', () => this.filterScannedTitles());
     document.getElementById('pattern-sort')?.addEventListener('change', () => this.sortPatterns());

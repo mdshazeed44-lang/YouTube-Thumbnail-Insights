@@ -504,18 +504,6 @@
             <span class="btn-text">Refresh</span>
             <span class="spinner hidden"></span>
           </button>
-          <div class="preset-controls">
-            <select id="region-presets" title="Quick presets">
-              <option value="">📌 Presets</option>
-            </select>
-            <button id="save-preset" class="btn-icon" title="Save current as preset">💾</button>
-          </div>
-          <div class="research-view-controls">
-            <select id="research-views" title="Research view presets (saves ALL filters)">
-              <option value="">🔬 Views</option>
-            </select>
-            <button id="save-research-view" class="btn-icon research-view-save" title="Save current filters as research view">📑</button>
-          </div>
         </div>
 
         <div class="filter-bar">
@@ -593,6 +581,46 @@
           <select id="niche-filter" class="niche-filter hidden" title="Filter by detected sub-niche">
             <option value="">🏷️ All Niches</option>
           </select>
+
+          <!-- Analyze Dropdown -->
+          <div class="toolbar-dropdown">
+            <button class="btn secondary toolbar-dropdown-btn">📊 Analyze ▾</button>
+            <div class="toolbar-dropdown-menu">
+              <button id="analyze-trending" title="Analyze these titles">📊 Analyze</button>
+              <button id="scan-outliers" class="scan-outliers-btn" title="Find videos outperforming their channel average">🚀 Scan Outliers</button>
+              <button id="toggle-formula-leaderboard" class="formula-leaderboard-btn" title="See which title formulas are performing best">🏅 Formulas</button>
+              <button id="toggle-channel-size-panel" class="channel-size-btn" title="Analyze title patterns by channel subscriber size">📊 Channel Size</button>
+              <button id="toggle-topic-clusters" class="topic-clusters-btn" title="Group trending videos by topic similarity">🔗 Clusters</button>
+              <button id="toggle-emerging-topics" class="emerging-topics-btn" title="Find new topics appearing in trending">🔭 Emerging</button>
+            </div>
+          </div>
+
+          <!-- Export Dropdown -->
+          <div class="toolbar-dropdown">
+            <button class="btn secondary toolbar-dropdown-btn">📥 Export ▾</button>
+            <div class="toolbar-dropdown-menu">
+              <button id="copy-all-titles" title="Copy all titles to clipboard">📋 Copy All</button>
+              <button id="save-all-swipe" title="Save all filtered titles to Swipe File">💾 Save All</button>
+              <button id="export-csv" title="Export titles to CSV">📥 CSV</button>
+              <button id="export-json" title="Export data to JSON">📥 JSON</button>
+            </div>
+          </div>
+
+          <!-- Analytics Dropdown -->
+          <div class="toolbar-dropdown">
+            <button class="btn secondary toolbar-dropdown-btn">📈 Analytics ▾</button>
+            <div class="toolbar-dropdown-menu">
+              <button id="toggle-keyword-spotlight" class="keyword-spotlight-btn" title="Track keywords you care about">🔑 Keywords</button>
+              <button id="toggle-emoji-analytics" class="emoji-analytics-btn" title="Analyze which emojis perform best in trending">🎭 Emoji Analytics</button>
+              <button id="toggle-number-analytics" class="number-analytics-btn" title="Analyze which numbers perform best in trending">🔢 Number Analytics</button>
+              <button id="toggle-length-analytics" class="length-analytics-btn" title="Analyze title length distribution in trending">📏 Length Analytics</button>
+              <button id="toggle-hook-analytics" class="hook-analytics-btn" title="Analyze which opening hooks perform best in trending">🪝 Hook Analytics</button>
+              <button id="toggle-ending-analytics" class="ending-analytics-btn" title="Analyze which title endings perform best in trending">🎬 Ending Analytics</button>
+              <button id="toggle-punctuation-analytics" class="punctuation-analytics-btn" title="Analyze how punctuation affects title performance">✏️ Punctuation Analytics</button>
+            </div>
+          </div>
+
+          <!-- Standalone toggle buttons (frequently used) -->
           <button id="scan-niches" class="btn secondary niche-scan-btn" title="Detect sub-niches in trending titles">
             <span class="niche-scan-icon">🏷️</span>
             <span class="niche-scan-label">Niches</span>
@@ -601,28 +629,10 @@
             <span class="diversity-icon">🎭</span>
             <span class="diversity-label">1 per Channel</span>
           </button>
-          <button id="analyze-trending" class="btn secondary" title="Analyze these titles">📊 Analyze</button>
-          <button id="copy-all-titles" class="btn secondary" title="Copy all titles to clipboard">📋 Copy All</button>
-          <button id="save-all-swipe" class="btn secondary" title="Save all filtered titles to Swipe File">💾 Save All</button>
-          <button id="export-csv" class="btn secondary" title="Export titles to CSV">📥 CSV</button>
-          <button id="export-json" class="btn secondary" title="Export data to JSON">📥 JSON</button>
-          <button id="scan-outliers" class="btn secondary scan-outliers-btn" title="Find videos outperforming their channel average">🚀 Scan Outliers</button>
           <button id="scan-rising-btn" class="btn secondary rising-btn" title="Find small channels that made it to trending">🌟 Rising</button>
           <button id="toggle-archive-panel" class="btn secondary archive-btn" title="Browse historical trending data">📚 Archive</button>
-          <button id="toggle-formula-leaderboard" class="btn secondary formula-leaderboard-btn" title="See which title formulas are performing best">🏅 Formulas</button>
-          <button id="toggle-channel-size-panel" class="btn secondary channel-size-btn" title="Analyze title patterns by channel subscriber size">📊 Channel Size</button>
-          <button id="toggle-keyword-spotlight" class="btn secondary keyword-spotlight-btn" title="Track keywords you care about">🔑 Keywords</button>
           <button id="toggle-top-channels" class="btn secondary top-channels-btn" title="See which channels dominate trending">👑 Top Channels</button>
-          <button id="toggle-topic-clusters" class="btn secondary topic-clusters-btn" title="Group trending videos by topic similarity">🔗 Clusters</button>
-          <button id="toggle-emerging-topics" class="btn secondary emerging-topics-btn" title="Find new topics appearing in trending">🔭 Emerging</button>
           <button id="toggle-live-templates" class="btn secondary live-templates-btn" title="Extract reusable templates from top trending titles">📋 Live Templates</button>
-          <button id="toggle-emoji-analytics" class="btn secondary emoji-analytics-btn" title="Analyze which emojis perform best in trending">🎭 Emoji Analytics</button>
-          <button id="toggle-number-analytics" class="btn secondary number-analytics-btn" title="Analyze which numbers perform best in trending">🔢 Number Analytics</button>
-          <button id="toggle-length-analytics" class="btn secondary length-analytics-btn" title="Analyze title length distribution in trending">📏 Length Analytics</button>
-          <button id="toggle-hook-analytics" class="btn secondary hook-analytics-btn" title="Analyze which opening hooks perform best in trending">🪝 Hook Analytics</button>
-          <button id="toggle-ending-analytics" class="btn secondary ending-analytics-btn" title="Analyze which title endings perform best in trending">🎬 Ending Analytics</button>
-          <button id="toggle-punctuation-analytics" class="btn secondary punctuation-analytics-btn" title="Analyze how punctuation affects title performance">✏️ Punctuation Analytics</button>
-          <button id="show-shortcuts" class="btn secondary" title="Keyboard shortcuts">⌨️</button>
         </div>
 
         <div class="stats-bar">
@@ -2270,7 +2280,7 @@
               <label><input type="checkbox" value="23"> Comedy</label>
             </div>
           </div>
-          <button id="scan-niches" class="btn primary">🔍 Scan Niches</button>
+          <button id="scan-cross-niche" class="btn primary">🔍 Scan Niches</button>
         </div>
 
         <div id="crossniche-results" class="crossniche-results hidden">
