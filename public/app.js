@@ -19536,7 +19536,7 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
     if (viewerMindset) viewerMindset.textContent = rec?.viewerMindset || '—';
 
     // Update day recommendation
-    const bestDay = document.getElementById('best-day');
+    const bestDay = document.getElementById('timing-best-day');
     const dayReasoning = document.getElementById('day-reasoning');
     
     if (bestDay) bestDay.textContent = data.dayRecommendation?.day || '—';
