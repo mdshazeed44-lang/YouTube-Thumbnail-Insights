@@ -56533,7 +56533,7 @@ https://github.com/youtube-title-analyzer
     modal = document.getElementById('compare-versions-modal');
     inputSection = document.getElementById('compare-versions-input-section');
     resultsSection = document.getElementById('compare-versions-results');
-    loadingEl = document.getElementById('compare-loading');
+    loadingEl = document.getElementById('outcomes-compare-loading');
     
     originalInput = document.getElementById('compare-original-input');
     revisedInput = document.getElementById('compare-revised-input');
@@ -56905,7 +56905,7 @@ https://github.com/youtube-title-analyzer
     
     // Insights
     const insightsSection = document.getElementById('compare-insights-section');
-    const insightsList = document.getElementById('compare-insights-list');
+    const insightsList = document.getElementById('outcomes-compare-insights-list');
     if (data.insights && data.insights.length > 0) {
       insightsSection.style.display = '';
       insightsList.innerHTML = data.insights.map(insight => `<li>${escapeHtml(insight)}</li>`).join('');
@@ -64944,7 +64944,7 @@ function renderConflictResults(data) {
     }
     
     // Update recommendations
-    const recsDiv = document.getElementById('hook-recommendations');
+    const recsDiv = document.getElementById('scorer-hook-recommendations');
     if (recsDiv && data.recommendations) {
       recsDiv.innerHTML = data.recommendations.map(rec => `
         <div class="hook-recommendation">${escapeHtml(rec)}</div>
