@@ -40272,7 +40272,7 @@ ${scores.map(s => `| ${s.title.substring(0, 50)}${s.title.length > 50 ? '...' : 
     
     // Load buttons
     document.getElementById('load-from-swipe')?.addEventListener('click', () => this.loadTournamentFromSwipe());
-    document.getElementById('load-from-history')?.addEventListener('click', () => this.loadTournamentFromHistory());
+    document.getElementById('tournament-load-from-history')?.addEventListener('click', () => this.loadTournamentFromHistory());
     document.getElementById('add-sample-titles')?.addEventListener('click', () => this.addSampleTournamentTitles());
     
     // Start tournament
@@ -56069,7 +56069,7 @@ https://github.com/youtube-title-analyzer
     document.getElementById('title-remix-btn')?.addEventListener('click', openModal);
     document.getElementById('close-remix-modal')?.addEventListener('click', closeModal);
     document.getElementById('add-remix-input')?.addEventListener('click', addInput);
-    document.getElementById('load-from-history')?.addEventListener('click', () => showSourcePanel('history'));
+    document.getElementById('remix-load-from-history')?.addEventListener('click', () => showSourcePanel('history'));
     document.getElementById('load-from-swipefile')?.addEventListener('click', () => showSourcePanel('swipefile'));
     document.getElementById('close-source-panel')?.addEventListener('click', closeSourcePanel);
     document.getElementById('back-to-remix-input')?.addEventListener('click', showInputSection);
