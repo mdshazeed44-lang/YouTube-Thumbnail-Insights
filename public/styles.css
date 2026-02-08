@@ -1680,6 +1680,12 @@ select:focus {
   grid-template-columns: 160px 1fr;
   gap: 16px;
   transition: all 0.2s ease;
+  overflow: hidden;
+}
+
+.video-card .video-thumbnail {
+  width: 160px;
+  height: 90px;
 }
 
 .video-card:hover {
@@ -1706,6 +1712,15 @@ select:focus {
   font-weight: 600;
   margin-bottom: 8px;
   line-height: 1.4;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.video-info {
+  min-width: 0;
+  overflow: hidden;
 }
 
 .video-title a {
@@ -15404,7 +15419,7 @@ select:focus {
   flex-shrink: 0;
 }
 
-.video-thumbnail {
+.video-info-card .video-thumbnail {
   width: 200px;
   height: 112px;
   object-fit: cover;
@@ -15933,7 +15948,7 @@ select:focus {
     text-align: center;
   }
   
-  .video-thumbnail {
+  .video-info-card .video-thumbnail {
     width: 100%;
     max-width: 300px;
     height: auto;
