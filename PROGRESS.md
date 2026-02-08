@@ -32,16 +32,21 @@
 
 ---
 
-## Run: 2026-02-08 13:15 (Europe/London) - SUBAGENT AUDIT & FIX
-- Task: Full audit and systematic fix of duplicate element IDs
-- Duplicate ID scan found **20 duplicate IDs** breaking getElementById references
-- Created DUPLICATE_IDS_FIX_PLAN.md with full audit and fix strategy
-- **Fixed (1/20):**
-  - ✅ audience-insights → renamed targeting section to `audience-targeting-insights`
-  - ✅ audience-verdict → renamed targeting section to `audience-targeting-verdict`
-  - ✅ Updated all JS references in app.js
-  - ✅ Committed: d3af73b
-- **Next**: Continue with remaining 18 duplicates
+## Run: 2026-02-08 13:15 (Europe/London) - SUBAGENT AUDIT & FIX PHASE 2
+- Task: Systematic fix of duplicate element IDs (Phase 1: Creator Mode)
+- **Fixed (8/21 total):**
+  - ✅ Phase 0 (2/21): audience-insights, audience-verdict (from previous run)
+  - ✅ Phase 1 (6/21): Creator Mode duplicates in Scorer tab
+    - creator-mode-toggle → scorer-creator-mode-toggle
+    - creator-mode-panel → scorer-creator-mode-panel
+    - creator-channel-select → scorer-creator-channel-select
+    - creator-channel-input → scorer-creator-channel-input
+    - creator-load-fingerprint → scorer-creator-load-fingerprint
+    - creator-clear-fingerprint → scorer-creator-clear-fingerprint
+    - creator-fingerprint-summary → scorer-creator-fingerprint-summary
+  - NOTE: Scorer tab Creator Mode section is not wired up in JavaScript (non-functional duplicate)
+  - Header Creator Mode controls remain unchanged and functional
+- **In Progress**: Testing fixes and continuing with remaining phases
 - Server running on http://localhost:3847
 
 ---

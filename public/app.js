@@ -34943,8 +34943,8 @@ Scored with YouTube Title Analyzer`;
 
   async runCompetitorComparison() {
     const btn = document.getElementById('run-comparison');
-    const loadingEl = document.getElementById('compare-loading');
-    const resultsEl = document.getElementById('compare-results');
+    const loadingEl = document.getElementById('channel-compare-loading');
+    const resultsEl = document.getElementById('channel-compare-results');
     const errorEl = document.getElementById('compare-error');
     
     if (this.selectedCompareChannels.size < 2) {
@@ -35061,7 +35061,7 @@ Scored with YouTube Title Analyzer`;
     
     // Generate insights
     const insights = this.generateCompareInsights(channels, leaders);
-    const insightsEl = document.getElementById('compare-insights-list');
+    const insightsEl = document.getElementById('channel-compare-insights-list');
     insightsEl.innerHTML = insights.map(insight => `
       <div class="compare-insight">
         <span class="insight-icon">${insight.icon}</span>
@@ -42382,9 +42382,9 @@ ${scores.map(s => `| ${s.title.substring(0, 50)}${s.title.length > 50 ? '...' : 
   
   setupSuccessPatterns() {
     // Setup toggle
-    const headerToggle = document.getElementById('success-patterns-toggle');
+    const headerToggle = document.getElementById('tracker-success-patterns-toggle');
     const content = document.getElementById('success-patterns-content');
-    const panel = document.getElementById('success-patterns-panel');
+    const panel = document.getElementById('tracker-success-patterns-panel');
     
     if (headerToggle && content) {
       // Load saved collapse state
@@ -42426,7 +42426,7 @@ ${scores.map(s => `| ${s.title.substring(0, 50)}${s.title.length > 50 ? '...' : 
     const emptyEl = document.getElementById('success-patterns-empty');
     const profileSection = document.getElementById('success-profile-section');
     const matchSection = document.getElementById('success-match-section');
-    const badgeEl = document.getElementById('success-patterns-badge');
+    const badgeEl = document.getElementById('tracker-success-patterns-badge');
     
     // Get current title from scorer if not provided
     if (!currentTitle) {
