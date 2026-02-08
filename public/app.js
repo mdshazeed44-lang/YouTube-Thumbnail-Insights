@@ -43551,7 +43551,7 @@ function initOnboarding() {
 // ============================================
 
 (function() {
-  const urlInput = document.getElementById('video-url-input');
+  const urlInput = document.getElementById('generator-url-input');
   const analyzeBtn = document.getElementById('analyze-video-btn');
   const videoInfoCard = document.getElementById('video-info-card');
   const analysisPanel = document.getElementById('content-analysis-panel');
