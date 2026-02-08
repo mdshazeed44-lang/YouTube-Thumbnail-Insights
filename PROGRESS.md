@@ -32,6 +32,20 @@
 
 ---
 
+## Run: 2026-02-08 13:15 (Europe/London) - SUBAGENT AUDIT & FIX
+- Task: Full audit and systematic fix of duplicate element IDs
+- Duplicate ID scan found **20 duplicate IDs** breaking getElementById references
+- Created DUPLICATE_IDS_FIX_PLAN.md with full audit and fix strategy
+- **Fixed (1/20):**
+  - ✅ audience-insights → renamed targeting section to `audience-targeting-insights`
+  - ✅ audience-verdict → renamed targeting section to `audience-targeting-verdict`
+  - ✅ Updated all JS references in app.js
+  - ✅ Committed: d3af73b
+- **Next**: Continue with remaining 18 duplicates
+- Server running on http://localhost:3847
+
+---
+
 ## Run: 2026-02-06 (Track C - Outcomes Loop Groundwork)
 - Goal: add clean **OAuth + YouTube Analytics scaffolding** without shipping broken auth.
 - Work done:

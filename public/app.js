@@ -14469,7 +14469,7 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
     document.getElementById('context-overall-score').textContent = data.overallScore;
     
     // Update best/worst
-    document.getElementById('context-best').textContent = `${data.bestContext.name} (${data.bestContext.score})`;
+    document.getElementById('context-best-fit').textContent = `${data.bestContext.name} (${data.bestContext.score})`;
     document.getElementById('context-worst').textContent = `${data.worstContext.name} (${data.worstContext.score})`;
     
     // Render context cards
