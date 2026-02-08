@@ -18245,7 +18245,7 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
     
     // Update score display
     document.getElementById('audience-match-score').textContent = data.matchScore;
-    document.getElementById('audience-verdict').textContent = data.verdict;
+    document.getElementById('audience-targeting-verdict').textContent = data.verdict;
     document.getElementById('audience-niche-fit').textContent = data.nicheFit;
     
     // Update demographics bars
@@ -18360,7 +18360,7 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
     }
     
     // Update insights
-    const insightsEl = document.getElementById('audience-insights-list');
+    const insightsEl = document.getElementById('audience-targeting-insights-list');
     if (insightsEl && data.insights) {
       if (data.insights.length > 0) {
         insightsEl.innerHTML = data.insights.map(i => `
@@ -18369,9 +18369,9 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
             <span class="insight-text">${this.escapeHtml(i.text)}</span>
           </div>
         `).join('');
-        document.getElementById('audience-insights')?.classList.remove('hidden');
+        document.getElementById('audience-targeting-insights')?.classList.remove('hidden');
       } else {
-        document.getElementById('audience-insights')?.classList.add('hidden');
+        document.getElementById('audience-targeting-insights')?.classList.add('hidden');
       }
     }
   }
