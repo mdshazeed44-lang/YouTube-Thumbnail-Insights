@@ -47358,11 +47358,11 @@ https://github.com/youtube-title-analyzer
   // Elements
   const challengePanel = document.getElementById('daily-challenge-panel');
   const challengeHeader = document.getElementById('challenge-header-toggle');
-  const challengeContent = document.getElementById('challenge-content');
+  const challengeContent = document.getElementById('challenge-modal-content');
   const challengeTopicName = document.getElementById('challenge-topic-name');
   const challengeNiche = document.getElementById('challenge-niche');
   const challengeTargetScore = document.getElementById('challenge-target-score');
-  const challengeDifficulty = document.getElementById('challenge-difficulty');
+  const challengeDifficulty = document.getElementById('challenge-modal-difficulty');
   const challengeConstraint = document.getElementById('challenge-constraint');
   const challengeConstraintText = document.getElementById('challenge-constraint-text');
   const challengeHintText = document.getElementById('challenge-hint-text');
