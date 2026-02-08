@@ -19719,7 +19719,7 @@ ${dna.variations.map((v, i) => `${i + 1}. ${v}`).join('\n')}
     }
     
     // Render recommendations
-    const recsListEl = document.getElementById('recommendations-list');
+    const recsListEl = document.getElementById('market-scout-recommendations-list');
     if (recsListEl && data.analysis?.recommendations) {
       recsListEl.innerHTML = data.analysis.recommendations.map(rec => `
         <li>${this.escapeHtml(rec)}</li>
