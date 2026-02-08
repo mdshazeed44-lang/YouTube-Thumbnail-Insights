@@ -14367,78 +14367,76 @@ function extractVideoId(url) {
 
 // Fetch transcript from YouTube
 async function fetchTranscript(videoId) {
-  try {
-    // First, get the video page to find caption tracks
-    const videoPageUrl = `https://www.youtube.com/watch?v=${videoId}`;
-    const response = await fetch(videoPageUrl, {
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
-        'Accept-Language': 'en-US,en;q=0.9'
-      }
-    });
-    
-    if (!response.ok) {
-      throw new Error('Failed to fetch video page');
-    }
-    
-    const html = await response.text();
-    
-    // Extract captions data from the page
-    const captionMatch = html.match(/"captions":\s*({[^}]+playerCaptionsTracklistRenderer[^}]+})/);
-    if (!captionMatch) {
-      // Try alternative pattern
-      const altMatch = html.match(/playerCaptionsTracklistRenderer":\s*({[\s\S]*?"captionTracks":\s*\[[\s\S]*?\])/);
-      if (!altMatch) {
-        throw new Error('No captions available for this video');
-      }
-    }
-    
-    // Find the caption URL in the page source
-    const captionUrlMatch = html.match(/"baseUrl":"(https:\/\/www\.youtube\.com\/api\/timedtext[^"]+)"/);
-    if (!captionUrlMatch) {
-      throw new Error('Could not find caption URL');
-    }
-    
-    // Decode the URL
-    let captionUrl = captionUrlMatch[1].replace(/\\u0026/g, '&');
-    
-    // Fetch the captions
-    const captionResponse = await fetch(captionUrl, {
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
-      }
-    });
-    
-    if (!captionResponse.ok) {
-      throw new Error('Failed to fetch captions');
-    }
-    
-    const captionText = await captionResponse.text();
-    
-    // Parse XML captions
-    const textMatches = captionText.matchAll(/<text[^>]*>([^<]*)<\/text>/g);
-    const segments = [];
-    
-    for (const match of textMatches) {
-      const text = match[1]
-        .replace(/&amp;/g, '&')
-        .replace(/&lt;/g, '<')
-        .replace(/&gt;/g, '>')
-        .replace(/&quot;/g, '"')
-        .replace(/&#39;/g, "'")
-        .replace(/\n/g, ' ')
-        .trim();
-      
-      if (text) {
-        segments.push(text);
-      }
-    }
-    
-    return segments.join(' ');
-  } catch (error) {
-    console.error('Transcript fetch error:', error.message);
-    throw error;
+  const { execFile } = require('child_process');
+  const fs = require('fs');
+  const os = require('os');
+  const path = require('path');
+  
+  const tmpDir = os.tmpdir();
+  const outBase = path.join(tmpDir, `yt-transcript-${videoId}`);
+  
+  // Clean up any previous files
+  for (const ext of ['.en.vtt', '.en-orig.vtt']) {
+    try { fs.unlinkSync(outBase + ext); } catch {}
   }
+  
+  return new Promise((resolve, reject) => {
+    execFile('yt-dlp', [
+      '--write-auto-sub',
+      '--write-sub',
+      '--sub-lang', 'en',
+      '--skip-download',
+      '--sub-format', 'vtt',
+      '-o', outBase,
+      `https://www.youtube.com/watch?v=${videoId}`
+    ], { timeout: 30000 }, (error, stdout, stderr) => {
+      if (error) {
+        console.error('yt-dlp error:', stderr);
+        reject(new Error('No transcript available for this video'));
+        return;
+      }
+      
+      // Find the subtitle file (could be .en.vtt or .en-orig.vtt)
+      let vttPath = null;
+      for (const ext of ['.en.vtt', '.en-orig.vtt']) {
+        const p = outBase + ext;
+        if (fs.existsSync(p)) { vttPath = p; break; }
+      }
+      
+      if (!vttPath) {
+        reject(new Error('No transcript available for this video'));
+        return;
+      }
+      
+      try {
+        const vtt = fs.readFileSync(vttPath, 'utf-8');
+        // Parse VTT: extract text lines, skip timestamps and headers
+        const lines = vtt.split('\n');
+        const textLines = [];
+        const seen = new Set();
+        
+        for (const line of lines) {
+          const trimmed = line.trim();
+          // Skip empty, WEBVTT header, timestamps, position tags
+          if (!trimmed || trimmed === 'WEBVTT' || trimmed.includes('-->') || 
+              trimmed.match(/^Kind:|^Language:|^\d+$/) || trimmed.startsWith('NOTE')) continue;
+          // Strip VTT tags like <c> </c> <00:00:00.000>
+          const clean = trimmed.replace(/<[^>]+>/g, '').trim();
+          if (clean && !seen.has(clean)) {
+            seen.add(clean);
+            textLines.push(clean);
+          }
+        }
+        
+        // Clean up temp file
+        try { fs.unlinkSync(vttPath); } catch {}
+        
+        resolve(textLines.join(' '));
+      } catch (e) {
+        reject(new Error('Failed to parse transcript'));
+      }
+    });
+  });
 }
 
 // Analyze transcript content for themes and key moments
