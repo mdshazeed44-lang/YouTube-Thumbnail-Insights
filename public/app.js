@@ -50039,8 +50039,10 @@ https://github.com/youtube-title-analyzer
       const pct = Math.min(100, (state.progress.bestScore / state.goals.highscore) * 100);
       hsFillEl.style.width = `${pct}%`;
     }
-    document.getElementById('dg-highscore-target').textContent = state.goals.highscore;
-    document.getElementById('dg-highscore-max').textContent = state.goals.highscore;
+    const hsTargetEl = document.getElementById('dg-highscore-target');
+    if (hsTargetEl) hsTargetEl.textContent = state.goals.highscore;
+    const hsMaxEl = document.getElementById('dg-highscore-max');
+    if (hsMaxEl) hsMaxEl.textContent = state.goals.highscore;
     
     // Update goal item states
     ['score', 'save', 'highscore'].forEach(goal => {
