@@ -1,0 +1,118 @@
+/**
+ * Supadata API Client — alternative to YouTube Data API for video metadata.
+ * 
+ * Endpoints used:
+ *   GET /youtube/channel/videos?id=CHANNEL_ID&type=video&limit=N
+ *     → { videoIds: [...], shortIds: [...], liveIds: [...] }
+ * 
+ *   GET /youtube/video?id=VIDEO_ID
+ *     → { id, title, duration, viewCount, likeCount, channel, thumbnail, uploadDate, ... }
+ * 
+ * Rate limit: max 2 requests/second (500ms between requests).
+ */
+
+const API_BASE = 'https://api.supadata.ai/v1';
+const API_KEY = process.env.SUPADATA_API_KEY;
+
+const MIN_REQUEST_INTERVAL_MS = 500; // 2 req/s
+let lastRequestTime = 0;
+
+/**
+ * Rate-limited fetch wrapper for Supadata API.
+ */
+async function supadataFetch(path, options = {}) {
+  if (!API_KEY) {
+    console.error('[supadata] No SUPADATA_API_KEY set in environment');
+    return null;
+  }
+
+  // Enforce rate limit
+  const now = Date.now();
+  const elapsed = now - lastRequestTime;
+  if (elapsed < MIN_REQUEST_INTERVAL_MS) {
+    await new Promise(r => setTimeout(r, MIN_REQUEST_INTERVAL_MS - elapsed));
+  }
+  lastRequestTime = Date.now();
+
+  const url = `${API_BASE}${path}`;
+  try {
+    const res = await fetch(url, {
+      ...options,
+      headers: {
+        'x-api-key': API_KEY,
+        ...options.headers,
+      },
+    });
+
+    if (!res.ok) {
+      const body = await res.text().catch(() => '');
+      console.error(`[supadata] ${res.status} ${res.statusText} — ${url}\n  ${body.slice(0, 300)}`);
+      return null;
+    }
+
+    return await res.json();
+  } catch (err) {
+    console.error(`[supadata] Request failed: ${url} — ${err.message}`);
+    return null;
+  }
+}
+
+/**
+ * Get video IDs for a channel (long-form only, excludes Shorts).
+ * Also returns shortIds for informational/caching purposes.
+ * 
+ * @param {string} channelId - YouTube channel ID (e.g. UCX6OQ3DkcsbYNE6H8uQQuVA)
+ * @param {number} maxResults - Max video IDs to return (1-5000, default 50)
+ * @returns {{ videoIds: string[], shortIds: string[] } | null}
+ */
+async function getChannelVideos(channelId, maxResults = 50) {
+  // Use type=all to get both videoIds and shortIds in one call
+  const data = await supadataFetch(
+    `/youtube/channel/videos?id=${encodeURIComponent(channelId)}&type=all&limit=${maxResults}`
+  );
+  if (!data) return null;
+
+  return {
+    videoIds: data.videoIds || [],
+    shortIds: data.shortIds || [],
+    liveIds: data.liveIds || [],
+  };
+}
+
+/**
+ * Get detailed metadata for a list of video IDs.
+ * Fetches one at a time (rate-limited) since there's no sync batch endpoint.
+ * 
+ * @param {string[]} videoIds - Array of YouTube video IDs
+ * @returns {Array<Object|null>} - Array of video metadata objects (null for failures)
+ */
+async function getVideoDetails(videoIds) {
+  const results = [];
+
+  for (const id of videoIds) {
+    const data = await supadataFetch(`/youtube/video?id=${encodeURIComponent(id)}`);
+    if (data) {
+      results.push({
+        id: data.id,
+        title: data.title || '',
+        duration: data.duration || 0,         // seconds
+        viewCount: data.viewCount || 0,
+        likeCount: data.likeCount || 0,
+        channelId: data.channel?.id || '',
+        channelName: data.channel?.name || '',
+        thumbnail: data.thumbnail || '',
+        publishedAt: data.uploadDate || '',
+        tags: data.tags || [],
+      });
+    } else {
+      results.push(null);
+    }
+  }
+
+  return results;
+}
+
+module.exports = {
+  getChannelVideos,
+  getVideoDetails,
+};
