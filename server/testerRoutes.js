@@ -23,21 +23,13 @@ function calculateVPD(views, publishedAt) {
   return views / ageInDays;
 }
 
-// Helper: Score title (reuse existing scoring function from server.js)
+// Import real scoring engine
+const { scoreTitle: scoreTitleFull } = require('./scoring');
+
+// Helper: Score title (wrapper for the full scoring engine)
 function scoreTitle(title) {
-  // Simplified version - in production, import from server.js
-  const len = title.length;
-  let score = 50;
-  
-  if (len >= 40 && len <= 60) score += 10;
-  if (/\d/.test(title)) score += 5;
-  if (/\?/.test(title)) score += 5;
-  if (/[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]/u.test(title)) score += 5;
-  
-  const powerWords = ['secret', 'ultimate', 'best', 'worst', 'amazing', 'shocking', 'revealed'];
-  if (powerWords.some(w => title.toLowerCase().includes(w))) score += 10;
-  
-  return Math.min(100, Math.max(0, score));
+  const result = scoreTitleFull(title);
+  return result.score;
 }
 
 // ============================================
@@ -382,39 +374,79 @@ router.post('/videos/:videoId/generate', express.json(), async (req, res) => {
     }
 
     const currentScore = scoreTitle(video.current_title);
-    
-    // Simple title generation (in production, use AI or pattern library)
     const alternatives = [];
     const title = video.current_title;
     
-    // Pattern 1: Add numbers
-    if (!/\d/.test(title)) {
-      alternatives.push(`5 ${title}`);
-      alternatives.push(`${title} [2024 Update]`);
-    }
+    // 1. Use generateABVariants for proven patterns
+    const { generateABVariants } = require('../src/abTest/titleVariants');
+    const abTest = generateABVariants(title);
     
-    // Pattern 2: Add question
-    if (!/\?/.test(title)) {
-      alternatives.push(`${title} - But Should You?`);
-    }
-    
-    // Pattern 3: Add power word
-    const powerWords = ['Ultimate', 'Complete', 'Best'];
-    for (const word of powerWords) {
-      if (!title.toLowerCase().includes(word.toLowerCase())) {
-        alternatives.push(`${word} ${title}`);
-        break;
+    if (abTest && abTest.variants) {
+      if (abTest.variants.A && abTest.variants.A.title) {
+        alternatives.push({
+          title: abTest.variants.A.title,
+          source: 'ab_test',
+          strategy: abTest.variants.A.strategy,
+          angle: abTest.variants.A.angle
+        });
+      }
+      if (abTest.variants.B && abTest.variants.B.title) {
+        alternatives.push({
+          title: abTest.variants.B.title,
+          source: 'ab_test',
+          strategy: abTest.variants.B.strategy,
+          angle: abTest.variants.B.angle
+        });
       }
     }
     
-    // Pattern 4: Add hook
-    alternatives.push(`The Truth About ${title}`);
-    alternatives.push(`Why ${title} Changes Everything`);
+    // 2. Query outlier patterns from swipe file database
+    const { queryOutliers } = require('./outlierStorage');
+    try {
+      const outliers = queryOutliers({ 
+        limit: 20, 
+        days: 30, 
+        sort: 'multiplier' 
+      });
+      
+      // Extract proven patterns from viral titles
+      const patterns = extractPatternsFromOutliers(outliers);
+      
+      // Apply top patterns to current title
+      for (const pattern of patterns.slice(0, 5)) {
+        const variant = applyPatternToTitle(title, pattern);
+        if (variant && variant !== title) {
+          alternatives.push({
+            title: variant,
+            source: 'outlier_pattern',
+            pattern: pattern.name,
+            examples: pattern.examples ? pattern.examples.slice(0, 2) : []
+          });
+        }
+      }
+    } catch (err) {
+      console.error('[generate] Outlier pattern query failed:', err.message);
+      // Continue without outlier patterns
+    }
     
-    // Score alternatives and filter to only those scoring higher
+    // 3. Score all alternatives with the REAL scoring engine
+    const { scoreTitle: scoreTitleFull } = require('./scoring');
     const scored = alternatives
-      .map(alt => ({ title: alt, score: scoreTitle(alt) }))
-      .filter(alt => alt.score > currentScore)
+      .map(alt => {
+        const result = scoreTitleFull(alt.title);
+        return {
+          title: alt.title,
+          score: result.score,
+          grade: result.grade,
+          source: alt.source,
+          strategy: alt.strategy,
+          angle: alt.angle,
+          pattern: alt.pattern,
+          breakdown: result.breakdown
+        };
+      })
+      .filter(alt => alt.score > currentScore) // Only keep titles that score HIGHER
+      .sort((a, b) => b.score - a.score) // Best scores first
       .slice(0, 5);
     
     const hasHigherScoring = scored.length > 0;
@@ -425,13 +457,167 @@ router.post('/videos/:videoId/generate', express.json(), async (req, res) => {
       current_score: currentScore,
       alternatives: scored,
       has_higher_scoring: hasHigherScoring,
-      message: hasHigherScoring ? null : 'Current title may already be optimized - no alternatives score higher'
+      message: hasHigherScoring 
+        ? `Generated ${scored.length} alternative${scored.length !== 1 ? 's' : ''} scoring higher than current title`
+        : '🎯 Current title is already well-optimized - no alternatives scored higher!'
     });
   } catch (error) {
     console.error('Generate alternatives error:', error);
     res.status(500).json({ error: 'Failed to generate alternatives' });
   }
 });
+
+/**
+ * Extract common patterns from high-performing outlier titles
+ */
+function extractPatternsFromOutliers(outliers) {
+  const patterns = [];
+  
+  // Pattern detection regexes with proven viral structures
+  const patternDefs = [
+    { 
+      name: 'I tried X for Y days', 
+      regex: /\bi\s+(tried|tested|used|did)\s+.+\s+for\s+(\d+)\s+(days?|weeks?|months?)/i,
+      template: (topic, match) => {
+        const duration = match ? `${match[2]} ${match[3]}` : '30 days';
+        return `I Tried ${topic} for ${duration} — Here's What Happened`;
+      }
+    },
+    { 
+      name: 'X changed my life', 
+      regex: /\b(changed|transformed)\s+(my|our)\s+(life|business|career)/i,
+      template: (topic) => `How ${topic} Changed Everything (Here's Why)`
+    },
+    { 
+      name: 'The truth about X', 
+      regex: /\b(the\s+)?(real\s+)?truth\s+about\b/i,
+      template: (topic) => `The Truth About ${topic} (Nobody Tells You This)`
+    },
+    { 
+      name: 'X vs Y comparison', 
+      regex: /\b(\w+)\s+vs\.?\s+(\w+)\b/i,
+      template: (topic) => `${topic} - Which Is Actually Better?`
+    },
+    { 
+      name: 'Number + list', 
+      regex: /\b(\d+)\s+(things?|ways?|tips?|tricks?|reasons?|mistakes?|secrets?)\b/i,
+      template: (topic, match) => {
+        const num = match ? match[1] : '7';
+        const noun = match ? match[2] : 'things';
+        return `${num} ${topic} ${noun.charAt(0).toUpperCase() + noun.slice(1)} You Need to Know`;
+      }
+    },
+    { 
+      name: 'Why everyone is wrong', 
+      regex: /\bwhy\s+(everyone|most\s+people|you)\s+(is|are)\s+wrong\b/i,
+      template: (topic) => `Why Everyone's Wrong About ${topic}`
+    },
+    { 
+      name: 'What happens when', 
+      regex: /\bwhat\s+happens\s+(when|if)\b/i,
+      template: (topic) => `What Happens When You Try ${topic}?`
+    },
+    { 
+      name: 'How I made X', 
+      regex: /\bhow\s+i\s+(made|earned|got|built|grew)\s+(\$[\d,]+|\d+)/i,
+      template: (topic, match) => {
+        const amount = match ? match[2] : '$10,000';
+        return `How I Made ${amount} With ${topic}`;
+      }
+    },
+    { 
+      name: 'Nobody tells you', 
+      regex: /\b(nobody|no\s+one)\s+(tells|talks\s+about|knows)\b/i,
+      template: (topic) => `What Nobody Tells You About ${topic}`
+    },
+    { 
+      name: 'Stop doing X', 
+      regex: /\bstop\s+(doing|making|using)\b/i,
+      template: (topic) => `Stop Doing ${topic} Wrong (Do This Instead)`
+    }
+  ];
+  
+  // Count pattern occurrences and collect examples
+  const patternCounts = new Map();
+  
+  for (const outlier of outliers) {
+    for (const pDef of patternDefs) {
+      const match = outlier.title.match(pDef.regex);
+      if (match) {
+        const key = pDef.name;
+        if (!patternCounts.has(key)) {
+          patternCounts.set(key, {
+            name: pDef.name,
+            count: 0,
+            examples: [],
+            template: pDef.template,
+            multiplier_sum: 0
+          });
+        }
+        const p = patternCounts.get(key);
+        p.count++;
+        p.multiplier_sum += outlier.multiplier || 0;
+        if (p.examples.length < 3) {
+          p.examples.push({
+            title: outlier.title,
+            multiplier: outlier.multiplier,
+            views: outlier.views
+          });
+        }
+        break; // Only count each title once
+      }
+    }
+  }
+  
+  // Sort by count (most common viral patterns first) and avg multiplier
+  const sorted = Array.from(patternCounts.values())
+    .map(p => ({
+      ...p,
+      avg_multiplier: p.count > 0 ? p.multiplier_sum / p.count : 0
+    }))
+    .sort((a, b) => {
+      // Prioritize patterns with both high count AND high multiplier
+      const aScore = a.count * a.avg_multiplier;
+      const bScore = b.count * b.avg_multiplier;
+      return bScore - aScore;
+    });
+  
+  return sorted;
+}
+
+/**
+ * Apply a detected pattern to a title
+ */
+function applyPatternToTitle(title, pattern) {
+  if (!pattern || !pattern.template) return null;
+  
+  // Clean the title for pattern application
+  const cleanTitle = title
+    .replace(/\s*[\[\(].*?[\]\)]\s*/g, '') // Remove bracketed content
+    .replace(/[:\-–—].*/g, '') // Remove subtitle after colon/dash
+    .trim();
+  
+  // Don't apply if title already uses this pattern
+  const lowerTitle = title.toLowerCase();
+  const patternKeywords = [
+    'i tried', 'changed my', 'truth about', 'vs', 'things', 'ways', 
+    'everyone', 'wrong', 'what happens', 'how i made', 'nobody tells', 'stop doing'
+  ];
+  
+  for (const keyword of patternKeywords) {
+    if (lowerTitle.includes(keyword)) {
+      return null; // Already has a strong pattern
+    }
+  }
+  
+  try {
+    // Try to apply the template
+    return pattern.template(cleanTitle);
+  } catch (err) {
+    console.error('[applyPatternToTitle] Error:', err.message);
+    return null;
+  }
+}
 
 // POST /api/tester/videos/:videoId/alternatives - Save custom alternative
 router.post('/videos/:videoId/alternatives', express.json(), (req, res) => {
@@ -727,4 +913,14 @@ router.get('/status', (req, res) => {
   }
 });
 
+// Export database accessor for testerSync
+function getTitleTesterDb() {
+  return db.db; // db.db is the actual Database instance
+}
+
+// Start background sync
+const { startSync } = require('./testerSync');
+startSync();
+
 module.exports = router;
+module.exports.getTitleTesterDb = getTitleTesterDb;
