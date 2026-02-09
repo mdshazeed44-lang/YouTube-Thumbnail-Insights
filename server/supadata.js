@@ -35,9 +35,12 @@ async function supadataFetch(path, options = {}) {
   lastRequestTime = Date.now();
 
   const url = `${API_BASE}${path}`;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 30000);
   try {
     const res = await fetch(url, {
       ...options,
+      signal: controller.signal,
       headers: {
         'x-api-key': API_KEY,
         ...options.headers,
@@ -52,8 +55,14 @@ async function supadataFetch(path, options = {}) {
 
     return await res.json();
   } catch (err) {
-    console.error(`[supadata] Request failed: ${url} — ${err.message}`);
+    if (err.name === 'AbortError') {
+      console.error(`[supadata] Request timed out (30s): ${url}`);
+    } else {
+      console.error(`[supadata] Request failed: ${url} — ${err.message}`);
+    }
     return null;
+  } finally {
+    clearTimeout(timeout);
   }
 }
 
