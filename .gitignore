@@ -8,3 +8,4 @@ data/
 # OAuth encrypted tokens
 .ga-tokens.enc
 .test-ga-tokens.enc
+data/outlier-scanner.db
