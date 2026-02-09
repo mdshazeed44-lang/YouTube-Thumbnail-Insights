@@ -43,46 +43,44 @@ function scoreTitle(title) {
 // CHANNEL MANAGEMENT
 // ============================================
 
-// POST /api/tester/channels - Add channel
+// POST /api/tester/channels - Add channel by ID
+// Accepts channel ID (UC...) only — no handle resolution, no expensive search calls
 router.post('/channels', express.json(), async (req, res) => {
   try {
-    const { handle } = req.body;
+    const { channelId } = req.body;
     
-    if (!handle) {
-      return res.status(400).json({ error: 'Channel handle required' });
+    if (!channelId) {
+      return res.status(400).json({ error: 'channelId required (e.g. UCBcRF18a7Qf58cCRy5xuWwQ)' });
     }
 
     if (!YOUTUBE_API_KEY) {
       return res.status(500).json({ error: 'YouTube API key not configured' });
     }
 
-    // Clean handle
-    const cleanHandle = handle.replace('@', '').trim();
+    const cleanId = channelId.trim();
 
-    // Search for channel by handle
-    const searchUrl = `${YOUTUBE_API_BASE}/search?part=snippet&type=channel&q=${encodeURIComponent(cleanHandle)}&maxResults=1&key=${YOUTUBE_API_KEY}`;
-    const searchRes = await fetch(searchUrl);
-    const searchData = await searchRes.json();
+    // Direct channel lookup — 1 quota unit
+    const url = `${YOUTUBE_API_BASE}/channels?part=snippet,statistics&id=${encodeURIComponent(cleanId)}&key=${YOUTUBE_API_KEY}`;
+    const apiRes = await fetch(url);
+    const data = await apiRes.json();
 
-    if (!searchData.items || searchData.items.length === 0) {
-      return res.status(404).json({ error: 'Channel not found' });
+    // Surface YouTube API errors
+    if (data.error) {
+      console.error('YouTube API error:', data.error);
+      if (data.error.code === 403 && data.error.errors?.[0]?.reason === 'quotaExceeded') {
+        return res.status(429).json({ error: 'YouTube API quota exceeded. Resets at midnight Pacific time.' });
+      }
+      return res.status(data.error.code || 500).json({ error: data.error.message || 'YouTube API error' });
     }
 
-    const channelId = searchData.items[0].id.channelId;
-
-    // Get full channel details
-    const channelUrl = `${YOUTUBE_API_BASE}/channels?part=snippet,statistics&id=${channelId}&key=${YOUTUBE_API_KEY}`;
-    const channelRes = await fetch(channelUrl);
-    const channelData = await channelRes.json();
-
-    if (!channelData.items || channelData.items.length === 0) {
-      return res.status(404).json({ error: 'Channel details not found' });
+    if (!data.items || data.items.length === 0) {
+      return res.status(404).json({ error: 'Channel not found. Make sure you\'re using the channel ID (starts with UC), not a handle.' });
     }
 
-    const channel = channelData.items[0];
+    const channel = data.items[0];
     const channelInfo = {
       channel_id: channel.id,
-      channel_handle: cleanHandle,
+      channel_handle: channel.snippet.customUrl || '',
       channel_name: channel.snippet.title,
       channel_thumbnail: channel.snippet.thumbnails.default?.url || null,
       subscriber_count: parseInt(channel.statistics.subscriberCount) || 0,
@@ -139,22 +137,46 @@ router.get('/channels/:channelId/videos', async (req, res) => {
       return res.status(404).json({ error: 'Channel not found' });
     }
 
-    // Fetch videos from YouTube (paginate to get more)
+    // Fetch videos using uploads playlist (1 unit each vs 100 for search)
+    // Get uploads playlist ID from channel
+    const chUrl = `${YOUTUBE_API_BASE}/channels?part=contentDetails&id=${channelId}&key=${YOUTUBE_API_KEY}`;
+    const chRes = await fetch(chUrl);
+    const chData = await chRes.json();
+    
+    if (chData.error) {
+      if (chData.error.code === 403 && chData.error.errors?.[0]?.reason === 'quotaExceeded') {
+        return res.status(429).json({ error: 'YouTube API quota exceeded. Resets at midnight Pacific time.' });
+      }
+      return res.status(500).json({ error: chData.error.message || 'YouTube API error' });
+    }
+    
+    const uploadsPlaylistId = chData.items?.[0]?.contentDetails?.relatedPlaylists?.uploads;
+    if (!uploadsPlaylistId) {
+      return res.status(404).json({ error: 'Could not find uploads playlist for channel' });
+    }
+
     const videos = [];
     let pageToken = null;
-    const maxPages = 5; // Limit to avoid quota issues
+    const maxPages = 5;
     
     for (let page = 0; page < maxPages; page++) {
-      let url = `${YOUTUBE_API_BASE}/search?part=snippet&channelId=${channelId}&type=video&order=date&maxResults=50&key=${YOUTUBE_API_KEY}`;
+      let url = `${YOUTUBE_API_BASE}/playlistItems?part=snippet&playlistId=${uploadsPlaylistId}&maxResults=50&key=${YOUTUBE_API_KEY}`;
       if (pageToken) url += `&pageToken=${pageToken}`;
       
       const searchRes = await fetch(url);
       const searchData = await searchRes.json();
       
+      if (searchData.error) {
+        if (searchData.error.code === 403 && searchData.error.errors?.[0]?.reason === 'quotaExceeded') {
+          return res.status(429).json({ error: 'YouTube API quota exceeded. Resets at midnight Pacific time.' });
+        }
+        break;
+      }
+      
       if (!searchData.items) break;
       
       // Get video IDs for details
-      const videoIds = searchData.items.map(item => item.id.videoId).join(',');
+      const videoIds = searchData.items.map(item => item.snippet.resourceId.videoId).join(',');
       
       // Fetch detailed video info
       const detailsUrl = `${YOUTUBE_API_BASE}/videos?part=snippet,statistics,contentDetails&id=${videoIds}&key=${YOUTUBE_API_KEY}`;

@@ -149,7 +149,7 @@ export default function TitleTester() {
       const res = await fetch('/api/tester/channels', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ handle: channelInput })
+        body: JSON.stringify({ channelId: channelInput })
       })
       const data = await res.json()
       if (res.ok) {
@@ -387,7 +387,7 @@ export default function TitleTester() {
               <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
                 <input
                   type="text"
-                  placeholder="@channel or channel name"
+                  placeholder="Channel ID (e.g. UCBcRF18a7Qf58cCRy5xuWwQ)"
                   value={channelInput}
                   onChange={e => setChannelInput(e.target.value)}
                   onKeyDown={e => e.key === 'Enter' && addChannel()}
