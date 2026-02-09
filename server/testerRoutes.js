@@ -140,178 +140,202 @@ router.delete('/channels/:channelId', (req, res) => {
 // VIDEO FETCHING & SCORING
 // ============================================
 
-// GET /api/tester/channels/:channelId/videos - Fetch and score videos
-// PRIMARY: Supadata (no quota limits). FALLBACK: YouTube Data API.
+// Helper: score and enrich a list of raw video rows from SQLite
+function scoreVideos(videos) {
+  const vpds = videos.map(v => v.vpd || v.baseline_vpd || 0).sort((a, b) => a - b);
+  const medianVPD = vpds.length > 0 ? vpds[Math.floor(vpds.length / 2)] : 0;
+
+  const scored = videos.map(video => {
+    const ageInDays = video.published_at
+      ? (Date.now() - new Date(video.published_at).getTime()) / (1000 * 60 * 60 * 24)
+      : 365;
+    const vpd = video.baseline_vpd || (video.total_views && video.published_at
+      ? calculateVPD(video.total_views, video.published_at) : 0);
+    const titleScore = video.current_title_score || scoreTitle(video.current_title || video.original_title || '');
+    const performanceRatio = medianVPD > 0 ? vpd / medianVPD : 1;
+    const engagementRatio = video.total_views > 0
+      ? ((video.likes || 0) + (video.comments || 0)) / video.total_views : 0;
+
+    let opportunityScore = 0;
+    if (performanceRatio < 0.5) opportunityScore += 30;
+    else if (performanceRatio < 0.75) opportunityScore += 20;
+    else if (performanceRatio < 1.0) opportunityScore += 10;
+    if (engagementRatio > 0.05) opportunityScore += 15;
+    else if (engagementRatio > 0.03) opportunityScore += 10;
+    if (titleScore < 50) opportunityScore += 20;
+    else if (titleScore < 65) opportunityScore += 10;
+    if (ageInDays > 180) opportunityScore += 15;
+    else if (ageInDays > 90) opportunityScore += 10;
+
+    return {
+      video_id: video.video_id,
+      channel_id: video.channel_id,
+      current_title: video.current_title || video.original_title || '',
+      original_title: video.original_title || '',
+      description: video.description || '',
+      tags: typeof video.tags === 'string' ? JSON.parse(video.tags || '[]') : (video.tags || []),
+      published_at: video.published_at,
+      duration_seconds: video.duration_seconds,
+      total_views: video.total_views || 0,
+      likes: video.likes || 0,
+      comments: video.comments || 0,
+      thumbnail: video.thumbnail || '',
+      vpd,
+      age_days: Math.round(ageInDays),
+      title_score: titleScore,
+      performance_ratio: performanceRatio,
+      engagement_ratio: engagementRatio,
+      opportunity_score: opportunityScore,
+      median_vpd: medianVPD,
+      in_test_pool: video.in_test_pool || 0,
+      last_synced: video.last_synced,
+    };
+  });
+
+  scored.sort((a, b) => b.opportunity_score - a.opportunity_score);
+  return { videos: scored, medianVPD };
+}
+
+// Helper: fetch videos from Supadata, store in SQLite, return scored list
+async function fetchAndStoreVideos(channelId, channel, maxVideos) {
+  const videos = [];
+
+  // PRIMARY: Supadata
+  const channelVideos = await supadata.getChannelVideos(channelId, maxVideos);
+  let dataSource = 'supadata';
+
+  if (channelVideos && channelVideos.videoIds.length > 0) {
+    console.log(`[tester] Fetching ${channelVideos.videoIds.length} videos via Supadata for ${channel.channel_name}`);
+    const details = await supadata.getVideoDetails(channelVideos.videoIds);
+
+    for (const v of details) {
+      if (!v) continue;
+      const durationSec = v.duration || 0;
+      const publishedAt = v.publishedAt || null;
+      const ageInDays = publishedAt
+        ? (Date.now() - new Date(publishedAt).getTime()) / (1000 * 60 * 60 * 24) : 365;
+      if (durationSec < 60 || ageInDays < 30) continue;
+
+      const totalViews = v.viewCount || 0;
+      const vpd = publishedAt ? calculateVPD(totalViews, publishedAt) : (totalViews / 365);
+      const titleScore = scoreTitle(v.title || '');
+
+      const videoRow = {
+        video_id: v.id,
+        channel_id: channelId,
+        original_title: v.title || '',
+        current_title: v.title || '',
+        description: '',
+        tags: v.tags || [],
+        published_at: publishedAt,
+        duration_seconds: durationSec,
+        total_views: totalViews,
+        likes: v.likeCount || 0,
+        comments: 0,
+        baseline_vpd: vpd,
+        current_title_score: titleScore,
+        opportunity_score: 0,
+        thumbnail: v.thumbnail || '',
+      };
+
+      db.videoOps.upsert(videoRow);
+      videos.push(videoRow);
+    }
+  }
+
+  // FALLBACK: YouTube Data API
+  if (videos.length === 0 && YOUTUBE_API_KEY) {
+    dataSource = 'youtube';
+    console.log(`[tester] Supadata returned no videos, falling back to YouTube API for ${channel.channel_name}`);
+    const chUrl = `${YOUTUBE_API_BASE}/channels?part=contentDetails&id=${channelId}&key=${YOUTUBE_API_KEY}`;
+    const chRes = await fetch(chUrl);
+    const chData = await chRes.json();
+    if (chData.error) throw new Error(chData.error.message || 'YouTube API error');
+
+    const uploadsPlaylistId = chData.items?.[0]?.contentDetails?.relatedPlaylists?.uploads;
+    if (uploadsPlaylistId) {
+      let pageToken = null;
+      for (let page = 0; page < 5; page++) {
+        let url = `${YOUTUBE_API_BASE}/playlistItems?part=snippet&playlistId=${uploadsPlaylistId}&maxResults=50&key=${YOUTUBE_API_KEY}`;
+        if (pageToken) url += `&pageToken=${pageToken}`;
+        const plRes = await fetch(url);
+        const plData = await plRes.json();
+        if (plData.error || !plData.items) break;
+
+        const videoIds = plData.items.map(item => item.snippet.resourceId.videoId).join(',');
+        const detailsUrl = `${YOUTUBE_API_BASE}/videos?part=snippet,statistics,contentDetails&id=${videoIds}&key=${YOUTUBE_API_KEY}`;
+        const detailsRes = await fetch(detailsUrl);
+        const detailsData = await detailsRes.json();
+
+        if (detailsData.items) {
+          for (const video of detailsData.items) {
+            const durationSec = parseIsoDuration(video.contentDetails.duration);
+            const publishedAt = video.snippet.publishedAt;
+            const ageInDays = (Date.now() - new Date(publishedAt).getTime()) / (1000 * 60 * 60 * 24);
+            if (durationSec < 60 || ageInDays < 30) continue;
+
+            const totalViews = parseInt(video.statistics.viewCount) || 0;
+            const vpd = calculateVPD(totalViews, publishedAt);
+            const titleScore = scoreTitle(video.snippet.title);
+
+            const videoRow = {
+              video_id: video.id,
+              channel_id: channelId,
+              original_title: video.snippet.title,
+              current_title: video.snippet.title,
+              description: video.snippet.description || '',
+              tags: video.snippet.tags || [],
+              published_at: publishedAt,
+              duration_seconds: durationSec,
+              total_views: totalViews,
+              likes: parseInt(video.statistics.likeCount) || 0,
+              comments: parseInt(video.statistics.commentCount) || 0,
+              baseline_vpd: vpd,
+              current_title_score: titleScore,
+              opportunity_score: 0,
+              thumbnail: video.snippet.thumbnails?.medium?.url || '',
+            };
+            db.videoOps.upsert(videoRow);
+            videos.push(videoRow);
+          }
+        }
+        pageToken = plData.nextPageToken;
+        if (!pageToken) break;
+      }
+    }
+  }
+
+  db.channelOps.updateLastSync(channelId);
+  return { videos, dataSource };
+}
+
+// GET /api/tester/channels/:channelId/videos - Get videos from LOCAL cache (SQLite)
+// Returns scored videos. If no cached videos, auto-syncs from Supadata first.
 router.get('/channels/:channelId/videos', async (req, res) => {
   try {
     const { channelId } = req.params;
-
     const channel = db.channelOps.getById(channelId);
     if (!channel) {
       return res.status(404).json({ error: 'Channel not found' });
     }
 
-    const videos = [];
-    let dataSource = 'unknown';
+    // Read from SQLite first
+    let cachedVideos = db.videoOps.getByChannel(channelId);
+    let dataSource = 'cache';
 
-    // ========== PRIMARY: Supadata ==========
-    const maxVideos = parseInt(req.query.limit) || 200;
-    const channelVideos = await supadata.getChannelVideos(channelId, maxVideos);
-    
-    if (channelVideos && channelVideos.videoIds.length > 0) {
-      dataSource = 'supadata';
-      console.log(`[tester] Fetching ${channelVideos.videoIds.length} videos via Supadata for ${channel.channel_name}`);
-      
-      // Fetch details for all long-form video IDs (Supadata already separates shorts)
-      const details = await supadata.getVideoDetails(channelVideos.videoIds);
-      
-      for (const v of details) {
-        if (!v) continue;
-        
-        const durationSec = v.duration || 0;
-        const publishedAt = v.publishedAt || null;
-        const ageInDays = publishedAt 
-          ? (Date.now() - new Date(publishedAt).getTime()) / (1000 * 60 * 60 * 24)
-          : 365; // assume old if no date
-        
-        // Filter: exclude Shorts (<60s) and very new videos (<30 days)
-        if (durationSec < 60 || ageInDays < 30) continue;
-        
-        const totalViews = v.viewCount || 0;
-        const vpd = publishedAt ? calculateVPD(totalViews, publishedAt) : (totalViews / 365);
-        
-        videos.push({
-          video_id: v.id,
-          channel_id: channelId,
-          current_title: v.title || '',
-          description: '',  // Supadata single-video has description but bulk doesn't
-          tags: v.tags || [],
-          published_at: publishedAt,
-          duration_seconds: durationSec,
-          total_views: totalViews,
-          likes: v.likeCount || 0,
-          comments: 0,  // Supadata doesn't return comment count
-          thumbnail: v.thumbnail || '',
-          vpd,
-          age_days: Math.round(ageInDays),
-        });
-      }
+    // If no cached videos, do initial sync
+    if (!cachedVideos || cachedVideos.length === 0) {
+      const maxVideos = parseInt(req.query.limit) || 200;
+      const result = await fetchAndStoreVideos(channelId, channel, maxVideos);
+      cachedVideos = db.videoOps.getByChannel(channelId);
+      dataSource = result.dataSource;
     }
-    
-    // ========== FALLBACK: YouTube Data API ==========
-    if (videos.length === 0 && YOUTUBE_API_KEY) {
-      dataSource = 'youtube';
-      console.log(`[tester] Supadata returned no videos, falling back to YouTube API for ${channel.channel_name}`);
-      
-      const chUrl = `${YOUTUBE_API_BASE}/channels?part=contentDetails&id=${channelId}&key=${YOUTUBE_API_KEY}`;
-      const chRes = await fetch(chUrl);
-      const chData = await chRes.json();
-      
-      if (chData.error) {
-        if (chData.error.code === 403 && chData.error.errors?.[0]?.reason === 'quotaExceeded') {
-          return res.status(429).json({ error: 'YouTube API quota exceeded and Supadata returned no data.' });
-        }
-        return res.status(500).json({ error: chData.error.message || 'YouTube API error' });
-      }
-      
-      const uploadsPlaylistId = chData.items?.[0]?.contentDetails?.relatedPlaylists?.uploads;
-      if (uploadsPlaylistId) {
-        let pageToken = null;
-        for (let page = 0; page < 5; page++) {
-          let url = `${YOUTUBE_API_BASE}/playlistItems?part=snippet&playlistId=${uploadsPlaylistId}&maxResults=50&key=${YOUTUBE_API_KEY}`;
-          if (pageToken) url += `&pageToken=${pageToken}`;
-          
-          const plRes = await fetch(url);
-          const plData = await plRes.json();
-          if (plData.error || !plData.items) break;
-          
-          const videoIds = plData.items.map(item => item.snippet.resourceId.videoId).join(',');
-          const detailsUrl = `${YOUTUBE_API_BASE}/videos?part=snippet,statistics,contentDetails&id=${videoIds}&key=${YOUTUBE_API_KEY}`;
-          const detailsRes = await fetch(detailsUrl);
-          const detailsData = await detailsRes.json();
-          
-          if (detailsData.items) {
-            for (const video of detailsData.items) {
-              const durationSec = parseIsoDuration(video.contentDetails.duration);
-              const publishedAt = video.snippet.publishedAt;
-              const ageInDays = (Date.now() - new Date(publishedAt).getTime()) / (1000 * 60 * 60 * 24);
-              if (durationSec < 60 || ageInDays < 30) continue;
-              
-              const totalViews = parseInt(video.statistics.viewCount) || 0;
-              videos.push({
-                video_id: video.id,
-                channel_id: channelId,
-                current_title: video.snippet.title,
-                description: video.snippet.description || '',
-                tags: video.snippet.tags || [],
-                published_at: publishedAt,
-                duration_seconds: durationSec,
-                total_views: totalViews,
-                likes: parseInt(video.statistics.likeCount) || 0,
-                comments: parseInt(video.statistics.commentCount) || 0,
-                thumbnail: video.snippet.thumbnails?.medium?.url || '',
-                vpd: calculateVPD(totalViews, publishedAt),
-                age_days: Math.round(ageInDays),
-              });
-            }
-          }
-          pageToken = plData.nextPageToken;
-          if (!pageToken) break;
-        }
-      }
-    }
-    
-    if (videos.length === 0) {
+
+    if (!cachedVideos || cachedVideos.length === 0) {
       return res.status(404).json({ error: 'No eligible videos found (all may be Shorts or < 30 days old)' });
     }
 
-    // Calculate channel median VPD
-    const vpds = videos.map(v => v.vpd).sort((a, b) => a - b);
-    const medianVPD = vpds.length > 0 ? vpds[Math.floor(vpds.length / 2)] : 0;
-
-    // Score each video and calculate opportunity
-    const scoredVideos = videos.map(video => {
-      const titleScore = scoreTitle(video.current_title);
-      const performanceRatio = medianVPD > 0 ? video.vpd / medianVPD : 1;
-      const engagementRatio = video.total_views > 0 
-        ? (video.likes + video.comments) / video.total_views 
-        : 0;
-
-      // Opportunity score: low performance + high engagement + low title score + age bonus
-      let opportunityScore = 0;
-      
-      // Low performance relative to channel median
-      if (performanceRatio < 0.5) opportunityScore += 30;
-      else if (performanceRatio < 0.75) opportunityScore += 20;
-      else if (performanceRatio < 1.0) opportunityScore += 10;
-      
-      // Good engagement despite low views
-      if (engagementRatio > 0.05) opportunityScore += 15;
-      else if (engagementRatio > 0.03) opportunityScore += 10;
-      
-      // Low title score = room for improvement
-      if (titleScore < 50) opportunityScore += 20;
-      else if (titleScore < 65) opportunityScore += 10;
-      
-      // Age bonus (older videos benefit more from re-titling)
-      if (video.age_days > 180) opportunityScore += 15;
-      else if (video.age_days > 90) opportunityScore += 10;
-
-      return {
-        ...video,
-        title_score: titleScore,
-        performance_ratio: performanceRatio,
-        engagement_ratio: engagementRatio,
-        opportunity_score: opportunityScore,
-        median_vpd: medianVPD
-      };
-    });
-
-    // Sort by opportunity score descending
-    scoredVideos.sort((a, b) => b.opportunity_score - a.opportunity_score);
-
-    // Update channel last sync
-    db.channelOps.updateLastSync(channelId);
+    const { videos: scoredVideos, medianVPD } = scoreVideos(cachedVideos);
 
     res.json({
       channel_id: channelId,
@@ -320,10 +344,80 @@ router.get('/channels/:channelId/videos', async (req, res) => {
       videos: scoredVideos,
       total: scoredVideos.length,
       data_source: dataSource,
+      last_synced: channel.last_sync,
     });
   } catch (error) {
     console.error('Fetch videos error:', error);
     res.status(500).json({ error: 'Failed to fetch videos' });
+  }
+});
+
+// POST /api/tester/channels/:channelId/sync - Force re-sync videos from Supadata
+router.post('/channels/:channelId/sync', async (req, res) => {
+  try {
+    const { channelId } = req.params;
+    const channel = db.channelOps.getById(channelId);
+    if (!channel) {
+      return res.status(404).json({ error: 'Channel not found' });
+    }
+
+    const maxVideos = parseInt(req.query.limit) || 200;
+    const { videos, dataSource } = await fetchAndStoreVideos(channelId, channel, maxVideos);
+
+    const cachedVideos = db.videoOps.getByChannel(channelId);
+    const { videos: scoredVideos, medianVPD } = scoreVideos(cachedVideos);
+
+    res.json({
+      channel_id: channelId,
+      channel_name: channel.channel_name,
+      median_vpd: medianVPD,
+      videos: scoredVideos,
+      total: scoredVideos.length,
+      data_source: dataSource,
+      last_synced: new Date().toISOString(),
+    });
+  } catch (error) {
+    console.error('Sync videos error:', error);
+    res.status(500).json({ error: 'Failed to sync videos' });
+  }
+});
+
+// POST /api/tester/channels/:channelId/refresh - Refresh channel info from Supadata
+router.post('/channels/:channelId/refresh', async (req, res) => {
+  try {
+    const { channelId } = req.params;
+    const existing = db.channelOps.getById(channelId);
+    if (!existing) {
+      return res.status(404).json({ error: 'Channel not found' });
+    }
+
+    // Fetch fresh data from Supadata
+    const sdRes = await fetch(`https://api.supadata.ai/v1/youtube/channel?id=${encodeURIComponent(channelId)}`, {
+      headers: { 'x-api-key': process.env.SUPADATA_API_KEY || '' },
+      signal: AbortSignal.timeout(10000),
+    });
+
+    if (!sdRes.ok) {
+      return res.status(502).json({ error: 'Failed to fetch from Supadata' });
+    }
+
+    const sd = await sdRes.json();
+    const channelInfo = {
+      channel_id: sd.id,
+      channel_handle: sd.handle || existing.channel_handle,
+      channel_name: sd.name || existing.channel_name,
+      channel_thumbnail: sd.thumbnail || existing.channel_thumbnail,
+      subscriber_count: sd.subscriberCount || existing.subscriber_count,
+      video_count: sd.videoCount || existing.video_count,
+    };
+
+    db.channelOps.add(channelInfo);
+    db.channelOps.updateLastSync(channelId);
+
+    res.json({ success: true, channel: { ...channelInfo, last_sync: new Date().toISOString() } });
+  } catch (error) {
+    console.error('Refresh channel error:', error);
+    res.status(500).json({ error: 'Failed to refresh channel' });
   }
 });
 

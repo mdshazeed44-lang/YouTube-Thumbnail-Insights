@@ -46,6 +46,7 @@ function initDatabase() {
       current_title_score REAL,
       opportunity_score REAL,
       in_test_pool BOOLEAN DEFAULT 0,
+      thumbnail TEXT,
       last_synced TIMESTAMP
     );
 
@@ -120,6 +121,14 @@ function initDatabase() {
 
 initDatabase();
 
+// Migration: add thumbnail column if missing
+try {
+  db.prepare('SELECT thumbnail FROM videos LIMIT 1').get();
+} catch (e) {
+  db.exec('ALTER TABLE videos ADD COLUMN thumbnail TEXT');
+  console.log('[titleTesterDb] Migrated: added thumbnail column to videos');
+}
+
 // Audit logging helper
 function logAudit(channelId, videoId, action, oldValue, newValue) {
   const stmt = db.prepare(`
@@ -193,8 +202,8 @@ const videoOps = {
       INSERT INTO videos (
         video_id, channel_id, original_title, current_title, description, tags,
         published_at, duration_seconds, total_views, likes, comments,
-        baseline_vpd, current_title_score, opportunity_score, in_test_pool, last_synced
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+        baseline_vpd, current_title_score, opportunity_score, in_test_pool, thumbnail, last_synced
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
       ON CONFLICT(video_id) DO UPDATE SET
         current_title = excluded.current_title,
         description = excluded.description,
@@ -205,7 +214,8 @@ const videoOps = {
         baseline_vpd = excluded.baseline_vpd,
         current_title_score = excluded.current_title_score,
         opportunity_score = excluded.opportunity_score,
-        in_test_pool = excluded.in_test_pool,
+        in_test_pool = COALESCE(videos.in_test_pool, excluded.in_test_pool),
+        thumbnail = excluded.thumbnail,
         last_synced = CURRENT_TIMESTAMP
     `);
 
@@ -215,7 +225,7 @@ const videoOps = {
       video.original_title || null,
       video.current_title || null,
       video.description || null,
-      video.tags ? JSON.stringify(video.tags) : null,
+      video.tags ? (typeof video.tags === 'string' ? video.tags : JSON.stringify(video.tags)) : null,
       video.published_at || null,
       video.duration_seconds || null,
       video.total_views || 0,
@@ -224,7 +234,8 @@ const videoOps = {
       video.baseline_vpd || null,
       video.current_title_score || null,
       video.opportunity_score || null,
-      video.in_test_pool ? 1 : 0
+      video.in_test_pool ? 1 : 0,
+      video.thumbnail || null
     );
   },
 

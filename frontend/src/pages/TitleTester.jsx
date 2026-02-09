@@ -192,11 +192,51 @@ export default function TitleTester() {
       if (res.ok) {
         const data = await res.json()
         setCandidates(data.videos || [])
+        setVideoLastSynced(data.last_synced)
+        setVideoDataSource(data.data_source)
       }
     } catch (e) {
       console.error('Failed to fetch videos:', e)
     } finally {
       setLoadingVideos(false)
+    }
+  }
+
+  const [videoLastSynced, setVideoLastSynced] = useState(null)
+  const [videoDataSource, setVideoDataSource] = useState(null)
+  const [syncing, setSyncing] = useState(false)
+
+  const syncVideos = async (channelId) => {
+    setSyncing(true)
+    setMessage({ type: 'info', text: 'Syncing videos from Supadata... this may take a minute for large channels.' })
+    try {
+      const res = await fetch(`/api/tester/channels/${channelId}/sync`, { method: 'POST' })
+      if (res.ok) {
+        const data = await res.json()
+        setCandidates(data.videos || [])
+        setVideoLastSynced(data.last_synced)
+        setVideoDataSource(data.data_source)
+        setMessage({ type: 'success', text: `Synced ${data.total} videos from ${data.data_source}` })
+      } else {
+        const err = await res.json()
+        setMessage({ type: 'error', text: err.error || 'Sync failed' })
+      }
+    } catch (e) {
+      setMessage({ type: 'error', text: 'Sync failed' })
+    } finally {
+      setSyncing(false)
+    }
+  }
+
+  const refreshChannel = async (channelId) => {
+    try {
+      const res = await fetch(`/api/tester/channels/${channelId}/refresh`, { method: 'POST' })
+      if (res.ok) {
+        loadChannels()
+        setMessage({ type: 'success', text: 'Channel info refreshed' })
+      }
+    } catch (e) {
+      console.error('Failed to refresh channel:', e)
     }
   }
 
@@ -425,9 +465,19 @@ export default function TitleTester() {
                     )}
                     <div style={{ flex: 1 }}>
                       <div style={{ fontSize: 13, fontWeight: 600, color: '#fff' }}>{ch.channel_name}</div>
-                      <div style={{ fontSize: 11, color: '#6b7280' }}>{fmt(ch.subscriber_count)} subs</div>
+                      <div style={{ fontSize: 11, color: '#6b7280' }}>
+                        {fmt(ch.subscriber_count)} subs
+                        {ch.last_sync && ` · Synced ${new Date(ch.last_sync).toLocaleDateString()}`}
+                      </div>
                     </div>
                     <span style={s.badge('#6b7280')}>Read Only</span>
+                    <button
+                      onClick={(e) => { e.stopPropagation(); refreshChannel(ch.channel_id) }}
+                      title="Refresh channel info"
+                      style={{ background: 'none', border: 'none', color: '#9ca3af', cursor: 'pointer', fontSize: 14 }}
+                    >
+                      🔄
+                    </button>
                     <button
                       onClick={(e) => { e.stopPropagation(); removeChannel(ch.channel_id) }}
                       style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', fontSize: 16 }}
@@ -447,10 +497,26 @@ export default function TitleTester() {
           {/* SECTION 2: Candidate Finder */}
           {selectedChannel && (
             <div style={s.section}>
-              <h2 style={s.sectionTitle}>🔍 Candidate Finder</h2>
-              {loadingVideos ? (
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
+                <h2 style={{ ...s.sectionTitle, marginBottom: 0 }}>🔍 Candidate Finder</h2>
+                <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                  {videoLastSynced && (
+                    <span style={{ fontSize: 11, color: '#6b7280' }}>
+                      Last synced: {new Date(videoLastSynced).toLocaleString()} ({videoDataSource})
+                    </span>
+                  )}
+                  <button
+                    onClick={() => syncVideos(selectedChannel)}
+                    disabled={syncing}
+                    style={s.btn('secondary')}
+                  >
+                    {syncing ? '⏳ Syncing...' : '🔄 Sync Videos'}
+                  </button>
+                </div>
+              </div>
+              {loadingVideos || syncing ? (
                 <div style={{ ...s.card, textAlign: 'center', padding: 40, color: '#6b7280' }}>
-                  ⏳ Fetching videos from YouTube...
+                  ⏳ {syncing ? 'Syncing videos from Supadata...' : 'Loading videos from cache...'}
                 </div>
               ) : candidates.length === 0 ? (
                 <div style={{ ...s.card, textAlign: 'center', padding: 40, color: '#6b7280' }}>
