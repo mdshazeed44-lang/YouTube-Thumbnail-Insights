@@ -9,7 +9,7 @@
  * - Logs sync activity to audit_log
  */
 
-const { getTitleTesterDb } = require('./testerRoutes');
+const { db: titleTesterDb } = require('./titleTesterDb');
 const supadata = require('./supadata');
 
 const SYNC_INTERVAL_MS = 6 * 60 * 60 * 1000; // 6 hours
@@ -20,10 +20,9 @@ let syncInterval = null;
  */
 function logActivity(action, details = {}) {
   try {
-    const db = getTitleTesterDb();
-    db.prepare(`
-      INSERT INTO audit_log (action, details, created_at)
-      VALUES (?, ?, datetime('now'))
+    titleTesterDb.prepare(`
+      INSERT INTO audit_log (action, new_value)
+      VALUES (?, ?)
     `).run(action, JSON.stringify(details));
   } catch (err) {
     console.error('[testerSync] Failed to log activity:', err.message);
@@ -118,9 +117,9 @@ async function fetchFromYouTubeAPI(videoId) {
 /**
  * Create a snapshot for an active test round
  */
-function createSnapshot(db, testRoundId, videoId, views, vpd) {
+function createSnapshot(testRoundId, videoId, views, vpd) {
   try {
-    db.prepare(`
+    titleTesterDb.prepare(`
       INSERT INTO test_snapshots (
         test_round_id,
         video_id,
@@ -153,7 +152,7 @@ function calculateVPD(views, publishedAt) {
 /**
  * Calculate test results for a completed measurement window
  */
-function calculateTestResults(db, testRound) {
+function calculateTestResults(testRound) {
   try {
     const baselineVPD = testRound.baseline_vpd || 0;
     const testVPD = testRound.test_vpd || 0;
@@ -195,7 +194,7 @@ function calculateTestResults(db, testRound) {
     }
     
     // Update test round with results
-    db.prepare(`
+    titleTesterDb.prepare(`
       UPDATE test_rounds SET
         lift_percentage = ?,
         verdict = ?,
@@ -221,10 +220,8 @@ async function runSync() {
   console.log('[testerSync] Starting sync run...');
   
   try {
-    const db = getTitleTesterDb();
-    
     // 1. Get all videos in test pool or with active tests
-    const videosToSync = db.prepare(`
+    const videosToSync = titleTesterDb.prepare(`
       SELECT DISTINCT v.video_id, v.published_at, v.channel_id
       FROM videos v
       WHERE v.in_test_pool = 1
@@ -258,7 +255,7 @@ async function runSync() {
         // Update video record with fresh stats
         const vpd = calculateVPD(stats.views, video.published_at);
         
-        db.prepare(`
+        titleTesterDb.prepare(`
           UPDATE videos SET
             view_count = ?,
             like_count = ?,
@@ -271,17 +268,17 @@ async function runSync() {
         successCount++;
         
         // 3. Create snapshots for active test rounds
-        const activeRounds = db.prepare(`
+        const activeRounds = titleTesterDb.prepare(`
           SELECT id, video_id, baseline_vpd
           FROM test_rounds
           WHERE video_id = ? AND status = 'active'
         `).all(video.video_id);
         
         for (const round of activeRounds) {
-          createSnapshot(db, round.id, video.video_id, stats.views, vpd);
+          createSnapshot( round.id, video.video_id, stats.views, vpd);
           
           // Update test_vpd in test_rounds
-          db.prepare(`
+          titleTesterDb.prepare(`
             UPDATE test_rounds SET test_vpd = ? WHERE id = ?
           `).run(vpd, round.id);
         }
@@ -297,7 +294,7 @@ async function runSync() {
     }
     
     // 4. Check for completed measurement windows
-    const completedTests = db.prepare(`
+    const completedTests = titleTesterDb.prepare(`
       SELECT *
       FROM test_rounds
       WHERE status = 'active'
@@ -308,7 +305,7 @@ async function runSync() {
     console.log(`[testerSync] Found ${completedTests.length} completed test(s) to finalize`);
     
     for (const test of completedTests) {
-      const results = calculateTestResults(db, test);
+      const results = calculateTestResults( test);
       if (results) {
         console.log(`[testerSync] Test ${test.id} completed: ${results.verdict} (lift: ${results.lift_percentage.toFixed(1)}%)`);
       }

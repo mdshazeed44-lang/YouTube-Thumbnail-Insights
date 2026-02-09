@@ -913,14 +913,8 @@ router.get('/status', (req, res) => {
   }
 });
 
-// Export database accessor for testerSync
-function getTitleTesterDb() {
-  return db.db; // db.db is the actual Database instance
-}
-
 // Start background sync
 const { startSync } = require('./testerSync');
 startSync();
 
 module.exports = router;
-module.exports.getTitleTesterDb = getTitleTesterDb;
