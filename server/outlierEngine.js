@@ -11,6 +11,48 @@ const videoCache = require('./videoCache');
 const Database = require('better-sqlite3');
 const path = require('path');
 
+const YOUTUBE_API_KEY = process.env.YOUTUBE_API_KEY;
+
+/**
+ * Fetch publishedAt dates from YouTube Data API for a batch of video IDs.
+ * Returns a Map of videoId → ISO date string.
+ */
+async function fetchPublishDates(videoIds) {
+  const dates = new Map();
+  if (!YOUTUBE_API_KEY || videoIds.length === 0) return dates;
+
+  // YouTube API accepts up to 50 IDs per request
+  const chunks = [];
+  for (let i = 0; i < videoIds.length; i += 50) {
+    chunks.push(videoIds.slice(i, i + 50));
+  }
+
+  for (const chunk of chunks) {
+    const ids = chunk.join(',');
+    const url = `https://www.googleapis.com/youtube/v3/videos?id=${ids}&part=snippet&fields=items(id,snippet/publishedAt)&key=${YOUTUBE_API_KEY}`;
+    try {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 15000);
+      const res = await fetch(url, { signal: controller.signal });
+      clearTimeout(timeout);
+      if (!res.ok) {
+        console.error(`[outlierEngine] YouTube API ${res.status}: ${await res.text().catch(() => '')}`);
+        continue;
+      }
+      const data = await res.json();
+      for (const item of (data.items || [])) {
+        if (item.snippet?.publishedAt) {
+          dates.set(item.id, item.snippet.publishedAt);
+        }
+      }
+    } catch (err) {
+      console.error(`[outlierEngine] YouTube API date fetch failed: ${err.message}`);
+    }
+  }
+
+  return dates;
+}
+
 const SCANNER_DB = path.join(__dirname, '..', 'data', 'outlier-scanner.db');
 let scannerDb;
 try {
@@ -108,20 +150,19 @@ async function scanChannelForOutliers(channelId) {
   }
 
   const cutoff = new Date(Date.now() - NINETY_DAYS_MS).toISOString();
-  const outliers = [];
 
+  // Step 1: Find outlier candidates (3x+ median)
+  const candidates = [];
   for (const v of videos) {
     const views = v.views || 0;
     if (views <= 0) continue;
-
-    // If published_at is set and older than 90 days, skip.
-    // If published_at is empty/null, include it (Supadata sometimes lacks dates).
-    if (v.published_at && v.published_at < cutoff) continue;
-
     const multiplier = views / median;
     if (multiplier < 3) continue;
 
-    outliers.push({
+    // If we already have a date and it's too old, skip immediately
+    if (v.published_at && v.published_at < cutoff) continue;
+
+    candidates.push({
       video_id: v.video_id,
       channel_id: channelId,
       niche_id: info?.niche_id || 'unknown',
@@ -134,6 +175,33 @@ async function scanChannelForOutliers(channelId) {
       thumbnail_url: v.thumbnail_url || null,
       duration_seconds: v.duration_seconds || null,
     });
+  }
+
+  // Step 2: For candidates missing published_at, fetch from YouTube Data API
+  const needDates = candidates.filter(c => !c.published_at).map(c => c.video_id);
+  if (needDates.length > 0) {
+    console.log(`[outlierEngine] Fetching publish dates for ${needDates.length} outlier candidates via YouTube API`);
+    const dates = await fetchPublishDates(needDates);
+
+    // Update candidates and video cache with fetched dates
+    for (const c of candidates) {
+      if (!c.published_at && dates.has(c.video_id)) {
+        c.published_at = dates.get(c.video_id);
+        // Also update the video cache so we don't re-fetch next time
+        videoCache.updatePublishedAt(c.video_id, c.published_at);
+      }
+    }
+  }
+
+  // Step 3: Filter out videos older than 90 days
+  const outliers = candidates.filter(c => {
+    if (!c.published_at) return true; // If still no date, keep it (shouldn't happen often)
+    return c.published_at >= cutoff;
+  });
+
+  const filtered = candidates.length - outliers.length;
+  if (filtered > 0) {
+    console.log(`[outlierEngine] Filtered out ${filtered} outlier(s) older than 90 days`);
   }
 
   outliers.sort((a, b) => b.multiplier - a.multiplier);

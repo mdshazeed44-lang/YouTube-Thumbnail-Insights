@@ -199,6 +199,17 @@ function getStats() {
   };
 }
 
+/**
+ * Update published_at for a single video in the cache.
+ */
+function updatePublishedAt(videoId, publishedAt) {
+  try {
+    cacheDb.db.prepare('UPDATE video_cache SET published_at = ? WHERE video_id = ?').run(publishedAt, videoId);
+  } catch (err) {
+    console.error(`[videoCache] Failed to update published_at for ${videoId}:`, err.message);
+  }
+}
+
 module.exports = {
   getCachedVideos,
   hasCachedData,
@@ -207,4 +218,5 @@ module.exports = {
   needsRefresh,
   classifyAsShort,
   getStats,
+  updatePublishedAt,
 };
