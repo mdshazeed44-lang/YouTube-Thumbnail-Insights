@@ -189,14 +189,20 @@ export default function TitleTester() {
     setCandidates([])
     try {
       const res = await fetch(`/api/tester/channels/${channelId}/videos`)
+      const data = await res.json()
       if (res.ok) {
-        const data = await res.json()
         setCandidates(data.videos || [])
         setVideoLastSynced(data.last_synced)
         setVideoDataSource(data.data_source)
+      } else if (res.status === 404 && data.error?.includes('No eligible videos')) {
+        // No cached videos yet — need a sync
+        setMessage({ type: 'info', text: 'No cached videos yet. Click "Sync Videos" to fetch from Supadata.' })
+      } else {
+        setMessage({ type: 'error', text: data.error || 'Failed to load videos' })
       }
     } catch (e) {
       console.error('Failed to fetch videos:', e)
+      setMessage({ type: 'error', text: 'Failed to fetch videos' })
     } finally {
       setLoadingVideos(false)
     }
@@ -427,7 +433,7 @@ export default function TitleTester() {
               <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
                 <input
                   type="text"
-                  placeholder="Channel ID (e.g. UCBcRF18a7Qf58cCRy5xuWwQ)"
+                  placeholder="Channel ID (UC...) or @handle (e.g. @mkbhd)"
                   value={channelInput}
                   onChange={e => setChannelInput(e.target.value)}
                   onKeyDown={e => e.key === 'Enter' && addChannel()}
@@ -447,6 +453,7 @@ export default function TitleTester() {
                     key={ch.channel_id}
                     onClick={() => {
                       setSelectedChannel(ch.channel_id)
+                      setMessage(null)
                       fetchVideos(ch.channel_id)
                     }}
                     style={{
@@ -520,7 +527,7 @@ export default function TitleTester() {
                 </div>
               ) : candidates.length === 0 ? (
                 <div style={{ ...s.card, textAlign: 'center', padding: 40, color: '#6b7280' }}>
-                  Select a channel above to find re-titling candidates
+                  No cached videos. Click <strong>🔄 Sync Videos</strong> to fetch from Supadata.
                 </div>
               ) : (
                 <>
