@@ -28,7 +28,7 @@ const NICHES = [
 const CHANNELS = {
   tech_ai: [
     // David's must-includes
-    { id: 'UCLkTlEWn95aOEWtbGDwmMXg', name: 'Matthew Berman',        subs: '500K',  note: "David's pick — AI news/reviews" },
+    { id: 'UCzi5kcwU8aT4aLR7LcYhfWQ', name: 'Matthew Berman',        subs: '500K',  note: "David's pick — AI news/reviews" },
     { id: 'UCsBjURrPoezykLs9EqgamOA', name: 'Fireship',               subs: '2.8M',  note: "David's pick — fast tech explainers" },
     { id: 'UCBJycsmduvYEL83R_U4JriQ', name: 'MKBHD',                  subs: '19M',   note: "David's pick — tech reviews (large but useful baseline)" },
     // Core tech/AI channels
@@ -36,10 +36,10 @@ const CHANNELS = {
     { id: 'UCZHmQk67mSJgfCCTn7xBfew', name: 'Yannic Kilcher',        subs: '250K',  note: 'ML paper reviews' },
     { id: 'UC9x0AN7BWHpCDHSm9NiJFJQ', name: 'NetworkChuck',          subs: '4M',    note: 'Networking/IT tutorials' },
     { id: 'UCfzlCWGWYyJIQ0Uv2jSNcew', name: 'Matt Wolfe',            subs: '700K',  note: 'AI tools roundups' },
-    { id: 'UCnUYZLuoy1rq1aVMwx4piYg', name: 'Jeff Su',               subs: '900K',  note: 'Productivity/tech tips' },
-    { id: 'UCMLVMo6A0C8gbhMx_GOwkzQ', name: 'The AI Advantage',      subs: '400K',  note: 'Practical AI tools' },
+    { id: 'UCwAnu01qlnVg1Ai2AbtTMaA', name: 'Jeff Su',               subs: '900K',  note: 'Productivity/tech tips' },
+    { id: 'UCRJFAp0rewx8kzdhEqDHIlA', name: 'The AI Advantage',      subs: '400K',  note: 'Practical AI tools' },
     { id: 'UCyR2Ct3pqOO62HTuCMbtTMg', name: 'AI Jason',              subs: '200K',  note: 'AI tutorials' },
-    { id: 'UCLXo7UDZvByw2ixzpQCufnA', name: 'Wes Roth',              subs: '350K',  note: 'AI commentary' },
+    { id: 'UCqcbQf6yw5KzRoDDcZ_wBSw', name: 'Wes Roth',              subs: '350K',  note: 'AI commentary' },
     { id: 'UC6nSFpj9HTCZ5t-N3Rm3-HA', name: 'Vsauce',                subs: '21M',   note: 'Science/curiosity (reference)' },
     { id: 'UCYO_jab_esuFRV4b17AJtAw', name: '3Blue1Brown',           subs: '6M',    note: 'Math/ML visualizations' },
     { id: 'UCXZCJLvIGl9-TNvXR32GSQA', name: 'All About AI',          subs: '250K',  note: 'AI tool demos' },
@@ -53,13 +53,13 @@ const CHANNELS = {
 
   business_finance: [
     // David's must-includes
-    { id: 'UCo6gMx3bZnuUO67LP1dBMSw', name: 'Alex Hormozi',          subs: '3M',    note: "David's pick — business/scaling" },
-    { id: 'UCjMVSVCfYmEQOI8lZMqDksA', name: 'Colin and Samir',       subs: '1.5M',  note: "David's pick — creator economy" },
+    { id: 'UCUyDOdBWhC1MCxEjC46d-zw', name: 'Alex Hormozi',          subs: '3M',    note: "David's pick — business/scaling" },
+    { id: 'UCamLstJyCa-t5gfZegxsFMw', name: 'Colin and Samir',       subs: '1.5M',  note: "David's pick — creator economy" },
     // Core business channels
     { id: 'UCV6KDgJskWaEckne5aPA0aQ', name: 'Graham Stephan',        subs: '4.5M',  note: 'Personal finance' },
     { id: 'UCGy7SkBjcIAgTiwkXEtPnYg', name: 'Andrei Jikh',           subs: '2M',    note: 'Investing/crypto' },
     { id: 'UCGX7nGXpz-CmO_Arg-cgJ7A', name: 'Valuetainment',         subs: '5M',    note: 'Patrick Bet-David — entrepreneurship' },
-    { id: 'UCGwuxdEeCf0TIA2RbPOj-8A', name: 'Codie Sanchez',         subs: '1M',    note: 'Boring businesses' },
+    { id: 'UCJZ8lEnZmzQ5qOqF9joxIxQ', name: 'Codie Sanchez',         subs: '1M',    note: 'Boring businesses' },
     { id: 'UCIHdDJ0tjn_3j-FS7s_X1kQ', name: 'Simon Squibb',          subs: '1.5M',  note: 'Entrepreneurship advice' },
     { id: 'UC4xKdmAXFh4ACyhpiQ_3qBg', name: 'Think Media',           subs: '2.5M',  note: 'Creator business' },
     { id: 'UCIyNjtBUwMN1G4sGc7r38tA', name: 'Iman Gadzhi',           subs: '4M',    note: 'Agency/business' },
