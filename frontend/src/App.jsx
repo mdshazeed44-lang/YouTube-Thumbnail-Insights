@@ -7,6 +7,7 @@ import Trending from './pages/Trending'
 import Generator from './pages/Generator'
 import Optimizer from './pages/Optimizer'
 import OutlierScanner from './pages/OutlierScanner'
+import OutlierDashboard from './pages/OutlierDashboard'
 
 function App() {
   return (
@@ -19,6 +20,7 @@ function App() {
           <Route path="/generator" element={<Generator />} />
           <Route path="/optimizer" element={<Optimizer />} />
           <Route path="/outliers" element={<OutlierScanner />} />
+          <Route path="/dashboard" element={<OutlierDashboard />} />
         </Routes>
       </Layout>
     </BrowserRouter>

@@ -9,6 +9,7 @@ const Layout = ({ children }) => {
     { path: '/generator', label: 'Generator' },
     { path: '/optimizer', label: 'Optimizer' },
     { path: '/outliers', label: '🔍 Outlier Scanner' },
+    { path: '/dashboard', label: '📡 Dashboard' },
   ]
 
   return (
