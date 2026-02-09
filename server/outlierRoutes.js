@@ -1,173 +1,177 @@
 /**
- * API routes for the persistent outlier scanner.
- * Mount these in server.js: app.use('/api/scanner', require('./server/outlierRoutes'))
+ * Outlier Scanner API Routes — Express Router.
+ * Mount with: app.use(require('./server/outlierRoutes'));
  */
 
-const express = require('express');
-const router = express.Router();
-const store = require('./outlierStore');
+const { Router } = require('express');
+const engine = require('./outlierEngine');
+const storage = require('./outlierStorage');
 
-// ============================================
-// GET /api/scanner/stats
-// Overall scanner statistics
-// ============================================
-router.get('/stats', (req, res) => {
-  try {
-    const stats = store.getStats();
-    res.json(stats);
-  } catch (err) {
-    console.error('[scanner] Stats error:', err);
-    res.status(500).json({ error: 'Failed to get scanner stats' });
+const router = Router();
+
+// ── Pattern detection helper ──
+
+const PATTERNS = [
+  { name: 'I [verb]...', re: /^I\s+\w+ed?\b/i },
+  { name: 'Why X is...', re: /^Why\s+/i },
+  { name: 'How to...', re: /^How\s+to\b/i },
+  { name: 'Number list', re: /^\d+\s+/i },
+  { name: 'Question', re: /\?$/i },
+  { name: '$Dollar amount', re: /\$[\d,]+/i },
+  { name: 'Challenge/Survive', re: /\b(challenge|bet|dare|survive|last\s+to)\b/i },
+  { name: 'Superlative', re: /\b(biggest|smallest|fastest|most|best|worst|first|last)\b/i },
+  { name: 'Emotional hook', re: /\b(insane|shocking|unbelievable|incredible|impossible|crazy|mind[- ]?blow)/i },
+  { name: 'Versus/Competition', re: /\bvs\.?\b|\bversus\b|\bfight\b|\brace\b/i },
+  { name: 'Secret/Hidden', re: /\b(secret|hidden|no one|nobody|they don't)\b/i },
+  { name: 'Time constraint', re: /\b\d+\s*(days?|hours?|minutes?|seconds?|months?|years?)\b/i },
+  { name: 'Transformation', re: /\b(before|after|transformation|went from|turned into)\b/i },
+  { name: 'Warning/Don\'t', re: /\b(warning|don't|stop|never|mistake|wrong|avoid)\b/i },
+  { name: 'New/Breaking', re: /\b(just|finally|breaking|announced|revealed|leaked)\b/i },
+];
+
+function detectPatterns(outliers) {
+  const results = {};
+  for (const o of outliers) {
+    const title = o.title || '';
+    for (const p of PATTERNS) {
+      if (!p.re.test(title)) continue;
+      if (!results[p.name]) {
+        results[p.name] = { pattern: p.name, count: 0, totalMult: 0, niches: new Set(), examples: [] };
+      }
+      const r = results[p.name];
+      r.count++;
+      r.totalMult += o.multiplier;
+      if (o.niche_label || o.niche_id) r.niches.add(o.niche_label || o.niche_id);
+      if (r.examples.length < 5) r.examples.push(title);
+    }
   }
-});
+  return Object.values(results)
+    .map(r => ({
+      pattern: r.pattern,
+      count: r.count,
+      avg_multiplier: Math.round((r.totalMult / r.count) * 100) / 100,
+      niches_found_in: [...r.niches],
+      example_titles: r.examples,
+    }))
+    .sort((a, b) => b.count - a.count);
+}
 
-// ============================================
-// GET /api/scanner/outliers
-// Query outliers with flexible filters
-// Query params: niche, tier, since, minMultiplier, pattern, limit, offset
-// ============================================
-router.get('/outliers', (req, res) => {
+// ── Routes ──
+
+// Scan all channels from outlier-scanner.db
+router.get('/api/outliers/scan', async (req, res) => {
   try {
-    const { niche, tier, since, minMultiplier, pattern, limit, offset } = req.query;
-    const outliers = store.queryOutliers({
-      niche,
-      tier,
-      since: since || '-7 days',
-      minMultiplier: minMultiplier ? parseFloat(minMultiplier) : undefined,
-      pattern,
-      limit: limit ? parseInt(limit) : 50,
-      offset: offset ? parseInt(offset) : 0,
+    console.log('[outlier-scan] Starting full scan...');
+    const runId = storage.createScanRun(null);
+    let channelsScanned = 0;
+    let errors = 0;
+
+    const allOutliers = await engine.scanAllChannels((cid, i, total, count) => {
+      channelsScanned = i;
+      if (count === 0 && i > 0) { /* no outliers is fine */ }
+      console.log(`[outlier-scan] ${i}/${total} ${cid}: ${count} outliers`);
     });
-    res.json({ outliers, count: outliers.length });
+
+    // Store outliers
+    if (allOutliers.length > 0) {
+      storage.upsertOutliers(allOutliers, runId);
+    }
+
+    // Update channel medians
+    const channelMedians = {};
+    for (const o of allOutliers) {
+      if (!channelMedians[o.channel_id]) {
+        channelMedians[o.channel_id] = o.channel_median;
+      }
+    }
+    for (const [cid, median] of Object.entries(channelMedians)) {
+      storage.updateChannelMedian(cid, median, 0);
+    }
+
+    storage.completeScanRun(runId, channelsScanned, allOutliers.length, allOutliers.length, errors);
+
+    console.log(`[outlier-scan] Done. ${allOutliers.length} outliers from ${channelsScanned} channels.`);
+    res.json({
+      total: allOutliers.length,
+      channelsScanned,
+      runId,
+      tiers: {
+        'mega-viral': allOutliers.filter(o => o.tier === 'mega-viral').length,
+        viral: allOutliers.filter(o => o.tier === 'viral').length,
+        strong: allOutliers.filter(o => o.tier === 'strong').length,
+        notable: allOutliers.filter(o => o.tier === 'notable').length,
+      },
+      outliers: allOutliers,
+    });
   } catch (err) {
-    console.error('[scanner] Outlier query error:', err);
-    res.status(500).json({ error: 'Failed to query outliers' });
+    console.error('[outlier-scan] Error:', err);
+    res.status(500).json({ error: err.message });
   }
 });
 
-// ============================================
-// GET /api/scanner/outliers/top
-// Get top outliers for the daily digest
-// Query params: since (default -1 day), limit (default 15)
-// ============================================
-router.get('/outliers/top', (req, res) => {
+// Scan single channel
+router.get('/api/outliers/scan/:channelId', async (req, res) => {
   try {
-    const since = req.query.since || '-1 day';
-    const limit = parseInt(req.query.limit) || 15;
-    const outliers = store.getTopOutliers(since, limit);
-    res.json({ outliers, count: outliers.length, since });
+    const result = await engine.scanChannelForOutliers(req.params.channelId);
+    if (result.outliers.length > 0) {
+      storage.upsertOutliers(result.outliers);
+      storage.updateChannelMedian(result.channelId, result.median, 0);
+    }
+    res.json(result);
   } catch (err) {
-    console.error('[scanner] Top outliers error:', err);
-    res.status(500).json({ error: 'Failed to get top outliers' });
+    console.error('[outlier-scan] Channel error:', err);
+    res.status(500).json({ error: err.message });
   }
 });
 
-// ============================================
-// GET /api/scanner/outliers/recent
-// Get recently found outliers (recency-weighted)
-// ============================================
-router.get('/outliers/recent', (req, res) => {
+// Query stored outliers
+router.get('/api/outliers', (req, res) => {
   try {
-    const since = req.query.since || '-1 day';
-    const limit = parseInt(req.query.limit) || 50;
-    const outliers = store.getRecentOutliers(since, limit);
-    res.json({ outliers, count: outliers.length });
+    const { tier, niche, days = 90, limit = 50, sort = 'multiplier' } = req.query;
+    const rows = storage.queryOutliers({
+      tier: tier || null,
+      nicheId: niche || null,
+      days: parseInt(days) || 90,
+      limit: Math.min(parseInt(limit) || 50, 500),
+      sort,
+    });
+    res.json({ outliers: rows, count: rows.length });
   } catch (err) {
-    console.error('[scanner] Recent outliers error:', err);
-    res.status(500).json({ error: 'Failed to get recent outliers' });
+    console.error('[outliers] Query error:', err);
+    res.status(500).json({ error: err.message });
   }
 });
 
-// ============================================
-// GET /api/scanner/outliers/niche/:nicheId
-// Get outliers for a specific niche
-// ============================================
-router.get('/outliers/niche/:nicheId', (req, res) => {
+// Pattern detection
+router.get('/api/outliers/patterns', (req, res) => {
   try {
-    const limit = parseInt(req.query.limit) || 50;
-    const outliers = store.getOutliersByNiche(req.params.nicheId, limit);
-    res.json({ outliers, count: outliers.length, niche: req.params.nicheId });
+    const rows = storage.queryOutliers({ days: 90, limit: 500, sort: 'multiplier' });
+    const patterns = detectPatterns(rows);
+    res.json({ patterns, outlier_count: rows.length });
   } catch (err) {
-    console.error('[scanner] Niche outlier error:', err);
-    res.status(500).json({ error: 'Failed to get niche outliers' });
+    console.error('[outliers] Pattern error:', err);
+    res.status(500).json({ error: err.message });
   }
 });
 
-// ============================================
-// GET /api/scanner/outliers/tier/:tier
-// Get outliers by tier: notable, strong, viral
-// ============================================
-router.get('/outliers/tier/:tier', (req, res) => {
+// Stats
+router.get('/api/outliers/stats', (req, res) => {
   try {
-    const since = req.query.since || '-7 days';
-    const limit = parseInt(req.query.limit) || 50;
-    const outliers = store.getOutliersByTier(req.params.tier, since, limit);
-    res.json({ outliers, count: outliers.length, tier: req.params.tier });
+    const stats = storage.getStats();
+    res.json({
+      total: stats.totals.total,
+      tiers: {
+        notable: stats.totals.notable,
+        strong: stats.totals.strong,
+        viral: stats.totals.viral,
+        'mega-viral': stats.totals.mega_viral,
+      },
+      top_niches: stats.topNiches,
+      top_videos: stats.topVideos,
+    });
   } catch (err) {
-    console.error('[scanner] Tier outlier error:', err);
-    res.status(500).json({ error: 'Failed to get tier outliers' });
-  }
-});
-
-// ============================================
-// GET /api/scanner/channels
-// Get all monitored channels, optionally by niche
-// ============================================
-router.get('/channels', (req, res) => {
-  try {
-    const { niche } = req.query;
-    const channels = niche
-      ? store.getChannelsByNiche(niche)
-      : store.getAllActiveChannels();
-    res.json({ channels, count: channels.length });
-  } catch (err) {
-    console.error('[scanner] Channel list error:', err);
-    res.status(500).json({ error: 'Failed to get channels' });
-  }
-});
-
-// ============================================
-// GET /api/scanner/patterns/cross-niche
-// Get patterns that work across multiple niches
-// ============================================
-router.get('/patterns/cross-niche', (req, res) => {
-  try {
-    const limit = parseInt(req.query.limit) || 20;
-    const patterns = store.getCrossNichePatterns(limit);
-    res.json({ patterns, count: patterns.length });
-  } catch (err) {
-    console.error('[scanner] Cross-niche pattern error:', err);
-    res.status(500).json({ error: 'Failed to get cross-niche patterns' });
-  }
-});
-
-// ============================================
-// GET /api/scanner/patterns/rising
-// Get patterns that are trending up
-// ============================================
-router.get('/patterns/rising', (req, res) => {
-  try {
-    const limit = parseInt(req.query.limit) || 20;
-    const patterns = store.getRisingPatterns(limit);
-    res.json({ patterns, count: patterns.length });
-  } catch (err) {
-    console.error('[scanner] Rising pattern error:', err);
-    res.status(500).json({ error: 'Failed to get rising patterns' });
-  }
-});
-
-// ============================================
-// GET /api/scanner/runs
-// Get recent scan run history
-// ============================================
-router.get('/runs', (req, res) => {
-  try {
-    const limit = parseInt(req.query.limit) || 10;
-    const runs = store.getRecentScanRuns(limit);
-    res.json({ runs, count: runs.length });
-  } catch (err) {
-    console.error('[scanner] Scan runs error:', err);
-    res.status(500).json({ error: 'Failed to get scan runs' });
+    console.error('[outliers] Stats error:', err);
+    res.status(500).json({ error: err.message });
   }
 });
 

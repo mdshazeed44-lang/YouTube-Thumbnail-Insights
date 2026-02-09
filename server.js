@@ -1537,6 +1537,7 @@ app.use('/api/oauth', require('./src/routes/api/oauth'));
 // Track C (Outcomes Loop) scaffolding: safe stub endpoints + storage
 app.use(require('./src/routes/api/youtubeAnalytics'));
 app.use(require('./src/routes/api/outcomes'));
+app.use(require('./server/outlierRoutes'));
 
 // Demo data for when no API key (with varied publish dates for freshness filter demo)
 function getDemoPublishDate(hoursAgo) {
