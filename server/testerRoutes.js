@@ -2,8 +2,9 @@ const express = require('express');
 const router = express.Router();
 const fetch = require('node-fetch');
 const db = require('./titleTesterDb');
+const supadata = require('./supadata');
 
-// YouTube API config (reuse from main server)
+// YouTube API config (fallback only)
 const YOUTUBE_API_KEY = process.env.YOUTUBE_API_KEY;
 const YOUTUBE_API_BASE = 'https://www.googleapis.com/youtube/v3';
 
@@ -44,7 +45,7 @@ function scoreTitle(title) {
 // ============================================
 
 // POST /api/tester/channels - Add channel by ID
-// Accepts channel ID (UC...) only — no handle resolution, no expensive search calls
+// Uses Supadata (no quota limits) with YouTube Data API fallback
 router.post('/channels', express.json(), async (req, res) => {
   try {
     const { channelId } = req.body;
@@ -53,42 +54,66 @@ router.post('/channels', express.json(), async (req, res) => {
       return res.status(400).json({ error: 'channelId required (e.g. UCBcRF18a7Qf58cCRy5xuWwQ)' });
     }
 
-    if (!YOUTUBE_API_KEY) {
-      return res.status(500).json({ error: 'YouTube API key not configured' });
-    }
-
     const cleanId = channelId.trim();
+    let channelInfo = null;
 
-    // Direct channel lookup — 1 quota unit
-    const url = `${YOUTUBE_API_BASE}/channels?part=snippet,statistics&id=${encodeURIComponent(cleanId)}&key=${YOUTUBE_API_KEY}`;
-    const apiRes = await fetch(url);
-    const data = await apiRes.json();
-
-    // Surface YouTube API errors
-    if (data.error) {
-      console.error('YouTube API error:', data.error);
-      if (data.error.code === 403 && data.error.errors?.[0]?.reason === 'quotaExceeded') {
-        return res.status(429).json({ error: 'YouTube API quota exceeded. Resets at midnight Pacific time.' });
+    // PRIMARY: Try Supadata (no quota limits)
+    try {
+      const sdRes = await fetch(`https://api.supadata.ai/v1/youtube/channel?id=${encodeURIComponent(cleanId)}`, {
+        headers: { 'x-api-key': process.env.SUPADATA_API_KEY || '' },
+        signal: AbortSignal.timeout(10000),
+      });
+      if (sdRes.ok) {
+        const sd = await sdRes.json();
+        if (sd && sd.id) {
+          channelInfo = {
+            channel_id: sd.id,
+            channel_handle: sd.handle || '',
+            channel_name: sd.name || '',
+            channel_thumbnail: sd.thumbnail || null,
+            subscriber_count: sd.subscriberCount || 0,
+            video_count: sd.videoCount || 0,
+          };
+          console.log(`[tester] Channel fetched via Supadata: ${sd.name}`);
+        }
       }
-      return res.status(data.error.code || 500).json({ error: data.error.message || 'YouTube API error' });
+    } catch (e) {
+      console.warn(`[tester] Supadata channel lookup failed, trying YouTube API: ${e.message}`);
     }
 
-    if (!data.items || data.items.length === 0) {
-      return res.status(404).json({ error: 'Channel not found. Make sure you\'re using the channel ID (starts with UC), not a handle.' });
+    // FALLBACK: YouTube Data API (1 quota unit)
+    if (!channelInfo && YOUTUBE_API_KEY) {
+      const url = `${YOUTUBE_API_BASE}/channels?part=snippet,statistics&id=${encodeURIComponent(cleanId)}&key=${YOUTUBE_API_KEY}`;
+      const apiRes = await fetch(url);
+      const data = await apiRes.json();
+
+      if (data.error) {
+        console.error('YouTube API error:', data.error);
+        if (data.error.code === 403 && data.error.errors?.[0]?.reason === 'quotaExceeded') {
+          return res.status(429).json({ error: 'YouTube API quota exceeded and Supadata lookup failed.' });
+        }
+        return res.status(data.error.code || 500).json({ error: data.error.message || 'YouTube API error' });
+      }
+
+      if (data.items && data.items.length > 0) {
+        const ch = data.items[0];
+        channelInfo = {
+          channel_id: ch.id,
+          channel_handle: ch.snippet.customUrl || '',
+          channel_name: ch.snippet.title,
+          channel_thumbnail: ch.snippet.thumbnails.default?.url || null,
+          subscriber_count: parseInt(ch.statistics.subscriberCount) || 0,
+          video_count: parseInt(ch.statistics.videoCount) || 0,
+        };
+        console.log(`[tester] Channel fetched via YouTube API: ${ch.snippet.title}`);
+      }
     }
 
-    const channel = data.items[0];
-    const channelInfo = {
-      channel_id: channel.id,
-      channel_handle: channel.snippet.customUrl || '',
-      channel_name: channel.snippet.title,
-      channel_thumbnail: channel.snippet.thumbnails.default?.url || null,
-      subscriber_count: parseInt(channel.statistics.subscriberCount) || 0,
-      video_count: parseInt(channel.statistics.videoCount) || 0
-    };
+    if (!channelInfo) {
+      return res.status(404).json({ error: 'Channel not found. Make sure you\'re using the channel ID (starts with UC).' });
+    }
 
     db.channelOps.add(channelInfo);
-
     res.json({ success: true, channel: channelInfo });
   } catch (error) {
     console.error('Add channel error:', error);
@@ -124,96 +149,128 @@ router.delete('/channels/:channelId', (req, res) => {
 // ============================================
 
 // GET /api/tester/channels/:channelId/videos - Fetch and score videos
+// PRIMARY: Supadata (no quota limits). FALLBACK: YouTube Data API.
 router.get('/channels/:channelId/videos', async (req, res) => {
   try {
     const { channelId } = req.params;
-
-    if (!YOUTUBE_API_KEY) {
-      return res.status(500).json({ error: 'YouTube API key not configured' });
-    }
 
     const channel = db.channelOps.getById(channelId);
     if (!channel) {
       return res.status(404).json({ error: 'Channel not found' });
     }
 
-    // Fetch videos using uploads playlist (1 unit each vs 100 for search)
-    // Get uploads playlist ID from channel
-    const chUrl = `${YOUTUBE_API_BASE}/channels?part=contentDetails&id=${channelId}&key=${YOUTUBE_API_KEY}`;
-    const chRes = await fetch(chUrl);
-    const chData = await chRes.json();
-    
-    if (chData.error) {
-      if (chData.error.code === 403 && chData.error.errors?.[0]?.reason === 'quotaExceeded') {
-        return res.status(429).json({ error: 'YouTube API quota exceeded. Resets at midnight Pacific time.' });
-      }
-      return res.status(500).json({ error: chData.error.message || 'YouTube API error' });
-    }
-    
-    const uploadsPlaylistId = chData.items?.[0]?.contentDetails?.relatedPlaylists?.uploads;
-    if (!uploadsPlaylistId) {
-      return res.status(404).json({ error: 'Could not find uploads playlist for channel' });
-    }
-
     const videos = [];
-    let pageToken = null;
-    const maxPages = 5;
+    let dataSource = 'unknown';
+
+    // ========== PRIMARY: Supadata ==========
+    const maxVideos = parseInt(req.query.limit) || 200;
+    const channelVideos = await supadata.getChannelVideos(channelId, maxVideos);
     
-    for (let page = 0; page < maxPages; page++) {
-      let url = `${YOUTUBE_API_BASE}/playlistItems?part=snippet&playlistId=${uploadsPlaylistId}&maxResults=50&key=${YOUTUBE_API_KEY}`;
-      if (pageToken) url += `&pageToken=${pageToken}`;
+    if (channelVideos && channelVideos.videoIds.length > 0) {
+      dataSource = 'supadata';
+      console.log(`[tester] Fetching ${channelVideos.videoIds.length} videos via Supadata for ${channel.channel_name}`);
       
-      const searchRes = await fetch(url);
-      const searchData = await searchRes.json();
+      // Fetch details for all long-form video IDs (Supadata already separates shorts)
+      const details = await supadata.getVideoDetails(channelVideos.videoIds);
       
-      if (searchData.error) {
-        if (searchData.error.code === 403 && searchData.error.errors?.[0]?.reason === 'quotaExceeded') {
-          return res.status(429).json({ error: 'YouTube API quota exceeded. Resets at midnight Pacific time.' });
+      for (const v of details) {
+        if (!v) continue;
+        
+        const durationSec = v.duration || 0;
+        const publishedAt = v.publishedAt || null;
+        const ageInDays = publishedAt 
+          ? (Date.now() - new Date(publishedAt).getTime()) / (1000 * 60 * 60 * 24)
+          : 365; // assume old if no date
+        
+        // Filter: exclude Shorts (<60s) and very new videos (<30 days)
+        if (durationSec < 60 || ageInDays < 30) continue;
+        
+        const totalViews = v.viewCount || 0;
+        const vpd = publishedAt ? calculateVPD(totalViews, publishedAt) : (totalViews / 365);
+        
+        videos.push({
+          video_id: v.id,
+          channel_id: channelId,
+          current_title: v.title || '',
+          description: '',  // Supadata single-video has description but bulk doesn't
+          tags: v.tags || [],
+          published_at: publishedAt,
+          duration_seconds: durationSec,
+          total_views: totalViews,
+          likes: v.likeCount || 0,
+          comments: 0,  // Supadata doesn't return comment count
+          thumbnail: v.thumbnail || '',
+          vpd,
+          age_days: Math.round(ageInDays),
+        });
+      }
+    }
+    
+    // ========== FALLBACK: YouTube Data API ==========
+    if (videos.length === 0 && YOUTUBE_API_KEY) {
+      dataSource = 'youtube';
+      console.log(`[tester] Supadata returned no videos, falling back to YouTube API for ${channel.channel_name}`);
+      
+      const chUrl = `${YOUTUBE_API_BASE}/channels?part=contentDetails&id=${channelId}&key=${YOUTUBE_API_KEY}`;
+      const chRes = await fetch(chUrl);
+      const chData = await chRes.json();
+      
+      if (chData.error) {
+        if (chData.error.code === 403 && chData.error.errors?.[0]?.reason === 'quotaExceeded') {
+          return res.status(429).json({ error: 'YouTube API quota exceeded and Supadata returned no data.' });
         }
-        break;
+        return res.status(500).json({ error: chData.error.message || 'YouTube API error' });
       }
       
-      if (!searchData.items) break;
-      
-      // Get video IDs for details
-      const videoIds = searchData.items.map(item => item.snippet.resourceId.videoId).join(',');
-      
-      // Fetch detailed video info
-      const detailsUrl = `${YOUTUBE_API_BASE}/videos?part=snippet,statistics,contentDetails&id=${videoIds}&key=${YOUTUBE_API_KEY}`;
-      const detailsRes = await fetch(detailsUrl);
-      const detailsData = await detailsRes.json();
-      
-      if (detailsData.items) {
-        for (const video of detailsData.items) {
-          const durationSec = parseIsoDuration(video.contentDetails.duration);
-          const publishedAt = video.snippet.publishedAt;
-          const ageInDays = (Date.now() - new Date(publishedAt).getTime()) / (1000 * 60 * 60 * 24);
+      const uploadsPlaylistId = chData.items?.[0]?.contentDetails?.relatedPlaylists?.uploads;
+      if (uploadsPlaylistId) {
+        let pageToken = null;
+        for (let page = 0; page < 5; page++) {
+          let url = `${YOUTUBE_API_BASE}/playlistItems?part=snippet&playlistId=${uploadsPlaylistId}&maxResults=50&key=${YOUTUBE_API_KEY}`;
+          if (pageToken) url += `&pageToken=${pageToken}`;
           
-          // Filter: exclude Shorts (<60s) and very new videos (<30 days)
-          if (durationSec < 60 || ageInDays < 30) continue;
+          const plRes = await fetch(url);
+          const plData = await plRes.json();
+          if (plData.error || !plData.items) break;
           
-          const totalViews = parseInt(video.statistics.viewCount) || 0;
-          const vpd = calculateVPD(totalViews, publishedAt);
+          const videoIds = plData.items.map(item => item.snippet.resourceId.videoId).join(',');
+          const detailsUrl = `${YOUTUBE_API_BASE}/videos?part=snippet,statistics,contentDetails&id=${videoIds}&key=${YOUTUBE_API_KEY}`;
+          const detailsRes = await fetch(detailsUrl);
+          const detailsData = await detailsRes.json();
           
-          videos.push({
-            video_id: video.id,
-            channel_id: channelId,
-            current_title: video.snippet.title,
-            description: video.snippet.description || '',
-            tags: video.snippet.tags || [],
-            published_at: publishedAt,
-            duration_seconds: durationSec,
-            total_views: totalViews,
-            likes: parseInt(video.statistics.likeCount) || 0,
-            comments: parseInt(video.statistics.commentCount) || 0,
-            vpd,
-            age_days: Math.round(ageInDays)
-          });
+          if (detailsData.items) {
+            for (const video of detailsData.items) {
+              const durationSec = parseIsoDuration(video.contentDetails.duration);
+              const publishedAt = video.snippet.publishedAt;
+              const ageInDays = (Date.now() - new Date(publishedAt).getTime()) / (1000 * 60 * 60 * 24);
+              if (durationSec < 60 || ageInDays < 30) continue;
+              
+              const totalViews = parseInt(video.statistics.viewCount) || 0;
+              videos.push({
+                video_id: video.id,
+                channel_id: channelId,
+                current_title: video.snippet.title,
+                description: video.snippet.description || '',
+                tags: video.snippet.tags || [],
+                published_at: publishedAt,
+                duration_seconds: durationSec,
+                total_views: totalViews,
+                likes: parseInt(video.statistics.likeCount) || 0,
+                comments: parseInt(video.statistics.commentCount) || 0,
+                thumbnail: video.snippet.thumbnails?.medium?.url || '',
+                vpd: calculateVPD(totalViews, publishedAt),
+                age_days: Math.round(ageInDays),
+              });
+            }
+          }
+          pageToken = plData.nextPageToken;
+          if (!pageToken) break;
         }
       }
-      
-      pageToken = searchData.nextPageToken;
-      if (!pageToken) break;
+    }
+    
+    if (videos.length === 0) {
+      return res.status(404).json({ error: 'No eligible videos found (all may be Shorts or < 30 days old)' });
     }
 
     // Calculate channel median VPD
@@ -269,7 +326,8 @@ router.get('/channels/:channelId/videos', async (req, res) => {
       channel_name: channel.channel_name,
       median_vpd: medianVPD,
       videos: scoredVideos,
-      total: scoredVideos.length
+      total: scoredVideos.length,
+      data_source: dataSource,
     });
   } catch (error) {
     console.error('Fetch videos error:', error);

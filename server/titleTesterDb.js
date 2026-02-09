@@ -497,9 +497,9 @@ const auditOps = {
 function getStatus() {
   const channels = db.prepare('SELECT COUNT(*) as count FROM channels').get();
   const poolVideos = db.prepare('SELECT COUNT(*) as count FROM videos WHERE in_test_pool = 1').get();
-  const queued = db.prepare('SELECT COUNT(*) as count FROM test_rounds WHERE status = "queued"').get();
-  const active = db.prepare('SELECT COUNT(*) as count FROM test_rounds WHERE status = "active"').get();
-  const complete = db.prepare('SELECT COUNT(*) as count FROM test_rounds WHERE status = "complete"').get();
+  const queued = db.prepare("SELECT COUNT(*) as count FROM test_rounds WHERE status = 'queued'").get();
+  const active = db.prepare("SELECT COUNT(*) as count FROM test_rounds WHERE status = 'active'").get();
+  const complete = db.prepare("SELECT COUNT(*) as count FROM test_rounds WHERE status = 'complete'").get();
 
   return {
     channels: channels.count,
