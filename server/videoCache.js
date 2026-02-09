@@ -141,7 +141,7 @@ async function refreshChannel(channelId, maxResults = 50) {
 
     videoRows.push({
       video_id: v.id,
-      channel_id: v.channelId || channelId,
+      channel_id: channelId,
       title: v.title,
       views: v.viewCount,
       duration_seconds: v.duration,
