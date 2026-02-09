@@ -113,9 +113,11 @@ router.get('/api/outliers/scan', async (req, res) => {
 router.get('/api/outliers/scan/:channelId', async (req, res) => {
   try {
     const result = await engine.scanChannelForOutliers(req.params.channelId);
+    if (result.median > 0) {
+      storage.updateChannelMedian(result.channelId, result.median, 0);
+    }
     if (result.outliers.length > 0) {
       storage.upsertOutliers(result.outliers);
-      storage.updateChannelMedian(result.channelId, result.median, 0);
     }
     res.json(result);
   } catch (err) {

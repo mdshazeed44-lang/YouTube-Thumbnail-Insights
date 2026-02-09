@@ -4,15 +4,10 @@
  */
 
 const { getScannerDb } = require('./outlierEngine');
-const { v4: uuidv4 } = require('uuid') || {};
+const crypto = require('crypto');
 
-// Fallback UUID if uuid not installed
 function makeId() {
-  try {
-    return require('crypto').randomUUID();
-  } catch {
-    return Date.now().toString(36) + Math.random().toString(36).slice(2);
-  }
+  return crypto.randomUUID();
 }
 
 function db() {
