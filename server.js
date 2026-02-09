@@ -1540,7 +1540,7 @@ app.use(require('./src/routes/api/outcomes'));
 app.use(require('./server/outlierRoutes'));
 
 // Title Tester — A/B testing for video titles
-app.use(require('./server/titleTesterRoutes'));
+app.use('/api/tester', require('./server/testerRoutes'));
 
 // Demo data for when no API key (with varied publish dates for freshness filter demo)
 function getDemoPublishDate(hoursAgo) {

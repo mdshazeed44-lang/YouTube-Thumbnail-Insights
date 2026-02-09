@@ -1,0 +1,650 @@
+const express = require('express');
+const router = express.Router();
+const fetch = require('node-fetch');
+const db = require('./titleTesterDb');
+
+// YouTube API config (reuse from main server)
+const YOUTUBE_API_KEY = process.env.YOUTUBE_API_KEY;
+const YOUTUBE_API_BASE = 'https://www.googleapis.com/youtube/v3';
+
+// Helper: Parse ISO 8601 duration to seconds
+function parseIsoDuration(iso) {
+  if (!iso) return 0;
+  const m = iso.match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);
+  if (!m) return 0;
+  return (parseInt(m[1] || 0) * 3600) + (parseInt(m[2] || 0) * 60) + parseInt(m[3] || 0);
+}
+
+// Helper: Calculate views per day
+function calculateVPD(views, publishedAt) {
+  if (!publishedAt) return 0;
+  const ageInDays = Math.max(1, (Date.now() - new Date(publishedAt).getTime()) / (1000 * 60 * 60 * 24));
+  return views / ageInDays;
+}
+
+// Helper: Score title (reuse existing scoring function from server.js)
+function scoreTitle(title) {
+  // Simplified version - in production, import from server.js
+  const len = title.length;
+  let score = 50;
+  
+  if (len >= 40 && len <= 60) score += 10;
+  if (/\d/.test(title)) score += 5;
+  if (/\?/.test(title)) score += 5;
+  if (/[\u{1F300}-\u{1F9FF}]|[\u{2600}-\u{26FF}]/u.test(title)) score += 5;
+  
+  const powerWords = ['secret', 'ultimate', 'best', 'worst', 'amazing', 'shocking', 'revealed'];
+  if (powerWords.some(w => title.toLowerCase().includes(w))) score += 10;
+  
+  return Math.min(100, Math.max(0, score));
+}
+
+// ============================================
+// CHANNEL MANAGEMENT
+// ============================================
+
+// POST /api/tester/channels - Add channel
+router.post('/channels', express.json(), async (req, res) => {
+  try {
+    const { handle } = req.body;
+    
+    if (!handle) {
+      return res.status(400).json({ error: 'Channel handle required' });
+    }
+
+    if (!YOUTUBE_API_KEY) {
+      return res.status(500).json({ error: 'YouTube API key not configured' });
+    }
+
+    // Clean handle
+    const cleanHandle = handle.replace('@', '').trim();
+
+    // Search for channel by handle
+    const searchUrl = `${YOUTUBE_API_BASE}/search?part=snippet&type=channel&q=${encodeURIComponent(cleanHandle)}&maxResults=1&key=${YOUTUBE_API_KEY}`;
+    const searchRes = await fetch(searchUrl);
+    const searchData = await searchRes.json();
+
+    if (!searchData.items || searchData.items.length === 0) {
+      return res.status(404).json({ error: 'Channel not found' });
+    }
+
+    const channelId = searchData.items[0].id.channelId;
+
+    // Get full channel details
+    const channelUrl = `${YOUTUBE_API_BASE}/channels?part=snippet,statistics&id=${channelId}&key=${YOUTUBE_API_KEY}`;
+    const channelRes = await fetch(channelUrl);
+    const channelData = await channelRes.json();
+
+    if (!channelData.items || channelData.items.length === 0) {
+      return res.status(404).json({ error: 'Channel details not found' });
+    }
+
+    const channel = channelData.items[0];
+    const channelInfo = {
+      channel_id: channel.id,
+      channel_handle: cleanHandle,
+      channel_name: channel.snippet.title,
+      channel_thumbnail: channel.snippet.thumbnails.default?.url || null,
+      subscriber_count: parseInt(channel.statistics.subscriberCount) || 0,
+      video_count: parseInt(channel.statistics.videoCount) || 0
+    };
+
+    db.channelOps.add(channelInfo);
+
+    res.json({ success: true, channel: channelInfo });
+  } catch (error) {
+    console.error('Add channel error:', error);
+    res.status(500).json({ error: 'Failed to add channel' });
+  }
+});
+
+// GET /api/tester/channels - List all channels
+router.get('/channels', (req, res) => {
+  try {
+    const channels = db.channelOps.getAll();
+    res.json({ channels });
+  } catch (error) {
+    console.error('List channels error:', error);
+    res.status(500).json({ error: 'Failed to list channels' });
+  }
+});
+
+// DELETE /api/tester/channels/:channelId - Remove channel
+router.delete('/channels/:channelId', (req, res) => {
+  try {
+    const { channelId } = req.params;
+    db.channelOps.remove(channelId);
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Remove channel error:', error);
+    res.status(500).json({ error: 'Failed to remove channel' });
+  }
+});
+
+// ============================================
+// VIDEO FETCHING & SCORING
+// ============================================
+
+// GET /api/tester/channels/:channelId/videos - Fetch and score videos
+router.get('/channels/:channelId/videos', async (req, res) => {
+  try {
+    const { channelId } = req.params;
+
+    if (!YOUTUBE_API_KEY) {
+      return res.status(500).json({ error: 'YouTube API key not configured' });
+    }
+
+    const channel = db.channelOps.getById(channelId);
+    if (!channel) {
+      return res.status(404).json({ error: 'Channel not found' });
+    }
+
+    // Fetch videos from YouTube (paginate to get more)
+    const videos = [];
+    let pageToken = null;
+    const maxPages = 5; // Limit to avoid quota issues
+    
+    for (let page = 0; page < maxPages; page++) {
+      let url = `${YOUTUBE_API_BASE}/search?part=snippet&channelId=${channelId}&type=video&order=date&maxResults=50&key=${YOUTUBE_API_KEY}`;
+      if (pageToken) url += `&pageToken=${pageToken}`;
+      
+      const searchRes = await fetch(url);
+      const searchData = await searchRes.json();
+      
+      if (!searchData.items) break;
+      
+      // Get video IDs for details
+      const videoIds = searchData.items.map(item => item.id.videoId).join(',');
+      
+      // Fetch detailed video info
+      const detailsUrl = `${YOUTUBE_API_BASE}/videos?part=snippet,statistics,contentDetails&id=${videoIds}&key=${YOUTUBE_API_KEY}`;
+      const detailsRes = await fetch(detailsUrl);
+      const detailsData = await detailsRes.json();
+      
+      if (detailsData.items) {
+        for (const video of detailsData.items) {
+          const durationSec = parseIsoDuration(video.contentDetails.duration);
+          const publishedAt = video.snippet.publishedAt;
+          const ageInDays = (Date.now() - new Date(publishedAt).getTime()) / (1000 * 60 * 60 * 24);
+          
+          // Filter: exclude Shorts (<60s) and very new videos (<30 days)
+          if (durationSec < 60 || ageInDays < 30) continue;
+          
+          const totalViews = parseInt(video.statistics.viewCount) || 0;
+          const vpd = calculateVPD(totalViews, publishedAt);
+          
+          videos.push({
+            video_id: video.id,
+            channel_id: channelId,
+            current_title: video.snippet.title,
+            description: video.snippet.description || '',
+            tags: video.snippet.tags || [],
+            published_at: publishedAt,
+            duration_seconds: durationSec,
+            total_views: totalViews,
+            likes: parseInt(video.statistics.likeCount) || 0,
+            comments: parseInt(video.statistics.commentCount) || 0,
+            vpd,
+            age_days: Math.round(ageInDays)
+          });
+        }
+      }
+      
+      pageToken = searchData.nextPageToken;
+      if (!pageToken) break;
+    }
+
+    // Calculate channel median VPD
+    const vpds = videos.map(v => v.vpd).sort((a, b) => a - b);
+    const medianVPD = vpds.length > 0 ? vpds[Math.floor(vpds.length / 2)] : 0;
+
+    // Score each video and calculate opportunity
+    const scoredVideos = videos.map(video => {
+      const titleScore = scoreTitle(video.current_title);
+      const performanceRatio = medianVPD > 0 ? video.vpd / medianVPD : 1;
+      const engagementRatio = video.total_views > 0 
+        ? (video.likes + video.comments) / video.total_views 
+        : 0;
+
+      // Opportunity score: low performance + high engagement + low title score + age bonus
+      let opportunityScore = 0;
+      
+      // Low performance relative to channel median
+      if (performanceRatio < 0.5) opportunityScore += 30;
+      else if (performanceRatio < 0.75) opportunityScore += 20;
+      else if (performanceRatio < 1.0) opportunityScore += 10;
+      
+      // Good engagement despite low views
+      if (engagementRatio > 0.05) opportunityScore += 15;
+      else if (engagementRatio > 0.03) opportunityScore += 10;
+      
+      // Low title score = room for improvement
+      if (titleScore < 50) opportunityScore += 20;
+      else if (titleScore < 65) opportunityScore += 10;
+      
+      // Age bonus (older videos benefit more from re-titling)
+      if (video.age_days > 180) opportunityScore += 15;
+      else if (video.age_days > 90) opportunityScore += 10;
+
+      return {
+        ...video,
+        title_score: titleScore,
+        performance_ratio: performanceRatio,
+        engagement_ratio: engagementRatio,
+        opportunity_score: opportunityScore,
+        median_vpd: medianVPD
+      };
+    });
+
+    // Sort by opportunity score descending
+    scoredVideos.sort((a, b) => b.opportunity_score - a.opportunity_score);
+
+    // Update channel last sync
+    db.channelOps.updateLastSync(channelId);
+
+    res.json({
+      channel_id: channelId,
+      channel_name: channel.channel_name,
+      median_vpd: medianVPD,
+      videos: scoredVideos,
+      total: scoredVideos.length
+    });
+  } catch (error) {
+    console.error('Fetch videos error:', error);
+    res.status(500).json({ error: 'Failed to fetch videos' });
+  }
+});
+
+// POST /api/tester/videos/:videoId/pool - Add video to test pool
+router.post('/videos/:videoId/pool', express.json(), (req, res) => {
+  try {
+    const { videoId } = req.params;
+    const videoData = req.body;
+
+    // Upsert video data
+    if (videoData) {
+      db.videoOps.upsert(videoData);
+    }
+
+    db.videoOps.addToPool(videoId);
+
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Add to pool error:', error);
+    res.status(500).json({ error: 'Failed to add to pool' });
+  }
+});
+
+// DELETE /api/tester/videos/:videoId/pool - Remove from pool
+router.delete('/videos/:videoId/pool', (req, res) => {
+  try {
+    const { videoId } = req.params;
+    db.videoOps.removeFromPool(videoId);
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Remove from pool error:', error);
+    res.status(500).json({ error: 'Failed to remove from pool' });
+  }
+});
+
+// ============================================
+// TITLE GENERATION & ALTERNATIVES
+// ============================================
+
+// POST /api/tester/videos/:videoId/generate - Generate alternative titles
+router.post('/videos/:videoId/generate', express.json(), async (req, res) => {
+  try {
+    const { videoId } = req.params;
+    const video = db.videoOps.getById(videoId);
+    
+    if (!video) {
+      return res.status(404).json({ error: 'Video not found' });
+    }
+
+    const currentScore = scoreTitle(video.current_title);
+    
+    // Simple title generation (in production, use AI or pattern library)
+    const alternatives = [];
+    const title = video.current_title;
+    
+    // Pattern 1: Add numbers
+    if (!/\d/.test(title)) {
+      alternatives.push(`5 ${title}`);
+      alternatives.push(`${title} [2024 Update]`);
+    }
+    
+    // Pattern 2: Add question
+    if (!/\?/.test(title)) {
+      alternatives.push(`${title} - But Should You?`);
+    }
+    
+    // Pattern 3: Add power word
+    const powerWords = ['Ultimate', 'Complete', 'Best'];
+    for (const word of powerWords) {
+      if (!title.toLowerCase().includes(word.toLowerCase())) {
+        alternatives.push(`${word} ${title}`);
+        break;
+      }
+    }
+    
+    // Pattern 4: Add hook
+    alternatives.push(`The Truth About ${title}`);
+    alternatives.push(`Why ${title} Changes Everything`);
+    
+    // Score alternatives and filter to only those scoring higher
+    const scored = alternatives
+      .map(alt => ({ title: alt, score: scoreTitle(alt) }))
+      .filter(alt => alt.score > currentScore)
+      .slice(0, 5);
+    
+    const hasHigherScoring = scored.length > 0;
+    
+    res.json({
+      video_id: videoId,
+      current_title: video.current_title,
+      current_score: currentScore,
+      alternatives: scored,
+      has_higher_scoring: hasHigherScoring,
+      message: hasHigherScoring ? null : 'Current title may already be optimized - no alternatives score higher'
+    });
+  } catch (error) {
+    console.error('Generate alternatives error:', error);
+    res.status(500).json({ error: 'Failed to generate alternatives' });
+  }
+});
+
+// POST /api/tester/videos/:videoId/alternatives - Save custom alternative
+router.post('/videos/:videoId/alternatives', express.json(), (req, res) => {
+  try {
+    const { videoId } = req.params;
+    const { title } = req.body;
+    
+    if (!title) {
+      return res.status(400).json({ error: 'Title required' });
+    }
+
+    const score = scoreTitle(title);
+    const altId = db.alternativeOps.add(videoId, title, score);
+    
+    res.json({ 
+      success: true, 
+      alt_id: altId, 
+      title, 
+      score 
+    });
+  } catch (error) {
+    console.error('Add alternative error:', error);
+    res.status(500).json({ error: 'Failed to add alternative' });
+  }
+});
+
+// GET /api/tester/videos/:videoId/alternatives - Get alternatives
+router.get('/videos/:videoId/alternatives', (req, res) => {
+  try {
+    const { videoId } = req.params;
+    const alternatives = db.alternativeOps.getByVideo(videoId);
+    res.json({ alternatives });
+  } catch (error) {
+    console.error('Get alternatives error:', error);
+    res.status(500).json({ error: 'Failed to get alternatives' });
+  }
+});
+
+// DELETE /api/tester/alternatives/:altId - Remove alternative
+router.delete('/alternatives/:altId', (req, res) => {
+  try {
+    const { altId } = req.params;
+    db.alternativeOps.remove(altId);
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Remove alternative error:', error);
+    res.status(500).json({ error: 'Failed to remove alternative' });
+  }
+});
+
+// PUT /api/tester/videos/:videoId/alternatives/reorder - Reorder alternatives
+router.put('/videos/:videoId/alternatives/reorder', express.json(), (req, res) => {
+  try {
+    const { videoId } = req.params;
+    const { order } = req.body; // Array of { alt_id, test_order }
+    
+    if (!Array.isArray(order)) {
+      return res.status(400).json({ error: 'Order array required' });
+    }
+
+    for (const item of order) {
+      db.alternativeOps.reorder(item.alt_id, item.test_order);
+    }
+    
+    res.json({ success: true });
+  } catch (error) {
+    console.error('Reorder alternatives error:', error);
+    res.status(500).json({ error: 'Failed to reorder alternatives' });
+  }
+});
+
+// ============================================
+// TEST MANAGEMENT
+// ============================================
+
+// POST /api/tester/videos/:videoId/queue - Queue video for testing
+router.post('/videos/:videoId/queue', express.json(), (req, res) => {
+  try {
+    const { videoId } = req.params;
+    
+    const video = db.videoOps.getById(videoId);
+    if (!video) {
+      return res.status(404).json({ error: 'Video not found' });
+    }
+
+    // Check max active tests per channel (max 3)
+    const activeCount = db.testOps.countActiveByChannel(video.channel_id);
+    if (activeCount >= 3) {
+      return res.status(400).json({ 
+        error: 'Maximum 3 active tests per channel',
+        active_count: activeCount 
+      });
+    }
+
+    // Get alternatives
+    const alternatives = db.alternativeOps.getByVideo(videoId);
+    if (alternatives.length === 0) {
+      return res.status(400).json({ error: 'No alternatives to test' });
+    }
+
+    // Create test rounds
+    const roundIds = db.testOps.createRounds(videoId, video.channel_id, alternatives);
+
+    res.json({ 
+      success: true, 
+      queued: roundIds.length,
+      round_ids: roundIds 
+    });
+  } catch (error) {
+    console.error('Queue tests error:', error);
+    res.status(500).json({ error: 'Failed to queue tests' });
+  }
+});
+
+// GET /api/tester/tests - Get all tests
+router.get('/tests', (req, res) => {
+  try {
+    const filters = {};
+    
+    if (req.query.channel_id) {
+      filters.channel_id = req.query.channel_id;
+    }
+    
+    if (req.query.status) {
+      filters.status = req.query.status;
+    }
+
+    const tests = db.testOps.getAll(filters);
+    res.json({ tests });
+  } catch (error) {
+    console.error('Get tests error:', error);
+    res.status(500).json({ error: 'Failed to get tests' });
+  }
+});
+
+// GET /api/tester/tests/:roundId - Get single test round
+router.get('/tests/:roundId', (req, res) => {
+  try {
+    const { roundId } = req.params;
+    const test = db.testOps.getById(roundId);
+    
+    if (!test) {
+      return res.status(404).json({ error: 'Test not found' });
+    }
+
+    // Get snapshots for this round
+    const snapshots = db.snapshotOps.getByRound(roundId);
+    
+    res.json({ test, snapshots });
+  } catch (error) {
+    console.error('Get test error:', error);
+    res.status(500).json({ error: 'Failed to get test' });
+  }
+});
+
+// POST /api/tester/tests/:roundId/revert - Revert to original title
+router.post('/tests/:roundId/revert', express.json(), (req, res) => {
+  try {
+    const { roundId } = req.params;
+    const test = db.testOps.getById(roundId);
+    
+    if (!test) {
+      return res.status(404).json({ error: 'Test not found' });
+    }
+
+    // Log revert action
+    db.logAudit(test.channel_id, test.video_id, 'revert_requested', test.test_title, test.original_title);
+    
+    // Update test status
+    db.testOps.updateStatus(roundId, 'reverted');
+
+    res.json({ 
+      success: true,
+      message: 'Revert logged - OAuth integration needed for actual title change',
+      original_title: test.original_title
+    });
+  } catch (error) {
+    console.error('Revert test error:', error);
+    res.status(500).json({ error: 'Failed to revert test' });
+  }
+});
+
+// POST /api/tester/revert-all - Panic button: revert all active tests
+router.post('/revert-all', express.json(), (req, res) => {
+  try {
+    const activeTests = db.testOps.getAll({ status: 'active' });
+    
+    for (const test of activeTests) {
+      db.logAudit(test.channel_id, test.video_id, 'panic_revert', test.test_title, test.original_title);
+      db.testOps.updateStatus(test.round_id, 'reverted');
+    }
+
+    res.json({ 
+      success: true,
+      reverted: activeTests.length,
+      message: 'All active tests marked for revert - OAuth needed for actual changes'
+    });
+  } catch (error) {
+    console.error('Revert all error:', error);
+    res.status(500).json({ error: 'Failed to revert all' });
+  }
+});
+
+// ============================================
+// RESULTS
+// ============================================
+
+// GET /api/tester/results - Get completed results
+router.get('/results', (req, res) => {
+  try {
+    const filters = {};
+    
+    if (req.query.channel_id) {
+      filters.channel_id = req.query.channel_id;
+    }
+
+    const results = db.resultOps.getAll(filters);
+    res.json({ results });
+  } catch (error) {
+    console.error('Get results error:', error);
+    res.status(500).json({ error: 'Failed to get results' });
+  }
+});
+
+// GET /api/tester/results/aggregate - Aggregate stats
+router.get('/results/aggregate', (req, res) => {
+  try {
+    const aggregate = db.resultOps.getAggregate();
+    res.json(aggregate);
+  } catch (error) {
+    console.error('Get aggregate error:', error);
+    res.status(500).json({ error: 'Failed to get aggregate stats' });
+  }
+});
+
+// GET /api/tester/results/export - Export CSV
+router.get('/results/export', (req, res) => {
+  try {
+    const results = db.resultOps.getAll();
+    
+    // Generate CSV
+    const headers = ['Video ID', 'Original Title', 'Test Title', 'Baseline VPD', 'Test VPD', 'Lift %', 'Extra Views', 'Verdict'];
+    const rows = results.map(r => [
+      r.video_id,
+      r.original_title || '',
+      r.test_title || '',
+      r.baseline_vpd || 0,
+      r.test_vpd || 0,
+      r.lift_percent || 0,
+      r.lift_views || 0,
+      r.verdict || ''
+    ]);
+    
+    const csv = [headers, ...rows].map(row => row.map(cell => `"${cell}"`).join(',')).join('\n');
+    
+    res.setHeader('Content-Type', 'text/csv');
+    res.setHeader('Content-Disposition', 'attachment; filename=title-test-results.csv');
+    res.send(csv);
+  } catch (error) {
+    console.error('Export results error:', error);
+    res.status(500).json({ error: 'Failed to export results' });
+  }
+});
+
+// ============================================
+// AUDIT LOG
+// ============================================
+
+// GET /api/tester/audit-log - Get audit log
+router.get('/audit-log', (req, res) => {
+  try {
+    const limit = parseInt(req.query.limit) || 100;
+    const log = db.auditOps.getAll(limit);
+    res.json({ log });
+  } catch (error) {
+    console.error('Get audit log error:', error);
+    res.status(500).json({ error: 'Failed to get audit log' });
+  }
+});
+
+// ============================================
+// STATUS
+// ============================================
+
+// GET /api/tester/status - Summary stats
+router.get('/status', (req, res) => {
+  try {
+    const status = db.getStatus();
+    res.json(status);
+  } catch (error) {
+    console.error('Get status error:', error);
+    res.status(500).json({ error: 'Failed to get status' });
+  }
+});
+
+module.exports = router;
