@@ -1539,6 +1539,9 @@ app.use(require('./src/routes/api/youtubeAnalytics'));
 app.use(require('./src/routes/api/outcomes'));
 app.use(require('./server/outlierRoutes'));
 
+// Title Tester — A/B testing for video titles
+app.use(require('./server/titleTesterRoutes'));
+
 // Demo data for when no API key (with varied publish dates for freshness filter demo)
 function getDemoPublishDate(hoursAgo) {
   return new Date(Date.now() - hoursAgo * 60 * 60 * 1000).toISOString();
