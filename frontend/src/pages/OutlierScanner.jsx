@@ -63,6 +63,58 @@ const OutlierScanner = () => {
     }
   }
 
+  const handleNicheSearch = async () => {
+    if (!userNiche.trim()) return
+    setScanning(true)
+    setScanProgress({ current: 0, total: 0, channelName: `Searching for "${userNiche}" channels...` })
+
+    try {
+      // 1. Search YouTube for channels matching the niche keyword
+      const channelRes = await fetch(`/api/channels/search?q=${encodeURIComponent(userNiche)}`)
+      const channelData = await channelRes.json()
+      const searchedChannels = (channelData.channels || []).map(ch => ({
+        id: ch.id,
+        title: ch.title,
+        thumbnail: ch.thumbnail || '',
+      }))
+
+      // 2. Fetch generic trending and filter by title/channel relevance to niche
+      setScanProgress({ current: 0, total: 0, channelName: `Finding "${userNiche}" in trending...` })
+      const trendingRes = await fetch('/api/trending')
+      const trendingData = await trendingRes.json()
+      const trendingVideos = trendingData.videos || []
+
+      const nicheTerms = userNiche.toLowerCase().split(/[\s,]+/).filter(t => t.length > 1)
+      const relevantTrending = trendingVideos.filter(v => {
+        const text = `${v.title} ${v.channelTitle} ${(v.tags || []).join(' ')} ${v.description || ''}`.toLowerCase()
+        return nicheTerms.some(term => text.includes(term))
+      })
+      const trendingChannels = extractUniqueChannels(relevantTrending)
+
+      // 3. Merge both sources, deduplicate by channel ID
+      const seen = new Set()
+      const allChannels = []
+      for (const ch of [...searchedChannels, ...trendingChannels]) {
+        if (!seen.has(ch.id)) {
+          seen.add(ch.id)
+          allChannels.push(ch)
+        }
+      }
+
+      if (allChannels.length === 0) {
+        setScanProgress({ current: 0, total: 0, channelName: `No channels found for "${userNiche}"` })
+        setTimeout(() => setScanning(false), 2000)
+        return
+      }
+
+      setSelectedChannels(allChannels)
+      await performScan(allChannels)
+    } catch (error) {
+      console.error('Niche search failed:', error)
+      setScanning(false)
+    }
+  }
+
   const handleSelectChannel = (channel) => {
     if (!selectedChannels.find(c => c.id === channel.id)) {
       setSelectedChannels([...selectedChannels, channel])
@@ -272,37 +324,66 @@ const OutlierScanner = () => {
         </p>
       </div>
 
-      {/* My Niche input */}
+      {/* Niche Search */}
       <div style={{
-        display: 'flex', alignItems: 'center', gap: '12px',
-        marginBottom: '24px', flexWrap: 'wrap',
+        background: '#1a1a2e',
+        border: '1px solid #2a2a3e',
+        borderRadius: '12px',
+        padding: '20px',
+        marginBottom: '24px',
       }}>
-        <label style={{ color: '#9ca3af', fontSize: '14px', fontWeight: 600, whiteSpace: 'nowrap' }}>
-          🎯 My Niche:
-        </label>
-        <input
-          type="text"
-          value={userNiche}
-          onChange={(e) => {
-            setUserNiche(e.target.value)
-            localStorage.setItem('yta_user_niche', e.target.value)
-          }}
-          placeholder="e.g. AI and Tech YouTube"
-          style={{
-            flex: 1, minWidth: '200px', maxWidth: '360px',
-            padding: '10px 14px',
-            background: '#1a1a2e', border: '1px solid #2a2a3e',
-            borderRadius: '8px', color: '#e5e7eb',
-            fontSize: '14px', outline: 'none',
-          }}
-          onFocus={(e) => e.target.style.borderColor = '#a855f7'}
-          onBlur={(e) => e.target.style.borderColor = '#2a2a3e'}
-        />
-        {userNiche && (
-          <span style={{ color: '#6b7280', fontSize: '12px' }}>
-            Used for title adaptation suggestions
-          </span>
-        )}
+        <div style={{
+          display: 'flex', alignItems: 'center', gap: '12px',
+          flexWrap: 'wrap',
+        }}>
+          <label style={{ color: '#9ca3af', fontSize: '14px', fontWeight: 600, whiteSpace: 'nowrap' }}>
+            🎯 Niche:
+          </label>
+          <input
+            type="text"
+            value={userNiche}
+            onChange={(e) => {
+              setUserNiche(e.target.value)
+              localStorage.setItem('yta_user_niche', e.target.value)
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !scanning) handleNicheSearch()
+            }}
+            placeholder="e.g. AI, fitness, cooking, crypto..."
+            style={{
+              flex: 1, minWidth: '200px', maxWidth: '400px',
+              padding: '10px 14px',
+              background: '#0f0f1e', border: '1px solid #2a2a3e',
+              borderRadius: '8px', color: '#e5e7eb',
+              fontSize: '14px', outline: 'none',
+            }}
+            onFocus={(e) => e.target.style.borderColor = '#a855f7'}
+            onBlur={(e) => e.target.style.borderColor = '#2a2a3e'}
+          />
+          <button
+            onClick={handleNicheSearch}
+            disabled={!userNiche.trim() || scanning}
+            style={{
+              background: userNiche.trim() && !scanning
+                ? 'linear-gradient(135deg, #a855f7 0%, #6366f1 100%)'
+                : '#2a2a3e',
+              color: userNiche.trim() && !scanning ? '#fff' : '#6b7280',
+              border: 'none',
+              padding: '10px 20px',
+              borderRadius: '8px',
+              fontSize: '14px',
+              fontWeight: 600,
+              cursor: userNiche.trim() && !scanning ? 'pointer' : 'not-allowed',
+              transition: 'all 0.2s',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            🔍 Find Outliers
+          </button>
+        </div>
+        <p style={{ color: '#6b7280', fontSize: '12px', marginTop: 8, marginBottom: 0 }}>
+          Searches YouTube channels + trending videos matching your niche • Press Enter or click Find Outliers
+        </p>
       </div>
 
       {allOutliers.length === 0 && !scanning && (
