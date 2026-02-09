@@ -1,0 +1,97 @@
+import React, { useState, useEffect } from 'react'
+
+const PresetPacks = ({ onSelectPreset, disabled }) => {
+  const [presets, setPresets] = useState(null)
+
+  useEffect(() => {
+    fetch('/api/presets')
+      .then(r => r.json())
+      .then(data => setPresets(data))
+      .catch(() => setPresets(null))
+  }, [])
+
+  if (!presets) return null
+
+  return (
+    <div style={{ marginTop: 24 }}>
+      <div style={{
+        color: '#e5e7eb',
+        fontSize: '18px',
+        fontWeight: 700,
+        marginBottom: 12,
+      }}>
+        🎯 Preset Packs
+      </div>
+      <div style={{
+        color: '#9ca3af',
+        fontSize: '14px',
+        marginBottom: 16,
+      }}>
+        Curated channel collections for instant outlier discovery
+      </div>
+      <div style={{
+        display: 'grid',
+        gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))',
+        gap: 12,
+        maxHeight: '400px',
+        overflowY: 'auto',
+      }}>
+        {Object.entries(presets).map(([key, preset]) => (
+          <button
+            key={key}
+            onClick={() => !disabled && onSelectPreset(key, preset)}
+            disabled={disabled}
+            style={{
+              background: disabled ? '#1a1a2e' : 'linear-gradient(135deg, #2a2a3e 0%, #1a1a2e 100%)',
+              border: '1px solid #3a3a4e',
+              borderRadius: 12,
+              padding: 16,
+              cursor: disabled ? 'not-allowed' : 'pointer',
+              textAlign: 'left',
+              transition: 'all 0.2s',
+              opacity: disabled ? 0.5 : 1,
+            }}
+            onMouseEnter={(e) => {
+              if (!disabled) {
+                e.currentTarget.style.transform = 'translateY(-2px)'
+                e.currentTarget.style.borderColor = '#a855f7'
+                e.currentTarget.style.boxShadow = '0 4px 12px rgba(168, 85, 247, 0.2)'
+              }
+            }}
+            onMouseLeave={(e) => {
+              if (!disabled) {
+                e.currentTarget.style.transform = 'translateY(0)'
+                e.currentTarget.style.borderColor = '#3a3a4e'
+                e.currentTarget.style.boxShadow = 'none'
+              }
+            }}
+          >
+            <div style={{
+              fontSize: 24,
+              marginBottom: 8,
+              color: '#e5e7eb',
+            }}>
+              {preset.label}
+            </div>
+            <div style={{
+              color: '#9ca3af',
+              fontSize: 13,
+            }}>
+              {preset.channels.length} channel{preset.channels.length > 1 ? 's' : ''}
+            </div>
+            <div style={{
+              color: '#6b7280',
+              fontSize: 11,
+              marginTop: 4,
+            }}>
+              {preset.channels.slice(0, 2).map(c => c.title).join(', ')}
+              {preset.channels.length > 2 && '...'}
+            </div>
+          </button>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+export default PresetPacks

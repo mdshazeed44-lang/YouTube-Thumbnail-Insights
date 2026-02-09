@@ -1,0 +1,47 @@
+import React from 'react'
+
+const VideoInfoCard = ({ videoData }) => {
+  if (!videoData) return null
+
+  return (
+    <div className="card" style={{ marginBottom: 32 }}>
+      <div style={{ display: 'flex', gap: 24, flexWrap: 'wrap' }}>
+        {videoData.thumbnail && (
+          <img 
+            src={videoData.thumbnail} 
+            alt="Video thumbnail"
+            style={{ 
+              width: 200, 
+              height: 112, 
+              objectFit: 'cover',
+              borderRadius: 8 
+            }}
+          />
+        )}
+        <div style={{ flex: 1, minWidth: 250 }}>
+          <h3 style={{ 
+            fontSize: '1.3rem', 
+            marginBottom: 8,
+            color: '#fff' 
+          }}>
+            {videoData.title}
+          </h3>
+          <p style={{ color: '#9ca3af', marginBottom: 8 }}>
+            by <strong>{videoData.channelTitle}</strong>
+          </p>
+          <div style={{ 
+            display: 'flex', 
+            gap: 16, 
+            fontSize: '0.9rem',
+            color: '#6b7280' 
+          }}>
+            <span>👁️ {videoData.viewCount?.toLocaleString()} views</span>
+            <span>👍 {videoData.likeCount?.toLocaleString()} likes</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export default VideoInfoCard

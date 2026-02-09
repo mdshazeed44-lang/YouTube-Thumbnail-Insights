@@ -1,0 +1,543 @@
+import React, { useState, useCallback, useEffect } from 'react'
+import ChannelInput from '../components/ChannelInput'
+import OutlierCard from '../components/OutlierCard'
+import OutlierStats from '../components/OutlierStats'
+import PatternAnalysis from '../components/PatternAnalysis'
+import DiscoverSection from '../components/DiscoverSection'
+import OutlierOfTheDay from '../components/OutlierOfTheDay'
+import ThresholdControl from '../components/ThresholdControl'
+import ProvenPatterns from '../components/ProvenPatterns'
+import RepeatWinners from '../components/RepeatWinners'
+import CrossNicheOpportunities from '../components/CrossNicheOpportunities'
+import WordHeatmap from '../components/WordHeatmap'
+import TitleBlueprints from '../components/TitleBlueprints'
+import SwipeFileButton from '../components/SwipeFileButton'
+import SwipeFilePanel from '../components/SwipeFilePanel'
+import ViralRightNow from '../components/ViralRightNow'
+import { NICHE_CATEGORIES } from '../components/NicheFilter'
+import { filterChannelsByNiche, extractUniqueChannels } from '../utils/channelScanner'
+import { calculateOutliers, filterOutliersByTime, sortOutliers } from '../utils/outlierCalculator'
+import { getSwipeFile } from '../utils/swipeFile'
+
+const OutlierScanner = () => {
+  const [searchQuery, setSearchQuery] = useState('')
+  const [searchResults, setSearchResults] = useState([])
+  const [searchLoading, setSearchLoading] = useState(false)
+  const [selectedChannels, setSelectedChannels] = useState([])
+  const [scanning, setScanning] = useState(false)
+  const [scanProgress, setScanProgress] = useState({ current: 0, total: 0, channelName: '' })
+  const [allOutliers, setAllOutliers] = useState([])
+  const [channelMap, setChannelMap] = useState({})
+  const [threshold, setThreshold] = useState(2)
+  const [selectedNiches, setSelectedNiches] = useState([])
+  const [scanMode, setScanMode] = useState('deep') // 'quick' or 'deep'
+  const [timeFilter, setTimeFilter] = useState('all')
+  const [sortBy, setSortBy] = useState('recencyWeighted')
+  const [medianViews, setMedianViews] = useState(null)
+  const [swipeFileOpen, setSwipeFileOpen] = useState(false)
+  const [swipeFileItems, setSwipeFileItems] = useState(() => getSwipeFile())
+  const [userNiche, setUserNiche] = useState(() => localStorage.getItem('yta_user_niche') || '')
+
+  const refreshSwipeFile = useCallback(() => {
+    setSwipeFileItems(getSwipeFile())
+  }, [])
+
+  // Listen for swipe file changes from any component (OutlierCard, ProvenPatterns, etc.)
+  useEffect(() => {
+    window.addEventListener('swipefile-changed', refreshSwipeFile)
+    return () => window.removeEventListener('swipefile-changed', refreshSwipeFile)
+  }, [refreshSwipeFile])
+
+  const handleSearch = async () => {
+    if (!searchQuery.trim()) return
+    setSearchLoading(true)
+    try {
+      const response = await fetch(`/api/channels/search?q=${encodeURIComponent(searchQuery)}`)
+      const data = await response.json()
+      setSearchResults(data.channels || [])
+    } catch (error) {
+      console.error('Search failed:', error)
+      setSearchResults([])
+    } finally {
+      setSearchLoading(false)
+    }
+  }
+
+  const handleSelectChannel = (channel) => {
+    if (!selectedChannels.find(c => c.id === channel.id)) {
+      setSelectedChannels([...selectedChannels, channel])
+    }
+    setSearchResults([])
+    setSearchQuery('')
+  }
+
+  const handleRemoveChannel = (channelId) => {
+    setSelectedChannels(selectedChannels.filter(c => c.id !== channelId))
+  }
+
+  const handleDiscover = async () => {
+    setScanning(true)
+    setScanProgress({ current: 0, total: 0, channelName: 'Fetching trending channels...' })
+    try {
+      let allVideos = []
+
+      if (selectedNiches.length > 0) {
+        // Fetch trending per selected niche category for much better results
+        const categoryIds = new Set()
+        selectedNiches.forEach(nicheKey => {
+          const niche = NICHE_CATEGORIES[nicheKey]
+          if (niche && niche.ids) niche.ids.forEach(id => categoryIds.add(id))
+        })
+
+        const fetches = [...categoryIds].map(catId =>
+          fetch(`/api/trending?category=${catId}`).then(r => r.json()).catch(() => ({ videos: [] }))
+        )
+        const results = await Promise.all(fetches)
+        results.forEach(data => {
+          allVideos.push(...(data.videos || []))
+        })
+      } else {
+        // No niche selected — fetch generic trending
+        const trendingRes = await fetch('/api/trending')
+        const trendingData = await trendingRes.json()
+        allVideos = trendingData.videos || []
+      }
+
+      // Filter out music and trailers
+      let filteredVideos = allVideos.filter(v =>
+        !['10', '1'].includes(v.categoryId) &&
+        !/official\s*(music\s*)?video|trailer|teaser/i.test(v.title)
+      )
+
+      const channels = extractUniqueChannels(filteredVideos)
+
+      if (channels.length === 0) {
+        console.warn('[discover] No channels found for selected niches')
+        setScanning(false)
+        return
+      }
+
+      setSelectedChannels(channels)
+      await performScan(channels)
+    } catch (error) {
+      console.error('Discovery failed:', error)
+      setScanning(false)
+    }
+  }
+
+  const handlePresetSelect = async (key, preset) => {
+    const channels = preset.channels.map(c => ({
+      id: c.id,
+      title: c.title,
+      thumbnail: ''
+    }))
+    setSelectedChannels(channels)
+    setScanning(true)
+    await performScan(channels)
+  }
+
+  const performScan = async (channels) => {
+    setScanProgress({ current: 0, total: channels.length, channelName: '' })
+    
+    if (scanMode === 'deep') {
+      await performDeepScan(channels)
+    } else {
+      await performQuickScan(channels)
+    }
+  }
+
+  const performDeepScan = async (channels) => {
+    const allResults = []
+    const channelData = {}
+    let totalMedianViews = 0
+    let validChannels = 0
+    let completed = 0
+
+    // Process in parallel batches of 5 for ~5x speedup
+    const BATCH_SIZE = 5
+    for (let i = 0; i < channels.length; i += BATCH_SIZE) {
+      const batch = channels.slice(i, i + BATCH_SIZE)
+      setScanProgress({ current: completed + 1, total: channels.length, channelName: batch.map(c => c.title).join(', ') })
+
+      const results = await Promise.allSettled(batch.map(async (channel) => {
+        const response = await fetch(`/api/channels/${channel.id}/videos?maxVideos=200`)
+        const data = await response.json()
+
+        if (data.videos && data.videos.length > 0) {
+          const { medianViews: channelMedian, outliers } = calculateOutliers(data.videos, threshold)
+          return { channel, channelMedian, outliers }
+        }
+        return null
+      }))
+
+      for (const result of results) {
+        completed++
+        if (result.status === 'fulfilled' && result.value) {
+          const { channel, channelMedian, outliers } = result.value
+          if (outliers.length > 0) {
+            allResults.push(...outliers.map(outlier => ({
+              ...outlier,
+              channelId: channel.id,
+              channelName: channel.title,
+              avgViews: channelMedian,
+            })))
+            channelData[channel.id] = { name: channel.title, avgViews: channelMedian }
+            totalMedianViews += channelMedian
+            validChannels++
+          }
+        } else if (result.status === 'rejected') {
+          console.error('Channel scan failed:', result.reason)
+        }
+      }
+      setScanProgress({ current: completed, total: channels.length, channelName: '' })
+    }
+
+    allResults.sort((a, b) => b.multiplier - a.multiplier)
+    setAllOutliers(allResults)
+    setChannelMap(channelData)
+    setMedianViews(validChannels > 0 ? Math.round(totalMedianViews / validChannels) : null)
+    setScanning(false)
+  }
+
+  const performQuickScan = async (channels) => {
+    const allResults = []
+    const channelData = {}
+    let completed = 0
+
+    const BATCH_SIZE = 5
+    for (let i = 0; i < channels.length; i += BATCH_SIZE) {
+      const batch = channels.slice(i, i + BATCH_SIZE)
+      setScanProgress({ current: completed + 1, total: channels.length, channelName: batch.map(c => c.title).join(', ') })
+
+      const results = await Promise.allSettled(batch.map(async (channel) => {
+        const response = await fetch(`/api/channels/${channel.id}/outliers?threshold=${threshold}`)
+        const data = await response.json()
+        return { channel, data }
+      }))
+
+      for (const result of results) {
+        completed++
+        if (result.status === 'fulfilled') {
+          const { channel, data } = result.value
+          if (data.outliers && data.outliers.length > 0) {
+            allResults.push(...data.outliers.map(outlier => ({
+              ...outlier,
+              channelId: channel.id,
+              channelName: channel.title,
+              avgViews: data.avgViews,
+            })))
+            channelData[channel.id] = { name: channel.title, avgViews: data.avgViews }
+          }
+        }
+      }
+      setScanProgress({ current: completed, total: channels.length, channelName: '' })
+    }
+
+    allResults.sort((a, b) => b.multiplier - a.multiplier)
+    setAllOutliers(allResults)
+    setChannelMap(channelData)
+    setMedianViews(null)
+    setScanning(false)
+  }
+
+  const handleScanAll = async () => {
+    if (selectedChannels.length === 0) return
+    setScanning(true)
+    await performScan(selectedChannels)
+  }
+
+  // Apply filters and sorting
+  const filteredOutliers = sortOutliers(
+    filterOutliersByTime(allOutliers, timeFilter),
+    sortBy
+  )
+
+  const topOutlier = filteredOutliers.length > 0 ? filteredOutliers[0] : null
+
+  return (
+    <div>
+      <div style={{ marginBottom: '32px' }}>
+        <h1 style={{
+          fontSize: '36px',
+          fontWeight: 800,
+          background: 'linear-gradient(135deg, #a855f7 0%, #ec4899 100%)',
+          WebkitBackgroundClip: 'text',
+          WebkitTextFillColor: 'transparent',
+          marginBottom: '8px',
+        }}>
+          🔍 Outlier Scanner
+        </h1>
+        <p style={{ color: '#9ca3af', fontSize: '16px' }}>
+          Find viral outlier videos from any channel — titles that massively outperformed
+        </p>
+      </div>
+
+      {/* My Niche input */}
+      <div style={{
+        display: 'flex', alignItems: 'center', gap: '12px',
+        marginBottom: '24px', flexWrap: 'wrap',
+      }}>
+        <label style={{ color: '#9ca3af', fontSize: '14px', fontWeight: 600, whiteSpace: 'nowrap' }}>
+          🎯 My Niche:
+        </label>
+        <input
+          type="text"
+          value={userNiche}
+          onChange={(e) => {
+            setUserNiche(e.target.value)
+            localStorage.setItem('yta_user_niche', e.target.value)
+          }}
+          placeholder="e.g. AI and Tech YouTube"
+          style={{
+            flex: 1, minWidth: '200px', maxWidth: '360px',
+            padding: '10px 14px',
+            background: '#1a1a2e', border: '1px solid #2a2a3e',
+            borderRadius: '8px', color: '#e5e7eb',
+            fontSize: '14px', outline: 'none',
+          }}
+          onFocus={(e) => e.target.style.borderColor = '#a855f7'}
+          onBlur={(e) => e.target.style.borderColor = '#2a2a3e'}
+        />
+        {userNiche && (
+          <span style={{ color: '#6b7280', fontSize: '12px' }}>
+            Used for title adaptation suggestions
+          </span>
+        )}
+      </div>
+
+      {allOutliers.length === 0 && !scanning && (
+        <ViralRightNow />
+      )}
+
+      {allOutliers.length === 0 && !scanning && (
+        <DiscoverSection
+          selectedNiches={selectedNiches}
+          onNicheToggle={setSelectedNiches}
+          onDiscover={handleDiscover}
+          onPresetSelect={handlePresetSelect}
+          scanning={scanning}
+        />
+      )}
+
+      {allOutliers.length > 0 && !scanning && (
+        <div style={{ marginBottom: '24px', textAlign: 'center' }}>
+          <button
+            onClick={() => {
+              setAllOutliers([])
+              setChannelMap({})
+              setSelectedChannels([])
+              setMedianViews(null)
+            }}
+            style={{
+              background: '#2a2a3e',
+              color: '#e5e7eb',
+              border: '1px solid #3a3a4e',
+              padding: '10px 24px',
+              borderRadius: '8px',
+              fontSize: '14px',
+              fontWeight: 600,
+              cursor: 'pointer',
+              transition: 'all 0.2s',
+            }}
+            onMouseEnter={(e) => {
+              e.target.style.background = '#3a3a4e'
+              e.target.style.borderColor = '#a855f7'
+            }}
+            onMouseLeave={(e) => {
+              e.target.style.background = '#2a2a3e'
+              e.target.style.borderColor = '#3a3a4e'
+            }}
+          >
+            ← New Scan
+          </button>
+        </div>
+      )}
+
+      <ChannelInput
+        searchQuery={searchQuery}
+        setSearchQuery={setSearchQuery}
+        searchResults={searchResults}
+        searchLoading={searchLoading}
+        selectedChannels={selectedChannels}
+        scanning={scanning}
+        scanProgress={scanProgress}
+        onSearch={handleSearch}
+        onSelectChannel={handleSelectChannel}
+        onRemoveChannel={handleRemoveChannel}
+        onScanAll={handleScanAll}
+      />
+
+      {selectedChannels.length > 0 && !scanning && (
+        <>
+          <ThresholdControl threshold={threshold} onThresholdChange={setThreshold} />
+          <div style={{
+            background: '#1a1a2e',
+            border: '1px solid #2a2a3e',
+            borderRadius: '12px',
+            padding: '16px',
+            marginBottom: '24px',
+          }}>
+            <label style={{ color: '#9ca3af', fontSize: '14px', fontWeight: 600, marginRight: '12px' }}>
+              Scan Mode:
+            </label>
+            <label style={{ color: '#e5e7eb', marginRight: '20px' }}>
+              <input
+                type="radio"
+                value="deep"
+                checked={scanMode === 'deep'}
+                onChange={(e) => setScanMode(e.target.value)}
+                style={{ marginRight: '6px' }}
+              />
+              Deep Scan (Median-based, more accurate)
+            </label>
+            <label style={{ color: '#e5e7eb' }}>
+              <input
+                type="radio"
+                value="quick"
+                checked={scanMode === 'quick'}
+                onChange={(e) => setScanMode(e.target.value)}
+                style={{ marginRight: '6px' }}
+              />
+              Quick Scan (Mean-based, faster)
+            </label>
+          </div>
+        </>
+      )}
+
+      {filteredOutliers.length > 0 && (
+        <>
+          <div style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            marginBottom: '8px',
+          }}>
+            <div style={{ color: '#9ca3af', fontSize: '14px' }}>
+              Found {filteredOutliers.length} outlier{filteredOutliers.length !== 1 ? 's' : ''} across {selectedChannels.length} channels
+            </div>
+            <button
+              onClick={handleScanAll}
+              disabled={scanning}
+              style={{
+                background: '#2a2a3e',
+                color: '#e5e7eb',
+                border: '1px solid #3a3a4e',
+                padding: '8px 16px',
+                borderRadius: '8px',
+                fontSize: '14px',
+                fontWeight: 600,
+                cursor: scanning ? 'not-allowed' : 'pointer',
+                opacity: scanning ? 0.5 : 1,
+              }}
+            >
+              🔄 Scan Again
+            </button>
+          </div>
+
+          <OutlierStats 
+            outliers={filteredOutliers} 
+            channelsScanned={selectedChannels.length}
+            medianViews={medianViews}
+          />
+
+          <div style={{
+            display: 'flex',
+            gap: '16px',
+            marginBottom: '24px',
+            background: '#1a1a2e',
+            border: '1px solid #2a2a3e',
+            borderRadius: '12px',
+            padding: '16px',
+          }}>
+            <div style={{ flex: 1 }}>
+              <label style={{ color: '#9ca3af', fontSize: '14px', fontWeight: 600, display: 'block', marginBottom: '8px' }}>
+                Time Filter
+              </label>
+              <select
+                value={timeFilter}
+                onChange={(e) => setTimeFilter(e.target.value)}
+                style={{
+                  width: '100%',
+                  padding: '10px',
+                  background: '#0f0f1e',
+                  border: '1px solid #3a3a4e',
+                  borderRadius: '8px',
+                  color: '#e5e7eb',
+                  fontSize: '14px',
+                }}
+              >
+                <option value="all">All Time</option>
+                <option value="week">Last Week</option>
+                <option value="month">Last Month</option>
+                <option value="3months">Last 3 Months</option>
+                <option value="year">Last Year</option>
+              </select>
+            </div>
+            <div style={{ flex: 1 }}>
+              <label style={{ color: '#9ca3af', fontSize: '14px', fontWeight: 600, display: 'block', marginBottom: '8px' }}>
+                Sort By
+              </label>
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value)}
+                style={{
+                  width: '100%',
+                  padding: '10px',
+                  background: '#0f0f1e',
+                  border: '1px solid #3a3a4e',
+                  borderRadius: '8px',
+                  color: '#e5e7eb',
+                  fontSize: '14px',
+                }}
+              >
+                <option value="recencyWeighted">Recency Weighted (default)</option>
+                <option value="multiplier">Raw Multiplier</option>
+                <option value="views">Most Views</option>
+                <option value="recent">Most Recent</option>
+                <option value="titleScore">Best Title Score</option>
+              </select>
+            </div>
+          </div>
+
+          {topOutlier && (
+            <OutlierOfTheDay 
+              outlier={topOutlier}
+              channelName={topOutlier.channelName}
+              avgViews={topOutlier.avgViews}
+            />
+          )}
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', marginBottom: '32px' }}>
+            {filteredOutliers.slice(1).map((outlier, i) => (
+              <OutlierCard
+                key={`${outlier.channelId}-${outlier.id}-${i}`}
+                outlier={outlier}
+                channelName={outlier.channelName}
+                avgViews={outlier.avgViews}
+                userNiche={userNiche}
+              />
+            ))}
+          </div>
+
+          <RepeatWinners outliers={filteredOutliers} userNiche={userNiche} />
+          {userNiche && <CrossNicheOpportunities outliers={filteredOutliers} userNiche={userNiche} />}
+          <ProvenPatterns outliers={filteredOutliers} onSwipeFileChange={refreshSwipeFile} />
+          <PatternAnalysis outliers={filteredOutliers} />
+          <TitleBlueprints outliers={filteredOutliers} />
+          <WordHeatmap outliers={filteredOutliers} />
+        </>
+      )}
+
+      <SwipeFileButton count={swipeFileItems.length} onClick={() => setSwipeFileOpen(true)} />
+      {swipeFileOpen && (
+        <SwipeFilePanel
+          items={swipeFileItems}
+          onClose={() => setSwipeFileOpen(false)}
+          onUpdate={refreshSwipeFile}
+        />
+      )}
+    </div>
+  )
+}
+
+export default OutlierScanner

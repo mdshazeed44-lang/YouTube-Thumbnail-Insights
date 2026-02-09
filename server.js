@@ -120,6 +120,32 @@ function saveQuotaData() {
   }
 }
 
+// ============================================
+// SHORTS DETECTION — shared across all endpoints
+// ============================================
+
+/**
+ * Parse ISO 8601 duration (e.g. PT1M30S, PT45S, PT1H2M3S) to seconds
+ */
+function parseIsoDuration(iso) {
+  if (!iso) return 0;
+  const m = iso.match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);
+  if (!m) return 0;
+  return (parseInt(m[1] || 0) * 3600) + (parseInt(m[2] || 0) * 60) + parseInt(m[3] || 0);
+}
+
+/**
+ * Determine if a video is a YouTube Short.
+ * @param {Object} video - must have .title, optionally .durationSeconds or .duration (ISO)
+ * @returns {boolean}
+ */
+function isVideoShort(video) {
+  if (/#shorts?/i.test(video.title)) return true;
+  const dur = video.durationSeconds || parseIsoDuration(video.duration);
+  if (dur > 0 && dur < 90) return true;
+  return false;
+}
+
 function trackQuota(operation) {
   const today = new Date().toISOString().split('T')[0];
   
@@ -2402,6 +2428,295 @@ function extractTransferablePatterns(videos) {
 // ============================================
 
 // Get channel videos with outlier detection
+// ============================================
+// VIRAL RIGHT NOW — Pre-computed trending outliers
+// ============================================
+// Samples channels from preset packs, finds current outliers, caches for 6 hours
+
+const PRESET_PACKS = {
+  tech: { label: 'Tech', channels: [
+    { id: 'UCBJycsmduvYEL83R_U4JriQ', title: 'MKBHD' },
+    { id: 'UCXuqSBlHAE6Xw-yeJA0Tunw', title: 'Linus Tech Tips' },
+    { id: 'UCddiUEpeqJcYeBxX1IVBKvQ', title: 'The Verge' },
+    { id: 'UCsTcErHg8oDvUnTzoqsYeNw', title: 'Unbox Therapy' },
+    { id: 'UCSOpcUkE-is7u7c4AkLgqTw', title: 'MrWhoseTheBoss' },
+    { id: 'UCVYamHKEnwaVlUJz6xRE0Dg', title: 'Dave2D' },
+    { id: 'UCey_c7U86mJGz1VJWH5CYPA', title: 'JerryRigEverything' },
+    { id: 'UCBcRF18a7Qf58cCRy5xuWwQ', title: 'Austin Evans' },
+    { id: 'UCXGgrKt94gR6lmN4aN3mYTg', title: 'iJustine' },
+  ]},
+  finance: { label: 'Finance', channels: [
+    { id: 'UCL8w_A8p8P1HWI3k6PR5Z6w', title: 'Graham Stephan' },
+    { id: 'UCV6KDgJskWaEckne5aPA0aQ', title: 'Meet Kevin' },
+    { id: 'UCGy7SkBjcIAgTiwkXEtPnYg', title: 'Andrei Jikh' },
+    { id: 'UC4a-Gbdw7vOaccHmFo40b9g', title: 'Mark Tilbury' },
+    { id: 'UCnMn36GT_H0X-w5_ckLtlgQ', title: 'Minority Mindset' },
+    { id: 'UCbqKKcML28wMC6OAXHWZ0bA', title: 'Investing with Rose' },
+  ]},
+  education: { label: 'Education', channels: [
+    { id: 'UCsXVk37bltHxD1rDPwtNM8Q', title: 'Kurzgesagt' },
+    { id: 'UC6nSFpj9HTCZ5t-N3Rm3-HA', title: 'Vsauce' },
+    { id: 'UCHnyfMqiRRG1u-2MsSQLbXA', title: 'Veritasium' },
+    { id: 'UCYO_jab_esuFRV4b17AJtAw', title: '3Blue1Brown' },
+    { id: 'UCsooa4yRKGN_zEE8iknghZA', title: 'TED-Ed' },
+    { id: 'UCUHW94eEFW7hkUMVaZz4eDg', title: 'MinutePhysics' },
+    { id: 'UCZYTClx2T1of7BRZ86-8fow', title: 'SciShow' },
+  ]},
+  gaming: { label: 'Gaming', channels: [
+    { id: 'UC-lHJZR3Gqxm24_Vd_AJ5Yw', title: 'PewDiePie' },
+    { id: 'UCX6OQ3DkcsbYNE6H8uQQuVA', title: 'MrBeast' },
+    { id: 'UC7_YxT-KID8kRbqZo7MyscQ', title: 'Markiplier' },
+    { id: 'UCYzPXprvl5Y-Sf0g4vX-m6g', title: 'jacksepticeye' },
+    { id: 'UChI0q9a-ZcbZh7dAu_-J-hg', title: 'Typical Gamer' },
+  ]},
+  fitness: { label: 'Fitness', channels: [
+    { id: 'UCe0TLA0EsQbE-MjuHXevj2A', title: 'ATHLEAN-X' },
+    { id: 'UCERm5yFZ1SptUEU4wZ2vJvw', title: 'Jeff Nippard' },
+    { id: 'UCfQgsKhHjSyRLOp9mnffqVg', title: 'Will Tennyson' },
+    { id: 'UCadiU6WTKl65HUwEih1XLYg', title: 'Jeremy Ethier' },
+    { id: 'UCvGEK5_U-kLgO6-AMDPeTUQ', title: 'Magnus Midtbø' },
+  ]},
+  business: { label: 'Business', channels: [
+    { id: 'UCGXMbRVS6YR0C9S_7iW7sGQ', title: 'Ali Abdaal' },
+    { id: 'UCJ24N4O0bP7LGLBDvye7oCA', title: 'Matt D\'Avella' },
+    { id: 'UCG-KntY7aVnIGXYEBQvmBAQ', title: 'Thomas Frank' },
+    { id: 'UC9RM-iSvTu1uPJb8X5yp3EQ', title: 'Wendover Productions' },
+    { id: 'UC4QZ_LsYcvcq7qOsOhpAI4A', title: 'ColdFusion' },
+  ]},
+  cooking: { label: 'Cooking', channels: [
+    { id: 'UCRIZtPl9nb9RiXc9btSTQNw', title: 'Joshua Weissman' },
+    { id: 'UCqqJQ_cXSat0KIAVfIfKkVA', title: 'J. Kenji Lopez-Alt' },
+    { id: 'UCvjlhC6bDGBOZIO-0GJfxjA', title: 'Nick DiGiovanni' },
+    { id: 'UC2eYFnH2wkYPCjafZE3H_og', title: 'Babish Culinary Universe' },
+    { id: 'UCkDbLiXbx6CIRZuyW9sZK1g', title: 'William Sonbuchner' },
+  ]},
+  travel: { label: 'Travel', channels: [
+    { id: 'UCnTsUMBOA8E9Somc26gKIcg', title: 'Kara and Nate' },
+    { id: 'UCFr3sz2t3bDp6Cux08B93KQ', title: 'Lost LeBlanc' },
+    { id: 'UC0Ize0RLIbGdP-avUXbDMSg', title: 'Gabriel Traveler' },
+    { id: 'UClkRzsdvg7_RKVhwDqK67BQ', title: 'Indigo Traveller' },
+    { id: 'UCt_NLJ4McJlCyYM-dSPRo7Q', title: 'Yes Theory' },
+  ]},
+  beauty: { label: 'Beauty', channels: [
+    { id: 'UCAcEoWpsNQ1yMYKXaA-TjGQ', title: 'NikkieTutorials' },
+    { id: 'UC8GDP9fPjOJRkSmokKOOT2Q', title: 'Hyram' },
+    { id: 'UCAcYm6cCGDMQQo82gEJJiAQ', title: 'Alexandra Anele' },
+    { id: 'UC5lBQszMYF_iDL1QZ6AoQSA', title: 'Robert Welsh' },
+  ]},
+  cars: { label: 'Cars', channels: [
+    { id: 'UCsAegdhiYLEoaFGuJFVrqFQ', title: 'Doug DeMuro' },
+    { id: 'UCQMle4QI2zJuOI5W5TOyOcQ', title: 'Throttle House' },
+    { id: 'UCDqj1ZQb8O4s4vD3Nl3pwKQ', title: 'Donut Media' },
+    { id: 'UCgUvk6jVaf-1uKOqG8XNcaQ', title: 'Engineering Explained' },
+    { id: 'UCszmTnN1WUsMoBreS0yvCAQ', title: 'Carwow' },
+  ]},
+  science: { label: 'Science', channels: [
+    { id: 'UC6107grRI4m0o2-emgoDnAA', title: 'SmarterEveryDay' },
+    { id: 'UC7DdEm33SyaTDtWYGO2CwdA', title: 'Physics Girl' },
+    { id: 'UCHsRtomD4twRf5WVHHKmUCQ', title: 'Thought Emporium' },
+    { id: 'UCivA7_KLKWo43tFcCkFvydw', title: 'Applied Science' },
+  ]},
+  realestate: { label: 'Real Estate', channels: [
+    { id: 'UC0jJ-mLBU0Pbi_p3UjMcBkA', title: 'BiggerPockets' },
+    { id: 'UCqImMbHj_7GM8TKpHgTrMNQ', title: 'Ryan Pineda' },
+    { id: 'UC4KDnq5WNXP0FEDNaW4rLBg', title: 'Kris Krohn' },
+    { id: 'UCwtkJjEghSfnK2sJKBM6JIQ', title: 'Ken McElroy' },
+  ]},
+  comedy: { label: 'Comedy', channels: [
+    { id: 'UCLkAepWjdylmXSltofFvsYQ', title: 'PENGUINZ0' },
+    { id: 'UCPDXXXJj9nax0fr0Wfc048g', title: 'Casually Explained' },
+    { id: 'UCGwu0nbY2wSkW8N-cghnLpA', title: 'Jaiden Animations' },
+    { id: 'UCo8bcnLyZH8tBIH9V1mLgqQ', title: 'TheOdd1sOut' },
+    { id: 'UCHwB5UAPkOdKBPJMsMBXyAg', title: 'Daniel Thrasher' },
+  ]},
+  crypto: { label: 'Crypto', channels: [
+    { id: 'UCCatR7nWbYrkVXdxXb4cGXw', title: 'Coin Bureau' },
+    { id: 'UCRvqjQPSeaWn-uEx-w0XOIg', title: 'Raoul Pal' },
+    { id: 'UCqK_GSMbpiV8spgD3ZGloSw', title: 'Whiteboard Crypto' },
+    { id: 'UC5sgoRfoSp3jeX4DEqKLwKg', title: '99Bitcoins' },
+  ]},
+};
+
+// Serve preset packs to frontend (single source of truth)
+app.get('/api/presets', (req, res) => {
+  res.json(PRESET_PACKS);
+});
+
+// Pick N random items from an array
+function pickRandom(arr, n) {
+  const shuffled = [...arr].sort(() => Math.random() - 0.5);
+  return shuffled.slice(0, Math.min(n, arr.length));
+}
+
+// Cache: { data, timestamp }
+let viralRightNowCache = null;
+const VIRAL_CACHE_TTL = 6 * 60 * 60 * 1000; // 6 hours
+
+app.get('/api/outliers/trending', async (req, res) => {
+  try {
+    const forceRefresh = req.query.refresh === '1';
+
+    // Return cache if fresh
+    if (!forceRefresh && viralRightNowCache && (Date.now() - viralRightNowCache.timestamp < VIRAL_CACHE_TTL)) {
+      return res.json(viralRightNowCache.data);
+    }
+
+    if (YTA_TEST_STUB) {
+      const stubData = {
+        outliers: Array.from({ length: 8 }, (_, i) => ({
+          id: `stub_viral_${i}`,
+          title: `This ${['Shocked', 'Changed', 'Broke', 'Destroyed', 'Surprised', 'Amazed', 'Confused', 'Inspired'][i]} Everyone — Here's Why`,
+          channelName: ['MKBHD', 'Veritasium', 'Graham Stephan', 'Ali Abdaal', 'Jeff Nippard', 'Doug DeMuro', 'Kurzgesagt', 'Joshua Weissman'][i],
+          niche: ['Tech', 'Science', 'Finance', 'Business', 'Fitness', 'Cars', 'Education', 'Cooking'][i],
+          thumbnail: '',
+          viewCount: (i + 2) * 500000,
+          medianViews: 150000,
+          multiplier: parseFloat(((i + 2) * 1.8).toFixed(1)),
+          publishedAt: new Date(Date.now() - (i + 1) * 86400000).toISOString(),
+        })),
+        lastUpdated: new Date().toISOString(),
+        channelsScanned: 40,
+        stubMode: true,
+      };
+      viralRightNowCache = { data: stubData, timestamp: Date.now() };
+      return res.json(stubData);
+    }
+
+    if (!YOUTUBE_API_KEY) {
+      return res.status(500).json({ error: 'YouTube API key not configured' });
+    }
+
+    // Helper: fetch with 429 retry
+    const fetchRetry = async (url) => {
+      let response = await fetch(url);
+      if (response.status === 429) {
+        await new Promise(r => setTimeout(r, 2000));
+        response = await fetch(url);
+      }
+      return response;
+    };
+
+    // Sample 3-4 channels from each preset pack
+    const sampledChannels = []; // { id, title, niche }
+    for (const [key, pack] of Object.entries(PRESET_PACKS)) {
+      const picked = pickRandom(pack.channels, Math.min(4, Math.max(3, pack.channels.length)));
+      picked.forEach(ch => sampledChannels.push({ ...ch, niche: pack.label }));
+    }
+
+    console.log(`[viral-right-now] Scanning ${sampledChannels.length} channels across ${Object.keys(PRESET_PACKS).length} niches...`);
+
+    const allOutliers = [];
+    let scanned = 0;
+
+    // Process channels in parallel batches of 5 to speed things up
+    for (let i = 0; i < sampledChannels.length; i += 5) {
+      const batch = sampledChannels.slice(i, i + 5);
+      const results = await Promise.allSettled(batch.map(async (channel) => {
+        try {
+          // Get uploads playlist ID
+          const chUrl = `${YOUTUBE_API_BASE}/channels?part=contentDetails&id=${channel.id}&key=${YOUTUBE_API_KEY}`;
+          trackQuota('channels.list');
+          const chRes = await fetchRetry(chUrl);
+          const chData = await chRes.json();
+          if (!chData.items?.[0]) return;
+
+          const uploadsId = chData.items[0].contentDetails.relatedPlaylists.uploads;
+
+          // Get last 30 videos
+          const plUrl = `${YOUTUBE_API_BASE}/playlistItems?part=snippet&playlistId=${uploadsId}&maxResults=30&key=${YOUTUBE_API_KEY}`;
+          trackQuota('playlistItems.list');
+          const plRes = await fetchRetry(plUrl);
+          const plData = await plRes.json();
+          if (!plData.items?.length) return;
+
+          // Get stats + duration
+          const ids = plData.items.map(v => v.snippet.resourceId.videoId).join(',');
+          const stUrl = `${YOUTUBE_API_BASE}/videos?part=statistics,contentDetails&id=${ids}&key=${YOUTUBE_API_KEY}`;
+          trackQuota('videos.list');
+          const stRes = await fetchRetry(stUrl);
+          const stData = await stRes.json();
+
+          const statsMap = {};
+          (stData.items || []).forEach(v => {
+            statsMap[v.id] = {
+              statistics: v.statistics,
+              durationSeconds: parseIsoDuration(v.contentDetails?.duration),
+            };
+          });
+
+          const allVideos = plData.items.map(item => {
+            const vid = item.snippet.resourceId.videoId;
+            const data = statsMap[vid] || {};
+            const stats = data.statistics || {};
+            return {
+              id: vid,
+              title: item.snippet.title,
+              publishedAt: item.snippet.publishedAt,
+              thumbnail: item.snippet.thumbnails?.medium?.url || item.snippet.thumbnails?.default?.url || '',
+              viewCount: parseInt(stats.viewCount) || 0,
+              durationSeconds: data.durationSeconds || 0,
+            };
+          });
+
+          // Filter out Shorts completely
+          const videos = allVideos.filter(v => !isVideoShort(v));
+
+          // Skip Shorts-only channels (all last 10 are Shorts)
+          if (videos.length < 5) return;
+
+          // Calculate median
+          const views = videos.map(v => v.viewCount).sort((a, b) => a - b);
+          const mid = Math.floor(views.length / 2);
+          const medianViews = views.length % 2 === 0
+            ? (views[mid - 1] + views[mid]) / 2
+            : views[mid];
+
+          if (medianViews <= 0) return;
+
+          // Find 3x+ outliers
+          for (const v of videos) {
+            const mult = v.viewCount / medianViews;
+            if (mult >= 3) {
+              allOutliers.push({
+                id: v.id,
+                title: v.title,
+                channelName: channel.title,
+                channelId: channel.id,
+                niche: channel.niche,
+                thumbnail: v.thumbnail,
+                viewCount: v.viewCount,
+                medianViews: Math.round(medianViews),
+                multiplier: parseFloat(mult.toFixed(1)),
+                publishedAt: v.publishedAt,
+              });
+            }
+          }
+          scanned++;
+        } catch (err) {
+          console.error(`[viral-right-now] Error scanning ${channel.title}:`, err.message);
+        }
+      }));
+    }
+
+    // Sort by multiplier descending
+    allOutliers.sort((a, b) => b.multiplier - a.multiplier);
+
+    const result = {
+      outliers: allOutliers,
+      lastUpdated: new Date().toISOString(),
+      channelsScanned: scanned,
+    };
+
+    viralRightNowCache = { data: result, timestamp: Date.now() };
+    console.log(`[viral-right-now] Done. ${allOutliers.length} outliers from ${scanned} channels.`);
+
+    res.json(result);
+  } catch (error) {
+    console.error('[viral-right-now] Error:', error);
+    res.status(500).json({ error: 'Failed to fetch viral outliers' });
+  }
+});
+
 app.get('/api/channels/:channelId/outliers', async (req, res) => {
   try {
     if (!YOUTUBE_API_KEY) {
@@ -2434,39 +2749,50 @@ app.get('/api/channels/:channelId/outliers', async (req, res) => {
       return res.json({ outliers: [], videos: [] });
     }
 
-    // Get video statistics
+    // Get video statistics + duration
     const videoIds = videosData.items.map(v => v.snippet.resourceId.videoId).join(',');
-    const statsUrl = `${YOUTUBE_API_BASE}/videos?part=statistics&id=${videoIds}&key=${YOUTUBE_API_KEY}`;
+    const statsUrl = `${YOUTUBE_API_BASE}/videos?part=statistics,contentDetails&id=${videoIds}&key=${YOUTUBE_API_KEY}`;
     trackQuota('videos.list');
     const statsRes = await fetch(statsUrl);
     const statsData = await statsRes.json();
 
     const statsMap = {};
     (statsData.items || []).forEach(v => {
-      statsMap[v.id] = v.statistics;
+      statsMap[v.id] = {
+        statistics: v.statistics,
+        durationSeconds: parseIsoDuration(v.contentDetails?.duration),
+      };
     });
 
-    // Build video list with stats
-    const videos = videosData.items.map(item => {
+    // Build video list — filter out Shorts completely
+    const allVideos = videosData.items.map(item => {
       const videoId = item.snippet.resourceId.videoId;
-      const stats = statsMap[videoId] || {};
+      const data = statsMap[videoId] || {};
+      const stats = data.statistics || {};
       return {
         id: videoId,
         title: item.snippet.title,
         publishedAt: item.snippet.publishedAt,
         viewCount: parseInt(stats.viewCount) || 0,
-        likeCount: parseInt(stats.likeCount) || 0
+        likeCount: parseInt(stats.likeCount) || 0,
+        durationSeconds: data.durationSeconds || 0,
       };
     });
 
-    // Calculate average views (excluding outliers for fair average)
+    const videos = allVideos.filter(v => !isVideoShort(v));
+
+    if (videos.length === 0) {
+      return res.json({ outliers: [], videos: [], totalVideos: 0, avgViews: 0 });
+    }
+
+    // Calculate average views (trimmed mean — remove top/bottom 10%)
     const views = videos.map(v => v.viewCount).sort((a, b) => a - b);
-    const trimmedViews = views.slice(Math.floor(views.length * 0.1), Math.floor(views.length * 0.9)); // Remove top/bottom 10%
+    const trimmedViews = views.slice(Math.floor(views.length * 0.1), Math.floor(views.length * 0.9));
     const avgViews = trimmedViews.length > 0 
       ? trimmedViews.reduce((a, b) => a + b, 0) / trimmedViews.length 
       : views.reduce((a, b) => a + b, 0) / views.length;
 
-    // Detect outliers
+    // Detect outliers (only from long-form videos)
     const outliers = videos
       .filter(v => v.viewCount >= avgViews * threshold)
       .map(v => ({
@@ -13525,12 +13851,16 @@ app.delete('/api/channels/track/:channelId', (req, res) => {
   res.json({ success: true });
 });
 
+// Channel videos cache — 24h TTL, keyed by channelId:maxVideos
+const channelVideosCache = {};
+const CHANNEL_VIDEOS_CACHE_TTL = 24 * 60 * 60 * 1000;
+
 // Get recent videos from a channel
 app.get('/api/channels/:channelId/videos', async (req, res) => {
   try {
     if (YTA_TEST_STUB) {
       const { channelId } = req.params;
-      const maxResults = Math.min(parseInt(req.query.limit) || 15, 50);
+      const maxResults = Math.min(parseInt(req.query.maxVideos) || parseInt(req.query.limit) || 15, 200);
       const videos = Array.from({ length: Math.min(5, maxResults) }).map((_, i) => ({
         id: `stubv${i + 1}`,
         title: `I Tried Something for ${30 + i} Days — Here's What Happened`,
@@ -13548,12 +13878,34 @@ app.get('/api/channels/:channelId/videos', async (req, res) => {
     }
 
     const { channelId } = req.params;
-    const maxResults = Math.min(parseInt(req.query.limit) || 15, 50);
+    const maxVideos = Math.min(Math.max(parseInt(req.query.maxVideos) || parseInt(req.query.limit) || 100, 1), 200);
+
+    // Check cache first
+    const cacheKey = `${channelId}:${maxVideos}`;
+    const cached = channelVideosCache[cacheKey];
+    if (cached && (Date.now() - cached.timestamp < CHANNEL_VIDEOS_CACHE_TTL)) {
+      console.log(`[channel-videos] Cache hit for ${channelId} (${cached.data.videos.length} videos)`);
+      return res.json(cached.data);
+    }
+
+    const twoYearsAgo = new Date();
+    twoYearsAgo.setFullYear(twoYearsAgo.getFullYear() - 2);
+
+    // Helper: fetch with 429 retry (wait 2s, retry once)
+    const fetchWithRetry = async (url) => {
+      let response = await fetch(url);
+      if (response.status === 429) {
+        console.log('[rate-limit] YouTube 429 — waiting 2s and retrying...');
+        await new Promise(r => setTimeout(r, 2000));
+        response = await fetch(url);
+      }
+      return response;
+    };
 
     // Get channel's uploads playlist
     const channelUrl = `${YOUTUBE_API_BASE}/channels?part=contentDetails&id=${channelId}&key=${YOUTUBE_API_KEY}`;
     trackQuota('channels.list');
-    const channelRes = await fetch(channelUrl);
+    const channelRes = await fetchWithRetry(channelUrl);
     const channelData = await channelRes.json();
 
     if (!channelData.items || channelData.items.length === 0) {
@@ -13562,31 +13914,70 @@ app.get('/api/channels/:channelId/videos', async (req, res) => {
 
     const uploadsPlaylistId = channelData.items[0].contentDetails.relatedPlaylists.uploads;
 
-    // Get videos from uploads playlist
-    const videosUrl = `${YOUTUBE_API_BASE}/playlistItems?part=snippet&playlistId=${uploadsPlaylistId}&maxResults=${maxResults}&key=${YOUTUBE_API_KEY}`;
-    trackQuota('playlistItems.list');
-    const videosRes = await fetch(videosUrl);
-    const videosData = await videosRes.json();
+    // Paginated fetch of videos from uploads playlist
+    const allItems = [];
+    let nextPageToken = null;
+    let hitDateCutoff = false;
 
-    if (videosData.error) {
-      return res.status(400).json({ error: videosData.error.message });
+    while (allItems.length < maxVideos && !hitDateCutoff) {
+      const pageSize = Math.min(50, maxVideos - allItems.length);
+      let videosUrl = `${YOUTUBE_API_BASE}/playlistItems?part=snippet&playlistId=${uploadsPlaylistId}&maxResults=${pageSize}&key=${YOUTUBE_API_KEY}`;
+      if (nextPageToken) {
+        videosUrl += `&pageToken=${nextPageToken}`;
+      }
+
+      trackQuota('playlistItems.list');
+      const videosRes = await fetchWithRetry(videosUrl);
+      const videosData = await videosRes.json();
+
+      if (videosData.error) {
+        // If we already have some items, return what we have instead of failing
+        if (allItems.length > 0) {
+          console.log(`[pagination] YouTube API error on page, returning ${allItems.length} videos collected so far`);
+          break;
+        }
+        return res.status(400).json({ error: videosData.error.message });
+      }
+
+      if (!videosData.items || videosData.items.length === 0) break;
+
+      for (const item of videosData.items) {
+        const publishedAt = new Date(item.snippet.publishedAt);
+        if (publishedAt < twoYearsAgo) {
+          hitDateCutoff = true;
+          break;
+        }
+        allItems.push(item);
+        if (allItems.length >= maxVideos) break;
+      }
+
+      nextPageToken = videosData.nextPageToken;
+      if (!nextPageToken) break;
     }
 
-    // Get video statistics
-    const videoIds = videosData.items.map(v => v.snippet.resourceId.videoId).join(',');
-    const statsUrl = `${YOUTUBE_API_BASE}/videos?part=statistics&id=${videoIds}&key=${YOUTUBE_API_KEY}`;
-    trackQuota('videos.list');
-    const statsRes = await fetch(statsUrl);
-    const statsData = await statsRes.json();
-
+    // Get video statistics + duration in batches of 50 (YouTube API limit per call)
     const statsMap = {};
-    (statsData.items || []).forEach(v => {
-      statsMap[v.id] = v.statistics;
-    });
+    for (let i = 0; i < allItems.length; i += 50) {
+      const batch = allItems.slice(i, i + 50);
+      const videoIds = batch.map(v => v.snippet.resourceId.videoId).join(',');
+      const statsUrl = `${YOUTUBE_API_BASE}/videos?part=statistics,contentDetails&id=${videoIds}&key=${YOUTUBE_API_KEY}`;
+      trackQuota('videos.list');
+      const statsRes = await fetchWithRetry(statsUrl);
+      const statsData = await statsRes.json();
 
-    const videos = videosData.items.map(item => {
+      (statsData.items || []).forEach(v => {
+        statsMap[v.id] = {
+          statistics: v.statistics,
+          duration: v.contentDetails?.duration || null,
+        };
+      });
+    }
+
+    const allVideos = allItems.map(item => {
       const videoId = item.snippet.resourceId.videoId;
-      const stats = statsMap[videoId] || {};
+      const data = statsMap[videoId] || {};
+      const stats = data.statistics || {};
+      const durationSeconds = parseIsoDuration(data.duration);
       return {
         id: videoId,
         title: item.snippet.title,
@@ -13594,9 +13985,18 @@ app.get('/api/channels/:channelId/videos', async (req, res) => {
         thumbnail: item.snippet.thumbnails.medium?.url || item.snippet.thumbnails.default?.url,
         viewCount: parseInt(stats.viewCount) || 0,
         likeCount: parseInt(stats.likeCount) || 0,
-        commentCount: parseInt(stats.commentCount) || 0
+        commentCount: parseInt(stats.commentCount) || 0,
+        durationSeconds,
+        isShort: isVideoShort({ title: item.snippet.title, durationSeconds }),
       };
     });
+
+    // Filter out Shorts — they corrupt outlier baselines and are a different content format
+    const videos = allVideos.filter(v => !v.isShort);
+    const shortsRemoved = allVideos.length - videos.length;
+    if (shortsRemoved > 0) {
+      console.log(`[channel-videos] Filtered ${shortsRemoved} Shorts from ${channelId} (${allVideos.length} total → ${videos.length} long-form)`);
+    }
 
     // Update tracked channel's videos and detect title changes
     const trackedIndex = trackedChannels.findIndex(c => c.id === channelId);
@@ -13638,7 +14038,11 @@ app.get('/api/channels/:channelId/videos', async (req, res) => {
       saveTrackedChannels();
     }
 
-    res.json({ videos, channelId });
+    // Cache the result
+    const responseData = { videos, channelId };
+    channelVideosCache[cacheKey] = { data: responseData, timestamp: Date.now() };
+
+    res.json(responseData);
   } catch (error) {
     console.error('Channel videos error:', error);
     res.status(500).json({ error: 'Failed to fetch channel videos' });

@@ -1,0 +1,85 @@
+import React from 'react'
+import GeneratedTitleCard from './GeneratedTitleCard'
+
+const GeneratedTitlesList = ({ 
+  generatedTitles, 
+  sortByScore, 
+  setSortByScore, 
+  onUseInScorer, 
+  onCopy 
+}) => {
+  if (!generatedTitles) return null
+
+  const sortedTitles = generatedTitles.titles 
+    ? [...generatedTitles.titles].sort((a, b) => 
+        sortByScore ? b.score - a.score : 0
+      )
+    : []
+
+  return (
+    <div className="card" style={{ marginBottom: 32 }}>
+      <div style={{ 
+        display: 'flex', 
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        marginBottom: 24 
+      }}>
+        <h2 style={{ fontSize: '1.5rem', color: '#fff' }}>
+          Generated Titles ({sortedTitles.length})
+        </h2>
+        <label style={{ 
+          display: 'flex', 
+          alignItems: 'center', 
+          gap: 8,
+          cursor: 'pointer',
+          color: '#9ca3af' 
+        }}>
+          <input
+            type="checkbox"
+            checked={sortByScore}
+            onChange={(e) => setSortByScore(e.target.checked)}
+          />
+          Sort by score
+        </label>
+      </div>
+
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+        {sortedTitles.map((item, idx) => (
+          <GeneratedTitleCard
+            key={idx}
+            item={item}
+            onUseInScorer={onUseInScorer}
+            onCopy={onCopy}
+          />
+        ))}
+      </div>
+
+      {/* Top Keywords */}
+      {generatedTitles.topKeywords && generatedTitles.topKeywords.length > 0 && (
+        <div style={{ marginTop: 24 }}>
+          <h3 style={{ fontSize: '1.1rem', marginBottom: 12, color: '#fff' }}>
+            Key Topics
+          </h3>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+            {generatedTitles.topKeywords.map((keyword, idx) => (
+              <span
+                key={idx}
+                style={{
+                  padding: '6px 12px',
+                  background: '#2d2d3f',
+                  color: '#9ca3af',
+                  borderRadius: 6,
+                  fontSize: '0.9rem',
+                }}
+              >
+                {typeof keyword === 'string' ? keyword : keyword.word || keyword.text}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+export default GeneratedTitlesList
