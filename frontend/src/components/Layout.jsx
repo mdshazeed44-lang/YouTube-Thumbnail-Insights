@@ -10,6 +10,7 @@ const Layout = ({ children }) => {
     { path: '/optimizer', label: 'Optimizer' },
     { path: '/outliers', label: '🔍 Outlier Scanner' },
     { path: '/dashboard', label: '📡 Dashboard' },
+    { path: '/title-tester', label: '🧪 Title Tester' },
   ]
 
   return (
