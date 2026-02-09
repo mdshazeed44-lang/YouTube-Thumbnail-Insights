@@ -1747,7 +1747,7 @@ app.get('/api/trending', async (req, res) => {
       return res.json(cache.trending[cacheKey].data);
     }
 
-    let url = `${YOUTUBE_API_BASE}/videos?part=snippet,statistics&chart=mostPopular&regionCode=${regionCode}&maxResults=${maxResults}&key=${YOUTUBE_API_KEY}`;
+    let url = `${YOUTUBE_API_BASE}/videos?part=snippet,statistics,contentDetails&chart=mostPopular&regionCode=${regionCode}&maxResults=${maxResults}&key=${YOUTUBE_API_KEY}`;
     
     if (categoryId) {
       url += `&videoCategoryId=${categoryId}`;
@@ -1773,8 +1773,9 @@ app.get('/api/trending', async (req, res) => {
       commentCount: parseInt(item.statistics.commentCount) || 0,
       categoryId: item.snippet.categoryId,
       tags: item.snippet.tags || [],
-      description: item.snippet.description?.substring(0, 200) || ''
-    }));
+      description: item.snippet.description?.substring(0, 200) || '',
+      durationSeconds: parseIsoDuration(item.contentDetails?.duration)
+    })).filter(v => !isVideoShort(v));
 
     // Cache the results
     cache.trending[cacheKey] = {
@@ -2896,14 +2897,21 @@ app.post('/api/trending/scan-outliers', express.json(), async (req, res) => {
             return;
           }
 
-          // Get statistics for these videos
+          // Get statistics + duration for these videos
           const videoIds = videosData.items.map(v => v.snippet.resourceId.videoId).join(',');
-          const statsUrl = `${YOUTUBE_API_BASE}/videos?part=statistics&id=${videoIds}&key=${YOUTUBE_API_KEY}`;
+          const statsUrl = `${YOUTUBE_API_BASE}/videos?part=statistics,contentDetails&id=${videoIds}&key=${YOUTUBE_API_KEY}`;
           trackQuota('videos.list');
           const statsRes = await fetch(statsUrl);
           const statsData = await statsRes.json();
 
+          // Build duration map and filter out Shorts
+          const durationMap = {};
+          (statsData.items || []).forEach(v => {
+            durationMap[v.id] = parseIsoDuration(v.contentDetails?.duration);
+          });
+
           const viewCounts = (statsData.items || [])
+            .filter(v => !isVideoShort({ title: '', durationSeconds: parseIsoDuration(v.contentDetails?.duration) }))
             .map(v => parseInt(v.statistics.viewCount) || 0)
             .filter(v => v > 0);
 
