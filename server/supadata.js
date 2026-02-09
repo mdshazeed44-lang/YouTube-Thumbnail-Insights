@@ -36,7 +36,7 @@ async function supadataFetch(path, options = {}) {
 
   const url = `${API_BASE}${path}`;
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 30000);
+  const timeout = setTimeout(() => controller.abort(), 10000); // 10s timeout (was 30s)
   try {
     const res = await fetch(url, {
       ...options,
@@ -56,7 +56,7 @@ async function supadataFetch(path, options = {}) {
     return await res.json();
   } catch (err) {
     if (err.name === 'AbortError') {
-      console.error(`[supadata] Request timed out (30s): ${url}`);
+      console.error(`[supadata] Request timed out (10s): ${url}`);
     } else {
       console.error(`[supadata] Request failed: ${url} — ${err.message}`);
     }
@@ -89,33 +89,44 @@ async function getChannelVideos(channelId, maxResults = 50) {
 }
 
 /**
+ * Fetch metadata for a single video ID.
+ * @param {string} id - YouTube video ID
+ * @returns {Object|null}
+ */
+async function fetchSingleVideoDetail(id) {
+  const data = await supadataFetch(`/youtube/video?id=${encodeURIComponent(id)}`);
+  if (!data) return null;
+  return {
+    id: data.id,
+    title: data.title || '',
+    duration: data.duration || 0,
+    viewCount: data.viewCount || 0,
+    likeCount: data.likeCount || 0,
+    channelId: data.channel?.id || '',
+    channelName: data.channel?.name || '',
+    thumbnail: data.thumbnail || '',
+    publishedAt: data.uploadDate || '',
+    tags: data.tags || [],
+  };
+}
+
+/**
  * Get detailed metadata for a list of video IDs.
- * Fetches one at a time (rate-limited) since there's no sync batch endpoint.
+ * Fetches in parallel chunks of 5 for speed (respecting rate limits).
  * 
  * @param {string[]} videoIds - Array of YouTube video IDs
  * @returns {Array<Object|null>} - Array of video metadata objects (null for failures)
  */
 async function getVideoDetails(videoIds) {
   const results = [];
+  const chunkSize = 5;
 
-  for (const id of videoIds) {
-    const data = await supadataFetch(`/youtube/video?id=${encodeURIComponent(id)}`);
-    if (data) {
-      results.push({
-        id: data.id,
-        title: data.title || '',
-        duration: data.duration || 0,         // seconds
-        viewCount: data.viewCount || 0,
-        likeCount: data.likeCount || 0,
-        channelId: data.channel?.id || '',
-        channelName: data.channel?.name || '',
-        thumbnail: data.thumbnail || '',
-        publishedAt: data.uploadDate || '',
-        tags: data.tags || [],
-      });
-    } else {
-      results.push(null);
-    }
+  for (let i = 0; i < videoIds.length; i += chunkSize) {
+    const chunk = videoIds.slice(i, i + chunkSize);
+    const chunkResults = await Promise.all(
+      chunk.map(id => fetchSingleVideoDetail(id).catch(() => null))
+    );
+    results.push(...chunkResults);
   }
 
   return results;

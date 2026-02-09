@@ -113,8 +113,8 @@ const NINETY_DAYS_MS = 90 * 24 * 3600 * 1000;
 async function scanChannelForOutliers(channelId) {
   let videos = videoCache.getCachedVideos(channelId);
 
-  // If too few cached, try Supadata
-  if (videos.length < 10) {
+  // Only refresh from Supadata if cache is empty/too small OR stale
+  if (videos.length < 10 || !videoCache.isCacheFresh(channelId)) {
     const result = await videoCache.refreshChannel(channelId, 50);
     if (result && result.videos.length > 0) {
       videos = result.videos;
