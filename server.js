@@ -1578,6 +1578,7 @@ app.get('/api/quota', (req, res) => {
 // YOUTUBE ANALYTICS API ROUTES
 // ============================================
 const analytics = require('./server/analytics');
+const videoCache = require('./server/videoCache');
 
 // Get OAuth authorization URL for YouTube Analytics
 app.get('/api/analytics/auth-url', (req, res) => {
@@ -13891,12 +13892,78 @@ app.get('/api/channels/:channelId/videos', async (req, res) => {
       return res.json({ videos, channelId, stubMode: true });
     }
 
-    if (!YOUTUBE_API_KEY) {
-      return res.status(500).json({ error: 'YouTube API key not configured' });
-    }
-
     const { channelId } = req.params;
     const maxVideos = Math.min(Math.max(parseInt(req.query.maxVideos) || parseInt(req.query.limit) || 100, 1), 200);
+    const skipCache = req.query.nocache === '1';
+
+    // ── Layer 1: Persistent video cache (Supadata-backed) ──
+    if (!skipCache) {
+      try {
+        // Check if cache is fresh
+        if (videoCache.isCacheFresh(channelId)) {
+          const cached = videoCache.getCachedVideos(channelId);
+          if (cached.length > 0) {
+            console.log(`[channel-videos] Cache HIT for ${channelId} — ${cached.length} videos from persistent cache`);
+            const videos = cached.slice(0, maxVideos).map(row => ({
+              id: row.video_id,
+              title: row.title,
+              publishedAt: row.published_at,
+              thumbnail: row.thumbnail_url,
+              viewCount: row.views || 0,
+              likeCount: 0,
+              commentCount: 0,
+              durationSeconds: row.duration_seconds || 0,
+              isShort: false,
+            }));
+            return res.json({ videos, channelId, source: 'cache' });
+          }
+        }
+
+        // Cache stale or empty — try Supadata refresh
+        const refreshResult = await videoCache.refreshChannel(channelId, maxVideos);
+        if (refreshResult && refreshResult.videos.length > 0) {
+          console.log(`[channel-videos] Supadata refresh for ${channelId} — ${refreshResult.videos.length} videos, ${refreshResult.shortsFiltered} shorts filtered`);
+          const videos = refreshResult.videos.slice(0, maxVideos).map(row => ({
+            id: row.video_id,
+            title: row.title,
+            publishedAt: row.published_at,
+            thumbnail: row.thumbnail_url,
+            viewCount: row.views || 0,
+            likeCount: 0,
+            commentCount: 0,
+            durationSeconds: row.duration_seconds || 0,
+            isShort: false,
+          }));
+          return res.json({ videos, channelId, source: 'supadata', shortsFiltered: refreshResult.shortsFiltered });
+        }
+
+        // Supadata failed — try returning stale cache if available
+        const staleData = videoCache.getCachedVideos(channelId);
+        if (staleData.length > 0) {
+          console.log(`[channel-videos] Supadata failed, returning stale cache for ${channelId} — ${staleData.length} videos`);
+          const videos = staleData.slice(0, maxVideos).map(row => ({
+            id: row.video_id,
+            title: row.title,
+            publishedAt: row.published_at,
+            thumbnail: row.thumbnail_url,
+            viewCount: row.views || 0,
+            likeCount: 0,
+            commentCount: 0,
+            durationSeconds: row.duration_seconds || 0,
+            isShort: false,
+          }));
+          return res.json({ videos, channelId, source: 'cache', stale: true });
+        }
+      } catch (cacheErr) {
+        console.error(`[channel-videos] Cache/Supadata error for ${channelId}:`, cacheErr.message);
+        // Fall through to YouTube API
+      }
+    }
+
+    // ── Layer 2: YouTube API fallback ──
+    if (!YOUTUBE_API_KEY) {
+      return res.status(500).json({ error: 'No data source available (Supadata failed, no YouTube API key)' });
+    }
 
     // Check cache first
     const cacheKey = `${channelId}:${maxVideos}`;
@@ -14064,6 +14131,20 @@ app.get('/api/channels/:channelId/videos', async (req, res) => {
   } catch (error) {
     console.error('Channel videos error:', error);
     res.status(500).json({ error: 'Failed to fetch channel videos' });
+  }
+});
+
+// ============================================
+// VIDEO CACHE STATS
+// ============================================
+
+app.get('/api/cache/stats', (req, res) => {
+  try {
+    const stats = videoCache.getStats();
+    res.json(stats);
+  } catch (error) {
+    console.error('Cache stats error:', error);
+    res.status(500).json({ error: 'Failed to get cache stats' });
   }
 });
 
