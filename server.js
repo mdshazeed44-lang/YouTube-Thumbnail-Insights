@@ -2446,26 +2446,26 @@ const PRESET_PACKS = {
     { id: 'UCvKRFNawVcuz4b9ihUTApCg', title: 'David Shapiro' },
     { id: 'UCR9j1jqqB5Rse69wjUnbYwA', title: 'All About AI' },
     { id: 'UC2WmuBuFq6gL08QYG-JjXKw', title: 'WorldofAI' },
-    { id: 'UC4QZ_LsYcvcq7qOsOhpAI4A', title: 'ColdFusion' },
+    { id: 'UC4QZ_LsYcvcq7qOsOhpAX4A', title: 'ColdFusion' },
   ]},
   tech: { label: '💻 Tech', channels: [
-    { id: 'UCVYamHKEnwaVlUJz6xRE0Dg', title: 'Dave2D' },
+    { id: 'UCVYamHliCI9rw1tHR1xbkfw', title: 'Dave2D' },
     { id: 'UCey_c7U86mJGz1VJWH5CYPA', title: 'JerryRigEverything' },
     { id: 'UCBcRF18a7Qf58cCRy5xuWwQ', title: 'Austin Evans' },
     { id: 'UCsBjURrPoezykLs9EqgamOA', title: 'Fireship' },
     { id: 'UCXGgrKt94gR6lmN4aN3mYTg', title: 'iJustine' },
     { id: 'UCddiUEpeqJcYeBxX1IVBKvQ', title: 'The Verge' },
     { id: 'UC9RM-iSvTu1uPJb8X5yp3EQ', title: 'Wendover Productions' },
-    { id: 'UCgUvk6jVaf-1uKOqG8XNcaQ', title: 'Engineering Explained' },
+    { id: 'UClqhvGmHcvWL9w3R48t9QXQ', title: 'Engineering Explained' },
   ]},
   finance: { label: '💰 Finance', channels: [
     { id: 'UCnMn36GT_H0X-w5_ckLtlgQ', title: 'Minority Mindset' },
-    { id: 'UC4a-Gbdw7vOaccHmFo40b9g', title: 'Mark Tilbury' },
+    { id: 'UCxgAuX3XZROujMmGphN_scA', title: 'Mark Tilbury' },
     { id: 'UCFBpVaKCC0ajGps1vf0AgBg', title: 'Humphrey Yang' },
     { id: 'UCASM0cgfkJxQ1ICmRilfHLw', title: 'Patrick Boyle' },
     { id: 'UCGy7SkBjcIAgTiwkXEtPnYg', title: 'Andrei Jikh' },
     { id: 'UCV6KDgJskWaEckne5aPA0aQ', title: 'Meet Kevin' },
-    { id: 'UCbqKKcML28wMC6OAXHWZ0bA', title: 'Investing with Rose' },
+    { id: 'UCIbslwukNCyVp-XMz_2-gmw', title: 'Rose Han' },
     { id: 'UCRvqjQPSeaWn-uEx-w0XOIg', title: 'Benjamin Cowen' },
   ]},
   business: { label: '📈 Business', channels: [
@@ -2473,7 +2473,7 @@ const PRESET_PACKS = {
     { id: 'UCUyDOdBWhC1MCxEjC46d-zw', title: 'Alex Hormozi' },
     { id: 'UC5fI3kxC-ewZ6ZXEYgznM7g', title: 'Codie Sanchez' },
     { id: 'UCF2v8v8te3_u4xhIQ8tGy1g', title: 'Noah Kagan' },
-    { id: 'UCGXMbRVS6YR0C9S_7iW7sGQ', title: 'Ali Abdaal' },
+    { id: 'UCoOae5nYA7VqaXzerajD0lg', title: 'Ali Abdaal' },
     { id: 'UCJ24N4O0bP7LGLBDvye7oCA', title: 'Matt D\'Avella' },
     { id: 'UCG-KntY7aVnIGXYEBQvmBAQ', title: 'Thomas Frank' },
   ]},
@@ -2483,7 +2483,7 @@ const PRESET_PACKS = {
     { id: 'UC6107grRI4m0o2-emgoDnAA', title: 'SmarterEveryDay' },
     { id: 'UCUHW94eEFW7hkUMVaZz4eDg', title: 'MinutePhysics' },
     { id: 'UCZYTClx2T1of7BRZ86-8fow', title: 'SciShow' },
-    { id: 'UCHsRtomD4twRf5WVHHKmUCQ', title: 'Thought Emporium' },
+    { id: 'UCV5vCi3jPJdURZwAOO_FNfQ', title: 'The Thought Emporium' },
     { id: 'UCivA7_KLKWo43tFcCkFvydw', title: 'Applied Science' },
   ]},
   gaming: { label: '🎮 Gaming', channels: [
@@ -2524,7 +2524,7 @@ const PRESET_PACKS = {
     { id: 'UCsAegdhiYLEoaFGuJFVrqFQ', title: 'Doug DeMuro' },
   ]},
   crypto: { label: '🪙 Crypto', channels: [
-    { id: 'UCCatR7nWbYrkVXdxXb4cGXw', title: 'Coin Bureau' },
+    { id: 'UCqK_GSMbpiV8spgD3ZGloSw', title: 'Coin Bureau' },
     { id: 'UCRvqjQPSeaWn-uEx-w0XOIg', title: 'Benjamin Cowen' },
     { id: 'UCqK_GSMbpiV8spgD3ZGloSw', title: 'Whiteboard Crypto' },
     { id: 'UC5sgoRfoSp3jeX4DEqKLwKg', title: '99Bitcoins' },
@@ -2791,12 +2791,12 @@ app.get('/api/channels/:channelId/outliers', async (req, res) => {
       return res.json({ outliers: [], videos: [], totalVideos: 0, avgViews: 0 });
     }
 
-    // Calculate average views (trimmed mean — remove top/bottom 10%)
+    // Calculate MEDIAN views (consistent with deep scan and outlier calculator)
     const views = videos.map(v => v.viewCount).sort((a, b) => a - b);
-    const trimmedViews = views.slice(Math.floor(views.length * 0.1), Math.floor(views.length * 0.9));
-    const avgViews = trimmedViews.length > 0 
-      ? trimmedViews.reduce((a, b) => a + b, 0) / trimmedViews.length 
-      : views.reduce((a, b) => a + b, 0) / views.length;
+    const mid = Math.floor(views.length / 2);
+    const avgViews = views.length % 2 === 0
+      ? Math.round((views[mid - 1] + views[mid]) / 2)
+      : views[mid];
 
     // Detect outliers (only from long-form videos)
     const outliers = videos
