@@ -248,6 +248,14 @@ const videoOps = {
     return stmt.all(channelId);
   },
 
+  updateEngagement(videoId, likes, comments) {
+    const stmt = db.prepare(`
+      UPDATE videos SET likes = ?, comments = ?, last_synced = CURRENT_TIMESTAMP
+      WHERE video_id = ?
+    `);
+    stmt.run(likes, comments, videoId);
+  },
+
   getPoolVideos() {
     const stmt = db.prepare(`
       SELECT v.*, c.channel_name, c.channel_thumbnail

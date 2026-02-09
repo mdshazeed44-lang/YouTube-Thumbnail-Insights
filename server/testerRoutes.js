@@ -241,9 +241,44 @@ async function fetchAndStoreVideos(channelId, channel, maxVideos) {
       db.videoOps.upsert(videoRow);
       videos.push(videoRow);
     }
+
+    // BACKFILL: Get likes/comments from YouTube API (Supadata doesn't have them)
+    // Batch 50 IDs per request = 1 quota unit each, very efficient
+    if (YOUTUBE_API_KEY && videos.length > 0) {
+      console.log(`[tester] Backfilling engagement data for ${videos.length} videos via YouTube API`);
+      const ids = videos.map(v => v.video_id);
+      for (let i = 0; i < ids.length; i += 50) {
+        const batch = ids.slice(i, i + 50).join(',');
+        try {
+          const ytRes = await fetch(`${YOUTUBE_API_BASE}/videos?part=statistics&id=${batch}&key=${YOUTUBE_API_KEY}`);
+          const ytData = await ytRes.json();
+          if (ytData.error) {
+            console.warn(`[tester] YouTube backfill quota error, skipping: ${ytData.error.message}`);
+            break; // Don't burn more quota
+          }
+          if (ytData.items) {
+            for (const item of ytData.items) {
+              const likes = parseInt(item.statistics.likeCount) || 0;
+              const comments = parseInt(item.statistics.commentCount) || 0;
+              // Update the in-memory video object
+              const video = videos.find(v => v.video_id === item.id);
+              if (video) {
+                video.likes = likes;
+                video.comments = comments;
+              }
+              // Update SQLite (targeted engagement update, won't null other fields)
+              db.videoOps.updateEngagement(item.id, likes, comments);
+            }
+          }
+        } catch (e) {
+          console.warn(`[tester] YouTube backfill failed: ${e.message}`);
+          break;
+        }
+      }
+    }
   }
 
-  // FALLBACK: YouTube Data API
+  // FALLBACK: YouTube Data API (when Supadata returns nothing)
   if (videos.length === 0 && YOUTUBE_API_KEY) {
     dataSource = 'youtube';
     console.log(`[tester] Supadata returned no videos, falling back to YouTube API for ${channel.channel_name}`);
