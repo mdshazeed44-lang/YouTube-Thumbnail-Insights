@@ -2886,8 +2886,8 @@ app.post('/api/trending/scan-outliers', express.json(), async (req, res) => {
           const uploadsPlaylistId = channelData.items[0].contentDetails.relatedPlaylists.uploads;
           const channelName = channelData.items[0].snippet.title;
 
-          // Get recent 20 videos from channel
-          const videosUrl = `${YOUTUBE_API_BASE}/playlistItems?part=snippet&playlistId=${uploadsPlaylistId}&maxResults=20&key=${YOUTUBE_API_KEY}`;
+          // Get recent 50 videos from channel (need enough to get good long-form sample)
+          const videosUrl = `${YOUTUBE_API_BASE}/playlistItems?part=snippet&playlistId=${uploadsPlaylistId}&maxResults=50&key=${YOUTUBE_API_KEY}`;
           trackQuota('playlistItems.list');
           const videosRes = await fetch(videosUrl);
           const videosData = await videosRes.json();
@@ -2897,37 +2897,42 @@ app.post('/api/trending/scan-outliers', express.json(), async (req, res) => {
             return;
           }
 
-          // Get statistics + duration for these videos
+          // Build title map from playlist items
+          const titleMap = {};
+          videosData.items.forEach(v => {
+            titleMap[v.snippet.resourceId.videoId] = v.snippet.title;
+          });
+
+          // Get statistics + duration for these videos (include snippet for title-based Shorts detection)
           const videoIds = videosData.items.map(v => v.snippet.resourceId.videoId).join(',');
           const statsUrl = `${YOUTUBE_API_BASE}/videos?part=statistics,contentDetails&id=${videoIds}&key=${YOUTUBE_API_KEY}`;
           trackQuota('videos.list');
           const statsRes = await fetch(statsUrl);
           const statsData = await statsRes.json();
 
-          // Build duration map and filter out Shorts
-          const durationMap = {};
-          (statsData.items || []).forEach(v => {
-            durationMap[v.id] = parseIsoDuration(v.contentDetails?.duration);
-          });
+          // Filter out Shorts using both title and duration
+          const longFormVideos = (statsData.items || [])
+            .filter(v => {
+              const title = titleMap[v.id] || v.snippet?.title || '';
+              const dur = parseIsoDuration(v.contentDetails?.duration);
+              return !isVideoShort({ title, durationSeconds: dur });
+            });
 
-          const viewCounts = (statsData.items || [])
-            .filter(v => !isVideoShort({ title: '', durationSeconds: parseIsoDuration(v.contentDetails?.duration) }))
+          const viewCounts = longFormVideos
             .map(v => parseInt(v.statistics.viewCount) || 0)
             .filter(v => v > 0);
 
           if (viewCounts.length === 0) {
-            results[channelId] = { error: 'No view data', avgViews: 0, channelName };
+            results[channelId] = { error: 'No long-form videos found', avgViews: 0, channelName };
             return;
           }
 
-          // Calculate trimmed mean (remove top and bottom 10% for fair average)
+          // Calculate MEDIAN (not mean) — consistent with outlier detection logic
           const sorted = [...viewCounts].sort((a, b) => a - b);
-          const trimStart = Math.floor(sorted.length * 0.1);
-          const trimEnd = Math.floor(sorted.length * 0.9) || sorted.length;
-          const trimmed = sorted.slice(trimStart, trimEnd);
-          const avgViews = trimmed.length > 0
-            ? Math.round(trimmed.reduce((a, b) => a + b, 0) / trimmed.length)
-            : Math.round(sorted.reduce((a, b) => a + b, 0) / sorted.length);
+          const mid = Math.floor(sorted.length / 2);
+          const avgViews = sorted.length % 2 === 0
+            ? Math.round((sorted[mid - 1] + sorted[mid]) / 2)
+            : sorted[mid];
 
           const channelStats = {
             channelName,
