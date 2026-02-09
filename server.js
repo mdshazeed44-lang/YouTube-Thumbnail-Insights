@@ -142,7 +142,8 @@ function parseIsoDuration(iso) {
 function isVideoShort(video) {
   if (/#shorts?/i.test(video.title)) return true;
   const dur = video.durationSeconds || parseIsoDuration(video.duration);
-  if (dur > 0 && dur < 90) return true;
+  // Under 3 minutes = Short or clip, not real long-form content
+  if (dur > 0 && dur < 180) return true;
   return false;
 }
 

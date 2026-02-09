@@ -352,6 +352,10 @@ function storeOutlier(outlier) {
   const tier = classifyTier(outlier.multiplier);
   if (!tier) return false; // Below 3x threshold
 
+  // Hard filter: reject any video under 3 minutes (Shorts/clips)
+  if (outlier.duration_seconds && outlier.duration_seconds > 0 && outlier.duration_seconds < 180) return false;
+  if (/#shorts?/i.test(outlier.title || '')) return false;
+
   // Check if it already exists
   const existing = db.prepare('SELECT video_id FROM outliers WHERE video_id = ?').get(outlier.video_id);
   const isNew = !existing;

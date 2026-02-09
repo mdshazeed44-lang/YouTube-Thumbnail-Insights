@@ -14,7 +14,8 @@ export function calculateOutliers(videos, threshold = 3) {
     if (v.isShort) return false
     if (/#shorts?/i.test(v.title)) return false
     const dur = parseInt(v.duration || v.durationSeconds || 0)
-    if (dur > 0 && dur < 90) return false
+    // Under 3 minutes = Short or clip, not real long-form
+    if (dur > 0 && dur < 180) return false
     return true
   })
   if (cleanVideos.length < preFilterCount) {
