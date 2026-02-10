@@ -51,7 +51,7 @@ const OutlierStats = ({ outliers, channelsScanned, medianViews }) => {
         <div
           key={i}
           style={{
-            background: '#1a1a2e',
+            background: 'var(--bg-card)',
             border: '1px solid #2a2a3e',
             borderRadius: '12px',
             padding: '20px',
@@ -68,7 +68,7 @@ const OutlierStats = ({ outliers, channelsScanned, medianViews }) => {
           }}>
             {stat.value}
           </div>
-          <div style={{ color: '#9ca3af', fontSize: '14px', fontWeight: 600 }}>
+          <div style={{ color: 'var(--text-secondary)', fontSize: '14px', fontWeight: 600 }}>
             {stat.label}
           </div>
         </div>

@@ -167,9 +167,9 @@ const Generator = () => {
   const TitleCard = ({ title, reasoning, formula, source, badge }) => (
     <div style={{
       padding: 16,
-      background: '#0f0f1a',
+      background: 'var(--bg-card)',
       border: '1px solid #2d2d3f',
-      borderRadius: 8,
+      borderRadius: 'var(--radius-card)',
       marginBottom: 12,
     }}>
       {badge && (
@@ -177,8 +177,8 @@ const Generator = () => {
           display: 'inline-block',
           padding: '4px 8px',
           background: badge.color,
-          color: badge.textColor || '#fff',
-          borderRadius: 4,
+          color: badge.textColor || 'var(--text-primary)',
+          borderRadius: 'var(--radius-badge)',
           fontSize: '0.75rem',
           fontWeight: 'bold',
           marginBottom: 8,
@@ -199,7 +199,7 @@ const Generator = () => {
       {reasoning && (
         <div style={{
           fontSize: '0.85rem',
-          color: '#9ca3af',
+          color: 'var(--text-secondary)',
           marginBottom: 12,
           fontStyle: 'italic',
         }}>
@@ -210,7 +210,7 @@ const Generator = () => {
       {formula && (
         <div style={{
           fontSize: '0.8rem',
-          color: '#a855f7',
+          color: 'var(--accent)',
           marginBottom: 12,
           fontWeight: 'bold',
         }}>
@@ -223,10 +223,10 @@ const Generator = () => {
           onClick={() => handleCopy(title)}
           style={{
             padding: '6px 12px',
-            background: copyFeedback[title] ? '#22c55e' : '#2d2d3f',
-            color: '#fff',
+            background: copyFeedback[title] ? 'var(--success)' : 'var(--border-default)',
+            color: 'var(--text-primary)',
             border: 'none',
-            borderRadius: 6,
+            borderRadius: 'var(--radius-badge)',
             cursor: 'pointer',
             fontSize: '0.85rem',
           }}
@@ -238,10 +238,10 @@ const Generator = () => {
           onClick={() => handleScore(title)}
           style={{
             padding: '6px 12px',
-            background: '#7c3aed',
-            color: '#fff',
+            background: 'var(--accent)',
+            color: 'var(--text-primary)',
             border: 'none',
-            borderRadius: 6,
+            borderRadius: 'var(--radius-badge)',
             cursor: 'pointer',
             fontSize: '0.85rem',
           }}
@@ -253,10 +253,10 @@ const Generator = () => {
           onClick={() => handleSave(title, source, formula)}
           style={{
             padding: '6px 12px',
-            background: saveFeedback[title] ? '#22c55e' : '#2d2d3f',
-            color: '#fff',
+            background: saveFeedback[title] ? 'var(--success)' : 'var(--border-default)',
+            color: 'var(--text-primary)',
             border: 'none',
-            borderRadius: 6,
+            borderRadius: 'var(--radius-badge)',
             cursor: 'pointer',
             fontSize: '0.85rem',
           }}
@@ -280,7 +280,7 @@ const Generator = () => {
         }}>
           🎬 Smart Title Generator
         </h1>
-        <p style={{ fontSize: '1.1rem', color: '#9ca3af' }}>
+        <p style={{ fontSize: '1.1rem', color: 'var(--text-secondary)' }}>
           Generate titles matching your style + proven viral formulas
         </p>
       </header>
@@ -291,7 +291,7 @@ const Generator = () => {
           <h2 style={{ fontSize: '1.5rem', marginBottom: 16 }}>
             🎨 Connect Your Channel (Optional)
           </h2>
-          <p style={{ color: '#9ca3af', marginBottom: 24 }}>
+          <p style={{ color: 'var(--text-secondary)', marginBottom: 24 }}>
             Get personalized titles that match your unique voice and style
           </p>
           
@@ -306,10 +306,10 @@ const Generator = () => {
                 width: '100%',
                 padding: 16,
                 fontSize: '1rem',
-                background: '#0f0f1a',
+                background: 'var(--bg-card)',
                 border: '1px solid #2d2d3f',
-                borderRadius: 8,
-                color: '#fff',
+                borderRadius: 'var(--radius-card)',
+                color: 'var(--text-primary)',
                 marginBottom: 16,
               }}
             />
@@ -320,11 +320,11 @@ const Generator = () => {
                 width: '100%',
                 padding: 16,
                 background: connectingChannel || analyzingStyle || !channelHandle.trim()
-                  ? '#2d2d3f'
+                  ? 'var(--border-default)'
                   : 'linear-gradient(135deg, #7c3aed 0%, #a855f7 100%)',
-                color: '#fff',
+                color: 'var(--text-primary)',
                 border: 'none',
-                borderRadius: 8,
+                borderRadius: 'var(--radius-card)',
                 cursor: connectingChannel || analyzingStyle || !channelHandle.trim() ? 'not-allowed' : 'pointer',
                 fontSize: '1rem',
                 fontWeight: 'bold',
@@ -334,7 +334,7 @@ const Generator = () => {
             </button>
           </form>
           
-          <p style={{ marginTop: 16, fontSize: '0.9rem', color: '#6b7280' }}>
+          <p style={{ marginTop: 16, fontSize: '0.9rem', color: 'var(--text-muted)' }}>
             Skip this step to generate titles using proven formulas only
           </p>
         </div>
@@ -352,7 +352,7 @@ const Generator = () => {
               <h3 style={{ fontSize: '1.2rem', marginBottom: 4 }}>
                 {channelInfo.channel_name}
               </h3>
-              <p style={{ fontSize: '0.9rem', color: '#9ca3af' }}>
+              <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
                 {channelInfo.subscriber_count?.toLocaleString()} subscribers
                 {channelInfo.style_summary && ' • Style analyzed ✅'}
               </p>
@@ -363,10 +363,10 @@ const Generator = () => {
                 disabled={analyzingStyle}
                 style={{
                   padding: '8px 16px',
-                  background: '#2d2d3f',
-                  color: '#9ca3af',
+                  background: 'var(--border-default)',
+                  color: 'var(--text-secondary)',
                   border: 'none',
-                  borderRadius: 6,
+                  borderRadius: 'var(--radius-badge)',
                   cursor: analyzingStyle ? 'not-allowed' : 'pointer',
                   fontSize: '0.9rem',
                 }}
@@ -377,10 +377,10 @@ const Generator = () => {
                 onClick={handleDisconnect}
                 style={{
                   padding: '8px 16px',
-                  background: '#2d2d3f',
-                  color: '#ef4444',
+                  background: 'var(--border-default)',
+                  color: 'var(--danger)',
                   border: 'none',
-                  borderRadius: 6,
+                  borderRadius: 'var(--radius-badge)',
                   cursor: 'pointer',
                   fontSize: '0.9rem',
                 }}
@@ -395,9 +395,9 @@ const Generator = () => {
               padding: 16,
               background: '#7c3aed20',
               border: '1px solid #7c3aed',
-              borderRadius: 8,
+              borderRadius: 'var(--radius-card)',
             }}>
-              <div style={{ fontSize: '0.9rem', color: '#9ca3af', marginBottom: 8 }}>
+              <div style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', marginBottom: 8 }}>
                 Your Style Profile:
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12 }}>
@@ -431,10 +431,10 @@ const Generator = () => {
               width: '100%',
               padding: 16,
               fontSize: '1.1rem',
-              background: '#0f0f1a',
+              background: 'var(--bg-card)',
               border: '1px solid #2d2d3f',
-              borderRadius: 8,
-              color: '#fff',
+              borderRadius: 'var(--radius-card)',
+              color: 'var(--text-primary)',
               marginBottom: 16,
             }}
           />
@@ -445,11 +445,11 @@ const Generator = () => {
               width: '100%',
               padding: 16,
               background: generating || !topic.trim()
-                ? '#2d2d3f'
+                ? 'var(--border-default)'
                 : 'linear-gradient(135deg, #7c3aed 0%, #a855f7 100%)',
-              color: '#fff',
+              color: 'var(--text-primary)',
               border: 'none',
-              borderRadius: 8,
+              borderRadius: 'var(--radius-card)',
               cursor: generating || !topic.trim() ? 'not-allowed' : 'pointer',
               fontSize: '1.1rem',
               fontWeight: 'bold',
@@ -464,7 +464,7 @@ const Generator = () => {
         <div className="card" style={{
           background: '#ef444420',
           border: '1px solid #ef4444',
-          color: '#ef4444',
+          color: 'var(--danger)',
           marginBottom: 32,
         }}>
           {error}
@@ -486,13 +486,13 @@ const Generator = () => {
                 padding: 16,
                 background: '#3b82f620',
                 border: '1px solid #3b82f6',
-                borderRadius: 8,
+                borderRadius: 'var(--radius-card)',
                 marginBottom: 16,
               }}>
                 <h3 style={{ fontSize: '1.3rem', marginBottom: 8 }}>
                   🎨 Inspired By Your Channel
                 </h3>
-                <p style={{ fontSize: '0.9rem', color: '#9ca3af' }}>
+                <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
                   These match your existing voice and style
                 </p>
               </div>
@@ -503,7 +503,7 @@ const Generator = () => {
                   title={item.title}
                   reasoning={item.reasoning}
                   source="channel_style"
-                  badge={{ text: 'Your Style', color: '#3b82f620', textColor: '#3b82f6' }}
+                  badge={{ text: 'Your Style', color: '#3b82f620', textColor: 'var(--info)' }}
                 />
               ))}
             </div>
@@ -515,13 +515,13 @@ const Generator = () => {
               padding: 16,
               background: '#fb923c20',
               border: '1px solid #fb923c',
-              borderRadius: 8,
+              borderRadius: 'var(--radius-card)',
               marginBottom: 16,
             }}>
               <h3 style={{ fontSize: '1.3rem', marginBottom: 8 }}>
                 🔥 Inspired By Top Outliers
               </h3>
-              <p style={{ fontSize: '0.9rem', color: '#9ca3af' }}>
+              <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
                 Proven viral formulas from multiple channels
               </p>
             </div>
@@ -565,9 +565,9 @@ const Generator = () => {
                   style={{
                     padding: '6px 12px',
                     background: '#ef444420',
-                    color: '#ef4444',
+                    color: 'var(--danger)',
                     border: 'none',
-                    borderRadius: 6,
+                    borderRadius: 'var(--radius-badge)',
                     cursor: 'pointer',
                     fontSize: '0.85rem',
                   }}
@@ -588,9 +588,9 @@ const Generator = () => {
                   key={saved.id}
                   style={{
                     padding: 16,
-                    background: '#0f0f1a',
+                    background: 'var(--bg-card)',
                     border: '1px solid #2d2d3f',
-                    borderRadius: 8,
+                    borderRadius: 'var(--radius-card)',
                   }}
                 >
                   <div style={{
@@ -603,13 +603,13 @@ const Generator = () => {
                       <div style={{ fontSize: '1rem', marginBottom: 4 }}>
                         {saved.title_text}
                       </div>
-                      <div style={{ fontSize: '0.8rem', color: '#9ca3af' }}>
+                      <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
                         <span style={{
                           display: 'inline-block',
                           padding: '2px 6px',
                           background: saved.source === 'channel_style' ? '#3b82f620' : '#fb923c20',
-                          color: saved.source === 'channel_style' ? '#3b82f6' : '#fb923c',
-                          borderRadius: 4,
+                          color: saved.source === 'channel_style' ? 'var(--info)' : '#fb923c',
+                          borderRadius: 'var(--radius-badge)',
                           marginRight: 8,
                         }}>
                           {saved.source === 'channel_style' ? '🎨 Your Style' : '🔥 Formula'}
@@ -622,10 +622,10 @@ const Generator = () => {
                       onClick={() => handleCopy(saved.title_text)}
                       style={{
                         padding: '4px 8px',
-                        background: '#2d2d3f',
-                        color: '#9ca3af',
+                        background: 'var(--border-default)',
+                        color: 'var(--text-secondary)',
                         border: 'none',
-                        borderRadius: 4,
+                        borderRadius: 'var(--radius-badge)',
                         cursor: 'pointer',
                         fontSize: '0.8rem',
                       }}

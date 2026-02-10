@@ -771,7 +771,7 @@ const OutlierScanner = () => {
         }}>
           🔍 Outlier Scanner
         </h1>
-        <p style={{ color: '#9ca3af', fontSize: '16px' }}>
+        <p style={{ color: 'var(--text-secondary)', fontSize: '16px' }}>
           Find viral outlier videos from any channel — titles that massively outperformed
         </p>
       </div>
@@ -785,7 +785,7 @@ const OutlierScanner = () => {
           padding: '16px',
           marginBottom: '24px',
         }}>
-          <h3 style={{ fontSize: '14px', fontWeight: 700, color: '#9ca3af', marginBottom: '12px' }}>
+          <h3 style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '12px' }}>
             📋 My Presets
           </h3>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
@@ -806,7 +806,7 @@ const OutlierScanner = () => {
                 <div
                   key={preset.id}
                   style={{
-                    background: '#0a0a12',
+                    background: 'var(--bg-primary)',
                     border: '1px solid #2a2a3e',
                     borderRadius: '8px',
                     padding: '10px 14px',
@@ -817,20 +817,20 @@ const OutlierScanner = () => {
                     transition: 'all 0.2s',
                   }}
                   onMouseEnter={(e) => {
-                    e.currentTarget.style.borderColor = '#a855f7'
+                    e.currentTarget.style.borderColor = 'var(--accent)'
                     e.currentTarget.style.background = '#a855f711'
                   }}
                   onMouseLeave={(e) => {
-                    e.currentTarget.style.borderColor = '#2a2a3e'
-                    e.currentTarget.style.background = '#0a0a12'
+                    e.currentTarget.style.borderColor = 'var(--bg-elevated)'
+                    e.currentTarget.style.background = 'var(--bg-primary)'
                   }}
                   onClick={() => handleLoadPreset(preset)}
                 >
                   <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: '14px', fontWeight: 600, color: '#e5e7eb', marginBottom: '4px' }}>
+                    <div style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '4px' }}>
                       {preset.name}
                     </div>
-                    <div style={{ fontSize: '11px', color: '#6b7280' }}>
+                    <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
                       {preset.channel_ids?.length || 0} channels • Last used: {formatLastUsed(preset.last_used_at)}
                     </div>
                   </div>
@@ -842,14 +842,14 @@ const OutlierScanner = () => {
                     style={{
                       background: 'transparent',
                       border: 'none',
-                      color: '#6b7280',
+                      color: 'var(--text-muted)',
                       fontSize: '16px',
                       cursor: 'pointer',
                       padding: '4px',
                       transition: 'color 0.2s',
                     }}
                     onMouseEnter={(e) => e.target.style.color = '#f87171'}
-                    onMouseLeave={(e) => e.target.style.color = '#6b7280'}
+                    onMouseLeave={(e) => e.target.style.color = 'var(--text-muted)'}
                   >
                     ×
                   </button>
@@ -862,7 +862,7 @@ const OutlierScanner = () => {
 
       {/* Niche Search */}
       <div style={{
-        background: '#1a1a2e',
+        background: 'var(--bg-card)',
         border: '1px solid #2a2a3e',
         borderRadius: '12px',
         padding: '20px',
@@ -872,7 +872,7 @@ const OutlierScanner = () => {
           display: 'flex', alignItems: 'center', gap: '12px',
           flexWrap: 'wrap',
         }}>
-          <label style={{ color: '#9ca3af', fontSize: '14px', fontWeight: 600, whiteSpace: 'nowrap' }}>
+          <label style={{ color: 'var(--text-secondary)', fontSize: '14px', fontWeight: 600, whiteSpace: 'nowrap' }}>
             🎯 Niche:
           </label>
           <input
@@ -887,11 +887,11 @@ const OutlierScanner = () => {
               flex: 1, minWidth: '200px', maxWidth: '400px',
               padding: '10px 14px',
               background: '#0f0f1e', border: '1px solid #2a2a3e',
-              borderRadius: '8px', color: '#e5e7eb',
+              borderRadius: '8px', color: 'var(--text-primary)',
               fontSize: '14px', outline: 'none',
             }}
-            onFocus={(e) => e.target.style.borderColor = '#a855f7'}
-            onBlur={(e) => e.target.style.borderColor = '#2a2a3e'}
+            onFocus={(e) => e.target.style.borderColor = 'var(--accent)'}
+            onBlur={(e) => e.target.style.borderColor = 'var(--bg-elevated)'}
           />
           <button
             onClick={handleNicheSearch}
@@ -899,8 +899,8 @@ const OutlierScanner = () => {
             style={{
               background: userNiche.trim() && !scanning
                 ? 'linear-gradient(135deg, #a855f7 0%, #6366f1 100%)'
-                : '#2a2a3e',
-              color: userNiche.trim() && !scanning ? '#fff' : '#6b7280',
+                : 'var(--bg-elevated)',
+              color: userNiche.trim() && !scanning ? 'var(--text-primary)' : 'var(--text-muted)',
               border: 'none',
               padding: '10px 20px',
               borderRadius: '8px',
@@ -914,7 +914,7 @@ const OutlierScanner = () => {
             🔍 Find Outliers
           </button>
         </div>
-        <p style={{ color: '#6b7280', fontSize: '12px', marginTop: 8, marginBottom: 0 }}>
+        <p style={{ color: 'var(--text-muted)', fontSize: '12px', marginTop: 8, marginBottom: 0 }}>
           Searches YouTube channels + trending videos matching your niche • Press Enter or click Find Outliers
         </p>
       </div>
@@ -941,8 +941,8 @@ const OutlierScanner = () => {
               // Keep userNiche since it's pre-filled from global context
             }}
             style={{
-              background: '#2a2a3e',
-              color: '#e5e7eb',
+              background: 'var(--bg-elevated)',
+              color: 'var(--text-primary)',
               border: '1px solid #3a3a4e',
               padding: '10px 24px',
               borderRadius: '8px',
@@ -953,10 +953,10 @@ const OutlierScanner = () => {
             }}
             onMouseEnter={(e) => {
               e.target.style.background = '#3a3a4e'
-              e.target.style.borderColor = '#a855f7'
+              e.target.style.borderColor = 'var(--accent)'
             }}
             onMouseLeave={(e) => {
-              e.target.style.background = '#2a2a3e'
+              e.target.style.background = 'var(--bg-elevated)'
               e.target.style.borderColor = '#3a3a4e'
             }}
           >
@@ -983,16 +983,16 @@ const OutlierScanner = () => {
         <>
           <ThresholdControl threshold={threshold} onThresholdChange={setThreshold} />
           <div style={{
-            background: '#1a1a2e',
+            background: 'var(--bg-card)',
             border: '1px solid #2a2a3e',
             borderRadius: '12px',
             padding: '16px',
             marginBottom: '24px',
           }}>
-            <label style={{ color: '#9ca3af', fontSize: '14px', fontWeight: 600, marginRight: '12px' }}>
+            <label style={{ color: 'var(--text-secondary)', fontSize: '14px', fontWeight: 600, marginRight: '12px' }}>
               Scan Mode:
             </label>
-            <label style={{ color: '#e5e7eb', marginRight: '20px' }}>
+            <label style={{ color: 'var(--text-primary)', marginRight: '20px' }}>
               <input
                 type="radio"
                 value="deep"
@@ -1002,7 +1002,7 @@ const OutlierScanner = () => {
               />
               Deep Scan (Median-based, more accurate)
             </label>
-            <label style={{ color: '#e5e7eb' }}>
+            <label style={{ color: 'var(--text-primary)' }}>
               <input
                 type="radio"
                 value="quick"
@@ -1028,15 +1028,15 @@ const OutlierScanner = () => {
           <h3 style={{
             fontSize: '18px',
             fontWeight: 700,
-            color: '#a855f7',
+            color: 'var(--accent)',
             marginBottom: '12px',
             marginTop: 0,
           }}>
             ✅ Scan Complete
           </h3>
-          <div style={{ color: '#e5e7eb', fontSize: '14px', lineHeight: '1.8' }}>
+          <div style={{ color: 'var(--text-primary)', fontSize: '14px', lineHeight: '1.8' }}>
             {scanSummary.cached && scanSummary.cachedCount > 0 && (
-              <div style={{ color: '#10b981', marginBottom: '8px' }}>
+              <div style={{ color: 'var(--success)', marginBottom: '8px' }}>
                 ⚡ <strong>{scanSummary.cachedCount}</strong> channel{scanSummary.cachedCount !== 1 ? 's' : ''} loaded from cache (no API calls!)
               </div>
             )}
@@ -1044,9 +1044,9 @@ const OutlierScanner = () => {
               📊 <strong>{scanSummary.successCount}/{scanSummary.totalChannels}</strong> channels processed successfully
             </div>
             <div>
-              🎯 Found <strong style={{ color: '#a855f7' }}>{scanSummary.outliersFound}</strong> outlier videos
+              🎯 Found <strong style={{ color: 'var(--accent)' }}>{scanSummary.outliersFound}</strong> outlier videos
               {scanSummary.newOutliers > 0 && scanSummary.cached && (
-                <span style={{ color: '#6b7280', marginLeft: '8px' }}>
+                <span style={{ color: 'var(--text-muted)', marginLeft: '8px' }}>
                   ({scanSummary.newOutliers} newly scanned)
                 </span>
               )}
@@ -1057,7 +1057,7 @@ const OutlierScanner = () => {
               </div>
             )}
             {scanSummary.cached === true && scanSummary.newOutliers === 0 && (
-              <div style={{ color: '#10b981', marginTop: '8px' }}>
+              <div style={{ color: 'var(--success)', marginTop: '8px' }}>
                 🎉 All results from cache — instant discovery!
               </div>
             )}
@@ -1072,7 +1072,7 @@ const OutlierScanner = () => {
               }}
               style={{
                 background: 'linear-gradient(135deg, #a855f7 0%, #6366f1 100%)',
-                color: '#fff',
+                color: 'var(--text-primary)',
                 border: 'none',
                 padding: '10px 20px',
                 borderRadius: '8px',
@@ -1096,7 +1096,7 @@ const OutlierScanner = () => {
               onClick={() => setShowSaveDialog(true)}
               style={{
                 background: '#111119',
-                color: '#a855f7',
+                color: 'var(--accent)',
                 border: '1px solid #a855f7',
                 padding: '10px 20px',
                 borderRadius: '8px',
@@ -1128,7 +1128,7 @@ const OutlierScanner = () => {
             alignItems: 'center',
             marginBottom: '16px',
           }}>
-            <div style={{ color: '#9ca3af', fontSize: '14px' }}>
+            <div style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>
               Found {filteredOutliers.length} outlier{filteredOutliers.length !== 1 ? 's' : ''} across {selectedChannels.length} channels
             </div>
             <div style={{ display: 'flex', gap: '12px' }}>
@@ -1136,7 +1136,7 @@ const OutlierScanner = () => {
                 onClick={() => setFilterPanelOpen(true)}
                 style={{
                   background: 'linear-gradient(135deg, #3b82f6 0%, #a855f7 100%)',
-                  color: '#fff',
+                  color: 'var(--text-primary)',
                   border: 'none',
                   padding: '8px 16px',
                   borderRadius: '8px',
@@ -1160,8 +1160,8 @@ const OutlierScanner = () => {
                 onClick={handleScanAll}
                 disabled={scanning}
                 style={{
-                  background: '#2a2a3e',
-                  color: '#e5e7eb',
+                  background: 'var(--bg-elevated)',
+                  color: 'var(--text-primary)',
                   border: '1px solid #3a3a4e',
                   padding: '8px 16px',
                   borderRadius: '8px',
@@ -1189,13 +1189,13 @@ const OutlierScanner = () => {
             display: 'flex',
             gap: '16px',
             marginBottom: '24px',
-            background: '#1a1a2e',
+            background: 'var(--bg-card)',
             border: '1px solid #2a2a3e',
             borderRadius: '12px',
             padding: '16px',
           }}>
             <div style={{ flex: 1 }}>
-              <label style={{ color: '#9ca3af', fontSize: '14px', fontWeight: 600, display: 'block', marginBottom: '8px' }}>
+              <label style={{ color: 'var(--text-secondary)', fontSize: '14px', fontWeight: 600, display: 'block', marginBottom: '8px' }}>
                 Time Filter
               </label>
               <select
@@ -1207,7 +1207,7 @@ const OutlierScanner = () => {
                   background: '#0f0f1e',
                   border: '1px solid #3a3a4e',
                   borderRadius: '8px',
-                  color: '#e5e7eb',
+                  color: 'var(--text-primary)',
                   fontSize: '14px',
                 }}
               >
@@ -1219,7 +1219,7 @@ const OutlierScanner = () => {
               </select>
             </div>
             <div style={{ flex: 1 }}>
-              <label style={{ color: '#9ca3af', fontSize: '14px', fontWeight: 600, display: 'block', marginBottom: '8px' }}>
+              <label style={{ color: 'var(--text-secondary)', fontSize: '14px', fontWeight: 600, display: 'block', marginBottom: '8px' }}>
                 Sort By
               </label>
               <select
@@ -1231,7 +1231,7 @@ const OutlierScanner = () => {
                   background: '#0f0f1e',
                   border: '1px solid #3a3a4e',
                   borderRadius: '8px',
-                  color: '#e5e7eb',
+                  color: 'var(--text-primary)',
                   fontSize: '14px',
                 }}
               >
@@ -1243,7 +1243,7 @@ const OutlierScanner = () => {
               </select>
             </div>
             <div style={{ flex: 1 }}>
-              <label style={{ color: '#9ca3af', fontSize: '14px', fontWeight: 600, display: 'block', marginBottom: '8px' }}>
+              <label style={{ color: 'var(--text-secondary)', fontSize: '14px', fontWeight: 600, display: 'block', marginBottom: '8px' }}>
                 Channel Size
               </label>
               <select
@@ -1255,7 +1255,7 @@ const OutlierScanner = () => {
                   background: '#0f0f1e',
                   border: '1px solid #3a3a4e',
                   borderRadius: '8px',
-                  color: '#e5e7eb',
+                  color: 'var(--text-primary)',
                   fontSize: '14px',
                 }}
               >
@@ -1341,7 +1341,7 @@ const OutlierScanner = () => {
             <h3 style={{
               fontSize: '18px',
               fontWeight: 700,
-              color: '#fff',
+              color: 'var(--text-primary)',
               marginBottom: '16px',
               marginTop: 0,
             }}>
@@ -1349,7 +1349,7 @@ const OutlierScanner = () => {
             </h3>
             <p style={{
               fontSize: '13px',
-              color: '#9ca3af',
+              color: 'var(--text-secondary)',
               marginBottom: '16px',
             }}>
               Save these {selectedChannels.length} channels for quick access later
@@ -1367,23 +1367,23 @@ const OutlierScanner = () => {
               style={{
                 width: '100%',
                 padding: '12px',
-                background: '#0a0a12',
+                background: 'var(--bg-primary)',
                 border: '1px solid #2a2a3e',
                 borderRadius: '8px',
-                color: '#e5e7eb',
+                color: 'var(--text-primary)',
                 fontSize: '14px',
                 outline: 'none',
                 marginBottom: '16px',
               }}
-              onFocus={(e) => e.target.style.borderColor = '#a855f7'}
-              onBlur={(e) => e.target.style.borderColor = '#2a2a3e'}
+              onFocus={(e) => e.target.style.borderColor = 'var(--accent)'}
+              onBlur={(e) => e.target.style.borderColor = 'var(--bg-elevated)'}
             />
             <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
               <button
                 onClick={() => setShowSaveDialog(false)}
                 style={{
-                  background: '#2a2a3e',
-                  color: '#9ca3af',
+                  background: 'var(--bg-elevated)',
+                  color: 'var(--text-secondary)',
                   border: 'none',
                   padding: '10px 20px',
                   borderRadius: '8px',
@@ -1400,8 +1400,8 @@ const OutlierScanner = () => {
                 style={{
                   background: presetName.trim()
                     ? 'linear-gradient(135deg, #a855f7 0%, #6366f1 100%)'
-                    : '#2a2a3e',
-                  color: presetName.trim() ? '#fff' : '#6b7280',
+                    : 'var(--bg-elevated)',
+                  color: presetName.trim() ? 'var(--text-primary)' : 'var(--text-muted)',
                   border: 'none',
                   padding: '10px 20px',
                   borderRadius: '8px',

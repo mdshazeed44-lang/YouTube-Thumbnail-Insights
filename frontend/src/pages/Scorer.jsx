@@ -86,8 +86,8 @@ const Scorer = () => {
           padding: 16, 
           background: '#ef444420', 
           border: '1px solid #ef4444',
-          borderRadius: 8,
-          color: '#ef4444',
+          borderRadius: 'var(--radius-card)',
+          color: 'var(--danger)',
           marginBottom: 32 
         }}>
           Error: {error}
@@ -117,16 +117,16 @@ const Scorer = () => {
                     <span>Formula Match Found!</span>
                   </div>
                   <div style={{ fontSize: '1.1rem', marginBottom: 8 }}>
-                    Matches <strong style={{ color: '#22c55e' }}>
+                    Matches <strong style={{ color: 'var(--success)' }}>
                       "{formulaMatch.formula.formula_template}"
                     </strong> formula
                   </div>
                   <div style={{ 
                     fontSize: '1rem',
-                    color: '#9ca3af',
+                    color: 'var(--text-secondary)',
                     marginBottom: 16,
                   }}>
-                    <strong style={{ color: '#22c55e' }}>
+                    <strong style={{ color: 'var(--success)' }}>
                       {formulaMatch.formula.avg_multiplier}×
                     </strong> average multiplier 
                     across <strong>{formulaMatch.formula.channel_count}</strong> channels
@@ -141,7 +141,7 @@ const Scorer = () => {
                     <details style={{ marginTop: 12 }}>
                       <summary style={{ 
                         cursor: 'pointer',
-                        color: '#9ca3af',
+                        color: 'var(--text-secondary)',
                         fontSize: '0.95rem',
                         marginBottom: 8,
                       }}>
@@ -151,7 +151,7 @@ const Scorer = () => {
                         marginTop: 12,
                         padding: 12,
                         background: '#16213e',
-                        borderRadius: 6,
+                        borderRadius: 'var(--radius-badge)',
                       }}>
                         {formulaMatch.formula.example_titles.slice(0, 3).map((ex, i) => (
                           <div 
@@ -167,12 +167,12 @@ const Scorer = () => {
                             </div>
                             <div style={{ 
                               fontSize: '0.8rem',
-                              color: '#9ca3af',
+                              color: 'var(--text-secondary)',
                               display: 'flex',
                               gap: 12,
                             }}>
                               <span>{ex.channel_name}</span>
-                              <span style={{ color: '#22c55e' }}>
+                              <span style={{ color: 'var(--success)' }}>
                                 {ex.multiplier}× multiplier
                               </span>
                               <span>{Math.round(ex.views / 1000)}K views</span>
@@ -196,7 +196,7 @@ const Scorer = () => {
                     <span style={{ fontSize: '2rem' }}>⚠️</span>
                     <span>No Proven Formula Match</span>
                   </div>
-                  <p style={{ fontSize: '1rem', marginBottom: 16, color: '#9ca3af' }}>
+                  <p style={{ fontSize: '1rem', marginBottom: 16, color: 'var(--text-secondary)' }}>
                     Your title doesn't match any proven viral formulas. 
                     Consider trying one of these high-performing patterns:
                   </p>
@@ -210,7 +210,7 @@ const Scorer = () => {
                             padding: 12,
                             background: '#16213e',
                             border: '1px solid #2d2d3f',
-                            borderRadius: 6,
+                            borderRadius: 'var(--radius-badge)',
                           }}
                         >
                           <div style={{ 
@@ -222,11 +222,11 @@ const Scorer = () => {
                           </div>
                           <div style={{ 
                             fontSize: '0.9rem',
-                            color: '#9ca3af',
+                            color: 'var(--text-secondary)',
                             display: 'flex',
                             gap: 12,
                           }}>
-                            <span style={{ color: '#22c55e', fontWeight: 'bold' }}>
+                            <span style={{ color: 'var(--success)', fontWeight: 'bold' }}>
                               {suggestion.avg_multiplier}× avg
                             </span>
                             <span>·</span>
@@ -263,7 +263,7 @@ const Scorer = () => {
                   "{result.title || title}"
                 </h2>
                 {result.feedback && (
-                  <p style={{ color: '#9ca3af', fontSize: '1.1rem' }}>
+                  <p style={{ color: 'var(--text-secondary)', fontSize: '1.1rem' }}>
                     {result.feedback}
                   </p>
                 )}
@@ -319,9 +319,9 @@ const Scorer = () => {
                 Deep Scorecard
                 {scorecard.overallGrade && (
                   <span style={{ 
-                    marginLeft: 12, fontSize: '1rem', padding: '4px 12px', borderRadius: 12,
+                    marginLeft: 12, fontSize: '1rem', padding: '4px 12px', borderRadius: 'var(--radius-card)',
                     background: scorecard.overallScore >= 80 ? '#22c55e20' : scorecard.overallScore >= 70 ? '#eab30820' : '#ef444420',
-                    color: scorecard.overallScore >= 80 ? '#22c55e' : scorecard.overallScore >= 70 ? '#eab308' : '#ef4444',
+                    color: scorecard.overallScore >= 80 ? 'var(--success)' : scorecard.overallScore >= 70 ? 'var(--warning)' : 'var(--danger)',
                   }}>
                     {scorecard.overallGrade} ({Math.round(scorecard.overallScore)}/100)
                   </span>
@@ -330,20 +330,20 @@ const Scorer = () => {
               <div style={{ display: 'flex', flexDirection: 'column', gap: 16, marginTop: 20 }}>
                 {Object.entries(scorecard.breakdown).map(([key, item]) => {
                   const score = item.score || 0
-                  const color = score >= 80 ? '#22c55e' : score >= 60 ? '#eab308' : '#ef4444'
+                  const color = score >= 80 ? 'var(--success)' : score >= 60 ? 'var(--warning)' : 'var(--danger)'
                   return (
                     <div key={key} style={{ 
-                      background: '#16213e', borderRadius: 8, padding: 16,
+                      background: '#16213e', borderRadius: 'var(--radius-card)', padding: 16,
                       borderLeft: `3px solid ${color}`
                     }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
                         <span style={{ fontWeight: 600, textTransform: 'capitalize' }}>{key.replace(/([A-Z])/g, ' $1').trim()}</span>
                         <span style={{ color, fontWeight: 700 }}>{item.grade} · {(Math.round(score * 10) / 10).toFixed(1)}/100</span>
                       </div>
-                      <div style={{ height: 6, background: '#2a2a3e', borderRadius: 3, overflow: 'hidden', marginBottom: 8 }}>
+                      <div style={{ height: 6, background: 'var(--bg-elevated)', borderRadius: 3, overflow: 'hidden', marginBottom: 8 }}>
                         <div style={{ height: '100%', width: `${Math.round(score * 10) / 10}%`, background: color, transition: 'width 0.5s ease' }} />
                       </div>
-                      <p style={{ color: '#9ca3af', fontSize: '0.9rem', margin: 0 }}>{item.notes}</p>
+                      <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', margin: 0 }}>{item.notes}</p>
                     </div>
                   )
                 })}

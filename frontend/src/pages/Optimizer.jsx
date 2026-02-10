@@ -50,16 +50,16 @@ const Optimizer = () => {
         }}>
           🔧 Title Optimizer
         </h1>
-        <p style={{ fontSize: '1.1rem', color: '#9ca3af', margin: 0 }}>
+        <p style={{ fontSize: '1.1rem', color: 'var(--text-secondary)', margin: 0 }}>
           Find and fix underperforming titles in any channel
         </p>
       </div>
 
       {/* Channel Input */}
       <form onSubmit={handleScan} style={{
-        background: '#1a1a2e',
+        background: 'var(--bg-card)',
         padding: 24,
-        borderRadius: 12,
+        borderRadius: 'var(--radius-card)',
         marginBottom: 24,
       }}>
         <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
@@ -74,8 +74,8 @@ const Optimizer = () => {
               padding: '12px 16px',
               background: '#0f0f1e',
               border: '1px solid #374151',
-              borderRadius: 8,
-              color: 'white',
+              borderRadius: 'var(--radius-card)',
+              color: 'var(--text-primary)',
               fontSize: '1rem',
             }}
           />
@@ -85,10 +85,10 @@ const Optimizer = () => {
             className="btn"
             style={{
               padding: '12px 32px',
-              background: loading ? '#6b7280' : 'linear-gradient(135deg, #7c3aed 0%, #a855f7 100%)',
+              background: loading ? 'var(--text-muted)' : 'linear-gradient(135deg, #7c3aed 0%, #a855f7 100%)',
               border: 'none',
-              borderRadius: 8,
-              color: 'white',
+              borderRadius: 'var(--radius-card)',
+              color: 'var(--text-primary)',
               fontSize: '1rem',
               fontWeight: 600,
               cursor: loading ? 'not-allowed' : 'pointer',
@@ -99,7 +99,7 @@ const Optimizer = () => {
           </button>
         </div>
         {loading && (
-          <p style={{ color: '#9ca3af', fontSize: '0.9rem', marginTop: 12, marginBottom: 0 }}>
+          <p style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', marginTop: 12, marginBottom: 0 }}>
             📊 Scanning channel videos and analyzing titles...
           </p>
         )}
@@ -111,7 +111,7 @@ const Optimizer = () => {
           background: '#7f1d1d',
           color: '#fecaca',
           padding: 16,
-          borderRadius: 8,
+          borderRadius: 'var(--radius-card)',
           marginBottom: 24,
           textAlign: 'center',
         }}>
@@ -126,14 +126,14 @@ const Optimizer = () => {
 
           {/* Video List */}
           <div style={{
-            background: '#1a1a2e',
+            background: 'var(--bg-card)',
             padding: 24,
-            borderRadius: 12,
+            borderRadius: 'var(--radius-card)',
           }}>
-            <h3 style={{ fontSize: '1.4rem', margin: '0 0 16px 0', color: '#ffffff' }}>
+            <h3 style={{ fontSize: '1.4rem', margin: '0 0 16px 0', color: 'var(--text-primary)' }}>
               Videos Ranked by Optimization Priority
             </h3>
-            <p style={{ fontSize: '0.9rem', color: '#9ca3af', marginBottom: 20 }}>
+            <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)', marginBottom: 20 }}>
               Showing videos that need the most help first (worst scores + high view potential)
             </p>
 
@@ -155,13 +155,13 @@ const Optimizer = () => {
         <div style={{
           textAlign: 'center',
           padding: '64px 24px',
-          color: '#9ca3af',
+          color: 'var(--text-secondary)',
         }}>
           <div style={{ fontSize: '4rem', marginBottom: 16 }}>🔍</div>
           <p style={{ fontSize: '1.2rem', marginBottom: 8 }}>
             Enter a channel to get started
           </p>
-          <p style={{ fontSize: '0.95rem', color: '#6b7280' }}>
+          <p style={{ fontSize: '0.95rem', color: 'var(--text-muted)' }}>
             Try @mkbhd, @mrbeast, or paste any YouTube channel URL
           </p>
         </div>

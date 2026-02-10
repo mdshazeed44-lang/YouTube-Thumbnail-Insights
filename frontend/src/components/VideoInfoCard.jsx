@@ -14,7 +14,7 @@ const VideoInfoCard = ({ videoData }) => {
               width: 200, 
               height: 112, 
               objectFit: 'cover',
-              borderRadius: 8 
+              borderRadius: 'var(--radius-card)' 
             }}
           />
         )}
@@ -22,18 +22,18 @@ const VideoInfoCard = ({ videoData }) => {
           <h3 style={{ 
             fontSize: '1.3rem', 
             marginBottom: 8,
-            color: '#fff' 
+            color: 'var(--text-primary)' 
           }}>
             {videoData.title}
           </h3>
-          <p style={{ color: '#9ca3af', marginBottom: 8 }}>
+          <p style={{ color: 'var(--text-secondary)', marginBottom: 8 }}>
             by <strong>{videoData.channelTitle}</strong>
           </p>
           <div style={{ 
             display: 'flex', 
             gap: 16, 
             fontSize: '0.9rem',
-            color: '#6b7280' 
+            color: 'var(--text-muted)' 
           }}>
             <span>👁️ {videoData.viewCount?.toLocaleString()} views</span>
             <span>👍 {videoData.likeCount?.toLocaleString()} likes</span>

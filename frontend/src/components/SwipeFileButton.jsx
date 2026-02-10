@@ -9,7 +9,7 @@ const SwipeFileButton = ({ count, onClick }) => {
         bottom: '24px',
         right: '24px',
         background: 'linear-gradient(135deg, #a855f7 0%, #9333ea 100%)',
-        color: '#fff',
+        color: 'var(--text-primary)',
         border: 'none',
         padding: '14px 20px',
         borderRadius: '14px',
@@ -35,7 +35,7 @@ const SwipeFileButton = ({ count, onClick }) => {
       📋 Swipe File
       {count > 0 && (
         <span style={{
-          background: '#fff',
+          background: 'var(--text-primary)',
           color: '#9333ea',
           padding: '2px 8px',
           borderRadius: '10px',

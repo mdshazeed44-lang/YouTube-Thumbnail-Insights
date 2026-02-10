@@ -18,7 +18,7 @@ const ThresholdControl = ({ threshold, onThresholdChange }) => {
       flexWrap: 'wrap',
       position: 'relative',
     }}>
-      <span style={{ color: '#9ca3af', fontSize: '0.9rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
+      <span style={{ color: 'var(--text-secondary)', fontSize: '0.9rem', display: 'flex', alignItems: 'center', gap: '6px' }}>
         Outlier threshold:
         <span
           onMouseEnter={() => setShowTooltip(true)}
@@ -30,8 +30,8 @@ const ThresholdControl = ({ threshold, onThresholdChange }) => {
             width: '18px',
             height: '18px',
             borderRadius: '50%',
-            background: '#2a2a3e',
-            color: '#9ca3af',
+            background: 'var(--bg-elevated)',
+            color: 'var(--text-secondary)',
             fontSize: '12px',
             fontWeight: 700,
             cursor: 'help',
@@ -45,12 +45,12 @@ const ThresholdControl = ({ threshold, onThresholdChange }) => {
               bottom: '28px',
               left: '50%',
               transform: 'translateX(-50%)',
-              background: '#2a2a3e',
+              background: 'var(--bg-elevated)',
               border: '1px solid #3a3a4e',
               borderRadius: '8px',
               padding: '10px 14px',
               width: '280px',
-              color: '#e5e7eb',
+              color: 'var(--text-primary)',
               fontSize: '13px',
               lineHeight: '1.5',
               boxShadow: '0 4px 16px rgba(0,0,0,0.4)',
@@ -71,12 +71,12 @@ const ThresholdControl = ({ threshold, onThresholdChange }) => {
         step="0.5" 
         value={threshold}
         onChange={(e) => onThresholdChange(parseFloat(e.target.value))}
-        style={{ accentColor: '#a855f7', flex: 1, minWidth: 120 }} 
+        style={{ accentColor: 'var(--accent)', flex: 1, minWidth: 120 }} 
       />
-      <span style={{ color: '#a855f7', fontWeight: 700, fontSize: '1.1rem', minWidth: 50 }}>
+      <span style={{ color: 'var(--accent)', fontWeight: 700, fontSize: '1.1rem', minWidth: 50 }}>
         {threshold}x
       </span>
-      <span style={{ color: '#6b7280', fontSize: '0.8rem' }}>
+      <span style={{ color: 'var(--text-muted)', fontSize: '0.8rem' }}>
         {getThresholdLabel()}
       </span>
     </div>

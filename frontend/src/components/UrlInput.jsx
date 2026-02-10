@@ -14,10 +14,10 @@ const UrlInput = ({ url, setUrl, onSubmit, loading, progress }) => {
             width: '100%',
             padding: '16px',
             fontSize: '1.1rem',
-            background: '#0f0f1a',
+            background: 'var(--bg-card)',
             border: '2px solid #2d2d3f',
-            borderRadius: 8,
-            color: '#fff',
+            borderRadius: 'var(--radius-card)',
+            color: 'var(--text-primary)',
             marginBottom: 16,
             outline: 'none',
           }}
@@ -33,9 +33,9 @@ const UrlInput = ({ url, setUrl, onSubmit, loading, progress }) => {
             background: loading 
               ? '#4b5563' 
               : 'linear-gradient(135deg, #7c3aed 0%, #a855f7 100%)',
-            color: '#fff',
+            color: 'var(--text-primary)',
             border: 'none',
-            borderRadius: 8,
+            borderRadius: 'var(--radius-card)',
             cursor: loading ? 'not-allowed' : 'pointer',
             transition: 'all 0.2s',
           }}

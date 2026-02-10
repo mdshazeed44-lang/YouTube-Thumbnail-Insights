@@ -17,7 +17,7 @@ const ChannelInput = ({
 }) => {
   return (
     <div style={{
-      background: '#1a1a2e',
+      background: 'var(--bg-card)',
       borderRadius: '12px',
       padding: '24px',
       marginBottom: '24px',
@@ -33,10 +33,10 @@ const ChannelInput = ({
           style={{
             flex: 1,
             padding: '12px 16px',
-            background: '#0f0f1a',
+            background: 'var(--bg-card)',
             border: '1px solid #2a2a3e',
             borderRadius: '8px',
-            color: '#e5e7eb',
+            color: 'var(--text-primary)',
             fontSize: '15px',
           }}
         />
@@ -46,7 +46,7 @@ const ChannelInput = ({
           style={{
             padding: '12px 24px',
             background: 'linear-gradient(135deg, #a855f7 0%, #9333ea 100%)',
-            color: '#fff',
+            color: 'var(--text-primary)',
             border: 'none',
             borderRadius: '8px',
             fontWeight: 600,
@@ -88,9 +88,9 @@ const ChannelInput = ({
               width: '100%',
               padding: '14px',
               background: scanning
-                ? '#2a2a3e'
+                ? 'var(--bg-elevated)'
                 : 'linear-gradient(135deg, #a855f7 0%, #ec4899 100%)',
-              color: '#fff',
+              color: 'var(--text-primary)',
               border: 'none',
               borderRadius: '8px',
               fontSize: '16px',
@@ -106,7 +106,7 @@ const ChannelInput = ({
             <div style={{ marginTop: '8px' }}>
               {/* Progress bar */}
               <div style={{
-                height: '6px', background: '#2a2a3e', borderRadius: '3px', overflow: 'hidden',
+                height: '6px', background: 'var(--bg-elevated)', borderRadius: '3px', overflow: 'hidden',
               }}>
                 <div style={{
                   height: '100%',
@@ -116,7 +116,7 @@ const ChannelInput = ({
                   transition: 'width 0.3s ease',
                 }} />
               </div>
-              <div style={{ color: '#6b7280', fontSize: '12px', marginTop: '6px' }}>
+              <div style={{ color: 'var(--text-muted)', fontSize: '12px', marginTop: '6px' }}>
                 {scanProgress.channelName && `Currently: ${scanProgress.channelName.substring(0, 50)}`}
                 {scanProgress.current > 1 && ` · ~${Math.round((scanProgress.total - scanProgress.current) * 2)}s remaining`}
               </div>

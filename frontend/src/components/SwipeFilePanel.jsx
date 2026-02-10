@@ -89,9 +89,9 @@ const SwipeFilePanel = ({ items, onClose, onUpdate }) => {
   }
 
   const multiplierColor = (m) => {
-    if (m >= 10) return '#f59e0b'
-    if (m >= 5) return '#a855f7'
-    return '#3b82f6'
+    if (m >= 10) return 'var(--warning)'
+    if (m >= 5) return 'var(--accent)'
+    return 'var(--info)'
   }
 
   return (
@@ -109,7 +109,7 @@ const SwipeFilePanel = ({ items, onClose, onUpdate }) => {
       <div style={{
         position: 'fixed', top: 0, right: 0, bottom: 0,
         width: '480px', maxWidth: '90vw',
-        background: '#0f0f1a', borderLeft: '1px solid #2a2a3e',
+        background: 'var(--bg-card)', borderLeft: '1px solid #2a2a3e',
         zIndex: 999, display: 'flex', flexDirection: 'column',
         animation: 'slideIn 0.2s ease-out',
       }}>
@@ -120,10 +120,10 @@ const SwipeFilePanel = ({ items, onClose, onUpdate }) => {
           flexShrink: 0,
         }}>
           <div>
-            <h2 style={{ color: '#e5e7eb', fontSize: '20px', fontWeight: 700, margin: 0 }}>
+            <h2 style={{ color: 'var(--text-primary)', fontSize: '20px', fontWeight: 700, margin: 0 }}>
               📋 Swipe File
             </h2>
-            <div style={{ color: '#9ca3af', fontSize: '13px', marginTop: '4px' }}>
+            <div style={{ color: 'var(--text-secondary)', fontSize: '13px', marginTop: '4px' }}>
               {items.length} saved title{items.length !== 1 ? 's' : ''}
               {items.length > 0 && (() => {
                 const avgMult = (items.reduce((s, i) => s + (i.multiplier || 0), 0) / items.length).toFixed(1)
@@ -136,7 +136,7 @@ const SwipeFilePanel = ({ items, onClose, onUpdate }) => {
               <button
                 onClick={handleExport}
                 style={{
-                  background: '#2a2a3e', color: '#e5e7eb', border: 'none',
+                  background: 'var(--bg-elevated)', color: 'var(--text-primary)', border: 'none',
                   padding: '8px 14px', borderRadius: '8px', fontSize: '13px',
                   fontWeight: 600, cursor: 'pointer',
                 }}
@@ -147,7 +147,7 @@ const SwipeFilePanel = ({ items, onClose, onUpdate }) => {
             <button
               onClick={onClose}
               style={{
-                background: '#2a2a3e', color: '#9ca3af', border: 'none',
+                background: 'var(--bg-elevated)', color: 'var(--text-secondary)', border: 'none',
                 width: '36px', height: '36px', borderRadius: '8px',
                 fontSize: '18px', cursor: 'pointer', display: 'flex',
                 alignItems: 'center', justifyContent: 'center',
@@ -167,21 +167,21 @@ const SwipeFilePanel = ({ items, onClose, onUpdate }) => {
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="🔍 Search titles, templates, notes..."
               style={{
-                width: '100%', padding: '8px 12px', background: '#1a1a2e',
+                width: '100%', padding: '8px 12px', background: 'var(--bg-card)',
                 border: '1px solid #2a2a3e', borderRadius: '8px',
-                color: '#e5e7eb', fontSize: '13px', marginBottom: '8px',
+                color: 'var(--text-primary)', fontSize: '13px', marginBottom: '8px',
                 boxSizing: 'border-box', outline: 'none',
               }}
-              onFocus={(e) => e.target.style.borderColor = '#a855f7'}
-              onBlur={(e) => e.target.style.borderColor = '#2a2a3e'}
+              onFocus={(e) => e.target.style.borderColor = 'var(--accent)'}
+              onBlur={(e) => e.target.style.borderColor = 'var(--bg-elevated)'}
             />
             {allTags.length > 0 && (
               <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', paddingBottom: '10px' }}>
                 <button
                   onClick={() => setFilterTag(null)}
                   style={{
-                    background: filterTag === null ? '#a855f7' : '#2a2a3e',
-                    color: filterTag === null ? '#fff' : '#9ca3af',
+                    background: filterTag === null ? 'var(--accent)' : 'var(--bg-elevated)',
+                    color: filterTag === null ? 'var(--text-primary)' : 'var(--text-secondary)',
                     border: 'none', padding: '4px 10px', borderRadius: '12px',
                     fontSize: '11px', fontWeight: 600, cursor: 'pointer',
                   }}
@@ -191,8 +191,8 @@ const SwipeFilePanel = ({ items, onClose, onUpdate }) => {
                     key={tag}
                     onClick={() => setFilterTag(filterTag === tag ? null : tag)}
                     style={{
-                      background: filterTag === tag ? '#a855f7' : '#2a2a3e',
-                      color: filterTag === tag ? '#fff' : '#9ca3af',
+                      background: filterTag === tag ? 'var(--accent)' : 'var(--bg-elevated)',
+                      color: filterTag === tag ? 'var(--text-primary)' : 'var(--text-secondary)',
                       border: 'none', padding: '4px 10px', borderRadius: '12px',
                       fontSize: '11px', fontWeight: 600, cursor: 'pointer',
                     }}
@@ -207,7 +207,7 @@ const SwipeFilePanel = ({ items, onClose, onUpdate }) => {
         <div style={{ flex: 1, overflowY: 'auto', padding: '16px 24px' }}>
           {filteredItems.length === 0 ? (
             <div style={{
-              textAlign: 'center', padding: '60px 20px', color: '#6b7280',
+              textAlign: 'center', padding: '60px 20px', color: 'var(--text-muted)',
             }}>
               <div style={{ fontSize: '48px', marginBottom: '16px' }}>📋</div>
               <div style={{ fontSize: '16px', fontWeight: 600, marginBottom: '8px' }}>
@@ -221,7 +221,7 @@ const SwipeFilePanel = ({ items, onClose, onUpdate }) => {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
               {filteredItems.map((item) => (
                 <div key={item.id} style={{
-                  background: '#1a1a2e', border: '1px solid #2a2a3e',
+                  background: 'var(--bg-card)', border: '1px solid #2a2a3e',
                   borderRadius: '10px', padding: '16px',
                 }}>
                   {/* Title + multiplier */}
@@ -230,7 +230,7 @@ const SwipeFilePanel = ({ items, onClose, onUpdate }) => {
                     alignItems: 'flex-start', gap: '12px', marginBottom: '8px',
                   }}>
                     <div style={{
-                      color: '#e5e7eb', fontSize: '14px', fontWeight: 600,
+                      color: 'var(--text-primary)', fontSize: '14px', fontWeight: 600,
                       lineHeight: '1.4', flex: 1,
                     }}>
                       "{item.title}"
@@ -249,13 +249,13 @@ const SwipeFilePanel = ({ items, onClose, onUpdate }) => {
 
                   {/* Template */}
                   <div style={{
-                    background: '#0f0f1a', border: '1px solid #2a2a3e',
+                    background: 'var(--bg-card)', border: '1px solid #2a2a3e',
                     borderRadius: '6px', padding: '10px 12px', marginBottom: '10px',
                     display: 'flex', justifyContent: 'space-between',
                     alignItems: 'center', gap: '8px',
                   }}>
                     <div style={{
-                      color: '#a855f7', fontSize: '13px', fontFamily: 'monospace',
+                      color: 'var(--accent)', fontSize: '13px', fontFamily: 'monospace',
                       flex: 1, lineHeight: '1.4',
                     }}>
                       {item.template}
@@ -263,8 +263,8 @@ const SwipeFilePanel = ({ items, onClose, onUpdate }) => {
                     <button
                       onClick={() => handleCopyTemplate(item)}
                       style={{
-                        background: copiedId === item.id ? '#10b981' : '#2a2a3e',
-                        color: '#fff', border: 'none', padding: '4px 10px',
+                        background: copiedId === item.id ? 'var(--success)' : 'var(--bg-elevated)',
+                        color: 'var(--text-primary)', border: 'none', padding: '4px 10px',
                         borderRadius: '6px', fontSize: '12px', fontWeight: 600,
                         cursor: 'pointer', flexShrink: 0, transition: 'all 0.15s',
                       }}
@@ -276,7 +276,7 @@ const SwipeFilePanel = ({ items, onClose, onUpdate }) => {
                   {/* Meta row */}
                   <div style={{
                     display: 'flex', gap: '12px', flexWrap: 'wrap',
-                    fontSize: '12px', color: '#6b7280', marginBottom: '8px',
+                    fontSize: '12px', color: 'var(--text-muted)', marginBottom: '8px',
                   }}>
                     {item.channelName && <span>📺 {item.channelName}</span>}
                     {item.niche && <span>🏷 {item.niche}</span>}
@@ -289,7 +289,7 @@ const SwipeFilePanel = ({ items, onClose, onUpdate }) => {
                   <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '8px' }}>
                     {(item.tags || []).map(tag => (
                       <span key={tag} style={{
-                        background: '#2a2a3e', color: '#9ca3af', padding: '2px 8px',
+                        background: 'var(--bg-elevated)', color: 'var(--text-secondary)', padding: '2px 8px',
                         borderRadius: '8px', fontSize: '11px', display: 'flex', alignItems: 'center', gap: '4px',
                       }}>
                         {tag}
@@ -308,15 +308,15 @@ const SwipeFilePanel = ({ items, onClose, onUpdate }) => {
                         placeholder="tag name"
                         autoFocus
                         style={{
-                          background: '#0f0f1a', border: '1px solid #3a3a4e', borderRadius: '6px',
-                          color: '#e5e7eb', padding: '2px 6px', fontSize: '11px', width: '80px', outline: 'none',
+                          background: 'var(--bg-card)', border: '1px solid #3a3a4e', borderRadius: '6px',
+                          color: 'var(--text-primary)', padding: '2px 6px', fontSize: '11px', width: '80px', outline: 'none',
                         }}
                       />
                     ) : (
                       <span
                         onClick={() => { setEditingTags(item.id); setTagInput('') }}
                         style={{
-                          color: '#6b7280', fontSize: '11px', cursor: 'pointer',
+                          color: 'var(--text-muted)', fontSize: '11px', cursor: 'pointer',
                           padding: '2px 6px', border: '1px dashed #3a3a4e', borderRadius: '8px',
                         }}
                       >+ tag</span>
@@ -331,9 +331,9 @@ const SwipeFilePanel = ({ items, onClose, onUpdate }) => {
                         onChange={(e) => setNoteText(e.target.value)}
                         placeholder="Add your notes..."
                         style={{
-                          width: '100%', minHeight: '60px', background: '#0f0f1a',
+                          width: '100%', minHeight: '60px', background: 'var(--bg-card)',
                           border: '1px solid #3a3a4e', borderRadius: '6px',
-                          color: '#e5e7eb', padding: '8px', fontSize: '13px',
+                          color: 'var(--text-primary)', padding: '8px', fontSize: '13px',
                           resize: 'vertical', fontFamily: 'inherit',
                         }}
                         autoFocus
@@ -342,7 +342,7 @@ const SwipeFilePanel = ({ items, onClose, onUpdate }) => {
                         <button
                           onClick={() => handleSaveNote(item.id)}
                           style={{
-                            background: '#10b981', color: '#fff', border: 'none',
+                            background: 'var(--success)', color: 'var(--text-primary)', border: 'none',
                             padding: '4px 12px', borderRadius: '6px', fontSize: '12px',
                             fontWeight: 600, cursor: 'pointer',
                           }}
@@ -352,7 +352,7 @@ const SwipeFilePanel = ({ items, onClose, onUpdate }) => {
                         <button
                           onClick={() => setEditingNote(null)}
                           style={{
-                            background: '#2a2a3e', color: '#9ca3af', border: 'none',
+                            background: 'var(--bg-elevated)', color: 'var(--text-secondary)', border: 'none',
                             padding: '4px 12px', borderRadius: '6px', fontSize: '12px',
                             cursor: 'pointer',
                           }}
@@ -366,8 +366,8 @@ const SwipeFilePanel = ({ items, onClose, onUpdate }) => {
                       <div
                         onClick={() => handleStartNote(item)}
                         style={{
-                          background: '#0f0f1a', borderRadius: '6px', padding: '8px 10px',
-                          color: '#9ca3af', fontSize: '13px', marginTop: '6px',
+                          background: 'var(--bg-card)', borderRadius: '6px', padding: '8px 10px',
+                          color: 'var(--text-secondary)', fontSize: '13px', marginTop: '6px',
                           cursor: 'pointer', borderLeft: '3px solid #a855f7',
                         }}
                       >
@@ -384,7 +384,7 @@ const SwipeFilePanel = ({ items, onClose, onUpdate }) => {
                     <button
                       onClick={() => handleStartNote(item)}
                       style={{
-                        background: 'none', color: '#6b7280', border: 'none',
+                        background: 'none', color: 'var(--text-muted)', border: 'none',
                         fontSize: '12px', cursor: 'pointer', padding: '2px 6px',
                       }}
                     >
@@ -393,7 +393,7 @@ const SwipeFilePanel = ({ items, onClose, onUpdate }) => {
                     <button
                       onClick={() => handleRemove(item.id)}
                       style={{
-                        background: 'none', color: '#6b7280', border: 'none',
+                        background: 'none', color: 'var(--text-muted)', border: 'none',
                         fontSize: '12px', cursor: 'pointer', padding: '2px 6px',
                       }}
                     >

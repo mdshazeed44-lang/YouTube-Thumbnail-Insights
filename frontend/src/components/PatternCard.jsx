@@ -41,7 +41,7 @@ const PatternCard = ({ pattern, channelName, onSave, isSaved, niches = [] }) => 
           alignItems: 'center',
           gap: 6,
           background: 'var(--mega-outlier)',
-          color: 'white',
+          color: 'var(--text-primary)',
           padding: '4px 12px',
           borderRadius: 'var(--radius-pill)',
           fontSize: '12px',
@@ -201,7 +201,7 @@ const PatternCard = ({ pattern, channelName, onSave, isSaved, niches = [] }) => 
         style={{
           marginTop: 12,
           background: isSaved ? 'var(--success)' : 'var(--accent)',
-          color: 'white',
+          color: 'var(--text-primary)',
           border: 'none',
           padding: '8px 16px',
           borderRadius: 'var(--radius-badge)',

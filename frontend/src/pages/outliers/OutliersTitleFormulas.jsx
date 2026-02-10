@@ -6,14 +6,14 @@ import { useNavigate } from 'react-router-dom'
 const NICHE_COLORS = {
   Gaming: '#9333ea',
   Tech: '#0ea5e9',
-  Finance: '#10b981',
-  Fitness: '#f59e0b',
+  Finance: 'var(--success)',
+  Fitness: 'var(--warning)',
   Entertainment: '#ec4899',
   Education: '#6366f1',
-  Food: '#ef4444',
-  'Self-Improvement': '#8b5cf6',
+  Food: 'var(--danger)',
+  'Self-Improvement': 'var(--accent)',
   Beauty: '#f472b6',
-  Music: '#a855f7',
+  Music: 'var(--accent)',
   Sports: '#fb923c',
   News: '#60a5fa',
 }
@@ -25,9 +25,9 @@ const formatNumber = (num) => {
 }
 
 const getMultiplierColor = (multiplier) => {
-  if (multiplier >= 5) return '#10b981' // green
+  if (multiplier >= 5) return 'var(--success)' // green
   if (multiplier >= 3) return '#fbbf24' // yellow
-  return '#6b7280' // gray
+  return 'var(--text-muted)' // gray
 }
 
 const OutliersTitleFormulas = () => {
@@ -119,7 +119,7 @@ const OutliersTitleFormulas = () => {
           margin: '0 auto 16px',
           animation: 'spin 1s linear infinite',
         }} />
-        <p style={{ color: '#6b7280' }}>Loading formulas...</p>
+        <p style={{ color: 'var(--text-muted)' }}>Loading formulas...</p>
         <style>
           {`
             @keyframes spin {
@@ -138,15 +138,15 @@ const OutliersTitleFormulas = () => {
       <div style={{ marginBottom: 20 }}>
         <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center', marginBottom: 16 }}>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-            <label style={{ fontSize: 13, color: '#6b7280', fontWeight: 600 }}>Niche:</label>
+            <label style={{ fontSize: 13, color: 'var(--text-muted)', fontWeight: 600 }}>Niche:</label>
             <select
               value={selectedNiche}
               onChange={(e) => setSelectedNiche(e.target.value)}
               style={{
                 background: '#111119',
-                color: '#e5e7eb',
+                color: 'var(--text-primary)',
                 border: '1px solid #2a2a3e',
-                borderRadius: 6,
+                borderRadius: 'var(--radius-badge)',
                 padding: '8px 12px',
                 fontSize: 13,
                 fontWeight: 600,
@@ -160,15 +160,15 @@ const OutliersTitleFormulas = () => {
             </select>
           </div>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-            <label style={{ fontSize: 13, color: '#6b7280', fontWeight: 600 }}>Time Range:</label>
+            <label style={{ fontSize: 13, color: 'var(--text-muted)', fontWeight: 600 }}>Time Range:</label>
             <select
               value={days}
               onChange={(e) => setDays(parseInt(e.target.value))}
               style={{
                 background: '#111119',
-                color: '#e5e7eb',
+                color: 'var(--text-primary)',
                 border: '1px solid #2a2a3e',
-                borderRadius: 6,
+                borderRadius: 'var(--radius-badge)',
                 padding: '8px 12px',
                 fontSize: 13,
                 fontWeight: 600,
@@ -182,15 +182,15 @@ const OutliersTitleFormulas = () => {
             </select>
           </div>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-            <label style={{ fontSize: 13, color: '#6b7280', fontWeight: 600 }}>Sort By:</label>
+            <label style={{ fontSize: 13, color: 'var(--text-muted)', fontWeight: 600 }}>Sort By:</label>
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
               style={{
                 background: '#111119',
-                color: '#e5e7eb',
+                color: 'var(--text-primary)',
                 border: '1px solid #2a2a3e',
-                borderRadius: 6,
+                borderRadius: 'var(--radius-badge)',
                 padding: '8px 12px',
                 fontSize: 13,
                 fontWeight: 600,
@@ -203,15 +203,15 @@ const OutliersTitleFormulas = () => {
             </select>
           </div>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-            <label style={{ fontSize: 13, color: '#6b7280', fontWeight: 600 }}>Channel Size:</label>
+            <label style={{ fontSize: 13, color: 'var(--text-muted)', fontWeight: 600 }}>Channel Size:</label>
             <select
               value={channelSizeFilter}
               onChange={(e) => setChannelSizeFilter(e.target.value)}
               style={{
                 background: '#111119',
-                color: '#e5e7eb',
+                color: 'var(--text-primary)',
                 border: '1px solid #2a2a3e',
-                borderRadius: 6,
+                borderRadius: 'var(--radius-badge)',
                 padding: '8px 12px',
                 fontSize: 13,
                 fontWeight: 600,
@@ -229,7 +229,7 @@ const OutliersTitleFormulas = () => {
             </select>
           </div>
         </div>
-        <p style={{ fontSize: 13, color: '#6b7280', margin: 0 }}>
+        <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: 0 }}>
           {formulas.length} proven title formula{formulas.length !== 1 ? 's' : ''}
           {selectedNiche && ` in ${selectedNiche}`}
         </p>
@@ -242,13 +242,13 @@ const OutliersTitleFormulas = () => {
           padding: '60px 20px',
           background: '#111119',
           border: '1px solid #1e1e2e',
-          borderRadius: 8,
+          borderRadius: 'var(--radius-card)',
         }}>
           <div style={{ fontSize: 48, marginBottom: 16 }}>🧬</div>
-          <p style={{ fontSize: 16, color: '#9ca3af', marginBottom: 8 }}>
+          <p style={{ fontSize: 16, color: 'var(--text-secondary)', marginBottom: 8 }}>
             No formulas found
           </p>
-          <p style={{ fontSize: 13, color: '#6b7280' }}>
+          <p style={{ fontSize: 13, color: 'var(--text-muted)' }}>
             Try adjusting the time range
           </p>
         </div>
@@ -274,15 +274,15 @@ const OutliersTitleFormulas = () => {
                 style={{
                   background: '#111119',
                   border: isCrossNiche ? '2px solid #fbbf24' : '1px solid #1e1e2e',
-                  borderRadius: 8,
+                  borderRadius: 'var(--radius-card)',
                   overflow: 'hidden',
                   transition: 'border-color 0.2s',
                 }}
                 onMouseEnter={(e) => {
-                  if (!isCrossNiche) e.currentTarget.style.borderColor = '#2a2a3e'
+                  if (!isCrossNiche) e.currentTarget.style.borderColor = 'var(--bg-elevated)'
                 }}
                 onMouseLeave={(e) => {
-                  if (!isCrossNiche) e.currentTarget.style.borderColor = '#1e1e2e'
+                  if (!isCrossNiche) e.currentTarget.style.borderColor = 'var(--bg-elevated)'
                 }}
               >
                 {/* Formula Header */}
@@ -293,7 +293,7 @@ const OutliersTitleFormulas = () => {
                         <h3 style={{
                           fontSize: 22,
                           fontWeight: 700,
-                          color: '#fff',
+                          color: 'var(--text-primary)',
                           margin: 0,
                           letterSpacing: '-0.5px',
                         }}>
@@ -303,7 +303,7 @@ const OutliersTitleFormulas = () => {
                           <span style={{
                             fontSize: 11,
                             padding: '4px 10px',
-                            borderRadius: 12,
+                            borderRadius: 'var(--radius-card)',
                             background: formula.confidence_label.includes('⭐') 
                               ? '#fbbf2444' 
                               : formula.confidence_label.includes('📊')
@@ -313,7 +313,7 @@ const OutliersTitleFormulas = () => {
                               ? '#fbbf24'
                               : formula.confidence_label.includes('📊')
                                 ? '#60a5fa'
-                                : '#9ca3af',
+                                : 'var(--text-secondary)',
                             fontWeight: 700,
                           }}>
                             {formula.confidence_label}
@@ -323,7 +323,7 @@ const OutliersTitleFormulas = () => {
                           <span style={{
                             fontSize: 11,
                             padding: '4px 10px',
-                            borderRadius: 12,
+                            borderRadius: 'var(--radius-card)',
                             background: '#fbbf2444',
                             color: '#fbbf24',
                             fontWeight: 700,
@@ -339,7 +339,7 @@ const OutliersTitleFormulas = () => {
                         }}
                         style={{
                           background: 'linear-gradient(135deg, #a855f7 0%, #6366f1 100%)',
-                          color: '#fff',
+                          color: 'var(--text-primary)',
                           border: 'none',
                           padding: '8px 16px',
                           borderRadius: '8px',
@@ -364,7 +364,7 @@ const OutliersTitleFormulas = () => {
                       onClick={() => toggleFormula(formula.formula_template)}
                       style={{
                         fontSize: 20,
-                        color: '#6b7280',
+                        color: 'var(--text-muted)',
                         transition: 'transform 0.2s',
                         transform: expandedFormula === formula.formula_template ? 'rotate(180deg)' : 'rotate(0deg)',
                         cursor: 'pointer',
@@ -390,17 +390,17 @@ const OutliersTitleFormulas = () => {
                     }}
                   >
                     <div>
-                      <span style={{ color: '#6b7280' }}>Channels: </span>
+                      <span style={{ color: 'var(--text-muted)' }}>Channels: </span>
                       <span style={{ color: '#60a5fa', fontWeight: 700 }}>{formula.channel_count}</span>
                     </div>
-                    <span style={{ color: '#2a2a3e' }}>|</span>
+                    <span style={{ color: 'var(--bg-elevated)' }}>|</span>
                     <div>
-                      <span style={{ color: '#6b7280' }}>Videos: </span>
-                      <span style={{ color: '#fff', fontWeight: 700 }}>{formula.video_count}</span>
+                      <span style={{ color: 'var(--text-muted)' }}>Videos: </span>
+                      <span style={{ color: 'var(--text-primary)', fontWeight: 700 }}>{formula.video_count}</span>
                     </div>
-                    <span style={{ color: '#2a2a3e' }}>|</span>
+                    <span style={{ color: 'var(--bg-elevated)' }}>|</span>
                     <div>
-                      <span style={{ color: '#6b7280' }}>Avg Multiplier: </span>
+                      <span style={{ color: 'var(--text-muted)' }}>Avg Multiplier: </span>
                       <span style={{
                         display: 'inline-block',
                         background: formula.avg_multiplier >= 5 ? '#10b98122' : formula.avg_multiplier >= 3 ? '#fbbf2422' : '#6b728022',
@@ -426,9 +426,9 @@ const OutliersTitleFormulas = () => {
                         style={{
                           fontSize: 11,
                           padding: '5px 12px',
-                          borderRadius: 12,
+                          borderRadius: 'var(--radius-card)',
                           background: (NICHE_COLORS[niche] || '#4b5563') + '22',
-                          color: NICHE_COLORS[niche] || '#9ca3af',
+                          color: NICHE_COLORS[niche] || 'var(--text-secondary)',
                           fontWeight: 600,
                         }}
                       >
@@ -442,13 +442,13 @@ const OutliersTitleFormulas = () => {
                 {expandedFormula === formula.formula_template && (
                   <div style={{
                     borderTop: '1px solid #1e1e2e',
-                    background: '#0a0a12',
+                    background: 'var(--bg-primary)',
                     padding: 20,
                   }}>
                     {/* Performance by Channel Size */}
                     {formula.size_breakdown && formula.size_breakdown.length > 0 && (
                       <div style={{ marginBottom: 24 }}>
-                        <h4 style={{ fontSize: 14, fontWeight: 600, color: '#9ca3af', marginBottom: 12 }}>
+                        <h4 style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 12 }}>
                           Performance by Channel Size:
                         </h4>
                         <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -463,20 +463,20 @@ const OutliersTitleFormulas = () => {
                                   justifyContent: 'space-between',
                                   padding: '10px 14px',
                                   background: isHighPerformance ? '#10b98111' : '#111119',
-                                  border: `1px solid ${isHighPerformance ? '#10b98133' : '#1e1e2e'}`,
-                                  borderRadius: 6,
+                                  border: `1px solid ${isHighPerformance ? '#10b98133' : 'var(--bg-elevated)'}`,
+                                  borderRadius: 'var(--radius-badge)',
                                 }}
                               >
                                 <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                                   <span style={{
                                     fontSize: 13,
                                     fontWeight: 600,
-                                    color: isHighPerformance ? '#10b981' : '#e5e7eb',
+                                    color: isHighPerformance ? 'var(--success)' : 'var(--text-primary)',
                                     minWidth: 100,
                                   }}>
                                     {breakdown.tier}
                                   </span>
-                                  <span style={{ fontSize: 12, color: '#6b7280' }}>
+                                  <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
                                     {breakdown.video_count} video{breakdown.video_count !== 1 ? 's' : ''}
                                   </span>
                                 </div>
@@ -486,7 +486,7 @@ const OutliersTitleFormulas = () => {
                                   color: getMultiplierColor(breakdown.avg_multiplier),
                                   background: getMultiplierColor(breakdown.avg_multiplier) + '22',
                                   padding: '4px 10px',
-                                  borderRadius: 6,
+                                  borderRadius: 'var(--radius-badge)',
                                 }}>
                                   {breakdown.avg_multiplier}× avg
                                 </span>
@@ -495,7 +495,7 @@ const OutliersTitleFormulas = () => {
                           })}
                         </div>
                         {formula.size_breakdown.length > 0 && (
-                          <p style={{ fontSize: 12, color: '#6b7280', marginTop: 12, marginBottom: 0 }}>
+                          <p style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 12, marginBottom: 0 }}>
                             {(() => {
                               const bestTier = [...formula.size_breakdown].sort((a, b) => b.avg_multiplier - a.avg_multiplier)[0];
                               return `Works best for ${bestTier.tier} channels (${bestTier.avg_multiplier}× avg multiplier)`;
@@ -505,7 +505,7 @@ const OutliersTitleFormulas = () => {
                       </div>
                     )}
 
-                    <h4 style={{ fontSize: 14, fontWeight: 600, color: '#9ca3af', marginBottom: 16 }}>
+                    <h4 style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 16 }}>
                       Example Videos:
                     </h4>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -514,7 +514,7 @@ const OutliersTitleFormulas = () => {
                           <div style={{
                             fontSize: 13,
                             fontWeight: 700,
-                            color: '#a855f7',
+                            color: 'var(--accent)',
                             marginBottom: 10,
                             paddingBottom: 6,
                             borderBottom: '1px solid #1e1e2e',
@@ -533,7 +533,7 @@ const OutliersTitleFormulas = () => {
                                   padding: 14,
                                   background: '#111119',
                                   border: '1px solid #1e1e2e',
-                                  borderRadius: 6,
+                                  borderRadius: 'var(--radius-badge)',
                                 }}
                               >
                                 <div style={{ flex: 1 }}>
@@ -544,17 +544,17 @@ const OutliersTitleFormulas = () => {
                                     style={{
                                       fontSize: 14,
                                       fontWeight: 600,
-                                      color: '#e5e7eb',
+                                      color: 'var(--text-primary)',
                                       textDecoration: 'none',
                                       display: 'block',
                                       marginBottom: 6,
                                     }}
-                                    onMouseEnter={(e) => e.target.style.color = '#a855f7'}
-                                    onMouseLeave={(e) => e.target.style.color = '#e5e7eb'}
+                                    onMouseEnter={(e) => e.target.style.color = 'var(--accent)'}
+                                    onMouseLeave={(e) => e.target.style.color = 'var(--text-primary)'}
                                   >
                                     {video.title}
                                   </a>
-                                  <div style={{ display: 'flex', gap: 12, fontSize: 12, color: '#6b7280' }}>
+                                  <div style={{ display: 'flex', gap: 12, fontSize: 12, color: 'var(--text-muted)' }}>
                                     <span>{formatNumber(video.views)} views</span>
                                     {video.published_at && (
                                       <span>{new Date(video.published_at).toLocaleDateString()}</span>

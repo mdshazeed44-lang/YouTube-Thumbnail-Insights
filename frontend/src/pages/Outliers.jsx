@@ -53,7 +53,7 @@ const Outliers = () => {
               onClick={() => setActiveTab(tab.id)}
               style={{
                 background: activeTab === tab.id ? 'var(--accent)' : 'transparent',
-                color: activeTab === tab.id ? 'white' : 'var(--text-secondary)',
+                color: activeTab === tab.id ? 'var(--text-primary)' : 'var(--text-secondary)',
                 border: 'none',
                 padding: '10px 20px',
                 borderRadius: 'var(--radius-pill)',

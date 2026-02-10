@@ -33,7 +33,7 @@ const NicheFilter = ({ selectedNiches, onNicheToggle }) => {
   return (
     <div style={{ marginBottom: 16 }}>
       <div style={{ 
-        color: '#9ca3af', 
+        color: 'var(--text-secondary)', 
         fontSize: '14px', 
         marginBottom: 8,
         fontWeight: 600 
@@ -65,8 +65,8 @@ const NicheFilter = ({ selectedNiches, onNicheToggle }) => {
               style={{
                 background: isSelected 
                   ? 'linear-gradient(135deg, #a855f7 0%, #ec4899 100%)'
-                  : '#2a2a3e',
-                color: isSelected ? '#fff' : '#9ca3af',
+                  : 'var(--bg-elevated)',
+                color: isSelected ? 'var(--text-primary)' : 'var(--text-secondary)',
                 border: 'none',
                 padding: '8px 16px',
                 borderRadius: '20px',
@@ -79,13 +79,13 @@ const NicheFilter = ({ selectedNiches, onNicheToggle }) => {
               onMouseEnter={(e) => {
                 if (!isSelected) {
                   e.target.style.background = '#3a3a4e'
-                  e.target.style.color = '#e5e7eb'
+                  e.target.style.color = 'var(--text-primary)'
                 }
               }}
               onMouseLeave={(e) => {
                 if (!isSelected) {
-                  e.target.style.background = '#2a2a3e'
-                  e.target.style.color = '#9ca3af'
+                  e.target.style.background = 'var(--bg-elevated)'
+                  e.target.style.color = 'var(--text-secondary)'
                 }
               }}
             >
@@ -96,7 +96,7 @@ const NicheFilter = ({ selectedNiches, onNicheToggle }) => {
       </div>
       {selectedNiches.length > 0 && (
         <div style={{ 
-          color: '#6b7280', 
+          color: 'var(--text-muted)', 
           fontSize: '12px', 
           marginTop: 8 
         }}>

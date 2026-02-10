@@ -4,14 +4,14 @@ import { useNiche } from '../../context/NicheContext'
 const NICHE_COLORS = {
   Gaming: '#9333ea',
   Tech: '#0ea5e9',
-  Finance: '#10b981',
-  Fitness: '#f59e0b',
+  Finance: 'var(--success)',
+  Fitness: 'var(--warning)',
   Entertainment: '#ec4899',
   Education: '#6366f1',
-  Food: '#ef4444',
-  'Self-Improvement': '#8b5cf6',
+  Food: 'var(--danger)',
+  'Self-Improvement': 'var(--accent)',
   Beauty: '#f472b6',
-  Music: '#a855f7',
+  Music: 'var(--accent)',
   Sports: '#fb923c',
   News: '#60a5fa',
 }
@@ -29,9 +29,9 @@ const formatDate = (dateStr) => {
 }
 
 const getMultiplierColor = (multiplier) => {
-  if (multiplier >= 5) return '#10b981' // green
+  if (multiplier >= 5) return 'var(--success)' // green
   if (multiplier >= 3) return '#fbbf24' // yellow
-  return '#6b7280' // gray
+  return 'var(--text-muted)' // gray
 }
 
 const OutliersNicheGaps = () => {
@@ -132,7 +132,7 @@ const OutliersNicheGaps = () => {
         style={{
           background: '#111119',
           border: isUntapped ? '1px solid #a855f7' : '1px solid #1e1e2e',
-          borderRadius: 8,
+          borderRadius: 'var(--radius-card)',
           padding: 20,
           marginBottom: 16,
           cursor: 'pointer',
@@ -140,11 +140,11 @@ const OutliersNicheGaps = () => {
         }}
         onClick={() => toggleFormula(formula.formula_template)}
         onMouseEnter={(e) => {
-          e.currentTarget.style.borderColor = '#a855f7'
+          e.currentTarget.style.borderColor = 'var(--accent)'
           e.currentTarget.style.transform = 'translateY(-2px)'
         }}
         onMouseLeave={(e) => {
-          e.currentTarget.style.borderColor = isUntapped ? '#a855f7' : '#1e1e2e'
+          e.currentTarget.style.borderColor = isUntapped ? 'var(--accent)' : 'var(--bg-elevated)'
           e.currentTarget.style.transform = 'translateY(0)'
         }}
       >
@@ -154,7 +154,7 @@ const OutliersNicheGaps = () => {
             <h3 style={{
               fontSize: 18,
               fontWeight: 700,
-              color: '#fff',
+              color: 'var(--text-primary)',
               margin: 0,
               flex: 1,
             }}>
@@ -164,7 +164,7 @@ const OutliersNicheGaps = () => {
               <span style={{
                 fontSize: 11,
                 padding: '4px 8px',
-                borderRadius: 4,
+                borderRadius: 'var(--radius-badge)',
                 background: formula.confidence_label.includes('⭐') 
                   ? '#fbbf2444' 
                   : formula.confidence_label.includes('📊')
@@ -174,7 +174,7 @@ const OutliersNicheGaps = () => {
                   ? '#fbbf24'
                   : formula.confidence_label.includes('📊')
                     ? '#60a5fa'
-                    : '#9ca3af',
+                    : 'var(--text-secondary)',
                 fontWeight: 700,
               }}>
                 {formula.confidence_label}
@@ -183,11 +183,11 @@ const OutliersNicheGaps = () => {
             {crossNicheBadge && (
               <span style={{
                 background: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-                color: '#fff',
+                color: 'var(--text-primary)',
                 fontSize: 11,
                 fontWeight: 700,
                 padding: '4px 8px',
-                borderRadius: 4,
+                borderRadius: 'var(--radius-badge)',
                 textTransform: 'uppercase',
                 letterSpacing: '0.5px',
               }}>
@@ -198,19 +198,19 @@ const OutliersNicheGaps = () => {
           
           {/* Stats Row */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
-            <span style={{ fontSize: 13, color: '#9ca3af', fontWeight: 600 }}>
-              Works in <span style={{ color: '#a855f7', fontWeight: 700 }}>{formula.niche_count}</span> niches
+            <span style={{ fontSize: 13, color: 'var(--text-secondary)', fontWeight: 600 }}>
+              Works in <span style={{ color: 'var(--accent)', fontWeight: 700 }}>{formula.niche_count}</span> niches
             </span>
-            <span style={{ fontSize: 13, color: '#9ca3af' }}>|</span>
-            <span style={{ fontSize: 13, color: '#9ca3af', fontWeight: 600 }}>
-              <span style={{ color: isUntapped ? '#10b981' : '#fbbf24', fontWeight: 700 }}>{formula.uses_in_target_niche}</span> uses in {selectedNiche}
+            <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>|</span>
+            <span style={{ fontSize: 13, color: 'var(--text-secondary)', fontWeight: 600 }}>
+              <span style={{ color: isUntapped ? 'var(--success)' : '#fbbf24', fontWeight: 700 }}>{formula.uses_in_target_niche}</span> uses in {selectedNiche}
             </span>
-            <span style={{ fontSize: 13, color: '#9ca3af' }}>|</span>
-            <span style={{ fontSize: 13, color: '#9ca3af', fontWeight: 600 }}>
+            <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>|</span>
+            <span style={{ fontSize: 13, color: 'var(--text-secondary)', fontWeight: 600 }}>
               Avg multiplier: <span style={{ color: getMultiplierColor(formula.avg_multiplier), fontWeight: 700 }}>{formula.avg_multiplier}x</span>
             </span>
-            <span style={{ fontSize: 13, color: '#9ca3af' }}>|</span>
-            <span style={{ fontSize: 13, color: '#6b7280' }}>
+            <span style={{ fontSize: 13, color: 'var(--text-secondary)' }}>|</span>
+            <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>
               {formula.total_videos} videos
             </span>
           </div>
@@ -219,7 +219,7 @@ const OutliersNicheGaps = () => {
         {/* Expanded: Proof Videos */}
         {isExpanded && formula.proof_videos && formula.proof_videos.length > 0 && (
           <div style={{ marginTop: 16, paddingTop: 16, borderTop: '1px solid #1e1e2e' }}>
-            <h4 style={{ fontSize: 13, fontWeight: 700, color: '#a855f7', margin: '0 0 12px 0', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+            <h4 style={{ fontSize: 13, fontWeight: 700, color: 'var(--accent)', margin: '0 0 12px 0', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
               ✨ Proof — Working in other niches:
             </h4>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -229,23 +229,23 @@ const OutliersNicheGaps = () => {
                   style={{
                     background: '#0a0a0f',
                     border: '1px solid #1e1e2e',
-                    borderRadius: 6,
+                    borderRadius: 'var(--radius-badge)',
                     padding: 12,
                     display: 'flex',
                     flexDirection: 'column',
                     gap: 8,
                   }}
                 >
-                  <div style={{ fontSize: 14, fontWeight: 600, color: '#e5e7eb', lineHeight: '1.4' }}>
+                  <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)', lineHeight: '1.4' }}>
                     {video.title}
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-                    <span style={{ fontSize: 12, color: '#6b7280' }}>
+                    <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
                       {video.channel_name}
                     </span>
                     <span style={{
-                      background: NICHE_COLORS[video.niche] || '#6b7280',
-                      color: '#fff',
+                      background: NICHE_COLORS[video.niche] || 'var(--text-muted)',
+                      color: 'var(--text-primary)',
                       fontSize: 11,
                       fontWeight: 600,
                       padding: '2px 6px',
@@ -253,14 +253,14 @@ const OutliersNicheGaps = () => {
                     }}>
                       {video.niche}
                     </span>
-                    <span style={{ fontSize: 12, color: '#9ca3af' }}>
+                    <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
                       {formatNumber(video.views)} views
                     </span>
                     <span style={{ fontSize: 12, fontWeight: 700, color: getMultiplierColor(video.multiplier) }}>
                       {video.multiplier}x
                     </span>
                     {video.published_at && (
-                      <span style={{ fontSize: 11, color: '#6b7280' }}>
+                      <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
                         {formatDate(video.published_at)}
                       </span>
                     )}
@@ -273,7 +273,7 @@ const OutliersNicheGaps = () => {
 
         {/* Click to expand hint */}
         {!isExpanded && formula.proof_videos && formula.proof_videos.length > 0 && (
-          <div style={{ marginTop: 12, fontSize: 12, color: '#6b7280', fontStyle: 'italic' }}>
+          <div style={{ marginTop: 12, fontSize: 12, color: 'var(--text-muted)', fontStyle: 'italic' }}>
             Click to see {formula.proof_videos.length} proof videos →
           </div>
         )}
@@ -293,7 +293,7 @@ const OutliersNicheGaps = () => {
           margin: '0 auto 16px',
           animation: 'spin 1s linear infinite',
         }} />
-        <p style={{ color: '#6b7280' }}>Analyzing formulas...</p>
+        <p style={{ color: 'var(--text-muted)' }}>Analyzing formulas...</p>
         <style>
           {`
             @keyframes spin {
@@ -312,7 +312,7 @@ const OutliersNicheGaps = () => {
       <div style={{
         background: '#111119',
         border: '1px solid #1e1e2e',
-        borderRadius: 8,
+        borderRadius: 'var(--radius-card)',
         padding: 24,
         marginBottom: 24,
       }}>
@@ -320,7 +320,7 @@ const OutliersNicheGaps = () => {
           display: 'block',
           fontSize: 16,
           fontWeight: 700,
-          color: '#fff',
+          color: 'var(--text-primary)',
           marginBottom: 12,
         }}>
           🎯 My Niche:
@@ -332,9 +332,9 @@ const OutliersNicheGaps = () => {
             width: '100%',
             maxWidth: 400,
             background: '#0a0a0f',
-            color: '#e5e7eb',
+            color: 'var(--text-primary)',
             border: '1px solid #2a2a3e',
-            borderRadius: 6,
+            borderRadius: 'var(--radius-badge)',
             padding: '12px 16px',
             fontSize: 15,
             fontWeight: 600,
@@ -350,8 +350,8 @@ const OutliersNicheGaps = () => {
           ))}
         </select>
         {selectedNiche && (
-          <p style={{ fontSize: 13, color: '#6b7280', marginTop: 8, marginBottom: 0 }}>
-            Finding formulas proven in other niches but untapped in <strong style={{ color: '#a855f7' }}>{selectedNiche}</strong>
+          <p style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 8, marginBottom: 0 }}>
+            Finding formulas proven in other niches but untapped in <strong style={{ color: 'var(--accent)' }}>{selectedNiche}</strong>
           </p>
         )}
       </div>
@@ -359,15 +359,15 @@ const OutliersNicheGaps = () => {
       {/* Sort Controls */}
       {selectedNiche && (untappedFormulas.length > 0 || underusedFormulas.length > 0) && (
         <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 20 }}>
-          <label style={{ fontSize: 13, color: '#6b7280', fontWeight: 600 }}>Sort By:</label>
+          <label style={{ fontSize: 13, color: 'var(--text-muted)', fontWeight: 600 }}>Sort By:</label>
           <select
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value)}
             style={{
               background: '#111119',
-              color: '#e5e7eb',
+              color: 'var(--text-primary)',
               border: '1px solid #2a2a3e',
-              borderRadius: 6,
+              borderRadius: 'var(--radius-badge)',
               padding: '8px 12px',
               fontSize: 13,
               fontWeight: 600,
@@ -388,14 +388,14 @@ const OutliersNicheGaps = () => {
             <h2 style={{
               fontSize: 24,
               fontWeight: 800,
-              color: '#fff',
+              color: 'var(--text-primary)',
               margin: 0,
               marginBottom: 8,
             }}>
               🏆 Untapped Formulas
             </h2>
-            <p style={{ fontSize: 14, color: '#6b7280', margin: 0 }}>
-              Proven elsewhere, <strong style={{ color: '#10b981' }}>nobody in {selectedNiche} is using them</strong> — this is GOLD
+            <p style={{ fontSize: 14, color: 'var(--text-muted)', margin: 0 }}>
+              Proven elsewhere, <strong style={{ color: 'var(--success)' }}>nobody in {selectedNiche} is using them</strong> — this is GOLD
             </p>
           </div>
 
@@ -410,13 +410,13 @@ const OutliersNicheGaps = () => {
             <h2 style={{
               fontSize: 22,
               fontWeight: 800,
-              color: '#9ca3af',
+              color: 'var(--text-secondary)',
               margin: 0,
               marginBottom: 8,
             }}>
               📈 Underused in {selectedNiche}
             </h2>
-            <p style={{ fontSize: 14, color: '#6b7280', margin: 0 }}>
+            <p style={{ fontSize: 14, color: 'var(--text-muted)', margin: 0 }}>
               Room for more — only 1-2 uses in your niche so far
             </p>
           </div>
@@ -432,13 +432,13 @@ const OutliersNicheGaps = () => {
           padding: '60px 20px',
           background: '#111119',
           border: '1px solid #1e1e2e',
-          borderRadius: 8,
+          borderRadius: 'var(--radius-card)',
         }}>
           <div style={{ fontSize: 48, marginBottom: 16 }}>🔍</div>
-          <h3 style={{ fontSize: 18, fontWeight: 700, color: '#9ca3af', margin: '0 0 8px 0' }}>
+          <h3 style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-secondary)', margin: '0 0 8px 0' }}>
             No gaps found for {selectedNiche}
           </h3>
-          <p style={{ fontSize: 14, color: '#6b7280', margin: 0 }}>
+          <p style={{ fontSize: 14, color: 'var(--text-muted)', margin: 0 }}>
             Either all proven formulas are already used in this niche, or we need more data.
           </p>
         </div>
@@ -450,13 +450,13 @@ const OutliersNicheGaps = () => {
           padding: '80px 20px',
           background: '#111119',
           border: '1px solid #1e1e2e',
-          borderRadius: 8,
+          borderRadius: 'var(--radius-card)',
         }}>
           <div style={{ fontSize: 64, marginBottom: 16 }}>💎</div>
-          <h3 style={{ fontSize: 20, fontWeight: 700, color: '#fff', margin: '0 0 12px 0' }}>
+          <h3 style={{ fontSize: 20, fontWeight: 700, color: 'var(--text-primary)', margin: '0 0 12px 0' }}>
             Discover Untapped Title Formulas
           </h3>
-          <p style={{ fontSize: 15, color: '#9ca3af', margin: '0 0 24px 0', maxWidth: 500, marginLeft: 'auto', marginRight: 'auto' }}>
+          <p style={{ fontSize: 15, color: 'var(--text-secondary)', margin: '0 0 24px 0', maxWidth: 500, marginLeft: 'auto', marginRight: 'auto' }}>
             Find formulas that are crushing it in other niches but haven't been used in yours yet.
             Select your niche above to get started.
           </p>

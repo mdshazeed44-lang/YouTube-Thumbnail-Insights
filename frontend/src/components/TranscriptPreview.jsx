@@ -12,10 +12,10 @@ const TranscriptPreview = ({ transcriptData }) => {
         style={{
           width: '100%',
           padding: '12px',
-          background: '#2d2d3f',
-          color: '#9ca3af',
+          background: 'var(--border-default)',
+          color: 'var(--text-secondary)',
           border: 'none',
-          borderRadius: 8,
+          borderRadius: 'var(--radius-card)',
           cursor: 'pointer',
           fontSize: '1rem',
           textAlign: 'left',
@@ -31,13 +31,13 @@ const TranscriptPreview = ({ transcriptData }) => {
         <div style={{ 
           marginTop: 16, 
           padding: 16,
-          background: '#0f0f1a',
-          borderRadius: 8,
+          background: 'var(--bg-card)',
+          borderRadius: 'var(--radius-card)',
           maxHeight: 400,
           overflow: 'auto',
         }}>
           <p style={{ 
-            color: '#9ca3af', 
+            color: 'var(--text-secondary)', 
             lineHeight: 1.6,
             whiteSpace: 'pre-wrap',
           }}>

@@ -215,7 +215,7 @@ const OutlierCard = ({ outlier, channelName, avgViews, userNiche }) => {
         {/* Multiplier badge */}
         <div style={{
           background: tierColors[tier],
-          color: tier === 'notable' ? 'var(--text-primary)' : 'white',
+          color: tier === 'notable' ? 'var(--text-primary)' : 'var(--text-primary)',
           padding: '6px 12px',
           borderRadius: 'var(--radius-pill)',
           fontWeight: 700,
@@ -232,7 +232,7 @@ const OutlierCard = ({ outlier, channelName, avgViews, userNiche }) => {
         {punchBadge && (
           <div style={{
             background: punchBadge.color,
-            color: 'white',
+            color: 'var(--text-primary)',
             padding: '4px 10px',
             borderRadius: 'var(--radius-pill)',
             fontWeight: 600,

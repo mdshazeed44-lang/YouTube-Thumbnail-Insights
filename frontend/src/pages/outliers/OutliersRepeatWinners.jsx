@@ -5,12 +5,12 @@ import { filterByChannelSize } from '../../components/ChannelSizeFilter'
 const NICHE_COLORS = {
   Gaming: '#9333ea',
   Tech: '#0ea5e9',
-  Finance: '#10b981',
-  Fitness: '#f59e0b',
+  Finance: 'var(--success)',
+  Fitness: 'var(--warning)',
   Entertainment: '#ec4899',
   Education: '#6366f1',
-  Food: '#ef4444',
-  'Self-Improvement': '#8b5cf6',
+  Food: 'var(--danger)',
+  'Self-Improvement': 'var(--accent)',
 }
 
 const TIER_COLORS = {
@@ -121,7 +121,7 @@ const OutliersRepeatWinners = () => {
   }
 
   const getTierBadgeColor = (tier) => {
-    return TIER_COLORS[tier] || '#6b7280'
+    return TIER_COLORS[tier] || 'var(--text-muted)'
   }
 
   if (loading) {
@@ -136,7 +136,7 @@ const OutliersRepeatWinners = () => {
           margin: '0 auto 16px',
           animation: 'spin 1s linear infinite',
         }} />
-        <p style={{ color: '#6b7280' }}>Loading channels...</p>
+        <p style={{ color: 'var(--text-muted)' }}>Loading channels...</p>
         <style>
           {`
             @keyframes spin {
@@ -155,15 +155,15 @@ const OutliersRepeatWinners = () => {
       <div style={{ marginBottom: 20 }}>
         <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center', marginBottom: 16 }}>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-            <label style={{ fontSize: 13, color: '#6b7280', fontWeight: 600 }}>Niche:</label>
+            <label style={{ fontSize: 13, color: 'var(--text-muted)', fontWeight: 600 }}>Niche:</label>
             <select
               value={selectedNiche}
               onChange={(e) => setSelectedNiche(e.target.value)}
               style={{
                 background: '#111119',
-                color: '#e5e7eb',
+                color: 'var(--text-primary)',
                 border: '1px solid #2a2a3e',
-                borderRadius: 6,
+                borderRadius: 'var(--radius-badge)',
                 padding: '8px 12px',
                 fontSize: 13,
                 fontWeight: 600,
@@ -177,15 +177,15 @@ const OutliersRepeatWinners = () => {
             </select>
           </div>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-            <label style={{ fontSize: 13, color: '#6b7280', fontWeight: 600 }}>Min Outliers:</label>
+            <label style={{ fontSize: 13, color: 'var(--text-muted)', fontWeight: 600 }}>Min Outliers:</label>
             <select
               value={minOutliers}
               onChange={(e) => setMinOutliers(parseInt(e.target.value))}
               style={{
                 background: '#111119',
-                color: '#e5e7eb',
+                color: 'var(--text-primary)',
                 border: '1px solid #2a2a3e',
-                borderRadius: 6,
+                borderRadius: 'var(--radius-badge)',
                 padding: '8px 12px',
                 fontSize: 13,
                 fontWeight: 600,
@@ -199,15 +199,15 @@ const OutliersRepeatWinners = () => {
             </select>
           </div>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-            <label style={{ fontSize: 13, color: '#6b7280', fontWeight: 600 }}>Sort By:</label>
+            <label style={{ fontSize: 13, color: 'var(--text-muted)', fontWeight: 600 }}>Sort By:</label>
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
               style={{
                 background: '#111119',
-                color: '#e5e7eb',
+                color: 'var(--text-primary)',
                 border: '1px solid #2a2a3e',
-                borderRadius: 6,
+                borderRadius: 'var(--radius-badge)',
                 padding: '8px 12px',
                 fontSize: 13,
                 fontWeight: 600,
@@ -219,15 +219,15 @@ const OutliersRepeatWinners = () => {
             </select>
           </div>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-            <label style={{ fontSize: 13, color: '#6b7280', fontWeight: 600 }}>Channel Size:</label>
+            <label style={{ fontSize: 13, color: 'var(--text-muted)', fontWeight: 600 }}>Channel Size:</label>
             <select
               value={channelSizeFilter}
               onChange={(e) => setChannelSizeFilter(e.target.value)}
               style={{
                 background: '#111119',
-                color: '#e5e7eb',
+                color: 'var(--text-primary)',
                 border: '1px solid #2a2a3e',
-                borderRadius: 6,
+                borderRadius: 'var(--radius-badge)',
                 padding: '8px 12px',
                 fontSize: 13,
                 fontWeight: 600,
@@ -243,7 +243,7 @@ const OutliersRepeatWinners = () => {
             </select>
           </div>
         </div>
-        <p style={{ fontSize: 13, color: '#6b7280', margin: 0 }}>
+        <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: 0 }}>
           {channels.length} channel{channels.length !== 1 ? 's' : ''} with {minOutliers}+ outliers
           {selectedNiche && ` in ${selectedNiche}`}
         </p>
@@ -256,13 +256,13 @@ const OutliersRepeatWinners = () => {
           padding: '60px 20px',
           background: '#111119',
           border: '1px solid #1e1e2e',
-          borderRadius: 8,
+          borderRadius: 'var(--radius-card)',
         }}>
           <div style={{ fontSize: 48, marginBottom: 16 }}>🔍</div>
-          <p style={{ fontSize: 16, color: '#9ca3af', marginBottom: 8 }}>
+          <p style={{ fontSize: 16, color: 'var(--text-secondary)', marginBottom: 8 }}>
             No channels found
           </p>
-          <p style={{ fontSize: 13, color: '#6b7280' }}>
+          <p style={{ fontSize: 13, color: 'var(--text-muted)' }}>
             Try lowering the minimum outliers threshold
           </p>
         </div>
@@ -274,12 +274,12 @@ const OutliersRepeatWinners = () => {
               style={{
                 background: '#111119',
                 border: '1px solid #1e1e2e',
-                borderRadius: 8,
+                borderRadius: 'var(--radius-card)',
                 overflow: 'hidden',
                 transition: 'border-color 0.2s',
               }}
-              onMouseEnter={(e) => e.currentTarget.style.borderColor = '#2a2a3e'}
-              onMouseLeave={(e) => e.currentTarget.style.borderColor = '#1e1e2e'}
+              onMouseEnter={(e) => e.currentTarget.style.borderColor = 'var(--bg-elevated)'}
+              onMouseLeave={(e) => e.currentTarget.style.borderColor = 'var(--bg-elevated)'}
             >
               {/* Channel Card Header */}
               <div
@@ -298,20 +298,20 @@ const OutliersRepeatWinners = () => {
                     <span style={{
                       fontSize: 16,
                       fontWeight: 700,
-                      color: '#6b7280',
+                      color: 'var(--text-muted)',
                       minWidth: 32,
                     }}>
                       #{index + 1}
                     </span>
-                    <h3 style={{ fontSize: 20, fontWeight: 700, color: '#fff', margin: 0 }}>
+                    <h3 style={{ fontSize: 20, fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
                       {channel.channel_name}
                     </h3>
                     <span style={{
                       fontSize: 11,
                       padding: '4px 10px',
-                      borderRadius: 12,
+                      borderRadius: 'var(--radius-card)',
                       background: (NICHE_COLORS[channel.niche] || '#4b5563') + '22',
-                      color: NICHE_COLORS[channel.niche] || '#9ca3af',
+                      color: NICHE_COLORS[channel.niche] || 'var(--text-secondary)',
                       fontWeight: 600,
                     }}>
                       {channel.niche}
@@ -319,24 +319,24 @@ const OutliersRepeatWinners = () => {
                   </div>
                   <div style={{ display: 'flex', gap: 20, fontSize: 14, flexWrap: 'wrap' }}>
                     <div>
-                      <span style={{ color: '#6b7280' }}>Outliers: </span>
-                      <span style={{ color: '#fff', fontWeight: 700 }}>{channel.outlier_count}</span>
+                      <span style={{ color: 'var(--text-muted)' }}>Outliers: </span>
+                      <span style={{ color: 'var(--text-primary)', fontWeight: 700 }}>{channel.outlier_count}</span>
                     </div>
                     <div>
-                      <span style={{ color: '#6b7280' }}>Avg Multiplier: </span>
-                      <span style={{ color: '#10b981', fontWeight: 700 }}>{channel.avg_multiplier}×</span>
+                      <span style={{ color: 'var(--text-muted)' }}>Avg Multiplier: </span>
+                      <span style={{ color: 'var(--success)', fontWeight: 700 }}>{channel.avg_multiplier}×</span>
                     </div>
                     {channel.last_scanned_at && (
                       <div>
-                        <span style={{ color: '#6b7280' }}>Last scanned: </span>
-                        <span style={{ color: '#9ca3af', fontWeight: 600 }}>{formatTimeAgo(channel.last_scanned_at)}</span>
+                        <span style={{ color: 'var(--text-muted)' }}>Last scanned: </span>
+                        <span style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>{formatTimeAgo(channel.last_scanned_at)}</span>
                       </div>
                     )}
                   </div>
                 </div>
                 <div style={{
                   fontSize: 20,
-                  color: '#6b7280',
+                  color: 'var(--text-muted)',
                   transition: 'transform 0.2s',
                   transform: expandedChannel === channel.channel_id ? 'rotate(180deg)' : 'rotate(0deg)',
                 }}>
@@ -350,10 +350,10 @@ const OutliersRepeatWinners = () => {
               {expandedChannel === channel.channel_id && (
                 <div style={{
                   borderTop: '1px solid #1e1e2e',
-                  background: '#0a0a12',
+                  background: 'var(--bg-primary)',
                   padding: 20,
                 }}>
-                  <h4 style={{ fontSize: 14, fontWeight: 600, color: '#9ca3af', marginBottom: 16 }}>
+                  <h4 style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 16 }}>
                     Outlier Videos:
                   </h4>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -368,7 +368,7 @@ const OutliersRepeatWinners = () => {
                           padding: 16,
                           background: '#111119',
                           border: '1px solid #1e1e2e',
-                          borderRadius: 6,
+                          borderRadius: 'var(--radius-badge)',
                         }}
                       >
                         <div style={{ flex: 1 }}>
@@ -379,17 +379,17 @@ const OutliersRepeatWinners = () => {
                             style={{
                               fontSize: 15,
                               fontWeight: 600,
-                              color: '#e5e7eb',
+                              color: 'var(--text-primary)',
                               textDecoration: 'none',
                               display: 'block',
                               marginBottom: 8,
                             }}
-                            onMouseEnter={(e) => e.target.style.color = '#a855f7'}
-                            onMouseLeave={(e) => e.target.style.color = '#e5e7eb'}
+                            onMouseEnter={(e) => e.target.style.color = 'var(--accent)'}
+                            onMouseLeave={(e) => e.target.style.color = 'var(--text-primary)'}
                           >
                             {video.title}
                           </a>
-                          <div style={{ display: 'flex', gap: 16, fontSize: 12, color: '#6b7280' }}>
+                          <div style={{ display: 'flex', gap: 16, fontSize: 12, color: 'var(--text-muted)' }}>
                             <span>{formatNumber(video.views)} views</span>
                             <span>{formatDate(video.published_at)}</span>
                           </div>
@@ -398,14 +398,14 @@ const OutliersRepeatWinners = () => {
                           <span style={{
                             fontSize: 20,
                             fontWeight: 700,
-                            color: '#10b981',
+                            color: 'var(--success)',
                           }}>
                             {video.multiplier.toFixed(1)}×
                           </span>
                           <span style={{
                             fontSize: 10,
                             padding: '3px 8px',
-                            borderRadius: 4,
+                            borderRadius: 'var(--radius-badge)',
                             fontWeight: 700,
                             background: getTierBadgeColor(video.tier) + '22',
                             color: getTierBadgeColor(video.tier),

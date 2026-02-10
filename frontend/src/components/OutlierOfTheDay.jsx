@@ -44,7 +44,7 @@ const OutlierOfTheDay = ({ outlier, channelName, avgViews }) => {
           style={{
             width: 240,
             height: 135,
-            borderRadius: 12,
+            borderRadius: 'var(--radius-card)',
             objectFit: 'cover',
             flexShrink: 0,
             boxShadow: '0 4px 12px rgba(0, 0, 0, 0.4)',
@@ -53,7 +53,7 @@ const OutlierOfTheDay = ({ outlier, channelName, avgViews }) => {
         
         <div style={{ flex: 1 }}>
           <div style={{
-            color: '#e5e7eb',
+            color: 'var(--text-primary)',
             fontWeight: 700,
             fontSize: 20,
             marginBottom: 12,
@@ -65,13 +65,13 @@ const OutlierOfTheDay = ({ outlier, channelName, avgViews }) => {
             {outlier.title}
           </div>
           
-          <div style={{ color: '#9ca3af', fontSize: 15, marginBottom: 16 }}>
+          <div style={{ color: 'var(--text-secondary)', fontSize: 15, marginBottom: 16 }}>
             {channelName} • {timeAgo(outlier.publishedAt)}
           </div>
 
           <div style={{
             background: 'linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%)',
-            color: '#1a1a2e',
+            color: 'var(--bg-card)',
             padding: '10px 24px',
             borderRadius: '24px',
             fontWeight: 800,
@@ -83,7 +83,7 @@ const OutlierOfTheDay = ({ outlier, channelName, avgViews }) => {
             {multiplier.toFixed(1)}x average views
           </div>
 
-          <div style={{ color: '#9ca3af', fontSize: 15 }}>
+          <div style={{ color: 'var(--text-secondary)', fontSize: 15 }}>
             {formatViews(outlier.viewCount)} views vs {formatViews(avgViews)} avg
           </div>
         </div>

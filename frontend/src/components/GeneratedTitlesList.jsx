@@ -24,7 +24,7 @@ const GeneratedTitlesList = ({
         alignItems: 'center',
         marginBottom: 24 
       }}>
-        <h2 style={{ fontSize: '1.5rem', color: '#fff' }}>
+        <h2 style={{ fontSize: '1.5rem', color: 'var(--text-primary)' }}>
           Generated Titles ({sortedTitles.length})
         </h2>
         <label style={{ 
@@ -32,7 +32,7 @@ const GeneratedTitlesList = ({
           alignItems: 'center', 
           gap: 8,
           cursor: 'pointer',
-          color: '#9ca3af' 
+          color: 'var(--text-secondary)' 
         }}>
           <input
             type="checkbox"
@@ -57,7 +57,7 @@ const GeneratedTitlesList = ({
       {/* Top Keywords */}
       {generatedTitles.topKeywords && generatedTitles.topKeywords.length > 0 && (
         <div style={{ marginTop: 24 }}>
-          <h3 style={{ fontSize: '1.1rem', marginBottom: 12, color: '#fff' }}>
+          <h3 style={{ fontSize: '1.1rem', marginBottom: 12, color: 'var(--text-primary)' }}>
             Key Topics
           </h3>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
@@ -66,9 +66,9 @@ const GeneratedTitlesList = ({
                 key={idx}
                 style={{
                   padding: '6px 12px',
-                  background: '#2d2d3f',
-                  color: '#9ca3af',
-                  borderRadius: 6,
+                  background: 'var(--border-default)',
+                  color: 'var(--text-secondary)',
+                  borderRadius: 'var(--radius-badge)',
                   fontSize: '0.9rem',
                 }}
               >

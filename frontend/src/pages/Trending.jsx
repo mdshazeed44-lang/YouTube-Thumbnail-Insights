@@ -76,10 +76,10 @@ const Trending = () => {
           textAlign: 'center', border: '1px solid #2a2a3e',
         }}>
           <div style={{ fontSize: 48, marginBottom: 16 }}>😕</div>
-          <p style={{ fontSize: 16, color: '#9ca3af', marginBottom: 8 }}>
+          <p style={{ fontSize: 16, color: 'var(--text-secondary)', marginBottom: 8 }}>
             {error || 'No trending data available'}
           </p>
-          <p style={{ fontSize: 14, color: '#6b7280' }}>
+          <p style={{ fontSize: 14, color: 'var(--text-muted)' }}>
             Try adjusting the time range or check back later
           </p>
         </div>
@@ -136,22 +136,22 @@ const Trending = () => {
   }
 
   return (
-    <div style={{ fontFamily: "'Inter', -apple-system, sans-serif", color: '#e5e7eb' }}>
+    <div style={{ fontFamily: "'Inter', -apple-system, sans-serif", color: 'var(--text-primary)' }}>
       {/* Header */}
       <div style={{ marginBottom: 24 }}>
-        <h1 style={{ fontSize: 32, fontWeight: 800, color: '#fff', margin: 0, marginBottom: 8 }}>
+        <h1 style={{ fontSize: 32, fontWeight: 800, color: 'var(--text-primary)', margin: 0, marginBottom: 8 }}>
           🔥 Trending Now
         </h1>
-        <p style={{ fontSize: 14, color: '#6b7280', margin: 0 }}>
+        <p style={{ fontSize: 14, color: 'var(--text-muted)', margin: 0 }}>
           Videos going viral right now across YouTube
         </p>
       </div>
 
       {/* Filters */}
       <div style={{
-        background: '#1a1a2e',
+        background: 'var(--bg-card)',
         border: '1px solid #2a2a3e',
-        borderRadius: 12,
+        borderRadius: 'var(--radius-card)',
         padding: 20,
         marginBottom: 24,
       }}>
@@ -164,7 +164,7 @@ const Trending = () => {
         }}>
           {/* Time Filter */}
           <div style={{ flex: '1 1 200px', minWidth: 200 }}>
-            <label style={{ color: '#9ca3af', fontSize: 14, fontWeight: 600, display: 'block', marginBottom: 8 }}>
+            <label style={{ color: 'var(--text-secondary)', fontSize: 14, fontWeight: 600, display: 'block', marginBottom: 8 }}>
               Time Range
             </label>
             <select
@@ -175,8 +175,8 @@ const Trending = () => {
                 padding: '10px',
                 background: '#0f0f1e',
                 border: '1px solid #3a3a4e',
-                borderRadius: 8,
-                color: '#e5e7eb',
+                borderRadius: 'var(--radius-card)',
+                color: 'var(--text-primary)',
                 fontSize: 14,
                 fontWeight: 600,
                 cursor: 'pointer',
@@ -190,7 +190,7 @@ const Trending = () => {
 
           {/* Niche Filter */}
           <div style={{ flex: '1 1 200px', minWidth: 200 }}>
-            <label style={{ color: '#9ca3af', fontSize: 14, fontWeight: 600, display: 'block', marginBottom: 8 }}>
+            <label style={{ color: 'var(--text-secondary)', fontSize: 14, fontWeight: 600, display: 'block', marginBottom: 8 }}>
               Niche
             </label>
             <select
@@ -201,8 +201,8 @@ const Trending = () => {
                 padding: '10px',
                 background: '#0f0f1e',
                 border: '1px solid #3a3a4e',
-                borderRadius: 8,
-                color: '#e5e7eb',
+                borderRadius: 'var(--radius-card)',
+                color: 'var(--text-primary)',
                 fontSize: 14,
                 fontWeight: 600,
                 cursor: 'pointer',
@@ -216,7 +216,7 @@ const Trending = () => {
 
           {/* Channel Size Filter */}
           <div style={{ flex: '1 1 200px', minWidth: 200 }}>
-            <label style={{ color: '#9ca3af', fontSize: 14, fontWeight: 600, display: 'block', marginBottom: 8 }}>
+            <label style={{ color: 'var(--text-secondary)', fontSize: 14, fontWeight: 600, display: 'block', marginBottom: 8 }}>
               Channel Size
             </label>
             <select
@@ -227,8 +227,8 @@ const Trending = () => {
                 padding: '10px',
                 background: '#0f0f1e',
                 border: '1px solid #3a3a4e',
-                borderRadius: 8,
-                color: '#e5e7eb',
+                borderRadius: 'var(--radius-card)',
+                color: 'var(--text-primary)',
                 fontSize: 14,
                 fontWeight: 600,
                 cursor: 'pointer',
@@ -246,7 +246,7 @@ const Trending = () => {
 
         {/* Stats & Refresh */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <p style={{ fontSize: 13, color: '#6b7280', margin: 0 }}>
+          <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: 0 }}>
             {filtered.length} trending video{filtered.length !== 1 ? 's' : ''}
             {lastUpdated && ` · Updated ${lastUpdated}`}
           </p>
@@ -254,10 +254,10 @@ const Trending = () => {
             onClick={() => fetchData(true)}
             disabled={refreshing}
             style={{
-              background: refreshing ? '#374151' : '#a855f7',
-              color: '#fff',
+              background: refreshing ? '#374151' : 'var(--accent)',
+              color: 'var(--text-primary)',
               border: 'none',
-              borderRadius: 8,
+              borderRadius: 'var(--radius-card)',
               padding: '8px 16px',
               fontSize: 13,
               fontWeight: 600,
@@ -268,7 +268,7 @@ const Trending = () => {
               if (!refreshing) e.target.style.background = '#9333ea'
             }}
             onMouseLeave={(e) => {
-              if (!refreshing) e.target.style.background = '#a855f7'
+              if (!refreshing) e.target.style.background = 'var(--accent)'
             }}
           >
             {refreshing ? '🔄 Refreshing...' : '🔄 Refresh'}
@@ -290,9 +290,9 @@ const Trending = () => {
             <div
               key={outlier.id || idx}
               style={{
-                background: '#1a1a2e',
+                background: 'var(--bg-card)',
                 border: '2px solid #2a2a3e',
-                borderRadius: 12,
+                borderRadius: 'var(--radius-card)',
                 overflow: 'hidden',
                 cursor: 'pointer',
                 transition: 'all 0.2s',
@@ -310,7 +310,7 @@ const Trending = () => {
             >
               {/* Thumbnail */}
               {outlier.thumbnail && (
-                <div style={{ position: 'relative', paddingBottom: '56.25%', background: '#0a0a12' }}>
+                <div style={{ position: 'relative', paddingBottom: '56.25%', background: 'var(--bg-primary)' }}>
                   <img
                     src={outlier.thumbnail}
                     alt={outlier.title}
@@ -329,7 +329,7 @@ const Trending = () => {
                     top: 12,
                     right: 12,
                     background: tier.bg,
-                    color: '#fff',
+                    color: 'var(--text-primary)',
                     padding: '6px 12px',
                     borderRadius: 20,
                     fontSize: 12,
@@ -349,7 +349,7 @@ const Trending = () => {
                 <h3 style={{
                   fontSize: 16,
                   fontWeight: 700,
-                  color: '#fff',
+                  color: 'var(--text-primary)',
                   margin: '0 0 8px 0',
                   lineHeight: 1.4,
                   display: '-webkit-box',
@@ -363,7 +363,7 @@ const Trending = () => {
                 {/* Channel */}
                 <p style={{
                   fontSize: 14,
-                  color: '#9ca3af',
+                  color: 'var(--text-secondary)',
                   margin: '0 0 12px 0',
                 }}>
                   {outlier.channelName}
@@ -372,21 +372,21 @@ const Trending = () => {
                 {/* Why Trending Section */}
                 <div style={{
                   background: '#0f0f1e',
-                  borderRadius: 8,
+                  borderRadius: 'var(--radius-card)',
                   padding: 12,
                   marginBottom: 12,
                 }}>
-                  <div style={{ fontSize: 12, color: '#6b7280', marginBottom: 6, fontWeight: 600 }}>
+                  <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 6, fontWeight: 600 }}>
                     Why trending?
                   </div>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                    <div style={{ fontSize: 13, color: '#e5e7eb' }}>
+                    <div style={{ fontSize: 13, color: 'var(--text-primary)' }}>
                       <span style={{ color: '#fbbf24', fontWeight: 700 }}>
                         {outlier.multiplier.toFixed(1)}x
                       </span>{' '}
                       above channel average
                     </div>
-                    <div style={{ fontSize: 12, color: '#9ca3af' }}>
+                    <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
                       Channel avg: {formatViews(outlier.channelMedian || 0)} views
                     </div>
                   </div>
@@ -397,16 +397,16 @@ const Trending = () => {
                   display: 'flex',
                   gap: 12,
                   fontSize: 13,
-                  color: '#9ca3af',
+                  color: 'var(--text-secondary)',
                   flexWrap: 'wrap',
                 }}>
                   <span>👁 {formatViews(outlier.viewCount)}</span>
                   {publishedAgo && <span>📅 {publishedAgo}</span>}
                   {outlier.niche && (
                     <span style={{
-                      background: '#2a2a3e',
+                      background: 'var(--bg-elevated)',
                       padding: '2px 8px',
-                      borderRadius: 4,
+                      borderRadius: 'var(--radius-badge)',
                       fontSize: 11,
                       fontWeight: 600,
                     }}>
@@ -424,10 +424,10 @@ const Trending = () => {
                   style={{
                     marginTop: 12,
                     width: '100%',
-                    background: '#a855f7',
-                    color: '#fff',
+                    background: 'var(--accent)',
+                    color: 'var(--text-primary)',
                     border: 'none',
-                    borderRadius: 8,
+                    borderRadius: 'var(--radius-card)',
                     padding: '10px',
                     fontSize: 14,
                     fontWeight: 600,
@@ -435,7 +435,7 @@ const Trending = () => {
                     transition: 'all 0.2s',
                   }}
                   onMouseEnter={(e) => e.target.style.background = '#9333ea'}
-                  onMouseLeave={(e) => e.target.style.background = '#a855f7'}
+                  onMouseLeave={(e) => e.target.style.background = 'var(--accent)'}
                 >
                   📊 Score This Title
                 </button>

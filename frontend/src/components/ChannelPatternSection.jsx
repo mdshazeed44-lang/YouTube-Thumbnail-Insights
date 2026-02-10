@@ -6,9 +6,9 @@ const ChannelPatternSection = ({ channel, onSavePattern, savedPatterns }) => {
 
   return (
     <div style={{
-      background: '#1a1a2e',
+      background: 'var(--bg-card)',
       border: '2px solid #10b981',
-      borderRadius: 12,
+      borderRadius: 'var(--radius-card)',
       padding: 20,
     }}>
       <div 
@@ -25,17 +25,17 @@ const ChannelPatternSection = ({ channel, onSavePattern, savedPatterns }) => {
           <h3 style={{ 
             fontSize: '18px', 
             fontWeight: 700, 
-            color: '#10b981',
+            color: 'var(--success)',
             marginBottom: 4,
           }}>
             {channel.channelName}
           </h3>
-          <div style={{ color: '#9ca3af', fontSize: '14px' }}>
+          <div style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>
             {channel.analysis.provenPatterns.length} proven pattern{channel.analysis.provenPatterns.length > 1 ? 's' : ''} • {channel.analysis.totalOutliers} outliers analyzed
           </div>
         </div>
         <div style={{ 
-          color: '#10b981', 
+          color: 'var(--success)', 
           fontSize: '24px',
           transform: expanded ? 'rotate(180deg)' : 'rotate(0deg)',
           transition: 'transform 0.2s',

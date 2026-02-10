@@ -66,12 +66,12 @@ const SavedFilterPresets = () => {
       padding: '12px 16px',
       background: '#111119',
       border: '1px solid #1e1e2e',
-      borderRadius: 8,
+      borderRadius: 'var(--radius-card)',
     }}>
       <div style={{ 
         fontSize: 13, 
         fontWeight: 600, 
-        color: '#6b7280',
+        color: 'var(--text-muted)',
         marginBottom: 10,
       }}>
         💾 Saved Presets:
@@ -86,11 +86,11 @@ const SavedFilterPresets = () => {
               display: 'flex',
               alignItems: 'center',
               gap: 8,
-              background: '#1a1a2a',
+              background: 'var(--bg-elevated)',
               border: '1px solid #2a2a3e',
-              color: '#e5e7eb',
+              color: 'var(--text-primary)',
               padding: '8px 12px',
-              borderRadius: 6,
+              borderRadius: 'var(--radius-badge)',
               fontSize: 13,
               fontWeight: 500,
               cursor: 'pointer',
@@ -101,8 +101,8 @@ const SavedFilterPresets = () => {
               e.currentTarget.style.borderColor = '#3a3a4e'
             }}
             onMouseLeave={(e) => {
-              e.currentTarget.style.background = '#1a1a2a'
-              e.currentTarget.style.borderColor = '#2a2a3e'
+              e.currentTarget.style.background = 'var(--bg-elevated)'
+              e.currentTarget.style.borderColor = 'var(--bg-elevated)'
             }}
           >
             <span>{preset.name}</span>
@@ -111,7 +111,7 @@ const SavedFilterPresets = () => {
               style={{
                 background: 'rgba(239, 68, 68, 0.2)',
                 border: 'none',
-                color: '#ef4444',
+                color: 'var(--danger)',
                 width: 18,
                 height: 18,
                 borderRadius: '50%',

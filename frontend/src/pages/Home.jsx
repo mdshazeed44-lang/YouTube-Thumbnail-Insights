@@ -111,8 +111,8 @@ const Home = () => {
             padding: 16, 
             background: '#ef444420', 
             border: '1px solid #ef4444',
-            borderRadius: 8,
-            color: '#ef4444',
+            borderRadius: 'var(--radius-card)',
+            color: 'var(--danger)',
             marginBottom: 24 
           }}>
             Error: {error}
@@ -134,7 +134,7 @@ const Home = () => {
                 <h3 style={{ fontSize: '1.25rem', marginBottom: 8 }}>
                   "{result.title || title}"
                 </h3>
-                <p style={{ color: '#9ca3af' }}>
+                <p style={{ color: 'var(--text-secondary)' }}>
                   {result.feedback || 'Score calculated successfully'}
                 </p>
               </div>
@@ -168,7 +168,7 @@ const Home = () => {
       {/* Recent Activity */}
       <div className="card">
         <h2 style={{ fontSize: '1.5rem', marginBottom: 16 }}>Recent Activity</h2>
-        <p style={{ color: '#9ca3af', textAlign: 'center', padding: '32px 0' }}>
+        <p style={{ color: 'var(--text-secondary)', textAlign: 'center', padding: '32px 0' }}>
           Score some titles to see your history here
         </p>
       </div>

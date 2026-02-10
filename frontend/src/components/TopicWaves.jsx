@@ -52,25 +52,25 @@ const TopicWaves = ({ outliers }) => {
 
   return (
     <div style={{ marginTop: '24px', marginBottom: '16px' }}>
-      <h3 style={{ color: '#e5e7eb', fontSize: '18px', fontWeight: 700, marginBottom: '12px' }}>
+      <h3 style={{ color: 'var(--text-primary)', fontSize: '18px', fontWeight: 700, marginBottom: '12px' }}>
         🌊 Topic Waves
       </h3>
-      <p style={{ color: '#6b7280', fontSize: '13px', marginBottom: '14px' }}>
+      <p style={{ color: 'var(--text-muted)', fontSize: '13px', marginBottom: '14px' }}>
         Topics appearing across multiple channels — views driven by the topic, not just the title format
       </p>
       <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
         {waves.map(w => (
           <div key={w.topic} style={{
-            background: '#1a1a2e', border: '1px solid #2a2a3e',
+            background: 'var(--bg-card)', border: '1px solid #2a2a3e',
             borderRadius: '10px', padding: '12px 16px', minWidth: '140px',
           }}>
             <div style={{
-              color: '#3b82f6', fontSize: '16px', fontWeight: 700, marginBottom: '4px',
+              color: 'var(--info)', fontSize: '16px', fontWeight: 700, marginBottom: '4px',
               textTransform: 'capitalize',
             }}>
               🌊 {w.topic}
             </div>
-            <div style={{ color: '#9ca3af', fontSize: '12px' }}>
+            <div style={{ color: 'var(--text-secondary)', fontSize: '12px' }}>
               {w.channels} channels · {w.count} outliers · avg {w.avgMultiplier}x
             </div>
           </div>

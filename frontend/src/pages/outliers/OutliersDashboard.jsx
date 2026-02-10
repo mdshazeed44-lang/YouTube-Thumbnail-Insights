@@ -18,12 +18,12 @@ const TIER_LABELS = {
 const NICHE_COLORS = {
   Gaming: '#9333ea',
   Tech: '#0ea5e9',
-  Finance: '#10b981',
-  Fitness: '#f59e0b',
+  Finance: 'var(--success)',
+  Fitness: 'var(--warning)',
   Entertainment: '#ec4899',
   Education: '#6366f1',
-  Food: '#ef4444',
-  'Self-Improvement': '#8b5cf6',
+  Food: 'var(--danger)',
+  'Self-Improvement': 'var(--accent)',
 }
 
 const formatNumber = (n) => {
@@ -34,23 +34,23 @@ const formatNumber = (n) => {
   return String(n)
 }
 
-const StatCard = ({ title, value, color = '#fff', subtitle }) => (
+const StatCard = ({ title, value, color = 'var(--text-primary)', subtitle }) => (
   <div style={{
     background: '#111119',
     border: '1px solid #1e1e2e',
-    borderRadius: 8,
+    borderRadius: 'var(--radius-card)',
     padding: '16px 20px',
     flex: 1,
     minWidth: 160,
   }}>
-    <div style={{ fontSize: 12, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 8 }}>
+    <div style={{ fontSize: 12, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: 8 }}>
       {title}
     </div>
     <div style={{ fontSize: 32, fontWeight: 700, color }}>
       {value}
     </div>
     {subtitle && (
-      <div style={{ fontSize: 12, color: '#9ca3af', marginTop: 4 }}>
+      <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 4 }}>
         {subtitle}
       </div>
     )}
@@ -108,7 +108,7 @@ const OutliersDashboard = () => {
           margin: '0 auto 16px',
           animation: 'spin 1s linear infinite',
         }} />
-        <p style={{ color: '#6b7280' }}>Loading dashboard...</p>
+        <p style={{ color: 'var(--text-muted)' }}>Loading dashboard...</p>
       </div>
     )
   }
@@ -132,17 +132,17 @@ const OutliersDashboard = () => {
         <StatCard 
           title="Total Outliers" 
           value={formatNumber(stats?.total || 0)} 
-          color="#fff"
+          color="var(--text-primary)"
         />
         <StatCard 
           title="Channels Scanned" 
           value={stats?.channelCount || 0} 
-          color="#a855f7"
+          color="var(--accent)"
         />
         <StatCard 
           title="API Calls Today" 
           value={apiStats?.api_calls_today || 0} 
-          color="#10b981"
+          color="var(--success)"
           subtitle={`${apiStats?.cache_hit_rate || 0}% cache hit rate`}
         />
         <StatCard 
@@ -169,13 +169,13 @@ const OutliersDashboard = () => {
           <div style={{
             background: '#111119',
             border: topFormula.niches.length >= 5 ? '2px solid #fbbf24' : '1px solid #1e1e2e',
-            borderRadius: 8,
+            borderRadius: 'var(--radius-card)',
             padding: 20,
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
-              <span style={{ fontSize: 18, fontWeight: 700, color: '#fff' }}>🏆 Top Formula</span>
+              <span style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)' }}>🏆 Top Formula</span>
               {topFormula.niches.length >= 5 && (
-                <span style={{ fontSize: 11, background: '#fbbf2444', color: '#fbbf24', padding: '2px 8px', borderRadius: 4, fontWeight: 600 }}>
+                <span style={{ fontSize: 11, background: '#fbbf2444', color: '#fbbf24', padding: '2px 8px', borderRadius: 'var(--radius-badge)', fontWeight: 600 }}>
                   🔥 Cross-Niche
                 </span>
               )}
@@ -183,32 +183,32 @@ const OutliersDashboard = () => {
             <div style={{ 
               fontSize: 16, 
               fontWeight: 700, 
-              color: '#e5e7eb', 
+              color: 'var(--text-primary)', 
               marginBottom: 12,
               fontFamily: 'monospace',
             }}>
               {topFormula.formula_template}
             </div>
-            <div style={{ display: 'flex', gap: 12, fontSize: 13, color: '#9ca3af', marginBottom: 12 }}>
-              <span><span style={{ color: '#6b7280' }}>Channels:</span> <span style={{ color: '#fff', fontWeight: 600 }}>{topFormula.channel_count}</span></span>
-              <span><span style={{ color: '#6b7280' }}>Videos:</span> <span style={{ color: '#fff', fontWeight: 600 }}>{topFormula.video_count}</span></span>
-              <span><span style={{ color: '#6b7280' }}>Avg:</span> <span style={{ color: '#10b981', fontWeight: 700 }}>{topFormula.avg_multiplier}×</span></span>
+            <div style={{ display: 'flex', gap: 12, fontSize: 13, color: 'var(--text-secondary)', marginBottom: 12 }}>
+              <span><span style={{ color: 'var(--text-muted)' }}>Channels:</span> <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{topFormula.channel_count}</span></span>
+              <span><span style={{ color: 'var(--text-muted)' }}>Videos:</span> <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{topFormula.video_count}</span></span>
+              <span><span style={{ color: 'var(--text-muted)' }}>Avg:</span> <span style={{ color: 'var(--success)', fontWeight: 700 }}>{topFormula.avg_multiplier}×</span></span>
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
               {topFormula.niches.slice(0, 8).map(niche => (
                 <span key={niche} style={{
                   fontSize: 11,
                   padding: '4px 10px',
-                  borderRadius: 12,
+                  borderRadius: 'var(--radius-card)',
                   background: (NICHE_COLORS[niche] || '#4b5563') + '22',
-                  color: NICHE_COLORS[niche] || '#9ca3af',
+                  color: NICHE_COLORS[niche] || 'var(--text-secondary)',
                   fontWeight: 600,
                 }}>
                   {niche}
                 </span>
               ))}
               {topFormula.niches.length > 8 && (
-                <span style={{ fontSize: 11, color: '#6b7280', padding: '4px 8px' }}>
+                <span style={{ fontSize: 11, color: 'var(--text-muted)', padding: '4px 8px' }}>
                   +{topFormula.niches.length - 8} more
                 </span>
               )}
@@ -221,35 +221,35 @@ const OutliersDashboard = () => {
           <div style={{
             background: '#111119',
             border: '1px solid #1e1e2e',
-            borderRadius: 8,
+            borderRadius: 'var(--radius-card)',
             padding: 20,
           }}>
-            <div style={{ fontSize: 18, fontWeight: 700, color: '#fff', marginBottom: 12 }}>
+            <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 12 }}>
               🎯 Top Performer
             </div>
-            <div style={{ fontSize: 20, fontWeight: 700, color: '#e5e7eb', marginBottom: 8 }}>
+            <div style={{ fontSize: 20, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 8 }}>
               {topChannel.channel_name}
             </div>
             <div style={{ marginBottom: 12 }}>
               <span style={{
                 fontSize: 12,
                 padding: '4px 10px',
-                borderRadius: 12,
+                borderRadius: 'var(--radius-card)',
                 background: (NICHE_COLORS[topChannel.niche] || '#4b5563') + '22',
-                color: NICHE_COLORS[topChannel.niche] || '#9ca3af',
+                color: NICHE_COLORS[topChannel.niche] || 'var(--text-secondary)',
                 fontWeight: 600,
               }}>
                 {topChannel.niche}
               </span>
             </div>
-            <div style={{ display: 'flex', gap: 16, fontSize: 13, color: '#9ca3af' }}>
+            <div style={{ display: 'flex', gap: 16, fontSize: 13, color: 'var(--text-secondary)' }}>
               <div>
-                <div style={{ color: '#6b7280', fontSize: 11, textTransform: 'uppercase' }}>Outliers</div>
-                <div style={{ color: '#fff', fontSize: 24, fontWeight: 700 }}>{topChannel.outlier_count}</div>
+                <div style={{ color: 'var(--text-muted)', fontSize: 11, textTransform: 'uppercase' }}>Outliers</div>
+                <div style={{ color: 'var(--text-primary)', fontSize: 24, fontWeight: 700 }}>{topChannel.outlier_count}</div>
               </div>
               <div>
-                <div style={{ color: '#6b7280', fontSize: 11, textTransform: 'uppercase' }}>Avg Multiplier</div>
-                <div style={{ color: '#10b981', fontSize: 24, fontWeight: 700 }}>{topChannel.avg_multiplier}×</div>
+                <div style={{ color: 'var(--text-muted)', fontSize: 11, textTransform: 'uppercase' }}>Avg Multiplier</div>
+                <div style={{ color: 'var(--success)', fontSize: 24, fontWeight: 700 }}>{topChannel.avg_multiplier}×</div>
               </div>
             </div>
           </div>
@@ -259,7 +259,7 @@ const OutliersDashboard = () => {
       {/* Niche Health Overview */}
       {nicheHealth.length > 0 && (
         <div style={{ marginBottom: 32 }}>
-          <h2 style={{ fontSize: 18, fontWeight: 700, color: '#fff', marginBottom: 16 }}>
+          <h2 style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 16 }}>
             🌐 Niche Health Overview
           </h2>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 16 }}>
@@ -292,7 +292,7 @@ const OutliersDashboard = () => {
                     style={{
                       background: isUserNiche ? '#a855f711' : '#111119',
                       border: isUserNiche ? '2px solid #a855f7' : '1px solid #1e1e2e',
-                      borderRadius: 8,
+                      borderRadius: 'var(--radius-card)',
                       padding: 16,
                       transition: 'all 0.2s',
                     }}
@@ -301,7 +301,7 @@ const OutliersDashboard = () => {
                       <h3 style={{
                         fontSize: 16,
                         fontWeight: 700,
-                        color: NICHE_COLORS[niche.label] || '#fff',
+                        color: NICHE_COLORS[niche.label] || 'var(--text-primary)',
                         margin: 0,
                       }}>
                         {niche.label}
@@ -310,9 +310,9 @@ const OutliersDashboard = () => {
                         <span style={{
                           fontSize: 10,
                           padding: '3px 8px',
-                          borderRadius: 4,
+                          borderRadius: 'var(--radius-badge)',
                           background: '#a855f733',
-                          color: '#a855f7',
+                          color: 'var(--accent)',
                           fontWeight: 700,
                           textTransform: 'uppercase',
                         }}>
@@ -323,45 +323,45 @@ const OutliersDashboard = () => {
                     
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 12 }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
-                        <span style={{ color: '#6b7280' }}>Channels:</span>
-                        <span style={{ color: '#fff', fontWeight: 600 }}>{niche.channels_monitored}</span>
+                        <span style={{ color: 'var(--text-muted)' }}>Channels:</span>
+                        <span style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{niche.channels_monitored}</span>
                       </div>
                       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
-                        <span style={{ color: '#6b7280' }}>Outliers:</span>
-                        <span style={{ color: '#10b981', fontWeight: 700 }}>{niche.total_outliers}</span>
+                        <span style={{ color: 'var(--text-muted)' }}>Outliers:</span>
+                        <span style={{ color: 'var(--success)', fontWeight: 700 }}>{niche.total_outliers}</span>
                       </div>
                       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
-                        <span style={{ color: '#6b7280' }}>Avg Multiplier:</span>
+                        <span style={{ color: 'var(--text-muted)' }}>Avg Multiplier:</span>
                         <span style={{ color: '#fbbf24', fontWeight: 700 }}>{niche.avg_multiplier}×</span>
                       </div>
                     </div>
 
                     {niche.top_formula && (
                       <div style={{
-                        background: '#0a0a12',
+                        background: 'var(--bg-primary)',
                         border: '1px solid #1e1e2e',
-                        borderRadius: 6,
+                        borderRadius: 'var(--radius-badge)',
                         padding: 10,
                         marginBottom: 8,
                       }}>
-                        <div style={{ fontSize: 11, color: '#6b7280', marginBottom: 4 }}>Top Formula:</div>
+                        <div style={{ fontSize: 11, color: 'var(--text-muted)', marginBottom: 4 }}>Top Formula:</div>
                         <div style={{
                           fontSize: 12,
                           fontWeight: 600,
-                          color: '#e5e7eb',
+                          color: 'var(--text-primary)',
                           fontFamily: 'monospace',
                           lineHeight: 1.4,
                           marginBottom: 4,
                         }}>
                           {niche.top_formula}
                         </div>
-                        <div style={{ fontSize: 11, color: '#10b981', fontWeight: 700 }}>
+                        <div style={{ fontSize: 11, color: 'var(--success)', fontWeight: 700 }}>
                           {niche.top_formula_multiplier}× avg
                         </div>
                       </div>
                     )}
 
-                    <div style={{ fontSize: 11, color: '#6b7280', textAlign: 'right' }}>
+                    <div style={{ fontSize: 11, color: 'var(--text-muted)', textAlign: 'right' }}>
                       Last scanned: {formatDate(niche.last_scanned)}
                     </div>
                   </div>
@@ -377,24 +377,24 @@ const OutliersDashboard = () => {
         <div style={{
           background: '#111119',
           border: '2px solid #ef4444',
-          borderRadius: 8,
+          borderRadius: 'var(--radius-card)',
           padding: 20,
           marginBottom: 32,
         }}>
           <div style={{ marginBottom: 16 }}>
-            <h2 style={{ fontSize: 18, fontWeight: 700, color: '#fff', marginBottom: 8 }}>
+            <h2 style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 8 }}>
               🥊 Breakout Channels
             </h2>
-            <p style={{ fontSize: 13, color: '#9ca3af', lineHeight: 1.5 }}>
+            <p style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.5 }}>
               These small channels (&lt;100K subs) consistently punch above their weight — study their titles
             </p>
           </div>
           <div style={{ display: 'grid', gap: 12 }}>
             {breakoutChannels.map((channel, i) => (
               <div key={channel.channel_id} style={{
-                background: '#0a0a12',
+                background: 'var(--bg-primary)',
                 border: '1px solid #1e1e2e',
-                borderRadius: 6,
+                borderRadius: 'var(--radius-badge)',
                 padding: 16,
                 display: 'flex',
                 alignItems: 'center',
@@ -403,16 +403,16 @@ const OutliersDashboard = () => {
                 <div style={{
                   fontSize: 20,
                   fontWeight: 700,
-                  color: i === 0 ? '#fbbf24' : i === 1 ? '#9ca3af' : i === 2 ? '#cd7f32' : '#4b5563',
+                  color: i === 0 ? '#fbbf24' : i === 1 ? 'var(--text-secondary)' : i === 2 ? '#cd7f32' : '#4b5563',
                   minWidth: 32,
                 }}>
                   #{i + 1}
                 </div>
                 <div style={{ flex: 1 }}>
-                  <div style={{ fontSize: 16, fontWeight: 700, color: '#e5e7eb', marginBottom: 4 }}>
+                  <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 4 }}>
                     {channel.channel_name}
                   </div>
-                  <div style={{ fontSize: 12, color: '#6b7280' }}>
+                  <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
                     {formatNumber(channel.subscriber_count)} subscribers
                   </div>
                 </div>
@@ -427,7 +427,7 @@ const OutliersDashboard = () => {
                   }}>
                     {channel.avg_punch_score}×
                   </div>
-                  <div style={{ fontSize: 11, color: '#6b7280' }}>
+                  <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
                     {channel.breakout_count} breakout video{channel.breakout_count !== 1 ? 's' : ''}
                   </div>
                 </div>
@@ -442,36 +442,36 @@ const OutliersDashboard = () => {
         <div style={{
           background: '#111119',
           border: '1px solid #1e1e2e',
-          borderRadius: 8,
+          borderRadius: 'var(--radius-card)',
           padding: 20,
           marginBottom: 32,
         }}>
-          <h2 style={{ fontSize: 18, fontWeight: 700, color: '#fff', marginBottom: 16 }}>
+          <h2 style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 16 }}>
             📊 Outliers by Niche
           </h2>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 12 }}>
             {nicheBreakdown.map(niche => (
               <div key={niche.niche} style={{
-                background: '#0a0a12',
+                background: 'var(--bg-primary)',
                 border: '1px solid #1e1e2e',
-                borderRadius: 6,
+                borderRadius: 'var(--radius-badge)',
                 padding: 12,
               }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
                   <span style={{
                     fontSize: 12,
                     fontWeight: 600,
-                    color: NICHE_COLORS[niche.niche] || '#9ca3af',
+                    color: NICHE_COLORS[niche.niche] || 'var(--text-secondary)',
                   }}>
                     {niche.niche}
                   </span>
-                  <span style={{ fontSize: 18, fontWeight: 700, color: '#fff' }}>
+                  <span style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)' }}>
                     {niche.count}
                   </span>
                 </div>
                 <div style={{
                   height: 4,
-                  background: '#1e1e2e',
+                  background: 'var(--bg-elevated)',
                   borderRadius: 2,
                   overflow: 'hidden',
                 }}>
@@ -489,7 +489,7 @@ const OutliersDashboard = () => {
       )}
 
       {/* Last Scanned */}
-      <div style={{ textAlign: 'center', color: '#6b7280', fontSize: 12, marginTop: 32 }}>
+      <div style={{ textAlign: 'center', color: 'var(--text-muted)', fontSize: 12, marginTop: 32 }}>
         Last scanned: {new Date().toLocaleString()}
       </div>
 

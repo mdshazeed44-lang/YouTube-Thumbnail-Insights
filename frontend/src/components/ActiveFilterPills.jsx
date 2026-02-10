@@ -63,12 +63,12 @@ const ActiveFilterPills = () => {
       padding: '12px 16px',
       background: '#111119',
       border: '1px solid #1e1e2e',
-      borderRadius: 8,
+      borderRadius: 'var(--radius-card)',
     }}>
       <span style={{ 
         fontSize: 13, 
         fontWeight: 600, 
-        color: '#6b7280',
+        color: 'var(--text-muted)',
         marginRight: 4,
       }}>
         Active Filters:
@@ -82,9 +82,9 @@ const ActiveFilterPills = () => {
             alignItems: 'center',
             gap: 8,
             background: 'linear-gradient(135deg, #3b82f6 0%, #a855f7 100%)',
-            color: '#fff',
+            color: 'var(--text-primary)',
             padding: '6px 12px',
-            borderRadius: 6,
+            borderRadius: 'var(--radius-badge)',
             fontSize: 13,
             fontWeight: 500,
           }}
@@ -95,7 +95,7 @@ const ActiveFilterPills = () => {
             style={{
               background: 'rgba(255, 255, 255, 0.2)',
               border: 'none',
-              color: '#fff',
+              color: 'var(--text-primary)',
               width: 18,
               height: 18,
               borderRadius: '50%',
@@ -118,7 +118,7 @@ const ActiveFilterPills = () => {
         style={{
           background: 'transparent',
           border: 'none',
-          color: '#9ca3af',
+          color: 'var(--text-secondary)',
           fontSize: 13,
           fontWeight: 600,
           cursor: 'pointer',

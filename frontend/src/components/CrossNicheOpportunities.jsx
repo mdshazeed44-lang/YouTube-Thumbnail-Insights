@@ -66,13 +66,13 @@ const CrossNicheOpportunities = ({ outliers, userNiche }) => {
   return (
     <div style={{ marginBottom: '32px' }}>
       <h2 style={{
-        fontSize: '22px', fontWeight: 800, color: '#e5e7eb',
+        fontSize: '22px', fontWeight: 800, color: 'var(--text-primary)',
         marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '10px',
       }}>
         🔮 Cross-Niche Opportunities
       </h2>
-      <p style={{ color: '#9ca3af', fontSize: '14px', marginBottom: '20px' }}>
-        Title formats crushing it in other niches but barely used in <strong style={{ color: '#a855f7' }}>{userNiche}</strong>
+      <p style={{ color: 'var(--text-secondary)', fontSize: '14px', marginBottom: '20px' }}>
+        Title formats crushing it in other niches but barely used in <strong style={{ color: 'var(--accent)' }}>{userNiche}</strong>
       </p>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
@@ -91,7 +91,7 @@ const CrossNicheOpportunities = ({ outliers, userNiche }) => {
                   display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px',
                 }}>
                   <span style={{ fontSize: '20px' }}>{opp.icon}</span>
-                  <span style={{ color: '#e5e7eb', fontWeight: 700, fontSize: '16px' }}>
+                  <span style={{ color: 'var(--text-primary)', fontWeight: 700, fontSize: '16px' }}>
                     {opp.name}
                   </span>
                   <span style={{
@@ -102,15 +102,15 @@ const CrossNicheOpportunities = ({ outliers, userNiche }) => {
                     🔮 Untapped
                   </span>
                 </div>
-                <div style={{ color: '#9ca3af', fontSize: '13px' }}>
-                  Works in <strong style={{ color: '#e5e7eb' }}>{opp.niches.join(', ')}</strong>
+                <div style={{ color: 'var(--text-secondary)', fontSize: '13px' }}>
+                  Works in <strong style={{ color: 'var(--text-primary)' }}>{opp.niches.join(', ')}</strong>
                   {opp.userNicheCount === 0
                     ? ` — not used in ${userNiche} yet`
                     : ` — only ${opp.userNicheCount} example in ${userNiche}`}
                 </div>
               </div>
               <div style={{
-                background: '#a855f720', color: '#a855f7',
+                background: '#a855f720', color: 'var(--accent)',
                 padding: '4px 12px', borderRadius: '8px',
                 fontSize: '15px', fontWeight: 700, whiteSpace: 'nowrap',
               }}>
@@ -122,9 +122,9 @@ const CrossNicheOpportunities = ({ outliers, userNiche }) => {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginLeft: '28px' }}>
               {opp.outliers.slice(0, 3).map((o, i) => (
                 <div key={i} style={{ fontSize: '13px', display: 'flex', gap: '8px' }}>
-                  <span style={{ color: '#6b7280' }}>•</span>
+                  <span style={{ color: 'var(--text-muted)' }}>•</span>
                   <span style={{ color: '#d1d5db' }}>"{o.title}"</span>
-                  <span style={{ color: '#6b7280', fontSize: '12px', flexShrink: 0 }}>
+                  <span style={{ color: 'var(--text-muted)', fontSize: '12px', flexShrink: 0 }}>
                     — {o.channelName} ({o.multiplier?.toFixed(1)}x)
                   </span>
                 </div>

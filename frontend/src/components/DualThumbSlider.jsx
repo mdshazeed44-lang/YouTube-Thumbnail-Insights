@@ -89,7 +89,7 @@ const DualThumbSlider = ({
         <div style={{ 
           fontSize: 13, 
           fontWeight: 600, 
-          color: '#9ca3af', 
+          color: 'var(--text-secondary)', 
           marginBottom: 12,
           textTransform: 'uppercase',
           letterSpacing: '0.5px'
@@ -105,7 +105,7 @@ const DualThumbSlider = ({
         marginBottom: 12,
         fontSize: 14,
         fontWeight: 600,
-        color: '#fff'
+        color: 'var(--text-primary)'
       }}>
         <span>{formatLabel(valueMin)}</span>
         <span>{formatLabel(valueMax)}</span>
@@ -117,7 +117,7 @@ const DualThumbSlider = ({
         style={{
           position: 'relative',
           height: 6,
-          background: '#2a2a3e',
+          background: 'var(--bg-elevated)',
           borderRadius: 3,
           cursor: 'pointer',
           userSelect: 'none',
@@ -159,7 +159,7 @@ const DualThumbSlider = ({
             transform: 'translate(-50%, -50%)',
             width: 18,
             height: 18,
-            background: '#fff',
+            background: 'var(--text-primary)',
             borderRadius: '50%',
             boxShadow: '0 2px 8px rgba(0, 0, 0, 0.3)',
             cursor: 'grab',
@@ -177,7 +177,7 @@ const DualThumbSlider = ({
             transform: 'translate(-50%, -50%)',
             width: 18,
             height: 18,
-            background: '#fff',
+            background: 'var(--text-primary)',
             borderRadius: '50%',
             boxShadow: '0 2px 8px rgba(0, 0, 0, 0.3)',
             cursor: 'grab',

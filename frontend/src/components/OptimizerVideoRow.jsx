@@ -9,7 +9,7 @@ const OptimizerVideoRow = ({ video, onOptimize }) => {
     <div style={{
       background: colors.bg,
       border: `1px solid ${colors.border}`,
-      borderRadius: 8,
+      borderRadius: 'var(--radius-card)',
       padding: 16,
       transition: 'all 0.2s',
     }}>
@@ -21,7 +21,7 @@ const OptimizerVideoRow = ({ video, onOptimize }) => {
           style={{
             width: 120,
             height: 68,
-            borderRadius: 6,
+            borderRadius: 'var(--radius-badge)',
             objectFit: 'cover',
             flexShrink: 0,
           }}
@@ -33,7 +33,7 @@ const OptimizerVideoRow = ({ video, onOptimize }) => {
             <h4 style={{
               fontSize: '1rem',
               fontWeight: 600,
-              color: '#ffffff',
+              color: 'var(--text-primary)',
               margin: 0,
               flex: 1,
             }}>
@@ -41,11 +41,11 @@ const OptimizerVideoRow = ({ video, onOptimize }) => {
             </h4>
             <span style={{
               padding: '4px 12px',
-              borderRadius: 12,
+              borderRadius: 'var(--radius-card)',
               fontSize: '0.85rem',
               fontWeight: 700,
               background: getGradeBadge(video.grade),
-              color: 'white',
+              color: 'var(--text-primary)',
               flexShrink: 0,
             }}>
               {video.score} • {video.grade}
@@ -57,7 +57,7 @@ const OptimizerVideoRow = ({ video, onOptimize }) => {
             display: 'flex',
             gap: 12,
             fontSize: '0.85rem',
-            color: '#9ca3af',
+            color: 'var(--text-secondary)',
             marginBottom: 8,
             flexWrap: 'wrap',
           }}>
@@ -75,11 +75,11 @@ const OptimizerVideoRow = ({ video, onOptimize }) => {
                   key={idx}
                   style={{
                     padding: '4px 8px',
-                    borderRadius: 4,
+                    borderRadius: 'var(--radius-badge)',
                     fontSize: '0.75rem',
                     background: issue.type === 'warning' ? '#dc262620' : '#3b82f620',
-                    color: issue.type === 'warning' ? '#ef4444' : '#60a5fa',
-                    border: `1px solid ${issue.type === 'warning' ? '#dc2626' : '#3b82f6'}`,
+                    color: issue.type === 'warning' ? 'var(--danger)' : '#60a5fa',
+                    border: `1px solid ${issue.type === 'warning' ? '#dc2626' : 'var(--info)'}`,
                   }}
                 >
                   {issue.text}
@@ -96,8 +96,8 @@ const OptimizerVideoRow = ({ video, onOptimize }) => {
                 padding: '6px 16px',
                 background: 'linear-gradient(135deg, #7c3aed 0%, #a855f7 100%)',
                 border: 'none',
-                borderRadius: 6,
-                color: 'white',
+                borderRadius: 'var(--radius-badge)',
+                color: 'var(--text-primary)',
                 fontSize: '0.85rem',
                 fontWeight: 600,
                 cursor: 'pointer',
@@ -112,8 +112,8 @@ const OptimizerVideoRow = ({ video, onOptimize }) => {
                   padding: '6px 16px',
                   background: '#0f0f1e',
                   border: '1px solid #374151',
-                  borderRadius: 6,
-                  color: '#9ca3af',
+                  borderRadius: 'var(--radius-badge)',
+                  color: 'var(--text-secondary)',
                   fontSize: '0.85rem',
                   cursor: 'pointer',
                 }}
@@ -132,7 +132,7 @@ const OptimizerVideoRow = ({ video, onOptimize }) => {
           paddingTop: 16,
           borderTop: '1px solid #374151',
         }}>
-          <div style={{ fontSize: '0.9rem', fontWeight: 600, color: '#a855f7', marginBottom: 12 }}>
+          <div style={{ fontSize: '0.9rem', fontWeight: 600, color: 'var(--accent)', marginBottom: 12 }}>
             💡 Optimized Title Suggestions
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
@@ -142,29 +142,29 @@ const OptimizerVideoRow = ({ video, onOptimize }) => {
                 style={{
                   background: '#0f0f1e',
                   padding: 12,
-                  borderRadius: 6,
+                  borderRadius: 'var(--radius-badge)',
                   border: '1px solid #374151',
                 }}
               >
                 <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 6, flexWrap: 'wrap' }}>
                   <span style={{
                     padding: '2px 8px',
-                    borderRadius: 4,
+                    borderRadius: 'var(--radius-badge)',
                     fontSize: '0.75rem',
                     fontWeight: 700,
-                    background: '#10b981',
-                    color: 'white',
+                    background: 'var(--success)',
+                    color: 'var(--text-primary)',
                   }}>
                     {suggestion.score}
                   </span>
-                  <span style={{ fontSize: '0.75rem', color: '#10b981' }}>
+                  <span style={{ fontSize: '0.75rem', color: 'var(--success)' }}>
                     +{suggestion.improvement} points
                   </span>
-                  <span style={{ fontSize: '0.75rem', color: '#6b7280' }}>
+                  <span style={{ fontSize: '0.75rem', color: 'var(--text-muted)' }}>
                     • {suggestion.reason}
                   </span>
                 </div>
-                <div style={{ fontSize: '0.9rem', color: '#ffffff' }}>
+                <div style={{ fontSize: '0.9rem', color: 'var(--text-primary)' }}>
                   {suggestion.title}
                 </div>
               </div>
@@ -180,19 +180,19 @@ const OptimizerVideoRow = ({ video, onOptimize }) => {
 const getScoreColor = (score) => {
   if (score >= 75) return { bg: 'rgba(5, 150, 105, 0.1)', border: '#059669' };
   if (score >= 60) return { bg: 'rgba(217, 119, 6, 0.1)', border: '#d97706' };
-  if (score >= 40) return { bg: 'rgba(239, 68, 68, 0.1)', border: '#ef4444' };
+  if (score >= 40) return { bg: 'rgba(239, 68, 68, 0.1)', border: 'var(--danger)' };
   return { bg: 'rgba(220, 38, 38, 0.15)', border: '#dc2626' };
 };
 
 const getGradeBadge = (grade) => {
   const gradeColors = {
-    'A+': '#10b981', 'A': '#10b981', 'A-': '#10b981',
-    'B+': '#3b82f6', 'B': '#3b82f6', 'B-': '#3b82f6',
-    'C+': '#f59e0b', 'C': '#f59e0b', 'C-': '#f59e0b',
-    'D+': '#ef4444', 'D': '#ef4444', 'D-': '#ef4444',
+    'A+': 'var(--success)', 'A': 'var(--success)', 'A-': 'var(--success)',
+    'B+': 'var(--info)', 'B': 'var(--info)', 'B-': 'var(--info)',
+    'C+': 'var(--warning)', 'C': 'var(--warning)', 'C-': 'var(--warning)',
+    'D+': 'var(--danger)', 'D': 'var(--danger)', 'D-': 'var(--danger)',
     'F': '#dc2626'
   };
-  return gradeColors[grade] || '#6b7280';
+  return gradeColors[grade] || 'var(--text-muted)';
 };
 
 export default OptimizerVideoRow;

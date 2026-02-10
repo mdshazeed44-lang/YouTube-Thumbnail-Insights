@@ -152,7 +152,7 @@ const Layout = ({ children }) => {
               onClick={() => setDropdownOpen(!dropdownOpen)}
               style={{
                 background: niche ? 'var(--accent)' : 'var(--bg-elevated)',
-                color: niche ? 'white' : 'var(--text-secondary)',
+                color: niche ? 'var(--text-primary)' : 'var(--text-secondary)',
                 border: niche ? 'none' : '1px solid var(--border-default)',
                 borderRadius: 'var(--radius-pill)',
                 padding: '8px 16px',
@@ -234,7 +234,7 @@ const Layout = ({ children }) => {
                       width: '100%',
                       padding: '12px 16px',
                       background: niche === nicheOption ? 'var(--accent)' : 'transparent',
-                      color: niche === nicheOption ? 'white' : 'var(--text-primary)',
+                      color: niche === nicheOption ? 'var(--text-primary)' : 'var(--text-primary)',
                       border: 'none',
                       textAlign: 'left',
                       fontSize: 13,

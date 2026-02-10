@@ -15,7 +15,7 @@ const PresetPacks = ({ onSelectPreset, disabled }) => {
   return (
     <div style={{ marginTop: 24 }}>
       <div style={{
-        color: '#e5e7eb',
+        color: 'var(--text-primary)',
         fontSize: '18px',
         fontWeight: 700,
         marginBottom: 12,
@@ -23,7 +23,7 @@ const PresetPacks = ({ onSelectPreset, disabled }) => {
         🎯 Preset Packs
       </div>
       <div style={{
-        color: '#9ca3af',
+        color: 'var(--text-secondary)',
         fontSize: '14px',
         marginBottom: 16,
       }}>
@@ -42,9 +42,9 @@ const PresetPacks = ({ onSelectPreset, disabled }) => {
             onClick={() => !disabled && onSelectPreset(key, preset)}
             disabled={disabled}
             style={{
-              background: disabled ? '#1a1a2e' : 'linear-gradient(135deg, #2a2a3e 0%, #1a1a2e 100%)',
+              background: disabled ? 'var(--bg-card)' : 'linear-gradient(135deg, #2a2a3e 0%, #1a1a2e 100%)',
               border: '1px solid #3a3a4e',
-              borderRadius: 12,
+              borderRadius: 'var(--radius-card)',
               padding: 16,
               cursor: disabled ? 'not-allowed' : 'pointer',
               textAlign: 'left',
@@ -54,7 +54,7 @@ const PresetPacks = ({ onSelectPreset, disabled }) => {
             onMouseEnter={(e) => {
               if (!disabled) {
                 e.currentTarget.style.transform = 'translateY(-2px)'
-                e.currentTarget.style.borderColor = '#a855f7'
+                e.currentTarget.style.borderColor = 'var(--accent)'
                 e.currentTarget.style.boxShadow = '0 4px 12px rgba(168, 85, 247, 0.2)'
               }
             }}
@@ -69,18 +69,18 @@ const PresetPacks = ({ onSelectPreset, disabled }) => {
             <div style={{
               fontSize: 24,
               marginBottom: 8,
-              color: '#e5e7eb',
+              color: 'var(--text-primary)',
             }}>
               {preset.label}
             </div>
             <div style={{
-              color: '#9ca3af',
+              color: 'var(--text-secondary)',
               fontSize: 13,
             }}>
               {preset.channels.length} channel{preset.channels.length > 1 ? 's' : ''}
             </div>
             <div style={{
-              color: '#6b7280',
+              color: 'var(--text-muted)',
               fontSize: 11,
               marginTop: 4,
             }}>

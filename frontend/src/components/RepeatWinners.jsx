@@ -36,17 +36,17 @@ const RepeatWinners = ({ outliers, userNiche }) => {
     }
   }
 
-  const multiplierColor = (m) => m >= 10 ? '#f59e0b' : m >= 5 ? '#a855f7' : '#3b82f6'
+  const multiplierColor = (m) => m >= 10 ? 'var(--warning)' : m >= 5 ? 'var(--accent)' : 'var(--info)'
 
   return (
     <div style={{ marginBottom: '32px' }}>
       <h2 style={{
-        fontSize: '22px', fontWeight: 800, color: '#e5e7eb',
+        fontSize: '22px', fontWeight: 800, color: 'var(--text-primary)',
         marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '10px',
       }}>
         🏆 Repeat Winners
       </h2>
-      <p style={{ color: '#9ca3af', fontSize: '14px', marginBottom: '20px' }}>
+      <p style={{ color: 'var(--text-secondary)', fontSize: '14px', marginBottom: '20px' }}>
         Creators who keep using the same title structure — and it keeps going viral
       </p>
 
@@ -57,7 +57,7 @@ const RepeatWinners = ({ outliers, userNiche }) => {
 
           return (
             <div key={i} style={{
-              background: '#1a1a2e', border: '1px solid #2a2a3e',
+              background: 'var(--bg-card)', border: '1px solid #2a2a3e',
               borderRadius: '12px', overflow: 'hidden',
             }}>
               {/* Header — always visible */}
@@ -74,7 +74,7 @@ const RepeatWinners = ({ outliers, userNiche }) => {
                     display: 'flex', alignItems: 'center', gap: '10px',
                     flexWrap: 'wrap', marginBottom: '4px',
                   }}>
-                    <span style={{ color: '#e5e7eb', fontWeight: 700, fontSize: '15px' }}>
+                    <span style={{ color: 'var(--text-primary)', fontWeight: 700, fontSize: '15px' }}>
                       {cluster.channelName}
                     </span>
                     <span style={{
@@ -93,11 +93,11 @@ const RepeatWinners = ({ outliers, userNiche }) => {
                       avg {cluster.avgMultiplier}x
                     </span>
                   </div>
-                  <div style={{ color: '#9ca3af', fontSize: '13px' }}>
+                  <div style={{ color: 'var(--text-secondary)', fontSize: '13px' }}>
                     {cluster.patternDesc}
                   </div>
                 </div>
-                <span style={{ color: '#6b7280', fontSize: '18px', flexShrink: 0 }}>
+                <span style={{ color: 'var(--text-muted)', fontSize: '18px', flexShrink: 0 }}>
                   {isOpen ? '▼' : '▶'}
                 </span>
               </div>
@@ -114,7 +114,7 @@ const RepeatWinners = ({ outliers, userNiche }) => {
                         display: 'flex', alignItems: 'flex-start', gap: '10px',
                         fontSize: '14px',
                       }}>
-                        <span style={{ color: '#6b7280', flexShrink: 0 }}>•</span>
+                        <span style={{ color: 'var(--text-muted)', flexShrink: 0 }}>•</span>
                         <a
                           href={`https://www.youtube.com/watch?v=${o.id || o.videoId || ''}`}
                           target="_blank"
@@ -122,7 +122,7 @@ const RepeatWinners = ({ outliers, userNiche }) => {
                           style={{
                             color: '#d1d5db', textDecoration: 'none', flex: 1,
                           }}
-                          onMouseEnter={(e) => e.currentTarget.style.color = '#a855f7'}
+                          onMouseEnter={(e) => e.currentTarget.style.color = 'var(--accent)'}
                           onMouseLeave={(e) => e.currentTarget.style.color = '#d1d5db'}
                         >
                           "{o.title}"
@@ -148,7 +148,7 @@ const RepeatWinners = ({ outliers, userNiche }) => {
                         })
                       }}
                       style={{
-                        background: '#2a2a3e', color: '#e5e7eb', border: 'none',
+                        background: 'var(--bg-elevated)', color: 'var(--text-primary)', border: 'none',
                         padding: '8px 16px', borderRadius: '8px',
                         fontSize: '13px', fontWeight: 600, cursor: 'pointer',
                       }}
@@ -159,10 +159,10 @@ const RepeatWinners = ({ outliers, userNiche }) => {
                       onClick={(e) => { e.stopPropagation(); handleSaveFormat(cluster, i) }}
                       disabled={!!saveStatus}
                       style={{
-                        background: saveStatus === 'saved' ? '#10b981'
-                          : saveStatus === 'exists' ? '#6b7280'
+                        background: saveStatus === 'saved' ? 'var(--success)'
+                          : saveStatus === 'exists' ? 'var(--text-muted)'
                           : 'linear-gradient(135deg, #a855f7 0%, #9333ea 100%)',
-                        color: '#fff', border: 'none',
+                        color: 'var(--text-primary)', border: 'none',
                         padding: '8px 16px', borderRadius: '8px',
                         fontSize: '13px', fontWeight: 600,
                         cursor: saveStatus ? 'default' : 'pointer',

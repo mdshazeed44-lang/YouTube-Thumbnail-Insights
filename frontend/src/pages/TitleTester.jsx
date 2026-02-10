@@ -1,31 +1,33 @@
 import React, { useState, useEffect } from 'react'
 
 const s = {
-  card: { background: '#111119', border: '1px solid #1e1e2e', borderRadius: 8, padding: '14px 16px', marginBottom: 16 },
-  input: { background: '#1a1a2a', color: '#e5e7eb', border: '1px solid #2a2a3e', borderRadius: 6, padding: '8px 12px', fontSize: 14, width: '100%' },
+  card: { background: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-card)', padding: '14px 16px', marginBottom: 16, transition: 'all 0.15s ease' },
+  input: { background: 'var(--bg-elevated)', color: 'var(--text-primary)', border: '1px solid var(--border-default)', borderRadius: 'var(--radius-badge)', padding: '8px 12px', fontSize: 14, width: '100%', fontFamily: 'var(--font-primary)', transition: 'all 0.15s ease' },
   btn: (variant = 'primary') => ({
-    background: variant === 'primary' ? '#a855f7' : variant === 'danger' ? '#ef4444' : '#1a1a2a',
-    color: variant === 'primary' || variant === 'danger' ? '#fff' : '#9ca3af',
-    border: `1px solid ${variant === 'primary' ? '#a855f7' : variant === 'danger' ? '#ef4444' : '#2a2a3e'}`,
+    background: variant === 'primary' ? 'var(--accent)' : variant === 'danger' ? 'var(--danger)' : 'var(--bg-elevated)',
+    color: variant === 'primary' || variant === 'danger' ? 'var(--text-primary)' : 'var(--text-secondary)',
+    border: `1px solid ${variant === 'primary' ? 'var(--accent)' : variant === 'danger' ? 'var(--danger)' : 'var(--border-default)'}`,
     padding: '8px 16px',
-    borderRadius: 6,
+    borderRadius: 'var(--radius-badge)',
     fontSize: 13,
     fontWeight: 600,
     cursor: 'pointer',
     opacity: 1,
-    transition: 'opacity 0.2s'
+    transition: 'all 0.15s ease',
+    fontFamily: 'var(--font-primary)'
   }),
-  badge: (color = '#6b7280') => ({
+  badge: (color = 'var(--text-muted)') => ({
     display: 'inline-block',
     padding: '2px 8px',
-    borderRadius: 4,
+    borderRadius: 'var(--radius-badge)',
     fontSize: 11,
     fontWeight: 600,
-    background: color + '22',
-    color
+    background: color === 'var(--text-muted)' ? 'var(--bg-elevated)' : color + '22',
+    color,
+    fontFamily: 'var(--font-primary)'
   }),
   section: { marginBottom: 32 },
-  sectionTitle: { fontSize: 18, fontWeight: 700, color: '#fff', marginBottom: 12 }
+  sectionTitle: { fontSize: 18, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 12, fontFamily: 'var(--font-primary)' }
 }
 
 const fmt = (n) => {
@@ -364,18 +366,18 @@ export default function TitleTester() {
   }
 
   const opportunityColor = (score) => {
-    if (score >= 60) return '#ef4444'
-    if (score >= 40) return '#f59e0b'
-    return '#6b7280'
+    if (score >= 60) return 'var(--danger)'
+    if (score >= 40) return 'var(--warning)'
+    return 'var(--text-muted)'
   }
 
   return (
-    <div style={{ fontFamily: "'Inter', -apple-system, sans-serif", color: '#e5e7eb' }}>
+    <div style={{ fontFamily: 'var(--font-primary)', color: 'var(--text-primary)' }}>
       {/* Header with panic button */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 20 }}>
         <div>
-          <h1 style={{ fontSize: 28, fontWeight: 800, color: '#fff', margin: 0 }}>🧪 Title A/B Tester</h1>
-          <p style={{ fontSize: 13, color: '#6b7280', marginTop: 4 }}>
+          <h1 style={{ fontSize: 28, fontWeight: 800, color: 'var(--text-primary)', margin: 0, fontFamily: 'var(--font-primary)' }}>🧪 Title A/B Tester</h1>
+          <p style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 4, fontFamily: 'var(--font-primary)' }}>
             Test title variations scientifically • {status?.channels || 0} channels • {status?.pool_videos || 0} in pool • {status?.queued_tests || 0} queued
           </p>
         </div>
@@ -388,18 +390,18 @@ export default function TitleTester() {
       {message && (
         <div style={{
           ...s.card,
-          borderColor: message.type === 'success' ? '#30d158' : message.type === 'error' ? '#ef4444' : '#f59e0b',
+          borderColor: message.type === 'success' ? 'var(--success)' : message.type === 'error' ? 'var(--danger)' : 'var(--warning)',
           marginBottom: 16
         }}>
-          <span style={{ color: message.type === 'success' ? '#30d158' : message.type === 'error' ? '#ef4444' : '#f59e0b' }}>
+          <span style={{ color: message.type === 'success' ? 'var(--success)' : message.type === 'error' ? 'var(--danger)' : 'var(--warning)' }}>
             {message.text}
           </span>
-          <button onClick={() => setMessage(null)} style={{ float: 'right', background: 'none', border: 'none', color: '#6b7280', cursor: 'pointer' }}>✕</button>
+          <button onClick={() => setMessage(null)} style={{ float: 'right', background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer' }}>✕</button>
         </div>
       )}
 
       {/* Sub-tabs */}
-      <div style={{ display: 'flex', gap: 8, marginBottom: 20, borderBottom: '1px solid #1e1e2e', paddingBottom: 8 }}>
+      <div style={{ display: 'flex', gap: 8, marginBottom: 20, borderBottom: '1px solid var(--border-default)', paddingBottom: 8 }}>
         {[
           { id: 'setup', label: '⚙️ Setup' },
           { id: 'pool', label: '📋 Test Pool' },
@@ -412,9 +414,9 @@ export default function TitleTester() {
             onClick={() => setActiveTab(tab.id)}
             style={{
               ...s.btn(),
-              background: activeTab === tab.id ? '#a855f7' : 'transparent',
-              color: activeTab === tab.id ? '#fff' : '#9ca3af',
-              border: activeTab === tab.id ? '1px solid #a855f7' : '1px solid transparent'
+              background: activeTab === tab.id ? 'var(--accent)' : 'transparent',
+              color: activeTab === tab.id ? 'var(--text-primary)' : 'var(--text-secondary)',
+              border: activeTab === tab.id ? '1px solid var(--accent)' : '1px solid transparent'
             }}
           >
             {tab.label}
@@ -445,7 +447,7 @@ export default function TitleTester() {
 
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                 {channels.length === 0 && (
-                  <div style={{ color: '#6b7280', fontSize: 13 }}>No channels yet. Add one to get started.</div>
+                  <div style={{ color: 'var(--text-muted)', fontSize: 13, fontFamily: 'var(--font-primary)' }}>No channels yet. Add one to get started.</div>
                 )}
                 {channels.map(ch => (
                   <div
@@ -462,7 +464,7 @@ export default function TitleTester() {
                       gap: 10,
                       padding: '8px 12px',
                       cursor: 'pointer',
-                      border: selectedChannel === ch.channel_id ? '2px solid #a855f7' : '1px solid #1e1e2e',
+                      border: selectedChannel === ch.channel_id ? '2px solid var(--accent)' : '1px solid var(--border-default)',
                       marginBottom: 0
                     }}
                   >
@@ -470,23 +472,23 @@ export default function TitleTester() {
                       <img src={ch.channel_thumbnail} alt="" style={{ width: 32, height: 32, borderRadius: '50%' }} />
                     )}
                     <div style={{ flex: 1 }}>
-                      <div style={{ fontSize: 13, fontWeight: 600, color: '#fff' }}>{ch.channel_name}</div>
-                      <div style={{ fontSize: 11, color: '#6b7280' }}>
+                      <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', fontFamily: 'var(--font-primary)' }}>{ch.channel_name}</div>
+                      <div style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
                         {fmt(ch.subscriber_count)} subs
                         {ch.last_sync && ` · Synced ${new Date(ch.last_sync).toLocaleDateString()}`}
                       </div>
                     </div>
-                    <span style={s.badge('#6b7280')}>Read Only</span>
+                    <span style={s.badge('var(--text-muted)')}>Read Only</span>
                     <button
                       onClick={(e) => { e.stopPropagation(); refreshChannel(ch.channel_id) }}
                       title="Refresh channel info"
-                      style={{ background: 'none', border: 'none', color: '#9ca3af', cursor: 'pointer', fontSize: 14 }}
+                      style={{ background: 'none', border: 'none', color: 'var(--text-secondary)', cursor: 'pointer', fontSize: 14, transition: 'all 0.15s ease' }}
                     >
                       🔄
                     </button>
                     <button
                       onClick={(e) => { e.stopPropagation(); removeChannel(ch.channel_id) }}
-                      style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', fontSize: 16 }}
+                      style={{ background: 'none', border: 'none', color: 'var(--danger)', cursor: 'pointer', fontSize: 16, transition: 'all 0.15s ease' }}
                     >
                       ✕
                     </button>
@@ -494,7 +496,7 @@ export default function TitleTester() {
                 ))}
               </div>
 
-              <div style={{ marginTop: 12, padding: 8, background: '#1a1a2a', borderRadius: 6, fontSize: 12, color: '#6b7280' }}>
+              <div style={{ marginTop: 12, padding: 8, background: 'var(--bg-elevated)', borderRadius: 'var(--radius-badge)', fontSize: 12, color: 'var(--text-muted)', fontFamily: 'var(--font-primary)' }}>
                 💡 Future: "Connect for Testing" button will enable OAuth to actually change titles. For now, this is read-only analysis mode.
               </div>
             </div>
@@ -507,7 +509,7 @@ export default function TitleTester() {
                 <h2 style={{ ...s.sectionTitle, marginBottom: 0 }}>🔍 Candidate Finder</h2>
                 <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
                   {videoLastSynced && (
-                    <span style={{ fontSize: 11, color: '#6b7280' }}>
+                    <span style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
                       Last synced: {new Date(videoLastSynced).toLocaleString()} ({videoDataSource})
                     </span>
                   )}
@@ -521,11 +523,11 @@ export default function TitleTester() {
                 </div>
               </div>
               {loadingVideos || syncing ? (
-                <div style={{ ...s.card, textAlign: 'center', padding: 40, color: '#6b7280' }}>
+                <div style={{ ...s.card, textAlign: 'center', padding: 40, color: 'var(--text-muted)' }}>
                   ⏳ {syncing ? 'Syncing videos from Supadata...' : 'Loading videos from cache...'}
                 </div>
               ) : candidates.length === 0 ? (
-                <div style={{ ...s.card, textAlign: 'center', padding: 40, color: '#6b7280' }}>
+                <div style={{ ...s.card, textAlign: 'center', padding: 40, color: 'var(--text-muted)' }}>
                   No cached videos. Click <strong>🔄 Sync Videos</strong> to fetch from Supadata.
                 </div>
               ) : (
@@ -537,15 +539,15 @@ export default function TitleTester() {
                   </div>
                   <div style={{ ...s.card, padding: 0, overflow: 'auto' }}>
                     <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                      <thead style={{ background: '#0a0a12' }}>
+                      <thead style={{ background: 'var(--bg-primary)' }}>
                         <tr>
-                          <th style={{ padding: '10px', fontSize: 11, color: '#6b7280', textAlign: 'left' }}>Title (Score)</th>
-                          <th style={{ padding: '10px', fontSize: 11, color: '#6b7280', textAlign: 'right' }}>Views</th>
-                          <th style={{ padding: '10px', fontSize: 11, color: '#6b7280', textAlign: 'right' }}>VPD</th>
-                          <th style={{ padding: '10px', fontSize: 11, color: '#6b7280', textAlign: 'right' }}>vs Avg</th>
-                          <th style={{ padding: '10px', fontSize: 11, color: '#6b7280', textAlign: 'right' }}>Engagement</th>
-                          <th style={{ padding: '10px', fontSize: 11, color: '#6b7280', textAlign: 'center' }}>Opportunity</th>
-                          <th style={{ padding: '10px', fontSize: 11, color: '#6b7280', textAlign: 'center' }}>Action</th>
+                          <th style={{ padding: '10px', fontSize: 11, color: 'var(--text-muted)', textAlign: 'left', fontFamily: 'var(--font-primary)' }}>Title (Score)</th>
+                          <th style={{ padding: '10px', fontSize: 11, color: 'var(--text-muted)', textAlign: 'right', fontFamily: 'var(--font-primary)' }}>Views</th>
+                          <th style={{ padding: '10px', fontSize: 11, color: 'var(--text-muted)', textAlign: 'right', fontFamily: 'var(--font-primary)' }}>VPD</th>
+                          <th style={{ padding: '10px', fontSize: 11, color: 'var(--text-muted)', textAlign: 'right', fontFamily: 'var(--font-primary)' }}>vs Avg</th>
+                          <th style={{ padding: '10px', fontSize: 11, color: 'var(--text-muted)', textAlign: 'right', fontFamily: 'var(--font-primary)' }}>Engagement</th>
+                          <th style={{ padding: '10px', fontSize: 11, color: 'var(--text-muted)', textAlign: 'center', fontFamily: 'var(--font-primary)' }}>Opportunity</th>
+                          <th style={{ padding: '10px', fontSize: 11, color: 'var(--text-muted)', textAlign: 'center', fontFamily: 'var(--font-primary)' }}>Action</th>
                         </tr>
                       </thead>
                       <tbody>
@@ -553,27 +555,27 @@ export default function TitleTester() {
                           const bgTint = video.opportunity_score >= 60 ? 'rgba(239, 68, 68, 0.1)' :
                                          video.opportunity_score >= 40 ? 'rgba(245, 158, 11, 0.1)' : 'transparent'
                           return (
-                            <tr key={video.video_id} style={{ background: i % 2 ? '#0a0a12' : bgTint || 'transparent' }}>
+                            <tr key={video.video_id} style={{ background: i % 2 ? 'var(--bg-primary)' : bgTint || 'transparent', transition: 'all 0.15s ease' }}>
                               <td style={{ padding: '10px', maxWidth: 300 }}>
-                                <div style={{ fontSize: 13, color: '#e5e7eb' }}>{video.current_title}</div>
-                                <div style={{ fontSize: 11, color: '#6b7280', marginTop: 2 }}>
-                                  Score: <span style={{ color: video.title_score < 50 ? '#ef4444' : video.title_score < 70 ? '#f59e0b' : '#30d158' }}>
+                                <div style={{ fontSize: 13, color: 'var(--text-primary)', fontFamily: 'var(--font-primary)' }}>{video.current_title}</div>
+                                <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2, fontFamily: 'var(--font-mono)' }}>
+                                  Score: <span style={{ color: video.title_score < 50 ? 'var(--danger)' : video.title_score < 70 ? 'var(--warning)' : 'var(--success)' }}>
                                     {video.title_score}
                                   </span>
                                 </div>
                               </td>
-                              <td style={{ padding: '10px', textAlign: 'right', fontSize: 13, fontVariantNumeric: 'tabular-nums' }}>
+                              <td style={{ padding: '10px', textAlign: 'right', fontSize: 13, fontVariantNumeric: 'tabular-nums', fontFamily: 'var(--font-mono)', color: 'var(--text-primary)' }}>
                                 {fmt(video.total_views)}
                               </td>
-                              <td style={{ padding: '10px', textAlign: 'right', fontSize: 13, color: '#9ca3af', fontVariantNumeric: 'tabular-nums' }}>
+                              <td style={{ padding: '10px', textAlign: 'right', fontSize: 13, color: 'var(--text-secondary)', fontVariantNumeric: 'tabular-nums', fontFamily: 'var(--font-mono)' }}>
                                 {video.vpd.toFixed(0)}
                               </td>
-                              <td style={{ padding: '10px', textAlign: 'right', fontSize: 13, fontVariantNumeric: 'tabular-nums' }}>
-                                <span style={{ color: video.performance_ratio < 0.75 ? '#ef4444' : video.performance_ratio < 1 ? '#f59e0b' : '#30d158' }}>
+                              <td style={{ padding: '10px', textAlign: 'right', fontSize: 13, fontVariantNumeric: 'tabular-nums', fontFamily: 'var(--font-mono)' }}>
+                                <span style={{ color: video.performance_ratio < 0.75 ? 'var(--danger)' : video.performance_ratio < 1 ? 'var(--warning)' : 'var(--success)' }}>
                                   {(video.performance_ratio * 100).toFixed(0)}%
                                 </span>
                               </td>
-                              <td style={{ padding: '10px', textAlign: 'right', fontSize: 13, color: '#9ca3af', fontVariantNumeric: 'tabular-nums' }}>
+                              <td style={{ padding: '10px', textAlign: 'right', fontSize: 13, color: 'var(--text-secondary)', fontVariantNumeric: 'tabular-nums', fontFamily: 'var(--font-mono)' }}>
                                 {(video.engagement_ratio * 100).toFixed(2)}%
                               </td>
                               <td style={{ padding: '10px', textAlign: 'center' }}>
@@ -608,7 +610,7 @@ export default function TitleTester() {
         <div style={s.section}>
           <h2 style={s.sectionTitle}>📋 Test Pool & Title Generation</h2>
           {poolVideos.length === 0 ? (
-            <div style={{ ...s.card, textAlign: 'center', padding: 40, color: '#6b7280' }}>
+            <div style={{ ...s.card, textAlign: 'center', padding: 40, color: 'var(--text-muted)' }}>
               No videos in test pool yet. Add candidates from the Setup tab.
             </div>
           ) : (
@@ -619,16 +621,16 @@ export default function TitleTester() {
                   onClick={() => setExpandedVideo(expandedVideo === video.video_id ? null : video.video_id)}
                 >
                   <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: 14, fontWeight: 600, color: '#fff' }}>{video.current_title}</div>
-                    <div style={{ fontSize: 12, color: '#6b7280', marginTop: 4 }}>
-                      Current Score: <span style={{ color: '#a855f7' }}>{video.current_title_score || 'N/A'}</span>
+                    <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-primary)', fontFamily: 'var(--font-primary)' }}>{video.current_title}</div>
+                    <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4, fontFamily: 'var(--font-mono)' }}>
+                      Current Score: <span style={{ color: 'var(--accent)' }}>{video.current_title_score || 'N/A'}</span>
                     </div>
                   </div>
-                  <div style={{ fontSize: 18 }}>{expandedVideo === video.video_id ? '▼' : '▶'}</div>
+                  <div style={{ fontSize: 18, color: 'var(--text-secondary)' }}>{expandedVideo === video.video_id ? '▼' : '▶'}</div>
                 </div>
 
                 {expandedVideo === video.video_id && (
-                  <div style={{ marginTop: 16, paddingTop: 16, borderTop: '1px solid #1e1e2e' }}>
+                  <div style={{ marginTop: 16, paddingTop: 16, borderTop: '1px solid var(--border-default)' }}>
                     <button
                       onClick={() => generateAlternatives(video.video_id)}
                       disabled={loading}
@@ -639,21 +641,22 @@ export default function TitleTester() {
 
                     {alternatives[video.video_id] && alternatives[video.video_id].length > 0 && (
                       <div style={{ marginBottom: 12 }}>
-                        <div style={{ fontSize: 13, fontWeight: 600, color: '#fff', marginBottom: 8 }}>Generated Alternatives:</div>
+                        <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 8, fontFamily: 'var(--font-primary)' }}>Generated Alternatives:</div>
                         {alternatives[video.video_id].map((alt, i) => (
                           <div key={i} style={{
                             display: 'flex',
                             justifyContent: 'space-between',
                             alignItems: 'center',
                             padding: '8px 12px',
-                            background: '#1a1a2a',
-                            borderRadius: 6,
-                            marginBottom: 6
+                            background: 'var(--bg-elevated)',
+                            borderRadius: 'var(--radius-badge)',
+                            marginBottom: 6,
+                            transition: 'all 0.15s ease'
                           }}>
                             <div style={{ flex: 1 }}>
-                              <div style={{ fontSize: 13, color: '#e5e7eb' }}>{alt.title}</div>
-                              <div style={{ fontSize: 11, color: '#6b7280', marginTop: 2 }}>
-                                Score: <span style={{ color: '#30d158' }}>{alt.score}</span>
+                              <div style={{ fontSize: 13, color: 'var(--text-primary)', fontFamily: 'var(--font-primary)' }}>{alt.title}</div>
+                              <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2, fontFamily: 'var(--font-mono)' }}>
+                                Score: <span style={{ color: 'var(--success)' }}>{alt.score}</span>
                               </div>
                             </div>
                             <button
@@ -668,7 +671,7 @@ export default function TitleTester() {
                     )}
 
                     <div style={{ marginBottom: 12 }}>
-                      <div style={{ fontSize: 13, fontWeight: 600, color: '#fff', marginBottom: 8 }}>Add Custom Alternative:</div>
+                      <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 8, fontFamily: 'var(--font-primary)' }}>Add Custom Alternative:</div>
                       <div style={{ display: 'flex', gap: 8 }}>
                         <input
                           type="text"
@@ -706,11 +709,11 @@ export default function TitleTester() {
         <div style={s.section}>
           <h2 style={s.sectionTitle}>🔬 Test Schedule & Active Tests</h2>
           
-          <div style={{ ...s.card, marginBottom: 16, background: '#1a1a2a' }}>
-            <div style={{ fontSize: 13, color: '#e5e7eb', marginBottom: 8 }}>
+          <div style={{ ...s.card, marginBottom: 16, background: 'var(--bg-elevated)' }}>
+            <div style={{ fontSize: 13, color: 'var(--text-primary)', marginBottom: 8, fontFamily: 'var(--font-primary)' }}>
               <strong>Test Timeline:</strong> Round 1 → Change title → 48hr re-index → 7-day measurement → evaluate → Round 2...
             </div>
-            <div style={{ fontSize: 12, color: '#6b7280' }}>
+            <div style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: 'var(--font-primary)' }}>
               Max 3 active tests per channel. Tests require OAuth connection to actually change titles.
             </div>
           </div>
@@ -718,22 +721,22 @@ export default function TitleTester() {
           <div style={s.card}>
             <div style={{ display: 'flex', gap: 16, marginBottom: 16 }}>
               <div style={{ flex: 1 }}>
-                <div style={{ fontSize: 24, fontWeight: 700, color: '#f59e0b' }}>{status?.queued_tests || 0}</div>
-                <div style={{ fontSize: 11, color: '#6b7280' }}>Queued</div>
+                <div style={{ fontSize: 24, fontWeight: 700, color: 'var(--warning)', fontFamily: 'var(--font-mono)' }}>{status?.queued_tests || 0}</div>
+                <div style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-primary)' }}>Queued</div>
               </div>
               <div style={{ flex: 1 }}>
-                <div style={{ fontSize: 24, fontWeight: 700, color: '#a855f7' }}>{status?.active_tests || 0}</div>
-                <div style={{ fontSize: 11, color: '#6b7280' }}>Active</div>
+                <div style={{ fontSize: 24, fontWeight: 700, color: 'var(--accent)', fontFamily: 'var(--font-mono)' }}>{status?.active_tests || 0}</div>
+                <div style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-primary)' }}>Active</div>
               </div>
               <div style={{ flex: 1 }}>
-                <div style={{ fontSize: 24, fontWeight: 700, color: '#30d158' }}>{status?.complete_tests || 0}</div>
-                <div style={{ fontSize: 11, color: '#6b7280' }}>Complete</div>
+                <div style={{ fontSize: 24, fontWeight: 700, color: 'var(--success)', fontFamily: 'var(--font-mono)' }}>{status?.complete_tests || 0}</div>
+                <div style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-primary)' }}>Complete</div>
               </div>
             </div>
           </div>
 
           {tests.length === 0 ? (
-            <div style={{ ...s.card, textAlign: 'center', padding: 40, color: '#6b7280' }}>
+            <div style={{ ...s.card, textAlign: 'center', padding: 40, color: 'var(--text-muted)' }}>
               No tests yet. Queue videos from the Test Pool tab.
             </div>
           ) : (
@@ -744,17 +747,17 @@ export default function TitleTester() {
                     <img src={test.channel_thumbnail} alt="" style={{ width: 40, height: 40, borderRadius: '50%' }} />
                   )}
                   <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: 13, fontWeight: 600, color: '#fff', marginBottom: 4 }}>
+                    <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)', marginBottom: 4, fontFamily: 'var(--font-primary)' }}>
                       {test.channel_name}
                     </div>
-                    <div style={{ fontSize: 12, color: '#6b7280', marginBottom: 8 }}>
+                    <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 8, fontFamily: 'var(--font-primary)' }}>
                       <strong>Original:</strong> {test.original_title}
                     </div>
-                    <div style={{ fontSize: 12, color: '#a855f7' }}>
+                    <div style={{ fontSize: 12, color: 'var(--accent)', fontFamily: 'var(--font-primary)' }}>
                       <strong>Testing:</strong> {test.test_title}
                     </div>
-                    <div style={{ fontSize: 11, color: '#6b7280', marginTop: 8 }}>
-                      Status: <span style={s.badge(test.status === 'active' ? '#a855f7' : test.status === 'complete' ? '#30d158' : '#f59e0b')}>
+                    <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 8, fontFamily: 'var(--font-primary)' }}>
+                      Status: <span style={s.badge(test.status === 'active' ? 'var(--accent)' : test.status === 'complete' ? 'var(--success)' : 'var(--warning)')}>
                         {test.status === 'queued' ? '⏳ Waiting for channel connection' : test.status}
                       </span>
                     </div>
@@ -774,26 +777,26 @@ export default function TitleTester() {
           {aggregate && (
             <div style={{ display: 'flex', gap: 12, marginBottom: 16, flexWrap: 'wrap' }}>
               <div style={{ ...s.card, flex: 1, minWidth: 120 }}>
-                <div style={{ fontSize: 24, fontWeight: 700, color: '#fff' }}>{aggregate.total_tests}</div>
-                <div style={{ fontSize: 11, color: '#6b7280' }}>Total Tests</div>
+                <div style={{ fontSize: 24, fontWeight: 700, color: 'var(--text-primary)', fontFamily: 'var(--font-mono)' }}>{aggregate.total_tests}</div>
+                <div style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-primary)' }}>Total Tests</div>
               </div>
               <div style={{ ...s.card, flex: 1, minWidth: 120 }}>
-                <div style={{ fontSize: 24, fontWeight: 700, color: '#30d158' }}>{aggregate.win_rate}%</div>
-                <div style={{ fontSize: 11, color: '#6b7280' }}>Win Rate</div>
+                <div style={{ fontSize: 24, fontWeight: 700, color: 'var(--success)', fontFamily: 'var(--font-mono)' }}>{aggregate.win_rate}%</div>
+                <div style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-primary)' }}>Win Rate</div>
               </div>
               <div style={{ ...s.card, flex: 1, minWidth: 120 }}>
-                <div style={{ fontSize: 24, fontWeight: 700, color: '#a855f7' }}>{aggregate.avg_lift?.toFixed(1) || 0}%</div>
-                <div style={{ fontSize: 11, color: '#6b7280' }}>Avg Lift</div>
+                <div style={{ fontSize: 24, fontWeight: 700, color: 'var(--accent)', fontFamily: 'var(--font-mono)' }}>{aggregate.avg_lift?.toFixed(1) || 0}%</div>
+                <div style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-primary)' }}>Avg Lift</div>
               </div>
               <div style={{ ...s.card, flex: 1, minWidth: 120 }}>
-                <div style={{ fontSize: 24, fontWeight: 700, color: '#f59e0b' }}>{fmt(aggregate.total_extra_views)}</div>
-                <div style={{ fontSize: 11, color: '#6b7280' }}>Extra Views</div>
+                <div style={{ fontSize: 24, fontWeight: 700, color: 'var(--warning)', fontFamily: 'var(--font-mono)' }}>{fmt(aggregate.total_extra_views)}</div>
+                <div style={{ fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-primary)' }}>Extra Views</div>
               </div>
             </div>
           )}
 
           {results.length === 0 ? (
-            <div style={{ ...s.card, textAlign: 'center', padding: 40, color: '#6b7280' }}>
+            <div style={{ ...s.card, textAlign: 'center', padding: 40, color: 'var(--text-muted)' }}>
               No completed tests yet. Results will appear here after test rounds finish.
             </div>
           ) : (
@@ -805,30 +808,30 @@ export default function TitleTester() {
               </div>
               <div style={{ ...s.card, padding: 0, overflow: 'auto' }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                  <thead style={{ background: '#0a0a12' }}>
+                  <thead style={{ background: 'var(--bg-primary)' }}>
                     <tr>
-                      <th style={{ padding: '10px', fontSize: 11, color: '#6b7280', textAlign: 'left' }}>Original Title</th>
-                      <th style={{ padding: '10px', fontSize: 11, color: '#6b7280', textAlign: 'left' }}>Test Title</th>
-                      <th style={{ padding: '10px', fontSize: 11, color: '#6b7280', textAlign: 'right' }}>Lift %</th>
-                      <th style={{ padding: '10px', fontSize: 11, color: '#6b7280', textAlign: 'right' }}>Extra Views</th>
-                      <th style={{ padding: '10px', fontSize: 11, color: '#6b7280', textAlign: 'center' }}>Verdict</th>
+                      <th style={{ padding: '10px', fontSize: 11, color: 'var(--text-muted)', textAlign: 'left', fontFamily: 'var(--font-primary)' }}>Original Title</th>
+                      <th style={{ padding: '10px', fontSize: 11, color: 'var(--text-muted)', textAlign: 'left', fontFamily: 'var(--font-primary)' }}>Test Title</th>
+                      <th style={{ padding: '10px', fontSize: 11, color: 'var(--text-muted)', textAlign: 'right', fontFamily: 'var(--font-primary)' }}>Lift %</th>
+                      <th style={{ padding: '10px', fontSize: 11, color: 'var(--text-muted)', textAlign: 'right', fontFamily: 'var(--font-primary)' }}>Extra Views</th>
+                      <th style={{ padding: '10px', fontSize: 11, color: 'var(--text-muted)', textAlign: 'center', fontFamily: 'var(--font-primary)' }}>Verdict</th>
                     </tr>
                   </thead>
                   <tbody>
                     {results.map((result, i) => (
-                      <tr key={result.result_id} style={{ background: i % 2 ? '#0a0a12' : 'transparent' }}>
-                        <td style={{ padding: '10px', fontSize: 13 }}>{result.original_title}</td>
-                        <td style={{ padding: '10px', fontSize: 13 }}>{result.test_title}</td>
-                        <td style={{ padding: '10px', fontSize: 13, textAlign: 'right', fontWeight: 600 }}>
-                          <span style={{ color: result.lift_percent > 0 ? '#30d158' : result.lift_percent < 0 ? '#ef4444' : '#6b7280' }}>
+                      <tr key={result.result_id} style={{ background: i % 2 ? 'var(--bg-primary)' : 'transparent', transition: 'all 0.15s ease' }}>
+                        <td style={{ padding: '10px', fontSize: 13, fontFamily: 'var(--font-primary)', color: 'var(--text-primary)' }}>{result.original_title}</td>
+                        <td style={{ padding: '10px', fontSize: 13, fontFamily: 'var(--font-primary)', color: 'var(--text-primary)' }}>{result.test_title}</td>
+                        <td style={{ padding: '10px', fontSize: 13, textAlign: 'right', fontWeight: 600, fontFamily: 'var(--font-mono)' }}>
+                          <span style={{ color: result.lift_percent > 0 ? 'var(--success)' : result.lift_percent < 0 ? 'var(--danger)' : 'var(--text-muted)' }}>
                             {result.lift_percent > 0 ? '+' : ''}{result.lift_percent?.toFixed(1) || 0}%
                           </span>
                         </td>
-                        <td style={{ padding: '10px', fontSize: 13, textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>
+                        <td style={{ padding: '10px', fontSize: 13, textAlign: 'right', fontVariantNumeric: 'tabular-nums', fontFamily: 'var(--font-mono)', color: 'var(--text-primary)' }}>
                           {fmt(result.lift_views)}
                         </td>
                         <td style={{ padding: '10px', textAlign: 'center' }}>
-                          <span style={s.badge(result.lift_percent > 0 ? '#30d158' : '#6b7280')}>
+                          <span style={s.badge(result.lift_percent > 0 ? 'var(--success)' : 'var(--text-muted)')}>
                             {result.verdict || 'N/A'}
                           </span>
                         </td>
@@ -847,11 +850,11 @@ export default function TitleTester() {
         <div style={s.section}>
           <h2 style={s.sectionTitle}>📜 Audit Log & Safety</h2>
           
-          <div style={{ ...s.card, background: '#1a1a2a', marginBottom: 16 }}>
-            <div style={{ fontSize: 13, color: '#e5e7eb', marginBottom: 8 }}>
+          <div style={{ ...s.card, background: 'var(--bg-elevated)', marginBottom: 16 }}>
+            <div style={{ fontSize: 13, color: 'var(--text-primary)', marginBottom: 8, fontFamily: 'var(--font-primary)' }}>
               <strong>Safety Features:</strong>
             </div>
-            <ul style={{ fontSize: 12, color: '#6b7280', margin: 0, paddingLeft: 20 }}>
+            <ul style={{ fontSize: 12, color: 'var(--text-muted)', margin: 0, paddingLeft: 20, fontFamily: 'var(--font-primary)' }}>
               <li>Original titles are locked (write-once, never overwritten)</li>
               <li>Maximum 3 active tests per channel</li>
               <li>All mutations logged to audit trail</li>
@@ -862,30 +865,30 @@ export default function TitleTester() {
 
           <div style={{ ...s.card, padding: 0, overflow: 'auto', maxHeight: 500 }}>
             {auditLog.length === 0 ? (
-              <div style={{ textAlign: 'center', padding: 40, color: '#6b7280' }}>
+              <div style={{ textAlign: 'center', padding: 40, color: 'var(--text-muted)', fontFamily: 'var(--font-primary)' }}>
                 Audit log is empty. Actions will be logged here.
               </div>
             ) : (
               <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                <thead style={{ background: '#0a0a12', position: 'sticky', top: 0 }}>
+                <thead style={{ background: 'var(--bg-primary)', position: 'sticky', top: 0 }}>
                   <tr>
-                    <th style={{ padding: '10px', fontSize: 11, color: '#6b7280', textAlign: 'left' }}>Timestamp</th>
-                    <th style={{ padding: '10px', fontSize: 11, color: '#6b7280', textAlign: 'left' }}>Action</th>
-                    <th style={{ padding: '10px', fontSize: 11, color: '#6b7280', textAlign: 'left' }}>Old Value</th>
-                    <th style={{ padding: '10px', fontSize: 11, color: '#6b7280', textAlign: 'left' }}>New Value</th>
+                    <th style={{ padding: '10px', fontSize: 11, color: 'var(--text-muted)', textAlign: 'left', fontFamily: 'var(--font-primary)' }}>Timestamp</th>
+                    <th style={{ padding: '10px', fontSize: 11, color: 'var(--text-muted)', textAlign: 'left', fontFamily: 'var(--font-primary)' }}>Action</th>
+                    <th style={{ padding: '10px', fontSize: 11, color: 'var(--text-muted)', textAlign: 'left', fontFamily: 'var(--font-primary)' }}>Old Value</th>
+                    <th style={{ padding: '10px', fontSize: 11, color: 'var(--text-muted)', textAlign: 'left', fontFamily: 'var(--font-primary)' }}>New Value</th>
                   </tr>
                 </thead>
                 <tbody>
                   {auditLog.map((log, i) => (
-                    <tr key={log.log_id} style={{ background: i % 2 ? '#0a0a12' : 'transparent' }}>
-                      <td style={{ padding: '10px', fontSize: 11, color: '#6b7280' }}>
+                    <tr key={log.log_id} style={{ background: i % 2 ? 'var(--bg-primary)' : 'transparent', transition: 'all 0.15s ease' }}>
+                      <td style={{ padding: '10px', fontSize: 11, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
                         {new Date(log.timestamp).toLocaleString()}
                       </td>
-                      <td style={{ padding: '10px', fontSize: 12, color: '#e5e7eb' }}>{log.action}</td>
-                      <td style={{ padding: '10px', fontSize: 11, color: '#9ca3af', maxWidth: 200 }}>
+                      <td style={{ padding: '10px', fontSize: 12, color: 'var(--text-primary)', fontFamily: 'var(--font-primary)' }}>{log.action}</td>
+                      <td style={{ padding: '10px', fontSize: 11, color: 'var(--text-secondary)', maxWidth: 200, fontFamily: 'var(--font-primary)' }}>
                         {log.old_value || '—'}
                       </td>
-                      <td style={{ padding: '10px', fontSize: 11, color: '#9ca3af', maxWidth: 200 }}>
+                      <td style={{ padding: '10px', fontSize: 11, color: 'var(--text-secondary)', maxWidth: 200, fontFamily: 'var(--font-primary)' }}>
                         {log.new_value || '—'}
                       </td>
                     </tr>

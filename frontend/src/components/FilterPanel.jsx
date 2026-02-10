@@ -138,12 +138,12 @@ const FilterPanel = ({ isOpen, onClose, availableNiches = [] }) => {
               margin: 0, 
               fontSize: 24, 
               fontWeight: 700, 
-              color: '#fff',
+              color: 'var(--text-primary)',
               marginBottom: 4 
             }}>
               🔍 Advanced Filters
             </h2>
-            <p style={{ margin: 0, fontSize: 13, color: '#6b7280' }}>
+            <p style={{ margin: 0, fontSize: 13, color: 'var(--text-muted)' }}>
               Refine your outlier search
             </p>
           </div>
@@ -153,7 +153,7 @@ const FilterPanel = ({ isOpen, onClose, availableNiches = [] }) => {
               background: 'transparent',
               border: 'none',
               fontSize: 24,
-              color: '#6b7280',
+              color: 'var(--text-muted)',
               cursor: 'pointer',
               padding: 8,
               lineHeight: 1,
@@ -170,7 +170,7 @@ const FilterPanel = ({ isOpen, onClose, availableNiches = [] }) => {
             <h3 style={{ 
               fontSize: 16, 
               fontWeight: 700, 
-              color: '#fff', 
+              color: 'var(--text-primary)', 
               marginBottom: 20,
               marginTop: 0 
             }}>
@@ -247,7 +247,7 @@ const FilterPanel = ({ isOpen, onClose, availableNiches = [] }) => {
               <div style={{ 
                 fontSize: 13, 
                 fontWeight: 600, 
-                color: '#9ca3af', 
+                color: 'var(--text-secondary)', 
                 marginBottom: 12,
                 textTransform: 'uppercase',
                 letterSpacing: '0.5px'
@@ -272,13 +272,13 @@ const FilterPanel = ({ isOpen, onClose, availableNiches = [] }) => {
                     style={{
                       background: localFilters.dateRange === option.value 
                         ? 'linear-gradient(135deg, #3b82f6 0%, #a855f7 100%)' 
-                        : '#1a1a2a',
-                      color: '#fff',
+                        : 'var(--bg-elevated)',
+                      color: 'var(--text-primary)',
                       border: localFilters.dateRange === option.value 
                         ? '1px solid #a855f7' 
                         : '1px solid #2a2a3e',
                       padding: '8px 16px',
-                      borderRadius: 6,
+                      borderRadius: 'var(--radius-badge)',
                       fontSize: 13,
                       fontWeight: 500,
                       cursor: 'pointer',
@@ -297,7 +297,7 @@ const FilterPanel = ({ isOpen, onClose, availableNiches = [] }) => {
                 <div style={{ 
                   fontSize: 13, 
                   fontWeight: 600, 
-                  color: '#9ca3af', 
+                  color: 'var(--text-secondary)', 
                   marginBottom: 12,
                   textTransform: 'uppercase',
                   letterSpacing: '0.5px'
@@ -312,13 +312,13 @@ const FilterPanel = ({ isOpen, onClose, availableNiches = [] }) => {
                       style={{
                         background: localFilters.niches.includes(niche)
                           ? 'linear-gradient(135deg, #3b82f6 0%, #a855f7 100%)'
-                          : '#1a1a2a',
-                        color: '#fff',
+                          : 'var(--bg-elevated)',
+                        color: 'var(--text-primary)',
                         border: localFilters.niches.includes(niche)
                           ? '1px solid #a855f7'
                           : '1px solid #2a2a3e',
                         padding: '8px 16px',
-                        borderRadius: 6,
+                        borderRadius: 'var(--radius-badge)',
                         fontSize: 13,
                         fontWeight: 500,
                         cursor: 'pointer',
@@ -338,7 +338,7 @@ const FilterPanel = ({ isOpen, onClose, availableNiches = [] }) => {
             <h3 style={{ 
               fontSize: 16, 
               fontWeight: 700, 
-              color: '#fff', 
+              color: 'var(--text-primary)', 
               marginBottom: 20,
               marginTop: 0 
             }}>
@@ -350,7 +350,7 @@ const FilterPanel = ({ isOpen, onClose, availableNiches = [] }) => {
               <div style={{ 
                 fontSize: 13, 
                 fontWeight: 600, 
-                color: '#9ca3af', 
+                color: 'var(--text-secondary)', 
                 marginBottom: 12,
                 textTransform: 'uppercase',
                 letterSpacing: '0.5px'
@@ -362,11 +362,11 @@ const FilterPanel = ({ isOpen, onClose, availableNiches = [] }) => {
                   onClick={() => setLocalFilters(prev => ({ ...prev, layout: 'grid' }))}
                   style={{
                     flex: 1,
-                    background: localFilters.layout === 'grid' ? '#a855f7' : '#1a1a2a',
-                    color: '#fff',
+                    background: localFilters.layout === 'grid' ? 'var(--accent)' : 'var(--bg-elevated)',
+                    color: 'var(--text-primary)',
                     border: 'none',
                     padding: '10px',
-                    borderRadius: 6,
+                    borderRadius: 'var(--radius-badge)',
                     fontSize: 14,
                     fontWeight: 600,
                     cursor: 'pointer',
@@ -378,11 +378,11 @@ const FilterPanel = ({ isOpen, onClose, availableNiches = [] }) => {
                   onClick={() => setLocalFilters(prev => ({ ...prev, layout: 'list' }))}
                   style={{
                     flex: 1,
-                    background: localFilters.layout === 'list' ? '#a855f7' : '#1a1a2a',
-                    color: '#fff',
+                    background: localFilters.layout === 'list' ? 'var(--accent)' : 'var(--bg-elevated)',
+                    color: 'var(--text-primary)',
                     border: 'none',
                     padding: '10px',
-                    borderRadius: 6,
+                    borderRadius: 'var(--radius-badge)',
                     fontSize: 14,
                     fontWeight: 600,
                     cursor: 'pointer',
@@ -399,7 +399,7 @@ const FilterPanel = ({ isOpen, onClose, availableNiches = [] }) => {
                 <div style={{ 
                   fontSize: 13, 
                   fontWeight: 600, 
-                  color: '#9ca3af', 
+                  color: 'var(--text-secondary)', 
                   marginBottom: 12,
                   textTransform: 'uppercase',
                   letterSpacing: '0.5px'
@@ -414,11 +414,11 @@ const FilterPanel = ({ isOpen, onClose, availableNiches = [] }) => {
                     }))}
                     disabled={localFilters.columns <= 2}
                     style={{
-                      background: '#1a1a2a',
-                      color: localFilters.columns <= 2 ? '#4b5563' : '#fff',
+                      background: 'var(--bg-elevated)',
+                      color: localFilters.columns <= 2 ? '#4b5563' : 'var(--text-primary)',
                       border: 'none',
                       padding: '8px 16px',
-                      borderRadius: 6,
+                      borderRadius: 'var(--radius-badge)',
                       fontSize: 18,
                       fontWeight: 600,
                       cursor: localFilters.columns <= 2 ? 'not-allowed' : 'pointer',
@@ -429,7 +429,7 @@ const FilterPanel = ({ isOpen, onClose, availableNiches = [] }) => {
                   <span style={{ 
                     fontSize: 24, 
                     fontWeight: 700, 
-                    color: '#fff',
+                    color: 'var(--text-primary)',
                     minWidth: 40,
                     textAlign: 'center'
                   }}>
@@ -442,11 +442,11 @@ const FilterPanel = ({ isOpen, onClose, availableNiches = [] }) => {
                     }))}
                     disabled={localFilters.columns >= 6}
                     style={{
-                      background: '#1a1a2a',
-                      color: localFilters.columns >= 6 ? '#4b5563' : '#fff',
+                      background: 'var(--bg-elevated)',
+                      color: localFilters.columns >= 6 ? '#4b5563' : 'var(--text-primary)',
                       border: 'none',
                       padding: '8px 16px',
-                      borderRadius: 6,
+                      borderRadius: 'var(--radius-badge)',
                       fontSize: 18,
                       fontWeight: 600,
                       cursor: localFilters.columns >= 6 ? 'not-allowed' : 'pointer',
@@ -463,7 +463,7 @@ const FilterPanel = ({ isOpen, onClose, availableNiches = [] }) => {
               <div style={{ 
                 fontSize: 13, 
                 fontWeight: 600, 
-                color: '#9ca3af', 
+                color: 'var(--text-secondary)', 
                 marginBottom: 12,
                 textTransform: 'uppercase',
                 letterSpacing: '0.5px'
@@ -480,7 +480,7 @@ const FilterPanel = ({ isOpen, onClose, availableNiches = [] }) => {
                   }))}
                   style={{ marginRight: 8, width: 18, height: 18 }}
                 />
-                <span style={{ color: '#e5e7eb', fontSize: 14 }}>Long form only</span>
+                <span style={{ color: 'var(--text-primary)', fontSize: 14 }}>Long form only</span>
               </label>
             </div>
 
@@ -489,7 +489,7 @@ const FilterPanel = ({ isOpen, onClose, availableNiches = [] }) => {
               <div style={{ 
                 fontSize: 13, 
                 fontWeight: 600, 
-                color: '#9ca3af', 
+                color: 'var(--text-secondary)', 
                 marginBottom: 12,
                 textTransform: 'uppercase',
                 letterSpacing: '0.5px'
@@ -501,11 +501,11 @@ const FilterPanel = ({ isOpen, onClose, availableNiches = [] }) => {
                   onClick={() => setLocalFilters(prev => ({ ...prev, language: 'english' }))}
                   style={{
                     flex: 1,
-                    background: localFilters.language === 'english' ? '#a855f7' : '#1a1a2a',
-                    color: '#fff',
+                    background: localFilters.language === 'english' ? 'var(--accent)' : 'var(--bg-elevated)',
+                    color: 'var(--text-primary)',
                     border: 'none',
                     padding: '10px',
-                    borderRadius: 6,
+                    borderRadius: 'var(--radius-badge)',
                     fontSize: 14,
                     fontWeight: 600,
                     cursor: 'pointer',
@@ -517,11 +517,11 @@ const FilterPanel = ({ isOpen, onClose, availableNiches = [] }) => {
                   onClick={() => setLocalFilters(prev => ({ ...prev, language: 'all' }))}
                   style={{
                     flex: 1,
-                    background: localFilters.language === 'all' ? '#a855f7' : '#1a1a2a',
-                    color: '#fff',
+                    background: localFilters.language === 'all' ? 'var(--accent)' : 'var(--bg-elevated)',
+                    color: 'var(--text-primary)',
                     border: 'none',
                     padding: '10px',
-                    borderRadius: 6,
+                    borderRadius: 'var(--radius-badge)',
                     fontSize: 14,
                     fontWeight: 600,
                     cursor: 'pointer',
@@ -549,10 +549,10 @@ const FilterPanel = ({ isOpen, onClose, availableNiches = [] }) => {
             style={{
               flex: 1,
               background: 'linear-gradient(135deg, #3b82f6 0%, #a855f7 100%)',
-              color: '#fff',
+              color: 'var(--text-primary)',
               border: 'none',
               padding: '14px',
-              borderRadius: 8,
+              borderRadius: 'var(--radius-card)',
               fontSize: 15,
               fontWeight: 700,
               cursor: 'pointer',
@@ -568,10 +568,10 @@ const FilterPanel = ({ isOpen, onClose, availableNiches = [] }) => {
             onClick={handleReset}
             style={{
               background: 'transparent',
-              color: '#9ca3af',
+              color: 'var(--text-secondary)',
               border: '1px solid #2a2a3e',
               padding: '14px 24px',
-              borderRadius: 8,
+              borderRadius: 'var(--radius-card)',
               fontSize: 14,
               fontWeight: 600,
               cursor: 'pointer',
@@ -584,11 +584,11 @@ const FilterPanel = ({ isOpen, onClose, availableNiches = [] }) => {
             <button
               onClick={() => setShowSaveDialog(!showSaveDialog)}
               style={{
-                background: '#1a1a2a',
-                color: '#e5e7eb',
+                background: 'var(--bg-elevated)',
+                color: 'var(--text-primary)',
                 border: '1px solid #2a2a3e',
                 padding: '14px 24px',
-                borderRadius: 8,
+                borderRadius: 'var(--radius-card)',
                 fontSize: 14,
                 fontWeight: 600,
                 cursor: 'pointer',
@@ -603,9 +603,9 @@ const FilterPanel = ({ isOpen, onClose, availableNiches = [] }) => {
                 bottom: '100%',
                 right: 0,
                 marginBottom: 8,
-                background: '#1a1a2a',
+                background: 'var(--bg-elevated)',
                 border: '1px solid #2a2a3e',
-                borderRadius: 8,
+                borderRadius: 'var(--radius-card)',
                 padding: 16,
                 minWidth: 250,
                 boxShadow: '0 4px 12px rgba(0, 0, 0, 0.5)',
@@ -620,9 +620,9 @@ const FilterPanel = ({ isOpen, onClose, availableNiches = [] }) => {
                     width: '100%',
                     background: '#0d0d15',
                     border: '1px solid #2a2a3e',
-                    borderRadius: 6,
+                    borderRadius: 'var(--radius-badge)',
                     padding: '10px',
-                    color: '#fff',
+                    color: 'var(--text-primary)',
                     fontSize: 14,
                     marginBottom: 8,
                   }}
@@ -633,11 +633,11 @@ const FilterPanel = ({ isOpen, onClose, availableNiches = [] }) => {
                   disabled={!presetName.trim()}
                   style={{
                     width: '100%',
-                    background: presetName.trim() ? '#a855f7' : '#2a2a3e',
-                    color: '#fff',
+                    background: presetName.trim() ? 'var(--accent)' : 'var(--bg-elevated)',
+                    color: 'var(--text-primary)',
                     border: 'none',
                     padding: '8px',
-                    borderRadius: 6,
+                    borderRadius: 'var(--radius-badge)',
                     fontSize: 13,
                     fontWeight: 600,
                     cursor: presetName.trim() ? 'pointer' : 'not-allowed',

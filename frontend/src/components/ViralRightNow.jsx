@@ -33,11 +33,11 @@ const ViralRightNow = () => {
   if (loading) {
     return (
       <div style={{
-        background: '#1a1a2e', borderRadius: '16px', padding: '40px',
+        background: 'var(--bg-card)', borderRadius: '16px', padding: '40px',
         textAlign: 'center', marginBottom: '32px', border: '1px solid #2a2a3e',
       }}>
         <div style={{ fontSize: '32px', marginBottom: '12px' }}>🔥</div>
-        <div style={{ color: '#9ca3af', fontSize: '15px' }}>Loading what's viral right now...</div>
+        <div style={{ color: 'var(--text-secondary)', fontSize: '15px' }}>Loading what's viral right now...</div>
       </div>
     )
   }
@@ -113,12 +113,12 @@ const ViralRightNow = () => {
       }}>
         <div>
           <h2 style={{
-            fontSize: '22px', fontWeight: 800, color: '#e5e7eb',
+            fontSize: '22px', fontWeight: 800, color: 'var(--text-primary)',
             margin: 0, display: 'flex', alignItems: 'center', gap: '8px',
           }}>
             🔥 Viral Right Now
           </h2>
-          <div style={{ color: '#6b7280', fontSize: '13px', marginTop: '4px' }}>
+          <div style={{ color: 'var(--text-muted)', fontSize: '13px', marginTop: '4px' }}>
             Outlier titles across {data.channelsScanned} channels
             {lastUpdated && <> · Updated {lastUpdated}</>}
           </div>
@@ -127,7 +127,7 @@ const ViralRightNow = () => {
           onClick={() => fetchData(true)}
           disabled={refreshing}
           style={{
-            background: '#2a2a3e', color: '#e5e7eb', border: '1px solid #3a3a4e',
+            background: 'var(--bg-elevated)', color: 'var(--text-primary)', border: '1px solid #3a3a4e',
             padding: '8px 14px', borderRadius: '8px', fontSize: '13px',
             fontWeight: 600, cursor: refreshing ? 'not-allowed' : 'pointer',
             opacity: refreshing ? 0.5 : 1,
@@ -146,8 +146,8 @@ const ViralRightNow = () => {
             style={{
               background: selectedNiche === niche
                 ? 'linear-gradient(135deg, #a855f7 0%, #ec4899 100%)'
-                : '#2a2a3e',
-              color: selectedNiche === niche ? '#fff' : '#9ca3af',
+                : 'var(--bg-elevated)',
+              color: selectedNiche === niche ? 'var(--text-primary)' : 'var(--text-secondary)',
               border: 'none', padding: '6px 14px', borderRadius: '16px',
               fontSize: '13px', fontWeight: 600, cursor: 'pointer',
               transition: 'all 0.15s',
@@ -176,17 +176,17 @@ const ViralRightNow = () => {
               target="_blank"
               rel="noopener noreferrer"
               style={{
-                background: '#1a1a2e', border: '1px solid #2a2a3e',
+                background: 'var(--bg-card)', border: '1px solid #2a2a3e',
                 borderRadius: '10px', overflow: 'hidden', textDecoration: 'none',
                 transition: 'border-color 0.15s, transform 0.15s',
                 display: 'flex', flexDirection: 'column',
               }}
               onMouseEnter={(e) => {
-                e.currentTarget.style.borderColor = '#a855f7'
+                e.currentTarget.style.borderColor = 'var(--accent)'
                 e.currentTarget.style.transform = 'translateY(-2px)'
               }}
               onMouseLeave={(e) => {
-                e.currentTarget.style.borderColor = '#2a2a3e'
+                e.currentTarget.style.borderColor = 'var(--bg-elevated)'
                 e.currentTarget.style.transform = 'translateY(0)'
               }}
             >
@@ -201,15 +201,15 @@ const ViralRightNow = () => {
                   />
                 ) : (
                   <div style={{
-                    width: '100%', aspectRatio: '16/9', background: '#2a2a3e',
+                    width: '100%', aspectRatio: '16/9', background: 'var(--bg-elevated)',
                     display: 'flex', alignItems: 'center', justifyContent: 'center',
-                    color: '#6b7280', fontSize: '24px',
+                    color: 'var(--text-muted)', fontSize: '24px',
                   }}>▶</div>
                 )}
                 {/* Multiplier badge overlay */}
                 <div style={{
                   position: 'absolute', top: '8px', right: '8px',
-                  background: tier.bg, color: '#fff',
+                  background: tier.bg, color: 'var(--text-primary)',
                   padding: '3px 10px', borderRadius: '12px',
                   fontSize: '12px', fontWeight: 700,
                   boxShadow: tier.shadow,
@@ -221,7 +221,7 @@ const ViralRightNow = () => {
               {/* Content */}
               <div style={{ padding: '12px', flex: 1, display: 'flex', flexDirection: 'column' }}>
                 <div style={{
-                  color: '#e5e7eb', fontSize: '14px', fontWeight: 600,
+                  color: 'var(--text-primary)', fontSize: '14px', fontWeight: 600,
                   lineHeight: '1.35', marginBottom: '8px',
                   display: '-webkit-box', WebkitLineClamp: 2,
                   WebkitBoxOrient: 'vertical', overflow: 'hidden',
@@ -234,11 +234,11 @@ const ViralRightNow = () => {
                     display: 'flex', justifyContent: 'space-between',
                     alignItems: 'center', gap: '8px',
                   }}>
-                    <span style={{ color: '#9ca3af', fontSize: '12px', fontWeight: 500 }}>
+                    <span style={{ color: 'var(--text-secondary)', fontSize: '12px', fontWeight: 500 }}>
                       {outlier.channelName}
                     </span>
                     <span style={{
-                      background: '#2a2a3e', color: '#9ca3af',
+                      background: 'var(--bg-elevated)', color: 'var(--text-secondary)',
                       padding: '2px 8px', borderRadius: '8px',
                       fontSize: '11px', fontWeight: 600, flexShrink: 0,
                     }}>
@@ -246,7 +246,7 @@ const ViralRightNow = () => {
                     </span>
                   </div>
                   <div style={{
-                    color: '#6b7280', fontSize: '12px', marginTop: '6px',
+                    color: 'var(--text-muted)', fontSize: '12px', marginTop: '6px',
                     display: 'flex', justifyContent: 'space-between',
                   }}>
                     <span>{formatViews(outlier.viewCount)} views</span>
@@ -261,8 +261,8 @@ const ViralRightNow = () => {
 
       {filtered.length === 0 && (
         <div style={{
-          background: '#1a1a2e', borderRadius: '10px', padding: '32px',
-          textAlign: 'center', color: '#6b7280', fontSize: '14px',
+          background: 'var(--bg-card)', borderRadius: '10px', padding: '32px',
+          textAlign: 'center', color: 'var(--text-muted)', fontSize: '14px',
         }}>
           No outliers found in {selectedNiche} right now
         </div>

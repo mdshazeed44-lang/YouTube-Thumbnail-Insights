@@ -24,7 +24,7 @@ const OutlierActions = ({
           onClick={onAdapt}
           style={{
             background: 'var(--accent)',
-            color: 'white',
+            color: 'var(--text-primary)',
             border: 'none',
             padding: '8px 16px',
             borderRadius: 'var(--radius-badge)',
@@ -98,7 +98,7 @@ const OutlierActions = ({
             ? 'var(--success)' 
             : 'var(--bg-elevated)',
           color: saveStatus === 'already-saved' || saveStatus === 'saved'
-            ? 'white'
+            ? 'var(--text-primary)'
             : 'var(--text-primary)',
           border: saveStatus === 'already-saved' || saveStatus === 'saved'
             ? 'none'

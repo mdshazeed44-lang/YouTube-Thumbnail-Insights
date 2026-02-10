@@ -16,10 +16,10 @@ const ChannelSizeFilter = ({ value, onChange }) => {
         value={value}
         onChange={(e) => onChange(e.target.value)}
         style={{
-          background: '#1a1a2e',
-          color: '#e5e7eb',
+          background: 'var(--bg-card)',
+          color: 'var(--text-primary)',
           border: '1px solid #2a2a3e',
-          borderRadius: 8,
+          borderRadius: 'var(--radius-card)',
           padding: '8px 12px',
           fontSize: 14,
           fontWeight: 600,

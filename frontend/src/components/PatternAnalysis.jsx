@@ -27,22 +27,22 @@ const PatternAnalysis = ({ outliers }) => {
   }, [outliers])
 
   const multiplierColor = (m) => {
-    if (m >= 10) return '#f59e0b'
-    if (m >= 5) return '#a855f7'
-    return '#3b82f6'
+    if (m >= 10) return 'var(--warning)'
+    if (m >= 5) return 'var(--accent)'
+    return 'var(--info)'
   }
 
   return (
     <div style={{ marginTop: '32px' }}>
       <h2 style={{
-        color: '#e5e7eb',
+        color: 'var(--text-primary)',
         fontSize: '24px',
         fontWeight: 700,
         marginBottom: '8px',
       }}>
         📊 Cross-Channel Pattern Analysis
       </h2>
-      <p style={{ color: '#9ca3af', fontSize: '14px', marginBottom: '20px' }}>
+      <p style={{ color: 'var(--text-secondary)', fontSize: '14px', marginBottom: '20px' }}>
         Viral title structures found across {outliers.length} outliers — sorted by average multiplier
       </p>
 
@@ -54,7 +54,7 @@ const PatternAnalysis = ({ outliers }) => {
 
           return (
             <div key={pattern.key} style={{
-              background: '#1a1a2e',
+              background: 'var(--bg-card)',
               border: '1px solid #2a2a3e',
               borderRadius: '12px',
               padding: '20px',
@@ -74,15 +74,15 @@ const PatternAnalysis = ({ outliers }) => {
                   }}>
                     <span style={{ fontSize: '22px' }}>{pattern.icon}</span>
                     <span style={{
-                      color: '#e5e7eb',
+                      color: 'var(--text-primary)',
                       fontSize: '17px',
                       fontWeight: 700,
                     }}>
                       {pattern.name}
                     </span>
                     <span style={{
-                      background: '#2a2a3e',
-                      color: '#9ca3af',
+                      background: 'var(--bg-elevated)',
+                      color: 'var(--text-secondary)',
                       padding: '2px 10px',
                       borderRadius: '10px',
                       fontSize: '13px',
@@ -92,13 +92,13 @@ const PatternAnalysis = ({ outliers }) => {
                     </span>
                   </div>
                   {pattern.description && (
-                    <div style={{ color: '#6b7280', fontSize: '13px', marginLeft: '32px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <div style={{ color: 'var(--text-muted)', fontSize: '13px', marginLeft: '32px', display: 'flex', alignItems: 'center', gap: '8px' }}>
                       {pattern.description}
                       {pattern.trend === 'rising' && (
-                        <span style={{ color: '#22c55e', fontSize: '12px', fontWeight: 700 }}>📈 Rising</span>
+                        <span style={{ color: 'var(--success)', fontSize: '12px', fontWeight: 700 }}>📈 Rising</span>
                       )}
                       {pattern.trend === 'declining' && (
-                        <span style={{ color: '#ef4444', fontSize: '12px', fontWeight: 700 }}>📉 Declining</span>
+                        <span style={{ color: 'var(--danger)', fontSize: '12px', fontWeight: 700 }}>📉 Declining</span>
                       )}
                     </div>
                   )}
@@ -130,7 +130,7 @@ const PatternAnalysis = ({ outliers }) => {
                     gap: '8px',
                     fontSize: '14px',
                   }}>
-                    <span style={{ color: '#6b7280', flexShrink: 0 }}>•</span>
+                    <span style={{ color: 'var(--text-muted)', flexShrink: 0 }}>•</span>
                     <span style={{ color: '#d1d5db' }}>"{outlier.title}"</span>
                     <span style={{
                       color: multiplierColor(outlier.multiplier),
@@ -154,13 +154,13 @@ const PatternAnalysis = ({ outliers }) => {
 
       {topWords.length > 0 && (
         <div style={{
-          background: '#1a1a2e',
+          background: 'var(--bg-card)',
           border: '1px solid #2a2a3e',
           borderRadius: '8px',
           padding: '20px',
         }}>
           <h3 style={{
-            color: '#e5e7eb',
+            color: 'var(--text-primary)',
             fontSize: '18px',
             fontWeight: 600,
             marginBottom: '16px',
@@ -171,7 +171,7 @@ const PatternAnalysis = ({ outliers }) => {
             {topWords.map(([word, count]) => (
               <div key={word} style={{
                 background: 'linear-gradient(135deg, #a855f7 0%, #9333ea 100%)',
-                color: '#fff',
+                color: 'var(--text-primary)',
                 padding: '8px 16px',
                 borderRadius: '20px',
                 fontSize: '14px',

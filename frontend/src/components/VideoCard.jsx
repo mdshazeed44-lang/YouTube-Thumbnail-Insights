@@ -14,9 +14,9 @@ const VideoCard = ({ video, score }) => {
     if (score === null || score === undefined) {
       return { bg: 'var(--bg-elevated)', color: 'var(--text-muted)' };
     }
-    if (score >= 80) return { bg: 'var(--success)', color: 'white' };
-    if (score >= 60) return { bg: 'var(--warning)', color: 'white' };
-    return { bg: 'var(--danger)', color: 'white' };
+    if (score >= 80) return { bg: 'var(--success)', color: 'var(--text-primary)' };
+    if (score >= 60) return { bg: 'var(--warning)', color: 'var(--text-primary)' };
+    return { bg: 'var(--danger)', color: 'var(--text-primary)' };
   };
 
   const badgeColors = getScoreBadgeColor(score);

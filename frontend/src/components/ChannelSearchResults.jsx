@@ -6,8 +6,8 @@ const ChannelSearchResults = ({ results, onSelect, loading }) => {
       <div style={{
         padding: '16px',
         textAlign: 'center',
-        color: '#9ca3af',
-        background: '#1a1a2e',
+        color: 'var(--text-secondary)',
+        background: 'var(--bg-card)',
         borderRadius: '8px',
         marginTop: '8px',
       }}>
@@ -23,7 +23,7 @@ const ChannelSearchResults = ({ results, onSelect, loading }) => {
   return (
     <div style={{
       marginTop: '8px',
-      background: '#1a1a2e',
+      background: 'var(--bg-card)',
       border: '1px solid #2a2a3e',
       borderRadius: '8px',
       maxHeight: '300px',
@@ -41,7 +41,7 @@ const ChannelSearchResults = ({ results, onSelect, loading }) => {
             borderBottom: '1px solid #2a2a3e',
             transition: 'background 0.2s',
           }}
-          onMouseEnter={(e) => e.currentTarget.style.background = '#0f0f1a'}
+          onMouseEnter={(e) => e.currentTarget.style.background = 'var(--bg-card)'}
           onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
         >
           <img
@@ -57,14 +57,14 @@ const ChannelSearchResults = ({ results, onSelect, loading }) => {
           />
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{
-              color: '#e5e7eb',
+              color: 'var(--text-primary)',
               fontWeight: 600,
               marginBottom: '4px',
             }}>
               {channel.title}
             </div>
             <div style={{
-              color: '#9ca3af',
+              color: 'var(--text-secondary)',
               fontSize: '13px',
               overflow: 'hidden',
               textOverflow: 'ellipsis',

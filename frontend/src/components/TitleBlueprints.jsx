@@ -7,7 +7,7 @@ const TitleBlueprints = ({ outliers }) => {
 
   if (blueprints.length === 0) return null
 
-  const multiplierColor = (m) => m >= 10 ? '#f59e0b' : m >= 5 ? '#a855f7' : '#3b82f6'
+  const multiplierColor = (m) => m >= 10 ? 'var(--warning)' : m >= 5 ? 'var(--accent)' : 'var(--info)'
 
   return (
     <div style={{ marginTop: '32px' }}>
@@ -15,11 +15,11 @@ const TitleBlueprints = ({ outliers }) => {
         onClick={() => setExpanded(!expanded)}
         style={{ display: 'flex', alignItems: 'center', gap: '10px', cursor: 'pointer', marginBottom: expanded ? '16px' : '0' }}
       >
-        <span style={{ color: '#6b7280', fontSize: '18px' }}>{expanded ? '▼' : '▶'}</span>
-        <h2 style={{ color: '#e5e7eb', fontSize: '22px', fontWeight: 700, margin: 0 }}>
+        <span style={{ color: 'var(--text-muted)', fontSize: '18px' }}>{expanded ? '▼' : '▶'}</span>
+        <h2 style={{ color: 'var(--text-primary)', fontSize: '22px', fontWeight: 700, margin: 0 }}>
           🧬 Title Blueprints
         </h2>
-        <span style={{ color: '#6b7280', fontSize: '13px' }}>
+        <span style={{ color: 'var(--text-muted)', fontSize: '13px' }}>
           Abstract title structures ranked by performance
         </span>
       </div>
@@ -28,7 +28,7 @@ const TitleBlueprints = ({ outliers }) => {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
           {blueprints.map((bp, i) => (
             <div key={i} style={{
-              background: '#1a1a2e', border: '1px solid #2a2a3e',
+              background: 'var(--bg-card)', border: '1px solid #2a2a3e',
               borderRadius: '12px', padding: '18px',
             }}>
               {/* Blueprint header */}
@@ -37,9 +37,9 @@ const TitleBlueprints = ({ outliers }) => {
                 gap: '12px', marginBottom: '12px',
               }}>
                 <div style={{
-                  color: '#a855f7', fontSize: '15px', fontFamily: 'monospace',
+                  color: 'var(--accent)', fontSize: '15px', fontFamily: 'monospace',
                   fontWeight: 600, lineHeight: 1.4, flex: 1,
-                  background: '#0f0f1a', padding: '10px 14px',
+                  background: 'var(--bg-card)', padding: '10px 14px',
                   borderRadius: '8px', border: '1px solid #a855f740',
                 }}>
                   {bp.fingerprint}
@@ -55,7 +55,7 @@ const TitleBlueprints = ({ outliers }) => {
                   }}>
                     avg {bp.avgMultiplier}x
                   </span>
-                  <span style={{ color: '#6b7280', fontSize: '12px' }}>
+                  <span style={{ color: 'var(--text-muted)', fontSize: '12px' }}>
                     {bp.count} outlier{bp.count !== 1 ? 's' : ''}
                   </span>
                 </div>
@@ -65,7 +65,7 @@ const TitleBlueprints = ({ outliers }) => {
               <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                 {bp.examples.map((o, j) => (
                   <div key={j} style={{ display: 'flex', gap: '8px', fontSize: '13px' }}>
-                    <span style={{ color: '#6b7280', flexShrink: 0 }}>•</span>
+                    <span style={{ color: 'var(--text-muted)', flexShrink: 0 }}>•</span>
                     <span style={{ color: '#d1d5db', flex: 1 }}>"{o.title}"</span>
                     <span style={{
                       color: multiplierColor(o.multiplier || 0),

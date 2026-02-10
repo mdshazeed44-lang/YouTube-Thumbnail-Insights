@@ -57,7 +57,7 @@ const ProvenPatterns = ({ outliers, onSwipeFileChange }) => {
       boxShadow: '0 4px 20px rgba(20, 184, 166, 0.2)',
     }}>
       <div style={{ marginBottom: '24px' }}>
-        <h2 style={{ fontSize: '28px', fontWeight: 800, color: '#fff', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '12px' }}>
+        <h2 style={{ fontSize: '28px', fontWeight: 800, color: 'var(--text-primary)', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '12px' }}>
           <span>🔁</span>Proven Patterns
         </h2>
         <p style={{ color: '#d1fae5', fontSize: '14px' }}>
@@ -86,10 +86,10 @@ const ProvenPatterns = ({ outliers, onSwipeFileChange }) => {
               }} onClick={() => toggleChannel(cp.channelId)}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                   <span style={{ fontSize: '20px' }}>{isExpanded ? '▼' : '▶'}</span>
-                  <span style={{ color: '#fff', fontWeight: 700, fontSize: '16px' }}>{cp.channelName}</span>
+                  <span style={{ color: 'var(--text-primary)', fontWeight: 700, fontSize: '16px' }}>{cp.channelName}</span>
                   <span style={{
                     background: 'rgba(255, 255, 255, 0.2)',
-                    color: '#fff',
+                    color: 'var(--text-primary)',
                     padding: '4px 12px',
                     borderRadius: '12px',
                     fontSize: '13px',
@@ -121,7 +121,7 @@ const ProvenPatterns = ({ outliers, onSwipeFileChange }) => {
                         }}>
                           <div>
                             <div style={{
-                              color: '#fff',
+                              color: 'var(--text-primary)',
                               fontWeight: 700,
                               fontSize: '15px',
                               marginBottom: '4px',
@@ -144,7 +144,7 @@ const ProvenPatterns = ({ outliers, onSwipeFileChange }) => {
                               background: saveStatus === 'saved' || saveStatus === 'already-saved' 
                                 ? 'rgba(34, 197, 94, 0.3)' 
                                 : 'rgba(255, 255, 255, 0.2)',
-                              color: '#fff',
+                              color: 'var(--text-primary)',
                               border: 'none',
                               padding: '8px 16px',
                               borderRadius: '8px',
@@ -171,7 +171,7 @@ const ProvenPatterns = ({ outliers, onSwipeFileChange }) => {
                             }}>
                               <span style={{ opacity: 0.7, flexShrink: 0 }}>•</span>
                               <div style={{ flex: 1 }}>
-                                <span style={{ color: '#fff' }}>"{outlier.title}"</span>
+                                <span style={{ color: 'var(--text-primary)' }}>"{outlier.title}"</span>
                                 <span style={{ marginLeft: '8px', color: '#6ee7b7', fontWeight: 600 }}>
                                   ({outlier.multiplier.toFixed(1)}x)
                                 </span>

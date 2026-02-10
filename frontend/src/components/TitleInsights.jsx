@@ -64,10 +64,10 @@ const TitleInsights = ({ outliers }) => {
     }}>
       <span style={{ color: '#d1d5db', fontSize: '13px' }}>
         {best && '🏆 '}{label}
-        <span style={{ color: '#6b7280', marginLeft: '6px' }}>({count})</span>
+        <span style={{ color: 'var(--text-muted)', marginLeft: '6px' }}>({count})</span>
       </span>
       <span style={{
-        color: best ? '#a855f7' : '#9ca3af',
+        color: best ? 'var(--accent)' : 'var(--text-secondary)',
         fontWeight: 700, fontSize: '14px',
       }}>
         {value}x avg
@@ -82,10 +82,10 @@ const TitleInsights = ({ outliers }) => {
       {/* Punctuation */}
       {insights.punctStats.length > 0 && (
         <div style={{
-          background: '#1a1a2e', border: '1px solid #2a2a3e',
+          background: 'var(--bg-card)', border: '1px solid #2a2a3e',
           borderRadius: '10px', padding: '16px',
         }}>
-          <h3 style={{ color: '#e5e7eb', fontSize: '15px', fontWeight: 700, marginBottom: '10px' }}>
+          <h3 style={{ color: 'var(--text-primary)', fontSize: '15px', fontWeight: 700, marginBottom: '10px' }}>
             ✏️ Ending Punctuation
           </h3>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
@@ -99,10 +99,10 @@ const TitleInsights = ({ outliers }) => {
       {/* Capitalization */}
       {insights.capStats.length > 0 && (
         <div style={{
-          background: '#1a1a2e', border: '1px solid #2a2a3e',
+          background: 'var(--bg-card)', border: '1px solid #2a2a3e',
           borderRadius: '10px', padding: '16px',
         }}>
-          <h3 style={{ color: '#e5e7eb', fontSize: '15px', fontWeight: 700, marginBottom: '10px' }}>
+          <h3 style={{ color: 'var(--text-primary)', fontSize: '15px', fontWeight: 700, marginBottom: '10px' }}>
             🔤 Capitalization Style
           </h3>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>

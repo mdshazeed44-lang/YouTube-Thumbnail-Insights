@@ -14,7 +14,7 @@ const DiscoverSection = ({
       <h2 style={{ fontSize: '1.3rem', marginBottom: 8, textAlign: 'center' }}>
         🔥 Quick Discover
       </h2>
-      <p style={{ color: '#9ca3af', marginBottom: 16, textAlign: 'center' }}>
+      <p style={{ color: 'var(--text-secondary)', marginBottom: 16, textAlign: 'center' }}>
         Auto-scan channels from today's trending to find the best outlier titles
       </p>
       
@@ -36,7 +36,7 @@ const DiscoverSection = ({
         >
           🔍 Discover Outliers from Trending
         </button>
-        <p style={{ color: '#6b7280', fontSize: '0.8rem', marginTop: 12 }}>
+        <p style={{ color: 'var(--text-muted)', fontSize: '0.8rem', marginTop: 12 }}>
           {selectedNiches.length === 0 
             ? 'Scans ~30-40 channels • Excludes music & trailers • Takes ~1 minute'
             : `Scanning ${selectedNiches.map(n => NICHE_CATEGORIES[n].label).join(', ')} channels`

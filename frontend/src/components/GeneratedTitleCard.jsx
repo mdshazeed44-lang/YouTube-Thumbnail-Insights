@@ -85,7 +85,7 @@ const GeneratedTitleCard = ({ item, onUseInScorer, onCopy }) => {
           style={{
             padding: '8px 16px',
             background: 'var(--accent)',
-            color: 'white',
+            color: 'var(--text-primary)',
             border: 'none',
             borderRadius: 'var(--radius-badge)',
             cursor: 'pointer',

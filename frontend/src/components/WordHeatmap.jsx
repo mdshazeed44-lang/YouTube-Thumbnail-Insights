@@ -29,27 +29,27 @@ const WordHeatmap = ({ outliers }) => {
           cursor: 'pointer', marginBottom: expanded ? '16px' : '0',
         }}
       >
-        <span style={{ color: '#6b7280', fontSize: '18px' }}>{expanded ? '▼' : '▶'}</span>
+        <span style={{ color: 'var(--text-muted)', fontSize: '18px' }}>{expanded ? '▼' : '▶'}</span>
         <h2 style={{
-          color: '#e5e7eb', fontSize: '22px', fontWeight: 700, margin: 0,
+          color: 'var(--text-primary)', fontSize: '22px', fontWeight: 700, margin: 0,
         }}>
           🔥 Word Position Heatmap
         </h2>
-        <span style={{ color: '#6b7280', fontSize: '13px' }}>
+        <span style={{ color: 'var(--text-muted)', fontSize: '13px' }}>
           Which words appear disproportionately in outlier titles by position
         </span>
       </div>
 
       {expanded && (
         <div style={{
-          background: '#1a1a2e', border: '1px solid #2a2a3e',
+          background: 'var(--bg-card)', border: '1px solid #2a2a3e',
           borderRadius: '12px', padding: '20px', overflowX: 'auto',
         }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
             {heatmap.map((row) => (
               <div key={row.position} style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <div style={{
-                  color: '#9ca3af', fontSize: '12px', fontWeight: 600,
+                  color: 'var(--text-secondary)', fontSize: '12px', fontWeight: 600,
                   width: '70px', flexShrink: 0, textAlign: 'right',
                 }}>
                   {row.label}
@@ -61,7 +61,7 @@ const WordHeatmap = ({ outliers }) => {
                       title={`"${w.word}" — ${w.count}x in outliers, lift: ${w.lift}x`}
                       style={{
                         background: cellColor(w.lift),
-                        color: '#fff',
+                        color: 'var(--text-primary)',
                         padding: '6px 12px',
                         borderRadius: '8px',
                         fontSize: '13px',
@@ -81,7 +81,7 @@ const WordHeatmap = ({ outliers }) => {
             ))}
           </div>
 
-          <div style={{ color: '#6b7280', fontSize: '12px', marginTop: '14px' }}>
+          <div style={{ color: 'var(--text-muted)', fontSize: '12px', marginTop: '14px' }}>
             Brighter = appears more often in outlier titles at that position. Hover for details.
           </div>
         </div>
