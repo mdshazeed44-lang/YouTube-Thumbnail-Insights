@@ -136,7 +136,7 @@ const OutlierCard = ({ outlier, channelName, avgViews, userNiche }) => {
           </div>
           
           <div style={{ color: '#9ca3af', fontSize: '14px', marginBottom: '12px' }}>
-            {channelName} • {timeAgo(outlier.publishedAt)}
+            {channelName} • {timeAgo(outlier.publishedAt || outlier.published_at)}
           </div>
 
           <div style={{ display: 'flex', gap: '12px', alignItems: 'center', marginBottom: '12px', flexWrap: 'wrap' }}>

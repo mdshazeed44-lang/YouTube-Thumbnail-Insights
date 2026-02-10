@@ -23,8 +23,14 @@ export function formatViews(count) {
  * @returns {string} Relative time string
  */
 export function timeAgo(dateString) {
+  if (!dateString) return 'Unknown date';
+  
   const now = new Date();
   const past = new Date(dateString);
+  
+  // Handle invalid dates
+  if (isNaN(past.getTime())) return 'Unknown date';
+  
   const diffMs = now - past;
   
   const seconds = Math.floor(diffMs / 1000);
