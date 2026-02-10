@@ -5,8 +5,8 @@ import Layout from './components/Layout'
 import Home from './pages/Home'
 import Scorer from './pages/Scorer'
 import Generator from './pages/Generator'
-import Optimizer from './pages/Optimizer'
 import Outliers from './pages/Outliers'
+import Trending from './pages/Trending'
 import MyChannel from './pages/MyChannel'
 
 function App() {
@@ -18,8 +18,8 @@ function App() {
             <Route path="/" element={<Home />} />
             <Route path="/scorer" element={<Scorer />} />
             <Route path="/outliers" element={<Outliers />} />
+            <Route path="/trending" element={<Trending />} />
             <Route path="/generator" element={<Generator />} />
-            <Route path="/optimizer" element={<Optimizer />} />
             <Route path="/my-channel" element={<MyChannel />} />
           </Routes>
         </Layout>

@@ -1,227 +1,456 @@
-import React, { useState, useEffect } from 'react';
-import VideoCard from '../components/VideoCard';
+import React, { useState, useEffect } from 'react'
+import { formatViews, timeAgo } from '../utils/format'
+import ChannelSizeFilter, { filterByChannelSize } from '../components/ChannelSizeFilter'
+import { useNavigate } from 'react-router-dom'
+
+const NICHE_ALL = 'All'
 
 const Trending = () => {
-  const [videos, setVideos] = useState([]);
-  const [filteredVideos, setFilteredVideos] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(null);
-  const [filterText, setFilterText] = useState('');
-  const [sortBy, setSortBy] = useState('views-desc');
-  const [scores, setScores] = useState({});
+  const navigate = useNavigate()
+  const [data, setData] = useState(null)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState(null)
+  const [selectedNiche, setSelectedNiche] = useState(NICHE_ALL)
+  const [channelSizeFilter, setChannelSizeFilter] = useState('all')
+  const [timeFilter, setTimeFilter] = useState('7') // days
+  const [refreshing, setRefreshing] = useState(false)
 
-  // Auto-load on mount
-  useEffect(() => { loadTrending(); }, []);
-
-  // Fetch trending videos
-  const loadTrending = async () => {
-    setLoading(true);
-    setError(null);
+  const fetchData = async (refresh = false) => {
     try {
-      const response = await fetch('/api/trending');
-      if (!response.ok) throw new Error('Failed to fetch trending videos');
-      const data = await response.json();
-      setVideos(data.videos || []);
-      setFilteredVideos(data.videos || []);
-      // Score all videos in batches
-      if (data.videos && data.videos.length > 0) {
-        scoreVideos(data.videos);
-      }
+      if (refresh) setRefreshing(true)
+      else setLoading(true)
+      const params = new URLSearchParams({
+        days: timeFilter,
+      })
+      if (refresh) params.append('refresh', '1')
+      const url = `/api/outliers/trending?${params}`
+      const res = await fetch(url)
+      const json = await res.json()
+      if (json.error) throw new Error(json.error)
+      setData(json)
+      setError(null)
     } catch (err) {
-      setError(err.message);
+      setError(err.message)
     } finally {
-      setLoading(false);
+      setLoading(false)
+      setRefreshing(false)
     }
-  };
+  }
 
-  // Score videos in batches
-  const scoreVideos = async (videosToScore) => {
-    const batchSize = 5;
-    for (let i = 0; i < videosToScore.length; i += batchSize) {
-      const batch = videosToScore.slice(i, i + batchSize);
-      await Promise.all(
-        batch.map(async (video) => {
-          if (scores[video.id] !== undefined) return; // Already scored
-          try {
-            const response = await fetch('/api/score', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ title: video.title })
-            });
-            if (response.ok) {
-              const data = await response.json();
-              setScores(prev => ({ ...prev, [video.id]: data.score }));
-            }
-          } catch (err) {
-            console.error(`Failed to score video ${video.id}:`, err);
-          }
-        })
-      );
-      // Small delay between batches
-      if (i + batchSize < videosToScore.length) {
-        await new Promise(resolve => setTimeout(resolve, 300));
+  useEffect(() => { fetchData() }, [timeFilter])
+
+  if (loading) {
+    return (
+      <div style={{ fontFamily: "'Inter', -apple-system, sans-serif", color: '#e5e7eb' }}>
+        <div style={{ marginBottom: 24 }}>
+          <h1 style={{ fontSize: 32, fontWeight: 800, color: '#fff', margin: 0, marginBottom: 8 }}>
+            🔥 Trending Now
+          </h1>
+          <p style={{ fontSize: 14, color: '#6b7280', margin: 0 }}>
+            Videos going viral right now across YouTube
+          </p>
+        </div>
+        <div style={{
+          background: '#1a1a2e', borderRadius: '16px', padding: '80px',
+          textAlign: 'center', border: '1px solid #2a2a3e',
+        }}>
+          <div style={{ width: 48, height: 48, border: '4px solid #1e1e2e', borderTop: '4px solid #a855f7',
+            borderRadius: '50%', margin: '0 auto 16px', animation: 'spin 1s linear infinite' }} />
+          <p style={{ color: '#9ca3af', fontSize: '15px' }}>Loading what's viral right now...</p>
+          <style>
+            {`@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }`}
+          </style>
+        </div>
+      </div>
+    )
+  }
+
+  if (error || !data?.outliers?.length) {
+    return (
+      <div style={{ fontFamily: "'Inter', -apple-system, sans-serif", color: '#e5e7eb' }}>
+        <div style={{ marginBottom: 24 }}>
+          <h1 style={{ fontSize: 32, fontWeight: 800, color: '#fff', margin: 0, marginBottom: 8 }}>
+            🔥 Trending Now
+          </h1>
+          <p style={{ fontSize: 14, color: '#6b7280', margin: 0 }}>
+            Videos going viral right now across YouTube
+          </p>
+        </div>
+        <div style={{
+          background: '#1a1a2e', borderRadius: '16px', padding: '60px',
+          textAlign: 'center', border: '1px solid #2a2a3e',
+        }}>
+          <div style={{ fontSize: 48, marginBottom: 16 }}>😕</div>
+          <p style={{ fontSize: 16, color: '#9ca3af', marginBottom: 8 }}>
+            {error || 'No trending data available'}
+          </p>
+          <p style={{ fontSize: 14, color: '#6b7280' }}>
+            Try adjusting the time range or check back later
+          </p>
+        </div>
+      </div>
+    )
+  }
+
+  // Deduplicate by video_id
+  const deduplicatedOutliers = (() => {
+    const videoIdMap = new Map()
+    for (const outlier of data.outliers) {
+      const existing = videoIdMap.get(outlier.id)
+      if (!existing || outlier.viewCount > existing.viewCount) {
+        videoIdMap.set(outlier.id, outlier)
       }
     }
-  };
+    return Array.from(videoIdMap.values())
+  })()
 
-  // Categories to exclude: 10=Music, 1=Film & Animation
-  const EXCLUDED_CATEGORIES = ['10', '1'];
-  const isTrailer = (v) => /\b(trailer|teaser|official\s*(music\s*)?video)\b/i.test(v.title);
-  const isShort = (v) => v.title?.includes('#Shorts') || v.title?.includes('#shorts') || (v.duration && v.duration <= 60);
-  const [hideMusic, setHideMusic] = useState(true);
+  const niches = [NICHE_ALL, ...new Set(deduplicatedOutliers.map(o => o.niche).filter(Boolean))]
+  
+  // Apply filters
+  let filtered = selectedNiche === NICHE_ALL
+    ? deduplicatedOutliers
+    : deduplicatedOutliers.filter(o => o.niche === selectedNiche)
+  filtered = filterByChannelSize(filtered, channelSizeFilter)
 
-  // Filter and sort videos
-  useEffect(() => {
-    let filtered = videos.filter(video => {
-      if (hideMusic && (EXCLUDED_CATEGORIES.includes(video.categoryId) || isTrailer(video) || isShort(video))) return false;
-      return video.title.toLowerCase().includes(filterText.toLowerCase());
-    });
-    
-    // Sort filtered videos
-    const sorted = [...filtered];
-    switch (sortBy) {
-      case 'views-desc':
-        sorted.sort((a, b) => (b.viewCount || 0) - (a.viewCount || 0));
-        break;
-      case 'views-asc':
-        sorted.sort((a, b) => (a.viewCount || 0) - (b.viewCount || 0));
-        break;
-      case 'newest':
-        sorted.sort((a, b) => new Date(b.publishedAt) - new Date(a.publishedAt));
-        break;
-      case 'score':
-        sorted.sort((a, b) => {
-          const scoreA = scores[a.id] || 0;
-          const scoreB = scores[b.id] || 0;
-          return scoreB - scoreA;
-        });
-        break;
+  const lastUpdated = data.lastUpdated ? timeAgo(data.lastUpdated) : null
+
+  const tierStyle = (tier) => {
+    const tierMap = {
+      'mega-viral': {
+        bg: 'linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%)',
+        label: 'Mega Viral',
+        shadow: '0 0 15px rgba(251,191,36,0.5)',
+      },
+      'viral': {
+        bg: 'linear-gradient(135deg, #a855f7 0%, #9333ea 100%)',
+        label: 'Viral',
+        shadow: '0 4px 12px rgba(168,85,247,0.4)',
+      },
+      'strong': {
+        bg: 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)',
+        label: 'Strong Outlier',
+        shadow: '0 4px 12px rgba(59,130,246,0.4)',
+      },
+      'notable': {
+        bg: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
+        label: 'Channel Outlier',
+        shadow: '0 4px 12px rgba(16,185,129,0.4)',
+      },
     }
-    setFilteredVideos(sorted);
-  }, [filterText, sortBy, videos, scores]);
-
-  // Score any unscored videos (e.g. after re-render)
-  useEffect(() => {
-    if (videos.length > 0) {
-      const unscoredVideos = videos.filter(v => scores[v.id] === undefined);
-      if (unscoredVideos.length > 0 && unscoredVideos.length < videos.length) {
-        const timer = setTimeout(() => {
-          scoreVideos(unscoredVideos);
-        }, 1000);
-        return () => clearTimeout(timer);
-      }
-    }
-  }, [videos, scores]);
+    return tierMap[tier] || { bg: '#374151', label: 'Outlier', shadow: 'none' }
+  }
 
   return (
-    <div style={{ maxWidth: 1400, margin: '0 auto', padding: 24 }}>
+    <div style={{ fontFamily: "'Inter', -apple-system, sans-serif", color: '#e5e7eb' }}>
       {/* Header */}
-      <div style={{ textAlign: 'center', marginBottom: 32 }}>
-        <h1 style={{ fontSize: '2.5rem', margin: '0 0 8px 0', color: '#ffffff' }}>
+      <div style={{ marginBottom: 24 }}>
+        <h1 style={{ fontSize: 32, fontWeight: 800, color: '#fff', margin: 0, marginBottom: 8 }}>
           🔥 Trending Now
         </h1>
-        <p style={{ fontSize: '1.1rem', color: '#9ca3af', margin: 0 }}>
-          Discover and analyze today's hottest video titles
+        <p style={{ fontSize: 14, color: '#6b7280', margin: 0 }}>
+          Videos going viral right now across YouTube
         </p>
       </div>
 
-      {/* Controls Bar */}
+      {/* Filters */}
       <div style={{
-        position: 'sticky', top: 0, zIndex: 10,
-        background: 'rgba(15, 15, 30, 0.95)', backdropFilter: 'blur(10px)',
-        padding: 16, borderRadius: 12, marginBottom: 24,
+        background: '#1a1a2e',
+        border: '1px solid #2a2a3e',
+        borderRadius: 12,
+        padding: 20,
+        marginBottom: 24,
       }}>
-        {/* Row 1: Refresh + Search */}
-        <div style={{ display: 'flex', gap: 10, marginBottom: 10 }}>
-          <button onClick={loadTrending} disabled={loading}
-            className="btn" style={{ padding: '10px 20px', whiteSpace: 'nowrap', flexShrink: 0 }}>
-            {loading ? 'Loading...' : '🔄 Refresh'}
-          </button>
-          <input type="text" placeholder="Filter by title..." value={filterText}
-            onChange={(e) => setFilterText(e.target.value)}
-            style={{ width: '100%', padding: '10px 16px', background: '#1a1a2e',
-              border: '1px solid #374151', borderRadius: 8, color: 'white', fontSize: '0.95rem' }}
-          />
+        <div style={{
+          display: 'flex',
+          gap: 16,
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          marginBottom: 16,
+        }}>
+          {/* Time Filter */}
+          <div style={{ flex: '1 1 200px', minWidth: 200 }}>
+            <label style={{ color: '#9ca3af', fontSize: 14, fontWeight: 600, display: 'block', marginBottom: 8 }}>
+              Time Range
+            </label>
+            <select
+              value={timeFilter}
+              onChange={(e) => setTimeFilter(e.target.value)}
+              style={{
+                width: '100%',
+                padding: '10px',
+                background: '#0f0f1e',
+                border: '1px solid #3a3a4e',
+                borderRadius: 8,
+                color: '#e5e7eb',
+                fontSize: 14,
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              <option value="1">Last 24 hours</option>
+              <option value="7">Last 7 days</option>
+              <option value="30">Last 30 days</option>
+            </select>
+          </div>
+
+          {/* Niche Filter */}
+          <div style={{ flex: '1 1 200px', minWidth: 200 }}>
+            <label style={{ color: '#9ca3af', fontSize: 14, fontWeight: 600, display: 'block', marginBottom: 8 }}>
+              Niche
+            </label>
+            <select
+              value={selectedNiche}
+              onChange={(e) => setSelectedNiche(e.target.value)}
+              style={{
+                width: '100%',
+                padding: '10px',
+                background: '#0f0f1e',
+                border: '1px solid #3a3a4e',
+                borderRadius: 8,
+                color: '#e5e7eb',
+                fontSize: 14,
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              {niches.map(niche => (
+                <option key={niche} value={niche}>{niche}</option>
+              ))}
+            </select>
+          </div>
+
+          {/* Channel Size Filter */}
+          <div style={{ flex: '1 1 200px', minWidth: 200 }}>
+            <label style={{ color: '#9ca3af', fontSize: 14, fontWeight: 600, display: 'block', marginBottom: 8 }}>
+              Channel Size
+            </label>
+            <select
+              value={channelSizeFilter}
+              onChange={(e) => setChannelSizeFilter(e.target.value)}
+              style={{
+                width: '100%',
+                padding: '10px',
+                background: '#0f0f1e',
+                border: '1px solid #3a3a4e',
+                borderRadius: 8,
+                color: '#e5e7eb',
+                fontSize: 14,
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              <option value="all">All Sizes</option>
+              <option value="under-10k">Under 10K</option>
+              <option value="10k-100k">10K-100K</option>
+              <option value="100k-500k">100K-500K</option>
+              <option value="500k-1m">500K-1M</option>
+              <option value="1m-plus">1M+</option>
+            </select>
+          </div>
         </div>
-        {/* Row 2: Sort + Filter toggle + Count */}
-        <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
-          <select value={sortBy} onChange={(e) => setSortBy(e.target.value)}
-            style={{ padding: '8px 12px', background: '#1a1a2e', border: '1px solid #374151',
-              borderRadius: 8, color: 'white', fontSize: '0.85rem', cursor: 'pointer', flexShrink: 0 }}>
-            <option value="views-desc">Views ↓</option>
-            <option value="views-asc">Views ↑</option>
-            <option value="newest">Newest</option>
-            <option value="score">Title Score</option>
-          </select>
-          <button onClick={() => setHideMusic(!hideMusic)}
-            style={{ padding: '8px 12px', background: hideMusic ? '#7c3aed30' : '#1a1a2e',
-              border: `1px solid ${hideMusic ? '#7c3aed' : '#374151'}`,
-              borderRadius: 8, color: hideMusic ? '#a855f7' : '#9ca3af',
-              fontSize: '0.85rem', cursor: 'pointer', whiteSpace: 'nowrap', flexShrink: 0 }}>
-            {hideMusic ? '✅' : '⬜'} Hide Music/Trailers/Shorts
+
+        {/* Stats & Refresh */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <p style={{ fontSize: 13, color: '#6b7280', margin: 0 }}>
+            {filtered.length} trending video{filtered.length !== 1 ? 's' : ''}
+            {lastUpdated && ` · Updated ${lastUpdated}`}
+          </p>
+          <button
+            onClick={() => fetchData(true)}
+            disabled={refreshing}
+            style={{
+              background: refreshing ? '#374151' : '#a855f7',
+              color: '#fff',
+              border: 'none',
+              borderRadius: 8,
+              padding: '8px 16px',
+              fontSize: 13,
+              fontWeight: 600,
+              cursor: refreshing ? 'not-allowed' : 'pointer',
+              transition: 'all 0.2s',
+            }}
+            onMouseEnter={(e) => {
+              if (!refreshing) e.target.style.background = '#9333ea'
+            }}
+            onMouseLeave={(e) => {
+              if (!refreshing) e.target.style.background = '#a855f7'
+            }}
+          >
+            {refreshing ? '🔄 Refreshing...' : '🔄 Refresh'}
           </button>
-          <span style={{ color: '#9ca3af', fontSize: '0.85rem', marginLeft: 'auto', whiteSpace: 'nowrap', flexShrink: 0 }}>
-            {filteredVideos.length} of {videos.length} videos
-          </span>
         </div>
       </div>
 
-      {/* Error Message */}
-      {error && (
-        <div style={{
-          background: '#7f1d1d',
-          color: '#fecaca',
-          padding: 16,
-          borderRadius: 8,
-          marginBottom: 24,
-          textAlign: 'center',
-        }}>
-          ⚠️ {error}
-        </div>
-      )}
-
-      {/* Video Grid */}
-      <div className="video-grid" style={{
+      {/* Video Grid - Larger Cards */}
+      <div style={{
         display: 'grid',
-        gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))',
-        gap: 24,
+        gridTemplateColumns: 'repeat(auto-fill, minmax(350px, 1fr))',
+        gap: 20,
       }}>
-        {filteredVideos.map(video => (
-          <VideoCard 
-            key={video.id} 
-            video={video} 
-            score={scores[video.id]}
-          />
-        ))}
+        {filtered.map((outlier, idx) => {
+          const tier = tierStyle(outlier.tier)
+          const publishedAgo = outlier.publishedAt ? timeAgo(outlier.publishedAt) : null
+          
+          return (
+            <div
+              key={outlier.id || idx}
+              style={{
+                background: '#1a1a2e',
+                border: '2px solid #2a2a3e',
+                borderRadius: 12,
+                overflow: 'hidden',
+                cursor: 'pointer',
+                transition: 'all 0.2s',
+                boxShadow: tier.shadow,
+              }}
+              onClick={() => window.open(`https://youtube.com/watch?v=${outlier.id}`, '_blank')}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.transform = 'translateY(-4px)'
+                e.currentTarget.style.boxShadow = `${tier.shadow}, 0 8px 20px rgba(0,0,0,0.3)`
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.transform = 'translateY(0)'
+                e.currentTarget.style.boxShadow = tier.shadow
+              }}
+            >
+              {/* Thumbnail */}
+              {outlier.thumbnail && (
+                <div style={{ position: 'relative', paddingBottom: '56.25%', background: '#0a0a12' }}>
+                  <img
+                    src={outlier.thumbnail}
+                    alt={outlier.title}
+                    style={{
+                      position: 'absolute',
+                      top: 0,
+                      left: 0,
+                      width: '100%',
+                      height: '100%',
+                      objectFit: 'cover',
+                    }}
+                  />
+                  {/* Tier Badge */}
+                  <div style={{
+                    position: 'absolute',
+                    top: 12,
+                    right: 12,
+                    background: tier.bg,
+                    color: '#fff',
+                    padding: '6px 12px',
+                    borderRadius: 20,
+                    fontSize: 12,
+                    fontWeight: 700,
+                    textTransform: 'uppercase',
+                    letterSpacing: '0.5px',
+                    boxShadow: '0 2px 8px rgba(0,0,0,0.3)',
+                  }}>
+                    {tier.label}
+                  </div>
+                </div>
+              )}
+
+              {/* Content */}
+              <div style={{ padding: 16 }}>
+                {/* Title */}
+                <h3 style={{
+                  fontSize: 16,
+                  fontWeight: 700,
+                  color: '#fff',
+                  margin: '0 0 8px 0',
+                  lineHeight: 1.4,
+                  display: '-webkit-box',
+                  WebkitLineClamp: 2,
+                  WebkitBoxOrient: 'vertical',
+                  overflow: 'hidden',
+                }}>
+                  {outlier.title}
+                </h3>
+
+                {/* Channel */}
+                <p style={{
+                  fontSize: 14,
+                  color: '#9ca3af',
+                  margin: '0 0 12px 0',
+                }}>
+                  {outlier.channelName}
+                </p>
+
+                {/* Why Trending Section */}
+                <div style={{
+                  background: '#0f0f1e',
+                  borderRadius: 8,
+                  padding: 12,
+                  marginBottom: 12,
+                }}>
+                  <div style={{ fontSize: 12, color: '#6b7280', marginBottom: 6, fontWeight: 600 }}>
+                    Why trending?
+                  </div>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                    <div style={{ fontSize: 13, color: '#e5e7eb' }}>
+                      <span style={{ color: '#fbbf24', fontWeight: 700 }}>
+                        {outlier.multiplier.toFixed(1)}x
+                      </span>{' '}
+                      above channel average
+                    </div>
+                    <div style={{ fontSize: 12, color: '#9ca3af' }}>
+                      Channel avg: {formatViews(outlier.channelMedian || 0)} views
+                    </div>
+                  </div>
+                </div>
+
+                {/* Stats Row */}
+                <div style={{
+                  display: 'flex',
+                  gap: 12,
+                  fontSize: 13,
+                  color: '#9ca3af',
+                  flexWrap: 'wrap',
+                }}>
+                  <span>👁 {formatViews(outlier.viewCount)}</span>
+                  {publishedAgo && <span>📅 {publishedAgo}</span>}
+                  {outlier.niche && (
+                    <span style={{
+                      background: '#2a2a3e',
+                      padding: '2px 8px',
+                      borderRadius: 4,
+                      fontSize: 11,
+                      fontWeight: 600,
+                    }}>
+                      {outlier.niche}
+                    </span>
+                  )}
+                </div>
+
+                {/* Score Button (if available) */}
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    navigate('/scorer', { state: { title: outlier.title } })
+                  }}
+                  style={{
+                    marginTop: 12,
+                    width: '100%',
+                    background: '#a855f7',
+                    color: '#fff',
+                    border: 'none',
+                    borderRadius: 8,
+                    padding: '10px',
+                    fontSize: 14,
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    transition: 'all 0.2s',
+                  }}
+                  onMouseEnter={(e) => e.target.style.background = '#9333ea'}
+                  onMouseLeave={(e) => e.target.style.background = '#a855f7'}
+                >
+                  📊 Score This Title
+                </button>
+              </div>
+            </div>
+          )
+        })}
       </div>
-
-      {/* Empty State */}
-      {filteredVideos.length === 0 && !loading && videos.length > 0 && (
-        <div style={{
-          textAlign: 'center',
-          padding: '64px 24px',
-          color: '#9ca3af',
-          fontSize: '1.1rem',
-        }}>
-          No videos match your filter
-        </div>
-      )}
-
-      {/* Responsive Grid Media Queries */}
-      <style>{`
-        @media (min-width: 768px) {
-          .video-grid {
-            grid-template-columns: repeat(2, 1fr) !important;
-          }
-        }
-        @media (min-width: 1024px) {
-          .video-grid {
-            grid-template-columns: repeat(3, 1fr) !important;
-          }
-        }
-      `}</style>
     </div>
-  );
-};
+  )
+}
 
-export default Trending;
+export default Trending

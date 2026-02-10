@@ -14,7 +14,6 @@ import WordHeatmap from '../../components/WordHeatmap'
 import TitleBlueprints from '../../components/TitleBlueprints'
 import SwipeFileButton from '../../components/SwipeFileButton'
 import SwipeFilePanel from '../../components/SwipeFilePanel'
-import ViralRightNow from '../../components/ViralRightNow'
 import ChannelSizeFilter, { filterByChannelSize } from '../../components/ChannelSizeFilter'
 import { NICHE_CATEGORIES } from '../../components/NicheFilter'
 import { filterChannelsByNiche, extractUniqueChannels } from '../../utils/channelScanner'
@@ -738,10 +737,6 @@ const OutlierScanner = () => {
           Searches YouTube channels + trending videos matching your niche • Press Enter or click Find Outliers
         </p>
       </div>
-
-      {allOutliers.length === 0 && !scanning && (
-        <ViralRightNow />
-      )}
 
       {allOutliers.length === 0 && !scanning && (
         <DiscoverSection

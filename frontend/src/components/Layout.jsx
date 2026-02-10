@@ -26,6 +26,7 @@ const Layout = ({ children }) => {
   const tabs = [
     { path: '/', label: 'Home' },
     { path: '/outliers', label: 'Outliers' },
+    { path: '/trending', label: 'Trending' },
     { path: '/generator', label: 'Generator' },
     { path: '/scorer', label: 'Score Title' },
     { path: '/my-channel', label: '📺 My Channel' },
