@@ -53,6 +53,9 @@ db.exec(`
     is_active INTEGER DEFAULT 1, -- 0 = paused/removed
     added_at TEXT DEFAULT (datetime('now')),
     notes TEXT,
+    detected_niche TEXT,         -- auto-detected niche
+    niche_confidence TEXT DEFAULT 'low', -- detection confidence (low/medium/high)
+    formulas_last_computed TEXT, -- last time formula detection ran for this channel
     FOREIGN KEY (niche_id) REFERENCES niches(id)
   );
 
@@ -146,6 +149,14 @@ db.exec(`
     reason TEXT NOT NULL,
     details TEXT,
     rejected_at TEXT DEFAULT (datetime('now'))
+  );
+
+  -- Formula detection cache (per-channel formula results)
+  CREATE TABLE IF NOT EXISTS formula_cache (
+    channel_id TEXT PRIMARY KEY,
+    formula_data TEXT,
+    computed_at TEXT DEFAULT (datetime('now')),
+    outlier_count_at_compute INTEGER
   );
 
   -- Indexes for fast queries
