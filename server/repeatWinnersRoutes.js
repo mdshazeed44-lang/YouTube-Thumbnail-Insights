@@ -431,6 +431,113 @@ Return ONLY a JSON array of strings (the titles), nothing else. Example format:
   }
 });
 
+// ── GET /api/niche-health ──
+// Get per-niche statistics for dashboard
+router.get('/api/niche-health', (req, res) => {
+  try {
+    // Get all niches with channels
+    const nichesQuery = `
+      SELECT DISTINCT n.id, n.label
+      FROM niches n
+      JOIN channels c ON n.id = c.niche_id
+      WHERE c.is_active = 1
+      ORDER BY n.label ASC
+    `;
+    
+    const niches = db.prepare(nichesQuery).all();
+    
+    // For each niche, get stats
+    const nicheHealth = niches.map(niche => {
+      // Get channel count
+      const channelQuery = `
+        SELECT COUNT(*) as count
+        FROM channels
+        WHERE niche_id = ? AND is_active = 1
+      `;
+      const channelResult = db.prepare(channelQuery).get(niche.id);
+      const channelsMonitored = channelResult?.count || 0;
+      
+      // Get outlier stats
+      const outlierQuery = `
+        SELECT 
+          COUNT(*) as total_outliers,
+          ROUND(AVG(multiplier), 2) as avg_multiplier,
+          MAX(last_seen_at) as last_scanned
+        FROM outliers o
+        JOIN channels c ON o.channel_id = c.id
+        WHERE c.niche_id = ? AND c.is_active = 1
+      `;
+      const outlierResult = db.prepare(outlierQuery).get(niche.id);
+      
+      // Get top formula in this niche
+      const days = 90;
+      const since = new Date(Date.now() - days * 24 * 3600 * 1000).toISOString();
+      
+      const formulaQuery = `
+        SELECT 
+          o.title,
+          o.video_id,
+          o.multiplier,
+          o.channel_id,
+          c.name as channel_name,
+          c.subscriber_count
+        FROM outliers o
+        JOIN channels c ON o.channel_id = c.id
+        WHERE c.niche_id = ? 
+          AND c.is_active = 1
+          AND (o.published_at >= ? OR (o.published_at IS NULL AND o.first_seen_at >= ?))
+        ORDER BY o.multiplier DESC
+        LIMIT 100
+      `;
+      
+      const nicheOutliers = db.prepare(formulaQuery).all(niche.id, since, since);
+      
+      let topFormula = null;
+      let topFormulaMultiplier = 0;
+      
+      if (nicheOutliers.length > 0) {
+        // Build channel data for this niche
+        const channelData = new Map();
+        for (const outlier of nicheOutliers) {
+          if (!channelData.has(outlier.channel_id)) {
+            channelData.set(outlier.channel_id, {
+              subscriber_count: outlier.subscriber_count || 0,
+              name: outlier.channel_name
+            });
+          }
+        }
+        
+        // Detect formulas for this niche
+        const { detectFormulas } = require('./formulaDetector');
+        const formulas = detectFormulas(nicheOutliers, channelData);
+        
+        if (formulas.length > 0) {
+          // Get top formula by avg_multiplier
+          const sorted = formulas.sort((a, b) => b.avg_multiplier - a.avg_multiplier);
+          topFormula = sorted[0].formula_template;
+          topFormulaMultiplier = sorted[0].avg_multiplier;
+        }
+      }
+      
+      return {
+        niche_id: niche.id,
+        label: niche.label,
+        channels_monitored: channelsMonitored,
+        total_outliers: outlierResult?.total_outliers || 0,
+        avg_multiplier: outlierResult?.avg_multiplier || 0,
+        top_formula: topFormula,
+        top_formula_multiplier: topFormulaMultiplier,
+        last_scanned: outlierResult?.last_scanned || null,
+      };
+    });
+    
+    res.json(nicheHealth);
+  } catch (err) {
+    console.error('[niche-health] Error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // ── GET /api/match-formula ──
 // Match a title against known formulas using new Tier 1 patterns
 router.get('/api/match-formula', (req, res) => {

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react'
+import { useNiche } from '../../context/NicheContext'
 
 const TIER_COLORS = { 
   'mega-viral': '#ff2d55', 
@@ -57,10 +58,12 @@ const StatCard = ({ title, value, color = '#fff', subtitle }) => (
 )
 
 const OutliersDashboard = () => {
+  const { niche: globalNiche } = useNiche()
   const [stats, setStats] = useState(null)
   const [repeatWinners, setRepeatWinners] = useState([])
   const [formulas, setFormulas] = useState([])
   const [apiStats, setApiStats] = useState(null)
+  const [nicheHealth, setNicheHealth] = useState([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -70,17 +73,19 @@ const OutliersDashboard = () => {
   const loadDashboardData = async () => {
     setLoading(true)
     try {
-      const [statsRes, winnersRes, formulasRes, apiStatsRes] = await Promise.all([
+      const [statsRes, winnersRes, formulasRes, apiStatsRes, nicheHealthRes] = await Promise.all([
         fetch('/api/outliers/stats').then(r => r.ok ? r.json() : null),
         fetch('/api/repeat-winners?min=3&limit=10').then(r => r.ok ? r.json() : null),
         fetch('/api/title-formulas?days=90').then(r => r.ok ? r.json() : null),
         fetch('/api/api-stats').then(r => r.ok ? r.json() : null),
+        fetch('/api/niche-health').then(r => r.ok ? r.json() : null),
       ])
       
       if (statsRes) setStats(statsRes)
       if (winnersRes) setRepeatWinners(winnersRes.channels || [])
       if (formulasRes) setFormulas(formulasRes.formulas || [])
       if (apiStatsRes) setApiStats(apiStatsRes)
+      if (nicheHealthRes) setNicheHealth(nicheHealthRes)
     } catch (error) {
       console.error('Failed to load dashboard data:', error)
     } finally {
@@ -247,6 +252,122 @@ const OutliersDashboard = () => {
           </div>
         )}
       </div>
+
+      {/* Niche Health Overview */}
+      {nicheHealth.length > 0 && (
+        <div style={{ marginBottom: 32 }}>
+          <h2 style={{ fontSize: 18, fontWeight: 700, color: '#fff', marginBottom: 16 }}>
+            🌐 Niche Health Overview
+          </h2>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 16 }}>
+            {(() => {
+              // Sort: user's niche first, then by outlier count desc
+              const sorted = [...nicheHealth].sort((a, b) => {
+                const aIsUser = globalNiche && a.label.toLowerCase() === globalNiche.toLowerCase();
+                const bIsUser = globalNiche && b.label.toLowerCase() === globalNiche.toLowerCase();
+                if (aIsUser && !bIsUser) return -1;
+                if (!aIsUser && bIsUser) return 1;
+                return b.total_outliers - a.total_outliers;
+              });
+              
+              return sorted.map(niche => {
+                const isUserNiche = globalNiche && niche.label.toLowerCase() === globalNiche.toLowerCase();
+                const formatDate = (dateStr) => {
+                  if (!dateStr) return 'Never';
+                  const date = new Date(dateStr);
+                  const now = Date.now();
+                  const diff = now - date.getTime();
+                  const hours = Math.floor(diff / (1000 * 60 * 60));
+                  if (hours < 24) return `${hours}h ago`;
+                  const days = Math.floor(hours / 24);
+                  return `${days}d ago`;
+                };
+
+                return (
+                  <div
+                    key={niche.niche_id}
+                    style={{
+                      background: isUserNiche ? '#a855f711' : '#111119',
+                      border: isUserNiche ? '2px solid #a855f7' : '1px solid #1e1e2e',
+                      borderRadius: 8,
+                      padding: 16,
+                      transition: 'all 0.2s',
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+                      <h3 style={{
+                        fontSize: 16,
+                        fontWeight: 700,
+                        color: NICHE_COLORS[niche.label] || '#fff',
+                        margin: 0,
+                      }}>
+                        {niche.label}
+                      </h3>
+                      {isUserNiche && (
+                        <span style={{
+                          fontSize: 10,
+                          padding: '3px 8px',
+                          borderRadius: 4,
+                          background: '#a855f733',
+                          color: '#a855f7',
+                          fontWeight: 700,
+                          textTransform: 'uppercase',
+                        }}>
+                          Your Niche
+                        </span>
+                      )}
+                    </div>
+                    
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 12 }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
+                        <span style={{ color: '#6b7280' }}>Channels:</span>
+                        <span style={{ color: '#fff', fontWeight: 600 }}>{niche.channels_monitored}</span>
+                      </div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
+                        <span style={{ color: '#6b7280' }}>Outliers:</span>
+                        <span style={{ color: '#10b981', fontWeight: 700 }}>{niche.total_outliers}</span>
+                      </div>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13 }}>
+                        <span style={{ color: '#6b7280' }}>Avg Multiplier:</span>
+                        <span style={{ color: '#fbbf24', fontWeight: 700 }}>{niche.avg_multiplier}×</span>
+                      </div>
+                    </div>
+
+                    {niche.top_formula && (
+                      <div style={{
+                        background: '#0a0a12',
+                        border: '1px solid #1e1e2e',
+                        borderRadius: 6,
+                        padding: 10,
+                        marginBottom: 8,
+                      }}>
+                        <div style={{ fontSize: 11, color: '#6b7280', marginBottom: 4 }}>Top Formula:</div>
+                        <div style={{
+                          fontSize: 12,
+                          fontWeight: 600,
+                          color: '#e5e7eb',
+                          fontFamily: 'monospace',
+                          lineHeight: 1.4,
+                          marginBottom: 4,
+                        }}>
+                          {niche.top_formula}
+                        </div>
+                        <div style={{ fontSize: 11, color: '#10b981', fontWeight: 700 }}>
+                          {niche.top_formula_multiplier}× avg
+                        </div>
+                      </div>
+                    )}
+
+                    <div style={{ fontSize: 11, color: '#6b7280', textAlign: 'right' }}>
+                      Last scanned: {formatDate(niche.last_scanned)}
+                    </div>
+                  </div>
+                );
+              });
+            })()}
+          </div>
+        </div>
+      )}
 
       {/* Niche Breakdown */}
       {nicheBreakdown.length > 0 && (
