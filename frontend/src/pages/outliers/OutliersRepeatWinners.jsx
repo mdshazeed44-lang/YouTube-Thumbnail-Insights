@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react'
+import { useNiche } from '../../context/NicheContext'
 
 const NICHE_COLORS = {
   Gaming: '#9333ea',
@@ -47,11 +48,21 @@ const formatTimeAgo = (dateStr) => {
 }
 
 const OutliersRepeatWinners = () => {
-  const [channels, setChannels] = useState([])
+  const { niche: globalNiche } = useNiche()
+  const [allChannels, setAllChannels] = useState([])
   const [loading, setLoading] = useState(false)
   const [expandedChannel, setExpandedChannel] = useState(null)
   const [minOutliers, setMinOutliers] = useState(3)
   const [sortBy, setSortBy] = useState('outliers') // 'outliers' or 'multiplier'
+  const [selectedNiche, setSelectedNiche] = useState('')
+  const [availableNiches, setAvailableNiches] = useState([])
+
+  // Set selected niche from global context on mount/change
+  useEffect(() => {
+    if (globalNiche) {
+      setSelectedNiche(globalNiche)
+    }
+  }, [globalNiche])
 
   useEffect(() => {
     fetchChannels()
@@ -64,6 +75,10 @@ const OutliersRepeatWinners = () => {
       const data = await response.json()
       let channelData = data.channels || []
       
+      // Extract unique niches for filter
+      const niches = [...new Set(channelData.map(ch => ch.niche).filter(Boolean))]
+      setAvailableNiches(niches)
+      
       // Sort channels
       if (sortBy === 'multiplier') {
         channelData = channelData.sort((a, b) => b.avg_multiplier - a.avg_multiplier)
@@ -71,10 +86,10 @@ const OutliersRepeatWinners = () => {
         channelData = channelData.sort((a, b) => b.outlier_count - a.outlier_count)
       }
       
-      setChannels(channelData)
+      setAllChannels(channelData)
     } catch (error) {
       console.error('Failed to fetch repeat winners:', error)
-      setChannels([])
+      setAllChannels([])
     } finally {
       setLoading(false)
     }
@@ -82,16 +97,21 @@ const OutliersRepeatWinners = () => {
 
   useEffect(() => {
     // Re-sort when sortBy changes
-    if (channels.length > 0) {
-      const sorted = [...channels]
+    if (allChannels.length > 0) {
+      const sorted = [...allChannels]
       if (sortBy === 'multiplier') {
         sorted.sort((a, b) => b.avg_multiplier - a.avg_multiplier)
       } else {
         sorted.sort((a, b) => b.outlier_count - a.outlier_count)
       }
-      setChannels(sorted)
+      setAllChannels(sorted)
     }
   }, [sortBy])
+
+  // Filter channels by selected niche
+  const channels = selectedNiche
+    ? allChannels.filter(ch => ch.niche === selectedNiche)
+    : allChannels
 
   const toggleChannel = (channelId) => {
     setExpandedChannel(expandedChannel === channelId ? null : channelId)
@@ -131,6 +151,28 @@ const OutliersRepeatWinners = () => {
       {/* Header & Filters */}
       <div style={{ marginBottom: 20 }}>
         <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center', marginBottom: 16 }}>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            <label style={{ fontSize: 13, color: '#6b7280', fontWeight: 600 }}>Niche:</label>
+            <select
+              value={selectedNiche}
+              onChange={(e) => setSelectedNiche(e.target.value)}
+              style={{
+                background: '#111119',
+                color: '#e5e7eb',
+                border: '1px solid #2a2a3e',
+                borderRadius: 6,
+                padding: '8px 12px',
+                fontSize: 13,
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              <option value="">All Niches</option>
+              {availableNiches.map(niche => (
+                <option key={niche} value={niche}>{niche}</option>
+              ))}
+            </select>
+          </div>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             <label style={{ fontSize: 13, color: '#6b7280', fontWeight: 600 }}>Min Outliers:</label>
             <select
@@ -175,7 +217,8 @@ const OutliersRepeatWinners = () => {
           </div>
         </div>
         <p style={{ fontSize: 13, color: '#6b7280', margin: 0 }}>
-          {channels.length} channels found with {minOutliers}+ outlier videos
+          {channels.length} channel{channels.length !== 1 ? 's' : ''} with {minOutliers}+ outliers
+          {selectedNiche && ` in ${selectedNiche}`}
         </p>
       </div>
 
