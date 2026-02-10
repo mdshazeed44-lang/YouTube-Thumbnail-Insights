@@ -162,6 +162,7 @@ router.get('/api/outliers/stats', (req, res) => {
     const stats = storage.getStats();
     res.json({
       total: stats.totals.total,
+      channelCount: stats.channelCount,
       tiers: {
         notable: stats.totals.notable,
         strong: stats.totals.strong,

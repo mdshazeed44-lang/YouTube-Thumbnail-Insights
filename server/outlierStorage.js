@@ -143,6 +143,10 @@ function getStats() {
     FROM outliers
   `).get();
 
+  const channelCount = d.prepare(`
+    SELECT COUNT(*) as count FROM channels WHERE is_active = 1
+  `).get().count;
+
   const topVideos = d.prepare(`
     SELECT o.*, c.name as channel_name, n.label as niche_label
     FROM outliers o
@@ -158,7 +162,7 @@ function getStats() {
     GROUP BY o.niche_id ORDER BY count DESC LIMIT 5
   `).all();
 
-  return { totals, topVideos, topNiches };
+  return { totals, channelCount, topVideos, topNiches };
 }
 
 module.exports = {

@@ -77,7 +77,9 @@ export default function OutlierDashboard() {
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 20 }}>
         <div>
           <h1 style={{ fontSize: 28, fontWeight: 800, color: '#fff', margin: 0 }}>📡 Outlier Dashboard</h1>
-          <p style={{ fontSize: 13, color: '#6b7280', marginTop: 4 }}>Server-backed scanner • {stats?.total || 0} outliers stored</p>
+          <p style={{ fontSize: 13, color: '#6b7280', marginTop: 4 }}>
+            Server-backed scanner • {stats?.total || 0} outliers from {stats?.channelCount || 0} channels
+          </p>
         </div>
         <button onClick={scan} disabled={scanning} style={{
           background: scanning ? '#2a2a3e' : 'linear-gradient(135deg, #a855f7, #6366f1)',
