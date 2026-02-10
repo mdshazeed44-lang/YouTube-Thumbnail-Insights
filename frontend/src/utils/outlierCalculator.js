@@ -191,6 +191,12 @@ export function sortOutliers(outliers, sortBy) {
         const dateB = new Date(b.publishedAt)
         return dateB - dateA
       })
+    case 'channelName':
+      return sorted.sort((a, b) => {
+        const nameA = (a.channelName || '').toLowerCase()
+        const nameB = (b.channelName || '').toLowerCase()
+        return nameA.localeCompare(nameB)
+      })
     case 'titleScore':
       // If title scores exist, sort by them
       return sorted.sort((a, b) => {

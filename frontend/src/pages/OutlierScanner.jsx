@@ -32,7 +32,7 @@ const OutlierScanner = () => {
   const [selectedNiches, setSelectedNiches] = useState([])
   const [scanMode, setScanMode] = useState('deep') // 'quick' or 'deep'
   const [timeFilter, setTimeFilter] = useState('all')
-  const [sortBy, setSortBy] = useState('recencyWeighted')
+  const [sortBy, setSortBy] = useState('multiplier') // Default: Multiplier (highest first)
   const [medianViews, setMedianViews] = useState(null)
   const [swipeFileOpen, setSwipeFileOpen] = useState(false)
   const [swipeFileItems, setSwipeFileItems] = useState(() => getSwipeFile())
@@ -648,11 +648,10 @@ const OutlierScanner = () => {
                   fontSize: '14px',
                 }}
               >
-                <option value="recencyWeighted">Recency Weighted (default)</option>
-                <option value="multiplier">Raw Multiplier</option>
-                <option value="views">Most Views</option>
-                <option value="recent">Most Recent</option>
-                <option value="titleScore">Best Title Score</option>
+                <option value="multiplier">Multiplier (highest first)</option>
+                <option value="views">Views (highest first)</option>
+                <option value="recent">Date (newest first)</option>
+                <option value="channelName">Channel Name (A-Z)</option>
               </select>
             </div>
           </div>
