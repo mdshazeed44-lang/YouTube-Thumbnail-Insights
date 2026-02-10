@@ -1,0 +1,396 @@
+import React, { useState, useEffect } from 'react'
+
+const NICHE_COLORS = {
+  Gaming: '#9333ea',
+  Tech: '#0ea5e9',
+  Finance: '#10b981',
+  Fitness: '#f59e0b',
+  Entertainment: '#ec4899',
+  Education: '#6366f1',
+  Food: '#ef4444',
+  'Self-Improvement': '#8b5cf6',
+  Beauty: '#f472b6',
+  Music: '#a855f7',
+  Sports: '#fb923c',
+  News: '#60a5fa',
+}
+
+const formatNumber = (num) => {
+  if (num >= 1000000) return `${(num / 1000000).toFixed(1)}M`
+  if (num >= 1000) return `${(num / 1000).toFixed(1)}K`
+  return num.toString()
+}
+
+const getMultiplierColor = (multiplier) => {
+  if (multiplier >= 5) return '#10b981' // green
+  if (multiplier >= 3) return '#fbbf24' // yellow
+  return '#6b7280' // gray
+}
+
+const OutliersTitleFormulas = () => {
+  const [formulas, setFormulas] = useState([])
+  const [loading, setLoading] = useState(false)
+  const [expandedFormula, setExpandedFormula] = useState(null)
+  const [days, setDays] = useState(90)
+  const [sortBy, setSortBy] = useState('channels') // 'channels', 'multiplier', 'videos'
+
+  useEffect(() => {
+    fetchFormulas()
+  }, [days])
+
+  const fetchFormulas = async () => {
+    setLoading(true)
+    try {
+      const response = await fetch(`/api/title-formulas?days=${days}`)
+      const data = await response.json()
+      let formulaData = data.formulas || []
+      
+      // Apply sorting
+      formulaData = sortFormulas(formulaData, sortBy)
+      
+      setFormulas(formulaData)
+    } catch (error) {
+      console.error('Failed to fetch title formulas:', error)
+      setFormulas([])
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const sortFormulas = (formulaData, sortType) => {
+    const sorted = [...formulaData]
+    if (sortType === 'multiplier') {
+      sorted.sort((a, b) => b.avg_multiplier - a.avg_multiplier)
+    } else if (sortType === 'videos') {
+      sorted.sort((a, b) => b.video_count - a.video_count)
+    } else {
+      // Default: by channels
+      sorted.sort((a, b) => b.channel_count - a.channel_count)
+    }
+    return sorted
+  }
+
+  useEffect(() => {
+    if (formulas.length > 0) {
+      setFormulas(sortFormulas(formulas, sortBy))
+    }
+  }, [sortBy])
+
+  const toggleFormula = (formula) => {
+    setExpandedFormula(expandedFormula === formula ? null : formula)
+  }
+
+  if (loading) {
+    return (
+      <div style={{ textAlign: 'center', padding: '80px 20px' }}>
+        <div style={{
+          width: 48,
+          height: 48,
+          border: '4px solid #1e1e2e',
+          borderTop: '4px solid #a855f7',
+          borderRadius: '50%',
+          margin: '0 auto 16px',
+          animation: 'spin 1s linear infinite',
+        }} />
+        <p style={{ color: '#6b7280' }}>Loading formulas...</p>
+        <style>
+          {`
+            @keyframes spin {
+              0% { transform: rotate(0deg); }
+              100% { transform: rotate(360deg); }
+            }
+          `}
+        </style>
+      </div>
+    )
+  }
+
+  return (
+    <div>
+      {/* Header & Filters */}
+      <div style={{ marginBottom: 20 }}>
+        <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center', marginBottom: 16 }}>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            <label style={{ fontSize: 13, color: '#6b7280', fontWeight: 600 }}>Time Range:</label>
+            <select
+              value={days}
+              onChange={(e) => setDays(parseInt(e.target.value))}
+              style={{
+                background: '#111119',
+                color: '#e5e7eb',
+                border: '1px solid #2a2a3e',
+                borderRadius: 6,
+                padding: '8px 12px',
+                fontSize: 13,
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              <option value="30">Last 30 days</option>
+              <option value="90">Last 90 days</option>
+              <option value="180">Last 180 days</option>
+              <option value="365">Last year</option>
+            </select>
+          </div>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            <label style={{ fontSize: 13, color: '#6b7280', fontWeight: 600 }}>Sort By:</label>
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value)}
+              style={{
+                background: '#111119',
+                color: '#e5e7eb',
+                border: '1px solid #2a2a3e',
+                borderRadius: 6,
+                padding: '8px 12px',
+                fontSize: 13,
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              <option value="channels">Most Channels</option>
+              <option value="multiplier">Highest Multiplier</option>
+              <option value="videos">Most Videos</option>
+            </select>
+          </div>
+        </div>
+        <p style={{ fontSize: 13, color: '#6b7280', margin: 0 }}>
+          {formulas.length} proven title formulas
+        </p>
+      </div>
+
+      {/* Formula List */}
+      {formulas.length === 0 ? (
+        <div style={{
+          textAlign: 'center',
+          padding: '60px 20px',
+          background: '#111119',
+          border: '1px solid #1e1e2e',
+          borderRadius: 8,
+        }}>
+          <div style={{ fontSize: 48, marginBottom: 16 }}>🧬</div>
+          <p style={{ fontSize: 16, color: '#9ca3af', marginBottom: 8 }}>
+            No formulas found
+          </p>
+          <p style={{ fontSize: 13, color: '#6b7280' }}>
+            Try adjusting the time range
+          </p>
+        </div>
+      ) : (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          {formulas.map((formula, idx) => {
+            const isCrossNiche = formula.niches.length >= 5
+            const groupedByChannel = {}
+            
+            // Group videos by channel
+            if (expandedFormula === formula.formula_template) {
+              formula.example_titles.forEach(video => {
+                if (!groupedByChannel[video.channel_name]) {
+                  groupedByChannel[video.channel_name] = []
+                }
+                groupedByChannel[video.channel_name].push(video)
+              })
+            }
+
+            return (
+              <div
+                key={idx}
+                style={{
+                  background: '#111119',
+                  border: isCrossNiche ? '2px solid #fbbf24' : '1px solid #1e1e2e',
+                  borderRadius: 8,
+                  overflow: 'hidden',
+                  transition: 'border-color 0.2s',
+                }}
+                onMouseEnter={(e) => {
+                  if (!isCrossNiche) e.currentTarget.style.borderColor = '#2a2a3e'
+                }}
+                onMouseLeave={(e) => {
+                  if (!isCrossNiche) e.currentTarget.style.borderColor = '#1e1e2e'
+                }}
+              >
+                {/* Formula Header */}
+                <div
+                  onClick={() => toggleFormula(formula.formula_template)}
+                  style={{
+                    padding: 20,
+                    cursor: 'pointer',
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 12 }}>
+                    <div style={{ flex: 1 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
+                        <h3 style={{
+                          fontSize: 22,
+                          fontWeight: 700,
+                          color: '#fff',
+                          margin: 0,
+                          fontFamily: 'monospace',
+                          letterSpacing: '-0.5px',
+                        }}>
+                          {formula.formula_template}
+                        </h3>
+                        {isCrossNiche && (
+                          <span style={{
+                            fontSize: 11,
+                            padding: '4px 10px',
+                            borderRadius: 12,
+                            background: '#fbbf2444',
+                            color: '#fbbf24',
+                            fontWeight: 700,
+                          }}>
+                            🔥 Cross-Niche
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <div style={{
+                      fontSize: 20,
+                      color: '#6b7280',
+                      transition: 'transform 0.2s',
+                      transform: expandedFormula === formula.formula_template ? 'rotate(180deg)' : 'rotate(0deg)',
+                    }}>
+                      <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+                        <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
+                      </svg>
+                    </div>
+                  </div>
+
+                  {/* Stats Row */}
+                  <div style={{
+                    display: 'flex',
+                    gap: 16,
+                    fontSize: 14,
+                    marginBottom: 14,
+                    flexWrap: 'wrap',
+                  }}>
+                    <div>
+                      <span style={{ color: '#6b7280' }}>Channels: </span>
+                      <span style={{ color: '#60a5fa', fontWeight: 700 }}>{formula.channel_count}</span>
+                    </div>
+                    <span style={{ color: '#2a2a3e' }}>|</span>
+                    <div>
+                      <span style={{ color: '#6b7280' }}>Videos: </span>
+                      <span style={{ color: '#fff', fontWeight: 700 }}>{formula.video_count}</span>
+                    </div>
+                    <span style={{ color: '#2a2a3e' }}>|</span>
+                    <div>
+                      <span style={{ color: '#6b7280' }}>Avg Multiplier: </span>
+                      <span style={{
+                        color: getMultiplierColor(formula.avg_multiplier),
+                        fontWeight: 700,
+                      }}>
+                        {formula.avg_multiplier}×
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Niche Pills */}
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                    {formula.niches.map((niche) => (
+                      <span
+                        key={niche}
+                        style={{
+                          fontSize: 11,
+                          padding: '5px 12px',
+                          borderRadius: 12,
+                          background: (NICHE_COLORS[niche] || '#4b5563') + '22',
+                          color: NICHE_COLORS[niche] || '#9ca3af',
+                          fontWeight: 600,
+                        }}
+                      >
+                        {niche}
+                      </span>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Expanded: Show example titles grouped by channel */}
+                {expandedFormula === formula.formula_template && (
+                  <div style={{
+                    borderTop: '1px solid #1e1e2e',
+                    background: '#0a0a12',
+                    padding: 20,
+                  }}>
+                    <h4 style={{ fontSize: 14, fontWeight: 600, color: '#9ca3af', marginBottom: 16 }}>
+                      Example Videos:
+                    </h4>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+                      {Object.entries(groupedByChannel).map(([channelName, videos]) => (
+                        <div key={channelName}>
+                          <div style={{
+                            fontSize: 13,
+                            fontWeight: 700,
+                            color: '#a855f7',
+                            marginBottom: 10,
+                            paddingBottom: 6,
+                            borderBottom: '1px solid #1e1e2e',
+                          }}>
+                            {channelName}
+                          </div>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                            {videos.map((video) => (
+                              <div
+                                key={video.video_id}
+                                style={{
+                                  display: 'flex',
+                                  alignItems: 'flex-start',
+                                  justifyContent: 'space-between',
+                                  gap: 16,
+                                  padding: 14,
+                                  background: '#111119',
+                                  border: '1px solid #1e1e2e',
+                                  borderRadius: 6,
+                                }}
+                              >
+                                <div style={{ flex: 1 }}>
+                                  <a
+                                    href={`https://youtube.com/watch?v=${video.video_id}`}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    style={{
+                                      fontSize: 14,
+                                      fontWeight: 600,
+                                      color: '#e5e7eb',
+                                      textDecoration: 'none',
+                                      display: 'block',
+                                      marginBottom: 6,
+                                    }}
+                                    onMouseEnter={(e) => e.target.style.color = '#a855f7'}
+                                    onMouseLeave={(e) => e.target.style.color = '#e5e7eb'}
+                                  >
+                                    {video.title}
+                                  </a>
+                                  <div style={{ display: 'flex', gap: 12, fontSize: 12, color: '#6b7280' }}>
+                                    <span>{formatNumber(video.views)} views</span>
+                                    {video.published_at && (
+                                      <span>{new Date(video.published_at).toLocaleDateString()}</span>
+                                    )}
+                                  </div>
+                                </div>
+                                <div style={{
+                                  fontSize: 18,
+                                  fontWeight: 700,
+                                  color: getMultiplierColor(video.multiplier),
+                                  whiteSpace: 'nowrap',
+                                }}>
+                                  {video.multiplier.toFixed(1)}×
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )
+          })}
+        </div>
+      )}
+    </div>
+  )
+}
+
+export default OutliersTitleFormulas

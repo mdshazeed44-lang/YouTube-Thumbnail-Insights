@@ -1,0 +1,338 @@
+import React, { useState, useEffect } from 'react'
+
+const NICHE_COLORS = {
+  Gaming: '#9333ea',
+  Tech: '#0ea5e9',
+  Finance: '#10b981',
+  Fitness: '#f59e0b',
+  Entertainment: '#ec4899',
+  Education: '#6366f1',
+  Food: '#ef4444',
+  'Self-Improvement': '#8b5cf6',
+}
+
+const TIER_COLORS = {
+  'mega-viral': '#ff2d55',
+  viral: '#ff9500',
+  strong: '#30d158',
+  notable: '#5ac8fa',
+}
+
+const formatNumber = (num) => {
+  if (num >= 1000000) return `${(num / 1000000).toFixed(1)}M`
+  if (num >= 1000) return `${(num / 1000).toFixed(1)}K`
+  return num.toString()
+}
+
+const formatDate = (dateStr) => {
+  if (!dateStr) return 'Unknown'
+  const date = new Date(dateStr)
+  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+}
+
+const OutliersRepeatWinners = () => {
+  const [channels, setChannels] = useState([])
+  const [loading, setLoading] = useState(false)
+  const [expandedChannel, setExpandedChannel] = useState(null)
+  const [minOutliers, setMinOutliers] = useState(3)
+  const [sortBy, setSortBy] = useState('outliers') // 'outliers' or 'multiplier'
+
+  useEffect(() => {
+    fetchChannels()
+  }, [minOutliers])
+
+  const fetchChannels = async () => {
+    setLoading(true)
+    try {
+      const response = await fetch(`/api/repeat-winners?min=${minOutliers}`)
+      const data = await response.json()
+      let channelData = data.channels || []
+      
+      // Sort channels
+      if (sortBy === 'multiplier') {
+        channelData = channelData.sort((a, b) => b.avg_multiplier - a.avg_multiplier)
+      } else {
+        channelData = channelData.sort((a, b) => b.outlier_count - a.outlier_count)
+      }
+      
+      setChannels(channelData)
+    } catch (error) {
+      console.error('Failed to fetch repeat winners:', error)
+      setChannels([])
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    // Re-sort when sortBy changes
+    if (channels.length > 0) {
+      const sorted = [...channels]
+      if (sortBy === 'multiplier') {
+        sorted.sort((a, b) => b.avg_multiplier - a.avg_multiplier)
+      } else {
+        sorted.sort((a, b) => b.outlier_count - a.outlier_count)
+      }
+      setChannels(sorted)
+    }
+  }, [sortBy])
+
+  const toggleChannel = (channelId) => {
+    setExpandedChannel(expandedChannel === channelId ? null : channelId)
+  }
+
+  const getTierBadgeColor = (tier) => {
+    return TIER_COLORS[tier] || '#6b7280'
+  }
+
+  if (loading) {
+    return (
+      <div style={{ textAlign: 'center', padding: '80px 20px' }}>
+        <div style={{
+          width: 48,
+          height: 48,
+          border: '4px solid #1e1e2e',
+          borderTop: '4px solid #a855f7',
+          borderRadius: '50%',
+          margin: '0 auto 16px',
+          animation: 'spin 1s linear infinite',
+        }} />
+        <p style={{ color: '#6b7280' }}>Loading channels...</p>
+        <style>
+          {`
+            @keyframes spin {
+              0% { transform: rotate(0deg); }
+              100% { transform: rotate(360deg); }
+            }
+          `}
+        </style>
+      </div>
+    )
+  }
+
+  return (
+    <div>
+      {/* Header & Filters */}
+      <div style={{ marginBottom: 20 }}>
+        <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center', marginBottom: 16 }}>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            <label style={{ fontSize: 13, color: '#6b7280', fontWeight: 600 }}>Min Outliers:</label>
+            <select
+              value={minOutliers}
+              onChange={(e) => setMinOutliers(parseInt(e.target.value))}
+              style={{
+                background: '#111119',
+                color: '#e5e7eb',
+                border: '1px solid #2a2a3e',
+                borderRadius: 6,
+                padding: '8px 12px',
+                fontSize: 13,
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              <option value="3">3+</option>
+              <option value="5">5+</option>
+              <option value="10">10+</option>
+              <option value="15">15+</option>
+            </select>
+          </div>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            <label style={{ fontSize: 13, color: '#6b7280', fontWeight: 600 }}>Sort By:</label>
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value)}
+              style={{
+                background: '#111119',
+                color: '#e5e7eb',
+                border: '1px solid #2a2a3e',
+                borderRadius: 6,
+                padding: '8px 12px',
+                fontSize: 13,
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              <option value="outliers">Most Outliers</option>
+              <option value="multiplier">Highest Multiplier</option>
+            </select>
+          </div>
+        </div>
+        <p style={{ fontSize: 13, color: '#6b7280', margin: 0 }}>
+          {channels.length} channels found with {minOutliers}+ outlier videos
+        </p>
+      </div>
+
+      {/* Channel List */}
+      {channels.length === 0 ? (
+        <div style={{
+          textAlign: 'center',
+          padding: '60px 20px',
+          background: '#111119',
+          border: '1px solid #1e1e2e',
+          borderRadius: 8,
+        }}>
+          <div style={{ fontSize: 48, marginBottom: 16 }}>🔍</div>
+          <p style={{ fontSize: 16, color: '#9ca3af', marginBottom: 8 }}>
+            No channels found
+          </p>
+          <p style={{ fontSize: 13, color: '#6b7280' }}>
+            Try lowering the minimum outliers threshold
+          </p>
+        </div>
+      ) : (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          {channels.map((channel, index) => (
+            <div
+              key={channel.channel_id}
+              style={{
+                background: '#111119',
+                border: '1px solid #1e1e2e',
+                borderRadius: 8,
+                overflow: 'hidden',
+                transition: 'border-color 0.2s',
+              }}
+              onMouseEnter={(e) => e.currentTarget.style.borderColor = '#2a2a3e'}
+              onMouseLeave={(e) => e.currentTarget.style.borderColor = '#1e1e2e'}
+            >
+              {/* Channel Card Header */}
+              <div
+                onClick={() => toggleChannel(channel.channel_id)}
+                style={{
+                  padding: 20,
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  gap: 16,
+                }}
+              >
+                <div style={{ flex: 1 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
+                    <span style={{
+                      fontSize: 16,
+                      fontWeight: 700,
+                      color: '#6b7280',
+                      minWidth: 32,
+                    }}>
+                      #{index + 1}
+                    </span>
+                    <h3 style={{ fontSize: 20, fontWeight: 700, color: '#fff', margin: 0 }}>
+                      {channel.channel_name}
+                    </h3>
+                    <span style={{
+                      fontSize: 11,
+                      padding: '4px 10px',
+                      borderRadius: 12,
+                      background: (NICHE_COLORS[channel.niche] || '#4b5563') + '22',
+                      color: NICHE_COLORS[channel.niche] || '#9ca3af',
+                      fontWeight: 600,
+                    }}>
+                      {channel.niche}
+                    </span>
+                  </div>
+                  <div style={{ display: 'flex', gap: 20, fontSize: 14 }}>
+                    <div>
+                      <span style={{ color: '#6b7280' }}>Outliers: </span>
+                      <span style={{ color: '#fff', fontWeight: 700 }}>{channel.outlier_count}</span>
+                    </div>
+                    <div>
+                      <span style={{ color: '#6b7280' }}>Avg Multiplier: </span>
+                      <span style={{ color: '#10b981', fontWeight: 700 }}>{channel.avg_multiplier}×</span>
+                    </div>
+                  </div>
+                </div>
+                <div style={{
+                  fontSize: 20,
+                  color: '#6b7280',
+                  transition: 'transform 0.2s',
+                  transform: expandedChannel === channel.channel_id ? 'rotate(180deg)' : 'rotate(0deg)',
+                }}>
+                  <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+                    <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
+                  </svg>
+                </div>
+              </div>
+
+              {/* Expanded: Show all outlier titles */}
+              {expandedChannel === channel.channel_id && (
+                <div style={{
+                  borderTop: '1px solid #1e1e2e',
+                  background: '#0a0a12',
+                  padding: 20,
+                }}>
+                  <h4 style={{ fontSize: 14, fontWeight: 600, color: '#9ca3af', marginBottom: 16 }}>
+                    Outlier Videos:
+                  </h4>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                    {channel.outlier_titles.map((video) => (
+                      <div
+                        key={video.video_id}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'flex-start',
+                          justifyContent: 'space-between',
+                          gap: 16,
+                          padding: 16,
+                          background: '#111119',
+                          border: '1px solid #1e1e2e',
+                          borderRadius: 6,
+                        }}
+                      >
+                        <div style={{ flex: 1 }}>
+                          <a
+                            href={`https://youtube.com/watch?v=${video.video_id}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            style={{
+                              fontSize: 15,
+                              fontWeight: 600,
+                              color: '#e5e7eb',
+                              textDecoration: 'none',
+                              display: 'block',
+                              marginBottom: 8,
+                            }}
+                            onMouseEnter={(e) => e.target.style.color = '#a855f7'}
+                            onMouseLeave={(e) => e.target.style.color = '#e5e7eb'}
+                          >
+                            {video.title}
+                          </a>
+                          <div style={{ display: 'flex', gap: 16, fontSize: 12, color: '#6b7280' }}>
+                            <span>{formatNumber(video.views)} views</span>
+                            <span>{formatDate(video.published_at)}</span>
+                          </div>
+                        </div>
+                        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 8 }}>
+                          <span style={{
+                            fontSize: 20,
+                            fontWeight: 700,
+                            color: '#10b981',
+                          }}>
+                            {video.multiplier.toFixed(1)}×
+                          </span>
+                          <span style={{
+                            fontSize: 10,
+                            padding: '3px 8px',
+                            borderRadius: 4,
+                            fontWeight: 700,
+                            background: getTierBadgeColor(video.tier) + '22',
+                            color: getTierBadgeColor(video.tier),
+                            textTransform: 'uppercase',
+                          }}>
+                            {video.tier}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+export default OutliersRepeatWinners
