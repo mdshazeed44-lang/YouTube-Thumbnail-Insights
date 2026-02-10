@@ -51,7 +51,17 @@ const NicheFilter = ({ selectedNiches, onNicheToggle }) => {
         gap: 8, 
         flexWrap: 'wrap' 
       }}>
-        {Object.entries(NICHE_CATEGORIES).map(([key, { label }]) => {
+        {Object.entries(NICHE_CATEGORIES)
+          .sort(([keyA, a], [keyB, b]) => {
+            // Keep "all" first
+            if (keyA === 'all') return -1;
+            if (keyB === 'all') return 1;
+            // Sort rest alphabetically by label (strip emoji)
+            const labelA = a.label.replace(/[^\w\s]/g, '').trim();
+            const labelB = b.label.replace(/[^\w\s]/g, '').trim();
+            return labelA.localeCompare(labelB);
+          })
+          .map(([key, { label }]) => {
           const isSelected = key === 'all' ? isAllSelected : selectedNiches.includes(key)
           
           return (
