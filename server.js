@@ -44029,11 +44029,21 @@ app.get('/', (req, res) => {
 });
 
 if (require.main === module) {
+  // Clean up expired cache on startup
+  const apiCache = require('./server/apiCache');
+  apiCache.cleanExpiredCache();
+  
+  // Schedule periodic cache cleanup (every 24 hours)
+  setInterval(() => {
+    apiCache.cleanExpiredCache();
+  }, 24 * 60 * 60 * 1000);
+  
   app.listen(PORT, () => {
     console.log(`YouTube Title Analyzer running at http://localhost:${PORT}`);
     if (!YOUTUBE_API_KEY) {
       console.warn('⚠️  YOUTUBE_API_KEY not set. Set it with: export YOUTUBE_API_KEY=your_key');
     }
+    console.log('[apiCache] Cache cleanup scheduled (every 24h)');
   });
 }
 

@@ -11,6 +11,7 @@
  * Rate limit: max 2 requests/second (500ms between requests).
  */
 
+const apiCache = require('./apiCache');
 const API_BASE = 'https://api.supadata.ai/v1';
 const API_KEY = process.env.SUPADATA_API_KEY;
 
@@ -69,45 +70,56 @@ async function supadataFetch(path, options = {}) {
 /**
  * Get video IDs for a channel (long-form only, excludes Shorts).
  * Also returns shortIds for informational/caching purposes.
+ * Cached for 24 hours.
  * 
  * @param {string} channelId - YouTube channel ID (e.g. UCX6OQ3DkcsbYNE6H8uQQuVA)
  * @param {number} maxResults - Max video IDs to return (1-5000, default 50)
  * @returns {{ videoIds: string[], shortIds: string[] } | null}
  */
 async function getChannelVideos(channelId, maxResults = 50) {
-  // Use type=all to get both videoIds and shortIds in one call
-  const data = await supadataFetch(
-    `/youtube/channel/videos?id=${encodeURIComponent(channelId)}&type=all&limit=${maxResults}`
-  );
-  if (!data) return null;
+  const cacheKey = `videos:${channelId}`;
+  
+  return await apiCache.cachedApiCall(cacheKey, 24, async () => {
+    // Use type=all to get both videoIds and shortIds in one call
+    const data = await supadataFetch(
+      `/youtube/channel/videos?id=${encodeURIComponent(channelId)}&type=all&limit=${maxResults}`
+    );
+    if (!data) return null;
 
-  return {
-    videoIds: data.videoIds || [],
-    shortIds: data.shortIds || [],
-    liveIds: data.liveIds || [],
-  };
+    return {
+      videoIds: data.videoIds || [],
+      shortIds: data.shortIds || [],
+      liveIds: data.liveIds || [],
+    };
+  });
 }
 
 /**
  * Fetch metadata for a single video ID.
+ * Cached for 24 hours (views can change, but structure stays).
+ * 
  * @param {string} id - YouTube video ID
  * @returns {Object|null}
  */
 async function fetchSingleVideoDetail(id) {
-  const data = await supadataFetch(`/youtube/video?id=${encodeURIComponent(id)}`);
-  if (!data) return null;
-  return {
-    id: data.id,
-    title: data.title || '',
-    duration: data.duration || 0,
-    viewCount: data.viewCount || 0,
-    likeCount: data.likeCount || 0,
-    channelId: data.channel?.id || '',
-    channelName: data.channel?.name || '',
-    thumbnail: data.thumbnail || '',
-    publishedAt: data.uploadDate || '',
-    tags: data.tags || [],
-  };
+  const cacheKey = `video:${id}:details`;
+  
+  return await apiCache.cachedApiCall(cacheKey, 24, async () => {
+    const data = await supadataFetch(`/youtube/video?id=${encodeURIComponent(id)}`);
+    if (!data) return null;
+    return {
+      id: data.id,
+      title: data.title || '',
+      duration: data.duration || 0,
+      viewCount: data.viewCount || 0,
+      likeCount: data.likeCount || 0,
+      channelId: data.channel?.id || '',
+      channelName: data.channel?.name || '',
+      thumbnail: data.thumbnail || '',
+      publishedAt: data.uploadDate || '',
+      tags: data.tags || [],
+    };
+  });
 }
 
 /**
@@ -135,4 +147,5 @@ async function getVideoDetails(videoIds) {
 module.exports = {
   getChannelVideos,
   getVideoDetails,
+  fetchSingleVideoDetail, // Exported for testerSync.js
 };

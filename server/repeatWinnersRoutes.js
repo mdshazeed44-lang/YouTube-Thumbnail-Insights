@@ -21,6 +21,7 @@ router.get('/api/repeat-winners', (req, res) => {
         c.name as channel_name,
         c.niche_id,
         n.label as niche,
+        c.last_scanned_at,
         COUNT(o.id) as outlier_count,
         ROUND(AVG(o.multiplier), 2) as avg_multiplier,
         GROUP_CONCAT(
@@ -62,6 +63,7 @@ router.get('/api/repeat-winners', (req, res) => {
         channel_name: row.channel_name,
         niche_id: row.niche_id,
         niche: row.niche || 'Unknown',
+        last_scanned_at: row.last_scanned_at,
         outlier_count: row.outlier_count,
         avg_multiplier: row.avg_multiplier,
         outlier_titles: titles,

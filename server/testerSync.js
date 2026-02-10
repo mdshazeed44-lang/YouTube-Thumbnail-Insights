@@ -11,6 +11,7 @@
 
 const { db: titleTesterDb } = require('./titleTesterDb');
 const supadata = require('./supadata');
+const apiCache = require('./apiCache');
 
 const SYNC_INTERVAL_MS = 6 * 60 * 60 * 1000; // 6 hours
 let syncInterval = null;
@@ -37,11 +38,11 @@ async function fetchVideoStats(videoId) {
     // Try Supadata first (no quota limits)
     const details = await supadata.fetchSingleVideoDetail(videoId);
     
-    if (details && details.views !== undefined) {
+    if (details && details.viewCount !== undefined) {
       return {
-        views: details.views || 0,
-        likes: details.likes || 0,
-        comments: details.comments || 0,
+        views: details.viewCount || 0,
+        likes: details.likeCount || 0,
+        comments: details.commentCount || 0,
         source: 'supadata',
         success: true
       };
@@ -62,7 +63,7 @@ async function fetchVideoStats(videoId) {
 }
 
 /**
- * Fetch from YouTube Data API (fallback)
+ * Fetch from YouTube Data API (fallback) — cached for 6 hours
  */
 async function fetchFromYouTubeAPI(videoId) {
   const YOUTUBE_API_KEY = process.env.YOUTUBE_API_KEY;
@@ -74,44 +75,48 @@ async function fetchFromYouTubeAPI(videoId) {
     };
   }
   
-  try {
-    const url = `https://www.googleapis.com/youtube/v3/videos?id=${videoId}&part=statistics&key=${YOUTUBE_API_KEY}`;
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 15000);
-    
-    const res = await fetch(url, { signal: controller.signal });
-    clearTimeout(timeout);
-    
-    if (!res.ok) {
+  const cacheKey = `video:${videoId}:stats`;
+  
+  return await apiCache.cachedApiCall(cacheKey, 6, async () => {
+    try {
+      const url = `https://www.googleapis.com/youtube/v3/videos?id=${videoId}&part=statistics&key=${YOUTUBE_API_KEY}`;
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 15000);
+      
+      const res = await fetch(url, { signal: controller.signal });
+      clearTimeout(timeout);
+      
+      if (!res.ok) {
+        return {
+          success: false,
+          error: `YouTube API returned ${res.status}`
+        };
+      }
+      
+      const data = await res.json();
+      const item = data.items?.[0];
+      
+      if (!item) {
+        return {
+          success: false,
+          error: 'Video not found'
+        };
+      }
+      
+      return {
+        views: parseInt(item.statistics?.viewCount || 0),
+        likes: parseInt(item.statistics?.likeCount || 0),
+        comments: parseInt(item.statistics?.commentCount || 0),
+        source: 'youtube_api',
+        success: true
+      };
+    } catch (err) {
       return {
         success: false,
-        error: `YouTube API returned ${res.status}`
+        error: err.message
       };
     }
-    
-    const data = await res.json();
-    const item = data.items?.[0];
-    
-    if (!item) {
-      return {
-        success: false,
-        error: 'Video not found'
-      };
-    }
-    
-    return {
-      views: parseInt(item.statistics?.viewCount || 0),
-      likes: parseInt(item.statistics?.likeCount || 0),
-      comments: parseInt(item.statistics?.commentCount || 0),
-      source: 'youtube_api',
-      success: true
-    };
-  } catch (err) {
-    return {
-      success: false,
-      error: err.message
-    };
-  }
+  });
 }
 
 /**

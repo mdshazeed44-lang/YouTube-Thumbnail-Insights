@@ -129,6 +129,21 @@ function queryOutliers({ tier, nicheId, days = 30, limit = 50, sort = 'multiplie
   return db().prepare(sql).all(...params);
 }
 
+/**
+ * Get cached outliers for a specific channel.
+ */
+function getOutliersByChannel(channelId) {
+  const sql = `
+    SELECT o.*, n.label as niche_label, c.name as channel_name
+    FROM outliers o
+    LEFT JOIN niches n ON o.niche_id = n.id
+    LEFT JOIN channels c ON o.channel_id = c.id
+    WHERE o.channel_id = ?
+    ORDER BY o.multiplier DESC
+  `;
+  return db().prepare(sql).all(channelId);
+}
+
 // ── Stats ──
 
 function getStats() {
@@ -171,5 +186,6 @@ module.exports = {
   createScanRun,
   completeScanRun,
   queryOutliers,
+  getOutliersByChannel,
   getStats,
 };

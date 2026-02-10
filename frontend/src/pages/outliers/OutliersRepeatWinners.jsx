@@ -30,6 +30,22 @@ const formatDate = (dateStr) => {
   return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 }
 
+const formatTimeAgo = (dateStr) => {
+  if (!dateStr) return 'Never'
+  const date = new Date(dateStr)
+  const now = new Date()
+  const diffMs = now - date
+  const diffMins = Math.floor(diffMs / 60000)
+  const diffHours = Math.floor(diffMs / 3600000)
+  const diffDays = Math.floor(diffMs / 86400000)
+  
+  if (diffMins < 60) return `${diffMins}m ago`
+  if (diffHours < 24) return `${diffHours}h ago`
+  if (diffDays < 7) return `${diffDays}d ago`
+  if (diffDays < 30) return `${Math.floor(diffDays / 7)}w ago`
+  return `${Math.floor(diffDays / 30)}mo ago`
+}
+
 const OutliersRepeatWinners = () => {
   const [channels, setChannels] = useState([])
   const [loading, setLoading] = useState(false)
@@ -231,7 +247,7 @@ const OutliersRepeatWinners = () => {
                       {channel.niche}
                     </span>
                   </div>
-                  <div style={{ display: 'flex', gap: 20, fontSize: 14 }}>
+                  <div style={{ display: 'flex', gap: 20, fontSize: 14, flexWrap: 'wrap' }}>
                     <div>
                       <span style={{ color: '#6b7280' }}>Outliers: </span>
                       <span style={{ color: '#fff', fontWeight: 700 }}>{channel.outlier_count}</span>
@@ -240,6 +256,12 @@ const OutliersRepeatWinners = () => {
                       <span style={{ color: '#6b7280' }}>Avg Multiplier: </span>
                       <span style={{ color: '#10b981', fontWeight: 700 }}>{channel.avg_multiplier}×</span>
                     </div>
+                    {channel.last_scanned_at && (
+                      <div>
+                        <span style={{ color: '#6b7280' }}>Last scanned: </span>
+                        <span style={{ color: '#9ca3af', fontWeight: 600 }}>{formatTimeAgo(channel.last_scanned_at)}</span>
+                      </div>
+                    )}
                   </div>
                 </div>
                 <div style={{

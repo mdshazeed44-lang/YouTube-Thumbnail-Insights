@@ -60,6 +60,7 @@ const OutliersDashboard = () => {
   const [stats, setStats] = useState(null)
   const [repeatWinners, setRepeatWinners] = useState([])
   const [formulas, setFormulas] = useState([])
+  const [apiStats, setApiStats] = useState(null)
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -69,15 +70,17 @@ const OutliersDashboard = () => {
   const loadDashboardData = async () => {
     setLoading(true)
     try {
-      const [statsRes, winnersRes, formulasRes] = await Promise.all([
+      const [statsRes, winnersRes, formulasRes, apiStatsRes] = await Promise.all([
         fetch('/api/outliers/stats').then(r => r.ok ? r.json() : null),
         fetch('/api/repeat-winners?min=3&limit=10').then(r => r.ok ? r.json() : null),
         fetch('/api/title-formulas?days=90').then(r => r.ok ? r.json() : null),
+        fetch('/api/api-stats').then(r => r.ok ? r.json() : null),
       ])
       
       if (statsRes) setStats(statsRes)
       if (winnersRes) setRepeatWinners(winnersRes.channels || [])
       if (formulasRes) setFormulas(formulasRes.formulas || [])
+      if (apiStatsRes) setApiStats(apiStatsRes)
     } catch (error) {
       console.error('Failed to load dashboard data:', error)
     } finally {
@@ -127,6 +130,12 @@ const OutliersDashboard = () => {
           title="Channels Scanned" 
           value={stats?.channelCount || 0} 
           color="#a855f7"
+        />
+        <StatCard 
+          title="API Calls Today" 
+          value={apiStats?.api_calls_today || 0} 
+          color="#10b981"
+          subtitle={`${apiStats?.cache_hit_rate || 0}% cache hit rate`}
         />
         <StatCard 
           title="Mega-Viral" 

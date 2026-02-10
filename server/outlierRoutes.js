@@ -6,6 +6,7 @@
 const { Router } = require('express');
 const engine = require('./outlierEngine');
 const storage = require('./outlierStorage');
+const apiCache = require('./apiCache');
 
 const router = Router();
 
@@ -174,6 +175,27 @@ router.get('/api/outliers/stats', (req, res) => {
     });
   } catch (err) {
     console.error('[outliers] Stats error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// API Usage Stats
+router.get('/api/api-stats', (req, res) => {
+  try {
+    const stats = apiCache.getCacheStats();
+    if (!stats) {
+      return res.status(500).json({ error: 'Cache stats not available' });
+    }
+    res.json({
+      api_calls_today: stats.api_calls_today,
+      api_calls_this_week: stats.api_calls_this_week,
+      cache_hit_rate: stats.cache_hit_rate,
+      cache_hit_rate_week: stats.cache_hit_rate_week,
+      total_cache_hits: stats.totalHits,
+      cache_entries: stats.validEntries,
+    });
+  } catch (err) {
+    console.error('[api-stats] Error:', err);
     res.status(500).json({ error: err.message });
   }
 });
