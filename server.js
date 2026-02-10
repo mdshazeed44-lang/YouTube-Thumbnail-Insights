@@ -12349,10 +12349,16 @@ app.get('/api/channels/search', async (req, res) => {
     
     console.log(`[channel-search] Original: "${query}" → Expanded: "${searchQuery}"`);
 
-    const url = `${YOUTUBE_API_BASE}/search?part=snippet&type=channel&q=${encodeURIComponent(searchQuery)}&maxResults=10&key=${YOUTUBE_API_KEY}`;
-    trackQuota('search.list');
-    const response = await fetch(url);
-    const data = await response.json();
+    // Use cache wrapper — search results cached for 48 hours
+    const apiCache = require('./server/apiCache');
+    const cacheKey = `search:channel:${searchQuery.toLowerCase()}`;
+    
+    const data = await apiCache.cachedApiCall(cacheKey, 48, async () => {
+      const url = `${YOUTUBE_API_BASE}/search?part=snippet&type=channel&q=${encodeURIComponent(searchQuery)}&maxResults=10&key=${YOUTUBE_API_KEY}`;
+      trackQuota('search.list');
+      const response = await fetch(url);
+      return response.json();
+    });
 
     if (data.error) {
       return res.status(400).json({ error: data.error.message });
