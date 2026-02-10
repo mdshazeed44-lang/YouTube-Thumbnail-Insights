@@ -5,6 +5,7 @@ import { saveToSwipeFile, isTitleSaved } from '../utils/swipeFile'
 import { detectTitlePatterns, PATTERN_DEFINITIONS } from '../utils/patternDetector'
 import OutlierActions from './OutlierActions'
 import AdaptModal from './AdaptModal'
+import VideoActions from './VideoActions'
 
 const OutlierCard = ({ outlier, channelName, avgViews, userNiche }) => {
   const navigate = useNavigate()
@@ -190,6 +191,9 @@ const OutlierCard = ({ outlier, channelName, avgViews, userNiche }) => {
             marginTop: '8px',
             opacity: hovering ? 1 : 0,
             transition: 'opacity 150ms ease',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '8px',
           }}>
             <OutlierActions
               onUseInScorer={() => navigate('/scorer', { state: { title: outlier.title } })}
@@ -197,6 +201,14 @@ const OutlierCard = ({ outlier, channelName, avgViews, userNiche }) => {
               onSavePattern={handleSavePattern}
               onAdapt={() => setShowAdapt(true)}
               saveStatus={saveStatus}
+            />
+            <VideoActions 
+              video={{
+                id: outlier.id || outlier.videoId,
+                video_id: outlier.id || outlier.videoId,
+                title: outlier.title,
+              }}
+              matchedFormula={pattern}
             />
           </div>
         )}

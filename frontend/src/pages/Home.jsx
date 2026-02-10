@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useApi } from '../hooks/useApi'
 import ScoreRing from '../components/ScoreRing'
 import BreakdownBar from '../components/BreakdownBar'
+import AlertsPanel from '../components/AlertsPanel'
 
 const StatCard = ({ title, description, buttonText, onClick, disabled, borderColor }) => (
   <div className="card" style={{ textAlign: 'center', borderTop: `3px solid ${borderColor}` }}>
@@ -87,6 +88,11 @@ const Home = () => {
           disabled
           borderColor="var(--secondary)"
         />
+      </div>
+
+      {/* Alerts Panel */}
+      <div style={{ marginBottom: 24 }}>
+        <AlertsPanel />
       </div>
 
       {/* Quick Score */}

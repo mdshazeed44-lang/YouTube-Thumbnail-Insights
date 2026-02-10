@@ -496,10 +496,31 @@ router.get('/api/outliers/filtered', (req, res) => {
         '3months': 90,
         '6months': 180,
         year: 365,
+        '7d': 7,
+        '30d': 30,
+        '90d': 90,
+        '6mo': 180,
+        '1yr': 365,
       };
       const days = dateMap[dateRange];
       if (days) {
         conditions.push(`published_at >= datetime('now', '-${days} days')`);
+      }
+    }
+
+    // Duration filter
+    const duration = req.query.duration;
+    if (duration && duration !== 'all' && req.query.duration) {
+      if (duration === '<5') {
+        conditions.push('duration_seconds < 300');
+      } else if (duration === '5-15') {
+        conditions.push('duration_seconds >= 300 AND duration_seconds < 900');
+      } else if (duration === '15-30') {
+        conditions.push('duration_seconds >= 900 AND duration_seconds < 1800');
+      } else if (duration === '30-60') {
+        conditions.push('duration_seconds >= 1800 AND duration_seconds < 3600');
+      } else if (duration === '60+') {
+        conditions.push('duration_seconds >= 3600');
       }
     }
 
@@ -637,6 +658,564 @@ router.delete('/api/saved-filters/:id', (req, res) => {
     res.json({ success: true });
   } catch (err) {
     console.error('[saved-filters] DELETE error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ── Collections / Bookmarks API ──
+
+// GET all collections with item counts
+router.get('/api/collections', (req, res) => {
+  try {
+    const { db } = require('./outlierStore');
+    
+    const query = `
+      SELECT 
+        c.id,
+        c.name,
+        c.created_at,
+        COUNT(ci.id) as item_count,
+        MAX(ci.added_at) as last_added
+      FROM collections c
+      LEFT JOIN collection_items ci ON ci.collection_id = c.id
+      GROUP BY c.id
+      ORDER BY c.created_at DESC
+    `;
+    
+    const collections = db.prepare(query).all();
+    res.json({ collections });
+  } catch (err) {
+    console.error('[collections] GET error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// POST create new collection
+router.post('/api/collections', express.json(), (req, res) => {
+  try {
+    const { name } = req.body;
+    
+    if (!name || !name.trim()) {
+      return res.status(400).json({ error: 'Collection name is required' });
+    }
+    
+    const { db } = require('./outlierStore');
+    
+    const query = `INSERT INTO collections (name) VALUES (?)`;
+    const result = db.prepare(query).run(name.trim());
+    
+    res.json({
+      id: result.lastInsertRowid,
+      name: name.trim(),
+      created_at: new Date().toISOString(),
+      item_count: 0,
+    });
+  } catch (err) {
+    if (err.message.includes('UNIQUE constraint')) {
+      return res.status(400).json({ error: 'A collection with this name already exists' });
+    }
+    console.error('[collections] POST error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// DELETE collection
+router.delete('/api/collections/:id', (req, res) => {
+  try {
+    const { id } = req.params;
+    const { db } = require('./outlierStore');
+    
+    const query = `DELETE FROM collections WHERE id = ?`;
+    const result = db.prepare(query).run(id);
+    
+    if (result.changes === 0) {
+      return res.status(404).json({ error: 'Collection not found' });
+    }
+    
+    res.json({ success: true });
+  } catch (err) {
+    console.error('[collections] DELETE error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// GET collection items with full video data
+router.get('/api/collections/:id/items', (req, res) => {
+  try {
+    const { id } = req.params;
+    const { db } = require('./outlierStore');
+    
+    const query = `
+      SELECT 
+        ci.id as item_id,
+        ci.video_id,
+        ci.notes,
+        ci.added_at,
+        o.title,
+        o.views,
+        o.multiplier,
+        o.channel_median,
+        o.published_at,
+        o.thumbnail_url,
+        o.punch_score,
+        c.name as channel_name,
+        c.subscriber_count
+      FROM collection_items ci
+      LEFT JOIN outliers o ON o.video_id = ci.video_id
+      LEFT JOIN channels c ON c.id = o.channel_id
+      WHERE ci.collection_id = ?
+      ORDER BY ci.added_at DESC
+    `;
+    
+    const items = db.prepare(query).all(id);
+    res.json({ items });
+  } catch (err) {
+    console.error('[collections] GET items error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// POST add video to collection
+router.post('/api/collections/:id/items', express.json(), (req, res) => {
+  try {
+    const { id } = req.params;
+    const { video_id, notes = '' } = req.body;
+    
+    if (!video_id) {
+      return res.status(400).json({ error: 'video_id is required' });
+    }
+    
+    const { db } = require('./outlierStore');
+    
+    const query = `INSERT INTO collection_items (collection_id, video_id, notes) VALUES (?, ?, ?)`;
+    const result = db.prepare(query).run(id, video_id, notes);
+    
+    res.json({
+      id: result.lastInsertRowid,
+      collection_id: id,
+      video_id,
+      notes,
+      added_at: new Date().toISOString(),
+    });
+  } catch (err) {
+    if (err.message.includes('UNIQUE constraint')) {
+      return res.status(400).json({ error: 'This video is already in the collection' });
+    }
+    console.error('[collections] POST item error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// DELETE remove video from collection
+router.delete('/api/collections/:id/items/:video_id', (req, res) => {
+  try {
+    const { id, video_id } = req.params;
+    const { db } = require('./outlierStore');
+    
+    const query = `DELETE FROM collection_items WHERE collection_id = ? AND video_id = ?`;
+    const result = db.prepare(query).run(id, video_id);
+    
+    if (result.changes === 0) {
+      return res.status(404).json({ error: 'Item not found in collection' });
+    }
+    
+    res.json({ success: true });
+  } catch (err) {
+    console.error('[collections] DELETE item error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// PUT update video notes in collection
+router.put('/api/collections/:id/items/:video_id', express.json(), (req, res) => {
+  try {
+    const { id, video_id } = req.params;
+    const { notes } = req.body;
+    
+    const { db } = require('./outlierStore');
+    
+    const query = `UPDATE collection_items SET notes = ? WHERE collection_id = ? AND video_id = ?`;
+    const result = db.prepare(query).run(notes || '', id, video_id);
+    
+    if (result.changes === 0) {
+      return res.status(404).json({ error: 'Item not found in collection' });
+    }
+    
+    res.json({ success: true, notes });
+  } catch (err) {
+    console.error('[collections] PUT item error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// GET export collection as CSV
+router.get('/api/collections/export/:id', (req, res) => {
+  try {
+    const { id } = req.params;
+    const { db } = require('./outlierStore');
+    
+    // Get collection name
+    const collection = db.prepare('SELECT name FROM collections WHERE id = ?').get(id);
+    if (!collection) {
+      return res.status(404).json({ error: 'Collection not found' });
+    }
+    
+    // Get items
+    const query = `
+      SELECT 
+        o.video_id,
+        o.title,
+        o.views,
+        o.multiplier,
+        o.published_at,
+        c.name as channel_name,
+        ci.notes,
+        ci.added_at
+      FROM collection_items ci
+      LEFT JOIN outliers o ON o.video_id = ci.video_id
+      LEFT JOIN channels c ON c.id = o.channel_id
+      WHERE ci.collection_id = ?
+      ORDER BY ci.added_at DESC
+    `;
+    
+    const items = db.prepare(query).all(id);
+    
+    // Generate CSV
+    let csv = 'Video ID,Title,Views,Multiplier,Published,Channel,Notes,Added to Collection\n';
+    for (const item of items) {
+      const title = item.title ? `"${item.title.replace(/"/g, '""')}"` : '';
+      const channel = item.channel_name ? `"${item.channel_name.replace(/"/g, '""')}"` : '';
+      const notes = item.notes ? `"${item.notes.replace(/"/g, '""')}"` : '';
+      csv += `${item.video_id},${title},${item.views},${item.multiplier},${item.published_at},${channel},${notes},${item.added_at}\n`;
+    }
+    
+    res.setHeader('Content-Type', 'text/csv');
+    res.setHeader('Content-Disposition', `attachment; filename="${collection.name.replace(/[^a-z0-9]/gi, '_')}.csv"`);
+    res.send(csv);
+  } catch (err) {
+    console.error('[collections] export error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// POST find similar videos by title pattern
+router.post('/api/find-similar', express.json(), (req, res) => {
+  try {
+    const { title, video_id } = req.body;
+    
+    if (!title) {
+      return res.status(400).json({ error: 'title is required' });
+    }
+
+    const { db } = require('./outlierStore');
+    
+    // 1. Extract keywords from the title (split, filter stopwords, get significant words)
+    const stopwords = new Set(['the', 'a', 'an', 'and', 'or', 'but', 'in', 'on', 'at', 'to', 'for', 'of', 'with', 'by', 'from', 'is', 'was', 'are', 'be', 'been', 'being', 'have', 'has', 'had', 'do', 'does', 'did', 'will', 'would', 'could', 'should', 'may', 'might', 'can', 'this', 'that', 'these', 'those', 'i', 'you', 'he', 'she', 'it', 'we', 'they', 'my', 'your', 'his', 'her', 'its', 'our', 'their']);
+    
+    const words = title
+      .toLowerCase()
+      .replace(/[^a-z0-9\s]/g, ' ')
+      .split(/\s+/)
+      .filter(w => w.length > 2 && !stopwords.has(w));
+    
+    if (words.length === 0) {
+      return res.json({ similar: [] });
+    }
+
+    // 2. Build a search query that looks for titles with 3+ matching keywords
+    // Using LIKE for each word
+    const likeConditions = words.map(() => `LOWER(outliers.title) LIKE ?`).join(' OR ');
+    const likeParams = words.map(w => `%${w}%`);
+    
+    // 3. Also try to detect the same formula pattern (simple heuristics)
+    let patternCondition = '';
+    let patternParams = [];
+    
+    // Detect common patterns
+    if (/^I\s+\w+/i.test(title)) {
+      patternCondition = ` OR LOWER(outliers.title) LIKE 'i %'`;
+    } else if (/^How\s+to/i.test(title)) {
+      patternCondition = ` OR LOWER(outliers.title) LIKE 'how to%'`;
+    } else if (/^Why\s+/i.test(title)) {
+      patternCondition = ` OR LOWER(outliers.title) LIKE 'why %'`;
+    } else if (/^\d+\s+/i.test(title)) {
+      patternCondition = ` OR LOWER(outliers.title) LIKE '[0-9]%'`;
+    } else if (/\?$/.test(title)) {
+      patternCondition = ` OR outliers.title LIKE '%?'`;
+    }
+
+    // 4. Get channel subscriber tier (for similar-sized channels)
+    let subTierCondition = '';
+    let subTierParams = [];
+    
+    // Query for subscriber count
+    const videoQuery = db.prepare(`
+      SELECT o.subscriber_snapshot, c.subscriber_count
+      FROM outliers o
+      LEFT JOIN channels c ON c.id = o.channel_id
+      WHERE o.video_id = ?
+      LIMIT 1
+    `).get(video_id);
+    
+    if (videoQuery) {
+      const subs = videoQuery.subscriber_snapshot || videoQuery.subscriber_count || 0;
+      if (subs > 0) {
+        // Define tier ranges (logarithmic-ish)
+        let minSubs, maxSubs;
+        if (subs < 10000) {
+          minSubs = 0;
+          maxSubs = 50000;
+        } else if (subs < 100000) {
+          minSubs = 5000;
+          maxSubs = 500000;
+        } else if (subs < 1000000) {
+          minSubs = 50000;
+          maxSubs = 5000000;
+        } else {
+          minSubs = 100000;
+          maxSubs = 100000000;
+        }
+        
+        subTierCondition = ` AND (o.subscriber_snapshot BETWEEN ? AND ? OR c.subscriber_count BETWEEN ? AND ?)`;
+        subTierParams = [minSubs, maxSubs, minSubs, maxSubs];
+      }
+    }
+
+    // 5. Build final query
+    const query = `
+      SELECT 
+        o.video_id,
+        o.title,
+        o.multiplier,
+        o.views,
+        o.channel_median,
+        o.published_at,
+        o.thumbnail_url,
+        c.name as channel_name,
+        c.subscriber_count
+      FROM outliers o
+      LEFT JOIN channels c ON c.id = o.channel_id
+      WHERE 
+        (${likeConditions}${patternCondition})
+        ${video_id ? 'AND o.video_id != ?' : ''}
+        ${subTierCondition}
+      ORDER BY o.multiplier DESC
+      LIMIT 10
+    `;
+
+    const params = [
+      ...likeParams,
+      ...(video_id ? [video_id] : []),
+      ...subTierParams,
+    ];
+
+    const results = db.prepare(query).all(...params);
+
+    res.json({ 
+      similar: results.map(r => ({
+        video_id: r.video_id,
+        title: r.title,
+        multiplier: r.multiplier,
+        views: r.views,
+        channel_median: r.channel_median,
+        published_at: r.published_at,
+        thumbnail_url: r.thumbnail_url,
+        channel_name: r.channel_name,
+        subscriber_count: r.subscriber_count,
+      }))
+    });
+  } catch (err) {
+    console.error('[find-similar] Error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ── Alerts / Trend Monitoring API ──
+
+// GET list active watches
+router.get('/api/watches', (req, res) => {
+  try {
+    const { db } = require('./outlierStore');
+    
+    const query = `
+      SELECT 
+        w.*,
+        COUNT(a.id) as alert_count
+      FROM keyword_watches w
+      LEFT JOIN trend_alerts a ON a.watch_id = w.id AND a.dismissed = 0
+      GROUP BY w.id
+      ORDER BY w.created_at DESC
+    `;
+    
+    const watches = db.prepare(query).all();
+    res.json({ watches });
+  } catch (err) {
+    console.error('[watches] GET error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// POST create watch
+router.post('/api/watches', express.json(), (req, res) => {
+  try {
+    const { keyword, min_views = 100000, niche } = req.body;
+    
+    if (!keyword || !keyword.trim()) {
+      return res.status(400).json({ error: 'Keyword is required' });
+    }
+    
+    const { db } = require('./outlierStore');
+    
+    const query = `INSERT INTO keyword_watches (keyword, min_views, niche) VALUES (?, ?, ?)`;
+    const result = db.prepare(query).run(keyword.trim(), min_views, niche || null);
+    
+    res.json({
+      id: result.lastInsertRowid,
+      keyword: keyword.trim(),
+      min_views,
+      niche,
+      created_at: new Date().toISOString(),
+    });
+  } catch (err) {
+    console.error('[watches] POST error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// DELETE remove watch
+router.delete('/api/watches/:id', (req, res) => {
+  try {
+    const { id } = req.params;
+    const { db } = require('./outlierStore');
+    
+    const query = `DELETE FROM keyword_watches WHERE id = ?`;
+    const result = db.prepare(query).run(id);
+    
+    if (result.changes === 0) {
+      return res.status(404).json({ error: 'Watch not found' });
+    }
+    
+    res.json({ success: true });
+  } catch (err) {
+    console.error('[watches] DELETE error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// GET recent alerts (undismissed)
+router.get('/api/alerts', (req, res) => {
+  try {
+    const { db } = require('./outlierStore');
+    
+    const query = `
+      SELECT 
+        a.*,
+        w.keyword,
+        w.min_views as threshold
+      FROM trend_alerts a
+      LEFT JOIN keyword_watches w ON w.id = a.watch_id
+      WHERE a.dismissed = 0
+      ORDER BY a.detected_at DESC
+      LIMIT 50
+    `;
+    
+    const alerts = db.prepare(query).all();
+    res.json({ alerts });
+  } catch (err) {
+    console.error('[alerts] GET error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// POST dismiss alert
+router.post('/api/alerts/:id/dismiss', (req, res) => {
+  try {
+    const { id } = req.params;
+    const { db } = require('./outlierStore');
+    
+    const query = `UPDATE trend_alerts SET dismissed = 1 WHERE id = ?`;
+    const result = db.prepare(query).run(id);
+    
+    if (result.changes === 0) {
+      return res.status(404).json({ error: 'Alert not found' });
+    }
+    
+    res.json({ success: true });
+  } catch (err) {
+    console.error('[alerts] dismiss error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// POST trigger alert check (manual or from scanner)
+router.post('/api/alerts/check', express.json(), (req, res) => {
+  try {
+    const { db } = require('./outlierStore');
+    
+    // Get all active watches
+    const watches = db.prepare('SELECT * FROM keyword_watches').all();
+    
+    let newAlerts = 0;
+    
+    for (const watch of watches) {
+      // Search outliers for matching videos
+      const query = `
+        SELECT 
+          o.video_id,
+          o.title,
+          o.views,
+          c.name as channel_name
+        FROM outliers o
+        LEFT JOIN channels c ON c.id = o.channel_id
+        WHERE 
+          LOWER(o.title) LIKE LOWER(?)
+          AND o.views >= ?
+          ${watch.niche ? 'AND o.niche_id = ?' : ''}
+          AND o.published_at >= datetime('now', '-7 days')
+          AND NOT EXISTS (
+            SELECT 1 FROM trend_alerts 
+            WHERE video_id = o.video_id AND watch_id = ?
+          )
+        LIMIT 10
+      `;
+      
+      const params = watch.niche
+        ? [`%${watch.keyword}%`, watch.min_views, watch.niche, watch.id]
+        : [`%${watch.keyword}%`, watch.min_views, watch.id];
+      
+      const matches = db.prepare(query).all(...params);
+      
+      // Create alerts for new matches
+      const insertAlert = db.prepare(`
+        INSERT INTO trend_alerts (watch_id, video_id, title, channel_name, views)
+        VALUES (?, ?, ?, ?, ?)
+      `);
+      
+      for (const match of matches) {
+        insertAlert.run(
+          watch.id,
+          match.video_id,
+          match.title,
+          match.channel_name,
+          match.views
+        );
+        newAlerts++;
+      }
+      
+      // Update last_triggered
+      if (matches.length > 0) {
+        db.prepare('UPDATE keyword_watches SET last_triggered = ? WHERE id = ?')
+          .run(new Date().toISOString(), watch.id);
+      }
+    }
+    
+    res.json({ 
+      success: true, 
+      newAlerts,
+      watchesChecked: watches.length 
+    });
+  } catch (err) {
+    console.error('[alerts] check error:', err);
     res.status(500).json({ error: err.message });
   }
 });

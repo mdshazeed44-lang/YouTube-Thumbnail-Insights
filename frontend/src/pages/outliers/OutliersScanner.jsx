@@ -16,6 +16,7 @@ import TitleBlueprints from '../../components/TitleBlueprints'
 import SwipeFileButton from '../../components/SwipeFileButton'
 import SwipeFilePanel from '../../components/SwipeFilePanel'
 import FilterPanel from '../../components/FilterPanel'
+import AdvancedFilterPanel from '../../components/AdvancedFilterPanel'
 import ActiveFilterPills from '../../components/ActiveFilterPills'
 import SavedFilterPresets from '../../components/SavedFilterPresets'
 import ChannelSizeFilter, { filterByChannelSize } from '../../components/ChannelSizeFilter'
@@ -1178,6 +1179,7 @@ const OutlierScanner = () => {
 
           <SavedFilterPresets />
           <ActiveFilterPills />
+          <AdvancedFilterPanel />
 
           <OutlierStats 
             outliers={filteredOutliers} 

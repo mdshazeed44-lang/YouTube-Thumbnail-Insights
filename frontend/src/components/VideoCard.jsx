@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { formatViews, timeAgo } from '../utils/format';
+import VideoActions from './VideoActions';
 
 const VideoCard = ({ video, score }) => {
   const navigate = useNavigate();
@@ -30,6 +31,7 @@ const VideoCard = ({ video, score }) => {
       cursor: 'pointer',
       border: '1px solid var(--border-default)',
       transform: hovering ? 'translateY(-1px)' : 'translateY(0)',
+      position: 'relative',
     }}
     onMouseEnter={() => setHovering(true)}
     onMouseLeave={() => setHovering(false)}
@@ -120,6 +122,23 @@ const VideoCard = ({ video, score }) => {
         }}>
           {timeAgo(video.publishedAt)}
         </p>
+
+        {/* Video Actions - show on hover */}
+        {hovering && (
+          <div style={{
+            marginTop: '12px',
+            opacity: hovering ? 1 : 0,
+            transition: 'opacity 150ms ease',
+          }}>
+            <VideoActions 
+              video={{
+                id: video.id || video.video_id || video.videoId,
+                video_id: video.id || video.video_id || video.videoId,
+                title: video.title,
+              }}
+            />
+          </div>
+        )}
       </div>
     </div>
   );

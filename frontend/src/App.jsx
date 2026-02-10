@@ -8,6 +8,7 @@ import Generator from './pages/Generator'
 import Outliers from './pages/Outliers'
 import Trending from './pages/Trending'
 import MyChannel from './pages/MyChannel'
+import Collections from './pages/Collections'
 
 function App() {
   return (
@@ -21,6 +22,8 @@ function App() {
             <Route path="/trending" element={<Trending />} />
             <Route path="/generator" element={<Generator />} />
             <Route path="/my-channel" element={<MyChannel />} />
+            <Route path="/collections" element={<Collections />} />
+            <Route path="/collections/:collectionId" element={<Collections />} />
           </Routes>
         </Layout>
       </BrowserRouter>

@@ -12,7 +12,8 @@ const DEFAULT_FILTERS = {
   maxSubs: 10000000,
   minPunch: 0,
   maxPunch: 50,
-  dateRange: 'all', // all | week | month | 3months | 6months | year
+  dateRange: 'all', // all | 7d | 30d | 90d | 6mo | 1yr
+  duration: 'all', // all | <5 | 5-15 | 15-30 | 30-60 | 60+
   niches: [], // array of niche strings
   
   // View Preferences
@@ -65,6 +66,9 @@ export const FilterProvider = ({ children }) => {
     if (filters.dateRange !== DEFAULT_FILTERS.dateRange) {
       active.dateRange = filters.dateRange
     }
+    if (filters.duration !== DEFAULT_FILTERS.duration) {
+      active.duration = filters.duration
+    }
     if (filters.niches.length > 0) {
       active.niches = filters.niches
     }
@@ -90,6 +94,13 @@ export const FilterProvider = ({ children }) => {
       setActiveFilters(prev => {
         const updated = { ...prev }
         delete updated.dateRange
+        return updated
+      })
+    } else if (filterKey === 'duration') {
+      setFilters(prev => ({ ...prev, duration: 'all' }))
+      setActiveFilters(prev => {
+        const updated = { ...prev }
+        delete updated.duration
         return updated
       })
     } else {

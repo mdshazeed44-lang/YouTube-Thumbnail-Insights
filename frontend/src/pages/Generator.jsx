@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useLocation } from 'react-router-dom'
 import { useApi } from '../hooks/useApi'
 
 const Generator = () => {
   const navigate = useNavigate()
+  const location = useLocation()
   
   // Channel connection state
   const [channelInfo, setChannelInfo] = useState(null)
@@ -30,6 +31,18 @@ const Generator = () => {
     loadChannelInfo()
     loadSavedTitles()
   }, [])
+
+  // Pre-fill from navigation state (when "Adapt" is clicked)
+  useEffect(() => {
+    if (location.state?.title) {
+      setTopic(location.state.title)
+      if (location.state.formula) {
+        setSelectedFormula(location.state.formula)
+      }
+      // Clear the state to avoid re-triggering
+      navigate(location.pathname, { replace: true })
+    }
+  }, [location.state])
 
   const loadChannelInfo = async () => {
     try {

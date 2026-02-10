@@ -30,6 +30,7 @@ const Layout = ({ children }) => {
     { path: '/trending', label: 'Trending' },
     { path: '/generator', label: 'Generator' },
     { path: '/scorer', label: 'Score Title' },
+    { path: '/collections', label: '📚 Collections' },
     { path: '/my-channel', label: '📺 My Channel' },
   ]
 
