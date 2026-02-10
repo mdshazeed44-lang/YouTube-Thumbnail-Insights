@@ -37,6 +37,8 @@ const OutlierScanner = () => {
   const [swipeFileOpen, setSwipeFileOpen] = useState(false)
   const [swipeFileItems, setSwipeFileItems] = useState(() => getSwipeFile())
   const [userNiche, setUserNiche] = useState(() => localStorage.getItem('yta_user_niche') || '')
+  // BUGFIX #6: Scan summary state
+  const [scanSummary, setScanSummary] = useState(null)
 
   const refreshSwipeFile = useCallback(() => {
     setSwipeFileItems(getSwipeFile())
@@ -69,7 +71,8 @@ const OutlierScanner = () => {
     setScanProgress({ current: 0, total: 0, channelName: `Searching for "${userNiche}" channels...` })
 
     try {
-      // 1. Search YouTube for channels matching the niche keyword
+      // BUGFIX #2: Use ONLY YouTube channel search API - don't pull from generic trending
+      // This ensures we get channels actually matching the niche keyword, not random trending content
       const channelRes = await fetch(`/api/channels/search?q=${encodeURIComponent(userNiche)}`)
       const channelData = await channelRes.json()
       const searchedChannels = (channelData.channels || []).map(ch => ({
@@ -78,37 +81,14 @@ const OutlierScanner = () => {
         thumbnail: ch.thumbnail || '',
       }))
 
-      // 2. Fetch generic trending and filter by title/channel relevance to niche
-      setScanProgress({ current: 0, total: 0, channelName: `Finding "${userNiche}" in trending...` })
-      const trendingRes = await fetch('/api/trending')
-      const trendingData = await trendingRes.json()
-      const trendingVideos = trendingData.videos || []
-
-      const nicheTerms = userNiche.toLowerCase().split(/[\s,]+/).filter(t => t.length > 1)
-      const relevantTrending = trendingVideos.filter(v => {
-        const text = `${v.title} ${v.channelTitle} ${(v.tags || []).join(' ')} ${v.description || ''}`.toLowerCase()
-        return nicheTerms.some(term => text.includes(term))
-      })
-      const trendingChannels = extractUniqueChannels(relevantTrending)
-
-      // 3. Merge both sources, deduplicate by channel ID
-      const seen = new Set()
-      const allChannels = []
-      for (const ch of [...searchedChannels, ...trendingChannels]) {
-        if (!seen.has(ch.id)) {
-          seen.add(ch.id)
-          allChannels.push(ch)
-        }
-      }
-
-      if (allChannels.length === 0) {
+      if (searchedChannels.length === 0) {
         setScanProgress({ current: 0, total: 0, channelName: `No channels found for "${userNiche}"` })
         setTimeout(() => setScanning(false), 2000)
         return
       }
 
-      setSelectedChannels(allChannels)
-      await performScan(allChannels)
+      setSelectedChannels(searchedChannels)
+      await performScan(searchedChannels)
     } catch (error) {
       console.error('Niche search failed:', error)
       setScanning(false)
@@ -190,6 +170,7 @@ const OutlierScanner = () => {
 
   const performScan = async (channels) => {
     setScanProgress({ current: 0, total: channels.length, channelName: '' })
+    setScanSummary(null) // Clear previous scan summary
     
     if (scanMode === 'deep') {
       await performDeepScan(channels)
@@ -223,22 +204,26 @@ const OutlierScanner = () => {
     let completed = 0
     const failedChannels = []
 
-    // Process in parallel batches of 5 for ~5x speedup
+    // BUGFIX #3 & #7: Process in parallel batches but update progress after EACH channel
     const BATCH_SIZE = 5
     for (let i = 0; i < channels.length; i += BATCH_SIZE) {
       const batch = channels.slice(i, i + BATCH_SIZE)
       
-      const results = await Promise.allSettled(batch.map(async (channel, batchIndex) => {
-        const channelNum = completed + batchIndex + 1
-        setScanProgress({ 
-          current: channelNum, 
-          total: channels.length, 
-          channelName: `Scanning ${channel.title} (${channelNum}/${channels.length})...` 
-        })
-
+      // Map each channel to a promise that updates progress when it completes
+      const batchPromises = batch.map(async (channel) => {
+        const startNum = completed + 1
+        
         try {
           const response = await fetchWithTimeout(`/api/channels/${channel.id}/videos?maxVideos=200`)
           const data = await response.json()
+
+          // Update progress immediately after this channel completes
+          completed++
+          setScanProgress({ 
+            current: completed, 
+            total: channels.length, 
+            channelName: `Scanned ${channel.title} (${completed}/${channels.length})` 
+          })
 
           if (data.videos && data.videos.length > 0) {
             const { medianViews: channelMedian, outliers } = calculateOutliers(data.videos, threshold)
@@ -246,13 +231,21 @@ const OutlierScanner = () => {
           }
           return { channel, success: true, outliers: [] }
         } catch (error) {
+          // Update progress even on failure
+          completed++
+          setScanProgress({ 
+            current: completed, 
+            total: channels.length, 
+            channelName: `Failed ${channel.title} (${completed}/${channels.length})` 
+          })
           console.error(`Channel ${channel.title} failed:`, error.message)
           return { channel, error: error.message, success: false }
         }
-      }))
+      })
+      
+      const results = await Promise.allSettled(batchPromises)
 
       for (const result of results) {
-        completed++
         if (result.status === 'fulfilled') {
           const value = result.value
           if (!value.success) {
@@ -269,15 +262,16 @@ const OutlierScanner = () => {
             validChannels++
           }
         } else {
-          const channelName = batch[completed % batch.length]?.title || 'Unknown'
+          const channelName = 'Unknown'
           failedChannels.push({ name: channelName, error: result.reason?.message || 'Unknown error' })
           console.error('Channel scan rejected:', result.reason)
         }
       }
     }
 
-    // Show summary
-    const summary = `Scanned ${completed - failedChannels.length}/${completed} channels. ${
+    // BUGFIX #6: Show detailed scan summary
+    const successCount = completed - failedChannels.length
+    const summary = `Scanned ${successCount}/${completed} channels. ${
       failedChannels.length > 0 
         ? `${failedChannels.length} failed: ${failedChannels.map(f => f.name).join(', ')}`
         : 'All successful!'
@@ -287,6 +281,16 @@ const OutlierScanner = () => {
     if (failedChannels.length > 0) {
       console.warn('Failed channels:', failedChannels)
     }
+
+    // Set scan summary for display
+    setScanSummary({
+      totalChannels: channels.length,
+      successCount,
+      failedCount: failedChannels.length,
+      failedChannels: failedChannels.map(f => f.name),
+      outliersFound: allResults.length,
+      newOutliers: allResults.length, // All are "new" in this scan
+    })
 
     setTimeout(() => {
       allResults.sort((a, b) => b.multiplier - a.multiplier)
@@ -303,30 +307,41 @@ const OutlierScanner = () => {
     let completed = 0
     const failedChannels = []
 
+    // BUGFIX #3 & #7: Update progress after EACH channel, not per batch
     const BATCH_SIZE = 5
     for (let i = 0; i < channels.length; i += BATCH_SIZE) {
       const batch = channels.slice(i, i + BATCH_SIZE)
 
-      const results = await Promise.allSettled(batch.map(async (channel, batchIndex) => {
-        const channelNum = completed + batchIndex + 1
-        setScanProgress({ 
-          current: channelNum, 
-          total: channels.length, 
-          channelName: `Scanning ${channel.title} (${channelNum}/${channels.length})...` 
-        })
-
+      const batchPromises = batch.map(async (channel) => {
         try {
           const response = await fetchWithTimeout(`/api/channels/${channel.id}/outliers?threshold=${threshold}`)
           const data = await response.json()
+          
+          // Update progress immediately after this channel completes
+          completed++
+          setScanProgress({ 
+            current: completed, 
+            total: channels.length, 
+            channelName: `Scanned ${channel.title} (${completed}/${channels.length})` 
+          })
+          
           return { channel, data, success: true }
         } catch (error) {
+          // Update progress even on failure
+          completed++
+          setScanProgress({ 
+            current: completed, 
+            total: channels.length, 
+            channelName: `Failed ${channel.title} (${completed}/${channels.length})` 
+          })
           console.error(`Channel ${channel.title} failed:`, error.message)
           return { channel, error: error.message, success: false }
         }
-      }))
+      })
+
+      const results = await Promise.allSettled(batchPromises)
 
       for (const result of results) {
-        completed++
         if (result.status === 'fulfilled') {
           const value = result.value
           if (!value.success) {
@@ -341,15 +356,16 @@ const OutlierScanner = () => {
             channelData[value.channel.id] = { name: value.channel.title, avgViews: value.data.avgViews }
           }
         } else {
-          const channelName = batch[completed % batch.length]?.title || 'Unknown'
+          const channelName = 'Unknown'
           failedChannels.push({ name: channelName, error: result.reason?.message || 'Unknown error' })
           console.error('Channel scan rejected:', result.reason)
         }
       }
     }
 
-    // Show summary
-    const summary = `Scanned ${completed - failedChannels.length}/${completed} channels. ${
+    // BUGFIX #6: Show detailed scan summary
+    const successCount = completed - failedChannels.length
+    const summary = `Scanned ${successCount}/${completed} channels. ${
       failedChannels.length > 0 
         ? `${failedChannels.length} failed: ${failedChannels.map(f => f.name).join(', ')}`
         : 'All successful!'
@@ -359,6 +375,16 @@ const OutlierScanner = () => {
     if (failedChannels.length > 0) {
       console.warn('Failed channels:', failedChannels)
     }
+
+    // Set scan summary for display
+    setScanSummary({
+      totalChannels: channels.length,
+      successCount,
+      failedCount: failedChannels.length,
+      failedChannels: failedChannels.map(f => f.name),
+      outliersFound: allResults.length,
+      newOutliers: allResults.length,
+    })
 
     setTimeout(() => {
       allResults.sort((a, b) => b.multiplier - a.multiplier)
@@ -376,8 +402,17 @@ const OutlierScanner = () => {
   }
 
   // Apply filters and sorting
+  // BUGFIX #1: Deduplicate by video_id before filtering/sorting (safety net)
+  const deduplicatedOutliers = allOutliers.reduce((acc, outlier) => {
+    const videoId = outlier.id || outlier.video_id || `${outlier.channelId}-${outlier.title}`
+    if (!acc.has(videoId)) {
+      acc.set(videoId, outlier)
+    }
+    return acc
+  }, new Map())
+  
   const filteredOutliers = sortOutliers(
-    filterOutliersByTime(allOutliers, timeFilter),
+    filterOutliersByTime([...deduplicatedOutliers.values()], timeFilter),
     sortBy
   )
 
@@ -485,6 +520,10 @@ const OutlierScanner = () => {
               setChannelMap({})
               setSelectedChannels([])
               setMedianViews(null)
+              setScanSummary(null)
+              // BUGFIX #4: Clear niche input when starting a new scan
+              setUserNiche('')
+              localStorage.removeItem('yta_user_niche')
             }}
             style={{
               background: '#2a2a3e',
@@ -562,9 +601,73 @@ const OutlierScanner = () => {
         </>
       )}
 
+      {/* BUGFIX #6: Scan completion summary card */}
+      {scanSummary && !scanning && filteredOutliers.length > 0 && (
+        <div style={{
+          background: 'linear-gradient(135deg, #1a1a2e 0%, #2a1a3e 100%)',
+          border: '1px solid #a855f7',
+          borderRadius: '12px',
+          padding: '20px',
+          marginBottom: '24px',
+        }}>
+          <h3 style={{
+            fontSize: '18px',
+            fontWeight: 700,
+            color: '#a855f7',
+            marginBottom: '12px',
+            marginTop: 0,
+          }}>
+            ✅ Scan Complete
+          </h3>
+          <div style={{ color: '#e5e7eb', fontSize: '14px', lineHeight: '1.8' }}>
+            <div>
+              📊 <strong>{scanSummary.successCount}/{scanSummary.totalChannels}</strong> channels scanned successfully
+            </div>
+            <div>
+              🎯 Found <strong style={{ color: '#a855f7' }}>{scanSummary.outliersFound}</strong> outlier videos
+            </div>
+            {scanSummary.failedCount > 0 && (
+              <div style={{ color: '#f87171' }}>
+                ⚠️ <strong>{scanSummary.failedCount}</strong> channels failed: {scanSummary.failedChannels.join(', ')}
+              </div>
+            )}
+          </div>
+          <button
+            onClick={() => {
+              const outlierSection = document.getElementById('outlier-results')
+              if (outlierSection) {
+                outlierSection.scrollIntoView({ behavior: 'smooth', block: 'start' })
+              }
+            }}
+            style={{
+              marginTop: '16px',
+              background: 'linear-gradient(135deg, #a855f7 0%, #6366f1 100%)',
+              color: '#fff',
+              border: 'none',
+              padding: '10px 20px',
+              borderRadius: '8px',
+              fontSize: '14px',
+              fontWeight: 600,
+              cursor: 'pointer',
+              transition: 'all 0.2s',
+            }}
+            onMouseEnter={(e) => {
+              e.target.style.transform = 'translateY(-2px)'
+              e.target.style.boxShadow = '0 4px 12px rgba(168, 85, 247, 0.4)'
+            }}
+            onMouseLeave={(e) => {
+              e.target.style.transform = 'translateY(0)'
+              e.target.style.boxShadow = 'none'
+            }}
+          >
+            View Results ↓
+          </button>
+        </div>
+      )}
+
       {filteredOutliers.length > 0 && (
         <>
-          <div style={{
+          <div id="outlier-results" style={{
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
@@ -665,15 +768,18 @@ const OutlierScanner = () => {
           )}
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', marginBottom: '32px' }}>
-            {filteredOutliers.slice(1).map((outlier, i) => (
-              <OutlierCard
-                key={`${outlier.channelId}-${outlier.id}-${i}`}
-                outlier={outlier}
-                channelName={outlier.channelName}
-                avgViews={outlier.avgViews}
-                userNiche={userNiche}
-              />
-            ))}
+            {filteredOutliers.slice(1).map((outlier, i) => {
+              const uniqueKey = outlier.video_id || outlier.id || `${outlier.channelId}-${outlier.title}-${i}`
+              return (
+                <OutlierCard
+                  key={uniqueKey}
+                  outlier={outlier}
+                  channelName={outlier.channelName}
+                  avgViews={outlier.avgViews}
+                  userNiche={userNiche}
+                />
+              )
+            })}
           </div>
 
           <RepeatWinners outliers={filteredOutliers} userNiche={userNiche} />
