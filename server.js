@@ -2684,10 +2684,29 @@ app.get('/api/outliers/trending', async (req, res) => {
 
           if (medianViews <= 0) return;
 
-          // Find 3x+ outliers
+          // Find outliers from last 60 days (Viral Right Now)
+          const sixtyDaysAgo = new Date(Date.now() - 60 * 24 * 3600 * 1000).toISOString();
+          
           for (const v of videos) {
+            // Skip videos older than 60 days
+            if (v.publishedAt < sixtyDaysAgo) continue;
+
             const mult = v.viewCount / medianViews;
-            if (mult >= 3) {
+            if (mult < 3) continue;
+
+            // Apply tier system with view thresholds
+            let tier = null;
+            if (mult >= 10 && v.viewCount >= 500000) {
+              tier = 'mega-viral';
+            } else if (mult >= 5 && v.viewCount >= 100000) {
+              tier = 'viral';
+            } else if (mult >= 3 && v.viewCount >= 50000) {
+              tier = 'strong';
+            } else if (mult >= 3) {
+              tier = 'notable'; // Channel outlier - high multiplier but low absolute views
+            }
+
+            if (tier) {
               allOutliers.push({
                 id: v.id,
                 title: v.title,
@@ -2698,6 +2717,7 @@ app.get('/api/outliers/trending', async (req, res) => {
                 viewCount: v.viewCount,
                 medianViews: Math.round(medianViews),
                 multiplier: parseFloat(mult.toFixed(1)),
+                tier,
                 publishedAt: v.publishedAt,
               });
             }

@@ -62,20 +62,22 @@ try {
   console.error('[outlierEngine] Cannot open outlier-scanner.db:', e.message);
 }
 
-// ── Tier definitions ──
+// ── Tier definitions with view thresholds ──
 
 const TIERS = [
-  { name: 'mega-viral', min: 20 },
-  { name: 'viral', min: 10 },
-  { name: 'strong', min: 5 },
-  { name: 'notable', min: 3 },
+  { name: 'mega-viral', minMultiplier: 10, minViews: 500000 },
+  { name: 'viral', minMultiplier: 5, minViews: 100000 },
+  { name: 'strong', minMultiplier: 3, minViews: 50000 },
+  { name: 'notable', minMultiplier: 3, minViews: 0 }, // Channel outlier - 3x+ but under 50k views
 ];
 
-function getTier(multiplier) {
+function getTier(multiplier, views) {
   for (const t of TIERS) {
-    if (multiplier >= t.min) return t.name;
+    if (multiplier >= t.minMultiplier && views >= t.minViews) {
+      return t.name;
+    }
   }
-  return null;
+  return null; // Don't store if under 3x multiplier
 }
 
 // ── Trimmed median (drop top/bottom 10%) ──
@@ -162,6 +164,9 @@ async function scanChannelForOutliers(channelId) {
     // If we already have a date and it's too old, skip immediately
     if (v.published_at && v.published_at < cutoff) continue;
 
+    const tier = getTier(multiplier, views);
+    if (!tier) continue; // Skip if doesn't meet tier requirements
+
     candidates.push({
       video_id: v.video_id,
       channel_id: channelId,
@@ -170,7 +175,7 @@ async function scanChannelForOutliers(channelId) {
       views,
       channel_median: median,
       multiplier: Math.round(multiplier * 100) / 100,
-      tier: getTier(multiplier),
+      tier,
       published_at: v.published_at || null,
       thumbnail_url: v.thumbnail_url || null,
       duration_seconds: v.duration_seconds || null,

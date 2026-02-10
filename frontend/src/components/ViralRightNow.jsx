@@ -53,22 +53,31 @@ const ViralRightNow = () => {
 
   const lastUpdated = data.lastUpdated ? timeAgo(data.lastUpdated) : null
 
-  const tierStyle = (m) => {
-    if (m >= 10) return {
-      bg: 'linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%)',
-      label: 'Mega Outlier',
-      shadow: '0 0 10px rgba(251,191,36,0.4)',
-    }
-    if (m >= 5) return {
-      bg: 'linear-gradient(135deg, #a855f7 0%, #9333ea 100%)',
-      label: 'Viral',
-      shadow: '0 2px 8px rgba(168,85,247,0.3)',
-    }
-    return {
-      bg: 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)',
-      label: 'Strong',
-      shadow: '0 2px 8px rgba(59,130,246,0.3)',
-    }
+  const tierStyle = (tier) => {
+    // Use tier from backend (which now includes view thresholds)
+    const tierMap = {
+      'mega-viral': {
+        bg: 'linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%)',
+        label: 'Mega Viral',
+        shadow: '0 0 10px rgba(251,191,36,0.4)',
+      },
+      'viral': {
+        bg: 'linear-gradient(135deg, #a855f7 0%, #9333ea 100%)',
+        label: 'Viral',
+        shadow: '0 2px 8px rgba(168,85,247,0.3)',
+      },
+      'strong': {
+        bg: 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)',
+        label: 'Strong Outlier',
+        shadow: '0 2px 8px rgba(59,130,246,0.3)',
+      },
+      'notable': {
+        bg: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
+        label: 'Channel Outlier',
+        shadow: '0 2px 8px rgba(16,185,129,0.3)',
+      },
+    };
+    return tierMap[tier] || tierMap['notable'];
   }
 
   return (
@@ -135,7 +144,7 @@ const ViralRightNow = () => {
         paddingRight: '4px',
       }}>
         {filtered.slice(0, 24).map((outlier) => {
-          const tier = tierStyle(outlier.multiplier)
+          const tier = tierStyle(outlier.tier)
           return (
             <a
               key={outlier.id}
