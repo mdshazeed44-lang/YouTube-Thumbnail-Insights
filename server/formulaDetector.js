@@ -522,13 +522,23 @@ function detectFormulas(outliers) {
         views: v.views
       }));
     
+    // Calculate confidence score
+    const confidence = calculateConfidenceScore(
+      formula.niches.size,
+      formula.channels.size,
+      formula.videos.length,
+      formula.videos.map(v => v.multiplier)
+    );
+    
     return {
       formula_template: formula.template,
       channel_count: formula.channels.size,
       video_count: formula.videos.length,
       avg_multiplier: Math.round(avgMultiplier * 100) / 100,
       niches: Array.from(formula.niches),
-      example_titles: examples
+      example_titles: examples,
+      confidence_score: confidence.score,
+      confidence_label: confidence.label
     };
   });
   
@@ -543,11 +553,96 @@ function detectFormulas(outliers) {
   return formulas;
 }
 
+/**
+ * Calculate confidence score for a formula based on:
+ * - Cross-niche reach (niches.length): 1 = low, 2-3 = moderate, 4+ = high
+ * - Channel count: 1-2 = low, 3-5 = moderate, 6+ = high
+ * - Video count: 2-3 = low, 4-8 = moderate, 9+ = high
+ * - Multiplier consistency: low std deviation = more reliable
+ * 
+ * @param {number} nicheCount - Number of niches this formula appears in
+ * @param {number} channelCount - Number of channels using this formula
+ * @param {number} videoCount - Number of videos matching this formula
+ * @param {Array<number>} multipliers - Array of multiplier values
+ * @returns {Object} - { score: number, label: string }
+ */
+function calculateConfidenceScore(nicheCount, channelCount, videoCount, multipliers) {
+  // Component scores (0-3 scale each)
+  let nicheScore = 0;
+  if (nicheCount >= 4) nicheScore = 3;
+  else if (nicheCount >= 2) nicheScore = 2;
+  else nicheScore = 1;
+  
+  let channelScore = 0;
+  if (channelCount >= 6) channelScore = 3;
+  else if (channelCount >= 3) channelScore = 2;
+  else channelScore = 1;
+  
+  let videoScore = 0;
+  if (videoCount >= 9) videoScore = 3;
+  else if (videoCount >= 4) videoScore = 2;
+  else videoScore = 1;
+  
+  // Consistency score (0-3 scale based on coefficient of variation)
+  let consistencyScore = 0;
+  if (multipliers.length >= 2) {
+    const mean = multipliers.reduce((sum, val) => sum + val, 0) / multipliers.length;
+    const variance = multipliers.reduce((sum, val) => sum + Math.pow(val - mean, 2), 0) / multipliers.length;
+    const stdDev = Math.sqrt(variance);
+    const coefficientOfVariation = mean > 0 ? stdDev / mean : 1;
+    
+    // Lower CV = more consistent = higher score
+    if (coefficientOfVariation < 0.3) consistencyScore = 3;      // Very consistent
+    else if (coefficientOfVariation < 0.5) consistencyScore = 2; // Moderate consistency
+    else if (coefficientOfVariation < 0.7) consistencyScore = 1; // Some consistency
+    else consistencyScore = 0;                                    // High variance
+  } else {
+    consistencyScore = 1; // Default for single video
+  }
+  
+  // Weighted average: niches and channels matter most, then videos, then consistency
+  const weights = {
+    niche: 0.35,
+    channel: 0.35,
+    video: 0.20,
+    consistency: 0.10
+  };
+  
+  const weightedScore = 
+    (nicheScore * weights.niche) +
+    (channelScore * weights.channel) +
+    (videoScore * weights.video) +
+    (consistencyScore * weights.consistency);
+  
+  // Scale to 0-10
+  const finalScore = Math.round((weightedScore / 3) * 10 * 10) / 10;
+  
+  // Map to label
+  let label = '🧪 Emerging';
+  let emoji = '🧪';
+  if (finalScore >= 7) {
+    label = 'High Confidence';
+    emoji = '⭐';
+  } else if (finalScore >= 4) {
+    label = 'Moderate';
+    emoji = '📊';
+  } else {
+    label = 'Emerging';
+    emoji = '🧪';
+  }
+  
+  return {
+    score: finalScore,
+    label: `${emoji} ${label}`
+  };
+}
+
 module.exports = {
   detectFormulas,
   matchTier1Pattern,
   normalizeTitle,
   clusterSimilarTitles,
   mergeCrossChannel,
+  calculateConfidenceScore,
   FORMULA_PATTERNS
 };

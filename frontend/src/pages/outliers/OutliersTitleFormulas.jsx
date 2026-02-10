@@ -299,6 +299,26 @@ const OutliersTitleFormulas = () => {
                         }}>
                           {formula.formula_template}
                         </h3>
+                        {formula.confidence_label && (
+                          <span style={{
+                            fontSize: 11,
+                            padding: '4px 10px',
+                            borderRadius: 12,
+                            background: formula.confidence_label.includes('⭐') 
+                              ? '#fbbf2444' 
+                              : formula.confidence_label.includes('📊')
+                                ? '#60a5fa44'
+                                : '#6b728044',
+                            color: formula.confidence_label.includes('⭐')
+                              ? '#fbbf24'
+                              : formula.confidence_label.includes('📊')
+                                ? '#60a5fa'
+                                : '#9ca3af',
+                            fontWeight: 700,
+                          }}>
+                            {formula.confidence_label}
+                          </span>
+                        )}
                         {isCrossNiche && (
                           <span style={{
                             fontSize: 11,

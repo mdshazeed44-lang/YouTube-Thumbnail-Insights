@@ -258,6 +258,8 @@ router.get('/api/niche-gaps', (req, res) => {
         total_videos: formula.video_count,
         avg_multiplier: formula.avg_multiplier,
         proof_videos: proofVideos,
+        confidence_score: formula.confidence_score,
+        confidence_label: formula.confidence_label,
       };
 
       if (usesInTarget === 0 && otherNiches.length >= 3) {
