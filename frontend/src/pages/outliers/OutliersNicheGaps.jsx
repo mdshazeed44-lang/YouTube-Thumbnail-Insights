@@ -1,20 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { useNiche } from '../../context/NicheContext'
-
-const NICHE_COLORS = {
-  Gaming: '#9333ea',
-  Tech: '#0ea5e9',
-  Finance: 'var(--success)',
-  Fitness: 'var(--warning)',
-  Entertainment: '#ec4899',
-  Education: '#6366f1',
-  Food: 'var(--danger)',
-  'Self-Improvement': 'var(--accent)',
-  Beauty: '#f472b6',
-  Music: 'var(--accent)',
-  Sports: '#fb923c',
-  News: '#60a5fa',
-}
+import { getNicheColor, getNicheStyle } from '../../utils/designHelpers'
 
 const formatNumber = (num) => {
   if (num >= 1000000) return `${(num / 1000000).toFixed(1)}M`
@@ -243,14 +229,7 @@ const OutliersNicheGaps = () => {
                     <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
                       {video.channel_name}
                     </span>
-                    <span style={{
-                      background: NICHE_COLORS[video.niche] || 'var(--text-muted)',
-                      color: 'var(--text-primary)',
-                      fontSize: 11,
-                      fontWeight: 600,
-                      padding: '2px 6px',
-                      borderRadius: 3,
-                    }}>
+                    <span style={getNicheStyle(video.niche)}>
                       {video.niche}
                     </span>
                     <span style={{ fontSize: 12, color: 'var(--text-secondary)' }}>

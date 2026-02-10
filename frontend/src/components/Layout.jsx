@@ -161,12 +161,12 @@ const Layout = ({ children }) => {
             <button
               onClick={() => setDropdownOpen(!dropdownOpen)}
               style={{
-                background: niche ? 'var(--accent)' : 'var(--bg-elevated)',
-                color: niche ? '#0c1222' : 'var(--text-secondary)',
-                border: niche ? 'none' : '1px solid var(--border-default)',
-                borderRadius: 'var(--radius-pill)',
-                padding: '8px 16px',
-                fontSize: 13,
+                background: niche ? 'var(--accent)' : 'transparent',
+                color: niche ? '#0c1222' : '#eab308',
+                border: niche ? 'none' : '1px solid #eab308',
+                borderRadius: niche ? 'var(--radius-pill)' : 6,
+                padding: '4px 12px',
+                fontSize: 12,
                 fontWeight: 600,
                 cursor: 'pointer',
                 display: 'flex',
@@ -178,12 +178,12 @@ const Layout = ({ children }) => {
               }}
               onMouseEnter={(e) => {
                 if (!niche) {
-                  e.target.style.background = 'var(--bg-card-hover)'
+                  e.target.style.background = 'rgba(234, 179, 8, 0.1)'
                 }
               }}
               onMouseLeave={(e) => {
                 if (!niche) {
-                  e.target.style.background = 'var(--bg-elevated)'
+                  e.target.style.background = 'transparent'
                 }
               }}
             >

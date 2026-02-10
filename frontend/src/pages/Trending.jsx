@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react'
 import { formatViews, timeAgo } from '../utils/format'
 import ChannelSizeFilter, { filterByChannelSize } from '../components/ChannelSizeFilter'
 import { useNavigate } from 'react-router-dom'
+import { getNicheStyle, getMultiplierTier, getMultiplierBadgeBg } from '../utils/designHelpers'
 
 const NICHE_ALL = 'All'
 
@@ -149,35 +150,37 @@ const Trending = () => {
 
       {/* Filters */}
       <div style={{
-        background: 'var(--bg-card)',
-        border: '1px solid var(--border-default)',
+        background: '#111827',
+        border: '1px solid rgba(255, 255, 255, 0.06)',
         borderRadius: 'var(--radius-card)',
-        padding: 16, /* was 20px */
-        marginBottom: 16, /* was 24px */
+        padding: 16,
+        marginBottom: 16,
       }}>
         <div style={{
           display: 'flex',
-          gap: 16,
+          gap: 12,
           flexWrap: 'wrap',
           alignItems: 'center',
-          marginBottom: 16,
+          marginBottom: 12,
         }}>
           {/* Time Filter */}
-          <div style={{ flex: '1 1 200px', minWidth: 200 }}>
-            <label style={{ color: 'var(--text-secondary)', fontSize: 14, fontWeight: 600, display: 'block', marginBottom: 8 }}>
+          <div>
+            <label style={{ color: '#64748b', fontSize: 11, fontWeight: 600, display: 'block', marginBottom: 6 }}>
               Time Range
             </label>
             <select
               value={timeFilter}
               onChange={(e) => setTimeFilter(e.target.value)}
               style={{
-                width: '100%',
-                padding: '10px',
+                width: 'auto',
+                minWidth: 120,
+                maxWidth: 200,
+                padding: '8px 12px',
                 background: '#0f0f1e',
                 border: '1px solid #3a3a4e',
                 borderRadius: 'var(--radius-card)',
                 color: 'var(--text-primary)',
-                fontSize: 14,
+                fontSize: 13,
                 fontWeight: 600,
                 cursor: 'pointer',
               }}
@@ -189,21 +192,23 @@ const Trending = () => {
           </div>
 
           {/* Niche Filter */}
-          <div style={{ flex: '1 1 200px', minWidth: 200 }}>
-            <label style={{ color: 'var(--text-secondary)', fontSize: 14, fontWeight: 600, display: 'block', marginBottom: 8 }}>
+          <div>
+            <label style={{ color: '#64748b', fontSize: 11, fontWeight: 600, display: 'block', marginBottom: 6 }}>
               Niche
             </label>
             <select
               value={selectedNiche}
               onChange={(e) => setSelectedNiche(e.target.value)}
               style={{
-                width: '100%',
-                padding: '10px',
+                width: 'auto',
+                minWidth: 120,
+                maxWidth: 200,
+                padding: '8px 12px',
                 background: '#0f0f1e',
                 border: '1px solid #3a3a4e',
                 borderRadius: 'var(--radius-card)',
                 color: 'var(--text-primary)',
-                fontSize: 14,
+                fontSize: 13,
                 fontWeight: 600,
                 cursor: 'pointer',
               }}
@@ -215,21 +220,23 @@ const Trending = () => {
           </div>
 
           {/* Channel Size Filter */}
-          <div style={{ flex: '1 1 200px', minWidth: 200 }}>
-            <label style={{ color: 'var(--text-secondary)', fontSize: 14, fontWeight: 600, display: 'block', marginBottom: 8 }}>
+          <div>
+            <label style={{ color: '#64748b', fontSize: 11, fontWeight: 600, display: 'block', marginBottom: 6 }}>
               Channel Size
             </label>
             <select
               value={channelSizeFilter}
               onChange={(e) => setChannelSizeFilter(e.target.value)}
               style={{
-                width: '100%',
-                padding: '10px',
+                width: 'auto',
+                minWidth: 120,
+                maxWidth: 200,
+                padding: '8px 12px',
                 background: '#0f0f1e',
                 border: '1px solid #3a3a4e',
                 borderRadius: 'var(--radius-card)',
                 color: 'var(--text-primary)',
-                fontSize: 14,
+                fontSize: 13,
                 fontWeight: 600,
                 cursor: 'pointer',
               }}
@@ -244,9 +251,9 @@ const Trending = () => {
           </div>
         </div>
 
-        {/* Stats & Refresh */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: 0 }}>
+        {/* Stats & Refresh - inline */}
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '8px 0' }}>
+          <p style={{ fontSize: 12, color: '#64748b', margin: 0 }}>
             {filtered.length} trending video{filtered.length !== 1 ? 's' : ''}
             {lastUpdated && ` · Updated ${lastUpdated}`}
           </p>
@@ -258,8 +265,8 @@ const Trending = () => {
               color: 'var(--text-primary)',
               border: 'none',
               borderRadius: 'var(--radius-card)',
-              padding: '8px 16px',
-              fontSize: 13,
+              padding: '4px 12px',
+              fontSize: 12,
               fontWeight: 600,
               cursor: refreshing ? 'not-allowed' : 'pointer',
               transition: 'all 0.2s',
@@ -290,22 +297,26 @@ const Trending = () => {
             <div
               key={outlier.id || idx}
               style={{
-                background: 'var(--bg-card)',
-                border: '2px solid var(--border-default)',
+                background: '#111827',
+                border: '1px solid rgba(255, 255, 255, 0.06)',
                 borderRadius: 'var(--radius-card)',
                 overflow: 'hidden',
                 cursor: 'pointer',
                 transition: 'all 0.2s',
-                boxShadow: tier.shadow,
+                position: 'relative',
               }}
               onClick={() => window.open(`https://youtube.com/watch?v=${outlier.id}`, '_blank')}
               onMouseEnter={(e) => {
                 e.currentTarget.style.transform = 'translateY(-4px)'
-                e.currentTarget.style.boxShadow = `${tier.shadow}, 0 8px 20px rgba(0,0,0,0.3)`
+                e.currentTarget.style.boxShadow = '0 8px 20px rgba(0,0,0,0.3)'
+                const button = e.currentTarget.querySelector('.score-button')
+                if (button) button.style.opacity = '1'
               }}
               onMouseLeave={(e) => {
                 e.currentTarget.style.transform = 'translateY(0)'
-                e.currentTarget.style.boxShadow = tier.shadow
+                e.currentTarget.style.boxShadow = 'none'
+                const button = e.currentTarget.querySelector('.score-button')
+                if (button) button.style.opacity = '0'
               }}
             >
               {/* Thumbnail */}
@@ -328,29 +339,29 @@ const Trending = () => {
                     position: 'absolute',
                     top: 12,
                     right: 12,
-                    background: tier.bg,
+                    background: getMultiplierBadgeBg(outlier.multiplier),
                     color: 'var(--text-primary)',
-                    padding: '6px 12px',
-                    borderRadius: 20,
-                    fontSize: 12,
+                    padding: '2px 8px',
+                    borderRadius: 4,
+                    fontSize: 10,
                     fontWeight: 700,
                     textTransform: 'uppercase',
                     letterSpacing: '0.5px',
                     boxShadow: '0 2px 8px rgba(0,0,0,0.3)',
                   }}>
-                    {tier.label}
+                    {getMultiplierTier(outlier.multiplier)}
                   </div>
                 </div>
               )}
 
               {/* Content */}
-              <div style={{ padding: 16 }}>
+              <div style={{ padding: '8px 12px' }}>
                 {/* Title */}
                 <h3 style={{
                   fontSize: 16,
                   fontWeight: 700,
                   color: 'var(--text-primary)',
-                  margin: '0 0 8px 0',
+                  margin: '0 0 6px 0',
                   lineHeight: 1.4,
                   display: '-webkit-box',
                   WebkitLineClamp: 2,
@@ -362,80 +373,66 @@ const Trending = () => {
 
                 {/* Channel */}
                 <p style={{
-                  fontSize: 14,
+                  fontSize: 13,
                   color: 'var(--text-secondary)',
-                  margin: '0 0 12px 0',
+                  margin: '0 0 8px 0',
                 }}>
                   {outlier.channelName}
                 </p>
 
-                {/* Why Trending Section */}
-                <div style={{
-                  background: '#0f0f1e',
-                  borderRadius: 'var(--radius-card)',
-                  padding: 12,
-                  marginBottom: 12,
-                }}>
-                  <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 6, fontWeight: 600 }}>
-                    Why trending?
-                  </div>
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                    <div style={{ fontSize: 13, color: 'var(--text-primary)' }}>
-                      <span style={{ color: '#fbbf24', fontWeight: 700 }}>
-                        {outlier.multiplier.toFixed(1)}x
-                      </span>{' '}
-                      above channel average
-                    </div>
-                    <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
-                      Channel avg: {formatViews(outlier.channelMedian || 0)} views
-                    </div>
-                  </div>
-                </div>
-
-                {/* Stats Row */}
+                {/* Stats Row - single line */}
                 <div style={{
                   display: 'flex',
-                  gap: 12,
-                  fontSize: 13,
+                  gap: 8,
+                  fontSize: 12,
                   color: 'var(--text-secondary)',
                   flexWrap: 'wrap',
+                  alignItems: 'center',
                 }}>
                   <span>👁 {formatViews(outlier.viewCount)}</span>
                   {publishedAgo && <span>📅 {publishedAgo}</span>}
+                  <span style={{ color: '#fbbf24', fontWeight: 700 }}>
+                    {outlier.multiplier.toFixed(1)}x
+                  </span>
+                  {outlier.channelMedian > 0 && (
+                    <span>Channel avg: {formatViews(outlier.channelMedian)}</span>
+                  )}
                   {outlier.niche && (
-                    <span style={{
-                      background: 'var(--bg-elevated)',
-                      padding: '2px 8px',
-                      borderRadius: 'var(--radius-badge)',
-                      fontSize: 11,
-                      fontWeight: 600,
-                    }}>
+                    <span style={getNicheStyle(outlier.niche)}>
                       {outlier.niche}
                     </span>
                   )}
                 </div>
 
-                {/* Score Button (if available) */}
+                {/* Score Button (only visible on hover) */}
                 <button
+                  className="score-button"
                   onClick={(e) => {
                     e.stopPropagation()
                     navigate('/scorer', { state: { title: outlier.title } })
                   }}
                   style={{
-                    marginTop: 12,
+                    marginTop: 8,
                     width: '100%',
-                    background: 'var(--accent)',
-                    color: 'var(--text-primary)',
-                    border: 'none',
+                    background: 'transparent',
+                    color: '#94a3b8',
+                    border: '1px solid rgba(255,255,255,0.1)',
                     borderRadius: 'var(--radius-card)',
-                    padding: '10px',
-                    fontSize: 14,
+                    padding: '4px 12px',
+                    fontSize: 12,
                     fontWeight: 600,
                     cursor: 'pointer',
                     transition: 'all 0.2s',
+                    opacity: 0,
                   }}
-                  onMouseEnter={(e) => e.target.style.background = '#9333ea'}
-                  onMouseLeave={(e) => e.target.style.background = 'var(--accent)'}
+                  onMouseEnter={(e) => {
+                    e.target.style.background = 'rgba(255,255,255,0.05)'
+                    e.target.style.color = 'var(--text-primary)'
+                  }}
+                  onMouseLeave={(e) => {
+                    e.target.style.background = 'transparent'
+                    e.target.style.color = '#94a3b8'
+                  }}
                 >
                   📊 Score This Title
                 </button>

@@ -27,11 +27,11 @@ const Outliers = () => {
     <FilterProvider>
       <div>
         {/* Header */}
-        <div style={{ marginBottom: 24 }}>
-          <h1 style={{ margin: 0, marginBottom: 8 }}>
+        <div style={{ marginBottom: 16 }}>
+          <h1 style={{ margin: 0, marginBottom: 4, fontSize: 24, fontWeight: 700 }}>
             Outliers
           </h1>
-          <p style={{ fontSize: 14, color: 'var(--text-secondary)', margin: 0 }}>
+          <p style={{ fontSize: 13, color: '#64748b', margin: 0, marginBottom: 16 }}>
             Find viral breakthrough titles and patterns across YouTube
           </p>
         </div>
@@ -52,13 +52,13 @@ const Outliers = () => {
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
               style={{
-                background: activeTab === tab.id ? 'var(--accent)' : 'transparent',
-                color: activeTab === tab.id ? 'var(--text-primary)' : 'var(--text-secondary)',
+                background: activeTab === tab.id ? '#eab308' : 'transparent',
+                color: activeTab === tab.id ? '#0a0e1a' : '#64748b',
                 border: 'none',
-                padding: '10px 20px',
-                borderRadius: 'var(--radius-pill)',
-                fontSize: 14,
-                fontWeight: 600,
+                padding: '6px 12px',
+                borderRadius: 999,
+                fontSize: 12,
+                fontWeight: 500,
                 cursor: 'pointer',
                 whiteSpace: 'nowrap',
                 transition: 'all 150ms ease',
@@ -66,12 +66,12 @@ const Outliers = () => {
               }}
               onMouseEnter={(e) => {
                 if (activeTab !== tab.id) {
-                  e.target.style.color = 'var(--text-primary)'
+                  e.target.style.color = '#94a3b8'
                 }
               }}
               onMouseLeave={(e) => {
                 if (activeTab !== tab.id) {
-                  e.target.style.color = 'var(--text-secondary)'
+                  e.target.style.color = '#64748b'
                 }
               }}
             >

@@ -1,17 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { useNiche } from '../../context/NicheContext'
 import { filterByChannelSize } from '../../components/ChannelSizeFilter'
-
-const NICHE_COLORS = {
-  Gaming: '#9333ea',
-  Tech: '#0ea5e9',
-  Finance: 'var(--success)',
-  Fitness: 'var(--warning)',
-  Entertainment: '#ec4899',
-  Education: '#6366f1',
-  Food: 'var(--danger)',
-  'Self-Improvement': 'var(--accent)',
-}
+import { getNicheColor, getNicheStyle } from '../../utils/designHelpers'
 
 const TIER_COLORS = {
   'mega-viral': '#ff2d55',
@@ -306,14 +296,7 @@ const OutliersRepeatWinners = () => {
                     <h3 style={{ fontSize: 20, fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
                       {channel.channel_name}
                     </h3>
-                    <span style={{
-                      fontSize: 11,
-                      padding: '4px 10px',
-                      borderRadius: 'var(--radius-card)',
-                      background: (NICHE_COLORS[channel.niche] || '#4b5563') + '22',
-                      color: NICHE_COLORS[channel.niche] || 'var(--text-secondary)',
-                      fontWeight: 600,
-                    }}>
+                    <span style={getNicheStyle(channel.niche)}>
                       {channel.niche}
                     </span>
                   </div>

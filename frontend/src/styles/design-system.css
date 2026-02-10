@@ -1,0 +1,135 @@
+/* ============================================
+   YOUTUBE TITLE ANALYZER — DESIGN SYSTEM
+   Aesthetic: "Dark Luxury Data Tool"
+   Think: Spotify analytics meets Bloomberg terminal
+   ============================================ */
+
+:root {
+  /* === COLORS === */
+  --bg-base: #0a0e1a;
+  --bg-surface: #111827;
+  --bg-surface-hover: #1a2235;
+  --bg-elevated: #1e293b;
+  --bg-input: #0f172a;
+
+  --border-subtle: rgba(255, 255, 255, 0.06);
+  --border-medium: rgba(255, 255, 255, 0.10);
+  --border-accent: rgba(234, 179, 8, 0.3);
+
+  --text-primary: #f1f5f9;
+  --text-secondary: #94a3b8;
+  --text-muted: #64748b;
+  --text-inverse: #0a0e1a;
+
+  --accent-primary: #eab308;
+  --accent-primary-hover: #facc15;
+  --accent-primary-dim: rgba(234, 179, 8, 0.15);
+  --accent-primary-glow: rgba(234, 179, 8, 0.08);
+
+  --accent-secondary: #3b82f6;
+  --accent-secondary-dim: rgba(59, 130, 246, 0.15);
+
+  --color-success: #22c55e;
+  --color-success-dim: rgba(34, 197, 94, 0.15);
+  --color-warning: #f59e0b;
+  --color-warning-dim: rgba(245, 158, 11, 0.15);
+  --color-danger: #ef4444;
+  --color-danger-dim: rgba(239, 68, 68, 0.15);
+
+  --multiplier-good: #22c55e;
+  --multiplier-great: #eab308;
+  --multiplier-viral: #f97316;
+  --multiplier-mega: #ef4444;
+
+  --niche-fitness: #22c55e;
+  --niche-business: #3b82f6;
+  --niche-tech: #06b6d4;
+  --niche-gaming: #a855f7;
+  --niche-marketing: #f97316;
+  --niche-self-improvement: #eab308;
+  --niche-finance: #6366f1;
+  --niche-health: #14b8a6;
+  --niche-education: #ec4899;
+  --niche-lifestyle: #8b5cf6;
+  --niche-crypto: #f59e0b;
+  --niche-ai: #06b6d4;
+  --niche-travel: #14b8a6;
+  --niche-cars: #f97316;
+
+  --font-display: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-body: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', monospace;
+
+  --text-xs: 0.6875rem;
+  --text-sm: 0.75rem;
+  --text-base: 0.8125rem;
+  --text-md: 0.875rem;
+  --text-lg: 1rem;
+  --text-xl: 1.25rem;
+  --text-2xl: 1.5rem;
+  --text-3xl: 2rem;
+  --text-4xl: 2.5rem;
+
+  --space-1: 4px;
+  --space-2: 6px;
+  --space-3: 8px;
+  --space-4: 12px;
+  --space-5: 16px;
+  --space-6: 20px;
+  --space-7: 24px;
+  --space-8: 32px;
+
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+  --radius-pill: 999px;
+
+  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.3), 0 0 0 1px var(--border-subtle);
+  --shadow-card-hover: 0 4px 12px rgba(0, 0, 0, 0.4), 0 0 0 1px var(--border-medium);
+  --shadow-elevated: 0 8px 24px rgba(0, 0, 0, 0.5);
+  --shadow-glow-gold: 0 0 20px rgba(234, 179, 8, 0.1);
+  --shadow-glow-green: 0 0 12px rgba(34, 197, 94, 0.15);
+
+  --transition-fast: 150ms ease;
+  --transition-base: 200ms ease;
+  --transition-slow: 300ms ease;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body, * {
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+}
+
+body {
+  font-size: var(--text-base);
+  color: var(--text-secondary);
+  background: var(--bg-base);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4, h5, h6 {
+  font-family: var(--font-display);
+  color: var(--text-primary);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border-medium); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-in { animation: fadeInUp 0.3s ease forwards; }
+.stagger-children > *:nth-child(1) { animation-delay: 0ms; }
+.stagger-children > *:nth-child(2) { animation-delay: 50ms; }
+.stagger-children > *:nth-child(3) { animation-delay: 100ms; }
+.stagger-children > *:nth-child(4) { animation-delay: 150ms; }
+.stagger-children > *:nth-child(5) { animation-delay: 200ms; }
+.stagger-children > *:nth-child(6) { animation-delay: 250ms; }

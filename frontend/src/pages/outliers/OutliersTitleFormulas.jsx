@@ -1,33 +1,12 @@
 import React, { useState, useEffect } from 'react'
 import { useNiche } from '../../context/NicheContext'
 import { useNavigate } from 'react-router-dom'
-
-// NICHE COLORS - Now using CSS variables
-const NICHE_COLORS = {
-  Gaming: 'var(--niche-gaming)',        // #9333ea
-  Tech: 'var(--niche-tech)',            // #0ea5e9
-  Finance: 'var(--niche-finance)',      // #22c55e
-  Fitness: 'var(--niche-fitness)',      // #f59e0b
-  Entertainment: 'var(--niche-entertainment)', // #ec4899
-  Education: 'var(--niche-education)',  // #6366f1
-  Food: 'var(--niche-food)',            // #ef4444
-  'Self-Improvement': 'var(--niche-self-improvement)', // #8b5cf6
-  Beauty: 'var(--niche-beauty)',        // #f472b6
-  Music: 'var(--niche-music)',          // #a78bfa
-  Sports: '#fb923c',
-  News: '#60a5fa',
-}
+import { getNicheColor, getNicheStyle, getMultiplierColor } from '../../utils/designHelpers'
 
 const formatNumber = (num) => {
   if (num >= 1000000) return `${(num / 1000000).toFixed(1)}M`
   if (num >= 1000) return `${(num / 1000).toFixed(1)}K`
   return num.toString()
-}
-
-const getMultiplierColor = (multiplier) => {
-  if (multiplier >= 5) return 'var(--success)' // green
-  if (multiplier >= 3) return '#fbbf24' // yellow/gold
-  return 'var(--text-muted)' // gray
 }
 
 // NEW: Parse formula template and render with styled chips
@@ -219,12 +198,12 @@ const OutliersTitleFormulas = () => {
       {/* NEW: Quick Stats Bar */}
       {formulas.length > 0 && (
         <div style={{
-          fontSize: 12, /* was 13px */
-          color: 'var(--text-secondary)',
-          marginBottom: 8, /* was 16px */
-          padding: '8px 12px', /* was 12px 16px */
-          background: 'var(--bg-card)',
-          border: '1px solid var(--border-default)',
+          fontSize: 12,
+          color: '#64748b',
+          marginBottom: 8,
+          padding: '8px 12px',
+          background: '#111827',
+          border: '1px solid rgba(255, 255, 255, 0.06)',
           borderRadius: 'var(--radius-md)',
         }}>
           {formulas.length} proven formula{formulas.length !== 1 ? 's' : ''} · {highConfidenceCount} High Confidence · {crossNicheCount} Cross-Niche
@@ -235,7 +214,7 @@ const OutliersTitleFormulas = () => {
       {/* Header & Filters */}
       <div style={{ marginBottom: 20 }}>
         {/* NEW: Search Bar */}
-        <div style={{ marginBottom: 8, /* was 16px */ position: 'relative' }}>
+        <div style={{ marginBottom: 8, position: 'relative' }}>
           <input
             type="text"
             placeholder="Search formulas... (e.g., 'tried', 'vs', 'how to')"
@@ -243,12 +222,13 @@ const OutliersTitleFormulas = () => {
             onChange={(e) => setSearchQuery(e.target.value)}
             style={{
               width: '100%',
+              height: 36,
               background: 'var(--bg-elevated)',
               color: 'var(--text-primary)',
               border: '1px solid var(--border-default)',
               borderRadius: 'var(--radius-md)',
-              padding: '12px 40px 12px 16px',
-              fontSize: 14,
+              padding: '0 40px 0 16px',
+              fontSize: 13,
               outline: 'none',
             }}
           />
@@ -273,13 +253,16 @@ const OutliersTitleFormulas = () => {
           )}
         </div>
 
-        <div style={{ display: 'flex', gap: 8, /* was 12px */ flexWrap: 'wrap', alignItems: 'center' }}>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 12 }}>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-            <label style={{ fontSize: 13, color: 'var(--text-muted)', fontWeight: 600 }}>Niche:</label>
+            <label style={{ fontSize: 11, color: '#64748b', fontWeight: 600 }}>Niche:</label>
             <select
               value={selectedNiche}
               onChange={(e) => setSelectedNiche(e.target.value)}
               style={{
+                width: 'auto',
+                minWidth: 120,
+                maxWidth: 200,
                 background: 'var(--bg-card)',
                 color: 'var(--text-primary)',
                 border: '1px solid var(--border-default)',
@@ -297,11 +280,14 @@ const OutliersTitleFormulas = () => {
             </select>
           </div>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-            <label style={{ fontSize: 13, color: 'var(--text-muted)', fontWeight: 600 }}>Time Range:</label>
+            <label style={{ fontSize: 11, color: '#64748b', fontWeight: 600 }}>Time Range:</label>
             <select
               value={days}
               onChange={(e) => setDays(parseInt(e.target.value))}
               style={{
+                width: 'auto',
+                minWidth: 120,
+                maxWidth: 200,
                 background: 'var(--bg-card)',
                 color: 'var(--text-primary)',
                 border: '1px solid var(--border-default)',
@@ -319,11 +305,14 @@ const OutliersTitleFormulas = () => {
             </select>
           </div>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-            <label style={{ fontSize: 13, color: 'var(--text-muted)', fontWeight: 600 }}>Sort By:</label>
+            <label style={{ fontSize: 11, color: '#64748b', fontWeight: 600 }}>Sort By:</label>
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
               style={{
+                width: 'auto',
+                minWidth: 120,
+                maxWidth: 200,
                 background: 'var(--bg-card)',
                 color: 'var(--text-primary)',
                 border: '1px solid var(--border-default)',
@@ -416,10 +405,10 @@ const OutliersTitleFormulas = () => {
                   key={idx}
                   onClick={() => toggleFormula(formula.formula_template)}
                   style={{
-                    background: 'var(--bg-card)',
-                    border: '1px solid var(--border-default)',
+                    background: '#111827',
+                    border: '1px solid rgba(255, 255, 255, 0.06)',
                     borderRadius: 'var(--radius-card)',
-                    padding: '16px', /* was 16px 20px */
+                    padding: '12px 16px',
                     cursor: 'pointer',
                     display: 'flex',
                     alignItems: 'center',
@@ -428,7 +417,7 @@ const OutliersTitleFormulas = () => {
                     transition: 'border-color 0.2s',
                   }}
                   onMouseEnter={(e) => e.currentTarget.style.borderColor = 'var(--accent)'}
-                  onMouseLeave={(e) => e.currentTarget.style.borderColor = 'var(--border-default)'}
+                  onMouseLeave={(e) => e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.06)'}
                 >
                   <div style={{ flex: 1 }}>
                     <FormulaTemplate template={formula.formula_template} fontSize={16} />
@@ -467,34 +456,28 @@ const OutliersTitleFormulas = () => {
             }
 
             // TOP & MIDDLE tier: full cards
-            const cardClass = tier === 'top' ? 'card-featured' : ''
-            const padding = tier === 'top' ? 20 : 16 /* was 28 : 20 */
+            const padding = tier === 'top' ? 16 : 16
             const templateFontSize = tier === 'top' ? 20 : 18
 
             return (
               <div
                 key={idx}
-                className={cardClass}
                 style={{
-                  background: 'var(--bg-card)',
-                  border: tier === 'top' && !isCrossNiche 
-                    ? '1px solid var(--border-default)' 
-                    : isCrossNiche 
-                      ? '2px solid #fbbf24' 
-                      : '1px solid var(--border-default)',
-                  borderLeft: tier === 'top' ? '3px solid var(--accent)' : undefined,
+                  background: '#111827',
+                  border: tier === 'top' ? '1px solid rgba(234, 179, 8, 0.2)' : '1px solid rgba(255, 255, 255, 0.06)',
                   borderRadius: 'var(--radius-card)',
                   overflow: 'hidden',
                   transition: 'border-color 0.2s',
+                  boxShadow: tier === 'top' ? 'var(--shadow-glow-gold)' : undefined,
                 }}
                 onMouseEnter={(e) => {
-                  if (!isCrossNiche && tier !== 'top') {
-                    e.currentTarget.style.borderColor = 'var(--bg-elevated)'
+                  if (tier !== 'top') {
+                    e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.1)'
                   }
                 }}
                 onMouseLeave={(e) => {
-                  if (!isCrossNiche && tier !== 'top') {
-                    e.currentTarget.style.borderColor = 'var(--border-default)'
+                  if (tier !== 'top') {
+                    e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.06)'
                   }
                 }}
               >
@@ -508,24 +491,25 @@ const OutliersTitleFormulas = () => {
                         {/* NEW: Improved badges */}
                         {isHighConfidence && (
                           <span style={{
-                            fontSize: 10, /* was 11px */
-                            padding: '2px 8px', /* was 4px 10px */
-                            borderRadius: 'var(--radius-pill)',
-                            background: 'var(--accent)',
-                            color: '#0c1222',
+                            fontSize: 11,
+                            padding: '2px 8px',
+                            borderRadius: 999,
+                            background: 'rgba(234, 179, 8, 0.15)',
+                            color: '#eab308',
+                            border: '1px solid rgba(234, 179, 8, 0.3)',
                             fontWeight: 600,
-                            boxShadow: '0 0 10px rgba(240,165,0,0.3)',
                           }}>
                             ⭐ High Confidence
                           </span>
                         )}
                         {isCrossNiche && (
                           <span style={{
-                            fontSize: 10, /* was 11px */
-                            padding: '2px 8px', /* was 4px 10px */
-                            borderRadius: 'var(--radius-pill)',
-                            background: 'linear-gradient(135deg, #fb923c 0%, #ef4444 100%)',
-                            color: 'white',
+                            fontSize: 11,
+                            padding: '2px 8px',
+                            borderRadius: 999,
+                            background: 'rgba(249, 115, 22, 0.15)',
+                            color: '#fb923c',
+                            border: '1px solid rgba(249, 115, 22, 0.3)',
                             fontWeight: 600,
                           }}>
                             🔥 Cross-Niche
@@ -533,11 +517,11 @@ const OutliersTitleFormulas = () => {
                         )}
                         {formula.confidence_label && formula.confidence_label.includes('📊') && (
                           <span style={{
-                            fontSize: 10, /* was 11px */
-                            padding: '2px 8px', /* was 4px 10px */
-                            borderRadius: 'var(--radius-pill)',
+                            fontSize: 11,
+                            padding: '2px 8px',
+                            borderRadius: 999,
                             background: 'transparent',
-                            border: '1px solid var(--border-default)',
+                            border: '1px solid rgba(255, 255, 255, 0.1)',
                             color: 'var(--text-muted)',
                             fontWeight: 600,
                           }}>
@@ -546,9 +530,9 @@ const OutliersTitleFormulas = () => {
                         )}
                         {isUntappedInNiche && (
                           <span style={{
-                            fontSize: 10, /* was 11px */
-                            padding: '2px 8px', /* was 4px 10px */
-                            borderRadius: 'var(--radius-pill)',
+                            fontSize: 11,
+                            padding: '2px 8px',
+                            borderRadius: 999,
                             background: '#6366f133',
                             color: '#6366f1',
                             fontWeight: 600,
@@ -563,23 +547,21 @@ const OutliersTitleFormulas = () => {
                           navigate('/generator', { state: { formula: formula.formula_template } })
                         }}
                         style={{
-                          background: 'linear-gradient(135deg, #a855f7 0%, #6366f1 100%)',
-                          color: 'var(--text-primary)',
+                          background: '#eab308',
+                          color: '#0a0e1a',
                           border: 'none',
-                          padding: '8px 16px',
-                          borderRadius: '8px',
-                          fontSize: '13px',
+                          padding: '4px 12px',
+                          borderRadius: 6,
+                          fontSize: 12,
                           fontWeight: 600,
                           cursor: 'pointer',
                           transition: 'all 0.2s',
                         }}
                         onMouseEnter={(e) => {
-                          e.target.style.transform = 'translateY(-2px)'
-                          e.target.style.boxShadow = '0 4px 12px rgba(168, 85, 247, 0.4)'
+                          e.target.style.background = '#facc15'
                         }}
                         onMouseLeave={(e) => {
-                          e.target.style.transform = 'translateY(0)'
-                          e.target.style.boxShadow = 'none'
+                          e.target.style.background = '#eab308'
                         }}
                       >
                         Use This Formula →
@@ -628,20 +610,10 @@ const OutliersTitleFormulas = () => {
                   {/* Niche Pills - NEW: Using CSS variables */}
                   <div
                     onClick={() => toggleFormula(formula.formula_template)}
-                    style={{ display: 'flex', flexWrap: 'wrap', gap: 4, /* was 8px */ cursor: 'pointer' }}
+                    style={{ display: 'flex', flexWrap: 'wrap', gap: 4, cursor: 'pointer' }}
                   >
                     {formula.niches.map((niche) => (
-                      <span
-                        key={niche}
-                        style={{
-                          fontSize: 10, /* was 11px */
-                          padding: '2px 8px', /* was 5px 12px */
-                          borderRadius: 'var(--radius-pill)',
-                          background: (NICHE_COLORS[niche] || '#4b5563') + '22',
-                          color: NICHE_COLORS[niche] || 'var(--text-secondary)',
-                          fontWeight: 600,
-                        }}
-                      >
+                      <span key={niche} style={getNicheStyle(niche)}>
                         {niche}
                       </span>
                     ))}
@@ -664,7 +636,7 @@ const OutliersTitleFormulas = () => {
                               display: 'flex',
                               alignItems: 'center',
                               justifyContent: 'space-between',
-                              padding: '4px 0',
+                              padding: '6px 0',
                               borderBottom: '1px solid var(--border-subtle)',
                               textDecoration: 'none',
                               transition: 'background 150ms',
@@ -694,8 +666,8 @@ const OutliersTitleFormulas = () => {
                               {video.title}
                             </span>
                             <span style={{
-                              fontSize: 12,
-                              color: 'var(--text-muted)',
+                              fontSize: 11,
+                              color: '#64748b',
                               flexShrink: 0,
                               padding: '0 12px',
                             }}>

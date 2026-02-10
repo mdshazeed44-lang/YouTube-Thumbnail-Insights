@@ -1,108 +1,41 @@
+@import './styles/design-system.css';
+
+/* Legacy support for old CSS vars */
 :root {
-  /* Backgrounds — deep navy with slight blue, NOT gray */
-  --bg-primary: #0c1222;
-  --bg-card: #131c30;
-  --bg-card-hover: #1a2540;
-  --bg-elevated: #1e2d4a;
-  
-  /* Borders */
-  --border-subtle: rgba(255,255,255,0.04);
-  --border-default: rgba(255,255,255,0.08);
-  --border-active: rgba(240,165,0,0.3);
-  
-  /* Text — off-white, not pure white */
-  --text-primary: #e8e8e8;
-  --text-secondary: rgba(255,255,255,0.55);
-  --text-muted: rgba(255,255,255,0.3);
-  
-  /* Primary accent — WARM AMBER/GOLD */
-  --accent: #f0a500;
-  --accent-hover: #ffb930;
-  --accent-subtle: rgba(240,165,0,0.1);
-  --accent-glow: rgba(240,165,0,0.15);
-  
-  /* Secondary accent — purple for secondary actions */
-  --secondary: #8b5cf6;
-  --secondary-subtle: rgba(139,92,246,0.12);
-  
-  /* Semantic */
-  --success: #22c55e;
-  --warning: #eab308;
-  --danger: #ef4444;
-  --info: #3b82f6;
-  
-  /* Multiplier tiers */
-  --mega-outlier: #ff2d55;
-  --viral: #ff9500;
-  --strong: #22c55e;
-  --notable: #5ac8fa;
-  
-  /* Niche colors — CONSISTENT everywhere */
-  --niche-gaming: #9333ea;
-  --niche-tech: #0ea5e9;
-  --niche-finance: #22c55e;
-  --niche-fitness: #f59e0b;
-  --niche-entertainment: #ec4899;
-  --niche-education: #6366f1;
-  --niche-food: #ef4444;
-  --niche-self-improvement: #8b5cf6;
-  --niche-beauty: #f472b6;
-  --niche-music: #a78bfa;
-  
-  /* Typography */
-  --font-display: "Cabinet Grotesk", "Plus Jakarta Sans", "DM Sans", -apple-system, sans-serif;
-  --font-body: "DM Sans", "Plus Jakarta Sans", -apple-system, sans-serif;
-  --font-mono: "JetBrains Mono", "Fira Code", monospace;
-  
-  /* Spacing */
-  --space-xs: 4px;
-  --space-sm: 6px;
-  --space-md: 12px;
-  --space-lg: 16px;
-  --space-xl: 24px;
-  --space-2xl: 32px;
-  
-  /* Radius */
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 14px;
-  --radius-pill: 100px;
-  
-  /* Shadows/Glows */
-  --glow-card: 0 0 20px rgba(240,165,0,0.03);
-  --glow-card-hover: 0 4px 24px rgba(240,165,0,0.08);
-  --glow-featured: 0 0 30px rgba(240,165,0,0.12);
-  --shadow-elevated: 0 8px 32px rgba(0,0,0,0.4);
-  
-  /* Legacy support */
+  --bg-primary: var(--bg-base);
+  --bg-card: var(--bg-surface);
+  --bg-card-hover: var(--bg-surface-hover);
+  --bg-elevated: var(--bg-elevated);
+  --border-default: var(--border-medium);
+  --border-active: var(--border-accent);
+  --accent: var(--accent-primary);
+  --accent-hover: var(--accent-primary-hover);
+  --accent-subtle: var(--accent-primary-dim);
+  --accent-glow: var(--accent-primary-glow);
+  --secondary: var(--accent-secondary);
+  --secondary-subtle: var(--accent-secondary-dim);
+  --success: var(--color-success);
+  --warning: var(--color-warning);
+  --danger: var(--color-danger);
+  --info: var(--accent-secondary);
   --radius-card: var(--radius-lg);
   --radius-badge: var(--radius-md);
-  --padding-card: var(--space-lg);
-  --padding-element: var(--space-sm);
-}
-
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-}
-
-body {
-  font-family: var(--font-body);
-  background: var(--bg-primary);
-  color: var(--text-primary);
-  font-size: 14px;
-  line-height: 1.6;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  --space-xs: var(--space-1);
+  --space-sm: var(--space-2);
+  --space-md: var(--space-4);
+  --space-lg: var(--space-5);
+  --space-xl: var(--space-7);
+  --space-2xl: var(--space-8);
+  --glow-card: var(--shadow-card);
+  --glow-card-hover: var(--shadow-card-hover);
+  --glow-featured: var(--shadow-glow-gold);
+  --shadow-elevated: var(--shadow-elevated);
+  --padding-card: var(--space-5);
+  --padding-element: var(--space-2);
 }
 
 #root {
   min-height: 100vh;
-}
-
-h1, h2, h3 {
-  font-family: var(--font-display);
 }
 
 h1 {
