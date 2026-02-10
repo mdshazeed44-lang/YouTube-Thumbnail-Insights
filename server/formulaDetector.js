@@ -158,23 +158,47 @@ function extractTemplate(titles) {
   if (titles.length === 0) return '';
   if (titles.length === 1) return titles[0].original;
   
-  // Use the first normalized title as base, find common words
+  // Split all normalized titles into words
   const allWords = titles.map(t => t.normalized.split(/\s+/));
-  const firstWords = allWords[0];
   
-  // Find words that appear in the same position across titles
+  // Find max length
+  const maxLen = Math.max(...allWords.map(w => w.length));
+  
+  // Build template word by word
   const template = [];
+  let consecutivePlaceholders = 0;
   
-  for (let i = 0; i < firstWords.length; i++) {
-    const word = firstWords[i];
-    const sameInAll = allWords.every(words => words[i] === word);
+  for (let i = 0; i < maxLen; i++) {
+    // Get word at position i from all titles
+    const wordsAtPos = allWords.map(words => words[i]).filter(w => w !== undefined);
     
-    if (sameInAll) {
-      template.push(word);
+    if (wordsAtPos.length === 0) break;
+    
+    // Count occurrences of each word at this position
+    const wordCounts = new Map();
+    for (const word of wordsAtPos) {
+      wordCounts.set(word, (wordCounts.get(word) || 0) + 1);
+    }
+    
+    // If >80% of titles have the same word at this position, it's structural
+    const mostCommonWord = Array.from(wordCounts.entries())
+      .sort((a, b) => b[1] - a[1])[0];
+    
+    const threshold = wordsAtPos.length * 0.8;
+    
+    if (mostCommonWord[1] >= threshold) {
+      // This word appears in most titles - keep it
+      template.push(mostCommonWord[0]);
+      consecutivePlaceholders = 0;
     } else {
-      // Different words at this position - use placeholder
-      if (template[template.length - 1] !== '[X]') {
+      // Variable word - use placeholder
+      // But collapse consecutive placeholders into one
+      if (consecutivePlaceholders === 0) {
         template.push('[X]');
+        consecutivePlaceholders = 1;
+      } else {
+        // Skip - already have a placeholder
+        consecutivePlaceholders++;
       }
     }
   }
@@ -186,7 +210,9 @@ function extractTemplate(titles) {
       if (word === '[noun]') return '[Person/Thing]';
       if (word === '[number]') return '[Number]';
       if (word === '[time]') return '[Time Period]';
-      if (idx === 0) return word.charAt(0).toUpperCase() + word.slice(1);
+      if (idx === 0 && word !== '[X]') {
+        return word.charAt(0).toUpperCase() + word.slice(1);
+      }
       return word;
     })
     .join(' ');
@@ -446,6 +472,12 @@ function detectFormulas(outliers) {
     // Must have 2+ structural elements (fixed words)
     const structuralWords = getStructuralWords(formula.template);
     if (structuralWords.length < 2) return false;
+    
+    // Reject if template is >50% placeholders (too vague)
+    const allWords = formula.template.split(/\s+/);
+    const placeholderCount = allWords.filter(w => w.startsWith('[')).length;
+    const placeholderRatio = placeholderCount / allWords.length;
+    if (placeholderRatio > 0.5) return false;
     
     return true;
   });

@@ -82,9 +82,12 @@ router.get('/api/repeat-winners', (req, res) => {
 });
 
 // ── GET /api/title-formulas ──
-// Extract common title patterns from all outliers, group by structural similarity
+// Extract common title patterns using the new three-tier detection system
 router.get('/api/title-formulas', (req, res) => {
   try {
+    // Track old vs new formula counts for comparison
+    const startTime = Date.now();
+    
     // Fetch all outliers (use first_seen_at if published_at is NULL)
     const days = parseInt(req.query.days) || 90;
     const since = new Date(Date.now() - days * 24 * 3600 * 1000).toISOString();
@@ -107,124 +110,23 @@ router.get('/api/title-formulas', (req, res) => {
     `;
 
     const outliers = db.prepare(query).all(since, since);
+    
+    console.log(`[title-formulas] Analyzing ${outliers.length} outliers from last ${days} days`);
 
-    // Pattern matching regexes
-    const patterns = [
-      { template: 'How I [X]', regex: /^How I\s+(.+)/i },
-      { template: 'I Tried [X] For [Y]', regex: /^I Tried\s+(.+?)\s+[Ff]or\s+(.+)/i },
-      { template: 'I Tried [X]', regex: /^I Tried\s+(.+)/i },
-      { template: 'I [verb] [X]', regex: /^I\s+\w+ed\s+(.+)/i },
-      { template: 'Meet the [X] Who [Y]', regex: /^Meet [Tt]he\s+(.+?)\s+[Ww]ho\s+(.+)/i },
-      { template: 'Meet [X]', regex: /^Meet\s+(.+)/i },
-      { template: 'Why [X]', regex: /^Why\s+(.+)/i },
-      { template: '[X] vs [Y]', regex: /^(.+?)\s+vs\.?\s+(.+)/i },
-      { template: '[Number] [X]', regex: /^(\d+)\s+(.+)/i },
-      { template: 'The Truth About [X]', regex: /^The Truth About\s+(.+)/i },
-      { template: 'How to [X] in [Y]', regex: /^How [Tt]o\s+(.+?)\s+in\s+(.+)/i },
-      { template: 'How to [X]', regex: /^How [Tt]o\s+(.+)/i },
-      { template: 'What Happens When [X]', regex: /^What Happens When\s+(.+)/i },
-      { template: 'What [X]', regex: /^What\s+(.+)/i },
-      { template: 'The [X]', regex: /^The\s+(.+)/i },
-    ];
-
-    // Also do simple prefix matching (first 2-3 words)
-    const prefixMap = new Map();
-
-    // Match each outlier against patterns
-    const formulaMatches = new Map();
-
-    for (const video of outliers) {
-      const title = video.title || '';
-      
-      // Try regex patterns first
-      let matched = false;
-      for (const pattern of patterns) {
-        if (pattern.regex.test(title)) {
-          if (!formulaMatches.has(pattern.template)) {
-            formulaMatches.set(pattern.template, {
-              formula: pattern.template,
-              videos: [],
-              channels: new Set(),
-              niches: new Set(),
-            });
-          }
-          const match = formulaMatches.get(pattern.template);
-          match.videos.push(video);
-          match.channels.add(video.channel_id);
-          match.niches.add(video.niche || 'Unknown');
-          matched = true;
-          break; // Only match first pattern
-        }
-      }
-
-      // Prefix matching for remaining titles
-      if (!matched) {
-        const words = title.split(/\s+/);
-        if (words.length >= 2) {
-          const prefix = words.slice(0, 2).join(' ');
-          if (!prefixMap.has(prefix)) {
-            prefixMap.set(prefix, []);
-          }
-          prefixMap.get(prefix).push(video);
-        }
-      }
-    }
-
-    // Process prefix matches - only keep prefixes with 3+ videos from 2+ channels
-    for (const [prefix, videos] of prefixMap.entries()) {
-      if (videos.length >= 3) {
-        const channels = new Set(videos.map(v => v.channel_id));
-        if (channels.size >= 2) {
-          const template = `${prefix} [X]`;
-          formulaMatches.set(template, {
-            formula: template,
-            videos,
-            channels,
-            niches: new Set(videos.map(v => v.niche || 'Unknown')),
-          });
-        }
-      }
-    }
-
-    // Calculate stats for each formula
-    const formulas = Array.from(formulaMatches.values()).map(match => {
-      const totalMultiplier = match.videos.reduce((sum, v) => sum + v.multiplier, 0);
-      const avgMultiplier = totalMultiplier / match.videos.length;
-
-      // Get top 5 example titles
-      const examples = match.videos
-        .sort((a, b) => b.multiplier - a.multiplier)
-        .slice(0, 5)
-        .map(v => ({
-          title: v.title,
-          video_id: v.video_id,
-          channel_name: v.channel_name,
-          multiplier: v.multiplier,
-          views: v.views,
-        }));
-
-      return {
-        formula_template: match.formula,
-        channel_count: match.channels.size,
-        video_count: match.videos.length,
-        avg_multiplier: Math.round(avgMultiplier * 100) / 100,
-        niches: Array.from(match.niches),
-        example_titles: examples,
-      };
-    });
-
-    // Sort by channel_count (cross-niche first), then avg_multiplier
-    formulas.sort((a, b) => {
-      if (b.channel_count !== a.channel_count) {
-        return b.channel_count - a.channel_count;
-      }
-      return b.avg_multiplier - a.avg_multiplier;
-    });
+    // Run the new three-tier detection system
+    const formulas = detectFormulas(outliers);
+    
+    const elapsedMs = Date.now() - startTime;
+    
+    console.log(`[title-formulas] Detection complete in ${elapsedMs}ms`);
+    console.log(`[title-formulas] Found ${formulas.length} high-quality formulas`);
 
     res.json({
       formulas,
       total_outliers_analyzed: outliers.length,
       formulas_found: formulas.length,
+      detection_time_ms: elapsedMs,
+      system_version: '3-tier',
     });
   } catch (err) {
     console.error('[title-formulas] Error:', err);
@@ -289,88 +191,23 @@ router.get('/api/niche-gaps', (req, res) => {
 
     const outliers = db.prepare(query).all(since, since);
 
-    // Pattern matching regexes (reuse from title-formulas)
-    const patterns = [
-      { template: 'How I [X]', regex: /^How I\s+(.+)/i },
-      { template: 'I Tried [X] For [Y]', regex: /^I Tried\s+(.+?)\s+[Ff]or\s+(.+)/i },
-      { template: 'I Tried [X]', regex: /^I Tried\s+(.+)/i },
-      { template: 'I [verb] [X]', regex: /^I\s+\w+ed\s+(.+)/i },
-      { template: 'Meet the [X] Who [Y]', regex: /^Meet [Tt]he\s+(.+?)\s+[Ww]ho\s+(.+)/i },
-      { template: 'Meet [X]', regex: /^Meet\s+(.+)/i },
-      { template: 'Why [X]', regex: /^Why\s+(.+)/i },
-      { template: '[X] vs [Y]', regex: /^(.+?)\s+vs\.?\s+(.+)/i },
-      { template: '[Number] [X]', regex: /^(\d+)\s+(.+)/i },
-      { template: 'The Truth About [X]', regex: /^The Truth About\s+(.+)/i },
-      { template: 'How to [X] in [Y]', regex: /^How [Tt]o\s+(.+?)\s+in\s+(.+)/i },
-      { template: 'How to [X]', regex: /^How [Tt]o\s+(.+)/i },
-      { template: 'What Happens When [X]', regex: /^What Happens When\s+(.+)/i },
-      { template: 'What [X]', regex: /^What\s+(.+)/i },
-      { template: 'The [X]', regex: /^The\s+(.+)/i },
-    ];
-
-    // Prefix matching
-    const prefixMap = new Map();
-    const formulaMatches = new Map();
-
-    // Match outliers to patterns
+    // Use the new formula detector to get all formulas
+    const allFormulas = detectFormulas(outliers);
+    
+    // For each formula, count usage per niche (we need to rebuild this from outliers)
+    const formulaNicheUsage = new Map(); // formula_template -> Map(niche -> count)
+    
     for (const video of outliers) {
-      const title = video.title || '';
+      const { matchTier1Pattern, normalizeTitle, clusterSimilarTitles } = require('./formulaDetector');
+      const matched = matchTier1Pattern(video.title);
       
-      let matched = false;
-      for (const pattern of patterns) {
-        if (pattern.regex.test(title)) {
-          if (!formulaMatches.has(pattern.template)) {
-            formulaMatches.set(pattern.template, {
-              formula: pattern.template,
-              videos: [],
-              channels: new Set(),
-              niches: new Map(), // niche -> count
-            });
-          }
-          const match = formulaMatches.get(pattern.template);
-          match.videos.push(video);
-          match.channels.add(video.channel_id);
-          
-          const nicheLabel = video.niche || 'Unknown';
-          match.niches.set(nicheLabel, (match.niches.get(nicheLabel) || 0) + 1);
-          
-          matched = true;
-          break;
+      if (matched) {
+        if (!formulaNicheUsage.has(matched)) {
+          formulaNicheUsage.set(matched, new Map());
         }
-      }
-
-      // Prefix matching
-      if (!matched) {
-        const words = title.split(/\s+/);
-        if (words.length >= 2) {
-          const prefix = words.slice(0, 2).join(' ');
-          if (!prefixMap.has(prefix)) {
-            prefixMap.set(prefix, []);
-          }
-          prefixMap.get(prefix).push(video);
-        }
-      }
-    }
-
-    // Process prefix matches
-    for (const [prefix, videos] of prefixMap.entries()) {
-      if (videos.length >= 3) {
-        const channels = new Set(videos.map(v => v.channel_id));
-        if (channels.size >= 2) {
-          const template = `${prefix} [X]`;
-          const nicheMap = new Map();
-          for (const v of videos) {
-            const nicheLabel = v.niche || 'Unknown';
-            nicheMap.set(nicheLabel, (nicheMap.get(nicheLabel) || 0) + 1);
-          }
-          
-          formulaMatches.set(template, {
-            formula: template,
-            videos,
-            channels,
-            niches: nicheMap,
-          });
-        }
+        const nicheMap = formulaNicheUsage.get(matched);
+        const niche = video.niche || 'Unknown';
+        nicheMap.set(niche, (nicheMap.get(niche) || 0) + 1);
       }
     }
 
@@ -378,42 +215,41 @@ router.get('/api/niche-gaps', (req, res) => {
     const untappedFormulas = [];
     const underusedFormulas = [];
 
-    for (const [template, match] of formulaMatches.entries()) {
-      const usesInTarget = match.niches.get(targetNiche) || 0;
-      const nicheCount = match.niches.size;
+    for (const formula of allFormulas) {
+      const nicheMap = formulaNicheUsage.get(formula.formula_template) || new Map();
+      const usesInTarget = nicheMap.get(targetNiche) || 0;
       
       // Skip if saturated (3+ uses in target)
       if (usesInTarget >= 3) continue;
       
-      // Must work in at least 3 other niches for untapped, or 2 for underused
-      const otherNiches = Array.from(match.niches.keys()).filter(n => n !== targetNiche);
+      // Get niches where this formula works (excluding target)
+      const otherNiches = formula.niches.filter(n => n !== targetNiche);
       if (otherNiches.length < 2) continue;
 
-      const totalMultiplier = match.videos.reduce((sum, v) => sum + v.multiplier, 0);
-      const avgMultiplier = totalMultiplier / match.videos.length;
-
-      // Get proof videos from OTHER niches (not target)
-      const proofVideos = match.videos
-        .filter(v => v.niche !== targetNiche)
-        .sort((a, b) => b.multiplier - a.multiplier)
+      // Get proof videos from OTHER niches only
+      const proofVideos = formula.example_titles
+        .filter(ex => {
+          // Find the video in outliers to check niche
+          const video = outliers.find(v => v.video_id === ex.video_id);
+          return video && video.niche !== targetNiche;
+        })
         .slice(0, 5)
-        .map(v => ({
-          title: v.title,
-          video_id: v.video_id,
-          channel_name: v.channel_name,
-          multiplier: v.multiplier,
-          views: v.views,
-          niche: v.niche,
-          published_at: v.published_at,
-        }));
+        .map(ex => {
+          const video = outliers.find(v => v.video_id === ex.video_id);
+          return {
+            ...ex,
+            niche: video?.niche || 'Unknown',
+            published_at: video?.published_at,
+          };
+        });
 
       const formulaData = {
-        formula_template: template,
+        formula_template: formula.formula_template,
         niches_working: otherNiches,
         niche_count: otherNiches.length,
         uses_in_target_niche: usesInTarget,
-        total_videos: match.videos.length,
-        avg_multiplier: Math.round(avgMultiplier * 100) / 100,
+        total_videos: formula.video_count,
+        avg_multiplier: formula.avg_multiplier,
         proof_videos: proofVideos,
       };
 
@@ -441,7 +277,7 @@ router.get('/api/niche-gaps', (req, res) => {
       target_niche: targetNiche,
       untapped: untappedFormulas,
       underused: underusedFormulas,
-      total_formulas_analyzed: formulaMatches.size,
+      total_formulas_analyzed: allFormulas.length,
       untapped_count: untappedFormulas.length,
       underused_count: underusedFormulas.length,
     });
@@ -560,15 +396,17 @@ Return ONLY a JSON array of strings (the titles), nothing else. Example format:
 });
 
 // ── GET /api/match-formula ──
-// Match a title against known formulas, or suggest closest matches
+// Match a title against known formulas using new Tier 1 patterns
 router.get('/api/match-formula', (req, res) => {
   try {
+    const { matchTier1Pattern } = require('./formulaDetector');
+    
     const title = req.query.title;
     if (!title || typeof title !== 'string') {
       return res.status(400).json({ error: 'title parameter is required' });
     }
 
-    // Fetch formula patterns from title-formulas logic
+    // Fetch all outliers to build formula stats
     const days = parseInt(req.query.days) || 90;
     const since = new Date(Date.now() - days * 24 * 3600 * 1000).toISOString();
     
@@ -591,106 +429,26 @@ router.get('/api/match-formula', (req, res) => {
 
     const outliers = db.prepare(query).all(since, since);
 
-    // Pattern matching regexes (same as title-formulas)
-    const patterns = [
-      { template: 'How I [X]', regex: /^How I\s+(.+)/i },
-      { template: 'I Tried [X] For [Y]', regex: /^I Tried\s+(.+?)\s+[Ff]or\s+(.+)/i },
-      { template: 'I Tried [X]', regex: /^I Tried\s+(.+)/i },
-      { template: 'I [verb] [X]', regex: /^I\s+\w+ed\s+(.+)/i },
-      { template: 'Meet the [X] Who [Y]', regex: /^Meet [Tt]he\s+(.+?)\s+[Ww]ho\s+(.+)/i },
-      { template: 'Meet [X]', regex: /^Meet\s+(.+)/i },
-      { template: 'Why [X]', regex: /^Why\s+(.+)/i },
-      { template: '[X] vs [Y]', regex: /^(.+?)\s+vs\.?\s+(.+)/i },
-      { template: '[Number] [X]', regex: /^(\d+)\s+(.+)/i },
-      { template: 'The Truth About [X]', regex: /^The Truth About\s+(.+)/i },
-      { template: 'How to [X] in [Y]', regex: /^How [Tt]o\s+(.+?)\s+in\s+(.+)/i },
-      { template: 'How to [X]', regex: /^How [Tt]o\s+(.+)/i },
-      { template: 'What Happens When [X]', regex: /^What Happens When\s+(.+)/i },
-      { template: 'What [X]', regex: /^What\s+(.+)/i },
-      { template: 'The [X]', regex: /^The\s+(.+)/i },
-    ];
-
-    // Build formula stats from outliers
-    const formulaMatches = new Map();
+    // Get all formulas using the new detector
+    const formulas = detectFormulas(outliers);
     
-    for (const video of outliers) {
-      const videoTitle = video.title || '';
+    // Try to match the input title using Tier 1 patterns
+    const matchedTemplate = matchTier1Pattern(title);
+    
+    if (matchedTemplate) {
+      // Find the formula data for this template
+      const matchedFormula = formulas.find(f => f.formula_template === matchedTemplate);
       
-      for (const pattern of patterns) {
-        if (pattern.regex.test(videoTitle)) {
-          if (!formulaMatches.has(pattern.template)) {
-            formulaMatches.set(pattern.template, {
-              formula: pattern.template,
-              videos: [],
-              channels: new Set(),
-              niches: new Set(),
-            });
-          }
-          const match = formulaMatches.get(pattern.template);
-          match.videos.push(video);
-          match.channels.add(video.channel_id);
-          match.niches.add(video.niche || 'Unknown');
-          break;
-        }
+      if (matchedFormula) {
+        return res.json({
+          matched: true,
+          formula: matchedFormula,
+        });
       }
     }
 
-    // Try to match input title against patterns
-    let matchedFormula = null;
-    
-    for (const pattern of patterns) {
-      if (pattern.regex.test(title)) {
-        const formulaData = formulaMatches.get(pattern.template);
-        if (formulaData) {
-          const totalMultiplier = formulaData.videos.reduce((sum, v) => sum + v.multiplier, 0);
-          const avgMultiplier = totalMultiplier / formulaData.videos.length;
-
-          const examples = formulaData.videos
-            .sort((a, b) => b.multiplier - a.multiplier)
-            .slice(0, 5)
-            .map(v => ({
-              title: v.title,
-              video_id: v.video_id,
-              channel_name: v.channel_name,
-              multiplier: v.multiplier,
-              views: v.views,
-            }));
-
-          matchedFormula = {
-            formula_template: pattern.template,
-            channel_count: formulaData.channels.size,
-            video_count: formulaData.videos.length,
-            avg_multiplier: Math.round(avgMultiplier * 100) / 100,
-            niches: Array.from(formulaData.niches),
-            example_titles: examples,
-          };
-        }
-        break;
-      }
-    }
-
-    // If matched, return it
-    if (matchedFormula) {
-      return res.json({
-        matched: true,
-        formula: matchedFormula,
-      });
-    }
-
-    // If no match, suggest closest formulas (top 3 by avg_multiplier)
-    const suggestions = Array.from(formulaMatches.values())
-      .map(match => {
-        const totalMultiplier = match.videos.reduce((sum, v) => sum + v.multiplier, 0);
-        const avgMultiplier = totalMultiplier / match.videos.length;
-
-        return {
-          formula_template: match.formula,
-          channel_count: match.channels.size,
-          video_count: match.videos.length,
-          avg_multiplier: Math.round(avgMultiplier * 100) / 100,
-          niches: Array.from(match.niches),
-        };
-      })
+    // If no match, suggest top formulas by multiplier
+    const suggestions = formulas
       .sort((a, b) => b.avg_multiplier - a.avg_multiplier)
       .slice(0, 3);
 
