@@ -1543,6 +1543,12 @@ app.use(require('./server/repeatWinnersRoutes'));
 // Title Tester — A/B testing for video titles
 app.use('/api/tester', require('./server/testerRoutes'));
 
+// My Channel — Personal title/thumbnail test tracker
+app.use('/api/my-channel', require('./server/myChannelRoutes'));
+
+// Serve uploaded files (screenshots)
+app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+
 // Demo data for when no API key (with varied publish dates for freshness filter demo)
 function getDemoPublishDate(hoursAgo) {
   return new Date(Date.now() - hoursAgo * 60 * 60 * 1000).toISOString();

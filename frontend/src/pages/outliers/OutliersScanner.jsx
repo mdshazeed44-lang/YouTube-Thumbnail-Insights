@@ -36,7 +36,8 @@ const OutlierScanner = () => {
   const [medianViews, setMedianViews] = useState(null)
   const [swipeFileOpen, setSwipeFileOpen] = useState(false)
   const [swipeFileItems, setSwipeFileItems] = useState(() => getSwipeFile())
-  const [userNiche, setUserNiche] = useState(() => localStorage.getItem('yta_user_niche') || '')
+  // FIX: Start with empty niche input (will be cleared on mount anyway)
+  const [userNiche, setUserNiche] = useState('')
   // BUGFIX #6: Scan summary state
   const [scanSummary, setScanSummary] = useState(null)
 
@@ -49,6 +50,32 @@ const OutlierScanner = () => {
     window.addEventListener('swipefile-changed', refreshSwipeFile)
     return () => window.removeEventListener('swipefile-changed', refreshSwipeFile)
   }, [refreshSwipeFile])
+
+  // FIX #1: Clear niche input on component mount
+  useEffect(() => {
+    setUserNiche('')
+    localStorage.removeItem('yta_user_niche')
+  }, [])
+
+  // FIX #2: Cleanup when component unmounts (handles sub-tab switching)
+  useEffect(() => {
+    return () => {
+      setUserNiche('')
+      localStorage.removeItem('yta_user_niche')
+      setSelectedChannels([])
+      setAllOutliers([])
+    }
+  }, [])
+
+  // FIX #3: Clear discovered channels when niche input is cleared
+  useEffect(() => {
+    if (!userNiche.trim()) {
+      setSelectedChannels([])
+      setAllOutliers([])
+      setChannelMap({})
+      setScanSummary(null)
+    }
+  }, [userNiche])
 
   const handleSearch = async () => {
     if (!searchQuery.trim()) return
@@ -662,7 +689,7 @@ const OutlierScanner = () => {
             value={userNiche}
             onChange={(e) => {
               setUserNiche(e.target.value)
-              localStorage.setItem('yta_user_niche', e.target.value)
+              // FIX: Don't persist to localStorage - we want it cleared on mount
             }}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !scanning) handleNicheSearch()
@@ -727,9 +754,8 @@ const OutlierScanner = () => {
               setSelectedChannels([])
               setMedianViews(null)
               setScanSummary(null)
-              // BUGFIX #4: Clear niche input when starting a new scan
+              // FIX: Clear niche input when starting a new scan
               setUserNiche('')
-              localStorage.removeItem('yta_user_niche')
             }}
             style={{
               background: '#2a2a3e',
