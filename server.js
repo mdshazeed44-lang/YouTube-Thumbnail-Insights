@@ -12320,7 +12320,36 @@ app.get('/api/channels/search', async (req, res) => {
       return res.status(400).json({ error: 'Query parameter q is required' });
     }
 
-    const url = `${YOUTUBE_API_BASE}/search?part=snippet&type=channel&q=${encodeURIComponent(query)}&maxResults=10&key=${YOUTUBE_API_KEY}`;
+    // Expand short/ambiguous queries to get better YouTube channel results
+    // e.g. "AI" → "AI artificial intelligence YouTube channel"
+    const NICHE_EXPANSIONS = {
+      'ai': 'artificial intelligence AI technology YouTube',
+      'fitness': 'fitness bodybuilding workout YouTube creator',
+      'crypto': 'cryptocurrency crypto bitcoin YouTube',
+      'cooking': 'cooking recipe food YouTube',
+      'gaming': 'gaming gameplay YouTube',
+      'tech': 'technology tech review YouTube',
+      'finance': 'personal finance investing money YouTube',
+      'business': 'business entrepreneurship startup YouTube',
+      'science': 'science education explained YouTube',
+      'travel': 'travel vlog destination YouTube',
+      'cars': 'cars automotive review YouTube',
+      'marketing': 'marketing content creator YouTube',
+      'self improvement': 'self improvement motivation productivity YouTube',
+    };
+    
+    let searchQuery = query;
+    const lowerQuery = query.toLowerCase().trim();
+    if (NICHE_EXPANSIONS[lowerQuery]) {
+      searchQuery = NICHE_EXPANSIONS[lowerQuery];
+    } else if (query.trim().length <= 4) {
+      // For very short queries, append context
+      searchQuery = `${query} YouTube channel`;
+    }
+    
+    console.log(`[channel-search] Original: "${query}" → Expanded: "${searchQuery}"`);
+
+    const url = `${YOUTUBE_API_BASE}/search?part=snippet&type=channel&q=${encodeURIComponent(searchQuery)}&maxResults=10&key=${YOUTUBE_API_KEY}`;
     trackQuota('search.list');
     const response = await fetch(url);
     const data = await response.json();
