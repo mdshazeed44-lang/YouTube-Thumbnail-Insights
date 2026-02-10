@@ -4,6 +4,7 @@ import OutliersDashboard from './outliers/OutliersDashboard'
 import OutliersScanner from './outliers/OutliersScanner'
 import OutliersRepeatWinners from './outliers/OutliersRepeatWinners'
 import OutliersTitleFormulas from './outliers/OutliersTitleFormulas'
+import OutliersNicheGaps from './outliers/OutliersNicheGaps'
 
 const Outliers = () => {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -14,6 +15,7 @@ const Outliers = () => {
     { id: 'scanner', label: 'Scanner', icon: '🔍' },
     { id: 'repeat-winners', label: 'Repeat Winners', icon: '🏆' },
     { id: 'title-formulas', label: 'Title Formulas', icon: '🧬' },
+    { id: 'niche-gaps', label: 'Niche Gaps', icon: '💎' },
   ]
 
   const setActiveTab = (tabId) => {
@@ -84,6 +86,7 @@ const Outliers = () => {
         {activeTab === 'scanner' && <OutliersScanner />}
         {activeTab === 'repeat-winners' && <OutliersRepeatWinners />}
         {activeTab === 'title-formulas' && <OutliersTitleFormulas />}
+        {activeTab === 'niche-gaps' && <OutliersNicheGaps />}
       </div>
     </div>
   )
