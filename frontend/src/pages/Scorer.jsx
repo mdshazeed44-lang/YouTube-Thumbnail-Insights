@@ -72,12 +72,10 @@ const Scorer = () => {
     <div>
       <header style={{ marginBottom: 32, textAlign: 'center' }}>
         <h1 style={{
-          fontSize: '2.5rem', fontWeight: 'bold',
-          background: 'linear-gradient(135deg, #7c3aed 0%, #a855f7 100%)',
-          WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent',
           marginBottom: 8,
+          color: 'var(--accent)',
         }}>Score Your Title</h1>
-        <p style={{ fontSize: '1.1rem', color: '#9ca3af' }}>
+        <p style={{ fontSize: 16, color: 'var(--text-secondary)' }}>
           Get detailed insights and optimization suggestions
         </p>
       </header>

@@ -1,20 +1,26 @@
-import React from 'react'
+import React, { useState } from 'react'
 
 const getScoreColor = (score) => {
-  if (score >= 70) return '#10b981'
-  if (score >= 50) return '#f59e0b'
-  return '#ef4444'
+  if (score >= 70) return 'var(--success)'
+  if (score >= 50) return 'var(--warning)'
+  return 'var(--danger)'
 }
 
 const GeneratedTitleCard = ({ item, onUseInScorer, onCopy }) => {
+  const [hovering, setHovering] = useState(false)
+
   return (
     <div
       style={{
-        padding: 16,
-        background: '#0f0f1a',
-        border: '1px solid #2d2d3f',
-        borderRadius: 8,
+        padding: 'var(--padding-card)',
+        background: hovering ? 'var(--bg-card-hover)' : 'var(--bg-card)',
+        border: '1px solid var(--border-default)',
+        borderRadius: 'var(--radius-card)',
+        transition: 'all 150ms ease',
+        transform: hovering ? 'translateY(-1px)' : 'translateY(0)',
       }}
+      onMouseEnter={() => setHovering(true)}
+      onMouseLeave={() => setHovering(false)}
     >
       <div style={{ 
         display: 'flex', 
@@ -25,17 +31,20 @@ const GeneratedTitleCard = ({ item, onUseInScorer, onCopy }) => {
       }}>
         <div style={{ flex: 1 }}>
           <h3 style={{ 
-            fontSize: '1.1rem', 
+            fontSize: '16px',
+            fontWeight: 700,
             marginBottom: 8,
-            color: '#fff'
+            color: 'var(--text-primary)',
+            lineHeight: 1.4,
           }}>
             {item.title}
           </h3>
           {item.reasoning && (
             <p style={{ 
-              fontSize: '0.9rem', 
-              color: '#6b7280',
-              marginBottom: 8 
+              fontSize: '13px', 
+              color: 'var(--text-secondary)',
+              marginBottom: 8,
+              lineHeight: 1.5,
             }}>
               {item.reasoning}
             </p>
@@ -43,19 +52,22 @@ const GeneratedTitleCard = ({ item, onUseInScorer, onCopy }) => {
           {item.pattern && (
             <span style={{
               display: 'inline-block',
-              padding: '4px 8px',
-              background: '#7c3aed30',
-              color: '#a855f7',
-              borderRadius: 4,
-              fontSize: '0.85rem',
+              padding: '4px 10px',
+              background: 'var(--accent-subtle)',
+              color: 'var(--accent)',
+              borderRadius: 'var(--radius-pill)',
+              fontSize: '12px',
+              fontWeight: 600,
+              border: '1px solid var(--accent)',
             }}>
               {item.pattern}
             </span>
           )}
         </div>
         <div style={{
-          fontSize: '1.3rem',
-          fontWeight: 'bold',
+          fontSize: '24px',
+          fontWeight: 700,
+          fontFamily: 'var(--font-mono)',
           color: getScoreColor(item.score),
           minWidth: 50,
           textAlign: 'center',
@@ -72,13 +84,18 @@ const GeneratedTitleCard = ({ item, onUseInScorer, onCopy }) => {
           onClick={() => onUseInScorer(item.title)}
           style={{
             padding: '8px 16px',
-            background: 'linear-gradient(135deg, #7c3aed 0%, #a855f7 100%)',
-            color: '#fff',
+            background: 'var(--accent)',
+            color: 'white',
             border: 'none',
-            borderRadius: 6,
+            borderRadius: 'var(--radius-badge)',
             cursor: 'pointer',
-            fontSize: '0.9rem',
+            fontSize: '13px',
+            fontWeight: 600,
+            fontFamily: 'var(--font-primary)',
+            transition: 'all 150ms ease',
           }}
+          onMouseEnter={(e) => e.target.style.background = 'var(--accent-hover)'}
+          onMouseLeave={(e) => e.target.style.background = 'var(--accent)'}
         >
           📊 Use in Scorer
         </button>
@@ -86,12 +103,23 @@ const GeneratedTitleCard = ({ item, onUseInScorer, onCopy }) => {
           onClick={() => onCopy(item.title)}
           style={{
             padding: '8px 16px',
-            background: '#2d2d3f',
-            color: '#9ca3af',
-            border: 'none',
-            borderRadius: 6,
+            background: 'var(--bg-elevated)',
+            color: 'var(--text-secondary)',
+            border: '1px solid var(--border-default)',
+            borderRadius: 'var(--radius-badge)',
             cursor: 'pointer',
-            fontSize: '0.9rem',
+            fontSize: '13px',
+            fontWeight: 600,
+            fontFamily: 'var(--font-primary)',
+            transition: 'all 150ms ease',
+          }}
+          onMouseEnter={(e) => {
+            e.target.style.background = 'var(--bg-card-hover)'
+            e.target.style.borderColor = 'var(--border-active)'
+          }}
+          onMouseLeave={(e) => {
+            e.target.style.background = 'var(--bg-elevated)'
+            e.target.style.borderColor = 'var(--border-default)'
           }}
         >
           📋 Copy

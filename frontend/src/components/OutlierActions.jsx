@@ -23,15 +23,19 @@ const OutlierActions = ({
         <button
           onClick={onAdapt}
           style={{
-            background: 'linear-gradient(135deg, #a855f7 0%, #9333ea 100%)',
-            color: '#fff',
+            background: 'var(--accent)',
+            color: 'white',
             border: 'none',
             padding: '8px 16px',
-            borderRadius: '6px',
-            fontSize: '14px',
+            borderRadius: 'var(--radius-badge)',
+            fontSize: '13px',
             fontWeight: 600,
             cursor: 'pointer',
+            fontFamily: 'var(--font-primary)',
+            transition: 'all 150ms ease',
           }}
+          onMouseEnter={(e) => e.target.style.background = 'var(--accent-hover)'}
+          onMouseLeave={(e) => e.target.style.background = 'var(--accent)'}
         >
           🔄 Adapt
         </button>
@@ -39,14 +43,24 @@ const OutlierActions = ({
       <button
         onClick={onUseInScorer}
         style={{
-          background: '#2a2a3e',
-          color: '#e5e7eb',
-          border: 'none',
+          background: 'var(--bg-elevated)',
+          color: 'var(--text-primary)',
+          border: '1px solid var(--border-default)',
           padding: '8px 16px',
-          borderRadius: '6px',
-          fontSize: '14px',
+          borderRadius: 'var(--radius-badge)',
+          fontSize: '13px',
           fontWeight: 600,
           cursor: 'pointer',
+          fontFamily: 'var(--font-primary)',
+          transition: 'all 150ms ease',
+        }}
+        onMouseEnter={(e) => {
+          e.target.style.background = 'var(--bg-card-hover)'
+          e.target.style.borderColor = 'var(--border-active)'
+        }}
+        onMouseLeave={(e) => {
+          e.target.style.background = 'var(--bg-elevated)'
+          e.target.style.borderColor = 'var(--border-default)'
         }}
       >
         Use in Scorer
@@ -54,14 +68,24 @@ const OutlierActions = ({
       <button
         onClick={onCopyTitle}
         style={{
-          background: '#2a2a3e',
-          color: '#e5e7eb',
-          border: 'none',
+          background: 'var(--bg-elevated)',
+          color: 'var(--text-primary)',
+          border: '1px solid var(--border-default)',
           padding: '8px 16px',
-          borderRadius: '6px',
-          fontSize: '14px',
+          borderRadius: 'var(--radius-badge)',
+          fontSize: '13px',
           fontWeight: 600,
           cursor: 'pointer',
+          fontFamily: 'var(--font-primary)',
+          transition: 'all 150ms ease',
+        }}
+        onMouseEnter={(e) => {
+          e.target.style.background = 'var(--bg-card-hover)'
+          e.target.style.borderColor = 'var(--border-active)'
+        }}
+        onMouseLeave={(e) => {
+          e.target.style.background = 'var(--bg-elevated)'
+          e.target.style.borderColor = 'var(--border-default)'
         }}
       >
         Copy Title
@@ -71,16 +95,34 @@ const OutlierActions = ({
         disabled={saveStatus === 'already-saved'}
         style={{
           background: saveStatus === 'already-saved' || saveStatus === 'saved' 
-            ? '#10b981' 
-            : '#2a2a3e',
-          color: '#fff',
-          border: 'none',
+            ? 'var(--success)' 
+            : 'var(--bg-elevated)',
+          color: saveStatus === 'already-saved' || saveStatus === 'saved'
+            ? 'white'
+            : 'var(--text-primary)',
+          border: saveStatus === 'already-saved' || saveStatus === 'saved'
+            ? 'none'
+            : '1px solid var(--border-default)',
           padding: '8px 16px',
-          borderRadius: '6px',
-          fontSize: '14px',
+          borderRadius: 'var(--radius-badge)',
+          fontSize: '13px',
           fontWeight: 600,
           cursor: saveStatus === 'already-saved' ? 'default' : 'pointer',
           opacity: saveStatus === 'already-saved' ? 0.7 : 1,
+          fontFamily: 'var(--font-primary)',
+          transition: 'all 150ms ease',
+        }}
+        onMouseEnter={(e) => {
+          if (saveStatus !== 'already-saved') {
+            e.target.style.background = 'var(--bg-card-hover)'
+            e.target.style.borderColor = 'var(--border-active)'
+          }
+        }}
+        onMouseLeave={(e) => {
+          if (saveStatus !== 'already-saved') {
+            e.target.style.background = saveStatus === 'saved' ? 'var(--success)' : 'var(--bg-elevated)'
+            e.target.style.borderColor = 'var(--border-default)'
+          }
         }}
       >
         {getSaveButtonText()}

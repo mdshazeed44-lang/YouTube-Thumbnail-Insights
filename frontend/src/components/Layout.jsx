@@ -63,10 +63,10 @@ const Layout = ({ children }) => {
   }
 
   return (
-    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: '#0a0a12' }}>
+    <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: 'var(--bg-primary)' }}>
       <nav style={{
-        background: '#1a1a2e',
-        borderBottom: '1px solid #2a2a3e',
+        background: 'var(--bg-card)',
+        borderBottom: '1px solid var(--border-subtle)',
         padding: '0 24px',
         position: 'sticky',
         top: 0,
@@ -80,22 +80,34 @@ const Layout = ({ children }) => {
           justifyContent: 'space-between',
           gap: '16px',
         }}>
+          {/* App name */}
+          <div style={{
+            fontWeight: 700,
+            fontSize: 16,
+            color: 'var(--accent)',
+            paddingRight: 24,
+            whiteSpace: 'nowrap',
+          }}>
+            Title Analyzer
+          </div>
+          
           {/* Main tabs */}
-          <div style={{ display: 'flex', gap: '8px', overflowX: 'auto', flex: 1 }}>
+          <div style={{ display: 'flex', gap: 0, overflowX: 'auto', flex: 1 }}>
             {tabs.map(tab => (
               <NavLink
                 key={tab.path}
                 to={tab.path}
                 end={tab.path === '/'}
                 style={({ isActive }) => ({
-                  padding: '18px 24px',
+                  padding: '18px 20px',
                   textDecoration: 'none',
-                  color: isActive ? '#a855f7' : '#9ca3af',
-                  fontWeight: 600,
-                  fontSize: 15,
-                  borderBottom: isActive ? '2px solid #a855f7' : '2px solid transparent',
+                  color: isActive ? 'var(--text-primary)' : 'var(--text-secondary)',
+                  fontWeight: 500,
+                  fontSize: 14,
+                  borderBottom: isActive ? '2px solid var(--accent)' : '2px solid transparent',
                   whiteSpace: 'nowrap',
-                  transition: 'all 0.2s',
+                  transition: 'all 150ms ease',
+                  position: 'relative',
                 })}
               >
                 {tab.label}
@@ -103,42 +115,34 @@ const Layout = ({ children }) => {
             ))}
           </div>
 
-          {/* Channel indicator */}
-          {channelInfo && (
+          {/* Channel avatar */}
+          {channelInfo && channelInfo.avatar_url && (
             <NavLink
-              to="/generator"
+              to="/my-channel"
               style={{
                 display: 'flex',
                 alignItems: 'center',
-                gap: 8,
-                padding: '6px 12px',
-                background: '#1e1e2e',
-                border: '1px solid #2a2a3e',
-                borderRadius: 20,
-                textDecoration: 'none',
-                color: '#e5e7eb',
-                fontSize: 13,
-                fontWeight: 600,
                 flexShrink: 0,
-                transition: 'all 0.2s',
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.background = '#111119'
-                e.currentTarget.style.borderColor = '#a855f7'
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.background = '#1e1e2e'
-                e.currentTarget.style.borderColor = '#2a2a3e'
+                textDecoration: 'none',
               }}
             >
-              {channelInfo.avatar_url && (
-                <img
-                  src={channelInfo.avatar_url}
-                  alt={channelInfo.channel_name}
-                  style={{ width: 24, height: 24, borderRadius: '50%' }}
-                />
-              )}
-              <span>{channelInfo.channel_name}</span>
+              <img
+                src={channelInfo.avatar_url}
+                alt={channelInfo.channel_name}
+                style={{ 
+                  width: 28, 
+                  height: 28, 
+                  borderRadius: '50%',
+                  border: '1px solid var(--border-default)',
+                  transition: 'all 150ms ease',
+                }}
+                onMouseEnter={(e) => {
+                  e.target.style.borderColor = 'var(--accent)'
+                }}
+                onMouseLeave={(e) => {
+                  e.target.style.borderColor = 'var(--border-default)'
+                }}
+              />
             </NavLink>
           )}
 
@@ -147,10 +151,10 @@ const Layout = ({ children }) => {
             <button
               onClick={() => setDropdownOpen(!dropdownOpen)}
               style={{
-                background: niche ? '#a855f7' : '#1e1e2e',
-                color: niche ? '#fff' : '#6b7280',
-                border: niche ? 'none' : '1px solid #2a2a3e',
-                borderRadius: 20,
+                background: niche ? 'var(--accent)' : 'var(--bg-elevated)',
+                color: niche ? 'white' : 'var(--text-secondary)',
+                border: niche ? 'none' : '1px solid var(--border-default)',
+                borderRadius: 'var(--radius-pill)',
                 padding: '8px 16px',
                 fontSize: 13,
                 fontWeight: 600,
@@ -159,18 +163,17 @@ const Layout = ({ children }) => {
                 alignItems: 'center',
                 gap: 6,
                 whiteSpace: 'nowrap',
-                transition: 'all 0.2s',
+                transition: 'all 150ms ease',
+                fontFamily: 'var(--font-primary)',
               }}
               onMouseEnter={(e) => {
                 if (!niche) {
-                  e.target.style.background = '#111119'
-                  e.target.style.color = '#9ca3af'
+                  e.target.style.background = 'var(--bg-card-hover)'
                 }
               }}
               onMouseLeave={(e) => {
                 if (!niche) {
-                  e.target.style.background = '#1e1e2e'
-                  e.target.style.color = '#6b7280'
+                  e.target.style.background = 'var(--bg-elevated)'
                 }
               }}
             >
@@ -191,13 +194,13 @@ const Layout = ({ children }) => {
                 top: '100%',
                 right: 0,
                 marginTop: 8,
-                background: '#1a1a2e',
-                border: '1px solid #2a2a3e',
-                borderRadius: 8,
+                background: 'var(--bg-elevated)',
+                border: '1px solid var(--border-default)',
+                borderRadius: 'var(--radius-card)',
                 minWidth: 200,
                 maxHeight: 300,
                 overflowY: 'auto',
-                boxShadow: '0 4px 12px rgba(0,0,0,0.4)',
+                boxShadow: '0 8px 24px rgba(0,0,0,0.5)',
                 zIndex: 200,
               }}>
                 {niche && (
@@ -207,16 +210,17 @@ const Layout = ({ children }) => {
                       width: '100%',
                       padding: '12px 16px',
                       background: 'transparent',
-                      color: '#ef4444',
+                      color: 'var(--danger)',
                       border: 'none',
-                      borderBottom: '1px solid #2a2a3e',
+                      borderBottom: '1px solid var(--border-subtle)',
                       textAlign: 'left',
                       fontSize: 13,
                       fontWeight: 600,
                       cursor: 'pointer',
-                      transition: 'background 0.2s',
+                      transition: 'background 150ms ease',
+                      fontFamily: 'var(--font-primary)',
                     }}
-                    onMouseEnter={(e) => e.target.style.background = '#111119'}
+                    onMouseEnter={(e) => e.target.style.background = 'var(--bg-card-hover)'}
                     onMouseLeave={(e) => e.target.style.background = 'transparent'}
                   >
                     Clear niche
@@ -229,8 +233,8 @@ const Layout = ({ children }) => {
                     style={{
                       width: '100%',
                       padding: '12px 16px',
-                      background: niche === nicheOption ? '#a855f7' : 'transparent',
-                      color: niche === nicheOption ? '#fff' : '#e5e7eb',
+                      background: niche === nicheOption ? 'var(--accent)' : 'transparent',
+                      color: niche === nicheOption ? 'white' : 'var(--text-primary)',
                       border: 'none',
                       textAlign: 'left',
                       fontSize: 13,
@@ -239,11 +243,12 @@ const Layout = ({ children }) => {
                       display: 'flex',
                       alignItems: 'center',
                       gap: 8,
-                      transition: 'background 0.2s',
+                      transition: 'background 150ms ease',
+                      fontFamily: 'var(--font-primary)',
                     }}
                     onMouseEnter={(e) => {
                       if (niche !== nicheOption) {
-                        e.target.style.background = '#111119'
+                        e.target.style.background = 'var(--bg-card-hover)'
                       }
                     }}
                     onMouseLeave={(e) => {

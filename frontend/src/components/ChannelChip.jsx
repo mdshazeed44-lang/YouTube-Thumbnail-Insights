@@ -7,10 +7,11 @@ const ChannelChip = ({ channel, onRemove }) => {
       alignItems: 'center',
       gap: '8px',
       padding: '8px 12px',
-      background: '#1a1a2e',
-      border: '1px solid #2a2a3e',
-      borderRadius: '20px',
+      background: 'var(--bg-card)',
+      border: '1px solid var(--border-default)',
+      borderRadius: 'var(--radius-pill)',
       fontSize: '14px',
+      transition: 'all 150ms ease',
     }}>
       <img 
         src={channel.thumbnail} 
@@ -22,18 +23,23 @@ const ChannelChip = ({ channel, onRemove }) => {
           objectFit: 'cover',
         }}
       />
-      <span style={{ color: '#e5e7eb' }}>{channel.title}</span>
+      <span style={{ color: 'var(--text-primary)', fontWeight: 500 }}>
+        {channel.title}
+      </span>
       <button
         onClick={() => onRemove(channel.id)}
         style={{
           background: 'none',
           border: 'none',
-          color: '#9ca3af',
+          color: 'var(--text-muted)',
           cursor: 'pointer',
           padding: '0 4px',
           fontSize: '18px',
           lineHeight: 1,
+          transition: 'color 150ms ease',
         }}
+        onMouseEnter={(e) => e.target.style.color = 'var(--danger)'}
+        onMouseLeave={(e) => e.target.style.color = 'var(--text-muted)'}
       >
         ×
       </button>

@@ -3,7 +3,7 @@ import React from 'react'
 const TitleInput = ({ title, setTitle, onSubmit, loading }) => {
   const charCount = title.length
   const isOptimalLength = charCount >= 40 && charCount <= 60
-  const charCountColor = isOptimalLength ? '#10b981' : '#ef4444'
+  const charCountColor = isOptimalLength ? 'var(--success)' : 'var(--danger)'
 
   return (
     <div className="card" style={{ marginBottom: 32 }}>
@@ -16,21 +16,37 @@ const TitleInput = ({ title, setTitle, onSubmit, loading }) => {
           style={{
             width: '100%',
             padding: 16,
-            fontSize: '1.2rem',
-            background: '#16213e',
-            border: '2px solid #2a2a3e',
-            borderRadius: 8,
-            color: '#fff',
+            fontSize: '16px',
+            background: 'var(--bg-elevated)',
+            border: '2px solid var(--border-default)',
+            borderRadius: 'var(--radius-card)',
+            color: 'var(--text-primary)',
             resize: 'vertical',
             marginBottom: 12,
-            fontFamily: 'inherit'
+            fontFamily: 'var(--font-primary)',
+            transition: 'border-color 150ms ease',
           }}
+          onFocus={(e) => e.target.style.borderColor = 'var(--border-active)'}
+          onBlur={(e) => e.target.style.borderColor = 'var(--border-default)'}
         />
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-          <span style={{ color: charCountColor, fontWeight: 'bold' }}>
+        <div style={{ 
+          display: 'flex', 
+          justifyContent: 'space-between', 
+          alignItems: 'center', 
+          marginBottom: 16 
+        }}>
+          <span style={{ 
+            color: charCountColor, 
+            fontWeight: 700,
+            fontFamily: 'var(--font-mono)',
+            fontSize: 13,
+          }}>
             {charCount} characters {isOptimalLength && '✓'}
           </span>
-          <span style={{ color: '#6b7280', fontSize: '0.9rem' }}>
+          <span style={{ 
+            color: 'var(--text-muted)', 
+            fontSize: 13,
+          }}>
             Optimal: 40-60 characters
           </span>
         </div>
@@ -40,12 +56,11 @@ const TitleInput = ({ title, setTitle, onSubmit, loading }) => {
           disabled={loading || !title.trim()}
           style={{ 
             width: '100%',
-            fontSize: '1.2rem',
+            fontSize: 16,
             padding: '16px 32px',
-            background: 'linear-gradient(135deg, #7c3aed 0%, #a855f7 100%)'
           }}
         >
-          {loading ? <span className="loading" /> : '✨ Score Title'}
+          {loading ? <div className="skeleton" style={{ width: 100, height: 20, margin: '0 auto' }} /> : '✨ Score Title'}
         </button>
       </form>
     </div>

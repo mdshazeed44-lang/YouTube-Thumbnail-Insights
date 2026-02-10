@@ -1,9 +1,10 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { formatViews, timeAgo } from '../utils/format';
 
 const VideoCard = ({ video, score }) => {
   const navigate = useNavigate();
+  const [hovering, setHovering] = useState(false);
 
   const handleTitleClick = () => {
     navigate('/scorer', { state: { title: video.title } });
@@ -11,34 +12,35 @@ const VideoCard = ({ video, score }) => {
 
   const getScoreBadgeColor = (score) => {
     if (score === null || score === undefined) {
-      return { bg: '#374151', color: '#9ca3af' };
+      return { bg: 'var(--bg-elevated)', color: 'var(--text-muted)' };
     }
-    if (score >= 80) return { bg: '#059669', color: '#ffffff' };
-    if (score >= 60) return { bg: '#d97706', color: '#ffffff' };
-    return { bg: '#dc2626', color: '#ffffff' };
+    if (score >= 80) return { bg: 'var(--success)', color: 'white' };
+    if (score >= 60) return { bg: 'var(--warning)', color: 'white' };
+    return { bg: 'var(--danger)', color: 'white' };
   };
 
   const badgeColors = getScoreBadgeColor(score);
 
   return (
     <div style={{
-      background: '#1a1a2e',
-      borderRadius: 12,
+      background: hovering ? 'var(--bg-card-hover)' : 'var(--bg-card)',
+      borderRadius: 'var(--radius-card)',
       overflow: 'hidden',
-      transition: 'all 0.3s ease',
+      transition: 'all 150ms ease',
       cursor: 'pointer',
+      border: '1px solid var(--border-default)',
+      transform: hovering ? 'translateY(-1px)' : 'translateY(0)',
     }}
-    onMouseEnter={(e) => {
-      e.currentTarget.style.transform = 'translateY(-4px)';
-      e.currentTarget.style.boxShadow = '0 12px 24px rgba(0, 0, 0, 0.4)';
-    }}
-    onMouseLeave={(e) => {
-      e.currentTarget.style.transform = 'translateY(0)';
-      e.currentTarget.style.boxShadow = 'none';
-    }}
+    onMouseEnter={() => setHovering(true)}
+    onMouseLeave={() => setHovering(false)}
     >
       {/* Thumbnail */}
-      <div style={{ position: 'relative', width: '100%', paddingTop: '56.25%', background: '#0f0f1e' }}>
+      <div style={{ 
+        position: 'relative', 
+        width: '100%', 
+        paddingTop: '56.25%', 
+        background: 'var(--bg-primary)' 
+      }}>
         <img 
           src={video.thumbnail} 
           alt={video.title}
@@ -55,10 +57,11 @@ const VideoCard = ({ video, score }) => {
           position: 'absolute',
           top: 8,
           right: 8,
-          padding: '4px 8px',
-          borderRadius: 12,
-          fontSize: '0.75rem',
-          fontWeight: 600,
+          padding: '4px 10px',
+          borderRadius: 'var(--radius-badge)',
+          fontSize: '12px',
+          fontWeight: 700,
+          fontFamily: 'var(--font-mono)',
           backgroundColor: badgeColors.bg,
           color: badgeColors.color,
         }}>
@@ -67,30 +70,31 @@ const VideoCard = ({ video, score }) => {
       </div>
 
       {/* Content */}
-      <div style={{ padding: 16 }}>
+      <div style={{ padding: 'var(--padding-card)' }}>
         <h3 
           onClick={handleTitleClick}
-          onMouseEnter={(e) => e.currentTarget.style.color = '#3b82f6'}
-          onMouseLeave={(e) => e.currentTarget.style.color = '#ffffff'}
           style={{
-            fontSize: '1rem',
-            fontWeight: 600,
-            color: '#ffffff',
+            fontSize: '16px',
+            fontWeight: 700,
+            color: 'var(--text-primary)',
             margin: '0 0 8px 0',
             cursor: 'pointer',
-            transition: 'color 0.2s',
+            transition: 'color 150ms ease',
             display: '-webkit-box',
             WebkitLineClamp: 2,
             WebkitBoxOrient: 'vertical',
             overflow: 'hidden',
+            lineHeight: 1.4,
           }}
+          onMouseEnter={(e) => e.currentTarget.style.color = 'var(--accent)'}
+          onMouseLeave={(e) => e.currentTarget.style.color = 'var(--text-primary)'}
         >
           {video.title}
         </h3>
 
         <p style={{
-          fontSize: '0.875rem',
-          color: '#9ca3af',
+          fontSize: '13px',
+          color: 'var(--text-secondary)',
           margin: '0 0 8px 0',
         }}>
           {video.channelTitle}
@@ -99,18 +103,19 @@ const VideoCard = ({ video, score }) => {
         <div style={{
           display: 'flex',
           gap: 8,
-          fontSize: '0.875rem',
-          color: '#6b7280',
+          fontSize: '13px',
+          color: 'var(--text-secondary)',
           marginBottom: 4,
+          fontFamily: 'var(--font-mono)',
         }}>
           <span>{formatViews(video.viewCount)} views</span>
-          <span>•</span>
+          <span style={{ color: 'var(--text-muted)' }}>•</span>
           <span>{formatViews(video.likeCount)} likes</span>
         </div>
 
         <p style={{
-          fontSize: '0.75rem',
-          color: '#6b7280',
+          fontSize: '12px',
+          color: 'var(--text-muted)',
           margin: 0,
         }}>
           {timeAgo(video.publishedAt)}

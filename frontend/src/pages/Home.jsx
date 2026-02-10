@@ -7,8 +7,8 @@ import BreakdownBar from '../components/BreakdownBar'
 const StatCard = ({ emoji, title, description, buttonText, onClick, disabled }) => (
   <div className="card" style={{ textAlign: 'center' }}>
     <div style={{ fontSize: '2rem', marginBottom: 12 }}>{emoji}</div>
-    <h3 style={{ fontSize: '1.25rem', marginBottom: 8 }}>{title}</h3>
-    <p style={{ color: '#9ca3af', marginBottom: 16 }}>{description}</p>
+    <h3 style={{ marginBottom: 8 }}>{title}</h3>
+    <p style={{ color: 'var(--text-secondary)', marginBottom: 16 }}>{description}</p>
     <button className="btn" onClick={onClick} disabled={disabled} style={{ width: '100%' }}>
       {buttonText}
     </button>
@@ -47,16 +47,12 @@ const Home = () => {
       {/* Header */}
       <header style={{ marginBottom: 48, textAlign: 'center' }}>
         <h1 style={{
-          fontSize: '3rem',
-          fontWeight: 'bold',
-          background: 'linear-gradient(135deg, #7c3aed 0%, #a855f7 100%)',
-          WebkitBackgroundClip: 'text',
-          WebkitTextFillColor: 'transparent',
+          color: 'var(--accent)',
           marginBottom: 16,
         }}>
           YouTube Title Analyzer
         </h1>
-        <p style={{ fontSize: '1.2rem', color: '#9ca3af' }}>
+        <p style={{ fontSize: 16, color: 'var(--text-secondary)' }}>
           Optimize your video titles for maximum engagement
         </p>
       </header>

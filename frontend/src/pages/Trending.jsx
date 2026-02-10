@@ -41,25 +41,20 @@ const Trending = () => {
 
   if (loading) {
     return (
-      <div style={{ fontFamily: "'Inter', -apple-system, sans-serif", color: '#e5e7eb' }}>
+      <div>
         <div style={{ marginBottom: 24 }}>
-          <h1 style={{ fontSize: 32, fontWeight: 800, color: '#fff', margin: 0, marginBottom: 8 }}>
+          <h1 style={{ margin: 0, marginBottom: 8 }}>
             🔥 Trending Now
           </h1>
-          <p style={{ fontSize: 14, color: '#6b7280', margin: 0 }}>
+          <p style={{ fontSize: 14, color: 'var(--text-secondary)', margin: 0 }}>
             Videos going viral right now across YouTube
           </p>
         </div>
-        <div style={{
-          background: '#1a1a2e', borderRadius: '16px', padding: '80px',
-          textAlign: 'center', border: '1px solid #2a2a3e',
-        }}>
-          <div style={{ width: 48, height: 48, border: '4px solid #1e1e2e', borderTop: '4px solid #a855f7',
-            borderRadius: '50%', margin: '0 auto 16px', animation: 'spin 1s linear infinite' }} />
-          <p style={{ color: '#9ca3af', fontSize: '15px' }}>Loading what's viral right now...</p>
-          <style>
-            {`@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }`}
-          </style>
+        {/* Skeleton loading */}
+        <div style={{ display: 'grid', gap: 16, gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))' }}>
+          {[1,2,3,4].map(i => (
+            <div key={i} className="skeleton" style={{ height: 200 }} />
+          ))}
         </div>
       </div>
     )
@@ -67,17 +62,17 @@ const Trending = () => {
 
   if (error || !data?.outliers?.length) {
     return (
-      <div style={{ fontFamily: "'Inter', -apple-system, sans-serif", color: '#e5e7eb' }}>
+      <div>
         <div style={{ marginBottom: 24 }}>
-          <h1 style={{ fontSize: 32, fontWeight: 800, color: '#fff', margin: 0, marginBottom: 8 }}>
+          <h1 style={{ margin: 0, marginBottom: 8 }}>
             🔥 Trending Now
           </h1>
-          <p style={{ fontSize: 14, color: '#6b7280', margin: 0 }}>
+          <p style={{ fontSize: 14, color: 'var(--text-secondary)', margin: 0 }}>
             Videos going viral right now across YouTube
           </p>
         </div>
         <div style={{
-          background: '#1a1a2e', borderRadius: '16px', padding: '60px',
+          background: 'var(--bg-card)', borderRadius: 'var(--radius-card)', padding: '60px',
           textAlign: 'center', border: '1px solid #2a2a3e',
         }}>
           <div style={{ fontSize: 48, marginBottom: 16 }}>😕</div>

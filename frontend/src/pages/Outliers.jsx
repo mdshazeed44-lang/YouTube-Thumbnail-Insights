@@ -25,26 +25,26 @@ const Outliers = () => {
 
   return (
     <FilterProvider>
-      <div style={{ fontFamily: "'Inter', -apple-system, sans-serif", color: '#e5e7eb' }}>
+      <div>
         {/* Header */}
         <div style={{ marginBottom: 24 }}>
-          <h1 style={{ fontSize: 32, fontWeight: 800, color: '#fff', margin: 0, marginBottom: 8 }}>
+          <h1 style={{ margin: 0, marginBottom: 8 }}>
             Outliers
           </h1>
-          <p style={{ fontSize: 14, color: '#6b7280', margin: 0 }}>
+          <p style={{ fontSize: 14, color: 'var(--text-secondary)', margin: 0 }}>
             Find viral breakthrough titles and patterns across YouTube
           </p>
         </div>
 
-        {/* Sub-Navigation */}
+        {/* Sub-Navigation - Pill Segmented Control */}
         <div style={{
-          background: '#111119',
-          border: '1px solid #1e1e2e',
-          borderRadius: 8,
-          padding: '8px',
+          background: 'var(--bg-card)',
+          border: '1px solid var(--border-subtle)',
+          borderRadius: 'var(--radius-pill)',
+          padding: '4px',
           marginBottom: 24,
           display: 'flex',
-          gap: 8,
+          gap: 4,
           overflowX: 'auto',
         }}>
           {tabs.map(tab => (
@@ -52,27 +52,26 @@ const Outliers = () => {
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
               style={{
-                background: activeTab === tab.id ? '#a855f7' : 'transparent',
-                color: activeTab === tab.id ? '#fff' : '#9ca3af',
+                background: activeTab === tab.id ? 'var(--accent)' : 'transparent',
+                color: activeTab === tab.id ? 'white' : 'var(--text-secondary)',
                 border: 'none',
                 padding: '10px 20px',
-                borderRadius: 6,
+                borderRadius: 'var(--radius-pill)',
                 fontSize: 14,
                 fontWeight: 600,
                 cursor: 'pointer',
                 whiteSpace: 'nowrap',
-                transition: 'all 0.2s',
+                transition: 'all 150ms ease',
+                fontFamily: 'var(--font-primary)',
               }}
               onMouseEnter={(e) => {
                 if (activeTab !== tab.id) {
-                  e.target.style.background = '#1a1a2a'
-                  e.target.style.color = '#e5e7eb'
+                  e.target.style.color = 'var(--text-primary)'
                 }
               }}
               onMouseLeave={(e) => {
                 if (activeTab !== tab.id) {
-                  e.target.style.background = 'transparent'
-                  e.target.style.color = '#9ca3af'
+                  e.target.style.color = 'var(--text-secondary)'
                 }
               }}
             >

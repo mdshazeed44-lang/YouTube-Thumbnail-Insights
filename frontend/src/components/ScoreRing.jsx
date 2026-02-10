@@ -8,12 +8,12 @@ const ScoreRing = ({ score, grade, size = 150 }) => {
 
   const getGradeColor = (grade) => {
     switch (grade) {
-      case 'A+': case 'A': return '#10b981'
-      case 'B+': case 'B': return '#22c55e'
-      case 'C+': case 'C': return '#eab308'
-      case 'D+': case 'D': return '#f97316'
-      case 'F': return '#ef4444'
-      default: return '#6b7280'
+      case 'A+': case 'A': return 'var(--success)'
+      case 'B+': case 'B': return 'var(--success)'
+      case 'C+': case 'C': return 'var(--warning)'
+      case 'D+': case 'D': return 'var(--warning)'
+      case 'F': return 'var(--danger)'
+      default: return 'var(--text-muted)'
     }
   }
 
@@ -32,7 +32,7 @@ const ScoreRing = ({ score, grade, size = 150 }) => {
           cy={size / 2}
           r={radius}
           fill="none"
-          stroke="#2a2a3e"
+          stroke="var(--border-default)"
           strokeWidth={strokeWidth}
         />
         <circle
@@ -46,7 +46,7 @@ const ScoreRing = ({ score, grade, size = 150 }) => {
           strokeDashoffset={offset}
           strokeLinecap="round"
           transform={`rotate(-90 ${size / 2} ${size / 2})`}
-          style={{ transition: 'stroke-dashoffset 0.5s ease' }}
+          style={{ transition: 'stroke-dashoffset 500ms ease' }}
         />
       </svg>
       <div style={{
@@ -56,10 +56,20 @@ const ScoreRing = ({ score, grade, size = 150 }) => {
         transform: 'translate(-50%, -50%)',
         textAlign: 'center'
       }}>
-        <div style={{ fontSize: size * 0.25, fontWeight: 'bold', color }}>
+        <div style={{ 
+          fontSize: size * 0.25, 
+          fontWeight: 700, 
+          color,
+          fontFamily: 'var(--font-mono)',
+        }}>
           {Math.round(score)}
         </div>
-        <div style={{ fontSize: size * 0.12, color: '#9ca3af', marginTop: 4 }}>
+        <div style={{ 
+          fontSize: size * 0.12, 
+          color: 'var(--text-secondary)', 
+          marginTop: 4,
+          fontFamily: 'var(--font-mono)',
+        }}>
           {grade}
         </div>
       </div>
