@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react'
+import { useNiche } from '../../context/NicheContext'
 
 const NICHE_COLORS = {
   Gaming: '#9333ea',
@@ -34,6 +35,7 @@ const getMultiplierColor = (multiplier) => {
 }
 
 const OutliersNicheGaps = () => {
+  const { niche: globalNiche } = useNiche()
   const [niches, setNiches] = useState([])
   const [selectedNiche, setSelectedNiche] = useState('')
   const [untappedFormulas, setUntappedFormulas] = useState([])
@@ -46,6 +48,13 @@ const OutliersNicheGaps = () => {
   useEffect(() => {
     fetchNiches()
   }, [])
+
+  // Pre-select global niche when it's set
+  useEffect(() => {
+    if (globalNiche && !selectedNiche) {
+      setSelectedNiche(globalNiche)
+    }
+  }, [globalNiche])
 
   // Fetch gaps when niche is selected
   useEffect(() => {
