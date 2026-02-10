@@ -8,6 +8,7 @@ const fetch = require('node-fetch');
 const path = require('path');
 const fs = require('fs');
 const apiCache = require('./server/apiCache');
+const { getScannerDb } = require('./server/outlierEngine');
 
 const { detectWinningFormats } = require('./server/winningFormats');
 const { generateABVariants } = require('./src/abTest/titleVariants');
@@ -2560,216 +2561,70 @@ function pickRandom(arr, n) {
   return shuffled.slice(0, Math.min(n, arr.length));
 }
 
-// Cache: { data, timestamp }
-let viralRightNowCache = null;
-const VIRAL_CACHE_TTL = 6 * 60 * 60 * 1000; // 6 hours
-
+// ===== REWRITTEN: Local DB query — ZERO YouTube API calls =====
 app.get('/api/outliers/trending', async (req, res) => {
   try {
-    const forceRefresh = req.query.refresh === '1';
-
-    // Return cache if fresh
-    if (!forceRefresh && viralRightNowCache && (Date.now() - viralRightNowCache.timestamp < VIRAL_CACHE_TTL)) {
-      return res.json(viralRightNowCache.data);
+    const timeRange = parseInt(req.query.timeRange) || 30;
+    const niche = req.query.niche || 'all';
+    
+    const db = getScannerDb();
+    if (!db) {
+      return res.status(500).json({ error: 'Database not available' });
     }
 
-    if (YTA_TEST_STUB) {
-      const stubData = {
-        outliers: Array.from({ length: 8 }, (_, i) => ({
-          id: `stub_viral_${i}`,
-          title: `This ${['Shocked', 'Changed', 'Broke', 'Destroyed', 'Surprised', 'Amazed', 'Confused', 'Inspired'][i]} Everyone — Here's Why`,
-          channelName: ['MKBHD', 'Veritasium', 'Graham Stephan', 'Ali Abdaal', 'Jeff Nippard', 'Doug DeMuro', 'Kurzgesagt', 'Joshua Weissman'][i],
-          niche: ['Tech', 'Science', 'Finance', 'Business', 'Fitness', 'Cars', 'Education', 'Cooking'][i],
-          thumbnail: '',
-          viewCount: (i + 2) * 500000,
-          medianViews: 150000,
-          multiplier: parseFloat(((i + 2) * 1.8).toFixed(1)),
-          publishedAt: new Date(Date.now() - (i + 1) * 86400000).toISOString(),
-        })),
-        lastUpdated: new Date().toISOString(),
-        channelsScanned: 40,
-        stubMode: true,
-      };
-      viralRightNowCache = { data: stubData, timestamp: Date.now() };
-      return res.json(stubData);
+    // Query outliers from local DB
+    let sql = `
+      SELECT 
+        o.video_id as id,
+        o.title,
+        o.views as viewCount,
+        o.channel_median as medianViews,
+        o.multiplier,
+        o.tier,
+        o.published_at as publishedAt,
+        o.thumbnail_url as thumbnail,
+        o.duration_seconds as durationSeconds,
+        o.punch_score as punchScore,
+        c.name as channelName,
+        c.id as channelId,
+        c.subscriber_count as subscriberCount,
+        n.label as niche
+      FROM outliers o
+      JOIN channels c ON o.channel_id = c.id
+      LEFT JOIN niches n ON o.niche_id = n.id
+      WHERE o.multiplier >= 3
+        AND o.views >= 50000
+        AND o.published_at IS NOT NULL 
+        AND o.published_at != ''
+        AND o.published_at > datetime('now', '-' || ? || ' days')
+    `;
+    
+    const params = [timeRange];
+    
+    if (niche !== 'all') {
+      sql += ` AND n.label = ?`;
+      params.push(niche);
     }
-
-    if (!YOUTUBE_API_KEY) {
-      return res.status(500).json({ error: 'YouTube API key not configured' });
-    }
-
-    // Helper: fetch with 429 retry
-    const fetchRetry = async (url) => {
-      let response = await fetch(url);
-      if (response.status === 429) {
-        await new Promise(r => setTimeout(r, 2000));
-        response = await fetch(url);
-      }
-      return response;
-    };
-
-    // Sample 3-4 channels from each preset pack
-    const sampledChannels = []; // { id, title, niche }
-    for (const [key, pack] of Object.entries(PRESET_PACKS)) {
-      const picked = pickRandom(pack.channels, Math.min(4, Math.max(3, pack.channels.length)));
-      picked.forEach(ch => sampledChannels.push({ ...ch, niche: pack.label }));
-    }
-
-    console.log(`[viral-right-now] Scanning ${sampledChannels.length} channels across ${Object.keys(PRESET_PACKS).length} niches...`);
-
-    const allOutliers = [];
-    let scanned = 0;
-
-    // Process channels in parallel batches of 5 to speed things up
-    for (let i = 0; i < sampledChannels.length; i += 5) {
-      const batch = sampledChannels.slice(i, i + 5);
-      const results = await Promise.allSettled(batch.map(async (channel) => {
-        try {
-          // Get uploads playlist ID
-          const chUrl = `${YOUTUBE_API_BASE}/channels?part=contentDetails&id=${channel.id}&key=${YOUTUBE_API_KEY}`;
-          trackQuota('channels.list');
-          const chRes = await fetchRetry(chUrl);
-          const chData = await chRes.json();
-          if (!chData.items?.[0]) return;
-
-          const uploadsId = chData.items[0].contentDetails.relatedPlaylists.uploads;
-
-          // Get last 30 videos
-          const plUrl = `${YOUTUBE_API_BASE}/playlistItems?part=snippet&playlistId=${uploadsId}&maxResults=30&key=${YOUTUBE_API_KEY}`;
-          trackQuota('playlistItems.list');
-          const plRes = await fetchRetry(plUrl);
-          const plData = await plRes.json();
-          if (!plData.items?.length) return;
-
-          // Get stats + duration
-          const ids = plData.items.map(v => v.snippet.resourceId.videoId).join(',');
-          const stUrl = `${YOUTUBE_API_BASE}/videos?part=statistics,contentDetails&id=${ids}&key=${YOUTUBE_API_KEY}`;
-          trackQuota('videos.list');
-          const stRes = await fetchRetry(stUrl);
-          const stData = await stRes.json();
-
-          const statsMap = {};
-          (stData.items || []).forEach(v => {
-            statsMap[v.id] = {
-              statistics: v.statistics,
-              durationSeconds: parseIsoDuration(v.contentDetails?.duration),
-            };
-          });
-
-          const allVideos = plData.items.map(item => {
-            const vid = item.snippet.resourceId.videoId;
-            const data = statsMap[vid] || {};
-            const stats = data.statistics || {};
-            return {
-              id: vid,
-              title: item.snippet.title,
-              publishedAt: item.snippet.publishedAt,
-              thumbnail: item.snippet.thumbnails?.medium?.url || item.snippet.thumbnails?.default?.url || '',
-              viewCount: parseInt(stats.viewCount) || 0,
-              durationSeconds: data.durationSeconds || 0,
-            };
-          });
-
-          // Filter out Shorts completely
-          const videos = allVideos.filter(v => !isVideoShort(v));
-
-          // Skip Shorts-only channels (all last 10 are Shorts)
-          if (videos.length < 5) return;
-
-          // Calculate median
-          const views = videos.map(v => v.viewCount).sort((a, b) => a - b);
-          const mid = Math.floor(views.length / 2);
-          const medianViews = views.length % 2 === 0
-            ? (views[mid - 1] + views[mid]) / 2
-            : views[mid];
-
-          if (medianViews <= 0) return;
-
-          // Find outliers from last 60 days (Viral Right Now)
-          const sixtyDaysAgo = new Date(Date.now() - 60 * 24 * 3600 * 1000).toISOString();
-          
-          for (const v of videos) {
-            // Skip videos older than 60 days
-            if (v.publishedAt < sixtyDaysAgo) continue;
-
-            const mult = v.viewCount / medianViews;
-            if (mult < 3) continue;
-
-            // Apply tier system with view thresholds
-            let tier = null;
-            if (mult >= 10 && v.viewCount >= 500000) {
-              tier = 'mega-viral';
-            } else if (mult >= 5 && v.viewCount >= 100000) {
-              tier = 'viral';
-            } else if (mult >= 3 && v.viewCount >= 50000) {
-              tier = 'strong';
-            } else if (mult >= 3) {
-              tier = 'notable'; // Channel outlier - high multiplier but low absolute views
-            }
-
-            // Only include strong+ tiers in Viral Right Now (50K+ views)
-            // "notable" tier (channel outliers <50K views) stored in DB but not shown here
-            if (tier && tier !== 'notable') {
-              allOutliers.push({
-                id: v.id,
-                title: v.title,
-                channelName: channel.title,
-                channelId: channel.id,
-                niche: channel.niche,
-                thumbnail: v.thumbnail,
-                viewCount: v.viewCount,
-                medianViews: Math.round(medianViews),
-                multiplier: parseFloat(mult.toFixed(1)),
-                tier,
-                publishedAt: v.publishedAt,
-              });
-            }
-          }
-          scanned++;
-        } catch (err) {
-          console.error(`[viral-right-now] Error scanning ${channel.title}:`, err.message);
-        }
-      }));
-    }
-
-    // BUGFIX: Deduplicate by video_id, then by title (keep highest views/multiplier)
-    const videoIdMap = new Map();
-    const titleMap = new Map();
-
-    // First pass: deduplicate by video_id
-    for (const outlier of allOutliers) {
-      const existing = videoIdMap.get(outlier.id);
-      if (!existing || outlier.viewCount > existing.viewCount) {
-        videoIdMap.set(outlier.id, outlier);
-      }
-    }
-
-    // Second pass: deduplicate by title (keep one with higher views/multiplier)
-    for (const outlier of videoIdMap.values()) {
-      const existing = titleMap.get(outlier.title);
-      if (!existing || outlier.viewCount > existing.viewCount) {
-        titleMap.set(outlier.title, outlier);
-      }
-    }
-
-    const deduplicatedOutliers = Array.from(titleMap.values());
-
-    // Sort by multiplier descending
-    deduplicatedOutliers.sort((a, b) => b.multiplier - a.multiplier);
-
-    const result = {
-      outliers: deduplicatedOutliers,
+    
+    sql += ` ORDER BY o.published_at DESC, o.multiplier DESC LIMIT 100`;
+    
+    const videos = db.prepare(sql).all(...params);
+    
+    // Get unique channel count for stats
+    const uniqueChannels = new Set(videos.map(v => v.channelId)).size;
+    
+    res.json({
+      outliers: videos,
       lastUpdated: new Date().toISOString(),
-      channelsScanned: scanned,
-    };
-
-    viralRightNowCache = { data: result, timestamp: Date.now() };
-    console.log(`[viral-right-now] Done. ${allOutliers.length} outliers from ${scanned} channels.`);
-
-    res.json(result);
+      source: 'local-db',
+      channelsScanned: uniqueChannels,
+      totalResults: videos.length
+    });
+    
+    console.log(`[trending] Returned ${videos.length} outliers from ${uniqueChannels} channels (${timeRange}d, ${niche})`);
   } catch (error) {
-    console.error('[viral-right-now] Error:', error);
-    res.status(500).json({ error: 'Failed to fetch viral outliers' });
+    console.error('[trending] Error:', error);
+    res.status(500).json({ error: 'Failed to fetch trending data' });
   }
 });
 
