@@ -325,7 +325,7 @@ const Scorer = () => {
                     background: scorecard.overallScore >= 80 ? '#22c55e20' : scorecard.overallScore >= 70 ? '#eab30820' : '#ef444420',
                     color: scorecard.overallScore >= 80 ? '#22c55e' : scorecard.overallScore >= 70 ? '#eab308' : '#ef4444',
                   }}>
-                    {scorecard.overallGrade} ({scorecard.overallScore}/100)
+                    {scorecard.overallGrade} ({Math.round(scorecard.overallScore)}/100)
                   </span>
                 )}
               </h2>
@@ -340,10 +340,10 @@ const Scorer = () => {
                     }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
                         <span style={{ fontWeight: 600, textTransform: 'capitalize' }}>{key.replace(/([A-Z])/g, ' $1').trim()}</span>
-                        <span style={{ color, fontWeight: 700 }}>{item.grade} · {score}/100</span>
+                        <span style={{ color, fontWeight: 700 }}>{item.grade} · {(Math.round(score * 10) / 10).toFixed(1)}/100</span>
                       </div>
                       <div style={{ height: 6, background: '#2a2a3e', borderRadius: 3, overflow: 'hidden', marginBottom: 8 }}>
-                        <div style={{ height: '100%', width: `${score}%`, background: color, transition: 'width 0.5s ease' }} />
+                        <div style={{ height: '100%', width: `${Math.round(score * 10) / 10}%`, background: color, transition: 'width 0.5s ease' }} />
                       </div>
                       <p style={{ color: '#9ca3af', fontSize: '0.9rem', margin: 0 }}>{item.notes}</p>
                     </div>

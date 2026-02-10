@@ -359,14 +359,14 @@ function scorecardTitle(title, opts = {}) {
   const uniqueness = scoreUniqueness(cleanTitle);
 
   const breakdown = {
-    hookPower: { score: hookPower.score, grade: toLetterGrade(hookPower.score), notes: hookPower.notes },
-    specificity: { score: specificity.score, grade: toLetterGrade(specificity.score), notes: specificity.notes },
-    curiosityGap: { score: curiosityGap.score, grade: toLetterGrade(curiosityGap.score), notes: curiosityGap.notes },
-    clarity: { score: clarity.score, grade: toLetterGrade(clarity.score), notes: clarity.notes },
-    length: { score: length.score, grade: toLetterGrade(length.score), notes: length.notes },
-    mobilePreview: { score: mobilePreview.score, grade: toLetterGrade(mobilePreview.score), notes: mobilePreview.notes },
-    emotionalPull: { score: emotionalPull.score, grade: toLetterGrade(emotionalPull.score), notes: emotionalPull.notes },
-    uniqueness: { score: uniqueness.score, grade: toLetterGrade(uniqueness.score), notes: uniqueness.notes }
+    hookPower: { score: Math.round(hookPower.score * 10) / 10, grade: toLetterGrade(hookPower.score), notes: hookPower.notes },
+    specificity: { score: Math.round(specificity.score * 10) / 10, grade: toLetterGrade(specificity.score), notes: specificity.notes },
+    curiosityGap: { score: Math.round(curiosityGap.score * 10) / 10, grade: toLetterGrade(curiosityGap.score), notes: curiosityGap.notes },
+    clarity: { score: Math.round(clarity.score * 10) / 10, grade: toLetterGrade(clarity.score), notes: clarity.notes },
+    length: { score: Math.round(length.score * 10) / 10, grade: toLetterGrade(length.score), notes: length.notes },
+    mobilePreview: { score: Math.round(mobilePreview.score * 10) / 10, grade: toLetterGrade(mobilePreview.score), notes: mobilePreview.notes },
+    emotionalPull: { score: Math.round(emotionalPull.score * 10) / 10, grade: toLetterGrade(emotionalPull.score), notes: emotionalPull.notes },
+    uniqueness: { score: Math.round(uniqueness.score * 10) / 10, grade: toLetterGrade(uniqueness.score), notes: uniqueness.notes }
   };
 
   const dimensionScores = Object.values(breakdown).map((d) => d.score);
