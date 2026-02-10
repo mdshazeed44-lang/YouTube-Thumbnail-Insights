@@ -217,13 +217,20 @@ router.get('/api/niche-gaps', (req, res) => {
 
     for (const formula of allFormulas) {
       const nicheMap = formulaNicheUsage.get(formula.formula_template) || new Map();
-      const usesInTarget = nicheMap.get(targetNiche) || 0;
+      
+      // Case-insensitive niche matching — targetNiche might be 'fitness' but map keys are 'Fitness'
+      let usesInTarget = 0;
+      for (const [niche, count] of nicheMap.entries()) {
+        if (niche.toLowerCase() === targetNiche.toLowerCase()) {
+          usesInTarget += count;
+        }
+      }
       
       // Skip if saturated (3+ uses in target)
       if (usesInTarget >= 3) continue;
       
-      // Get niches where this formula works (excluding target)
-      const otherNiches = formula.niches.filter(n => n !== targetNiche);
+      // Get niches where this formula works (excluding target, case-insensitive)
+      const otherNiches = formula.niches.filter(n => n.toLowerCase() !== targetNiche.toLowerCase());
       if (otherNiches.length < 2) continue;
 
       // Get proof videos from OTHER niches only
@@ -231,7 +238,7 @@ router.get('/api/niche-gaps', (req, res) => {
         .filter(ex => {
           // Find the video in outliers to check niche
           const video = outliers.find(v => v.video_id === ex.video_id);
-          return video && video.niche !== targetNiche;
+          return video && video.niche?.toLowerCase() !== targetNiche.toLowerCase();
         })
         .slice(0, 5)
         .map(ex => {
@@ -436,8 +443,17 @@ router.get('/api/match-formula', (req, res) => {
     const matchedTemplate = matchTier1Pattern(title);
     
     if (matchedTemplate) {
-      // Find the formula data for this template
-      const matchedFormula = formulas.find(f => f.formula_template === matchedTemplate);
+      // Find the formula data for this template (exact match first, then partial)
+      let matchedFormula = formulas.find(f => f.formula_template === matchedTemplate);
+      
+      // If no exact match, try partial — e.g. "I Tried [X] for [Time Period]" should match
+      // "I Tried [X] for [Time Period], Here's What Happened"
+      if (!matchedFormula) {
+        matchedFormula = formulas.find(f => 
+          f.formula_template.startsWith(matchedTemplate) || 
+          matchedTemplate.startsWith(f.formula_template)
+        );
+      }
       
       if (matchedFormula) {
         return res.json({

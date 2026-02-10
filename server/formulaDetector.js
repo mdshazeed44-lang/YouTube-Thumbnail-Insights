@@ -37,7 +37,8 @@ const FORMULA_PATTERNS = [
   // "Warren Buffett says a REAL ESTATE STORM is COMING" / "Russia Says U.S. Planning..."
   { pattern: /^(\S+(?:\s+\S+){0,3})\s+(?:says?|claims?|predicts?|warns?|believes?)\s+(.{10,})$/i, template: '[Celebrity] Says [Prediction]' },
   // "Eric Trump: 'Bitcoin Will Replace Gold'" — only match Name: "quoted claim" pattern
-  { pattern: /^(\S+(?:\s+\S+){0,2}):\s*["'""'](.{10,})["'""'](.*)$/i, template: '[Celebrity] Says [Prediction]' },
+  // First part must be 1-3 words with NO numbers (to avoid "Top 10 Lessons:")
+  { pattern: /^([a-zA-Z]+(?:\s+[a-zA-Z]+){0,2}):\s*["'\u201c\u201d\u2018\u2019](.{10,})["'\u201c\u201d\u2018\u2019](.*)$/i, template: '[Celebrity] Says [Prediction]' },
 
   // === TRANSFORMATION/ACHIEVEMENT FORMULAS ===  
   // "How I Turned $5,000 Into $2.6 Billion"

@@ -2713,7 +2713,9 @@ app.get('/api/outliers/trending', async (req, res) => {
               tier = 'notable'; // Channel outlier - high multiplier but low absolute views
             }
 
-            if (tier) {
+            // Only include strong+ tiers in Viral Right Now (50K+ views)
+            // "notable" tier (channel outliers <50K views) stored in DB but not shown here
+            if (tier && tier !== 'notable') {
               allOutliers.push({
                 id: v.id,
                 title: v.title,
