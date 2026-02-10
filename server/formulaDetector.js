@@ -403,11 +403,25 @@ function mergeCrossChannel(formulas) {
 // ═══════════════════════════════════════════════════════════════════════════════
 
 /**
+ * Bucket a subscriber count into size tiers
+ * @param {number} subCount - Subscriber count
+ * @returns {string} - Size tier label
+ */
+function getChannelSizeTier(subCount) {
+  if (subCount >= 1000000) return '1M+';
+  if (subCount >= 500000) return '500K-1M';
+  if (subCount >= 100000) return '100K-500K';
+  if (subCount >= 10000) return '10K-100K';
+  return 'Under 10K';
+}
+
+/**
  * Run full formula detection pipeline
  * @param {Array<Object>} outliers - Array of outlier objects from DB
+ * @param {Map<string, Object>} channelData - Optional map of channel_id -> { subscriber_count, ... }
  * @returns {Array<Object>} - Final formula catalog
  */
-function detectFormulas(outliers) {
+function detectFormulas(outliers, channelData = null) {
   console.log(`[formula-detector] Starting detection on ${outliers.length} outliers`);
   
   // Track matched and unmatched
@@ -530,6 +544,40 @@ function detectFormulas(outliers) {
       formula.videos.map(v => v.multiplier)
     );
     
+    // Calculate size breakdown if channel data is available
+    let sizeBreakdown = null;
+    if (channelData) {
+      const tierStats = new Map(); // tier -> { videos: [], totalMultiplier: 0 }
+      
+      for (const video of formula.videos) {
+        const channelInfo = channelData.get(video.channel_id);
+        if (!channelInfo || typeof channelInfo.subscriber_count !== 'number') continue;
+        
+        const tier = getChannelSizeTier(channelInfo.subscriber_count);
+        
+        if (!tierStats.has(tier)) {
+          tierStats.set(tier, { videos: [], totalMultiplier: 0 });
+        }
+        
+        const stats = tierStats.get(tier);
+        stats.videos.push(video);
+        stats.totalMultiplier += video.multiplier;
+      }
+      
+      // Convert to array and sort by tier order
+      const tierOrder = ['Under 10K', '10K-100K', '100K-500K', '500K-1M', '1M+'];
+      sizeBreakdown = tierOrder
+        .filter(tier => tierStats.has(tier))
+        .map(tier => {
+          const stats = tierStats.get(tier);
+          return {
+            tier,
+            video_count: stats.videos.length,
+            avg_multiplier: Math.round((stats.totalMultiplier / stats.videos.length) * 100) / 100
+          };
+        });
+    }
+    
     return {
       formula_template: formula.template,
       channel_count: formula.channels.size,
@@ -538,7 +586,8 @@ function detectFormulas(outliers) {
       niches: Array.from(formula.niches),
       example_titles: examples,
       confidence_score: confidence.score,
-      confidence_label: confidence.label
+      confidence_label: confidence.label,
+      size_breakdown: sizeBreakdown
     };
   });
   
@@ -644,5 +693,6 @@ module.exports = {
   clusterSimilarTitles,
   mergeCrossChannel,
   calculateConfidenceScore,
+  getChannelSizeTier,
   FORMULA_PATTERNS
 };

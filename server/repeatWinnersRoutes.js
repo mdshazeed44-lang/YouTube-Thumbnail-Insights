@@ -101,7 +101,8 @@ router.get('/api/title-formulas', (req, res) => {
         o.channel_id,
         c.name as channel_name,
         c.niche_id,
-        n.label as niche
+        n.label as niche,
+        c.subscriber_count
       FROM outliers o
       JOIN channels c ON o.channel_id = c.id
       LEFT JOIN niches n ON c.niche_id = n.id
@@ -113,8 +114,20 @@ router.get('/api/title-formulas', (req, res) => {
     
     console.log(`[title-formulas] Analyzing ${outliers.length} outliers from last ${days} days`);
 
+    // Build channel data map for size breakdown
+    const channelData = new Map();
+    for (const outlier of outliers) {
+      if (!channelData.has(outlier.channel_id)) {
+        channelData.set(outlier.channel_id, {
+          subscriber_count: outlier.subscriber_count || 0,
+          name: outlier.channel_name,
+          niche: outlier.niche
+        });
+      }
+    }
+
     // Run the new three-tier detection system
-    const formulas = detectFormulas(outliers);
+    const formulas = detectFormulas(outliers, channelData);
     
     const elapsedMs = Date.now() - startTime;
     
@@ -181,7 +194,8 @@ router.get('/api/niche-gaps', (req, res) => {
         c.name as channel_name,
         c.niche_id,
         n.label as niche,
-        o.published_at
+        o.published_at,
+        c.subscriber_count
       FROM outliers o
       JOIN channels c ON o.channel_id = c.id
       LEFT JOIN niches n ON c.niche_id = n.id
@@ -191,8 +205,20 @@ router.get('/api/niche-gaps', (req, res) => {
 
     const outliers = db.prepare(query).all(since, since);
 
+    // Build channel data map for size breakdown
+    const channelData = new Map();
+    for (const outlier of outliers) {
+      if (!channelData.has(outlier.channel_id)) {
+        channelData.set(outlier.channel_id, {
+          subscriber_count: outlier.subscriber_count || 0,
+          name: outlier.channel_name,
+          niche: outlier.niche
+        });
+      }
+    }
+
     // Use the new formula detector to get all formulas
-    const allFormulas = detectFormulas(outliers);
+    const allFormulas = detectFormulas(outliers, channelData);
     
     // For each formula, count usage per niche (we need to rebuild this from outliers)
     const formulaNicheUsage = new Map(); // formula_template -> Map(niche -> count)
@@ -260,6 +286,7 @@ router.get('/api/niche-gaps', (req, res) => {
         proof_videos: proofVideos,
         confidence_score: formula.confidence_score,
         confidence_label: formula.confidence_label,
+        size_breakdown: formula.size_breakdown,
       };
 
       if (usesInTarget === 0 && otherNiches.length >= 3) {

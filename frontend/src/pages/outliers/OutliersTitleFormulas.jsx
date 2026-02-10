@@ -445,6 +445,66 @@ const OutliersTitleFormulas = () => {
                     background: '#0a0a12',
                     padding: 20,
                   }}>
+                    {/* Performance by Channel Size */}
+                    {formula.size_breakdown && formula.size_breakdown.length > 0 && (
+                      <div style={{ marginBottom: 24 }}>
+                        <h4 style={{ fontSize: 14, fontWeight: 600, color: '#9ca3af', marginBottom: 12 }}>
+                          Performance by Channel Size:
+                        </h4>
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                          {formula.size_breakdown.map((breakdown, idx) => {
+                            const isHighPerformance = breakdown.avg_multiplier >= formula.avg_multiplier;
+                            return (
+                              <div
+                                key={breakdown.tier}
+                                style={{
+                                  display: 'flex',
+                                  alignItems: 'center',
+                                  justifyContent: 'space-between',
+                                  padding: '10px 14px',
+                                  background: isHighPerformance ? '#10b98111' : '#111119',
+                                  border: `1px solid ${isHighPerformance ? '#10b98133' : '#1e1e2e'}`,
+                                  borderRadius: 6,
+                                }}
+                              >
+                                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                                  <span style={{
+                                    fontSize: 13,
+                                    fontWeight: 600,
+                                    color: isHighPerformance ? '#10b981' : '#e5e7eb',
+                                    minWidth: 100,
+                                  }}>
+                                    {breakdown.tier}
+                                  </span>
+                                  <span style={{ fontSize: 12, color: '#6b7280' }}>
+                                    {breakdown.video_count} video{breakdown.video_count !== 1 ? 's' : ''}
+                                  </span>
+                                </div>
+                                <span style={{
+                                  fontSize: 14,
+                                  fontWeight: 700,
+                                  color: getMultiplierColor(breakdown.avg_multiplier),
+                                  background: getMultiplierColor(breakdown.avg_multiplier) + '22',
+                                  padding: '4px 10px',
+                                  borderRadius: 6,
+                                }}>
+                                  {breakdown.avg_multiplier}× avg
+                                </span>
+                              </div>
+                            );
+                          })}
+                        </div>
+                        {formula.size_breakdown.length > 0 && (
+                          <p style={{ fontSize: 12, color: '#6b7280', marginTop: 12, marginBottom: 0 }}>
+                            {(() => {
+                              const bestTier = [...formula.size_breakdown].sort((a, b) => b.avg_multiplier - a.avg_multiplier)[0];
+                              return `Works best for ${bestTier.tier} channels (${bestTier.avg_multiplier}× avg multiplier)`;
+                            })()}
+                          </p>
+                        )}
+                      </div>
+                    )}
+
                     <h4 style={{ fontSize: 14, fontWeight: 600, color: '#9ca3af', marginBottom: 16 }}>
                       Example Videos:
                     </h4>
