@@ -150,7 +150,9 @@ const OutlierScanner = () => {
       }
 
       setSelectedChannels(channels)
-      await performScan(channels)
+      
+      // NEW: Cache-first discover — check for cached data before scanning
+      await performCachedDiscover(channels)
     } catch (error) {
       console.error('Discovery failed:', error)
       setScanning(false)
@@ -166,6 +168,194 @@ const OutlierScanner = () => {
     setSelectedChannels(channels)
     setScanning(true)
     await performScan(channels)
+  }
+
+  const performCachedDiscover = async (channels) => {
+    console.log('[discover] Checking cache for', channels.length, 'channels...')
+    
+    try {
+      // Step 1: Check backend for cached data
+      const discoverRes = await fetch('/api/outliers/discover', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ channels, threshold }),
+      })
+      const discoverData = await discoverRes.json()
+      
+      const { cached, toScan, channelsToScan } = discoverData
+      
+      console.log('[discover] Cached:', cached.length, 'Need scanning:', toScan)
+      
+      // Step 2: Display cached results immediately
+      const cachedOutliers = []
+      const channelData = {}
+      
+      for (const result of cached) {
+        if (result.outliers && result.outliers.length > 0) {
+          cachedOutliers.push(...result.outliers)
+          channelData[result.channelId] = { 
+            name: result.channelName, 
+            avgViews: result.median 
+          }
+        }
+      }
+      
+      if (cachedOutliers.length > 0) {
+        console.log('[discover] Displaying', cachedOutliers.length, 'cached outliers immediately')
+        setAllOutliers(cachedOutliers.sort((a, b) => b.multiplier - a.multiplier))
+        setChannelMap(channelData)
+      }
+      
+      // Step 3: If all channels were cached, we're done!
+      if (toScan === 0) {
+        setScanProgress({ 
+          current: channels.length, 
+          total: channels.length, 
+          channelName: 'All results from cache — no API calls needed! 🎉' 
+        })
+        
+        setScanSummary({
+          totalChannels: channels.length,
+          successCount: channels.length,
+          failedCount: 0,
+          failedChannels: [],
+          outliersFound: cachedOutliers.length,
+          newOutliers: 0,
+          cached: true,
+        })
+        
+        setTimeout(() => setScanning(false), 2000)
+        return
+      }
+      
+      // Step 4: Scan remaining channels (update progress to show only these)
+      setScanProgress({ 
+        current: 0, 
+        total: toScan, 
+        channelName: `${cached.length} from cache, scanning ${toScan} channels...` 
+      })
+      
+      // Perform scan only for channels that need it
+      const newOutliers = await performScanForChannels(channelsToScan, cached.length)
+      
+      // Step 5: Merge cached + newly scanned results
+      const allResults = [...cachedOutliers, ...newOutliers]
+      allResults.sort((a, b) => b.multiplier - a.multiplier)
+      
+      setAllOutliers(allResults)
+      
+    } catch (error) {
+      console.error('[discover] Cache-first discover failed:', error)
+      // Fallback to regular scan
+      await performScan(channels)
+    }
+  }
+
+  const performScanForChannels = async (channelsToScan, cachedCount) => {
+    const allResults = []
+    const channelData = {}
+    let completed = 0
+    const failedChannels = []
+    
+    const BATCH_SIZE = 5
+    for (let i = 0; i < channelsToScan.length; i += BATCH_SIZE) {
+      const batch = channelsToScan.slice(i, i + BATCH_SIZE)
+      
+      const batchPromises = batch.map(async (channel) => {
+        try {
+          const response = await fetchWithTimeout(
+            scanMode === 'deep' 
+              ? `/api/channels/${channel.id}/videos?maxVideos=200`
+              : `/api/channels/${channel.id}/outliers?threshold=${threshold}`
+          )
+          const data = await response.json()
+          
+          completed++
+          setScanProgress({ 
+            current: completed, 
+            total: channelsToScan.length, 
+            channelName: `Scanned ${channel.title} (${cachedCount + completed}/${cachedCount + channelsToScan.length})` 
+          })
+          
+          if (scanMode === 'deep') {
+            if (data.videos && data.videos.length > 0) {
+              const { medianViews: channelMedian, outliers } = calculateOutliers(data.videos, threshold)
+              return { channel, channelMedian, outliers, success: true }
+            }
+            return { channel, success: true, outliers: [] }
+          } else {
+            return { channel, data, success: true }
+          }
+        } catch (error) {
+          completed++
+          setScanProgress({ 
+            current: completed, 
+            total: channelsToScan.length, 
+            channelName: `Failed ${channel.title} (${cachedCount + completed}/${cachedCount + channelsToScan.length})` 
+          })
+          console.error(`Channel ${channel.title} failed:`, error.message)
+          return { channel, error: error.message, success: false }
+        }
+      })
+      
+      const results = await Promise.allSettled(batchPromises)
+      
+      for (const result of results) {
+        if (result.status === 'fulfilled') {
+          const value = result.value
+          if (!value.success) {
+            failedChannels.push({ name: value.channel.title, error: value.error })
+          } else if (scanMode === 'deep') {
+            if (value.outliers && value.outliers.length > 0) {
+              allResults.push(...value.outliers.map(outlier => ({
+                ...outlier,
+                channelId: value.channel.id,
+                channelName: value.channel.title,
+                avgViews: value.channelMedian,
+                source: 'live_scan',
+              })))
+              channelData[value.channel.id] = { name: value.channel.title, avgViews: value.channelMedian }
+            }
+          } else {
+            if (value.data.outliers && value.data.outliers.length > 0) {
+              allResults.push(...value.data.outliers.map(outlier => ({
+                ...outlier,
+                channelId: value.channel.id,
+                channelName: value.channel.title,
+                avgViews: value.data.avgViews,
+                source: 'live_scan',
+              })))
+              channelData[value.channel.id] = { name: value.channel.title, avgViews: value.data.avgViews }
+            }
+          }
+        } else {
+          failedChannels.push({ name: 'Unknown', error: result.reason?.message || 'Unknown error' })
+        }
+      }
+    }
+    
+    const successCount = completed - failedChannels.length
+    const summary = `Scanned ${successCount}/${completed} channels. ${
+      failedChannels.length > 0 
+        ? `${failedChannels.length} failed: ${failedChannels.map(f => f.name).join(', ')}`
+        : 'All successful!'
+    }`
+    setScanProgress({ current: completed, total: channelsToScan.length, channelName: summary })
+    
+    setScanSummary({
+      totalChannels: cachedCount + channelsToScan.length,
+      successCount: cachedCount + successCount,
+      failedCount: failedChannels.length,
+      failedChannels: failedChannels.map(f => f.name),
+      outliersFound: allResults.length,
+      newOutliers: allResults.length,
+      cached: cachedCount > 0,
+      cachedCount,
+    })
+    
+    setTimeout(() => setScanning(false), 2000)
+    
+    return allResults
   }
 
   const performScan = async (channels) => {
@@ -636,15 +826,30 @@ const OutlierScanner = () => {
             ✅ Scan Complete
           </h3>
           <div style={{ color: '#e5e7eb', fontSize: '14px', lineHeight: '1.8' }}>
+            {scanSummary.cached && scanSummary.cachedCount > 0 && (
+              <div style={{ color: '#10b981', marginBottom: '8px' }}>
+                ⚡ <strong>{scanSummary.cachedCount}</strong> channel{scanSummary.cachedCount !== 1 ? 's' : ''} loaded from cache (no API calls!)
+              </div>
+            )}
             <div>
-              📊 <strong>{scanSummary.successCount}/{scanSummary.totalChannels}</strong> channels scanned successfully
+              📊 <strong>{scanSummary.successCount}/{scanSummary.totalChannels}</strong> channels processed successfully
             </div>
             <div>
               🎯 Found <strong style={{ color: '#a855f7' }}>{scanSummary.outliersFound}</strong> outlier videos
+              {scanSummary.newOutliers > 0 && scanSummary.cached && (
+                <span style={{ color: '#6b7280', marginLeft: '8px' }}>
+                  ({scanSummary.newOutliers} newly scanned)
+                </span>
+              )}
             </div>
             {scanSummary.failedCount > 0 && (
               <div style={{ color: '#f87171' }}>
                 ⚠️ <strong>{scanSummary.failedCount}</strong> channels failed: {scanSummary.failedChannels.join(', ')}
+              </div>
+            )}
+            {scanSummary.cached === true && scanSummary.newOutliers === 0 && (
+              <div style={{ color: '#10b981', marginTop: '8px' }}>
+                🎉 All results from cache — instant discovery!
               </div>
             )}
           </div>

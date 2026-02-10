@@ -200,4 +200,82 @@ router.get('/api/api-stats', (req, res) => {
   }
 });
 
+// Batch discover endpoint — cache-first Quick Discover
+// Accepts array of channel IDs, returns cached results immediately for fresh channels
+// Only scans stale or new channels
+router.post('/api/outliers/discover', async (req, res) => {
+  try {
+    const { channels, threshold = 3 } = req.body;
+    
+    if (!channels || !Array.isArray(channels) || channels.length === 0) {
+      return res.status(400).json({ error: 'channels array required' });
+    }
+
+    console.log(`[outlier-discover] Checking ${channels.length} channels for cached data...`);
+
+    const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+    const now = Date.now();
+    
+    const cachedResults = [];
+    const channelsToScan = [];
+    
+    // Check each channel against database
+    for (const channel of channels) {
+      const channelId = channel.id || channel;
+      const info = engine.getChannelInfo?.(channelId);
+      
+      if (info?.last_scanned_at) {
+        const lastScanned = new Date(info.last_scanned_at).getTime();
+        const age = now - lastScanned;
+        
+        // If scanned < 24 hours ago, return cached outliers
+        if (age < ONE_DAY_MS) {
+          const cachedOutliers = storage.getOutliersByChannel(channelId);
+          
+          if (cachedOutliers.length > 0) {
+            console.log(`[outlier-discover] Using cache for ${info.name} (scanned ${Math.round(age / 3600000)}h ago)`);
+            
+            cachedResults.push({
+              channelId,
+              channelName: info.name || channelId,
+              nicheId: info.niche_id || 'unknown',
+              nicheLabel: info.niche_label || null,
+              median: info.median_views || 0,
+              outliers: cachedOutliers.map(o => ({
+                ...o,
+                source: 'cache',
+                channelId,
+                channelName: info.name || channelId,
+                avgViews: info.median_views || 0,
+              })),
+              source: 'cache',
+              lastScanned: info.last_scanned_at,
+            });
+            continue;
+          }
+        }
+      }
+      
+      // Channel is new or stale — needs scanning
+      channelsToScan.push({
+        id: channelId,
+        title: channel.title || info?.name || channelId,
+      });
+    }
+
+    console.log(`[outlier-discover] Cache hits: ${cachedResults.length}, Need scanning: ${channelsToScan.length}`);
+
+    // Send cached results immediately
+    res.json({
+      cached: cachedResults,
+      toScan: channelsToScan.length,
+      channelsToScan: channelsToScan.map(c => ({ id: c.id, title: c.title })),
+    });
+
+  } catch (err) {
+    console.error('[outlier-discover] Error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
 module.exports = router;

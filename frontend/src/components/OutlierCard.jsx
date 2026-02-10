@@ -154,6 +154,32 @@ const OutlierCard = ({ outlier, channelName, avgViews, userNiche }) => {
             }}>
               {multiplier.toFixed(1)}x · {tierLabel[tier]}
             </div>
+            {outlier.source === 'cache' && (
+              <div style={{
+                background: 'rgba(16, 185, 129, 0.15)',
+                color: '#10b981',
+                padding: '4px 10px',
+                borderRadius: '12px',
+                fontSize: '12px',
+                fontWeight: 600,
+                border: '1px solid rgba(16, 185, 129, 0.3)',
+              }}>
+                ⚡ From cache
+              </div>
+            )}
+            {outlier.source === 'live_scan' && (
+              <div style={{
+                background: 'rgba(59, 130, 246, 0.15)',
+                color: '#3b82f6',
+                padding: '4px 10px',
+                borderRadius: '12px',
+                fontSize: '12px',
+                fontWeight: 600,
+                border: '1px solid rgba(59, 130, 246, 0.3)',
+              }}>
+                🔄 Live scan
+              </div>
+            )}
             {outlier.isSeries && (
               <div style={{
                 background: '#2a2a3e', color: '#9ca3af',

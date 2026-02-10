@@ -334,5 +334,6 @@ module.exports = {
   trimmedMedian,
   getTier,
   getScannerDb,
+  getChannelInfo,
   TIERS,
 };
