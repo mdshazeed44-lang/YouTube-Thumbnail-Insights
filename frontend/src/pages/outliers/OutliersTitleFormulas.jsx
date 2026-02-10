@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react'
 import { useNiche } from '../../context/NicheContext'
 import { useNavigate } from 'react-router-dom'
+// Note: Channel size filter for formulas requires backend support to include subscriber_count
 
 const NICHE_COLORS = {
   Gaming: '#9333ea',
@@ -38,6 +39,7 @@ const OutliersTitleFormulas = () => {
   const [days, setDays] = useState(90)
   const [sortBy, setSortBy] = useState('channels') // 'channels', 'multiplier', 'videos'
   const [selectedNiche, setSelectedNiche] = useState('')
+  const [channelSizeFilter, setChannelSizeFilter] = useState('all')
   const [availableNiches, setAvailableNiches] = useState([])
 
   // Set selected niche from global context on mount/change
@@ -198,6 +200,32 @@ const OutliersTitleFormulas = () => {
               <option value="channels">Most Channels</option>
               <option value="multiplier">Highest Multiplier</option>
               <option value="videos">Most Videos</option>
+            </select>
+          </div>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            <label style={{ fontSize: 13, color: '#6b7280', fontWeight: 600 }}>Channel Size:</label>
+            <select
+              value={channelSizeFilter}
+              onChange={(e) => setChannelSizeFilter(e.target.value)}
+              style={{
+                background: '#111119',
+                color: '#e5e7eb',
+                border: '1px solid #2a2a3e',
+                borderRadius: 6,
+                padding: '8px 12px',
+                fontSize: 13,
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+              disabled
+              title="Channel size filter requires backend support"
+            >
+              <option value="all">All Sizes</option>
+              <option value="under-10k">Under 10K</option>
+              <option value="10k-100k">10K-100K</option>
+              <option value="100k-500k">100K-500K</option>
+              <option value="500k-1m">500K-1M</option>
+              <option value="1m-plus">1M+</option>
             </select>
           </div>
         </div>

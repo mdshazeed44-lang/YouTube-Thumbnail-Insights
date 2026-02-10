@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { useNiche } from '../../context/NicheContext'
+import { filterByChannelSize } from '../../components/ChannelSizeFilter'
 
 const NICHE_COLORS = {
   Gaming: '#9333ea',
@@ -55,6 +56,7 @@ const OutliersRepeatWinners = () => {
   const [minOutliers, setMinOutliers] = useState(3)
   const [sortBy, setSortBy] = useState('outliers') // 'outliers' or 'multiplier'
   const [selectedNiche, setSelectedNiche] = useState('')
+  const [channelSizeFilter, setChannelSizeFilter] = useState('all')
   const [availableNiches, setAvailableNiches] = useState([])
 
   // Set selected niche from global context on mount/change
@@ -108,10 +110,11 @@ const OutliersRepeatWinners = () => {
     }
   }, [sortBy])
 
-  // Filter channels by selected niche
-  const channels = selectedNiche
+  // Filter channels by selected niche and channel size
+  let channels = selectedNiche
     ? allChannels.filter(ch => ch.niche === selectedNiche)
     : allChannels
+  channels = filterByChannelSize(channels, channelSizeFilter)
 
   const toggleChannel = (channelId) => {
     setExpandedChannel(expandedChannel === channelId ? null : channelId)
@@ -213,6 +216,30 @@ const OutliersRepeatWinners = () => {
             >
               <option value="outliers">Most Outliers</option>
               <option value="multiplier">Highest Multiplier</option>
+            </select>
+          </div>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            <label style={{ fontSize: 13, color: '#6b7280', fontWeight: 600 }}>Channel Size:</label>
+            <select
+              value={channelSizeFilter}
+              onChange={(e) => setChannelSizeFilter(e.target.value)}
+              style={{
+                background: '#111119',
+                color: '#e5e7eb',
+                border: '1px solid #2a2a3e',
+                borderRadius: 6,
+                padding: '8px 12px',
+                fontSize: 13,
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              <option value="all">All Sizes</option>
+              <option value="under-10k">Under 10K</option>
+              <option value="10k-100k">10K-100K</option>
+              <option value="100k-500k">100K-500K</option>
+              <option value="500k-1m">500K-1M</option>
+              <option value="1m-plus">1M+</option>
             </select>
           </div>
         </div>

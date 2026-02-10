@@ -15,6 +15,7 @@ import TitleBlueprints from '../../components/TitleBlueprints'
 import SwipeFileButton from '../../components/SwipeFileButton'
 import SwipeFilePanel from '../../components/SwipeFilePanel'
 import ViralRightNow from '../../components/ViralRightNow'
+import ChannelSizeFilter, { filterByChannelSize } from '../../components/ChannelSizeFilter'
 import { NICHE_CATEGORIES } from '../../components/NicheFilter'
 import { filterChannelsByNiche, extractUniqueChannels } from '../../utils/channelScanner'
 import { calculateOutliers, filterOutliersByTime, sortOutliers } from '../../utils/outlierCalculator'
@@ -35,6 +36,7 @@ const OutlierScanner = () => {
   const [scanMode, setScanMode] = useState('deep') // 'quick' or 'deep'
   const [timeFilter, setTimeFilter] = useState('all')
   const [sortBy, setSortBy] = useState('multiplier') // Default: Multiplier (highest first)
+  const [channelSizeFilter, setChannelSizeFilter] = useState('all')
   const [medianViews, setMedianViews] = useState(null)
   const [swipeFileOpen, setSwipeFileOpen] = useState(false)
   const [swipeFileItems, setSwipeFileItems] = useState(() => getSwipeFile())
@@ -651,7 +653,10 @@ const OutlierScanner = () => {
   })();
   
   const filteredOutliers = sortOutliers(
-    filterOutliersByTime(deduplicatedOutliers, timeFilter),
+    filterByChannelSize(
+      filterOutliersByTime(deduplicatedOutliers, timeFilter),
+      channelSizeFilter
+    ),
     sortBy
   )
 
@@ -1004,6 +1009,31 @@ const OutlierScanner = () => {
                 <option value="views">Views (highest first)</option>
                 <option value="recent">Date (newest first)</option>
                 <option value="channelName">Channel Name (A-Z)</option>
+              </select>
+            </div>
+            <div style={{ flex: 1 }}>
+              <label style={{ color: '#9ca3af', fontSize: '14px', fontWeight: 600, display: 'block', marginBottom: '8px' }}>
+                Channel Size
+              </label>
+              <select
+                value={channelSizeFilter}
+                onChange={(e) => setChannelSizeFilter(e.target.value)}
+                style={{
+                  width: '100%',
+                  padding: '10px',
+                  background: '#0f0f1e',
+                  border: '1px solid #3a3a4e',
+                  borderRadius: '8px',
+                  color: '#e5e7eb',
+                  fontSize: '14px',
+                }}
+              >
+                <option value="all">All Sizes</option>
+                <option value="under-10k">Under 10K</option>
+                <option value="10k-100k">10K-100K</option>
+                <option value="100k-500k">100K-500K</option>
+                <option value="500k-1m">500K-1M</option>
+                <option value="1m-plus">1M+</option>
               </select>
             </div>
           </div>
