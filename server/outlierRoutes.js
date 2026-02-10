@@ -3,7 +3,8 @@
  * Mount with: app.use(require('./server/outlierRoutes'));
  */
 
-const { Router } = require('express');
+const express = require('express');
+const { Router } = express;
 const engine = require('./outlierEngine');
 const storage = require('./outlierStorage');
 const apiCache = require('./apiCache');
