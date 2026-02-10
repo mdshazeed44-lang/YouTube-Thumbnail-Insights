@@ -1538,6 +1538,7 @@ app.use('/api/oauth', require('./src/routes/api/oauth'));
 app.use(require('./src/routes/api/youtubeAnalytics'));
 app.use(require('./src/routes/api/outcomes'));
 app.use(require('./server/outlierRoutes'));
+app.use(require('./server/repeatWinnersRoutes'));
 
 // Title Tester — A/B testing for video titles
 app.use('/api/tester', require('./server/testerRoutes'));

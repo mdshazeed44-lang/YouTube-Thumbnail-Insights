@@ -11,6 +11,7 @@ const Layout = ({ children }) => {
     { path: '/outliers', label: '🔍 Outlier Scanner' },
     { path: '/dashboard', label: '📡 Dashboard' },
     { path: '/title-tester', label: '🧪 Title Tester' },
+    { path: '/repeat-winners', label: '🏆 Repeat Winners' },
   ]
 
   return (

@@ -9,6 +9,7 @@ import Optimizer from './pages/Optimizer'
 import OutlierScanner from './pages/OutlierScanner'
 import OutlierDashboard from './pages/OutlierDashboard'
 import TitleTester from './pages/TitleTester'
+import RepeatWinners from './pages/RepeatWinners'
 
 function App() {
   return (
@@ -23,6 +24,7 @@ function App() {
           <Route path="/outliers" element={<OutlierScanner />} />
           <Route path="/dashboard" element={<OutlierDashboard />} />
           <Route path="/title-tester" element={<TitleTester />} />
+          <Route path="/repeat-winners" element={<RepeatWinners />} />
         </Routes>
       </Layout>
     </BrowserRouter>
