@@ -13,55 +13,72 @@
 // ═══════════════════════════════════════════════════════════════════════════════
 
 const FORMULA_PATTERNS = [
-  // Story-based formulas (high specificity)
-  { pattern: /^I Tried (.+) for (\d+\s*(?:Days?|Weeks?|Months?|Years?|Hours?))(.*)$/i, template: 'I Tried [X] for [Time Period] [Result]' },
-  { pattern: /^I (.+) for (\d+\s*(?:Days?|Weeks?|Months?|Years?|Hours?))(.*)$/i, template: 'I [Action] for [Time Period] [Result]' },
+  // === EXPERIMENT/CHALLENGE FORMULAS ===
+  // "I Tried Living As A 1990's Man For A Week, Here's What Happened"
+  { pattern: /^I Tried (.+) for (.+?)[\s,—–-]+(Here'?s? What Happened|and .+|Results)$/i, template: 'I Tried [X] for [Time Period], Here\'s What Happened' },
+  { pattern: /^I Tried (.+) for (\d+\s*(?:Days?|Weeks?|Months?|Years?|Hours?))(.*)$/i, template: 'I Tried [X] for [Time Period]' },
+  { pattern: /^We (.+) for (.+?)[\s,—–-]+(Here'?s? What Happened|and .+)$/i, template: 'We [Action] for [Time Period], Here\'s What Happened' },
+  { pattern: /^I (.+) for (\d+\s*(?:Days?|Weeks?|Months?|Years?|Hours?))(.*)$/i, template: 'I [Action] for [Time Period]' },
   { pattern: /^I Quit (.+) for (.+)$/i, template: 'I Quit [X] for [Time Period]' },
-  { pattern: /^I Asked (.+) (?:About|How|Why|What|If|Whether) (.+)$/i, template: 'I Asked [Authority] [Question]' },
-  { pattern: /^I Spent (\$[\d,]+|[\d,]+) (?:on|to) (.+)$/i, template: 'I Spent [Amount] on [X]' },
-  
-  // Profile/Character formulas
+  { pattern: /^(?:I Tested|Testing|We Tested) (.+) (?:for|to See|So You Don't Have To) (.*)$/i, template: 'I Tested [X] [Purpose]' },
+
+  // === INTERVIEW/AUTHORITY FORMULAS ===
+  // "Meet the Man Who Solved YouTube" / "Meet The Billionaire that Works a Normal Job"
   { pattern: /^Meet the (.+) Who (.+)$/i, template: 'Meet the [Person] Who [Achievement]' },
-  { pattern: /^(.+) (?:Just|Finally) (.+)$/i, template: '[Person/Company] Just [Shocking Action]' },
-  { pattern: /^(.+) (?:Says?|Reveals?|Admits?|Confirms?) (.+)$/i, template: '[Authority] Reveals [Secret/Truth]' },
-  
-  // Truth/Revelation formulas
+  { pattern: /^Meet The (.+) (?:that|who|behind) (.+)$/i, template: 'Meet the [Person] Who [Achievement]' },
+  // "Asking A Billionaire How To Make $1,000,000" / "Asking Monaco Millionaires How To Make $1,000,000"
+  { pattern: /^Asking (.+) How To (.+)$/i, template: 'Asking [Authority] How To [Achievement]' },
+  { pattern: /^Asking (.+) (?:If|About|Why|What|Whether) (.+)$/i, template: 'Asking [Authority] [Question]' },
+  { pattern: /^I Asked (.+) (?:About|How|Why|What|If|Whether) (.+)$/i, template: 'Asking [Authority] [Question]' },
+
+  // === CELEBRITY/AUTHORITY CLAIM FORMULAS ===
+  // "Warren Buffett says a REAL ESTATE STORM is COMING"
+  // Only match when first part is 1-4 words (likely a name, not a sentence)
+  // "Warren Buffett says a REAL ESTATE STORM is COMING" / "Russia Says U.S. Planning..."
+  { pattern: /^(\S+(?:\s+\S+){0,3})\s+(?:says?|claims?|predicts?|warns?|believes?)\s+(.{10,})$/i, template: '[Celebrity] Says [Prediction]' },
+  // "Eric Trump: 'Bitcoin Will Replace Gold'" — only match Name: "quoted claim" pattern
+  { pattern: /^(\S+(?:\s+\S+){0,2}):\s*["'""'](.{10,})["'""'](.*)$/i, template: '[Celebrity] Says [Prediction]' },
+
+  // === TRANSFORMATION/ACHIEVEMENT FORMULAS ===  
+  // "How I Turned $5,000 Into $2.6 Billion"
+  { pattern: /^How I (?:Turned|Grew|Went from) (.+) (?:Into|to|into) (.+)$/i, template: 'How I Turned [X] Into [Y]' },
+  { pattern: /^How I (.+) in (.+)$/i, template: 'How I [Achievement] in [Timeframe]' },
+  { pattern: /^How I (?:Made|Earned|Lost|Gained|Built) (.+)$/i, template: 'How I [Achievement]' },
+  // "I Was Homeless... Now I've got $250 Million"
+  { pattern: /^I Was (.+?)[\s.…—–-]+Now (.+)$/i, template: 'I Was [Bad State]... Now [Achievement]' },
+
+  // === TRUTH/REVELATION FORMULAS ===
   { pattern: /^The (?:Truth|Reality|Secret) About (.+)$/i, template: 'The Truth About [X]' },
   { pattern: /^What (.+) (?:Doesn't|Won't|Can't) (?:Tell|Show|Want) You (?:About )?(.*)$/i, template: 'What [Authority] Won\'t Tell You [About X]' },
-  
-  // Comparison formulas
+  { pattern: /^The (?:Real|Actual) (?:Reason|Way) (.+)$/i, template: 'The Real Reason [Why X]' },
+  { pattern: /^How (.+) (?:Actually|Really) (.+)$/i, template: 'How [Entity] Actually [Works]' },
+
+  // === COMPARISON FORMULAS ===
   { pattern: /^(.+) vs\.?\s+(.+?)[\s:—–-]+(.+)$/i, template: '[X] vs [Y]: [Question/Result]' },
   { pattern: /^(.+) vs\.?\s+(.+)$/i, template: '[X] vs [Y]' },
   
-  // List/Number formulas (must have qualifier word)
+  // === LIST/NUMBER FORMULAS (must have qualifier) ===
   { pattern: /^(\d+)\s+(.+?)\s+(That|Which|You|Every|To|For|About|Of)\s+(.+)$/i, template: '[Number] [Things] That [Outcome]' },
   { pattern: /^The\s+(\d+)\s+(.+?)\s+(?:of|for|to)\s+(.+)$/i, template: 'The [Number] [Rules/Secrets] of [Domain]' },
   
-  // Achievement formulas
-  { pattern: /^How I (.+) in (.+)$/i, template: 'How I [Achievement] in [Timeframe]' },
-  { pattern: /^How I (?:Made|Earned|Lost|Gained|Built) (.+)$/i, template: 'How I [Made/Earned] [Achievement]' },
-  
-  // Question formulas (must have complete structure)
+  // === QUESTION FORMULAS ===
   { pattern: /^What Happens (?:When|If) (.+)$/i, template: 'What Happens When [Scenario]' },
   { pattern: /^Why (.+) (?:Is|Are|Was|Were|Will|Won't|Can't|Doesn't|Don't|Isn't|Aren't) (.+)$/i, template: 'Why [Subject] [Controversial Claim]' },
   
-  // Advice/Alternative formulas
+  // === ACTION/ADVICE FORMULAS ===
   { pattern: /^Stop (.+) \(Do THIS Instead\)$/i, template: 'Stop [Action] (Do THIS Instead)' },
   { pattern: /^Stop (.+)[,—–-]\s*(?:Do|Try|Use) (.+) Instead$/i, template: 'Stop [Action], [Alternative] Instead' },
   { pattern: /^(?:Never|Don't|Stop) (.+)\s*[—–-]\s*(.+)$/i, template: 'Don\'t [Action] — [Reason/Alternative]' },
   
-  // Behind the scenes formulas
-  { pattern: /^How (.+) (?:Actually|Really) (.+)$/i, template: 'How [Entity] Actually [Works/Makes Money]' },
-  { pattern: /^The (?:Real|Actual) (?:Reason|Way) (.+)$/i, template: 'The Real Reason [Why X]' },
+  // === SHOCKING/REACTIVE FORMULAS ===
+  // Only match "[Person/Company] Just [X]" when first part is 1-4 words
+  { pattern: /^(\S+(?:\s+\S+){0,3})\s+(?:Just|Finally)\s+(.{10,})$/i, template: '[Person/Company] Just [Shocking Action]' },
   
-  // Shocking number formulas (number at start)
-  { pattern: /^(\$?[\d,.]+[KMBkmb]?\+?)\s+(.+)$/i, template: '[Shocking Number] [Claim]' },
-  
-  // How-to formulas (only if substantial - 15+ chars after "How to")
+  // How-to (only if substantial - 15+ chars)
   { pattern: /^How to (.{15,})$/i, template: 'How to [Detailed Action]' },
   
-  // Experiment/Test formulas
-  { pattern: /^(?:I Tested|Testing|We Tested) (.+) (?:for|to See|So You Don't Have To) (.*)$/i, template: 'I Tested [X] [Purpose]' },
+  // === SPENDING/MONEY FORMULAS ===
+  { pattern: /^I Spent (\$[\d,]+|[\d,]+) (?:on|to) (.+)$/i, template: 'I Spent [Amount] on [X]' },
 ];
 
 /**
@@ -469,15 +486,18 @@ function detectFormulas(outliers) {
     const has3x = formula.videos.some(v => v.multiplier >= 3);
     if (!has3x) return false;
     
-    // Must have 2+ structural elements (fixed words)
+    // Must have 2+ structural elements, OR 1 structural element with 3+ videos
     const structuralWords = getStructuralWords(formula.template);
-    if (structuralWords.length < 2) return false;
+    if (structuralWords.length < 1) return false;
+    if (structuralWords.length < 2 && formula.videos.length < 3) return false;
     
     // Reject if template is >50% placeholders (too vague)
+    // Exception: short templates (3-4 words) with a strong structural verb are OK at higher ratios
     const allWords = formula.template.split(/\s+/);
     const placeholderCount = allWords.filter(w => w.startsWith('[')).length;
     const placeholderRatio = placeholderCount / allWords.length;
-    if (placeholderRatio > 0.5) return false;
+    const maxRatio = allWords.length <= 4 ? 0.75 : 0.5;
+    if (placeholderRatio > maxRatio) return false;
     
     return true;
   });
