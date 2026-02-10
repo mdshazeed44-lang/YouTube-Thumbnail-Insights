@@ -6,6 +6,7 @@ import Scorer from './pages/Scorer'
 import Generator from './pages/Generator'
 import Optimizer from './pages/Optimizer'
 import Outliers from './pages/Outliers'
+import MyChannel from './pages/MyChannel'
 
 function App() {
   return (
@@ -17,6 +18,7 @@ function App() {
           <Route path="/outliers" element={<Outliers />} />
           <Route path="/generator" element={<Generator />} />
           <Route path="/optimizer" element={<Optimizer />} />
+          <Route path="/my-channel" element={<MyChannel />} />
         </Routes>
       </Layout>
     </BrowserRouter>

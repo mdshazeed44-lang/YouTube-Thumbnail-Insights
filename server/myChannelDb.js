@@ -301,8 +301,8 @@ function getFormulaPerformance() {
  */
 function getStats() {
   const totalTests = db.prepare('SELECT COUNT(*) as count FROM my_tests').get().count;
-  const activeTests = db.prepare('SELECT COUNT(*) as count FROM my_tests WHERE status = "active"').get().count;
-  const completedTests = db.prepare('SELECT COUNT(*) as count FROM my_tests WHERE status = "completed"').get().count;
+  const activeTests = db.prepare("SELECT COUNT(*) as count FROM my_tests WHERE status = 'active'").get().count;
+  const completedTests = db.prepare("SELECT COUNT(*) as count FROM my_tests WHERE status = 'completed'").get().count;
   const totalVariants = db.prepare('SELECT COUNT(*) as count FROM test_variants').get().count;
 
   return {

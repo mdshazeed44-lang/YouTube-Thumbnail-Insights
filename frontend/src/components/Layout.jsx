@@ -4,10 +4,10 @@ import { NavLink } from 'react-router-dom'
 const Layout = ({ children }) => {
   const tabs = [
     { path: '/', label: 'Home' },
-    { path: '/scorer', label: 'Score Title' },
     { path: '/outliers', label: 'Outliers' },
     { path: '/generator', label: 'Generator' },
-    { path: '/optimizer', label: 'Optimizer' },
+    { path: '/scorer', label: 'Score Title' },
+    { path: '/my-channel', label: '📺 My Channel' },
   ]
 
   return (
