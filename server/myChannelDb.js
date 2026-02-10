@@ -61,12 +61,38 @@ db.exec(`
     uploaded_at TEXT DEFAULT (datetime('now'))
   );
 
+  -- My connected YouTube channel for personalized title generation
+  CREATE TABLE IF NOT EXISTS my_channel (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    handle TEXT UNIQUE,
+    channel_id TEXT,
+    channel_name TEXT,
+    subscriber_count INTEGER,
+    recent_titles TEXT,  -- JSON array of last 50 titles
+    style_summary TEXT,  -- Claude-generated style analysis JSON
+    detected_niche TEXT,
+    avatar_url TEXT,
+    created_at TEXT DEFAULT (datetime('now')),
+    last_refreshed TEXT
+  );
+
+  -- Saved generated titles
+  CREATE TABLE IF NOT EXISTS saved_titles (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    title_text TEXT,
+    source TEXT,  -- 'channel_style' or 'outlier_formula'
+    formula_used TEXT,
+    topic TEXT,
+    created_at TEXT DEFAULT (datetime('now'))
+  );
+
   -- Indexes
   CREATE INDEX IF NOT EXISTS idx_my_tests_status ON my_tests(status);
   CREATE INDEX IF NOT EXISTS idx_my_tests_created ON my_tests(created_at DESC);
   CREATE INDEX IF NOT EXISTS idx_test_variants_test ON test_variants(test_id);
   CREATE INDEX IF NOT EXISTS idx_test_screenshots_test ON test_screenshots(test_id);
   CREATE INDEX IF NOT EXISTS idx_test_screenshots_variant ON test_screenshots(variant_id);
+  CREATE INDEX IF NOT EXISTS idx_saved_titles_created ON saved_titles(created_at DESC);
 `);
 
 // ============================================
@@ -146,6 +172,44 @@ const stmts = {
     GROUP BY tv.formula_tag
     HAVING test_count > 0
     ORDER BY win_count DESC, avg_ctr DESC
+  `),
+
+  // My Channel CRUD
+  insertMyChannel: db.prepare(`
+    INSERT OR REPLACE INTO my_channel (handle, channel_id, channel_name, subscriber_count, recent_titles, avatar_url, last_refreshed)
+    VALUES (@handle, @channel_id, @channel_name, @subscriber_count, @recent_titles, @avatar_url, datetime('now'))
+  `),
+
+  getMyChannel: db.prepare(`
+    SELECT * FROM my_channel LIMIT 1
+  `),
+
+  updateMyChannelStyle: db.prepare(`
+    UPDATE my_channel
+    SET style_summary = @style_summary, last_refreshed = datetime('now')
+    WHERE id = @id
+  `),
+
+  deleteMyChannel: db.prepare(`
+    DELETE FROM my_channel WHERE id = @id
+  `),
+
+  // Saved Titles CRUD
+  insertSavedTitle: db.prepare(`
+    INSERT INTO saved_titles (title_text, source, formula_used, topic)
+    VALUES (@title_text, @source, @formula_used, @topic)
+  `),
+
+  getAllSavedTitles: db.prepare(`
+    SELECT * FROM saved_titles ORDER BY created_at DESC
+  `),
+
+  deleteSavedTitle: db.prepare(`
+    DELETE FROM saved_titles WHERE id = @id
+  `),
+
+  deleteAllSavedTitles: db.prepare(`
+    DELETE FROM saved_titles
   `),
 };
 
@@ -313,6 +377,107 @@ function getStats() {
   };
 }
 
+// ============================================
+// My Channel API
+// ============================================
+
+/**
+ * Connect a YouTube channel
+ */
+function connectMyChannel({ handle, channel_id, channel_name, subscriber_count, recent_titles, avatar_url }) {
+  const result = stmts.insertMyChannel.run({
+    handle,
+    channel_id,
+    channel_name,
+    subscriber_count,
+    recent_titles: JSON.stringify(recent_titles || []),
+    avatar_url: avatar_url || null,
+  });
+
+  return getMyChannel();
+}
+
+/**
+ * Get connected channel info
+ */
+function getMyChannel() {
+  const channel = stmts.getMyChannel.get();
+  if (!channel) return null;
+
+  return {
+    ...channel,
+    recent_titles: channel.recent_titles ? JSON.parse(channel.recent_titles) : [],
+    style_summary: channel.style_summary ? JSON.parse(channel.style_summary) : null,
+  };
+}
+
+/**
+ * Update channel style analysis
+ */
+function updateMyChannelStyle(id, styleSummary) {
+  stmts.updateMyChannelStyle.run({
+    id,
+    style_summary: JSON.stringify(styleSummary),
+  });
+
+  return getMyChannel();
+}
+
+/**
+ * Disconnect channel
+ */
+function disconnectMyChannel(id) {
+  stmts.deleteMyChannel.run({ id });
+  return { success: true };
+}
+
+// ============================================
+// Saved Titles API
+// ============================================
+
+/**
+ * Save a generated title
+ */
+function saveTitle({ title_text, source, formula_used, topic }) {
+  const result = stmts.insertSavedTitle.run({
+    title_text,
+    source,
+    formula_used: formula_used || null,
+    topic: topic || null,
+  });
+
+  return {
+    id: result.lastInsertRowid,
+    title_text,
+    source,
+    formula_used,
+    topic,
+  };
+}
+
+/**
+ * Get all saved titles
+ */
+function getSavedTitles() {
+  return stmts.getAllSavedTitles.all();
+}
+
+/**
+ * Delete a saved title
+ */
+function deleteSavedTitle(id) {
+  stmts.deleteSavedTitle.run({ id });
+  return { success: true };
+}
+
+/**
+ * Delete all saved titles
+ */
+function clearSavedTitles() {
+  stmts.deleteAllSavedTitles.run();
+  return { success: true };
+}
+
 module.exports = {
   createTest,
   getTestById,
@@ -322,5 +487,13 @@ module.exports = {
   addScreenshot,
   getFormulaPerformance,
   getStats,
+  connectMyChannel,
+  getMyChannel,
+  updateMyChannelStyle,
+  disconnectMyChannel,
+  saveTitle,
+  getSavedTitles,
+  deleteSavedTitle,
+  clearSavedTitles,
   db,
 };

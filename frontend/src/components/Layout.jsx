@@ -21,6 +21,7 @@ const Layout = ({ children }) => {
   const { niche, setNiche } = useNiche()
   const [niches, setNiches] = useState([])
   const [dropdownOpen, setDropdownOpen] = useState(false)
+  const [channelInfo, setChannelInfo] = useState(null)
   const dropdownRef = useRef(null)
 
   const tabs = [
@@ -38,6 +39,12 @@ const Layout = ({ children }) => {
       .then(res => res.json())
       .then(data => setNiches(data.niches || []))
       .catch(err => console.error('Failed to fetch niches:', err))
+    
+    // Fetch channel info
+    fetch('/api/my-channel/info')
+      .then(res => res.json())
+      .then(data => setChannelInfo(data))
+      .catch(err => console.error('Failed to fetch channel info:', err))
   }, [])
 
   useEffect(() => {
@@ -95,6 +102,45 @@ const Layout = ({ children }) => {
               </NavLink>
             ))}
           </div>
+
+          {/* Channel indicator */}
+          {channelInfo && (
+            <NavLink
+              to="/generator"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 8,
+                padding: '6px 12px',
+                background: '#1e1e2e',
+                border: '1px solid #2a2a3e',
+                borderRadius: 20,
+                textDecoration: 'none',
+                color: '#e5e7eb',
+                fontSize: 13,
+                fontWeight: 600,
+                flexShrink: 0,
+                transition: 'all 0.2s',
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.background = '#111119'
+                e.currentTarget.style.borderColor = '#a855f7'
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.background = '#1e1e2e'
+                e.currentTarget.style.borderColor = '#2a2a3e'
+              }}
+            >
+              {channelInfo.avatar_url && (
+                <img
+                  src={channelInfo.avatar_url}
+                  alt={channelInfo.channel_name}
+                  style={{ width: 24, height: 24, borderRadius: '50%' }}
+                />
+              )}
+              <span>{channelInfo.channel_name}</span>
+            </NavLink>
+          )}
 
           {/* Niche selector pill */}
           <div style={{ position: 'relative', flexShrink: 0 }} ref={dropdownRef}>
