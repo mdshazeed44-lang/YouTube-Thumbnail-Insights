@@ -99,7 +99,7 @@ export default function TitleTester() {
 
   const loadTests = async () => {
     try {
-      const res = await fetch('/api/tester/tests')
+      const res = await fetch('/api/tester/pool')
       if (res.ok) {
         const data = await res.json()
         setTests(data.tests || [])
@@ -130,14 +130,13 @@ export default function TitleTester() {
 
   const loadPoolVideos = async () => {
     try {
-      const res = await fetch('/api/tester/tests')
+      const res = await fetch("/api/tester/pool")
       if (res.ok) {
         const data = await res.json()
-        // Get videos from pool (we'll need to fetch them separately in real implementation)
-        // For now, just use test data
+        setPoolVideos(data.videos || [])
       }
     } catch (e) {
-      console.error('Failed to load pool videos:', e)
+      console.error("Failed to load pool videos:", e)
     }
   }
 

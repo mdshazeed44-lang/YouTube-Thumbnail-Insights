@@ -198,98 +198,175 @@ const OutlierScanner = () => {
     }
   }
 
+  // Helper: fetch with timeout
+  const fetchWithTimeout = async (url, timeoutMs = 30000) => {
+    const controller = new AbortController()
+    const timeoutId = setTimeout(() => controller.abort(), timeoutMs)
+    try {
+      const response = await fetch(url, { signal: controller.signal })
+      clearTimeout(timeoutId)
+      return response
+    } catch (error) {
+      clearTimeout(timeoutId)
+      if (error.name === 'AbortError') {
+        throw new Error('Request timeout after 30 seconds')
+      }
+      throw error
+    }
+  }
+
   const performDeepScan = async (channels) => {
     const allResults = []
     const channelData = {}
     let totalMedianViews = 0
     let validChannels = 0
     let completed = 0
+    const failedChannels = []
 
     // Process in parallel batches of 5 for ~5x speedup
     const BATCH_SIZE = 5
     for (let i = 0; i < channels.length; i += BATCH_SIZE) {
       const batch = channels.slice(i, i + BATCH_SIZE)
-      setScanProgress({ current: completed + 1, total: channels.length, channelName: batch.map(c => c.title).join(', ') })
+      
+      const results = await Promise.allSettled(batch.map(async (channel, batchIndex) => {
+        const channelNum = completed + batchIndex + 1
+        setScanProgress({ 
+          current: channelNum, 
+          total: channels.length, 
+          channelName: `Scanning ${channel.title} (${channelNum}/${channels.length})...` 
+        })
 
-      const results = await Promise.allSettled(batch.map(async (channel) => {
-        const response = await fetch(`/api/channels/${channel.id}/videos?maxVideos=200`)
-        const data = await response.json()
+        try {
+          const response = await fetchWithTimeout(`/api/channels/${channel.id}/videos?maxVideos=200`)
+          const data = await response.json()
 
-        if (data.videos && data.videos.length > 0) {
-          const { medianViews: channelMedian, outliers } = calculateOutliers(data.videos, threshold)
-          return { channel, channelMedian, outliers }
+          if (data.videos && data.videos.length > 0) {
+            const { medianViews: channelMedian, outliers } = calculateOutliers(data.videos, threshold)
+            return { channel, channelMedian, outliers, success: true }
+          }
+          return { channel, success: true, outliers: [] }
+        } catch (error) {
+          console.error(`Channel ${channel.title} failed:`, error.message)
+          return { channel, error: error.message, success: false }
         }
-        return null
       }))
 
       for (const result of results) {
         completed++
-        if (result.status === 'fulfilled' && result.value) {
-          const { channel, channelMedian, outliers } = result.value
-          if (outliers.length > 0) {
-            allResults.push(...outliers.map(outlier => ({
+        if (result.status === 'fulfilled') {
+          const value = result.value
+          if (!value.success) {
+            failedChannels.push({ name: value.channel.title, error: value.error })
+          } else if (value.outliers && value.outliers.length > 0) {
+            allResults.push(...value.outliers.map(outlier => ({
               ...outlier,
-              channelId: channel.id,
-              channelName: channel.title,
-              avgViews: channelMedian,
+              channelId: value.channel.id,
+              channelName: value.channel.title,
+              avgViews: value.channelMedian,
             })))
-            channelData[channel.id] = { name: channel.title, avgViews: channelMedian }
-            totalMedianViews += channelMedian
+            channelData[value.channel.id] = { name: value.channel.title, avgViews: value.channelMedian }
+            totalMedianViews += value.channelMedian
             validChannels++
           }
-        } else if (result.status === 'rejected') {
-          console.error('Channel scan failed:', result.reason)
+        } else {
+          const channelName = batch[completed % batch.length]?.title || 'Unknown'
+          failedChannels.push({ name: channelName, error: result.reason?.message || 'Unknown error' })
+          console.error('Channel scan rejected:', result.reason)
         }
       }
-      setScanProgress({ current: completed, total: channels.length, channelName: '' })
     }
 
-    allResults.sort((a, b) => b.multiplier - a.multiplier)
-    setAllOutliers(allResults)
-    setChannelMap(channelData)
-    setMedianViews(validChannels > 0 ? Math.round(totalMedianViews / validChannels) : null)
-    setScanning(false)
+    // Show summary
+    const summary = `Scanned ${completed - failedChannels.length}/${completed} channels. ${
+      failedChannels.length > 0 
+        ? `${failedChannels.length} failed: ${failedChannels.map(f => f.name).join(', ')}`
+        : 'All successful!'
+    }`
+    setScanProgress({ current: completed, total: channels.length, channelName: summary })
+    
+    if (failedChannels.length > 0) {
+      console.warn('Failed channels:', failedChannels)
+    }
+
+    setTimeout(() => {
+      allResults.sort((a, b) => b.multiplier - a.multiplier)
+      setAllOutliers(allResults)
+      setChannelMap(channelData)
+      setMedianViews(validChannels > 0 ? Math.round(totalMedianViews / validChannels) : null)
+      setScanning(false)
+    }, 2000) // Show summary for 2 seconds
   }
 
   const performQuickScan = async (channels) => {
     const allResults = []
     const channelData = {}
     let completed = 0
+    const failedChannels = []
 
     const BATCH_SIZE = 5
     for (let i = 0; i < channels.length; i += BATCH_SIZE) {
       const batch = channels.slice(i, i + BATCH_SIZE)
-      setScanProgress({ current: completed + 1, total: channels.length, channelName: batch.map(c => c.title).join(', ') })
 
-      const results = await Promise.allSettled(batch.map(async (channel) => {
-        const response = await fetch(`/api/channels/${channel.id}/outliers?threshold=${threshold}`)
-        const data = await response.json()
-        return { channel, data }
+      const results = await Promise.allSettled(batch.map(async (channel, batchIndex) => {
+        const channelNum = completed + batchIndex + 1
+        setScanProgress({ 
+          current: channelNum, 
+          total: channels.length, 
+          channelName: `Scanning ${channel.title} (${channelNum}/${channels.length})...` 
+        })
+
+        try {
+          const response = await fetchWithTimeout(`/api/channels/${channel.id}/outliers?threshold=${threshold}`)
+          const data = await response.json()
+          return { channel, data, success: true }
+        } catch (error) {
+          console.error(`Channel ${channel.title} failed:`, error.message)
+          return { channel, error: error.message, success: false }
+        }
       }))
 
       for (const result of results) {
         completed++
         if (result.status === 'fulfilled') {
-          const { channel, data } = result.value
-          if (data.outliers && data.outliers.length > 0) {
-            allResults.push(...data.outliers.map(outlier => ({
+          const value = result.value
+          if (!value.success) {
+            failedChannels.push({ name: value.channel.title, error: value.error })
+          } else if (value.data.outliers && value.data.outliers.length > 0) {
+            allResults.push(...value.data.outliers.map(outlier => ({
               ...outlier,
-              channelId: channel.id,
-              channelName: channel.title,
-              avgViews: data.avgViews,
+              channelId: value.channel.id,
+              channelName: value.channel.title,
+              avgViews: value.data.avgViews,
             })))
-            channelData[channel.id] = { name: channel.title, avgViews: data.avgViews }
+            channelData[value.channel.id] = { name: value.channel.title, avgViews: value.data.avgViews }
           }
+        } else {
+          const channelName = batch[completed % batch.length]?.title || 'Unknown'
+          failedChannels.push({ name: channelName, error: result.reason?.message || 'Unknown error' })
+          console.error('Channel scan rejected:', result.reason)
         }
       }
-      setScanProgress({ current: completed, total: channels.length, channelName: '' })
     }
 
-    allResults.sort((a, b) => b.multiplier - a.multiplier)
-    setAllOutliers(allResults)
-    setChannelMap(channelData)
-    setMedianViews(null)
-    setScanning(false)
+    // Show summary
+    const summary = `Scanned ${completed - failedChannels.length}/${completed} channels. ${
+      failedChannels.length > 0 
+        ? `${failedChannels.length} failed: ${failedChannels.map(f => f.name).join(', ')}`
+        : 'All successful!'
+    }`
+    setScanProgress({ current: completed, total: channels.length, channelName: summary })
+    
+    if (failedChannels.length > 0) {
+      console.warn('Failed channels:', failedChannels)
+    }
+
+    setTimeout(() => {
+      allResults.sort((a, b) => b.multiplier - a.multiplier)
+      setAllOutliers(allResults)
+      setChannelMap(channelData)
+      setMedianViews(null)
+      setScanning(false)
+    }, 2000) // Show summary for 2 seconds
   }
 
   const handleScanAll = async () => {

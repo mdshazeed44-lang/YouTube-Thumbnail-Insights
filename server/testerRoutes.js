@@ -488,6 +488,28 @@ router.delete('/videos/:videoId/pool', (req, res) => {
   }
 });
 
+// GET /api/tester/pool - List all pool videos
+router.get("/pool", (req, res) => {
+  try {
+    const videos = db.videoOps.getPoolVideos();
+    res.json({ videos });
+  } catch (error) {
+    console.error("Get pool error:", error);
+    res.status(500).json({ error: "Failed to get pool videos" });
+  }
+});
+
+// GET /api/tester/pool - List all pool videos
+router.get("/pool", (req, res) => {
+  try {
+    const videos = db.videoOps.getPoolVideos();
+    res.json({ videos });
+  } catch (error) {
+    console.error("Get pool error:", error);
+    res.status(500).json({ error: "Failed to get pool videos" });
+  }
+});
+
 // ============================================
 // TITLE GENERATION & ALTERNATIVES
 // ============================================
