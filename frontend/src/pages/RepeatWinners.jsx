@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react'
+import { formatViews, timeAgo } from '../utils/format'
 
 const RepeatWinners = () => {
   const [channels, setChannels] = useState([])
@@ -9,6 +10,7 @@ const RepeatWinners = () => {
   const [expandedFormula, setExpandedFormula] = useState(null)
   const [minOutliers, setMinOutliers] = useState(3)
   const [days, setDays] = useState(90)
+  const [sortBy, setSortBy] = useState('channels') // 'channels', 'videos', 'multiplier'
 
   // Fetch repeat winners
   const fetchChannels = async () => {
@@ -78,6 +80,51 @@ const RepeatWinners = () => {
     return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
   }
 
+  // Get multiplier color
+  const getMultiplierColor = (multiplier) => {
+    if (multiplier >= 8) return '#10b981' // green
+    if (multiplier >= 5) return '#f59e0b' // yellow/orange
+    return '#6b7280' // gray
+  }
+
+  // Niche pill colors - consistent pastel colors
+  const getNichePillStyle = (niche) => {
+    const colors = {
+      'Gaming': { bg: '#3b82f6', text: '#fff' },
+      'Tech & AI': { bg: '#8b5cf6', text: '#fff' },
+      'Self-Improvement': { bg: '#10b981', text: '#fff' },
+      'Business & Finance': { bg: '#f59e0b', text: '#fff' },
+      'Health & Fitness': { bg: '#ec4899', text: '#fff' },
+      'Entertainment': { bg: '#f43f5e', text: '#fff' },
+      'Education': { bg: '#06b6d4', text: '#fff' },
+      'Food & Cooking': { bg: '#84cc16', text: '#fff' },
+      'Travel': { bg: '#14b8a6', text: '#fff' },
+      'Fashion & Beauty': { bg: '#a855f7', text: '#fff' },
+      'Music': { bg: '#f97316', text: '#fff' },
+      'Sports': { bg: '#22c55e', text: '#fff' },
+      'Science': { bg: '#0ea5e9', text: '#fff' },
+      'DIY & Crafts': { bg: '#eab308', text: '#fff' },
+      'News & Politics': { bg: '#ef4444', text: '#fff' },
+    }
+    
+    // Fallback for unknown niches
+    return colors[niche] || { bg: '#4b5563', text: '#fff' }
+  }
+
+  // Sort formulas
+  const sortedFormulas = [...formulas].sort((a, b) => {
+    switch (sortBy) {
+      case 'channels':
+        return b.channel_count - a.channel_count
+      case 'videos':
+        return b.video_count - a.video_count
+      case 'multiplier':
+        return parseFloat(b.avg_multiplier) - parseFloat(a.avg_multiplier)
+      default:
+        return 0
+    }
+  })
+
   return (
     <div className="container mx-auto px-4 py-8 max-w-7xl">
       <div className="mb-8">
@@ -87,39 +134,106 @@ const RepeatWinners = () => {
         </p>
       </div>
 
-      {/* Tabs */}
-      <div className="flex gap-4 mb-6 border-b border-gray-700">
+      {/* Tabs - Styled buttons */}
+      <div className="flex gap-3 mb-6">
         <button
           onClick={() => setActiveTab('channels')}
-          className={`px-6 py-3 font-medium transition-colors ${
-            activeTab === 'channels'
-              ? 'text-white border-b-2 border-blue-500'
-              : 'text-gray-400 hover:text-gray-200'
-          }`}
+          style={{
+            padding: '12px 24px',
+            fontWeight: 600,
+            fontSize: '14px',
+            borderRadius: '8px',
+            border: activeTab === 'channels' ? 'none' : '1px solid #3a3a4e',
+            background: activeTab === 'channels' 
+              ? 'linear-gradient(135deg, #a855f7 0%, #6366f1 100%)' 
+              : 'transparent',
+            color: activeTab === 'channels' ? '#fff' : '#9ca3af',
+            cursor: 'pointer',
+            transition: 'all 0.2s',
+          }}
+          onMouseEnter={(e) => {
+            if (activeTab !== 'channels') {
+              e.target.style.borderColor = '#a855f7'
+              e.target.style.color = '#e5e7eb'
+            }
+          }}
+          onMouseLeave={(e) => {
+            if (activeTab !== 'channels') {
+              e.target.style.borderColor = '#3a3a4e'
+              e.target.style.color = '#9ca3af'
+            }
+          }}
         >
           Channel Leaderboard
         </button>
         <button
           onClick={() => setActiveTab('formulas')}
-          className={`px-6 py-3 font-medium transition-colors ${
-            activeTab === 'formulas'
-              ? 'text-white border-b-2 border-blue-500'
-              : 'text-gray-400 hover:text-gray-200'
-          }`}
+          style={{
+            padding: '12px 24px',
+            fontWeight: 600,
+            fontSize: '14px',
+            borderRadius: '8px',
+            border: activeTab === 'formulas' ? 'none' : '1px solid #3a3a4e',
+            background: activeTab === 'formulas' 
+              ? 'linear-gradient(135deg, #a855f7 0%, #6366f1 100%)' 
+              : 'transparent',
+            color: activeTab === 'formulas' ? '#fff' : '#9ca3af',
+            cursor: 'pointer',
+            transition: 'all 0.2s',
+          }}
+          onMouseEnter={(e) => {
+            if (activeTab !== 'formulas') {
+              e.target.style.borderColor = '#a855f7'
+              e.target.style.color = '#e5e7eb'
+            }
+          }}
+          onMouseLeave={(e) => {
+            if (activeTab !== 'formulas') {
+              e.target.style.borderColor = '#3a3a4e'
+              e.target.style.color = '#9ca3af'
+            }
+          }}
         >
           Title Formulas
         </button>
       </div>
 
       {/* Filters */}
-      <div className="flex gap-4 mb-6">
+      <div style={{
+        display: 'flex',
+        gap: '16px',
+        marginBottom: '24px',
+        background: '#1a1a2e',
+        border: '1px solid #2a2a3e',
+        borderRadius: '12px',
+        padding: '16px',
+        flexWrap: 'wrap',
+      }}>
         {activeTab === 'channels' && (
-          <div className="flex items-center gap-2">
-            <label className="text-sm text-gray-400">Min Outliers:</label>
+          <div style={{ flex: '1 1 200px' }}>
+            <label style={{ 
+              display: 'block',
+              color: '#9ca3af', 
+              fontSize: '14px',
+              fontWeight: 600,
+              marginBottom: '8px',
+            }}>
+              Min Outliers:
+            </label>
             <select
               value={minOutliers}
               onChange={(e) => setMinOutliers(parseInt(e.target.value))}
-              className="bg-gray-800 text-white px-3 py-1 rounded"
+              style={{
+                width: '100%',
+                background: '#0f0f1e',
+                color: '#e5e7eb',
+                border: '1px solid #3a3a4e',
+                padding: '10px 14px',
+                borderRadius: '8px',
+                fontSize: '14px',
+                cursor: 'pointer',
+                outline: 'none',
+              }}
             >
               <option value="3">3+</option>
               <option value="5">5+</option>
@@ -127,19 +241,71 @@ const RepeatWinners = () => {
             </select>
           </div>
         )}
+        
         {activeTab === 'formulas' && (
-          <div className="flex items-center gap-2">
-            <label className="text-sm text-gray-400">Time Range:</label>
-            <select
-              value={days}
-              onChange={(e) => setDays(parseInt(e.target.value))}
-              className="bg-gray-800 text-white px-3 py-1 rounded"
-            >
-              <option value="30">Last 30 days</option>
-              <option value="90">Last 90 days</option>
-              <option value="180">Last 180 days</option>
-            </select>
-          </div>
+          <>
+            <div style={{ flex: '1 1 200px' }}>
+              <label style={{ 
+                display: 'block',
+                color: '#9ca3af', 
+                fontSize: '14px',
+                fontWeight: 600,
+                marginBottom: '8px',
+              }}>
+                Time Range:
+              </label>
+              <select
+                value={days}
+                onChange={(e) => setDays(parseInt(e.target.value))}
+                style={{
+                  width: '100%',
+                  background: '#0f0f1e',
+                  color: '#e5e7eb',
+                  border: '1px solid #3a3a4e',
+                  padding: '10px 14px',
+                  borderRadius: '8px',
+                  fontSize: '14px',
+                  cursor: 'pointer',
+                  outline: 'none',
+                }}
+              >
+                <option value="30">Last 30 days</option>
+                <option value="90">Last 90 days</option>
+                <option value="180">Last 180 days</option>
+              </select>
+            </div>
+
+            <div style={{ flex: '1 1 200px' }}>
+              <label style={{ 
+                display: 'block',
+                color: '#9ca3af', 
+                fontSize: '14px',
+                fontWeight: 600,
+                marginBottom: '8px',
+              }}>
+                Sort By:
+              </label>
+              <select
+                value={sortBy}
+                onChange={(e) => setSortBy(e.target.value)}
+                style={{
+                  width: '100%',
+                  background: '#0f0f1e',
+                  color: '#e5e7eb',
+                  border: '1px solid #3a3a4e',
+                  padding: '10px 14px',
+                  borderRadius: '8px',
+                  fontSize: '14px',
+                  cursor: 'pointer',
+                  outline: 'none',
+                }}
+              >
+                <option value="channels">Channels (cross-niche reach)</option>
+                <option value="videos">Videos (most examples)</option>
+                <option value="multiplier">Avg Multiplier (highest first)</option>
+              </select>
+            </div>
+          </>
         )}
       </div>
 
@@ -161,65 +327,175 @@ const RepeatWinners = () => {
             channels.map((channel) => (
               <div
                 key={channel.channel_id}
-                className="bg-gray-800 rounded-lg overflow-hidden"
+                style={{
+                  background: '#1a1a2e',
+                  border: '1px solid #2a2a3e',
+                  borderRadius: '12px',
+                  overflow: 'hidden',
+                  transition: 'all 0.2s',
+                }}
               >
                 {/* Channel Card Header */}
                 <div
                   onClick={() => toggleChannel(channel.channel_id)}
-                  className="p-5 cursor-pointer hover:bg-gray-750 transition-colors flex items-center justify-between"
+                  style={{
+                    padding: '20px',
+                    cursor: 'pointer',
+                    transition: 'background 0.2s',
+                  }}
+                  onMouseEnter={(e) => e.currentTarget.style.background = '#1f1f35'}
+                  onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
                 >
-                  <div className="flex-1">
-                    <div className="flex items-center gap-3 mb-2">
-                      <h3 className="text-xl font-bold text-white">{channel.channel_name}</h3>
-                      <span className="px-3 py-1 bg-blue-600 text-white text-xs rounded-full">
-                        {channel.niche}
-                      </span>
-                    </div>
-                    <div className="flex gap-6 text-sm">
-                      <div>
-                        <span className="text-gray-400">Outliers: </span>
-                        <span className="text-white font-bold">{channel.outlier_count}</span>
+                  <div style={{ 
+                    display: 'flex', 
+                    alignItems: 'flex-start', 
+                    justifyContent: 'space-between',
+                    gap: '16px',
+                  }}>
+                    <div style={{ flex: 1 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '12px', flexWrap: 'wrap' }}>
+                        <h3 style={{ 
+                          fontSize: '20px', 
+                          fontWeight: 700,
+                          color: '#fff',
+                          margin: 0,
+                        }}>
+                          {channel.channel_name}
+                        </h3>
+                        <span style={{
+                          padding: '4px 12px',
+                          background: '#3b82f6',
+                          color: '#fff',
+                          fontSize: '12px',
+                          fontWeight: 600,
+                          borderRadius: '12px',
+                        }}>
+                          {channel.niche}
+                        </span>
                       </div>
-                      <div>
-                        <span className="text-gray-400">Avg Multiplier: </span>
-                        <span className="text-orange-400 font-bold">{channel.avg_multiplier}×</span>
+                      
+                      <div style={{ 
+                        display: 'flex', 
+                        gap: '20px', 
+                        fontSize: '14px',
+                        flexWrap: 'wrap',
+                      }}>
+                        <div>
+                          <span style={{ color: '#9ca3af' }}>Outliers: </span>
+                          <span style={{ color: '#fff', fontWeight: 700 }}>{channel.outlier_count}</span>
+                        </div>
+                        <div>
+                          <span style={{ color: '#9ca3af' }}>Avg Multiplier: </span>
+                          <span style={{ 
+                            color: getMultiplierColor(parseFloat(channel.avg_multiplier)),
+                            fontWeight: 700,
+                          }}>
+                            {channel.avg_multiplier}×
+                          </span>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                  <div className="text-gray-400">
-                    {expandedChannel === channel.channel_id ? '▼' : '▶'}
+                    
+                    {/* Chevron icon */}
+                    <div style={{ 
+                      color: '#6b7280',
+                      transition: 'transform 0.2s',
+                      transform: expandedChannel === channel.channel_id ? 'rotate(180deg)' : 'rotate(0deg)',
+                    }}>
+                      <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+                        <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
+                      </svg>
+                    </div>
                   </div>
                 </div>
 
                 {/* Expanded: Show all outlier titles */}
                 {expandedChannel === channel.channel_id && (
-                  <div className="border-t border-gray-700 bg-gray-850 p-5">
-                    <h4 className="text-sm font-semibold text-gray-300 mb-3">Outlier Videos:</h4>
-                    <div className="space-y-3">
+                  <div style={{ 
+                    borderTop: '1px solid #2a2a3e',
+                    background: '#0f0f1e',
+                    padding: '20px',
+                  }}>
+                    <h4 style={{ 
+                      fontSize: '14px',
+                      fontWeight: 600,
+                      color: '#9ca3af',
+                      marginBottom: '16px',
+                      marginTop: 0,
+                    }}>
+                      Outlier Videos:
+                    </h4>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
                       {channel.outlier_titles.map((video) => (
                         <div
                           key={video.video_id}
-                          className="flex items-start justify-between gap-4 p-3 bg-gray-900 rounded"
+                          style={{
+                            display: 'flex',
+                            alignItems: 'flex-start',
+                            justifyContent: 'space-between',
+                            gap: '16px',
+                            padding: '16px',
+                            background: '#1a1a2e',
+                            border: '1px solid #2a2a3e',
+                            borderRadius: '8px',
+                          }}
                         >
-                          <div className="flex-1">
+                          <div style={{ flex: 1, minWidth: 0 }}>
                             <a
                               href={`https://youtube.com/watch?v=${video.video_id}`}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="text-white hover:text-blue-400 font-medium"
+                              style={{
+                                color: '#e5e7eb',
+                                fontWeight: 600,
+                                fontSize: '15px',
+                                textDecoration: 'none',
+                                display: 'block',
+                                marginBottom: '8px',
+                                transition: 'color 0.2s',
+                              }}
+                              onMouseEnter={(e) => e.target.style.color = '#a855f7'}
+                              onMouseLeave={(e) => e.target.style.color = '#e5e7eb'}
                             >
                               {video.title}
                             </a>
-                            <div className="flex gap-4 mt-2 text-xs text-gray-400">
+                            <div style={{ 
+                              display: 'flex', 
+                              gap: '12px', 
+                              fontSize: '13px',
+                              color: '#6b7280',
+                              flexWrap: 'wrap',
+                            }}>
                               <span>{formatNumber(video.views)} views</span>
+                              <span>•</span>
                               <span>{formatDate(video.published_at)}</span>
                             </div>
                           </div>
-                          <div className="flex flex-col items-end gap-2">
-                            <span className="text-orange-400 font-bold text-lg">
+                          
+                          <div style={{ 
+                            display: 'flex', 
+                            flexDirection: 'column',
+                            alignItems: 'flex-end',
+                            gap: '8px',
+                            flexShrink: 0,
+                          }}>
+                            <span style={{ 
+                              color: getMultiplierColor(video.multiplier),
+                              fontWeight: 700,
+                              fontSize: '18px',
+                            }}>
                               {video.multiplier.toFixed(1)}×
                             </span>
-                            <span className={`px-2 py-1 text-xs rounded ${getTierBadgeColor(video.tier)}`}>
+                            <span style={{
+                              padding: '4px 10px',
+                              fontSize: '11px',
+                              fontWeight: 600,
+                              borderRadius: '12px',
+                              background: video.tier === 'mega-viral' ? '#9333ea' :
+                                         video.tier === 'viral' ? '#dc2626' :
+                                         video.tier === 'strong' ? '#f59e0b' : '#6b7280',
+                              color: '#fff',
+                            }}>
                               {video.tier}
                             </span>
                           </div>
@@ -237,94 +513,230 @@ const RepeatWinners = () => {
       {/* Formula Catalog */}
       {!loading && activeTab === 'formulas' && (
         <div className="space-y-4">
-          {formulas.length === 0 ? (
+          {sortedFormulas.length === 0 ? (
             <div className="text-center py-12 text-gray-400">
               No title formulas found. Try adjusting the time range.
             </div>
           ) : (
-            <div className="mb-4 text-sm text-gray-400">
-              Found {formulas.length} proven title formulas
+            <div style={{ marginBottom: '16px', fontSize: '14px', color: '#9ca3af' }}>
+              Found {sortedFormulas.length} proven title formulas
             </div>
           )}
 
-          {formulas.map((formula, idx) => (
-            <div
-              key={idx}
-              className="bg-gray-800 rounded-lg overflow-hidden"
-            >
-              {/* Formula Header */}
+          {sortedFormulas.map((formula, idx) => {
+            const isCrossNiche = formula.niches.length >= 5
+            
+            return (
               <div
-                onClick={() => toggleFormula(formula.formula_template)}
-                className="p-5 cursor-pointer hover:bg-gray-750 transition-colors"
+                key={idx}
+                style={{
+                  background: '#1a1a2e',
+                  border: isCrossNiche ? '2px solid #f59e0b' : '1px solid #2a2a3e',
+                  borderRadius: '12px',
+                  overflow: 'hidden',
+                  transition: 'all 0.2s',
+                  position: 'relative',
+                }}
               >
-                <div className="flex items-center justify-between mb-3">
-                  <h3 className="text-xl font-bold text-white font-mono">
-                    {formula.formula_template}
-                  </h3>
-                  <div className="text-gray-400">
-                    {expandedFormula === formula.formula_template ? '▼' : '▶'}
+                {isCrossNiche && (
+                  <div style={{
+                    position: 'absolute',
+                    top: '12px',
+                    right: '12px',
+                    background: 'linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%)',
+                    color: '#fff',
+                    padding: '6px 12px',
+                    borderRadius: '20px',
+                    fontSize: '12px',
+                    fontWeight: 700,
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '4px',
+                    boxShadow: '0 2px 8px rgba(251, 191, 36, 0.4)',
+                  }}>
+                    🔥 Cross-Niche Hit
                   </div>
-                </div>
-                <div className="flex gap-6 text-sm">
-                  <div>
-                    <span className="text-gray-400">Channels: </span>
-                    <span className="text-blue-400 font-bold">{formula.channel_count}</span>
+                )}
+                
+                {/* Formula Header */}
+                <div
+                  onClick={() => toggleFormula(formula.formula_template)}
+                  style={{
+                    padding: '20px',
+                    paddingRight: isCrossNiche ? '160px' : '20px',
+                    cursor: 'pointer',
+                    transition: 'background 0.2s',
+                  }}
+                  onMouseEnter={(e) => e.currentTarget.style.background = '#1f1f35'}
+                  onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
+                >
+                  <div style={{ 
+                    display: 'flex',
+                    alignItems: 'flex-start',
+                    justifyContent: 'space-between',
+                    gap: '16px',
+                    marginBottom: '16px',
+                  }}>
+                    <h3 style={{ 
+                      fontSize: '22px',
+                      fontWeight: 700,
+                      color: '#fff',
+                      fontFamily: 'monospace',
+                      margin: 0,
+                      flex: 1,
+                      lineHeight: 1.4,
+                    }}>
+                      {formula.formula_template}
+                    </h3>
+                    
+                    {/* Chevron icon */}
+                    <div style={{ 
+                      color: '#6b7280',
+                      transition: 'transform 0.2s',
+                      transform: expandedFormula === formula.formula_template ? 'rotate(180deg)' : 'rotate(0deg)',
+                      flexShrink: 0,
+                    }}>
+                      <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
+                        <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
+                      </svg>
+                    </div>
                   </div>
-                  <div>
-                    <span className="text-gray-400">Videos: </span>
-                    <span className="text-white font-bold">{formula.video_count}</span>
+                  
+                  <div style={{ 
+                    display: 'flex',
+                    gap: '20px',
+                    fontSize: '14px',
+                    marginBottom: '16px',
+                    flexWrap: 'wrap',
+                  }}>
+                    <div>
+                      <span style={{ color: '#9ca3af' }}>Channels: </span>
+                      <span style={{ color: '#3b82f6', fontWeight: 700 }}>{formula.channel_count}</span>
+                    </div>
+                    <div>
+                      <span style={{ color: '#9ca3af' }}>Videos: </span>
+                      <span style={{ color: '#e5e7eb', fontWeight: 700 }}>{formula.video_count}</span>
+                    </div>
+                    <div>
+                      <span style={{ color: '#9ca3af' }}>Avg: </span>
+                      <span style={{ 
+                        color: getMultiplierColor(parseFloat(formula.avg_multiplier)),
+                        fontWeight: 700,
+                      }}>
+                        {formula.avg_multiplier}×
+                      </span>
+                    </div>
                   </div>
-                  <div>
-                    <span className="text-gray-400">Avg Multiplier: </span>
-                    <span className="text-orange-400 font-bold">{formula.avg_multiplier}×</span>
-                  </div>
-                </div>
-                <div className="flex gap-2 mt-3 flex-wrap">
-                  {formula.niches.map((niche) => (
-                    <span
-                      key={niche}
-                      className="px-2 py-1 bg-gray-700 text-gray-300 text-xs rounded"
-                    >
-                      {niche}
-                    </span>
-                  ))}
-                </div>
-              </div>
-
-              {/* Expanded: Show example titles */}
-              {expandedFormula === formula.formula_template && (
-                <div className="border-t border-gray-700 bg-gray-850 p-5">
-                  <h4 className="text-sm font-semibold text-gray-300 mb-3">Example Titles:</h4>
-                  <div className="space-y-3">
-                    {formula.example_titles.map((video) => (
-                      <div
-                        key={video.video_id}
-                        className="flex items-start justify-between gap-4 p-3 bg-gray-900 rounded"
-                      >
-                        <div className="flex-1">
-                          <a
-                            href={`https://youtube.com/watch?v=${video.video_id}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-white hover:text-blue-400 font-medium"
-                          >
-                            {video.title}
-                          </a>
-                          <div className="flex gap-4 mt-2 text-xs text-gray-400">
-                            <span>{video.channel_name}</span>
-                            <span>{formatNumber(video.views)} views</span>
-                          </div>
-                        </div>
-                        <span className="text-orange-400 font-bold text-lg">
-                          {video.multiplier.toFixed(1)}×
+                  
+                  {/* Niche pills */}
+                  <div style={{ 
+                    display: 'flex',
+                    gap: '8px',
+                    flexWrap: 'wrap',
+                  }}>
+                    {formula.niches.map((niche) => {
+                      const pillStyle = getNichePillStyle(niche)
+                      return (
+                        <span
+                          key={niche}
+                          style={{
+                            padding: '6px 12px',
+                            background: pillStyle.bg,
+                            color: pillStyle.text,
+                            fontSize: '12px',
+                            fontWeight: 600,
+                            borderRadius: '14px',
+                            whiteSpace: 'nowrap',
+                          }}
+                        >
+                          {niche}
                         </span>
-                      </div>
-                    ))}
+                      )
+                    })}
                   </div>
                 </div>
-              )}
-            </div>
-          ))}
+
+                {/* Expanded: Show example titles grouped by channel */}
+                {expandedFormula === formula.formula_template && (
+                  <div style={{ 
+                    borderTop: '1px solid #2a2a3e',
+                    background: '#0f0f1e',
+                    padding: '20px',
+                  }}>
+                    <h4 style={{ 
+                      fontSize: '14px',
+                      fontWeight: 600,
+                      color: '#9ca3af',
+                      marginBottom: '16px',
+                      marginTop: 0,
+                    }}>
+                      Example Titles:
+                    </h4>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                      {formula.example_titles.map((video) => (
+                        <div
+                          key={video.video_id}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'flex-start',
+                            justifyContent: 'space-between',
+                            gap: '16px',
+                            padding: '16px',
+                            background: '#1a1a2e',
+                            border: '1px solid #2a2a3e',
+                            borderRadius: '8px',
+                          }}
+                        >
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <a
+                              href={`https://youtube.com/watch?v=${video.video_id}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              style={{
+                                color: '#e5e7eb',
+                                fontWeight: 600,
+                                fontSize: '15px',
+                                textDecoration: 'none',
+                                display: 'block',
+                                marginBottom: '8px',
+                                transition: 'color 0.2s',
+                              }}
+                              onMouseEnter={(e) => e.target.style.color = '#a855f7'}
+                              onMouseLeave={(e) => e.target.style.color = '#e5e7eb'}
+                            >
+                              {video.title}
+                            </a>
+                            <div style={{ 
+                              display: 'flex',
+                              gap: '12px',
+                              fontSize: '13px',
+                              color: '#6b7280',
+                              flexWrap: 'wrap',
+                            }}>
+                              <span style={{ fontWeight: 600 }}>{video.channel_name}</span>
+                              <span>•</span>
+                              <span>{formatViews ? formatViews(video.views) : formatNumber(video.views)} views</span>
+                              <span>•</span>
+                              <span>{timeAgo ? timeAgo(video.published_at) : formatDate(video.published_at)}</span>
+                            </div>
+                          </div>
+                          
+                          <span style={{ 
+                            color: getMultiplierColor(video.multiplier),
+                            fontWeight: 700,
+                            fontSize: '18px',
+                            flexShrink: 0,
+                          }}>
+                            {video.multiplier.toFixed(1)}×
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )
+          })}
         </div>
       )}
     </div>
