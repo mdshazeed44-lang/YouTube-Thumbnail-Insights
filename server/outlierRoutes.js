@@ -278,4 +278,116 @@ router.post('/api/outliers/discover', async (req, res) => {
   }
 });
 
+// ── Scan Presets Endpoints ──
+
+// GET all presets
+router.get('/api/scan-presets', (req, res) => {
+  try {
+    const { db } = require('./outlierStore');
+    const query = `
+      SELECT id, name, niche, channel_ids, channel_names, created_at, last_used_at
+      FROM scan_presets
+      ORDER BY last_used_at DESC, created_at DESC
+    `;
+    
+    const presets = db.prepare(query).all();
+    
+    // Parse JSON fields
+    const parsed = presets.map(p => ({
+      ...p,
+      channel_ids: p.channel_ids ? JSON.parse(p.channel_ids) : [],
+      channel_names: p.channel_names ? JSON.parse(p.channel_names) : [],
+    }));
+    
+    res.json({ presets: parsed });
+  } catch (err) {
+    console.error('[scan-presets] GET error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// POST create new preset
+router.post('/api/scan-presets', (req, res) => {
+  try {
+    const { name, niche, channel_ids, channel_names } = req.body;
+    
+    if (!name || typeof name !== 'string') {
+      return res.status(400).json({ error: 'name is required' });
+    }
+    
+    if (!channel_ids || !Array.isArray(channel_ids) || channel_ids.length === 0) {
+      return res.status(400).json({ error: 'channel_ids array is required' });
+    }
+    
+    const { db } = require('./outlierStore');
+    const query = `
+      INSERT INTO scan_presets (name, niche, channel_ids, channel_names)
+      VALUES (?, ?, ?, ?)
+    `;
+    
+    const result = db.prepare(query).run(
+      name,
+      niche || null,
+      JSON.stringify(channel_ids),
+      JSON.stringify(channel_names || [])
+    );
+    
+    res.json({
+      id: result.lastInsertRowid,
+      name,
+      niche,
+      channel_ids,
+      channel_names: channel_names || [],
+    });
+  } catch (err) {
+    console.error('[scan-presets] POST error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// DELETE preset
+router.delete('/api/scan-presets/:id', (req, res) => {
+  try {
+    const { id } = req.params;
+    const { db } = require('./outlierStore');
+    
+    const query = `DELETE FROM scan_presets WHERE id = ?`;
+    const result = db.prepare(query).run(id);
+    
+    if (result.changes === 0) {
+      return res.status(404).json({ error: 'Preset not found' });
+    }
+    
+    res.json({ success: true });
+  } catch (err) {
+    console.error('[scan-presets] DELETE error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// PUT update last_used_at
+router.put('/api/scan-presets/:id/use', (req, res) => {
+  try {
+    const { id } = req.params;
+    const { db } = require('./outlierStore');
+    
+    const query = `
+      UPDATE scan_presets
+      SET last_used_at = datetime('now')
+      WHERE id = ?
+    `;
+    
+    const result = db.prepare(query).run(id);
+    
+    if (result.changes === 0) {
+      return res.status(404).json({ error: 'Preset not found' });
+    }
+    
+    res.json({ success: true });
+  } catch (err) {
+    console.error('[scan-presets] PUT error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
 module.exports = router;

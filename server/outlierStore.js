@@ -127,6 +127,17 @@ db.exec(`
     FOREIGN KEY (niche_id) REFERENCES niches(id)
   );
 
+  -- Scanner presets (saved scan configurations)
+  CREATE TABLE IF NOT EXISTS scan_presets (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    niche TEXT,
+    channel_ids TEXT,              -- JSON array of channel IDs
+    channel_names TEXT,            -- JSON array of channel names (for display)
+    created_at TEXT DEFAULT (datetime('now')),
+    last_used_at TEXT
+  );
+
   -- Indexes for fast queries
   CREATE INDEX IF NOT EXISTS idx_outliers_niche ON outliers(niche_id);
   CREATE INDEX IF NOT EXISTS idx_outliers_tier ON outliers(tier);

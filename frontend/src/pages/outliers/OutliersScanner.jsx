@@ -42,6 +42,10 @@ const OutlierScanner = () => {
   const [userNiche, setUserNiche] = useState('')
   // BUGFIX #6: Scan summary state
   const [scanSummary, setScanSummary] = useState(null)
+  // Scanner presets
+  const [presets, setPresets] = useState([])
+  const [showSaveDialog, setShowSaveDialog] = useState(false)
+  const [presetName, setPresetName] = useState('')
 
   const refreshSwipeFile = useCallback(() => {
     setSwipeFileItems(getSwipeFile())
@@ -188,6 +192,83 @@ const OutlierScanner = () => {
     setSelectedChannels(channels)
     setScanning(true)
     await performScan(channels)
+  }
+
+  // Load presets on mount
+  useEffect(() => {
+    loadPresets()
+  }, [])
+
+  const loadPresets = async () => {
+    try {
+      const res = await fetch('/api/scan-presets')
+      const data = await res.json()
+      setPresets(data.presets || [])
+    } catch (err) {
+      console.error('Failed to load presets:', err)
+    }
+  }
+
+  const handleSavePreset = async () => {
+    if (!presetName.trim()) return
+    
+    try {
+      const res = await fetch('/api/scan-presets', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: presetName.trim(),
+          niche: userNiche || null,
+          channel_ids: selectedChannels.map(c => c.id),
+          channel_names: selectedChannels.map(c => c.title),
+        }),
+      })
+      
+      if (res.ok) {
+        await loadPresets()
+        setShowSaveDialog(false)
+        setPresetName('')
+      }
+    } catch (err) {
+      console.error('Failed to save preset:', err)
+    }
+  }
+
+  const handleLoadPreset = async (preset) => {
+    try {
+      // Update last_used_at
+      await fetch(`/api/scan-presets/${preset.id}/use`, { method: 'PUT' })
+      
+      // Load channels
+      const channels = preset.channel_ids.map((id, idx) => ({
+        id,
+        title: preset.channel_names?.[idx] || id,
+        thumbnail: '',
+      }))
+      
+      setSelectedChannels(channels)
+      setUserNiche(preset.niche || '')
+      
+      // Start scan
+      setScanning(true)
+      await performCachedDiscover(channels)
+      
+      // Reload presets to update last_used_at
+      await loadPresets()
+    } catch (err) {
+      console.error('Failed to load preset:', err)
+    }
+  }
+
+  const handleDeletePreset = async (presetId) => {
+    if (!confirm('Delete this preset?')) return
+    
+    try {
+      await fetch(`/api/scan-presets/${presetId}`, { method: 'DELETE' })
+      await loadPresets()
+    } catch (err) {
+      console.error('Failed to delete preset:', err)
+    }
   }
 
   const performCachedDiscover = async (channels) => {
@@ -679,6 +760,90 @@ const OutlierScanner = () => {
         </p>
       </div>
 
+      {/* Saved Presets */}
+      {presets.length > 0 && (
+        <div style={{
+          background: '#111119',
+          border: '1px solid #1e1e2e',
+          borderRadius: '12px',
+          padding: '16px',
+          marginBottom: '24px',
+        }}>
+          <h3 style={{ fontSize: '14px', fontWeight: 700, color: '#9ca3af', marginBottom: '12px' }}>
+            📋 My Presets
+          </h3>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+            {presets.map(preset => {
+              const formatLastUsed = (dateStr) => {
+                if (!dateStr) return 'Never used';
+                const date = new Date(dateStr);
+                const now = Date.now();
+                const diff = now - date.getTime();
+                const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+                if (days === 0) return 'Today';
+                if (days === 1) return 'Yesterday';
+                if (days < 7) return `${days}d ago`;
+                return date.toLocaleDateString();
+              };
+
+              return (
+                <div
+                  key={preset.id}
+                  style={{
+                    background: '#0a0a12',
+                    border: '1px solid #2a2a3e',
+                    borderRadius: '8px',
+                    padding: '10px 14px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '10px',
+                    cursor: 'pointer',
+                    transition: 'all 0.2s',
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.borderColor = '#a855f7'
+                    e.currentTarget.style.background = '#a855f711'
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.borderColor = '#2a2a3e'
+                    e.currentTarget.style.background = '#0a0a12'
+                  }}
+                  onClick={() => handleLoadPreset(preset)}
+                >
+                  <div style={{ flex: 1 }}>
+                    <div style={{ fontSize: '14px', fontWeight: 600, color: '#e5e7eb', marginBottom: '4px' }}>
+                      {preset.name}
+                    </div>
+                    <div style={{ fontSize: '11px', color: '#6b7280' }}>
+                      {preset.channel_ids?.length || 0} channels • Last used: {formatLastUsed(preset.last_used_at)}
+                    </div>
+                  </div>
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      handleDeletePreset(preset.id)
+                    }}
+                    style={{
+                      background: 'transparent',
+                      border: 'none',
+                      color: '#6b7280',
+                      fontSize: '16px',
+                      cursor: 'pointer',
+                      padding: '4px',
+                      transition: 'color 0.2s',
+                    }}
+                    onMouseEnter={(e) => e.target.style.color = '#f87171'}
+                    onMouseLeave={(e) => e.target.style.color = '#6b7280'}
+                  >
+                    ×
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       {/* Niche Search */}
       <div style={{
         background: '#1a1a2e',
@@ -881,36 +1046,61 @@ const OutlierScanner = () => {
               </div>
             )}
           </div>
-          <button
-            onClick={() => {
-              const outlierSection = document.getElementById('outlier-results')
-              if (outlierSection) {
-                outlierSection.scrollIntoView({ behavior: 'smooth', block: 'start' })
-              }
-            }}
-            style={{
-              marginTop: '16px',
-              background: 'linear-gradient(135deg, #a855f7 0%, #6366f1 100%)',
-              color: '#fff',
-              border: 'none',
-              padding: '10px 20px',
-              borderRadius: '8px',
-              fontSize: '14px',
-              fontWeight: 600,
-              cursor: 'pointer',
-              transition: 'all 0.2s',
-            }}
-            onMouseEnter={(e) => {
-              e.target.style.transform = 'translateY(-2px)'
-              e.target.style.boxShadow = '0 4px 12px rgba(168, 85, 247, 0.4)'
-            }}
-            onMouseLeave={(e) => {
-              e.target.style.transform = 'translateY(0)'
-              e.target.style.boxShadow = 'none'
-            }}
-          >
-            View Results ↓
-          </button>
+          <div style={{ display: 'flex', gap: 12, marginTop: 16, flexWrap: 'wrap' }}>
+            <button
+              onClick={() => {
+                const outlierSection = document.getElementById('outlier-results')
+                if (outlierSection) {
+                  outlierSection.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                }
+              }}
+              style={{
+                background: 'linear-gradient(135deg, #a855f7 0%, #6366f1 100%)',
+                color: '#fff',
+                border: 'none',
+                padding: '10px 20px',
+                borderRadius: '8px',
+                fontSize: '14px',
+                fontWeight: 600,
+                cursor: 'pointer',
+                transition: 'all 0.2s',
+              }}
+              onMouseEnter={(e) => {
+                e.target.style.transform = 'translateY(-2px)'
+                e.target.style.boxShadow = '0 4px 12px rgba(168, 85, 247, 0.4)'
+              }}
+              onMouseLeave={(e) => {
+                e.target.style.transform = 'translateY(0)'
+                e.target.style.boxShadow = 'none'
+              }}
+            >
+              View Results ↓
+            </button>
+            <button
+              onClick={() => setShowSaveDialog(true)}
+              style={{
+                background: '#111119',
+                color: '#a855f7',
+                border: '1px solid #a855f7',
+                padding: '10px 20px',
+                borderRadius: '8px',
+                fontSize: '14px',
+                fontWeight: 600,
+                cursor: 'pointer',
+                transition: 'all 0.2s',
+              }}
+              onMouseEnter={(e) => {
+                e.target.style.background = '#a855f711'
+                e.target.style.transform = 'translateY(-2px)'
+              }}
+              onMouseLeave={(e) => {
+                e.target.style.background = '#111119'
+                e.target.style.transform = 'translateY(0)'
+              }}
+            >
+              💾 Save as Preset
+            </button>
+          </div>
         </div>
       )}
 
@@ -1072,6 +1262,113 @@ const OutlierScanner = () => {
           onClose={() => setSwipeFileOpen(false)}
           onUpdate={refreshSwipeFile}
         />
+      )}
+
+      {/* Save Preset Dialog */}
+      {showSaveDialog && (
+        <div
+          style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            background: 'rgba(0, 0, 0, 0.75)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 9999,
+          }}
+          onClick={() => setShowSaveDialog(false)}
+        >
+          <div
+            style={{
+              background: '#111119',
+              border: '1px solid #2a2a3e',
+              borderRadius: '12px',
+              padding: '24px',
+              maxWidth: '400px',
+              width: '90%',
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h3 style={{
+              fontSize: '18px',
+              fontWeight: 700,
+              color: '#fff',
+              marginBottom: '16px',
+              marginTop: 0,
+            }}>
+              💾 Save Scan Preset
+            </h3>
+            <p style={{
+              fontSize: '13px',
+              color: '#9ca3af',
+              marginBottom: '16px',
+            }}>
+              Save these {selectedChannels.length} channels for quick access later
+            </p>
+            <input
+              type="text"
+              value={presetName}
+              onChange={(e) => setPresetName(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') handleSavePreset()
+                if (e.key === 'Escape') setShowSaveDialog(false)
+              }}
+              placeholder="e.g. My weekly Fitness scan"
+              autoFocus
+              style={{
+                width: '100%',
+                padding: '12px',
+                background: '#0a0a12',
+                border: '1px solid #2a2a3e',
+                borderRadius: '8px',
+                color: '#e5e7eb',
+                fontSize: '14px',
+                outline: 'none',
+                marginBottom: '16px',
+              }}
+              onFocus={(e) => e.target.style.borderColor = '#a855f7'}
+              onBlur={(e) => e.target.style.borderColor = '#2a2a3e'}
+            />
+            <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
+              <button
+                onClick={() => setShowSaveDialog(false)}
+                style={{
+                  background: '#2a2a3e',
+                  color: '#9ca3af',
+                  border: 'none',
+                  padding: '10px 20px',
+                  borderRadius: '8px',
+                  fontSize: '14px',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleSavePreset}
+                disabled={!presetName.trim()}
+                style={{
+                  background: presetName.trim()
+                    ? 'linear-gradient(135deg, #a855f7 0%, #6366f1 100%)'
+                    : '#2a2a3e',
+                  color: presetName.trim() ? '#fff' : '#6b7280',
+                  border: 'none',
+                  padding: '10px 20px',
+                  borderRadius: '8px',
+                  fontSize: '14px',
+                  fontWeight: 600,
+                  cursor: presetName.trim() ? 'pointer' : 'not-allowed',
+                }}
+              >
+                Save Preset
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   )
