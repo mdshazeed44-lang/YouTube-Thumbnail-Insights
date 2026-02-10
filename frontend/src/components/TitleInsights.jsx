@@ -82,7 +82,7 @@ const TitleInsights = ({ outliers }) => {
       {/* Punctuation */}
       {insights.punctStats.length > 0 && (
         <div style={{
-          background: 'var(--bg-card)', border: '1px solid #2a2a3e',
+          background: 'var(--bg-card)', border: '1px solid var(--border-default)',
           borderRadius: '10px', padding: '16px',
         }}>
           <h3 style={{ color: 'var(--text-primary)', fontSize: '15px', fontWeight: 700, marginBottom: '10px' }}>
@@ -99,7 +99,7 @@ const TitleInsights = ({ outliers }) => {
       {/* Capitalization */}
       {insights.capStats.length > 0 && (
         <div style={{
-          background: 'var(--bg-card)', border: '1px solid #2a2a3e',
+          background: 'var(--bg-card)', border: '1px solid var(--border-default)',
           borderRadius: '10px', padding: '16px',
         }}>
           <h3 style={{ color: 'var(--text-primary)', fontSize: '15px', fontWeight: 700, marginBottom: '10px' }}>

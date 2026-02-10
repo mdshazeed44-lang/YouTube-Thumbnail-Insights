@@ -24,7 +24,7 @@ const ChannelSearchResults = ({ results, onSelect, loading }) => {
     <div style={{
       marginTop: '8px',
       background: 'var(--bg-card)',
-      border: '1px solid #2a2a3e',
+      border: '1px solid var(--border-default)',
       borderRadius: '8px',
       maxHeight: '300px',
       overflowY: 'auto',
@@ -38,7 +38,7 @@ const ChannelSearchResults = ({ results, onSelect, loading }) => {
             display: 'flex',
             gap: '12px',
             cursor: 'pointer',
-            borderBottom: '1px solid #2a2a3e',
+            borderBottom: '1px solid var(--border-default)',
             transition: 'background 0.2s',
           }}
           onMouseEnter={(e) => e.currentTarget.style.background = 'var(--bg-card)'}

@@ -160,9 +160,9 @@ const OutliersRepeatWinners = () => {
               value={selectedNiche}
               onChange={(e) => setSelectedNiche(e.target.value)}
               style={{
-                background: '#111119',
+                background: 'var(--bg-card)',
                 color: 'var(--text-primary)',
-                border: '1px solid #2a2a3e',
+                border: '1px solid var(--border-default)',
                 borderRadius: 'var(--radius-badge)',
                 padding: '8px 12px',
                 fontSize: 13,
@@ -182,9 +182,9 @@ const OutliersRepeatWinners = () => {
               value={minOutliers}
               onChange={(e) => setMinOutliers(parseInt(e.target.value))}
               style={{
-                background: '#111119',
+                background: 'var(--bg-card)',
                 color: 'var(--text-primary)',
-                border: '1px solid #2a2a3e',
+                border: '1px solid var(--border-default)',
                 borderRadius: 'var(--radius-badge)',
                 padding: '8px 12px',
                 fontSize: 13,
@@ -204,9 +204,9 @@ const OutliersRepeatWinners = () => {
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
               style={{
-                background: '#111119',
+                background: 'var(--bg-card)',
                 color: 'var(--text-primary)',
-                border: '1px solid #2a2a3e',
+                border: '1px solid var(--border-default)',
                 borderRadius: 'var(--radius-badge)',
                 padding: '8px 12px',
                 fontSize: 13,
@@ -224,9 +224,9 @@ const OutliersRepeatWinners = () => {
               value={channelSizeFilter}
               onChange={(e) => setChannelSizeFilter(e.target.value)}
               style={{
-                background: '#111119',
+                background: 'var(--bg-card)',
                 color: 'var(--text-primary)',
-                border: '1px solid #2a2a3e',
+                border: '1px solid var(--border-default)',
                 borderRadius: 'var(--radius-badge)',
                 padding: '8px 12px',
                 fontSize: 13,
@@ -254,7 +254,7 @@ const OutliersRepeatWinners = () => {
         <div style={{
           textAlign: 'center',
           padding: '60px 20px',
-          background: '#111119',
+          background: 'var(--bg-card)',
           border: '1px solid #1e1e2e',
           borderRadius: 'var(--radius-card)',
         }}>
@@ -272,7 +272,7 @@ const OutliersRepeatWinners = () => {
             <div
               key={channel.channel_id}
               style={{
-                background: '#111119',
+                background: 'var(--bg-card)',
                 border: '1px solid #1e1e2e',
                 borderRadius: 'var(--radius-card)',
                 overflow: 'hidden',
@@ -366,7 +366,7 @@ const OutliersRepeatWinners = () => {
                           justifyContent: 'space-between',
                           gap: 16,
                           padding: 16,
-                          background: '#111119',
+                          background: 'var(--bg-card)',
                           border: '1px solid #1e1e2e',
                           borderRadius: 'var(--radius-badge)',
                         }}

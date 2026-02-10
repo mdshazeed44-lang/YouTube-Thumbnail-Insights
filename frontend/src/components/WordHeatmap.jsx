@@ -42,7 +42,7 @@ const WordHeatmap = ({ outliers }) => {
 
       {expanded && (
         <div style={{
-          background: 'var(--bg-card)', border: '1px solid #2a2a3e',
+          background: 'var(--bg-card)', border: '1px solid var(--border-default)',
           borderRadius: '12px', padding: '20px', overflowX: 'auto',
         }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>

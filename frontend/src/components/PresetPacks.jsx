@@ -42,7 +42,7 @@ const PresetPacks = ({ onSelectPreset, disabled }) => {
             onClick={() => !disabled && onSelectPreset(key, preset)}
             disabled={disabled}
             style={{
-              background: disabled ? 'var(--bg-card)' : 'linear-gradient(135deg, #2a2a3e 0%, #1a1a2e 100%)',
+              background: disabled ? 'var(--bg-card)' : 'linear-gradient(135deg, var(--border-default) 0%, #1a1a2e 100%)',
               border: '1px solid #3a3a4e',
               borderRadius: 'var(--radius-card)',
               padding: 16,

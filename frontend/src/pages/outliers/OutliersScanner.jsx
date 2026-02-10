@@ -779,7 +779,7 @@ const OutlierScanner = () => {
       {/* Saved Presets */}
       {presets.length > 0 && (
         <div style={{
-          background: '#111119',
+          background: 'var(--bg-card)',
           border: '1px solid #1e1e2e',
           borderRadius: '12px',
           padding: '16px',
@@ -807,7 +807,7 @@ const OutlierScanner = () => {
                   key={preset.id}
                   style={{
                     background: 'var(--bg-primary)',
-                    border: '1px solid #2a2a3e',
+                    border: '1px solid var(--border-default)',
                     borderRadius: '8px',
                     padding: '10px 14px',
                     display: 'flex',
@@ -863,7 +863,7 @@ const OutlierScanner = () => {
       {/* Niche Search */}
       <div style={{
         background: 'var(--bg-card)',
-        border: '1px solid #2a2a3e',
+        border: '1px solid var(--border-default)',
         borderRadius: '12px',
         padding: '20px',
         marginBottom: '24px',
@@ -886,7 +886,7 @@ const OutlierScanner = () => {
             style={{
               flex: 1, minWidth: '200px', maxWidth: '400px',
               padding: '10px 14px',
-              background: '#0f0f1e', border: '1px solid #2a2a3e',
+              background: '#0f0f1e', border: '1px solid var(--border-default)',
               borderRadius: '8px', color: 'var(--text-primary)',
               fontSize: '14px', outline: 'none',
             }}
@@ -984,7 +984,7 @@ const OutlierScanner = () => {
           <ThresholdControl threshold={threshold} onThresholdChange={setThreshold} />
           <div style={{
             background: 'var(--bg-card)',
-            border: '1px solid #2a2a3e',
+            border: '1px solid var(--border-default)',
             borderRadius: '12px',
             padding: '16px',
             marginBottom: '24px',
@@ -1095,7 +1095,7 @@ const OutlierScanner = () => {
             <button
               onClick={() => setShowSaveDialog(true)}
               style={{
-                background: '#111119',
+                background: 'var(--bg-card)',
                 color: 'var(--accent)',
                 border: '1px solid #a855f7',
                 padding: '10px 20px',
@@ -1110,7 +1110,7 @@ const OutlierScanner = () => {
                 e.target.style.transform = 'translateY(-2px)'
               }}
               onMouseLeave={(e) => {
-                e.target.style.background = '#111119'
+                e.target.style.background = 'var(--bg-card)'
                 e.target.style.transform = 'translateY(0)'
               }}
             >
@@ -1190,7 +1190,7 @@ const OutlierScanner = () => {
             gap: '16px',
             marginBottom: '24px',
             background: 'var(--bg-card)',
-            border: '1px solid #2a2a3e',
+            border: '1px solid var(--border-default)',
             borderRadius: '12px',
             padding: '16px',
           }}>
@@ -1329,8 +1329,8 @@ const OutlierScanner = () => {
         >
           <div
             style={{
-              background: '#111119',
-              border: '1px solid #2a2a3e',
+              background: 'var(--bg-card)',
+              border: '1px solid var(--border-default)',
               borderRadius: '12px',
               padding: '24px',
               maxWidth: '400px',
@@ -1368,7 +1368,7 @@ const OutlierScanner = () => {
                 width: '100%',
                 padding: '12px',
                 background: 'var(--bg-primary)',
-                border: '1px solid #2a2a3e',
+                border: '1px solid var(--border-default)',
                 borderRadius: '8px',
                 color: 'var(--text-primary)',
                 fontSize: '14px',

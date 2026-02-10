@@ -52,7 +52,7 @@ const OutlierStats = ({ outliers, channelsScanned, medianViews }) => {
           key={i}
           style={{
             background: 'var(--bg-card)',
-            border: '1px solid #2a2a3e',
+            border: '1px solid var(--border-default)',
             borderRadius: '12px',
             padding: '20px',
             textAlign: 'center',

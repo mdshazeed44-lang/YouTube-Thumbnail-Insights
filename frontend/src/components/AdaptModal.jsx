@@ -78,14 +78,14 @@ const AdaptModal = ({ title, channelName, multiplier, niche, onClose }) => {
         position: 'fixed', top: '50%', left: '50%',
         transform: 'translate(-50%, -50%)',
         width: '560px', maxWidth: '92vw', maxHeight: '90vh',
-        background: 'var(--bg-card)', border: '1px solid #2a2a3e',
+        background: 'var(--bg-card)', border: '1px solid var(--border-default)',
         borderRadius: '16px', zIndex: 1001,
         display: 'flex', flexDirection: 'column',
         boxShadow: '0 20px 60px rgba(0,0,0,0.5)',
       }}>
         {/* Header */}
         <div style={{
-          padding: '20px 24px', borderBottom: '1px solid #2a2a3e',
+          padding: '20px 24px', borderBottom: '1px solid var(--border-default)',
           display: 'flex', justifyContent: 'space-between', alignItems: 'center',
           flexShrink: 0,
         }}>
@@ -108,7 +108,7 @@ const AdaptModal = ({ title, channelName, multiplier, niche, onClose }) => {
               Original Title
             </div>
             <div style={{
-              background: 'var(--bg-card)', border: '1px solid #2a2a3e',
+              background: 'var(--bg-card)', border: '1px solid var(--border-default)',
               borderRadius: '8px', padding: '12px 14px',
               color: 'var(--text-primary)', fontSize: '15px', fontWeight: 600, lineHeight: 1.4,
             }}>
@@ -179,7 +179,7 @@ const AdaptModal = ({ title, channelName, multiplier, niche, onClose }) => {
               background: hasCustomInput
                 ? 'linear-gradient(135deg, #1a1a2e 0%, #1e1040 100%)'
                 : 'var(--bg-card)',
-              border: hasCustomInput ? '1px solid #a855f7' : '1px solid #2a2a3e',
+              border: hasCustomInput ? '1px solid #a855f7' : '1px solid var(--border-default)',
               borderRadius: '8px', padding: '14px 16px',
               color: 'var(--text-primary)', fontSize: '16px', fontWeight: 700,
               lineHeight: 1.4, transition: 'all 0.2s',
@@ -200,7 +200,7 @@ const AdaptModal = ({ title, channelName, multiplier, niche, onClose }) => {
                     key={i}
                     onClick={() => applySuggestion(s.title)}
                     style={{
-                      background: 'var(--bg-card)', border: '1px solid #2a2a3e',
+                      background: 'var(--bg-card)', border: '1px solid var(--border-default)',
                       borderRadius: '8px', padding: '10px 14px',
                       color: '#d1d5db', fontSize: '14px',
                       textAlign: 'left', cursor: 'pointer',
@@ -228,7 +228,7 @@ const AdaptModal = ({ title, channelName, multiplier, niche, onClose }) => {
 
         {/* Footer */}
         <div style={{
-          padding: '16px 24px', borderTop: '1px solid #2a2a3e',
+          padding: '16px 24px', borderTop: '1px solid var(--border-default)',
           display: 'flex', gap: '10px', justifyContent: 'flex-end',
           flexShrink: 0,
         }}>

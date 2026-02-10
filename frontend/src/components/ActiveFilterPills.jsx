@@ -61,7 +61,7 @@ const ActiveFilterPills = () => {
       alignItems: 'center',
       marginBottom: 16,
       padding: '12px 16px',
-      background: '#111119',
+      background: 'var(--bg-card)',
       border: '1px solid #1e1e2e',
       borderRadius: 'var(--radius-card)',
     }}>

@@ -143,9 +143,9 @@ const OutliersTitleFormulas = () => {
               value={selectedNiche}
               onChange={(e) => setSelectedNiche(e.target.value)}
               style={{
-                background: '#111119',
+                background: 'var(--bg-card)',
                 color: 'var(--text-primary)',
-                border: '1px solid #2a2a3e',
+                border: '1px solid var(--border-default)',
                 borderRadius: 'var(--radius-badge)',
                 padding: '8px 12px',
                 fontSize: 13,
@@ -165,9 +165,9 @@ const OutliersTitleFormulas = () => {
               value={days}
               onChange={(e) => setDays(parseInt(e.target.value))}
               style={{
-                background: '#111119',
+                background: 'var(--bg-card)',
                 color: 'var(--text-primary)',
-                border: '1px solid #2a2a3e',
+                border: '1px solid var(--border-default)',
                 borderRadius: 'var(--radius-badge)',
                 padding: '8px 12px',
                 fontSize: 13,
@@ -187,9 +187,9 @@ const OutliersTitleFormulas = () => {
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
               style={{
-                background: '#111119',
+                background: 'var(--bg-card)',
                 color: 'var(--text-primary)',
-                border: '1px solid #2a2a3e',
+                border: '1px solid var(--border-default)',
                 borderRadius: 'var(--radius-badge)',
                 padding: '8px 12px',
                 fontSize: 13,
@@ -208,9 +208,9 @@ const OutliersTitleFormulas = () => {
               value={channelSizeFilter}
               onChange={(e) => setChannelSizeFilter(e.target.value)}
               style={{
-                background: '#111119',
+                background: 'var(--bg-card)',
                 color: 'var(--text-primary)',
-                border: '1px solid #2a2a3e',
+                border: '1px solid var(--border-default)',
                 borderRadius: 'var(--radius-badge)',
                 padding: '8px 12px',
                 fontSize: 13,
@@ -240,7 +240,7 @@ const OutliersTitleFormulas = () => {
         <div style={{
           textAlign: 'center',
           padding: '60px 20px',
-          background: '#111119',
+          background: 'var(--bg-card)',
           border: '1px solid #1e1e2e',
           borderRadius: 'var(--radius-card)',
         }}>
@@ -272,7 +272,7 @@ const OutliersTitleFormulas = () => {
               <div
                 key={idx}
                 style={{
-                  background: '#111119',
+                  background: 'var(--bg-card)',
                   border: isCrossNiche ? '2px solid #fbbf24' : '1px solid #1e1e2e',
                   borderRadius: 'var(--radius-card)',
                   overflow: 'hidden',
@@ -462,7 +462,7 @@ const OutliersTitleFormulas = () => {
                                   alignItems: 'center',
                                   justifyContent: 'space-between',
                                   padding: '10px 14px',
-                                  background: isHighPerformance ? '#10b98111' : '#111119',
+                                  background: isHighPerformance ? '#10b98111' : 'var(--bg-card)',
                                   border: `1px solid ${isHighPerformance ? '#10b98133' : 'var(--bg-elevated)'}`,
                                   borderRadius: 'var(--radius-badge)',
                                 }}
@@ -531,7 +531,7 @@ const OutliersTitleFormulas = () => {
                                   justifyContent: 'space-between',
                                   gap: 16,
                                   padding: 14,
-                                  background: '#111119',
+                                  background: 'var(--bg-card)',
                                   border: '1px solid #1e1e2e',
                                   borderRadius: 'var(--radius-badge)',
                                 }}

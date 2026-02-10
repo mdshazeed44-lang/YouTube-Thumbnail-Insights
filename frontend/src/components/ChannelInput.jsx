@@ -21,7 +21,7 @@ const ChannelInput = ({
       borderRadius: '12px',
       padding: '24px',
       marginBottom: '24px',
-      border: '1px solid #2a2a3e',
+      border: '1px solid var(--border-default)',
     }}>
       <div style={{ display: 'flex', gap: '12px', marginBottom: '16px' }}>
         <input
@@ -34,7 +34,7 @@ const ChannelInput = ({
             flex: 1,
             padding: '12px 16px',
             background: 'var(--bg-card)',
-            border: '1px solid #2a2a3e',
+            border: '1px solid var(--border-default)',
             borderRadius: '8px',
             color: 'var(--text-primary)',
             fontSize: '15px',

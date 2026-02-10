@@ -276,7 +276,7 @@ const FilterPanel = ({ isOpen, onClose, availableNiches = [] }) => {
                       color: 'var(--text-primary)',
                       border: localFilters.dateRange === option.value 
                         ? '1px solid #a855f7' 
-                        : '1px solid #2a2a3e',
+                        : '1px solid var(--border-default)',
                       padding: '8px 16px',
                       borderRadius: 'var(--radius-badge)',
                       fontSize: 13,
@@ -316,7 +316,7 @@ const FilterPanel = ({ isOpen, onClose, availableNiches = [] }) => {
                         color: 'var(--text-primary)',
                         border: localFilters.niches.includes(niche)
                           ? '1px solid #a855f7'
-                          : '1px solid #2a2a3e',
+                          : '1px solid var(--border-default)',
                         padding: '8px 16px',
                         borderRadius: 'var(--radius-badge)',
                         fontSize: 13,
@@ -569,7 +569,7 @@ const FilterPanel = ({ isOpen, onClose, availableNiches = [] }) => {
             style={{
               background: 'transparent',
               color: 'var(--text-secondary)',
-              border: '1px solid #2a2a3e',
+              border: '1px solid var(--border-default)',
               padding: '14px 24px',
               borderRadius: 'var(--radius-card)',
               fontSize: 14,
@@ -586,7 +586,7 @@ const FilterPanel = ({ isOpen, onClose, availableNiches = [] }) => {
               style={{
                 background: 'var(--bg-elevated)',
                 color: 'var(--text-primary)',
-                border: '1px solid #2a2a3e',
+                border: '1px solid var(--border-default)',
                 padding: '14px 24px',
                 borderRadius: 'var(--radius-card)',
                 fontSize: 14,
@@ -604,7 +604,7 @@ const FilterPanel = ({ isOpen, onClose, availableNiches = [] }) => {
                 right: 0,
                 marginBottom: 8,
                 background: 'var(--bg-elevated)',
-                border: '1px solid #2a2a3e',
+                border: '1px solid var(--border-default)',
                 borderRadius: 'var(--radius-card)',
                 padding: 16,
                 minWidth: 250,
@@ -619,7 +619,7 @@ const FilterPanel = ({ isOpen, onClose, availableNiches = [] }) => {
                   style={{
                     width: '100%',
                     background: '#0d0d15',
-                    border: '1px solid #2a2a3e',
+                    border: '1px solid var(--border-default)',
                     borderRadius: 'var(--radius-badge)',
                     padding: '10px',
                     color: 'var(--text-primary)',

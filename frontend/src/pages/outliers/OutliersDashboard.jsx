@@ -36,7 +36,7 @@ const formatNumber = (n) => {
 
 const StatCard = ({ title, value, color = 'var(--text-primary)', subtitle }) => (
   <div style={{
-    background: '#111119',
+    background: 'var(--bg-card)',
     border: '1px solid #1e1e2e',
     borderRadius: 'var(--radius-card)',
     padding: '16px 20px',
@@ -167,7 +167,7 @@ const OutliersDashboard = () => {
         {/* Top Formula */}
         {topFormula && (
           <div style={{
-            background: '#111119',
+            background: 'var(--bg-card)',
             border: topFormula.niches.length >= 5 ? '2px solid #fbbf24' : '1px solid #1e1e2e',
             borderRadius: 'var(--radius-card)',
             padding: 20,
@@ -219,7 +219,7 @@ const OutliersDashboard = () => {
         {/* Top Channel */}
         {topChannel && (
           <div style={{
-            background: '#111119',
+            background: 'var(--bg-card)',
             border: '1px solid #1e1e2e',
             borderRadius: 'var(--radius-card)',
             padding: 20,
@@ -290,7 +290,7 @@ const OutliersDashboard = () => {
                   <div
                     key={niche.niche_id}
                     style={{
-                      background: isUserNiche ? '#a855f711' : '#111119',
+                      background: isUserNiche ? '#a855f711' : 'var(--bg-card)',
                       border: isUserNiche ? '2px solid #a855f7' : '1px solid #1e1e2e',
                       borderRadius: 'var(--radius-card)',
                       padding: 16,
@@ -375,7 +375,7 @@ const OutliersDashboard = () => {
       {/* Breakout Channels */}
       {breakoutChannels.length > 0 && (
         <div style={{
-          background: '#111119',
+          background: 'var(--bg-card)',
           border: '2px solid #ef4444',
           borderRadius: 'var(--radius-card)',
           padding: 20,
@@ -440,7 +440,7 @@ const OutliersDashboard = () => {
       {/* Niche Breakdown */}
       {nicheBreakdown.length > 0 && (
         <div style={{
-          background: '#111119',
+          background: 'var(--bg-card)',
           border: '1px solid #1e1e2e',
           borderRadius: 'var(--radius-card)',
           padding: 20,

@@ -55,7 +55,7 @@ const PatternAnalysis = ({ outliers }) => {
           return (
             <div key={pattern.key} style={{
               background: 'var(--bg-card)',
-              border: '1px solid #2a2a3e',
+              border: '1px solid var(--border-default)',
               borderRadius: '12px',
               padding: '20px',
             }}>
@@ -155,7 +155,7 @@ const PatternAnalysis = ({ outliers }) => {
       {topWords.length > 0 && (
         <div style={{
           background: 'var(--bg-card)',
-          border: '1px solid #2a2a3e',
+          border: '1px solid var(--border-default)',
           borderRadius: '8px',
           padding: '20px',
         }}>

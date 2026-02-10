@@ -34,7 +34,7 @@ const ViralRightNow = () => {
     return (
       <div style={{
         background: 'var(--bg-card)', borderRadius: '16px', padding: '40px',
-        textAlign: 'center', marginBottom: '32px', border: '1px solid #2a2a3e',
+        textAlign: 'center', marginBottom: '32px', border: '1px solid var(--border-default)',
       }}>
         <div style={{ fontSize: '32px', marginBottom: '12px' }}>🔥</div>
         <div style={{ color: 'var(--text-secondary)', fontSize: '15px' }}>Loading what's viral right now...</div>
@@ -176,7 +176,7 @@ const ViralRightNow = () => {
               target="_blank"
               rel="noopener noreferrer"
               style={{
-                background: 'var(--bg-card)', border: '1px solid #2a2a3e',
+                background: 'var(--bg-card)', border: '1px solid var(--border-default)',
                 borderRadius: '10px', overflow: 'hidden', textDecoration: 'none',
                 transition: 'border-color 0.15s, transform 0.15s',
                 display: 'flex', flexDirection: 'column',

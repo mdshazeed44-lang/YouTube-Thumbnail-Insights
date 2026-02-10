@@ -64,7 +64,7 @@ const SavedFilterPresets = () => {
     <div style={{
       marginBottom: 16,
       padding: '12px 16px',
-      background: '#111119',
+      background: 'var(--bg-card)',
       border: '1px solid #1e1e2e',
       borderRadius: 'var(--radius-card)',
     }}>
@@ -87,7 +87,7 @@ const SavedFilterPresets = () => {
               alignItems: 'center',
               gap: 8,
               background: 'var(--bg-elevated)',
-              border: '1px solid #2a2a3e',
+              border: '1px solid var(--border-default)',
               color: 'var(--text-primary)',
               padding: '8px 12px',
               borderRadius: 'var(--radius-badge)',
@@ -97,7 +97,7 @@ const SavedFilterPresets = () => {
               transition: 'all 0.2s',
             }}
             onMouseEnter={(e) => {
-              e.currentTarget.style.background = '#252535'
+              e.currentTarget.style.background = 'var(--bg-card-hover)'
               e.currentTarget.style.borderColor = '#3a3a4e'
             }}
             onMouseLeave={(e) => {

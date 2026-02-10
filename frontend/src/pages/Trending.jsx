@@ -73,7 +73,7 @@ const Trending = () => {
         </div>
         <div style={{
           background: 'var(--bg-card)', borderRadius: 'var(--radius-card)', padding: '60px',
-          textAlign: 'center', border: '1px solid #2a2a3e',
+          textAlign: 'center', border: '1px solid var(--border-default)',
         }}>
           <div style={{ fontSize: 48, marginBottom: 16 }}>😕</div>
           <p style={{ fontSize: 16, color: 'var(--text-secondary)', marginBottom: 8 }}>
@@ -150,7 +150,7 @@ const Trending = () => {
       {/* Filters */}
       <div style={{
         background: 'var(--bg-card)',
-        border: '1px solid #2a2a3e',
+        border: '1px solid var(--border-default)',
         borderRadius: 'var(--radius-card)',
         padding: 20,
         marginBottom: 24,
@@ -291,7 +291,7 @@ const Trending = () => {
               key={outlier.id || idx}
               style={{
                 background: 'var(--bg-card)',
-                border: '2px solid #2a2a3e',
+                border: '2px solid var(--border-default)',
                 borderRadius: 'var(--radius-card)',
                 overflow: 'hidden',
                 cursor: 'pointer',

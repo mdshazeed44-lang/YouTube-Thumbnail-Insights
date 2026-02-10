@@ -130,7 +130,7 @@ const OutliersNicheGaps = () => {
       <div
         key={formula.formula_template}
         style={{
-          background: '#111119',
+          background: 'var(--bg-card)',
           border: isUntapped ? '1px solid #a855f7' : '1px solid #1e1e2e',
           borderRadius: 'var(--radius-card)',
           padding: 20,
@@ -310,7 +310,7 @@ const OutliersNicheGaps = () => {
     <div>
       {/* Niche Selector */}
       <div style={{
-        background: '#111119',
+        background: 'var(--bg-card)',
         border: '1px solid #1e1e2e',
         borderRadius: 'var(--radius-card)',
         padding: 24,
@@ -333,7 +333,7 @@ const OutliersNicheGaps = () => {
             maxWidth: 400,
             background: '#0a0a0f',
             color: 'var(--text-primary)',
-            border: '1px solid #2a2a3e',
+            border: '1px solid var(--border-default)',
             borderRadius: 'var(--radius-badge)',
             padding: '12px 16px',
             fontSize: 15,
@@ -364,9 +364,9 @@ const OutliersNicheGaps = () => {
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value)}
             style={{
-              background: '#111119',
+              background: 'var(--bg-card)',
               color: 'var(--text-primary)',
-              border: '1px solid #2a2a3e',
+              border: '1px solid var(--border-default)',
               borderRadius: 'var(--radius-badge)',
               padding: '8px 12px',
               fontSize: 13,
@@ -430,7 +430,7 @@ const OutliersNicheGaps = () => {
         <div style={{
           textAlign: 'center',
           padding: '60px 20px',
-          background: '#111119',
+          background: 'var(--bg-card)',
           border: '1px solid #1e1e2e',
           borderRadius: 'var(--radius-card)',
         }}>
@@ -448,7 +448,7 @@ const OutliersNicheGaps = () => {
         <div style={{
           textAlign: 'center',
           padding: '80px 20px',
-          background: '#111119',
+          background: 'var(--bg-card)',
           border: '1px solid #1e1e2e',
           borderRadius: 'var(--radius-card)',
         }}>

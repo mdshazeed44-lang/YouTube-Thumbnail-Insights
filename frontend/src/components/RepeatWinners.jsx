@@ -57,7 +57,7 @@ const RepeatWinners = ({ outliers, userNiche }) => {
 
           return (
             <div key={i} style={{
-              background: 'var(--bg-card)', border: '1px solid #2a2a3e',
+              background: 'var(--bg-card)', border: '1px solid var(--border-default)',
               borderRadius: '12px', overflow: 'hidden',
             }}>
               {/* Header — always visible */}
@@ -105,7 +105,7 @@ const RepeatWinners = ({ outliers, userNiche }) => {
               {/* Expanded body */}
               {isOpen && (
                 <div style={{
-                  padding: '0 20px 16px', borderTop: '1px solid #2a2a3e',
+                  padding: '0 20px 16px', borderTop: '1px solid var(--border-default)',
                   paddingTop: '16px',
                 }}>
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginBottom: '14px' }}>

@@ -109,13 +109,13 @@ const SwipeFilePanel = ({ items, onClose, onUpdate }) => {
       <div style={{
         position: 'fixed', top: 0, right: 0, bottom: 0,
         width: '480px', maxWidth: '90vw',
-        background: 'var(--bg-card)', borderLeft: '1px solid #2a2a3e',
+        background: 'var(--bg-card)', borderLeft: '1px solid var(--border-default)',
         zIndex: 999, display: 'flex', flexDirection: 'column',
         animation: 'slideIn 0.2s ease-out',
       }}>
         {/* Header */}
         <div style={{
-          padding: '20px 24px', borderBottom: '1px solid #2a2a3e',
+          padding: '20px 24px', borderBottom: '1px solid var(--border-default)',
           display: 'flex', justifyContent: 'space-between', alignItems: 'center',
           flexShrink: 0,
         }}>
@@ -160,7 +160,7 @@ const SwipeFilePanel = ({ items, onClose, onUpdate }) => {
 
         {/* Search + tag filter */}
         {items.length > 0 && (
-          <div style={{ padding: '12px 24px 0', borderBottom: '1px solid #2a2a3e', flexShrink: 0 }}>
+          <div style={{ padding: '12px 24px 0', borderBottom: '1px solid var(--border-default)', flexShrink: 0 }}>
             <input
               type="text"
               value={searchQuery}
@@ -168,7 +168,7 @@ const SwipeFilePanel = ({ items, onClose, onUpdate }) => {
               placeholder="🔍 Search titles, templates, notes..."
               style={{
                 width: '100%', padding: '8px 12px', background: 'var(--bg-card)',
-                border: '1px solid #2a2a3e', borderRadius: '8px',
+                border: '1px solid var(--border-default)', borderRadius: '8px',
                 color: 'var(--text-primary)', fontSize: '13px', marginBottom: '8px',
                 boxSizing: 'border-box', outline: 'none',
               }}
@@ -221,7 +221,7 @@ const SwipeFilePanel = ({ items, onClose, onUpdate }) => {
             <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
               {filteredItems.map((item) => (
                 <div key={item.id} style={{
-                  background: 'var(--bg-card)', border: '1px solid #2a2a3e',
+                  background: 'var(--bg-card)', border: '1px solid var(--border-default)',
                   borderRadius: '10px', padding: '16px',
                 }}>
                   {/* Title + multiplier */}
@@ -249,7 +249,7 @@ const SwipeFilePanel = ({ items, onClose, onUpdate }) => {
 
                   {/* Template */}
                   <div style={{
-                    background: 'var(--bg-card)', border: '1px solid #2a2a3e',
+                    background: 'var(--bg-card)', border: '1px solid var(--border-default)',
                     borderRadius: '6px', padding: '10px 12px', marginBottom: '10px',
                     display: 'flex', justifyContent: 'space-between',
                     alignItems: 'center', gap: '8px',

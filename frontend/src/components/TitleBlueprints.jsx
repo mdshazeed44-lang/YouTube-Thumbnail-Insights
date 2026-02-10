@@ -28,7 +28,7 @@ const TitleBlueprints = ({ outliers }) => {
         <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
           {blueprints.map((bp, i) => (
             <div key={i} style={{
-              background: 'var(--bg-card)', border: '1px solid #2a2a3e',
+              background: 'var(--bg-card)', border: '1px solid var(--border-default)',
               borderRadius: '12px', padding: '18px',
             }}>
               {/* Blueprint header */}
