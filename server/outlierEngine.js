@@ -13,6 +13,20 @@ const path = require('path');
 
 const YOUTUBE_API_KEY = process.env.YOUTUBE_API_KEY;
 
+// ── BUGFIX #5: Language filter — detect non-Latin scripts ──
+// Covers: Chinese, Japanese, Korean, Arabic, Cyrillic, Thai, Hebrew, Devanagari, etc.
+const NON_LATIN_REGEX = /[\u3000-\u9fff\u{1f300}-\u{1f9ff}\uac00-\ud7af\u0400-\u04ff\u0600-\u06ff\u0e00-\u0e7f\u1100-\u11ff\u0590-\u05ff\u0900-\u097f]/u;
+
+/**
+ * Check if a video title contains non-Latin characters (non-English).
+ * @param {string} title
+ * @returns {boolean} true if non-English script detected
+ */
+function isNonEnglish(title) {
+  if (!title) return false;
+  return NON_LATIN_REGEX.test(title);
+}
+
 /**
  * Fetch publishedAt dates from YouTube Data API for a batch of video IDs.
  * Returns a Map of videoId → ISO date string.
@@ -158,6 +172,13 @@ async function scanChannelForOutliers(channelId) {
   for (const v of videos) {
     const views = v.views || 0;
     if (views <= 0) continue;
+    
+    // BUGFIX #5: Filter out non-English videos at scan time
+    const title = v.title || 'Untitled';
+    if (isNonEnglish(title)) {
+      continue; // Skip videos with non-Latin scripts
+    }
+    
     const multiplier = views / median;
     if (multiplier < 3) continue;
 
@@ -171,7 +192,7 @@ async function scanChannelForOutliers(channelId) {
       video_id: v.video_id,
       channel_id: channelId,
       niche_id: info?.niche_id || 'unknown',
-      title: v.title || 'Untitled',
+      title,
       views,
       channel_median: median,
       multiplier: Math.round(multiplier * 100) / 100,
