@@ -1,0 +1,500 @@
+/**
+ * Formula Detector - Three-Tier Pattern Detection System
+ * 
+ * Tier 1: Specific regex patterns (2+ fixed structural elements)
+ * Tier 2: Per-channel similarity clustering for unmatched titles
+ * Tier 3: Cross-channel formula merging
+ * 
+ * Quality bar: 2+ videos, at least one 3x+ outlier, 2+ structural elements
+ */
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// TIER 1: SPECIFIC REGEX PATTERNS
+// ═══════════════════════════════════════════════════════════════════════════════
+
+const FORMULA_PATTERNS = [
+  // Story-based formulas (high specificity)
+  { pattern: /^I Tried (.+) for (\d+\s*(?:Days?|Weeks?|Months?|Years?|Hours?))(.*)$/i, template: 'I Tried [X] for [Time Period] [Result]' },
+  { pattern: /^I (.+) for (\d+\s*(?:Days?|Weeks?|Months?|Years?|Hours?))(.*)$/i, template: 'I [Action] for [Time Period] [Result]' },
+  { pattern: /^I Quit (.+) for (.+)$/i, template: 'I Quit [X] for [Time Period]' },
+  { pattern: /^I Asked (.+) (?:About|How|Why|What|If|Whether) (.+)$/i, template: 'I Asked [Authority] [Question]' },
+  { pattern: /^I Spent (\$[\d,]+|[\d,]+) (?:on|to) (.+)$/i, template: 'I Spent [Amount] on [X]' },
+  
+  // Profile/Character formulas
+  { pattern: /^Meet the (.+) Who (.+)$/i, template: 'Meet the [Person] Who [Achievement]' },
+  { pattern: /^(.+) (?:Just|Finally) (.+)$/i, template: '[Person/Company] Just [Shocking Action]' },
+  { pattern: /^(.+) (?:Says?|Reveals?|Admits?|Confirms?) (.+)$/i, template: '[Authority] Reveals [Secret/Truth]' },
+  
+  // Truth/Revelation formulas
+  { pattern: /^The (?:Truth|Reality|Secret) About (.+)$/i, template: 'The Truth About [X]' },
+  { pattern: /^What (.+) (?:Doesn't|Won't|Can't) (?:Tell|Show|Want) You (?:About )?(.*)$/i, template: 'What [Authority] Won\'t Tell You [About X]' },
+  
+  // Comparison formulas
+  { pattern: /^(.+) vs\.?\s+(.+?)[\s:—–-]+(.+)$/i, template: '[X] vs [Y]: [Question/Result]' },
+  { pattern: /^(.+) vs\.?\s+(.+)$/i, template: '[X] vs [Y]' },
+  
+  // List/Number formulas (must have qualifier word)
+  { pattern: /^(\d+)\s+(.+?)\s+(That|Which|You|Every|To|For|About|Of)\s+(.+)$/i, template: '[Number] [Things] That [Outcome]' },
+  { pattern: /^The\s+(\d+)\s+(.+?)\s+(?:of|for|to)\s+(.+)$/i, template: 'The [Number] [Rules/Secrets] of [Domain]' },
+  
+  // Achievement formulas
+  { pattern: /^How I (.+) in (.+)$/i, template: 'How I [Achievement] in [Timeframe]' },
+  { pattern: /^How I (?:Made|Earned|Lost|Gained|Built) (.+)$/i, template: 'How I [Made/Earned] [Achievement]' },
+  
+  // Question formulas (must have complete structure)
+  { pattern: /^What Happens (?:When|If) (.+)$/i, template: 'What Happens When [Scenario]' },
+  { pattern: /^Why (.+) (?:Is|Are|Was|Were|Will|Won't|Can't|Doesn't|Don't|Isn't|Aren't) (.+)$/i, template: 'Why [Subject] [Controversial Claim]' },
+  
+  // Advice/Alternative formulas
+  { pattern: /^Stop (.+) \(Do THIS Instead\)$/i, template: 'Stop [Action] (Do THIS Instead)' },
+  { pattern: /^Stop (.+)[,—–-]\s*(?:Do|Try|Use) (.+) Instead$/i, template: 'Stop [Action], [Alternative] Instead' },
+  { pattern: /^(?:Never|Don't|Stop) (.+)\s*[—–-]\s*(.+)$/i, template: 'Don\'t [Action] — [Reason/Alternative]' },
+  
+  // Behind the scenes formulas
+  { pattern: /^How (.+) (?:Actually|Really) (.+)$/i, template: 'How [Entity] Actually [Works/Makes Money]' },
+  { pattern: /^The (?:Real|Actual) (?:Reason|Way) (.+)$/i, template: 'The Real Reason [Why X]' },
+  
+  // Shocking number formulas (number at start)
+  { pattern: /^(\$?[\d,.]+[KMBkmb]?\+?)\s+(.+)$/i, template: '[Shocking Number] [Claim]' },
+  
+  // How-to formulas (only if substantial - 15+ chars after "How to")
+  { pattern: /^How to (.{15,})$/i, template: 'How to [Detailed Action]' },
+  
+  // Experiment/Test formulas
+  { pattern: /^(?:I Tested|Testing|We Tested) (.+) (?:for|to See|So You Don't Have To) (.*)$/i, template: 'I Tested [X] [Purpose]' },
+];
+
+/**
+ * Match a title against Tier 1 regex patterns
+ * @param {string} title
+ * @returns {string|null} - Matched template or null
+ */
+function matchTier1Pattern(title) {
+  for (const { pattern, template } of FORMULA_PATTERNS) {
+    if (pattern.test(title)) {
+      return template;
+    }
+  }
+  return null;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// TIER 2: SIMILARITY CLUSTERING
+// ═══════════════════════════════════════════════════════════════════════════════
+
+/**
+ * Normalize a title for similarity comparison
+ * - Lowercase
+ * - Replace proper nouns (capitalized non-sentence-start words) with [NOUN]
+ * - Replace numbers with [NUMBER]
+ * - Replace time periods with [TIME]
+ * - Keep structural words
+ */
+function normalizeTitle(title) {
+  let normalized = title.toLowerCase();
+  
+  // Replace time periods first (e.g., "30 days", "2 weeks")
+  normalized = normalized.replace(/\d+\s*(?:days?|weeks?|months?|years?|hours?|minutes?|seconds?)/gi, '[TIME]');
+  
+  // Replace currency amounts ($100, 10k, $5M)
+  normalized = normalized.replace(/\$?[\d,.]+[kmb]?/gi, '[NUMBER]');
+  
+  // Replace standalone numbers
+  normalized = normalized.replace(/\b\d+\b/g, '[NUMBER]');
+  
+  // Replace proper nouns (capitalized words that aren't sentence start)
+  // Split into words, check capitalization
+  const words = title.split(/\s+/);
+  const normalizedWords = words.map((word, idx) => {
+    // Skip first word (sentence start)
+    if (idx === 0) return word.toLowerCase();
+    
+    // If word starts with capital and isn't a structural word, replace with [NOUN]
+    if (/^[A-Z]/.test(word)) {
+      const lower = word.toLowerCase();
+      const structuralWords = new Set([
+        'i', 'the', 'a', 'for', 'with', 'how', 'why', 'what', 'who', 'this', 'that'
+      ]);
+      if (!structuralWords.has(lower)) {
+        return '[NOUN]';
+      }
+    }
+    return word.toLowerCase();
+  });
+  
+  normalized = normalizedWords.join(' ');
+  
+  // Clean up punctuation
+  normalized = normalized.replace(/[^\w\s\[\]]/g, ' ');
+  normalized = normalized.replace(/\s+/g, ' ').trim();
+  
+  return normalized;
+}
+
+/**
+ * Calculate word overlap between two normalized titles
+ * @param {string} norm1
+ * @param {string} norm2
+ * @returns {number} - Percentage overlap (0-100)
+ */
+function calculateOverlap(norm1, norm2) {
+  const words1 = new Set(norm1.split(/\s+/));
+  const words2 = new Set(norm2.split(/\s+/));
+  
+  const intersection = new Set([...words1].filter(w => words2.has(w)));
+  const union = new Set([...words1, ...words2]);
+  
+  if (union.size === 0) return 0;
+  
+  return (intersection.size / union.size) * 100;
+}
+
+/**
+ * Extract template from a group of similar titles
+ * @param {Array<Object>} titles - Array of {original, normalized}
+ * @returns {string} - Template string
+ */
+function extractTemplate(titles) {
+  if (titles.length === 0) return '';
+  if (titles.length === 1) return titles[0].original;
+  
+  // Use the first normalized title as base, find common words
+  const allWords = titles.map(t => t.normalized.split(/\s+/));
+  const firstWords = allWords[0];
+  
+  // Find words that appear in the same position across titles
+  const template = [];
+  
+  for (let i = 0; i < firstWords.length; i++) {
+    const word = firstWords[i];
+    const sameInAll = allWords.every(words => words[i] === word);
+    
+    if (sameInAll) {
+      template.push(word);
+    } else {
+      // Different words at this position - use placeholder
+      if (template[template.length - 1] !== '[X]') {
+        template.push('[X]');
+      }
+    }
+  }
+  
+  // Convert back to title case for structural words
+  const formatted = template
+    .map((word, idx) => {
+      if (word === '[x]') return '[X]';
+      if (word === '[noun]') return '[Person/Thing]';
+      if (word === '[number]') return '[Number]';
+      if (word === '[time]') return '[Time Period]';
+      if (idx === 0) return word.charAt(0).toUpperCase() + word.slice(1);
+      return word;
+    })
+    .join(' ');
+  
+  return formatted;
+}
+
+/**
+ * Cluster similar titles within a channel
+ * @param {Array<Object>} titles - Array of {title, video_id, multiplier, etc.}
+ * @returns {Array<Object>} - Array of formula clusters
+ */
+function clusterSimilarTitles(titles) {
+  if (titles.length < 2) return [];
+  
+  // Normalize all titles
+  const normalized = titles.map(t => ({
+    ...t,
+    normalized: normalizeTitle(t.title)
+  }));
+  
+  // Group by similarity (greedy clustering)
+  const clusters = [];
+  const used = new Set();
+  
+  for (let i = 0; i < normalized.length; i++) {
+    if (used.has(i)) continue;
+    
+    const cluster = [normalized[i]];
+    used.add(i);
+    
+    for (let j = i + 1; j < normalized.length; j++) {
+      if (used.has(j)) continue;
+      
+      const overlap = calculateOverlap(normalized[i].normalized, normalized[j].normalized);
+      if (overlap >= 60) {
+        cluster.push(normalized[j]);
+        used.add(j);
+      }
+    }
+    
+    // Only keep clusters with 2+ titles
+    if (cluster.length >= 2) {
+      const template = extractTemplate(cluster);
+      
+      // Filter out single-word prefixes (not specific enough)
+      const templateWords = template.split(/\s+/);
+      const structuralWords = templateWords.filter(w => w !== '[X]' && w !== '[Person/Thing]');
+      
+      if (structuralWords.length >= 2) {
+        clusters.push({
+          template,
+          videos: cluster,
+          count: cluster.length
+        });
+      }
+    }
+  }
+  
+  return clusters;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// TIER 3: CROSS-CHANNEL MERGING
+// ═══════════════════════════════════════════════════════════════════════════════
+
+/**
+ * Extract structural words from a template (ignore placeholders)
+ * @param {string} template
+ * @returns {Array<string>}
+ */
+function getStructuralWords(template) {
+  return template
+    .toLowerCase()
+    .replace(/\[.*?\]/g, '') // Remove placeholders
+    .replace(/[^\w\s]/g, ' ') // Remove punctuation
+    .split(/\s+/)
+    .filter(w => w.length > 0);
+}
+
+/**
+ * Check if two templates share the same structural words
+ * @param {string} t1
+ * @param {string} t2
+ * @returns {boolean}
+ */
+function hasSameStructure(t1, t2) {
+  const words1 = getStructuralWords(t1);
+  const words2 = getStructuralWords(t2);
+  
+  if (words1.length !== words2.length) return false;
+  if (words1.length === 0) return false;
+  
+  // Check if structural words match in order
+  return words1.every((word, idx) => word === words2[idx]);
+}
+
+/**
+ * Normalize template by replacing specific slots with generic ones
+ * @param {string} template
+ * @returns {string}
+ */
+function normalizeTemplate(template) {
+  return template
+    .replace(/\[Time Period\]/gi, '[Time]')
+    .replace(/\[Timeframe\]/gi, '[Time]')
+    .replace(/\[Person\/Thing\]/gi, '[X]')
+    .replace(/\[Authority\]/gi, '[Person]')
+    .replace(/\[Achievement\]/gi, '[Result]');
+}
+
+/**
+ * Merge formulas with the same structural pattern across channels
+ * @param {Array<Object>} formulas - Array of formula objects with templates
+ * @returns {Array<Object>} - Merged formulas
+ */
+function mergeCrossChannel(formulas) {
+  const merged = [];
+  const used = new Set();
+  
+  for (let i = 0; i < formulas.length; i++) {
+    if (used.has(i)) continue;
+    
+    const base = formulas[i];
+    const group = [base];
+    used.add(i);
+    
+    for (let j = i + 1; j < formulas.length; j++) {
+      if (used.has(j)) continue;
+      
+      if (hasSameStructure(base.template, formulas[j].template)) {
+        group.push(formulas[j]);
+        used.add(j);
+      }
+    }
+    
+    // Merge the group
+    if (group.length > 1) {
+      // Use normalized template
+      const normalizedTemplate = normalizeTemplate(base.template);
+      
+      // Combine all videos
+      const allVideos = group.flatMap(f => f.videos);
+      const allChannels = new Set(group.flatMap(f => Array.from(f.channels)));
+      const allNiches = new Set(group.flatMap(f => Array.from(f.niches)));
+      
+      merged.push({
+        template: normalizedTemplate,
+        videos: allVideos,
+        channels: allChannels,
+        niches: allNiches,
+        merged_from: group.length
+      });
+    } else {
+      merged.push({
+        template: base.template,
+        videos: base.videos,
+        channels: base.channels,
+        niches: base.niches,
+        merged_from: 1
+      });
+    }
+  }
+  
+  return merged;
+}
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// MAIN DETECTION PIPELINE
+// ═══════════════════════════════════════════════════════════════════════════════
+
+/**
+ * Run full formula detection pipeline
+ * @param {Array<Object>} outliers - Array of outlier objects from DB
+ * @returns {Array<Object>} - Final formula catalog
+ */
+function detectFormulas(outliers) {
+  console.log(`[formula-detector] Starting detection on ${outliers.length} outliers`);
+  
+  // Track matched and unmatched
+  const tier1Matched = new Map(); // template -> videos
+  const unmatchedByChannel = new Map(); // channel_id -> videos
+  
+  // TIER 1: Regex matching
+  for (const video of outliers) {
+    const matched = matchTier1Pattern(video.title);
+    
+    if (matched) {
+      if (!tier1Matched.has(matched)) {
+        tier1Matched.set(matched, {
+          template: matched,
+          videos: [],
+          channels: new Set(),
+          niches: new Set()
+        });
+      }
+      const formula = tier1Matched.get(matched);
+      formula.videos.push(video);
+      formula.channels.add(video.channel_id);
+      formula.niches.add(video.niche || 'Unknown');
+    } else {
+      // Unmatched - add to per-channel bucket
+      if (!unmatchedByChannel.has(video.channel_id)) {
+        unmatchedByChannel.set(video.channel_id, []);
+      }
+      unmatchedByChannel.get(video.channel_id).push(video);
+    }
+  }
+  
+  console.log(`[formula-detector] Tier 1: ${tier1Matched.size} patterns matched`);
+  console.log(`[formula-detector] Tier 1: ${unmatchedByChannel.size} channels with unmatched titles`);
+  
+  // TIER 2: Per-channel similarity clustering
+  const tier2Formulas = [];
+  
+  for (const [channelId, videos] of unmatchedByChannel.entries()) {
+    if (videos.length < 3) continue; // Need 3+ outliers to cluster
+    
+    const clusters = clusterSimilarTitles(videos);
+    
+    for (const cluster of clusters) {
+      // Get channel and niche info from first video
+      const firstVideo = cluster.videos[0];
+      
+      tier2Formulas.push({
+        template: cluster.template,
+        videos: cluster.videos,
+        channels: new Set([channelId]),
+        niches: new Set([firstVideo.niche || 'Unknown']),
+        source: 'tier2'
+      });
+    }
+  }
+  
+  console.log(`[formula-detector] Tier 2: ${tier2Formulas.length} patterns discovered via clustering`);
+  
+  // Combine Tier 1 and Tier 2
+  const allFormulas = [
+    ...Array.from(tier1Matched.values()),
+    ...tier2Formulas
+  ];
+  
+  // TIER 3: Cross-channel merging
+  const merged = mergeCrossChannel(allFormulas);
+  
+  console.log(`[formula-detector] Tier 3: ${merged.length} patterns after merging`);
+  
+  // Apply quality bar
+  const filtered = merged.filter(formula => {
+    // Must have 2+ videos
+    if (formula.videos.length < 2) return false;
+    
+    // Must have at least one 3x+ outlier
+    const has3x = formula.videos.some(v => v.multiplier >= 3);
+    if (!has3x) return false;
+    
+    // Must have 2+ structural elements (fixed words)
+    const structuralWords = getStructuralWords(formula.template);
+    if (structuralWords.length < 2) return false;
+    
+    return true;
+  });
+  
+  console.log(`[formula-detector] Quality filter: ${filtered.length} formulas passed`);
+  
+  // Calculate stats and format output
+  const formulas = filtered.map(formula => {
+    const totalMultiplier = formula.videos.reduce((sum, v) => sum + v.multiplier, 0);
+    const avgMultiplier = totalMultiplier / formula.videos.length;
+    
+    // Get top examples
+    const examples = formula.videos
+      .sort((a, b) => b.multiplier - a.multiplier)
+      .slice(0, 5)
+      .map(v => ({
+        title: v.title,
+        video_id: v.video_id,
+        channel_name: v.channel_name,
+        multiplier: Math.round(v.multiplier * 10) / 10,
+        views: v.views
+      }));
+    
+    return {
+      formula_template: formula.template,
+      channel_count: formula.channels.size,
+      video_count: formula.videos.length,
+      avg_multiplier: Math.round(avgMultiplier * 100) / 100,
+      niches: Array.from(formula.niches),
+      example_titles: examples
+    };
+  });
+  
+  // Sort by cross-niche appeal (channel count), then multiplier
+  formulas.sort((a, b) => {
+    if (b.channel_count !== a.channel_count) {
+      return b.channel_count - a.channel_count;
+    }
+    return b.avg_multiplier - a.avg_multiplier;
+  });
+  
+  return formulas;
+}
+
+module.exports = {
+  detectFormulas,
+  matchTier1Pattern,
+  normalizeTitle,
+  clusterSimilarTitles,
+  mergeCrossChannel,
+  FORMULA_PATTERNS
+};

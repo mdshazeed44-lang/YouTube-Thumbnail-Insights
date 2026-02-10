@@ -46,10 +46,34 @@ const ViralRightNow = () => {
     return null // Silently hide if no data — discovery section shows below
   }
 
-  const niches = [NICHE_ALL, ...new Set(data.outliers.map(o => o.niche).filter(Boolean))]
+  // BUGFIX: Deduplicate by video_id, then by title (safety net)
+  const deduplicatedOutliers = (() => {
+    const videoIdMap = new Map();
+    const titleMap = new Map();
+
+    // First: deduplicate by video_id
+    for (const outlier of data.outliers) {
+      const existing = videoIdMap.get(outlier.id);
+      if (!existing || outlier.viewCount > existing.viewCount) {
+        videoIdMap.set(outlier.id, outlier);
+      }
+    }
+
+    // Second: deduplicate by title (keep highest views)
+    for (const outlier of videoIdMap.values()) {
+      const existing = titleMap.get(outlier.title);
+      if (!existing || outlier.viewCount > existing.viewCount) {
+        titleMap.set(outlier.title, outlier);
+      }
+    }
+
+    return Array.from(titleMap.values());
+  })();
+
+  const niches = [NICHE_ALL, ...new Set(deduplicatedOutliers.map(o => o.niche).filter(Boolean))]
   const filtered = selectedNiche === NICHE_ALL
-    ? data.outliers
-    : data.outliers.filter(o => o.niche === selectedNiche)
+    ? deduplicatedOutliers
+    : deduplicatedOutliers.filter(o => o.niche === selectedNiche)
 
   const lastUpdated = data.lastUpdated ? timeAgo(data.lastUpdated) : null
 

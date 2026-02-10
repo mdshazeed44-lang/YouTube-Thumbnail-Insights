@@ -5,6 +5,7 @@
 
 const { Router } = require('express');
 const { db } = require('./outlierStore');
+const { detectFormulas } = require('./formulaDetector');
 
 const router = Router();
 

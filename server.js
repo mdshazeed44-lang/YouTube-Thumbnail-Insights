@@ -2730,11 +2730,33 @@ app.get('/api/outliers/trending', async (req, res) => {
       }));
     }
 
+    // BUGFIX: Deduplicate by video_id, then by title (keep highest views/multiplier)
+    const videoIdMap = new Map();
+    const titleMap = new Map();
+
+    // First pass: deduplicate by video_id
+    for (const outlier of allOutliers) {
+      const existing = videoIdMap.get(outlier.id);
+      if (!existing || outlier.viewCount > existing.viewCount) {
+        videoIdMap.set(outlier.id, outlier);
+      }
+    }
+
+    // Second pass: deduplicate by title (keep one with higher views/multiplier)
+    for (const outlier of videoIdMap.values()) {
+      const existing = titleMap.get(outlier.title);
+      if (!existing || outlier.viewCount > existing.viewCount) {
+        titleMap.set(outlier.title, outlier);
+      }
+    }
+
+    const deduplicatedOutliers = Array.from(titleMap.values());
+
     // Sort by multiplier descending
-    allOutliers.sort((a, b) => b.multiplier - a.multiplier);
+    deduplicatedOutliers.sort((a, b) => b.multiplier - a.multiplier);
 
     const result = {
-      outliers: allOutliers,
+      outliers: deduplicatedOutliers,
       lastUpdated: new Date().toISOString(),
       channelsScanned: scanned,
     };

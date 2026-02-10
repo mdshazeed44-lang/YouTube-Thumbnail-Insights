@@ -402,17 +402,33 @@ const OutlierScanner = () => {
   }
 
   // Apply filters and sorting
-  // BUGFIX #1: Deduplicate by video_id before filtering/sorting (safety net)
-  const deduplicatedOutliers = allOutliers.reduce((acc, outlier) => {
-    const videoId = outlier.id || outlier.video_id || `${outlier.channelId}-${outlier.title}`
-    if (!acc.has(videoId)) {
-      acc.set(videoId, outlier)
+  // BUGFIX: Deduplicate by video_id, then by title (safety net)
+  const deduplicatedOutliers = (() => {
+    const videoIdMap = new Map();
+    const titleMap = new Map();
+
+    // First: deduplicate by video_id
+    for (const outlier of allOutliers) {
+      const videoId = outlier.id || outlier.video_id || `${outlier.channelId}-${outlier.title}`;
+      const existing = videoIdMap.get(videoId);
+      if (!existing || (outlier.viewCount || 0) > (existing.viewCount || 0)) {
+        videoIdMap.set(videoId, outlier);
+      }
     }
-    return acc
-  }, new Map())
+
+    // Second: deduplicate by title (keep highest views/multiplier)
+    for (const outlier of videoIdMap.values()) {
+      const existing = titleMap.get(outlier.title);
+      if (!existing || (outlier.viewCount || 0) > (existing.viewCount || 0)) {
+        titleMap.set(outlier.title, outlier);
+      }
+    }
+
+    return Array.from(titleMap.values());
+  })();
   
   const filteredOutliers = sortOutliers(
-    filterOutliersByTime([...deduplicatedOutliers.values()], timeFilter),
+    filterOutliersByTime(deduplicatedOutliers, timeFilter),
     sortBy
   )
 
