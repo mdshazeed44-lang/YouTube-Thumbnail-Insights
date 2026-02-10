@@ -1,4 +1,6 @@
 import React, { useState, useEffect } from 'react'
+import { useNiche } from '../../context/NicheContext'
+import { useNavigate } from 'react-router-dom'
 
 const NICHE_COLORS = {
   Gaming: '#9333ea',
@@ -28,11 +30,22 @@ const getMultiplierColor = (multiplier) => {
 }
 
 const OutliersTitleFormulas = () => {
-  const [formulas, setFormulas] = useState([])
+  const { niche: globalNiche } = useNiche()
+  const navigate = useNavigate()
+  const [allFormulas, setAllFormulas] = useState([])
   const [loading, setLoading] = useState(false)
   const [expandedFormula, setExpandedFormula] = useState(null)
   const [days, setDays] = useState(90)
   const [sortBy, setSortBy] = useState('channels') // 'channels', 'multiplier', 'videos'
+  const [selectedNiche, setSelectedNiche] = useState('')
+  const [availableNiches, setAvailableNiches] = useState([])
+
+  // Set selected niche from global context on mount/change
+  useEffect(() => {
+    if (globalNiche) {
+      setSelectedNiche(globalNiche)
+    }
+  }, [globalNiche])
 
   useEffect(() => {
     fetchFormulas()
@@ -45,13 +58,20 @@ const OutliersTitleFormulas = () => {
       const data = await response.json()
       let formulaData = data.formulas || []
       
+      // Extract unique niches for filter
+      const nichesSet = new Set()
+      formulaData.forEach(formula => {
+        formula.niches.forEach(niche => nichesSet.add(niche))
+      })
+      setAvailableNiches([...nichesSet].sort())
+      
       // Apply sorting
       formulaData = sortFormulas(formulaData, sortBy)
       
-      setFormulas(formulaData)
+      setAllFormulas(formulaData)
     } catch (error) {
       console.error('Failed to fetch title formulas:', error)
-      setFormulas([])
+      setAllFormulas([])
     } finally {
       setLoading(false)
     }
@@ -71,10 +91,15 @@ const OutliersTitleFormulas = () => {
   }
 
   useEffect(() => {
-    if (formulas.length > 0) {
-      setFormulas(sortFormulas(formulas, sortBy))
+    if (allFormulas.length > 0) {
+      setAllFormulas(sortFormulas(allFormulas, sortBy))
     }
   }, [sortBy])
+
+  // Filter formulas by selected niche
+  const formulas = selectedNiche
+    ? allFormulas.filter(formula => formula.niches.includes(selectedNiche))
+    : allFormulas
 
   const toggleFormula = (formula) => {
     setExpandedFormula(expandedFormula === formula ? null : formula)
@@ -110,6 +135,28 @@ const OutliersTitleFormulas = () => {
       {/* Header & Filters */}
       <div style={{ marginBottom: 20 }}>
         <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center', marginBottom: 16 }}>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            <label style={{ fontSize: 13, color: '#6b7280', fontWeight: 600 }}>Niche:</label>
+            <select
+              value={selectedNiche}
+              onChange={(e) => setSelectedNiche(e.target.value)}
+              style={{
+                background: '#111119',
+                color: '#e5e7eb',
+                border: '1px solid #2a2a3e',
+                borderRadius: 6,
+                padding: '8px 12px',
+                fontSize: 13,
+                fontWeight: 600,
+                cursor: 'pointer',
+              }}
+            >
+              <option value="">All Niches</option>
+              {availableNiches.map(niche => (
+                <option key={niche} value={niche}>{niche}</option>
+              ))}
+            </select>
+          </div>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             <label style={{ fontSize: 13, color: '#6b7280', fontWeight: 600 }}>Time Range:</label>
             <select
@@ -155,7 +202,8 @@ const OutliersTitleFormulas = () => {
           </div>
         </div>
         <p style={{ fontSize: 13, color: '#6b7280', margin: 0 }}>
-          {formulas.length} proven title formulas
+          {formulas.length} proven title formula{formulas.length !== 1 ? 's' : ''}
+          {selectedNiche && ` in ${selectedNiche}`}
         </p>
       </div>
 
@@ -210,22 +258,15 @@ const OutliersTitleFormulas = () => {
                 }}
               >
                 {/* Formula Header */}
-                <div
-                  onClick={() => toggleFormula(formula.formula_template)}
-                  style={{
-                    padding: 20,
-                    cursor: 'pointer',
-                  }}
-                >
+                <div style={{ padding: 20 }}>
                   <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 12 }}>
                     <div style={{ flex: 1 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12 }}>
                         <h3 style={{
                           fontSize: 22,
                           fontWeight: 700,
                           color: '#fff',
                           margin: 0,
-                          fontFamily: 'monospace',
                           letterSpacing: '-0.5px',
                         }}>
                           {formula.formula_template}
@@ -243,13 +284,45 @@ const OutliersTitleFormulas = () => {
                           </span>
                         )}
                       </div>
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          navigate('/generator', { state: { formula: formula.formula_template } })
+                        }}
+                        style={{
+                          background: 'linear-gradient(135deg, #a855f7 0%, #6366f1 100%)',
+                          color: '#fff',
+                          border: 'none',
+                          padding: '8px 16px',
+                          borderRadius: '8px',
+                          fontSize: '13px',
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                          transition: 'all 0.2s',
+                        }}
+                        onMouseEnter={(e) => {
+                          e.target.style.transform = 'translateY(-2px)'
+                          e.target.style.boxShadow = '0 4px 12px rgba(168, 85, 247, 0.4)'
+                        }}
+                        onMouseLeave={(e) => {
+                          e.target.style.transform = 'translateY(0)'
+                          e.target.style.boxShadow = 'none'
+                        }}
+                      >
+                        Use This Formula →
+                      </button>
                     </div>
-                    <div style={{
-                      fontSize: 20,
-                      color: '#6b7280',
-                      transition: 'transform 0.2s',
-                      transform: expandedFormula === formula.formula_template ? 'rotate(180deg)' : 'rotate(0deg)',
-                    }}>
+                    <div
+                      onClick={() => toggleFormula(formula.formula_template)}
+                      style={{
+                        fontSize: 20,
+                        color: '#6b7280',
+                        transition: 'transform 0.2s',
+                        transform: expandedFormula === formula.formula_template ? 'rotate(180deg)' : 'rotate(0deg)',
+                        cursor: 'pointer',
+                        padding: '4px',
+                      }}
+                    >
                       <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
                         <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
                       </svg>
@@ -257,13 +330,17 @@ const OutliersTitleFormulas = () => {
                   </div>
 
                   {/* Stats Row */}
-                  <div style={{
-                    display: 'flex',
-                    gap: 16,
-                    fontSize: 14,
-                    marginBottom: 14,
-                    flexWrap: 'wrap',
-                  }}>
+                  <div
+                    onClick={() => toggleFormula(formula.formula_template)}
+                    style={{
+                      display: 'flex',
+                      gap: 16,
+                      fontSize: 14,
+                      marginBottom: 14,
+                      flexWrap: 'wrap',
+                      cursor: 'pointer',
+                    }}
+                  >
                     <div>
                       <span style={{ color: '#6b7280' }}>Channels: </span>
                       <span style={{ color: '#60a5fa', fontWeight: 700 }}>{formula.channel_count}</span>
@@ -277,8 +354,13 @@ const OutliersTitleFormulas = () => {
                     <div>
                       <span style={{ color: '#6b7280' }}>Avg Multiplier: </span>
                       <span style={{
+                        display: 'inline-block',
+                        background: formula.avg_multiplier >= 5 ? '#10b98122' : formula.avg_multiplier >= 3 ? '#fbbf2422' : '#6b728022',
                         color: getMultiplierColor(formula.avg_multiplier),
+                        padding: '4px 10px',
+                        borderRadius: '8px',
                         fontWeight: 700,
+                        fontSize: '13px',
                       }}>
                         {formula.avg_multiplier}×
                       </span>
@@ -286,7 +368,10 @@ const OutliersTitleFormulas = () => {
                   </div>
 
                   {/* Niche Pills */}
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                  <div
+                    onClick={() => toggleFormula(formula.formula_template)}
+                    style={{ display: 'flex', flexWrap: 'wrap', gap: 8, cursor: 'pointer' }}
+                  >
                     {formula.niches.map((niche) => (
                       <span
                         key={niche}
@@ -369,9 +454,12 @@ const OutliersTitleFormulas = () => {
                                   </div>
                                 </div>
                                 <div style={{
+                                  background: video.multiplier >= 5 ? '#10b98122' : video.multiplier >= 3 ? '#fbbf2422' : '#6b728022',
+                                  color: getMultiplierColor(video.multiplier),
+                                  padding: '8px 14px',
+                                  borderRadius: '10px',
                                   fontSize: 18,
                                   fontWeight: 700,
-                                  color: getMultiplierColor(video.multiplier),
                                   whiteSpace: 'nowrap',
                                 }}>
                                   {video.multiplier.toFixed(1)}×
