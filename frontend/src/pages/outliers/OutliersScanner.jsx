@@ -1,4 +1,5 @@
 import React, { useState, useCallback, useEffect } from 'react'
+import { useNiche } from '../../context/NicheContext'
 import ChannelInput from '../../components/ChannelInput'
 import OutlierCard from '../../components/OutlierCard'
 import OutlierStats from '../../components/OutlierStats'
@@ -20,6 +21,7 @@ import { calculateOutliers, filterOutliersByTime, sortOutliers } from '../../uti
 import { getSwipeFile } from '../../utils/swipeFile'
 
 const OutlierScanner = () => {
+  const { niche: globalNiche } = useNiche()
   const [searchQuery, setSearchQuery] = useState('')
   const [searchResults, setSearchResults] = useState([])
   const [searchLoading, setSearchLoading] = useState(false)
@@ -36,7 +38,6 @@ const OutlierScanner = () => {
   const [medianViews, setMedianViews] = useState(null)
   const [swipeFileOpen, setSwipeFileOpen] = useState(false)
   const [swipeFileItems, setSwipeFileItems] = useState(() => getSwipeFile())
-  // FIX: Start with empty niche input (will be cleared on mount anyway)
   const [userNiche, setUserNiche] = useState('')
   // BUGFIX #6: Scan summary state
   const [scanSummary, setScanSummary] = useState(null)
@@ -51,23 +52,14 @@ const OutlierScanner = () => {
     return () => window.removeEventListener('swipefile-changed', refreshSwipeFile)
   }, [refreshSwipeFile])
 
-  // FIX #1: Clear niche input on component mount
+  // Pre-fill with global niche when it changes or on mount
   useEffect(() => {
-    setUserNiche('')
-    localStorage.removeItem('yta_user_niche')
-  }, [])
-
-  // FIX #2: Cleanup when component unmounts (handles sub-tab switching)
-  useEffect(() => {
-    return () => {
-      setUserNiche('')
-      localStorage.removeItem('yta_user_niche')
-      setSelectedChannels([])
-      setAllOutliers([])
+    if (globalNiche) {
+      setUserNiche(globalNiche)
     }
-  }, [])
+  }, [globalNiche])
 
-  // FIX #3: Clear discovered channels when niche input is cleared
+  // Clear discovered channels when niche input is cleared
   useEffect(() => {
     if (!userNiche.trim()) {
       setSelectedChannels([])
@@ -687,10 +679,7 @@ const OutlierScanner = () => {
           <input
             type="text"
             value={userNiche}
-            onChange={(e) => {
-              setUserNiche(e.target.value)
-              // FIX: Don't persist to localStorage - we want it cleared on mount
-            }}
+            onChange={(e) => setUserNiche(e.target.value)}
             onKeyDown={(e) => {
               if (e.key === 'Enter' && !scanning) handleNicheSearch()
             }}
@@ -754,8 +743,7 @@ const OutlierScanner = () => {
               setSelectedChannels([])
               setMedianViews(null)
               setScanSummary(null)
-              // FIX: Clear niche input when starting a new scan
-              setUserNiche('')
+              // Keep userNiche since it's pre-filled from global context
             }}
             style={{
               background: '#2a2a3e',
