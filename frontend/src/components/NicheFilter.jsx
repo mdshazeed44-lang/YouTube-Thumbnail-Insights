@@ -1,23 +1,17 @@
 import React from 'react'
 
-// Category ID mappings from YouTube API
+// Niche categories matching database (outlier-scanner.db niches table)
+// Maps to YouTube API category IDs for trending discovery
 export const NICHE_CATEGORIES = {
   all: { label: '🌐 All', ids: [] },
-  tech: { label: '💻 Tech & Science', ids: ['28'] },
-  gaming: { label: '🎮 Gaming', ids: ['20'] },
-  education: { label: '📚 Education', ids: ['27'] },
-  entertainment: { label: '🎬 Entertainment', ids: ['24'] },
-  comedy: { label: '😂 Comedy', ids: ['23'] },
-  music: { label: '🎵 Music', ids: ['10'] },
-  news: { label: '📰 News & Politics', ids: ['25'] },
-  howto: { label: '🛠️ Howto & Style', ids: ['26'] },
-  sports: { label: '⚽ Sports', ids: ['17'] },
-  people: { label: '👥 People & Blogs', ids: ['22'] },
-  film: { label: '🎥 Film & Animation', ids: ['1'] },
-  autos: { label: '🚗 Autos & Vehicles', ids: ['2'] },
-  pets: { label: '🐾 Pets & Animals', ids: ['15'] },
-  travel: { label: '✈️ Travel & Events', ids: ['19'] },
-  nonprofit: { label: '🌍 Nonprofits & Activism', ids: ['29'] },
+  ai_programming: { label: '🤖 AI & Programming', ids: ['28'] }, // Tech & Science
+  business_finance: { label: '💼 Business & Finance', ids: ['27', '22'] }, // Education + People & Blogs
+  finance_investing: { label: '💰 Finance & Investing', ids: ['27'] }, // Education
+  fitness: { label: '💪 Fitness', ids: ['17', '26'] }, // Sports + Howto & Style
+  gaming: { label: '🎮 Gaming', ids: ['20'] }, // Gaming
+  marketing_creator: { label: '📢 Marketing & Creator Economy', ids: ['27', '22'] }, // Education + People & Blogs
+  self_improvement: { label: '🌱 Self-Improvement', ids: ['27', '22'] }, // Education + People & Blogs
+  tech_ai: { label: '💻 Tech & AI', ids: ['28'] }, // Tech & Science
 }
 
 const NicheFilter = ({ selectedNiches, onNicheToggle }) => {
