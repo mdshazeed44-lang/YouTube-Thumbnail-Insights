@@ -8,6 +8,7 @@
  */
 
 const videoCache = require('./videoCache');
+const apiCache = require('./apiCache');
 const Database = require('better-sqlite3');
 const path = require('path');
 
@@ -30,37 +31,46 @@ function isNonEnglish(title) {
 /**
  * Fetch publishedAt dates from YouTube Data API for a batch of video IDs.
  * Returns a Map of videoId → ISO date string.
+ * Now cached per video with 7-day TTL.
  */
 async function fetchPublishDates(videoIds) {
   const dates = new Map();
   if (!YOUTUBE_API_KEY || videoIds.length === 0) return dates;
 
-  // YouTube API accepts up to 50 IDs per request
-  const chunks = [];
-  for (let i = 0; i < videoIds.length; i += 50) {
-    chunks.push(videoIds.slice(i, i + 50));
-  }
-
-  for (const chunk of chunks) {
-    const ids = chunk.join(',');
-    const url = `https://www.googleapis.com/youtube/v3/videos?id=${ids}&part=snippet&fields=items(id,snippet/publishedAt)&key=${YOUTUBE_API_KEY}`;
+  // Process each video individually with caching
+  for (const videoId of videoIds) {
     try {
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), 15000);
-      const res = await fetch(url, { signal: controller.signal });
-      clearTimeout(timeout);
-      if (!res.ok) {
-        console.error(`[outlierEngine] YouTube API ${res.status}: ${await res.text().catch(() => '')}`);
-        continue;
-      }
-      const data = await res.json();
-      for (const item of (data.items || [])) {
-        if (item.snippet?.publishedAt) {
-          dates.set(item.id, item.snippet.publishedAt);
+      const cacheKey = `video:${videoId}:publishDate`;
+      const publishedAt = await apiCache.cachedApiCall(cacheKey, 168, async () => {
+        // Fetch from YouTube Data API
+        const url = `https://www.googleapis.com/youtube/v3/videos?id=${videoId}&part=snippet&fields=items(id,snippet/publishedAt)&key=${YOUTUBE_API_KEY}`;
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 15000);
+        
+        try {
+          const res = await fetch(url, { signal: controller.signal });
+          clearTimeout(timeout);
+          
+          if (!res.ok) {
+            console.error(`[outlierEngine] YouTube API ${res.status} for ${videoId}: ${await res.text().catch(() => '')}`);
+            return null;
+          }
+          
+          const data = await res.json();
+          const item = data.items?.[0];
+          return item?.snippet?.publishedAt || null;
+        } catch (err) {
+          clearTimeout(timeout);
+          console.error(`[outlierEngine] YouTube API date fetch failed for ${videoId}: ${err.message}`);
+          return null;
         }
+      });
+      
+      if (publishedAt) {
+        dates.set(videoId, publishedAt);
       }
     } catch (err) {
-      console.error(`[outlierEngine] YouTube API date fetch failed: ${err.message}`);
+      console.error(`[outlierEngine] Error fetching publish date for ${videoId}:`, err.message);
     }
   }
 
@@ -125,8 +135,45 @@ function getChannelInfo(channelId) {
 // ── Core: scan one channel ──
 
 const NINETY_DAYS_MS = 90 * 24 * 3600 * 1000;
+const ONE_DAY_MS = 24 * 3600 * 1000;
+const SEVEN_DAYS_MS = 7 * 24 * 3600 * 1000;
 
-async function scanChannelForOutliers(channelId) {
+async function scanChannelForOutliers(channelId, forceRefresh = false) {
+  const info = getChannelInfo(channelId);
+  
+  // Check last_scanned_at timestamp for scan optimization
+  if (!forceRefresh && info?.last_scanned_at) {
+    const lastScanned = new Date(info.last_scanned_at).getTime();
+    const now = Date.now();
+    const timeSinceLastScan = now - lastScanned;
+    
+    // If scanned < 24 hours ago, return cached outliers
+    if (timeSinceLastScan < ONE_DAY_MS) {
+      console.log(`[outlierEngine] Channel ${channelId} scanned ${Math.round(timeSinceLastScan / 3600000)}h ago — returning cached results`);
+      
+      // Return cached outliers from storage
+      const storage = require('./outlierStorage');
+      const cachedOutliers = storage.getOutliersByChannel(channelId);
+      
+      return {
+        channelId,
+        channelName: info?.name || channelId,
+        nicheId: info?.niche_id || 'unknown',
+        nicheLabel: info?.niche_label || null,
+        median: info?.median_views || 0,
+        outliers: cachedOutliers,
+        cached: true,
+        lastScanned: info.last_scanned_at,
+      };
+    }
+    
+    // For 1-7 days old scans, we'll do incremental (TODO: implement incremental scan logic)
+    // For now, just log and do a full scan
+    if (timeSinceLastScan < SEVEN_DAYS_MS) {
+      console.log(`[outlierEngine] Channel ${channelId} last scanned ${Math.round(timeSinceLastScan / ONE_DAY_MS)} days ago — doing full scan`);
+    }
+  }
+  
   let videos = videoCache.getCachedVideos(channelId);
 
   // Only refresh from Supadata if cache is empty/too small OR stale
@@ -136,8 +183,6 @@ async function scanChannelForOutliers(channelId) {
       videos = result.videos;
     }
   }
-
-  const info = getChannelInfo(channelId);
 
   if (videos.length < 5) {
     return {
@@ -231,6 +276,15 @@ async function scanChannelForOutliers(channelId) {
   }
 
   outliers.sort((a, b) => b.multiplier - a.multiplier);
+  
+  // Update last_scanned_at timestamp
+  if (scannerDb) {
+    try {
+      scannerDb.prepare('UPDATE channels SET last_scanned_at = datetime(\'now\') WHERE id = ?').run(channelId);
+    } catch (err) {
+      console.error(`[outlierEngine] Failed to update last_scanned_at for ${channelId}:`, err.message);
+    }
+  }
 
   return {
     channelId,
@@ -239,6 +293,8 @@ async function scanChannelForOutliers(channelId) {
     nicheLabel: info?.niche_label || null,
     median,
     outliers,
+    cached: false,
+    lastScanned: new Date().toISOString(),
   };
 }
 

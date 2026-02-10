@@ -12,6 +12,7 @@ const Scorer = () => {
   const [result, setResult] = useState(null)
   const [story, setStory] = useState(null)
   const [scorecard, setScorecard] = useState(null)
+  const [formulaMatch, setFormulaMatch] = useState(null)
   const { request, loading, error } = useApi()
 
   useEffect(() => {
@@ -26,12 +27,21 @@ const Scorer = () => {
     setResult(null)
     setStory(null)
     setScorecard(null)
+    setFormulaMatch(null)
     try {
       const scoreData = await request('/api/score', {
         method: 'POST',
         body: JSON.stringify({ title }),
       })
       setResult(scoreData)
+      
+      // Check formula match
+      try {
+        const matchData = await request(`/api/match-formula?title=${encodeURIComponent(title)}`)
+        setFormulaMatch(matchData)
+      } catch (err) {
+        console.warn('Formula match endpoint not available:', err)
+      }
       try {
         const storyData = await request('/api/score-story', {
           method: 'POST',
@@ -88,6 +98,157 @@ const Scorer = () => {
 
       {result && (
         <>
+          {/* Formula Match Section */}
+          {formulaMatch && (
+            <div className="card" style={{ 
+              marginBottom: 32,
+              background: formulaMatch.matched ? '#22c55e20' : '#ef444420',
+              border: formulaMatch.matched ? '2px solid #22c55e' : '2px solid #eab308',
+            }}>
+              {formulaMatch.matched ? (
+                <>
+                  <div style={{ 
+                    fontSize: '1.3rem',
+                    fontWeight: 'bold',
+                    marginBottom: 16,
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 12,
+                  }}>
+                    <span style={{ fontSize: '2rem' }}>✅</span>
+                    <span>Formula Match Found!</span>
+                  </div>
+                  <div style={{ fontSize: '1.1rem', marginBottom: 8 }}>
+                    Matches <strong style={{ color: '#22c55e' }}>
+                      "{formulaMatch.formula.formula_template}"
+                    </strong> formula
+                  </div>
+                  <div style={{ 
+                    fontSize: '1rem',
+                    color: '#9ca3af',
+                    marginBottom: 16,
+                  }}>
+                    <strong style={{ color: '#22c55e' }}>
+                      {formulaMatch.formula.avg_multiplier}×
+                    </strong> average multiplier 
+                    across <strong>{formulaMatch.formula.channel_count}</strong> channels
+                    {formulaMatch.formula.niches && formulaMatch.formula.niches.length > 0 && (
+                      <span> in {formulaMatch.formula.niches.slice(0, 3).join(', ')}
+                        {formulaMatch.formula.niches.length > 3 && ` +${formulaMatch.formula.niches.length - 3} more`}
+                      </span>
+                    )}
+                  </div>
+                  
+                  {formulaMatch.formula.example_titles && formulaMatch.formula.example_titles.length > 0 && (
+                    <details style={{ marginTop: 12 }}>
+                      <summary style={{ 
+                        cursor: 'pointer',
+                        color: '#9ca3af',
+                        fontSize: '0.95rem',
+                        marginBottom: 8,
+                      }}>
+                        💡 See examples of this formula in action
+                      </summary>
+                      <div style={{ 
+                        marginTop: 12,
+                        padding: 12,
+                        background: '#16213e',
+                        borderRadius: 6,
+                      }}>
+                        {formulaMatch.formula.example_titles.slice(0, 3).map((ex, i) => (
+                          <div 
+                            key={i}
+                            style={{ 
+                              marginBottom: 8,
+                              paddingBottom: 8,
+                              borderBottom: i < 2 ? '1px solid #2d2d3f' : 'none',
+                            }}
+                          >
+                            <div style={{ fontSize: '0.9rem', marginBottom: 4 }}>
+                              "{ex.title}"
+                            </div>
+                            <div style={{ 
+                              fontSize: '0.8rem',
+                              color: '#9ca3af',
+                              display: 'flex',
+                              gap: 12,
+                            }}>
+                              <span>{ex.channel_name}</span>
+                              <span style={{ color: '#22c55e' }}>
+                                {ex.multiplier}× multiplier
+                              </span>
+                              <span>{Math.round(ex.views / 1000)}K views</span>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </details>
+                  )}
+                </>
+              ) : (
+                <>
+                  <div style={{ 
+                    fontSize: '1.3rem',
+                    fontWeight: 'bold',
+                    marginBottom: 16,
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 12,
+                  }}>
+                    <span style={{ fontSize: '2rem' }}>⚠️</span>
+                    <span>No Proven Formula Match</span>
+                  </div>
+                  <p style={{ fontSize: '1rem', marginBottom: 16, color: '#9ca3af' }}>
+                    Your title doesn't match any proven viral formulas. 
+                    Consider trying one of these high-performing patterns:
+                  </p>
+                  
+                  {formulaMatch.suggestions && formulaMatch.suggestions.length > 0 && (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                      {formulaMatch.suggestions.map((suggestion, idx) => (
+                        <div
+                          key={idx}
+                          style={{
+                            padding: 12,
+                            background: '#16213e',
+                            border: '1px solid #2d2d3f',
+                            borderRadius: 6,
+                          }}
+                        >
+                          <div style={{ 
+                            fontSize: '1.05rem',
+                            fontWeight: 'bold',
+                            marginBottom: 6,
+                          }}>
+                            {suggestion.formula_template}
+                          </div>
+                          <div style={{ 
+                            fontSize: '0.9rem',
+                            color: '#9ca3af',
+                            display: 'flex',
+                            gap: 12,
+                          }}>
+                            <span style={{ color: '#22c55e', fontWeight: 'bold' }}>
+                              {suggestion.avg_multiplier}× avg
+                            </span>
+                            <span>·</span>
+                            <span>{suggestion.channel_count} channels</span>
+                            {suggestion.niches && suggestion.niches.length > 0 && (
+                              <>
+                                <span>·</span>
+                                <span>{suggestion.niches.length} niches</span>
+                              </>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </>
+              )}
+            </div>
+          )}
+
           {/* Score Result */}
           <div className="card" style={{ marginBottom: 32 }}>
             <div style={{ 

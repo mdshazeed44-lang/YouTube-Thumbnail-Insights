@@ -448,4 +448,257 @@ router.get('/api/niche-gaps', (req, res) => {
   }
 });
 
+// ── POST /api/generate-titles-from-formula ──
+// Use Claude AI to generate title variations based on a proven formula
+router.post('/api/generate-titles-from-formula', async (req, res) => {
+  try {
+    const { formula, topic, proofExamples } = req.body;
+
+    if (!formula || typeof formula !== 'string') {
+      return res.status(400).json({ error: 'formula is required' });
+    }
+    if (!topic || typeof topic !== 'string') {
+      return res.status(400).json({ error: 'topic is required' });
+    }
+
+    // Check for Anthropic API key
+    const apiKey = process.env.ANTHROPIC_API_KEY;
+    if (!apiKey) {
+      return res.status(500).json({ 
+        error: 'Anthropic API key not configured. Please add ANTHROPIC_API_KEY to .env.local' 
+      });
+    }
+
+    // Import Anthropic SDK
+    const Anthropic = require('@anthropic-ai/sdk');
+    const anthropic = new Anthropic({ apiKey });
+
+    // Build proof examples text
+    let proofText = '';
+    if (Array.isArray(proofExamples) && proofExamples.length > 0) {
+      proofText = proofExamples
+        .slice(0, 5)
+        .map(ex => {
+          if (typeof ex === 'object') {
+            return `- "${ex.title}" (${ex.views ? Math.round(ex.views / 1000) + 'K' : ''}${ex.views && ex.multiplier ? ', ' : ''}${ex.multiplier ? ex.multiplier.toFixed(1) + 'x multiplier' : ''})`;
+          }
+          return `- "${ex}"`;
+        })
+        .join('\n');
+    }
+
+    // Construct prompt for Claude
+    const prompt = `You are a YouTube title expert. Generate 7-10 viral title variations based on a proven formula.
+
+Formula pattern: "${formula}"
+Topic: "${topic}"
+
+${proofText ? `Proof that this formula works (real viral titles):\n${proofText}\n` : ''}
+Generate 7-10 title variations for the given topic that follow this exact formula structure.
+Each title should:
+- Feel natural and clickable, not forced
+- Follow the formula pattern closely
+- Be engaging and viral-worthy
+- Be 40-70 characters when possible
+
+Return ONLY a JSON array of strings (the titles), nothing else. Example format:
+["Title 1", "Title 2", "Title 3"]`;
+
+    // Call Claude API
+    const message = await anthropic.messages.create({
+      model: 'claude-3-5-sonnet-20241022',
+      max_tokens: 1024,
+      messages: [
+        {
+          role: 'user',
+          content: prompt,
+        },
+      ],
+    });
+
+    // Parse response
+    const responseText = message.content[0].text.trim();
+    let titles = [];
+    
+    try {
+      // Try to parse as JSON
+      titles = JSON.parse(responseText);
+      if (!Array.isArray(titles)) {
+        throw new Error('Response is not an array');
+      }
+    } catch (parseErr) {
+      console.error('[generate-titles-from-formula] Parse error:', parseErr);
+      // Fallback: try to extract titles from text
+      const lines = responseText.split('\n').filter(l => l.trim());
+      titles = lines.map(l => l.replace(/^[-*\d.]+\s*/, '').replace(/^["']|["']$/g, '').trim()).filter(Boolean);
+    }
+
+    // Validate titles
+    titles = titles.filter(t => typeof t === 'string' && t.length > 0).slice(0, 10);
+
+    if (titles.length === 0) {
+      return res.status(500).json({ error: 'Failed to generate valid titles' });
+    }
+
+    res.json({
+      titles,
+      formula,
+      topic,
+      proof_examples: proofExamples || [],
+      count: titles.length,
+    });
+  } catch (err) {
+    console.error('[generate-titles-from-formula] Error:', err);
+    res.status(500).json({ 
+      error: 'Failed to generate titles',
+      details: err.message,
+    });
+  }
+});
+
+// ── GET /api/match-formula ──
+// Match a title against known formulas, or suggest closest matches
+router.get('/api/match-formula', (req, res) => {
+  try {
+    const title = req.query.title;
+    if (!title || typeof title !== 'string') {
+      return res.status(400).json({ error: 'title parameter is required' });
+    }
+
+    // Fetch formula patterns from title-formulas logic
+    const days = parseInt(req.query.days) || 90;
+    const since = new Date(Date.now() - days * 24 * 3600 * 1000).toISOString();
+    
+    const query = `
+      SELECT 
+        o.title,
+        o.video_id,
+        o.multiplier,
+        o.views,
+        o.channel_id,
+        c.name as channel_name,
+        c.niche_id,
+        n.label as niche
+      FROM outliers o
+      JOIN channels c ON o.channel_id = c.id
+      LEFT JOIN niches n ON c.niche_id = n.id
+      WHERE (o.published_at >= ? OR (o.published_at IS NULL AND o.first_seen_at >= ?))
+      ORDER BY o.multiplier DESC
+    `;
+
+    const outliers = db.prepare(query).all(since, since);
+
+    // Pattern matching regexes (same as title-formulas)
+    const patterns = [
+      { template: 'How I [X]', regex: /^How I\s+(.+)/i },
+      { template: 'I Tried [X] For [Y]', regex: /^I Tried\s+(.+?)\s+[Ff]or\s+(.+)/i },
+      { template: 'I Tried [X]', regex: /^I Tried\s+(.+)/i },
+      { template: 'I [verb] [X]', regex: /^I\s+\w+ed\s+(.+)/i },
+      { template: 'Meet the [X] Who [Y]', regex: /^Meet [Tt]he\s+(.+?)\s+[Ww]ho\s+(.+)/i },
+      { template: 'Meet [X]', regex: /^Meet\s+(.+)/i },
+      { template: 'Why [X]', regex: /^Why\s+(.+)/i },
+      { template: '[X] vs [Y]', regex: /^(.+?)\s+vs\.?\s+(.+)/i },
+      { template: '[Number] [X]', regex: /^(\d+)\s+(.+)/i },
+      { template: 'The Truth About [X]', regex: /^The Truth About\s+(.+)/i },
+      { template: 'How to [X] in [Y]', regex: /^How [Tt]o\s+(.+?)\s+in\s+(.+)/i },
+      { template: 'How to [X]', regex: /^How [Tt]o\s+(.+)/i },
+      { template: 'What Happens When [X]', regex: /^What Happens When\s+(.+)/i },
+      { template: 'What [X]', regex: /^What\s+(.+)/i },
+      { template: 'The [X]', regex: /^The\s+(.+)/i },
+    ];
+
+    // Build formula stats from outliers
+    const formulaMatches = new Map();
+    
+    for (const video of outliers) {
+      const videoTitle = video.title || '';
+      
+      for (const pattern of patterns) {
+        if (pattern.regex.test(videoTitle)) {
+          if (!formulaMatches.has(pattern.template)) {
+            formulaMatches.set(pattern.template, {
+              formula: pattern.template,
+              videos: [],
+              channels: new Set(),
+              niches: new Set(),
+            });
+          }
+          const match = formulaMatches.get(pattern.template);
+          match.videos.push(video);
+          match.channels.add(video.channel_id);
+          match.niches.add(video.niche || 'Unknown');
+          break;
+        }
+      }
+    }
+
+    // Try to match input title against patterns
+    let matchedFormula = null;
+    
+    for (const pattern of patterns) {
+      if (pattern.regex.test(title)) {
+        const formulaData = formulaMatches.get(pattern.template);
+        if (formulaData) {
+          const totalMultiplier = formulaData.videos.reduce((sum, v) => sum + v.multiplier, 0);
+          const avgMultiplier = totalMultiplier / formulaData.videos.length;
+
+          const examples = formulaData.videos
+            .sort((a, b) => b.multiplier - a.multiplier)
+            .slice(0, 5)
+            .map(v => ({
+              title: v.title,
+              video_id: v.video_id,
+              channel_name: v.channel_name,
+              multiplier: v.multiplier,
+              views: v.views,
+            }));
+
+          matchedFormula = {
+            formula_template: pattern.template,
+            channel_count: formulaData.channels.size,
+            video_count: formulaData.videos.length,
+            avg_multiplier: Math.round(avgMultiplier * 100) / 100,
+            niches: Array.from(formulaData.niches),
+            example_titles: examples,
+          };
+        }
+        break;
+      }
+    }
+
+    // If matched, return it
+    if (matchedFormula) {
+      return res.json({
+        matched: true,
+        formula: matchedFormula,
+      });
+    }
+
+    // If no match, suggest closest formulas (top 3 by avg_multiplier)
+    const suggestions = Array.from(formulaMatches.values())
+      .map(match => {
+        const totalMultiplier = match.videos.reduce((sum, v) => sum + v.multiplier, 0);
+        const avgMultiplier = totalMultiplier / match.videos.length;
+
+        return {
+          formula_template: match.formula,
+          channel_count: match.channels.size,
+          video_count: match.videos.length,
+          avg_multiplier: Math.round(avgMultiplier * 100) / 100,
+          niches: Array.from(match.niches),
+        };
+      })
+      .sort((a, b) => b.avg_multiplier - a.avg_multiplier)
+      .slice(0, 3);
+
+    res.json({
+      matched: false,
+      suggestions,
+    });
+  } catch (err) {
+    console.error('[match-formula] Error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
 module.exports = router;
