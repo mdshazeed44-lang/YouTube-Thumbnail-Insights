@@ -1,5 +1,6 @@
 import React, { useState, useCallback, useEffect } from 'react'
 import { useNiche } from '../../context/NicheContext'
+import { useFilters } from '../../context/FilterContext'
 import ChannelInput from '../../components/ChannelInput'
 import OutlierCard from '../../components/OutlierCard'
 import OutlierStats from '../../components/OutlierStats'
@@ -14,6 +15,9 @@ import WordHeatmap from '../../components/WordHeatmap'
 import TitleBlueprints from '../../components/TitleBlueprints'
 import SwipeFileButton from '../../components/SwipeFileButton'
 import SwipeFilePanel from '../../components/SwipeFilePanel'
+import FilterPanel from '../../components/FilterPanel'
+import ActiveFilterPills from '../../components/ActiveFilterPills'
+import SavedFilterPresets from '../../components/SavedFilterPresets'
 import ChannelSizeFilter, { filterByChannelSize } from '../../components/ChannelSizeFilter'
 import { NICHE_CATEGORIES } from '../../components/NicheFilter'
 import { filterChannelsByNiche, extractUniqueChannels } from '../../utils/channelScanner'
@@ -22,6 +26,7 @@ import { getSwipeFile } from '../../utils/swipeFile'
 
 const OutlierScanner = () => {
   const { niche: globalNiche } = useNiche()
+  const { filters } = useFilters()
   const [searchQuery, setSearchQuery] = useState('')
   const [searchResults, setSearchResults] = useState([])
   const [searchLoading, setSearchLoading] = useState(false)
@@ -46,6 +51,9 @@ const OutlierScanner = () => {
   const [presets, setPresets] = useState([])
   const [showSaveDialog, setShowSaveDialog] = useState(false)
   const [presetName, setPresetName] = useState('')
+  // Filter panel state
+  const [filterPanelOpen, setFilterPanelOpen] = useState(false)
+  const [availableNiches, setAvailableNiches] = useState([])
 
   const refreshSwipeFile = useCallback(() => {
     setSwipeFileItems(getSwipeFile())
@@ -73,6 +81,14 @@ const OutlierScanner = () => {
       setScanSummary(null)
     }
   }, [userNiche])
+
+  // Extract unique niches from outliers for filter panel
+  useEffect(() => {
+    if (allOutliers.length > 0) {
+      const niches = [...new Set(allOutliers.map(o => o.niche_id || o.niche).filter(Boolean))]
+      setAvailableNiches(niches)
+    }
+  }, [allOutliers])
 
   const handleSearch = async () => {
     if (!searchQuery.trim()) return
@@ -1110,29 +1126,58 @@ const OutlierScanner = () => {
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
-            marginBottom: '8px',
+            marginBottom: '16px',
           }}>
             <div style={{ color: '#9ca3af', fontSize: '14px' }}>
               Found {filteredOutliers.length} outlier{filteredOutliers.length !== 1 ? 's' : ''} across {selectedChannels.length} channels
             </div>
-            <button
-              onClick={handleScanAll}
-              disabled={scanning}
-              style={{
-                background: '#2a2a3e',
-                color: '#e5e7eb',
-                border: '1px solid #3a3a4e',
-                padding: '8px 16px',
-                borderRadius: '8px',
-                fontSize: '14px',
-                fontWeight: 600,
-                cursor: scanning ? 'not-allowed' : 'pointer',
-                opacity: scanning ? 0.5 : 1,
-              }}
-            >
-              🔄 Scan Again
-            </button>
+            <div style={{ display: 'flex', gap: '12px' }}>
+              <button
+                onClick={() => setFilterPanelOpen(true)}
+                style={{
+                  background: 'linear-gradient(135deg, #3b82f6 0%, #a855f7 100%)',
+                  color: '#fff',
+                  border: 'none',
+                  padding: '8px 16px',
+                  borderRadius: '8px',
+                  fontSize: '14px',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  transition: 'all 0.2s',
+                }}
+                onMouseEnter={(e) => {
+                  e.target.style.transform = 'translateY(-2px)'
+                  e.target.style.boxShadow = '0 4px 12px rgba(168, 85, 247, 0.4)'
+                }}
+                onMouseLeave={(e) => {
+                  e.target.style.transform = 'translateY(0)'
+                  e.target.style.boxShadow = 'none'
+                }}
+              >
+                🔍 Filters
+              </button>
+              <button
+                onClick={handleScanAll}
+                disabled={scanning}
+                style={{
+                  background: '#2a2a3e',
+                  color: '#e5e7eb',
+                  border: '1px solid #3a3a4e',
+                  padding: '8px 16px',
+                  borderRadius: '8px',
+                  fontSize: '14px',
+                  fontWeight: 600,
+                  cursor: scanning ? 'not-allowed' : 'pointer',
+                  opacity: scanning ? 0.5 : 1,
+                }}
+              >
+                🔄 Scan Again
+              </button>
+            </div>
           </div>
+
+          <SavedFilterPresets />
+          <ActiveFilterPills />
 
           <OutlierStats 
             outliers={filteredOutliers} 
@@ -1371,6 +1416,12 @@ const OutlierScanner = () => {
           </div>
         </div>
       )}
+
+      <FilterPanel 
+        isOpen={filterPanelOpen}
+        onClose={() => setFilterPanelOpen(false)}
+        availableNiches={availableNiches}
+      />
     </div>
   )
 }

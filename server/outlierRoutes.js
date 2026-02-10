@@ -420,4 +420,225 @@ router.get('/api/breakout-channels', (req, res) => {
   }
 });
 
+// ── Advanced Filter Endpoints ──
+
+// GET filtered outliers
+router.get('/api/outliers/filtered', (req, res) => {
+  try {
+    const {
+      minMultiplier = 1,
+      maxMultiplier = 500,
+      minViews = 0,
+      maxViews = 1000000000,
+      minSubs = 0,
+      maxSubs = 10000000,
+      minPunch = 0,
+      maxPunch = 50,
+      dateRange = 'all',
+      niches = '',
+      sortBy = 'multiplier',
+      sortOrder = 'desc',
+      limit = 50,
+      offset = 0,
+    } = req.query;
+
+    const { db } = require('./outlierStore');
+    
+    // Build WHERE clauses
+    const conditions = ['1=1'];
+    const params = {};
+
+    // Multiplier range
+    if (minMultiplier && minMultiplier > 1) {
+      conditions.push('multiplier >= $minMultiplier');
+      params.$minMultiplier = parseFloat(minMultiplier);
+    }
+    if (maxMultiplier && maxMultiplier < 500) {
+      conditions.push('multiplier <= $maxMultiplier');
+      params.$maxMultiplier = parseFloat(maxMultiplier);
+    }
+
+    // Views range
+    if (minViews && minViews > 0) {
+      conditions.push('views >= $minViews');
+      params.$minViews = parseInt(minViews);
+    }
+    if (maxViews && maxViews < 1000000000) {
+      conditions.push('views <= $maxViews');
+      params.$maxViews = parseInt(maxViews);
+    }
+
+    // Subscriber range
+    if (minSubs && minSubs > 0) {
+      conditions.push('subscriber_snapshot >= $minSubs');
+      params.$minSubs = parseInt(minSubs);
+    }
+    if (maxSubs && maxSubs < 10000000) {
+      conditions.push('subscriber_snapshot <= $maxSubs');
+      params.$maxSubs = parseInt(maxSubs);
+    }
+
+    // Punch score range
+    if (minPunch && minPunch > 0) {
+      conditions.push('punch_score >= $minPunch');
+      params.$minPunch = parseFloat(minPunch);
+    }
+    if (maxPunch && maxPunch < 50) {
+      conditions.push('punch_score <= $maxPunch');
+      params.$maxPunch = parseFloat(maxPunch);
+    }
+
+    // Date range
+    if (dateRange && dateRange !== 'all') {
+      const dateMap = {
+        week: 7,
+        month: 30,
+        '3months': 90,
+        '6months': 180,
+        year: 365,
+      };
+      const days = dateMap[dateRange];
+      if (days) {
+        conditions.push(`published_at >= datetime('now', '-${days} days')`);
+      }
+    }
+
+    // Niches filter
+    if (niches && niches.trim()) {
+      const nicheList = niches.split(',').map(n => n.trim()).filter(Boolean);
+      if (nicheList.length > 0) {
+        const nichePlaceholders = nicheList.map((_, i) => `$niche${i}`).join(', ');
+        conditions.push(`niche_id IN (${nichePlaceholders})`);
+        nicheList.forEach((niche, i) => {
+          params[`$niche${i}`] = niche;
+        });
+      }
+    }
+
+    // Build query
+    const whereClause = conditions.join(' AND ');
+    
+    // Sorting
+    const allowedSortBy = ['multiplier', 'views', 'punch_score', 'published_at'];
+    const sortColumn = allowedSortBy.includes(sortBy) ? sortBy : 'multiplier';
+    const sortDir = sortOrder === 'asc' ? 'ASC' : 'DESC';
+
+    // Count total
+    const countQuery = `SELECT COUNT(*) as total FROM outliers WHERE ${whereClause}`;
+    const countResult = db.prepare(countQuery).get(params);
+    const total = countResult.total;
+
+    // Get results
+    const query = `
+      SELECT *
+      FROM outliers
+      WHERE ${whereClause}
+      ORDER BY ${sortColumn} ${sortDir}
+      LIMIT $limit OFFSET $offset
+    `;
+    
+    params.$limit = Math.min(parseInt(limit) || 50, 500);
+    params.$offset = parseInt(offset) || 0;
+
+    const results = db.prepare(query).all(params);
+
+    res.json({
+      results,
+      total,
+      filters_applied: {
+        minMultiplier: parseFloat(minMultiplier),
+        maxMultiplier: parseFloat(maxMultiplier),
+        minViews: parseInt(minViews),
+        maxViews: parseInt(maxViews),
+        minSubs: parseInt(minSubs),
+        maxSubs: parseInt(maxSubs),
+        minPunch: parseFloat(minPunch),
+        maxPunch: parseFloat(maxPunch),
+        dateRange,
+        niches: niches ? niches.split(',').map(n => n.trim()) : [],
+        sortBy: sortColumn,
+        sortOrder: sortDir,
+      },
+    });
+  } catch (err) {
+    console.error('[outliers/filtered] Error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ── Saved Filter Presets ──
+
+// GET all saved filters
+router.get('/api/saved-filters', (req, res) => {
+  try {
+    const { db } = require('./outlierStore');
+    const query = `
+      SELECT id, name, filter_config, created_at
+      FROM saved_filters
+      ORDER BY created_at DESC
+    `;
+    
+    const filters = db.prepare(query).all();
+    res.json({ filters });
+  } catch (err) {
+    console.error('[saved-filters] GET error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// POST create saved filter
+router.post('/api/saved-filters', (req, res) => {
+  try {
+    const { name, filter_config } = req.body;
+    
+    if (!name || typeof name !== 'string') {
+      return res.status(400).json({ error: 'name is required' });
+    }
+    
+    if (!filter_config) {
+      return res.status(400).json({ error: 'filter_config is required' });
+    }
+    
+    const { db } = require('./outlierStore');
+    const query = `
+      INSERT INTO saved_filters (name, filter_config)
+      VALUES (?, ?)
+    `;
+    
+    const result = db.prepare(query).run(name, filter_config);
+    
+    res.json({
+      id: result.lastInsertRowid,
+      name,
+      filter_config,
+    });
+  } catch (err) {
+    if (err.message.includes('UNIQUE constraint')) {
+      return res.status(400).json({ error: 'A filter with this name already exists' });
+    }
+    console.error('[saved-filters] POST error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// DELETE saved filter
+router.delete('/api/saved-filters/:id', (req, res) => {
+  try {
+    const { id } = req.params;
+    const { db } = require('./outlierStore');
+    
+    const query = `DELETE FROM saved_filters WHERE id = ?`;
+    const result = db.prepare(query).run(id);
+    
+    if (result.changes === 0) {
+      return res.status(404).json({ error: 'Filter not found' });
+    }
+    
+    res.json({ success: true });
+  } catch (err) {
+    console.error('[saved-filters] DELETE error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
 module.exports = router;
