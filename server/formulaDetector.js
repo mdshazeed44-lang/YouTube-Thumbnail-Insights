@@ -524,6 +524,12 @@ function detectFormulas(outliers, channelData = null) {
     const totalMultiplier = formula.videos.reduce((sum, v) => sum + v.multiplier, 0);
     const avgMultiplier = totalMultiplier / formula.videos.length;
     
+    // Calculate average punch score
+    const videosWithPunch = formula.videos.filter(v => v.punch_score != null && v.punch_score > 0);
+    const avgPunchScore = videosWithPunch.length > 0
+      ? videosWithPunch.reduce((sum, v) => sum + v.punch_score, 0) / videosWithPunch.length
+      : null;
+    
     // Get top examples
     const examples = formula.videos
       .sort((a, b) => b.multiplier - a.multiplier)
@@ -533,7 +539,8 @@ function detectFormulas(outliers, channelData = null) {
         video_id: v.video_id,
         channel_name: v.channel_name,
         multiplier: Math.round(v.multiplier * 10) / 10,
-        views: v.views
+        views: v.views,
+        punch_score: v.punch_score != null ? Math.round(v.punch_score * 10) / 10 : null
       }));
     
     // Calculate confidence score
@@ -583,6 +590,7 @@ function detectFormulas(outliers, channelData = null) {
       channel_count: formula.channels.size,
       video_count: formula.videos.length,
       avg_multiplier: Math.round(avgMultiplier * 100) / 100,
+      avg_punch_score: avgPunchScore != null ? Math.round(avgPunchScore * 100) / 100 : null,
       niches: Array.from(formula.niches),
       example_titles: examples,
       confidence_score: confidence.score,
@@ -686,6 +694,57 @@ function calculateConfidenceScore(nicheCount, channelCount, videoCount, multipli
   };
 }
 
+/**
+ * Save formula snapshot data for trend tracking
+ * @param {Array} formulas - Array of formula objects from detectFormulas
+ */
+function saveFormulaSnapshot(formulas) {
+  const { getScannerDb } = require('./outlierEngine');
+  const db = getScannerDb();
+  
+  if (!db) {
+    console.error('[formulaDetector] Cannot save snapshot: outlier-scanner.db not available');
+    return;
+  }
+  
+  const stmt = db.prepare(`
+    INSERT INTO formula_snapshots (
+      formula_template, 
+      video_count, 
+      channel_count, 
+      avg_multiplier, 
+      avg_punch_score
+    ) VALUES (?, ?, ?, ?, ?)
+    ON CONFLICT(formula_template, snapshot_date) DO NOTHING
+  `);
+  
+  const saveMany = db.transaction((items) => {
+    for (const formula of items) {
+      try {
+        stmt.run(
+          formula.template,
+          formula.video_count || 0,
+          formula.channel_count || 0,
+          formula.avg_multiplier || 0,
+          formula.avg_punch_score || 0
+        );
+      } catch (err) {
+        // Ignore duplicate entries (same formula on same day)
+        if (!err.message.includes('UNIQUE constraint')) {
+          console.error(`[formulaDetector] Error saving snapshot for ${formula.template}:`, err.message);
+        }
+      }
+    }
+  });
+  
+  try {
+    saveMany(formulas);
+    console.log(`[formulaDetector] Saved ${formulas.length} formula snapshots`);
+  } catch (err) {
+    console.error('[formulaDetector] Error saving formula snapshots:', err.message);
+  }
+}
+
 module.exports = {
   detectFormulas,
   matchTier1Pattern,
@@ -694,5 +753,6 @@ module.exports = {
   mergeCrossChannel,
   calculateConfidenceScore,
   getChannelSizeTier,
+  saveFormulaSnapshot,
   FORMULA_PATTERNS
 };

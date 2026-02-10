@@ -181,6 +181,12 @@ export function sortOutliers(outliers, sortBy) {
   switch (sortBy) {
     case 'multiplier':
       return sorted.sort((a, b) => b.multiplier - a.multiplier)
+    case 'punch':
+      return sorted.sort((a, b) => {
+        const punchA = a.punch_score || 0
+        const punchB = b.punch_score || 0
+        return punchB - punchA
+      })
     case 'recencyWeighted':
       return sorted.sort((a, b) => (b.recencyWeightedMultiplier || b.multiplier) - (a.recencyWeightedMultiplier || a.multiplier))
     case 'views':

@@ -24,6 +24,38 @@ const OutlierCard = ({ outlier, channelName, avgViews, userNiche }) => {
     blue: 'linear-gradient(135deg, #3b82f6 0%, #2563eb 100%)',
   }
 
+  // Punch score badge
+  const punchScore = outlier.punch_score
+  const getPunchBadge = () => {
+    if (!punchScore || punchScore < 2) return null
+    
+    if (punchScore >= 10) {
+      return {
+        emoji: '🥊',
+        label: 'Knockout',
+        color: 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)',
+        shadow: '0 0 12px rgba(239, 68, 68, 0.5)',
+      }
+    } else if (punchScore >= 5) {
+      return {
+        emoji: '💪',
+        label: 'Heavy Hitter',
+        color: 'linear-gradient(135deg, #f97316 0%, #ea580c 100%)',
+        shadow: '0 2px 8px rgba(249, 115, 22, 0.4)',
+      }
+    } else if (punchScore >= 2) {
+      return {
+        emoji: '👊',
+        label: 'Above Weight',
+        color: 'linear-gradient(135deg, #84cc16 0%, #65a30d 100%)',
+        shadow: '0 2px 8px rgba(132, 204, 22, 0.4)',
+      }
+    }
+    return null
+  }
+  
+  const punchBadge = getPunchBadge()
+
   const videoUrl = `https://www.youtube.com/watch?v=${outlier.id || outlier.videoId}`
 
   // Score on-demand only — not auto-fired (saves API calls with 50+ outliers)
@@ -154,6 +186,20 @@ const OutlierCard = ({ outlier, channelName, avgViews, userNiche }) => {
             }}>
               {multiplier.toFixed(1)}x · {tierLabel[tier]}
             </div>
+            
+            {punchBadge && (
+              <div style={{
+                background: punchBadge.color,
+                color: '#fff',
+                padding: '6px 16px',
+                borderRadius: '20px',
+                fontWeight: 700,
+                fontSize: '15px',
+                boxShadow: punchBadge.shadow,
+              }}>
+                {punchBadge.emoji} {punchScore.toFixed(1)}× {punchBadge.label}
+              </div>
+            )}
             {outlier.source === 'cache' && (
               <div style={{
                 background: 'rgba(16, 185, 129, 0.15)',

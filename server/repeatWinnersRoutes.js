@@ -129,6 +129,10 @@ router.get('/api/title-formulas', (req, res) => {
     // Run the new three-tier detection system
     const formulas = detectFormulas(outliers, channelData);
     
+    // Save formula snapshot for trend tracking
+    const { saveFormulaSnapshot } = require('./formulaDetector');
+    saveFormulaSnapshot(formulas);
+    
     const elapsedMs = Date.now() - startTime;
     
     console.log(`[title-formulas] Detection complete in ${elapsedMs}ms`);

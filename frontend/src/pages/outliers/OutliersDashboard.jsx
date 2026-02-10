@@ -64,6 +64,7 @@ const OutliersDashboard = () => {
   const [formulas, setFormulas] = useState([])
   const [apiStats, setApiStats] = useState(null)
   const [nicheHealth, setNicheHealth] = useState([])
+  const [breakoutChannels, setBreakoutChannels] = useState([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
@@ -73,12 +74,13 @@ const OutliersDashboard = () => {
   const loadDashboardData = async () => {
     setLoading(true)
     try {
-      const [statsRes, winnersRes, formulasRes, apiStatsRes, nicheHealthRes] = await Promise.all([
+      const [statsRes, winnersRes, formulasRes, apiStatsRes, nicheHealthRes, breakoutRes] = await Promise.all([
         fetch('/api/outliers/stats').then(r => r.ok ? r.json() : null),
         fetch('/api/repeat-winners?min=3&limit=10').then(r => r.ok ? r.json() : null),
         fetch('/api/title-formulas?days=90').then(r => r.ok ? r.json() : null),
         fetch('/api/api-stats').then(r => r.ok ? r.json() : null),
         fetch('/api/niche-health').then(r => r.ok ? r.json() : null),
+        fetch('/api/breakout-channels?limit=10').then(r => r.ok ? r.json() : null),
       ])
       
       if (statsRes) setStats(statsRes)
@@ -86,6 +88,7 @@ const OutliersDashboard = () => {
       if (formulasRes) setFormulas(formulasRes.formulas || [])
       if (apiStatsRes) setApiStats(apiStatsRes)
       if (nicheHealthRes) setNicheHealth(nicheHealthRes)
+      if (breakoutRes) setBreakoutChannels(breakoutRes.channels || [])
     } catch (error) {
       console.error('Failed to load dashboard data:', error)
     } finally {
@@ -365,6 +368,71 @@ const OutliersDashboard = () => {
                 );
               });
             })()}
+          </div>
+        </div>
+      )}
+
+      {/* Breakout Channels */}
+      {breakoutChannels.length > 0 && (
+        <div style={{
+          background: '#111119',
+          border: '2px solid #ef4444',
+          borderRadius: 8,
+          padding: 20,
+          marginBottom: 32,
+        }}>
+          <div style={{ marginBottom: 16 }}>
+            <h2 style={{ fontSize: 18, fontWeight: 700, color: '#fff', marginBottom: 8 }}>
+              🥊 Breakout Channels
+            </h2>
+            <p style={{ fontSize: 13, color: '#9ca3af', lineHeight: 1.5 }}>
+              These small channels (&lt;100K subs) consistently punch above their weight — study their titles
+            </p>
+          </div>
+          <div style={{ display: 'grid', gap: 12 }}>
+            {breakoutChannels.map((channel, i) => (
+              <div key={channel.channel_id} style={{
+                background: '#0a0a12',
+                border: '1px solid #1e1e2e',
+                borderRadius: 6,
+                padding: 16,
+                display: 'flex',
+                alignItems: 'center',
+                gap: 16,
+              }}>
+                <div style={{
+                  fontSize: 20,
+                  fontWeight: 700,
+                  color: i === 0 ? '#fbbf24' : i === 1 ? '#9ca3af' : i === 2 ? '#cd7f32' : '#4b5563',
+                  minWidth: 32,
+                }}>
+                  #{i + 1}
+                </div>
+                <div style={{ flex: 1 }}>
+                  <div style={{ fontSize: 16, fontWeight: 700, color: '#e5e7eb', marginBottom: 4 }}>
+                    {channel.channel_name}
+                  </div>
+                  <div style={{ fontSize: 12, color: '#6b7280' }}>
+                    {formatNumber(channel.subscriber_count)} subscribers
+                  </div>
+                </div>
+                <div style={{ textAlign: 'right' }}>
+                  <div style={{
+                    fontSize: 24,
+                    fontWeight: 700,
+                    background: 'linear-gradient(135deg, #ef4444 0%, #dc2626 100%)',
+                    WebkitBackgroundClip: 'text',
+                    WebkitTextFillColor: 'transparent',
+                    marginBottom: 4,
+                  }}>
+                    {channel.avg_punch_score}×
+                  </div>
+                  <div style={{ fontSize: 11, color: '#6b7280' }}>
+                    {channel.breakout_count} breakout video{channel.breakout_count !== 1 ? 's' : ''}
+                  </div>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       )}

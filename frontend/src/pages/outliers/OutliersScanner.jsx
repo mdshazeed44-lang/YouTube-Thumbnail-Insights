@@ -1191,6 +1191,7 @@ const OutlierScanner = () => {
                 }}
               >
                 <option value="multiplier">Multiplier (highest first)</option>
+                <option value="punch">🥊 Punch Score (highest first)</option>
                 <option value="views">Views (highest first)</option>
                 <option value="recent">Date (newest first)</option>
                 <option value="channelName">Channel Name (A-Z)</option>

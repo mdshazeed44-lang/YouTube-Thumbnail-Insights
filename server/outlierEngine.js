@@ -245,6 +245,7 @@ async function scanChannelForOutliers(channelId, forceRefresh = false) {
       published_at: v.published_at || null,
       thumbnail_url: v.thumbnail_url || null,
       duration_seconds: v.duration_seconds || null,
+      subscriber_count: info?.subscriber_count || null,
     });
   }
 

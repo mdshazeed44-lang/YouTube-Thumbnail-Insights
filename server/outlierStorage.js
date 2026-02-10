@@ -23,23 +23,34 @@ function upsertOutliers(outliers, scanRunId) {
     INSERT INTO outliers (
       video_id, channel_id, niche_id, title, views, channel_median,
       multiplier, tier, published_at, thumbnail_url, duration_seconds,
-      scan_run_id
+      scan_run_id, punch_score, subscriber_snapshot
     ) VALUES (
       @video_id, @channel_id, @niche_id, @title, @views, @channel_median,
       @multiplier, @tier, @published_at, @thumbnail_url, @duration_seconds,
-      @scan_run_id
+      @scan_run_id, @punch_score, @subscriber_snapshot
     )
     ON CONFLICT(video_id) DO UPDATE SET
       views = @views,
       channel_median = @channel_median,
       multiplier = @multiplier,
       tier = @tier,
+      punch_score = @punch_score,
+      subscriber_snapshot = @subscriber_snapshot,
       last_seen_at = datetime('now'),
       scan_run_id = @scan_run_id
   `);
 
   const run = db().transaction((items) => {
     for (const o of items) {
+      // Calculate punch score if we have subscriber count
+      let punchScore = null;
+      let subscriberSnapshot = null;
+      
+      if (o.subscriber_count && o.subscriber_count > 0) {
+        punchScore = o.views / o.subscriber_count;
+        subscriberSnapshot = o.subscriber_count;
+      }
+
       stmt.run({
         video_id: o.video_id,
         channel_id: o.channel_id,
@@ -53,6 +64,8 @@ function upsertOutliers(outliers, scanRunId) {
         thumbnail_url: o.thumbnail_url || null,
         duration_seconds: o.duration_seconds || null,
         scan_run_id: scanRunId || null,
+        punch_score: punchScore,
+        subscriber_snapshot: subscriberSnapshot,
       });
     }
   });
@@ -111,6 +124,7 @@ function queryOutliers({ tier, nicheId, days = 30, limit = 50, sort = 'multiplie
     multiplier: 'o.multiplier DESC',
     views: 'o.views DESC',
     date: 'o.published_at DESC',
+    punch: 'o.punch_score DESC',
   };
   const orderBy = orderMap[sort] || 'o.multiplier DESC';
 
@@ -180,6 +194,65 @@ function getStats() {
   return { totals, channelCount, topVideos, topNiches };
 }
 
+// ── Repeat Winners with avg punch score ──
+
+function getRepeatWinners({ minOutliers = 2, limit = 50, sort = 'multiplier' } = {}) {
+  const orderMap = {
+    multiplier: 'avg_multiplier DESC',
+    punch: 'avg_punch_score DESC',
+    count: 'outlier_count DESC',
+  };
+  const orderBy = orderMap[sort] || 'avg_multiplier DESC';
+
+  const sql = `
+    SELECT 
+      c.id as channel_id,
+      c.name as channel_name,
+      c.subscriber_count,
+      n.label as niche_label,
+      COUNT(*) as outlier_count,
+      ROUND(AVG(o.multiplier), 2) as avg_multiplier,
+      ROUND(AVG(o.punch_score), 2) as avg_punch_score,
+      MAX(o.multiplier) as max_multiplier,
+      MAX(o.punch_score) as max_punch_score
+    FROM outliers o
+    JOIN channels c ON o.channel_id = c.id
+    LEFT JOIN niches n ON c.niche_id = n.id
+    WHERE o.tier IN ('viral', 'mega-viral', 'strong')
+    GROUP BY c.id
+    HAVING COUNT(*) >= ?
+    ORDER BY ${orderBy}
+    LIMIT ?
+  `;
+
+  return db().prepare(sql).all(minOutliers, limit);
+}
+
+// ── Breakout Channels (small channels punching above their weight) ──
+
+function getBreakoutChannels({ limit = 10 } = {}) {
+  const sql = `
+    SELECT 
+      c.id as channel_id,
+      c.name as channel_name,
+      c.subscriber_count,
+      COUNT(*) as breakout_count,
+      ROUND(AVG(o.punch_score), 2) as avg_punch_score,
+      MAX(o.punch_score) as max_punch_score
+    FROM outliers o
+    JOIN channels c ON o.channel_id = c.id
+    WHERE c.subscriber_count < 100000
+      AND c.subscriber_count > 0
+      AND o.punch_score > 5
+    GROUP BY c.id
+    HAVING COUNT(*) >= 2
+    ORDER BY avg_punch_score DESC
+    LIMIT ?
+  `;
+
+  return db().prepare(sql).all(limit);
+}
+
 module.exports = {
   upsertOutliers,
   updateChannelMedian,
@@ -188,4 +261,6 @@ module.exports = {
   queryOutliers,
   getOutliersByChannel,
   getStats,
+  getRepeatWinners,
+  getBreakoutChannels,
 };
