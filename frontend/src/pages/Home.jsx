@@ -4,10 +4,9 @@ import { useApi } from '../hooks/useApi'
 import ScoreRing from '../components/ScoreRing'
 import BreakdownBar from '../components/BreakdownBar'
 
-const StatCard = ({ emoji, title, description, buttonText, onClick, disabled }) => (
-  <div className="card" style={{ textAlign: 'center' }}>
-    <div style={{ fontSize: '2rem', marginBottom: 12 }}>{emoji}</div>
-    <h3 style={{ marginBottom: 8 }}>{title}</h3>
+const StatCard = ({ title, description, buttonText, onClick, disabled, borderColor }) => (
+  <div className="card" style={{ textAlign: 'center', borderTop: `3px solid ${borderColor}` }}>
+    <h3 style={{ marginBottom: 8, fontSize: '18px', fontWeight: 700 }}>{title}</h3>
     <p style={{ color: 'var(--text-secondary)', marginBottom: 16 }}>{description}</p>
     <button className="btn" onClick={onClick} disabled={disabled} style={{ width: '100%' }}>
       {buttonText}
@@ -47,12 +46,14 @@ const Home = () => {
       {/* Header */}
       <header style={{ marginBottom: 48, textAlign: 'center' }}>
         <h1 style={{
-          color: 'var(--accent)',
+          fontFamily: 'var(--font-display)',
+          fontWeight: 800,
+          color: 'var(--text-primary)',
           marginBottom: 16,
         }}>
           YouTube Title Analyzer
         </h1>
-        <p style={{ fontSize: 16, color: 'var(--text-secondary)' }}>
+        <p style={{ fontSize: 17, color: 'var(--text-secondary)' }}>
           Optimize your video titles for maximum engagement
         </p>
       </header>
@@ -65,26 +66,26 @@ const Home = () => {
         marginBottom: 48,
       }}>
         <StatCard
-          emoji="📊"
           title="Score a Title"
           description="Get instant feedback on your YouTube titles"
           buttonText="Start Scoring"
           onClick={() => navigate('/scorer')}
+          borderColor="var(--accent)"
         />
         <StatCard
-          emoji="🔥"
           title="Trending Now"
           description={trendingCount > 0 ? `${trendingCount} trending videos analyzed` : 'Loading...'}
           buttonText="View Trending"
           onClick={() => navigate('/trending')}
+          borderColor="var(--success)"
         />
         <StatCard
-          emoji="📈"
           title="Your Stats"
           description="Track your title performance over time"
           buttonText="Coming Soon"
           onClick={() => {}}
           disabled
+          borderColor="var(--secondary)"
         />
       </div>
 
@@ -153,8 +154,7 @@ const Home = () => {
                   onClick={() => navigate('/scorer', { state: { title: result.title || title } })}
                   style={{ 
                     marginTop: 24, 
-                    width: '100%',
-                    background: 'linear-gradient(135deg, #7c3aed 0%, #a855f7 100%)'
+                    width: '100%'
                   }}
                 >
                   View Full Analysis →

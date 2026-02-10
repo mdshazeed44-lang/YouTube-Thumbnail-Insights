@@ -72,6 +72,15 @@ const Layout = ({ children }) => {
         top: 0,
         zIndex: 100,
       }}>
+        {/* Gradient line under nav */}
+        <div style={{
+          position: 'absolute',
+          bottom: 0,
+          left: 0,
+          right: 0,
+          height: '1px',
+          background: 'linear-gradient(90deg, transparent, var(--accent-subtle), transparent)',
+        }} />
         <div style={{
           maxWidth: 1200,
           margin: '0 auto',
@@ -152,7 +161,7 @@ const Layout = ({ children }) => {
               onClick={() => setDropdownOpen(!dropdownOpen)}
               style={{
                 background: niche ? 'var(--accent)' : 'var(--bg-elevated)',
-                color: niche ? 'var(--text-primary)' : 'var(--text-secondary)',
+                color: niche ? '#0c1222' : 'var(--text-secondary)',
                 border: niche ? 'none' : '1px solid var(--border-default)',
                 borderRadius: 'var(--radius-pill)',
                 padding: '8px 16px',
@@ -164,7 +173,7 @@ const Layout = ({ children }) => {
                 gap: 6,
                 whiteSpace: 'nowrap',
                 transition: 'all 150ms ease',
-                fontFamily: 'var(--font-primary)',
+                fontFamily: 'var(--font-body)',
               }}
               onMouseEnter={(e) => {
                 if (!niche) {
@@ -218,7 +227,7 @@ const Layout = ({ children }) => {
                       fontWeight: 600,
                       cursor: 'pointer',
                       transition: 'background 150ms ease',
-                      fontFamily: 'var(--font-primary)',
+                      fontFamily: 'var(--font-body)',
                     }}
                     onMouseEnter={(e) => e.target.style.background = 'var(--bg-card-hover)'}
                     onMouseLeave={(e) => e.target.style.background = 'transparent'}
@@ -234,7 +243,7 @@ const Layout = ({ children }) => {
                       width: '100%',
                       padding: '12px 16px',
                       background: niche === nicheOption ? 'var(--accent)' : 'transparent',
-                      color: niche === nicheOption ? 'var(--text-primary)' : 'var(--text-primary)',
+                      color: niche === nicheOption ? '#0c1222' : 'var(--text-primary)',
                       border: 'none',
                       textAlign: 'left',
                       fontSize: 13,
@@ -244,7 +253,7 @@ const Layout = ({ children }) => {
                       alignItems: 'center',
                       gap: 8,
                       transition: 'background 150ms ease',
-                      fontFamily: 'var(--font-primary)',
+                      fontFamily: 'var(--font-body)',
                     }}
                     onMouseEnter={(e) => {
                       if (niche !== nicheOption) {

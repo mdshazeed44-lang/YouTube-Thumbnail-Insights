@@ -1,47 +1,84 @@
 :root {
-  /* Background colors */
-  --bg-primary: #0a0a0f;
-  --bg-card: #12121a;
-  --bg-card-hover: #1a1a25;
-  --bg-elevated: #1e1e2a;
+  /* Backgrounds — deep navy with slight blue, NOT gray */
+  --bg-primary: #0c1222;
+  --bg-card: #131c30;
+  --bg-card-hover: #1a2540;
+  --bg-elevated: #1e2d4a;
   
-  /* Border colors */
-  --border-subtle: rgba(255,255,255,0.06);
-  --border-default: rgba(255,255,255,0.1);
-  --border-active: rgba(255,255,255,0.2);
+  /* Borders */
+  --border-subtle: rgba(255,255,255,0.04);
+  --border-default: rgba(255,255,255,0.08);
+  --border-active: rgba(240,165,0,0.3);
   
-  /* Text colors */
-  --text-primary: rgba(255,255,255,0.92);
+  /* Text — off-white, not pure white */
+  --text-primary: #e8e8e8;
   --text-secondary: rgba(255,255,255,0.55);
-  --text-muted: rgba(255,255,255,0.35);
+  --text-muted: rgba(255,255,255,0.3);
   
-  /* Brand & accent colors */
-  --accent: #6366f1;
-  --accent-hover: #818cf8;
-  --accent-subtle: rgba(99,102,241,0.12);
+  /* Primary accent — WARM AMBER/GOLD */
+  --accent: #f0a500;
+  --accent-hover: #ffb930;
+  --accent-subtle: rgba(240,165,0,0.1);
+  --accent-glow: rgba(240,165,0,0.15);
   
-  /* Status colors */
+  /* Secondary accent — purple for secondary actions */
+  --secondary: #8b5cf6;
+  --secondary-subtle: rgba(139,92,246,0.12);
+  
+  /* Semantic */
   --success: #22c55e;
   --warning: #eab308;
   --danger: #ef4444;
   --info: #3b82f6;
   
-  /* Tier colors */
-  --mega-outlier: #f59e0b;
-  --viral: #22c55e;
-  --strong: #3b82f6;
-  --notable: rgba(255,255,255,0.4);
+  /* Multiplier tiers */
+  --mega-outlier: #ff2d55;
+  --viral: #ff9500;
+  --strong: #22c55e;
+  --notable: #5ac8fa;
+  
+  /* Niche colors — CONSISTENT everywhere */
+  --niche-gaming: #9333ea;
+  --niche-tech: #0ea5e9;
+  --niche-finance: #22c55e;
+  --niche-fitness: #f59e0b;
+  --niche-entertainment: #ec4899;
+  --niche-education: #6366f1;
+  --niche-food: #ef4444;
+  --niche-self-improvement: #8b5cf6;
+  --niche-beauty: #f472b6;
+  --niche-music: #a78bfa;
   
   /* Typography */
-  --font-primary: 'Geist', -apple-system, BlinkMacSystemFont, sans-serif;
-  --font-mono: 'Geist Mono', 'SF Mono', 'Consolas', monospace;
+  --font-display: "Cabinet Grotesk", "Plus Jakarta Sans", "DM Sans", -apple-system, sans-serif;
+  --font-body: "DM Sans", "Plus Jakarta Sans", -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", "Fira Code", monospace;
   
-  /* Spacing & Layout */
-  --radius-card: 8px;
-  --radius-badge: 6px;
-  --radius-pill: 20px;
-  --padding-card: 16px;
-  --padding-element: 8px;
+  /* Spacing */
+  --space-xs: 4px;
+  --space-sm: 8px;
+  --space-md: 16px;
+  --space-lg: 24px;
+  --space-xl: 32px;
+  --space-2xl: 48px;
+  
+  /* Radius */
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-pill: 100px;
+  
+  /* Shadows/Glows */
+  --glow-card: 0 0 20px rgba(240,165,0,0.03);
+  --glow-card-hover: 0 4px 24px rgba(240,165,0,0.08);
+  --glow-featured: 0 0 30px rgba(240,165,0,0.12);
+  --shadow-elevated: 0 8px 32px rgba(0,0,0,0.4);
+  
+  /* Legacy support */
+  --radius-card: var(--radius-lg);
+  --radius-badge: var(--radius-md);
+  --padding-card: var(--space-lg);
+  --padding-element: var(--space-sm);
 }
 
 * {
@@ -51,36 +88,38 @@
 }
 
 body {
-  font-family: var(--font-primary);
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  font-family: var(--font-body);
   background: var(--bg-primary);
   color: var(--text-primary);
   font-size: 14px;
-  line-height: 1.5;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 
 #root {
   min-height: 100vh;
 }
 
-/* Typography scale */
+h1, h2, h3 {
+  font-family: var(--font-display);
+}
+
 h1 {
-  font-size: 28px;
-  font-weight: 700;
-  color: var(--text-primary);
+  font-size: 32px;
+  font-weight: 800;
+  letter-spacing: -0.5px;
 }
 
 h2 {
   font-size: 22px;
-  font-weight: 600;
-  color: var(--text-primary);
+  font-weight: 700;
+  letter-spacing: -0.3px;
 }
 
 h3 {
-  font-size: 18px;
+  font-size: 17px;
   font-weight: 600;
-  color: var(--text-primary);
 }
 
 .caption {
@@ -88,36 +127,46 @@ h3 {
   color: var(--text-secondary);
 }
 
-/* Card styles */
+/* Card base — with soft glow, not hard borders */
 .card {
   background: var(--bg-card);
-  border: 1px solid var(--border-default);
-  border-radius: var(--radius-card);
-  padding: var(--padding-card);
-  transition: all 150ms ease;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: var(--space-lg);
+  box-shadow: var(--glow-card);
+  transition: all 0.2s ease;
 }
 
 .card:hover {
   background: var(--bg-card-hover);
-  transform: translateY(-1px);
+  border-color: var(--border-default);
+  box-shadow: var(--glow-card-hover);
+  transform: translateY(-2px);
 }
 
-/* Button styles */
+/* Featured card treatment */
+.card-featured {
+  border: 1px solid rgba(240,165,0,0.2);
+  box-shadow: var(--glow-featured);
+}
+
+/* Buttons */
 .btn {
+  font-family: var(--font-body);
+  font-weight: 600;
   padding: 12px 24px;
   border: none;
-  border-radius: var(--radius-card);
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 150ms ease;
+  border-radius: var(--radius-md);
   background: var(--accent);
-  color: white;
-  font-family: var(--font-primary);
+  color: #0c1222;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  font-size: 14px;
 }
 
 .btn:hover {
   background: var(--accent-hover);
+  box-shadow: 0 0 20px rgba(240,165,0,0.2);
   transform: translateY(-1px);
 }
 
@@ -127,45 +176,80 @@ h3 {
   transform: none;
 }
 
-/* Input styles */
+/* Inputs */
 input, textarea {
-  background: var(--bg-card);
+  background: var(--bg-elevated);
   border: 1px solid var(--border-default);
-  border-radius: var(--radius-card);
-  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  padding: 14px 18px;
   color: var(--text-primary);
+  font-family: var(--font-body);
   font-size: 14px;
-  font-family: var(--font-primary);
+  transition: all 0.2s ease;
   width: 100%;
-  transition: border-color 150ms ease;
 }
 
 input:focus, textarea:focus {
   outline: none;
-  border-color: var(--border-active);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-subtle);
 }
 
 input::placeholder, textarea::placeholder {
   color: var(--text-muted);
 }
 
-/* Loading skeleton */
+/* Pill badges */
+.pill {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+}
+
+/* Skeleton loading */
 .skeleton {
-  background: var(--bg-card);
-  border-radius: var(--radius-card);
-  animation: pulse 1.5s ease-in-out infinite;
+  background: linear-gradient(90deg, var(--bg-card) 25%, var(--bg-card-hover) 50%, var(--bg-card) 75%);
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+  border-radius: var(--radius-md);
 }
 
-@keyframes pulse {
-  0%, 100% {
+@keyframes shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* Fade-in animation for cards */
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
     opacity: 1;
-  }
-  50% {
-    opacity: 0.5;
+    transform: translateY(0);
   }
 }
 
-/* Staggered fade-in animation */
+.fade-up {
+  animation: fadeUp 0.4s ease forwards;
+}
+
+/* Stagger children */
+.stagger > * {
+  opacity: 0;
+  animation: fadeUp 0.4s ease forwards;
+}
+
+.stagger > *:nth-child(1) { animation-delay: 0ms; }
+.stagger > *:nth-child(2) { animation-delay: 80ms; }
+.stagger > *:nth-child(3) { animation-delay: 160ms; }
+.stagger > *:nth-child(4) { animation-delay: 240ms; }
+.stagger > *:nth-child(5) { animation-delay: 320ms; }
+.stagger > *:nth-child(6) { animation-delay: 400ms; }
+
+/* Legacy fade-in */
 @keyframes fadeIn {
   from {
     opacity: 0;
@@ -187,10 +271,16 @@ input::placeholder, textarea::placeholder {
   font-variant-numeric: tabular-nums;
 }
 
+/* Loading spinner */
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
 /* Responsive breakpoints */
 @media (max-width: 768px) {
   .card {
-    padding: 12px;
+    padding: var(--space-md);
   }
   
   .btn {

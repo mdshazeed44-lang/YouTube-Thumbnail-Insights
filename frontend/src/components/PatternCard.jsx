@@ -10,28 +10,22 @@ const PatternCard = ({ pattern, channelName, onSave, isSaved, niches = [] }) => 
     // Replace words that look like placeholders with accent-colored versions
     return name.split(/(\[.*?\])/g).map((part, i) => {
       if (part.startsWith('[') && part.endsWith(']')) {
-        return <span key={i} style={{ color: 'var(--accent)' }}>{part}</span>
+        return <span key={i} style={{ color: 'var(--accent)', fontWeight: 700 }}>{part}</span>
       }
       return <span key={i}>{part}</span>
     })
   }
 
   return (
-    <div style={{
-      background: isCrossNiche 
-        ? 'linear-gradient(135deg, rgba(245,158,11,0.1) 0%, var(--bg-card) 100%)'
-        : 'var(--bg-card)',
-      borderRadius: 'var(--radius-card)',
-      padding: 'var(--padding-card)',
-      border: isCrossNiche
-        ? '1px solid var(--mega-outlier)'
-        : '1px solid var(--border-default)',
-      boxShadow: isCrossNiche 
-        ? '0 0 20px rgba(245,158,11,0.15)' 
-        : 'none',
-      transition: 'all 150ms ease',
-      cursor: 'pointer',
-    }}
+    <div 
+      className={isCrossNiche ? 'card card-featured' : 'card'}
+      style={{
+        background: isCrossNiche 
+          ? 'linear-gradient(135deg, var(--accent-glow) 0%, var(--bg-card) 100%)'
+          : undefined,
+        padding: 'var(--padding-card)',
+        cursor: 'pointer',
+      }}
       onClick={() => setShowExamples(!showExamples)}
     >
       {/* Cross-niche badge */}
@@ -40,8 +34,8 @@ const PatternCard = ({ pattern, channelName, onSave, isSaved, niches = [] }) => 
           display: 'inline-flex',
           alignItems: 'center',
           gap: 6,
-          background: 'var(--mega-outlier)',
-          color: 'var(--text-primary)',
+          background: 'var(--accent)',
+          color: '#0c1222',
           padding: '4px 12px',
           borderRadius: 'var(--radius-pill)',
           fontSize: '12px',
@@ -59,7 +53,7 @@ const PatternCard = ({ pattern, channelName, onSave, isSaved, niches = [] }) => 
         fontSize: '20px',
         lineHeight: '1.3',
         marginBottom: 12,
-        fontFamily: 'var(--font-primary)',
+        fontFamily: 'var(--font-display)',
       }}>
         {formatTemplate(pattern.name)}
       </div>
@@ -134,14 +128,10 @@ const PatternCard = ({ pattern, channelName, onSave, isSaved, niches = [] }) => 
           marginBottom: 12,
         }}>
           {niches.map((niche, idx) => (
-            <div key={idx} style={{
+            <div key={idx} className="pill" style={{
               background: 'var(--accent-subtle)',
               color: 'var(--accent)',
-              padding: '4px 10px',
-              borderRadius: 'var(--radius-pill)',
-              fontSize: '12px',
-              fontWeight: 600,
-              border: '1px solid var(--accent)',
+              border: '1px solid rgba(240,165,0,0.3)',
             }}>
               {niche}
             </div>
@@ -198,25 +188,13 @@ const PatternCard = ({ pattern, channelName, onSave, isSaved, niches = [] }) => 
           if (!isSaved) onSave()
         }}
         disabled={isSaved}
+        className="btn"
         style={{
           marginTop: 12,
-          background: isSaved ? 'var(--success)' : 'var(--accent)',
-          color: 'var(--text-primary)',
-          border: 'none',
-          padding: '8px 16px',
-          borderRadius: 'var(--radius-badge)',
-          fontSize: '13px',
-          fontWeight: 600,
-          cursor: isSaved ? 'default' : 'pointer',
+          background: isSaved ? 'var(--success)' : undefined,
+          color: isSaved ? 'var(--text-primary)' : undefined,
           opacity: isSaved ? 0.7 : 1,
-          transition: 'all 150ms ease',
-          fontFamily: 'var(--font-primary)',
-        }}
-        onMouseEnter={(e) => {
-          if (!isSaved) e.target.style.background = 'var(--accent-hover)'
-        }}
-        onMouseLeave={(e) => {
-          if (!isSaved) e.target.style.background = 'var(--accent)'
+          cursor: isSaved ? 'default' : undefined,
         }}
       >
         {isSaved ? '✓ Saved to Swipe File' : '💾 Save Pattern'}
