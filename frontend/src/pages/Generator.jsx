@@ -269,7 +269,7 @@ const Generator = () => {
 
   return (
     <div>
-      <header style={{ marginBottom: 32, textAlign: 'center' }}>
+      <header style={{ marginBottom: 16, textAlign: 'center' }}>
         <h1 style={{
           fontSize: '2.5rem',
           fontWeight: 'bold',
@@ -287,11 +287,11 @@ const Generator = () => {
 
       {/* Channel Connection Section */}
       {!channelInfo ? (
-        <div className="card" style={{ marginBottom: 32, textAlign: 'center' }}>
+        <div className="card" style={{ marginBottom: 16, textAlign: 'center' }}>
           <h2 style={{ fontSize: '1.5rem', marginBottom: 16 }}>
             🎨 Connect Your Channel (Optional)
           </h2>
-          <p style={{ color: 'var(--text-secondary)', marginBottom: 24 }}>
+          <p style={{ color: 'var(--text-secondary)', marginBottom: 16 }}>
             Get personalized titles that match your unique voice and style
           </p>
           
@@ -339,8 +339,8 @@ const Generator = () => {
           </p>
         </div>
       ) : (
-        <div className="card" style={{ marginBottom: 32 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 16 }}>
+        <div className="card" style={{ marginBottom: 16 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16 }}>
             {channelInfo.avatar_url && (
               <img
                 src={channelInfo.avatar_url}
@@ -417,7 +417,7 @@ const Generator = () => {
       )}
 
       {/* Topic Input */}
-      <div className="card" style={{ marginBottom: 32 }}>
+      <div className="card" style={{ marginBottom: 16 }}>
         <h2 style={{ fontSize: '1.5rem', marginBottom: 16 }}>
           Enter Your Topic
         </h2>
@@ -465,7 +465,7 @@ const Generator = () => {
           background: '#ef444420',
           border: '1px solid #ef4444',
           color: 'var(--danger)',
-          marginBottom: 32,
+          marginBottom: 16,
         }}>
           {error}
         </div>
@@ -477,7 +477,7 @@ const Generator = () => {
           display: 'grid',
           gridTemplateColumns: channelInfo && generatedTitles.channel_style ? '1fr 1fr' : '1fr',
           gap: 24,
-          marginBottom: 32,
+          marginBottom: 16,
         }}>
           {/* Left Column: Channel Style */}
           {channelInfo && generatedTitles.channel_style && (
@@ -542,7 +542,7 @@ const Generator = () => {
 
       {/* Saved Titles Section */}
       {savedTitles.length > 0 && (
-        <div className="card" style={{ marginBottom: 32 }}>
+        <div className="card" style={{ marginBottom: 16 }}>
           <div style={{
             display: 'flex',
             justifyContent: 'space-between',

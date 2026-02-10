@@ -7,10 +7,10 @@ const OptimizerStats = ({ channel, summary }) => {
       background: 'var(--bg-card)',
       padding: 24,
       borderRadius: 'var(--radius-card)',
-      marginBottom: 24,
+      marginBottom: 16,
     }}>
       {/* Channel Info */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 20 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 20 }}>
         <img
           src={channel.thumbnail}
           alt={channel.title}
@@ -30,7 +30,7 @@ const OptimizerStats = ({ channel, summary }) => {
       <div style={{
         display: 'grid',
         gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
-        gap: 16,
+        gap: 12,
       }}>
         <StatCard label="Average Score" value={summary.avgScore} color="var(--accent)" />
         <StatCard label="Videos Analyzed" value={summary.totalVideos} color="var(--info)" />

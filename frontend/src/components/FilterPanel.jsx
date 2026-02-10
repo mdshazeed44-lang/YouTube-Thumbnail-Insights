@@ -243,7 +243,7 @@ const FilterPanel = ({ isOpen, onClose, availableNiches = [] }) => {
             />
 
             {/* Publication Date */}
-            <div style={{ marginBottom: 24 }}>
+            <div style={{ marginBottom: 16 }}>
               <div style={{ 
                 fontSize: 13, 
                 fontWeight: 600, 
@@ -293,7 +293,7 @@ const FilterPanel = ({ isOpen, onClose, availableNiches = [] }) => {
 
             {/* Niches */}
             {availableNiches.length > 0 && (
-              <div style={{ marginBottom: 24 }}>
+              <div style={{ marginBottom: 16 }}>
                 <div style={{ 
                   fontSize: 13, 
                   fontWeight: 600, 
@@ -346,7 +346,7 @@ const FilterPanel = ({ isOpen, onClose, availableNiches = [] }) => {
             </h3>
 
             {/* Layout Toggle */}
-            <div style={{ marginBottom: 24 }}>
+            <div style={{ marginBottom: 16 }}>
               <div style={{ 
                 fontSize: 13, 
                 fontWeight: 600, 
@@ -395,7 +395,7 @@ const FilterPanel = ({ isOpen, onClose, availableNiches = [] }) => {
 
             {/* Columns */}
             {localFilters.layout === 'grid' && (
-              <div style={{ marginBottom: 24 }}>
+              <div style={{ marginBottom: 16 }}>
                 <div style={{ 
                   fontSize: 13, 
                   fontWeight: 600, 
@@ -406,7 +406,7 @@ const FilterPanel = ({ isOpen, onClose, availableNiches = [] }) => {
                 }}>
                   Columns
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <button
                     onClick={() => setLocalFilters(prev => ({ 
                       ...prev, 
@@ -459,7 +459,7 @@ const FilterPanel = ({ isOpen, onClose, availableNiches = [] }) => {
             )}
 
             {/* Video Type */}
-            <div style={{ marginBottom: 24 }}>
+            <div style={{ marginBottom: 16 }}>
               <div style={{ 
                 fontSize: 13, 
                 fontWeight: 600, 
@@ -485,7 +485,7 @@ const FilterPanel = ({ isOpen, onClose, availableNiches = [] }) => {
             </div>
 
             {/* Language */}
-            <div style={{ marginBottom: 24 }}>
+            <div style={{ marginBottom: 16 }}>
               <div style={{ 
                 fontSize: 13, 
                 fontWeight: 600, 
@@ -539,7 +539,7 @@ const FilterPanel = ({ isOpen, onClose, availableNiches = [] }) => {
           padding: '24px',
           borderTop: '1px solid #1e1e2e',
           display: 'flex',
-          gap: 12,
+          gap: 8,
           position: 'sticky',
           bottom: 0,
           background: '#0d0d15',
@@ -606,7 +606,7 @@ const FilterPanel = ({ isOpen, onClose, availableNiches = [] }) => {
                 background: 'var(--bg-elevated)',
                 border: '1px solid var(--border-default)',
                 borderRadius: 'var(--radius-card)',
-                padding: 16,
+                padding: 12,
                 minWidth: 250,
                 boxShadow: '0 4px 12px rgba(0, 0, 0, 0.5)',
               }}>

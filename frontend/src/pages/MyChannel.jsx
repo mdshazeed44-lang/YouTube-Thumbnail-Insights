@@ -190,7 +190,7 @@ const MyChannel = () => {
   return (
     <div style={{ maxWidth: 1200, margin: '0 auto', fontFamily: 'var(--font-primary)' }}>
       {/* Header */}
-      <div style={{ marginBottom: 32 }}>
+      <div style={{ marginBottom: 16 }}>
         <h1 style={{ 
           fontSize: 32, 
           fontWeight: 700, 
@@ -213,7 +213,7 @@ const MyChannel = () => {
         display: 'flex', 
         justifyContent: 'space-between', 
         alignItems: 'center',
-        marginBottom: 24 
+        marginBottom: 16 
       }}>
         <div style={{ display: 'flex', gap: 8 }}>
           {[
@@ -270,7 +270,7 @@ const MyChannel = () => {
           background: 'var(--bg-card)',
           borderRadius: 'var(--radius-card)',
           padding: 24,
-          marginBottom: 24,
+          marginBottom: 16,
           border: '1px solid var(--border-default)',
           transition: 'all 0.15s ease'
         }}>
@@ -278,7 +278,7 @@ const MyChannel = () => {
             Create New Test
           </h3>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             <input
               type="text"
               placeholder="Video URL (optional)"
@@ -472,7 +472,7 @@ const MyChannel = () => {
       )}
 
       {/* Test Timeline */}
-      <div style={{ marginBottom: 32 }}>
+      <div style={{ marginBottom: 16 }}>
         {filteredTests.length === 0 ? (
           <div style={{
             background: 'var(--bg-card)',
@@ -592,7 +592,7 @@ const TestCard = ({ test, expanded, onToggle, onUpdateStatus, onUpdateVariant, g
     <div style={{
       background: 'var(--bg-card)',
       borderRadius: 'var(--radius-card)',
-      padding: 20,
+      padding: 16,
       marginBottom: 16,
       border: '1px solid var(--border-default)',
       boxShadow: test.status === 'active' ? '0 0 20px var(--accent-subtle)' : 'none',

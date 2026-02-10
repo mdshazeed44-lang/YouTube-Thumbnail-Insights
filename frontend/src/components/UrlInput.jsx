@@ -2,7 +2,7 @@ import React from 'react'
 
 const UrlInput = ({ url, setUrl, onSubmit, loading, progress }) => {
   return (
-    <form onSubmit={onSubmit} style={{ marginBottom: 32 }}>
+    <form onSubmit={onSubmit} style={{ marginBottom: 16 }}>
       <div className="card">
         <input
           type="text"

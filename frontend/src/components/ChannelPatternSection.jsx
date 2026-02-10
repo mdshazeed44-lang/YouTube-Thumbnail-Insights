@@ -9,7 +9,7 @@ const ChannelPatternSection = ({ channel, onSavePattern, savedPatterns }) => {
       background: 'var(--bg-card)',
       border: '2px solid #10b981',
       borderRadius: 'var(--radius-card)',
-      padding: 20,
+      padding: 16,
     }}>
       <div 
         style={{ 

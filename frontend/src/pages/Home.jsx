@@ -44,7 +44,7 @@ const Home = () => {
   return (
     <div>
       {/* Header */}
-      <header style={{ marginBottom: 48, textAlign: 'center' }}>
+      <header style={{ marginBottom: 24, /* was 48px */ textAlign: 'center' }}>
         <h1 style={{
           fontFamily: 'var(--font-display)',
           fontWeight: 800,
@@ -62,8 +62,8 @@ const Home = () => {
       <div style={{
         display: 'grid',
         gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-        gap: 24,
-        marginBottom: 48,
+        gap: 16, /* was 24px */
+        marginBottom: 24, /* was 48px */
       }}>
         <StatCard
           title="Score a Title"
@@ -90,7 +90,7 @@ const Home = () => {
       </div>
 
       {/* Quick Score */}
-      <div className="card" style={{ marginBottom: 48 }}>
+      <div className="card" style={{ marginBottom: 24 /* was 48px */ }}>
         <h2 style={{ fontSize: '1.5rem', marginBottom: 24 }}>Quick Score</h2>
         <form onSubmit={handleScore} style={{ marginBottom: 24 }}>
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>

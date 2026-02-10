@@ -11,10 +11,10 @@ const ThresholdControl = ({ threshold, onThresholdChange }) => {
 
   return (
     <div className="card" style={{ 
-      marginBottom: 24, 
+      marginBottom: 16, 
       display: 'flex', 
       alignItems: 'center', 
-      gap: 16, 
+      gap: 12, 
       flexWrap: 'wrap',
       position: 'relative',
     }}>

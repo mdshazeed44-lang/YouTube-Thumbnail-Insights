@@ -42,7 +42,7 @@ const Trending = () => {
   if (loading) {
     return (
       <div>
-        <div style={{ marginBottom: 24 }}>
+        <div style={{ marginBottom: 16 /* was 24px */ }}>
           <h1 style={{ margin: 0, marginBottom: 8 }}>
             🔥 Trending Now
           </h1>
@@ -51,7 +51,7 @@ const Trending = () => {
           </p>
         </div>
         {/* Skeleton loading */}
-        <div style={{ display: 'grid', gap: 16, gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))' }}>
+        <div style={{ display: 'grid', gap: 12, /* was 16px */ gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))' }}>
           {[1,2,3,4].map(i => (
             <div key={i} className="skeleton" style={{ height: 200 }} />
           ))}
@@ -138,7 +138,7 @@ const Trending = () => {
   return (
     <div style={{ fontFamily: "'Inter', -apple-system, sans-serif", color: 'var(--text-primary)' }}>
       {/* Header */}
-      <div style={{ marginBottom: 24 }}>
+      <div style={{ marginBottom: 16 /* was 24px */ }}>
         <h1 style={{ fontSize: 32, fontWeight: 800, color: 'var(--text-primary)', margin: 0, marginBottom: 8 }}>
           🔥 Trending Now
         </h1>
@@ -152,8 +152,8 @@ const Trending = () => {
         background: 'var(--bg-card)',
         border: '1px solid var(--border-default)',
         borderRadius: 'var(--radius-card)',
-        padding: 20,
-        marginBottom: 24,
+        padding: 16, /* was 20px */
+        marginBottom: 16, /* was 24px */
       }}>
         <div style={{
           display: 'flex',

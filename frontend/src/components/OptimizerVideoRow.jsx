@@ -14,7 +14,7 @@ const OptimizerVideoRow = ({ video, onOptimize }) => {
       transition: 'all 0.2s',
     }}>
       {/* Main Row */}
-      <div style={{ display: 'flex', gap: 16, alignItems: 'flex-start' }}>
+      <div style={{ display: 'flex', gap: 12, alignItems: 'flex-start' }}>
         <img
           src={video.thumbnail}
           alt={video.title}

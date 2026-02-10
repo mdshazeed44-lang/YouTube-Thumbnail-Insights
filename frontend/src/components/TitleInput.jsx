@@ -6,7 +6,7 @@ const TitleInput = ({ title, setTitle, onSubmit, loading }) => {
   const charCountColor = isOptimalLength ? 'var(--success)' : 'var(--danger)'
 
   return (
-    <div className="card" style={{ marginBottom: 32 }}>
+    <div className="card" style={{ marginBottom: 16 }}>
       <form onSubmit={onSubmit}>
         <textarea
           placeholder="Enter your YouTube title..."

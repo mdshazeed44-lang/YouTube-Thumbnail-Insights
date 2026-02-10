@@ -62,7 +62,7 @@ const PatternCard = ({ pattern, channelName, onSave, isSaved, niches = [] }) => 
       <div style={{
         display: 'flex',
         alignItems: 'center',
-        gap: 16,
+        gap: 8,
         marginBottom: 12,
         color: 'var(--text-secondary)',
         fontSize: '13px',

@@ -56,11 +56,11 @@
   
   /* Spacing */
   --space-xs: 4px;
-  --space-sm: 8px;
-  --space-md: 16px;
-  --space-lg: 24px;
-  --space-xl: 32px;
-  --space-2xl: 48px;
+  --space-sm: 6px;
+  --space-md: 12px;
+  --space-lg: 16px;
+  --space-xl: 24px;
+  --space-2xl: 32px;
   
   /* Radius */
   --radius-sm: 6px;
@@ -132,7 +132,7 @@ h3 {
   background: var(--bg-card);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-lg);
-  padding: var(--space-lg);
+  padding: var(--space-lg); /* 16px, was 24px */
   box-shadow: var(--glow-card);
   transition: all 0.2s ease;
 }
@@ -154,7 +154,7 @@ h3 {
 .btn {
   font-family: var(--font-body);
   font-weight: 600;
-  padding: 12px 24px;
+  padding: 8px 16px; /* was 12px 24px */
   border: none;
   border-radius: var(--radius-md);
   background: var(--accent);
@@ -181,7 +181,7 @@ input, textarea {
   background: var(--bg-elevated);
   border: 1px solid var(--border-default);
   border-radius: var(--radius-md);
-  padding: 14px 18px;
+  padding: 10px 14px; /* was 14px 18px */
   color: var(--text-primary);
   font-family: var(--font-body);
   font-size: 14px;
@@ -201,9 +201,9 @@ input::placeholder, textarea::placeholder {
 
 /* Pill badges */
 .pill {
-  font-size: 11px;
+  font-size: 10px; /* was 11px */
   font-weight: 600;
-  padding: 4px 12px;
+  padding: 2px 8px; /* was 4px 12px */
   border-radius: var(--radius-pill);
 }
 

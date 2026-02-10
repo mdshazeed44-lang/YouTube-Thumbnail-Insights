@@ -219,10 +219,10 @@ const OutliersTitleFormulas = () => {
       {/* NEW: Quick Stats Bar */}
       {formulas.length > 0 && (
         <div style={{
-          fontSize: 13,
+          fontSize: 12, /* was 13px */
           color: 'var(--text-secondary)',
-          marginBottom: 16,
-          padding: '12px 16px',
+          marginBottom: 8, /* was 16px */
+          padding: '8px 12px', /* was 12px 16px */
           background: 'var(--bg-card)',
           border: '1px solid var(--border-default)',
           borderRadius: 'var(--radius-md)',
@@ -235,7 +235,7 @@ const OutliersTitleFormulas = () => {
       {/* Header & Filters */}
       <div style={{ marginBottom: 20 }}>
         {/* NEW: Search Bar */}
-        <div style={{ marginBottom: 16, position: 'relative' }}>
+        <div style={{ marginBottom: 8, /* was 16px */ position: 'relative' }}>
           <input
             type="text"
             placeholder="Search formulas... (e.g., 'tried', 'vs', 'how to')"
@@ -273,7 +273,7 @@ const OutliersTitleFormulas = () => {
           )}
         </div>
 
-        <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'center' }}>
+        <div style={{ display: 'flex', gap: 8, /* was 12px */ flexWrap: 'wrap', alignItems: 'center' }}>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             <label style={{ fontSize: 13, color: 'var(--text-muted)', fontWeight: 600 }}>Niche:</label>
             <select
@@ -363,7 +363,7 @@ const OutliersTitleFormulas = () => {
           </p>
         </div>
       ) : (
-        <div className="stagger" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div className="stagger" style={{ display: 'flex', flexDirection: 'column', gap: 8 /* was 12px */ }}>
           {formulas.map((formula, idx) => {
             const tier = getFormulaTier(idx, formula)
             const isCrossNiche = formula.niches.length >= 5
@@ -407,7 +407,7 @@ const OutliersTitleFormulas = () => {
             const allProofVideos = Object.values(groupedByChannel).flat()
             const sortedProofVideos = sortProofVideos(allProofVideos)
             const defaultProofCount = tier === 'top' ? 3 : 0
-            const [showAllProof, setShowAllProof] = useState(false)
+            const showAllProof = expandedFormula === formula.formula_template
 
             // LOWER tier: compact single-row card
             if (tier === 'lower') {
@@ -419,7 +419,7 @@ const OutliersTitleFormulas = () => {
                     background: 'var(--bg-card)',
                     border: '1px solid var(--border-default)',
                     borderRadius: 'var(--radius-card)',
-                    padding: '16px 20px',
+                    padding: '16px', /* was 16px 20px */
                     cursor: 'pointer',
                     display: 'flex',
                     alignItems: 'center',
@@ -468,7 +468,7 @@ const OutliersTitleFormulas = () => {
 
             // TOP & MIDDLE tier: full cards
             const cardClass = tier === 'top' ? 'card-featured' : ''
-            const padding = tier === 'top' ? 28 : 20
+            const padding = tier === 'top' ? 20 : 16 /* was 28 : 20 */
             const templateFontSize = tier === 'top' ? 20 : 18
 
             return (
@@ -508,8 +508,8 @@ const OutliersTitleFormulas = () => {
                         {/* NEW: Improved badges */}
                         {isHighConfidence && (
                           <span style={{
-                            fontSize: 11,
-                            padding: '4px 10px',
+                            fontSize: 10, /* was 11px */
+                            padding: '2px 8px', /* was 4px 10px */
                             borderRadius: 'var(--radius-pill)',
                             background: 'var(--accent)',
                             color: '#0c1222',
@@ -521,8 +521,8 @@ const OutliersTitleFormulas = () => {
                         )}
                         {isCrossNiche && (
                           <span style={{
-                            fontSize: 11,
-                            padding: '4px 10px',
+                            fontSize: 10, /* was 11px */
+                            padding: '2px 8px', /* was 4px 10px */
                             borderRadius: 'var(--radius-pill)',
                             background: 'linear-gradient(135deg, #fb923c 0%, #ef4444 100%)',
                             color: 'white',
@@ -533,8 +533,8 @@ const OutliersTitleFormulas = () => {
                         )}
                         {formula.confidence_label && formula.confidence_label.includes('📊') && (
                           <span style={{
-                            fontSize: 11,
-                            padding: '4px 10px',
+                            fontSize: 10, /* was 11px */
+                            padding: '2px 8px', /* was 4px 10px */
                             borderRadius: 'var(--radius-pill)',
                             background: 'transparent',
                             border: '1px solid var(--border-default)',
@@ -546,8 +546,8 @@ const OutliersTitleFormulas = () => {
                         )}
                         {isUntappedInNiche && (
                           <span style={{
-                            fontSize: 11,
-                            padding: '4px 10px',
+                            fontSize: 10, /* was 11px */
+                            padding: '2px 8px', /* was 4px 10px */
                             borderRadius: 'var(--radius-pill)',
                             background: '#6366f133',
                             color: '#6366f1',
@@ -607,8 +607,8 @@ const OutliersTitleFormulas = () => {
                     onClick={() => toggleFormula(formula.formula_template)}
                     style={{
                       display: 'flex',
-                      gap: 12,
-                      fontSize: 13,
+                      gap: 8, /* was 12px */
+                      fontSize: 12, /* was 13px */
                       marginBottom: 14,
                       flexWrap: 'wrap',
                       cursor: 'pointer',
@@ -628,14 +628,14 @@ const OutliersTitleFormulas = () => {
                   {/* Niche Pills - NEW: Using CSS variables */}
                   <div
                     onClick={() => toggleFormula(formula.formula_template)}
-                    style={{ display: 'flex', flexWrap: 'wrap', gap: 8, cursor: 'pointer' }}
+                    style={{ display: 'flex', flexWrap: 'wrap', gap: 4, /* was 8px */ cursor: 'pointer' }}
                   >
                     {formula.niches.map((niche) => (
                       <span
                         key={niche}
                         style={{
-                          fontSize: 11,
-                          padding: '5px 12px',
+                          fontSize: 10, /* was 11px */
+                          padding: '2px 8px', /* was 5px 12px */
                           borderRadius: 'var(--radius-pill)',
                           background: (NICHE_COLORS[niche] || '#4b5563') + '22',
                           color: NICHE_COLORS[niche] || 'var(--text-secondary)',
@@ -647,64 +647,69 @@ const OutliersTitleFormulas = () => {
                     ))}
                   </div>
 
-                  {/* NEW: Top-tier cards show 2-3 proof videos by default */}
+                  {/* NEW: Top-tier cards show 8-10 proof videos by default in COMPACT format */}
                   {tier === 'top' && !isExpanded && sortedProofVideos.length > 0 && (
                     <div style={{ marginTop: 16, paddingTop: 16, borderTop: '1px solid var(--border-subtle)' }}>
-                      <div style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 12, fontWeight: 600 }}>
+                      <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 8, fontWeight: 600 }}>
                         Top Proof Videos:
                       </div>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                        {sortedProofVideos.slice(0, defaultProofCount).map((video) => (
-                          <div
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
+                        {sortedProofVideos.slice(0, 10).map((video) => (
+                          <a
                             key={video.video_id}
+                            href={`https://youtube.com/watch?v=${video.video_id}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
                             style={{
                               display: 'flex',
-                              alignItems: 'flex-start',
+                              alignItems: 'center',
                               justifyContent: 'space-between',
-                              gap: 12,
-                              padding: 12,
-                              background: 'var(--bg-primary)',
-                              border: '1px solid var(--border-default)',
-                              borderRadius: 'var(--radius-badge)',
+                              padding: '4px 0',
+                              borderBottom: '1px solid var(--border-subtle)',
+                              textDecoration: 'none',
+                              transition: 'background 150ms',
+                            }}
+                            onMouseEnter={(e) => {
+                              e.currentTarget.style.background = 'rgba(255,255,255,0.02)'
+                              e.currentTarget.querySelector('.video-title').style.color = 'var(--accent)'
+                            }}
+                            onMouseLeave={(e) => {
+                              e.currentTarget.style.background = 'transparent'
+                              e.currentTarget.querySelector('.video-title').style.color = 'white'
                             }}
                           >
-                            <div style={{ flex: 1, minWidth: 0 }}>
-                              <a
-                                href={`https://youtube.com/watch?v=${video.video_id}`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                style={{
-                                  fontSize: 13,
-                                  fontWeight: 600,
-                                  color: 'var(--text-primary)',
-                                  textDecoration: 'none',
-                                  display: 'block',
-                                  marginBottom: 4,
-                                  overflow: 'hidden',
-                                  textOverflow: 'ellipsis',
-                                  whiteSpace: 'nowrap',
-                                }}
-                                onMouseEnter={(e) => e.target.style.color = 'var(--accent)'}
-                                onMouseLeave={(e) => e.target.style.color = 'var(--text-primary)'}
-                              >
-                                {video.title}
-                              </a>
-                              <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
-                                {video.channel_name} · {formatNumber(video.views)} views
-                              </div>
-                            </div>
-                            <div style={{
-                              background: video.multiplier >= 5 ? '#10b98122' : video.multiplier >= 3 ? '#fbbf2422' : '#6b728022',
-                              color: getMultiplierColor(video.multiplier),
-                              padding: '6px 10px',
-                              borderRadius: '8px',
-                              fontSize: 14,
+                            <span
+                              className="video-title"
+                              style={{
+                                fontSize: 13,
+                                fontWeight: 700,
+                                color: 'white',
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis',
+                                whiteSpace: 'nowrap',
+                                maxWidth: '60%',
+                                transition: 'color 150ms',
+                              }}
+                            >
+                              {video.title}
+                            </span>
+                            <span style={{
+                              fontSize: 12,
+                              color: 'var(--text-muted)',
+                              flexShrink: 0,
+                              padding: '0 12px',
+                            }}>
+                              — {video.channel_name} · {formatNumber(video.views)} views
+                            </span>
+                            <span style={{
+                              fontSize: 12,
                               fontWeight: 700,
-                              whiteSpace: 'nowrap',
+                              color: getMultiplierColor(video.multiplier),
+                              flexShrink: 0,
                             }}>
                               {video.multiplier}×
-                            </div>
-                          </div>
+                            </span>
+                          </a>
                         ))}
                       </div>
                     </div>
@@ -898,7 +903,7 @@ const OutliersTitleFormulas = () => {
                               {/* Show more button */}
                               {sortedChannelVideos.length > 10 && !showAllProof && (
                                 <button
-                                  onClick={() => setShowAllProof(true)}
+                                  onClick={(e) => { e.stopPropagation() }}
                                   style={{
                                     background: 'transparent',
                                     border: '1px solid var(--border-default)',

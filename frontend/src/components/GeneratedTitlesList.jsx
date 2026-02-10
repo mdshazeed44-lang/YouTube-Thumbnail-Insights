@@ -17,12 +17,12 @@ const GeneratedTitlesList = ({
     : []
 
   return (
-    <div className="card" style={{ marginBottom: 32 }}>
+    <div className="card" style={{ marginBottom: 16 }}>
       <div style={{ 
         display: 'flex', 
         justifyContent: 'space-between',
         alignItems: 'center',
-        marginBottom: 24 
+        marginBottom: 16 
       }}>
         <h2 style={{ fontSize: '1.5rem', color: 'var(--text-primary)' }}>
           Generated Titles ({sortedTitles.length})
@@ -43,7 +43,7 @@ const GeneratedTitlesList = ({
         </label>
       </div>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         {sortedTitles.map((item, idx) => (
           <GeneratedTitleCard
             key={idx}

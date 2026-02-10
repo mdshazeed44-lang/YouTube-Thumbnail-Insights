@@ -4,7 +4,7 @@ const VideoInfoCard = ({ videoData }) => {
   if (!videoData) return null
 
   return (
-    <div className="card" style={{ marginBottom: 32 }}>
+    <div className="card" style={{ marginBottom: 16 }}>
       <div style={{ display: 'flex', gap: 24, flexWrap: 'wrap' }}>
         {videoData.thumbnail && (
           <img 
@@ -31,7 +31,7 @@ const VideoInfoCard = ({ videoData }) => {
           </p>
           <div style={{ 
             display: 'flex', 
-            gap: 16, 
+            gap: 12, 
             fontSize: '0.9rem',
             color: 'var(--text-muted)' 
           }}>

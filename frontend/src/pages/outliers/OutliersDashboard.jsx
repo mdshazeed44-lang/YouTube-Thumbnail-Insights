@@ -42,18 +42,18 @@ const StatCard = ({ title, value, color = 'var(--text-primary)', subtitle, borde
     border: '1px solid var(--border-subtle)',
     borderLeft: borderColor ? `3px solid ${borderColor}` : undefined,
     borderRadius: 'var(--radius-card)',
-    padding: '16px 20px',
+    padding: '12px 16px', /* was 16px 20px */
     flex: 1,
     minWidth: 160,
   }}>
     <div style={{ fontSize: 10, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '1.5px', marginBottom: 8 }}>
       {title}
     </div>
-    <div style={{ fontSize: 48, fontWeight: 800, color, fontFamily: 'var(--font-display)' }}>
+    <div style={{ fontSize: 48, fontWeight: 800, color, fontFamily: 'var(--font-display)', marginBottom: 0 /* reduce space below */ }}>
       {value}
     </div>
     {subtitle && (
-      <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 4 }}>
+      <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 2 /* was 4px */ }}>
         {subtitle}
       </div>
     )}
@@ -133,7 +133,7 @@ const OutliersDashboard = () => {
   return (
     <div>
       {/* Top Stats */}
-      <div className="stagger" style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 32 }}>
+      <div className="stagger" style={{ display: 'flex', gap: 8, /* was 12px */ flexWrap: 'wrap', marginBottom: 24 /* was 32px */ }}>
         <StatCard 
           title="Total Outliers" 
           value={formatNumber(stats?.total || 0)} 
@@ -174,11 +174,11 @@ const OutliersDashboard = () => {
       </div>
 
       {/* Highlights Grid */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: 16, marginBottom: 32 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: 12, /* was 16px */ marginBottom: 24 /* was 32px */ }}>
         {/* Top Formula */}
         {topFormula && (
           <div className={topFormula.niches.length >= 5 ? 'card card-featured' : 'card'} style={{
-            padding: 20,
+            padding: 16, /* was 20px */
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
               <span style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)' }}>🏆 Top Formula</span>
@@ -227,7 +227,7 @@ const OutliersDashboard = () => {
         {/* Top Channel */}
         {topChannel && (
           <div className="card" style={{
-            padding: 20,
+            padding: 16, /* was 20px */
           }}>
             <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 12 }}>
               🎯 Top Performer
@@ -263,11 +263,11 @@ const OutliersDashboard = () => {
 
       {/* Niche Health Overview */}
       {nicheHealth.length > 0 && (
-        <div style={{ marginBottom: 32 }}>
+        <div style={{ marginBottom: 24 /* was 32px */ }}>
           <h2 style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 16 }}>
             🌐 Niche Health Overview
           </h2>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 16 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', /* was 280px */ gap: 12 /* was 16px */ }}>
             {(() => {
               // Sort: user's niche first, then by outlier count desc
               const sorted = [...nicheHealth].sort((a, b) => {
@@ -298,7 +298,7 @@ const OutliersDashboard = () => {
                     style={{
                       background: isUserNiche ? 'var(--accent-subtle)' : undefined,
                       border: isUserNiche ? '2px solid var(--accent)' : undefined,
-                      padding: 16,
+                      padding: 12, /* was 16px */
                     }}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
@@ -383,8 +383,8 @@ const OutliersDashboard = () => {
           border: '1px solid var(--border-default)',
           borderLeft: '3px solid var(--danger)',
           borderRadius: 'var(--radius-card)',
-          padding: 20,
-          marginBottom: 32,
+          padding: 16, /* was 20px */
+          marginBottom: 24, /* was 32px */
         }}>
           <div style={{ marginBottom: 16 }}>
             <h2 style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 8 }}>
@@ -400,7 +400,7 @@ const OutliersDashboard = () => {
                 background: 'var(--bg-primary)',
                 border: '1px solid var(--border-subtle)',
                 borderRadius: 'var(--radius-badge)',
-                padding: 16,
+                padding: 12, /* was 16px */
                 display: 'flex',
                 alignItems: 'center',
                 gap: 16,
@@ -445,8 +445,8 @@ const OutliersDashboard = () => {
       {/* Niche Breakdown */}
       {nicheBreakdown.length > 0 && (
         <div className="card" style={{
-          padding: 20,
-          marginBottom: 32,
+          padding: 16, /* was 20px */
+          marginBottom: 24, /* was 32px */
         }}>
           <h2 style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 16 }}>
             📊 Outliers by Niche

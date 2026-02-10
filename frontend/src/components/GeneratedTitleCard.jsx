@@ -26,7 +26,7 @@ const GeneratedTitleCard = ({ item, onUseInScorer, onCopy }) => {
         display: 'flex', 
         justifyContent: 'space-between',
         alignItems: 'start',
-        gap: 16,
+        gap: 12,
         marginBottom: 12 
       }}>
         <div style={{ flex: 1 }}>

@@ -84,7 +84,7 @@ const DualThumbSlider = ({
   const percentMax = valueToPercent(valueMax)
 
   return (
-    <div style={{ marginBottom: 24 }}>
+    <div style={{ marginBottom: 16 }}>
       {label && (
         <div style={{ 
           fontSize: 13, 

@@ -70,7 +70,7 @@ const Scorer = () => {
 
   return (
     <div>
-      <header style={{ marginBottom: 32, textAlign: 'center' }}>
+      <header style={{ marginBottom: 16, textAlign: 'center' }}>
         <h1 style={{
           marginBottom: 8,
           color: 'var(--accent)',
@@ -88,7 +88,7 @@ const Scorer = () => {
           border: '1px solid #ef4444',
           borderRadius: 'var(--radius-card)',
           color: 'var(--danger)',
-          marginBottom: 32 
+          marginBottom: 16 
         }}>
           Error: {error}
         </div>
@@ -99,7 +99,7 @@ const Scorer = () => {
           {/* Formula Match Section */}
           {formulaMatch && (
             <div className="card" style={{ 
-              marginBottom: 32,
+              marginBottom: 16,
               background: formulaMatch.matched ? '#22c55e20' : '#ef444420',
               border: formulaMatch.matched ? '2px solid #22c55e' : '2px solid #eab308',
             }}>
@@ -248,14 +248,14 @@ const Scorer = () => {
           )}
 
           {/* Score Result */}
-          <div className="card" style={{ marginBottom: 32 }}>
+          <div className="card" style={{ marginBottom: 16 }}>
             <div style={{ 
               display: 'flex', 
               alignItems: 'center', 
               gap: 32, 
               flexWrap: 'wrap',
               justifyContent: 'center',
-              marginBottom: 24
+              marginBottom: 16
             }}>
               <ScoreRing score={result.score} grade={result.grade} size={200} />
               <div style={{ flex: 1, minWidth: 250 }}>
@@ -273,8 +273,8 @@ const Scorer = () => {
 
           {/* Score Breakdown */}
           {result.scores && (
-            <div className="card" style={{ marginBottom: 32 }}>
-              <h2 style={{ fontSize: '1.5rem', marginBottom: 24 }}>Score Breakdown</h2>
+            <div className="card" style={{ marginBottom: 16 }}>
+              <h2 style={{ fontSize: '1.5rem', marginBottom: 16 }}>Score Breakdown</h2>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
                 <BreakdownBar label="Length" value={result.scores.length || 0} />
                 <BreakdownBar label="Clarity" value={result.scores.clarity || 0} />
@@ -287,9 +287,9 @@ const Scorer = () => {
 
           {/* Detailed Factors */}
           {result.breakdown && result.breakdown.length > 0 && (
-            <div className="card" style={{ marginBottom: 32 }}>
-              <h2 style={{ fontSize: '1.5rem', marginBottom: 24 }}>Detailed Analysis</h2>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 16 }}>
+            <div className="card" style={{ marginBottom: 16 }}>
+              <h2 style={{ fontSize: '1.5rem', marginBottom: 16 }}>Detailed Analysis</h2>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 12 }}>
                 {result.breakdown.map((item, idx) => (
                   <FactorCard 
                     key={idx}
@@ -304,7 +304,7 @@ const Scorer = () => {
 
           {/* Score Story */}
           {story && (
-            <div className="card" style={{ marginBottom: 32 }}>
+            <div className="card" style={{ marginBottom: 16 }}>
               <h2 style={{ fontSize: '1.5rem', marginBottom: 16 }}>What This Score Means</h2>
               <p style={{ color: '#d1d5db', fontSize: '1.05rem', lineHeight: 1.7 }}>
                 {story}
@@ -327,7 +327,7 @@ const Scorer = () => {
                   </span>
                 )}
               </h2>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 16, marginTop: 20 }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 20 }}>
                 {Object.entries(scorecard.breakdown).map(([key, item]) => {
                   const score = item.score || 0
                   const color = score >= 80 ? 'var(--success)' : score >= 60 ? 'var(--warning)' : 'var(--danger)'

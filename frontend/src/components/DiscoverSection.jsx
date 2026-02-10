@@ -10,7 +10,7 @@ const DiscoverSection = ({
   scanning 
 }) => {
   return (
-    <div className="card" style={{ marginBottom: 24, padding: 32 }}>
+    <div className="card" style={{ marginBottom: 16, padding: 32 }}>
       <h2 style={{ fontSize: '1.3rem', marginBottom: 8, textAlign: 'center' }}>
         🔥 Quick Discover
       </h2>

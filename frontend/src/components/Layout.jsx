@@ -108,7 +108,7 @@ const Layout = ({ children }) => {
                 to={tab.path}
                 end={tab.path === '/'}
                 style={({ isActive }) => ({
-                  padding: '18px 20px',
+                  padding: '14px 16px', /* was 18px 20px */
                   textDecoration: 'none',
                   color: isActive ? 'var(--text-primary)' : 'var(--text-secondary)',
                   fontWeight: 500,
@@ -275,7 +275,7 @@ const Layout = ({ children }) => {
           </div>
         </div>
       </nav>
-      <main style={{ flex: 1, padding: '32px 24px', maxWidth: 1200, width: '100%', margin: '0 auto' }}>
+      <main style={{ flex: 1, padding: '24px 24px', /* was 32px */ maxWidth: 1200, width: '100%', margin: '0 auto' }}>
         {children}
       </main>
     </div>
