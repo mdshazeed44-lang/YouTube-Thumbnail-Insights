@@ -138,6 +138,16 @@ db.exec(`
     last_used_at TEXT
   );
 
+  -- Channel rejections (quality gate logging)
+  CREATE TABLE IF NOT EXISTS channel_rejections (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    channel_id TEXT NOT NULL,
+    channel_name TEXT,
+    reason TEXT NOT NULL,
+    details TEXT,
+    rejected_at TEXT DEFAULT (datetime('now'))
+  );
+
   -- Indexes for fast queries
   CREATE INDEX IF NOT EXISTS idx_outliers_niche ON outliers(niche_id);
   CREATE INDEX IF NOT EXISTS idx_outliers_tier ON outliers(tier);
@@ -145,10 +155,16 @@ db.exec(`
   CREATE INDEX IF NOT EXISTS idx_outliers_published ON outliers(published_at DESC);
   CREATE INDEX IF NOT EXISTS idx_outliers_first_seen ON outliers(first_seen_at DESC);
   CREATE INDEX IF NOT EXISTS idx_outliers_channel ON outliers(channel_id);
+  CREATE INDEX IF NOT EXISTS idx_outliers_views ON outliers(views);
+  CREATE INDEX IF NOT EXISTS idx_outliers_video_id ON outliers(video_id);
+  CREATE INDEX IF NOT EXISTS idx_outliers_title ON outliers(title);
   CREATE INDEX IF NOT EXISTS idx_patterns_cross_niche ON patterns(is_cross_niche);
   CREATE INDEX IF NOT EXISTS idx_patterns_status ON patterns(status);
   CREATE INDEX IF NOT EXISTS idx_channels_niche ON channels(niche_id);
   CREATE INDEX IF NOT EXISTS idx_channels_active ON channels(is_active);
+  CREATE INDEX IF NOT EXISTS idx_channels_subscriber_count ON channels(subscriber_count);
+  CREATE INDEX IF NOT EXISTS idx_channels_last_scanned_at ON channels(last_scanned_at);
+  CREATE INDEX IF NOT EXISTS idx_rejections_channel ON channel_rejections(channel_id);
 `);
 
 // ============================================
@@ -300,6 +316,16 @@ const stmts = {
 
   getRecentScanRuns: db.prepare(`
     SELECT * FROM scan_runs ORDER BY started_at DESC LIMIT ?
+  `),
+
+  // Channel rejection logging
+  logChannelRejection: db.prepare(`
+    INSERT INTO channel_rejections (channel_id, channel_name, reason, details)
+    VALUES (@channel_id, @channel_name, @reason, @details)
+  `),
+
+  getChannelRejections: db.prepare(`
+    SELECT * FROM channel_rejections ORDER BY rejected_at DESC LIMIT ?
   `),
 };
 
@@ -609,6 +635,17 @@ module.exports = {
   getStats,
   pruneOldOutliers,
   close,
+
+  // Channel rejection logging
+  logChannelRejection: (channelId, channelName, reason, details) => {
+    stmts.logChannelRejection.run({
+      channel_id: channelId,
+      channel_name: channelName,
+      reason,
+      details: typeof details === 'string' ? details : JSON.stringify(details),
+    });
+  },
+  getChannelRejections: (limit = 50) => stmts.getChannelRejections.all(limit),
 
   // Direct DB access for advanced queries
   db,

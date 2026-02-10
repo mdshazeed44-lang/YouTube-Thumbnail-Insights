@@ -530,16 +530,17 @@ function detectFormulas(outliers, channelData = null) {
       ? videosWithPunch.reduce((sum, v) => sum + v.punch_score, 0) / videosWithPunch.length
       : null;
     
-    // Get top examples
+    // Get top examples (keep ALL examples for proof section, not just top 5)
     const examples = formula.videos
       .sort((a, b) => b.multiplier - a.multiplier)
-      .slice(0, 5)
       .map(v => ({
         title: v.title,
         video_id: v.video_id,
         channel_name: v.channel_name,
+        channel_id: v.channel_id,
         multiplier: Math.round(v.multiplier * 10) / 10,
         views: v.views,
+        published_at: v.published_at,
         punch_score: v.punch_score != null ? Math.round(v.punch_score * 10) / 10 : null
       }));
     

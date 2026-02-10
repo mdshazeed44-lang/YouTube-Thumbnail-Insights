@@ -3,6 +3,7 @@ const router = express.Router();
 const fetch = require('node-fetch');
 const db = require('./titleTesterDb');
 const supadata = require('./supadata');
+const apiCache = require('./apiCache');
 
 // YouTube API config (fallback only)
 const YOUTUBE_API_KEY = process.env.YOUTUBE_API_KEY;
@@ -49,35 +50,41 @@ router.post('/channels', express.json(), async (req, res) => {
     const cleanId = channelId.trim();
     let channelInfo = null;
 
-    // PRIMARY: Try Supadata (no quota limits)
+    // PRIMARY: Try Supadata (no quota limits) — CACHED 7 days
     try {
-      const sdRes = await fetch(`https://api.supadata.ai/v1/youtube/channel?id=${encodeURIComponent(cleanId)}`, {
-        headers: { 'x-api-key': process.env.SUPADATA_API_KEY || '' },
-        signal: AbortSignal.timeout(10000),
-      });
-      if (sdRes.ok) {
-        const sd = await sdRes.json();
-        if (sd && sd.id) {
-          channelInfo = {
-            channel_id: sd.id,
-            channel_handle: sd.handle || '',
-            channel_name: sd.name || '',
-            channel_thumbnail: sd.thumbnail || null,
-            subscriber_count: sd.subscriberCount || 0,
-            video_count: sd.videoCount || 0,
-          };
-          console.log(`[tester] Channel fetched via Supadata: ${sd.name}`);
+      const sd = await apiCache.cachedApiCall(`channel:${cleanId}`, 168, async () => {
+        const sdRes = await fetch(`https://api.supadata.ai/v1/youtube/channel?id=${encodeURIComponent(cleanId)}`, {
+          headers: { 'x-api-key': process.env.SUPADATA_API_KEY || '' },
+          signal: AbortSignal.timeout(10000),
+        });
+        if (sdRes.ok) {
+          return await sdRes.json();
         }
+        return null;
+      });
+      
+      if (sd && sd.id) {
+        channelInfo = {
+          channel_id: sd.id,
+          channel_handle: sd.handle || '',
+          channel_name: sd.name || '',
+          channel_thumbnail: sd.thumbnail || null,
+          subscriber_count: sd.subscriberCount || 0,
+          video_count: sd.videoCount || 0,
+        };
+        console.log(`[tester] Channel fetched via Supadata: ${sd.name}`);
       }
     } catch (e) {
       console.warn(`[tester] Supadata channel lookup failed, trying YouTube API: ${e.message}`);
     }
 
-    // FALLBACK: YouTube Data API (1 quota unit)
+    // FALLBACK: YouTube Data API (1 quota unit) — CACHED 7 days
     if (!channelInfo && YOUTUBE_API_KEY) {
-      const url = `${YOUTUBE_API_BASE}/channels?part=snippet,statistics&id=${encodeURIComponent(cleanId)}&key=${YOUTUBE_API_KEY}`;
-      const apiRes = await fetch(url);
-      const data = await apiRes.json();
+      const data = await apiCache.cachedApiCall(`channel:yt:${cleanId}`, 168, async () => {
+        const url = `${YOUTUBE_API_BASE}/channels?part=snippet,statistics&id=${encodeURIComponent(cleanId)}&key=${YOUTUBE_API_KEY}`;
+        const apiRes = await fetch(url);
+        return await apiRes.json();
+      });
 
       if (data.error) {
         console.error('YouTube API error:', data.error);
@@ -242,7 +249,7 @@ async function fetchAndStoreVideos(channelId, channel, maxVideos) {
       videos.push(videoRow);
     }
 
-    // BACKFILL: Get likes/comments from YouTube API (Supadata doesn't have them)
+    // BACKFILL: Get likes/comments from YouTube API (Supadata doesn't have them) — CACHED 24 hours
     // Batch 50 IDs per request = 1 quota unit each, very efficient
     if (YOUTUBE_API_KEY && videos.length > 0) {
       console.log(`[tester] Backfilling engagement data for ${videos.length} videos via YouTube API`);
@@ -250,8 +257,11 @@ async function fetchAndStoreVideos(channelId, channel, maxVideos) {
       for (let i = 0; i < ids.length; i += 50) {
         const batch = ids.slice(i, i + 50).join(',');
         try {
-          const ytRes = await fetch(`${YOUTUBE_API_BASE}/videos?part=statistics&id=${batch}&key=${YOUTUBE_API_KEY}`);
-          const ytData = await ytRes.json();
+          const ytData = await apiCache.cachedApiCall(`video:stats:${batch}`, 24, async () => {
+            const ytRes = await fetch(`${YOUTUBE_API_BASE}/videos?part=statistics&id=${batch}&key=${YOUTUBE_API_KEY}`);
+            return await ytRes.json();
+          });
+          
           if (ytData.error) {
             console.warn(`[tester] YouTube backfill quota error, skipping: ${ytData.error.message}`);
             break; // Don't burn more quota
@@ -278,13 +288,17 @@ async function fetchAndStoreVideos(channelId, channel, maxVideos) {
     }
   }
 
-  // FALLBACK: YouTube Data API (when Supadata returns nothing)
+  // FALLBACK: YouTube Data API (when Supadata returns nothing) — CACHED 24 hours
   if (videos.length === 0 && YOUTUBE_API_KEY) {
     dataSource = 'youtube';
     console.log(`[tester] Supadata returned no videos, falling back to YouTube API for ${channel.channel_name}`);
-    const chUrl = `${YOUTUBE_API_BASE}/channels?part=contentDetails&id=${channelId}&key=${YOUTUBE_API_KEY}`;
-    const chRes = await fetch(chUrl);
-    const chData = await chRes.json();
+    
+    const chData = await apiCache.cachedApiCall(`channel:uploads:${channelId}`, 24, async () => {
+      const chUrl = `${YOUTUBE_API_BASE}/channels?part=contentDetails&id=${channelId}&key=${YOUTUBE_API_KEY}`;
+      const chRes = await fetch(chUrl);
+      return await chRes.json();
+    });
+    
     if (chData.error) throw new Error(chData.error.message || 'YouTube API error');
 
     const uploadsPlaylistId = chData.items?.[0]?.contentDetails?.relatedPlaylists?.uploads;
@@ -293,14 +307,20 @@ async function fetchAndStoreVideos(channelId, channel, maxVideos) {
       for (let page = 0; page < 5; page++) {
         let url = `${YOUTUBE_API_BASE}/playlistItems?part=snippet&playlistId=${uploadsPlaylistId}&maxResults=50&key=${YOUTUBE_API_KEY}`;
         if (pageToken) url += `&pageToken=${pageToken}`;
-        const plRes = await fetch(url);
-        const plData = await plRes.json();
+        
+        const plData = await apiCache.cachedApiCall(`playlist:${uploadsPlaylistId}:${page}:${pageToken || 'none'}`, 24, async () => {
+          const plRes = await fetch(url);
+          return await plRes.json();
+        });
+        
         if (plData.error || !plData.items) break;
 
         const videoIds = plData.items.map(item => item.snippet.resourceId.videoId).join(',');
-        const detailsUrl = `${YOUTUBE_API_BASE}/videos?part=snippet,statistics,contentDetails&id=${videoIds}&key=${YOUTUBE_API_KEY}`;
-        const detailsRes = await fetch(detailsUrl);
-        const detailsData = await detailsRes.json();
+        const detailsData = await apiCache.cachedApiCall(`video:details:${videoIds}`, 24, async () => {
+          const detailsUrl = `${YOUTUBE_API_BASE}/videos?part=snippet,statistics,contentDetails&id=${videoIds}&key=${YOUTUBE_API_KEY}`;
+          const detailsRes = await fetch(detailsUrl);
+          return await detailsRes.json();
+        });
 
         if (detailsData.items) {
           for (const video of detailsData.items) {
@@ -426,17 +446,19 @@ router.post('/channels/:channelId/refresh', async (req, res) => {
       return res.status(404).json({ error: 'Channel not found' });
     }
 
-    // Fetch fresh data from Supadata
-    const sdRes = await fetch(`https://api.supadata.ai/v1/youtube/channel?id=${encodeURIComponent(channelId)}`, {
-      headers: { 'x-api-key': process.env.SUPADATA_API_KEY || '' },
-      signal: AbortSignal.timeout(10000),
+    // Fetch fresh data from Supadata — short cache to prevent abuse (1 hour)
+    const sd = await apiCache.cachedApiCall(`channel:refresh:${channelId}`, 1, async () => {
+      const sdRes = await fetch(`https://api.supadata.ai/v1/youtube/channel?id=${encodeURIComponent(channelId)}`, {
+        headers: { 'x-api-key': process.env.SUPADATA_API_KEY || '' },
+        signal: AbortSignal.timeout(10000),
+      });
+
+      if (!sdRes.ok) {
+        throw new Error('Failed to fetch from Supadata');
+      }
+
+      return await sdRes.json();
     });
-
-    if (!sdRes.ok) {
-      return res.status(502).json({ error: 'Failed to fetch from Supadata' });
-    }
-
-    const sd = await sdRes.json();
     const channelInfo = {
       channel_id: sd.id,
       channel_handle: sd.handle || existing.channel_handle,

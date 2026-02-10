@@ -7,6 +7,7 @@ const express = require('express');
 const fetch = require('node-fetch');
 const path = require('path');
 const fs = require('fs');
+const apiCache = require('./server/apiCache');
 
 const { detectWinningFormats } = require('./server/winningFormats');
 const { generateABVariants } = require('./src/abTest/titleVariants');
@@ -1699,32 +1700,25 @@ app.get('/api/categories', async (req, res) => {
     }
 
     const regionCode = req.query.region || 'US';
-    const now = Date.now();
+    // Use persistent cache — 7 days TTL (categories rarely change)
+    const categories = await apiCache.cachedApiCall(`categories:${regionCode}`, 168, async () => {
+      const url = `${YOUTUBE_API_BASE}/videoCategories?part=snippet&regionCode=${regionCode}&key=${YOUTUBE_API_KEY}`;
+      trackQuota('videoCategories.list');
+      const response = await fetch(url);
+      const data = await response.json();
 
-    // Check cache
-    if (cache.categories && (now - cache.lastCategoryFetch) < CACHE_DURATION) {
-      return res.json(cache.categories);
-    }
+      if (data.error) {
+        throw new Error(data.error.message);
+      }
 
-    const url = `${YOUTUBE_API_BASE}/videoCategories?part=snippet&regionCode=${regionCode}&key=${YOUTUBE_API_KEY}`;
-    trackQuota('videoCategories.list');
-    const response = await fetch(url);
-    const data = await response.json();
-
-    if (data.error) {
-      return res.status(400).json({ error: data.error.message });
-    }
-
-    // Filter to assignable categories only
-    const categories = data.items
-      .filter(item => item.snippet.assignable)
-      .map(item => ({
-        id: item.id,
-        title: item.snippet.title
-      }));
-
-    cache.categories = categories;
-    cache.lastCategoryFetch = now;
+      // Filter to assignable categories only
+      return data.items
+        .filter(item => item.snippet.assignable)
+        .map(item => ({
+          id: item.id,
+          title: item.snippet.title
+        }));
+    });
 
     res.json(categories);
   } catch (error) {
@@ -1751,32 +1745,28 @@ app.get('/api/trending', async (req, res) => {
     const categoryId = req.query.category || '';
     const maxResults = Math.min(parseInt(req.query.limit) || 50, 50);
 
-    const cacheKey = `${regionCode}-${categoryId}`;
-    const now = Date.now();
-
-    // Check cache
-    if (cache.trending[cacheKey] && (now - cache.trending[cacheKey].timestamp) < CACHE_DURATION) {
-      return res.json(cache.trending[cacheKey].data);
-    }
-
-    let url = `${YOUTUBE_API_BASE}/videos?part=snippet,statistics,contentDetails&chart=mostPopular&regionCode=${regionCode}&maxResults=${maxResults}&key=${YOUTUBE_API_KEY}`;
+    // Use persistent cache — 6 hours TTL for trending data
+    const cacheKey = `trending:${regionCode}:${categoryId}:${maxResults}`;
     
-    if (categoryId) {
-      url += `&videoCategoryId=${categoryId}`;
-    }
+    const result = await apiCache.cachedApiCall(cacheKey, 6, async () => {
+      let url = `${YOUTUBE_API_BASE}/videos?part=snippet,statistics,contentDetails&chart=mostPopular&regionCode=${regionCode}&maxResults=${maxResults}&key=${YOUTUBE_API_KEY}`;
+      
+      if (categoryId) {
+        url += `&videoCategoryId=${categoryId}`;
+      }
 
-    trackQuota('videos.list');
-    const response = await fetch(url);
-    const data = await response.json();
+      trackQuota('videos.list');
+      const response = await fetch(url);
+      const data = await response.json();
 
-    if (data.error) {
-      return res.status(400).json({ error: data.error.message });
-    }
+      if (data.error) {
+        throw new Error(data.error.message);
+      }
 
-    const videos = data.items.map(item => ({
-      id: item.id,
-      title: item.snippet.title,
-      channelTitle: item.snippet.channelTitle,
+      const videos = data.items.map(item => ({
+        id: item.id,
+        title: item.snippet.title,
+        channelTitle: item.snippet.channelTitle,
       channelId: item.snippet.channelId,
       publishedAt: item.snippet.publishedAt,
       thumbnail: item.snippet.thumbnails.medium?.url || item.snippet.thumbnails.default?.url,
@@ -1789,18 +1779,15 @@ app.get('/api/trending', async (req, res) => {
       durationSeconds: parseIsoDuration(item.contentDetails?.duration)
     })).filter(v => !isVideoShort(v));
 
-    // Cache the results
-    cache.trending[cacheKey] = {
-      timestamp: now,
-      data: {
+      return {
         videos,
         region: regionCode,
         category: categoryId,
         fetchedAt: new Date().toISOString()
-      }
-    };
+      };
+    });
 
-    res.json(cache.trending[cacheKey].data);
+    res.json(result);
   } catch (error) {
     console.error('Trending error:', error);
     res.status(500).json({ error: 'Failed to fetch trending videos' });
@@ -2021,63 +2008,70 @@ app.get('/api/topic-research', async (req, res) => {
     const maxResults = Math.min(parseInt(req.query.limit) || 30, 50);
     const order = req.query.order || 'viewCount'; // viewCount, date, relevance
 
-    // Search for videos on this topic
-    const searchUrl = `${YOUTUBE_API_BASE}/search?part=snippet&type=video&q=${encodeURIComponent(query)}&maxResults=${maxResults}&order=${order}&key=${YOUTUBE_API_KEY}`;
+    // Use persistent cache — 48 hours TTL for search results
+    const searchCacheKey = `search:topic:${query.toLowerCase()}:${maxResults}:${order}`;
     
-    trackQuota('search.list');
-    const searchResponse = await fetch(searchUrl);
-    const searchData = await searchResponse.json();
+    const result = await apiCache.cachedApiCall(searchCacheKey, 48, async () => {
+      // Search for videos on this topic
+      const searchUrl = `${YOUTUBE_API_BASE}/search?part=snippet&type=video&q=${encodeURIComponent(query)}&maxResults=${maxResults}&order=${order}&key=${YOUTUBE_API_KEY}`;
+      
+      trackQuota('search.list');
+      const searchResponse = await fetch(searchUrl);
+      const searchData = await searchResponse.json();
 
-    if (searchData.error) {
-      return res.status(400).json({ error: searchData.error.message });
-    }
+      if (searchData.error) {
+        throw new Error(searchData.error.message);
+      }
 
-    if (!searchData.items || searchData.items.length === 0) {
-      return res.json({ 
-        query, 
-        videos: [], 
-        analysis: null,
-        message: 'No videos found for this topic' 
-      });
-    }
+      if (!searchData.items || searchData.items.length === 0) {
+        return { 
+          query, 
+          videos: [], 
+          analysis: null,
+          message: 'No videos found for this topic' 
+        };
+      }
 
-    // Get video IDs for detailed stats
-    const videoIds = searchData.items.map(item => item.id.videoId).join(',');
-    const videosUrl = `${YOUTUBE_API_BASE}/videos?part=statistics,snippet&id=${videoIds}&key=${YOUTUBE_API_KEY}`;
-    
-    trackQuota('videos.list');
-    const videosResponse = await fetch(videosUrl);
-    const videosData = await videosResponse.json();
+      // Get video IDs for detailed stats
+      const videoIds = searchData.items.map(item => item.id.videoId).join(',');
+      const videosUrl = `${YOUTUBE_API_BASE}/videos?part=statistics,snippet&id=${videoIds}&key=${YOUTUBE_API_KEY}`;
+      
+      trackQuota('videos.list');
+      const videosResponse = await fetch(videosUrl);
+      const videosData = await videosResponse.json();
 
-    // Process videos with full stats
-    const videos = videosData.items.map(item => ({
-      id: item.id,
-      title: item.snippet.title,
-      channelTitle: item.snippet.channelTitle,
-      channelId: item.snippet.channelId,
-      publishedAt: item.snippet.publishedAt,
-      thumbnail: item.snippet.thumbnails.medium?.url || item.snippet.thumbnails.default?.url,
-      views: parseInt(item.statistics?.viewCount || 0),
-      likes: parseInt(item.statistics?.likeCount || 0),
-      comments: parseInt(item.statistics?.commentCount || 0)
-    }));
+      // Process videos with full stats
+      const videos = videosData.items.map(item => ({
+        id: item.id,
+        title: item.snippet.title,
+        channelTitle: item.snippet.channelTitle,
+        channelId: item.snippet.channelId,
+        publishedAt: item.snippet.publishedAt,
+        thumbnail: item.snippet.thumbnails.medium?.url || item.snippet.thumbnails.default?.url,
+        views: parseInt(item.statistics?.viewCount || 0),
+        likes: parseInt(item.statistics?.likeCount || 0),
+        comments: parseInt(item.statistics?.commentCount || 0)
+      }));
 
-    // Analyze titles
-    const titles = videos.map(v => v.title);
-    const analysis = analyzeTopicTitles(titles, query);
+      // Analyze titles
+      const titles = videos.map(v => v.title);
+      const analysis = analyzeTopicTitles(titles, query);
 
-    // Score each video's title
-    const videosWithScores = videos.map(v => ({
-      ...v,
-      score: scoreTitle(v.title).score
-    })).sort((a, b) => b.views - a.views);
+      // Score each video's title
+      const videosWithScores = videos.map(v => ({
+        ...v,
+        score: scoreTitle(v.title).score
+      })).sort((a, b) => b.views - a.views);
 
-    res.json({
-      query,
-      videos: videosWithScores,
-      analysis,
-      totalVideos: videos.length
+      return {
+        query,
+        videos: videosWithScores,
+        analysis,
+        totalVideos: videos.length
+      };
     });
+
+    res.json(result);
 
   } catch (error) {
     console.error('Topic research error:', error);
@@ -2788,94 +2782,99 @@ app.get('/api/channels/:channelId/outliers', async (req, res) => {
     const { channelId } = req.params;
     const threshold = parseFloat(req.query.threshold) || 3; // 3x above average = outlier
 
-    // Get channel's uploads playlist
-    const channelUrl = `${YOUTUBE_API_BASE}/channels?part=contentDetails,statistics&id=${channelId}&key=${YOUTUBE_API_KEY}`;
-    trackQuota('channels.list');
-    const channelRes = await fetch(channelUrl);
-    const channelData = await channelRes.json();
+    // Use persistent cache — 24 hours TTL for channel outliers
+    const result = await apiCache.cachedApiCall(`outliers:${channelId}:${threshold}`, 24, async () => {
+      // Get channel's uploads playlist
+      const channelUrl = `${YOUTUBE_API_BASE}/channels?part=contentDetails,statistics&id=${channelId}&key=${YOUTUBE_API_KEY}`;
+      trackQuota('channels.list');
+      const channelRes = await fetch(channelUrl);
+      const channelData = await channelRes.json();
 
-    if (!channelData.items || channelData.items.length === 0) {
-      return res.status(404).json({ error: 'Channel not found' });
-    }
+      if (!channelData.items || channelData.items.length === 0) {
+        throw new Error('Channel not found');
+      }
 
-    const uploadsPlaylistId = channelData.items[0].contentDetails.relatedPlaylists.uploads;
-    const channelStats = channelData.items[0].statistics;
+      const uploadsPlaylistId = channelData.items[0].contentDetails.relatedPlaylists.uploads;
+      const channelStats = channelData.items[0].statistics;
 
-    // Get recent videos
-    trackQuota('playlistItems.list');
-    const videosUrl = `${YOUTUBE_API_BASE}/playlistItems?part=snippet&playlistId=${uploadsPlaylistId}&maxResults=50&key=${YOUTUBE_API_KEY}`;
-    const videosRes = await fetch(videosUrl);
-    const videosData = await videosRes.json();
+      // Get recent videos
+      trackQuota('playlistItems.list');
+      const videosUrl = `${YOUTUBE_API_BASE}/playlistItems?part=snippet&playlistId=${uploadsPlaylistId}&maxResults=50&key=${YOUTUBE_API_KEY}`;
+      const videosRes = await fetch(videosUrl);
+      const videosData = await videosRes.json();
 
-    if (!videosData.items) {
-      return res.json({ outliers: [], videos: [] });
-    }
+      if (!videosData.items) {
+        return { outliers: [], videos: [] };
+      }
 
-    // Get video statistics + duration
-    const videoIds = videosData.items.map(v => v.snippet.resourceId.videoId).join(',');
-    const statsUrl = `${YOUTUBE_API_BASE}/videos?part=statistics,contentDetails&id=${videoIds}&key=${YOUTUBE_API_KEY}`;
-    trackQuota('videos.list');
-    const statsRes = await fetch(statsUrl);
-    const statsData = await statsRes.json();
+      // Get video statistics + duration
+      const videoIds = videosData.items.map(v => v.snippet.resourceId.videoId).join(',');
+      const statsUrl = `${YOUTUBE_API_BASE}/videos?part=statistics,contentDetails&id=${videoIds}&key=${YOUTUBE_API_KEY}`;
+      trackQuota('videos.list');
+      const statsRes = await fetch(statsUrl);
+      const statsData = await statsRes.json();
 
-    const statsMap = {};
-    (statsData.items || []).forEach(v => {
-      statsMap[v.id] = {
-        statistics: v.statistics,
-        durationSeconds: parseIsoDuration(v.contentDetails?.duration),
-      };
-    });
+      const statsMap = {};
+      (statsData.items || []).forEach(v => {
+        statsMap[v.id] = {
+          statistics: v.statistics,
+          durationSeconds: parseIsoDuration(v.contentDetails?.duration),
+        };
+      });
 
-    // Build video list — filter out Shorts completely
-    const allVideos = videosData.items.map(item => {
-      const videoId = item.snippet.resourceId.videoId;
-      const data = statsMap[videoId] || {};
-      const stats = data.statistics || {};
+      // Build video list — filter out Shorts completely
+      const allVideos = videosData.items.map(item => {
+        const videoId = item.snippet.resourceId.videoId;
+        const data = statsMap[videoId] || {};
+        const stats = data.statistics || {};
+        return {
+          id: videoId,
+          title: item.snippet.title,
+          publishedAt: item.snippet.publishedAt,
+          viewCount: parseInt(stats.viewCount) || 0,
+          likeCount: parseInt(stats.likeCount) || 0,
+          durationSeconds: data.durationSeconds || 0,
+        };
+      });
+
+      const videos = allVideos.filter(v => !isVideoShort(v));
+
+      if (videos.length === 0) {
+        return { outliers: [], videos: [], totalVideos: 0, avgViews: 0 };
+      }
+
+      // Calculate MEDIAN views (consistent with deep scan and outlier calculator)
+      const views = videos.map(v => v.viewCount).sort((a, b) => a - b);
+      const mid = Math.floor(views.length / 2);
+      const avgViews = views.length % 2 === 0
+        ? Math.round((views[mid - 1] + views[mid]) / 2)
+        : views[mid];
+
+      // Detect outliers (only from long-form videos)
+      const outliers = videos
+        .filter(v => v.viewCount >= avgViews * threshold)
+        .map(v => ({
+          ...v,
+          multiplier: Math.round((v.viewCount / avgViews) * 10) / 10,
+          isOutlier: true
+        }))
+        .sort((a, b) => b.multiplier - a.multiplier);
+
       return {
-        id: videoId,
-        title: item.snippet.title,
-        publishedAt: item.snippet.publishedAt,
-        viewCount: parseInt(stats.viewCount) || 0,
-        likeCount: parseInt(stats.likeCount) || 0,
-        durationSeconds: data.durationSeconds || 0,
+        channelId,
+        avgViews: Math.round(avgViews),
+        threshold,
+        outliers,
+        videos: videos.map(v => ({
+          ...v,
+          multiplier: Math.round((v.viewCount / avgViews) * 10) / 10,
+          isOutlier: v.viewCount >= avgViews * threshold
+        })),
+        totalVideos: videos.length
       };
     });
 
-    const videos = allVideos.filter(v => !isVideoShort(v));
-
-    if (videos.length === 0) {
-      return res.json({ outliers: [], videos: [], totalVideos: 0, avgViews: 0 });
-    }
-
-    // Calculate MEDIAN views (consistent with deep scan and outlier calculator)
-    const views = videos.map(v => v.viewCount).sort((a, b) => a - b);
-    const mid = Math.floor(views.length / 2);
-    const avgViews = views.length % 2 === 0
-      ? Math.round((views[mid - 1] + views[mid]) / 2)
-      : views[mid];
-
-    // Detect outliers (only from long-form videos)
-    const outliers = videos
-      .filter(v => v.viewCount >= avgViews * threshold)
-      .map(v => ({
-        ...v,
-        multiplier: Math.round((v.viewCount / avgViews) * 10) / 10,
-        isOutlier: true
-      }))
-      .sort((a, b) => b.multiplier - a.multiplier);
-
-    res.json({
-      channelId,
-      avgViews: Math.round(avgViews),
-      threshold,
-      outliers,
-      videos: videos.map(v => ({
-        ...v,
-        multiplier: Math.round((v.viewCount / avgViews) * 10) / 10,
-        isOutlier: v.viewCount >= avgViews * threshold
-      })),
-      totalVideos: videos.length
-    });
+    res.json(result);
   } catch (error) {
     console.error('Outlier detection error:', error);
     res.status(500).json({ error: 'Failed to detect outliers' });
@@ -3104,37 +3103,42 @@ app.get('/api/autocomplete', async (req, res) => {
       return res.json({ suggestions: [] });
     }
 
-    // YouTube's unofficial autocomplete endpoint
-    const url = `https://suggestqueries-clients6.youtube.com/complete/search?client=youtube&hl=en&gl=us&gs_ri=youtube&ds=yt&q=${encodeURIComponent(q)}`;
-    
-    const response = await fetch(url, {
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+    // Use persistent cache — 48 hours TTL for autocomplete
+    const result = await apiCache.cachedApiCall(`autocomplete:${q.toLowerCase()}`, 48, async () => {
+      // YouTube's unofficial autocomplete endpoint
+      const url = `https://suggestqueries-clients6.youtube.com/complete/search?client=youtube&hl=en&gl=us&gs_ri=youtube&ds=yt&q=${encodeURIComponent(q)}`;
+      
+      const response = await fetch(url, {
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36'
+        }
+      });
+      
+      const text = await response.text();
+      
+      // Response is JSONP-like: window.google.ac.h([...])
+      // Extract the JSON array from it
+      const match = text.match(/\[.*\]/s);
+      if (!match) {
+        return { query: q, suggestions: [] };
       }
-    });
-    
-    const text = await response.text();
-    
-    // Response is JSONP-like: window.google.ac.h([...])
-    // Extract the JSON array from it
-    const match = text.match(/\[.*\]/s);
-    if (!match) {
-      return res.json({ suggestions: [] });
-    }
-    
-    const data = JSON.parse(match[0]);
-    
-    // data[1] contains suggestion arrays like [["suggestion", 0, [512,433]]]
-    const suggestions = (data[1] || []).map(item => {
-      const suggestion = item[0];
-      // Clean up any HTML formatting YouTube might add
-      return suggestion.replace(/<\/?b>/g, '').trim();
-    }).filter(s => s && s.length > 0);
+      
+      const data = JSON.parse(match[0]);
+      
+      // data[1] contains suggestion arrays like [["suggestion", 0, [512,433]]]
+      const suggestions = (data[1] || []).map(item => {
+        const suggestion = item[0];
+        // Clean up any HTML formatting YouTube might add
+        return suggestion.replace(/<\/?b>/g, '').trim();
+      }).filter(s => s && s.length > 0);
 
-    res.json({
-      query: q,
-      suggestions: suggestions.slice(0, 15) // Limit to 15 suggestions
+      return {
+        query: q,
+        suggestions: suggestions.slice(0, 15) // Limit to 15 suggestions
+      };
     });
+
+    res.json(result);
   } catch (error) {
     console.error('Autocomplete error:', error);
     res.json({ suggestions: [] }); // Return empty on error, don't break the flow
@@ -16322,29 +16326,33 @@ async function resolveToChannelId(parsed) {
   }
   
   if (parsed.type === 'handle') {
-    // Use search to find the channel by handle
-    const searchUrl = `${YOUTUBE_API_BASE}/search?part=snippet&type=channel&q=${encodeURIComponent('@' + parsed.value)}&maxResults=1&key=${YOUTUBE_API_KEY}`;
-    trackQuota('search.list');
-    const res = await fetch(searchUrl);
-    const data = await res.json();
-    
-    if (data.items && data.items.length > 0) {
-      return data.items[0].snippet.channelId;
-    }
-    return null;
+    // Use search to find the channel by handle — CACHED 7 days
+    return await apiCache.cachedApiCall(`resolve:handle:${parsed.value}`, 168, async () => {
+      const searchUrl = `${YOUTUBE_API_BASE}/search?part=snippet&type=channel&q=${encodeURIComponent('@' + parsed.value)}&maxResults=1&key=${YOUTUBE_API_KEY}`;
+      trackQuota('search.list');
+      const res = await fetch(searchUrl);
+      const data = await res.json();
+      
+      if (data.items && data.items.length > 0) {
+        return data.items[0].snippet.channelId;
+      }
+      return null;
+    });
   }
   
   if (parsed.type === 'custom' || parsed.type === 'user' || parsed.type === 'search') {
-    // Search for the channel
-    const searchUrl = `${YOUTUBE_API_BASE}/search?part=snippet&type=channel&q=${encodeURIComponent(parsed.value)}&maxResults=1&key=${YOUTUBE_API_KEY}`;
-    trackQuota('search.list');
-    const res = await fetch(searchUrl);
-    const data = await res.json();
-    
-    if (data.items && data.items.length > 0) {
-      return data.items[0].snippet.channelId;
-    }
-    return null;
+    // Search for the channel — CACHED 7 days
+    return await apiCache.cachedApiCall(`resolve:search:${parsed.value}`, 168, async () => {
+      const searchUrl = `${YOUTUBE_API_BASE}/search?part=snippet&type=channel&q=${encodeURIComponent(parsed.value)}&maxResults=1&key=${YOUTUBE_API_KEY}`;
+      trackQuota('search.list');
+      const res = await fetch(searchUrl);
+      const data = await res.json();
+      
+      if (data.items && data.items.length > 0) {
+        return data.items[0].snippet.channelId;
+      }
+      return null;
+    });
   }
   
   return null;
@@ -16354,11 +16362,13 @@ async function resolveToChannelId(parsed) {
 async function fetchAllChannelVideos(channelId, maxVideos = 200) {
   const videos = [];
   
-  // Get channel info and uploads playlist
-  const channelUrl = `${YOUTUBE_API_BASE}/channels?part=snippet,contentDetails,statistics&id=${channelId}&key=${YOUTUBE_API_KEY}`;
-  trackQuota('channels.list');
-  const channelRes = await fetch(channelUrl);
-  const channelData = await channelRes.json();
+  // Get channel info and uploads playlist — CACHED 24 hours
+  const channelData = await apiCache.cachedApiCall(`channel:info:${channelId}`, 24, async () => {
+    const channelUrl = `${YOUTUBE_API_BASE}/channels?part=snippet,contentDetails,statistics&id=${channelId}&key=${YOUTUBE_API_KEY}`;
+    trackQuota('channels.list');
+    const channelRes = await fetch(channelUrl);
+    return await channelRes.json();
+  });
   
   if (!channelData.items || channelData.items.length === 0) {
     throw new Error('Channel not found');
@@ -16375,25 +16385,30 @@ async function fetchAllChannelVideos(channelId, maxVideos = 200) {
     const remaining = maxVideos - fetchedCount;
     const batchSize = Math.min(remaining, 50);
     
-    let videosUrl = `${YOUTUBE_API_BASE}/playlistItems?part=snippet&playlistId=${uploadsPlaylistId}&maxResults=${batchSize}&key=${YOUTUBE_API_KEY}`;
-    if (nextPageToken) {
-      videosUrl += `&pageToken=${nextPageToken}`;
-    }
-    
-    trackQuota('playlistItems.list');
-    const videosRes = await fetch(videosUrl);
-    const videosData = await videosRes.json();
+    // Fetch playlist items — CACHED 24 hours
+    const videosData = await apiCache.cachedApiCall(`playlist:${uploadsPlaylistId}:${batchSize}:${nextPageToken || 'first'}`, 24, async () => {
+      let videosUrl = `${YOUTUBE_API_BASE}/playlistItems?part=snippet&playlistId=${uploadsPlaylistId}&maxResults=${batchSize}&key=${YOUTUBE_API_KEY}`;
+      if (nextPageToken) {
+        videosUrl += `&pageToken=${nextPageToken}`;
+      }
+      
+      trackQuota('playlistItems.list');
+      const videosRes = await fetch(videosUrl);
+      return await videosRes.json();
+    });
     
     if (videosData.error || !videosData.items || videosData.items.length === 0) {
       break;
     }
     
-    // Get video statistics
+    // Get video statistics — CACHED 24 hours
     const videoIds = videosData.items.map(v => v.snippet.resourceId.videoId).join(',');
-    const statsUrl = `${YOUTUBE_API_BASE}/videos?part=statistics&id=${videoIds}&key=${YOUTUBE_API_KEY}`;
-    trackQuota('videos.list');
-    const statsRes = await fetch(statsUrl);
-    const statsData = await statsRes.json();
+    const statsData = await apiCache.cachedApiCall(`video:stats:batch:${videoIds}`, 24, async () => {
+      const statsUrl = `${YOUTUBE_API_BASE}/videos?part=statistics&id=${videoIds}&key=${YOUTUBE_API_KEY}`;
+      trackQuota('videos.list');
+      const statsRes = await fetch(statsUrl);
+      return await statsRes.json();
+    });
     
     const statsMap = {};
     (statsData.items || []).forEach(v => {

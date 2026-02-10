@@ -25,7 +25,10 @@ try {
       created_at TEXT DEFAULT (datetime('now')),
       expires_at TEXT,
       hit_count INTEGER DEFAULT 0
-    )
+    );
+    
+    -- Indexes for efficient cache lookups
+    CREATE INDEX IF NOT EXISTS idx_api_cache_expires ON api_cache(expires_at);
   `);
   
   // Create api_log table
