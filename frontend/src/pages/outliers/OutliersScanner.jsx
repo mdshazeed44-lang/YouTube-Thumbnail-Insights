@@ -271,7 +271,7 @@ const OutlierScanner = () => {
   }
 
   const performScanForChannels = async (channelsToScan, cachedCount) => {
-    const allResults = []
+    let allResults = []
     const channelData = {}
     let completed = 0
     const failedChannels = []
@@ -326,25 +326,35 @@ const OutlierScanner = () => {
             failedChannels.push({ name: value.channel.title, error: value.error })
           } else if (scanMode === 'deep') {
             if (value.outliers && value.outliers.length > 0) {
-              allResults.push(...value.outliers.map(outlier => ({
+              const newOutliers = value.outliers.map(outlier => ({
                 ...outlier,
                 channelId: value.channel.id,
                 channelName: value.channel.title,
                 avgViews: value.channelMedian,
                 source: 'live_scan',
-              })))
+              }))
+              allResults.push(...newOutliers)
               channelData[value.channel.id] = { name: value.channel.title, avgViews: value.channelMedian }
+              
+              // PROGRESSIVE UPDATE: Show results immediately (merge with existing cached results)
+              setAllOutliers(prev => [...prev, ...newOutliers].sort((a, b) => b.multiplier - a.multiplier))
+              setChannelMap(prev => ({...prev, ...channelData}))
             }
           } else {
             if (value.data.outliers && value.data.outliers.length > 0) {
-              allResults.push(...value.data.outliers.map(outlier => ({
+              const newOutliers = value.data.outliers.map(outlier => ({
                 ...outlier,
                 channelId: value.channel.id,
                 channelName: value.channel.title,
                 avgViews: value.data.avgViews,
                 source: 'live_scan',
-              })))
+              }))
+              allResults.push(...newOutliers)
               channelData[value.channel.id] = { name: value.channel.title, avgViews: value.data.avgViews }
+              
+              // PROGRESSIVE UPDATE: Show results immediately (merge with existing cached results)
+              setAllOutliers(prev => [...prev, ...newOutliers].sort((a, b) => b.multiplier - a.multiplier))
+              setChannelMap(prev => ({...prev, ...channelData}))
             }
           }
         } else {
@@ -406,7 +416,7 @@ const OutlierScanner = () => {
   }
 
   const performDeepScan = async (channels) => {
-    const allResults = []
+    let allResults = []
     const channelData = {}
     let totalMedianViews = 0
     let validChannels = 0
@@ -460,15 +470,20 @@ const OutlierScanner = () => {
           if (!value.success) {
             failedChannels.push({ name: value.channel.title, error: value.error })
           } else if (value.outliers && value.outliers.length > 0) {
-            allResults.push(...value.outliers.map(outlier => ({
+            const newOutliers = value.outliers.map(outlier => ({
               ...outlier,
               channelId: value.channel.id,
               channelName: value.channel.title,
               avgViews: value.channelMedian,
-            })))
+            }))
+            allResults.push(...newOutliers)
             channelData[value.channel.id] = { name: value.channel.title, avgViews: value.channelMedian }
             totalMedianViews += value.channelMedian
             validChannels++
+            
+            // PROGRESSIVE UPDATE: Show results immediately after each batch
+            setAllOutliers([...allResults].sort((a, b) => b.multiplier - a.multiplier))
+            setChannelMap({...channelData})
           }
         } else {
           const channelName = 'Unknown'
@@ -502,16 +517,13 @@ const OutlierScanner = () => {
     })
 
     setTimeout(() => {
-      allResults.sort((a, b) => b.multiplier - a.multiplier)
-      setAllOutliers(allResults)
-      setChannelMap(channelData)
       setMedianViews(validChannels > 0 ? Math.round(totalMedianViews / validChannels) : null)
       setScanning(false)
     }, 2000) // Show summary for 2 seconds
   }
 
   const performQuickScan = async (channels) => {
-    const allResults = []
+    let allResults = []
     const channelData = {}
     let completed = 0
     const failedChannels = []
@@ -556,13 +568,18 @@ const OutlierScanner = () => {
           if (!value.success) {
             failedChannels.push({ name: value.channel.title, error: value.error })
           } else if (value.data.outliers && value.data.outliers.length > 0) {
-            allResults.push(...value.data.outliers.map(outlier => ({
+            const newOutliers = value.data.outliers.map(outlier => ({
               ...outlier,
               channelId: value.channel.id,
               channelName: value.channel.title,
               avgViews: value.data.avgViews,
-            })))
+            }))
+            allResults.push(...newOutliers)
             channelData[value.channel.id] = { name: value.channel.title, avgViews: value.data.avgViews }
+            
+            // PROGRESSIVE UPDATE: Show results immediately after each batch
+            setAllOutliers([...allResults].sort((a, b) => b.multiplier - a.multiplier))
+            setChannelMap({...channelData})
           }
         } else {
           const channelName = 'Unknown'
@@ -596,9 +613,6 @@ const OutlierScanner = () => {
     })
 
     setTimeout(() => {
-      allResults.sort((a, b) => b.multiplier - a.multiplier)
-      setAllOutliers(allResults)
-      setChannelMap(channelData)
       setMedianViews(null)
       setScanning(false)
     }, 2000) // Show summary for 2 seconds
