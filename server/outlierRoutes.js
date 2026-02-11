@@ -214,7 +214,7 @@ router.post('/api/outliers/discover', async (req, res) => {
 
     console.log(`[outlier-discover] Checking ${channels.length} channels for cached data...`);
 
-    const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+    const ONE_DAY_MS = 7 * 24 * 60 * 60 * 1000; // 7 days — cached data is fine for viewing, user can re-scan manually
     const now = Date.now();
     
     const cachedResults = [];

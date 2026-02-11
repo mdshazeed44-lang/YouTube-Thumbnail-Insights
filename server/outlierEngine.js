@@ -124,7 +124,8 @@ function getChannelInfo(channelId) {
   if (!scannerDb) return null;
   try {
     return scannerDb.prepare(`
-      SELECT c.id, c.name, c.niche_id, n.label as niche_label
+      SELECT c.id, c.name, c.niche_id, n.label as niche_label,
+             c.subscriber_count, c.last_scanned_at, c.median_views
       FROM channels c
       LEFT JOIN niches n ON c.niche_id = n.id
       WHERE c.id = ?
