@@ -35,12 +35,16 @@ const OutliersNicheGaps = () => {
     fetchNiches()
   }, [])
 
-  // Pre-select global niche when it's set
+  // Auto-select niche: prefer global niche, then first available niche
   useEffect(() => {
-    if (globalNiche && !selectedNiche) {
+    if (selectedNiche) return // already selected, don't override
+    if (globalNiche) {
       setSelectedNiche(globalNiche)
+    } else if (niches.length > 0) {
+      // Pick first niche so the page never appears empty
+      setSelectedNiche(niches[0].label)
     }
-  }, [globalNiche])
+  }, [globalNiche, niches])
 
   // Fetch gaps when niche is selected
   useEffect(() => {
