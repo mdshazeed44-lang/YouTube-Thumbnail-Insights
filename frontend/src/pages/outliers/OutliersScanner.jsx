@@ -1,11 +1,9 @@
 import React, { useState, useCallback, useEffect } from 'react'
 import { useNiche } from '../../context/NicheContext'
 import { useFilters } from '../../context/FilterContext'
-import ChannelInput from '../../components/ChannelInput'
 import OutlierCard from '../../components/OutlierCard'
 import OutlierStats from '../../components/OutlierStats'
 import PatternAnalysis from '../../components/PatternAnalysis'
-import DiscoverSection from '../../components/DiscoverSection'
 import OutlierOfTheDay from '../../components/OutlierOfTheDay'
 import ThresholdControl from '../../components/ThresholdControl'
 import ProvenPatterns from '../../components/ProvenPatterns'
@@ -20,18 +18,15 @@ import AdvancedFilterPanel from '../../components/AdvancedFilterPanel'
 import ActiveFilterPills from '../../components/ActiveFilterPills'
 import SavedFilterPresets from '../../components/SavedFilterPresets'
 import ChannelSizeFilter, { filterByChannelSize } from '../../components/ChannelSizeFilter'
-import { NICHE_CATEGORIES } from '../../components/NicheFilter'
+import NicheFilter, { NICHE_CATEGORIES } from '../../components/NicheFilter'
+import PresetPacks from '../../components/PresetPacks'
 import { filterChannelsByNiche, extractUniqueChannels } from '../../utils/channelScanner'
 import { calculateOutliers, filterOutliersByTime, sortOutliers } from '../../utils/outlierCalculator'
 import { getSwipeFile } from '../../utils/swipeFile'
-import ChannelImport from '../../components/ChannelImport'
 
 const OutlierScanner = () => {
   const { niche: globalNiche } = useNiche()
   const { filters } = useFilters()
-  const [searchQuery, setSearchQuery] = useState('')
-  const [searchResults, setSearchResults] = useState([])
-  const [searchLoading, setSearchLoading] = useState(false)
   const [selectedChannels, setSelectedChannels] = useState([])
   const [scanning, setScanning] = useState(false)
   const [scanProgress, setScanProgress] = useState({ current: 0, total: 0, channelName: '' })
@@ -46,7 +41,6 @@ const OutlierScanner = () => {
   const [medianViews, setMedianViews] = useState(null)
   const [swipeFileOpen, setSwipeFileOpen] = useState(false)
   const [swipeFileItems, setSwipeFileItems] = useState(() => getSwipeFile())
-  const [userNiche, setUserNiche] = useState('')
   // BUGFIX #6: Scan summary state
   const [scanSummary, setScanSummary] = useState(null)
   // Scanner presets
@@ -58,6 +52,8 @@ const OutlierScanner = () => {
   const [availableNiches, setAvailableNiches] = useState([])
   // Result tabs state
   const [activeResultTab, setActiveResultTab] = useState('videos')
+  // Discovery error state
+  const [discoverError, setDiscoverError] = useState(null)
 
   const refreshSwipeFile = useCallback(() => {
     setSwipeFileItems(getSwipeFile())
@@ -69,23 +65,6 @@ const OutlierScanner = () => {
     return () => window.removeEventListener('swipefile-changed', refreshSwipeFile)
   }, [refreshSwipeFile])
 
-  // Pre-fill with global niche when it changes or on mount
-  useEffect(() => {
-    if (globalNiche) {
-      setUserNiche(globalNiche)
-    }
-  }, [globalNiche])
-
-  // Clear discovered channels when niche input is cleared
-  useEffect(() => {
-    if (!userNiche.trim()) {
-      setSelectedChannels([])
-      setAllOutliers([])
-      setChannelMap({})
-      setScanSummary(null)
-    }
-  }, [userNiche])
-
   // Extract unique niches from outliers for filter panel
   useEffect(() => {
     if (allOutliers.length > 0) {
@@ -94,95 +73,18 @@ const OutlierScanner = () => {
     }
   }, [allOutliers])
 
-  const handleSearch = async () => {
-    if (!searchQuery.trim()) return
-    setSearchLoading(true)
-    try {
-      const response = await fetch(`/api/channels/search?q=${encodeURIComponent(searchQuery)}`)
-      const data = await response.json()
-      setSearchResults(data.channels || [])
-    } catch (error) {
-      console.error('Search failed:', error)
-      setSearchResults([])
-    } finally {
-      setSearchLoading(false)
-    }
-  }
-
-  const handleNicheSearch = async () => {
-    if (!userNiche.trim()) return
-    setScanning(true)
-    setScanProgress({ current: 0, total: 0, channelName: `Searching for "${userNiche}" channels...` })
-
-    try {
-      // BUGFIX #2: Use ONLY YouTube channel search API - don't pull from generic trending
-      // This ensures we get channels actually matching the niche keyword, not random trending content
-      const channelRes = await fetch(`/api/channels/search?q=${encodeURIComponent(userNiche)}`)
-      const channelData = await channelRes.json()
-      const searchedChannels = (channelData.channels || []).map(ch => ({
-        id: ch.id,
-        title: ch.title,
-        thumbnail: ch.thumbnail || '',
-      }))
-
-      if (searchedChannels.length === 0) {
-        setScanProgress({ current: 0, total: 0, channelName: `No channels found for "${userNiche}"` })
-        setTimeout(() => setScanning(false), 2000)
-        return
-      }
-
-      setSelectedChannels(searchedChannels)
-      await performScan(searchedChannels)
-    } catch (error) {
-      console.error('Niche search failed:', error)
-      setScanning(false)
-    }
-  }
-
-  const handleSelectChannel = (channel) => {
-    if (!selectedChannels.find(c => c.id === channel.id)) {
-      setSelectedChannels([...selectedChannels, channel])
-    }
-    setSearchResults([])
-    setSearchQuery('')
-  }
-
-  const handleRemoveChannel = (channelId) => {
-    setSelectedChannels(selectedChannels.filter(c => c.id !== channelId))
-  }
-
-  const [discoverError, setDiscoverError] = useState(null)
-
   const handleDiscover = async () => {
     setScanning(true)
     setDiscoverError(null)
     setScanProgress({ current: 0, total: 0, channelName: 'Finding channels...' })
     try {
-      // STEP 1: Check if userNiche matches a saved preset pack (fastest)
-      if (userNiche && presets.length > 0) {
-        const matchingPreset = presets.find(p => 
-          p.niche && p.niche.toLowerCase() === userNiche.toLowerCase()
-        )
-        if (matchingPreset) {
-          console.log(`[discover] Found saved preset for "${userNiche}", using cached channels`)
-          const channels = matchingPreset.channel_ids.map((id, idx) => ({
-            id,
-            title: matchingPreset.channel_names?.[idx] || id,
-            thumbnail: '',
-          }))
-          setSelectedChannels(channels)
-          await performCachedDiscover(channels)
-          return
-        }
-      }
-
-      // STEP 2: Query local database for channels matching selected niches
+      // Query local database for channels matching selected niches
       const nicheLabels = selectedNiches.length > 0
         ? selectedNiches.map(key => {
             const niche = NICHE_CATEGORIES[key]
             return niche ? niche.label.replace(/[^\w\s&]/g, '').trim() : null
           }).filter(Boolean)
-        : userNiche ? [userNiche] : []
+        : []
 
       if (nicheLabels.length > 0) {
         let localChannels = []
@@ -218,7 +120,7 @@ const OutlierScanner = () => {
         }
       }
 
-      // STEP 3: Fallback to YouTube trending API (only if local DB had nothing)
+      // Fallback to YouTube trending API
       let allVideos = []
       if (selectedNiches.length > 0) {
         const categoryIds = new Set()
@@ -375,7 +277,7 @@ const OutlierScanner = () => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           name: presetName.trim(),
-          niche: userNiche || null,
+          niche: null,
           channel_ids: selectedChannels.map(c => c.id),
           channel_names: selectedChannels.map(c => c.title),
         }),
@@ -404,7 +306,6 @@ const OutlierScanner = () => {
       }))
       
       setSelectedChannels(channels)
-      setUserNiche(preset.niche || '')
       
       // Start scan
       setScanning(true)
@@ -932,172 +833,102 @@ const OutlierScanner = () => {
           🔍 Outlier Scanner
         </h1>
         <p style={{ color: 'var(--text-secondary)', fontSize: '16px' }}>
-          Find viral outlier videos from any channel — titles that massively outperformed
-        </p>
-      </div>
-
-      {/* Channel Import */}
-      <ChannelImport />
-
-      {/* Saved Presets */}
-      {presets.length > 0 && (
-        <div style={{
-          background: 'var(--bg-card)',
-          border: '1px solid #1e1e2e',
-          borderRadius: '12px',
-          padding: '16px',
-          marginBottom: '24px',
-        }}>
-          <h3 style={{ fontSize: '14px', fontWeight: 700, color: 'var(--text-secondary)', marginBottom: '12px' }}>
-            📋 My Presets
-          </h3>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
-            {presets.map(preset => {
-              const formatLastUsed = (dateStr) => {
-                if (!dateStr) return 'Never used';
-                const date = new Date(dateStr);
-                const now = Date.now();
-                const diff = now - date.getTime();
-                const days = Math.floor(diff / (1000 * 60 * 60 * 24));
-                if (days === 0) return 'Today';
-                if (days === 1) return 'Yesterday';
-                if (days < 7) return `${days}d ago`;
-                return date.toLocaleDateString();
-              };
-
-              return (
-                <div
-                  key={preset.id}
-                  style={{
-                    background: 'var(--bg-primary)',
-                    border: '1px solid var(--border-default)',
-                    borderRadius: '8px',
-                    padding: '10px 14px',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '10px',
-                    cursor: 'pointer',
-                    transition: 'all 0.2s',
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.borderColor = 'var(--accent)'
-                    e.currentTarget.style.background = '#a855f711'
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.borderColor = 'var(--bg-elevated)'
-                    e.currentTarget.style.background = 'var(--bg-primary)'
-                  }}
-                  onClick={() => handleLoadPreset(preset)}
-                >
-                  <div style={{ flex: 1 }}>
-                    <div style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-primary)', marginBottom: '4px' }}>
-                      {preset.name}
-                    </div>
-                    <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                      {preset.channel_ids?.length || 0} channels • Last used: {formatLastUsed(preset.last_used_at)}
-                    </div>
-                  </div>
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation()
-                      handleDeletePreset(preset.id)
-                    }}
-                    style={{
-                      background: 'transparent',
-                      border: 'none',
-                      color: 'var(--text-muted)',
-                      fontSize: '16px',
-                      cursor: 'pointer',
-                      padding: '4px',
-                      transition: 'color 0.2s',
-                    }}
-                    onMouseEnter={(e) => e.target.style.color = '#f87171'}
-                    onMouseLeave={(e) => e.target.style.color = 'var(--text-muted)'}
-                  >
-                    ×
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* Niche Search */}
-      <div style={{
-        background: 'var(--bg-card)',
-        border: '1px solid var(--border-default)',
-        borderRadius: '12px',
-        padding: '20px',
-        marginBottom: '24px',
-      }}>
-        <div style={{
-          display: 'flex', alignItems: 'center', gap: '12px',
-          flexWrap: 'wrap',
-        }}>
-          <label style={{ color: 'var(--text-secondary)', fontSize: '14px', fontWeight: 600, whiteSpace: 'nowrap' }}>
-            🎯 Niche:
-          </label>
-          <input
-            type="text"
-            value={userNiche}
-            onChange={(e) => setUserNiche(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !scanning) handleNicheSearch()
-            }}
-            placeholder="e.g. AI, fitness, cooking, crypto..."
-            style={{
-              flex: 1, minWidth: '200px', maxWidth: '400px',
-              padding: '10px 14px',
-              background: '#0f0f1e', border: '1px solid var(--border-default)',
-              borderRadius: '8px', color: 'var(--text-primary)',
-              fontSize: '14px', outline: 'none',
-            }}
-            onFocus={(e) => e.target.style.borderColor = 'var(--accent)'}
-            onBlur={(e) => e.target.style.borderColor = 'var(--bg-elevated)'}
-          />
-          <button
-            onClick={handleNicheSearch}
-            disabled={!userNiche.trim() || scanning}
-            style={{
-              background: userNiche.trim() && !scanning
-                ? 'linear-gradient(135deg, #a855f7 0%, #6366f1 100%)'
-                : 'var(--bg-elevated)',
-              color: userNiche.trim() && !scanning ? 'var(--text-primary)' : 'var(--text-muted)',
-              border: 'none',
-              padding: '10px 20px',
-              borderRadius: '8px',
-              fontSize: '14px',
-              fontWeight: 600,
-              cursor: userNiche.trim() && !scanning ? 'pointer' : 'not-allowed',
-              transition: 'all 0.2s',
-              whiteSpace: 'nowrap',
-            }}
-          >
-            🔍 Find Outliers
-          </button>
-        </div>
-        <p style={{ color: 'var(--text-muted)', fontSize: '12px', marginTop: 8, marginBottom: 0 }}>
-          Searches YouTube channels + trending videos matching your niche • Press Enter or click Find Outliers
+          Pick a niche, see outliers instantly — titles that massively outperformed
         </p>
       </div>
 
       {allOutliers.length === 0 && !scanning && (
         <>
-          <DiscoverSection
-            selectedNiches={selectedNiches}
-            onNicheToggle={setSelectedNiches}
-            onDiscover={handleDiscover}
-            onPresetSelect={handlePresetSelect}
-            scanning={scanning}
-          />
+          {/* 1. PRESET PACKS — Primary action, most prominent */}
+          <div style={{
+            background: 'var(--bg-card)',
+            border: '1px solid var(--border-default)',
+            borderRadius: '12px',
+            padding: '32px',
+            marginBottom: '24px',
+          }}>
+            <div style={{ textAlign: 'center', marginBottom: '24px' }}>
+              <h2 style={{
+                fontSize: '24px',
+                fontWeight: 700,
+                color: 'var(--text-primary)',
+                marginBottom: '8px',
+              }}>
+                🎯 Preset Packs
+              </h2>
+              <p style={{ color: 'var(--text-secondary)', fontSize: '15px' }}>
+                Curated channel collections for instant outlier discovery from local database — no API calls needed!
+              </p>
+            </div>
+            <PresetPacks 
+              onSelectPreset={handlePresetSelect} 
+              disabled={scanning}
+            />
+          </div>
+
+          {/* 2. QUICK DISCOVER — For finding NEW channels via trending */}
+          <div style={{
+            background: 'var(--bg-card)',
+            border: '1px solid var(--border-default)',
+            borderRadius: '12px',
+            padding: '24px',
+            marginBottom: '24px',
+          }}>
+            <div style={{ textAlign: 'center', marginBottom: '20px' }}>
+              <h2 style={{
+                fontSize: '20px',
+                fontWeight: 700,
+                color: 'var(--text-primary)',
+                marginBottom: '8px',
+              }}>
+                🔍 Find New Channels
+              </h2>
+              <p style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>
+                Discover outliers from today's trending videos — find new channels in your niche
+              </p>
+            </div>
+            
+            <NicheFilter 
+              selectedNiches={selectedNiches} 
+              onNicheToggle={setSelectedNiches} 
+            />
+            
+            <div style={{ textAlign: 'center', marginTop: '16px' }}>
+              <button 
+                onClick={handleDiscover}
+                disabled={scanning}
+                style={{ 
+                  padding: '12px 32px', 
+                  fontSize: '16px',
+                  fontWeight: 600,
+                  background: scanning 
+                    ? 'var(--bg-elevated)' 
+                    : 'linear-gradient(135deg, #a855f7, #ec4899)',
+                  color: scanning ? 'var(--text-muted)' : 'var(--text-primary)',
+                  border: 'none',
+                  borderRadius: '8px',
+                  cursor: scanning ? 'not-allowed' : 'pointer',
+                  transition: 'all 0.2s',
+                }}
+              >
+                🔍 Discover from Trending
+              </button>
+              <p style={{ color: 'var(--text-muted)', fontSize: '13px', marginTop: '12px' }}>
+                {selectedNiches.length === 0 
+                  ? 'Scans ~30-40 channels • Excludes music & trailers • Takes ~1 minute'
+                  : `Scanning ${selectedNiches.map(n => NICHE_CATEGORIES[n].label).join(', ')} channels`
+                }
+              </p>
+            </div>
+          </div>
+
           {discoverError && (
             <div style={{
               background: 'rgba(239, 68, 68, 0.1)',
               border: '1px solid rgba(239, 68, 68, 0.3)',
               borderRadius: '8px',
               padding: '12px 16px',
-              marginTop: '12px',
+              marginBottom: '24px',
               color: '#fca5a5',
               fontSize: '13px',
             }}>
@@ -1116,7 +947,6 @@ const OutlierScanner = () => {
               setSelectedChannels([])
               setMedianViews(null)
               setScanSummary(null)
-              // Keep userNiche since it's pre-filled from global context
             }}
             style={{
               background: 'var(--bg-elevated)',
@@ -1143,58 +973,43 @@ const OutlierScanner = () => {
         </div>
       )}
 
-      <ChannelInput
-        searchQuery={searchQuery}
-        setSearchQuery={setSearchQuery}
-        searchResults={searchResults}
-        searchLoading={searchLoading}
-        selectedChannels={selectedChannels}
-        scanning={scanning}
-        scanProgress={scanProgress}
-        onSearch={handleSearch}
-        onSelectChannel={handleSelectChannel}
-        onRemoveChannel={handleRemoveChannel}
-        onScanAll={handleScanAll}
-      />
-
-      {selectedChannels.length > 0 && !scanning && (
-        <>
-          <ThresholdControl threshold={threshold} onThresholdChange={setThreshold} />
+      {/* Scan progress indicator */}
+      {scanning && (
+        <div style={{
+          background: 'var(--bg-card)',
+          border: '1px solid var(--border-default)',
+          borderRadius: '12px',
+          padding: '24px',
+          marginBottom: '24px',
+          textAlign: 'center',
+        }}>
           <div style={{
-            background: 'var(--bg-card)',
-            border: '1px solid var(--border-default)',
-            borderRadius: '12px',
-            padding: '16px',
-            marginBottom: '24px',
-          }}>
-            <label style={{ color: 'var(--text-secondary)', fontSize: '14px', fontWeight: 600, marginRight: '12px' }}>
-              Scan Mode:
-            </label>
-            <label style={{ color: 'var(--text-primary)', marginRight: '20px' }}>
-              <input
-                type="radio"
-                value="deep"
-                checked={scanMode === 'deep'}
-                onChange={(e) => setScanMode(e.target.value)}
-                style={{ marginRight: '6px' }}
-              />
-              Deep Scan (Median-based, more accurate)
-            </label>
-            <label style={{ color: 'var(--text-primary)' }}>
-              <input
-                type="radio"
-                value="quick"
-                checked={scanMode === 'quick'}
-                onChange={(e) => setScanMode(e.target.value)}
-                style={{ marginRight: '6px' }}
-              />
-              Quick Scan (Mean-based, faster)
-            </label>
+            width: 48,
+            height: 48,
+            border: '4px solid var(--bg-elevated)',
+            borderTop: '4px solid var(--accent)',
+            borderRadius: '50%',
+            animation: 'spin 0.8s linear infinite',
+            margin: '0 auto 16px',
+          }} />
+          <div style={{ color: 'var(--text-primary)', fontSize: '16px', fontWeight: 600, marginBottom: '8px' }}>
+            {scanProgress.channelName || 'Scanning...'}
           </div>
-        </>
+          {scanProgress.total > 0 && (
+            <div style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>
+              {scanProgress.current} / {scanProgress.total} channels
+            </div>
+          )}
+          <style>
+            {`
+              @keyframes spin {
+                0% { transform: rotate(0deg); }
+                100% { transform: rotate(360deg); }
+              }
+            `}
+          </style>
+        </div>
       )}
-
-{/* Removed large scan complete card — replaced with collapsible details below results */}
 
       {filteredOutliers.length > 0 && (
         <>
@@ -1539,7 +1354,6 @@ const OutlierScanner = () => {
                   outlier={outlier}
                   channelName={outlier.channelName}
                   avgViews={outlier.avgViews}
-                  userNiche={userNiche}
                 />
               )
             })}
@@ -1550,8 +1364,7 @@ const OutlierScanner = () => {
           {/* Patterns Tab */}
           {activeResultTab === 'patterns' && (
             <>
-              <RepeatWinners outliers={filteredOutliers} userNiche={userNiche} />
-              {userNiche && <CrossNicheOpportunities outliers={filteredOutliers} userNiche={userNiche} />}
+              <RepeatWinners outliers={filteredOutliers} />
               <ProvenPatterns outliers={filteredOutliers} onSwipeFileChange={refreshSwipeFile} />
               <PatternAnalysis outliers={filteredOutliers} />
               <TitleBlueprints outliers={filteredOutliers} />

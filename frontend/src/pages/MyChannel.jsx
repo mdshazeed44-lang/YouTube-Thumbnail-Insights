@@ -9,6 +9,13 @@ const MyChannel = () => {
   const [expandedTest, setExpandedTest] = useState(null)
   const [loading, setLoading] = useState(true)
 
+  // Channel management state
+  const [trackedChannels, setTrackedChannels] = useState([])
+  const [channelSearchQuery, setChannelSearchQuery] = useState('')
+  const [channelSearchResults, setChannelSearchResults] = useState([])
+  const [channelSearchLoading, setChannelSearchLoading] = useState(false)
+  const [showChannelSection, setShowChannelSection] = useState(false)
+
   // New test form state
   const [newTest, setNewTest] = useState({
     video_url: '',
@@ -21,6 +28,7 @@ const MyChannel = () => {
   useEffect(() => {
     fetchTests()
     fetchFormulaPerformance()
+    fetchTrackedChannels()
   }, [])
 
   useEffect(() => {
@@ -46,6 +54,69 @@ const MyChannel = () => {
       setFormulaPerformance(data)
     } catch (error) {
       console.error('Error fetching formula performance:', error)
+    }
+  }
+
+  const fetchTrackedChannels = async () => {
+    try {
+      const res = await fetch('/api/channels/tracked')
+      const data = await res.json()
+      setTrackedChannels(data.channels || [])
+    } catch (error) {
+      console.error('Error fetching tracked channels:', error)
+    }
+  }
+
+  const handleChannelSearch = async () => {
+    if (!channelSearchQuery.trim()) return
+    setChannelSearchLoading(true)
+    try {
+      const response = await fetch(`/api/channels/search?q=${encodeURIComponent(channelSearchQuery)}`)
+      const data = await response.json()
+      setChannelSearchResults(data.channels || [])
+    } catch (error) {
+      console.error('Channel search failed:', error)
+      setChannelSearchResults([])
+    } finally {
+      setChannelSearchLoading(false)
+    }
+  }
+
+  const handleAddChannel = async (channel) => {
+    try {
+      const res = await fetch('/api/channels/track', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ channelId: channel.id })
+      })
+      
+      if (res.ok) {
+        await fetchTrackedChannels()
+        setChannelSearchResults([])
+        setChannelSearchQuery('')
+      } else {
+        const error = await res.json()
+        alert(error.error || 'Failed to add channel')
+      }
+    } catch (error) {
+      console.error('Error adding channel:', error)
+      alert('Failed to add channel')
+    }
+  }
+
+  const handleRemoveChannel = async (channelId) => {
+    if (!confirm('Remove this channel from tracking?')) return
+    
+    try {
+      const res = await fetch(`/api/channels/track/${channelId}`, {
+        method: 'DELETE'
+      })
+      
+      if (res.ok) {
+        await fetchTrackedChannels()
+      }
+    } catch (error) {
+      console.error('Error removing channel:', error)
     }
   }
 
@@ -206,6 +277,273 @@ const MyChannel = () => {
         <p style={{ color: 'var(--text-secondary)', fontSize: 15, fontFamily: 'var(--font-primary)' }}>
           Track your title & thumbnail A/B tests, measure performance, and learn what works
         </p>
+      </div>
+
+      {/* Manage Tracked Channels Section */}
+      <div style={{
+        background: 'var(--bg-card)',
+        borderRadius: 'var(--radius-card)',
+        padding: 20,
+        marginBottom: 24,
+        border: '1px solid var(--border-default)',
+        transition: 'all 0.15s ease'
+      }}>
+        <div style={{ 
+          display: 'flex', 
+          justifyContent: 'space-between', 
+          alignItems: 'center',
+          marginBottom: showChannelSection ? 16 : 0 
+        }}>
+          <h3 style={{ 
+            color: 'var(--text-primary)', 
+            fontSize: 18, 
+            fontWeight: 600, 
+            fontFamily: 'var(--font-primary)',
+            margin: 0 
+          }}>
+            📺 Manage Tracked Channels
+          </h3>
+          <button
+            onClick={() => setShowChannelSection(!showChannelSection)}
+            style={{
+              padding: '8px 16px',
+              borderRadius: 'var(--radius-badge)',
+              border: '1px solid var(--border-default)',
+              background: 'transparent',
+              color: 'var(--text-secondary)',
+              fontSize: 14,
+              fontWeight: 600,
+              cursor: 'pointer',
+              fontFamily: 'var(--font-primary)',
+              transition: 'all 0.15s ease'
+            }}
+          >
+            {showChannelSection ? '▼ Hide' : '▶ Show'}
+          </button>
+        </div>
+
+        {showChannelSection && (
+          <>
+            {/* Add Channel Input */}
+            <div style={{ marginTop: 16, marginBottom: 16 }}>
+              <div style={{ display: 'flex', gap: 12 }}>
+                <input
+                  type="text"
+                  value={channelSearchQuery}
+                  onChange={(e) => setChannelSearchQuery(e.target.value)}
+                  onKeyPress={(e) => e.key === 'Enter' && handleChannelSearch()}
+                  placeholder="Enter channel name, @handle, or URL..."
+                  style={{
+                    flex: 1,
+                    padding: '12px',
+                    borderRadius: 'var(--radius-card)',
+                    border: '1px solid var(--border-default)',
+                    background: 'var(--bg-primary)',
+                    color: 'var(--text-primary)',
+                    fontSize: 14,
+                    fontFamily: 'var(--font-primary)',
+                    transition: 'all 0.15s ease'
+                  }}
+                />
+                <button
+                  onClick={handleChannelSearch}
+                  disabled={channelSearchLoading || !channelSearchQuery.trim()}
+                  style={{
+                    padding: '12px 24px',
+                    borderRadius: 'var(--radius-card)',
+                    border: 'none',
+                    background: channelSearchLoading || !channelSearchQuery.trim()
+                      ? 'var(--bg-elevated)'
+                      : 'linear-gradient(135deg, #a855f7 0%, #9333ea 100%)',
+                    color: channelSearchLoading || !channelSearchQuery.trim()
+                      ? 'var(--text-muted)'
+                      : 'var(--text-primary)',
+                    fontWeight: 600,
+                    fontSize: 14,
+                    cursor: channelSearchLoading || !channelSearchQuery.trim() ? 'not-allowed' : 'pointer',
+                    fontFamily: 'var(--font-primary)',
+                    transition: 'all 0.15s ease'
+                  }}
+                >
+                  {channelSearchLoading ? 'Searching...' : 'Search'}
+                </button>
+              </div>
+            </div>
+
+            {/* Search Results */}
+            {channelSearchResults.length > 0 && (
+              <div style={{ 
+                marginBottom: 16,
+                background: 'var(--bg-primary)',
+                borderRadius: 'var(--radius-card)',
+                border: '1px solid var(--border-default)',
+                padding: 12
+              }}>
+                {channelSearchResults.map(channel => (
+                  <div
+                    key={channel.id}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 12,
+                      padding: 10,
+                      borderRadius: 'var(--radius-badge)',
+                      background: 'var(--bg-elevated)',
+                      marginBottom: 8,
+                      cursor: 'pointer',
+                      transition: 'all 0.15s ease'
+                    }}
+                    onClick={() => handleAddChannel(channel)}
+                    onMouseEnter={(e) => e.currentTarget.style.background = 'var(--bg-card)'}
+                    onMouseLeave={(e) => e.currentTarget.style.background = 'var(--bg-elevated)'}
+                  >
+                    {channel.thumbnail && (
+                      <img 
+                        src={channel.thumbnail} 
+                        alt="" 
+                        style={{ 
+                          width: 40, 
+                          height: 40, 
+                          borderRadius: '50%',
+                          objectFit: 'cover' 
+                        }} 
+                      />
+                    )}
+                    <div style={{ flex: 1 }}>
+                      <div style={{ 
+                        color: 'var(--text-primary)', 
+                        fontSize: 14, 
+                        fontWeight: 600,
+                        fontFamily: 'var(--font-primary)' 
+                      }}>
+                        {channel.title}
+                      </div>
+                      {channel.subscriberCount && (
+                        <div style={{ 
+                          color: 'var(--text-muted)', 
+                          fontSize: 12,
+                          fontFamily: 'var(--font-primary)' 
+                        }}>
+                          {channel.subscriberCount.toLocaleString()} subscribers
+                        </div>
+                      )}
+                    </div>
+                    <button
+                      style={{
+                        padding: '6px 12px',
+                        borderRadius: 'var(--radius-badge)',
+                        border: 'none',
+                        background: 'var(--accent)',
+                        color: 'var(--text-primary)',
+                        fontSize: 13,
+                        fontWeight: 600,
+                        fontFamily: 'var(--font-primary)'
+                      }}
+                    >
+                      + Add
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Tracked Channels List */}
+            <div>
+              <h4 style={{ 
+                color: 'var(--text-secondary)', 
+                fontSize: 14, 
+                fontWeight: 600, 
+                marginBottom: 12,
+                fontFamily: 'var(--font-primary)' 
+              }}>
+                Currently Tracking ({trackedChannels.length})
+              </h4>
+              
+              {trackedChannels.length === 0 ? (
+                <div style={{
+                  textAlign: 'center',
+                  padding: 32,
+                  color: 'var(--text-muted)',
+                  fontSize: 14,
+                  fontFamily: 'var(--font-primary)'
+                }}>
+                  No channels tracked yet. Search and add channels above.
+                </div>
+              ) : (
+                <div style={{ 
+                  display: 'grid', 
+                  gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', 
+                  gap: 12 
+                }}>
+                  {trackedChannels.map(channel => (
+                    <div
+                      key={channel.id}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 12,
+                        padding: 12,
+                        background: 'var(--bg-primary)',
+                        borderRadius: 'var(--radius-card)',
+                        border: '1px solid var(--border-default)',
+                        transition: 'all 0.15s ease'
+                      }}
+                    >
+                      {channel.thumbnail && (
+                        <img 
+                          src={channel.thumbnail} 
+                          alt="" 
+                          style={{ 
+                            width: 48, 
+                            height: 48, 
+                            borderRadius: '50%',
+                            objectFit: 'cover' 
+                          }} 
+                        />
+                      )}
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ 
+                          color: 'var(--text-primary)', 
+                          fontSize: 14, 
+                          fontWeight: 600,
+                          fontFamily: 'var(--font-primary)',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          whiteSpace: 'nowrap'
+                        }}>
+                          {channel.title}
+                        </div>
+                        <div style={{ 
+                          color: 'var(--text-muted)', 
+                          fontSize: 12,
+                          fontFamily: 'var(--font-primary)' 
+                        }}>
+                          {channel.subscriberCount?.toLocaleString() || 'N/A'} subs
+                        </div>
+                      </div>
+                      <button
+                        onClick={() => handleRemoveChannel(channel.id)}
+                        style={{
+                          background: 'transparent',
+                          border: 'none',
+                          color: 'var(--text-muted)',
+                          fontSize: 18,
+                          cursor: 'pointer',
+                          padding: 4,
+                          transition: 'color 0.15s ease'
+                        }}
+                        onMouseEnter={(e) => e.target.style.color = '#f87171'}
+                        onMouseLeave={(e) => e.target.style.color = 'var(--text-muted)'}
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </>
+        )}
       </div>
 
       {/* Filter Tabs & New Test Button */}
