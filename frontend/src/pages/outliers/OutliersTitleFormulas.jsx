@@ -34,12 +34,8 @@ const FormulaTemplate = ({ template, fontSize = 18 }) => {
             <span
               key={idx}
               style={{
-                background: 'var(--accent-subtle)',
-                color: 'var(--accent)',
-                padding: '2px 8px',
-                borderRadius: 'var(--radius-pill)',
-                fontWeight: 600,
-                fontSize: `${fontSize - 2}px`,
+                color: '#F0B060',
+                fontWeight: 700,
               }}
             >
               {part}
@@ -65,7 +61,7 @@ const OutliersTitleFormulas = () => {
   const [loading, setLoading] = useState(false)
   const [selectedFormula, setSelectedFormula] = useState(null) // For detail view
   const [days, setDays] = useState(0)
-  const [sortBy, setSortBy] = useState('best-for-my-niche')
+  const [sortBy, setSortBy] = useState('multiplier')
   const [selectedNiche, setSelectedNiche] = useState('')
   const [searchQuery, setSearchQuery] = useState('')
   const [availableNiches, setAvailableNiches] = useState([])
@@ -585,6 +581,25 @@ const OutliersTitleFormulas = () => {
           {formulasWithProof.map((formula) => {
             const badgeColor = getMultiplierBadgeColor(formula.avg_multiplier)
             const exampleVideo = formula.example_titles?.[0]
+            
+            // Tier-based styling
+            const multiplier = formula.avg_multiplier
+            let tierStyle = {}
+            if (multiplier >= 25) {
+              tierStyle = {
+                borderLeft: '4px solid #fbbf24',
+                boxShadow: '0 0 12px rgba(251,191,36,0.15)',
+              }
+            } else if (multiplier >= 10) {
+              tierStyle = {
+                borderLeft: '3px solid #f59e0b',
+                background: 'rgba(234,179,8,0.03)',
+              }
+            } else if (multiplier >= 5) {
+              tierStyle = {
+                borderLeft: '2px solid #eab308',
+              }
+            }
 
             return (
               <div
@@ -600,45 +615,54 @@ const OutliersTitleFormulas = () => {
                   display: 'flex',
                   flexDirection: 'column',
                   gap: 12,
+                  height: '100%',
+                  ...tierStyle,
                 }}
                 onMouseEnter={(e) => {
                   e.currentTarget.style.borderColor = 'var(--accent)'
                   e.currentTarget.style.transform = 'translateY(-2px)'
-                  e.currentTarget.style.boxShadow = 'var(--shadow-card-hover)'
+                  if (multiplier >= 25) {
+                    e.currentTarget.style.boxShadow = '0 0 12px rgba(251,191,36,0.15), var(--shadow-card-hover)'
+                  } else {
+                    e.currentTarget.style.boxShadow = 'var(--shadow-card-hover)'
+                  }
                 }}
                 onMouseLeave={(e) => {
                   e.currentTarget.style.borderColor = 'var(--border-default)'
                   e.currentTarget.style.transform = 'translateY(0)'
-                  e.currentTarget.style.boxShadow = 'none'
+                  if (multiplier >= 25) {
+                    e.currentTarget.style.boxShadow = '0 0 12px rgba(251,191,36,0.15)'
+                  } else {
+                    e.currentTarget.style.boxShadow = 'none'
+                  }
                 }}
               >
                 {/* Formula name */}
                 <FormulaTemplate template={formula.formula_template} fontSize={16} />
 
-                {/* Multiplier badge */}
-                <div style={{
-                  background: badgeColor.bg,
-                  color: badgeColor.color,
-                  padding: '6px 12px',
-                  borderRadius: 'var(--radius-pill)',
-                  fontSize: 13,
-                  fontWeight: 700,
-                  fontFamily: 'var(--font-mono)',
-                  alignSelf: 'flex-start',
-                }}>
-                  {formula.avg_multiplier}× {badgeColor.label}
-                </div>
-
-                {/* Video count */}
-                <div style={{ fontSize: 12, color: 'var(--text-secondary)', fontFamily: 'var(--font-mono)' }}>
-                  🎬 {formula.video_count} video{formula.video_count !== 1 ? 's' : ''}
+                {/* Multiplier badge + Video count on one line */}
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                  <div style={{
+                    background: badgeColor.bg,
+                    color: badgeColor.color,
+                    padding: '6px 12px',
+                    borderRadius: 'var(--radius-pill)',
+                    fontSize: 13,
+                    fontWeight: 700,
+                    fontFamily: 'var(--font-mono)',
+                  }}>
+                    {formula.avg_multiplier}×
+                  </div>
+                  <span style={{ fontSize: 12, color: 'var(--text-secondary)', fontFamily: 'var(--font-mono)' }}>
+                    · {formula.video_count} video{formula.video_count !== 1 ? 's' : ''}
+                  </span>
                 </div>
 
                 {/* Example title */}
                 {exampleVideo && (
                   <div style={{
                     fontSize: 13,
-                    color: 'var(--text-muted)',
+                    color: 'rgba(255, 255, 255, 0.7)',
                     fontStyle: 'italic',
                     display: '-webkit-box',
                     WebkitLineClamp: 2,
@@ -653,9 +677,9 @@ const OutliersTitleFormulas = () => {
                   </div>
                 )}
 
-                {/* Niches */}
+                {/* Niches - max 2 + "X more" */}
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 'auto' }}>
-                  {formula.niches.slice(0, 3).map((niche) => (
+                  {formula.niches.slice(0, 2).map((niche) => (
                     <span
                       key={niche}
                       style={{
@@ -670,13 +694,13 @@ const OutliersTitleFormulas = () => {
                       {niche}
                     </span>
                   ))}
-                  {formula.niches.length > 3 && (
+                  {formula.niches.length > 2 && (
                     <span style={{
                       fontSize: 10,
                       padding: '2px 8px',
                       color: 'var(--text-muted)',
                     }}>
-                      +{formula.niches.length - 3} more
+                      +{formula.niches.length - 2} more
                     </span>
                   )}
                 </div>
