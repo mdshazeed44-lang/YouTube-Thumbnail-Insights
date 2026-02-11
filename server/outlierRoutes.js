@@ -203,7 +203,7 @@ router.get('/api/api-stats', (req, res) => {
 
 // Batch discover endpoint — cache-first Quick Discover
 // Accepts array of channel IDs, returns cached results immediately for fresh channels
-// Only scans stale or new channels
+// NEW: Uses pipeline for new/stale channels instead of direct scanning
 router.post('/api/outliers/discover', async (req, res) => {
   try {
     const { channels, threshold = 3 } = req.body;
@@ -214,6 +214,7 @@ router.post('/api/outliers/discover', async (req, res) => {
 
     console.log(`[outlier-discover] Checking ${channels.length} channels for cached data...`);
 
+    const pipeline = require('./channelPipeline');
     const ONE_DAY_MS = 7 * 24 * 60 * 60 * 1000; // 7 days — cached data is fine for viewing, user can re-scan manually
     const now = Date.now();
     
@@ -225,7 +226,7 @@ router.post('/api/outliers/discover', async (req, res) => {
       const channelId = channel.id || channel;
       const info = engine.getChannelInfo?.(channelId);
       
-      if (info?.last_scanned_at) {
+      if (info?.last_scanned_at && info?.pipeline_status === 'ready') {
         const lastScanned = new Date(info.last_scanned_at).getTime();
         const age = now - lastScanned;
         
@@ -257,20 +258,32 @@ router.post('/api/outliers/discover', async (req, res) => {
         }
       }
       
-      // Channel is new or stale — needs scanning
+      // Channel is new or stale — add to pipeline
+      const channelName = channel.title || info?.name || channelId;
+      const nicheId = info?.niche_id || 'unknown';
+      
+      try {
+        // Import channel into pipeline (if not already exists)
+        await pipeline.importChannel(channelId, channelName, nicheId, 'discover');
+        console.log(`[outlier-discover] Added ${channelName} to pipeline`);
+      } catch (err) {
+        console.error(`[outlier-discover] Failed to add ${channelName} to pipeline:`, err.message);
+      }
+      
       channelsToScan.push({
         id: channelId,
-        title: channel.title || info?.name || channelId,
+        title: channelName,
       });
     }
 
-    console.log(`[outlier-discover] Cache hits: ${cachedResults.length}, Need scanning: ${channelsToScan.length}`);
+    console.log(`[outlier-discover] Cache hits: ${cachedResults.length}, Added to pipeline: ${channelsToScan.length}`);
 
-    // Send cached results immediately
+    // Send cached results immediately, pipeline will process the rest in background
     res.json({
       cached: cachedResults,
       toScan: channelsToScan.length,
       channelsToScan: channelsToScan.map(c => ({ id: c.id, title: c.title })),
+      message: channelsToScan.length > 0 ? `${channelsToScan.length} channels added to pipeline for processing` : null,
     });
 
   } catch (err) {

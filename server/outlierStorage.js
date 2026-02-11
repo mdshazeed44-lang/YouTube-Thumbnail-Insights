@@ -114,7 +114,10 @@ function queryOutliers({ tier, nicheId, days = 30, limit = 50, sort = 'multiplie
   const since = new Date(Date.now() - days * 24 * 3600 * 1000).toISOString();
 
   // Build dynamic query
-  const conditions = ['(o.published_at IS NULL OR o.published_at >= ?)'];
+  const conditions = [
+    '(o.published_at IS NULL OR o.published_at >= ?)',
+    'c.pipeline_status = \'ready\''  // PIPELINE FILTER: Only show outliers from ready channels
+  ];
   const params = [since];
 
   if (tier) { conditions.push('o.tier = ?'); params.push(tier); }
@@ -169,11 +172,13 @@ function getStats() {
       SUM(CASE WHEN tier = 'strong' THEN 1 ELSE 0 END) as strong,
       SUM(CASE WHEN tier = 'viral' THEN 1 ELSE 0 END) as viral,
       SUM(CASE WHEN tier = 'mega-viral' THEN 1 ELSE 0 END) as mega_viral
-    FROM outliers
+    FROM outliers o
+    JOIN channels c ON o.channel_id = c.id
+    WHERE c.pipeline_status = 'ready'
   `).get();
 
   const channelCount = d.prepare(`
-    SELECT COUNT(*) as count FROM channels WHERE is_active = 1
+    SELECT COUNT(*) as count FROM channels WHERE is_active = 1 AND pipeline_status = 'ready'
   `).get().count;
 
   const topVideos = d.prepare(`
@@ -181,6 +186,7 @@ function getStats() {
     FROM outliers o
     LEFT JOIN channels c ON o.channel_id = c.id
     LEFT JOIN niches n ON o.niche_id = n.id
+    WHERE c.pipeline_status = 'ready'
     ORDER BY o.multiplier DESC LIMIT 10
   `).all();
 
@@ -188,6 +194,8 @@ function getStats() {
     SELECT n.label as niche, COUNT(*) as count
     FROM outliers o
     JOIN niches n ON o.niche_id = n.id
+    JOIN channels c ON o.channel_id = c.id
+    WHERE c.pipeline_status = 'ready'
     GROUP BY o.niche_id ORDER BY count DESC LIMIT 5
   `).all();
 
@@ -219,6 +227,7 @@ function getRepeatWinners({ minOutliers = 2, limit = 50, sort = 'multiplier' } =
     JOIN channels c ON o.channel_id = c.id
     LEFT JOIN niches n ON c.niche_id = n.id
     WHERE o.tier IN ('viral', 'mega-viral', 'strong')
+      AND c.pipeline_status = 'ready'
     GROUP BY c.id
     HAVING COUNT(*) >= ?
     ORDER BY ${orderBy}
@@ -244,6 +253,7 @@ function getBreakoutChannels({ limit = 10 } = {}) {
     WHERE c.subscriber_count < 100000
       AND c.subscriber_count > 0
       AND o.punch_score > 5
+      AND c.pipeline_status = 'ready'
     GROUP BY c.id
     HAVING COUNT(*) >= 2
     ORDER BY avg_punch_score DESC

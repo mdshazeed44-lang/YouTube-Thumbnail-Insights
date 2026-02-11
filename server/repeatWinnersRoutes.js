@@ -116,6 +116,7 @@ router.get('/api/title-formulas', (req, res) => {
         FROM outliers o
         JOIN channels c ON o.channel_id = c.id
         LEFT JOIN niches n ON c.niche_id = n.id
+        WHERE c.pipeline_status = 'ready'
         ORDER BY o.multiplier DESC
       `;
       outliers = db.prepare(query).all();
@@ -139,6 +140,7 @@ router.get('/api/title-formulas', (req, res) => {
         JOIN channels c ON o.channel_id = c.id
         LEFT JOIN niches n ON c.niche_id = n.id
         WHERE (o.published_at >= ? OR (o.published_at IS NULL AND o.first_seen_at >= ?))
+        AND c.pipeline_status = 'ready'
         ORDER BY o.multiplier DESC
       `;
       outliers = db.prepare(query).all(since, since);
@@ -268,6 +270,7 @@ router.get('/api/niche-gaps', (req, res) => {
       JOIN channels c ON o.channel_id = c.id
       LEFT JOIN niches n ON c.niche_id = n.id
       WHERE (o.published_at >= ? OR (o.published_at IS NULL AND o.first_seen_at >= ?))
+        AND c.pipeline_status = 'ready'
       ORDER BY o.multiplier DESC
     `;
 
@@ -508,7 +511,7 @@ router.get('/api/niche-health', (req, res) => {
       SELECT DISTINCT n.id, n.label
       FROM niches n
       JOIN channels c ON n.id = c.niche_id
-      WHERE c.is_active = 1
+      WHERE c.is_active = 1 AND c.pipeline_status = 'ready'
       ORDER BY n.label ASC
     `;
     
@@ -533,7 +536,7 @@ router.get('/api/niche-health', (req, res) => {
           MAX(last_seen_at) as last_scanned
         FROM outliers o
         JOIN channels c ON o.channel_id = c.id
-        WHERE c.niche_id = ? AND c.is_active = 1
+        WHERE c.niche_id = ? AND c.is_active = 1 AND c.pipeline_status = 'ready'
       `;
       const outlierResult = db.prepare(outlierQuery).get(niche.id);
       
@@ -635,6 +638,7 @@ router.get('/api/match-formula', (req, res) => {
       JOIN channels c ON o.channel_id = c.id
       LEFT JOIN niches n ON c.niche_id = n.id
       WHERE (o.published_at >= ? OR (o.published_at IS NULL AND o.first_seen_at >= ?))
+        AND c.pipeline_status = 'ready'
       ORDER BY o.multiplier DESC
     `;
 

@@ -64,63 +64,9 @@ const CREATOR_FP_TTL_MS = 24 * 60 * 60 * 1000;
 const creatorFingerprintCache = new Map(); // channelId -> { ts, fingerprint, sampleTitles }
 
 // ============================================
-// API QUOTA TRACKING
+// API QUOTA TRACKING — Unified System
 // ============================================
-const QUOTA_FILE = path.join(__dirname, 'data', 'api-quota.json');
-const DAILY_QUOTA_LIMIT = 10000;
-
-// YouTube Data API v3 quota costs
-const QUOTA_COSTS = {
-  'videos.list': 1,
-  'search.list': 100,
-  'channels.list': 1,
-  'playlistItems.list': 1,
-  'videoCategories.list': 1
-};
-
-let quotaData = {
-  date: new Date().toISOString().split('T')[0],
-  used: 0,
-  calls: {},
-  history: []
-};
-
-function loadQuotaData() {
-  try {
-    if (fs.existsSync(QUOTA_FILE)) {
-      const data = JSON.parse(fs.readFileSync(QUOTA_FILE, 'utf8'));
-      const today = new Date().toISOString().split('T')[0];
-      
-      // Reset if new day
-      if (data.date !== today) {
-        // Save yesterday's usage to history
-        if (data.date && data.used > 0) {
-          data.history = data.history || [];
-          data.history.unshift({ date: data.date, used: data.used });
-          data.history = data.history.slice(0, 30); // Keep 30 days
-        }
-        data.date = today;
-        data.used = 0;
-        data.calls = {};
-      }
-      quotaData = data;
-    }
-  } catch (e) {
-    console.error('Failed to load quota data:', e);
-  }
-}
-
-function saveQuotaData() {
-  try {
-    const dir = path.dirname(QUOTA_FILE);
-    if (!fs.existsSync(dir)) {
-      fs.mkdirSync(dir, { recursive: true });
-    }
-    fs.writeFileSync(QUOTA_FILE, JSON.stringify(quotaData, null, 2));
-  } catch (e) {
-    console.error('Failed to save quota data:', e);
-  }
-}
+const { canSpend, trackUsage, getRemainingBudget, getQuotaStatus } = require('./server/apiQuota');
 
 // ============================================
 // SHORTS DETECTION — shared across all endpoints
@@ -148,66 +94,6 @@ function isVideoShort(video) {
   if (dur > 0 && dur < 180) return true;
   return false;
 }
-
-function trackQuota(operation) {
-  const today = new Date().toISOString().split('T')[0];
-  
-  // Reset if new day
-  if (quotaData.date !== today) {
-    if (quotaData.date && quotaData.used > 0) {
-      quotaData.history = quotaData.history || [];
-      quotaData.history.unshift({ date: quotaData.date, used: quotaData.used });
-      quotaData.history = quotaData.history.slice(0, 30);
-    }
-    quotaData.date = today;
-    quotaData.used = 0;
-    quotaData.calls = {};
-  }
-  
-  const cost = QUOTA_COSTS[operation] || 1;
-  quotaData.used += cost;
-  quotaData.calls[operation] = (quotaData.calls[operation] || 0) + 1;
-  quotaData.lastCall = new Date().toISOString();
-  
-  saveQuotaData();
-  
-  return {
-    operation,
-    cost,
-    totalUsed: quotaData.used,
-    remaining: DAILY_QUOTA_LIMIT - quotaData.used
-  };
-}
-
-function getQuotaStatus() {
-  const today = new Date().toISOString().split('T')[0];
-  if (quotaData.date !== today) {
-    // New day, reset
-    if (quotaData.date && quotaData.used > 0) {
-      quotaData.history = quotaData.history || [];
-      quotaData.history.unshift({ date: quotaData.date, used: quotaData.used });
-      quotaData.history = quotaData.history.slice(0, 30);
-    }
-    quotaData.date = today;
-    quotaData.used = 0;
-    quotaData.calls = {};
-    saveQuotaData();
-  }
-  
-  return {
-    date: quotaData.date,
-    used: quotaData.used,
-    limit: DAILY_QUOTA_LIMIT,
-    remaining: DAILY_QUOTA_LIMIT - quotaData.used,
-    percentUsed: Math.round((quotaData.used / DAILY_QUOTA_LIMIT) * 100),
-    calls: quotaData.calls,
-    lastCall: quotaData.lastCall,
-    history: (quotaData.history || []).slice(0, 7)
-  };
-}
-
-// Initialize quota tracking
-loadQuotaData();
 
 // ============================================
 // DAILY TITLE CHALLENGE
@@ -1543,6 +1429,18 @@ app.use(require('./server/outlierRoutes'));
 app.use(require('./server/repeatWinnersRoutes'));
 app.use(require('./server/channelImportRoute'));
 
+// Channel Pipeline API endpoint
+const channelPipeline = require('./server/channelPipeline');
+app.get('/api/pipeline/status', (req, res) => {
+  try {
+    const status = channelPipeline.getPipelineStatus();
+    res.json(status);
+  } catch (err) {
+    console.error('[pipeline] Status endpoint error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // Title Tester — A/B testing for video titles
 app.use('/api/tester', require('./server/testerRoutes'));
 
@@ -1705,7 +1603,6 @@ app.get('/api/categories', async (req, res) => {
     // Use persistent cache — 7 days TTL (categories rarely change)
     const categories = await apiCache.cachedApiCall(`categories:${regionCode}`, 168, async () => {
       const url = `${YOUTUBE_API_BASE}/videoCategories?part=snippet&regionCode=${regionCode}&key=${YOUTUBE_API_KEY}`;
-      trackQuota('videoCategories.list');
       const response = await fetch(url);
       const data = await response.json();
 
@@ -1757,7 +1654,6 @@ app.get('/api/trending', async (req, res) => {
         url += `&videoCategoryId=${categoryId}`;
       }
 
-      trackQuota('videos.list');
       const response = await fetch(url);
       const data = await response.json();
 
@@ -1839,7 +1735,6 @@ app.post('/api/trending/rising-creators', express.json(), async (req, res) => {
     
     for (const batch of batches) {
       const url = `${YOUTUBE_API_BASE}/channels?part=statistics,snippet&id=${batch.join(',')}&key=${YOUTUBE_API_KEY}`;
-      trackQuota('channels.list');
       const response = await fetch(url);
       const data = await response.json();
       
@@ -1964,11 +1859,23 @@ app.get('/api/search', async (req, res) => {
     const maxResults = Math.min(parseInt(req.query.limit) || 25, 50);
     const order = req.query.order || 'viewCount'; // viewCount, date, rating, relevance
 
+    // Check quota before expensive search call (100 units!)
+    if (!canSpend(100)) {
+      const status = getQuotaStatus();
+      return res.status(429).json({ 
+        error: 'Daily API limit reached, try again tomorrow',
+        quotaUsed: status.used,
+        quotaLimit: status.limit
+      });
+    }
+
     const url = `${YOUTUBE_API_BASE}/search?part=snippet&type=video&q=${encodeURIComponent(query)}&maxResults=${maxResults}&order=${order}&key=${YOUTUBE_API_KEY}`;
 
-    trackQuota('search.list');
     const response = await fetch(url);
     const data = await response.json();
+    
+    // Track usage after successful call
+    trackUsage(100, 'search');
 
     if (data.error) {
       return res.status(400).json({ error: data.error.message });
@@ -2014,12 +1921,17 @@ app.get('/api/topic-research', async (req, res) => {
     const searchCacheKey = `search:topic:${query.toLowerCase()}:${maxResults}:${order}`;
     
     const result = await apiCache.cachedApiCall(searchCacheKey, 48, async () => {
+      // Check quota before expensive search call (100 units!)
+      if (!canSpend(100)) {
+        throw new Error('API quota exhausted');
+      }
+      
       // Search for videos on this topic
       const searchUrl = `${YOUTUBE_API_BASE}/search?part=snippet&type=video&q=${encodeURIComponent(query)}&maxResults=${maxResults}&order=${order}&key=${YOUTUBE_API_KEY}`;
       
-      trackQuota('search.list');
       const searchResponse = await fetch(searchUrl);
       const searchData = await searchResponse.json();
+      trackUsage(100, 'viral-predict');
 
       if (searchData.error) {
         throw new Error(searchData.error.message);
@@ -2034,13 +1946,18 @@ app.get('/api/topic-research', async (req, res) => {
         };
       }
 
+      // Check quota before videos.list call
+      if (!canSpend(1)) {
+        throw new Error('API quota exhausted');
+      }
+
       // Get video IDs for detailed stats
       const videoIds = searchData.items.map(item => item.id.videoId).join(',');
       const videosUrl = `${YOUTUBE_API_BASE}/videos?part=statistics,snippet&id=${videoIds}&key=${YOUTUBE_API_KEY}`;
       
-      trackQuota('videos.list');
       const videosResponse = await fetch(videosUrl);
       const videosData = await videosResponse.json();
+      trackUsage(1, 'viral-predict');
 
       // Process videos with full stats
       const videos = videosData.items.map(item => ({
@@ -2279,7 +2196,6 @@ app.get('/api/cross-niche', async (req, res) => {
     for (const catId of categories.slice(0, 8)) { // Max 8 to stay within quota
       try {
         const url = `${YOUTUBE_API_BASE}/videos?part=snippet,statistics&chart=mostPopular&regionCode=${regionCode}&videoCategoryId=${catId}&maxResults=15&key=${YOUTUBE_API_KEY}`;
-        trackQuota('videos.list');
         const response = await fetch(url);
         const data = await response.json();
         
@@ -2537,7 +2453,6 @@ app.get('/api/channels/:channelId/outliers', async (req, res) => {
     const result = await apiCache.cachedApiCall(`outliers:${channelId}:${threshold}`, 24, async () => {
       // Get channel's uploads playlist
       const channelUrl = `${YOUTUBE_API_BASE}/channels?part=contentDetails,statistics&id=${channelId}&key=${YOUTUBE_API_KEY}`;
-      trackQuota('channels.list');
       const channelRes = await fetch(channelUrl);
       const channelData = await channelRes.json();
 
@@ -2549,7 +2464,6 @@ app.get('/api/channels/:channelId/outliers', async (req, res) => {
       const channelStats = channelData.items[0].statistics;
 
       // Get recent videos
-      trackQuota('playlistItems.list');
       const videosUrl = `${YOUTUBE_API_BASE}/playlistItems?part=snippet&playlistId=${uploadsPlaylistId}&maxResults=50&key=${YOUTUBE_API_KEY}`;
       const videosRes = await fetch(videosUrl);
       const videosData = await videosRes.json();
@@ -2561,7 +2475,6 @@ app.get('/api/channels/:channelId/outliers', async (req, res) => {
       // Get video statistics + duration
       const videoIds = videosData.items.map(v => v.snippet.resourceId.videoId).join(',');
       const statsUrl = `${YOUTUBE_API_BASE}/videos?part=statistics,contentDetails&id=${videoIds}&key=${YOUTUBE_API_KEY}`;
-      trackQuota('videos.list');
       const statsRes = await fetch(statsUrl);
       const statsData = await statsRes.json();
 
@@ -2684,7 +2597,6 @@ app.post('/api/trending/scan-outliers', express.json(), async (req, res) => {
 
           // Fetch channel's uploads playlist
           const channelUrl = `${YOUTUBE_API_BASE}/channels?part=contentDetails,snippet&id=${channelId}&key=${YOUTUBE_API_KEY}`;
-          trackQuota('channels.list');
           const channelRes = await fetch(channelUrl);
           const channelData = await channelRes.json();
 
@@ -2698,7 +2610,6 @@ app.post('/api/trending/scan-outliers', express.json(), async (req, res) => {
 
           // Get recent 50 videos from channel (need enough to get good long-form sample)
           const videosUrl = `${YOUTUBE_API_BASE}/playlistItems?part=snippet&playlistId=${uploadsPlaylistId}&maxResults=50&key=${YOUTUBE_API_KEY}`;
-          trackQuota('playlistItems.list');
           const videosRes = await fetch(videosUrl);
           const videosData = await videosRes.json();
 
@@ -2716,7 +2627,6 @@ app.post('/api/trending/scan-outliers', express.json(), async (req, res) => {
           // Get statistics + duration for these videos (include snippet for title-based Shorts detection)
           const videoIds = videosData.items.map(v => v.snippet.resourceId.videoId).join(',');
           const statsUrl = `${YOUTUBE_API_BASE}/videos?part=statistics,contentDetails&id=${videoIds}&key=${YOUTUBE_API_KEY}`;
-          trackQuota('videos.list');
           const statsRes = await fetch(statsUrl);
           const statsData = await statsRes.json();
 
@@ -2916,12 +2826,22 @@ app.get('/api/market-scout', async (req, res) => {
     // Extract key search terms from the title
     const searchTerms = extractSearchTerms(title);
     
+    // Check quota before expensive search call (100 units!)
+    if (!canSpend(100)) {
+      const status = getQuotaStatus();
+      return res.status(429).json({ 
+        error: 'Daily API limit reached, try again tomorrow',
+        quotaUsed: status.used,
+        quotaLimit: status.limit
+      });
+    }
+    
     // Search YouTube for videos with similar titles (costs 100 quota)
     const searchUrl = `${YOUTUBE_API_BASE}/search?part=snippet&type=video&q=${encodeURIComponent(searchTerms)}&maxResults=25&order=viewCount&key=${YOUTUBE_API_KEY}`;
     
-    trackQuota('search.list');
     const searchResponse = await fetch(searchUrl);
     const searchData = await searchResponse.json();
+    trackUsage(100, 'market-scout');
 
     if (searchData.error) {
       return res.status(400).json({ error: searchData.error.message });
@@ -2945,7 +2865,6 @@ app.get('/api/market-scout', async (req, res) => {
     const videoIds = searchData.items.map(item => item.id.videoId).join(',');
     const videosUrl = `${YOUTUBE_API_BASE}/videos?part=statistics,snippet&id=${videoIds}&key=${YOUTUBE_API_KEY}`;
     
-    trackQuota('videos.list');
     const videosResponse = await fetch(videosUrl);
     const videosData = await videosResponse.json();
 
@@ -12111,10 +12030,15 @@ app.get('/api/channels/search', async (req, res) => {
     const cacheKey = `search:channel:${searchQuery.toLowerCase()}`;
     
     const data = await apiCache.cachedApiCall(cacheKey, 48, async () => {
+      // Check quota before expensive search call (100 units!)
+      if (!canSpend(100)) {
+        throw new Error('API quota exhausted');
+      }
       const url = `${YOUTUBE_API_BASE}/search?part=snippet&type=channel&q=${encodeURIComponent(searchQuery)}&maxResults=10&key=${YOUTUBE_API_KEY}`;
-      trackQuota('search.list');
       const response = await fetch(url);
-      return response.json();
+      const result = await response.json();
+      trackUsage(100, 'channel-search');
+      return result;
     });
 
     if (data.error) {
@@ -12163,7 +12087,6 @@ app.get('/api/channels/recent-activity', async (req, res) => {
       try {
         // Get channel's uploads playlist
         const channelUrl = `${YOUTUBE_API_BASE}/channels?part=contentDetails&id=${channel.id}&key=${YOUTUBE_API_KEY}`;
-        trackQuota('channels.list');
         const channelRes = await fetch(channelUrl);
         const channelData = await channelRes.json();
 
@@ -12173,7 +12096,6 @@ app.get('/api/channels/recent-activity', async (req, res) => {
 
         // Get recent videos (just 5 per channel to conserve quota)
         const videosUrl = `${YOUTUBE_API_BASE}/playlistItems?part=snippet&playlistId=${uploadsPlaylistId}&maxResults=5&key=${YOUTUBE_API_KEY}`;
-        trackQuota('playlistItems.list');
         const videosRes = await fetch(videosUrl);
         const videosData = await videosRes.json();
 
@@ -12184,7 +12106,6 @@ app.get('/api/channels/recent-activity', async (req, res) => {
         if (!videoIds) continue;
 
         const statsUrl = `${YOUTUBE_API_BASE}/videos?part=statistics&id=${videoIds}&key=${YOUTUBE_API_KEY}`;
-        trackQuota('videos.list');
         const statsRes = await fetch(statsUrl);
         const statsData = await statsRes.json();
 
@@ -12346,7 +12267,6 @@ app.post('/api/competitor-overlap', express.json(), async (req, res) => {
         try {
           // Get channel's uploads playlist
           const channelUrl = `${YOUTUBE_API_BASE}/channels?part=contentDetails&id=${channel.id}&key=${YOUTUBE_API_KEY}`;
-          trackQuota('channels.list');
           const channelRes = await fetch(channelUrl);
           const channelData = await channelRes.json();
           
@@ -12356,7 +12276,6 @@ app.post('/api/competitor-overlap', express.json(), async (req, res) => {
           
           // Get recent videos (20 per channel)
           const videosUrl = `${YOUTUBE_API_BASE}/playlistItems?part=snippet&playlistId=${uploadsPlaylistId}&maxResults=20&key=${YOUTUBE_API_KEY}`;
-          trackQuota('playlistItems.list');
           const videosRes = await fetch(videosUrl);
           const videosData = await videosRes.json();
           
@@ -12367,7 +12286,6 @@ app.post('/api/competitor-overlap', express.json(), async (req, res) => {
           if (!videoIds) continue;
           
           const statsUrl = `${YOUTUBE_API_BASE}/videos?part=statistics&id=${videoIds}&key=${YOUTUBE_API_KEY}`;
-          trackQuota('videos.list');
           const statsRes = await fetch(statsUrl);
           const statsData = await statsRes.json();
           
@@ -12613,7 +12531,6 @@ app.post('/api/ab-tests/refresh', express.json(), async (req, res) => {
     for (let i = 0; i < videoIds.length; i += 50) {
       const batch = videoIds.slice(i, i + 50);
       const statsUrl = `${YOUTUBE_API_BASE}/videos?part=statistics,snippet&id=${batch.join(',')}&key=${YOUTUBE_API_KEY}`;
-      trackQuota('videos.list');
       const statsRes = await fetch(statsUrl);
       const statsData = await statsRes.json();
       
@@ -12971,7 +12888,6 @@ app.get('/api/niche-gaps', async (req, res) => {
       // Fetch fresh trending if not cached
       try {
         const url = `${YOUTUBE_API_BASE}/videos?part=snippet,statistics&chart=mostPopular&regionCode=${regionCode}&maxResults=50&key=${YOUTUBE_API_KEY}`;
-        trackQuota('videos.list');
         const response = await fetch(url);
         const data = await response.json();
         
@@ -13215,7 +13131,6 @@ app.get('/api/regional-comparison', async (req, res) => {
           url += `&videoCategoryId=${categoryId}`;
         }
         
-        trackQuota('videos.list');
         const response = await fetch(url);
         const data = await response.json();
         
@@ -13467,7 +13382,6 @@ app.get('/api/category-comparison', async (req, res) => {
         
         const url = `${YOUTUBE_API_BASE}/videos?part=snippet,statistics&chart=mostPopular&regionCode=${region}&videoCategoryId=${categoryId}&maxResults=50&key=${YOUTUBE_API_KEY}`;
         
-        trackQuota('videos.list');
         const response = await fetch(url);
         const data = await response.json();
         
@@ -13670,7 +13584,6 @@ app.post('/api/channels/track', express.json(), async (req, res) => {
     }
 
     const url = `${YOUTUBE_API_BASE}/channels?part=snippet,statistics&id=${channelId}&key=${YOUTUBE_API_KEY}`;
-    trackQuota('channels.list');
     const response = await fetch(url);
     const data = await response.json();
 
@@ -13834,7 +13747,6 @@ app.get('/api/channels/:channelId/videos', async (req, res) => {
 
     // Get channel's uploads playlist
     const channelUrl = `${YOUTUBE_API_BASE}/channels?part=contentDetails&id=${channelId}&key=${YOUTUBE_API_KEY}`;
-    trackQuota('channels.list');
     const channelRes = await fetchWithRetry(channelUrl);
     const channelData = await channelRes.json();
 
@@ -13856,7 +13768,6 @@ app.get('/api/channels/:channelId/videos', async (req, res) => {
         videosUrl += `&pageToken=${nextPageToken}`;
       }
 
-      trackQuota('playlistItems.list');
       const videosRes = await fetchWithRetry(videosUrl);
       const videosData = await videosRes.json();
 
@@ -13891,7 +13802,6 @@ app.get('/api/channels/:channelId/videos', async (req, res) => {
       const batch = allItems.slice(i, i + 50);
       const videoIds = batch.map(v => v.snippet.resourceId.videoId).join(',');
       const statsUrl = `${YOUTUBE_API_BASE}/videos?part=statistics,contentDetails&id=${videoIds}&key=${YOUTUBE_API_KEY}`;
-      trackQuota('videos.list');
       const statsRes = await fetchWithRetry(statsUrl);
       const statsData = await statsRes.json();
 
@@ -14059,7 +13969,6 @@ app.get('/api/channels/:channelId/score-timeline', async (req, res) => {
 
     // Get channel info
     const channelUrl = `${YOUTUBE_API_BASE}/channels?part=contentDetails,snippet&id=${channelId}&key=${YOUTUBE_API_KEY}`;
-    trackQuota('channels.list');
     const channelRes = await fetch(channelUrl);
     const channelData = await channelRes.json();
 
@@ -14072,7 +13981,6 @@ app.get('/api/channels/:channelId/score-timeline', async (req, res) => {
 
     // Get videos from uploads playlist
     const videosUrl = `${YOUTUBE_API_BASE}/playlistItems?part=snippet&playlistId=${uploadsPlaylistId}&maxResults=${maxResults}&key=${YOUTUBE_API_KEY}`;
-    trackQuota('playlistItems.list');
     const videosRes = await fetch(videosUrl);
     const videosData = await videosRes.json();
 
@@ -14083,7 +13991,6 @@ app.get('/api/channels/:channelId/score-timeline', async (req, res) => {
     // Get video statistics
     const videoIds = videosData.items.map(v => v.snippet.resourceId.videoId).join(',');
     const statsUrl = `${YOUTUBE_API_BASE}/videos?part=statistics&id=${videoIds}&key=${YOUTUBE_API_KEY}`;
-    trackQuota('videos.list');
     const statsRes = await fetch(statsUrl);
     const statsData = await statsRes.json();
 
@@ -14217,7 +14124,6 @@ app.post('/api/channels/compare', express.json(), async (req, res) => {
         
         // Fetch recent videos from channel
         const channelUrl = `${YOUTUBE_API_BASE}/channels?part=contentDetails,snippet&id=${channelId}&key=${YOUTUBE_API_KEY}`;
-        trackQuota('channels.list');
         const channelRes = await fetch(channelUrl);
         const channelData = await channelRes.json();
 
@@ -14231,7 +14137,6 @@ app.post('/api/channels/compare', express.json(), async (req, res) => {
 
         // Get last 15 videos
         const videosUrl = `${YOUTUBE_API_BASE}/playlistItems?part=snippet&playlistId=${uploadsPlaylistId}&maxResults=15&key=${YOUTUBE_API_KEY}`;
-        trackQuota('playlistItems.list');
         const videosRes = await fetch(videosUrl);
         const videosData = await videosRes.json();
 
@@ -14243,7 +14148,6 @@ app.post('/api/channels/compare', express.json(), async (req, res) => {
         // Get video statistics
         const videoIds = videosData.items.map(v => v.snippet.resourceId.videoId).join(',');
         const statsUrl = `${YOUTUBE_API_BASE}/videos?part=statistics&id=${videoIds}&key=${YOUTUBE_API_KEY}`;
-        trackQuota('videos.list');
         const statsRes = await fetch(statsUrl);
         const statsData = await statsRes.json();
 
@@ -14420,7 +14324,6 @@ app.post('/api/channels/compare-trends', express.json(), async (req, res) => {
       try {
         // Get channel info
         const channelUrl = `${YOUTUBE_API_BASE}/channels?part=contentDetails,snippet&id=${channelId}&key=${YOUTUBE_API_KEY}`;
-        trackQuota('channels.list');
         const channelRes = await fetch(channelUrl);
         const channelData = await channelRes.json();
 
@@ -14431,7 +14334,6 @@ app.post('/api/channels/compare-trends', express.json(), async (req, res) => {
 
         // Get last 30 videos for better weekly aggregation
         const videosUrl = `${YOUTUBE_API_BASE}/playlistItems?part=snippet&playlistId=${uploadsPlaylistId}&maxResults=30&key=${YOUTUBE_API_KEY}`;
-        trackQuota('playlistItems.list');
         const videosRes = await fetch(videosUrl);
         const videosData = await videosRes.json();
 
@@ -15042,7 +14944,6 @@ app.get('/api/video/:videoId', async (req, res) => {
   }
   
   try {
-    trackQuota('videos.list');
     
     const response = await fetch(
       `${YOUTUBE_API_BASE}/videos?part=snippet,statistics&id=${videoId}&key=${YOUTUBE_API_KEY}`
@@ -16079,9 +15980,13 @@ async function resolveToChannelId(parsed) {
   if (parsed.type === 'handle') {
     // Use search to find the channel by handle — CACHED 7 days
     return await apiCache.cachedApiCall(`resolve:handle:${parsed.value}`, 168, async () => {
+      // Check quota before expensive search call (100 units!)
+      if (!canSpend(100)) {
+        throw new Error('API quota exhausted');
+      }
       const searchUrl = `${YOUTUBE_API_BASE}/search?part=snippet&type=channel&q=${encodeURIComponent('@' + parsed.value)}&maxResults=1&key=${YOUTUBE_API_KEY}`;
-      trackQuota('search.list');
       const res = await fetch(searchUrl);
+      trackUsage(100, 'resolve-handle');
       const data = await res.json();
       
       if (data.items && data.items.length > 0) {
@@ -16094,9 +15999,13 @@ async function resolveToChannelId(parsed) {
   if (parsed.type === 'custom' || parsed.type === 'user' || parsed.type === 'search') {
     // Search for the channel — CACHED 7 days
     return await apiCache.cachedApiCall(`resolve:search:${parsed.value}`, 168, async () => {
+      // Check quota before expensive search call (100 units!)
+      if (!canSpend(100)) {
+        throw new Error('API quota exhausted');
+      }
       const searchUrl = `${YOUTUBE_API_BASE}/search?part=snippet&type=channel&q=${encodeURIComponent(parsed.value)}&maxResults=1&key=${YOUTUBE_API_KEY}`;
-      trackQuota('search.list');
       const res = await fetch(searchUrl);
+      trackUsage(100, 'resolve-search');
       const data = await res.json();
       
       if (data.items && data.items.length > 0) {
@@ -16116,7 +16025,6 @@ async function fetchAllChannelVideos(channelId, maxVideos = 200) {
   // Get channel info and uploads playlist — CACHED 24 hours
   const channelData = await apiCache.cachedApiCall(`channel:info:${channelId}`, 24, async () => {
     const channelUrl = `${YOUTUBE_API_BASE}/channels?part=snippet,contentDetails,statistics&id=${channelId}&key=${YOUTUBE_API_KEY}`;
-    trackQuota('channels.list');
     const channelRes = await fetch(channelUrl);
     return await channelRes.json();
   });
@@ -16143,7 +16051,6 @@ async function fetchAllChannelVideos(channelId, maxVideos = 200) {
         videosUrl += `&pageToken=${nextPageToken}`;
       }
       
-      trackQuota('playlistItems.list');
       const videosRes = await fetch(videosUrl);
       return await videosRes.json();
     });
@@ -16156,7 +16063,6 @@ async function fetchAllChannelVideos(channelId, maxVideos = 200) {
     const videoIds = videosData.items.map(v => v.snippet.resourceId.videoId).join(',');
     const statsData = await apiCache.cachedApiCall(`video:stats:batch:${videoIds}`, 24, async () => {
       const statsUrl = `${YOUTUBE_API_BASE}/videos?part=statistics&id=${videoIds}&key=${YOUTUBE_API_KEY}`;
-      trackQuota('videos.list');
       const statsRes = await fetch(statsUrl);
       return await statsRes.json();
     });
@@ -18053,7 +17959,6 @@ app.get('/api/playlist', async (req, res) => {
     
     // Get playlist info first
     const playlistInfoUrl = `${YOUTUBE_API_BASE}/playlists?part=snippet,contentDetails&id=${playlistId}&key=${YOUTUBE_API_KEY}`;
-    trackQuota('videos.list'); // playlists.list costs same as videos.list (1)
     const playlistInfoRes = await fetch(playlistInfoUrl);
     const playlistInfo = await playlistInfoRes.json();
 
@@ -18089,7 +17994,6 @@ app.get('/api/playlist', async (req, res) => {
         itemsUrl += `&pageToken=${nextPageToken}`;
       }
 
-      trackQuota('playlistItems.list');
       const itemsRes = await fetch(itemsUrl);
       const itemsData = await itemsRes.json();
 
@@ -18108,7 +18012,6 @@ app.get('/api/playlist', async (req, res) => {
 
       if (videoIds.length > 0) {
         const videosUrl = `${YOUTUBE_API_BASE}/videos?part=statistics,snippet&id=${videoIds.join(',')}&key=${YOUTUBE_API_KEY}`;
-        trackQuota('videos.list');
         const videosRes = await fetch(videosUrl);
         const videosData = await videosRes.json();
 
@@ -18275,7 +18178,6 @@ app.post('/api/outlier/decode', express.json(), async (req, res) => {
         } else {
           // Fetch channel's uploads playlist
           const channelUrl = `${YOUTUBE_API_BASE}/channels?part=contentDetails&id=${channelId}&key=${YOUTUBE_API_KEY}`;
-          trackQuota('channels.list');
           const channelRes = await fetch(channelUrl);
           const channelData = await channelRes.json();
           
@@ -18284,7 +18186,6 @@ app.post('/api/outlier/decode', express.json(), async (req, res) => {
             
             // Get recent 30 videos
             const playlistUrl = `${YOUTUBE_API_BASE}/playlistItems?part=snippet&playlistId=${uploadsPlaylistId}&maxResults=30&key=${YOUTUBE_API_KEY}`;
-            trackQuota('playlistItems.list');
             const playlistRes = await fetch(playlistUrl);
             const playlistData = await playlistRes.json();
             
@@ -18772,7 +18673,6 @@ app.get('/api/published/:videoId/stats', async (req, res) => {
     
     // Fetch video stats from YouTube
     const statsUrl = `https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics&id=${videoId}&key=${YOUTUBE_API_KEY}`;
-    trackQuota(1);
     
     const response = await fetch(statsUrl);
     const data = await response.json();
@@ -25052,7 +24952,6 @@ app.post('/api/trending/channel-size-analysis', express.json(), async (req, res)
     
     for (const batch of batches) {
       const url = `${YOUTUBE_API_BASE}/channels?part=statistics&id=${batch.join(',')}&key=${YOUTUBE_API_KEY}`;
-      trackQuota('channels.list');
       const response = await fetch(url);
       const data = await response.json();
       
@@ -25654,7 +25553,6 @@ app.post('/api/niche-publish-times', express.json(), async (req, res) => {
       const meta = nicheTimingCategoryMeta[catId] || { name: `Category ${catId}`, icon: '📁' };
       
       const url = `${YOUTUBE_API_BASE}/videos?part=snippet,statistics&chart=mostPopular&regionCode=${region || 'US'}&videoCategoryId=${catId}&maxResults=50&key=${YOUTUBE_API_KEY}`;
-      trackQuota('videos.list');
       
       const response = await fetch(url);
       const data = await response.json();
@@ -33570,11 +33468,16 @@ async function resolveChannelId(input) {
     input = input.substring(1);
   }
   
+  // Check quota before expensive search call (100 units!)
+  if (!canSpend(100)) {
+    throw new Error('API quota exhausted');
+  }
+  
   // Search for channel by name/handle
   const searchUrl = `${YOUTUBE_API_BASE}/search?part=snippet&type=channel&q=${encodeURIComponent(input)}&maxResults=1&key=${YOUTUBE_API_KEY}`;
-  trackQuota('search.list');
   const searchRes = await fetch(searchUrl);
   const searchData = await searchRes.json();
+  trackUsage(100, 'channel-audit');
   
   if (searchData.error) throw new Error(searchData.error.message);
   if (!searchData.items || searchData.items.length === 0) {
@@ -33649,7 +33552,6 @@ app.post('/api/channel-audit', express.json(), async (req, res) => {
     
     // Get channel info
     const channelUrl = `${YOUTUBE_API_BASE}/channels?part=contentDetails,snippet,statistics&id=${channelId}&key=${YOUTUBE_API_KEY}`;
-    trackQuota('channels.list');
     const channelRes = await fetch(channelUrl);
     const channelData = await channelRes.json();
     
@@ -33671,7 +33573,6 @@ app.post('/api/channel-audit', express.json(), async (req, res) => {
     
     // Get videos from uploads playlist (up to 50)
     const videosUrl = `${YOUTUBE_API_BASE}/playlistItems?part=snippet&playlistId=${uploadsPlaylistId}&maxResults=50&key=${YOUTUBE_API_KEY}`;
-    trackQuota('playlistItems.list');
     const videosRes = await fetch(videosUrl);
     const videosData = await videosRes.json();
     
@@ -33693,7 +33594,6 @@ app.post('/api/channel-audit', express.json(), async (req, res) => {
     // Get video statistics
     const videoIds = videosData.items.map(v => v.snippet.resourceId.videoId).join(',');
     const statsUrl = `${YOUTUBE_API_BASE}/videos?part=statistics&id=${videoIds}&key=${YOUTUBE_API_KEY}`;
-    trackQuota('videos.list');
     const statsRes = await fetch(statsUrl);
     const statsData = await statsRes.json();
     
@@ -43869,12 +43769,37 @@ if (require.main === module) {
     apiCache.cleanExpiredCache();
   }, 24 * 60 * 60 * 1000);
   
+  // Start channel ingestion pipeline processor
+  const channelPipeline = require('./server/channelPipeline');
+  channelPipeline.startPipelineProcessor();
+  
+  // One-time backfill of null published_at dates
+  const backfillFlagFile = path.join(__dirname, 'data', '.backfill-complete');
+  if (!fs.existsSync(backfillFlagFile)) {
+    console.log('[startup] Running one-time backfill of null published_at dates...');
+    setTimeout(async () => {
+      try {
+        const result = await channelPipeline.backfillPublishDates();
+        console.log('[startup] Backfill result:', result);
+        if (result.success) {
+          fs.writeFileSync(backfillFlagFile, new Date().toISOString(), 'utf8');
+          console.log('[startup] Backfill complete! Flag file created.');
+        }
+      } catch (err) {
+        console.error('[startup] Backfill error:', err);
+      }
+    }, 10000); // Wait 10 seconds after startup
+  } else {
+    console.log('[startup] Backfill already completed (flag file exists)');
+  }
+  
   app.listen(PORT, () => {
     console.log(`YouTube Title Analyzer running at http://localhost:${PORT}`);
     if (!YOUTUBE_API_KEY) {
       console.warn('⚠️  YOUTUBE_API_KEY not set. Set it with: export YOUTUBE_API_KEY=your_key');
     }
     console.log('[apiCache] Cache cleanup scheduled (every 24h)');
+    console.log('[pipeline] Pipeline processor started (5 minute interval)');
   });
 }
 
