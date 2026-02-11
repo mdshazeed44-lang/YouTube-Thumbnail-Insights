@@ -3,6 +3,11 @@ import { useNavigate } from 'react-router-dom'
 import { formatViews, timeAgo } from '../utils/format'
 import { saveToSwipeFile, isTitleSaved } from '../utils/swipeFile'
 import { detectTitlePatterns, PATTERN_DEFINITIONS } from '../utils/patternDetector'
+
+const upgradeThumb = (url) => {
+  if (!url) return url
+  return url.replace(/\/(default|mqdefault|sddefault)\.(jpg|webp)/, '/hqdefault.$2')
+}
 import OutlierActions from './OutlierActions'
 import AdaptModal from './AdaptModal'
 import VideoActions from './VideoActions'
@@ -130,7 +135,7 @@ const OutlierCard = ({ outlier, channelName, avgViews, userNiche }) => {
         style={{ textDecoration: 'none', flexShrink: 0 }}
       >
         <img
-          src={outlier.thumbnail}
+          src={upgradeThumb(outlier.thumbnail)}
           alt={outlier.title}
           style={{
             width: 120,

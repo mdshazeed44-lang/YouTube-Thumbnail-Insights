@@ -6,6 +6,12 @@ import { getNicheStyle, getMultiplierTier, getMultiplierBadgeBg } from '../utils
 
 const NICHE_ALL = 'All'
 
+// Upgrade low-res YouTube thumbnails to hqdefault (480x360)
+const upgradeThumb = (url) => {
+  if (!url) return url
+  return url.replace(/\/(default|mqdefault|sddefault)\.(jpg|webp)/, '/hqdefault.$2')
+}
+
 const Trending = () => {
   const navigate = useNavigate()
   const [data, setData] = useState(null)
@@ -323,7 +329,7 @@ const Trending = () => {
               {outlier.thumbnail && (
                 <div style={{ position: 'relative', paddingBottom: '56.25%', background: 'var(--bg-primary)' }}>
                   <img
-                    src={outlier.thumbnail}
+                    src={upgradeThumb(outlier.thumbnail)}
                     alt={outlier.title}
                     style={{
                       position: 'absolute',
