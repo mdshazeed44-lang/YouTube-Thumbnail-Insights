@@ -229,7 +229,7 @@ const OutlierScanner = () => {
     }))
     setSelectedChannels(channels)
     setScanning(true)
-    await performScan(channels)
+    await performCachedDiscover(channels)
   }
 
   // Load presets on mount
