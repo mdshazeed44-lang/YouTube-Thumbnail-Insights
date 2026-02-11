@@ -203,6 +203,38 @@ router.get('/api/niches', (req, res) => {
   }
 });
 
+// ── GET /api/channels/by-niche ──
+// Returns channels for a given niche label, with outlier counts
+router.get('/api/channels/by-niche', (req, res) => {
+  try {
+    const niche = req.query.niche;
+    if (!niche) {
+      return res.status(400).json({ error: 'niche parameter required' });
+    }
+
+    const query = `
+      SELECT 
+        c.id, c.name as title, c.subscriber_count,
+        COUNT(o.id) as outlier_count,
+        c.last_scanned_at
+      FROM channels c
+      JOIN niches n ON c.niche_id = n.id
+      LEFT JOIN outliers o ON c.id = o.channel_id
+      WHERE n.label LIKE ?
+      GROUP BY c.id
+      ORDER BY outlier_count DESC
+      LIMIT 20
+    `;
+
+    const channels = db.prepare(query).all(`%${niche}%`);
+
+    res.json({ channels, count: channels.length });
+  } catch (err) {
+    console.error('[channels/by-niche] Error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // ── GET /api/niche-gaps ──
 // Find formulas that work in other niches but are untapped/underused in target niche
 router.get('/api/niche-gaps', (req, res) => {

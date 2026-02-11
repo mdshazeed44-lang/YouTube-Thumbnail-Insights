@@ -391,6 +391,123 @@ router.put('/api/scan-presets/:id/use', (req, res) => {
   }
 });
 
+// ── Preset Pack Outliers Endpoint (FIX A) ──
+// GET outliers for a specific preset pack from local DB (NO live API calls)
+router.get('/api/presets/:packId/outliers', (req, res) => {
+  try {
+    const { packId } = req.params;
+    const threshold = parseFloat(req.query.threshold) || 3;
+    const days = parseInt(req.query.days) || 90;
+    
+    // Load preset packs from shared presets module
+    const { PRESET_PACKS } = require('./presets');
+    
+    // Get preset pack
+    const preset = PRESET_PACKS?.[packId];
+    if (!preset || !preset.channels) {
+      return res.status(404).json({ error: 'Preset pack not found' });
+    }
+    
+    const channelIds = preset.channels.map(c => c.id);
+    
+    if (channelIds.length === 0) {
+      return res.json({ outliers: [], cached: [], toScan: [], channelsScanned: 0 });
+    }
+    
+    const { db } = require('./outlierStore');
+    
+    // Query outliers from local DB for all channels in the preset pack
+    const placeholders = channelIds.map(() => '?').join(', ');
+    
+    const query = `
+      SELECT 
+        o.video_id as id,
+        o.title,
+        o.views as viewCount,
+        o.channel_median as medianViews,
+        o.multiplier,
+        o.tier,
+        o.published_at as publishedAt,
+        o.thumbnail_url as thumbnail,
+        o.duration_seconds as durationSeconds,
+        o.punch_score as punchScore,
+        o.channel_id as channelId,
+        c.name as channelName,
+        c.subscriber_count as subscriberCount,
+        c.last_scanned_at,
+        n.label as niche
+      FROM outliers o
+      JOIN channels c ON o.channel_id = c.id
+      LEFT JOIN niches n ON o.niche_id = n.id
+      WHERE o.channel_id IN (${placeholders})
+        AND o.multiplier >= ?
+        AND o.published_at IS NOT NULL 
+        AND o.published_at != ''
+        AND o.published_at > datetime('now', '-' || ? || ' days')
+      ORDER BY o.multiplier DESC
+      LIMIT 200
+    `;
+    
+    // Params: channelIds (one for each placeholder), then threshold, then days
+    const params = [...channelIds, threshold, days];
+    const outliers = db.prepare(query).all(...params);
+    
+    // Group results by channel to identify which need scanning
+    const channelsWithData = new Set(outliers.map(o => o.channelId));
+    const channelsToScan = [];
+    const cachedChannels = [];
+    
+    for (const ch of preset.channels) {
+      if (channelsWithData.has(ch.id)) {
+        cachedChannels.push({
+          id: ch.id,
+          title: ch.title,
+          source: 'cache',
+        });
+      } else {
+        // Check if channel exists but has no recent outliers
+        const channelInfo = db.prepare(`
+          SELECT id, name, last_scanned_at 
+          FROM channels 
+          WHERE id = ?
+        `).get(ch.id);
+        
+        if (!channelInfo || !channelInfo.last_scanned_at) {
+          // Channel has never been scanned
+          channelsToScan.push({
+            id: ch.id,
+            title: ch.title,
+          });
+        }
+      }
+    }
+    
+    // Format outliers for frontend
+    const formattedOutliers = outliers.map(o => ({
+      ...o,
+      source: 'cache',
+      avgViews: o.medianViews,
+    }));
+    
+    const uniqueChannels = new Set(outliers.map(o => o.channelId)).size;
+    
+    console.log(`[preset-outliers] ${packId}: ${formattedOutliers.length} outliers from ${uniqueChannels} channels (${channelsToScan.length} need scanning)`);
+    
+    res.json({
+      outliers: formattedOutliers,
+      cached: cachedChannels,
+      toScan: channelsToScan,
+      channelsScanned: uniqueChannels,
+      totalChannels: channelIds.length,
+      source: 'local-db',
+      lastUpdated: new Date().toISOString(),
+    });
+  } catch (err) {
+    console.error('[preset-outliers] Error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // ── Breakout Channels Endpoint ──
 router.get('/api/breakout-channels', (req, res) => {
   try {

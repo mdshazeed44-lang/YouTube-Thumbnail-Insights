@@ -2,15 +2,17 @@ import React from 'react'
 
 // Niche categories matching database (outlier-scanner.db niches table)
 // Maps to YouTube API category IDs for trending discovery
+// FIX B: Corrected category mappings based on actual YouTube category IDs
+// Finance/Business don't have dedicated categories, so they use SEARCH instead
 export const NICHE_CATEGORIES = {
   all: { label: '🌐 All', ids: [] },
-  ai_programming: { label: '🤖 AI & Programming', ids: ['28'] }, // Tech & Science
-  business_finance: { label: '💼 Business & Finance', ids: ['27', '22'] }, // Education + People & Blogs
-  finance_investing: { label: '💰 Finance & Investing', ids: ['27'] }, // Education
+  ai_programming: { label: '🤖 AI & Programming', ids: ['28'], useSearch: true }, // Tech & Science (but AI is better via search)
+  business_finance: { label: '💼 Business & Finance', ids: [], useSearch: true }, // No dedicated category - use search
+  finance_investing: { label: '💰 Finance & Investing', ids: [], useSearch: true }, // No dedicated category - use search
   fitness: { label: '💪 Fitness', ids: ['17', '26'] }, // Sports + Howto & Style
   gaming: { label: '🎮 Gaming', ids: ['20'] }, // Gaming
-  marketing_creator: { label: '📢 Marketing & Creator Economy', ids: ['27', '22'] }, // Education + People & Blogs
-  self_improvement: { label: '🌱 Self-Improvement', ids: ['27', '22'] }, // Education + People & Blogs
+  marketing_creator: { label: '📢 Marketing & Creator Economy', ids: ['22'], useSearch: true }, // People & Blogs (but better via search)
+  self_improvement: { label: '🌱 Self-Improvement', ids: ['22', '27'] }, // People & Blogs + Education
   tech_ai: { label: '💻 Tech & AI', ids: ['28'] }, // Tech & Science
 }
 

@@ -151,17 +151,20 @@ const OutlierScanner = () => {
     setSelectedChannels(selectedChannels.filter(c => c.id !== channelId))
   }
 
+  const [discoverError, setDiscoverError] = useState(null)
+
   const handleDiscover = async () => {
     setScanning(true)
-    setScanProgress({ current: 0, total: 0, channelName: 'Fetching trending channels...' })
+    setDiscoverError(null)
+    setScanProgress({ current: 0, total: 0, channelName: 'Finding channels...' })
     try {
-      // Check if userNiche matches any preset pack first (faster, uses cache)
+      // STEP 1: Check if userNiche matches a saved preset pack (fastest)
       if (userNiche && presets.length > 0) {
         const matchingPreset = presets.find(p => 
           p.niche && p.niche.toLowerCase() === userNiche.toLowerCase()
         )
         if (matchingPreset) {
-          console.log(`[discover] Found preset pack for niche "${userNiche}", using cached channels`)
+          console.log(`[discover] Found saved preset for "${userNiche}", using cached channels`)
           const channels = matchingPreset.channel_ids.map((id, idx) => ({
             id,
             title: matchingPreset.channel_names?.[idx] || id,
@@ -173,16 +176,56 @@ const OutlierScanner = () => {
         }
       }
 
-      let allVideos = []
+      // STEP 2: Query local database for channels matching selected niches
+      const nicheLabels = selectedNiches.length > 0
+        ? selectedNiches.map(key => {
+            const niche = NICHE_CATEGORIES[key]
+            return niche ? niche.label.replace(/[^\w\s&]/g, '').trim() : null
+          }).filter(Boolean)
+        : userNiche ? [userNiche] : []
 
+      if (nicheLabels.length > 0) {
+        let localChannels = []
+        for (const label of nicheLabels) {
+          try {
+            const res = await fetch(`/api/channels/by-niche?niche=${encodeURIComponent(label)}`)
+            const data = await res.json()
+            if (data.channels && data.channels.length > 0) {
+              localChannels.push(...data.channels.map(ch => ({
+                id: ch.id,
+                title: ch.title,
+                thumbnail: '',
+              })))
+            }
+          } catch (e) {
+            console.warn(`[discover] Local DB query failed for "${label}":`, e)
+          }
+        }
+
+        // Dedupe
+        const seen = new Set()
+        localChannels = localChannels.filter(ch => {
+          if (seen.has(ch.id)) return false
+          seen.add(ch.id)
+          return true
+        })
+
+        if (localChannels.length > 0) {
+          console.log(`[discover] Found ${localChannels.length} channels from local DB for niches: ${nicheLabels.join(', ')}`)
+          setSelectedChannels(localChannels)
+          await performCachedDiscover(localChannels)
+          return
+        }
+      }
+
+      // STEP 3: Fallback to YouTube trending API (only if local DB had nothing)
+      let allVideos = []
       if (selectedNiches.length > 0) {
-        // Fetch trending per selected niche category for much better results
         const categoryIds = new Set()
         selectedNiches.forEach(nicheKey => {
           const niche = NICHE_CATEGORIES[nicheKey]
           if (niche && niche.ids) niche.ids.forEach(id => categoryIds.add(id))
         })
-
         const fetches = [...categoryIds].map(catId =>
           fetch(`/api/trending?category=${catId}`).then(r => r.json()).catch(() => ({ videos: [] }))
         )
@@ -191,13 +234,11 @@ const OutlierScanner = () => {
           allVideos.push(...(data.videos || []))
         })
       } else {
-        // No niche selected — fetch generic trending
         const trendingRes = await fetch('/api/trending')
         const trendingData = await trendingRes.json()
         allVideos = trendingData.videos || []
       }
 
-      // Filter out music and trailers
       let filteredVideos = allVideos.filter(v =>
         !['10', '1'].includes(v.categoryId) &&
         !/official\s*(music\s*)?video|trailer|teaser/i.test(v.title)
@@ -206,17 +247,17 @@ const OutlierScanner = () => {
       const channels = extractUniqueChannels(filteredVideos)
 
       if (channels.length === 0) {
-        console.warn('[discover] No channels found for selected niches')
+        console.warn('[discover] No channels found')
+        setDiscoverError('No trending outliers found for this niche. Try a preset pack instead.')
         setScanning(false)
         return
       }
 
       setSelectedChannels(channels)
-      
-      // NEW: Cache-first discover — check for cached data before scanning
       await performCachedDiscover(channels)
     } catch (error) {
       console.error('Discovery failed:', error)
+      setDiscoverError(`Discovery failed: ${error.message}. Try a preset pack instead.`)
       setScanning(false)
     }
   }
@@ -229,7 +270,85 @@ const OutlierScanner = () => {
     }))
     setSelectedChannels(channels)
     setScanning(true)
-    await performCachedDiscover(channels)
+    
+    // FIX A: Use new preset-specific endpoint that reads from local DB (NO live API calls)
+    await performPresetDiscover(key, channels)
+  }
+  
+  // FIX A: New function for preset pack discovery - queries local DB only
+  const performPresetDiscover = async (packId, channels) => {
+    console.log('[preset-discover] Loading preset pack:', packId)
+    setScanProgress({ current: 0, total: channels.length, channelName: `Loading ${packId} preset pack...` })
+    
+    try {
+      // Query new preset-specific endpoint
+      const response = await fetch(`/api/presets/${packId}/outliers?threshold=${threshold}&days=90`)
+      const data = await response.json()
+      
+      console.log('[preset-discover] Response:', data)
+      
+      if (data.outliers && data.outliers.length > 0) {
+        const channelData = {}
+        
+        // Build channel map from outliers
+        for (const outlier of data.outliers) {
+          if (!channelData[outlier.channelId]) {
+            channelData[outlier.channelId] = {
+              name: outlier.channelName,
+              avgViews: outlier.medianViews || outlier.avgViews,
+            }
+          }
+        }
+        
+        setAllOutliers(data.outliers.sort((a, b) => b.multiplier - a.multiplier))
+        setChannelMap(channelData)
+        
+        setScanProgress({
+          current: channels.length,
+          total: channels.length,
+          channelName: `✅ Loaded ${data.outliers.length} outliers from ${data.channelsScanned} channels (from local database — instant!)`,
+        })
+        
+        setScanSummary({
+          totalChannels: channels.length,
+          successCount: data.channelsScanned,
+          failedCount: 0,
+          failedChannels: [],
+          outliersFound: data.outliers.length,
+          newOutliers: 0,
+          cached: true,
+          cachedCount: data.channelsScanned,
+        })
+        
+        console.log(`[preset-discover] Success: ${data.outliers.length} outliers from cache, ${data.toScan?.length || 0} channels need scanning`)
+      } else {
+        setScanProgress({
+          current: channels.length,
+          total: channels.length,
+          channelName: 'No outliers found for this preset pack',
+        })
+        
+        setScanSummary({
+          totalChannels: channels.length,
+          successCount: 0,
+          failedCount: 0,
+          failedChannels: [],
+          outliersFound: 0,
+          newOutliers: 0,
+          cached: true,
+        })
+      }
+      
+      setTimeout(() => setScanning(false), 1500)
+    } catch (error) {
+      console.error('[preset-discover] Error:', error)
+      setScanProgress({
+        current: 0,
+        total: channels.length,
+        channelName: `Failed to load preset: ${error.message}`,
+      })
+      setTimeout(() => setScanning(false), 2000)
+    }
   }
 
   // Load presets on mount
@@ -964,13 +1083,28 @@ const OutlierScanner = () => {
       </div>
 
       {allOutliers.length === 0 && !scanning && (
-        <DiscoverSection
-          selectedNiches={selectedNiches}
-          onNicheToggle={setSelectedNiches}
-          onDiscover={handleDiscover}
-          onPresetSelect={handlePresetSelect}
-          scanning={scanning}
-        />
+        <>
+          <DiscoverSection
+            selectedNiches={selectedNiches}
+            onNicheToggle={setSelectedNiches}
+            onDiscover={handleDiscover}
+            onPresetSelect={handlePresetSelect}
+            scanning={scanning}
+          />
+          {discoverError && (
+            <div style={{
+              background: 'rgba(239, 68, 68, 0.1)',
+              border: '1px solid rgba(239, 68, 68, 0.3)',
+              borderRadius: '8px',
+              padding: '12px 16px',
+              marginTop: '12px',
+              color: '#fca5a5',
+              fontSize: '13px',
+            }}>
+              ⚠️ {discoverError}
+            </div>
+          )}
+        </>
       )}
 
       {allOutliers.length > 0 && !scanning && (
