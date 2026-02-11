@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { FilterProvider } from '../context/FilterContext'
+import Trending from './Trending'
 import OutliersDashboard from './outliers/OutliersDashboard'
 import OutliersScanner from './outliers/OutliersScanner'
 import OutliersRepeatWinners from './outliers/OutliersRepeatWinners'
@@ -9,14 +10,15 @@ import OutliersNicheGaps from './outliers/OutliersNicheGaps'
 
 const Outliers = () => {
   const [searchParams, setSearchParams] = useSearchParams()
-  const activeTab = searchParams.get('tab') || 'dashboard'
+  const activeTab = searchParams.get('tab') || 'trending'
 
   const tabs = [
-    { id: 'dashboard', label: 'Dashboard', icon: '📊' },
+    { id: 'trending', label: 'Trending', icon: '🔥' },
     { id: 'scanner', label: 'Scanner', icon: '🔍' },
-    { id: 'repeat-winners', label: 'Repeat Winners', icon: '🏆' },
     { id: 'title-formulas', label: 'Title Formulas', icon: '🧬' },
+    { id: 'repeat-winners', label: 'Repeat Winners', icon: '🏆' },
     { id: 'niche-gaps', label: 'Niche Gaps', icon: '💎' },
+    { id: 'dashboard', label: 'Dashboard', icon: '📊' },
   ]
 
   const setActiveTab = (tabId) => {
@@ -81,13 +83,26 @@ const Outliers = () => {
           ))}
         </div>
 
-        {/* Tab Content */}
+        {/* Tab Content - Keep mounted but toggle visibility to preserve state */}
         <div>
-          {activeTab === 'dashboard' && <OutliersDashboard />}
-          {activeTab === 'scanner' && <OutliersScanner />}
-          {activeTab === 'repeat-winners' && <OutliersRepeatWinners />}
-          {activeTab === 'title-formulas' && <OutliersTitleFormulas />}
-          {activeTab === 'niche-gaps' && <OutliersNicheGaps />}
+          <div style={{ display: activeTab === 'trending' ? 'block' : 'none' }}>
+            <Trending />
+          </div>
+          <div style={{ display: activeTab === 'scanner' ? 'block' : 'none' }}>
+            <OutliersScanner />
+          </div>
+          <div style={{ display: activeTab === 'title-formulas' ? 'block' : 'none' }}>
+            <OutliersTitleFormulas />
+          </div>
+          <div style={{ display: activeTab === 'repeat-winners' ? 'block' : 'none' }}>
+            <OutliersRepeatWinners />
+          </div>
+          <div style={{ display: activeTab === 'niche-gaps' ? 'block' : 'none' }}>
+            <OutliersNicheGaps />
+          </div>
+          <div style={{ display: activeTab === 'dashboard' ? 'block' : 'none' }}>
+            <OutliersDashboard />
+          </div>
         </div>
       </div>
     </FilterProvider>

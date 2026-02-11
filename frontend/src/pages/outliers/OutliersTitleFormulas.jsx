@@ -62,7 +62,7 @@ const OutliersTitleFormulas = () => {
   const [allFormulas, setAllFormulas] = useState([])
   const [loading, setLoading] = useState(false)
   const [expandedFormula, setExpandedFormula] = useState(null)
-  const [days, setDays] = useState(90)
+  const [days, setDays] = useState(0)
   const [sortBy, setSortBy] = useState('best-for-my-niche') // NEW: default to niche-aware sort
   const [selectedNiche, setSelectedNiche] = useState('')
   const [searchQuery, setSearchQuery] = useState('') // NEW: search filter
@@ -298,6 +298,7 @@ const OutliersTitleFormulas = () => {
                 cursor: 'pointer',
               }}
             >
+              <option value="0">All Time</option>
               <option value="30">Last 30 days</option>
               <option value="90">Last 90 days</option>
               <option value="180">Last 180 days</option>

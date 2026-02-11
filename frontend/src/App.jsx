@@ -6,7 +6,6 @@ import Home from './pages/Home'
 import Scorer from './pages/Scorer'
 import Generator from './pages/Generator'
 import Outliers from './pages/Outliers'
-import Trending from './pages/Trending'
 import MyChannel from './pages/MyChannel'
 import Collections from './pages/Collections'
 
@@ -19,7 +18,6 @@ function App() {
             <Route path="/" element={<Home />} />
             <Route path="/scorer" element={<Scorer />} />
             <Route path="/outliers" element={<Outliers />} />
-            <Route path="/trending" element={<Trending />} />
             <Route path="/generator" element={<Generator />} />
             <Route path="/my-channel" element={<MyChannel />} />
             <Route path="/collections" element={<Collections />} />

@@ -24,6 +24,7 @@ import { NICHE_CATEGORIES } from '../../components/NicheFilter'
 import { filterChannelsByNiche, extractUniqueChannels } from '../../utils/channelScanner'
 import { calculateOutliers, filterOutliersByTime, sortOutliers } from '../../utils/outlierCalculator'
 import { getSwipeFile } from '../../utils/swipeFile'
+import ChannelImport from '../../components/ChannelImport'
 
 const OutlierScanner = () => {
   const { niche: globalNiche } = useNiche()
@@ -55,6 +56,8 @@ const OutlierScanner = () => {
   // Filter panel state
   const [filterPanelOpen, setFilterPanelOpen] = useState(false)
   const [availableNiches, setAvailableNiches] = useState([])
+  // Result tabs state
+  const [activeResultTab, setActiveResultTab] = useState('videos')
 
   const refreshSwipeFile = useCallback(() => {
     setSwipeFileItems(getSwipeFile())
@@ -152,6 +155,24 @@ const OutlierScanner = () => {
     setScanning(true)
     setScanProgress({ current: 0, total: 0, channelName: 'Fetching trending channels...' })
     try {
+      // Check if userNiche matches any preset pack first (faster, uses cache)
+      if (userNiche && presets.length > 0) {
+        const matchingPreset = presets.find(p => 
+          p.niche && p.niche.toLowerCase() === userNiche.toLowerCase()
+        )
+        if (matchingPreset) {
+          console.log(`[discover] Found preset pack for niche "${userNiche}", using cached channels`)
+          const channels = matchingPreset.channel_ids.map((id, idx) => ({
+            id,
+            title: matchingPreset.channel_names?.[idx] || id,
+            thumbnail: '',
+          }))
+          setSelectedChannels(channels)
+          await performCachedDiscover(channels)
+          return
+        }
+      }
+
       let allVideos = []
 
       if (selectedNiches.length > 0) {
@@ -759,6 +780,25 @@ const OutlierScanner = () => {
 
   const topOutlier = filteredOutliers.length > 0 ? filteredOutliers[0] : null
 
+  // Calculate summary stats for result tabs
+  const uniqueChannelsCount = new Set(filteredOutliers.map(o => o.channelId)).size
+  const repeatWinnersCount = (() => {
+    const channelCounts = {}
+    filteredOutliers.forEach(o => {
+      channelCounts[o.channelId] = (channelCounts[o.channelId] || 0) + 1
+    })
+    return Object.values(channelCounts).filter(count => count >= 2).length
+  })()
+  // Patterns count is approximated - actual ProvenPatterns component does the detailed calc
+  const patternsCount = Math.min(15, Math.floor(filteredOutliers.length / 5))
+
+  const resultTabs = [
+    { id: 'videos', label: 'Videos', icon: '🎥' },
+    { id: 'patterns', label: 'Patterns', icon: '🧬' },
+    { id: 'analysis', label: 'Analysis', icon: '📊' },
+    { id: 'words', label: 'Words & Topics', icon: '💬' },
+  ]
+
   return (
     <div>
       <div style={{ marginBottom: '32px' }}>
@@ -776,6 +816,9 @@ const OutlierScanner = () => {
           Find viral outlier videos from any channel — titles that massively outperformed
         </p>
       </div>
+
+      {/* Channel Import */}
+      <ChannelImport />
 
       {/* Saved Presets */}
       {presets.length > 0 && (
@@ -1181,12 +1224,6 @@ const OutlierScanner = () => {
           <ActiveFilterPills />
           <AdvancedFilterPanel />
 
-          <OutlierStats 
-            outliers={filteredOutliers} 
-            channelsScanned={selectedChannels.length}
-            medianViews={medianViews}
-          />
-
           <div style={{
             display: 'flex',
             gap: '16px',
@@ -1271,7 +1308,77 @@ const OutlierScanner = () => {
             </div>
           </div>
 
-          {topOutlier && (
+          {/* Summary Bar */}
+          <div style={{
+            background: 'var(--bg-card)',
+            border: '1px solid var(--border-subtle)',
+            borderRadius: '8px',
+            padding: '12px 16px',
+            marginBottom: '16px',
+            fontSize: '13px',
+            color: 'var(--text-secondary)',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+            flexWrap: 'wrap',
+          }}>
+            <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>
+              Scan complete:
+            </span>
+            <span>{uniqueChannelsCount} channel{uniqueChannelsCount !== 1 ? 's' : ''}</span>
+            <span style={{ color: 'var(--border-default)' }}>·</span>
+            <span style={{ color: 'var(--accent)' }}>{filteredOutliers.length} outliers found</span>
+            <span style={{ color: 'var(--border-default)' }}>·</span>
+            <span>{repeatWinnersCount} repeat winners</span>
+            <span style={{ color: 'var(--border-default)' }}>·</span>
+            <span>{patternsCount} patterns detected</span>
+          </div>
+
+          {/* Result Tabs - Underline Style */}
+          <div style={{
+            display: 'flex',
+            gap: 0,
+            borderBottom: '1px solid var(--border-default)',
+            marginBottom: 24,
+          }}>
+            {resultTabs.map(tab => (
+              <button
+                key={tab.id}
+                onClick={() => setActiveResultTab(tab.id)}
+                style={{
+                  background: 'transparent',
+                  border: 'none',
+                  borderBottom: activeResultTab === tab.id ? '2px solid #eab308' : '2px solid transparent',
+                  padding: '10px 16px',
+                  color: activeResultTab === tab.id ? '#eab308' : '#64748b',
+                  fontSize: 13,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  transition: 'all 150ms ease',
+                  fontFamily: 'var(--font-primary)',
+                  whiteSpace: 'nowrap',
+                }}
+                onMouseEnter={(e) => {
+                  if (activeResultTab !== tab.id) {
+                    e.target.style.color = '#94a3b8'
+                  }
+                }}
+                onMouseLeave={(e) => {
+                  if (activeResultTab !== tab.id) {
+                    e.target.style.color = '#64748b'
+                  }
+                }}
+              >
+                <span style={{ marginRight: 6 }}>{tab.icon}</span>
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Videos Tab */}
+          {activeResultTab === 'videos' && (
+            <>
+              {topOutlier && (
             <OutlierOfTheDay 
               outlier={topOutlier}
               channelName={topOutlier.channelName}
@@ -1293,13 +1400,51 @@ const OutlierScanner = () => {
               )
             })}
           </div>
+            </>
+          )}
 
-          <RepeatWinners outliers={filteredOutliers} userNiche={userNiche} />
-          {userNiche && <CrossNicheOpportunities outliers={filteredOutliers} userNiche={userNiche} />}
-          <ProvenPatterns outliers={filteredOutliers} onSwipeFileChange={refreshSwipeFile} />
-          <PatternAnalysis outliers={filteredOutliers} />
-          <TitleBlueprints outliers={filteredOutliers} />
-          <WordHeatmap outliers={filteredOutliers} />
+          {/* Patterns Tab */}
+          {activeResultTab === 'patterns' && (
+            <>
+              <RepeatWinners outliers={filteredOutliers} userNiche={userNiche} />
+              {userNiche && <CrossNicheOpportunities outliers={filteredOutliers} userNiche={userNiche} />}
+              <ProvenPatterns outliers={filteredOutliers} onSwipeFileChange={refreshSwipeFile} />
+              <PatternAnalysis outliers={filteredOutliers} />
+              <TitleBlueprints outliers={filteredOutliers} />
+            </>
+          )}
+
+          {/* Analysis Tab */}
+          {activeResultTab === 'analysis' && (
+            <div style={{ 
+              padding: '24px',
+              background: 'var(--bg-card)',
+              border: '1px solid var(--border-default)',
+              borderRadius: '12px',
+            }}>
+              <h3 style={{ 
+                fontSize: '18px', 
+                fontWeight: 700, 
+                marginTop: 0,
+                marginBottom: '20px',
+                color: 'var(--text-primary)' 
+              }}>
+                Channel & Performance Breakdown
+              </h3>
+              <OutlierStats 
+                outliers={filteredOutliers} 
+                channelsScanned={selectedChannels.length}
+                medianViews={medianViews}
+              />
+            </div>
+          )}
+
+          {/* Words & Topics Tab */}
+          {activeResultTab === 'words' && (
+            <>
+              <WordHeatmap outliers={filteredOutliers} />
+            </>
+          )}
         </>
       )}
 

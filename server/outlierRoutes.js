@@ -391,22 +391,6 @@ router.put('/api/scan-presets/:id/use', (req, res) => {
   }
 });
 
-// ── Repeat Winners Endpoint ──
-router.get('/api/repeat-winners', (req, res) => {
-  try {
-    const { minOutliers = 2, limit = 50, sort = 'multiplier' } = req.query;
-    const winners = storage.getRepeatWinners({
-      minOutliers: parseInt(minOutliers) || 2,
-      limit: Math.min(parseInt(limit) || 50, 100),
-      sort,
-    });
-    res.json({ winners });
-  } catch (err) {
-    console.error('[repeat-winners] Error:', err);
-    res.status(500).json({ error: err.message });
-  }
-});
-
 // ── Breakout Channels Endpoint ──
 router.get('/api/breakout-channels', (req, res) => {
   try {

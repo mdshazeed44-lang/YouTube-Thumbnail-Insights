@@ -89,30 +89,58 @@ router.get('/api/title-formulas', (req, res) => {
     const startTime = Date.now();
     
     // Fetch all outliers (use first_seen_at if published_at is NULL)
-    const days = parseInt(req.query.days) || 90;
-    const since = new Date(Date.now() - days * 24 * 3600 * 1000).toISOString();
+    let days = 90;
+    if (req.query.days !== undefined) {
+      const parsed = parseInt(req.query.days);
+      days = isNaN(parsed) ? 90 : parsed;
+    }
+    const isAllTime = days === 0 || days >= 9999;
     
-    const query = `
-      SELECT 
-        o.title,
-        o.video_id,
-        o.multiplier,
-        o.views,
-        o.channel_id,
-        c.name as channel_name,
-        c.niche_id,
-        n.label as niche,
-        c.subscriber_count
-      FROM outliers o
-      JOIN channels c ON o.channel_id = c.id
-      LEFT JOIN niches n ON c.niche_id = n.id
-      WHERE (o.published_at >= ? OR (o.published_at IS NULL AND o.first_seen_at >= ?))
-      ORDER BY o.multiplier DESC
-    `;
-
-    const outliers = db.prepare(query).all(since, since);
+    let query, outliers;
     
-    console.log(`[title-formulas] Analyzing ${outliers.length} outliers from last ${days} days`);
+    if (isAllTime) {
+      // All-time query: no date filter
+      query = `
+        SELECT 
+          o.title,
+          o.video_id,
+          o.multiplier,
+          o.views,
+          o.channel_id,
+          c.name as channel_name,
+          c.niche_id,
+          n.label as niche,
+          c.subscriber_count
+        FROM outliers o
+        JOIN channels c ON o.channel_id = c.id
+        LEFT JOIN niches n ON c.niche_id = n.id
+        ORDER BY o.multiplier DESC
+      `;
+      outliers = db.prepare(query).all();
+    } else {
+      // Time-filtered query
+      const since = new Date(Date.now() - days * 24 * 3600 * 1000).toISOString();
+      query = `
+        SELECT 
+          o.title,
+          o.video_id,
+          o.multiplier,
+          o.views,
+          o.channel_id,
+          c.name as channel_name,
+          c.niche_id,
+          n.label as niche,
+          c.subscriber_count
+        FROM outliers o
+        JOIN channels c ON o.channel_id = c.id
+        LEFT JOIN niches n ON c.niche_id = n.id
+        WHERE (o.published_at >= ? OR (o.published_at IS NULL AND o.first_seen_at >= ?))
+        ORDER BY o.multiplier DESC
+      `;
+      outliers = db.prepare(query).all(since, since);
+    }
+    
+    console.log(`[title-formulas] Analyzing ${outliers.length} outliers ${isAllTime ? '(all-time)' : `from last ${days} days`}`);
 
     // Build channel data map for size breakdown
     const channelData = new Map();
