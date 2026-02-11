@@ -2565,7 +2565,7 @@ function pickRandom(arr, n) {
 // ===== REWRITTEN: Local DB query — ZERO YouTube API calls =====
 app.get('/api/outliers/trending', async (req, res) => {
   try {
-    const timeRange = parseInt(req.query.timeRange) || 30;
+    const timeRange = parseInt(req.query.days) || parseInt(req.query.timeRange) || 30;
     const niche = req.query.niche || 'all';
     
     const db = getScannerDb();
