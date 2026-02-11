@@ -541,6 +541,7 @@ function detectFormulas(outliers, channelData = null) {
         multiplier: Math.round(v.multiplier * 10) / 10,
         views: v.views,
         published_at: v.published_at,
+        subscriber_count: v.subscriber_count || null,
         punch_score: v.punch_score != null ? Math.round(v.punch_score * 10) / 10 : null
       }));
     
