@@ -86,22 +86,23 @@ try {
   console.error('[outlierEngine] Cannot open outlier-scanner.db:', e.message);
 }
 
-// ── Tier definitions with view thresholds ──
-
-const TIERS = [
-  { name: 'mega-viral', minMultiplier: 10, minViews: 500000 },
-  { name: 'viral', minMultiplier: 5, minViews: 100000 },
-  { name: 'strong', minMultiplier: 3, minViews: 50000 },
-  { name: 'notable', minMultiplier: 3, minViews: 0 }, // Channel outlier - 3x+ but under 50k views
-];
+// ── Tier definitions (evaluated in order — first match wins) ──
+// Rule 4 is the VIEW OVERRIDE: any 3x+ video with 500K+ views is at minimum "strong"
+// This prevents high-view moderate-multiplier videos from falling to "notable"
 
 function getTier(multiplier, views) {
-  for (const t of TIERS) {
-    if (multiplier >= t.minMultiplier && views >= t.minViews) {
-      return t.name;
-    }
-  }
-  return null; // Don't store if under 3x multiplier
+  if (multiplier < 3) return null; // Don't store if under 3x multiplier
+
+  // 1. mega-viral: 10x+ AND 500K+ views
+  if (multiplier >= 10 && views >= 500000) return 'mega-viral';
+  // 2. viral: 5x+ AND 100K+ views
+  if (multiplier >= 5 && views >= 100000) return 'viral';
+  // 3. strong: 3x+ AND 50K+ views
+  if (multiplier >= 3 && views >= 50000) return 'strong';
+  // 4. VIEW OVERRIDE: 3x+ AND 500K+ views → strong (already caught by rule 3, but explicit for clarity)
+  // (This is redundant now since rule 3 catches 50K+, but kept for documentation)
+  // 5. notable: 3x+ but under 50K views
+  return 'notable';
 }
 
 // ── Trimmed median (drop top/bottom 10%) ──
@@ -337,5 +338,4 @@ module.exports = {
   getTier,
   getScannerDb,
   getChannelInfo,
-  TIERS,
 };

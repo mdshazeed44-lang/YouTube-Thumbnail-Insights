@@ -77,7 +77,7 @@ db.exec(`
     duration_seconds INTEGER,
     like_count INTEGER,
     comment_count INTEGER,
-    detected_patterns TEXT,       -- JSON array of pattern objects
+    detected_patterns TEXT,       -- UNUSED: patterns are computed at query time by formulaDetector.detectFormulas(), not stored per-outlier
     is_series INTEGER DEFAULT 0,
     first_seen_at TEXT DEFAULT (datetime('now')),
     last_seen_at TEXT DEFAULT (datetime('now')),
