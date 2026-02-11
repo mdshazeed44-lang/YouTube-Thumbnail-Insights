@@ -1194,109 +1194,7 @@ const OutlierScanner = () => {
         </>
       )}
 
-      {/* BUGFIX #6: Scan completion summary card */}
-      {scanSummary && !scanning && filteredOutliers.length > 0 && (
-        <div style={{
-          background: 'linear-gradient(135deg, #1a1a2e 0%, #2a1a3e 100%)',
-          border: '1px solid #a855f7',
-          borderRadius: '12px',
-          padding: '20px',
-          marginBottom: '24px',
-        }}>
-          <h3 style={{
-            fontSize: '18px',
-            fontWeight: 700,
-            color: 'var(--accent)',
-            marginBottom: '12px',
-            marginTop: 0,
-          }}>
-            ✅ Scan Complete
-          </h3>
-          <div style={{ color: 'var(--text-primary)', fontSize: '14px', lineHeight: '1.8' }}>
-            {scanSummary.cached && scanSummary.cachedCount > 0 && (
-              <div style={{ color: 'var(--success)', marginBottom: '8px' }}>
-                ⚡ <strong>{scanSummary.cachedCount}</strong> channel{scanSummary.cachedCount !== 1 ? 's' : ''} loaded from cache (no API calls!)
-              </div>
-            )}
-            <div>
-              📊 <strong>{scanSummary.successCount}/{scanSummary.totalChannels}</strong> channels processed successfully
-            </div>
-            <div>
-              🎯 Found <strong style={{ color: 'var(--accent)' }}>{scanSummary.outliersFound}</strong> outlier videos
-              {scanSummary.newOutliers > 0 && scanSummary.cached && (
-                <span style={{ color: 'var(--text-muted)', marginLeft: '8px' }}>
-                  ({scanSummary.newOutliers} newly scanned)
-                </span>
-              )}
-            </div>
-            {scanSummary.failedCount > 0 && (
-              <div style={{ color: '#f87171' }}>
-                ⚠️ <strong>{scanSummary.failedCount}</strong> channels failed: {scanSummary.failedChannels.join(', ')}
-              </div>
-            )}
-            {scanSummary.cached === true && scanSummary.newOutliers === 0 && (
-              <div style={{ color: 'var(--success)', marginTop: '8px' }}>
-                🎉 All results from cache — instant discovery!
-              </div>
-            )}
-          </div>
-          <div style={{ display: 'flex', gap: 12, marginTop: 16, flexWrap: 'wrap' }}>
-            <button
-              onClick={() => {
-                const outlierSection = document.getElementById('outlier-results')
-                if (outlierSection) {
-                  outlierSection.scrollIntoView({ behavior: 'smooth', block: 'start' })
-                }
-              }}
-              style={{
-                background: 'linear-gradient(135deg, #a855f7 0%, #6366f1 100%)',
-                color: 'var(--text-primary)',
-                border: 'none',
-                padding: '10px 20px',
-                borderRadius: '8px',
-                fontSize: '14px',
-                fontWeight: 600,
-                cursor: 'pointer',
-                transition: 'all 0.2s',
-              }}
-              onMouseEnter={(e) => {
-                e.target.style.transform = 'translateY(-2px)'
-                e.target.style.boxShadow = '0 4px 12px rgba(168, 85, 247, 0.4)'
-              }}
-              onMouseLeave={(e) => {
-                e.target.style.transform = 'translateY(0)'
-                e.target.style.boxShadow = 'none'
-              }}
-            >
-              View Results ↓
-            </button>
-            <button
-              onClick={() => setShowSaveDialog(true)}
-              style={{
-                background: 'var(--bg-card)',
-                color: 'var(--accent)',
-                border: '1px solid #a855f7',
-                padding: '10px 20px',
-                borderRadius: '8px',
-                fontSize: '14px',
-                fontWeight: 600,
-                cursor: 'pointer',
-                transition: 'all 0.2s',
-              }}
-              onMouseEnter={(e) => {
-                e.target.style.background = '#a855f711'
-                e.target.style.transform = 'translateY(-2px)'
-              }}
-              onMouseLeave={(e) => {
-                e.target.style.background = 'var(--bg-card)'
-                e.target.style.transform = 'translateY(0)'
-              }}
-            >
-              💾 Save as Preset
-            </button>
-          </div>
-        </div>
-      )}
+{/* Removed large scan complete card — replaced with collapsible details below results */}
 
       {filteredOutliers.length > 0 && (
         <>
@@ -1467,6 +1365,118 @@ const OutlierScanner = () => {
             <span style={{ color: 'var(--border-default)' }}>·</span>
             <span>{patternsCount} patterns detected</span>
           </div>
+
+          {/* Collapsible Scan Details */}
+          {scanSummary && (
+            <details style={{ marginBottom: '16px' }}>
+              <summary style={{
+                background: 'var(--bg-card)',
+                border: '1px solid var(--border-subtle)',
+                borderRadius: '8px',
+                padding: '10px 14px',
+                fontSize: '12px',
+                fontWeight: 600,
+                color: 'var(--text-secondary)',
+                cursor: 'pointer',
+                userSelect: 'none',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                transition: 'all 0.2s',
+              }}
+              onMouseEnter={(e) => e.currentTarget.style.borderColor = 'var(--border-medium)'}
+              onMouseLeave={(e) => e.currentTarget.style.borderColor = 'var(--border-subtle)'}
+              >
+                <span>▶</span>
+                <span>Scan Details</span>
+              </summary>
+              <div style={{
+                background: 'var(--bg-primary)',
+                border: '1px solid var(--border-subtle)',
+                borderTop: 'none',
+                borderRadius: '0 0 8px 8px',
+                padding: '14px',
+                fontSize: '13px',
+                color: 'var(--text-secondary)',
+                marginTop: '-8px',
+              }}>
+                {scanSummary.cached && scanSummary.cachedCount > 0 && (
+                  <div style={{ marginBottom: '10px' }}>
+                    <span style={{ color: 'var(--success)' }}>⚡ Loaded from cache:</span>{' '}
+                    <strong>{scanSummary.cachedCount}</strong> channels (no API calls)
+                  </div>
+                )}
+                <div style={{ marginBottom: '10px' }}>
+                  <strong style={{ color: 'var(--text-primary)' }}>Channels scanned:</strong>{' '}
+                  {scanSummary.successCount}/{scanSummary.totalChannels}
+                </div>
+                <div style={{ marginBottom: '10px' }}>
+                  <strong style={{ color: 'var(--text-primary)' }}>Total outliers found:</strong>{' '}
+                  <span style={{ color: 'var(--accent)' }}>{scanSummary.outliersFound}</span>
+                </div>
+                {selectedChannels.length > 0 && (
+                  <div style={{ marginBottom: '10px' }}>
+                    <strong style={{ color: 'var(--text-primary)' }}>Channels included:</strong>
+                    <div style={{ marginTop: '6px', display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
+                      {selectedChannels.slice(0, 10).map(ch => (
+                        <span key={ch.id} style={{
+                          background: 'var(--bg-card)',
+                          padding: '3px 8px',
+                          borderRadius: 'var(--radius-pill)',
+                          fontSize: '11px',
+                          color: 'var(--text-muted)',
+                        }}>
+                          {ch.title}
+                        </span>
+                      ))}
+                      {selectedChannels.length > 10 && (
+                        <span style={{
+                          color: 'var(--text-muted)',
+                          fontSize: '11px',
+                          padding: '3px 8px',
+                        }}>
+                          +{selectedChannels.length - 10} more
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                )}
+                {scanSummary.failedCount > 0 && (
+                  <div style={{ color: '#f87171' }}>
+                    <strong>⚠️ Failed channels ({scanSummary.failedCount}):</strong>{' '}
+                    {scanSummary.failedChannels.join(', ')}
+                  </div>
+                )}
+                {/* Outliers per channel breakdown */}
+                {Object.keys(channelMap).length > 0 && (
+                  <div style={{ marginTop: '12px', paddingTop: '12px', borderTop: '1px solid var(--border-subtle)' }}>
+                    <strong style={{ color: 'var(--text-primary)', display: 'block', marginBottom: '8px' }}>
+                      Outliers per channel:
+                    </strong>
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: '6px', fontSize: '12px' }}>
+                      {Object.entries(channelMap).map(([channelId, data]) => {
+                        const outlierCount = filteredOutliers.filter(o => o.channelId === channelId).length
+                        return (
+                          <div key={channelId} style={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            padding: '4px 8px',
+                            background: 'var(--bg-card)',
+                            borderRadius: '4px',
+                          }}>
+                            <span style={{ color: 'var(--text-secondary)' }}>{data.name}</span>
+                            <span style={{ color: 'var(--accent)', fontWeight: 600, fontFamily: 'var(--font-mono)' }}>
+                              {outlierCount}
+                            </span>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </details>
+          )}
 
           {/* Result Tabs - Underline Style */}
           <div style={{

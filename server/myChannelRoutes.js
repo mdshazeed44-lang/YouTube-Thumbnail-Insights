@@ -322,14 +322,14 @@ router.post('/connect', async (req, res) => {
       channel_name: channel.snippet.title,
       subscriber_count: parseInt(channel.statistics.subscriberCount) || 0,
       recent_titles: videoTitles,
-      avatar_url: channel.snippet.thumbnails.default?.url || null,
+      avatar_url: channel.snippet.thumbnails.high?.url || channel.snippet.thumbnails.medium?.url || channel.snippet.thumbnails.default?.url || null,
     });
 
     res.json({
       channel_id: channelId,
       channel_name: channel.snippet.title,
       subscriber_count: parseInt(channel.statistics.subscriberCount) || 0,
-      avatar_url: channel.snippet.thumbnails.default?.url || null,
+      avatar_url: channel.snippet.thumbnails.high?.url || channel.snippet.thumbnails.medium?.url || channel.snippet.thumbnails.default?.url || null,
       title_count: videoTitles.length,
     });
   } catch (error) {

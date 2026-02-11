@@ -100,7 +100,7 @@ router.post('/channels', express.json(), async (req, res) => {
           channel_id: ch.id,
           channel_handle: ch.snippet.customUrl || '',
           channel_name: ch.snippet.title,
-          channel_thumbnail: ch.snippet.thumbnails.default?.url || null,
+          channel_thumbnail: ch.snippet.thumbnails.high?.url || ch.snippet.thumbnails.medium?.url || ch.snippet.thumbnails.default?.url || null,
           subscriber_count: parseInt(ch.statistics.subscriberCount) || 0,
           video_count: parseInt(ch.statistics.videoCount) || 0,
         };
@@ -348,7 +348,7 @@ async function fetchAndStoreVideos(channelId, channel, maxVideos) {
               baseline_vpd: vpd,
               current_title_score: titleScore,
               opportunity_score: 0,
-              thumbnail: video.snippet.thumbnails?.medium?.url || '',
+              thumbnail: video.snippet.thumbnails?.high?.url || video.snippet.thumbnails?.medium?.url || '',
             };
             db.videoOps.upsert(videoRow);
             videos.push(videoRow);

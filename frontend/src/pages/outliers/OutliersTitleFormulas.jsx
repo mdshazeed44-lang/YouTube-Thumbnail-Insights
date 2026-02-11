@@ -9,9 +9,13 @@ const formatNumber = (num) => {
   return num.toString()
 }
 
-// NEW: Parse formula template and render with styled chips
+const upgradeThumb = (url) => {
+  if (!url) return url
+  return url.replace(/\/(default|mqdefault|sddefault)\.(jpg|webp)/, '/hqdefault.$2')
+}
+
+// Parse formula template and render with styled chips
 const FormulaTemplate = ({ template, fontSize = 18 }) => {
-  // Split by [...] pattern
   const parts = template.split(/(\[.*?\])/)
   
   return (
@@ -26,7 +30,6 @@ const FormulaTemplate = ({ template, fontSize = 18 }) => {
     }}>
       {parts.map((part, idx) => {
         if (part.match(/^\[.*?\]$/)) {
-          // Variable placeholder - render as chip
           return (
             <span
               key={idx}
@@ -43,7 +46,6 @@ const FormulaTemplate = ({ template, fontSize = 18 }) => {
             </span>
           )
         } else if (part.trim()) {
-          // Fixed structural word
           return (
             <span key={idx} style={{ fontWeight: 700, color: 'var(--text-primary)' }}>
               {part}
@@ -61,15 +63,14 @@ const OutliersTitleFormulas = () => {
   const navigate = useNavigate()
   const [allFormulas, setAllFormulas] = useState([])
   const [loading, setLoading] = useState(false)
-  const [expandedFormula, setExpandedFormula] = useState(null)
+  const [selectedFormula, setSelectedFormula] = useState(null) // For detail view
   const [days, setDays] = useState(0)
-  const [sortBy, setSortBy] = useState('best-for-my-niche') // NEW: default to niche-aware sort
+  const [sortBy, setSortBy] = useState('best-for-my-niche')
   const [selectedNiche, setSelectedNiche] = useState('')
-  const [searchQuery, setSearchQuery] = useState('') // NEW: search filter
+  const [searchQuery, setSearchQuery] = useState('')
   const [availableNiches, setAvailableNiches] = useState([])
-  const [proofSortBy, setProofSortBy] = useState('multiplier') // multiplier, views, date
+  const [proofSortBy, setProofSortBy] = useState('multiplier')
 
-  // Set selected niche from global context on mount/change
   useEffect(() => {
     if (globalNiche) {
       setSelectedNiche(globalNiche)
@@ -87,7 +88,6 @@ const OutliersTitleFormulas = () => {
       const data = await response.json()
       let formulaData = data.formulas || []
       
-      // Extract unique niches for filter
       const nichesSet = new Set()
       formulaData.forEach(formula => {
         formula.niches.forEach(niche => nichesSet.add(niche))
@@ -103,12 +103,10 @@ const OutliersTitleFormulas = () => {
     }
   }
 
-  // NEW: Sort formulas with niche-aware logic
   const sortFormulas = (formulaData, sortType, targetNiche) => {
     const sorted = [...formulaData]
     
     if (sortType === 'best-for-my-niche' && targetNiche) {
-      // Sort by: in niche first, then by multiplier
       sorted.sort((a, b) => {
         const aInNiche = a.niches.includes(targetNiche)
         const bInNiche = b.niches.includes(targetNiche)
@@ -116,7 +114,6 @@ const OutliersTitleFormulas = () => {
         if (aInNiche && !bInNiche) return -1
         if (!aInNiche && bInNiche) return 1
         
-        // Both in or both out - sort by multiplier
         return b.avg_multiplier - a.avg_multiplier
       })
     } else if (sortType === 'multiplier') {
@@ -124,14 +121,12 @@ const OutliersTitleFormulas = () => {
     } else if (sortType === 'videos') {
       sorted.sort((a, b) => b.video_count - a.video_count)
     } else {
-      // Default: by channels
       sorted.sort((a, b) => b.channel_count - a.channel_count)
     }
     
     return sorted
   }
 
-  // NEW: Filter by search query
   const filterBySearch = (formulaData, query) => {
     if (!query.trim()) return formulaData
     const lowerQuery = query.toLowerCase()
@@ -140,7 +135,6 @@ const OutliersTitleFormulas = () => {
     )
   }
 
-  // Filter formulas by selected niche and search
   let formulas = selectedNiche
     ? allFormulas.filter(formula => formula.niches.includes(selectedNiche))
     : allFormulas
@@ -148,24 +142,15 @@ const OutliersTitleFormulas = () => {
   formulas = filterBySearch(formulas, searchQuery)
   formulas = sortFormulas(formulas, sortBy, selectedNiche || globalNiche)
 
-  // NEW: Calculate quick stats
-  const highConfidenceCount = formulas.filter(f => 
-    f.confidence_label && f.confidence_label.includes('⭐')
-  ).length
-  const crossNicheCount = formulas.filter(f => f.niches.length >= 5).length
-  const topFormula = formulas.length > 0 ? formulas[0] : null
+  // Filter out formulas with zero proof videos
+  const formulasWithProof = formulas.filter(f => f.video_count > 0)
+  const emergingFormulas = formulas.filter(f => f.video_count === 0)
 
-  // NEW: Determine tier for each formula
-  const getFormulaTier = (index, formula) => {
-    if (index < 3 && (formula.confidence_label?.includes('⭐') || formula.niches.length >= 5)) {
-      return 'top'
-    }
-    if (index < 8) return 'middle'
-    return 'lower'
-  }
-
-  const toggleFormula = (formulaTemplate) => {
-    setExpandedFormula(expandedFormula === formulaTemplate ? null : formulaTemplate)
+  const getMultiplierBadgeColor = (multiplier) => {
+    if (multiplier >= 25) return { bg: '#ef444422', color: '#ef4444', label: '25x+' }
+    if (multiplier >= 10) return { bg: '#f9731622', color: '#f97316', label: '10-25x' }
+    if (multiplier >= 5) return { bg: '#eab30822', color: '#eab308', label: '5-10x' }
+    return { bg: '#22c55e22', color: '#22c55e', label: '3-5x' }
   }
 
   if (loading) {
@@ -193,28 +178,277 @@ const OutliersTitleFormulas = () => {
     )
   }
 
+  // Detail view for selected formula
+  if (selectedFormula) {
+    const formula = selectedFormula
+    const sortProofVideos = (videos) => {
+      const sorted = [...videos]
+      if (proofSortBy === 'views') {
+        sorted.sort((a, b) => b.views - a.views)
+      } else if (proofSortBy === 'date') {
+        sorted.sort((a, b) => {
+          const dateA = a.published_at ? new Date(a.published_at) : new Date(0)
+          const dateB = b.published_at ? new Date(b.published_at) : new Date(0)
+          return dateB - dateA
+        })
+      } else {
+        sorted.sort((a, b) => b.multiplier - a.multiplier)
+      }
+      return sorted
+    }
+
+    const allProofVideos = formula.example_titles || []
+    const sortedProofVideos = sortProofVideos(allProofVideos)
+    const badgeColor = getMultiplierBadgeColor(formula.avg_multiplier)
+
+    return (
+      <div>
+        {/* Back button */}
+        <button
+          onClick={() => setSelectedFormula(null)}
+          style={{
+            background: 'var(--bg-card)',
+            border: '1px solid var(--border-default)',
+            color: 'var(--text-primary)',
+            padding: '10px 18px',
+            borderRadius: 'var(--radius-md)',
+            fontSize: 14,
+            fontWeight: 600,
+            cursor: 'pointer',
+            marginBottom: 20,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 8,
+            transition: 'all 0.2s',
+          }}
+          onMouseEnter={(e) => {
+            e.target.style.background = 'var(--bg-card-hover)'
+            e.target.style.borderColor = 'var(--accent)'
+          }}
+          onMouseLeave={(e) => {
+            e.target.style.background = 'var(--bg-card)'
+            e.target.style.borderColor = 'var(--border-default)'
+          }}
+        >
+          ← Back to Formulas
+        </button>
+
+        {/* Formula Header */}
+        <div style={{
+          background: 'var(--bg-card)',
+          border: '1px solid rgba(234, 179, 8, 0.2)',
+          borderRadius: 'var(--radius-lg)',
+          padding: 24,
+          marginBottom: 24,
+          boxShadow: 'var(--shadow-glow-gold)',
+        }}>
+          <FormulaTemplate template={formula.formula_template} fontSize={24} />
+          
+          <div style={{ display: 'flex', gap: 12, marginTop: 16, flexWrap: 'wrap', alignItems: 'center' }}>
+            <div style={{
+              background: badgeColor.bg,
+              color: badgeColor.color,
+              padding: '6px 14px',
+              borderRadius: 'var(--radius-pill)',
+              fontSize: 14,
+              fontWeight: 700,
+              fontFamily: 'var(--font-mono)',
+            }}>
+              {formula.avg_multiplier}× avg multiplier
+            </div>
+            <div style={{ fontSize: 13, color: 'var(--text-secondary)', fontFamily: 'var(--font-mono)' }}>
+              📺 {formula.channel_count} channels · 🎬 {formula.video_count} videos
+            </div>
+          </div>
+
+          {/* Niche pills */}
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 12 }}>
+            {formula.niches.map((niche) => (
+              <span key={niche} style={getNicheStyle(niche)}>
+                {niche}
+              </span>
+            ))}
+          </div>
+
+          <button
+            onClick={() => navigate('/generator', { state: { formula: formula.formula_template } })}
+            style={{
+              background: '#eab308',
+              color: '#0a0e1a',
+              border: 'none',
+              padding: '10px 20px',
+              borderRadius: 8,
+              fontSize: 14,
+              fontWeight: 700,
+              cursor: 'pointer',
+              marginTop: 16,
+              transition: 'all 0.2s',
+            }}
+            onMouseEnter={(e) => e.target.style.background = '#facc15'}
+            onMouseLeave={(e) => e.target.style.background = '#eab308'}
+          >
+            Use This Formula →
+          </button>
+        </div>
+
+        {/* Proof videos section */}
+        <div style={{
+          background: 'var(--bg-card)',
+          border: '1px solid var(--border-default)',
+          borderRadius: 'var(--radius-lg)',
+          padding: 24,
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
+            <h3 style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
+              Proof Videos ({sortedProofVideos.length})
+            </h3>
+            
+            <div style={{ display: 'flex', gap: 8, fontSize: 12 }}>
+              <button
+                onClick={() => setProofSortBy('multiplier')}
+                style={{
+                  background: proofSortBy === 'multiplier' ? 'var(--accent)' : 'transparent',
+                  color: proofSortBy === 'multiplier' ? '#0c1222' : 'var(--text-muted)',
+                  border: '1px solid var(--border-default)',
+                  borderRadius: 'var(--radius-md)',
+                  padding: '6px 12px',
+                  cursor: 'pointer',
+                  fontWeight: 600,
+                }}
+              >
+                Multiplier
+              </button>
+              <button
+                onClick={() => setProofSortBy('views')}
+                style={{
+                  background: proofSortBy === 'views' ? 'var(--accent)' : 'transparent',
+                  color: proofSortBy === 'views' ? '#0c1222' : 'var(--text-muted)',
+                  border: '1px solid var(--border-default)',
+                  borderRadius: 'var(--radius-md)',
+                  padding: '6px 12px',
+                  cursor: 'pointer',
+                  fontWeight: 600,
+                }}
+              >
+                Views
+              </button>
+              <button
+                onClick={() => setProofSortBy('date')}
+                style={{
+                  background: proofSortBy === 'date' ? 'var(--accent)' : 'transparent',
+                  color: proofSortBy === 'date' ? '#0c1222' : 'var(--text-muted)',
+                  border: '1px solid var(--border-default)',
+                  borderRadius: 'var(--radius-md)',
+                  padding: '6px 12px',
+                  cursor: 'pointer',
+                  fontWeight: 600,
+                }}
+              >
+                Date
+              </button>
+            </div>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(500px, 1fr))', gap: 16 }}>
+            {sortedProofVideos.map((video) => (
+              <div
+                key={video.video_id}
+                style={{
+                  display: 'flex',
+                  gap: 12,
+                  background: 'var(--bg-primary)',
+                  border: '1px solid var(--border-default)',
+                  borderRadius: 'var(--radius-md)',
+                  padding: 12,
+                  transition: 'all 0.2s',
+                }}
+                onMouseEnter={(e) => e.currentTarget.style.borderColor = 'var(--border-medium)'}
+                onMouseLeave={(e) => e.currentTarget.style.borderColor = 'var(--border-default)'}
+              >
+                {/* Thumbnail */}
+                <a 
+                  href={`https://youtube.com/watch?v=${video.video_id}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ flexShrink: 0 }}
+                >
+                  <img
+                    src={upgradeThumb(video.thumbnail_url || `https://img.youtube.com/vi/${video.video_id}/hqdefault.jpg`)}
+                    alt={video.title}
+                    style={{
+                      width: 160,
+                      height: 90,
+                      borderRadius: 'var(--radius-md)',
+                      objectFit: 'cover',
+                    }}
+                  />
+                </a>
+
+                {/* Content */}
+                <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 6 }}>
+                  <a
+                    href={`https://youtube.com/watch?v=${video.video_id}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{
+                      fontSize: 14,
+                      fontWeight: 600,
+                      color: 'var(--text-primary)',
+                      textDecoration: 'none',
+                      display: '-webkit-box',
+                      WebkitLineClamp: 2,
+                      WebkitBoxOrient: 'vertical',
+                      overflow: 'hidden',
+                      lineHeight: 1.4,
+                    }}
+                    onMouseEnter={(e) => e.target.style.color = 'var(--accent)'}
+                    onMouseLeave={(e) => e.target.style.color = 'var(--text-primary)'}
+                  >
+                    {video.title}
+                  </a>
+                  
+                  <div style={{ fontSize: 12, color: 'var(--text-secondary)' }}>
+                    {video.channel_name}
+                  </div>
+                  
+                  <div style={{ display: 'flex', gap: 12, fontSize: 12, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)' }}>
+                    <span>{formatNumber(video.views)} views</span>
+                    {video.published_at && (
+                      <>
+                        <span>•</span>
+                        <span>{new Date(video.published_at).toLocaleDateString()}</span>
+                      </>
+                    )}
+                  </div>
+                  
+                  <div style={{
+                    background: getMultiplierColor(video.multiplier) + '22',
+                    color: getMultiplierColor(video.multiplier),
+                    padding: '4px 10px',
+                    borderRadius: 'var(--radius-pill)',
+                    fontSize: 13,
+                    fontWeight: 700,
+                    fontFamily: 'var(--font-mono)',
+                    alignSelf: 'flex-start',
+                  }}>
+                    {video.multiplier}×
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    )
+  }
+
+  // Grid view
   return (
     <div>
-      {/* NEW: Quick Stats Bar */}
-      {formulas.length > 0 && (
-        <div style={{
-          fontSize: 12,
-          color: '#64748b',
-          marginBottom: 8,
-          padding: '8px 12px',
-          background: '#111827',
-          border: '1px solid rgba(255, 255, 255, 0.06)',
-          borderRadius: 'var(--radius-md)',
-        }}>
-          {formulas.length} proven formula{formulas.length !== 1 ? 's' : ''} · {highConfidenceCount} High Confidence · {crossNicheCount} Cross-Niche
-          {topFormula && ` · Top: ${topFormula.formula_template} at ${topFormula.avg_multiplier}×`}
-        </div>
-      )}
-
       {/* Header & Filters */}
       <div style={{ marginBottom: 20 }}>
-        {/* NEW: Search Bar */}
-        <div style={{ marginBottom: 8, position: 'relative' }}>
+        {/* Search Bar */}
+        <div style={{ marginBottom: 12, position: 'relative' }}>
           <input
             type="text"
             placeholder="Search formulas... (e.g., 'tried', 'vs', 'how to')"
@@ -222,13 +456,13 @@ const OutliersTitleFormulas = () => {
             onChange={(e) => setSearchQuery(e.target.value)}
             style={{
               width: '100%',
-              height: 36,
+              height: 40,
               background: 'var(--bg-elevated)',
               color: 'var(--text-primary)',
               border: '1px solid var(--border-default)',
               borderRadius: 'var(--radius-md)',
               padding: '0 40px 0 16px',
-              fontSize: 13,
+              fontSize: 14,
               outline: 'none',
             }}
           />
@@ -244,7 +478,7 @@ const OutliersTitleFormulas = () => {
                 border: 'none',
                 color: 'var(--text-muted)',
                 cursor: 'pointer',
-                fontSize: 18,
+                fontSize: 20,
                 padding: 4,
               }}
             >
@@ -253,20 +487,18 @@ const OutliersTitleFormulas = () => {
           )}
         </div>
 
-        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 12 }}>
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-            <label style={{ fontSize: 11, color: '#64748b', fontWeight: 600 }}>Niche:</label>
+            <label style={{ fontSize: 12, color: '#64748b', fontWeight: 600 }}>Niche:</label>
             <select
               value={selectedNiche}
               onChange={(e) => setSelectedNiche(e.target.value)}
               style={{
-                width: 'auto',
-                minWidth: 120,
-                maxWidth: 200,
+                minWidth: 140,
                 background: 'var(--bg-card)',
                 color: 'var(--text-primary)',
                 border: '1px solid var(--border-default)',
-                borderRadius: 'var(--radius-badge)',
+                borderRadius: 'var(--radius-md)',
                 padding: '8px 12px',
                 fontSize: 13,
                 fontWeight: 600,
@@ -280,18 +512,16 @@ const OutliersTitleFormulas = () => {
             </select>
           </div>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-            <label style={{ fontSize: 11, color: '#64748b', fontWeight: 600 }}>Time Range:</label>
+            <label style={{ fontSize: 12, color: '#64748b', fontWeight: 600 }}>Time Range:</label>
             <select
               value={days}
               onChange={(e) => setDays(parseInt(e.target.value))}
               style={{
-                width: 'auto',
-                minWidth: 120,
-                maxWidth: 200,
+                minWidth: 140,
                 background: 'var(--bg-card)',
                 color: 'var(--text-primary)',
                 border: '1px solid var(--border-default)',
-                borderRadius: 'var(--radius-badge)',
+                borderRadius: 'var(--radius-md)',
                 padding: '8px 12px',
                 fontSize: 13,
                 fontWeight: 600,
@@ -306,18 +536,16 @@ const OutliersTitleFormulas = () => {
             </select>
           </div>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-            <label style={{ fontSize: 11, color: '#64748b', fontWeight: 600 }}>Sort By:</label>
+            <label style={{ fontSize: 12, color: '#64748b', fontWeight: 600 }}>Sort By:</label>
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value)}
               style={{
-                width: 'auto',
-                minWidth: 120,
-                maxWidth: 200,
+                minWidth: 160,
                 background: 'var(--bg-card)',
                 color: 'var(--text-primary)',
                 border: '1px solid var(--border-default)',
-                borderRadius: 'var(--radius-badge)',
+                borderRadius: 'var(--radius-md)',
                 padding: '8px 12px',
                 fontSize: 13,
                 fontWeight: 600,
@@ -335,14 +563,14 @@ const OutliersTitleFormulas = () => {
         </div>
       </div>
 
-      {/* Formula List */}
-      {formulas.length === 0 ? (
+      {/* Formula Grid */}
+      {formulasWithProof.length === 0 ? (
         <div style={{
           textAlign: 'center',
           padding: '60px 20px',
           background: 'var(--bg-card)',
-          border: '1px solid #1e1e2e',
-          borderRadius: 'var(--radius-card)',
+          border: '1px solid var(--border-default)',
+          borderRadius: 'var(--radius-lg)',
         }}>
           <div style={{ fontSize: 48, marginBottom: 16 }}>🧬</div>
           <p style={{ fontSize: 16, color: 'var(--text-secondary)', marginBottom: 8 }}>
@@ -353,571 +581,150 @@ const OutliersTitleFormulas = () => {
           </p>
         </div>
       ) : (
-        <div className="stagger" style={{ display: 'flex', flexDirection: 'column', gap: 8 /* was 12px */ }}>
-          {formulas.map((formula, idx) => {
-            const tier = getFormulaTier(idx, formula)
-            const isCrossNiche = formula.niches.length >= 5
-            const isHighConfidence = formula.confidence_label && formula.confidence_label.includes('⭐')
-            const isExpanded = expandedFormula === formula.formula_template
-            
-            // NEW: Check if untapped in user's niche
-            const userNiche = selectedNiche || globalNiche
-            const isUntappedInNiche = userNiche && !formula.niches.includes(userNiche)
-
-            // Group proof videos by channel
-            const groupedByChannel = {}
-            if (formula.example_titles) {
-              formula.example_titles.forEach(video => {
-                if (!groupedByChannel[video.channel_name]) {
-                  groupedByChannel[video.channel_name] = []
-                }
-                groupedByChannel[video.channel_name].push(video)
-              })
-            }
-
-            // Sort proof videos
-            const sortProofVideos = (videos) => {
-              const sorted = [...videos]
-              if (proofSortBy === 'views') {
-                sorted.sort((a, b) => b.views - a.views)
-              } else if (proofSortBy === 'date') {
-                sorted.sort((a, b) => {
-                  const dateA = a.published_at ? new Date(a.published_at) : new Date(0)
-                  const dateB = b.published_at ? new Date(b.published_at) : new Date(0)
-                  return dateB - dateA
-                })
-              } else {
-                // Default: multiplier
-                sorted.sort((a, b) => b.multiplier - a.multiplier)
-              }
-              return sorted
-            }
-
-            // Get proof videos for display (top 2-3 for TOP tier when not expanded)
-            const allProofVideos = Object.values(groupedByChannel).flat()
-            const sortedProofVideos = sortProofVideos(allProofVideos)
-            const defaultProofCount = tier === 'top' ? 3 : 0
-            const showAllProof = expandedFormula === formula.formula_template
-
-            // LOWER tier: compact single-row card
-            if (tier === 'lower') {
-              return (
-                <div
-                  key={idx}
-                  onClick={() => toggleFormula(formula.formula_template)}
-                  style={{
-                    background: '#111827',
-                    border: '1px solid rgba(255, 255, 255, 0.06)',
-                    borderRadius: 'var(--radius-card)',
-                    padding: '12px 16px',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    gap: 20,
-                    transition: 'border-color 0.2s',
-                  }}
-                  onMouseEnter={(e) => e.currentTarget.style.borderColor = 'var(--accent)'}
-                  onMouseLeave={(e) => e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.06)'}
-                >
-                  <div style={{ flex: 1 }}>
-                    <FormulaTemplate template={formula.formula_template} fontSize={16} />
-                  </div>
-                  
-                  <div style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 16,
-                    fontSize: 13,
-                    fontFamily: 'var(--font-mono)',
-                    color: 'var(--text-secondary)',
-                  }}>
-                    <span>📺 {formula.channel_count}</span>
-                    <span>·</span>
-                    <span>🎬 {formula.video_count}</span>
-                    <span>·</span>
-                    <span style={{ color: getMultiplierColor(formula.avg_multiplier) }}>
-                      📈 {formula.avg_multiplier}×
-                    </span>
-                    <svg 
-                      width="16" 
-                      height="16" 
-                      viewBox="0 0 20 20" 
-                      fill="var(--text-muted)"
-                      style={{
-                        transition: 'transform 0.2s',
-                        transform: isExpanded ? 'rotate(180deg)' : 'rotate(0deg)',
-                      }}
-                    >
-                      <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
-                    </svg>
-                  </div>
-                </div>
-              )
-            }
-
-            // TOP & MIDDLE tier: full cards
-            const padding = tier === 'top' ? 16 : 16
-            const templateFontSize = tier === 'top' ? 20 : 18
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))', gap: 16 }}>
+          {formulasWithProof.map((formula) => {
+            const badgeColor = getMultiplierBadgeColor(formula.avg_multiplier)
+            const exampleVideo = formula.example_titles?.[0]
 
             return (
               <div
-                key={idx}
+                key={formula.formula_template}
+                onClick={() => setSelectedFormula(formula)}
                 style={{
-                  background: '#111827',
-                  border: tier === 'top' ? '1px solid rgba(234, 179, 8, 0.2)' : '1px solid rgba(255, 255, 255, 0.06)',
-                  borderRadius: 'var(--radius-card)',
-                  overflow: 'hidden',
-                  transition: 'border-color 0.2s',
-                  boxShadow: tier === 'top' ? 'var(--shadow-glow-gold)' : undefined,
+                  background: 'var(--bg-card)',
+                  border: '1px solid var(--border-default)',
+                  borderRadius: 'var(--radius-lg)',
+                  padding: 18,
+                  cursor: 'pointer',
+                  transition: 'all 0.2s',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 12,
                 }}
                 onMouseEnter={(e) => {
-                  if (tier !== 'top') {
-                    e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.1)'
-                  }
+                  e.currentTarget.style.borderColor = 'var(--accent)'
+                  e.currentTarget.style.transform = 'translateY(-2px)'
+                  e.currentTarget.style.boxShadow = 'var(--shadow-card-hover)'
                 }}
                 onMouseLeave={(e) => {
-                  if (tier !== 'top') {
-                    e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.06)'
-                  }
+                  e.currentTarget.style.borderColor = 'var(--border-default)'
+                  e.currentTarget.style.transform = 'translateY(0)'
+                  e.currentTarget.style.boxShadow = 'none'
                 }}
               >
-                {/* Formula Header */}
-                <div style={{ padding }}>
-                  <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 12 }}>
-                    <div style={{ flex: 1 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 12, flexWrap: 'wrap' }}>
-                        <FormulaTemplate template={formula.formula_template} fontSize={templateFontSize} />
-                        
-                        {/* NEW: Improved badges */}
-                        {isHighConfidence && (
-                          <span style={{
-                            fontSize: 11,
-                            padding: '2px 8px',
-                            borderRadius: 999,
-                            background: 'rgba(234, 179, 8, 0.15)',
-                            color: '#eab308',
-                            border: '1px solid rgba(234, 179, 8, 0.3)',
-                            fontWeight: 600,
-                          }}>
-                            ⭐ High Confidence
-                          </span>
-                        )}
-                        {isCrossNiche && (
-                          <span style={{
-                            fontSize: 11,
-                            padding: '2px 8px',
-                            borderRadius: 999,
-                            background: 'rgba(249, 115, 22, 0.15)',
-                            color: '#fb923c',
-                            border: '1px solid rgba(249, 115, 22, 0.3)',
-                            fontWeight: 600,
-                          }}>
-                            🔥 Cross-Niche
-                          </span>
-                        )}
-                        {formula.confidence_label && formula.confidence_label.includes('📊') && (
-                          <span style={{
-                            fontSize: 11,
-                            padding: '2px 8px',
-                            borderRadius: 999,
-                            background: 'transparent',
-                            border: '1px solid rgba(255, 255, 255, 0.1)',
-                            color: 'var(--text-muted)',
-                            fontWeight: 600,
-                          }}>
-                            📊 Emerging
-                          </span>
-                        )}
-                        {isUntappedInNiche && (
-                          <span style={{
-                            fontSize: 11,
-                            padding: '2px 8px',
-                            borderRadius: 999,
-                            background: '#6366f133',
-                            color: '#6366f1',
-                            fontWeight: 600,
-                          }}>
-                            💎 Untapped in {userNiche}
-                          </span>
-                        )}
-                      </div>
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          navigate('/generator', { state: { formula: formula.formula_template } })
-                        }}
-                        style={{
-                          background: '#eab308',
-                          color: '#0a0e1a',
-                          border: 'none',
-                          padding: '4px 12px',
-                          borderRadius: 6,
-                          fontSize: 12,
-                          fontWeight: 600,
-                          cursor: 'pointer',
-                          transition: 'all 0.2s',
-                        }}
-                        onMouseEnter={(e) => {
-                          e.target.style.background = '#facc15'
-                        }}
-                        onMouseLeave={(e) => {
-                          e.target.style.background = '#eab308'
-                        }}
-                      >
-                        Use This Formula →
-                      </button>
-                    </div>
-                    <div
-                      onClick={() => toggleFormula(formula.formula_template)}
-                      style={{
-                        fontSize: 20,
-                        color: 'var(--text-muted)',
-                        transition: 'transform 0.2s',
-                        transform: isExpanded ? 'rotate(180deg)' : 'rotate(0deg)',
-                        cursor: 'pointer',
-                        padding: '4px',
-                      }}
-                    >
-                      <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor">
-                        <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
-                      </svg>
-                    </div>
-                  </div>
+                {/* Formula name */}
+                <FormulaTemplate template={formula.formula_template} fontSize={16} />
 
-                  {/* NEW: Improved Stats Row */}
-                  <div
-                    onClick={() => toggleFormula(formula.formula_template)}
-                    style={{
-                      display: 'flex',
-                      gap: 8, /* was 12px */
-                      fontSize: 12, /* was 13px */
-                      marginBottom: 14,
-                      flexWrap: 'wrap',
-                      cursor: 'pointer',
-                      fontFamily: 'var(--font-mono)',
-                      color: 'var(--text-secondary)',
-                    }}
-                  >
-                    <span>📺 {formula.channel_count}</span>
-                    <span style={{ color: 'var(--text-muted)' }}>·</span>
-                    <span>🎬 {formula.video_count}</span>
-                    <span style={{ color: 'var(--text-muted)' }}>·</span>
-                    <span style={{ color: getMultiplierColor(formula.avg_multiplier) }}>
-                      📈 {formula.avg_multiplier}×
-                    </span>
-                  </div>
-
-                  {/* Niche Pills - NEW: Using CSS variables */}
-                  <div
-                    onClick={() => toggleFormula(formula.formula_template)}
-                    style={{ display: 'flex', flexWrap: 'wrap', gap: 4, cursor: 'pointer' }}
-                  >
-                    {formula.niches.map((niche) => (
-                      <span key={niche} style={getNicheStyle(niche)}>
-                        {niche}
-                      </span>
-                    ))}
-                  </div>
-
-                  {/* NEW: Top-tier cards show 8-10 proof videos by default in COMPACT format */}
-                  {tier === 'top' && !isExpanded && sortedProofVideos.length > 0 && (
-                    <div style={{ marginTop: 16, paddingTop: 16, borderTop: '1px solid var(--border-subtle)' }}>
-                      <div style={{ fontSize: 12, color: 'var(--text-muted)', marginBottom: 8, fontWeight: 600 }}>
-                        Top Proof Videos:
-                      </div>
-                      <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
-                        {sortedProofVideos.slice(0, 10).map((video) => (
-                          <a
-                            key={video.video_id}
-                            href={`https://youtube.com/watch?v=${video.video_id}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            style={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'space-between',
-                              padding: '6px 0',
-                              borderBottom: '1px solid var(--border-subtle)',
-                              textDecoration: 'none',
-                              transition: 'background 150ms',
-                            }}
-                            onMouseEnter={(e) => {
-                              e.currentTarget.style.background = 'rgba(255,255,255,0.02)'
-                              e.currentTarget.querySelector('.video-title').style.color = 'var(--accent)'
-                            }}
-                            onMouseLeave={(e) => {
-                              e.currentTarget.style.background = 'transparent'
-                              e.currentTarget.querySelector('.video-title').style.color = 'white'
-                            }}
-                          >
-                            <span
-                              className="video-title"
-                              style={{
-                                fontSize: 13,
-                                fontWeight: 700,
-                                color: 'white',
-                                overflow: 'hidden',
-                                textOverflow: 'ellipsis',
-                                whiteSpace: 'nowrap',
-                                maxWidth: '60%',
-                                transition: 'color 150ms',
-                              }}
-                            >
-                              {video.title}
-                            </span>
-                            <span style={{
-                              fontSize: 11,
-                              color: '#64748b',
-                              flexShrink: 0,
-                              padding: '0 12px',
-                            }}>
-                              — {video.channel_name} · {formatNumber(video.views)} views
-                            </span>
-                            <span style={{
-                              fontSize: 12,
-                              fontWeight: 700,
-                              color: getMultiplierColor(video.multiplier),
-                              flexShrink: 0,
-                            }}>
-                              {video.multiplier}×
-                            </span>
-                          </a>
-                        ))}
-                      </div>
-                    </div>
-                  )}
+                {/* Multiplier badge */}
+                <div style={{
+                  background: badgeColor.bg,
+                  color: badgeColor.color,
+                  padding: '6px 12px',
+                  borderRadius: 'var(--radius-pill)',
+                  fontSize: 13,
+                  fontWeight: 700,
+                  fontFamily: 'var(--font-mono)',
+                  alignSelf: 'flex-start',
+                }}>
+                  {formula.avg_multiplier}× {badgeColor.label}
                 </div>
 
-                {/* NEW: Expandable Proof Section */}
-                {isExpanded && (
+                {/* Video count */}
+                <div style={{ fontSize: 12, color: 'var(--text-secondary)', fontFamily: 'var(--font-mono)' }}>
+                  🎬 {formula.video_count} video{formula.video_count !== 1 ? 's' : ''}
+                </div>
+
+                {/* Example title */}
+                {exampleVideo && (
                   <div style={{
-                    borderTop: '1px solid var(--border-default)',
-                    background: 'var(--bg-primary)',
-                    padding: 20,
-                    animation: 'expandHeight 200ms ease',
+                    fontSize: 13,
+                    color: 'var(--text-muted)',
+                    fontStyle: 'italic',
+                    display: '-webkit-box',
+                    WebkitLineClamp: 2,
+                    WebkitBoxOrient: 'vertical',
+                    overflow: 'hidden',
+                    lineHeight: 1.4,
+                    marginTop: 4,
+                    paddingTop: 12,
+                    borderTop: '1px solid var(--border-subtle)',
                   }}>
-                    {/* Performance by Channel Size */}
-                    {formula.size_breakdown && formula.size_breakdown.length > 0 && (
-                      <div style={{ marginBottom: 24 }}>
-                        <h4 style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 12 }}>
-                          Performance by Channel Size:
-                        </h4>
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-                          {formula.size_breakdown.map((breakdown) => {
-                            const isHighPerformance = breakdown.avg_multiplier >= formula.avg_multiplier
-                            return (
-                              <div
-                                key={breakdown.tier}
-                                style={{
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  justifyContent: 'space-between',
-                                  padding: '10px 14px',
-                                  background: isHighPerformance ? '#10b98111' : 'var(--bg-card)',
-                                  border: `1px solid ${isHighPerformance ? '#10b98133' : 'var(--border-default)'}`,
-                                  borderRadius: 'var(--radius-badge)',
-                                }}
-                              >
-                                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                                  <span style={{
-                                    fontSize: 13,
-                                    fontWeight: 600,
-                                    color: isHighPerformance ? 'var(--success)' : 'var(--text-primary)',
-                                    minWidth: 100,
-                                  }}>
-                                    {breakdown.tier}
-                                  </span>
-                                  <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                                    {breakdown.video_count} video{breakdown.video_count !== 1 ? 's' : ''}
-                                  </span>
-                                </div>
-                                <span style={{
-                                  fontSize: 14,
-                                  fontWeight: 700,
-                                  color: getMultiplierColor(breakdown.avg_multiplier),
-                                  background: getMultiplierColor(breakdown.avg_multiplier) + '22',
-                                  padding: '4px 10px',
-                                  borderRadius: 'var(--radius-badge)',
-                                }}>
-                                  {breakdown.avg_multiplier}× avg
-                                </span>
-                              </div>
-                            )
-                          })}
-                        </div>
-                      </div>
-                    )}
-
-                    {/* Proof Videos Section */}
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
-                      <h4 style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-secondary)', margin: 0 }}>
-                        Proof Videos ({sortedProofVideos.length}):
-                      </h4>
-                      
-                      {/* Sort controls */}
-                      <div style={{ display: 'flex', gap: 8, fontSize: 12 }}>
-                        <button
-                          onClick={() => setProofSortBy('multiplier')}
-                          style={{
-                            background: proofSortBy === 'multiplier' ? 'var(--accent)' : 'transparent',
-                            color: proofSortBy === 'multiplier' ? '#0c1222' : 'var(--text-muted)',
-                            border: '1px solid var(--border-default)',
-                            borderRadius: 'var(--radius-badge)',
-                            padding: '4px 10px',
-                            cursor: 'pointer',
-                            fontWeight: 600,
-                          }}
-                        >
-                          Multiplier
-                        </button>
-                        <button
-                          onClick={() => setProofSortBy('views')}
-                          style={{
-                            background: proofSortBy === 'views' ? 'var(--accent)' : 'transparent',
-                            color: proofSortBy === 'views' ? '#0c1222' : 'var(--text-muted)',
-                            border: '1px solid var(--border-default)',
-                            borderRadius: 'var(--radius-badge)',
-                            padding: '4px 10px',
-                            cursor: 'pointer',
-                            fontWeight: 600,
-                          }}
-                        >
-                          Views
-                        </button>
-                        <button
-                          onClick={() => setProofSortBy('date')}
-                          style={{
-                            background: proofSortBy === 'date' ? 'var(--accent)' : 'transparent',
-                            color: proofSortBy === 'date' ? '#0c1222' : 'var(--text-muted)',
-                            border: '1px solid var(--border-default)',
-                            borderRadius: 'var(--radius-badge)',
-                            padding: '4px 10px',
-                            cursor: 'pointer',
-                            fontWeight: 600,
-                          }}
-                        >
-                          Date
-                        </button>
-                      </div>
-                    </div>
-
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                      {Object.entries(groupedByChannel).map(([channelName, videos]) => {
-                        const sortedChannelVideos = sortProofVideos(videos)
-                        const displayCount = showAllProof ? sortedChannelVideos.length : Math.min(10, sortedChannelVideos.length)
-                        
-                        return (
-                          <div key={channelName}>
-                            <div style={{
-                              fontSize: 13,
-                              fontWeight: 700,
-                              color: 'var(--accent)',
-                              marginBottom: 10,
-                              paddingBottom: 6,
-                              borderBottom: '1px solid var(--border-default)',
-                            }}>
-                              {channelName} ({videos.length})
-                            </div>
-                            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                              {sortedChannelVideos.slice(0, displayCount).map((video) => (
-                                <div
-                                  key={video.video_id}
-                                  style={{
-                                    display: 'flex',
-                                    alignItems: 'flex-start',
-                                    justifyContent: 'space-between',
-                                    gap: 16,
-                                    padding: 14,
-                                    background: 'var(--bg-card)',
-                                    border: '1px solid var(--border-default)',
-                                    borderRadius: 'var(--radius-badge)',
-                                  }}
-                                >
-                                  <div style={{ flex: 1 }}>
-                                    <a
-                                      href={`https://youtube.com/watch?v=${video.video_id}`}
-                                      target="_blank"
-                                      rel="noopener noreferrer"
-                                      style={{
-                                        fontSize: 14,
-                                        fontWeight: 600,
-                                        color: 'var(--text-primary)',
-                                        textDecoration: 'none',
-                                        display: 'block',
-                                        marginBottom: 6,
-                                      }}
-                                      onMouseEnter={(e) => e.target.style.color = 'var(--accent)'}
-                                      onMouseLeave={(e) => e.target.style.color = 'var(--text-primary)'}
-                                    >
-                                      {video.title}
-                                    </a>
-                                    <div style={{ display: 'flex', gap: 12, fontSize: 12, color: 'var(--text-muted)' }}>
-                                      <span>{formatNumber(video.views)} views</span>
-                                      {video.published_at && (
-                                        <span>{new Date(video.published_at).toLocaleDateString()}</span>
-                                      )}
-                                    </div>
-                                  </div>
-                                  <div style={{
-                                    background: video.multiplier >= 5 ? '#10b98122' : video.multiplier >= 3 ? '#fbbf2422' : '#6b728022',
-                                    color: getMultiplierColor(video.multiplier),
-                                    padding: '8px 14px',
-                                    borderRadius: '10px',
-                                    fontSize: 18,
-                                    fontWeight: 700,
-                                    whiteSpace: 'nowrap',
-                                  }}>
-                                    {video.multiplier}×
-                                  </div>
-                                </div>
-                              ))}
-                              
-                              {/* Show more button */}
-                              {sortedChannelVideos.length > 10 && !showAllProof && (
-                                <button
-                                  onClick={(e) => { e.stopPropagation() }}
-                                  style={{
-                                    background: 'transparent',
-                                    border: '1px solid var(--border-default)',
-                                    color: 'var(--text-secondary)',
-                                    padding: '8px 16px',
-                                    borderRadius: 'var(--radius-badge)',
-                                    cursor: 'pointer',
-                                    fontSize: 12,
-                                    fontWeight: 600,
-                                  }}
-                                >
-                                  Show {sortedChannelVideos.length - 10} more videos
-                                </button>
-                              )}
-                            </div>
-                          </div>
-                        )
-                      })}
-                    </div>
+                    "{exampleVideo.title}"
                   </div>
                 )}
+
+                {/* Niches */}
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginTop: 'auto' }}>
+                  {formula.niches.slice(0, 3).map((niche) => (
+                    <span
+                      key={niche}
+                      style={{
+                        fontSize: 10,
+                        padding: '2px 8px',
+                        borderRadius: 'var(--radius-pill)',
+                        background: 'var(--bg-elevated)',
+                        color: 'var(--text-secondary)',
+                        fontWeight: 600,
+                      }}
+                    >
+                      {niche}
+                    </span>
+                  ))}
+                  {formula.niches.length > 3 && (
+                    <span style={{
+                      fontSize: 10,
+                      padding: '2px 8px',
+                      color: 'var(--text-muted)',
+                    }}>
+                      +{formula.niches.length - 3} more
+                    </span>
+                  )}
+                </div>
               </div>
             )
           })}
         </div>
       )}
 
-      <style>
-        {`
-          @keyframes expandHeight {
-            from {
-              opacity: 0;
-              max-height: 0;
-            }
-            to {
-              opacity: 1;
-              max-height: 2000px;
-            }
-          }
-        `}
-      </style>
+      {/* Emerging Patterns (collapsed section) */}
+      {emergingFormulas.length > 0 && (
+        <details style={{ marginTop: 32 }}>
+          <summary style={{
+            fontSize: 16,
+            fontWeight: 700,
+            color: 'var(--text-secondary)',
+            cursor: 'pointer',
+            padding: 16,
+            background: 'var(--bg-card)',
+            border: '1px solid var(--border-default)',
+            borderRadius: 'var(--radius-md)',
+            userSelect: 'none',
+          }}>
+            📊 Emerging Patterns ({emergingFormulas.length}) — No proof videos yet
+          </summary>
+          <div style={{ 
+            marginTop: 12, 
+            display: 'grid', 
+            gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', 
+            gap: 12 
+          }}>
+            {emergingFormulas.map((formula) => (
+              <div
+                key={formula.formula_template}
+                style={{
+                  background: 'var(--bg-card)',
+                  border: '1px solid var(--border-subtle)',
+                  borderRadius: 'var(--radius-md)',
+                  padding: 14,
+                  opacity: 0.7,
+                }}
+              >
+                <FormulaTemplate template={formula.formula_template} fontSize={14} />
+              </div>
+            ))}
+          </div>
+        </details>
+      )}
     </div>
   )
 }

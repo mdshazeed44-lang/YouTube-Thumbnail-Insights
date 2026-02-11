@@ -96,32 +96,36 @@ const ChannelInput = ({
               fontSize: '16px',
               fontWeight: 700,
               cursor: scanning ? 'wait' : 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '12px',
             }}
           >
-            {scanning
-              ? `Scanning... ${scanProgress.current}/${scanProgress.total}`
-              : `Scan ${selectedChannels.length} Channel${selectedChannels.length > 1 ? 's' : ''}`}
-          </button>
-          {scanning && scanProgress.total > 0 && (
-            <div style={{ marginTop: '8px' }}>
-              {/* Progress bar */}
-              <div style={{
-                height: '6px', background: 'var(--bg-elevated)', borderRadius: '3px', overflow: 'hidden',
-              }}>
+            {scanning ? (
+              <>
                 <div style={{
-                  height: '100%',
-                  width: `${Math.round((scanProgress.current / scanProgress.total) * 100)}%`,
-                  background: 'linear-gradient(135deg, #a855f7 0%, #ec4899 100%)',
-                  borderRadius: '3px',
-                  transition: 'width 0.3s ease',
+                  width: 16,
+                  height: 16,
+                  border: '2px solid var(--text-muted)',
+                  borderTop: '2px solid var(--text-primary)',
+                  borderRadius: '50%',
+                  animation: 'spin 0.8s linear infinite',
                 }} />
-              </div>
-              <div style={{ color: 'var(--text-muted)', fontSize: '12px', marginTop: '6px' }}>
-                {scanProgress.channelName && `Currently: ${scanProgress.channelName.substring(0, 50)}`}
-                {scanProgress.current > 1 && ` · ~${Math.round((scanProgress.total - scanProgress.current) * 2)}s remaining`}
-              </div>
-            </div>
-          )}
+                <span>Scanning...</span>
+                <style>
+                  {`
+                    @keyframes spin {
+                      0% { transform: rotate(0deg); }
+                      100% { transform: rotate(360deg); }
+                    }
+                  `}
+                </style>
+              </>
+            ) : (
+              `Scan ${selectedChannels.length} Channel${selectedChannels.length > 1 ? 's' : ''}`
+            )}
+          </button>
         </>
       )}
     </div>

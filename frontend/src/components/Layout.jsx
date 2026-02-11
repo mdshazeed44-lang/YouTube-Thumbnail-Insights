@@ -82,7 +82,7 @@ const Layout = ({ children }) => {
           background: 'linear-gradient(90deg, transparent, var(--accent-subtle), transparent)',
         }} />
         <div style={{
-          maxWidth: 1200,
+          maxWidth: 1440,
           margin: '0 auto',
           display: 'flex',
           alignItems: 'center',
@@ -275,7 +275,7 @@ const Layout = ({ children }) => {
           </div>
         </div>
       </nav>
-      <main style={{ flex: 1, padding: '24px 24px', /* was 32px */ maxWidth: 1200, width: '100%', margin: '0 auto' }}>
+      <main style={{ flex: 1, padding: '24px 24px', /* was 32px */ maxWidth: 1440, width: '100%', margin: '0 auto' }}>
         {children}
       </main>
     </div>

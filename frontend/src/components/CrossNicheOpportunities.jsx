@@ -1,23 +1,47 @@
-import React, { useMemo } from 'react'
+import React, { useMemo, useEffect, useState } from 'react'
 import { detectPatterns } from '../utils/patternDetector'
 
 /**
  * Finds patterns that perform well in OTHER niches but are underused in the user's niche.
- * Requires outliers to have a `niche` or `channelName` field.
+ * Auto-selects a default niche if userNiche is not provided.
  */
-const CrossNicheOpportunities = ({ outliers, userNiche }) => {
+const CrossNicheOpportunities = ({ outliers, userNiche: propUserNiche }) => {
+  const [displayNiche, setDisplayNiche] = useState(propUserNiche || '')
+
+  // Auto-select niche if not provided
+  useEffect(() => {
+    if (!propUserNiche && outliers && outliers.length > 0) {
+      // Find the niche with the most outliers or gaps
+      const nicheCounts = {}
+      outliers.forEach(o => {
+        const niche = o.niche || o.niche_id || 'Unknown'
+        nicheCounts[niche] = (nicheCounts[niche] || 0) + 1
+      })
+      
+      // Pick the niche with most representation
+      const topNiche = Object.entries(nicheCounts)
+        .sort((a, b) => b[1] - a[1])[0]?.[0]
+      
+      if (topNiche && topNiche !== 'Unknown') {
+        setDisplayNiche(topNiche)
+      }
+    } else if (propUserNiche) {
+      setDisplayNiche(propUserNiche)
+    }
+  }, [propUserNiche, outliers])
+
   const opportunities = useMemo(() => {
-    if (!outliers || outliers.length < 4 || !userNiche) return []
+    if (!outliers || outliers.length < 4 || !displayNiche) return []
 
-    const lower = userNiche.toLowerCase()
+    const lower = displayNiche.toLowerCase()
 
-    // Tag each outlier with its niche (from preset pack niche or inferred)
+    // Tag each outlier with its niche
     const nicheTagged = outliers.map(o => ({
       ...o,
-      niche: o.niche || 'Unknown',
+      niche: o.niche || o.niche_id || 'Unknown',
     }))
 
-    // Check if an outlier belongs to the user's niche
+    // Check if an outlier belongs to the display niche
     const isUserNiche = (o) => {
       const n = (o.niche || '').toLowerCase()
       return lower.split(/\s+/).some(w => w.length > 2 && n.includes(w)) ||
@@ -31,7 +55,7 @@ const CrossNicheOpportunities = ({ outliers, userNiche }) => {
 
     // Detect patterns in other niches
     const otherPatterns = detectPatterns(otherOutliers)
-    // Detect patterns in user's niche (if any)
+    // Detect patterns in user's niche
     const userPatterns = detectPatterns(userOutliers)
     const userPatternKeys = new Set(userPatterns.map(p => p.key))
 
@@ -59,9 +83,39 @@ const CrossNicheOpportunities = ({ outliers, userNiche }) => {
     }
 
     return results.sort((a, b) => b.avgMultiplier - a.avgMultiplier).slice(0, 6)
-  }, [outliers, userNiche])
+  }, [outliers, displayNiche])
 
-  if (opportunities.length === 0) return null
+  if (opportunities.length === 0) {
+    // Show a helpful message if no opportunities but niche is selected
+    if (displayNiche && outliers && outliers.length > 0) {
+      return (
+        <div style={{ marginBottom: '32px' }}>
+          <h2 style={{
+            fontSize: '22px', fontWeight: 800, color: 'var(--text-primary)',
+            marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '10px',
+          }}>
+            🔮 Cross-Niche Opportunities
+          </h2>
+          <div style={{
+            background: 'var(--bg-card)',
+            border: '1px solid var(--border-default)',
+            borderRadius: '12px',
+            padding: '24px',
+            textAlign: 'center',
+          }}>
+            <div style={{ fontSize: 48, marginBottom: 12 }}>✨</div>
+            <p style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>
+              No untapped cross-niche patterns found for <strong style={{ color: 'var(--accent)' }}>{displayNiche}</strong>
+            </p>
+            <p style={{ color: 'var(--text-muted)', fontSize: '13px', marginTop: 8 }}>
+              This means you're already leveraging the best patterns from other niches!
+            </p>
+          </div>
+        </div>
+      )
+    }
+    return null
+  }
 
   return (
     <div style={{ marginBottom: '32px' }}>
@@ -72,7 +126,7 @@ const CrossNicheOpportunities = ({ outliers, userNiche }) => {
         🔮 Cross-Niche Opportunities
       </h2>
       <p style={{ color: 'var(--text-secondary)', fontSize: '14px', marginBottom: '20px' }}>
-        Title formats crushing it in other niches but barely used in <strong style={{ color: 'var(--accent)' }}>{userNiche}</strong>
+        Title formats crushing it in other niches but barely used in <strong style={{ color: 'var(--accent)' }}>{displayNiche}</strong>
       </p>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
@@ -105,8 +159,8 @@ const CrossNicheOpportunities = ({ outliers, userNiche }) => {
                 <div style={{ color: 'var(--text-secondary)', fontSize: '13px' }}>
                   Works in <strong style={{ color: 'var(--text-primary)' }}>{opp.niches.join(', ')}</strong>
                   {opp.userNicheCount === 0
-                    ? ` — not used in ${userNiche} yet`
-                    : ` — only ${opp.userNicheCount} example in ${userNiche}`}
+                    ? ` — not used in ${displayNiche} yet`
+                    : ` — only ${opp.userNicheCount} example in ${displayNiche}`}
                 </div>
               </div>
               <div style={{
