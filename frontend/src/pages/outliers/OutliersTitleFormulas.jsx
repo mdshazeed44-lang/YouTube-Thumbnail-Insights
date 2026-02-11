@@ -23,10 +23,11 @@ const FormulaTemplate = ({ template, fontSize = 18 }) => {
       fontSize: `${fontSize}px`, 
       lineHeight: 1.3,
       fontFamily: 'var(--font-display)',
-      display: 'flex',
-      flexWrap: 'wrap',
-      gap: '6px',
-      alignItems: 'center'
+      display: '-webkit-box',
+      WebkitLineClamp: 2,
+      WebkitBoxOrient: 'vertical',
+      overflow: 'hidden',
+      wordBreak: 'break-word'
     }}>
       {parts.map((part, idx) => {
         if (part.match(/^\[.*?\]$/)) {
@@ -131,16 +132,39 @@ const OutliersTitleFormulas = () => {
     )
   }
 
+  // Filter out bad patterns (3+ consecutive identical variables)
+  const filterBadPatterns = (formulaData) => {
+    return formulaData.filter(f => {
+      // Check for 3+ consecutive identical variable tags
+      const matches = f.formula_template.match(/\[(\w+)\](?:\s*\[(\w+)\])+/g)
+      if (!matches) return true
+      
+      for (const match of matches) {
+        const tags = match.match(/\[(\w+)\]/g)
+        if (tags && tags.length >= 3) {
+          // Check if all consecutive tags are identical
+          for (let i = 0; i <= tags.length - 3; i++) {
+            if (tags[i] === tags[i + 1] && tags[i + 1] === tags[i + 2]) {
+              return false // Reject this formula
+            }
+          }
+        }
+      }
+      return true
+    })
+  }
+
   let formulas = selectedNiche
     ? allFormulas.filter(formula => formula.niches.includes(selectedNiche))
     : allFormulas
   
   formulas = filterBySearch(formulas, searchQuery)
+  formulas = filterBadPatterns(formulas)
   formulas = sortFormulas(formulas, sortBy, selectedNiche || globalNiche)
 
-  // Filter out formulas with zero proof videos
-  const formulasWithProof = formulas.filter(f => f.video_count > 0)
-  const emergingFormulas = formulas.filter(f => f.video_count === 0)
+  // Main grid: 3+ videos, Emerging: 0-2 videos
+  const formulasWithProof = formulas.filter(f => f.video_count >= 3)
+  const emergingFormulas = formulas.filter(f => f.video_count < 3)
 
   const getMultiplierBadgeColor = (multiplier) => {
     if (multiplier >= 25) return { bg: '#ef444422', color: '#ef4444', label: '25x+' }
@@ -609,7 +633,7 @@ const OutliersTitleFormulas = () => {
                   background: 'var(--bg-card)',
                   border: '1px solid var(--border-default)',
                   borderRadius: 'var(--radius-lg)',
-                  padding: 18,
+                  padding: '18px 24px',
                   cursor: 'pointer',
                   transition: 'all 0.2s',
                   display: 'flex',
@@ -668,6 +692,7 @@ const OutliersTitleFormulas = () => {
                     WebkitLineClamp: 2,
                     WebkitBoxOrient: 'vertical',
                     overflow: 'hidden',
+                    wordBreak: 'break-word',
                     lineHeight: 1.4,
                     marginTop: 4,
                     paddingTop: 12,
@@ -724,7 +749,7 @@ const OutliersTitleFormulas = () => {
             borderRadius: 'var(--radius-md)',
             userSelect: 'none',
           }}>
-            📊 Emerging Patterns ({emergingFormulas.length}) — No proof videos yet
+            📊 Emerging Patterns ({emergingFormulas.length}) — 0-2 videos (insufficient data)
           </summary>
           <div style={{ 
             marginTop: 12, 
