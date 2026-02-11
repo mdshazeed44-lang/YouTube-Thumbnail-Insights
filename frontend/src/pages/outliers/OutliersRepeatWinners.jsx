@@ -1,7 +1,8 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useMemo } from 'react'
 import { useNiche } from '../../context/NicheContext'
 import { filterByChannelSize } from '../../components/ChannelSizeFilter'
 import { getNicheColor, getNicheStyle } from '../../utils/designHelpers'
+import { detectPatterns } from '../../utils/patternDetector'
 
 const TIER_COLORS = {
   'mega-viral': '#ff2d55',
@@ -36,6 +37,139 @@ const formatTimeAgo = (dateStr) => {
   if (diffDays < 7) return `${diffDays}d ago`
   if (diffDays < 30) return `${Math.floor(diffDays / 7)}w ago`
   return `${Math.floor(diffDays / 30)}mo ago`
+}
+
+const ChannelTopFormats = ({ outlierTitles }) => {
+  const [expanded, setExpanded] = useState(false)
+  
+  const formats = useMemo(() => {
+    if (!outlierTitles || outlierTitles.length < 2) return []
+    // detectPatterns expects objects with .title and .multiplier
+    const patterns = detectPatterns(outlierTitles)
+    // Only show patterns with 2+ matches, take top 3
+    return patterns.filter(p => p.count >= 2).slice(0, 3)
+  }, [outlierTitles])
+
+  if (formats.length === 0) return null
+
+  const multiplierColor = (m) => {
+    if (m >= 10) return '#eab308'
+    if (m >= 5) return '#a855f7'
+    return '#38bdf8'
+  }
+
+  return (
+    <div style={{
+      background: '#111827',
+      border: '1px solid rgba(234, 179, 8, 0.15)',
+      borderRadius: 10,
+      marginBottom: 16,
+      overflow: 'hidden',
+    }}>
+      <div
+        onClick={() => setExpanded(!expanded)}
+        style={{
+          padding: '12px 16px',
+          cursor: 'pointer',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <span style={{ fontSize: 14 }}>🧬</span>
+          <span style={{ fontSize: 13, fontWeight: 700, color: '#eab308' }}>Top Formats</span>
+          <span style={{ fontSize: 12, color: '#64748b' }}>{formats.length} winning pattern{formats.length !== 1 ? 's' : ''}</span>
+        </div>
+        <svg
+          width="14" height="14" viewBox="0 0 20 20" fill="#64748b"
+          style={{ transition: 'transform 0.2s', transform: expanded ? 'rotate(180deg)' : 'rotate(0deg)' }}
+        >
+          <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
+        </svg>
+      </div>
+
+      {/* Always show top 3 as compact rows */}
+      <div style={{ padding: '0 16px 12px' }}>
+        {formats.map((fmt, i) => {
+          const topExample = fmt.outliers?.sort((a, b) => b.multiplier - a.multiplier)[0]
+          return (
+            <div key={fmt.key} style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              padding: '6px 0',
+              borderTop: i > 0 ? '1px solid rgba(255,255,255,0.04)' : 'none',
+              gap: 10,
+            }}>
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 2 }}>
+                  <span style={{ fontSize: 13 }}>{fmt.icon}</span>
+                  <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-primary)' }}>{fmt.name}</span>
+                  <span style={{ fontSize: 11, color: '#64748b' }}>{fmt.count}×</span>
+                </div>
+                {topExample && (
+                  <div style={{
+                    fontSize: 12, color: '#94a3b8', paddingLeft: 19,
+                    overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+                  }}>
+                    "{topExample.title}"
+                  </div>
+                )}
+              </div>
+              <span style={{
+                background: multiplierColor(fmt.avgMultiplier) + '22',
+                color: multiplierColor(fmt.avgMultiplier),
+                padding: '3px 8px',
+                borderRadius: 6,
+                fontSize: 12,
+                fontWeight: 700,
+                fontFamily: 'var(--font-mono)',
+                flexShrink: 0,
+              }}>
+                avg {fmt.avgMultiplier.toFixed(1)}×
+              </span>
+            </div>
+          )
+        })}
+      </div>
+
+      {/* Expanded: show all matching videos per format */}
+      {expanded && (
+        <div style={{
+          borderTop: '1px solid rgba(255,255,255,0.06)',
+          padding: '12px 16px',
+          background: 'rgba(0,0,0,0.2)',
+        }}>
+          {formats.map((fmt) => (
+            <div key={fmt.key} style={{ marginBottom: 12 }}>
+              <div style={{ fontSize: 12, fontWeight: 600, color: '#eab308', marginBottom: 6 }}>
+                {fmt.icon} {fmt.name} — {fmt.count} videos, avg {fmt.avgMultiplier.toFixed(1)}×
+              </div>
+              {fmt.outliers.sort((a, b) => b.multiplier - a.multiplier).map((v, j) => (
+                <div key={j} style={{
+                  display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                  padding: '4px 0', fontSize: 12, gap: 8,
+                  borderBottom: j < fmt.outliers.length - 1 ? '1px solid rgba(255,255,255,0.03)' : 'none',
+                }}>
+                  <span style={{ color: '#e2e8f0', flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {v.title}
+                  </span>
+                  <span style={{ color: '#64748b', flexShrink: 0 }}>{formatNumber(v.views)}</span>
+                  <span style={{
+                    color: multiplierColor(v.multiplier),
+                    fontWeight: 700, fontFamily: 'var(--font-mono)', flexShrink: 0, minWidth: 36, textAlign: 'right',
+                  }}>
+                    {v.multiplier.toFixed(1)}×
+                  </span>
+                </div>
+              ))}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
 }
 
 const OutliersRepeatWinners = () => {
@@ -329,13 +463,14 @@ const OutliersRepeatWinners = () => {
                 </div>
               </div>
 
-              {/* Expanded: Show all outlier titles */}
+              {/* Expanded: Top Formats + Outlier titles */}
               {expandedChannel === channel.channel_id && (
                 <div style={{
                   borderTop: '1px solid #1e1e2e',
                   background: 'var(--bg-primary)',
                   padding: 20,
                 }}>
+                  <ChannelTopFormats outlierTitles={channel.outlier_titles} />
                   <h4 style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-secondary)', marginBottom: 16 }}>
                     Outlier Videos:
                   </h4>
