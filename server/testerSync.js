@@ -206,13 +206,13 @@ function calculateTestResults(testRound) {
         confidence = ?,
         completed_at = datetime('now'),
         status = 'completed'
-      WHERE id = ?
-    `).run(lift, verdict, confidence, testRound.id);
+      WHERE round_id = ?
+    `).run(lift, verdict, confidence, testRound.round_id);
     
     return { lift_percentage: lift, verdict, confidence };
     
   } catch (err) {
-    console.error(`[testerSync] Failed to calculate results for round ${testRound.id}:`, err.message);
+    console.error(`[testerSync] Failed to calculate results for round ${testRound.round_id}:`, err.message);
     return null;
   }
 }
@@ -262,11 +262,11 @@ async function runSync() {
         
         titleTesterDb.prepare(`
           UPDATE videos SET
-            view_count = ?,
-            like_count = ?,
-            comment_count = ?,
-            vpd = ?,
-            last_refreshed_at = datetime('now')
+            total_views = ?,
+            likes = ?,
+            comments = ?,
+            baseline_vpd = ?,
+            last_synced = datetime('now')
           WHERE video_id = ?
         `).run(stats.views, stats.likes, stats.comments, vpd, video.video_id);
         
@@ -274,18 +274,13 @@ async function runSync() {
         
         // 3. Create snapshots for active test rounds
         const activeRounds = titleTesterDb.prepare(`
-          SELECT id, video_id, baseline_vpd
+          SELECT round_id, video_id
           FROM test_rounds
           WHERE video_id = ? AND status = 'active'
         `).all(video.video_id);
         
         for (const round of activeRounds) {
-          createSnapshot( round.id, video.video_id, stats.views, vpd);
-          
-          // Update test_vpd in test_rounds
-          titleTesterDb.prepare(`
-            UPDATE test_rounds SET test_vpd = ? WHERE id = ?
-          `).run(vpd, round.id);
+          createSnapshot(round.round_id, video.video_id, stats.views, vpd);
         }
         
       } catch (err) {
@@ -312,7 +307,7 @@ async function runSync() {
     for (const test of completedTests) {
       const results = calculateTestResults( test);
       if (results) {
-        console.log(`[testerSync] Test ${test.id} completed: ${results.verdict} (lift: ${results.lift_percentage.toFixed(1)}%)`);
+        console.log(`[testerSync] Test ${test.round_id} completed: ${results.verdict} (lift: ${results.lift_percentage.toFixed(1)}%)`);
       }
     }
     

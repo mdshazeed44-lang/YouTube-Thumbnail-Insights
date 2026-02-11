@@ -724,7 +724,7 @@ function saveFormulaSnapshot(formulas) {
     for (const formula of items) {
       try {
         stmt.run(
-          formula.template,
+          formula.formula_template || formula.template,
           formula.video_count || 0,
           formula.channel_count || 0,
           formula.avg_multiplier || 0,
