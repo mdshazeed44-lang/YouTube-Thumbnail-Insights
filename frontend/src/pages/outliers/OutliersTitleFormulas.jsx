@@ -16,7 +16,9 @@ const upgradeThumb = (url) => {
 
 // Parse formula template and render with styled chips
 const FormulaTemplate = ({ template, fontSize = 18 }) => {
-  const parts = template.split(/(\[.*?\])/)
+  // Fix missing spaces between consecutive variable tags: "][" → "] ["
+  const fixedTemplate = template.replace(/\]\[/g, '] [')
+  const parts = fixedTemplate.split(/(\[.*?\])/)
   
   return (
     <div style={{ 
@@ -134,22 +136,56 @@ const OutliersTitleFormulas = () => {
 
   // Filter out bad patterns (3+ consecutive identical variables)
   const filterBadPatterns = (formulaData) => {
+    // Common English words allowed in abstract templates (lowercase)
+    const ALLOWED_WORDS = new Set([
+      'i', 'you', 'we', 'he', 'she', 'they', 'it', 'my', 'your', 'our', 'his', 'her', 'their',
+      'the', 'a', 'an', 'this', 'that', 'these', 'those',
+      'is', 'are', 'was', 'were', 'be', 'been', 'being', 'am',
+      'have', 'has', 'had', 'do', 'does', 'did', 'will', 'would', 'could', 'should', 'can', 'may', 'might',
+      'not', 'no', 'never', 'don\'t', 'doesn\'t', 'didn\'t', 'won\'t', 'can\'t', 'shouldn\'t',
+      'and', 'or', 'but', 'if', 'when', 'while', 'because', 'so', 'than', 'then',
+      'in', 'on', 'at', 'to', 'for', 'of', 'with', 'by', 'from', 'about', 'into', 'through', 'after', 'before',
+      'how', 'why', 'what', 'where', 'who', 'which',
+      'here', 'there', 'now', 'just', 'only', 'even', 'also', 'still', 'already', 'ever', 'never',
+      'all', 'every', 'each', 'any', 'some', 'many', 'much', 'more', 'most', 'few', 'less',
+      'first', 'last', 'new', 'old', 'best', 'worst', 'top', 'biggest', 'most',
+      'get', 'got', 'make', 'made', 'take', 'give', 'go', 'went', 'come', 'came', 'try', 'tried',
+      'use', 'used', 'need', 'want', 'know', 'think', 'see', 'find', 'found', 'tell', 'ask', 'asked', 'asking',
+      'way', 'ways', 'thing', 'things', 'time', 'times', 'day', 'days', 'year', 'years', 'life',
+      'vs', 'versus', 'like', 'actually', 'really', 'very', 'too', 'up', 'out', 'off', 'over',
+      'stop', 'start', 'watch', 'doing', 'everything', 'nothing', 'something', 'one', 'two',
+      'happened', 'happens', 'here\'s', 'that\'s', 'it\'s', 'what\'s', 'let', 'must',
+    ])
+
     return formulaData.filter(f => {
-      // Check for 3+ consecutive identical variable tags
-      const matches = f.formula_template.match(/\[(\w+)\](?:\s*\[(\w+)\])+/g)
-      if (!matches) return true
-      
-      for (const match of matches) {
-        const tags = match.match(/\[(\w+)\]/g)
-        if (tags && tags.length >= 3) {
-          // Check if all consecutive tags are identical
-          for (let i = 0; i <= tags.length - 3; i++) {
-            if (tags[i] === tags[i + 1] && tags[i + 1] === tags[i + 2]) {
-              return false // Reject this formula
+      const tmpl = f.formula_template
+
+      // Filter 1: 3+ consecutive identical variable tags
+      const tagMatches = tmpl.match(/\[(\w+)\](?:\s*\[(\w+)\])+/g)
+      if (tagMatches) {
+        for (const match of tagMatches) {
+          const tags = match.match(/\[(\w+)\]/g)
+          if (tags && tags.length >= 3) {
+            for (let i = 0; i <= tags.length - 3; i++) {
+              if (tags[i] === tags[i + 1] && tags[i + 1] === tags[i + 2]) {
+                return false
+              }
             }
           }
         }
       }
+
+      // Filter 2: Reject templates containing proper nouns or literal non-variable numbers
+      // Strip out all [Variable] tags, then check remaining words
+      const plainText = tmpl.replace(/\[.*?\]/g, ' ').replace(/[,.'!?:;—–-]/g, ' ')
+      const words = plainText.split(/\s+/).filter(w => w.length > 0)
+      for (const word of words) {
+        // Reject literal numbers (not inside variables)
+        if (/^\d+$/.test(word)) return false
+        // Reject proper nouns: capitalized word that isn't at start and isn't in allowed list
+        if (/^[A-Z][a-z]+/.test(word) && !ALLOWED_WORDS.has(word.toLowerCase())) return false
+      }
+
       return true
     })
   }
