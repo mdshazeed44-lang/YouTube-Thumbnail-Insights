@@ -13,6 +13,7 @@ const Database = require('better-sqlite3');
 const path = require('path');
 
 const YOUTUBE_API_KEY = process.env.YOUTUBE_API_KEY;
+const { canSpend, trackUsage } = require('./apiQuota');
 
 // ── BUGFIX #5: Language filter — detect non-Latin scripts ──
 // Covers: Chinese, Japanese, Korean, Arabic, Cyrillic, Thai, Hebrew, Devanagari, etc.
@@ -42,6 +43,11 @@ async function fetchPublishDates(videoIds) {
     try {
       const cacheKey = `video:${videoId}:publishDate`;
       const publishedAt = await apiCache.cachedApiCall(cacheKey, 168, async () => {
+        // Check quota before YouTube API call
+        if (!canSpend(1)) {
+          console.warn(`[outlierEngine] Quota limit reached, skipping publish date fetch for ${videoId}`);
+          return null;
+        }
         // Fetch from YouTube Data API
         const url = `https://www.googleapis.com/youtube/v3/videos?id=${videoId}&part=snippet&fields=items(id,snippet/publishedAt)&key=${YOUTUBE_API_KEY}`;
         const controller = new AbortController();
@@ -56,6 +62,7 @@ async function fetchPublishDates(videoIds) {
             return null;
           }
           
+          trackUsage(1, 'outlier_engine_publish_date');
           const data = await res.json();
           const item = data.items?.[0];
           return item?.snippet?.publishedAt || null;

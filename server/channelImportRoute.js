@@ -18,17 +18,15 @@ const {
   db,
 } = require('./outlierStore');
 
-// Quota tracking (simplified version - ideally should use shared tracker)
-let quotaUsed = 0;
-function trackQuota(endpoint) {
-  const costs = {
-    'search.list': 100,
-    'channels.list': 1,
-    'playlistItems.list': 1,
-    'videos.list': 1,
-  };
-  quotaUsed += (costs[endpoint] || 0);
-}
+// Unified quota system
+const { canSpend, trackUsage } = require('./apiQuota');
+
+const QUOTA_COSTS = {
+  'search.list': 100,
+  'channels.list': 1,
+  'playlistItems.list': 1,
+  'videos.list': 1,
+};
 
 // ============================================
 // Helper Functions
@@ -124,11 +122,18 @@ async function resolveToChannelId(parsed) {
     searchQuery = '@' + parsed.value;
   }
   
+  if (!canSpend(QUOTA_COSTS['search.list'])) {
+    throw new Error('Daily YouTube API quota limit reached');
+  }
+  
   const searchUrl = `${YOUTUBE_API_BASE}/search?part=snippet&type=channel&q=${encodeURIComponent(searchQuery)}&maxResults=1&key=${YOUTUBE_API_KEY}`;
-  trackQuota('search.list');
   
   const res = await fetch(searchUrl);
   const data = await res.json();
+  
+  if (!data.error) {
+    trackUsage(QUOTA_COSTS['search.list'], 'channel_import_search');
+  }
   
   if (data.error) {
     throw new Error(data.error.message || 'YouTube API error');
@@ -268,11 +273,14 @@ router.post('/api/channels/import', async (req, res) => {
     }
     
     // Step 3: Fetch channel info from YouTube API
+    if (!canSpend(QUOTA_COSTS['channels.list'])) {
+      return res.status(429).json({ success: false, error: 'Daily YouTube API quota limit reached. Try again tomorrow.' });
+    }
     const channelUrl = `${YOUTUBE_API_BASE}/channels?part=snippet,statistics,contentDetails&id=${channelId}&key=${YOUTUBE_API_KEY}`;
-    trackQuota('channels.list');
     
     const channelRes = await fetch(channelUrl);
     const channelData = await channelRes.json();
+    if (!channelData.error) trackUsage(QUOTA_COSTS['channels.list'], 'channel_import_info');
     
     if (!channelData.items || channelData.items.length === 0) {
       return res.status(404).json({
@@ -309,11 +317,14 @@ router.post('/api/channels/import', async (req, res) => {
       });
     }
     
+    if (!canSpend(QUOTA_COSTS['playlistItems.list'])) {
+      return res.status(429).json({ success: false, error: 'Daily YouTube API quota limit reached. Try again tomorrow.' });
+    }
     const videosUrl = `${YOUTUBE_API_BASE}/playlistItems?part=snippet&playlistId=${uploadsPlaylistId}&maxResults=50&key=${YOUTUBE_API_KEY}`;
-    trackQuota('playlistItems.list');
     
     const videosRes = await fetch(videosUrl);
     const videosData = await videosRes.json();
+    if (!videosData.error) trackUsage(QUOTA_COSTS['playlistItems.list'], 'channel_import_playlist');
     
     if (!videosData.items || videosData.items.length === 0) {
       return res.status(400).json({
@@ -329,12 +340,15 @@ router.post('/api/channels/import', async (req, res) => {
     });
     
     // Step 7: Get video statistics and durations
+    if (!canSpend(QUOTA_COSTS['videos.list'])) {
+      return res.status(429).json({ success: false, error: 'Daily YouTube API quota limit reached. Try again tomorrow.' });
+    }
     const videoIds = videosData.items.map(v => v.snippet.resourceId.videoId).join(',');
     const statsUrl = `${YOUTUBE_API_BASE}/videos?part=statistics,contentDetails&id=${videoIds}&key=${YOUTUBE_API_KEY}`;
-    trackQuota('videos.list');
     
     const statsRes = await fetch(statsUrl);
     const statsData = await statsRes.json();
+    if (!statsData.error) trackUsage(QUOTA_COSTS['videos.list'], 'channel_import_stats');
     
     if (!statsData.items || statsData.items.length === 0) {
       return res.status(400).json({

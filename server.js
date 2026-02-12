@@ -18672,10 +18672,14 @@ app.get('/api/published/:videoId/stats', async (req, res) => {
     }
     
     // Fetch video stats from YouTube
+    if (!canSpend(1)) {
+      return res.status(429).json({ error: 'Daily YouTube API quota limit reached. Try again tomorrow.' });
+    }
     const statsUrl = `https://www.googleapis.com/youtube/v3/videos?part=snippet,statistics&id=${videoId}&key=${YOUTUBE_API_KEY}`;
     
     const response = await fetch(statsUrl);
     const data = await response.json();
+    if (!data.error) trackUsage(1, 'published_video_stats');
     
     if (!data.items || data.items.length === 0) {
       return res.status(404).json({ error: 'Video not found' });
@@ -28448,9 +28452,11 @@ app.post('/api/niche-benchmarks', async (req, res) => {
         (async () => {
           try {
             // Fetch trending for this category
+            if (!canSpend(1)) return null;
             const url = `https://www.googleapis.com/youtube/v3/videos?part=snippet&chart=mostPopular&regionCode=US&videoCategoryId=${catId}&maxResults=50&key=${YOUTUBE_API_KEY}`;
             const response = await fetch(url);
             if (!response.ok) return null;
+            trackUsage(1, 'niche_benchmark_trending');
             
             const data = await response.json();
             const videos = data.items || [];

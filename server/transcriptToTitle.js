@@ -1,6 +1,7 @@
 const fetch = require('node-fetch');
 const { URL } = require('url');
 const { detectLanguageSync, loadStopwords, loadIdfWeights } = require('./languageDetector');
+const { canSpend, trackUsage } = require('./apiQuota');
 
 // Minimal transcript fetcher: uses youtube_transcript_api.py helper if available (shell out),
 // otherwise attempts to use YouTube captions via no-auth approach (very limited).
@@ -38,10 +39,16 @@ async function fetchTranscriptForYouTube(url) {
     const apiKey = process.env.YOUTUBE_API_KEY || process.env.GOOGLE_API_KEY;
     if (!apiKey) return null;
     try {
+      // Check quota before captions API calls (captions.list = 50 units)
+      if (!canSpend(50)) {
+        console.warn('[transcriptToTitle] Quota limit reached, skipping YouTube captions API');
+        return null;
+      }
       // List captions for the video
       const listUrl = `https://www.googleapis.com/youtube/v3/captions?part=snippet&videoId=${id}&key=${apiKey}`;
       const listResp = await fetch(listUrl);
       if (!listResp.ok) return null;
+      trackUsage(50, 'transcript_captions_list');
       const listJson = await listResp.json();
       if (!listJson.items || listJson.items.length === 0) return null;
       // Prefer captions with language 'en' or those marked as 'asr' or 'standard' order
@@ -49,8 +56,14 @@ async function fetchTranscriptForYouTube(url) {
       if (!preferred) return null;
       const captionId = preferred.id;
       // Download caption track (requires auth for some tracks) - use the download endpoint
+      // captions.download = 200 units
+      if (!canSpend(200)) {
+        console.warn('[transcriptToTitle] Quota limit reached, skipping caption download');
+        return null;
+      }
       const downloadUrl = `https://www.googleapis.com/youtube/v3/captions/${captionId}?tfmt=sbv&key=${apiKey}`;
       const dlResp = await fetch(downloadUrl);
+      trackUsage(200, 'transcript_captions_download');
       if (!dlResp.ok) {
         // try plain text format without tfmt
         const dlResp2 = await fetch(`https://www.googleapis.com/youtube/v3/captions/${captionId}?key=${apiKey}`);

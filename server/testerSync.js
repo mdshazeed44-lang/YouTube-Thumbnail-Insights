@@ -12,6 +12,7 @@
 const { db: titleTesterDb } = require('./titleTesterDb');
 const supadata = require('./supadata');
 const apiCache = require('./apiCache');
+const { canSpend, trackUsage } = require('./apiQuota');
 
 const SYNC_INTERVAL_MS = 6 * 60 * 60 * 1000; // 6 hours
 let syncInterval = null;
@@ -79,6 +80,9 @@ async function fetchFromYouTubeAPI(videoId) {
   
   return await apiCache.cachedApiCall(cacheKey, 6, async () => {
     try {
+      if (!canSpend(1)) {
+        return { success: false, error: 'Daily API quota limit reached' };
+      }
       const url = `https://www.googleapis.com/youtube/v3/videos?id=${videoId}&part=statistics&key=${YOUTUBE_API_KEY}`;
       const controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 15000);
@@ -93,6 +97,7 @@ async function fetchFromYouTubeAPI(videoId) {
         };
       }
       
+      trackUsage(1, 'tester_sync_stats');
       const data = await res.json();
       const item = data.items?.[0];
       

@@ -8,6 +8,7 @@ const apiCache = require('./apiCache');
 // YouTube API config (fallback only)
 const YOUTUBE_API_KEY = process.env.YOUTUBE_API_KEY;
 const YOUTUBE_API_BASE = 'https://www.googleapis.com/youtube/v3';
+const { canSpend, trackUsage } = require('./apiQuota');
 
 // Helper: Parse ISO 8601 duration to seconds
 function parseIsoDuration(iso) {
@@ -81,9 +82,12 @@ router.post('/channels', express.json(), async (req, res) => {
     // FALLBACK: YouTube Data API (1 quota unit) — CACHED 7 days
     if (!channelInfo && YOUTUBE_API_KEY) {
       const data = await apiCache.cachedApiCall(`channel:yt:${cleanId}`, 168, async () => {
+        if (!canSpend(1)) return { error: { code: 429, message: 'Daily API quota limit reached' } };
         const url = `${YOUTUBE_API_BASE}/channels?part=snippet,statistics&id=${encodeURIComponent(cleanId)}&key=${YOUTUBE_API_KEY}`;
         const apiRes = await fetch(url);
-        return await apiRes.json();
+        const result = await apiRes.json();
+        if (!result.error) trackUsage(1, 'tester_channel_lookup');
+        return result;
       });
 
       if (data.error) {
@@ -258,8 +262,11 @@ async function fetchAndStoreVideos(channelId, channel, maxVideos) {
         const batch = ids.slice(i, i + 50).join(',');
         try {
           const ytData = await apiCache.cachedApiCall(`video:stats:${batch}`, 24, async () => {
+            if (!canSpend(1)) return { error: { message: 'Daily API quota limit reached' } };
             const ytRes = await fetch(`${YOUTUBE_API_BASE}/videos?part=statistics&id=${batch}&key=${YOUTUBE_API_KEY}`);
-            return await ytRes.json();
+            const result = await ytRes.json();
+            if (!result.error) trackUsage(1, 'tester_video_backfill');
+            return result;
           });
           
           if (ytData.error) {
@@ -294,9 +301,12 @@ async function fetchAndStoreVideos(channelId, channel, maxVideos) {
     console.log(`[tester] Supadata returned no videos, falling back to YouTube API for ${channel.channel_name}`);
     
     const chData = await apiCache.cachedApiCall(`channel:uploads:${channelId}`, 24, async () => {
+      if (!canSpend(1)) return { error: { message: 'Daily API quota limit reached' } };
       const chUrl = `${YOUTUBE_API_BASE}/channels?part=contentDetails&id=${channelId}&key=${YOUTUBE_API_KEY}`;
       const chRes = await fetch(chUrl);
-      return await chRes.json();
+      const result = await chRes.json();
+      if (!result.error) trackUsage(1, 'tester_channel_uploads');
+      return result;
     });
     
     if (chData.error) throw new Error(chData.error.message || 'YouTube API error');
@@ -309,17 +319,23 @@ async function fetchAndStoreVideos(channelId, channel, maxVideos) {
         if (pageToken) url += `&pageToken=${pageToken}`;
         
         const plData = await apiCache.cachedApiCall(`playlist:${uploadsPlaylistId}:${page}:${pageToken || 'none'}`, 24, async () => {
+          if (!canSpend(1)) return { error: { message: 'Daily API quota limit reached' } };
           const plRes = await fetch(url);
-          return await plRes.json();
+          const result = await plRes.json();
+          if (!result.error) trackUsage(1, 'tester_playlist_items');
+          return result;
         });
         
         if (plData.error || !plData.items) break;
 
         const videoIds = plData.items.map(item => item.snippet.resourceId.videoId).join(',');
         const detailsData = await apiCache.cachedApiCall(`video:details:${videoIds}`, 24, async () => {
+          if (!canSpend(1)) return { error: { message: 'Daily API quota limit reached' } };
           const detailsUrl = `${YOUTUBE_API_BASE}/videos?part=snippet,statistics,contentDetails&id=${videoIds}&key=${YOUTUBE_API_KEY}`;
           const detailsRes = await fetch(detailsUrl);
-          return await detailsRes.json();
+          const result = await detailsRes.json();
+          if (!result.error) trackUsage(1, 'tester_video_details');
+          return result;
         });
 
         if (detailsData.items) {
