@@ -21,3 +21,9 @@
 - API units used today: 5,107 / 9,000
 - Total outliers: 1,285 (notable: 189, strong: 599, viral: 382, mega-viral: 115)
 - New errors: 29 failed (14 insufficient_videos, 15 no_videos_found) — no new error types
+
+### 09:45 GMT — Update
+- Pipeline status: { pending: 101, ready: 355, failed: 38 }
+- API units used today: 5,377 / 9,000 (3,623 remaining)
+- Total outliers: 1,584 (notable: 312, strong: 698, viral: 445, mega-viral: 129)
+- New errors: 38 failed (23 insufficient_videos, 15 no_videos_found) — no new error types

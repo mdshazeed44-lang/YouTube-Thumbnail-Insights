@@ -80,6 +80,117 @@ const FORMULA_PATTERNS = [
   
   // === SPENDING/MONEY FORMULAS ===
   { pattern: /^I Spent (\$[\d,]+|[\d,]+) (?:on|to) (.+)$/i, template: 'I Spent [Amount] on [X]' },
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // STRUCTURAL PATTERNS — Broader categories for higher match rate
+  // ═══════════════════════════════════════════════════════════════════════════
+
+  // === TUTORIAL/EDUCATIONAL ===
+  { pattern: /^(?:The\s+)?(?:Complete|Full|Ultimate|Definitive)\s+(?:Guide\s+to|.+\s+Tutorial)/i, template: 'Complete [Topic] Tutorial/Guide' },
+  { pattern: /^(.+)\s+Tutorial\s+(?:for\s+)?Beginners?/i, template: '[Topic] Tutorial for Beginners' },
+  { pattern: /^Learn\s+(.+)\s+in\s+(\d+\s*(?:Minutes?|Mins?|Hours?|Days?|Weeks?))/i, template: 'Learn [Topic] in [Timeframe]' },
+  { pattern: /^(.+)\s+Crash\s+Course/i, template: '[Topic] Crash Course' },
+  { pattern: /^(.+)\s+Explained\s+(?:Simply|in\s+\d+|—|:|\|)/i, template: '[Topic] Explained [Simply/Quickly]' },
+  { pattern: /^(?:A\s+)?Beginner'?s?\s+Guide\s+to\s+(.+)/i, template: "Beginner's Guide to [Topic]" },
+  { pattern: /^(.{8,})\s+Tutorial(?:\s*[:|—–-]|\s*$)/i, template: '[Topic] Tutorial' },
+  { pattern: /^(?:The\s+)?(?:Complete|Full|Ultimate)\s+(.+)\s+Course/i, template: 'Complete [Topic] Course' },
+
+  // === REVIEW/OPINION ===
+  { pattern: /^(.+)\s+Review\s*[:|—–-]\s*(.+)/i, template: '[Product] Review — [Verdict]' },
+  { pattern: /^The\s+(?:BEST|Best)\s+(.+)\s+(?:in|of|for)\s+(\d{4})/i, template: 'The BEST [Category] in [Year]' },
+  { pattern: /^The\s+(?:WORST|Worst)\s+(.+)/i, template: 'The WORST [Category] [Statement]' },
+  { pattern: /^(.+)\s*[—–-]\s*Worth\s+It\??/i, template: '[Product] — Worth It?' },
+  { pattern: /^Is\s+(.+)\s+Worth\s+(?:It|the|buying|\$)/i, template: 'Is [Thing] Worth [Price/Hype]?' },
+  { pattern: /^I\s+Bought\s+(?:the\s+)?(?:Most|Cheapest|Best|Worst|Biggest|Smallest)\s+(.+)/i, template: 'I Bought the [Superlative] [Product]' },
+  { pattern: /^(.+)\s+(?:Review|Unboxing)\s*(?:\(|$|\!)/i, template: '[Product] Review' },
+
+  // === BUILD/PROJECT ===
+  { pattern: /^I\s+Built\s+(?:a\s+|an?\s+)?(.+)\s+(?:with|using|in|from)/i, template: 'I Built [Project] [with Tool/in Time]' },
+  { pattern: /^Building\s+(?:a\s+|an?\s+)?(.+)\s+(?:from\s+Scratch|from\s+Zero)/i, template: 'Building [Project] from Scratch' },
+  { pattern: /^I\s+Made\s+(?:a\s+|an?\s+)?(.{10,})/i, template: 'I Made [Thing]' },
+  { pattern: /^(?:Making|Creating|Building)\s+(?:a\s+|an?\s+)?(.+)\s+(?:with|using)\s+(.+)/i, template: 'Making [Thing] with [Tool]' },
+  { pattern: /^(?:How\s+to\s+)?(?:Build|Create|Make)\s+(?:a\s+|an?\s+|your\s+(?:own\s+)?)?(.+)\s+(?:with|using|in)\s+(.+)/i, template: 'Build [Project] with [Tool]' },
+
+  // === REACTION/RESPONSE ===
+  { pattern: /^(?:A\s+)?(.+)\s+Reacts?\s+(?:to|To)\s+(.+)/i, template: '[Professional] Reacts to [Thing]' },
+  { pattern: /^Responding\s+to\s+(.+)/i, template: 'Responding to [Person/Topic]' },
+  { pattern: /^(.+)\s+(?:Was|Is|Were)\s+(?:Wrong|Right)\s+About\s+(.+)/i, template: '[Person] Was [Wrong/Right] About [Topic]' },
+
+  // === NEWS/UPDATE ===
+  { pattern: /^(.{3,})\s+Just\s+(?:Changed|Happened|Broke|Dropped|Launched|Released|Announced)/i, template: '[Topic] Just [Changed/Happened]' },
+  { pattern: /^(.{3,})\s+Just\s+(?:Announced|Released|Revealed|Dropped)\s+(.+)/i, template: '[Company] Just [Announced] [Thing]' },
+  { pattern: /^The\s+(?:New|Next|Latest)\s+(.+)\s+is\s+(?:Here|Insane|Incredible|Amazing|Finally)/i, template: 'The New [Product] is [Here/Insane]' },
+  { pattern: /^(.+)\s+is\s+(?:Dead|Over|Back|Dying|Doomed|Finished)/i, template: '[Topic] is [Dead/Over/Back]' },
+
+  // === STORY/EXPERIENCE ===
+  { pattern: /^I\s+(?:Went|Traveled|Moved|Flew)\s+to\s+(.+)/i, template: 'I Went to [Place/Event]' },
+  { pattern: /^What\s+Happened\s+When\s+I\s+(.+)/i, template: 'What Happened When I [Action]' },
+  { pattern: /^I\s+Quit\s+(.+)\s+(\d+\s*(?:Days?|Weeks?|Months?|Years?))\s+Ago/i, template: 'I Quit [Thing] [Duration] Ago' },
+  { pattern: /^(?:A\s+)?Day\s+in\s+(?:the\s+)?Life\s+(?:of\s+)?(.+)/i, template: 'Day in the Life of [Person/Role]' },
+
+  // === MONEY/CAREER ===
+  { pattern: /^How\s+(?:to\s+)?(?:Make|Earn|Save)\s+(?:Money|Income|\$)\s+(?:with|from|using|online)/i, template: 'How to Make Money with [Method]' },
+  { pattern: /^(?:\$[\d,.]+[KkMm]?|[\d,.]+[KkMm]?)\s+(?:\/\s*(?:Month|Day|Year|Week)|Passive\s+Income|Side\s+Hustle)/i, template: '[Amount] [Passive Income/Side Hustle]' },
+  { pattern: /^My\s+(?:Income|Portfolio|Budget|Salary|Net\s+Worth)\s+(?:Breakdown|Report|Reveal|Update)/i, template: 'My [Income/Portfolio] Breakdown' },
+
+  // === WARNING/URGENCY ===
+  { pattern: /^Stop\s+(.{5,})(?:\s*[—–-]\s*|\s+\()/i, template: 'Stop [Doing Thing]' },
+  { pattern: /^(?:Don'?t|Never)\s+(?:Buy|Use|Do|Start|Try)\s+(.+)\s+(?:Until|Before|Without|Unless)/i, template: "Don't [Buy/Use] [Thing] [Until/Before]" },
+  { pattern: /^You'?re?\s+(.+)\s+Wrong/i, template: "You're [Doing Thing] Wrong" },
+  { pattern: /^(\d+)\s+(?:Mistakes?|Errors?|Traps?|Pitfalls?)\s+(.+)\s+(?:Make|Do|Fall)/i, template: '[Number] Mistakes [Audience] Make' },
+  { pattern: /^Why\s+You\s+(?:Should|Shouldn'?t|Must|Need\s+to)\s+(.+)/i, template: 'Why You [Should/Shouldn\'t] [Action]' },
+
+  // === SECRET/REVEAL ===
+  { pattern: /^The\s+Secret\s+to\s+(.+)/i, template: 'The Secret to [Achievement]' },
+  { pattern: /^(\d+)\s+(?:Hidden|Secret)\s+(?:Features?|Tips?|Tricks?|Hacks?|Settings?)\s+(.+)/i, template: '[Number] Hidden [Features/Tips]' },
+  { pattern: /^(.+)\s+(?:Doesn'?t|Don'?t)\s+Want\s+You\s+(?:to\s+)?Know/i, template: "[Authority] Doesn't Want You to Know" },
+
+  // === LISTICLE (more specific) ===
+  { pattern: /^(\d+)\s+(?:Things?|Items?|Products?)\s+Every\s+(.+)\s+(?:Needs?|Should|Must)/i, template: '[Number] Things Every [Person] Needs' },
+  { pattern: /^(\d+)\s+(?:Things?)\s+I\s+Wish\s+I\s+(?:Knew|Had|Did)/i, template: '[Number] Things I Wish I Knew' },
+  { pattern: /^(?:Top\s+)?(\d+)\s+(?:Best|Worst|Most|Biggest|Craziest)\s+(.+)\s+(?:of|in|for)\s+(\d{4})/i, template: '[Number] [Superlative] [Category] of [Year]' },
+  { pattern: /^Top\s+(\d+)\s+(.{5,})/i, template: 'Top [Number] [Category]' },
+
+  // === CHALLENGE/EXTREME ===
+  { pattern: /^I\s+Survived\s+(.+)/i, template: 'I Survived [Duration/Challenge]' },
+  { pattern: /^Living\s+(?:on|with)\s+(.+)\s+for\s+(.+)/i, template: 'Living on [Constraint] for [Duration]' },
+  { pattern: /^Can\s+(?:You|I|We|a)\s+(.+)\s+(?:with|using|in|on)\s+(.+)\??/i, template: 'Can You [Achievement] with [Limitation]?' },
+
+  // === GAME DEV TUTORIAL (specific before general) ===
+  { pattern: /\b(?:game|gameplay)\b.*\b(?:tutorial|course)\b|\b(?:tutorial|course)\b.*\b(?:game|gameplay)\b/i, template: 'Game Dev Tutorial' },
+
+  // === FULL COURSE / COMPLETE COURSE ===
+  { pattern: /(?:Full|Complete)\s+Course/i, template: '[Topic] Full Course' },
+  
+  // === FREE/BEST TOOL/APP ===
+  { pattern: /^(?:The\s+)?(?:Best|Free|Top)\s+(?:Free\s+)?(?:AI|App|Tool|Software|Website|Extension|Resource)/i, template: 'Best/Free [Tool/App] for [Purpose]' },
+  
+  // === EXPLAINED/DEMYSTIFIED ===
+  { pattern: /(?:Explained|Demystified|Simplified|Made\s+(?:Simple|Easy))(?:\s*[!.?])*$/i, template: '[Complex Topic] Explained' },
+  
+  // === MOTIVATION/MINDSET ===
+  { pattern: /\b(?:Motivation|Motivational|Mindset|Discipline|Success)\b.*\b(?:Speech|Compilation|Video|\|)\b/i, template: '[Topic] Motivation/Mindset' },
+  
+  // === THE EASIEST/SIMPLEST/FASTEST WAY ===
+  { pattern: /^The\s+(?:EASIEST|Easiest|Simplest|Fastest|Quickest|Best)\s+(?:Way|Method|Strategy|Approach)\s+(?:to|for)\s+(.+)/i, template: 'The Easiest Way to [Achievement]' },
+  
+  // === WHAT WAS/IS [THING] LIKE ===
+  { pattern: /^What\s+(?:Was|Is|Are|Were)\s+(.+)\s+(?:Like|Really\s+Like)/i, template: 'What Was [Thing] Like?' },
+  
+  // === [PERSON] INTERVIEW / SHARES / REVEALS ===
+  { pattern: /^(.+)\s+(?:Shares?|Reveals?|Explains?)\s+(?:Everything|All|His|Her|Their)\s+(.+)/i, template: '[Expert] Shares [Knowledge/Secrets]' },
+  
+  // === HOW TO GET / HOW TO GO FROM ===
+  { pattern: /^How\s+to\s+(?:Get|Go)\s+(?:From|from)\s+(.+)\s+(?:to|To)\s+(.+)/i, template: 'How to Get From [Start] to [Goal]' },
+  
+  // === [YEAR] CHANGES / WHAT YOU MUST KNOW ===
+  { pattern: /(?:\d{4})\s*:?\s*(?:What\s+You\s+(?:MUST|Need\s+to|Should)\s+Know|Changes|Updates|Guide)/i, template: '[Year] Changes: What You Must Know' },
+  
+  // === UNBOXING ===
+  { pattern: /\bUnboxing\b/i, template: '[Product] Unboxing' },
+  
+  // === [X] FOR BEGINNERS / BEGINNERS GUIDE ===
+  { pattern: /^(.{5,})\s+(?:for|For)\s+Beginners?(?:\s|$|!|\?|:)/i, template: '[Topic] for Beginners' },
 ];
 
 /**
