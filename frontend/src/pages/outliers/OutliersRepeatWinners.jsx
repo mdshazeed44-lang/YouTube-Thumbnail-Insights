@@ -1,12 +1,12 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 
 // ═══════════════════════════════════════════════════════════════════
 // TIER & NICHE COLORS
 // ═══════════════════════════════════════════════════════════════════
 
 const TIER_COLORS = {
-  'mega-viral': '#f97316', // orange
-  'viral': '#f59e0b',      // gold
+  'mega-viral': '#f97316', // orange-red
+  'viral': '#f59e0b',      // gold-orange  
   'strong': '#22c55e',     // green
   'notable': '#60a5fa',    // blue
 }
@@ -62,11 +62,59 @@ const getNicheColor = (niche) => {
   return NICHE_COLORS[niche] || '#64748b'
 }
 
+const getMultiplierColor = (multiplier) => {
+  if (multiplier >= 25) return '#f97316' // red 25x+
+  if (multiplier >= 10) return '#f59e0b' // orange 10-25x
+  if (multiplier >= 5) return '#eab308'  // gold 5-10x
+  return '#22c55e' // green 3-5x
+}
+
+const copyToClipboard = (text) => {
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(text)
+  } else {
+    const el = document.createElement('textarea')
+    el.value = text
+    document.body.appendChild(el)
+    el.select()
+    document.execCommand('copy')
+    document.body.removeChild(el)
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════════
+// LOADING SKELETON
+// ═══════════════════════════════════════════════════════════════════
+
+const SkeletonCard = () => (
+  <div style={{
+    background: '#1e293b',
+    border: '1px solid rgba(255,255,255,0.06)',
+    borderRadius: 12,
+    padding: 20,
+    animation: 'pulse 1.5s ease-in-out infinite',
+  }}>
+    <div style={{ display: 'flex', gap: 20 }}>
+      <div style={{ width: 40, height: 40, background: '#0f172a', borderRadius: 8 }} />
+      <div style={{ flex: 1 }}>
+        <div style={{ width: '60%', height: 20, background: '#0f172a', borderRadius: 4, marginBottom: 8 }} />
+        <div style={{ width: '40%', height: 16, background: '#0f172a', borderRadius: 4 }} />
+      </div>
+    </div>
+    <style>{`
+      @keyframes pulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.5; }
+      }
+    `}</style>
+  </div>
+)
+
 // ═══════════════════════════════════════════════════════════════════
 // SHARED PATTERNS SECTION
 // ═══════════════════════════════════════════════════════════════════
 
-const SharedPatternsSection = ({ patterns, loading }) => {
+const SharedPatternsSection = ({ patterns, loading, totalCount }) => {
   const [expanded, setExpanded] = useState(true)
 
   if (loading) {
@@ -96,7 +144,7 @@ const SharedPatternsSection = ({ patterns, loading }) => {
       <div
         onClick={() => setExpanded(!expanded)}
         style={{
-          padding: '16px 20px',
+          padding: '14px 20px',
           cursor: 'pointer',
           display: 'flex',
           alignItems: 'center',
@@ -107,11 +155,11 @@ const SharedPatternsSection = ({ patterns, loading }) => {
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <span style={{ fontSize: 20 }}>✨</span>
           <div>
-            <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: '#eab308' }}>
+            <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: '#eab308', fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
               Shared Winning Patterns
             </h3>
-            <p style={{ margin: 0, fontSize: 13, color: '#94a3b8', marginTop: 2 }}>
-              Formulas used by {patterns.length} different repeat winner channels
+            <p style={{ margin: 0, fontSize: 12, color: '#94a3b8', marginTop: 2 }}>
+              Top {patterns.length} cross-channel formulas {totalCount > patterns.length && `(${totalCount} total found)`}
             </p>
           </div>
         </div>
@@ -124,19 +172,19 @@ const SharedPatternsSection = ({ patterns, loading }) => {
       </div>
 
       {expanded && (
-        <div style={{ padding: '16px 20px' }}>
-          {patterns.slice(0, 10).map((pattern, i) => (
+        <div style={{ padding: '12px 20px 16px' }}>
+          {patterns.map((pattern, i) => (
             <div
               key={i}
               style={{
-                padding: '12px 0',
-                borderBottom: i < Math.min(patterns.length, 10) - 1 ? '1px solid rgba(255,255,255,0.05)' : 'none',
+                padding: '10px 0',
+                borderBottom: i < patterns.length - 1 ? '1px solid rgba(255,255,255,0.04)' : 'none',
               }}
             >
-              <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16 }}>
-                <div style={{ flex: 1 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-                    <span style={{ fontSize: 15, fontWeight: 700, color: '#f8fafc' }}>
+              <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
+                <div style={{ flex: 1, minWidth: 200 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4, flexWrap: 'wrap' }}>
+                    <span style={{ fontSize: 14, fontWeight: 700, color: '#f8fafc', fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
                       {pattern.pattern_template}
                     </span>
                     <span style={{
@@ -147,18 +195,22 @@ const SharedPatternsSection = ({ patterns, loading }) => {
                       fontSize: 11,
                       fontWeight: 700,
                     }}>
-                      {pattern.channel_count} channels
+                      {pattern.channel_count_text}
                     </span>
-                  </div>
-                  <div style={{ fontSize: 12, color: '#94a3b8', marginBottom: 4 }}>
-                    Avg {pattern.avg_multiplier.toFixed(1)}× multiplier
-                  </div>
-                  <div style={{ fontSize: 11, color: '#64748b' }}>
-                    {pattern.channels.slice(0, 5).join(', ')}
-                    {pattern.channels.length > 5 && ` +${pattern.channels.length - 5} more`}
+                    <span style={{
+                      color: getMultiplierColor(pattern.avg_multiplier),
+                      fontSize: 12,
+                      fontWeight: 700,
+                    }}>
+                      avg {pattern.avg_multiplier.toFixed(1)}×
+                    </span>
                   </div>
                 </div>
                 <button
+                  onClick={() => {
+                    copyToClipboard(pattern.pattern_template)
+                    alert('Pattern copied to clipboard!')
+                  }}
                   style={{
                     background: 'rgba(234, 179, 8, 0.1)',
                     border: '1px solid rgba(234, 179, 8, 0.3)',
@@ -169,6 +221,9 @@ const SharedPatternsSection = ({ patterns, loading }) => {
                     fontWeight: 600,
                     cursor: 'pointer',
                     whiteSpace: 'nowrap',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 6,
                   }}
                   onMouseEnter={(e) => {
                     e.target.style.background = 'rgba(234, 179, 8, 0.15)'
@@ -179,11 +234,18 @@ const SharedPatternsSection = ({ patterns, loading }) => {
                     e.target.style.borderColor = 'rgba(234, 179, 8, 0.3)'
                   }}
                 >
-                  Use This Formula →
+                  📋 Copy
                 </button>
               </div>
             </div>
           ))}
+          {totalCount > patterns.length && (
+            <div style={{ textAlign: 'center', marginTop: 12 }}>
+              <span style={{ fontSize: 12, color: '#64748b' }}>
+                Showing top 5 patterns • {totalCount - patterns.length} more available
+              </span>
+            </div>
+          )}
         </div>
       )}
     </div>
@@ -200,6 +262,7 @@ const ExpandedChannelView = ({ channel }) => {
   const [outliers, setOutliers] = useState([])
   const [insights, setInsights] = useState(null)
   const [loading, setLoading] = useState({})
+  const [showAllOutliers, setShowAllOutliers] = useState(false)
 
   useEffect(() => {
     if (activeTab === 'patterns' && patterns.length === 0) {
@@ -251,19 +314,28 @@ const ExpandedChannelView = ({ channel }) => {
   }
 
   const tabs = [
-    { id: 'patterns', label: 'Winning Formats', icon: '🧬' },
-    { id: 'outliers', label: 'Outlier Videos', icon: '🎥' },
-    { id: 'insights', label: 'Channel Insights', icon: '📊' },
+    { id: 'patterns', label: '🎯 Winning Formats', count: patterns.length },
+    { id: 'outliers', label: '📹 Outlier Videos', count: outliers.length },
+    { id: 'insights', label: '📊 Channel Insights', count: null },
   ]
 
   return (
     <div style={{
-      borderTop: '1px solid rgba(255,255,255,0.06)',
-      background: '#0f172a',
+      borderTop: '1px solid rgba(255,255,255,0.08)',
+      borderBottom: '1px solid rgba(255,255,255,0.08)',
+      background: '#0c1322',
       padding: 20,
+      animation: 'expandIn 0.2s ease-out',
     }}>
+      <style>{`
+        @keyframes expandIn {
+          from { opacity: 0; maxHeight: 0; }
+          to { opacity: 1; maxHeight: 2000px; }
+        }
+      `}</style>
+
       {/* Tab Navigation */}
-      <div style={{ display: 'flex', gap: 8, marginBottom: 20, borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+      <div style={{ display: 'flex', gap: 8, marginBottom: 20, borderBottom: '1px solid rgba(255,255,255,0.06)', flexWrap: 'wrap' }}>
         {tabs.map(tab => (
           <button
             key={tab.id}
@@ -278,10 +350,10 @@ const ExpandedChannelView = ({ channel }) => {
               fontWeight: 600,
               cursor: 'pointer',
               transition: 'all 0.2s',
+              fontFamily: "'Plus Jakarta Sans', sans-serif",
             }}
           >
-            <span style={{ marginRight: 6 }}>{tab.icon}</span>
-            {tab.label}
+            {tab.label} {tab.count !== null && tab.count > 0 && `(${tab.count})`}
           </button>
         ))}
       </div>
@@ -292,8 +364,15 @@ const ExpandedChannelView = ({ channel }) => {
           {loading.patterns ? (
             <div style={{ color: '#94a3b8', fontSize: 14 }}>Loading patterns...</div>
           ) : patterns.length === 0 ? (
-            <div style={{ color: '#94a3b8', fontSize: 14 }}>
-              Not enough data for pattern analysis (need 3+ outliers)
+            <div style={{
+              textAlign: 'center',
+              padding: '40px 20px',
+              color: '#64748b',
+              fontSize: 14,
+            }}>
+              <div style={{ fontSize: 32, marginBottom: 12 }}>🔍</div>
+              <div>Not enough data to detect patterns...</div>
+              <div style={{ fontSize: 12, marginTop: 4 }}>Need 3+ outliers for pattern analysis</div>
             </div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -307,40 +386,101 @@ const ExpandedChannelView = ({ channel }) => {
                     padding: 16,
                   }}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                      <span style={{ fontSize: 15, fontWeight: 700, color: '#f8fafc' }}>
+                  <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', marginBottom: 12, gap: 12, flexWrap: 'wrap' }}>
+                    <div style={{ flex: 1 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6, flexWrap: 'wrap' }}>
+                        {i === 0 && (
+                          <span style={{
+                            background: '#eab30822',
+                            color: '#eab308',
+                            padding: '2px 8px',
+                            borderRadius: 6,
+                            fontSize: 11,
+                            fontWeight: 700,
+                          }}>
+                            ⭐ Top Pattern
+                          </span>
+                        )}
+                        {pattern.is_proven && (
+                          <span style={{
+                            background: '#22c55e22',
+                            color: '#22c55e',
+                            padding: '2px 8px',
+                            borderRadius: 6,
+                            fontSize: 11,
+                            fontWeight: 700,
+                          }}>
+                            ✓ Proven Formula
+                          </span>
+                        )}
+                        {pattern.count === 1 && (
+                          <span style={{
+                            background: '#60a5fa22',
+                            color: '#60a5fa',
+                            padding: '2px 8px',
+                            borderRadius: 6,
+                            fontSize: 11,
+                            fontWeight: 700,
+                          }}>
+                            🌱 Emerging
+                          </span>
+                        )}
+                      </div>
+                      <div style={{ fontSize: 15, fontWeight: 700, color: '#f8fafc', marginBottom: 4, fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
                         {pattern.template}
-                      </span>
-                      {pattern.is_proven && (
-                        <span style={{
-                          background: '#22c55e22',
-                          color: '#22c55e',
-                          padding: '2px 8px',
+                      </div>
+                      <div style={{ fontSize: 12, color: '#94a3b8' }}>
+                        {pattern.count_text} • avg{' '}
+                        <span style={{ color: getMultiplierColor(pattern.avg_multiplier), fontWeight: 700 }}>
+                          {pattern.avg_multiplier.toFixed(1)}×
+                        </span>
+                      </div>
+                    </div>
+                    <div style={{ display: 'flex', gap: 8 }}>
+                      <button
+                        onClick={() => {
+                          copyToClipboard(pattern.template)
+                          alert('Pattern copied!')
+                        }}
+                        style={{
+                          background: 'rgba(234, 179, 8, 0.1)',
+                          border: '1px solid rgba(234, 179, 8, 0.3)',
+                          color: '#eab308',
+                          padding: '6px 10px',
                           borderRadius: 6,
                           fontSize: 11,
-                          fontWeight: 700,
-                        }}>
-                          ✓ Proven Formula
-                        </span>
-                      )}
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                      <span style={{ fontSize: 12, color: '#94a3b8' }}>
-                        {pattern.count} videos
-                      </span>
-                      <span style={{
-                        background: '#eab30822',
-                        color: '#eab308',
-                        padding: '4px 10px',
-                        borderRadius: 6,
-                        fontSize: 13,
-                        fontWeight: 700,
-                      }}>
-                        avg {pattern.avg_multiplier.toFixed(1)}×
-                      </span>
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                        }}
+                        title="Copy pattern"
+                      >
+                        📋
+                      </button>
+                      <button
+                        style={{
+                          background: 'rgba(234, 179, 8, 0.1)',
+                          border: '1px solid rgba(234, 179, 8, 0.3)',
+                          color: '#eab308',
+                          padding: '6px 12px',
+                          borderRadius: 6,
+                          fontSize: 12,
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                          whiteSpace: 'nowrap',
+                        }}
+                        onMouseEnter={(e) => {
+                          e.target.style.background = 'rgba(234, 179, 8, 0.15)'
+                        }}
+                        onMouseLeave={(e) => {
+                          e.target.style.background = 'rgba(234, 179, 8, 0.1)'
+                        }}
+                      >
+                        Use This Formula →
+                      </button>
                     </div>
                   </div>
+
+                  {/* Video List with Thumbnails */}
                   <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
                     {pattern.matching_videos.map((video, j) => (
                       <div
@@ -348,11 +488,32 @@ const ExpandedChannelView = ({ channel }) => {
                         style={{
                           display: 'flex',
                           alignItems: 'center',
-                          justifyContent: 'space-between',
+                          gap: 12,
                           padding: '8px 0',
                           borderTop: j > 0 ? '1px solid rgba(255,255,255,0.03)' : 'none',
                         }}
                       >
+                        {/* Thumbnail */}
+                        <a
+                          href={`https://youtube.com/watch?v=${video.video_id}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{ flexShrink: 0 }}
+                        >
+                          <img
+                            src={`https://i.ytimg.com/vi/${video.video_id}/hqdefault.jpg`}
+                            alt=""
+                            style={{
+                              width: 60,
+                              height: 34,
+                              objectFit: 'cover',
+                              borderRadius: 4,
+                              display: 'block',
+                            }}
+                          />
+                        </a>
+
+                        {/* Title */}
                         <a
                           href={`https://youtube.com/watch?v=${video.video_id}`}
                           target="_blank"
@@ -371,15 +532,17 @@ const ExpandedChannelView = ({ channel }) => {
                         >
                           {video.title}
                         </a>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginLeft: 16 }}>
-                          <span style={{ fontSize: 12, color: '#64748b' }}>
+
+                        {/* Stats */}
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                          <span style={{ fontSize: 12, color: '#64748b', minWidth: 45, textAlign: 'right' }}>
                             {formatNumber(video.views)}
                           </span>
                           <span style={{
-                            color: TIER_COLORS[video.tier],
+                            color: getMultiplierColor(video.multiplier),
                             fontSize: 13,
                             fontWeight: 700,
-                            minWidth: 45,
+                            minWidth: 50,
                             textAlign: 'right',
                           }}>
                             {video.multiplier.toFixed(1)}×
@@ -400,97 +563,114 @@ const ExpandedChannelView = ({ channel }) => {
           {loading.outliers ? (
             <div style={{ color: '#94a3b8', fontSize: 14 }}>Loading outliers...</div>
           ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 16 }}>
-              {outliers.map((video, i) => (
-                <a
-                  key={i}
-                  href={`https://youtube.com/watch?v=${video.video_id}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{
-                    display: 'block',
-                    background: '#1e293b',
-                    border: '1px solid rgba(255,255,255,0.06)',
-                    borderRadius: 8,
-                    overflow: 'hidden',
-                    textDecoration: 'none',
-                    transition: 'all 0.2s',
-                  }}
-                  onMouseEnter={(e) => e.currentTarget.style.borderColor = 'rgba(234, 179, 8, 0.3)'}
-                  onMouseLeave={(e) => e.currentTarget.style.borderColor = 'rgba(255,255,255,0.06)'}
-                >
-                  <div style={{
-                    position: 'relative',
-                    paddingBottom: '56.25%',
-                    background: '#000',
-                  }}>
+            <>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+                {outliers.slice(0, showAllOutliers ? outliers.length : 10).map((video, i) => (
+                  <a
+                    key={i}
+                    href={`https://youtube.com/watch?v=${video.video_id}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 12,
+                      background: '#1e293b',
+                      border: '1px solid rgba(255,255,255,0.06)',
+                      borderRadius: 8,
+                      padding: 12,
+                      textDecoration: 'none',
+                      transition: 'all 0.2s',
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.borderColor = 'rgba(234, 179, 8, 0.3)'
+                      e.currentTarget.style.background = '#243447'
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.borderColor = 'rgba(255,255,255,0.06)'
+                      e.currentTarget.style.background = '#1e293b'
+                    }}
+                  >
+                    {/* Thumbnail */}
                     <img
                       src={`https://i.ytimg.com/vi/${video.video_id}/hqdefault.jpg`}
-                      alt={video.title}
+                      alt=""
                       style={{
-                        position: 'absolute',
-                        width: '100%',
-                        height: '100%',
+                        width: 80,
+                        height: 45,
                         objectFit: 'cover',
+                        borderRadius: 6,
+                        flexShrink: 0,
                       }}
                     />
-                    <div style={{
-                      position: 'absolute',
-                      bottom: 4,
-                      right: 4,
-                      background: 'rgba(0,0,0,0.8)',
-                      padding: '2px 6px',
-                      borderRadius: 4,
-                      fontSize: 11,
-                      fontWeight: 600,
-                      color: '#fff',
-                    }}>
-                      {formatDuration(video.duration_seconds)}
+
+                    {/* Content */}
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{
+                        fontSize: 13,
+                        fontWeight: 600,
+                        color: '#f8fafc',
+                        marginBottom: 4,
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                      }}>
+                        {video.title}
+                      </div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 12, fontSize: 11, color: '#94a3b8' }}>
+                        <span>{formatNumber(video.views)} views</span>
+                        <span>•</span>
+                        <span>{formatDate(video.published_at)}</span>
+                      </div>
                     </div>
-                  </div>
-                  <div style={{ padding: 12 }}>
-                    <div style={{
+
+                    {/* Multiplier */}
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+                      <span style={{
+                        background: TIER_COLORS[video.tier] + '22',
+                        color: TIER_COLORS[video.tier],
+                        padding: '3px 8px',
+                        borderRadius: 4,
+                        fontSize: 10,
+                        fontWeight: 700,
+                        textTransform: 'uppercase',
+                      }}>
+                        {video.tier}
+                      </span>
+                      <span style={{
+                        color: getMultiplierColor(video.multiplier),
+                        fontSize: 15,
+                        fontWeight: 700,
+                        minWidth: 50,
+                        textAlign: 'right',
+                      }}>
+                        {video.multiplier.toFixed(1)}×
+                      </span>
+                    </div>
+                  </a>
+                ))}
+              </div>
+
+              {outliers.length > 10 && !showAllOutliers && (
+                <div style={{ textAlign: 'center', marginTop: 16 }}>
+                  <button
+                    onClick={() => setShowAllOutliers(true)}
+                    style={{
+                      background: 'rgba(234, 179, 8, 0.1)',
+                      border: '1px solid rgba(234, 179, 8, 0.3)',
+                      color: '#eab308',
+                      padding: '8px 16px',
+                      borderRadius: 8,
                       fontSize: 13,
                       fontWeight: 600,
-                      color: '#f8fafc',
-                      marginBottom: 8,
-                      lineHeight: 1.4,
-                      display: '-webkit-box',
-                      WebkitLineClamp: 2,
-                      WebkitBoxOrient: 'vertical',
-                      overflow: 'hidden',
-                    }}>
-                      {video.title}
-                    </div>
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                      <div style={{ fontSize: 11, color: '#94a3b8' }}>
-                        {formatNumber(video.views)} views • {formatDate(video.published_at)}
-                      </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                        <span style={{
-                          background: TIER_COLORS[video.tier] + '22',
-                          color: TIER_COLORS[video.tier],
-                          padding: '2px 6px',
-                          borderRadius: 4,
-                          fontSize: 10,
-                          fontWeight: 700,
-                          textTransform: 'uppercase',
-                        }}>
-                          {video.tier}
-                        </span>
-                        <span style={{
-                          color: '#eab308',
-                          fontSize: 13,
-                          fontWeight: 700,
-                        }}>
-                          {video.multiplier.toFixed(1)}×
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                </a>
-              ))}
-            </div>
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Show all {outliers.length} →
+                  </button>
+                </div>
+              )}
+            </>
           )}
         </div>
       )}
@@ -500,63 +680,73 @@ const ExpandedChannelView = ({ channel }) => {
           {loading.insights ? (
             <div style={{ color: '#94a3b8', fontSize: 14 }}>Loading insights...</div>
           ) : insights ? (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 16 }}>
-              <div style={{
-                background: '#1e293b',
-                border: '1px solid rgba(255,255,255,0.06)',
-                borderRadius: 8,
-                padding: 16,
-              }}>
-                <div style={{ fontSize: 12, color: '#94a3b8', marginBottom: 4 }}>Median Views</div>
-                <div style={{ fontSize: 24, fontWeight: 700, color: '#f8fafc' }}>
-                  {formatNumber(insights.median_views)}
+            <>
+              {/* Stats Grid */}
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 12, marginBottom: 16 }}>
+                <div style={{
+                  background: '#1e293b',
+                  border: '1px solid rgba(255,255,255,0.06)',
+                  borderRadius: 8,
+                  padding: 14,
+                }}>
+                  <div style={{ fontSize: 11, color: '#94a3b8', marginBottom: 4 }}>Median Views</div>
+                  <div style={{ fontSize: 20, fontWeight: 700, color: '#f8fafc', fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
+                    {formatNumber(insights.median_views)}
+                  </div>
+                </div>
+                <div style={{
+                  background: '#1e293b',
+                  border: '1px solid rgba(255,255,255,0.06)',
+                  borderRadius: 8,
+                  padding: 14,
+                }}>
+                  <div style={{ fontSize: 11, color: '#94a3b8', marginBottom: 4 }}>Videos Scanned</div>
+                  <div style={{ fontSize: 20, fontWeight: 700, color: '#f8fafc', fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
+                    {insights.total_videos_scanned}
+                  </div>
+                </div>
+                <div style={{
+                  background: '#1e293b',
+                  border: '1px solid rgba(255,255,255,0.06)',
+                  borderRadius: 8,
+                  padding: 14,
+                }}>
+                  <div style={{ fontSize: 11, color: '#94a3b8', marginBottom: 4 }}>Outlier Rate</div>
+                  <div style={{
+                    fontSize: 20,
+                    fontWeight: 700,
+                    color: insights.outlier_rate > 20 ? '#eab308' : '#f8fafc',
+                    fontFamily: "'Plus Jakarta Sans', sans-serif"
+                  }}>
+                    {insights.outlier_rate.toFixed(1)}%
+                  </div>
+                </div>
+                <div style={{
+                  background: '#1e293b',
+                  border: '1px solid rgba(255,255,255,0.06)',
+                  borderRadius: 8,
+                  padding: 14,
+                }}>
+                  <div style={{ fontSize: 11, color: '#94a3b8', marginBottom: 4 }}>Growth Trend</div>
+                  <div style={{ fontSize: 16, fontWeight: 700, color: '#f8fafc' }}>
+                    {insights.growth_trend === 'improving' ? '📈 Improving' : 
+                     insights.growth_trend === 'declining' ? '📉 Declining' : 
+                     '➡️ Stable'}
+                  </div>
                 </div>
               </div>
+
+              {/* Tier Breakdown */}
               <div style={{
                 background: '#1e293b',
                 border: '1px solid rgba(255,255,255,0.06)',
                 borderRadius: 8,
-                padding: 16,
+                padding: 14,
+                marginBottom: 12,
               }}>
-                <div style={{ fontSize: 12, color: '#94a3b8', marginBottom: 4 }}>Videos Scanned</div>
-                <div style={{ fontSize: 24, fontWeight: 700, color: '#f8fafc' }}>
-                  {insights.total_videos_scanned}
-                </div>
-              </div>
-              <div style={{
-                background: '#1e293b',
-                border: '1px solid rgba(255,255,255,0.06)',
-                borderRadius: 8,
-                padding: 16,
-              }}>
-                <div style={{ fontSize: 12, color: '#94a3b8', marginBottom: 4 }}>Outlier Rate</div>
-                <div style={{ fontSize: 24, fontWeight: 700, color: insights.outlier_rate > 20 ? '#eab308' : '#f8fafc' }}>
-                  {insights.outlier_rate.toFixed(1)}%
-                </div>
-              </div>
-              <div style={{
-                background: '#1e293b',
-                border: '1px solid rgba(255,255,255,0.06)',
-                borderRadius: 8,
-                padding: 16,
-              }}>
-                <div style={{ fontSize: 12, color: '#94a3b8', marginBottom: 4 }}>Growth Trend</div>
-                <div style={{ fontSize: 18, fontWeight: 700, color: '#f8fafc' }}>
-                  {insights.growth_trend === 'improving' ? '📈 Improving' : 
-                   insights.growth_trend === 'declining' ? '📉 Declining' : 
-                   '➡️ Stable'}
-                </div>
-              </div>
-              <div style={{
-                background: '#1e293b',
-                border: '1px solid rgba(255,255,255,0.06)',
-                borderRadius: 8,
-                padding: 16,
-                gridColumn: 'span 2',
-              }}>
-                <div style={{ fontSize: 12, color: '#94a3b8', marginBottom: 8 }}>Tier Breakdown</div>
+                <div style={{ fontSize: 11, color: '#94a3b8', marginBottom: 8 }}>Tier Breakdown</div>
                 <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-                  {Object.entries(insights.tier_breakdown).map(([tier, count]) => (
+                  {Object.entries(insights.tier_breakdown).map(([tier, count]) => count > 0 && (
                     <div key={tier} style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
                       <div style={{
                         width: 12,
@@ -564,28 +754,32 @@ const ExpandedChannelView = ({ channel }) => {
                         borderRadius: 3,
                         background: TIER_COLORS[tier],
                       }} />
-                      <span style={{ fontSize: 13, color: '#cbd5e1' }}>
+                      <span style={{ fontSize: 12, color: '#cbd5e1' }}>
                         {tier}: {count}
                       </span>
                     </div>
                   ))}
                 </div>
               </div>
-              {insights.most_active_month && (
-                <div style={{
-                  background: '#1e293b',
-                  border: '1px solid rgba(255,255,255,0.06)',
-                  borderRadius: 8,
-                  padding: 16,
-                  gridColumn: 'span 2',
-                }}>
-                  <div style={{ fontSize: 12, color: '#94a3b8', marginBottom: 4 }}>Most Active Month</div>
-                  <div style={{ fontSize: 18, fontWeight: 700, color: '#f8fafc' }}>
-                    {insights.most_active_month} ({insights.most_active_month_count} outliers)
-                  </div>
+
+              {/* Sweet Spot Insight */}
+              <div style={{
+                background: 'rgba(234, 179, 8, 0.1)',
+                border: '1px solid rgba(234, 179, 8, 0.3)',
+                borderRadius: 8,
+                padding: 14,
+              }}>
+                <div style={{ fontSize: 11, color: '#eab308', marginBottom: 4, fontWeight: 700 }}>💡 CHANNEL INSIGHT</div>
+                <div style={{ fontSize: 13, color: '#f8fafc', lineHeight: 1.5 }}>
+                  {insights.sweet_spot_insight}
                 </div>
-              )}
-            </div>
+                {insights.niche && insights.subscriber_count > 0 && (
+                  <div style={{ fontSize: 11, color: '#94a3b8', marginTop: 8 }}>
+                    {insights.niche} • {formatNumber(insights.subscriber_count)} subscribers
+                  </div>
+                )}
+              </div>
+            </>
           ) : null}
         </div>
       )}
@@ -600,9 +794,12 @@ const ExpandedChannelView = ({ channel }) => {
 const OutliersRepeatWinners = () => {
   const [channels, setChannels] = useState([])
   const [sharedPatterns, setSharedPatterns] = useState([])
+  const [sharedPatternsTotal, setSharedPatternsTotal] = useState(0)
   const [niches, setNiches] = useState([])
   const [loading, setLoading] = useState(false)
   const [expandedChannel, setExpandedChannel] = useState(null)
+  const filterBarRef = useRef(null)
+  const [isFilterSticky, setIsFilterSticky] = useState(false)
   
   // Filters
   const [sort, setSort] = useState('outliers')
@@ -614,6 +811,19 @@ const OutliersRepeatWinners = () => {
   // Pagination
   const [page, setPage] = useState(1)
   const [totalPages, setTotalPages] = useState(1)
+  const [totalChannels, setTotalChannels] = useState(0)
+
+  // Sticky filter bar
+  useEffect(() => {
+    const handleScroll = () => {
+      if (filterBarRef.current) {
+        const rect = filterBarRef.current.getBoundingClientRect()
+        setIsFilterSticky(rect.top <= 0)
+      }
+    }
+    window.addEventListener('scroll', handleScroll)
+    return () => window.removeEventListener('scroll', handleScroll)
+  }, [])
 
   useEffect(() => {
     fetchNiches()
@@ -639,6 +849,7 @@ const OutliersRepeatWinners = () => {
       const res = await fetch('/api/repeat-winners/shared-patterns')
       const data = await res.json()
       setSharedPatterns(data.patterns || [])
+      setSharedPatternsTotal(data.total_patterns_found || data.patterns.length)
     } catch (err) {
       console.error('Failed to fetch shared patterns:', err)
     }
@@ -650,7 +861,7 @@ const OutliersRepeatWinners = () => {
       const params = new URLSearchParams()
       params.append('sort', sort)
       params.append('page', page)
-      params.append('limit', 20)
+      params.append('limit', 50) // Increased to 50 per page
       
       if (selectedNiches.length > 0) {
         params.append('niche', selectedNiches.join(','))
@@ -680,6 +891,7 @@ const OutliersRepeatWinners = () => {
       const data = await res.json()
       setChannels(data.channels || [])
       setTotalPages(data.pagination?.total_pages || 1)
+      setTotalChannels(data.pagination?.total || 0)
     } catch (err) {
       console.error('Failed to fetch channels:', err)
     } finally {
@@ -703,37 +915,82 @@ const OutliersRepeatWinners = () => {
     return 'transparent'
   }
 
+  const getRankEmoji = (rank) => {
+    if (rank === 1) return '🥇'
+    if (rank === 2) return '🥈'
+    if (rank === 3) return '🥉'
+    return null
+  }
+
+  const handleExpandChannel = (channelId) => {
+    // Only one expanded at a time — collapse previous
+    if (expandedChannel === channelId) {
+      setExpandedChannel(null)
+    } else {
+      setExpandedChannel(channelId)
+    }
+  }
+
   if (loading && channels.length === 0) {
     return (
-      <div style={{ textAlign: 'center', padding: '80px 20px' }}>
-        <div style={{
-          width: 48,
-          height: 48,
-          border: '4px solid #1e293b',
-          borderTop: '4px solid #eab308',
-          borderRadius: '50%',
-          margin: '0 auto 16px',
-          animation: 'spin 1s linear infinite',
-        }} />
-        <p style={{ color: '#94a3b8' }}>Loading repeat winners...</p>
-        <style>{`@keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }`}</style>
+      <div style={{ padding: 20 }}>
+        <div style={{ marginBottom: 24 }}>
+          <SkeletonCard />
+        </div>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          {[1, 2, 3, 4, 5].map(i => <SkeletonCard key={i} />)}
+        </div>
       </div>
     )
   }
 
   return (
-    <div>
-      {/* Shared Winning Patterns Section */}
-      <SharedPatternsSection patterns={sharedPatterns} loading={false} />
+    <div style={{ fontFamily: "'Plus Jakarta Sans', -apple-system, sans-serif" }}>
+      {/* Header with total */}
+      {totalChannels > 0 && (
+        <div style={{ marginBottom: 16, padding: '0 20px' }}>
+          <h2 style={{
+            margin: 0,
+            fontSize: 20,
+            fontWeight: 700,
+            color: '#f8fafc',
+            fontFamily: "'Plus Jakarta Sans', sans-serif"
+          }}>
+            {totalChannels} repeat winner{totalChannels !== 1 ? 's' : ''} across {niches.length} niche{niches.length !== 1 ? 's' : ''}
+          </h2>
+        </div>
+      )}
 
-      {/* Filter Bar */}
-      <div style={{
-        background: '#1e293b',
-        border: '1px solid rgba(255,255,255,0.06)',
-        borderRadius: 12,
-        padding: 20,
-        marginBottom: 24,
-      }}>
+      {/* Shared Winning Patterns Section */}
+      <div style={{ padding: '0 20px' }}>
+        <SharedPatternsSection patterns={sharedPatterns} loading={false} totalCount={sharedPatternsTotal} />
+      </div>
+
+      {/* Filter Bar (Sticky) */}
+      <div
+        ref={filterBarRef}
+        style={{
+          background: '#1e293b',
+          border: '1px solid rgba(255,255,255,0.06)',
+          borderRadius: 12,
+          padding: 20,
+          marginBottom: 24,
+          margin: '0 20px 24px',
+          position: isFilterSticky ? 'sticky' : 'relative',
+          top: isFilterSticky ? 0 : 'auto',
+          zIndex: isFilterSticky ? 100 : 'auto',
+          boxShadow: isFilterSticky ? '0 4px 12px rgba(0,0,0,0.3)' : 'none',
+        }}
+      >
+        {/* Legend for tier colors */}
+        <div style={{ marginBottom: 16, padding: '8px 12px', background: '#0f172a', borderRadius: 8, fontSize: 11, color: '#94a3b8' }}>
+          <span style={{ fontWeight: 700, marginRight: 12 }}>Tier Legend:</span>
+          <span style={{ color: TIER_COLORS['mega-viral'], marginRight: 8 }}>🔴 Mega-viral</span>
+          <span style={{ color: TIER_COLORS['viral'], marginRight: 8 }}>🟠 Viral</span>
+          <span style={{ color: TIER_COLORS['strong'], marginRight: 8 }}>🟢 Strong</span>
+          <span style={{ color: TIER_COLORS['notable'] }}>🟡 Notable</span>
+        </div>
+
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 16 }}>
           {/* Sort */}
           <div>
@@ -844,229 +1101,334 @@ const OutliersRepeatWinners = () => {
               Filter by Niche
             </label>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-              {niches.map(niche => (
-                <button
-                  key={niche.id}
-                  onClick={() => toggleNiche(niche.label)}
-                  style={{
-                    background: selectedNiches.includes(niche.label) ? getNicheColor(niche.label) + '33' : 'transparent',
-                    border: `1px solid ${selectedNiches.includes(niche.label) ? getNicheColor(niche.label) : 'rgba(255,255,255,0.1)'}`,
-                    color: selectedNiches.includes(niche.label) ? getNicheColor(niche.label) : '#94a3b8',
-                    padding: '6px 12px',
-                    borderRadius: 999,
-                    fontSize: 12,
-                    fontWeight: 600,
-                    cursor: 'pointer',
-                    transition: 'all 0.2s',
-                  }}
-                >
-                  {niche.label}
-                </button>
-              ))}
+              {niches.map(niche => {
+                const isActive = selectedNiches.includes(niche.label)
+                return (
+                  <button
+                    key={niche.id}
+                    onClick={() => toggleNiche(niche.label)}
+                    style={{
+                      background: isActive ? '#eab308' : 'transparent',
+                      border: `1px solid ${isActive ? '#eab308' : 'rgba(255,255,255,0.1)'}`,
+                      color: isActive ? '#0f172a' : '#94a3b8',
+                      padding: '6px 12px',
+                      borderRadius: 999,
+                      fontSize: 12,
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                      transition: 'all 0.2s',
+                    }}
+                  >
+                    {niche.label}
+                  </button>
+                )
+              })}
             </div>
           </div>
         )}
       </div>
 
       {/* Channel Leaderboard */}
-      {channels.length === 0 ? (
-        <div style={{
-          textAlign: 'center',
-          padding: '60px 20px',
-          background: '#1e293b',
-          border: '1px solid rgba(255,255,255,0.06)',
-          borderRadius: 12,
-        }}>
-          <div style={{ fontSize: 48, marginBottom: 16 }}>🔍</div>
-          <p style={{ fontSize: 16, color: '#f8fafc', marginBottom: 8 }}>
-            No repeat winners found
-          </p>
-          <p style={{ fontSize: 13, color: '#94a3b8' }}>
-            {selectedNiches.length > 0 ? `No repeat winners in ${selectedNiches.join(', ')} yet` : 'Scanning channels... check back soon'}
-          </p>
-        </div>
-      ) : (
-        <>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            {channels.map((channel, index) => {
-              const rank = (page - 1) * 20 + index + 1
-              const isExpanded = expandedChannel === channel.channel_id
+      <div style={{ padding: '0 20px' }}>
+        {channels.length === 0 ? (
+          <div style={{
+            textAlign: 'center',
+            padding: '60px 20px',
+            background: '#1e293b',
+            border: '1px solid rgba(255,255,255,0.06)',
+            borderRadius: 12,
+          }}>
+            <div style={{ fontSize: 48, marginBottom: 16 }}>🔍</div>
+            <p style={{ fontSize: 16, color: '#f8fafc', marginBottom: 8, fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
+              No repeat winners detected yet
+            </p>
+            <p style={{ fontSize: 13, color: '#94a3b8' }}>
+              {selectedNiches.length > 0 
+                ? `No repeat winners in ${selectedNiches.join(', ')} with current filters` 
+                : 'Scan more channels to find repeat winners...'}
+            </p>
+          </div>
+        ) : (
+          <>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              {channels.map((channel, index) => {
+                const rank = (page - 1) * 50 + index + 1
+                const isExpanded = expandedChannel === channel.channel_id
+                const rankEmoji = getRankEmoji(rank)
 
-              return (
-                <div
-                  key={channel.channel_id}
-                  style={{
-                    background: '#1e293b',
-                    border: '1px solid rgba(255,255,255,0.06)',
-                    borderLeft: `3px solid ${getRankBorderColor(rank)}`,
-                    borderRadius: 12,
-                    overflow: 'hidden',
-                    transition: 'all 0.2s',
-                  }}
-                  onMouseEnter={(e) => e.currentTarget.style.borderColor = 'rgba(234, 179, 8, 0.2)'}
-                  onMouseLeave={(e) => e.currentTarget.style.borderColor = 'rgba(255,255,255,0.06)'}
-                >
+                return (
                   <div
-                    onClick={() => setExpandedChannel(isExpanded ? null : channel.channel_id)}
+                    key={channel.channel_id}
                     style={{
-                      padding: 20,
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: 20,
+                      background: '#1e293b',
+                      border: '1px solid rgba(255,255,255,0.06)',
+                      borderLeft: `3px solid ${getRankBorderColor(rank)}`,
+                      borderRadius: 12,
+                      overflow: 'hidden',
+                      transition: 'all 0.2s',
+                    }}
+                    onMouseEnter={(e) => {
+                      if (!isExpanded) {
+                        e.currentTarget.style.borderColor = 'rgba(234, 179, 8, 0.2)'
+                      }
+                    }}
+                    onMouseLeave={(e) => {
+                      if (!isExpanded) {
+                        e.currentTarget.style.borderColor = 'rgba(255,255,255,0.06)'
+                      }
                     }}
                   >
-                    {/* Rank */}
-                    <div style={{
-                      fontSize: 20,
-                      fontWeight: 700,
-                      color: rank <= 3 ? '#eab308' : '#64748b',
-                      minWidth: 40,
-                    }}>
-                      #{rank}
-                    </div>
-
-                    {/* Channel Info */}
-                    <div style={{ flex: 1 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8 }}>
-                        <h3 style={{ margin: 0, fontSize: 18, fontWeight: 700, color: '#f8fafc' }}>
-                          {channel.channel_name}
-                        </h3>
-                        <span style={{
-                          background: getNicheColor(channel.niche) + '22',
-                          color: getNicheColor(channel.niche),
-                          padding: '4px 10px',
-                          borderRadius: 6,
-                          fontSize: 11,
-                          fontWeight: 700,
-                        }}>
-                          {channel.niche}
-                        </span>
-                        <span style={{ fontSize: 12, color: '#64748b' }}>
-                          {channel.subscriber_count_formatted} subs
-                        </span>
-                      </div>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 20, fontSize: 13 }}>
-                        <div>
-                          <span style={{ color: '#94a3b8' }}>Outliers: </span>
-                          <span style={{ color: '#f8fafc', fontWeight: 700 }}>{channel.outlier_count}</span>
-                        </div>
-                        <div>
-                          <span style={{ color: '#94a3b8' }}>Win Rate: </span>
-                          <span style={{
-                            color: channel.win_rate > 20 ? '#eab308' : '#f8fafc',
-                            fontWeight: 700
-                          }}>
-                            {channel.win_rate.toFixed(1)}%
-                          </span>
-                        </div>
-                        <div>
-                          <span style={{ color: '#94a3b8' }}>Best: </span>
-                          <span style={{ color: '#22c55e', fontWeight: 700 }}>
-                            {channel.best_hit_multiplier.toFixed(1)}× — {channel.best_hit_title.slice(0, 40)}
-                            {channel.best_hit_title.length > 40 ? '...' : ''}
-                          </span>
-                        </div>
-                        <div>
-                          <span style={{ color: '#94a3b8' }}>Avg: </span>
-                          <span style={{ color: '#eab308', fontWeight: 700 }}>
-                            {channel.avg_multiplier.toFixed(1)}×
-                          </span>
-                        </div>
-                      </div>
-                      {/* Tier Mini Bar */}
-                      <div style={{ marginTop: 8, display: 'flex', gap: 2, height: 6, borderRadius: 3, overflow: 'hidden' }}>
-                        {channel.mega_count > 0 && (
-                          <div style={{
-                            flex: channel.mega_count,
-                            background: TIER_COLORS['mega-viral'],
-                            height: '100%',
-                          }} title={`${channel.mega_count} mega-viral`} />
-                        )}
-                        {channel.viral_count > 0 && (
-                          <div style={{
-                            flex: channel.viral_count,
-                            background: TIER_COLORS['viral'],
-                            height: '100%',
-                          }} title={`${channel.viral_count} viral`} />
-                        )}
-                        {channel.strong_count > 0 && (
-                          <div style={{
-                            flex: channel.strong_count,
-                            background: TIER_COLORS['strong'],
-                            height: '100%',
-                          }} title={`${channel.strong_count} strong`} />
-                        )}
-                        {channel.notable_count > 0 && (
-                          <div style={{
-                            flex: channel.notable_count,
-                            background: TIER_COLORS['notable'],
-                            height: '100%',
-                          }} title={`${channel.notable_count} notable`} />
-                        )}
-                      </div>
-                    </div>
-
-                    {/* Expand Icon */}
-                    <svg
-                      width="20" height="20" viewBox="0 0 20 20" fill="#94a3b8"
-                      style={{ transition: 'transform 0.2s', transform: isExpanded ? 'rotate(180deg)' : 'rotate(0deg)' }}
+                    <div
+                      onClick={() => handleExpandChannel(channel.channel_id)}
+                      style={{
+                        padding: 20,
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 16,
+                      }}
                     >
-                      <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
-                    </svg>
+                      {/* Rank */}
+                      <div style={{
+                        fontSize: rank <= 3 ? 22 : 18,
+                        fontWeight: 700,
+                        color: rank <= 3 ? '#eab308' : '#64748b',
+                        minWidth: 50,
+                        textAlign: 'center',
+                      }}>
+                        {rankEmoji && <span style={{ marginRight: 4 }}>{rankEmoji}</span>}
+                        #{rank}
+                      </div>
+
+                      {/* Channel Info */}
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8, flexWrap: 'wrap' }}>
+                          <a
+                            href={`https://youtube.com/channel/${channel.channel_id}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={(e) => e.stopPropagation()}
+                            style={{
+                              margin: 0,
+                              fontSize: 18,
+                              fontWeight: 700,
+                              color: '#f8fafc',
+                              textDecoration: 'none',
+                              fontFamily: "'Plus Jakarta Sans', sans-serif",
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: 6,
+                            }}
+                            onMouseEnter={(e) => {
+                              e.target.style.color = '#eab308'
+                              const icon = e.target.querySelector('.external-icon')
+                              if (icon) icon.style.opacity = '1'
+                            }}
+                            onMouseLeave={(e) => {
+                              e.target.style.color = '#f8fafc'
+                              const icon = e.target.querySelector('.external-icon')
+                              if (icon) icon.style.opacity = '0'
+                            }}
+                          >
+                            {channel.channel_name}
+                            <span className="external-icon" style={{ fontSize: 12, opacity: 0, transition: 'opacity 0.2s' }}>↗</span>
+                          </a>
+                          <span style={{
+                            background: getNicheColor(channel.niche) + '22',
+                            color: getNicheColor(channel.niche),
+                            padding: '4px 10px',
+                            borderRadius: 6,
+                            fontSize: 11,
+                            fontWeight: 700,
+                          }}>
+                            {channel.niche}
+                          </span>
+                          {channel.subscriber_count > 0 && (
+                            <span style={{ fontSize: 12, color: '#64748b' }}>
+                              {channel.subscriber_count_formatted} subs
+                            </span>
+                          )}
+                        </div>
+
+                        {/* Stats Row */}
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 20, fontSize: 13, marginBottom: 8, flexWrap: 'wrap' }}>
+                          <div>
+                            <span style={{ color: '#94a3b8' }}>{channel.outlier_text}</span>
+                          </div>
+                          <div>
+                            <span style={{ color: '#94a3b8' }}>Win Rate: </span>
+                            <span style={{
+                              color: channel.win_rate > 20 ? '#eab308' : channel.win_rate === 0 ? '#64748b' : '#f8fafc',
+                              fontWeight: 700
+                            }}>
+                              {channel.win_rate > 0 ? `${channel.win_rate.toFixed(1)}%` : 'N/A'}
+                            </span>
+                            <span style={{ color: '#64748b', fontSize: 11, marginLeft: 4 }}>
+                              ({channel.video_text})
+                            </span>
+                          </div>
+                          <div>
+                            <span style={{ color: '#94a3b8' }}>Avg: </span>
+                            <span style={{ color: getMultiplierColor(channel.avg_multiplier), fontWeight: 700 }}>
+                              {channel.avg_multiplier.toFixed(1)}×
+                            </span>
+                          </div>
+                        </div>
+
+                        {/* Best Title (Full Width, Clickable) */}
+                        <a
+                          href={`https://youtube.com/watch?v=${channel.best_hit_video_id}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={(e) => e.stopPropagation()}
+                          style={{
+                            display: 'block',
+                            fontSize: 13,
+                            color: '#cbd5e1',
+                            textDecoration: 'none',
+                            marginTop: 4,
+                            padding: '8px 12px',
+                            background: '#0f172a',
+                            borderRadius: 6,
+                            borderLeft: `3px solid ${getMultiplierColor(channel.best_hit_multiplier)}`,
+                          }}
+                          onMouseEnter={(e) => {
+                            e.target.style.background = '#1a2332'
+                            e.target.style.color = '#eab308'
+                          }}
+                          onMouseLeave={(e) => {
+                            e.target.style.background = '#0f172a'
+                            e.target.style.color = '#cbd5e1'
+                          }}
+                        >
+                          <span style={{ color: '#94a3b8', fontSize: 11, marginRight: 8 }}>Best hit:</span>
+                          <span style={{ fontWeight: 600 }}>{channel.best_hit_title}</span>
+                          <span style={{ color: getMultiplierColor(channel.best_hit_multiplier), fontWeight: 700, marginLeft: 8 }}>
+                            {channel.best_hit_multiplier.toFixed(1)}×
+                          </span>
+                        </a>
+
+                        {/* Tier Breakdown Bar with Tooltip */}
+                        <div style={{ marginTop: 10 }}>
+                          <div style={{ display: 'flex', gap: 2, height: 8, borderRadius: 4, overflow: 'hidden', marginBottom: 6 }}>
+                            {channel.mega_count > 0 && (
+                              <div
+                                style={{
+                                  flex: channel.mega_count,
+                                  background: TIER_COLORS['mega-viral'],
+                                  height: '100%',
+                                }}
+                                title={`${channel.mega_count} mega-viral (${((channel.mega_count / channel.outlier_count) * 100).toFixed(0)}%)`}
+                              />
+                            )}
+                            {channel.viral_count > 0 && (
+                              <div
+                                style={{
+                                  flex: channel.viral_count,
+                                  background: TIER_COLORS['viral'],
+                                  height: '100%',
+                                }}
+                                title={`${channel.viral_count} viral (${((channel.viral_count / channel.outlier_count) * 100).toFixed(0)}%)`}
+                              />
+                            )}
+                            {channel.strong_count > 0 && (
+                              <div
+                                style={{
+                                  flex: channel.strong_count,
+                                  background: TIER_COLORS['strong'],
+                                  height: '100%',
+                                }}
+                                title={`${channel.strong_count} strong (${((channel.strong_count / channel.outlier_count) * 100).toFixed(0)}%)`}
+                              />
+                            )}
+                            {channel.notable_count > 0 && (
+                              <div
+                                style={{
+                                  flex: channel.notable_count,
+                                  background: TIER_COLORS['notable'],
+                                  height: '100%',
+                                }}
+                                title={`${channel.notable_count} notable (${((channel.notable_count / channel.outlier_count) * 100).toFixed(0)}%)`}
+                              />
+                            )}
+                          </div>
+                          {/* Count text below bar */}
+                          <div style={{ fontSize: 10, color: '#64748b', display: 'flex', gap: 8 }}>
+                            {channel.mega_count > 0 && <span>{channel.mega_count}🔴</span>}
+                            {channel.viral_count > 0 && <span>{channel.viral_count}🟠</span>}
+                            {channel.strong_count > 0 && <span>{channel.strong_count}🟢</span>}
+                            {channel.notable_count > 0 && <span>{channel.notable_count}🟡</span>}
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Expand Icon */}
+                      <svg
+                        width="20" height="20" viewBox="0 0 20 20" fill="#94a3b8"
+                        style={{ transition: 'transform 0.2s', transform: isExpanded ? 'rotate(180deg)' : 'rotate(0deg)', flexShrink: 0 }}
+                      >
+                        <path fillRule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clipRule="evenodd" />
+                      </svg>
+                    </div>
+
+                    {/* Expanded View */}
+                    {isExpanded && <ExpandedChannelView channel={channel} />}
                   </div>
-
-                  {/* Expanded View */}
-                  {isExpanded && <ExpandedChannelView channel={channel} />}
-                </div>
-              )
-            })}
-          </div>
-
-          {/* Load More / Pagination */}
-          {totalPages > 1 && (
-            <div style={{ textAlign: 'center', marginTop: 24 }}>
-              <div style={{ fontSize: 13, color: '#94a3b8', marginBottom: 12 }}>
-                Page {page} of {totalPages}
-              </div>
-              <div style={{ display: 'flex', gap: 12, justifyContent: 'center' }}>
-                <button
-                  onClick={() => setPage(p => Math.max(1, p - 1))}
-                  disabled={page === 1}
-                  style={{
-                    background: page === 1 ? '#1e293b' : 'rgba(234, 179, 8, 0.1)',
-                    border: '1px solid rgba(234, 179, 8, 0.3)',
-                    color: page === 1 ? '#64748b' : '#eab308',
-                    padding: '8px 16px',
-                    borderRadius: 8,
-                    fontSize: 13,
-                    fontWeight: 600,
-                    cursor: page === 1 ? 'not-allowed' : 'pointer',
-                  }}
-                >
-                  ← Previous
-                </button>
-                <button
-                  onClick={() => setPage(p => p + 1)}
-                  disabled={page >= totalPages}
-                  style={{
-                    background: page >= totalPages ? '#1e293b' : 'rgba(234, 179, 8, 0.1)',
-                    border: '1px solid rgba(234, 179, 8, 0.3)',
-                    color: page >= totalPages ? '#64748b' : '#eab308',
-                    padding: '8px 16px',
-                    borderRadius: 8,
-                    fontSize: 13,
-                    fontWeight: 600,
-                    cursor: page >= totalPages ? 'not-allowed' : 'pointer',
-                  }}
-                >
-                  Load More →
-                </button>
-              </div>
+                )
+              })}
             </div>
-          )}
-        </>
-      )}
+
+            {/* Pagination */}
+            {totalPages > 1 && (
+              <div style={{ textAlign: 'center', marginTop: 24 }}>
+                <div style={{ fontSize: 13, color: '#94a3b8', marginBottom: 12 }}>
+                  Page {page} of {totalPages}
+                </div>
+                <div style={{ display: 'flex', gap: 12, justifyContent: 'center' }}>
+                  <button
+                    onClick={() => {
+                      setPage(p => Math.max(1, p - 1))
+                      window.scrollTo({ top: 0, behavior: 'smooth' })
+                    }}
+                    disabled={page === 1}
+                    style={{
+                      background: page === 1 ? '#1e293b' : 'rgba(234, 179, 8, 0.1)',
+                      border: '1px solid rgba(234, 179, 8, 0.3)',
+                      color: page === 1 ? '#64748b' : '#eab308',
+                      padding: '10px 20px',
+                      borderRadius: 8,
+                      fontSize: 13,
+                      fontWeight: 600,
+                      cursor: page === 1 ? 'not-allowed' : 'pointer',
+                    }}
+                  >
+                    ← Previous
+                  </button>
+                  <button
+                    onClick={() => {
+                      setPage(p => p + 1)
+                      window.scrollTo({ top: 0, behavior: 'smooth' })
+                    }}
+                    disabled={page >= totalPages}
+                    style={{
+                      background: page >= totalPages ? '#1e293b' : 'rgba(234, 179, 8, 0.1)',
+                      border: '1px solid rgba(234, 179, 8, 0.3)',
+                      color: page >= totalPages ? '#64748b' : '#eab308',
+                      padding: '10px 20px',
+                      borderRadius: 8,
+                      fontSize: 13,
+                      fontWeight: 600,
+                      cursor: page >= totalPages ? 'not-allowed' : 'pointer',
+                    }}
+                  >
+                    Next →
+                  </button>
+                </div>
+              </div>
+            )}
+          </>
+        )}
+      </div>
     </div>
   )
 }

@@ -15,3 +15,9 @@
 - Pipeline processing: 10 channels per batch, every 5 minutes
 
 ---
+
+### 09:15 GMT — Update
+- Pipeline status: { pending: 191, ready: 274, failed: 29 }
+- API units used today: 5,107 / 9,000
+- Total outliers: 1,285 (notable: 189, strong: 599, viral: 382, mega-viral: 115)
+- New errors: 29 failed (14 insufficient_videos, 15 no_videos_found) — no new error types
