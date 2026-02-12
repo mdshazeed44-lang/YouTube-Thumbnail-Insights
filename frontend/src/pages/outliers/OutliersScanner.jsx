@@ -2067,6 +2067,26 @@ const OutlierScanner = () => {
         onClose={() => setFilterPanelOpen(false)}
         availableNiches={availableNiches}
       />
+
+      {/* Tab transition animations */}
+      <style>
+        {`
+          .tab-content {
+            animation: fadeInUp 0.3s ease forwards;
+          }
+          
+          @keyframes fadeInUp {
+            from {
+              opacity: 0;
+              transform: translateY(8px);
+            }
+            to {
+              opacity: 1;
+              transform: translateY(0);
+            }
+          }
+        `}
+      </style>
     </div>
   )
 }
