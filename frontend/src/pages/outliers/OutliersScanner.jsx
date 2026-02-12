@@ -1587,7 +1587,7 @@ const OutlierScanner = () => {
 
           {/* Videos Tab */}
           {activeResultTab === 'videos' && (
-            <>
+            <div className="tab-content">
               {filteredOutliers.length === 0 ? (
                 <div style={{
                   textAlign: 'center',
@@ -1704,12 +1704,12 @@ const OutlierScanner = () => {
                   })()}
                 </>
               )}
-            </>
+            </div>
           )}
 
           {/* Patterns Tab (A3: scoped to scanned channels) */}
           {activeResultTab === 'patterns' && (
-            <>
+            <div className="tab-content">
               {filteredOutliers.length === 0 ? (
                 <div style={{
                   textAlign: 'center',
@@ -1730,12 +1730,12 @@ const OutlierScanner = () => {
                   scannedChannelIds={scannedChannelIds}
                 />
               )}
-            </>
+            </div>
           )}
 
           {/* Analysis Tab (A5: calculate average baseline median views) */}
           {activeResultTab === 'analysis' && (
-            <>
+            <div className="tab-content">
               {filteredOutliers.length === 0 ? (
                 <div style={{
                   textAlign: 'center',
@@ -1881,12 +1881,12 @@ const OutlierScanner = () => {
                   </div>
                 </>
               )}
-            </>
+            </div>
           )}
 
           {/* Words & Topics Tab */}
           {activeResultTab === 'words' && (
-            <>
+            <div className="tab-content">
               {filteredOutliers.length === 0 ? (
                 <div style={{
                   textAlign: 'center',
@@ -1904,7 +1904,7 @@ const OutlierScanner = () => {
               ) : (
                 <WordHeatmap outliers={filteredOutliers} />
               )}
-            </>
+            </div>
           )}
         </>
       )}

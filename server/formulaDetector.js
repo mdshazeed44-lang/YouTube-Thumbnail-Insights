@@ -196,17 +196,34 @@ const FORMULA_PATTERNS_OLD = [
   { pattern: /^(.{5,})\s+(?:for|For)\s+Beginners?(?:\s|$|!|\?|:)/i, template: '[Topic] for Beginners' },
 ];
 
+// Global cache for discovered patterns (initialized on first run)
+let DISCOVERED_PATTERNS_CACHE = null;
+
 /**
- * Match a title against Tier 1 regex patterns
+ * Match a title against Tier 1 discovered patterns
  * @param {string} title
+ * @param {Array} outliers - All outliers (used to discover patterns on first call)
  * @returns {string|null} - Matched template or null
  */
-function matchTier1Pattern(title) {
-  for (const { pattern, template } of FORMULA_PATTERNS) {
-    if (pattern.test(title)) {
-      return template;
-    }
+function matchTier1Pattern(title, outliers = null) {
+  // Initialize patterns on first call
+  if (!DISCOVERED_PATTERNS_CACHE && outliers) {
+    console.log('[formulaDetector] Discovering patterns from outliers...');
+    DISCOVERED_PATTERNS_CACHE = discoverPatterns(outliers);
+    console.log(`[formulaDetector] Cached ${DISCOVERED_PATTERNS_CACHE.length} discovered patterns`);
   }
+  
+  if (!DISCOVERED_PATTERNS_CACHE) {
+    // Fallback: no patterns available
+    return null;
+  }
+  
+  // Match title against discovered patterns
+  const match = matchPattern(title, DISCOVERED_PATTERNS_CACHE);
+  if (match) {
+    return generateTemplate(match);
+  }
+  
   return null;
 }
 
@@ -542,9 +559,12 @@ function detectFormulas(outliers, channelData = null) {
   const tier1Matched = new Map(); // template -> videos
   const unmatchedByChannel = new Map(); // channel_id -> videos
   
-  // TIER 1: Regex matching
+  // TIER 1: Discovery-based pattern matching
+  // First call will discover patterns from all outliers
+  let firstCall = true;
   for (const video of outliers) {
-    const matched = matchTier1Pattern(video.title);
+    const matched = matchTier1Pattern(video.title, firstCall ? outliers : null);
+    firstCall = false; // Only pass outliers on first call
     
     if (matched) {
       if (!tier1Matched.has(matched)) {
@@ -861,6 +881,13 @@ function saveFormulaSnapshot(formulas) {
   }
 }
 
+/**
+ * Get the cached discovered patterns (for reporting/debugging)
+ */
+function getDiscoveredPatterns() {
+  return DISCOVERED_PATTERNS_CACHE;
+}
+
 module.exports = {
   detectFormulas,
   matchTier1Pattern,
@@ -870,5 +897,6 @@ module.exports = {
   calculateConfidenceScore,
   getChannelSizeTier,
   saveFormulaSnapshot,
-  FORMULA_PATTERNS
+  getDiscoveredPatterns,
+  FORMULA_PATTERNS: FORMULA_PATTERNS_OLD // Keep old patterns for reference
 };

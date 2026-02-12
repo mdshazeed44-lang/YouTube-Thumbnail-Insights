@@ -1,17 +1,17 @@
 #!/usr/bin/env node
 /**
- * Test the new pattern discovery system
+ * Test the new hierarchical pattern discovery system
  */
 
 const Database = require('better-sqlite3');
 const path = require('path');
-const { discoverPatterns, matchPattern, generateTemplate, generateRegex } = require('../server/patternDiscovery');
+const { discoverPatterns, detectArchetype, mediumFingerprint } = require('../server/patternDiscovery');
 
 const db = new Database(path.join(__dirname, '..', 'data', 'outlier-scanner.db'), { readonly: true });
 
-// Load all English outliers
+// Load English outliers
 const outliers = db.prepare(`
-  SELECT o.title, o.video_id, o.multiplier, o.views, o.channel_id, o.tier, o.lang,
+  SELECT o.title, o.video_id, o.multiplier, o.views, o.channel_id, o.tier,
          c.name as channel_name, c.niche_id, n.label as niche, c.subscriber_count
   FROM outliers o
   JOIN channels c ON o.channel_id = c.id
@@ -20,95 +20,79 @@ const outliers = db.prepare(`
   ORDER BY o.multiplier DESC
 `).all();
 
-console.log(`\n${'═'.repeat(70)}`);
-console.log(`TESTING NEW PATTERN DISCOVERY — ${outliers.length} English outliers`);
-console.log(`${'═'.repeat(70)}\n`);
+console.log(`\nTesting on ${outliers.length} English outliers\n`);
 
-// Discover patterns
+// Test a few examples
+console.log('═'.repeat(70));
+console.log('SAMPLE ARCHETYPE DETECTION');
+console.log('═'.repeat(70));
+
+const samples = outliers.slice(0, 20);
+for (const o of samples) {
+  const { archetype, opener, core, closer } = detectArchetype(o.title);
+  const fp = mediumFingerprint(o.title);
+  console.log(`\nTitle: "${o.title}"`);
+  console.log(`  Archetype: ${archetype}`);
+  console.log(`  (opener: ${opener}, core: ${core}, closer: ${closer})`);
+  console.log(`  Medium FP: ${fp}`);
+}
+
+// Run full discovery
+console.log('\n' + '═'.repeat(70));
+console.log('RUNNING FULL PATTERN DISCOVERY');
+console.log('═'.repeat(70) + '\n');
+
 const patterns = discoverPatterns(outliers);
 
 console.log(`\nDiscovered ${patterns.length} patterns\n`);
 
 // Calculate match rate
-let matched = 0;
-const matchedVideos = new Set();
-
-for (const o of outliers) {
-  const match = matchPattern(o.title, patterns);
-  if (match) {
-    matched++;
-    matchedVideos.add(o.video_id);
-  }
-}
-
-const matchRate = (matched / outliers.length * 100).toFixed(1);
-
-console.log(`${'═'.repeat(70)}`);
-console.log(`MATCH RATE: ${matched}/${outliers.length} = ${matchRate}%`);
-console.log(`${'═'.repeat(70)}\n`);
-
-// Top 30 patterns
-console.log('TOP 30 PATTERNS BY SCORE:\n');
-console.log(`${'Rank'.padStart(4)} | ${'Score'.padStart(7)} | ${'Avg ×'.padStart(7)} | ${'Vid'.padStart(4)} | ${'Ch'.padStart(3)} | ${'Nich'.padStart(4)} | Archetype`);
-console.log(`${'—'.repeat(100)}`);
-
-for (let i = 0; i < Math.min(30, patterns.length); i++) {
-  const p = patterns[i];
-  const archetypeParts = p.archetype.split('_');
-  const archetypeLabel = `${archetypeParts[0]}→${archetypeParts[1]}→${archetypeParts[2]}`;
-  
-  console.log(
-    `${(i+1+'').padStart(4)} | ${p.score.toFixed(1).padStart(7)} | ${p.avg_multiplier.toFixed(1).padStart(6)}× | ${(p.video_count+'').padStart(4)} | ${(p.channel_count+'').padStart(3)} | ${(p.niche_count+'').padStart(4)} | ${archetypeLabel}`
-  );
-  console.log(`${''.padStart(8)}Pattern: ${p.pattern}`);
-  console.log(`${''.padStart(8)}Template: ${generateTemplate(p)}`);
-  
-  // Show best example
-  const best = p.videos.sort((a, b) => b.multiplier - a.multiplier)[0];
-  console.log(`${''.padStart(8)}Best: "${best.title}" (${Math.round(best.multiplier * 10) / 10}× — ${best.channel_name})`);
-  console.log();
-}
-
-// Archetype breakdown
-console.log(`\n${'═'.repeat(70)}`);
-console.log('ARCHETYPE BREAKDOWN');
-console.log(`${'═'.repeat(70)}\n`);
-
-const archetypeStats = new Map();
+const matchedVideoIds = new Set();
 for (const p of patterns) {
-  if (!archetypeStats.has(p.archetype)) {
-    archetypeStats.set(p.archetype, {
-      pattern_count: 0,
-      video_count: 0,
-      channel_count: 0
-    });
+  for (const v of p.videos) {
+    matchedVideoIds.add(v.video_id);
   }
-  const stats = archetypeStats.get(p.archetype);
-  stats.pattern_count++;
-  stats.video_count += p.video_count;
-  stats.channel_count = Math.max(stats.channel_count, p.channel_count);
 }
 
-const sortedArchetypes = Array.from(archetypeStats.entries())
-  .sort((a, b) => b[1].video_count - a[1].video_count);
+const matchRate = (matchedVideoIds.size / outliers.length * 100).toFixed(1);
+console.log(`Match rate: ${matchedVideoIds.size}/${outliers.length} (${matchRate}%)\n`);
 
-console.log(`${'Archetype'.padEnd(40)} | ${'Patterns'.padStart(8)} | ${'Videos'.padStart(7)} | ${'Best Ch'.padStart(8)}`);
-console.log('—'.repeat(75));
+// Show top 50 patterns
+console.log('═'.repeat(70));
+console.log('TOP 50 PATTERNS BY SCORE');
+console.log('═'.repeat(70) + '\n');
 
-for (const [arch, stats] of sortedArchetypes.slice(0, 20)) {
-  console.log(`${arch.padEnd(40)} | ${(stats.pattern_count+'').padStart(8)} | ${(stats.video_count+'').padStart(7)} | ${(stats.channel_count+'').padStart(8)}`);
+console.log(`${'Rank'.padStart(4)} | ${'Score'.padStart(7)} | ${'Avg ×'.padStart(7)} | ${'Vid'.padStart(4)} | ${'Ch'.padStart(3)} | ${'Niche'.padStart(5)} | Template`);
+console.log('—'.repeat(110));
+
+for (let i = 0; i < Math.min(50, patterns.length); i++) {
+  const p = patterns[i];
+  console.log(
+    `${(i+1+'').padStart(4)} | ${p.score.toFixed(1).padStart(7)} | ${p.avg_multiplier.toFixed(1).padStart(6)}× | ${(p.video_count+'').padStart(4)} | ${(p.channel_count+'').padStart(3)} | ${(p.niche_count+'').padStart(5)} | ${p.fingerprint}`
+  );
+  console.log(`${''.padStart(8)}Archetype: ${p.archetype}`);
+  console.log(`${''.padStart(8)}Best: "${p.videos[0].title}" (${p.videos[0].multiplier}×)`);
+  
+  if (p.niche_count >= 3) {
+    console.log(`${''.padStart(8)}🌟 CROSS-NICHE: ${p.niches.join(', ')}`);
+  }
 }
 
-// Show unmatched high-multiplier titles
-const unmatched = outliers
-  .filter(o => !matchedVideos.has(o.video_id))
-  .sort((a, b) => b.multiplier - a.multiplier);
+// Archetype distribution
+console.log('\n' + '═'.repeat(70));
+console.log('ARCHETYPE DISTRIBUTION');
+console.log('═'.repeat(70) + '\n');
 
-console.log(`\n${'═'.repeat(70)}`);
-console.log(`TOP 20 UNMATCHED TITLES (${unmatched.length} total unmatched)`);
-console.log(`${'═'.repeat(70)}\n`);
-
-for (const o of unmatched.slice(0, 20)) {
-  console.log(`${Math.round(o.multiplier * 10) / 10}× | "${o.title}"`);
-  console.log(`${''.padStart(8)}Channel: ${o.channel_name} | Niche: ${o.niche || 'Unknown'}`);
+const archetypeCounts = new Map();
+for (const p of patterns) {
+  archetypeCounts.set(p.archetype, (archetypeCounts.get(p.archetype) || 0) + 1);
 }
+
+const sortedArchetypes = Array.from(archetypeCounts.entries())
+  .sort((a, b) => b[1] - a[1]);
+
+for (const [arch, count] of sortedArchetypes.slice(0, 30)) {
+  console.log(`${count.toString().padStart(4)} patterns | ${arch}`);
+}
+
+db.close();
