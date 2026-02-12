@@ -55,6 +55,10 @@ const OutlierScanner = () => {
   const [activeResultTab, setActiveResultTab] = useState('videos')
   // Discovery error state
   const [discoverError, setDiscoverError] = useState(null)
+  // B3: Collapsible "Find New Channels" section
+  const [customScanExpanded, setCustomScanExpanded] = useState(false)
+  // A3: Store scanned channel IDs for filtering tabs
+  const [scannedChannelIds, setScannedChannelIds] = useState([])
 
   const refreshSwipeFile = useCallback(() => {
     setSwipeFileItems(getSwipeFile())
@@ -166,12 +170,20 @@ const OutlierScanner = () => {
   }
 
   const handlePresetSelect = async (key, preset) => {
-    const channels = preset.channels.map(c => ({
-      id: c.id,
-      title: c.title,
+    // A1: Use dynamic channel IDs from database
+    const channelIds = preset.channelIds || []
+    if (channelIds.length === 0) {
+      console.warn('[preset-select] No channels in this preset')
+      return
+    }
+    
+    const channels = channelIds.map((id, idx) => ({
+      id,
+      title: preset.exampleChannels?.[idx] || id,
       thumbnail: ''
     }))
     setSelectedChannels(channels)
+    setScannedChannelIds(channelIds) // A3: Store for filtering
     setScanning(true)
     
     // FIX A: Use new preset-specific endpoint that reads from local DB (NO live API calls)
@@ -190,6 +202,11 @@ const OutlierScanner = () => {
       
       console.log('[preset-discover] Response:', data)
       
+      // A3: Store scanned channel IDs for tab filtering
+      if (data.scannedChannelIds) {
+        setScannedChannelIds(data.scannedChannelIds)
+      }
+      
       if (data.outliers && data.outliers.length > 0) {
         const channelData = {}
         
@@ -206,39 +223,48 @@ const OutlierScanner = () => {
         setAllOutliers(data.outliers.sort((a, b) => b.multiplier - a.multiplier))
         setChannelMap(channelData)
         
+        // A2: Improved scan coverage message
+        const coverageMsg = `${data.totalChannels} channels queried • ${data.channelsWithOutliers || 0} with outliers • ${data.channelsWithoutOutliers || 0} with no outliers above ${threshold}x threshold`
+        
         setScanProgress({
-          current: channels.length,
-          total: channels.length,
-          channelName: `✅ Loaded ${data.outliers.length} outliers from ${data.channelsScanned} channels (from local database — instant!)`,
+          current: data.totalChannels,
+          total: data.totalChannels,
+          channelName: `✅ Loaded ${data.outliers.length} outlier${data.outliers.length !== 1 ? 's' : ''} from local database — instant!`,
         })
         
         setScanSummary({
-          totalChannels: channels.length,
+          totalChannels: data.totalChannels,
           successCount: data.channelsScanned,
+          channelsWithOutliers: data.channelsWithOutliers || 0,
+          channelsWithoutOutliers: data.channelsWithoutOutliers || 0,
           failedCount: 0,
           failedChannels: [],
           outliersFound: data.outliers.length,
           newOutliers: 0,
           cached: true,
           cachedCount: data.channelsScanned,
+          coverageMessage: coverageMsg,
         })
         
         console.log(`[preset-discover] Success: ${data.outliers.length} outliers from cache, ${data.toScan?.length || 0} channels need scanning`)
       } else {
         setScanProgress({
-          current: channels.length,
-          total: channels.length,
+          current: data.totalChannels || channels.length,
+          total: data.totalChannels || channels.length,
           channelName: 'No outliers found for this preset pack',
         })
         
         setScanSummary({
-          totalChannels: channels.length,
-          successCount: 0,
+          totalChannels: data.totalChannels || channels.length,
+          successCount: data.channelsScanned || 0,
+          channelsWithOutliers: 0,
+          channelsWithoutOutliers: data.totalChannels || channels.length,
           failedCount: 0,
           failedChannels: [],
           outliersFound: 0,
           newOutliers: 0,
           cached: true,
+          coverageMessage: `${data.totalChannels || channels.length} channels queried • 0 with outliers • ${data.totalChannels || channels.length} with no outliers above ${threshold}x threshold`,
         })
       }
       
@@ -840,7 +866,7 @@ const OutlierScanner = () => {
 
       {allOutliers.length === 0 && !scanning && (
         <>
-          {/* 1. PRESET PACKS — Primary action, most prominent */}
+          {/* 1. PRESET PACKS — Primary action, most prominent (B1: removed duplicate header) */}
           <div style={{
             background: 'var(--bg-card)',
             border: '1px solid var(--border-default)',
@@ -858,7 +884,7 @@ const OutlierScanner = () => {
                 🎯 Preset Packs
               </h2>
               <p style={{ color: 'var(--text-secondary)', fontSize: '15px' }}>
-                Curated channel collections for instant outlier discovery from local database — no API calls needed!
+                Curated channel collections for instant outlier discovery — no API calls needed!
               </p>
             </div>
             <PresetPacks 
@@ -867,60 +893,91 @@ const OutlierScanner = () => {
             />
           </div>
 
-          {/* 2. QUICK DISCOVER — For finding NEW channels via trending */}
+          {/* 2. FIND NEW CHANNELS — Collapsible (B3) */}
           <div style={{
             background: 'var(--bg-card)',
             border: '1px solid var(--border-default)',
             borderRadius: '12px',
-            padding: '24px',
             marginBottom: '24px',
           }}>
-            <div style={{ textAlign: 'center', marginBottom: '20px' }}>
-              <h2 style={{
+            <button
+              onClick={() => setCustomScanExpanded(!customScanExpanded)}
+              style={{
+                width: '100%',
+                background: 'transparent',
+                border: 'none',
+                padding: '20px 24px',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                transition: 'all 0.2s',
+              }}
+              onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(255,255,255,0.02)'}
+              onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
+            >
+              <div style={{ textAlign: 'left' }}>
+                <h2 style={{
+                  fontSize: '18px',
+                  fontWeight: 700,
+                  color: 'var(--text-primary)',
+                  marginBottom: '4px',
+                  margin: 0,
+                }}>
+                  🔍 Find New Channels
+                </h2>
+                <p style={{ color: 'var(--text-secondary)', fontSize: '13px', margin: 0 }}>
+                  Discover outliers from today's trending videos
+                </p>
+              </div>
+              <div style={{
                 fontSize: '20px',
-                fontWeight: 700,
-                color: 'var(--text-primary)',
-                marginBottom: '8px',
+                color: 'var(--text-secondary)',
+                transform: customScanExpanded ? 'rotate(90deg)' : 'rotate(0deg)',
+                transition: 'transform 0.2s',
               }}>
-                🔍 Find New Channels
-              </h2>
-              <p style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>
-                Discover outliers from today's trending videos — find new channels in your niche
-              </p>
-            </div>
+                ▶
+              </div>
+            </button>
             
-            <NicheFilter 
-              selectedNiches={selectedNiches} 
-              onNicheToggle={setSelectedNiches} 
-            />
-            
-            <div style={{ textAlign: 'center', marginTop: '16px' }}>
-              <button 
-                onClick={handleDiscover}
-                disabled={scanning}
-                style={{ 
-                  padding: '12px 32px', 
-                  fontSize: '16px',
-                  fontWeight: 600,
-                  background: scanning 
-                    ? 'var(--bg-elevated)' 
-                    : 'linear-gradient(135deg, #a855f7, #ec4899)',
-                  color: scanning ? 'var(--text-muted)' : 'var(--text-primary)',
-                  border: 'none',
-                  borderRadius: '8px',
-                  cursor: scanning ? 'not-allowed' : 'pointer',
-                  transition: 'all 0.2s',
-                }}
-              >
-                🔍 Discover from Trending
-              </button>
-              <p style={{ color: 'var(--text-muted)', fontSize: '13px', marginTop: '12px' }}>
-                {selectedNiches.length === 0 
-                  ? 'Scans ~30-40 channels • Excludes music & trailers • Takes ~1 minute'
-                  : `Scanning ${selectedNiches.map(n => NICHE_CATEGORIES[n].label).join(', ')} channels`
-                }
-              </p>
-            </div>
+            {customScanExpanded && (
+              <div style={{ padding: '0 24px 24px', borderTop: '1px solid var(--border-subtle)' }}>
+                <div style={{ marginTop: '20px' }}>
+                  <NicheFilter 
+                    selectedNiches={selectedNiches} 
+                    onNicheToggle={setSelectedNiches} 
+                  />
+                  
+                  <div style={{ textAlign: 'center', marginTop: '16px' }}>
+                    <button 
+                      onClick={handleDiscover}
+                      disabled={scanning}
+                      style={{ 
+                        padding: '12px 32px', 
+                        fontSize: '16px',
+                        fontWeight: 600,
+                        background: scanning 
+                          ? 'var(--bg-elevated)' 
+                          : 'linear-gradient(135deg, #a855f7, #ec4899)',
+                        color: scanning ? 'var(--text-muted)' : 'var(--text-primary)',
+                        border: 'none',
+                        borderRadius: '8px',
+                        cursor: scanning ? 'not-allowed' : 'pointer',
+                        transition: 'all 0.2s',
+                      }}
+                    >
+                      🔍 Discover from Trending
+                    </button>
+                    <p style={{ color: 'var(--text-muted)', fontSize: '13px', marginTop: '12px' }}>
+                      {selectedNiches.length === 0 
+                        ? 'Scans ~30-40 channels • Excludes music & trailers • Takes ~1 minute'
+                        : `Scanning ${selectedNiches.map(n => NICHE_CATEGORIES[n].label).join(', ')} channels`
+                      }
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
 
           {discoverError && (
@@ -1156,7 +1213,7 @@ const OutlierScanner = () => {
             </div>
           </div>
 
-          {/* Summary Bar */}
+          {/* Summary Bar (A2: improved scan coverage) */}
           <div style={{
             background: 'var(--bg-card)',
             border: '1px solid var(--border-subtle)',
@@ -1173,16 +1230,22 @@ const OutlierScanner = () => {
             <span style={{ fontWeight: 600, color: 'var(--text-primary)' }}>
               Scan complete:
             </span>
-            <span>{uniqueChannelsCount} channel{uniqueChannelsCount !== 1 ? 's' : ''}</span>
-            <span style={{ color: 'var(--border-default)' }}>·</span>
-            <span style={{ color: 'var(--accent)' }}>{filteredOutliers.length} outliers found</span>
-            <span style={{ color: 'var(--border-default)' }}>·</span>
-            <span>{repeatWinnersCount} repeat winners</span>
-            <span style={{ color: 'var(--border-default)' }}>·</span>
-            <span>{patternsCount} patterns detected</span>
+            {scanSummary && scanSummary.coverageMessage ? (
+              <span>{scanSummary.coverageMessage}</span>
+            ) : (
+              <>
+                <span>{uniqueChannelsCount} channel{uniqueChannelsCount !== 1 ? 's' : ''} queried</span>
+                <span style={{ color: 'var(--border-default)' }}>·</span>
+                <span style={{ color: '#eab308' }}>{filteredOutliers.length} outlier{filteredOutliers.length !== 1 ? 's' : ''} found</span>
+                <span style={{ color: 'var(--border-default)' }}>·</span>
+                <span>{repeatWinnersCount} repeat winner{repeatWinnersCount !== 1 ? 's' : ''}</span>
+                <span style={{ color: 'var(--border-default)' }}>·</span>
+                <span>{patternsCount} pattern{patternsCount !== 1 ? 's' : ''} detected</span>
+              </>
+            )}
           </div>
 
-          {/* Collapsible Scan Details */}
+          {/* Collapsible Scan Details (C1: collapsed by default to reduce scrolling) */}
           {scanSummary && (
             <details style={{ marginBottom: '16px' }}>
               <summary style={{
@@ -1218,17 +1281,26 @@ const OutlierScanner = () => {
               }}>
                 {scanSummary.cached && scanSummary.cachedCount > 0 && (
                   <div style={{ marginBottom: '10px' }}>
-                    <span style={{ color: 'var(--success)' }}>⚡ Loaded from cache:</span>{' '}
-                    <strong>{scanSummary.cachedCount}</strong> channels (no API calls)
+                    <span style={{ color: '#22c55e' }}>⚡ Loaded from cache:</span>{' '}
+                    <strong>{scanSummary.cachedCount}</strong> channel{scanSummary.cachedCount !== 1 ? 's' : ''} (no API calls)
                   </div>
                 )}
                 <div style={{ marginBottom: '10px' }}>
                   <strong style={{ color: 'var(--text-primary)' }}>Channels scanned:</strong>{' '}
                   {scanSummary.successCount}/{scanSummary.totalChannels}
                 </div>
+                {/* A2: Show breakdown of channels with/without outliers */}
+                {scanSummary.channelsWithOutliers !== undefined && (
+                  <div style={{ marginBottom: '10px' }}>
+                    <strong style={{ color: 'var(--text-primary)' }}>Coverage:</strong>{' '}
+                    <span style={{ color: '#22c55e' }}>{scanSummary.channelsWithOutliers} with outliers</span>
+                    {' • '}
+                    <span style={{ color: 'var(--text-muted)' }}>{scanSummary.channelsWithoutOutliers} with no outliers above {threshold}x</span>
+                  </div>
+                )}
                 <div style={{ marginBottom: '10px' }}>
                   <strong style={{ color: 'var(--text-primary)' }}>Total outliers found:</strong>{' '}
-                  <span style={{ color: 'var(--accent)' }}>{scanSummary.outliersFound}</span>
+                  <span style={{ color: '#eab308' }}>{scanSummary.outliersFound}</span>
                 </div>
                 {selectedChannels.length > 0 && (
                   <div style={{ marginBottom: '10px' }}>
@@ -1259,7 +1331,7 @@ const OutlierScanner = () => {
                 )}
                 {scanSummary.failedCount > 0 && (
                   <div style={{ color: '#f87171' }}>
-                    <strong>⚠️ Failed channels ({scanSummary.failedCount}):</strong>{' '}
+                    <strong>⚠️ Failed channel{scanSummary.failedCount !== 1 ? 's' : ''} ({scanSummary.failedCount}):</strong>{' '}
                     {scanSummary.failedChannels.join(', ')}
                   </div>
                 )}
@@ -1281,7 +1353,7 @@ const OutlierScanner = () => {
                             borderRadius: '4px',
                           }}>
                             <span style={{ color: 'var(--text-secondary)' }}>{data.name}</span>
-                            <span style={{ color: 'var(--accent)', fontWeight: 600, fontFamily: 'var(--font-mono)' }}>
+                            <span style={{ color: '#eab308', fontWeight: 600, fontFamily: 'var(--font-mono)' }}>
                               {outlierCount}
                             </span>
                           </div>
@@ -1362,12 +1434,15 @@ const OutlierScanner = () => {
             </>
           )}
 
-          {/* Patterns Tab */}
+          {/* Patterns Tab (A3: scoped to scanned channels) */}
           {activeResultTab === 'patterns' && (
-            <OutliersPatternsRevamped outliers={filteredOutliers} />
+            <OutliersPatternsRevamped 
+              outliers={filteredOutliers}
+              scannedChannelIds={scannedChannelIds}
+            />
           )}
 
-          {/* Analysis Tab */}
+          {/* Analysis Tab (A5: calculate average baseline median views) */}
           {activeResultTab === 'analysis' && (
             <div style={{ 
               padding: '24px',
@@ -1388,6 +1463,8 @@ const OutlierScanner = () => {
                 outliers={filteredOutliers} 
                 channelsScanned={selectedChannels.length}
                 medianViews={medianViews}
+                channelMap={channelMap}
+                scannedChannelIds={scannedChannelIds}
               />
             </div>
           )}

@@ -1,6 +1,26 @@
-import React from 'react'
+import React, { useState, useEffect } from 'react'
 
-const OutlierStats = ({ outliers, channelsScanned, medianViews }) => {
+const OutlierStats = ({ outliers, channelsScanned, medianViews, channelMap, scannedChannelIds }) => {
+  const [avgBaselineViews, setAvgBaselineViews] = useState(null)
+  
+  // A5: Calculate average baseline median views from database
+  useEffect(() => {
+    if (!medianViews && scannedChannelIds && scannedChannelIds.length > 0) {
+      // Query database for average median_views
+      const channelIdsParam = scannedChannelIds.join(',')
+      fetch(`/api/channels/avg-median?channelIds=${encodeURIComponent(channelIdsParam)}`)
+        .then(r => r.json())
+        .then(data => {
+          if (data.avgMedian && data.avgMedian > 0) {
+            setAvgBaselineViews(data.avgMedian)
+          }
+        })
+        .catch(err => console.error('Failed to fetch avg median:', err))
+    } else if (medianViews) {
+      setAvgBaselineViews(medianViews)
+    }
+  }, [medianViews, scannedChannelIds])
+
   if (!outliers || outliers.length === 0) return null
 
   const formatViews = (views) => {
@@ -36,7 +56,7 @@ const OutlierStats = ({ outliers, channelsScanned, medianViews }) => {
     { label: 'Avg Multiplier', value: avgMultiplier + 'x' },
     { label: 'Highest Multiplier', value: Math.max(...outliers.map(o => o.multiplier)).toFixed(1) + 'x' },
     { label: 'Channels Scanned', value: channelsScanned },
-    { label: 'Baseline Median Views', value: medianViews ? formatViews(medianViews) : 'N/A' },
+    { label: 'Avg Baseline Views', value: avgBaselineViews ? formatViews(avgBaselineViews) : 'Calculating...' },
     ...(bestBucket ? [{ label: 'Sweet Spot Length', value: bestBucket + ' chars' }] : []),
   ]
 

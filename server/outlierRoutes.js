@@ -404,6 +404,23 @@ router.put('/api/scan-presets/:id/use', (req, res) => {
   }
 });
 
+// ── Dynamic Scanner Presets Endpoint ──
+// GET dynamic presets with live channel counts from database
+router.get('/api/scanner/presets', (req, res) => {
+  try {
+    const scannerPresets = require('./scannerPresets');
+    const presets = scannerPresets.getDynamicPresets();
+    
+    res.json({ 
+      presets,
+      lastUpdated: new Date().toISOString(),
+    });
+  } catch (err) {
+    console.error('[scanner-presets] Error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // ── Preset Pack Outliers Endpoint (FIX A) ──
 // GET outliers for a specific preset pack from local DB (NO live API calls)
 router.get('/api/presets/:packId/outliers', (req, res) => {
@@ -412,25 +429,33 @@ router.get('/api/presets/:packId/outliers', (req, res) => {
     const threshold = parseFloat(req.query.threshold) || 3;
     const days = parseInt(req.query.days) || 90;
     
-    // Load preset packs from shared presets module
-    const { PRESET_PACKS } = require('./presets');
+    // Load dynamic presets
+    const scannerPresets = require('./scannerPresets');
+    const { db } = require('./outlierStore');
     
-    // Get preset pack
-    const preset = PRESET_PACKS?.[packId];
-    if (!preset || !preset.channels) {
+    // Get channel IDs for this preset from the database
+    const nicheIds = scannerPresets.PRESET_NICHE_MAP[packId];
+    if (!nicheIds || nicheIds.length === 0) {
       return res.status(404).json({ error: 'Preset pack not found' });
     }
     
-    const channelIds = preset.channels.map(c => c.id);
+    // Query channels for this preset
+    const nichePlaceholders = nicheIds.map(() => '?').join(', ');
+    const channelsQuery = `
+      SELECT id, name
+      FROM channels
+      WHERE niche_id IN (${nichePlaceholders})
+        AND pipeline_status = 'ready'
+    `;
+    const channels = db.prepare(channelsQuery).all(...nicheIds);
+    const channelIds = channels.map(c => c.id);
     
     if (channelIds.length === 0) {
       return res.json({ outliers: [], cached: [], toScan: [], channelsScanned: 0 });
     }
     
-    const { db } = require('./outlierStore');
-    
     // Query outliers from local DB for all channels in the preset pack
-    const placeholders = channelIds.map(() => '?').join(', ');
+    const outlierPlaceholders = channelIds.map(() => '?').join(', ');
     
     const query = `
       SELECT 
@@ -452,7 +477,7 @@ router.get('/api/presets/:packId/outliers', (req, res) => {
       FROM outliers o
       JOIN channels c ON o.channel_id = c.id
       LEFT JOIN niches n ON o.niche_id = n.id
-      WHERE o.channel_id IN (${placeholders})
+      WHERE o.channel_id IN (${outlierPlaceholders})
         AND o.multiplier >= ?
         AND o.published_at IS NOT NULL 
         AND o.published_at != ''
@@ -467,14 +492,16 @@ router.get('/api/presets/:packId/outliers', (req, res) => {
     
     // Group results by channel to identify which need scanning
     const channelsWithData = new Set(outliers.map(o => o.channelId));
+    const channelsWithOutliers = channelsWithData.size;
+    const channelsWithoutOutliers = channelIds.length - channelsWithOutliers;
     const channelsToScan = [];
     const cachedChannels = [];
     
-    for (const ch of preset.channels) {
+    for (const ch of channels) {
       if (channelsWithData.has(ch.id)) {
         cachedChannels.push({
           id: ch.id,
-          title: ch.title,
+          title: ch.name,
           source: 'cache',
         });
       } else {
@@ -489,7 +516,7 @@ router.get('/api/presets/:packId/outliers', (req, res) => {
           // Channel has never been scanned
           channelsToScan.push({
             id: ch.id,
-            title: ch.title,
+            title: ch.name,
           });
         }
       }
@@ -510,13 +537,53 @@ router.get('/api/presets/:packId/outliers', (req, res) => {
       outliers: formattedOutliers,
       cached: cachedChannels,
       toScan: channelsToScan,
-      channelsScanned: uniqueChannels,
+      channelsScanned: channelIds.length,
+      channelsWithOutliers: channelsWithOutliers,
+      channelsWithoutOutliers: channelsWithoutOutliers,
       totalChannels: channelIds.length,
       source: 'local-db',
       lastUpdated: new Date().toISOString(),
+      scannedChannelIds: channelIds, // A3: Pass scanned channel IDs for filtering
     });
   } catch (err) {
     console.error('[preset-outliers] Error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ── Average Median Views Endpoint (A5) ──
+// GET average median_views across specified channels
+router.get('/api/channels/avg-median', (req, res) => {
+  try {
+    const { channelIds } = req.query;
+    
+    if (!channelIds || !channelIds.trim()) {
+      return res.status(400).json({ error: 'channelIds parameter required' });
+    }
+    
+    const { db } = require('./outlierStore');
+    const ids = channelIds.split(',').map(id => id.trim()).filter(Boolean);
+    
+    if (ids.length === 0) {
+      return res.json({ avgMedian: 0, count: 0 });
+    }
+    
+    const placeholders = ids.map(() => '?').join(', ');
+    const query = `
+      SELECT AVG(median_views) as avg_median, COUNT(*) as count
+      FROM channels
+      WHERE id IN (${placeholders})
+        AND median_views > 0
+    `;
+    
+    const result = db.prepare(query).get(...ids);
+    
+    res.json({
+      avgMedian: result.avg_median ? Math.round(result.avg_median) : 0,
+      count: result.count || 0,
+    });
+  } catch (err) {
+    console.error('[avg-median] Error:', err);
     res.status(500).json({ error: err.message });
   }
 });
