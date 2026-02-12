@@ -2,6 +2,7 @@ import React, { useState, useCallback, useEffect } from 'react'
 import { useNiche } from '../../context/NicheContext'
 import { useFilters } from '../../context/FilterContext'
 import OutlierCard from '../../components/OutlierCard'
+import OutlierRow from '../../components/OutlierRow'
 import OutlierStats from '../../components/OutlierStats'
 import PatternAnalysis from '../../components/PatternAnalysis'
 import OutlierOfTheDay from '../../components/OutlierOfTheDay'
@@ -59,6 +60,11 @@ const OutlierScanner = () => {
   const [customScanExpanded, setCustomScanExpanded] = useState(false)
   // A3: Store scanned channel IDs for filtering tabs
   const [scannedChannelIds, setScannedChannelIds] = useState([])
+  // UI Enhancement: Compact/Expanded view for Videos tab
+  const [viewMode, setViewMode] = useState('auto') // 'auto', 'compact', 'expanded'
+  // Scan All Niches state
+  const [scanningAllNiches, setScanningAllNiches] = useState(false)
+  const [allNicheProgress, setAllNicheProgress] = useState({ current: 0, total: 0, nicheName: '' })
 
   const refreshSwipeFile = useCallback(() => {
     setSwipeFileItems(getSwipeFile())
@@ -839,11 +845,39 @@ const OutlierScanner = () => {
   // Patterns count is approximated - actual ProvenPatterns component does the detailed calc
   const patternsCount = Math.min(15, Math.floor(filteredOutliers.length / 5))
 
+  // Calculate tab counts
+  const getTabCounts = () => {
+    const videosCount = filteredOutliers.length
+    
+    // Patterns count - count unique patterns detected
+    const patternsSet = new Set()
+    filteredOutliers.forEach(o => {
+      const patterns = o.patterns || []
+      patterns.forEach(p => patternsSet.add(p))
+    })
+    const patternsCount = Math.min(15, Math.floor(filteredOutliers.length / 3)) // Approximate
+    
+    // Analysis count - number of unique channels
+    const analysisCount = new Set(filteredOutliers.map(o => o.channelId)).size
+    
+    // Words count - approximate unique significant words
+    const wordsCount = Math.min(50, Math.floor(filteredOutliers.length * 2)) // Approximate
+    
+    return {
+      videos: videosCount,
+      patterns: patternsCount,
+      analysis: analysisCount,
+      words: wordsCount,
+    }
+  }
+
+  const tabCounts = filteredOutliers.length > 0 ? getTabCounts() : { videos: 0, patterns: 0, analysis: 0, words: 0 }
+
   const resultTabs = [
-    { id: 'videos', label: 'Videos', icon: '🎥' },
-    { id: 'patterns', label: 'Patterns', icon: '🧬' },
-    { id: 'analysis', label: 'Analysis', icon: '📊' },
-    { id: 'words', label: 'Words & Topics', icon: '💬' },
+    { id: 'videos', label: 'Videos', icon: '🎥', count: tabCounts.videos },
+    { id: 'patterns', label: 'Patterns', icon: '🧬', count: tabCounts.patterns },
+    { id: 'analysis', label: 'Analysis', icon: '📊', count: tabCounts.analysis },
+    { id: 'words', label: 'Words & Topics', icon: '💬', count: tabCounts.words },
   ]
 
   return (
@@ -1366,7 +1400,134 @@ const OutlierScanner = () => {
             </details>
           )}
 
-          {/* Result Tabs - Underline Style */}
+          {/* Scan All Niches Button */}
+          <div style={{
+            display: 'flex',
+            justifyContent: 'center',
+            marginBottom: '24px',
+          }}>
+            <button
+              onClick={async () => {
+                setScanningAllNiches(true)
+                const allNiches = Object.keys(NICHE_CATEGORIES).filter(k => k !== 'all')
+                setAllNicheProgress({ current: 0, total: allNiches.length, nicheName: 'Starting...' })
+                
+                let allResults = []
+                const allChannelData = {}
+                
+                for (let i = 0; i < allNiches.length; i++) {
+                  const nicheKey = allNiches[i]
+                  const niche = NICHE_CATEGORIES[nicheKey]
+                  setAllNicheProgress({ current: i + 1, total: allNiches.length, nicheName: niche.label })
+                  
+                  try {
+                    // Query database for channels in this niche
+                    const nicheLabel = niche.label.replace(/[^\w\s&]/g, '').trim()
+                    const res = await fetch(`/api/channels/by-niche?niche=${encodeURIComponent(nicheLabel)}`)
+                    const data = await res.json()
+                    
+                    if (data.channels && data.channels.length > 0) {
+                      const channels = data.channels.slice(0, 10).map(ch => ({
+                        id: ch.id,
+                        title: ch.title,
+                        thumbnail: '',
+                      }))
+                      
+                      // Fetch outliers for these channels
+                      const outliersRes = await fetch('/api/outliers/discover', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ channels, threshold }),
+                      })
+                      const outliersData = await outliersRes.json()
+                      
+                      if (outliersData.cached && outliersData.cached.length > 0) {
+                        for (const result of outliersData.cached) {
+                          if (result.outliers && result.outliers.length > 0) {
+                            allResults.push(...result.outliers.map(o => ({ ...o, niche: nicheLabel })))
+                            allChannelData[result.channelId] = { 
+                              name: result.channelName, 
+                              avgViews: result.median 
+                            }
+                          }
+                        }
+                      }
+                    }
+                  } catch (error) {
+                    console.error(`Failed to scan ${niche.label}:`, error)
+                  }
+                }
+                
+                allResults.sort((a, b) => b.multiplier - a.multiplier)
+                setAllOutliers(allResults)
+                setChannelMap(allChannelData)
+                setAllNicheProgress({ current: allNiches.length, total: allNiches.length, nicheName: `✅ Complete! Found ${allResults.length} outliers` })
+                
+                setTimeout(() => setScanningAllNiches(false), 2000)
+              }}
+              disabled={scanning || scanningAllNiches}
+              style={{
+                background: (scanning || scanningAllNiches)
+                  ? 'var(--bg-elevated)'
+                  : 'linear-gradient(135deg, #3b82f6 0%, #a855f7 100%)',
+                color: (scanning || scanningAllNiches) ? 'var(--text-muted)' : 'var(--text-primary)',
+                border: 'none',
+                padding: '12px 32px',
+                borderRadius: '12px',
+                fontSize: '16px',
+                fontWeight: 700,
+                cursor: (scanning || scanningAllNiches) ? 'not-allowed' : 'pointer',
+                transition: 'all 0.2s',
+                boxShadow: (scanning || scanningAllNiches) ? 'none' : '0 4px 16px rgba(59, 130, 246, 0.3)',
+              }}
+              onMouseEnter={(e) => {
+                if (!scanning && !scanningAllNiches) {
+                  e.target.style.transform = 'translateY(-2px)'
+                  e.target.style.boxShadow = '0 6px 20px rgba(59, 130, 246, 0.4)'
+                }
+              }}
+              onMouseLeave={(e) => {
+                if (!scanning && !scanningAllNiches) {
+                  e.target.style.transform = 'translateY(0)'
+                  e.target.style.boxShadow = '0 4px 16px rgba(59, 130, 246, 0.3)'
+                }
+              }}
+            >
+              {scanningAllNiches ? '🔄 Scanning All Niches...' : '🚀 Scan All Niches'}
+            </button>
+          </div>
+
+          {/* Scan All Niches Progress */}
+          {scanningAllNiches && (
+            <div style={{
+              background: 'var(--bg-card)',
+              border: '1px solid var(--border-default)',
+              borderRadius: '12px',
+              padding: '20px',
+              marginBottom: '24px',
+              textAlign: 'center',
+            }}>
+              <div style={{
+                width: 40,
+                height: 40,
+                border: '3px solid var(--bg-elevated)',
+                borderTop: '3px solid #3b82f6',
+                borderRadius: '50%',
+                animation: 'spin 0.8s linear infinite',
+                margin: '0 auto 12px',
+              }} />
+              <div style={{ color: 'var(--text-primary)', fontSize: '15px', fontWeight: 600, marginBottom: '6px' }}>
+                {allNicheProgress.nicheName}
+              </div>
+              {allNicheProgress.total > 0 && (
+                <div style={{ color: 'var(--text-secondary)', fontSize: '13px' }}>
+                  {allNicheProgress.current} / {allNicheProgress.total} niches
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Result Tabs - Underline Style with Count Badges */}
           <div style={{
             display: 'flex',
             gap: 0,
@@ -1389,6 +1550,9 @@ const OutlierScanner = () => {
                   transition: 'all 150ms ease',
                   fontFamily: 'var(--font-primary)',
                   whiteSpace: 'nowrap',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
                 }}
                 onMouseEnter={(e) => {
                   if (activeResultTab !== tab.id) {
@@ -1401,8 +1565,22 @@ const OutlierScanner = () => {
                   }
                 }}
               >
-                <span style={{ marginRight: 6 }}>{tab.icon}</span>
-                {tab.label}
+                <span>{tab.icon}</span>
+                <span>{tab.label}</span>
+                {tab.count > 0 && (
+                  <span style={{
+                    background: activeResultTab === tab.id ? '#eab308' : '#3a3a4e',
+                    color: activeResultTab === tab.id ? '#0a0e1a' : '#94a3b8',
+                    padding: '2px 8px',
+                    borderRadius: 'var(--radius-pill)',
+                    fontSize: '11px',
+                    fontWeight: 700,
+                    fontFamily: 'var(--font-mono)',
+                    transition: 'all 150ms ease',
+                  }}>
+                    {tab.count}
+                  </span>
+                )}
               </button>
             ))}
           </div>
@@ -1410,69 +1588,322 @@ const OutlierScanner = () => {
           {/* Videos Tab */}
           {activeResultTab === 'videos' && (
             <>
-              {topOutlier && (
-            <OutlierOfTheDay 
-              outlier={topOutlier}
-              channelName={topOutlier.channelName}
-              avgViews={topOutlier.avgViews}
-            />
-          )}
+              {filteredOutliers.length === 0 ? (
+                <div style={{
+                  textAlign: 'center',
+                  padding: '64px 24px',
+                  color: 'var(--text-secondary)',
+                }}>
+                  <div style={{ fontSize: '48px', marginBottom: '16px' }}>🎥</div>
+                  <h3 style={{ fontSize: '20px', fontWeight: 700, marginBottom: '8px', color: 'var(--text-primary)' }}>
+                    No videos found
+                  </h3>
+                  <p style={{ fontSize: '14px', color: 'var(--text-muted)' }}>
+                    Try adjusting your filters or scanning more channels
+                  </p>
+                </div>
+              ) : (
+                <>
+                  {/* View mode toggle */}
+                  <div style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    marginBottom: '16px',
+                  }}>
+                    <div style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>
+                      {filteredOutliers.length} outlier{filteredOutliers.length !== 1 ? 's' : ''}
+                    </div>
+                    <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+                      <span style={{ color: 'var(--text-muted)', fontSize: '13px' }}>View:</span>
+                      <button
+                        onClick={() => setViewMode('expanded')}
+                        style={{
+                          background: (viewMode === 'expanded' || (viewMode === 'auto' && filteredOutliers.length <= 20)) ? '#eab308' : 'var(--bg-elevated)',
+                          color: (viewMode === 'expanded' || (viewMode === 'auto' && filteredOutliers.length <= 20)) ? '#0a0e1a' : 'var(--text-secondary)',
+                          border: 'none',
+                          padding: '6px 12px',
+                          borderRadius: '6px 0 0 6px',
+                          fontSize: '13px',
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                          transition: 'all 150ms ease',
+                        }}
+                      >
+                        Expanded
+                      </button>
+                      <button
+                        onClick={() => setViewMode('compact')}
+                        style={{
+                          background: (viewMode === 'compact' || (viewMode === 'auto' && filteredOutliers.length > 20)) ? '#eab308' : 'var(--bg-elevated)',
+                          color: (viewMode === 'compact' || (viewMode === 'auto' && filteredOutliers.length > 20)) ? '#0a0e1a' : 'var(--text-secondary)',
+                          border: 'none',
+                          padding: '6px 12px',
+                          borderRadius: '0 6px 6px 0',
+                          fontSize: '13px',
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                          transition: 'all 150ms ease',
+                        }}
+                      >
+                        Compact
+                      </button>
+                    </div>
+                  </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', marginBottom: '32px' }}>
-            {filteredOutliers.slice(1).map((outlier, i) => {
-              const uniqueKey = outlier.video_id || outlier.id || `${outlier.channelId}-${outlier.title}-${i}`
-              return (
-                <OutlierCard
-                  key={uniqueKey}
-                  outlier={outlier}
-                  channelName={outlier.channelName}
-                  avgViews={outlier.avgViews}
-                />
-              )
-            })}
-          </div>
+                  {/* Determine actual view mode */}
+                  {(() => {
+                    const actualViewMode = viewMode === 'auto' 
+                      ? (filteredOutliers.length > 20 ? 'compact' : 'expanded')
+                      : viewMode
+
+                    if (actualViewMode === 'compact') {
+                      // Compact view - table-like rows
+                      return (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                          {filteredOutliers.map((outlier, i) => {
+                            const uniqueKey = outlier.video_id || outlier.id || `${outlier.channelId}-${outlier.title}-${i}`
+                            return (
+                              <OutlierRow
+                                key={uniqueKey}
+                                outlier={outlier}
+                                channelName={outlier.channelName}
+                                avgViews={outlier.avgViews}
+                              />
+                            )
+                          })}
+                        </div>
+                      )
+                    } else {
+                      // Expanded view - full cards with OutlierOfTheDay
+                      return (
+                        <>
+                          {topOutlier && (
+                            <OutlierOfTheDay 
+                              outlier={topOutlier}
+                              channelName={topOutlier.channelName}
+                              avgViews={topOutlier.avgViews}
+                            />
+                          )}
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', marginBottom: '32px' }}>
+                            {filteredOutliers.slice(1).map((outlier, i) => {
+                              const uniqueKey = outlier.video_id || outlier.id || `${outlier.channelId}-${outlier.title}-${i}`
+                              return (
+                                <OutlierCard
+                                  key={uniqueKey}
+                                  outlier={outlier}
+                                  channelName={outlier.channelName}
+                                  avgViews={outlier.avgViews}
+                                />
+                              )
+                            })}
+                          </div>
+                        </>
+                      )
+                    }
+                  })()}
+                </>
+              )}
             </>
           )}
 
           {/* Patterns Tab (A3: scoped to scanned channels) */}
           {activeResultTab === 'patterns' && (
-            <OutliersPatternsRevamped 
-              outliers={filteredOutliers}
-              scannedChannelIds={scannedChannelIds}
-            />
+            <>
+              {filteredOutliers.length === 0 ? (
+                <div style={{
+                  textAlign: 'center',
+                  padding: '64px 24px',
+                  color: 'var(--text-secondary)',
+                }}>
+                  <div style={{ fontSize: '48px', marginBottom: '16px' }}>🧬</div>
+                  <h3 style={{ fontSize: '20px', fontWeight: 700, marginBottom: '8px', color: 'var(--text-primary)' }}>
+                    No patterns detected yet
+                  </h3>
+                  <p style={{ fontSize: '14px', color: 'var(--text-muted)' }}>
+                    Scan some channels to discover winning title patterns
+                  </p>
+                </div>
+              ) : (
+                <OutliersPatternsRevamped 
+                  outliers={filteredOutliers}
+                  scannedChannelIds={scannedChannelIds}
+                />
+              )}
+            </>
           )}
 
           {/* Analysis Tab (A5: calculate average baseline median views) */}
           {activeResultTab === 'analysis' && (
-            <div style={{ 
-              padding: '24px',
-              background: 'var(--bg-card)',
-              border: '1px solid var(--border-default)',
-              borderRadius: '12px',
-            }}>
-              <h3 style={{ 
-                fontSize: '18px', 
-                fontWeight: 700, 
-                marginTop: 0,
-                marginBottom: '20px',
-                color: 'var(--text-primary)' 
-              }}>
-                Channel & Performance Breakdown
-              </h3>
-              <OutlierStats 
-                outliers={filteredOutliers} 
-                channelsScanned={selectedChannels.length}
-                medianViews={medianViews}
-                channelMap={channelMap}
-                scannedChannelIds={scannedChannelIds}
-              />
-            </div>
+            <>
+              {filteredOutliers.length === 0 ? (
+                <div style={{
+                  textAlign: 'center',
+                  padding: '64px 24px',
+                  color: 'var(--text-secondary)',
+                }}>
+                  <div style={{ fontSize: '48px', marginBottom: '16px' }}>📊</div>
+                  <h3 style={{ fontSize: '20px', fontWeight: 700, marginBottom: '8px', color: 'var(--text-primary)' }}>
+                    No analysis data available
+                  </h3>
+                  <p style={{ fontSize: '14px', color: 'var(--text-muted)' }}>
+                    Scan channels to see performance metrics and comparisons
+                  </p>
+                </div>
+              ) : (
+                <>
+                  {/* Niche Comparison (if 2+ niches detected) */}
+                  {(() => {
+                    const nicheGroups = {}
+                    filteredOutliers.forEach(o => {
+                      const niche = o.niche_id || o.niche || 'Unknown'
+                      if (!nicheGroups[niche]) nicheGroups[niche] = []
+                      nicheGroups[niche].push(o)
+                    })
+                    const niches = Object.keys(nicheGroups)
+                    
+                    if (niches.length >= 2) {
+                      return (
+                        <div style={{ marginBottom: '32px' }}>
+                          <h3 style={{
+                            fontSize: '20px',
+                            fontWeight: 700,
+                            color: 'var(--text-primary)',
+                            marginBottom: '16px',
+                          }}>
+                            🔀 Niche Comparison
+                          </h3>
+                          <div style={{
+                            display: 'grid',
+                            gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+                            gap: '16px',
+                          }}>
+                            {niches.slice(0, 3).map(niche => {
+                              const nicheOutliers = nicheGroups[niche]
+                              const avgMultiplier = (nicheOutliers.reduce((sum, o) => sum + o.multiplier, 0) / nicheOutliers.length).toFixed(1)
+                              const topOutlier = nicheOutliers.reduce((max, o) => o.multiplier > max.multiplier ? o : max)
+                              
+                              // Find most common pattern
+                              const patternCounts = {}
+                              nicheOutliers.forEach(o => {
+                                const patterns = o.patterns || []
+                                patterns.forEach(p => {
+                                  patternCounts[p] = (patternCounts[p] || 0) + 1
+                                })
+                              })
+                              const topPattern = Object.entries(patternCounts).sort((a, b) => b[1] - a[1])[0]
+                              
+                              return (
+                                <div
+                                  key={niche}
+                                  style={{
+                                    background: 'var(--bg-card)',
+                                    border: '1px solid var(--border-default)',
+                                    borderRadius: '12px',
+                                    padding: '20px',
+                                  }}
+                                >
+                                  <div style={{
+                                    fontSize: '16px',
+                                    fontWeight: 700,
+                                    color: 'var(--text-primary)',
+                                    marginBottom: '12px',
+                                  }}>
+                                    {niche === 'Unknown' ? '🔍 General' : `🎯 ${niche}`}
+                                  </div>
+                                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '14px' }}>
+                                    <div>
+                                      <span style={{ color: 'var(--text-muted)' }}>Outliers:</span>{' '}
+                                      <span style={{ color: '#eab308', fontWeight: 700 }}>{nicheOutliers.length}</span>
+                                    </div>
+                                    <div>
+                                      <span style={{ color: 'var(--text-muted)' }}>Avg Multiplier:</span>{' '}
+                                      <span style={{ color: 'var(--text-primary)', fontWeight: 700 }}>{avgMultiplier}×</span>
+                                    </div>
+                                    <div>
+                                      <span style={{ color: 'var(--text-muted)' }}>Top Multiplier:</span>{' '}
+                                      <span style={{ color: 'var(--success)', fontWeight: 700 }}>{topOutlier.multiplier.toFixed(1)}×</span>
+                                    </div>
+                                    {topPattern && (
+                                      <div style={{ 
+                                        marginTop: '8px',
+                                        paddingTop: '12px',
+                                        borderTop: '1px solid var(--border-subtle)',
+                                      }}>
+                                        <div style={{ color: 'var(--text-muted)', fontSize: '12px', marginBottom: '4px' }}>
+                                          Top Pattern:
+                                        </div>
+                                        <div style={{
+                                          background: 'var(--bg-elevated)',
+                                          padding: '6px 10px',
+                                          borderRadius: '6px',
+                                          fontSize: '13px',
+                                          color: 'var(--text-primary)',
+                                        }}>
+                                          {topPattern[0]} ({topPattern[1]} times)
+                                        </div>
+                                      </div>
+                                    )}
+                                  </div>
+                                </div>
+                              )
+                            })}
+                          </div>
+                        </div>
+                      )
+                    }
+                    return null
+                  })()}
+
+                  {/* Channel & Performance Breakdown */}
+                  <div style={{ 
+                    padding: '24px',
+                    background: 'var(--bg-card)',
+                    border: '1px solid var(--border-default)',
+                    borderRadius: '12px',
+                  }}>
+                    <h3 style={{ 
+                      fontSize: '18px', 
+                      fontWeight: 700, 
+                      marginTop: 0,
+                      marginBottom: '20px',
+                      color: 'var(--text-primary)' 
+                    }}>
+                      Channel & Performance Breakdown
+                    </h3>
+                    <OutlierStats 
+                      outliers={filteredOutliers} 
+                      channelsScanned={selectedChannels.length}
+                      medianViews={medianViews}
+                      channelMap={channelMap}
+                      scannedChannelIds={scannedChannelIds}
+                    />
+                  </div>
+                </>
+              )}
+            </>
           )}
 
           {/* Words & Topics Tab */}
           {activeResultTab === 'words' && (
             <>
-              <WordHeatmap outliers={filteredOutliers} />
+              {filteredOutliers.length === 0 ? (
+                <div style={{
+                  textAlign: 'center',
+                  padding: '64px 24px',
+                  color: 'var(--text-secondary)',
+                }}>
+                  <div style={{ fontSize: '48px', marginBottom: '16px' }}>💬</div>
+                  <h3 style={{ fontSize: '20px', fontWeight: 700, marginBottom: '8px', color: 'var(--text-primary)' }}>
+                    No word analysis available
+                  </h3>
+                  <p style={{ fontSize: '14px', color: 'var(--text-muted)' }}>
+                    Scan channels to see trending words and topics
+                  </p>
+                </div>
+              ) : (
+                <WordHeatmap outliers={filteredOutliers} />
+              )}
             </>
           )}
         </>
