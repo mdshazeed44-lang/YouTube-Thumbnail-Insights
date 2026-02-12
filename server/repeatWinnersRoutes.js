@@ -216,19 +216,83 @@ router.get('/api/repeat-winners/channels/:channelId/patterns', (req, res) => {
       });
     }
 
-    // Use pattern detection from formulaDetector
-    const { matchTier1Pattern, normalizeTitle } = require('./formulaDetector');
+    // Multi-tier pattern detection:
+    // 1. Try formulaDetector Tier 1 patterns (specific templates like "I Tried X for Y")
+    // 2. Fall back to structural patterns (Tutorial, How-To, Listicle, Question, etc.)
+    // 3. Word-overlap clustering for repeated structural phrases
+    const { matchTier1Pattern } = require('./formulaDetector');
+    
+    // Structural pattern matchers (broader than Tier 1)
+    // Ordered most-specific first — a title can match multiple but gets assigned to the FIRST match
+    const STRUCTURAL_PATTERNS = [
+      { regex: /\b(?:game|gameplay)\b.*\b(?:tutorial|course)\b|\b(?:tutorial|course)\b.*\b(?:game|gameplay)\b/i, name: 'Game Dev Tutorial' },
+      { regex: /\b(?:build|create|make|code)\b.*\b(?:app|website|project|clone|game)\b/i, name: 'Build Project' },
+      { regex: /\b(?:beginner|beginners|from scratch|for beginners|complete guide|full guide)\b/i, name: 'Beginner Guide' },
+      { regex: /\b(?:in \d+\s*(?:minutes?|mins?|hours?|days?))\b/i, name: 'Time-Bound' },
+      { regex: /\b(?:vs\.?|versus|compared)\b/i, name: 'Comparison' },
+      { regex: /\b(?:review|honest review|unboxing)\b/i, name: 'Review' },
+      { regex: /\b(?:challenge|i tried|i spent|i did)\b/i, name: 'Challenge/Story' },
+      { regex: /\b(?:secret|truth|exposed|reveal|finally|nobody)\b/i, name: 'Reveal/Secret' },
+      { regex: /^\d+\s|\b\d+\s+(?:ways|tips|things|reasons|steps|tricks|secrets|facts|ideas|hacks|mistakes)\b/i, name: 'Listicle' },
+      { regex: /\?$|\?[\s"')\]]$/, name: 'Question' },
+      { regex: /\b(?:how to|how i)\b/i, name: 'How-To' },
+      { regex: /\b(?:tutorial|course|crash course)\b/i, name: 'Tutorial' },
+    ];
     
     // Group outliers by pattern
     const patternGroups = new Map();
 
     for (const outlier of outliers) {
-      const pattern = matchTier1Pattern(outlier.title);
+      // Try Tier 1 first (most specific)
+      let pattern = matchTier1Pattern(outlier.title);
+      
+      // Fall back to structural patterns
+      if (!pattern) {
+        for (const sp of STRUCTURAL_PATTERNS) {
+          if (sp.regex.test(outlier.title)) {
+            pattern = sp.name;
+            break;
+          }
+        }
+      }
+      
       if (pattern) {
         if (!patternGroups.has(pattern)) {
           patternGroups.set(pattern, []);
         }
         patternGroups.get(pattern).push(outlier);
+      }
+    }
+    
+    // Tier 3: Word-overlap clustering for unmatched outliers
+    // Find common 2-3 word phrases across titles
+    const unmatchedOutliers = outliers.filter(o => {
+      for (const [, videos] of patternGroups) {
+        if (videos.some(v => v.video_id === o.video_id)) return false;
+      }
+      return true;
+    });
+    
+    if (unmatchedOutliers.length >= 2) {
+      // Extract common bigrams/trigrams
+      const phraseCount = new Map();
+      for (const o of unmatchedOutliers) {
+        const words = o.title.toLowerCase().replace(/[^\w\s]/g, '').split(/\s+/).filter(w => w.length > 2);
+        for (let i = 0; i < words.length - 1; i++) {
+          const bigram = `${words[i]} ${words[i+1]}`;
+          if (!phraseCount.has(bigram)) phraseCount.set(bigram, []);
+          phraseCount.get(bigram).push(o);
+        }
+      }
+      // Add clusters with 2+ videos sharing a phrase
+      for (const [phrase, videos] of phraseCount) {
+        const uniqueVideos = [...new Map(videos.map(v => [v.video_id, v])).values()];
+        if (uniqueVideos.length >= 2) {
+          const patternName = phrase.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ') + ' Theme';
+          if (!patternGroups.has(patternName)) {
+            patternGroups.set(patternName, uniqueVideos);
+          }
+        }
       }
     }
 
