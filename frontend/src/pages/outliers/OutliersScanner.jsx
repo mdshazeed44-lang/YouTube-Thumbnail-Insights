@@ -20,6 +20,7 @@ import SavedFilterPresets from '../../components/SavedFilterPresets'
 import ChannelSizeFilter, { filterByChannelSize } from '../../components/ChannelSizeFilter'
 import NicheFilter, { NICHE_CATEGORIES } from '../../components/NicheFilter'
 import PresetPacks from '../../components/PresetPacks'
+import OutliersPatternsRevamped from './OutliersPatternsRevamped'
 import { filterChannelsByNiche, extractUniqueChannels } from '../../utils/channelScanner'
 import { calculateOutliers, filterOutliersByTime, sortOutliers } from '../../utils/outlierCalculator'
 import { getSwipeFile } from '../../utils/swipeFile'
@@ -1363,12 +1364,7 @@ const OutlierScanner = () => {
 
           {/* Patterns Tab */}
           {activeResultTab === 'patterns' && (
-            <>
-              <RepeatWinners outliers={filteredOutliers} />
-              <ProvenPatterns outliers={filteredOutliers} onSwipeFileChange={refreshSwipeFile} />
-              <PatternAnalysis outliers={filteredOutliers} />
-              <TitleBlueprints outliers={filteredOutliers} />
-            </>
+            <OutliersPatternsRevamped outliers={filteredOutliers} />
           )}
 
           {/* Analysis Tab */}

@@ -1261,25 +1261,597 @@ const RepeatWinnersTab = () => {
 }
 
 // ═══════════════════════════════════════════════════════════════════
-// SUB-TAB 3: DEEP ANALYSIS (placeholder for now - will implement next)
+// SUB-TAB 3: DEEP ANALYSIS
 // ═══════════════════════════════════════════════════════════════════
 
 const DeepAnalysisTab = ({ outliers }) => {
+  const [expandedBlueprints, setExpandedBlueprints] = useState(new Set())
+
+  // Title Blueprints - grouped by structure fingerprint
+  const blueprints = React.useMemo(() => {
+    if (!outliers || outliers.length === 0) return []
+    
+    const fingerprintMap = {}
+    
+    outliers.forEach(o => {
+      // Create fingerprint: WORD, NUMBER, SYMBOL
+      const fingerprint = o.title
+        .replace(/\b\d+\b/g, '#')
+        .replace(/[A-Z]{2,}/g, 'CAPS')
+        .replace(/\b[A-Za-z]+\b/g, 'WORD')
+        .replace(/[^\w\s#]/g, match => match)
+        .trim()
+      
+      if (!fingerprintMap[fingerprint]) {
+        fingerprintMap[fingerprint] = {
+          fingerprint,
+          count: 0,
+          examples: [],
+          totalMultiplier: 0,
+        }
+      }
+      
+      fingerprintMap[fingerprint].count++
+      fingerprintMap[fingerprint].totalMultiplier += o.multiplier || 0
+      if (fingerprintMap[fingerprint].examples.length < 10) {
+        fingerprintMap[fingerprint].examples.push(o)
+      }
+    })
+    
+    return Object.values(fingerprintMap)
+      .filter(bp => bp.count >= 2)
+      .map(bp => ({
+        ...bp,
+        avgMultiplier: parseFloat((bp.totalMultiplier / bp.count).toFixed(1)),
+      }))
+      .sort((a, b) => b.avgMultiplier - a.avgMultiplier)
+  }, [outliers])
+
+  // Topic Waves - words appearing across multiple channels
+  const topicWaves = React.useMemo(() => {
+    if (!outliers || outliers.length < 6) return []
+    
+    const STOP_WORDS = new Set([
+      'the', 'a', 'an', 'and', 'or', 'but', 'in', 'on', 'at', 'to', 'for',
+      'of', 'with', 'by', 'from', 'as', 'is', 'was', 'are', 'be', 'this',
+      'that', 'it', 'my', 'we', 'you', 'your', 'i', 'not', 'no', 'just',
+      'how', 'why', 'what', 'when', 'who', 'where', 'do', 'does', 'did',
+    ])
+    
+    const wordToOutliers = {}
+    for (const o of outliers) {
+      const words = o.title.toLowerCase().match(/\b[a-z]{4,}\b/g) || []
+      const unique = [...new Set(words.filter(w => !STOP_WORDS.has(w)))]
+      for (const word of unique) {
+        if (!wordToOutliers[word]) wordToOutliers[word] = []
+        wordToOutliers[word].push(o)
+      }
+    }
+    
+    const results = []
+    for (const [word, items] of Object.entries(wordToOutliers)) {
+      const uniqueChannels = new Set(items.map(o => o.channelId || o.channelName))
+      if (uniqueChannels.size >= 3) {
+        const avgMult = items.reduce((s, o) => s + o.multiplier, 0) / items.length
+        results.push({
+          topic: word,
+          channels: uniqueChannels.size,
+          count: items.length,
+          avgMultiplier: parseFloat(avgMult.toFixed(1)),
+        })
+      }
+    }
+    
+    return results.sort((a, b) => b.channels - a.channels).slice(0, 8)
+  }, [outliers])
+
+  // Word Frequency with multiplier performance
+  const wordStats = React.useMemo(() => {
+    if (!outliers || outliers.length === 0) return []
+    
+    const STOP_WORDS = new Set([
+      'the', 'a', 'an', 'and', 'or', 'but', 'in', 'on', 'at', 'to', 'for',
+      'of', 'with', 'by', 'from', 'as', 'is', 'was', 'are', 'be', 'this',
+      'that', 'it', 'my', 'we', 'you', 'your', 'i', 'not', 'no', 'just',
+    ])
+    
+    const wordMap = {}
+    outliers.forEach(o => {
+      const words = o.title.toLowerCase().match(/\b[a-z]{3,}\b/g) || []
+      words.forEach(word => {
+        if (!STOP_WORDS.has(word)) {
+          if (!wordMap[word]) wordMap[word] = { count: 0, totalMult: 0 }
+          wordMap[word].count++
+          wordMap[word].totalMult += o.multiplier || 0
+        }
+      })
+    })
+    
+    return Object.entries(wordMap)
+      .map(([word, data]) => ({
+        word,
+        count: data.count,
+        avgMultiplier: parseFloat((data.totalMult / data.count).toFixed(1)),
+      }))
+      .sort((a, b) => b.count - a.count)
+      .slice(0, 15)
+  }, [outliers])
+
+  // Style Analysis
+  const styleAnalysis = React.useMemo(() => {
+    if (!outliers || outliers.length < 5) return null
+    
+    // Punctuation
+    const punctGroups = { 'Question ?': [], 'Ellipsis ...': [], 'Exclamation !': [], 'Dash —': [], 'None': [] }
+    outliers.forEach(o => {
+      const t = o.title.trim()
+      if (t.endsWith('?')) punctGroups['Question ?'].push(o)
+      else if (t.endsWith('...') || t.endsWith('…')) punctGroups['Ellipsis ...'].push(o)
+      else if (t.endsWith('!')) punctGroups['Exclamation !'].push(o)
+      else if (/[—\-–]/.test(t)) punctGroups['Dash —'].push(o)
+      else punctGroups['None'].push(o)
+    })
+    
+    const punctStats = Object.entries(punctGroups)
+      .filter(([, items]) => items.length >= 2)
+      .map(([name, items]) => ({
+        name,
+        count: items.length,
+        avgMult: parseFloat((items.reduce((s, o) => s + o.multiplier, 0) / items.length).toFixed(1)),
+      }))
+      .sort((a, b) => b.avgMult - a.avgMult)
+    
+    // Capitalization
+    const capGroups = { 'ALL CAPS': [], 'Title Case': [], 'Sentence case': [], 'Mixed CAPS': [] }
+    outliers.forEach(o => {
+      const t = o.title
+      const words = t.split(/\s+/)
+      const allCapsWords = words.filter(w => w.length > 2 && w === w.toUpperCase() && /[A-Z]/.test(w))
+      
+      if (allCapsWords.length === words.length) capGroups['ALL CAPS'].push(o)
+      else if (allCapsWords.length >= 1) capGroups['Mixed CAPS'].push(o)
+      else if (words.every(w => /^[A-Z]/.test(w) || w.length <= 3)) capGroups['Title Case'].push(o)
+      else capGroups['Sentence case'].push(o)
+    })
+    
+    const capStats = Object.entries(capGroups)
+      .filter(([, items]) => items.length >= 2)
+      .map(([name, items]) => ({
+        name,
+        count: items.length,
+        avgMult: parseFloat((items.reduce((s, o) => s + o.multiplier, 0) / items.length).toFixed(1)),
+      }))
+      .sort((a, b) => b.avgMult - a.avgMult)
+    
+    return { punctStats, capStats }
+  }, [outliers])
+
+  const toggleBlueprint = (fingerprint) => {
+    setExpandedBlueprints(prev => {
+      const next = new Set(prev)
+      next.has(fingerprint) ? next.delete(fingerprint) : next.add(fingerprint)
+      return next
+    })
+  }
+
+  if (!outliers || outliers.length === 0) {
+    return (
+      <div style={{
+        textAlign: 'center',
+        padding: '60px 20px',
+        background: '#111827',
+        border: '1px solid rgba(255,255,255,0.06)',
+        borderRadius: 12,
+      }}>
+        <div style={{ fontSize: 48, marginBottom: 16 }}>📊</div>
+        <p style={{ fontSize: 16, color: 'rgba(255,255,255,0.5)' }}>
+          No outlier data available for analysis
+        </p>
+      </div>
+    )
+  }
+
+  const getMultiplierBarColor = (avgMult) => {
+    if (avgMult >= 10) return '#eab308'
+    if (avgMult >= 5) return '#22c55e'
+    return '#64748b'
+  }
+
   return (
-    <div style={{
-      textAlign: 'center',
-      padding: '80px 20px',
-      background: '#111827',
-      border: '1px solid rgba(255,255,255,0.06)',
-      borderRadius: 12,
-    }}>
-      <div style={{ fontSize: 48, marginBottom: 16 }}>📊</div>
-      <h3 style={{ fontSize: 20, fontWeight: 700, color: '#fff', marginBottom: 8 }}>
-        Deep Analysis
-      </h3>
-      <p style={{ fontSize: 14, color: 'rgba(255,255,255,0.5)' }}>
-        Word frequency, topic waves, and style analysis coming soon...
-      </p>
+    <div>
+      {/* Section 1: TITLE BLUEPRINTS */}
+      <div style={{ marginBottom: 32 }}>
+        <h3 style={{ fontSize: 18, fontWeight: 700, color: '#fff', marginBottom: 16 }}>
+          🧬 Title Blueprints
+        </h3>
+        <p style={{ fontSize: 13, color: 'rgba(255,255,255,0.5)', marginBottom: 16 }}>
+          Abstract title structures — templates distilled from {outliers.length} outliers
+        </p>
+        {blueprints.length === 0 ? (
+          <p style={{ color: 'rgba(255,255,255,0.4)', fontSize: 13 }}>No blueprints with 2+ videos found</p>
+        ) : (
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(400px, 1fr))', gap: 12 }}>
+            {blueprints.map((bp) => {
+              const isExpanded = expandedBlueprints.has(bp.fingerprint)
+              const badgeColor = getMultiplierBadgeColor(bp.avgMultiplier)
+              
+              return (
+                <div
+                  key={bp.fingerprint}
+                  style={{
+                    background: '#111827',
+                    border: `1px solid ${isExpanded ? 'rgba(234, 179, 8, 0.3)' : 'rgba(255, 255, 255, 0.06)'}`,
+                    borderRadius: 10,
+                    overflow: 'hidden',
+                  }}
+                >
+                  <div
+                    onClick={() => toggleBlueprint(bp.fingerprint)}
+                    style={{
+                      padding: '14px 18px',
+                      cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 12,
+                    }}
+                  >
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{
+                        color: '#F0B060',
+                        fontSize: 13,
+                        fontFamily: "'JetBrains Mono', monospace",
+                        fontWeight: 600,
+                        marginBottom: 4,
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                      }}>
+                        {bp.fingerprint}
+                      </div>
+                      {bp.examples[0] && (
+                        <div style={{
+                          color: 'rgba(255,255,255,0.4)',
+                          fontSize: 12,
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          whiteSpace: 'nowrap',
+                        }}>
+                          {bp.examples[0].title}
+                        </div>
+                      )}
+                    </div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexShrink: 0 }}>
+                      <span style={{ color: 'rgba(255,255,255,0.4)', fontSize: 11, fontWeight: 600 }}>
+                        {bp.count} videos
+                      </span>
+                      <div style={{
+                        background: badgeColor.bg,
+                        color: badgeColor.color,
+                        padding: '4px 10px',
+                        borderRadius: 999,
+                        fontSize: 12,
+                        fontWeight: 700,
+                        fontFamily: "'JetBrains Mono', monospace",
+                      }}>
+                        {bp.avgMultiplier}×
+                      </div>
+                    </div>
+                  </div>
+                  
+                  {isExpanded && (
+                    <div style={{
+                      borderTop: '1px solid rgba(255,255,255,0.06)',
+                      padding: '12px 18px',
+                      background: 'rgba(0,0,0,0.2)',
+                    }}>
+                      {bp.examples.map((o, idx) => (
+                        <div
+                          key={idx}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'space-between',
+                            padding: '6px 0',
+                            borderBottom: idx < bp.examples.length - 1 ? '1px solid rgba(255,255,255,0.04)' : 'none',
+                            gap: 12,
+                          }}
+                        >
+                          <span style={{
+                            color: '#e2e8f0',
+                            fontSize: 12,
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            whiteSpace: 'nowrap',
+                            flex: 1,
+                          }}>
+                            {o.title}
+                          </span>
+                          <span style={{
+                            color: getMultiplierColor(o.multiplier || 0),
+                            fontWeight: 700,
+                            fontSize: 11,
+                            fontFamily: "'JetBrains Mono', monospace",
+                          }}>
+                            {(o.multiplier || 0).toFixed(1)}×
+                          </span>
+                        </div>
+                      ))}
+                      <button
+                        style={{
+                          marginTop: 10,
+                          background: 'rgba(234, 179, 8, 0.1)',
+                          border: '1px solid rgba(234, 179, 8, 0.3)',
+                          color: '#eab308',
+                          padding: '6px 12px',
+                          borderRadius: 6,
+                          fontSize: 12,
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                          width: '100%',
+                        }}
+                      >
+                        Use This Blueprint →
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* Section 2: TOPIC WAVES */}
+      {topicWaves.length > 0 && (
+        <div style={{ marginBottom: 32 }}>
+          <h3 style={{ fontSize: 18, fontWeight: 700, color: '#fff', marginBottom: 16 }}>
+            🌊 Topic Waves
+          </h3>
+          <p style={{ fontSize: 13, color: 'rgba(255,255,255,0.5)', marginBottom: 16 }}>
+            Hot topics appearing across multiple channels — driven by the topic, not just title format
+          </p>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 12 }}>
+            {topicWaves.map(w => (
+              <div
+                key={w.topic}
+                style={{
+                  background: '#111827',
+                  border: '1px solid rgba(59, 130, 246, 0.2)',
+                  borderRadius: 10,
+                  padding: '14px 16px',
+                  cursor: 'pointer',
+                  transition: 'all 0.2s',
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.borderColor = '#3b82f6'
+                  e.currentTarget.style.transform = 'translateY(-2px)'
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.borderColor = 'rgba(59, 130, 246, 0.2)'
+                  e.currentTarget.style.transform = 'translateY(0)'
+                }}
+              >
+                <div style={{
+                  color: '#60a5fa',
+                  fontSize: 16,
+                  fontWeight: 700,
+                  marginBottom: 6,
+                  textTransform: 'capitalize',
+                }}>
+                  🌊 {w.topic}
+                </div>
+                <div style={{ fontSize: 12, color: 'rgba(255,255,255,0.5)' }}>
+                  {w.channels} channels · {w.count} outliers
+                </div>
+                <div style={{ fontSize: 13, color: '#60a5fa', fontWeight: 700, marginTop: 4 }}>
+                  {w.avgMultiplier}× avg
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Section 3: WORD FREQUENCY (horizontal bar chart) */}
+      {wordStats.length > 0 && (
+        <div style={{ marginBottom: 32 }}>
+          <h3 style={{ fontSize: 18, fontWeight: 700, color: '#fff', marginBottom: 16 }}>
+            🔤 Word Frequency
+          </h3>
+          <p style={{ fontSize: 13, color: 'rgba(255,255,255,0.5)', marginBottom: 16 }}>
+            Most common words in outlier titles, ranked by frequency (click to filter)
+          </p>
+          <div style={{
+            background: '#111827',
+            border: '1px solid rgba(255,255,255,0.06)',
+            borderRadius: 12,
+            padding: 20,
+          }}>
+            {wordStats.map((stat, idx) => {
+              const maxCount = wordStats[0].count
+              const barWidth = (stat.count / maxCount) * 100
+              const barColor = getMultiplierBarColor(stat.avgMultiplier)
+              
+              return (
+                <div
+                  key={stat.word}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 12,
+                    marginBottom: idx < wordStats.length - 1 ? 8 : 0,
+                    cursor: 'pointer',
+                  }}
+                  title={`Click to filter titles containing "${stat.word}"`}
+                >
+                  <div style={{
+                    minWidth: 100,
+                    fontSize: 13,
+                    fontWeight: 600,
+                    color: '#fff',
+                    textAlign: 'right',
+                  }}>
+                    {stat.word}
+                  </div>
+                  <div style={{ flex: 1, position: 'relative', height: 28 }}>
+                    <div
+                      style={{
+                        position: 'absolute',
+                        left: 0,
+                        top: 0,
+                        height: '100%',
+                        width: `${barWidth}%`,
+                        background: barColor,
+                        borderRadius: 4,
+                        transition: 'all 0.3s ease',
+                      }}
+                    />
+                    <div
+                      style={{
+                        position: 'absolute',
+                        left: 10,
+                        top: '50%',
+                        transform: 'translateY(-50%)',
+                        fontSize: 12,
+                        fontWeight: 700,
+                        color: barWidth > 20 ? '#0a0e1a' : '#fff',
+                        fontFamily: "'JetBrains Mono', monospace",
+                        zIndex: 1,
+                      }}
+                    >
+                      {stat.count}
+                    </div>
+                  </div>
+                  <div style={{
+                    minWidth: 60,
+                    fontSize: 12,
+                    fontWeight: 700,
+                    color: barColor,
+                    fontFamily: "'JetBrains Mono', monospace",
+                    textAlign: 'right',
+                  }}>
+                    {stat.avgMultiplier}× avg
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Section 4: STYLE ANALYSIS */}
+      {styleAnalysis && (
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+          {/* Punctuation */}
+          {styleAnalysis.punctStats.length > 0 && (
+            <div style={{
+              background: '#111827',
+              border: '1px solid rgba(255,255,255,0.06)',
+              borderRadius: 12,
+              padding: 20,
+            }}>
+              <h3 style={{ fontSize: 16, fontWeight: 700, color: '#fff', marginBottom: 14 }}>
+                ✏️ Ending Punctuation
+              </h3>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                {styleAnalysis.punctStats.map((s, i) => {
+                  const isBest = i === 0
+                  return (
+                    <div
+                      key={s.name}
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        padding: '8px 12px',
+                        background: isBest ? 'rgba(234, 179, 8, 0.1)' : 'transparent',
+                        border: isBest ? '1px solid rgba(234, 179, 8, 0.3)' : '1px solid transparent',
+                        borderRadius: 6,
+                      }}
+                    >
+                      <span style={{ fontSize: 13, color: '#d1d5db' }}>
+                        {isBest && '🏆 '}{s.name}
+                        <span style={{ color: 'rgba(255,255,255,0.3)', marginLeft: 6 }}>({s.count})</span>
+                      </span>
+                      <span style={{
+                        fontSize: 13,
+                        fontWeight: 700,
+                        color: isBest ? '#eab308' : 'rgba(255,255,255,0.5)',
+                        fontFamily: "'JetBrains Mono', monospace",
+                      }}>
+                        {s.avgMult}× avg
+                      </span>
+                    </div>
+                  )
+                })}
+              </div>
+              {styleAnalysis.punctStats.length > 0 && (
+                <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)', marginTop: 12, fontStyle: 'italic' }}>
+                  Titles using {styleAnalysis.punctStats[0].name} perform {
+                    Math.round((styleAnalysis.punctStats[0].avgMult / 
+                    (styleAnalysis.punctStats.reduce((s, st) => s + st.avgMult, 0) / styleAnalysis.punctStats.length) - 1) * 100)
+                  }% better than average
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Capitalization */}
+          {styleAnalysis.capStats.length > 0 && (
+            <div style={{
+              background: '#111827',
+              border: '1px solid rgba(255,255,255,0.06)',
+              borderRadius: 12,
+              padding: 20,
+            }}>
+              <h3 style={{ fontSize: 16, fontWeight: 700, color: '#fff', marginBottom: 14 }}>
+                🔤 Capitalization Style
+              </h3>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                {styleAnalysis.capStats.map((s, i) => {
+                  const isBest = i === 0
+                  return (
+                    <div
+                      key={s.name}
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        padding: '8px 12px',
+                        background: isBest ? 'rgba(234, 179, 8, 0.1)' : 'transparent',
+                        border: isBest ? '1px solid rgba(234, 179, 8, 0.3)' : '1px solid transparent',
+                        borderRadius: 6,
+                      }}
+                    >
+                      <span style={{ fontSize: 13, color: '#d1d5db' }}>
+                        {isBest && '🏆 '}{s.name}
+                        <span style={{ color: 'rgba(255,255,255,0.3)', marginLeft: 6 }}>({s.count})</span>
+                      </span>
+                      <span style={{
+                        fontSize: 13,
+                        fontWeight: 700,
+                        color: isBest ? '#eab308' : 'rgba(255,255,255,0.5)',
+                        fontFamily: "'JetBrains Mono', monospace",
+                      }}>
+                        {s.avgMult}× avg
+                      </span>
+                    </div>
+                  )
+                })}
+              </div>
+              {styleAnalysis.capStats.length > 0 && (
+                <div style={{ fontSize: 11, color: 'rgba(255,255,255,0.4)', marginTop: 12, fontStyle: 'italic' }}>
+                  {styleAnalysis.capStats[0].name} titles perform {
+                    Math.round((styleAnalysis.capStats[0].avgMult / 
+                    (styleAnalysis.capStats.reduce((s, st) => s + st.avgMult, 0) / styleAnalysis.capStats.length) - 1) * 100)
+                  }% better than average
+                </div>
+              )}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   )
 }
