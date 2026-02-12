@@ -5,8 +5,8 @@ import Trending from './Trending'
 import OutliersDashboard from './outliers/OutliersDashboard'
 import OutliersScanner from './outliers/OutliersScanner'
 import OutliersRepeatWinners from './outliers/OutliersRepeatWinners'
-import OutliersTitleFormulas from './outliers/OutliersTitleFormulas'
 import OutliersNicheGaps from './outliers/OutliersNicheGaps'
+import OutliersSwipeFile from './outliers/OutliersSwipeFile'
 
 const Outliers = () => {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -14,8 +14,8 @@ const Outliers = () => {
 
   const tabs = [
     { id: 'trending', label: 'Trending', icon: '🔥' },
+    { id: 'title-formulas', label: 'Title Formulas', icon: '📋' },
     { id: 'scanner', label: 'Scanner', icon: '🔍' },
-    { id: 'title-formulas', label: 'Title Formulas', icon: '🧬' },
     { id: 'repeat-winners', label: 'Repeat Winners', icon: '🏆' },
     { id: 'niche-gaps', label: 'Niche Gaps', icon: '💎' },
     { id: 'dashboard', label: 'Dashboard', icon: '📊' },
@@ -88,11 +88,11 @@ const Outliers = () => {
           <div style={{ display: activeTab === 'trending' ? 'block' : 'none' }}>
             <Trending />
           </div>
+          <div style={{ display: activeTab === 'title-formulas' ? 'block' : 'none' }}>
+            <OutliersSwipeFile />
+          </div>
           <div style={{ display: activeTab === 'scanner' ? 'block' : 'none' }}>
             <OutliersScanner />
-          </div>
-          <div style={{ display: activeTab === 'title-formulas' ? 'block' : 'none' }}>
-            <OutliersTitleFormulas />
           </div>
           <div style={{ display: activeTab === 'repeat-winners' ? 'block' : 'none' }}>
             <OutliersRepeatWinners />

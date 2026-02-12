@@ -2373,70 +2373,433 @@ function pickRandom(arr, n) {
   return shuffled.slice(0, Math.min(n, arr.length));
 }
 
-// ===== REWRITTEN: Local DB query — ZERO YouTube API calls =====
+// ===== DUAL-SOURCE HEAT SCORE SYSTEM =====
 app.get('/api/outliers/trending', async (req, res) => {
   try {
-    const timeRange = parseInt(req.query.days) || parseInt(req.query.timeRange) || 30;
     const niche = req.query.niche || 'all';
-    
     const db = getScannerDb();
-    if (!db) {
-      return res.status(500).json({ error: 'Database not available' });
-    }
+    if (!db) return res.status(500).json({ error: 'Database not available' });
 
-    // Query outliers from local DB
-    let sql = `
+    // 1) HIGH VELOCITY: outliers, ≥3×, last 7 days, ≥50K views
+    let hvSql = `
       SELECT 
-        o.video_id as id,
-        o.title,
-        o.views as viewCount,
-        o.channel_median as medianViews,
-        o.multiplier,
-        o.tier,
-        o.published_at as publishedAt,
-        o.thumbnail_url as thumbnail,
-        o.duration_seconds as durationSeconds,
-        o.punch_score as punchScore,
-        c.name as channelName,
-        c.id as channelId,
-        c.subscriber_count as subscriberCount,
-        n.label as niche
+        o.video_id as id, o.title, o.views as viewCount,
+        o.channel_median as medianViews, o.multiplier, o.tier,
+        o.published_at as publishedAt, o.thumbnail_url as thumbnail,
+        o.duration_seconds as durationSeconds, o.punch_score as punchScore,
+        c.name as channelName, c.id as channelId,
+        c.subscriber_count as subscriberCount, n.label as niche
       FROM outliers o
       JOIN channels c ON o.channel_id = c.id
       LEFT JOIN niches n ON o.niche_id = n.id
       WHERE o.multiplier >= 3
         AND o.views >= 50000
-        AND o.published_at IS NOT NULL 
-        AND o.published_at != ''
-        AND o.published_at > datetime('now', '-' || ? || ' days')
+        AND o.published_at IS NOT NULL AND o.published_at != ''
+        AND o.published_at > datetime('now', '-7 days')
     `;
+    const hvParams = [];
+    if (niche !== 'all') { hvSql += ` AND n.label = ?`; hvParams.push(niche); }
+    const hvVideos = db.prepare(hvSql).all(...hvParams);
+
+    // 2) BIG NUMBERS: pipeline_videos, ≥150K views, last 14 days, long-form
+    let bnSql = `
+      SELECT 
+        pv.video_id as id, pv.title, pv.views as viewCount,
+        c.median_views as medianViews,
+        pv.published_at as publishedAt, pv.thumbnail_url as thumbnail,
+        pv.duration_seconds as durationSeconds,
+        c.name as channelName, c.id as channelId,
+        c.subscriber_count as subscriberCount, n.label as niche
+      FROM pipeline_videos pv
+      JOIN channels c ON pv.channel_id = c.id
+      LEFT JOIN niches n ON c.niche_id = n.id
+      WHERE pv.views >= 150000
+        AND pv.published_at IS NOT NULL AND pv.published_at != ''
+        AND pv.published_at > datetime('now', '-14 days')
+        AND pv.duration_seconds >= 180
+    `;
+    const bnParams = [];
+    if (niche !== 'all') { bnSql += ` AND n.label = ?`; bnParams.push(niche); }
+    const bnVideos = db.prepare(bnSql).all(...bnParams);
+
+    // 3) Merge & deduplicate (outlier data wins on conflict)
+    const videoMap = new Map();
     
-    const params = [timeRange];
+    for (const v of bnVideos) {
+      // Estimate multiplier for big-numbers videos
+      const median = v.medianViews;
+      v.multiplier = median && median > 0 ? Math.round((v.viewCount / median) * 100) / 100 : null;
+      v.tier = null;
+      v.punchScore = null;
+      v.medianViews = median || null;
+      v.badges = ['TRENDING'];
+      videoMap.set(v.id, v);
+    }
     
+    for (const v of hvVideos) {
+      if (videoMap.has(v.id)) {
+        // Video is in both — use outlier data, merge badges
+        v.badges = ['OUTLIER', 'TRENDING'];
+      } else {
+        v.badges = ['OUTLIER'];
+      }
+      videoMap.set(v.id, v); // outlier data overwrites
+    }
+
+    // 4) Compute heat score
+    const now = Date.now();
+    const results = [...videoMap.values()].map(v => {
+      const daysOld = (now - Date.parse(v.publishedAt)) / 86400000;
+      const mult = v.multiplier || 1;
+      const views = v.viewCount || 50000;
+      const multiplierBoost = Math.log(Math.max(mult, 1)) * 10;
+      const viewBoost = Math.log(Math.max(views / 50000, 1)) * 5;
+      const recencyDecay = 1 / (1 + daysOld * 0.15);
+      v.heat = Math.round((multiplierBoost + viewBoost) * recencyDecay * 10) / 10;
+      return v;
+    });
+
+    // 5) Sort by heat descending
+    results.sort((a, b) => b.heat - a.heat);
+    const limited = results.slice(0, 100);
+
+    const uniqueChannels = new Set(limited.map(v => v.channelId)).size;
+    res.json({
+      outliers: limited,
+      lastUpdated: new Date().toISOString(),
+      source: 'local-db',
+      channelsScanned: uniqueChannels,
+      totalResults: limited.length
+    });
+    console.log(`[trending] Returned ${limited.length} videos from ${uniqueChannels} channels (heat-scored, ${niche})`);
+  } catch (error) {
+    console.error('[trending] Error:', error);
+    res.status(500).json({ error: 'Failed to fetch trending data' });
+  }
+});
+
+app.get('/api/outliers/recycled-formulas', async (req, res) => {
+  try {
+    const minRepetitions = parseInt(req.query.min_reps) || 3;
+    const days = parseInt(req.query.days) || 90;
+    const niche = req.query.niche || 'all';
+    const sortBy = req.query.sort_by || 'repetitions'; // repetitions, avg_views, vs_median, punch
+    
+    const db = getScannerDb();
+    if (!db) return res.status(500).json({ error: 'Database not available' });
+
+    // Get all videos from last N days with channel info
+    let sql = `
+      SELECT 
+        pv.video_id, pv.title, pv.views, pv.published_at,
+        pv.channel_id, c.name as channel_name, 
+        c.subscriber_count, c.median_views, c.niche_id,
+        n.label as niche_label
+      FROM pipeline_videos pv
+      JOIN channels c ON pv.channel_id = c.id
+      LEFT JOIN niches n ON c.niche_id = n.id
+      WHERE pv.published_at >= datetime('now', '-' || ? || ' days')
+        AND pv.duration_seconds >= 180
+        AND pv.is_short = 0
+    `;
+    const params = [days];
     if (niche !== 'all') {
       sql += ` AND n.label = ?`;
       params.push(niche);
     }
-    
-    sql += ` ORDER BY o.published_at DESC, o.multiplier DESC LIMIT 100`;
+    sql += ` ORDER BY pv.channel_id, pv.published_at DESC`;
     
     const videos = db.prepare(sql).all(...params);
+
+    // Group by channel
+    const byChannel = {};
+    for (const v of videos) {
+      if (!byChannel[v.channel_id]) byChannel[v.channel_id] = [];
+      byChannel[v.channel_id].push(v);
+    }
+
+    // Actually, let's use a cleaner approach:
+    function extractSkeleton(title) {
+      let s = title;
+      // Step 1: Replace specific entities with placeholders (before lowercasing)
+      s = s.replace(/[\$€£]\s*[\d,.]+[kmb]?/gi, ' MONEY ');
+      s = s.replace(/\b20[12]\d\b/g, ' YEAR ');
+      s = s.replace(/\b[A-Z]{2,6}\b/g, ' NOUN ');  // tickers, acronyms
+      // Step 2: Lowercase
+      s = s.toLowerCase();
+      // Step 3: Replace remaining numbers
+      s = s.replace(/\b\d[\d,.]*[kmb]?\b/gi, ' num ');
+      // Step 4: Strip punctuation
+      s = s.replace(/[^a-z\s]/g, ' ');
+      // Step 5: Normalize whitespace
+      s = s.replace(/\s+/g, ' ').trim();
+      // Step 6: Remove very common filler words to increase matching
+      const stopWords = new Set(['the', 'a', 'an', 'in', 'on', 'at', 'to', 'for', 'of', 'and', 'or', 'is', 'it', 'its', 'this', 'that', 'with']);
+      const tokens = s.split(' ').filter(t => !stopWords.has(t) && t.length > 1);
+      return tokens.join(' ');
+    }
+
+    // Bigram-based similarity
+    function getBigrams(str) {
+      const tokens = str.split(' ');
+      const bigrams = new Set();
+      for (let i = 0; i < tokens.length - 1; i++) {
+        bigrams.add(tokens[i] + ' ' + tokens[i + 1]);
+      }
+      // Also add unigrams for short titles
+      tokens.forEach(t => bigrams.add(t));
+      return bigrams;
+    }
+
+    function similarity(a, b) {
+      const biA = getBigrams(a);
+      const biB = getBigrams(b);
+      let intersection = 0;
+      for (const bg of biA) {
+        if (biB.has(bg)) intersection++;
+      }
+      const union = new Set([...biA, ...biB]).size;
+      return union === 0 ? 0 : intersection / union;
+    }
+
+    // Detect recycled formulas per channel
+    const allFormulas = [];
     
-    // Get unique channel count for stats
-    const uniqueChannels = new Set(videos.map(v => v.channelId)).size;
-    
+    for (const [channelId, channelVideos] of Object.entries(byChannel)) {
+      if (channelVideos.length < minRepetitions) continue;
+      
+      const skeletons = channelVideos.map(v => ({
+        ...v,
+        skeleton: extractSkeleton(v.title)
+      }));
+      
+      // Cluster by similarity (greedy)
+      const clusters = [];
+      const used = new Set();
+      
+      for (let i = 0; i < skeletons.length; i++) {
+        if (used.has(i)) continue;
+        const cluster = [skeletons[i]];
+        used.add(i);
+        
+        for (let j = i + 1; j < skeletons.length; j++) {
+          if (used.has(j)) continue;
+          if (similarity(skeletons[i].skeleton, skeletons[j].skeleton) >= 0.55) {
+            cluster.push(skeletons[j]);
+            used.add(j);
+          }
+        }
+        
+        if (cluster.length >= minRepetitions) {
+          clusters.push(cluster);
+        }
+      }
+      
+      // Build formula objects from clusters
+      for (const cluster of clusters) {
+        const views = cluster.map(v => v.views);
+        const avgViews = Math.round(views.reduce((a, b) => a + b, 0) / views.length);
+        const median = cluster[0].median_views || 1;
+        const vsMedian = median > 0 ? Math.round((avgViews / median) * 100) / 100 : null;
+        
+        // Punch score: avg(views / subscriber_count) for each video
+        const subCount = cluster[0].subscriber_count || 0;
+        const avgPunch = subCount > 0 
+          ? Math.round((views.reduce((a, b) => a + b, 0) / views.length / subCount) * 100) / 100
+          : null;
+        
+        const dates = cluster.map(v => v.published_at).filter(Boolean).sort();
+        
+        // Use the most common skeleton as the template
+        // Or better: find the shortest title as representative, then generalize
+        // Use the first (most recent) title as the display template
+        const templateTitle = cluster[0].title;
+        
+        // Create a generalized template from the skeleton
+        const skeletonDisplay = cluster[0].skeleton;
+        
+        allFormulas.push({
+          channel_id: channelId,
+          channel_name: cluster[0].channel_name,
+          subscriber_count: cluster[0].subscriber_count,
+          niche: cluster[0].niche_label,
+          template_skeleton: skeletonDisplay,
+          repetitions: cluster.length,
+          avg_views: avgViews,
+          vs_median: vsMedian,
+          avg_punch: avgPunch,
+          date_range: {
+            first: dates[0] || null,
+            last: dates[dates.length - 1] || null
+          },
+          examples: cluster.slice(0, 5).map(v => ({
+            title: v.title,
+            views: v.views,
+            published_at: v.published_at,
+            video_id: v.video_id
+          }))
+        });
+      }
+    }
+
+    // Sort
+    switch (sortBy) {
+      case 'avg_views': allFormulas.sort((a, b) => b.avg_views - a.avg_views); break;
+      case 'vs_median': allFormulas.sort((a, b) => (b.vs_median || 0) - (a.vs_median || 0)); break;
+      case 'punch': allFormulas.sort((a, b) => (b.avg_punch || 0) - (a.avg_punch || 0)); break;
+      default: allFormulas.sort((a, b) => b.repetitions - a.repetitions);
+    }
+
     res.json({
-      outliers: videos,
-      lastUpdated: new Date().toISOString(),
-      source: 'local-db',
-      channelsScanned: uniqueChannels,
-      totalResults: videos.length
+      formulas: allFormulas.slice(0, 100),
+      total: allFormulas.length,
+      params: { days, minRepetitions, niche, sortBy }
     });
     
-    console.log(`[trending] Returned ${videos.length} outliers from ${uniqueChannels} channels (${timeRange}d, ${niche})`);
+    console.log(`[recycled-formulas] Found ${allFormulas.length} recycled formulas (${days}d, min ${minRepetitions} reps)`);
   } catch (error) {
-    console.error('[trending] Error:', error);
-    res.status(500).json({ error: 'Failed to fetch trending data' });
+    console.error('[recycled-formulas] Error:', error);
+    res.status(500).json({ error: 'Failed to detect recycled formulas' });
+  }
+});
+
+// ═══════════════════════════════════════════════════════════════════
+// RECYCLED FORMULAS — Detect creators reusing similar title structures
+// ═══════════════════════════════════════════════════════════════════
+app.get('/api/outliers/recycled-formulas', async (req, res) => {
+  try {
+    const minRepetitions = parseInt(req.query.min_reps) || 3;
+    const days = parseInt(req.query.days) || 90;
+    const niche = req.query.niche || 'all';
+    const sortBy = req.query.sort_by || 'repetitions';
+
+    const db = getScannerDb();
+    if (!db) return res.status(500).json({ error: 'Database not available' });
+
+    let sql = `
+      SELECT pv.video_id, pv.title, pv.views, pv.published_at,
+        pv.channel_id, c.name as channel_name,
+        c.subscriber_count, c.median_views, c.niche_id,
+        n.label as niche_label
+      FROM pipeline_videos pv
+      JOIN channels c ON pv.channel_id = c.id
+      LEFT JOIN niches n ON c.niche_id = n.id
+      WHERE pv.published_at >= datetime('now', '-' || ? || ' days')
+        AND pv.duration_seconds >= 180
+        AND pv.is_short = 0
+    `;
+    const params = [days];
+    if (niche !== 'all') { sql += ` AND n.label = ?`; params.push(niche); }
+    sql += ` ORDER BY pv.channel_id, pv.published_at DESC`;
+
+    const videos = db.prepare(sql).all(...params);
+
+    // Group by channel
+    const byChannel = {};
+    for (const v of videos) {
+      if (!byChannel[v.channel_id]) byChannel[v.channel_id] = [];
+      byChannel[v.channel_id].push(v);
+    }
+
+    // Skeleton extraction: strip variables, keep structure
+    function extractSkeleton(title) {
+      let s = title;
+      s = s.replace(/[\$€£]\s*[\d,.]+[kmb]?/gi, ' MONEY ');
+      s = s.replace(/\b20[12]\d\b/g, ' YEAR ');
+      // Tickers/acronyms (before lowercasing)
+      s = s.replace(/\b[A-Z]{2,6}\b/g, ' NOUN ');
+      s = s.toLowerCase();
+      s = s.replace(/\b\d[\d,.]*[kmb]?\b/gi, ' num ');
+      s = s.replace(/[^a-z\s]/g, ' ');
+      s = s.replace(/\s+/g, ' ').trim();
+      const stopWords = new Set(['the','a','an','in','on','at','to','for','of','and','or','is','it','its','this','that','with']);
+      return s.split(' ').filter(t => !stopWords.has(t) && t.length > 1).join(' ');
+    }
+
+    // Bigram + unigram Jaccard similarity
+    function similarity(a, b) {
+      const getBigrams = (str) => {
+        const tokens = str.split(' ');
+        const set = new Set();
+        for (let i = 0; i < tokens.length - 1; i++) set.add(tokens[i] + ' ' + tokens[i + 1]);
+        tokens.forEach(t => set.add(t));
+        return set;
+      };
+      const biA = getBigrams(a), biB = getBigrams(b);
+      let intersection = 0;
+      for (const bg of biA) { if (biB.has(bg)) intersection++; }
+      const union = new Set([...biA, ...biB]).size;
+      return union === 0 ? 0 : intersection / union;
+    }
+
+    const allFormulas = [];
+
+    for (const [channelId, channelVideos] of Object.entries(byChannel)) {
+      if (channelVideos.length < minRepetitions) continue;
+
+      const skeletons = channelVideos.map(v => ({ ...v, skeleton: extractSkeleton(v.title) }));
+      const clusters = [];
+      const used = new Set();
+
+      for (let i = 0; i < skeletons.length; i++) {
+        if (used.has(i)) continue;
+        const cluster = [skeletons[i]];
+        used.add(i);
+        for (let j = i + 1; j < skeletons.length; j++) {
+          if (used.has(j)) continue;
+          if (similarity(skeletons[i].skeleton, skeletons[j].skeleton) >= 0.55) {
+            cluster.push(skeletons[j]);
+            used.add(j);
+          }
+        }
+        if (cluster.length >= minRepetitions) clusters.push(cluster);
+      }
+
+      for (const cluster of clusters) {
+        const views = cluster.map(v => v.views);
+        const avgViews = Math.round(views.reduce((a, b) => a + b, 0) / views.length);
+        const median = cluster[0].median_views || 1;
+        const vsMedian = median > 0 ? Math.round((avgViews / median) * 100) / 100 : null;
+        const subCount = cluster[0].subscriber_count || 0;
+        const avgPunch = subCount > 0
+          ? Math.round((avgViews / subCount) * 100) / 100
+          : null;
+        const dates = cluster.map(v => v.published_at).filter(Boolean).sort();
+
+        allFormulas.push({
+          channel_id: channelId,
+          channel_name: cluster[0].channel_name,
+          subscriber_count: cluster[0].subscriber_count,
+          niche: cluster[0].niche_label,
+          template_skeleton: cluster[0].skeleton,
+          repetitions: cluster.length,
+          avg_views: avgViews,
+          vs_median: vsMedian,
+          avg_punch: avgPunch,
+          date_range: { first: dates[0] || null, last: dates[dates.length - 1] || null },
+          examples: cluster.slice(0, 5).map(v => ({
+            title: v.title, views: v.views, published_at: v.published_at, video_id: v.video_id
+          }))
+        });
+      }
+    }
+
+    switch (sortBy) {
+      case 'avg_views': allFormulas.sort((a, b) => b.avg_views - a.avg_views); break;
+      case 'vs_median': allFormulas.sort((a, b) => (b.vs_median || 0) - (a.vs_median || 0)); break;
+      case 'punch': allFormulas.sort((a, b) => (b.avg_punch || 0) - (a.avg_punch || 0)); break;
+      default: allFormulas.sort((a, b) => b.repetitions - a.repetitions);
+    }
+
+    res.json({
+      formulas: allFormulas.slice(0, 100),
+      total: allFormulas.length,
+      params: { days, minRepetitions, niche, sortBy }
+    });
+    console.log(`[recycled-formulas] Found ${allFormulas.length} recycled formulas (${days}d, min ${minRepetitions} reps)`);
+  } catch (error) {
+    console.error('[recycled-formulas] Error:', error);
+    res.status(500).json({ error: 'Failed to detect recycled formulas' });
   }
 });
 
@@ -43757,6 +44120,187 @@ app.post('/api/ideas', express.json(), (req, res) => {
   }
 });
 
+// ═══════════════════════════════════════════════════════════════
+// DISCOVERED PATTERNS API (bottom-up pattern discovery)
+// ═══════════════════════════════════════════════════════════════
+
+// GET /api/patterns/discovered - Query discovered patterns with filtering and sorting
+app.get('/api/patterns/discovered', (req, res) => {
+  try {
+    const db = getScannerDb();
+    
+    // Parse query params
+    const sortBy = req.query.sort_by || 'score';
+    const niche = req.query.niche;
+    const confidence = req.query.confidence;
+    let limit = parseInt(req.query.limit) || 50;
+    if (limit > 200) limit = 200;
+    
+    // Build SQL query
+    let sql = 'SELECT * FROM discovered_patterns WHERE 1=1';
+    const params = [];
+    
+    // Filter by niche (JSON array contains check)
+    if (niche) {
+      sql += ` AND json_extract(niche_ids, '$') LIKE ?`;
+      params.push(`%"${niche}"%`);
+    }
+    
+    // Filter by confidence
+    if (confidence) {
+      sql += ` AND confidence = ?`;
+      params.push(confidence);
+    }
+    
+    // Sort
+    const sortColumn = {
+      'score': 'score',
+      'multiplier': 'avg_multiplier',
+      'punch_score': 'avg_punch_score',
+      'title_count': 'title_count'
+    }[sortBy] || 'score';
+    sql += ` ORDER BY ${sortColumn} DESC LIMIT ?`;
+    params.push(limit);
+    
+    const stmt = db.prepare(sql);
+    const rows = stmt.all(...params);
+    
+    // Parse JSON fields and map example_titles to examples
+    const patterns = rows.map(row => {
+      const nicheIds = JSON.parse(row.niche_ids || '[]');
+      const exampleTitles = JSON.parse(row.example_titles || '[]');
+      
+      return {
+        id: row.id,
+        label: row.label,
+        fingerprint: row.fingerprint,
+        score: row.score,
+        avg_multiplier: row.avg_multiplier,
+        avg_punch_score: row.avg_punch_score,
+        title_count: row.title_count,
+        channel_count: row.channel_count,
+        niche_count: row.niche_count,
+        niche_ids: nicheIds,
+        confidence: row.confidence,
+        examples: exampleTitles
+      };
+    });
+    
+    // Calculate match_rate
+    const totalOutliersStmt = db.prepare("SELECT COUNT(*) as count FROM outliers WHERE lang='en'");
+    const totalOutliers = totalOutliersStmt.get().count;
+    
+    const matchedTitlesStmt = db.prepare("SELECT SUM(title_count) as sum FROM discovered_patterns");
+    const matchedTitles = matchedTitlesStmt.get().sum || 0;
+    
+    const matchedCapped = Math.min(matchedTitles, totalOutliers);
+    const matchRate = totalOutliers > 0 ? ((matchedCapped / totalOutliers) * 100).toFixed(1) + '%' : '0%';
+    
+    // Get total count for response
+    const totalStmt = db.prepare('SELECT COUNT(*) as count FROM discovered_patterns');
+    const total = totalStmt.get().count;
+    
+    res.json({
+      patterns,
+      total,
+      match_rate: matchRate
+    });
+  } catch (err) {
+    console.error('Patterns discovered error:', err);
+    res.status(500).json({ error: 'Failed to fetch discovered patterns' });
+  }
+});
+
+// GET /api/patterns/signals - Query pattern signals ordered by multiplier lift
+app.get('/api/patterns/signals', (req, res) => {
+  try {
+    const db = getScannerDb();
+    
+    const sql = `
+      SELECT 
+        signal_name,
+        signal_type,
+        with_count,
+        without_count,
+        with_avg_multiplier,
+        without_avg_multiplier,
+        multiplier_lift,
+        with_avg_punch,
+        without_avg_punch,
+        punch_lift
+      FROM pattern_signals
+      ORDER BY ABS(multiplier_lift) DESC
+    `;
+    
+    const stmt = db.prepare(sql);
+    const signals = stmt.all();
+    
+    res.json({ signals });
+  } catch (err) {
+    console.error('Pattern signals error:', err);
+    res.status(500).json({ error: 'Failed to fetch pattern signals' });
+  }
+});
+
+// GET /api/patterns/gaps/:nicheId - Find cross-niche patterns not used in given niche
+app.get('/api/patterns/gaps/:nicheId', (req, res) => {
+  try {
+    const db = getScannerDb();
+    const nicheId = req.params.nicheId;
+    
+    if (!nicheId) {
+      return res.status(400).json({ error: 'nicheId required' });
+    }
+    
+    // Find patterns that:
+    // 1. Are proven cross-niche (niche_count >= 3)
+    // 2. Don't contain this niche in their niche_ids
+    // 3. Have enough data (title_count >= 5)
+    const sql = `
+      SELECT 
+        label,
+        score,
+        avg_multiplier,
+        avg_punch_score,
+        title_count,
+        niche_count,
+        niche_ids
+      FROM discovered_patterns
+      WHERE niche_count >= 3
+        AND title_count >= 5
+        AND json_extract(niche_ids, '$') NOT LIKE ?
+      ORDER BY score DESC
+      LIMIT 20
+    `;
+    
+    const stmt = db.prepare(sql);
+    const rows = stmt.all(`%"${nicheId}"%`);
+    
+    // Parse niche_ids and map to proven_in
+    const gaps = rows.map(row => {
+      const nicheIds = JSON.parse(row.niche_ids || '[]');
+      
+      return {
+        label: row.label,
+        score: row.score,
+        avg_multiplier: row.avg_multiplier,
+        avg_punch_score: row.avg_punch_score,
+        title_count: row.title_count,
+        niche_count: row.niche_count,
+        proven_in: nicheIds
+      };
+    });
+    
+    res.json({
+      niche_id: nicheId,
+      gaps
+    });
+  } catch (err) {
+    console.error('Pattern gaps error:', err);
+    res.status(500).json({ error: 'Failed to fetch pattern gaps' });
+  }
+});
+
 // Make scoring available to routers without creating circular imports
 app.locals.scoreTitle = scoreTitle;
 
@@ -43764,6 +44308,12 @@ app.locals.scoreTitle = scoreTitle;
 app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
+
+// ═══════════════════════════════════════════════════════════════
+// DISCOVERED PATTERNS API (bottom-up pattern discovery)
+// ═══════════════════════════════════════════════════════════════
+const patternRoutes = require('./server/patternRoutes');
+app.use('/api/patterns', patternRoutes);
 
 if (require.main === module) {
   // Clean up expired cache on startup

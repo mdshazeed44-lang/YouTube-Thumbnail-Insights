@@ -19,16 +19,13 @@ const Trending = () => {
   const [error, setError] = useState(null)
   const [selectedNiche, setSelectedNiche] = useState(NICHE_ALL)
   const [channelSizeFilter, setChannelSizeFilter] = useState('all')
-  const [timeFilter, setTimeFilter] = useState('7') // days
   const [refreshing, setRefreshing] = useState(false)
 
   const fetchData = async (refresh = false) => {
     try {
       if (refresh) setRefreshing(true)
       else setLoading(true)
-      const params = new URLSearchParams({
-        days: timeFilter,
-      })
+      const params = new URLSearchParams()
       if (refresh) params.append('refresh', '1')
       const url = `/api/outliers/trending?${params}`
       const res = await fetch(url)
@@ -44,7 +41,7 @@ const Trending = () => {
     }
   }
 
-  useEffect(() => { fetchData() }, [timeFilter])
+  useEffect(() => { fetchData() }, [])
 
   if (loading) {
     return (
@@ -169,34 +166,6 @@ const Trending = () => {
           alignItems: 'center',
           marginBottom: 12,
         }}>
-          {/* Time Filter */}
-          <div>
-            <label style={{ color: '#64748b', fontSize: 11, fontWeight: 600, display: 'block', marginBottom: 6 }}>
-              Time Range
-            </label>
-            <select
-              value={timeFilter}
-              onChange={(e) => setTimeFilter(e.target.value)}
-              style={{
-                width: 'auto',
-                minWidth: 120,
-                maxWidth: 200,
-                padding: '8px 12px',
-                background: '#0f0f1e',
-                border: '1px solid #3a3a4e',
-                borderRadius: 'var(--radius-card)',
-                color: 'var(--text-primary)',
-                fontSize: 13,
-                fontWeight: 600,
-                cursor: 'pointer',
-              }}
-            >
-              <option value="1">Last 24 hours</option>
-              <option value="7">Last 7 days</option>
-              <option value="30">Last 30 days</option>
-            </select>
-          </div>
-
           {/* Niche Filter */}
           <div>
             <label style={{ color: '#64748b', fontSize: 11, fontWeight: 600, display: 'block', marginBottom: 6 }}>
@@ -362,20 +331,55 @@ const Trending = () => {
 
               {/* Content */}
               <div style={{ padding: '8px 12px' }}>
-                {/* Title */}
-                <h3 style={{
-                  fontSize: 16,
-                  fontWeight: 700,
-                  color: 'var(--text-primary)',
-                  margin: '0 0 6px 0',
-                  lineHeight: 1.4,
-                  display: '-webkit-box',
-                  WebkitLineClamp: 2,
-                  WebkitBoxOrient: 'vertical',
-                  overflow: 'hidden',
-                }}>
-                  {outlier.title}
-                </h3>
+                {/* Title with Heat Score */}
+                <div style={{ display: 'flex', alignItems: 'flex-start', gap: 8, marginBottom: 6 }}>
+                  <h3 style={{
+                    fontSize: 16,
+                    fontWeight: 700,
+                    color: 'var(--text-primary)',
+                    margin: 0,
+                    lineHeight: 1.4,
+                    display: '-webkit-box',
+                    WebkitLineClamp: 2,
+                    WebkitBoxOrient: 'vertical',
+                    overflow: 'hidden',
+                    flex: 1,
+                  }}>
+                    {outlier.title}
+                  </h3>
+                  {outlier.heat && (
+                    <span style={{
+                      fontSize: 13,
+                      fontWeight: 700,
+                      color: '#f59e0b',
+                      whiteSpace: 'nowrap',
+                      flexShrink: 0,
+                    }}>
+                      🔥 {outlier.heat.toFixed(1)}
+                    </span>
+                  )}
+                </div>
+
+                {/* Badges */}
+                {outlier.badges && outlier.badges.length > 0 && (
+                  <div style={{ display: 'flex', gap: 6, marginBottom: 6 }}>
+                    {outlier.badges.map(badge => (
+                      <span key={badge} style={{
+                        display: 'inline-block',
+                        padding: '2px 8px',
+                        borderRadius: 4,
+                        fontSize: 10,
+                        fontWeight: 700,
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.5px',
+                        background: badge === 'OUTLIER' ? '#f59e0b' : '#8b5cf6',
+                        color: badge === 'OUTLIER' ? '#000' : '#fff',
+                      }}>
+                        {badge}
+                      </span>
+                    ))}
+                  </div>
+                )}
 
                 {/* Channel */}
                 <p style={{
@@ -397,11 +401,13 @@ const Trending = () => {
                 }}>
                   <span>👁 {formatViews(outlier.viewCount)}</span>
                   {publishedAgo && <span>📅 {publishedAgo}</span>}
-                  <span style={{ color: '#fbbf24', fontWeight: 700 }}>
-                    {outlier.multiplier.toFixed(1)}x
-                  </span>
-                  {outlier.channelMedian > 0 && (
-                    <span>Channel avg: {formatViews(outlier.channelMedian)}</span>
+                  {outlier.multiplier && (
+                    <span style={{ color: '#fbbf24', fontWeight: 700 }}>
+                      {outlier.multiplier.toFixed(1)}x
+                    </span>
+                  )}
+                  {outlier.medianViews > 0 && (
+                    <span>Channel avg: {formatViews(outlier.medianViews)}</span>
                   )}
                   {outlier.niche && (
                     <span style={getNicheStyle(outlier.niche)}>

@@ -788,6 +788,173 @@ const ExpandedChannelView = ({ channel }) => {
 }
 
 // ═══════════════════════════════════════════════════════════════════
+// RECYCLED FORMULAS SUB-COMPONENT
+// ═══════════════════════════════════════════════════════════════════
+
+const RecycledFormulas = () => {
+  const [formulas, setFormulas] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [sortBy, setSortBy] = useState('vs_median')
+  const [minReps, setMinReps] = useState(3)
+  const [nicheFilter, setNicheFilter] = useState('all')
+  const [expandedIdx, setExpandedIdx] = useState(null)
+
+  useEffect(() => {
+    setLoading(true)
+    fetch(`/api/outliers/recycled-formulas?sort_by=${sortBy}&min_reps=${minReps}&niche=${nicheFilter}`)
+      .then(r => r.json())
+      .then(data => {
+        setFormulas(data.formulas || [])
+        setLoading(false)
+      })
+      .catch(() => setLoading(false))
+  }, [sortBy, minReps, nicheFilter])
+
+  // Extract unique niches for filter
+  const niches = [...new Set(formulas.map(f => f.niche).filter(Boolean))].sort()
+
+  if (loading) return <div style={{ color: '#94a3b8', padding: '40px', textAlign: 'center' }}>Detecting recycled formulas...</div>
+
+  return (
+    <div>
+      {/* Stats header */}
+      <div style={{ marginBottom: '20px', color: '#94a3b8' }}>
+        <span style={{ color: 'white', fontWeight: 700, fontSize: '18px' }}>{formulas.length} Recycled Formulas</span>
+        {' '}detected across {new Set(formulas.map(f => f.channel_id)).size} channels
+      </div>
+
+      {/* Controls */}
+      <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', marginBottom: '20px', alignItems: 'center' }}>
+        {/* Sort pills */}
+        {[
+          { id: 'repetitions', label: 'Most Repeated' },
+          { id: 'avg_views', label: 'Highest Views' },
+          { id: 'vs_median', label: 'Best vs Median' },
+          { id: 'punch', label: 'Best Punch' }
+        ].map(s => (
+          <button
+            key={s.id}
+            onClick={() => setSortBy(s.id)}
+            style={{
+              padding: '6px 14px', borderRadius: '6px', border: 'none', cursor: 'pointer',
+              fontWeight: 600, fontSize: '13px',
+              background: sortBy === s.id ? '#f59e0b' : '#334155',
+              color: sortBy === s.id ? '#000' : '#94a3b8'
+            }}
+          >
+            {s.label}
+          </button>
+        ))}
+        
+        {/* Min reps filter */}
+        <select
+          value={minReps}
+          onChange={e => setMinReps(parseInt(e.target.value))}
+          style={{
+            padding: '6px 12px', borderRadius: '6px', border: '1px solid #334155',
+            background: '#1e293b', color: '#94a3b8', fontSize: '13px', cursor: 'pointer'
+          }}
+        >
+          <option value={3}>3+ uses</option>
+          <option value={5}>5+ uses</option>
+          <option value={10}>10+ uses</option>
+        </select>
+
+        {/* Niche filter */}
+        <select
+          value={nicheFilter}
+          onChange={e => setNicheFilter(e.target.value)}
+          style={{
+            padding: '6px 12px', borderRadius: '6px', border: '1px solid #334155',
+            background: '#1e293b', color: '#94a3b8', fontSize: '13px', cursor: 'pointer'
+          }}
+        >
+          <option value="all">All Niches</option>
+          {niches.map(n => <option key={n} value={n}>{n}</option>)}
+        </select>
+      </div>
+
+      {/* Formula cards */}
+      {formulas.length === 0 ? (
+        <div style={{ color: '#64748b', textAlign: 'center', padding: '40px' }}>
+          No recycled formulas found with current filters
+        </div>
+      ) : (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
+          {formulas.map((f, idx) => (
+            <div
+              key={idx}
+              onClick={() => setExpandedIdx(expandedIdx === idx ? null : idx)}
+              style={{
+                background: '#1e293b', border: '1px solid #334155', borderRadius: '12px',
+                padding: '16px 20px', cursor: 'pointer',
+                transition: 'all 0.2s',
+                borderLeft: `3px solid ${f.repetitions >= 5 ? '#f59e0b' : '#3b82f6'}`
+              }}
+            >
+              {/* Top row: skeleton + channel */}
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '8px' }}>
+                <div>
+                  <div style={{ color: 'white', fontWeight: 700, fontSize: '15px', marginBottom: '4px' }}>
+                    🔁 "{f.template_skeleton}"
+                  </div>
+                  <div style={{ color: '#94a3b8', fontSize: '13px' }}>
+                    📺 <a href={`https://youtube.com/channel/${f.channel_id}`} target="_blank" rel="noopener noreferrer"
+                      style={{ color: '#60a5fa', textDecoration: 'none' }}
+                      onClick={e => e.stopPropagation()}>
+                      {f.channel_name}
+                    </a>
+                    {f.niche && <span style={{ marginLeft: '8px', padding: '2px 8px', background: '#334155', borderRadius: '4px', fontSize: '11px' }}>{f.niche}</span>}
+                  </div>
+                </div>
+                <div style={{
+                  background: f.repetitions >= 5 ? '#f59e0b' : '#3b82f6',
+                  color: f.repetitions >= 5 ? '#000' : '#fff',
+                  fontWeight: 700, fontSize: '14px', padding: '4px 12px', borderRadius: '6px', whiteSpace: 'nowrap'
+                }}>
+                  {f.repetitions}× used
+                </div>
+              </div>
+
+              {/* Stats row */}
+              <div style={{ display: 'flex', gap: '16px', fontSize: '13px', color: '#94a3b8', flexWrap: 'wrap' }}>
+                <span>👁 {formatNumber(f.avg_views)} avg views</span>
+                {f.vs_median && <span style={{ color: f.vs_median >= 1.5 ? '#22c55e' : f.vs_median >= 1 ? '#f59e0b' : '#ef4444' }}>
+                  📈 {f.vs_median}× vs median
+                </span>}
+                {f.avg_punch && <span style={{ color: f.avg_punch >= 1 ? '#f59e0b' : '#94a3b8' }}>
+                  👊 {f.avg_punch} punch
+                </span>}
+                {f.date_range.first && <span>
+                  📅 {new Date(f.date_range.first).toLocaleDateString('en-GB', { month: 'short', day: 'numeric' })} → {new Date(f.date_range.last).toLocaleDateString('en-GB', { month: 'short', day: 'numeric' })}
+                </span>}
+              </div>
+
+              {/* Expanded: example titles */}
+              {expandedIdx === idx && f.examples && (
+                <div style={{ marginTop: '12px', paddingTop: '12px', borderTop: '1px solid #334155' }}>
+                  <div style={{ fontSize: '12px', color: '#64748b', marginBottom: '8px', fontWeight: 600 }}>EXAMPLE TITLES</div>
+                  {f.examples.map((ex, i) => (
+                    <div key={i} style={{ display: 'flex', justifyContent: 'space-between', padding: '4px 0', fontSize: '13px' }}>
+                      <a href={`https://youtube.com/watch?v=${ex.video_id}`} target="_blank" rel="noopener noreferrer"
+                        style={{ color: '#e2e8f0', textDecoration: 'none', flex: 1, marginRight: '12px' }}
+                        onClick={e => e.stopPropagation()}>
+                        {ex.title}
+                      </a>
+                      <span style={{ color: '#94a3b8', whiteSpace: 'nowrap' }}>{formatNumber(ex.views)}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+// ═══════════════════════════════════════════════════════════════════
 // MAIN COMPONENT
 // ═══════════════════════════════════════════════════════════════════
 
@@ -800,6 +967,7 @@ const OutliersRepeatWinners = () => {
   const [expandedChannel, setExpandedChannel] = useState(null)
   const filterBarRef = useRef(null)
   const [isFilterSticky, setIsFilterSticky] = useState(false)
+  const [activeSubTab, setActiveSubTab] = useState('leaderboard')
   
   // Filters
   const [sort, setSort] = useState('outliers')
@@ -961,12 +1129,41 @@ const OutliersRepeatWinners = () => {
         </div>
       )}
 
-      {/* Shared Winning Patterns Section */}
-      <div style={{ padding: '0 20px' }}>
-        <SharedPatternsSection patterns={sharedPatterns} loading={false} totalCount={sharedPatternsTotal} />
+      {/* Sub-tab Navigation */}
+      <div style={{ display: 'flex', gap: '8px', marginBottom: '20px', padding: '0 20px' }}>
+        {[
+          { id: 'leaderboard', label: '🏆 Top Channels' },
+          { id: 'recycled', label: '🔁 Recycled Formulas' }
+        ].map(tab => (
+          <button
+            key={tab.id}
+            onClick={() => setActiveSubTab(tab.id)}
+            style={{
+              padding: '8px 16px',
+              borderRadius: '8px',
+              border: 'none',
+              cursor: 'pointer',
+              fontWeight: 600,
+              fontSize: '14px',
+              background: activeSubTab === tab.id ? '#f59e0b' : '#334155',
+              color: activeSubTab === tab.id ? '#000' : '#94a3b8',
+              transition: 'all 0.2s'
+            }}
+          >
+            {tab.label}
+          </button>
+        ))}
       </div>
 
-      {/* Filter Bar (Sticky) */}
+      {/* Leaderboard Tab Content */}
+      {activeSubTab === 'leaderboard' && (
+        <>
+          {/* Shared Winning Patterns Section */}
+          <div style={{ padding: '0 20px' }}>
+            <SharedPatternsSection patterns={sharedPatterns} loading={false} totalCount={sharedPatternsTotal} />
+          </div>
+
+          {/* Filter Bar (Sticky) */}
       <div
         ref={filterBarRef}
         style={{
@@ -1429,6 +1626,15 @@ const OutliersRepeatWinners = () => {
           </>
         )}
       </div>
+        </>
+      )}
+
+      {/* Recycled Formulas Tab Content */}
+      {activeSubTab === 'recycled' && (
+        <div style={{ padding: '0 20px' }}>
+          <RecycledFormulas />
+        </div>
+      )}
     </div>
   )
 }
