@@ -142,41 +142,67 @@ async function fetchVideos(channelId) {
   let allVideos = [];
   
   try {
-    // Check quota before expensive search.list call (100 units!)
-    if (!canSpend(100)) {
+    // Step 1: Get uploads playlist ID via channels.list (1 unit)
+    if (!canSpend(1)) {
       console.warn(`[pipeline] Cannot fetch videos for ${channelId}: API quota exhausted`);
       db.prepare('UPDATE channels SET pipeline_status = ?, failure_reason = ? WHERE id = ?')
         .run('failed', 'api_quota_exhausted', channelId);
       return { channelId, status: 'failed', reason: 'api_quota_exhausted' };
     }
     
-    // Search for channel's videos (last 50)
-    const searchUrl = `${YOUTUBE_API_BASE}/search?part=snippet&channelId=${channelId}&type=video&order=date&maxResults=50&key=${YOUTUBE_API_KEY}`;
-    const searchResponse = await fetch(searchUrl);
+    const channelUrl = `${YOUTUBE_API_BASE}/channels?part=contentDetails&id=${channelId}&key=${YOUTUBE_API_KEY}`;
+    const channelResponse = await fetch(channelUrl);
     
-    // Check HTTP status first
-    if (!searchResponse.ok) {
-      throw new Error(`HTTP ${searchResponse.status} error from YouTube API`);
+    if (!channelResponse.ok) {
+      throw new Error(`HTTP ${channelResponse.status} error from YouTube API`);
     }
     
-    const searchData = await searchResponse.json();
+    const channelData = await channelResponse.json();
+    trackUsage(1, 'pipeline-fetch');
     
-    // Track usage after successful call
-    trackUsage(100, 'pipeline-fetch');
-    
-    if (searchData.error) {
-      throw new Error(searchData.error.message);
+    if (channelData.error) {
+      throw new Error(channelData.error.message);
     }
     
-    if (!searchData.items || searchData.items.length === 0) {
+    const uploadsPlaylistId = channelData.items?.[0]?.contentDetails?.relatedPlaylists?.uploads;
+    if (!uploadsPlaylistId) {
+      console.log(`[pipeline] No uploads playlist found for ${channelId}`);
+      db.prepare('UPDATE channels SET pipeline_status = ?, failure_reason = ? WHERE id = ?')
+        .run('failed', 'no_videos_found', channelId);
+      return { channelId, status: 'failed', reason: 'no_videos_found' };
+    }
+    
+    // Step 2: Get video IDs via playlistItems.list (1 unit)
+    if (!canSpend(1)) {
+      console.warn(`[pipeline] Cannot fetch playlist for ${channelId}: API quota exhausted`);
+      db.prepare('UPDATE channels SET pipeline_status = ?, failure_reason = ? WHERE id = ?')
+        .run('failed', 'api_quota_exhausted', channelId);
+      return { channelId, status: 'failed', reason: 'api_quota_exhausted' };
+    }
+    
+    const playlistUrl = `${YOUTUBE_API_BASE}/playlistItems?part=snippet&playlistId=${uploadsPlaylistId}&maxResults=50&key=${YOUTUBE_API_KEY}`;
+    const playlistResponse = await fetch(playlistUrl);
+    
+    if (!playlistResponse.ok) {
+      throw new Error(`HTTP ${playlistResponse.status} error from YouTube API`);
+    }
+    
+    const playlistData = await playlistResponse.json();
+    trackUsage(1, 'pipeline-fetch');
+    
+    if (playlistData.error) {
+      throw new Error(playlistData.error.message);
+    }
+    
+    if (!playlistData.items || playlistData.items.length === 0) {
       console.log(`[pipeline] No videos found for ${channelId}`);
       db.prepare('UPDATE channels SET pipeline_status = ?, failure_reason = ? WHERE id = ?')
         .run('failed', 'no_videos_found', channelId);
       return { channelId, status: 'failed', reason: 'no_videos_found' };
     }
     
-    // Get video IDs
-    const videoIds = searchData.items.map(item => item.id.videoId).filter(Boolean);
+    // Get video IDs from playlist items
+    const videoIds = playlistData.items.map(item => item.snippet?.resourceId?.videoId).filter(Boolean);
     
     if (videoIds.length === 0) {
       db.prepare('UPDATE channels SET pipeline_status = ?, failure_reason = ? WHERE id = ?')
@@ -184,7 +210,7 @@ async function fetchVideos(channelId) {
       return { channelId, status: 'failed', reason: 'no_videos_found' };
     }
     
-    // Check quota before videos.list call
+    // Step 3: Get video details via videos.list (1 unit per batch of 50)
     if (!canSpend(1)) {
       console.warn(`[pipeline] Cannot fetch video details for ${channelId}: API quota exhausted`);
       db.prepare('UPDATE channels SET pipeline_status = ?, failure_reason = ? WHERE id = ?')
@@ -192,18 +218,14 @@ async function fetchVideos(channelId) {
       return { channelId, status: 'failed', reason: 'api_quota_exhausted' };
     }
     
-    // Fetch video details (statistics, contentDetails)
     const videoUrl = `${YOUTUBE_API_BASE}/videos?part=snippet,statistics,contentDetails&id=${videoIds.join(',')}&key=${YOUTUBE_API_KEY}`;
     const videoResponse = await fetch(videoUrl);
     
-    // Check HTTP status first
     if (!videoResponse.ok) {
       throw new Error(`HTTP ${videoResponse.status} error from YouTube API`);
     }
     
     const videoData = await videoResponse.json();
-    
-    // Track usage after successful call
     trackUsage(1, 'pipeline-fetch');
     
     if (videoData.error) {
