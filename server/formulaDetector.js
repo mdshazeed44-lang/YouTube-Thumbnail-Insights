@@ -1,18 +1,21 @@
 /**
  * Formula Detector - Three-Tier Pattern Detection System
  * 
- * Tier 1: Specific regex patterns (2+ fixed structural elements)
+ * Tier 1: Discovery-based patterns (hierarchical archetype clustering)
  * Tier 2: Per-channel similarity clustering for unmatched titles
  * Tier 3: Cross-channel formula merging
  * 
  * Quality bar: 2+ videos, at least one 3x+ outlier, 2+ structural elements
  */
 
+const { discoverPatterns, matchPattern, generateTemplate, generateRegex } = require('./patternDiscovery');
+
 // ═══════════════════════════════════════════════════════════════════════════════
-// TIER 1: SPECIFIC REGEX PATTERNS
+// TIER 1: DISCOVERY-BASED PATTERNS (Replaced static regex with dynamic discovery)
 // ═══════════════════════════════════════════════════════════════════════════════
 
-const FORMULA_PATTERNS = [
+// OLD STATIC PATTERNS - Kept for reference (commented out)
+const FORMULA_PATTERNS_OLD = [
   // === EXPERIMENT/CHALLENGE FORMULAS ===
   // "I Tried Living As A 1990's Man For A Week, Here's What Happened"
   { pattern: /^I Tried (.+) for (.+?)[\s,—–-]+(Here'?s? What Happened|and .+|Results)$/i, template: 'I Tried [X] for [Time Period], Here\'s What Happened' },
