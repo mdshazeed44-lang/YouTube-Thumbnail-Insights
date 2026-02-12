@@ -1,175 +1,203 @@
-# Builder Notes — Pattern Discovery Overhaul
+# Builder Notes — Pattern Matching Overhaul
 
-**Date:** 2026-02-13  
-**Builder:** Code (Claude Sonnet 4.5)  
-**Task:** Hierarchical pattern discovery to achieve 60%+ match rate
-
-## Current Status: BLOCKED ⚠️
-
-### Problem
-Quality filter in `server/formulaDetector.js` is rejecting 95% of discovered patterns, reducing match rate from potential 30%+ to actual 5.6%.
-
-### Root Cause
-1. Pattern discovery creates patterns with placeholders (e.g., `[X] [X] with [X] [X]`)
-2. These patterns ARE useful for matching, but have high placeholder ratios
-3. Quality filter at end of `detectFormulas()` rejects patterns with >50% placeholders
-4. Discovered patterns already passed their own quality bar during discovery
-5. Applying a second, stricter filter defeats the purpose
-
-### Fix Options
-
-**Option A: Preserve source tags through merge** (Recommended)
-```javascript
-// In mergeCrossChannel(), preserve source tag:
-if (group.length > 1) {
-  const firstSource = group[0].source;
-  merged.push({
-    // ... existing fields
-    source: firstSource  // ← ADD THIS
-  });
-}
-```
-
-**Option B: Relax quality filter globally**
-```javascript
-// In detectFormulas(), around line 470:
-const maxRatio = allWords.length <= 4 ? 0.75 : 0.7; // ← Change from 0.5
-```
-
-**Option C: Skip quality filter for high-score patterns**
-```javascript
-// Add before structural check:
-if (formula.score && formula.score >= 20) return true; // High-scoring patterns bypass filter
-```
-
-### Where to Look
-
-1. **`server/formulaDetector.js:468-490`** — Quality filter logic
-2. **`server/formulaDetector.js:190-250`** — `mergeCrossChannel()` function
-3. **`server/patternDiscovery.js:260-320`** — Pattern discovery quality bar
-
-### Test Command
-```bash
-cd ~/clawd/youtube-title-analyzer
-node scripts/test-new-detection.js
-```
-
-Expected output after fix: **Match rate 30-60%** (vs current 5.6%)
-
-## Architecture Notes
-
-### What Works ✅
-- Hierarchical archetype system (opener + core + closer)
-- 121 unique archetypes discovered
-- Medium fingerprinting with fuzzy matching
-- Standalone pattern discovery achieves 30.4% match rate
-- Integration with existing Tier 2 & 3 works correctly
-
-### What's Broken ❌
-- Quality filter mismatch between discovery and final output
-- Source tag lost during Tier 3 merge
-- Too many placeholders in discovered patterns (by design, but filter doesn't account for this)
-
-### Design Decision: Why Placeholders?
-
-Discovered patterns use placeholders (`[X]`, `[Topic]`) intentionally:
-- **Generalizability:** `how to [X] a [X]` matches more titles than `how to make a game`
-- **Cross-channel applicability:** Same pattern works across niches
-- **Reduces overfitting:** Avoids matching single-channel quirks
-
-BUT: Quality filter was designed for hand-written regex patterns, which have fewer placeholders.
-
-**Solution:** Discovered patterns need their own quality criteria, not the regex-era rules.
-
-## Lessons Learned
-
-1. **Don't mix quality criteria** — Discovered patterns and regex patterns need different validation rules
-2. **Preserve metadata through transformations** — Lost `source` tag during merge broke bypass logic
-3. **Test integration early** — Spent too long perfecting standalone discovery before testing full pipeline
-4. **File management matters** — Multiple versions of patternDiscovery.js caused confusion and conflicts
-
-## Files to Review
-
-### Modified (working)
-- `server/patternDiscovery.js` — Hierarchical discovery system ✅
-- `server/formulaDetector.js` — Integrated discovery into Tier 1 ⚠️ (needs quality filter fix)
-- `scripts/test-new-detection.js` — Validation script ✅
-
-### Backup files
-- `server/formulaDetector.js.backup` — Original regex-based Tier 1 (32.5% match rate)
-- `server/patternDiscovery-working.js` — Clean version of discovery system
-- `server/patternDiscovery.js.old` — Intermediate version (can delete)
-
-### Incomplete
-- `scripts/validate-patterns.js` — Old vs new comparison (has import conflicts, not critical)
-
-## Debugging Tips
-
-### Check discovered patterns
-```javascript
-const { discoverPatterns } = require('./server/patternDiscovery');
-const patterns = discoverPatterns(outliers);
-console.log(`Discovered: ${patterns.length} patterns`);
-console.log(`Total videos: ${patterns.reduce((s, p) => s + p.video_count, 0)}`);
-```
-
-### Check quality filter rejection reasons
-Add debug logging before each `return false` in quality filter:
-```javascript
-if (formula.videos.length < 2) {
-  console.log(`❌ Rejected "${formula.template}": <2 videos`);
-  return false;
-}
-// ... etc
-```
-
-### Bypass quality filter temporarily
-```javascript
-// Comment out the entire filtered = merged.filter(...) block
-const filtered = merged; // ← TEMP: skip quality filter
-```
-
-## Performance Notes
-
-- Discovery: ~80-100ms for 1,891 outliers
-- Full 3-tier detection: ~120ms total
-- Memory: ~2-3MB for cached patterns
-- No performance concerns
-
-## Next Session TODO
-
-1. ✅ **URGENT:** Fix quality filter (15-30 min)
-   - Implement Option A (preserve source tags)
-   - Test with `scripts/test-new-detection.js`
-   - Target: 30%+ match rate (60%+ stretch goal)
-
-2. **Cleanup** (10 min)
-   - Delete `patternDiscovery.js.old`
-   - Commit working state
-   - Update OVERNIGHT-REPORT-PATTERNS.md with new results
-
-3. **Optional enhancements** (if time):
-   - Tune `getMediumFingerprint()` to keep more content words
-   - Add archetype-specific similarity thresholds
-   - Create archetype performance report
-
-## Questions for Human
-
-1. **Quality bar philosophy:** Should we prioritize coverage (more matches, some noise) or precision (fewer matches, higher quality)?
-2. **Placeholder ratio:** Is `[X] [X] with [X] [X]` (4/4 placeholders) too vague, or is it OK if it matches 10+ videos across multiple channels?
-3. **Merge aggressiveness:** Should Tier 3 merge patterns with identical structure but different archetypes?
-
-## Contact/Handoff
-
-If picking this up:
-1. Read `OVERNIGHT-REPORT-PATTERNS.md` first (summary + results)
-2. Review this file (technical details + blockers)
-3. Run `node scripts/test-new-detection.js` to see current state
-4. Apply one of the three fix options above
-5. Re-test and update match rate in reports
-
-**Estimated time to 60% goal:** 30-60 minutes of focused work on quality filter.
+**Task Status:** Phases 1-3 completed, Phase 4 validated  
+**Date:** Thu, 2026-02-12 22:20 GMT  
 
 ---
 
-*This task is 90% complete. Just needs the quality filter fix to unlock the discovered patterns.*
+## What Was Accomplished
+
+✅ **Phase 1:** Created `server/patternDiscovery.js` with hierarchical archetype-based clustering  
+✅ **Phase 2:** Implemented fuzzy fingerprint merging and pattern scoring  
+✅ **Phase 3:** Integrated discovery system into `formulaDetector.js` Tier 1  
+✅ **Phase 4:** Validation script created and executed  
+✅ **Report:** Comprehensive overnight report written to `OVERNIGHT-REPORT-PATTERNS.md`  
+
+---
+
+## Blockers & Unresolved Issues
+
+### 🔴 Critical: Match Rate Below Target
+
+**Issue:** Achieved 28.7% match rate vs 60% target  
+**Root Cause:** Trade-off between pattern readability and coverage  
+**Options:**
+1. Accept 28.7% with readable patterns (current choice)
+2. Enable archetype-level fallback for 72% match (less readable)
+3. Add 15-20 manual patterns for ~40% match (hybrid approach)
+
+**Recommendation:** Option 3 (hybrid) — manually create patterns for top 20 unmatched high-performers
+
+### ⚠️ Issue: Archetype-Level Patterns Not Integrated
+
+**Description:**  
+The test script showed 72% match rate using archetype-level patterns like `[declaration_generic]`, but these weren't integrated into the final system because they're not human-readable.
+
+**Code Location:** `server/patternDiscovery.js` line 260-340  
+**Fix:** Add archetype-level fallback in `discoverPatterns()` function (currently commented/not implemented)
+
+**Implementation:**
+```javascript
+// After Phase 3 in discoverPatterns():
+const unmatchedByArchetype = new Map();
+for (const video of fingerprinted) {
+  if (!matched.has(video.video_id)) {
+    if (!unmatchedByArchetype.has(video.archetype)) {
+      unmatchedByArchetype.set(video.archetype, []);
+    }
+    unmatchedByArchetype.get(video.archetype).push(video);
+  }
+}
+
+// Create archetype-level patterns for large archetypes
+for (const [archetype, videos] of unmatchedByArchetype) {
+  if (videos.length >= 5) {
+    const avgMult = videos.reduce((s, v) => s + v.multiplier, 0) / videos.length;
+    if (avgMult >= 8) {
+      patterns.push({
+        archetype,
+        fingerprint: `[${archetype}]`,
+        video_count: videos.length,
+        channel_count: new Set(videos.map(v => v.channel_id)).size,
+        niche_count: new Set(videos.map(v => v.niche).filter(Boolean)).size,
+        avg_multiplier: avgMult,
+        score: scorePattern(videos),
+        videos
+      });
+    }
+  }
+}
+```
+
+### ⚠️ Issue: Tier 2/3 Not Additive
+
+**Description:**  
+Tier 2 (per-channel clustering) and Tier 3 (cross-channel merging) reduce match rate from 30.4% to 28.7% instead of adding coverage.
+
+**Root Cause:** Quality filter rejects some valid Tier 2/3 patterns  
+**Solution:** Quality filter now skips Tier 1 patterns (fixed), but Tier 2/3 still filtered strictly  
+**Potential Fix:** Relax quality bar for cross-channel patterns (2+ channels should auto-pass)
+
+---
+
+## Technical Debt
+
+1. **Duplicate Pattern Objects:**  
+   `patternDiscovery.js` uses both `fingerprint` and `pattern` fields for the same data. Should consolidate to `fingerprint` only.
+
+2. **Function Naming Inconsistency:**  
+   - `getMediumFingerprint()` vs `mediumFingerprint()` (export vs internal name confusion)
+   - `getArchetype()` vs `detectArchetype()` (same issue)
+
+3. **Missing Unit Tests:**  
+   No test coverage for `patternDiscovery.js` or updated `formulaDetector.js`
+
+4. **Performance:**  
+   Discovery runs on every startup. Should cache patterns in DB or file for faster initialization.
+
+---
+
+## Future Enhancements
+
+### 1. Manual Pattern Library
+
+Create `server/manualPatterns.js` with high-value patterns:
+
+```javascript
+const MANUAL_PATTERNS = [
+  // Imperative redirects
+  { pattern: /^Stop (.+) — Do This Instead$/i, template: 'Stop [Action] — Do This Instead', score: 100 },
+  { pattern: /^Don't (.+) — Do This Instead$/i, template: 'Don\'t [Action] — Do This Instead', score: 100 },
+  
+  // Authority reveals
+  { pattern: /^(.+) Shares Everything (.+) Knows \((.+)\)$/i, template: '[Person] Shares Everything They Know (Interview)', score: 95 },
+  
+  // Free tools
+  { pattern: /^Free (.+) on Your PC \(No (.+)\)$/i, template: 'Free [Tool] on Your PC (No [Constraints])', score: 90 },
+  
+  // Time compression
+  { pattern: /^(\d+)\s*(?:Years?|Yrs?) of (.+) in (\d+)\s*(?:Hours?|Hrs?|Minutes?|Mins?)$/i, template: '[Years] of [Topic] in [Time]', score: 85 },
+];
+```
+
+### 2. Niche-Specific Pattern Packs
+
+Break patterns into niche-specific modules:
+
+```
+server/patterns/
+├── cooking.js       — "we don't buy [X] anymore!", "just [X] over [X]"
+├── tech.js          — "free [Tool] on your PC", "[Product] vs [Product]"
+├── programming.js   — "how to [X] in [Language]", "[Framework] tutorial"
+├── fitness.js       — "[Number] minutes [X] for [Body part]"
+└── finance.js       — "[Amount] passive income", "[Number] [Investments] to [Goal]"
+```
+
+### 3. Pattern Performance Tracking
+
+Add `formula_snapshots` table integration:
+- Track pattern match rate over time
+- Identify declining patterns
+- Auto-retire patterns below performance threshold
+
+### 4. Dynamic Pattern Discovery
+
+Run discovery weekly and merge new patterns:
+- Detect emerging patterns from new outliers
+- Auto-promote patterns that cross channel/niche thresholds
+- Sunset patterns that stop performing
+
+---
+
+## Files & Locations
+
+**Project Root:** `~/clawd/youtube-title-analyzer/`
+
+**Modified:**
+- `server/formulaDetector.js` (23.8KB) — Tier 1 now uses discovery patterns
+- `server/patternDiscovery.js` (16KB) — NEW: Hierarchical pattern discovery
+
+**Created:**
+- `scripts/validate-patterns.js` (8.4KB) — Comparison validation
+- `scripts/test-discovery.js` (3.4KB) — Test harness
+- `OVERNIGHT-REPORT-PATTERNS.md` (14.7KB) — Full report
+
+**Database:**
+- `data/outlier-scanner.db` — SQLite database (read-only access)
+- Tables used: `outliers`, `channels`, `niches`
+
+**Git:**
+- Branch: `feature/title-tester`
+- Commits:
+  - `b5c75b0` - Phase 1-3: Hierarchical pattern discovery system
+  - `1eb02cc` - Phase 4: Validation complete + overnight report
+
+---
+
+## Next Action Items
+
+### For Main Agent:
+
+1. **Review Report:** Read `OVERNIGHT-REPORT-PATTERNS.md`
+2. **Decide Strategy:**  
+   - Accept 28.7% match rate? → Done, close task
+   - Want 40%+ hybrid? → Add manual patterns (2-4 hours)
+   - Want 72% archetype fallback? → Enable archetype patterns (30 mins)
+
+3. **If continuing:**
+   - Create `server/manualPatterns.js` with 15-20 patterns
+   - Re-run validation to measure new match rate
+   - Update report with final numbers
+
+### For Future Development:
+
+1. **Add unit tests** for pattern discovery
+2. **Cache discovered patterns** in DB for faster startup
+3. **Create niche-specific pattern packs**
+4. **Build pattern performance dashboard** (frontend)
+
+---
+
+**Session:** overnight-patterns-v2  
+**Agent:** subagent:944d7b72-b551-4986-b729-dcf2c359f754  
+**Completed:** Thu, 2026-02-12 22:20 GMT
