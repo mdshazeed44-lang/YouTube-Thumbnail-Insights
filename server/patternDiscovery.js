@@ -457,10 +457,10 @@ function patternsToRegex(patterns) {
 function matchPattern(title, patterns) {
   if (!patterns || patterns.length === 0) return null;
   
-  const { archetype, medium } = { 
-    archetype: detectArchetype(title).archetype, 
-    medium: mediumFingerprint(title) 
-  };
+  const { archetype } = detectArchetype(title);
+  const medium = mediumFingerprint(title);
+  
+  if (!medium || medium.length < 3) return null;
   
   // Try exact medium match first
   for (const p of patterns) {
@@ -469,21 +469,35 @@ function matchPattern(title, patterns) {
     }
   }
   
-  // Try fuzzy medium match within same archetype
+  // Try fuzzy medium match within same archetype (more lenient)
   for (const p of patterns) {
     if (p.archetype === archetype) {
       const similarity = calculateFingerprintSimilarity(medium, p.fingerprint);
-      if (similarity >= 0.85) {
+      if (similarity >= 0.75) { // Lowered from 0.85
         return p;
       }
     }
   }
   
-  // Try fuzzy match across all patterns (high threshold)
+  // Try fuzzy match across all patterns (medium threshold)
   for (const p of patterns) {
     const similarity = calculateFingerprintSimilarity(medium, p.fingerprint);
-    if (similarity >= 0.9) {
+    if (similarity >= 0.85) { // Lowered from 0.9
       return p;
+    }
+  }
+  
+  // Try regex matching for top patterns
+  const topPatterns = patterns.slice(0, 80).filter(p => p.score >= 15);
+  for (const p of topPatterns) {
+    try {
+      const regex = generateRegex(p.fingerprint);
+      if (regex.test(title)) {
+        return p;
+      }
+    } catch (err) {
+      // Skip invalid regex
+      continue;
     }
   }
   
@@ -497,20 +511,38 @@ function calculateFingerprintSimilarity(fp1, fp2) {
   const tokens1 = fp1.split(' ');
   const tokens2 = fp2.split(' ');
   
-  if (Math.abs(tokens1.length - tokens2.length) > 3) return 0;
+  // More lenient length difference
+  if (Math.abs(tokens1.length - tokens2.length) > 4) return 0;
   
-  let matches = 0;
+  // For very short patterns, require higher precision
+  if (tokens1.length <= 2 || tokens2.length <= 2) {
+    return fp1 === fp2 ? 1.0 : 0;
+  }
+  
+  // Count position matches
+  let positionMatches = 0;
   const minLen = Math.min(tokens1.length, tokens2.length);
   
   for (let i = 0; i < minLen; i++) {
     if (tokens1[i] === tokens2[i]) {
-      matches++;
+      positionMatches++;
     } else if (tokens1[i] === '[X]' || tokens2[i] === '[X]') {
-      matches += 0.5;
+      // [X] is a wildcard - partial match
+      positionMatches += 0.6;
     }
   }
   
-  return matches / Math.max(tokens1.length, tokens2.length);
+  // Also check unordered similarity (set intersection)
+  const set1 = new Set(tokens1.filter(t => t !== '[X]'));
+  const set2 = new Set(tokens2.filter(t => t !== '[X]'));
+  const intersection = new Set([...set1].filter(t => set2.has(t)));
+  const union = new Set([...set1, ...set2]);
+  
+  const jaccardSim = union.size > 0 ? intersection.size / union.size : 0;
+  const posSim = positionMatches / Math.max(tokens1.length, tokens2.length);
+  
+  // Combine: 70% position-based, 30% jaccard
+  return (posSim * 0.7) + (jaccardSim * 0.3);
 }
 
 /**
