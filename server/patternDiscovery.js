@@ -177,6 +177,7 @@ function mediumFingerprint(title) {
   const tokens = clean.split(/\s+/);
   const fp = [];
   let placeholderCount = 0;
+  let structuralWordCount = 0;
   
   for (let i = 0; i < tokens.length; i++) {
     let tok = tokens[i];
@@ -210,9 +211,10 @@ function mediumFingerprint(title) {
       continue;
     }
     
-    // Keep structural words
-    if (STRUCTURAL_WORDS.has(lower)) {
+    // Keep structural words - but limit to first 6 to avoid over-specificity
+    if (STRUCTURAL_WORDS.has(lower) && structuralWordCount < 6) {
       fp.push(lower);
+      structuralWordCount++;
       placeholderCount = 0;
       continue;
     }

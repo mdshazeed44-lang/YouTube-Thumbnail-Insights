@@ -1409,61 +1409,98 @@ const OutlierScanner = () => {
             <button
               onClick={async () => {
                 setScanningAllNiches(true)
-                const allNiches = Object.keys(NICHE_CATEGORIES).filter(k => k !== 'all')
-                setAllNicheProgress({ current: 0, total: allNiches.length, nicheName: 'Starting...' })
+                setAllNicheProgress({ current: 0, total: 0, nicheName: 'Loading preset packs...' })
                 
-                let allResults = []
-                const allChannelData = {}
-                
-                for (let i = 0; i < allNiches.length; i++) {
-                  const nicheKey = allNiches[i]
-                  const niche = NICHE_CATEGORIES[nicheKey]
-                  setAllNicheProgress({ current: i + 1, total: allNiches.length, nicheName: niche.label })
+                try {
+                  // Fetch all available preset packs
+                  const presetsResponse = await fetch('/api/scanner/presets')
+                  const presetsData = await presetsResponse.json()
+                  const presetPacks = presetsData.presets || {}
+                  const presetKeys = Object.keys(presetPacks)
                   
-                  try {
-                    // Query database for channels in this niche
-                    const nicheLabel = niche.label.replace(/[^\w\s&]/g, '').trim()
-                    const res = await fetch(`/api/channels/by-niche?niche=${encodeURIComponent(nicheLabel)}`)
-                    const data = await res.json()
+                  if (presetKeys.length === 0) {
+                    setAllNicheProgress({ current: 0, total: 0, nicheName: '❌ No preset packs available' })
+                    setTimeout(() => setScanningAllNiches(false), 2000)
+                    return
+                  }
+                  
+                  setAllNicheProgress({ current: 0, total: presetKeys.length, nicheName: 'Starting scan...' })
+                  
+                  let allResults = []
+                  const allChannelData = {}
+                  let totalChannelsScanned = 0
+                  
+                  for (let i = 0; i < presetKeys.length; i++) {
+                    const packKey = presetKeys[i]
+                    const pack = presetPacks[packKey]
+                    setAllNicheProgress({ 
+                      current: i + 1, 
+                      total: presetKeys.length, 
+                      nicheName: `${pack.emoji} ${pack.label}...`
+                    })
                     
-                    if (data.channels && data.channels.length > 0) {
-                      const channels = data.channels.slice(0, 10).map(ch => ({
-                        id: ch.id,
-                        title: ch.title,
-                        thumbnail: '',
-                      }))
+                    try {
+                      // Use the preset-specific endpoint (same as handlePresetSelect)
+                      const response = await fetch(`/api/presets/${packKey}/outliers?threshold=${threshold}&days=90`)
+                      const data = await response.json()
                       
-                      // Fetch outliers for these channels
-                      const outliersRes = await fetch('/api/outliers/discover', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ channels, threshold }),
-                      })
-                      const outliersData = await outliersRes.json()
-                      
-                      if (outliersData.cached && outliersData.cached.length > 0) {
-                        for (const result of outliersData.cached) {
-                          if (result.outliers && result.outliers.length > 0) {
-                            allResults.push(...result.outliers.map(o => ({ ...o, niche: nicheLabel })))
-                            allChannelData[result.channelId] = { 
-                              name: result.channelName, 
-                              avgViews: result.median 
+                      if (data.outliers && data.outliers.length > 0) {
+                        // Tag each outlier with its niche/pack
+                        allResults.push(...data.outliers.map(o => ({ 
+                          ...o, 
+                          niche: pack.label,
+                          niche_id: packKey 
+                        })))
+                        
+                        // Build channel map
+                        for (const outlier of data.outliers) {
+                          if (!allChannelData[outlier.channelId]) {
+                            allChannelData[outlier.channelId] = {
+                              name: outlier.channelName,
+                              avgViews: outlier.medianViews || outlier.avgViews,
                             }
                           }
                         }
+                        
+                        totalChannelsScanned += (data.totalChannels || 0)
                       }
+                    } catch (error) {
+                      console.error(`Failed to scan ${pack.label}:`, error)
                     }
-                  } catch (error) {
-                    console.error(`Failed to scan ${niche.label}:`, error)
                   }
+                  
+                  // Sort by multiplier
+                  allResults.sort((a, b) => b.multiplier - a.multiplier)
+                  setAllOutliers(allResults)
+                  setChannelMap(allChannelData)
+                  
+                  setAllNicheProgress({ 
+                    current: presetKeys.length, 
+                    total: presetKeys.length, 
+                    nicheName: `✅ Complete! ${allResults.length} outliers from ${totalChannelsScanned} channels across ${presetKeys.length} niches`
+                  })
+                  
+                  // Set scan summary
+                  setScanSummary({
+                    totalChannels: totalChannelsScanned,
+                    successCount: totalChannelsScanned,
+                    channelsWithOutliers: new Set(allResults.map(o => o.channelId)).size,
+                    channelsWithoutOutliers: totalChannelsScanned - new Set(allResults.map(o => o.channelId)).size,
+                    failedCount: 0,
+                    failedChannels: [],
+                    outliersFound: allResults.length,
+                    newOutliers: 0,
+                    cached: true,
+                    cachedCount: totalChannelsScanned,
+                    coverageMessage: `${presetKeys.length} niches scanned • ${totalChannelsScanned} channels queried • ${allResults.length} outliers found`,
+                  })
+                  
+                  setTimeout(() => setScanningAllNiches(false), 2000)
+                } catch (error) {
+                  console.error('Failed to scan all niches:', error)
+                  setAllNicheProgress({ current: 0, total: 0, nicheName: `❌ Error: ${error.message}` })
+                  setTimeout(() => setScanningAllNiches(false), 2000)
                 }
-                
-                allResults.sort((a, b) => b.multiplier - a.multiplier)
-                setAllOutliers(allResults)
-                setChannelMap(allChannelData)
-                setAllNicheProgress({ current: allNiches.length, total: allNiches.length, nicheName: `✅ Complete! Found ${allResults.length} outliers` })
-                
-                setTimeout(() => setScanningAllNiches(false), 2000)
               }}
               disabled={scanning || scanningAllNiches}
               style={{
