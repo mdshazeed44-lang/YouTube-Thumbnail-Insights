@@ -8,220 +8,64 @@
  * Quality bar: 2+ videos, at least one 3x+ outlier, 2+ structural elements
  */
 
-const { discoverPatterns, matchPattern, generateTemplate, generateRegex } = require('./patternDiscovery');
+const { discoverPatterns, getMediumFingerprint, getArchetype } = require('./patternDiscovery');
+
+// Cache for discovered patterns (lazy-loaded)
+let DISCOVERED_PATTERNS = null;
+let DISCOVERED_PATTERNS_MAP = null; // Map of fingerprint -> pattern object for fast lookup
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// TIER 1: DISCOVERY-BASED PATTERNS (Replaced static regex with dynamic discovery)
+// TIER 1: DISCOVERY-BASED PATTERNS
 // ═══════════════════════════════════════════════════════════════════════════════
-
-// OLD STATIC PATTERNS - Kept for reference (commented out)
-const FORMULA_PATTERNS_OLD = [
-  // === EXPERIMENT/CHALLENGE FORMULAS ===
-  // "I Tried Living As A 1990's Man For A Week, Here's What Happened"
-  { pattern: /^I Tried (.+) for (.+?)[\s,—–-]+(Here'?s? What Happened|and .+|Results)$/i, template: 'I Tried [X] for [Time Period], Here\'s What Happened' },
-  { pattern: /^I Tried (.+) for (\d+\s*(?:Days?|Weeks?|Months?|Years?|Hours?))(.*)$/i, template: 'I Tried [X] for [Time Period]' },
-  { pattern: /^We (.+) for (.+?)[\s,—–-]+(Here'?s? What Happened|and .+)$/i, template: 'We [Action] for [Time Period], Here\'s What Happened' },
-  { pattern: /^I (.+) for (\d+\s*(?:Days?|Weeks?|Months?|Years?|Hours?))(.*)$/i, template: 'I [Action] for [Time Period]' },
-  { pattern: /^I Quit (.+) for (.+)$/i, template: 'I Quit [X] for [Time Period]' },
-  { pattern: /^(?:I Tested|Testing|We Tested) (.+) (?:for|to See|So You Don't Have To) (.*)$/i, template: 'I Tested [X] [Purpose]' },
-
-  // === INTERVIEW/AUTHORITY FORMULAS ===
-  // "Meet the Man Who Solved YouTube" / "Meet The Billionaire that Works a Normal Job"
-  { pattern: /^Meet the (.+) Who (.+)$/i, template: 'Meet the [Person] Who [Achievement]' },
-  { pattern: /^Meet The (.+) (?:that|who|behind) (.+)$/i, template: 'Meet the [Person] Who [Achievement]' },
-  // "Asking A Billionaire How To Make $1,000,000" / "Asking Monaco Millionaires How To Make $1,000,000"
-  { pattern: /^Asking (.+) How To (.+)$/i, template: 'Asking [Authority] How To [Achievement]' },
-  { pattern: /^Asking (.+) (?:If|About|Why|What|Whether) (.+)$/i, template: 'Asking [Authority] [Question]' },
-  { pattern: /^I Asked (.+) (?:About|How|Why|What|If|Whether) (.+)$/i, template: 'Asking [Authority] [Question]' },
-
-  // === CELEBRITY/AUTHORITY CLAIM FORMULAS ===
-  // "Warren Buffett says a REAL ESTATE STORM is COMING"
-  // Only match when first part is 1-4 words (likely a name, not a sentence)
-  // "Warren Buffett says a REAL ESTATE STORM is COMING" / "Russia Says U.S. Planning..."
-  { pattern: /^(\S+(?:\s+\S+){0,3})\s+(?:says?|claims?|predicts?|warns?|believes?)\s+(.{10,})$/i, template: '[Celebrity] Says [Prediction]' },
-  // "Eric Trump: 'Bitcoin Will Replace Gold'" — only match Name: "quoted claim" pattern
-  // First part must be 1-3 words with NO numbers (to avoid "Top 10 Lessons:")
-  { pattern: /^([a-zA-Z]+(?:\s+[a-zA-Z]+){0,2}):\s*["'\u201c\u201d\u2018\u2019](.{10,})["'\u201c\u201d\u2018\u2019](.*)$/i, template: '[Celebrity] Says [Prediction]' },
-
-  // === TRANSFORMATION/ACHIEVEMENT FORMULAS ===  
-  // "How I Turned $5,000 Into $2.6 Billion"
-  { pattern: /^How I (?:Turned|Grew|Went from) (.+) (?:Into|to|into) (.+)$/i, template: 'How I Turned [X] Into [Y]' },
-  { pattern: /^How I (.+) in (.+)$/i, template: 'How I [Achievement] in [Timeframe]' },
-  { pattern: /^How I (?:Made|Earned|Lost|Gained|Built) (.+)$/i, template: 'How I [Achievement]' },
-  // "I Was Homeless... Now I've got $250 Million"
-  { pattern: /^I Was (.+?)[\s.…—–-]+Now (.+)$/i, template: 'I Was [Bad State]... Now [Achievement]' },
-
-  // === TRUTH/REVELATION FORMULAS ===
-  { pattern: /^The (?:Truth|Reality|Secret) About (.+)$/i, template: 'The Truth About [X]' },
-  { pattern: /^What (.+) (?:Doesn't|Won't|Can't) (?:Tell|Show|Want) You (?:About )?(.*)$/i, template: 'What [Authority] Won\'t Tell You [About X]' },
-  { pattern: /^The (?:Real|Actual) (?:Reason|Way) (.+)$/i, template: 'The Real Reason [Why X]' },
-  { pattern: /^How (.+) (?:Actually|Really) (.+)$/i, template: 'How [Entity] Actually [Works]' },
-
-  // === COMPARISON FORMULAS ===
-  { pattern: /^(.+) vs\.?\s+(.+?)[\s:—–-]+(.+)$/i, template: '[X] vs [Y]: [Question/Result]' },
-  { pattern: /^(.+) vs\.?\s+(.+)$/i, template: '[X] vs [Y]' },
-  
-  // === LIST/NUMBER FORMULAS (must have qualifier) ===
-  { pattern: /^(\d+)\s+(.+?)\s+(That|Which|You|Every|To|For|About|Of)\s+(.+)$/i, template: '[Number] [Things] That [Outcome]' },
-  { pattern: /^The\s+(\d+)\s+(.+?)\s+(?:of|for|to)\s+(.+)$/i, template: 'The [Number] [Rules/Secrets] of [Domain]' },
-  
-  // === QUESTION FORMULAS ===
-  { pattern: /^What Happens (?:When|If) (.+)$/i, template: 'What Happens When [Scenario]' },
-  { pattern: /^Why (.+) (?:Is|Are|Was|Were|Will|Won't|Can't|Doesn't|Don't|Isn't|Aren't) (.+)$/i, template: 'Why [Subject] [Controversial Claim]' },
-  
-  // === ACTION/ADVICE FORMULAS ===
-  { pattern: /^Stop (.+) \(Do THIS Instead\)$/i, template: 'Stop [Action] (Do THIS Instead)' },
-  { pattern: /^Stop (.+)[,—–-]\s*(?:Do|Try|Use) (.+) Instead$/i, template: 'Stop [Action], [Alternative] Instead' },
-  { pattern: /^(?:Never|Don't|Stop) (.+)\s*[—–-]\s*(.+)$/i, template: 'Don\'t [Action] — [Reason/Alternative]' },
-  
-  // === SHOCKING/REACTIVE FORMULAS ===
-  // Only match "[Person/Company] Just [X]" when first part is 1-4 words
-  { pattern: /^(\S+(?:\s+\S+){0,3})\s+(?:Just|Finally)\s+(.{10,})$/i, template: '[Person/Company] Just [Shocking Action]' },
-  
-  // How-to (only if substantial - 15+ chars)
-  { pattern: /^How to (.{15,})$/i, template: 'How to [Detailed Action]' },
-  
-  // === SPENDING/MONEY FORMULAS ===
-  { pattern: /^I Spent (\$[\d,]+|[\d,]+) (?:on|to) (.+)$/i, template: 'I Spent [Amount] on [X]' },
-
-  // ═══════════════════════════════════════════════════════════════════════════
-  // STRUCTURAL PATTERNS — Broader categories for higher match rate
-  // ═══════════════════════════════════════════════════════════════════════════
-
-  // === TUTORIAL/EDUCATIONAL ===
-  { pattern: /^(?:The\s+)?(?:Complete|Full|Ultimate|Definitive)\s+(?:Guide\s+to|.+\s+Tutorial)/i, template: 'Complete [Topic] Tutorial/Guide' },
-  { pattern: /^(.+)\s+Tutorial\s+(?:for\s+)?Beginners?/i, template: '[Topic] Tutorial for Beginners' },
-  { pattern: /^Learn\s+(.+)\s+in\s+(\d+\s*(?:Minutes?|Mins?|Hours?|Days?|Weeks?))/i, template: 'Learn [Topic] in [Timeframe]' },
-  { pattern: /^(.+)\s+Crash\s+Course/i, template: '[Topic] Crash Course' },
-  { pattern: /^(.+)\s+Explained\s+(?:Simply|in\s+\d+|—|:|\|)/i, template: '[Topic] Explained [Simply/Quickly]' },
-  { pattern: /^(?:A\s+)?Beginner'?s?\s+Guide\s+to\s+(.+)/i, template: "Beginner's Guide to [Topic]" },
-  { pattern: /^(.{8,})\s+Tutorial(?:\s*[:|—–-]|\s*$)/i, template: '[Topic] Tutorial' },
-  { pattern: /^(?:The\s+)?(?:Complete|Full|Ultimate)\s+(.+)\s+Course/i, template: 'Complete [Topic] Course' },
-
-  // === REVIEW/OPINION ===
-  { pattern: /^(.+)\s+Review\s*[:|—–-]\s*(.+)/i, template: '[Product] Review — [Verdict]' },
-  { pattern: /^The\s+(?:BEST|Best)\s+(.+)\s+(?:in|of|for)\s+(\d{4})/i, template: 'The BEST [Category] in [Year]' },
-  { pattern: /^The\s+(?:WORST|Worst)\s+(.+)/i, template: 'The WORST [Category] [Statement]' },
-  { pattern: /^(.+)\s*[—–-]\s*Worth\s+It\??/i, template: '[Product] — Worth It?' },
-  { pattern: /^Is\s+(.+)\s+Worth\s+(?:It|the|buying|\$)/i, template: 'Is [Thing] Worth [Price/Hype]?' },
-  { pattern: /^I\s+Bought\s+(?:the\s+)?(?:Most|Cheapest|Best|Worst|Biggest|Smallest)\s+(.+)/i, template: 'I Bought the [Superlative] [Product]' },
-  { pattern: /^(.+)\s+(?:Review|Unboxing)\s*(?:\(|$|\!)/i, template: '[Product] Review' },
-
-  // === BUILD/PROJECT ===
-  { pattern: /^I\s+Built\s+(?:a\s+|an?\s+)?(.+)\s+(?:with|using|in|from)/i, template: 'I Built [Project] [with Tool/in Time]' },
-  { pattern: /^Building\s+(?:a\s+|an?\s+)?(.+)\s+(?:from\s+Scratch|from\s+Zero)/i, template: 'Building [Project] from Scratch' },
-  { pattern: /^I\s+Made\s+(?:a\s+|an?\s+)?(.{10,})/i, template: 'I Made [Thing]' },
-  { pattern: /^(?:Making|Creating|Building)\s+(?:a\s+|an?\s+)?(.+)\s+(?:with|using)\s+(.+)/i, template: 'Making [Thing] with [Tool]' },
-  { pattern: /^(?:How\s+to\s+)?(?:Build|Create|Make)\s+(?:a\s+|an?\s+|your\s+(?:own\s+)?)?(.+)\s+(?:with|using|in)\s+(.+)/i, template: 'Build [Project] with [Tool]' },
-
-  // === REACTION/RESPONSE ===
-  { pattern: /^(?:A\s+)?(.+)\s+Reacts?\s+(?:to|To)\s+(.+)/i, template: '[Professional] Reacts to [Thing]' },
-  { pattern: /^Responding\s+to\s+(.+)/i, template: 'Responding to [Person/Topic]' },
-  { pattern: /^(.+)\s+(?:Was|Is|Were)\s+(?:Wrong|Right)\s+About\s+(.+)/i, template: '[Person] Was [Wrong/Right] About [Topic]' },
-
-  // === NEWS/UPDATE ===
-  { pattern: /^(.{3,})\s+Just\s+(?:Changed|Happened|Broke|Dropped|Launched|Released|Announced)/i, template: '[Topic] Just [Changed/Happened]' },
-  { pattern: /^(.{3,})\s+Just\s+(?:Announced|Released|Revealed|Dropped)\s+(.+)/i, template: '[Company] Just [Announced] [Thing]' },
-  { pattern: /^The\s+(?:New|Next|Latest)\s+(.+)\s+is\s+(?:Here|Insane|Incredible|Amazing|Finally)/i, template: 'The New [Product] is [Here/Insane]' },
-  { pattern: /^(.+)\s+is\s+(?:Dead|Over|Back|Dying|Doomed|Finished)/i, template: '[Topic] is [Dead/Over/Back]' },
-
-  // === STORY/EXPERIENCE ===
-  { pattern: /^I\s+(?:Went|Traveled|Moved|Flew)\s+to\s+(.+)/i, template: 'I Went to [Place/Event]' },
-  { pattern: /^What\s+Happened\s+When\s+I\s+(.+)/i, template: 'What Happened When I [Action]' },
-  { pattern: /^I\s+Quit\s+(.+)\s+(\d+\s*(?:Days?|Weeks?|Months?|Years?))\s+Ago/i, template: 'I Quit [Thing] [Duration] Ago' },
-  { pattern: /^(?:A\s+)?Day\s+in\s+(?:the\s+)?Life\s+(?:of\s+)?(.+)/i, template: 'Day in the Life of [Person/Role]' },
-
-  // === MONEY/CAREER ===
-  { pattern: /^How\s+(?:to\s+)?(?:Make|Earn|Save)\s+(?:Money|Income|\$)\s+(?:with|from|using|online)/i, template: 'How to Make Money with [Method]' },
-  { pattern: /^(?:\$[\d,.]+[KkMm]?|[\d,.]+[KkMm]?)\s+(?:\/\s*(?:Month|Day|Year|Week)|Passive\s+Income|Side\s+Hustle)/i, template: '[Amount] [Passive Income/Side Hustle]' },
-  { pattern: /^My\s+(?:Income|Portfolio|Budget|Salary|Net\s+Worth)\s+(?:Breakdown|Report|Reveal|Update)/i, template: 'My [Income/Portfolio] Breakdown' },
-
-  // === WARNING/URGENCY ===
-  { pattern: /^Stop\s+(.{5,})(?:\s*[—–-]\s*|\s+\()/i, template: 'Stop [Doing Thing]' },
-  { pattern: /^(?:Don'?t|Never)\s+(?:Buy|Use|Do|Start|Try)\s+(.+)\s+(?:Until|Before|Without|Unless)/i, template: "Don't [Buy/Use] [Thing] [Until/Before]" },
-  { pattern: /^You'?re?\s+(.+)\s+Wrong/i, template: "You're [Doing Thing] Wrong" },
-  { pattern: /^(\d+)\s+(?:Mistakes?|Errors?|Traps?|Pitfalls?)\s+(.+)\s+(?:Make|Do|Fall)/i, template: '[Number] Mistakes [Audience] Make' },
-  { pattern: /^Why\s+You\s+(?:Should|Shouldn'?t|Must|Need\s+to)\s+(.+)/i, template: 'Why You [Should/Shouldn\'t] [Action]' },
-
-  // === SECRET/REVEAL ===
-  { pattern: /^The\s+Secret\s+to\s+(.+)/i, template: 'The Secret to [Achievement]' },
-  { pattern: /^(\d+)\s+(?:Hidden|Secret)\s+(?:Features?|Tips?|Tricks?|Hacks?|Settings?)\s+(.+)/i, template: '[Number] Hidden [Features/Tips]' },
-  { pattern: /^(.+)\s+(?:Doesn'?t|Don'?t)\s+Want\s+You\s+(?:to\s+)?Know/i, template: "[Authority] Doesn't Want You to Know" },
-
-  // === LISTICLE (more specific) ===
-  { pattern: /^(\d+)\s+(?:Things?|Items?|Products?)\s+Every\s+(.+)\s+(?:Needs?|Should|Must)/i, template: '[Number] Things Every [Person] Needs' },
-  { pattern: /^(\d+)\s+(?:Things?)\s+I\s+Wish\s+I\s+(?:Knew|Had|Did)/i, template: '[Number] Things I Wish I Knew' },
-  { pattern: /^(?:Top\s+)?(\d+)\s+(?:Best|Worst|Most|Biggest|Craziest)\s+(.+)\s+(?:of|in|for)\s+(\d{4})/i, template: '[Number] [Superlative] [Category] of [Year]' },
-  { pattern: /^Top\s+(\d+)\s+(.{5,})/i, template: 'Top [Number] [Category]' },
-
-  // === CHALLENGE/EXTREME ===
-  { pattern: /^I\s+Survived\s+(.+)/i, template: 'I Survived [Duration/Challenge]' },
-  { pattern: /^Living\s+(?:on|with)\s+(.+)\s+for\s+(.+)/i, template: 'Living on [Constraint] for [Duration]' },
-  { pattern: /^Can\s+(?:You|I|We|a)\s+(.+)\s+(?:with|using|in|on)\s+(.+)\??/i, template: 'Can You [Achievement] with [Limitation]?' },
-
-  // === GAME DEV TUTORIAL (specific before general) ===
-  { pattern: /\b(?:game|gameplay)\b.*\b(?:tutorial|course)\b|\b(?:tutorial|course)\b.*\b(?:game|gameplay)\b/i, template: 'Game Dev Tutorial' },
-
-  // === FULL COURSE / COMPLETE COURSE ===
-  { pattern: /(?:Full|Complete)\s+Course/i, template: '[Topic] Full Course' },
-  
-  // === FREE/BEST TOOL/APP ===
-  { pattern: /^(?:The\s+)?(?:Best|Free|Top)\s+(?:Free\s+)?(?:AI|App|Tool|Software|Website|Extension|Resource)/i, template: 'Best/Free [Tool/App] for [Purpose]' },
-  
-  // === EXPLAINED/DEMYSTIFIED ===
-  { pattern: /(?:Explained|Demystified|Simplified|Made\s+(?:Simple|Easy))(?:\s*[!.?])*$/i, template: '[Complex Topic] Explained' },
-  
-  // === MOTIVATION/MINDSET ===
-  { pattern: /\b(?:Motivation|Motivational|Mindset|Discipline|Success)\b.*\b(?:Speech|Compilation|Video|\|)\b/i, template: '[Topic] Motivation/Mindset' },
-  
-  // === THE EASIEST/SIMPLEST/FASTEST WAY ===
-  { pattern: /^The\s+(?:EASIEST|Easiest|Simplest|Fastest|Quickest|Best)\s+(?:Way|Method|Strategy|Approach)\s+(?:to|for)\s+(.+)/i, template: 'The Easiest Way to [Achievement]' },
-  
-  // === WHAT WAS/IS [THING] LIKE ===
-  { pattern: /^What\s+(?:Was|Is|Are|Were)\s+(.+)\s+(?:Like|Really\s+Like)/i, template: 'What Was [Thing] Like?' },
-  
-  // === [PERSON] INTERVIEW / SHARES / REVEALS ===
-  { pattern: /^(.+)\s+(?:Shares?|Reveals?|Explains?)\s+(?:Everything|All|His|Her|Their)\s+(.+)/i, template: '[Expert] Shares [Knowledge/Secrets]' },
-  
-  // === HOW TO GET / HOW TO GO FROM ===
-  { pattern: /^How\s+to\s+(?:Get|Go)\s+(?:From|from)\s+(.+)\s+(?:to|To)\s+(.+)/i, template: 'How to Get From [Start] to [Goal]' },
-  
-  // === [YEAR] CHANGES / WHAT YOU MUST KNOW ===
-  { pattern: /(?:\d{4})\s*:?\s*(?:What\s+You\s+(?:MUST|Need\s+to|Should)\s+Know|Changes|Updates|Guide)/i, template: '[Year] Changes: What You Must Know' },
-  
-  // === UNBOXING ===
-  { pattern: /\bUnboxing\b/i, template: '[Product] Unboxing' },
-  
-  // === [X] FOR BEGINNERS / BEGINNERS GUIDE ===
-  { pattern: /^(.{5,})\s+(?:for|For)\s+Beginners?(?:\s|$|!|\?|:)/i, template: '[Topic] for Beginners' },
-];
-
-// Global cache for discovered patterns (initialized on first run)
-let DISCOVERED_PATTERNS_CACHE = null;
 
 /**
- * Match a title against Tier 1 discovered patterns
- * @param {string} title
- * @param {Array} outliers - All outliers (used to discover patterns on first call)
- * @returns {string|null} - Matched template or null
+ * Initialize Tier 1 patterns from discovery system
+ * @param {Array<Object>} outliers - All outliers for pattern discovery
+ * @returns {Array<Object>} - Discovered patterns
  */
-function matchTier1Pattern(title, outliers = null) {
-  // Initialize patterns on first call
-  if (!DISCOVERED_PATTERNS_CACHE && outliers) {
-    console.log('[formulaDetector] Discovering patterns from outliers...');
-    DISCOVERED_PATTERNS_CACHE = discoverPatterns(outliers);
-    console.log(`[formulaDetector] Cached ${DISCOVERED_PATTERNS_CACHE.length} discovered patterns`);
+function initializeTier1Patterns(outliers) {
+  if (DISCOVERED_PATTERNS) {
+    // Already initialized
+    return DISCOVERED_PATTERNS;
   }
   
-  if (!DISCOVERED_PATTERNS_CACHE) {
-    // Fallback: no patterns available
+  console.log('[formula-detector] Initializing Tier 1 patterns via discovery...');
+  
+  const discovered = discoverPatterns(outliers);
+  console.log(`[formula-detector] Discovered ${discovered.length} patterns`);
+  
+  // Build lookup map for fast matching
+  DISCOVERED_PATTERNS_MAP = new Map();
+  for (const pattern of discovered) {
+    DISCOVERED_PATTERNS_MAP.set(pattern.fingerprint, pattern);
+  }
+  
+  DISCOVERED_PATTERNS = discovered;
+  return discovered;
+}
+
+/**
+ * Match a title against Tier 1 discovery-based patterns
+ * @param {string} title
+ * @returns {string|null} - Matched template or null
+ */
+function matchTier1Pattern(title) {
+  if (!DISCOVERED_PATTERNS || !DISCOVERED_PATTERNS_MAP) {
+    console.warn('[formula-detector] Tier 1 patterns not initialized. Call initializeTier1Patterns() first.');
     return null;
   }
   
-  // Match title against discovered patterns
-  const match = matchPattern(title, DISCOVERED_PATTERNS_CACHE);
-  if (match) {
-    return generateTemplate(match);
+  // Try exact fingerprint match first (fastest)
+  const fp = getMediumFingerprint(title);
+  if (DISCOVERED_PATTERNS_MAP.has(fp)) {
+    return DISCOVERED_PATTERNS_MAP.get(fp).fingerprint;
+  }
+  
+  // Try archetype-level match
+  const archetype = getArchetype(title);
+  const archetypeKey = `[${archetype}]`;
+  if (DISCOVERED_PATTERNS_MAP.has(archetypeKey)) {
+    return archetypeKey;
   }
   
   return null;
@@ -508,12 +352,16 @@ function mergeCrossChannel(formulas) {
       const allChannels = new Set(group.flatMap(f => Array.from(f.channels)));
       const allNiches = new Set(group.flatMap(f => Array.from(f.niches)));
       
+      // Preserve source if any in the group is from tier1_discovery
+      const source = group.some(f => f.source === 'tier1_discovery') ? 'tier1_discovery' : base.source;
+      
       merged.push({
         template: normalizedTemplate,
         videos: allVideos,
         channels: allChannels,
         niches: allNiches,
-        merged_from: group.length
+        merged_from: group.length,
+        source
       });
     } else {
       merged.push({
@@ -521,7 +369,8 @@ function mergeCrossChannel(formulas) {
         videos: base.videos,
         channels: base.channels,
         niches: base.niches,
-        merged_from: 1
+        merged_from: 1,
+        source: base.source
       });
     }
   }
@@ -555,32 +404,36 @@ function getChannelSizeTier(subCount) {
 function detectFormulas(outliers, channelData = null) {
   console.log(`[formula-detector] Starting detection on ${outliers.length} outliers`);
   
+  // Initialize Tier 1 patterns if not already done
+  if (!DISCOVERED_PATTERNS) {
+    initializeTier1Patterns(outliers);
+  }
+  
   // Track matched and unmatched
   const tier1Matched = new Map(); // template -> videos
   const unmatchedByChannel = new Map(); // channel_id -> videos
+  const tier1MatchedIds = new Set(); // video_id set for quick lookup
   
-  // TIER 1: Discovery-based pattern matching
-  // First call will discover patterns from all outliers
-  let firstCall = true;
-  for (const video of outliers) {
-    const matched = matchTier1Pattern(video.title, firstCall ? outliers : null);
-    firstCall = false; // Only pass outliers on first call
+  // TIER 1: Use discovered patterns directly (they already contain matched videos)
+  for (const pattern of DISCOVERED_PATTERNS) {
+    const template = pattern.fingerprint;
+    tier1Matched.set(template, {
+      template,
+      videos: pattern.videos,
+      channels: new Set(pattern.videos.map(v => v.channel_id)),
+      niches: new Set(pattern.videos.map(v => v.niche).filter(Boolean)),
+      source: 'tier1_discovery'
+    });
     
-    if (matched) {
-      if (!tier1Matched.has(matched)) {
-        tier1Matched.set(matched, {
-          template: matched,
-          videos: [],
-          channels: new Set(),
-          niches: new Set()
-        });
-      }
-      const formula = tier1Matched.get(matched);
-      formula.videos.push(video);
-      formula.channels.add(video.channel_id);
-      formula.niches.add(video.niche || 'Unknown');
-    } else {
-      // Unmatched - add to per-channel bucket
+    // Track matched video IDs
+    for (const video of pattern.videos) {
+      tier1MatchedIds.add(video.video_id);
+    }
+  }
+  
+  // Collect unmatched for Tier 2
+  for (const video of outliers) {
+    if (!tier1MatchedIds.has(video.video_id)) {
       if (!unmatchedByChannel.has(video.channel_id)) {
         unmatchedByChannel.set(video.channel_id, []);
       }
@@ -626,8 +479,11 @@ function detectFormulas(outliers, channelData = null) {
   
   console.log(`[formula-detector] Tier 3: ${merged.length} patterns after merging`);
   
-  // Apply quality bar
+  // Apply quality bar (skip for Tier 1 discovery patterns - they already have quality bar)
   const filtered = merged.filter(formula => {
+    // Skip quality filter for Tier 1 discovery patterns
+    if (formula.source === 'tier1_discovery') return true;
+    
     // Must have 2+ videos
     if (formula.videos.length < 2) return false;
     
@@ -881,15 +737,9 @@ function saveFormulaSnapshot(formulas) {
   }
 }
 
-/**
- * Get the cached discovered patterns (for reporting/debugging)
- */
-function getDiscoveredPatterns() {
-  return DISCOVERED_PATTERNS_CACHE;
-}
-
 module.exports = {
   detectFormulas,
+  initializeTier1Patterns,
   matchTier1Pattern,
   normalizeTitle,
   clusterSimilarTitles,
@@ -897,6 +747,4 @@ module.exports = {
   calculateConfidenceScore,
   getChannelSizeTier,
   saveFormulaSnapshot,
-  getDiscoveredPatterns,
-  FORMULA_PATTERNS: FORMULA_PATTERNS_OLD // Keep old patterns for reference
 };

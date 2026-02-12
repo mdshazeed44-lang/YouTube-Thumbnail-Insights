@@ -1,520 +1,367 @@
 /**
- * Pattern Discovery - Hierarchical Archetype-Based Title Clustering
+ * Pattern Discovery - Hierarchical Archetype-Based Detection
  * 
  * Three-level granularity:
  * - Coarse: Structural archetype (opener + core + closer)
- * - Medium: Semi-abstract fingerprint with key structural words
- * - Fine: Word-level fingerprints (from discover-patterns.js)
+ * - Medium: Key structural words + placeholders  
+ * - Fine: Word-level fingerprints (existing approach)
  * 
- * Goal: Match 60%+ of outliers with human-readable patterns
+ * Goal: 60%+ match rate on English outliers with human-readable patterns
  */
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// OPENER DETECTION
+// ARCHETYPE DETECTION — Coarse Level
 // ═══════════════════════════════════════════════════════════════════════════════
 
-const OPENER_PATTERNS = [
-  { type: 'personal_i', pattern: /^I\s+(?:tried|built|made|spent|quit|survived|tested|bought|went|learned|turned|asked|was|have|did|got)\b/i },
-  { type: 'personal_we', pattern: /^We\s+(?:tried|built|made|tested|asked|don't)\b/i },
-  { type: 'personal_my', pattern: /^My\s+(?:family|experience|journey|strategy|portfolio|income)\b/i },
-  { type: 'how_to', pattern: /^How\s+to\s+/i },
-  { type: 'how_i', pattern: /^How\s+I\s+/i },
-  { type: 'question_what', pattern: /^What\s+(?:is|are|was|were|if|happens|happened)\b/i },
-  { type: 'question_why', pattern: /^Why\s+/i },
-  { type: 'question_when', pattern: /^When\s+/i },
-  { type: 'list_number', pattern: /^(?:Top\s+)?(\d+)\s+/i },
-  { type: 'imperative_stop', pattern: /^(?:Stop|Don't|Never|Avoid)\s+/i },
-  { type: 'imperative_action', pattern: /^(?:Learn|Master|Build|Create|Discover|Try|Get|Start|Use)\s+/i },
-  { type: 'authority_says', pattern: /^([A-Z][a-z]+(?:\s+[A-Z][a-z]+){0,2})\s+(?:says?|claims?|predicts?|warns?|believes?|reveals?|shares?|explains?)\s+/i },
-  { type: 'authority_name', pattern: /^([A-Z][a-z]+(?:\s+[A-Z][a-z]+){0,2}):\s+["'\u201c]/i },
-  { type: 'meet', pattern: /^Meet\s+(?:the|The)\s+/i },
-  { type: 'asking', pattern: /^(?:Asking|I\s+Asked)\s+/i },
-  { type: 'declarative_the', pattern: /^The\s+(?:Truth|Secret|Reality|Best|Worst|Real|Complete|Ultimate|New|Next)\b/i },
-  { type: 'declarative_this', pattern: /^(?:This|These|That)\s+/i },
-  { type: 'comparison', pattern: /^(.+?)\s+vs\.?\s+/i },
-  { type: 'news_company', pattern: /^([A-Z][a-z]+(?:\s+[A-Z][a-z]+){0,2})\s+(?:Just|Finally|Now|Announced|Released|Launched|Dropped)\b/i },
-  { type: 'declaration', pattern: /^/ } // Fallback
-];
-
+/**
+ * Detect opener archetype
+ */
 function detectOpener(title) {
-  for (const { type, pattern } of OPENER_PATTERNS) {
-    const match = pattern.exec(title);
-    if (match) {
-      return { type, match: match[0] };
-    }
-  }
-  return { type: 'declaration', match: '' };
+  const lower = title.toLowerCase();
+  const firstWords = title.split(/\s+/).slice(0, 4).join(' ').toLowerCase();
+  
+  // Order matters - more specific first
+  if (/^(i|we)\s/i.test(title)) return 'personal';
+  if (/^how\s+to\s/i.test(title)) return 'howto';
+  if (/^(why|what|when|where|who)\s/i.test(title)) return 'question';
+  if (/^\d+\s/i.test(title)) return 'list';
+  if (/^(stop|don't|never|don\'t)\s/i.test(title)) return 'imperative';
+  if (/^[A-Z][a-z]+(?:\s+[A-Z][a-z]+)*\s+(says?|claims?|predicts?|warns?|reveals?)\s/i.test(title)) return 'authority';
+  if (/^(the|this|that)\s/i.test(title)) return 'declaration';
+  if (/^(meet|ask|interview)/i.test(title)) return 'interview';
+  
+  return 'other';
 }
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// CORE PATTERN DETECTION
-// ═══════════════════════════════════════════════════════════════════════════════
-
-const CORE_PATTERNS = [
-  { type: 'action_timeframe', pattern: /\b(?:for|in)\s+(\d+\s*(?:days?|weeks?|months?|years?|hours?|minutes?))\b/i },
-  { type: 'transformation', pattern: /\b(?:from|turned)\s+(.+?)\s+(?:to|into)\s+(.+)/i },
-  { type: 'comparison', pattern: /\bvs\.?\s+/i },
-  { type: 'revelation', pattern: /\b(?:secret|truth|reality|actually|really|hidden)\b/i },
-  { type: 'challenge_experiment', pattern: /\b(?:tried|tested|quit|survived|experiment|challenge)\b/i },
-  { type: 'ranking', pattern: /\b(?:best|worst|top|bottom|most|least|biggest|smallest)\s+\d+\b/i },
-  { type: 'tutorial', pattern: /\b(?:tutorial|guide|course|learn|how\s+to)\b/i },
-  { type: 'review', pattern: /\b(?:review|unboxing|hands[-\s]on|vs|worth\s+it)\b/i },
-  { type: 'money', pattern: /\$\d|passive\s+income|side\s+hustle|make\s+money/i },
-  { type: 'warning', pattern: /\b(?:don't|never|stop|avoid|mistake|wrong|fail)\b/i },
-  { type: 'authority_claim', pattern: /\b(?:says?|claims?|predicts?|warns?|reveals?)\b/i },
-  { type: 'narrative', pattern: /\b(?:happened|story|journey|experience|day\s+in\s+(?:the\s+)?life)\b/i },
-  { type: 'generic', pattern: /./ } // Fallback
-];
-
-function detectCorePattern(title) {
-  const detected = [];
-  for (const { type, pattern } of CORE_PATTERNS) {
-    if (pattern.test(title)) {
-      detected.push(type);
-    }
+/**
+ * Detect core pattern archetype
+ */
+function detectCore(title) {
+  const lower = title.toLowerCase();
+  
+  // Action + timeframe (I tried X for Y days)
+  if (/(?:tried|tested|did|quit|lived|survived|spent|used).*?(?:for|during)\s+(?:\d+\s*)?(?:days?|weeks?|months?|years?|hours?)/i.test(title)) {
+    return 'action_timeframe';
   }
-  return detected.length > 0 ? detected[0] : 'generic'; // Return first match
+  
+  // Transformation X→Y
+  if (/(?:turned|transformed|went\s+from|grew).*?(?:into|to)\s/i.test(title)) {
+    return 'transformation';
+  }
+  
+  // Comparison (vs)
+  if (/\svs\.?\s/i.test(title)) {
+    return 'comparison';
+  }
+  
+  // Revelation/truth
+  if (/(?:truth|secret|reality|real\s+reason|what.*(?:doesn\'t|won\'t|don\'t)\s+(?:tell|want|show))/i.test(title)) {
+    return 'revelation';
+  }
+  
+  // Challenge/experiment
+  if (/(?:challenge|experiment|test|try|attempt)/i.test(title)) {
+    return 'challenge';
+  }
+  
+  // Ranking/superlative
+  if (/(?:best|worst|top|biggest|smallest|cheapest|fastest|ultimate)/i.test(title)) {
+    return 'ranking';
+  }
+  
+  // Tutorial/educational
+  if (/(?:tutorial|guide|course|learn|explained|how\s+to)/i.test(title)) {
+    return 'tutorial';
+  }
+  
+  // Achievement/result
+  if (/(?:made|earned|built|created|achieved|reached|\$[\d,]+)/i.test(title)) {
+    return 'achievement';
+  }
+  
+  return 'general';
 }
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// CLOSER DETECTION
-// ═══════════════════════════════════════════════════════════════════════════════
-
-const CLOSER_PATTERNS = [
-  { type: 'parenthetical', pattern: /\([^)]{3,}\)$/ },
-  { type: 'outcome_happened', pattern: /\b(?:here'?s\s+what\s+happened|here'?s\s+the\s+result|here'?s\s+what\s+I\s+learned)\s*[.!?]*$/i },
-  { type: 'outcome_result', pattern: /\b(?:result|outcome|it\s+works?|success)\s*[.!?]*$/i },
-  { type: 'ellipsis', pattern: /\.{2,}$/ },
-  { type: 'question', pattern: /\?$/ },
-  { type: 'exclamation', pattern: /!+$/ },
-  { type: 'emoji', pattern: /[\u{1F000}-\u{1FFFF}]\s*$/u },
-  { type: 'none', pattern: /[.;,]?\s*$/ }
-];
-
+/**
+ * Detect closer archetype
+ */
 function detectCloser(title) {
-  for (const { type, pattern } of CLOSER_PATTERNS) {
-    if (pattern.test(title)) {
-      return type;
-    }
+  const lastPart = title.slice(-50).toLowerCase();
+  
+  // Parenthetical aside
+  if (/\([^)]{3,}\)[!?.]?$/.test(title)) {
+    return 'aside';
   }
+  
+  // "here's what happened"
+  if (/here'?s?\s+what\s+(?:happened|i\s+learned)/i.test(lastPart)) {
+    return 'revelation';
+  }
+  
+  // Ellipsis
+  if (/\.{2,}[!?]?$/.test(title)) {
+    return 'ellipsis';
+  }
+  
+  // Question
+  if (/\?$/.test(title)) {
+    return 'question';
+  }
+  
+  // Exclamation
+  if (/!+$/.test(title)) {
+    return 'exclamation';
+  }
+  
   return 'none';
 }
 
-// ═══════════════════════════════════════════════════════════════════════════════
-// ARCHETYPE CONSTRUCTION
-// ═══════════════════════════════════════════════════════════════════════════════
-
 /**
- * Build archetype label from opener + core + closer
- * @param {Object} opener - { type, match }
- * @param {string} core - Core pattern type
- * @param {string} closer - Closer type
- * @returns {string} - Archetype label (e.g., "personal_i_challenge_experiment_outcome")
+ * Generate archetype signature (coarse fingerprint)
  */
-function buildArchetype(opener, core, closer) {
-  // Simplify closer for archetype (only keep meaningful closers)
-  const meaningfulClosers = ['parenthetical', 'outcome_happened', 'outcome_result', 'question'];
-  const closerPart = meaningfulClosers.includes(closer) ? `_${closer}` : '';
-  
-  return `${opener.type}_${core}${closerPart}`;
-}
-
-/**
- * Detect full archetype for a title
- * @param {string} title
- * @returns {Object} - { archetype, opener, core, closer }
- */
-function detectArchetype(title) {
+function getArchetype(title) {
   const opener = detectOpener(title);
-  const core = detectCorePattern(title);
+  const core = detectCore(title);
   const closer = detectCloser(title);
-  const archetype = buildArchetype(opener, core, closer);
   
-  return { archetype, opener: opener.type, core, closer };
+  return `${opener}_${core}_${closer}`;
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// MEDIUM FINGERPRINT - Semi-Abstract Structural Pattern
+// MEDIUM FINGERPRINT — Structural Pattern Extraction
 // ═══════════════════════════════════════════════════════════════════════════════
 
 const STRUCTURAL_WORDS = new Set([
-  'i', 'you', 'we', 'he', 'she', 'they', 'my', 'your', 'his', 'her', 'our', 'their',
-  'the', 'a', 'an', 'this', 'that', 'these', 'those',
-  'is', 'are', 'was', 'were', 'be', 'been', 'am',
-  'do', 'does', 'did', 'don\'t', 'doesn\'t', 'didn\'t',
-  'have', 'has', 'had', 'haven\'t', 'hasn\'t',
-  'will', 'won\'t', 'would', 'wouldn\'t', 'can', 'can\'t', 'could', 'couldn\'t',
-  'should', 'shouldn\'t', 'must', 'need', 'might',
-  'how', 'what', 'why', 'when', 'where', 'who', 'which',
+  'i', 'you', 'we', 'he', 'she', 'they', 'my', 'your', 'our',
+  'the', 'a', 'an', 'this', 'that',
+  'is', 'are', 'was', 'were', 'be', 'am',
+  'do', 'does', 'did', 'don\'t', 'doesn\'t',
+  'have', 'has', 'had',
+  'will', 'would', 'can', 'could', 'should', 'must',
+  'how', 'what', 'why', 'when', 'where', 'who',
   'to', 'for', 'with', 'from', 'in', 'on', 'at', 'by', 'of', 'about',
-  'and', 'or', 'but', 'not', 'no', 'if', 'so', 'than', 'just',
-  'all', 'every', 'any', 'some', 'most', 'many', 'few', 'more', 'less',
-  'never', 'always', 'still', 'already', 'now', 'then', 'here', 'there',
-  'only', 'even', 'also', 'too', 'very', 'really', 'actually',
-  'up', 'out', 'off', 'over', 'into', 'after', 'before',
+  'and', 'or', 'but', 'if', 'so', 'than',
+  'no', 'not', 'never', 'stop', 'every', 'all',
   'vs', 'versus',
-  // High-value action verbs
-  'tried', 'built', 'made', 'spent', 'quit', 'survived', 'tested',
-  'bought', 'replaced', 'reviewed', 'explained', 'reacts', 'reveals',
-  'asked', 'created', 'designed', 'destroyed', 'discovered', 'exposed',
-  'turned', 'went', 'learned', 'stopped', 'started',
-  // Result/time indicators
-  'happened', 'result', 'day', 'days', 'week', 'weeks', 'month', 'months', 'year', 'years',
-  'hour', 'hours', 'minute', 'minutes',
+]);
+
+const ACTION_VERBS = new Set([
+  'tried', 'tested', 'built', 'made', 'spent', 'quit', 'survived',
+  'bought', 'reviewed', 'asked', 'created', 'learned', 'lived',
+  'turned', 'went', 'got', 'became',
 ]);
 
 /**
- * Generate medium-level fingerprint: keep 2-3 key structural words + placeholders
- * More general than word-level fingerprints, more specific than archetypes
- * @param {string} title
- * @returns {string} - Medium fingerprint
+ * Create medium-grain fingerprint (structural words + placeholders)
+ * Keep more content words for better specificity
  */
-function mediumFingerprint(title) {
-  // Clean title
+function getMediumFingerprint(title) {
   let clean = title.replace(/[\u{1F000}-\u{1FFFF}]/gu, '').trim();
+  // Remove leading/trailing punctuation
   clean = clean.replace(/^[^a-zA-Z0-9]+/, '').replace(/[^a-zA-Z0-9)!?]+$/, '');
   
   const tokens = clean.split(/\s+/);
   const fp = [];
-  let placeholderCount = 0;
-  let structuralWordCount = 0;
+  let consecutiveX = 0;
   
   for (let i = 0; i < tokens.length; i++) {
     let tok = tokens[i];
     const lower = tok.toLowerCase().replace(/[^a-z']/g, '');
     
     // Replace amounts
-    if (/^\$[\d,.]+[KkMmBb]?$/.test(tok) || (/^[\d,.]+[KkMmBb]?\+?$/.test(tok) && tok.length > 3)) {
+    if (/^\$[\d,.]+[KkMmBb]?$/.test(tok) || /^[\d,.]+[KkMmBb]?\+?$/.test(tok)) {
       fp.push('[AMOUNT]');
-      placeholderCount = 0;
+      consecutiveX = 0;
       continue;
     }
     
     // Replace numbers
-    if (/^\d+[\d,.]*%?$/.test(tok)) {
-      fp.push('[NUMBER]');
-      placeholderCount = 0;
+    if (/^\d+/.test(tok)) {
+      fp.push('[NUM]');
+      consecutiveX = 0;
       continue;
     }
     
-    // Replace time durations
-    if (/^\d+\s*(?:days?|weeks?|months?|years?|hours?|mins?|minutes?)$/i.test(tok)) {
+    // Replace time expressions
+    if (/(?:days?|weeks?|months?|years?|hours?|minutes?)/i.test(tok)) {
       fp.push('[TIME]');
-      placeholderCount = 0;
-      continue;
-    }
-    if (/^\d+$/.test(tok) && i + 1 < tokens.length && 
-        /^(?:days?|weeks?|months?|years?|hours?|mins?|minutes?)$/i.test(tokens[i+1])) {
-      fp.push('[TIME]');
-      placeholderCount = 0;
-      i++; // skip next
+      consecutiveX = 0;
+      i++; // Skip next if it's part of duration
       continue;
     }
     
-    // Keep structural words - but limit to first 6 to avoid over-specificity
-    if (STRUCTURAL_WORDS.has(lower) && structuralWordCount < 6) {
+    // Keep structural words
+    if (STRUCTURAL_WORDS.has(lower)) {
       fp.push(lower);
-      structuralWordCount++;
-      placeholderCount = 0;
+      consecutiveX = 0;
+      continue;
+    }
+    
+    // Keep action verbs
+    if (ACTION_VERBS.has(lower)) {
+      fp.push(lower);
+      consecutiveX = 0;
       continue;
     }
     
     // Replace separators
-    if (/^[—–\-:|]$/.test(tok) || tok === '|') {
+    if (/^[—–\-:|]$/.test(tok)) {
       fp.push('—');
-      placeholderCount = 0;
+      consecutiveX = 0;
       continue;
     }
     
-    // Everything else → [X] (collapse consecutive)
-    if (placeholderCount === 0) {
+    // Handle parentheticals
+    if (tok.startsWith('(')) {
+      while (i < tokens.length && !tokens[i].endsWith(')')) i++;
+      fp.push('[ASIDE]');
+      consecutiveX = 0;
+      continue;
+    }
+    
+    // Everything else → [X], but limit consecutive [X] to 2
+    if (consecutiveX < 2) {
       fp.push('[X]');
-      placeholderCount = 1;
-    } else {
-      // Skip - already have consecutive placeholder
+      consecutiveX++;
     }
   }
   
-  // Trim leading/trailing placeholders
-  while (fp.length > 0 && fp[0] === '[X]') fp.shift();
-  while (fp.length > 0 && fp[fp.length - 1] === '[X]') fp.pop();
-  
+  // Don't collapse [X] - keep them to preserve structure length
   return fp.join(' ');
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// HIERARCHICAL CLUSTERING
+// PATTERN DISCOVERY PIPELINE
 // ═══════════════════════════════════════════════════════════════════════════════
 
 /**
- * Score a pattern based on performance metrics
- * Formula: (avg_multiplier * 0.6) + (unique_channels * 0.2 * 5) + (video_count * 0.2 * 2)
- * Bonus for cross-niche reach
- * @param {Array} videos - Video objects
- * @returns {number} - Score
- */
-function scorePattern(videos) {
-  const multipliers = videos.map(v => v.multiplier);
-  const avgMultiplier = multipliers.reduce((s, m) => s + m, 0) / multipliers.length;
-  const uniqueChannels = new Set(videos.map(v => v.channel_id)).size;
-  const videoCount = videos.length;
-  const uniqueNiches = new Set(videos.map(v => v.niche).filter(Boolean)).size;
-  
-  let score = (avgMultiplier * 0.6) + (uniqueChannels * 0.2 * 5) + (videoCount * 0.2 * 2);
-  
-  // Bonus for cross-niche patterns (3+ niches = gold)
-  if (uniqueNiches >= 3) score *= 1.3;
-  else if (uniqueNiches >= 2) score *= 1.1;
-  
-  return score;
-}
-
-/**
- * Cluster titles hierarchically: archetype → medium fingerprint → fine patterns
- * @param {Array<Object>} outliers - Outlier objects with { title, video_id, multiplier, channel_id, niche, ... }
- * @returns {Array<Object>} - Discovered patterns sorted by score
+ * Discover patterns from outliers using hierarchical clustering
+ * @param {Array} outliers - Array of outlier objects from DB
+ * @returns {Array} - Discovered patterns sorted by score
  */
 function discoverPatterns(outliers) {
-  console.log(`[patternDiscovery] Starting hierarchical clustering on ${outliers.length} outliers`);
+  console.log(`[patternDiscovery] Starting discovery on ${outliers.length} outliers`);
   
-  // Skip non-Latin or very short titles
-  const validOutliers = outliers.filter(o => {
+  // Filter to English only
+  const english = outliers.filter(o => {
     const latinChars = (o.title.match(/[a-zA-Z]/g) || []).length;
     return latinChars / o.title.length >= 0.5 && o.title.length >= 5;
   });
   
-  console.log(`[patternDiscovery] Filtered to ${validOutliers.length} valid titles`);
+  console.log(`[patternDiscovery] ${english.length} English titles`);
   
-  // PHASE 1: Group by archetype
-  const archetypeGroups = new Map();
+  // Phase 1: Generate hierarchical fingerprints
+  const fingerprinted = english.map(o => ({
+    ...o,
+    archetype: getArchetype(o.title),
+    medium: getMediumFingerprint(o.title)
+  }));
   
-  for (const outlier of validOutliers) {
-    const { archetype } = detectArchetype(outlier.title);
-    
-    if (!archetypeGroups.has(archetype)) {
-      archetypeGroups.set(archetype, []);
+  // Phase 2: Group by archetype (coarse clustering)
+  const byArchetype = new Map();
+  for (const o of fingerprinted) {
+    if (!byArchetype.has(o.archetype)) {
+      byArchetype.set(o.archetype, []);
     }
-    archetypeGroups.get(archetype).push(outlier);
+    byArchetype.get(o.archetype).push(o);
   }
   
-  console.log(`[patternDiscovery] Phase 1: ${archetypeGroups.size} archetypes discovered`);
+  console.log(`[patternDiscovery] ${byArchetype.size} unique archetypes`);
   
-  // PHASE 2: Within each archetype, cluster by medium fingerprint
+  // Phase 3: Within each archetype, cluster by medium fingerprint WITH fuzzy merging
   const patterns = [];
-  const unmatchedByArchetype = new Map(); // Track unmatched for archetype-level fallback
   
-  for (const [archetype, videos] of archetypeGroups) {
-    if (videos.length < 2) continue; // Need 2+ videos
+  for (const [archetype, videos] of byArchetype) {
+    if (videos.length < 2) continue; // Need at least 2 videos
     
-    // Group by medium fingerprint
-    const mediumGroups = new Map();
-    
-    for (const video of videos) {
-      const fp = mediumFingerprint(video.title);
-      if (!fp || fp.length < 3) continue;
-      
-      if (!mediumGroups.has(fp)) {
-        mediumGroups.set(fp, []);
+    // Group by exact medium fingerprint first
+    const byMedium = new Map();
+    for (const v of videos) {
+      if (!byMedium.has(v.medium)) {
+        byMedium.set(v.medium, []);
       }
-      mediumGroups.get(fp).push(video);
+      byMedium.get(v.medium).push(v);
     }
     
-    // Score and filter each medium pattern
-    const matched = new Set();
+    // Fuzzy merge similar fingerprints
+    const merged = new Map();
+    const used = new Set();
     
-    for (const [fingerprint, vids] of mediumGroups) {
-      if (vids.length < 2) continue; // Need 2+ videos
+    for (const [fp1, vids1] of byMedium) {
+      if (used.has(fp1)) continue;
+      
+      let combined = [...vids1];
+      used.add(fp1);
+      
+      for (const [fp2, vids2] of byMedium) {
+        if (used.has(fp2)) continue;
+        
+        // Check if fingerprints are similar (allow 1-2 token differences)
+        const sim = calculateSimilarity(fp1, fp2);
+        if (sim >= 0.75) {
+          combined.push(...vids2);
+          used.add(fp2);
+        }
+      }
+      
+      merged.set(fp1, combined);
+    }
+    
+    // Create patterns from merged clusters
+    for (const [medium, vids] of merged) {
+      if (vids.length < 2) continue;
       
       const channels = new Set(vids.map(v => v.channel_id));
       const niches = new Set(vids.map(v => v.niche).filter(Boolean));
       
-      // Relaxed quality bar: allow single-channel if 3+ videos OR avg multiplier > 20
+      // More lenient: allow single-channel if 3+ videos
+      if (channels.size === 1 && vids.length < 3) continue;
+      
+      // Filter out patterns that are TOO generic (all [X])
+      const tokenCount = medium.split(' ').length;
+      const xCount = (medium.match(/\[X\]/g) || []).length;
+      if (xCount === tokenCount && tokenCount > 1) continue; // Skip all-[X] patterns
+      
       const multipliers = vids.map(v => v.multiplier);
-      const avgMultiplier = multipliers.reduce((s, m) => s + m, 0) / multipliers.length;
+      const avgMult = multipliers.reduce((s, m) => s + m, 0) / multipliers.length;
       
-      if (channels.size === 1 && vids.length < 3 && avgMultiplier < 20) continue;
-      
-      const score = scorePattern(vids);
+      // Score: (avg_multiplier * 0.6) + (unique_channels * 0.2 * 5) + (video_count * 0.2 * 2)
+      const score = (avgMult * 0.6) + (channels.size * 0.2 * 5) + (vids.length * 0.2 * 2);
       
       patterns.push({
         archetype,
-        fingerprint,
+        fingerprint: medium, // Use 'fingerprint' to match expected field name
+        pattern: medium,
         video_count: vids.length,
         channel_count: channels.size,
         niche_count: niches.size,
         niches: Array.from(niches),
-        avg_multiplier: Math.round(avgMultiplier * 100) / 100,
+        avg_multiplier: Math.round(avgMult * 100) / 100,
         score: Math.round(score * 100) / 100,
-        videos: vids.map(v => ({
-          title: v.title,
-          video_id: v.video_id,
-          channel_id: v.channel_id,
-          channel_name: v.channel_name,
-          multiplier: Math.round(v.multiplier * 10) / 10,
-          niche: v.niche,
-        })).sort((a, b) => b.multiplier - a.multiplier),
+        videos: vids
       });
-      
-      // Mark as matched
-      for (const v of vids) matched.add(v.video_id);
-    }
-    
-    // PHASE 3: Archetype-level patterns for unmatched high-performers
-    const unmatched = videos.filter(v => !matched.has(v.video_id));
-    if (unmatched.length >= 5) {
-      // If we have 5+ unmatched videos in this archetype with decent performance, create archetype-level pattern
-      const multipliers = unmatched.map(v => v.multiplier);
-      const avgMult = multipliers.reduce((s, m) => s + m, 0) / multipliers.length;
-      
-      if (avgMult >= 8) { // Only if performing decently
-        const channels = new Set(unmatched.map(v => v.channel_id));
-        const niches = new Set(unmatched.map(v => v.niche).filter(Boolean));
-        const score = scorePattern(unmatched);
-        
-        patterns.push({
-          archetype,
-          fingerprint: `[${archetype}]`, // Archetype-level pattern
-          video_count: unmatched.length,
-          channel_count: channels.size,
-          niche_count: niches.size,
-          niches: Array.from(niches),
-          avg_multiplier: Math.round(avgMult * 100) / 100,
-          score: Math.round(score * 100) / 100,
-          videos: unmatched.map(v => ({
-            title: v.title,
-            video_id: v.video_id,
-            channel_id: v.channel_id,
-            channel_name: v.channel_name,
-            multiplier: Math.round(v.multiplier * 10) / 10,
-            niche: v.niche,
-          })).sort((a, b) => b.multiplier - a.multiplier),
-        });
-      }
     }
   }
   
-  // Sort by score (cross-niche patterns rise to top)
+  // Sort by score
   patterns.sort((a, b) => b.score - a.score);
   
-  console.log(`[patternDiscovery] Phase 2: ${patterns.length} medium patterns discovered`);
+  console.log(`[patternDiscovery] Discovered ${patterns.length} patterns`);
   
   return patterns;
 }
 
 /**
- * Convert discovered patterns into regex-based formula patterns
- * @param {Array<Object>} patterns - Discovered patterns from discoverPatterns()
- * @returns {Array<Object>} - Array of { pattern: RegExp, template: string, archetype: string }
- */
-function patternsToRegex(patterns) {
-  const regexPatterns = [];
-  
-  for (const p of patterns) {
-    // Convert fingerprint to regex
-    // Replace placeholders with non-greedy capture groups
-    let regexStr = p.fingerprint
-      .replace(/\[AMOUNT\]/g, '\\$?[\\d,.]+[KkMmBb]?|[\\d,.]+[KkMmBb]?')
-      .replace(/\[NUMBER\]/g, '\\d+')
-      .replace(/\[TIME\]/g, '\\d+\\s*(?:days?|weeks?|months?|years?|hours?|minutes?)')
-      .replace(/\[X\]/g, '.+?')
-      .replace(/—/g, '[—–\\-:|]')
-      .replace(/\s+/g, '\\s+');
-    
-    // Anchor to start (fingerprints start from beginning)
-    regexStr = '^' + regexStr;
-    
-    // Create template from fingerprint (capitalize first word)
-    const templateWords = p.fingerprint.split(/\s+/);
-    if (templateWords.length > 0 && !templateWords[0].startsWith('[')) {
-      templateWords[0] = templateWords[0].charAt(0).toUpperCase() + templateWords[0].slice(1);
-    }
-    const template = templateWords.join(' ');
-    
-    try {
-      const pattern = new RegExp(regexStr, 'i');
-      regexPatterns.push({
-        pattern,
-        template,
-        archetype: p.archetype,
-        score: p.score,
-        video_count: p.video_count,
-        channel_count: p.channel_count,
-      });
-    } catch (err) {
-      console.warn(`[patternDiscovery] Failed to create regex for "${p.fingerprint}": ${err.message}`);
-    }
-  }
-  
-  return regexPatterns;
-}
-
-/**
- * Match a title against discovered patterns
- * @param {string} title - Title to match
- * @param {Array} patterns - Array of pattern objects from discoverPatterns
- * @returns {Object|null} - Matched pattern or null
- */
-function matchPattern(title, patterns) {
-  if (!patterns || patterns.length === 0) return null;
-  
-  const { archetype } = detectArchetype(title);
-  const medium = mediumFingerprint(title);
-  
-  if (!medium || medium.length < 3) return null;
-  
-  // Try exact medium match first
-  for (const p of patterns) {
-    if (p.fingerprint === medium) {
-      return p;
-    }
-  }
-  
-  // Try fuzzy medium match within same archetype (more lenient)
-  for (const p of patterns) {
-    if (p.archetype === archetype) {
-      const similarity = calculateFingerprintSimilarity(medium, p.fingerprint);
-      if (similarity >= 0.75) { // Lowered from 0.85
-        return p;
-      }
-    }
-  }
-  
-  // Try fuzzy match across all patterns (medium threshold)
-  for (const p of patterns) {
-    const similarity = calculateFingerprintSimilarity(medium, p.fingerprint);
-    if (similarity >= 0.85) { // Lowered from 0.9
-      return p;
-    }
-  }
-  
-  // Try regex matching for top patterns
-  const topPatterns = patterns.slice(0, 80).filter(p => p.score >= 15);
-  for (const p of topPatterns) {
-    try {
-      const regex = generateRegex(p.fingerprint);
-      if (regex.test(title)) {
-        return p;
-      }
-    } catch (err) {
-      // Skip invalid regex
-      continue;
-    }
-  }
-  
-  return null;
-}
-
-/**
  * Calculate similarity between two fingerprints
  */
-function calculateFingerprintSimilarity(fp1, fp2) {
+function calculateSimilarity(fp1, fp2) {
   const tokens1 = fp1.split(' ');
   const tokens2 = fp2.split(' ');
   
-  // More lenient length difference
+  // Must be similar length
   if (Math.abs(tokens1.length - tokens2.length) > 4) return 0;
   
-  // For very short patterns, require higher precision
+  // For very short patterns, require exact match
   if (tokens1.length <= 2 || tokens2.length <= 2) {
     return fp1 === fp2 ? 1.0 : 0;
   }
@@ -546,43 +393,97 @@ function calculateFingerprintSimilarity(fp1, fp2) {
 }
 
 /**
+ * Match a title against discovered patterns
+ * @param {string} title - Title to match
+ * @param {Array} patterns - Array of pattern objects
+ * @returns {Object|null} - Matched pattern or null
+ */
+function matchPattern(title, patterns) {
+  if (!patterns || patterns.length === 0) return null;
+  
+  const archetype = getArchetype(title);
+  const medium = getMediumFingerprint(title);
+  
+  // Try exact medium match first
+  for (const p of patterns) {
+    if (p.fingerprint === medium || p.pattern === medium) {
+      return p;
+    }
+  }
+  
+  // Try archetype + fuzzy medium match (high threshold)
+  for (const p of patterns) {
+    if (p.archetype === archetype) {
+      const sim = calculateSimilarity(medium, p.fingerprint || p.pattern);
+      if (sim >= 0.75) { // Lowered threshold
+        return p;
+      }
+    }
+  }
+  
+  // Try fuzzy medium match across all patterns (medium threshold)
+  for (const p of patterns) {
+    const sim = calculateSimilarity(medium, p.fingerprint || p.pattern);
+    if (sim >= 0.85) {
+      return p;
+    }
+  }
+  
+  // Try regex matching for top patterns
+  const topPatterns = patterns.slice(0, 80).filter(p => p.score >= 15);
+  for (const p of topPatterns) {
+    try {
+      const regex = generateRegex(p.fingerprint || p.pattern);
+      if (regex.test(title)) {
+        return p;
+      }
+    } catch (err) {
+      // Skip invalid regex
+      continue;
+    }
+  }
+  
+  return null;
+}
+
+/**
  * Generate human-readable template from pattern
- * @param {Object} pattern - Pattern object from discoverPatterns
- * @returns {string} - Human-readable template
  */
 function generateTemplate(pattern) {
-  if (!pattern || !pattern.fingerprint) return '[Unknown Pattern]';
+  // Use the most representative title (highest multiplier) + medium fingerprint
+  const bestVideo = pattern.videos.sort((a, b) => b.multiplier - a.multiplier)[0];
   
-  // Use the fingerprint as base template
-  let template = pattern.fingerprint;
+  // Start with medium fingerprint
+  let template = pattern.fingerprint || pattern.pattern;
   
-  // Clean up placeholders
-  template = template
+  // Capitalize first word
+  const words = template.split(' ');
+  if (words.length > 0 && words[0] !== '[X]' && words[0] !== '[NUM]' && words[0] !== '[AMOUNT]') {
+    words[0] = words[0].charAt(0).toUpperCase() + words[0].slice(1);
+  }
+  
+  // Clean up placeholder names
+  template = words.join(' ')
     .replace(/\[NUM\]/g, '[Number]')
     .replace(/\[AMOUNT\]/g, '[Amount]')
     .replace(/\[TIME\]/g, '[Time]')
     .replace(/\[X\]/g, '[Topic]');
   
-  // Capitalize first word if it's not a placeholder
-  const words = template.split(' ');
-  if (words.length > 0 && !words[0].startsWith('[')) {
-    words[0] = words[0].charAt(0).toUpperCase() + words[0].slice(1);
-  }
-  
-  return words.join(' ');
+  return template;
 }
 
 /**
- * Generate regex from medium fingerprint
- * @param {string} fingerprint - Medium fingerprint
- * @returns {RegExp} - Regex pattern
+ * Generate regex pattern from medium fingerprint
  */
-function generateRegex(fingerprint) {
-  const tokens = fingerprint.split(' ');
+function generateRegex(mediumFp) {
+  const tokens = mediumFp.split(' ');
   const regexParts = [];
   
-  for (const tok of tokens) {
+  for (let i = 0; i < tokens.length; i++) {
+    const tok = tokens[i];
+    
     if (tok === '[X]') {
+      // [X] matches one or more words (non-greedy)
       regexParts.push('[^—–\\-:|]+?');
     } else if (tok === '[NUM]') {
       regexParts.push('\\d+');
@@ -590,24 +491,32 @@ function generateRegex(fingerprint) {
       regexParts.push('(?:\\$?[\\d,.]+[KkMmBb]?|\\d+)');
     } else if (tok === '[TIME]') {
       regexParts.push('(?:\\d+\\s*)?(?:days?|weeks?|months?|years?|hours?|minutes?)');
+    } else if (tok === '[ASIDE]') {
+      regexParts.push('\\([^)]+\\)');
     } else if (tok === '—') {
       regexParts.push('[—–\\-:|]');
     } else {
+      // Escape special regex chars
       const escaped = tok.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       regexParts.push(escaped);
     }
   }
   
-  return new RegExp(`^${regexParts.join('\\s+')}(?:\\s+.+)?$`, 'i');
+  // Allow some flexibility at the end
+  const pattern = `^${regexParts.join('\\s+')}(?:\\s+.+)?$`;
+  
+  return new RegExp(pattern, 'i');
 }
 
 module.exports = {
-  detectArchetype,
-  mediumFingerprint,
   discoverPatterns,
-  patternsToRegex,
-  scorePattern,
   matchPattern,
   generateTemplate,
-  generateRegex
+  generateRegex,
+  getArchetype,
+  getMediumFingerprint,
+  detectOpener,
+  detectCore,
+  detectCloser,
+  calculateSimilarity
 };
