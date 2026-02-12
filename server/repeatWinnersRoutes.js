@@ -9,6 +9,544 @@ const { detectFormulas } = require('./formulaDetector');
 
 const router = Router();
 
+// Cache for pattern analysis (channelId -> { patterns, timestamp })
+const patternCache = new Map();
+const CACHE_TTL = 3600000; // 1 hour in milliseconds
+
+// Helper: Clear expired cache entries
+function cleanCache() {
+  const now = Date.now();
+  for (const [key, value] of patternCache.entries()) {
+    if (now - value.timestamp > CACHE_TTL) {
+      patternCache.delete(key);
+    }
+  }
+}
+
+// Helper: Format subscriber count
+function formatSubCount(count) {
+  if (!count) return '0';
+  if (count >= 1000000) return `${(count / 1000000).toFixed(1)}M`;
+  if (count >= 1000) return `${(count / 1000).toFixed(1)}K`;
+  return count.toString();
+}
+
+// ── GET /api/repeat-winners/leaderboard ──
+// Main channel leaderboard with filtering and sorting
+router.get('/api/repeat-winners/leaderboard', (req, res) => {
+  try {
+    const sort = req.query.sort || 'outliers'; // outliers|win_rate|avg_multiplier|mega_viral
+    const niche = req.query.niche; // comma-separated niche labels
+    const sub_min = parseInt(req.query.sub_min) || 0;
+    const sub_max = parseInt(req.query.sub_max) || 999999999;
+    const min_tier = req.query.min_tier; // mega-viral|viral|strong|notable
+    const search = req.query.search; // channel name search
+    const page = parseInt(req.query.page) || 1;
+    const limit = Math.min(parseInt(req.query.limit) || 20, 100);
+    const offset = (page - 1) * limit;
+
+    // Build WHERE clauses
+    const whereClauses = ["c.pipeline_status = 'ready'"];
+    const params = [];
+
+    if (niche) {
+      const niches = niche.split(',').map(n => n.trim());
+      const nichePlaceholders = niches.map(() => '?').join(',');
+      whereClauses.push(`n.label IN (${nichePlaceholders})`);
+      params.push(...niches);
+    }
+
+    if (sub_min > 0) {
+      whereClauses.push('c.subscriber_count >= ?');
+      params.push(sub_min);
+    }
+
+    if (sub_max < 999999999) {
+      whereClauses.push('c.subscriber_count <= ?');
+      params.push(sub_max);
+    }
+
+    if (search) {
+      whereClauses.push('c.name LIKE ?');
+      params.push(`%${search}%`);
+    }
+
+    const whereClause = whereClauses.length > 0 ? 'WHERE ' + whereClauses.join(' AND ') : '';
+
+    // Build the main query
+    let query = `
+      SELECT 
+        c.name as channel_name,
+        c.id as channel_id,
+        c.subscriber_count,
+        c.niche_id,
+        n.label as niche,
+        c.total_videos_scanned,
+        COUNT(o.id) as outlier_count,
+        ROUND(AVG(o.multiplier), 2) as avg_multiplier,
+        MAX(o.multiplier) as max_multiplier,
+        SUM(CASE WHEN o.tier='mega-viral' THEN 1 ELSE 0 END) as mega_count,
+        SUM(CASE WHEN o.tier='viral' THEN 1 ELSE 0 END) as viral_count,
+        SUM(CASE WHEN o.tier='strong' THEN 1 ELSE 0 END) as strong_count,
+        SUM(CASE WHEN o.tier='notable' THEN 1 ELSE 0 END) as notable_count
+      FROM channels c
+      JOIN outliers o ON c.id = o.channel_id
+      LEFT JOIN niches n ON c.niche_id = n.id
+      ${whereClause}
+      GROUP BY c.id
+      HAVING outlier_count >= 2
+    `;
+
+    // Apply tier filter via HAVING
+    if (min_tier) {
+      const tierMap = {
+        'mega-viral': 'mega_count > 0',
+        'viral': 'viral_count > 0',
+        'strong': 'strong_count > 0',
+        'notable': 'notable_count > 0'
+      };
+      if (tierMap[min_tier]) {
+        query += ` AND ${tierMap[min_tier]}`;
+      }
+    }
+
+    // Apply sorting
+    const sortMap = {
+      'outliers': 'outlier_count DESC',
+      'win_rate': '(CAST(outlier_count AS REAL) / NULLIF(c.total_videos_scanned, 0)) DESC',
+      'avg_multiplier': 'avg_multiplier DESC',
+      'mega_viral': 'mega_count DESC, outlier_count DESC'
+    };
+    const orderBy = sortMap[sort] || 'outlier_count DESC';
+    query += ` ORDER BY ${orderBy}`;
+
+    // Count total results (before pagination)
+    const countQuery = `
+      SELECT COUNT(*) as total
+      FROM (${query})
+    `;
+    const countResult = db.prepare(countQuery).get(...params);
+    const total = countResult.total;
+
+    // Apply pagination
+    query += ` LIMIT ? OFFSET ?`;
+    params.push(limit, offset);
+
+    const channels = db.prepare(query).all(...params);
+
+    // For each channel, get best hit details
+    const channelsWithDetails = channels.map(ch => {
+      const bestHitQuery = `
+        SELECT title, video_id, multiplier
+        FROM outliers
+        WHERE channel_id = ?
+        ORDER BY multiplier DESC
+        LIMIT 1
+      `;
+      const bestHit = db.prepare(bestHitQuery).get(ch.channel_id);
+
+      const win_rate = ch.total_videos_scanned > 0 
+        ? ((ch.outlier_count / ch.total_videos_scanned) * 100).toFixed(1)
+        : '0.0';
+
+      return {
+        ...ch,
+        best_hit_title: bestHit?.title || '',
+        best_hit_video_id: bestHit?.video_id || '',
+        best_hit_multiplier: bestHit?.multiplier || 0,
+        win_rate: parseFloat(win_rate),
+        subscriber_count_formatted: formatSubCount(ch.subscriber_count)
+      };
+    });
+
+    res.json({
+      channels: channelsWithDetails,
+      pagination: {
+        page,
+        limit,
+        total,
+        total_pages: Math.ceil(total / limit)
+      }
+    });
+  } catch (err) {
+    console.error('[repeat-winners/leaderboard] Error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ── GET /api/repeat-winners/channels/:channelId/patterns ──
+// Winning patterns for a specific channel (cached)
+router.get('/api/repeat-winners/channels/:channelId/patterns', (req, res) => {
+  try {
+    const { channelId } = req.params;
+
+    // Check cache first
+    cleanCache();
+    const cached = patternCache.get(channelId);
+    if (cached && (Date.now() - cached.timestamp) < CACHE_TTL) {
+      return res.json(cached.data);
+    }
+
+    // Fetch channel outliers
+    const outliersQuery = `
+      SELECT title, video_id, multiplier, views, tier, published_at
+      FROM outliers
+      WHERE channel_id = ?
+      ORDER BY multiplier DESC
+    `;
+    const outliers = db.prepare(outliersQuery).all(channelId);
+
+    if (outliers.length < 3) {
+      return res.json({
+        channel_id: channelId,
+        patterns: [],
+        message: 'Not enough outliers for pattern analysis (need 3+)'
+      });
+    }
+
+    // Use pattern detection from formulaDetector
+    const { matchTier1Pattern, normalizeTitle } = require('./formulaDetector');
+    
+    // Group outliers by pattern
+    const patternGroups = new Map();
+
+    for (const outlier of outliers) {
+      const pattern = matchTier1Pattern(outlier.title);
+      if (pattern) {
+        if (!patternGroups.has(pattern)) {
+          patternGroups.set(pattern, []);
+        }
+        patternGroups.get(pattern).push(outlier);
+      }
+    }
+
+    // Build pattern results
+    const patterns = Array.from(patternGroups.entries())
+      .map(([template, videos]) => {
+        const count = videos.length;
+        const avg_multiplier = videos.reduce((sum, v) => sum + v.multiplier, 0) / count;
+        const is_proven = count >= 3;
+
+        return {
+          template,
+          count,
+          avg_multiplier: parseFloat(avg_multiplier.toFixed(2)),
+          is_proven,
+          matching_videos: videos.map(v => ({
+            video_id: v.video_id,
+            title: v.title,
+            views: v.views,
+            multiplier: v.multiplier,
+            tier: v.tier,
+            published_at: v.published_at
+          }))
+        };
+      })
+      .sort((a, b) => b.avg_multiplier - a.avg_multiplier);
+
+    const result = {
+      channel_id: channelId,
+      patterns,
+      total_outliers: outliers.length
+    };
+
+    // Cache the result
+    patternCache.set(channelId, {
+      data: result,
+      timestamp: Date.now()
+    });
+
+    res.json(result);
+  } catch (err) {
+    console.error('[repeat-winners/channels/:channelId/patterns] Error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ── GET /api/repeat-winners/channels/:channelId/outliers ──
+// Channel's outlier videos
+router.get('/api/repeat-winners/channels/:channelId/outliers', (req, res) => {
+  try {
+    const { channelId } = req.params;
+
+    const query = `
+      SELECT 
+        video_id,
+        title,
+        views,
+        multiplier,
+        tier,
+        published_at,
+        duration_seconds
+      FROM outliers
+      WHERE channel_id = ?
+      ORDER BY multiplier DESC
+    `;
+
+    const outliers = db.prepare(query).all(channelId);
+
+    res.json({
+      channel_id: channelId,
+      outliers,
+      count: outliers.length
+    });
+  } catch (err) {
+    console.error('[repeat-winners/channels/:channelId/outliers] Error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ── GET /api/repeat-winners/channels/:channelId/insights ──
+// Channel analytics and insights
+router.get('/api/repeat-winners/channels/:channelId/insights', (req, res) => {
+  try {
+    const { channelId } = req.params;
+
+    // Get channel info
+    const channelQuery = `
+      SELECT 
+        name,
+        subscriber_count,
+        median_views,
+        total_videos_scanned
+      FROM channels
+      WHERE id = ?
+    `;
+    const channel = db.prepare(channelQuery).get(channelId);
+
+    if (!channel) {
+      return res.status(404).json({ error: 'Channel not found' });
+    }
+
+    // Get outlier stats
+    const outliersQuery = `
+      SELECT 
+        COUNT(*) as outlier_count,
+        tier,
+        strftime('%Y-%m', published_at) as month,
+        multiplier,
+        published_at
+      FROM outliers
+      WHERE channel_id = ?
+      GROUP BY tier
+    `;
+    const outliers = db.prepare(outliersQuery).all(channelId);
+
+    // Tier breakdown
+    const tier_breakdown = {
+      'mega-viral': 0,
+      'viral': 0,
+      'strong': 0,
+      'notable': 0
+    };
+    outliers.forEach(row => {
+      if (tier_breakdown.hasOwnProperty(row.tier)) {
+        tier_breakdown[row.tier] += row.outlier_count;
+      }
+    });
+
+    const total_outliers = Object.values(tier_breakdown).reduce((a, b) => a + b, 0);
+
+    // Most active month
+    const monthQuery = `
+      SELECT 
+        strftime('%Y-%m', published_at) as month,
+        COUNT(*) as count
+      FROM outliers
+      WHERE channel_id = ? AND published_at IS NOT NULL
+      GROUP BY month
+      ORDER BY count DESC
+      LIMIT 1
+    `;
+    const mostActiveMonth = db.prepare(monthQuery).get(channelId);
+
+    // Growth trend: compare recent vs older outliers
+    const recentQuery = `
+      SELECT AVG(multiplier) as avg_mult
+      FROM (
+        SELECT multiplier
+        FROM outliers
+        WHERE channel_id = ? AND published_at IS NOT NULL
+        ORDER BY published_at DESC
+        LIMIT 5
+      )
+    `;
+    const recentAvg = db.prepare(recentQuery).get(channelId);
+
+    const olderQuery = `
+      SELECT AVG(multiplier) as avg_mult
+      FROM (
+        SELECT multiplier
+        FROM outliers
+        WHERE channel_id = ? AND published_at IS NOT NULL
+        ORDER BY published_at ASC
+        LIMIT 5
+      )
+    `;
+    const olderAvg = db.prepare(olderQuery).get(channelId);
+
+    let growth_trend = 'stable';
+    if (recentAvg?.avg_mult && olderAvg?.avg_mult) {
+      const diff = recentAvg.avg_mult - olderAvg.avg_mult;
+      if (diff > 2) growth_trend = 'improving';
+      else if (diff < -2) growth_trend = 'declining';
+    }
+
+    // Outlier rate
+    const outlier_rate = channel.total_videos_scanned > 0
+      ? ((total_outliers / channel.total_videos_scanned) * 100).toFixed(1)
+      : '0.0';
+
+    res.json({
+      channel_id: channelId,
+      channel_name: channel.name,
+      median_views: channel.median_views,
+      total_videos_scanned: channel.total_videos_scanned,
+      outlier_rate: parseFloat(outlier_rate),
+      tier_breakdown,
+      most_active_month: mostActiveMonth?.month || null,
+      most_active_month_count: mostActiveMonth?.count || 0,
+      growth_trend
+    });
+  } catch (err) {
+    console.error('[repeat-winners/channels/:channelId/insights] Error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ── GET /api/repeat-winners/shared-patterns ──
+// Cross-channel patterns used by 3+ repeat winner channels
+router.get('/api/repeat-winners/shared-patterns', (req, res) => {
+  try {
+    // Get all repeat winner channels (2+ outliers)
+    const channelsQuery = `
+      SELECT DISTINCT c.id, c.name, c.niche_id
+      FROM channels c
+      JOIN outliers o ON c.id = o.channel_id
+      WHERE c.pipeline_status = 'ready'
+      GROUP BY c.id
+      HAVING COUNT(o.id) >= 2
+    `;
+    const channels = db.prepare(channelsQuery).all();
+
+    // Get all outliers from these channels
+    const channelIds = channels.map(c => c.id);
+    const placeholders = channelIds.map(() => '?').join(',');
+    
+    const outliersQuery = `
+      SELECT 
+        o.title,
+        o.video_id,
+        o.multiplier,
+        o.views,
+        o.channel_id,
+        c.name as channel_name,
+        n.label as niche
+      FROM outliers o
+      JOIN channels c ON o.channel_id = c.id
+      LEFT JOIN niches n ON c.niche_id = n.id
+      WHERE o.channel_id IN (${placeholders})
+      ORDER BY o.multiplier DESC
+    `;
+    const outliers = db.prepare(outliersQuery).all(...channelIds);
+
+    // Group by pattern and count unique channels
+    const { matchTier1Pattern } = require('./formulaDetector');
+    const patternMap = new Map(); // pattern -> { channels: Set, videos: [], avg_mult }
+
+    for (const outlier of outliers) {
+      const pattern = matchTier1Pattern(outlier.title);
+      if (pattern) {
+        if (!patternMap.has(pattern)) {
+          patternMap.set(pattern, {
+            channels: new Set(),
+            videos: [],
+            total_multiplier: 0
+          });
+        }
+        const data = patternMap.get(pattern);
+        data.channels.add(outlier.channel_id);
+        data.videos.push({
+          video_id: outlier.video_id,
+          title: outlier.title,
+          multiplier: outlier.multiplier,
+          views: outlier.views,
+          channel_name: outlier.channel_name,
+          niche: outlier.niche
+        });
+        data.total_multiplier += outlier.multiplier;
+      }
+    }
+
+    // Filter patterns used by 3+ channels
+    const sharedPatterns = Array.from(patternMap.entries())
+      .filter(([pattern, data]) => data.channels.size >= 3)
+      .map(([pattern, data]) => {
+        const channel_count = data.channels.size;
+        const avg_multiplier = data.total_multiplier / data.videos.length;
+        
+        // Get channel names
+        const channelNames = [...data.channels].map(chId => {
+          const ch = channels.find(c => c.id === chId);
+          return ch ? ch.name : 'Unknown';
+        });
+
+        // Get top 5 example titles
+        const example_titles = data.videos
+          .sort((a, b) => b.multiplier - a.multiplier)
+          .slice(0, 5);
+
+        return {
+          pattern_template: pattern,
+          channel_count,
+          channels: channelNames,
+          avg_multiplier: parseFloat(avg_multiplier.toFixed(2)),
+          example_titles
+        };
+      })
+      .sort((a, b) => b.channel_count - a.channel_count);
+
+    res.json({
+      patterns: sharedPatterns,
+      count: sharedPatterns.length
+    });
+  } catch (err) {
+    console.error('[repeat-winners/shared-patterns] Error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ── GET /api/repeat-winners/niches ──
+// Available niches that have repeat winners
+router.get('/api/repeat-winners/niches', (req, res) => {
+  try {
+    const query = `
+      SELECT DISTINCT n.id, n.label
+      FROM niches n
+      JOIN channels c ON n.id = c.niche_id
+      JOIN outliers o ON c.id = o.channel_id
+      WHERE c.pipeline_status = 'ready'
+      GROUP BY n.id, n.label
+      HAVING COUNT(DISTINCT c.id) >= 1
+      ORDER BY n.label ASC
+    `;
+
+    const niches = db.prepare(query).all();
+
+    res.json({
+      niches,
+      count: niches.length
+    });
+  } catch (err) {
+    console.error('[repeat-winners/niches] Error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ═══════════════════════════════════════════════════════════════════
+// LEGACY ENDPOINTS (keeping for backward compatibility)
+// ═══════════════════════════════════════════════════════════════════
+
 // ── GET /api/repeat-winners ──
 // Returns channels with 3+ outlier videos, sorted by outlier count then avg multiplier
 router.get('/api/repeat-winners', (req, res) => {
