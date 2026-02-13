@@ -75,47 +75,137 @@ function matchTier1Pattern(title) {
 // TIER 2: SIMILARITY CLUSTERING
 // ═══════════════════════════════════════════════════════════════════════════════
 
+// Structural phrases to preserve
+const STRUCTURAL_PHRASES = new Set([
+  'i tried', 'i tested', 'i asked', 'i quit', 'i spent', 'i built', 'i made',
+  'we tried', 'we tested', 'we asked',
+  'here\'s why', 'here\'s what', 'here\'s how',
+  'this is why', 'this is what', 'this is how',
+  'you need to', 'you should', 'you can',
+  'stop doing', 'never do', 'don\'t do',
+  'what happened', 'it changed', 'turned into',
+  'the truth', 'the secret', 'the real reason',
+  'vs', 'versus', 'compared to'
+]);
+
+const ACTION_VERBS = new Set([
+  'tried', 'tested', 'built', 'made', 'spent', 'quit', 'survived',
+  'bought', 'reviewed', 'asked', 'created', 'learned', 'lived',
+  'turned', 'transformed', 'became', 'achieved', 'earned'
+]);
+
+const RESULT_PHRASES = new Set([
+  'here\'s what happened', 'it changed everything', 'this happened',
+  'the results', 'what i learned', 'here\'s the result'
+]);
+
 /**
- * Normalize a title for similarity comparison
- * - Lowercase
- * - Replace proper nouns (capitalized non-sentence-start words) with [NOUN]
- * - Replace numbers with [NUMBER]
- * - Replace time periods with [TIME]
- * - Keep structural words
+ * Normalize a title for similarity comparison with semantic slot types
+ * - Preserves structural phrases (the formula IS the structure)
+ * - Uses typed slots instead of generic [X]
+ * - Keeps verb phrases, connectors, hook words intact
  */
 function normalizeTitle(title) {
   let normalized = title.toLowerCase();
   
-  // Replace time periods first (e.g., "30 days", "2 weeks")
-  normalized = normalized.replace(/\d+\s*(?:days?|weeks?|months?|years?|hours?|minutes?|seconds?)/gi, '[TIME]');
+  // Expanded structural word set - words that should NEVER become placeholders
+  const EXPANDED_STRUCTURAL = new Set([
+    // Pronouns
+    'i', 'you', 'we', 'he', 'she', 'they', 'my', 'your', 'our', 'me', 'us', 'him', 'her', 'them',
+    // Articles/determiners
+    'the', 'a', 'an', 'this', 'that', 'these', 'those',
+    // Prepositions
+    'for', 'with', 'in', 'on', 'at', 'to', 'from', 'by', 'about', 'into', 'without',
+    'before', 'after', 'between', 'through', 'during', 'against', 'among', 'under', 'over',
+    // Conjunctions
+    'and', 'but', 'or', 'so', 'yet', 'because', 'when', 'while', 'if', 'then', 'than', 'as',
+    // Common verbs
+    'is', 'are', 'was', 'were', 'be', 'am', 'been', 'being',
+    'do', 'does', 'did', 'don\'t', 'doesn\'t', 'didn\'t', 'done', 'doing',
+    'have', 'has', 'had', 'haven\'t', 'hasn\'t', 'hadn\'t', 'having',
+    'will', 'would', 'can', 'could', 'should', 'must', 'might', 'may',
+    'get', 'got', 'gets', 'getting', 'gotten',
+    'make', 'made', 'makes', 'making',
+    'need', 'needs', 'needed', 'needing',
+    'want', 'wants', 'wanted', 'wanting',
+    'try', 'tried', 'tries', 'trying',
+    'use', 'used', 'uses', 'using',
+    'stop', 'stopped', 'stops', 'stopping',
+    'start', 'started', 'starts', 'starting',
+    'never', 'always', 'ever', 'still', 'just', 'even', 'only', 'already', 'finally',
+    // Hook words
+    'why', 'how', 'what', 'who', 'which', 'where', 'when',
+    'here', 'here\'s', 'heres', 'there', 'there\'s',
+    'actually', 'really', 'literally', 'secretly', 'honestly',
+    // Result/outcome phrases
+    'happened', 'learned', 'changed', 'works', 'worked', 'working',
+    'wrong', 'right', 'better', 'worse', 'best', 'worst',
+    'instead', 'rather',
+    // Common structural words
+    'it', 'it\'s', 'its', 'that\'s', 'thats', 'what\'s', 'whats',
+    'you\'re', 'youre', 'we\'re', 'were', 'they\'re', 'theyre',
+    'here\'s', 'heres', 'there\'s', 'theres',
+    'every', 'all', 'some', 'any', 'no', 'not', 'none',
+    'vs', 'versus',
+    // Single letters that are part of contractions
+    's', 're', 've', 'll', 'd', 't', 'm',
+    // Keep key action verbs that define structure
+    'tested', 'asked', 'built', 'spent', 'quit', 'survived',
+    'bought', 'reviewed', 'created', 'lived', 'turned', 'became',
+    // Common action verbs (these define the formula)
+    'build', 'building', 'create', 'creating', 'grow', 'grew', 'growing',
+    'learn', 'learned', 'learning', 'sell', 'sold', 'selling',
+    'eat', 'ate', 'eating', 'watch', 'watched', 'watching',
+    'play', 'played', 'playing', 'read', 'run', 'running',
+    'write', 'wrote', 'writing', 'live', 'living',
+    'work', 'worked', 'working', 'give', 'gave',
+    'take', 'took', 'go', 'went', 'going', 'come', 'came',
+    'find', 'found', 'keep', 'tell', 'told', 'say', 'said',
+    'think', 'thought', 'know', 'knew', 'see', 'saw',
+    'show', 'showed', 'turn', 'change', 'lose', 'lost', 'win', 'won',
+    'buy', 'buying',
+    // Common adjectives/descriptors
+    'biggest', 'smallest', 'fastest', 'slowest', 'cheapest',
+    'most', 'least', 'first', 'last', 'new', 'old',
+    'easy', 'hard', 'simple', 'free', 'full', 'real', 'secret',
+    'true', 'bad', 'good', 'great', 'amazing', 'insane', 'crazy',
+    'impossible', 'perfect', 'complete', 'ultimate', 'entire',
+    'single',
+    // Result/outcome words
+    'happens', 'result', 'results', 'ruined', 'destroyed',
+    'saved', 'fixed', 'broke', 'failed',
+  ]);
   
-  // Replace currency amounts ($100, 10k, $5M)
-  normalized = normalized.replace(/\$?[\d,.]+[kmb]?/gi, '[NUMBER]');
+  // Step 1: Replace time periods/duration FIRST (before tokenization)
+  normalized = normalized.replace(/\d+\s*(?:days?|weeks?|months?|years?|hours?|minutes?|seconds?)/gi, '[DURATION]');
   
-  // Replace standalone numbers
+  // Step 2: Replace currency amounts ($100, 10k, $5M)
+  normalized = normalized.replace(/\$[\d,.]+[kmb]?/gi, '[AMOUNT]');
+  
+  // Step 3: Replace standalone numbers
   normalized = normalized.replace(/\b\d+\b/g, '[NUMBER]');
   
-  // Replace proper nouns (capitalized words that aren't sentence start)
-  // Split into words, check capitalization
-  const words = title.split(/\s+/);
-  const normalizedWords = words.map((word, idx) => {
-    // Skip first word (sentence start)
-    if (idx === 0) return word.toLowerCase();
+  // Step 4: Detect and replace parenthetical content (asides)
+  normalized = normalized.replace(/\([^)]{3,}\)/g, '[ASIDE]');
+  
+  // Step 5: Now split the normalized string and process remaining content words
+  const words = normalized.split(/\s+/);
+  const processedWords = words.map((word, idx) => {
+    // If already a placeholder, keep it
+    if (word.startsWith('[')) return word;
     
-    // If word starts with capital and isn't a structural word, replace with [NOUN]
-    if (/^[A-Z]/.test(word)) {
-      const lower = word.toLowerCase();
-      const structuralWords = new Set([
-        'i', 'the', 'a', 'for', 'with', 'how', 'why', 'what', 'who', 'this', 'that'
-      ]);
-      if (!structuralWords.has(lower)) {
-        return '[NOUN]';
-      }
+    // If it's a structural word, keep it
+    if (EXPANDED_STRUCTURAL.has(word)) return word;
+    
+    // Otherwise it's a content word - replace with [THING]
+    if (word.length > 0 && /^[a-z]/.test(word)) {
+      return '[THING]';
     }
-    return word.toLowerCase();
+    
+    return word;
   });
   
-  normalized = normalizedWords.join(' ');
+  normalized = processedWords.join(' ');
   
   // Clean up punctuation
   normalized = normalized.replace(/[^\w\s\[\]]/g, ' ');
@@ -145,11 +235,11 @@ function calculateOverlap(norm1, norm2) {
 /**
  * Extract template from a group of similar titles
  * @param {Array<Object>} titles - Array of {original, normalized}
- * @returns {string} - Template string
+ * @returns {string} - Template string with semantic slots
  */
 function extractTemplate(titles) {
   if (titles.length === 0) return '';
-  if (titles.length === 1) return titles[0].original;
+  if (titles.length === 1) return titles[0].normalized;
   
   // Split all normalized titles into words
   const allWords = titles.map(t => t.normalized.split(/\s+/));
@@ -157,9 +247,8 @@ function extractTemplate(titles) {
   // Find max length
   const maxLen = Math.max(...allWords.map(w => w.length));
   
-  // Build template word by word
+  // Build template word by word, preserving structure
   const template = [];
-  let consecutivePlaceholders = 0;
   
   for (let i = 0; i < maxLen; i++) {
     // Get word at position i from all titles
@@ -173,37 +262,93 @@ function extractTemplate(titles) {
       wordCounts.set(word, (wordCounts.get(word) || 0) + 1);
     }
     
-    // If >80% of titles have the same word at this position, it's structural
+    // If >70% of titles have the same word at this position, it's structural
+    // (lowered from 80% to preserve more structure)
     const mostCommonWord = Array.from(wordCounts.entries())
       .sort((a, b) => b[1] - a[1])[0];
     
-    const threshold = wordsAtPos.length * 0.8;
+    const threshold = wordsAtPos.length * 0.7;
     
     if (mostCommonWord[1] >= threshold) {
       // This word appears in most titles - keep it
       template.push(mostCommonWord[0]);
-      consecutivePlaceholders = 0;
     } else {
-      // Variable word - use placeholder
-      // But collapse consecutive placeholders into one
-      if (consecutivePlaceholders === 0) {
-        template.push('[X]');
-        consecutivePlaceholders = 1;
+      // Variable word - check if it's a placeholder already
+      const placeholders = wordsAtPos.filter(w => w.startsWith('['));
+      
+      if (placeholders.length >= wordsAtPos.length * 0.5) {
+        // Most are placeholders - use the most common placeholder type
+        const placeholderCounts = new Map();
+        for (const ph of placeholders) {
+          placeholderCounts.set(ph, (placeholderCounts.get(ph) || 0) + 1);
+        }
+        const mostCommonPlaceholder = Array.from(placeholderCounts.entries())
+          .sort((a, b) => b[1] - a[1])[0][0];
+        template.push(mostCommonPlaceholder);
       } else {
-        // Skip - already have a placeholder
-        consecutivePlaceholders++;
+        // Variable content word - use [THING] as generic placeholder
+        template.push('[THING]');
       }
     }
   }
   
+  // Second pass: collapse consecutive identical placeholders
+  const collapsed = [];
+  let lastToken = null;
+  
+  for (const token of template) {
+    // If it's a different token, or not a placeholder, add it
+    if (token !== lastToken || !token.startsWith('[')) {
+      collapsed.push(token);
+      lastToken = token;
+    }
+    // Skip if same placeholder repeated
+  }
+  
+  // Fix 2: Additional cleanup pass
+  // Add spaces between different adjacent placeholder types
+  let cleaned = [];
+  for (let i = 0; i < collapsed.length; i++) {
+    cleaned.push(collapsed[i]);
+  }
+  
+  // Join and fix adjacent placeholders missing spaces (from normalization artifacts)
+  let templateStr = cleaned.join(' ');
+  // Collapse consecutive same-type placeholders: [THING] [THING] -> [THING]
+  templateStr = templateStr.replace(/(\[\w+\])(\s+\1)+/g, '$1');
+  // Ensure space between different placeholder types
+  templateStr = templateStr.replace(/\](\[)/g, '] $1');
+  // Limit consecutive placeholders to max 2
+  const tokens = templateStr.split(/\s+/);
+  const limited = [];
+  let consecutivePlaceholders = 0;
+  for (const tok of tokens) {
+    if (tok.startsWith('[')) {
+      consecutivePlaceholders++;
+      if (consecutivePlaceholders <= 2) {
+        limited.push(tok);
+      }
+    } else {
+      consecutivePlaceholders = 0;
+      limited.push(tok);
+    }
+  }
+  
   // Convert back to title case for structural words
-  const formatted = template
+  const formatted = limited
     .map((word, idx) => {
-      if (word === '[x]') return '[X]';
-      if (word === '[noun]') return '[Person/Thing]';
-      if (word === '[number]') return '[Number]';
-      if (word === '[time]') return '[Time Period]';
-      if (idx === 0 && word !== '[X]') {
+      // Normalize placeholder names
+      if (word === '[person]') return '[PERSON]';
+      if (word === '[thing]') return '[THING]';
+      if (word === '[number]') return '[NUMBER]';
+      if (word === '[duration]') return '[DURATION]';
+      if (word === '[amount]') return '[AMOUNT]';
+      if (word === '[action]') return '[ACTION]';
+      if (word === '[result]') return '[RESULT]';
+      if (word === '[aside]') return '[ASIDE]';
+      
+      // Capitalize first word if it's structural
+      if (idx === 0 && !word.startsWith('[')) {
         return word.charAt(0).toUpperCase() + word.slice(1);
       }
       return word;
@@ -284,6 +429,29 @@ function getStructuralWords(template) {
     .replace(/[^\w\s]/g, ' ') // Remove punctuation
     .split(/\s+/)
     .filter(w => w.length > 0);
+}
+
+/**
+ * Check if template has a consecutive sequence of structural words
+ * @param {string} template
+ * @param {number} minLength - Minimum consecutive structural words needed
+ * @returns {boolean}
+ */
+function hasConsecutiveStructuralWords(template, minLength) {
+  const tokens = template.split(/\s+/);
+  let consecutiveCount = 0;
+  let maxConsecutive = 0;
+  
+  for (const token of tokens) {
+    if (!token.startsWith('[')) {
+      consecutiveCount++;
+      maxConsecutive = Math.max(maxConsecutive, consecutiveCount);
+    } else {
+      consecutiveCount = 0;
+    }
+  }
+  
+  return maxConsecutive >= minLength;
 }
 
 /**
@@ -396,6 +564,132 @@ function getChannelSizeTier(subCount) {
 }
 
 /**
+ * Categorize a formula based on its template structure using pattern discovery archetypes
+ * @param {string} template - Formula template
+ * @param {Array<Object>} videos - Videos matching this formula (for archetype voting)
+ * @returns {string} - Category label
+ */
+function categorizeFormula(template, videos = []) {
+  const { detectOpener, detectCore } = require('./patternDiscovery');
+  
+  // If we have video titles, use archetype voting for more accuracy
+  if (videos && videos.length > 0) {
+    const archetypes = new Map();
+    
+    for (const video of videos) {
+      const opener = detectOpener(video.title);
+      const core = detectCore(video.title);
+      const key = `${opener}_${core}`;
+      archetypes.set(key, (archetypes.get(key) || 0) + 1);
+    }
+    
+    // Get most common archetype combination
+    const mostCommon = Array.from(archetypes.entries())
+      .sort((a, b) => b[1] - a[1])[0];
+    
+    if (mostCommon) {
+      const [opener, core] = mostCommon[0].split('_');
+      
+      // Map opener + core combinations to categories
+      if (opener === 'personal' && (core === 'action_timeframe' || core === 'challenge')) {
+        return 'Challenge/Experiment';
+      }
+      if (opener === 'howto' || core === 'tutorial') {
+        return 'How-To';
+      }
+      if (opener === 'list') {
+        return 'Listicle';
+      }
+      if (opener === 'declaration' && core === 'revelation') {
+        return 'Curiosity Gap';
+      }
+      if (opener === 'imperative') {
+        return 'Contrarian';
+      }
+      if (core === 'comparison') {
+        return 'Comparison';
+      }
+      if (opener === 'authority') {
+        return 'Authority';
+      }
+      if (opener === 'question') {
+        return 'Question';
+      }
+      if (core === 'achievement') {
+        return 'Achievement';
+      }
+    }
+  }
+  
+  // Fallback: analyze template structure directly
+  const lower = template.toLowerCase();
+  
+  // Challenge/Experiment: "I tried", "I tested", etc. with duration
+  if (/^i (?:tried|tested|spent|quit|lived|survived).*\[duration\]/i.test(template)) {
+    return 'Challenge/Experiment';
+  }
+  
+  // Listicle: Starts with [NUMBER]
+  if (/^\[number\]/i.test(template)) {
+    return 'Listicle';
+  }
+  
+  // How-To: "how to"
+  if (/^how to/i.test(template)) {
+    return 'How-To';
+  }
+  
+  // Curiosity Gap: revelation keywords
+  if (/(?:real reason|truth|secret|revelation)/i.test(template)) {
+    return 'Curiosity Gap';
+  }
+  
+  // Contrarian: "stop", "never", "don't"
+  if (/^(?:stop|never|don't)/i.test(template)) {
+    return 'Contrarian';
+  }
+  
+  // Comparison: "vs", "versus"
+  if (/\svs\s|versus/i.test(template)) {
+    return 'Comparison';
+  }
+  
+  // Authority: [PERSON] + authority verbs
+  if (/\[person\].*(?:says?|reveals?|claims?|predicts?|warns?)/i.test(template)) {
+    return 'Authority';
+  }
+  
+  // Question: ends with "?"
+  if (template.endsWith('?')) {
+    return 'Question';
+  }
+  
+  // Achievement: money, built, made, earned
+  if (/(?:\[amount\]|made|built|earned|achieved)/i.test(template)) {
+    return 'Achievement';
+  }
+  
+  return 'General';
+}
+
+/**
+ * Extract slot types used in a template
+ * @param {string} template - Formula template
+ * @returns {Array<string>} - Array of unique slot types used
+ */
+function extractSlotTypes(template) {
+  const slots = new Set();
+  const placeholderRegex = /\[([A-Z]+)\]/g;
+  let match;
+  
+  while ((match = placeholderRegex.exec(template)) !== null) {
+    slots.add(match[1]);
+  }
+  
+  return Array.from(slots);
+}
+
+/**
  * Run full formula detection pipeline
  * @param {Array<Object>} outliers - Array of outlier objects from DB
  * @param {Map<string, Object>} channelData - Optional map of channel_id -> { subscriber_count, ... }
@@ -479,30 +773,68 @@ function detectFormulas(outliers, channelData = null) {
   
   console.log(`[formula-detector] Tier 3: ${merged.length} patterns after merging`);
   
-  // Apply quality bar (skip for Tier 1 discovery patterns - they already have quality bar)
+  // Apply quality bar
+  console.log(`[formula-detector] PRE-FILTER: ${merged.length} candidate formulas`);
   const filtered = merged.filter(formula => {
-    // Skip quality filter for Tier 1 discovery patterns
-    if (formula.source === 'tier1_discovery') return true;
-    
-    // Must have 2+ videos
-    if (formula.videos.length < 2) return false;
-    
-    // Must have at least one 3x+ outlier
-    const has3x = formula.videos.some(v => v.multiplier >= 3);
-    if (!has3x) return false;
-    
-    // Must have 2+ structural elements, OR 1 structural element with 3+ videos
-    const structuralWords = getStructuralWords(formula.template);
-    if (structuralWords.length < 1) return false;
-    if (structuralWords.length < 2 && formula.videos.length < 3) return false;
-    
-    // Reject if template is >50% placeholders (too vague)
-    // Exception: short templates (3-4 words) with a strong structural verb are OK at higher ratios
     const allWords = formula.template.split(/\s+/);
     const placeholderCount = allWords.filter(w => w.startsWith('[')).length;
     const placeholderRatio = placeholderCount / allWords.length;
-    const maxRatio = allWords.length <= 4 ? 0.75 : 0.5;
-    if (placeholderRatio > maxRatio) return false;
+    const reject = (reason) => {
+      console.log(`[formula-detector] REJECTED: "${formula.template}" (${formula.videos.length} vids, ${placeholderRatio.toFixed(2)} ratio, ${formula.channels.size} ch) — reason: ${reason}`);
+      return false;
+    };
+
+    // HIGH PERFORMANCE OVERRIDE: If a formula has strong data, keep it regardless
+    // 3+ videos with avg multiplier above 5x earns the right to exist
+    const avgMult = formula.videos.reduce((sum, v) => sum + v.multiplier, 0) / formula.videos.length;
+    if (formula.videos.length >= 3 && avgMult >= 5) {
+      return true;
+    }
+
+    // Must have 2+ videos
+    if (formula.videos.length < 2) {
+      return reject('fewer than 2 videos');
+    }
+    
+    // Must have at least one 3x+ outlier (skip for Tier 1 discovery - already filtered)
+    if (formula.source !== 'tier1_discovery') {
+      const has3x = formula.videos.some(v => v.multiplier >= 3);
+      if (!has3x) {
+        return reject('no 3x+ outlier');
+      }
+    }
+    
+    // Must have 1+ structural elements (not just placeholders)
+    const structuralWords = getStructuralWords(formula.template);
+    if (structuralWords.length < 1) {
+      return reject('no structural words');
+    }
+    
+    // STRUCTURAL DENSITY: structural words must >= placeholders
+    if (structuralWords.length < placeholderCount) {
+      return reject(`structural density too low: ${structuralWords.length} structural < ${placeholderCount} placeholders`);
+    }
+    
+    // SPECIFICITY FILTER: Reject if >70% placeholders
+    if (placeholderRatio > 0.7) {
+      return reject(`placeholder ratio ${placeholderRatio.toFixed(2)} > 0.7`);
+    }
+    
+    // Reject formulas with too many placeholder slots (even if ratio is OK)
+    // More than 4 placeholders = the formula is too vague to be actionable
+    if (placeholderCount > 4) {
+      return reject(`${placeholderCount} placeholders > 4`);
+    }
+    
+    // Prefer cross-channel formulas but allow single-channel if 2+ videos
+    if (formula.channels.size < 2 && formula.videos.length < 2) {
+      return reject('single channel with fewer than 2 videos');
+    }
+    
+    // Trivial pattern filter: Only block pure placeholder formulas
+    if (/^\[\w+\](\s+\[\w+\])*$/i.test(formula.template)) {
+      return reject('pure placeholder formula');
+    }
     
     return true;
   });
@@ -543,6 +875,12 @@ function detectFormulas(outliers, channelData = null) {
       formula.videos.map(v => v.multiplier)
     );
     
+    // Categorize formula by intent/structure (pass videos for archetype voting)
+    const category = categorizeFormula(formula.template, formula.videos);
+    
+    // Extract slot types used in template
+    const slotTypes = extractSlotTypes(formula.template);
+    
     // Calculate size breakdown if channel data is available
     let sizeBreakdown = null;
     if (channelData) {
@@ -577,11 +915,55 @@ function detectFormulas(outliers, channelData = null) {
         });
     }
     
+    // BEST SCORE — normalized composite ranking
+    const videoCount = formula.videos.length;
+    const channelCount = formula.channels.size;
+    const nicheCount = formula.niches.size;
+
+    const multNorm = Math.min(avgMultiplier / 50, 1) * 100;
+    const videoNorm = Math.min(videoCount / 20, 1) * 100;
+    const channelNorm = Math.min(channelCount / 10, 1) * 100;
+    const nicheNorm = Math.min(nicheCount / 5, 1) * 100;
+
+    const bestScore = (multNorm * 0.4) + (videoNorm * 0.3) + (channelNorm * 0.2) + (nicheNorm * 0.1);
+
+    // Single-channel penalty
+    const channelCounts = {};
+    formula.videos.forEach(v => {
+      channelCounts[v.channel_id] = (channelCounts[v.channel_id] || 0) + 1;
+    });
+    const maxChannelShare = Math.max(...Object.values(channelCounts)) / formula.videos.length;
+    const singleChannelPenalty = maxChannelShare >= 0.8 ? 0.7 : 1.0;
+
+    let finalBestScore = Math.round(bestScore * singleChannelPenalty * 10) / 10;
+
+    // Legacy ranking score (kept for compatibility)
+    let rankingScore = avgMultiplier;
+    if (maxChannelShare >= 0.8) {
+      rankingScore *= 0.5;
+    }
+
+    // FLUKE FILTER: Flag formulas where one video is 50x+ above the rest
+    let flukeFlag = null;
+    if (formula.videos.length < 3) {
+      const mults = formula.videos.map(v => v.multiplier).sort((a, b) => b - a);
+      if (mults.length >= 2 && mults[0] >= 50 && mults[0] > mults[1] * 50) {
+        flukeFlag = '⚡ Viral fluke';
+        rankingScore *= 0.3;
+        finalBestScore = Math.round(finalBestScore * 0.3 * 10) / 10;
+      }
+    }
+
     return {
       formula_template: formula.template,
+      category: category,
+      slot_types: slotTypes,
       channel_count: formula.channels.size,
       video_count: formula.videos.length,
       avg_multiplier: Math.round(avgMultiplier * 100) / 100,
+      ranking_score: Math.round(rankingScore * 100) / 100,
+      best_score: finalBestScore,
+      fluke_flag: flukeFlag,
       avg_punch_score: avgPunchScore != null ? Math.round(avgPunchScore * 100) / 100 : null,
       niches: Array.from(formula.niches),
       example_titles: examples,
@@ -591,13 +973,8 @@ function detectFormulas(outliers, channelData = null) {
     };
   });
   
-  // Sort by cross-niche appeal (channel count), then multiplier
-  formulas.sort((a, b) => {
-    if (b.channel_count !== a.channel_count) {
-      return b.channel_count - a.channel_count;
-    }
-    return b.avg_multiplier - a.avg_multiplier;
-  });
+  // Sort by ranking_score descending (incorporates single-channel penalty + fluke demotion)
+  formulas.sort((a, b) => b.ranking_score - a.ranking_score);
   
   return formulas;
 }
@@ -746,5 +1123,7 @@ module.exports = {
   mergeCrossChannel,
   calculateConfidenceScore,
   getChannelSizeTier,
+  categorizeFormula,
+  extractSlotTypes,
   saveFormulaSnapshot,
 };

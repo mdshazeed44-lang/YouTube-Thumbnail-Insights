@@ -865,8 +865,20 @@ router.get('/api/title-formulas', (req, res) => {
     }
 
     // Run the new three-tier detection system
-    const formulas = detectFormulas(outliers, channelData);
+    let formulas = detectFormulas(outliers, channelData);
     
+    // Sort formulas based on sort parameter
+    const sortBy = req.query.sort || 'best';
+    if (sortBy === 'best') {
+      formulas.sort((a, b) => (b.best_score || 0) - (a.best_score || 0));
+    } else if (sortBy === 'multiplier') {
+      formulas.sort((a, b) => b.avg_multiplier - a.avg_multiplier);
+    } else if (sortBy === 'videos') {
+      formulas.sort((a, b) => b.video_count - a.video_count);
+    } else if (sortBy === 'channels') {
+      formulas.sort((a, b) => b.channel_count - a.channel_count);
+    }
+
     // Save formula snapshot for trend tracking
     const { saveFormulaSnapshot } = require('./formulaDetector');
     saveFormulaSnapshot(formulas);
@@ -875,6 +887,21 @@ router.get('/api/title-formulas', (req, res) => {
     
     console.log(`[title-formulas] Detection complete in ${elapsedMs}ms`);
     console.log(`[title-formulas] Found ${formulas.length} high-quality formulas`);
+
+    // Optional channel_ids filter
+    const channelIdsParam = req.query.channel_ids
+    if (channelIdsParam) {
+      const filterChannelIds = new Set(channelIdsParam.split(','))
+      formulas = formulas.filter(f => 
+        f.example_titles?.some(v => filterChannelIds.has(v.channel_id))
+      )
+    }
+
+    // Optional niche filter
+    const nicheParam = req.query.niche
+    if (nicheParam) {
+      formulas = formulas.filter(f => f.niches?.includes(nicheParam))
+    }
 
     res.json({
       formulas,

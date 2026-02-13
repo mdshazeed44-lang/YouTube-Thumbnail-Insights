@@ -21,10 +21,160 @@ import SavedFilterPresets from '../../components/SavedFilterPresets'
 import ChannelSizeFilter, { filterByChannelSize } from '../../components/ChannelSizeFilter'
 import NicheFilter, { NICHE_CATEGORIES } from '../../components/NicheFilter'
 import PresetPacks from '../../components/PresetPacks'
+import { useNavigate } from 'react-router-dom'
 import OutliersPatternsRevamped from './OutliersPatternsRevamped'
 import { filterChannelsByNiche, extractUniqueChannels } from '../../utils/channelScanner'
 import { calculateOutliers, filterOutliersByTime, sortOutliers } from '../../utils/outlierCalculator'
 import { getSwipeFile } from '../../utils/swipeFile'
+
+const ScannerFormulas = ({ channelIds }) => {
+  const navigate = useNavigate()
+  const [formulas, setFormulas] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [sortBy, setSortBy] = useState('best')
+
+  useEffect(() => {
+    const fetchFormulas = async () => {
+      setLoading(true)
+      try {
+        const res = await fetch('/api/title-formulas')
+        const data = await res.json()
+        setFormulas(data.formulas || data || [])
+      } catch (err) {
+        console.error('Failed to fetch formulas:', err)
+      }
+      setLoading(false)
+    }
+    fetchFormulas()
+  }, [channelIds])
+
+  if (loading) {
+    return <div style={{ textAlign: 'center', padding: 48, color: 'var(--text-muted)' }}>Loading patterns...</div>
+  }
+
+  if (formulas.length === 0) {
+    return (
+      <div style={{ textAlign: 'center', padding: '48px 24px' }}>
+        <p style={{ fontSize: 16, color: 'var(--text-secondary)', marginBottom: 8 }}>No patterns found for scanned channels</p>
+        <p style={{ fontSize: 13, color: 'var(--text-muted)' }}>
+          Scan more channels or check the Title Formulas tab for all patterns across the database.
+        </p>
+      </div>
+    )
+  }
+
+  const sorted = [...formulas]
+  if (sortBy === 'best') sorted.sort((a, b) => (b.best_score || 0) - (a.best_score || 0))
+  else if (sortBy === 'multiplier') sorted.sort((a, b) => b.avg_multiplier - a.avg_multiplier)
+  else if (sortBy === 'videos') sorted.sort((a, b) => b.video_count - a.video_count)
+
+  return (
+    <div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+        <h3 style={{ fontSize: 16, fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
+          Title Formulas ({sorted.length})
+        </h3>
+        <select
+          value={sortBy}
+          onChange={(e) => setSortBy(e.target.value)}
+          style={{
+            background: 'var(--bg-card)',
+            color: 'var(--text-primary)',
+            border: '1px solid var(--border-default)',
+            borderRadius: 6,
+            padding: '6px 10px',
+            fontSize: 12,
+          }}
+        >
+          <option value="best">Best</option>
+          <option value="multiplier">Highest Multiplier</option>
+          <option value="videos">Most Videos</option>
+        </select>
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))', gap: 16 }}>
+        {sorted.map(formula => {
+          const displayNiches = formula.niches?.slice(0, 2) || []
+          const extraNiches = (formula.niches?.length || 0) - 2
+          return (
+            <div
+              key={formula.formula_template}
+              style={{
+                background: 'var(--bg-card)',
+                border: '1px solid var(--border-default)',
+                borderRadius: 12,
+                padding: '18px 24px',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 10,
+                borderLeft: formula.best_score >= 70 ? '3px solid #eab308' : undefined,
+                opacity: formula.best_score < 40 ? 0.75 : 1,
+              }}
+            >
+              <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--text-primary)' }}>
+                {formula.formula_template}
+              </div>
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center', fontSize: 12, color: 'var(--text-secondary)', fontFamily: 'var(--font-mono)' }}>
+                <span style={{
+                  background: formula.avg_multiplier >= 20 ? 'rgba(239,68,68,0.2)' : formula.avg_multiplier >= 10 ? 'rgba(234,179,8,0.2)' : 'rgba(34,197,94,0.2)',
+                  color: formula.avg_multiplier >= 20 ? '#ef4444' : formula.avg_multiplier >= 10 ? '#eab308' : '#22c55e',
+                  padding: '2px 8px',
+                  borderRadius: 20,
+                  fontWeight: 700,
+                }}>
+                  {formula.avg_multiplier}×
+                </span>
+                <span>{formula.video_count} videos · {formula.channel_count} channels</span>
+              </div>
+              {formula.example_titles?.[0] && (
+                <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.7)', fontStyle: 'italic' }}>
+                  "{formula.example_titles[0].title}"
+                </div>
+              )}
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                {displayNiches.map(n => (
+                  <span key={n} style={{
+                    fontSize: 10,
+                    padding: '2px 8px',
+                    borderRadius: 20,
+                    background: 'rgba(255,255,255,0.08)',
+                    color: 'var(--text-muted)',
+                    textTransform: 'uppercase',
+                    fontWeight: 600,
+                  }}>{n}</span>
+                ))}
+                {extraNiches > 0 && <span style={{ fontSize: 10, color: 'var(--text-muted)' }}>+{extraNiches} more</span>}
+              </div>
+              {formula.niches?.length >= 3 && formula.channel_count >= 3 ? (
+                <span style={{ fontSize: 11, color: '#eab308', fontWeight: 700 }}>🔥 Proven cross-niche</span>
+              ) : (formula.channel_count >= 2 || formula.niches?.length >= 2) ? (
+                <span style={{ fontSize: 11, color: 'var(--text-primary)', fontWeight: 600 }}>✓ Multi-source</span>
+              ) : (
+                <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>📌 Single channel</span>
+              )}
+              <button
+                onClick={() => navigate('/generator', { state: { formula: formula.formula_template } })}
+                style={{
+                  background: 'transparent',
+                  border: '1px solid var(--border-default)',
+                  color: 'var(--text-secondary)',
+                  padding: '5px 10px',
+                  borderRadius: 6,
+                  fontSize: 11,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  marginTop: 'auto',
+                  alignSelf: 'flex-start',
+                }}
+              >
+                → Generate
+              </button>
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
 
 const OutlierScanner = () => {
   const { niche: globalNiche } = useNiche()
@@ -855,7 +1005,7 @@ const OutlierScanner = () => {
       const patterns = o.patterns || []
       patterns.forEach(p => patternsSet.add(p))
     })
-    const patternsCount = Math.min(15, Math.floor(filteredOutliers.length / 3)) // Approximate
+    const patternsCount = null // Actual count comes from API, shown in component
     
     // Analysis count - number of unique channels
     const analysisCount = new Set(filteredOutliers.map(o => o.channelId)).size
@@ -1743,29 +1893,10 @@ const OutlierScanner = () => {
             </div>
           )}
 
-          {/* Patterns Tab (A3: scoped to scanned channels) */}
+          {/* Patterns Tab — uses same Title Formulas engine */}
           {activeResultTab === 'patterns' && (
             <div className="tab-content">
-              {filteredOutliers.length === 0 ? (
-                <div style={{
-                  textAlign: 'center',
-                  padding: '64px 24px',
-                  color: 'var(--text-secondary)',
-                }}>
-                  <div style={{ fontSize: '48px', marginBottom: '16px' }}>🧬</div>
-                  <h3 style={{ fontSize: '20px', fontWeight: 700, marginBottom: '12px', color: 'var(--text-primary)' }}>
-                    No patterns detected yet
-                  </h3>
-                  <p style={{ fontSize: '14px', color: 'var(--text-muted)' }}>
-                    Scan some channels to discover winning title patterns
-                  </p>
-                </div>
-              ) : (
-                <OutliersPatternsRevamped 
-                  outliers={filteredOutliers}
-                  scannedChannelIds={scannedChannelIds}
-                />
-              )}
+              <ScannerFormulas channelIds={scannedChannelIds} />
             </div>
           )}
 

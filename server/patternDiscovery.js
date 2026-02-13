@@ -133,27 +133,39 @@ function getArchetype(title) {
 
 const STRUCTURAL_WORDS = new Set([
   'i', 'you', 'we', 'he', 'she', 'they', 'my', 'your', 'our',
-  'the', 'a', 'an', 'this', 'that',
-  'is', 'are', 'was', 'were', 'be', 'am',
-  'do', 'does', 'did', 'don\'t', 'doesn\'t',
-  'have', 'has', 'had',
+  'the', 'a', 'an', 'this', 'that', 'these', 'those',
+  'is', 'are', 'was', 'were', 'be', 'am', 'been',
+  'do', 'does', 'did', 'don\'t', 'doesn\'t', 'didn\'t',
+  'have', 'has', 'had', 'haven\'t', 'hasn\'t',
   'will', 'would', 'can', 'could', 'should', 'must',
-  'how', 'what', 'why', 'when', 'where', 'who',
+  'how', 'what', 'why', 'when', 'where', 'who', 'which',
   'to', 'for', 'with', 'from', 'in', 'on', 'at', 'by', 'of', 'about',
-  'and', 'or', 'but', 'if', 'so', 'than',
-  'no', 'not', 'never', 'stop', 'every', 'all',
+  'and', 'or', 'but', 'if', 'so', 'than', 'as',
+  'no', 'not', 'never', 'stop', 'every', 'all', 'some',
   'vs', 'versus',
+  'here\'s', 'it\'s', 'that\'s', 'what\'s',
+  'secret', 'truth', 'actually', 'finally', 'really', 'just'
 ]);
 
 const ACTION_VERBS = new Set([
   'tried', 'tested', 'built', 'made', 'spent', 'quit', 'survived',
   'bought', 'reviewed', 'asked', 'created', 'learned', 'lived',
-  'turned', 'went', 'got', 'became',
+  'turned', 'went', 'got', 'became', 'transformed', 'achieved', 'earned'
 ]);
 
+const RESULT_PHRASES = [
+  'here\'s what happened',
+  'what happened',
+  'it changed everything',
+  'this happened',
+  'the results',
+  'what i learned',
+  'here\'s the result'
+];
+
 /**
- * Create medium-grain fingerprint (structural words + placeholders)
- * Keep more content words for better specificity
+ * Create medium-grain fingerprint with semantic slot types
+ * Preserves structural phrases and uses typed placeholders
  */
 function getMediumFingerprint(title) {
   let clean = title.replace(/[\u{1F000}-\u{1FFFF}]/gu, '').trim();
@@ -162,72 +174,95 @@ function getMediumFingerprint(title) {
   
   const tokens = clean.split(/\s+/);
   const fp = [];
-  let consecutiveX = 0;
   
   for (let i = 0; i < tokens.length; i++) {
     let tok = tokens[i];
     const lower = tok.toLowerCase().replace(/[^a-z']/g, '');
     
-    // Replace amounts
-    if (/^\$[\d,.]+[KkMmBb]?$/.test(tok) || /^[\d,.]+[KkMmBb]?\+?$/.test(tok)) {
+    // Check for result phrases (multi-word)
+    const remaining = tokens.slice(i).join(' ').toLowerCase();
+    let foundPhrase = false;
+    for (const phrase of RESULT_PHRASES) {
+      if (remaining.startsWith(phrase)) {
+        fp.push('[RESULT]');
+        i += phrase.split(' ').length - 1;
+        foundPhrase = true;
+        break;
+      }
+    }
+    if (foundPhrase) continue;
+    
+    // Replace currency amounts
+    if (/^\$[\d,.]+[KkMmBb]?$/.test(tok)) {
       fp.push('[AMOUNT]');
-      consecutiveX = 0;
       continue;
     }
     
-    // Replace numbers
+    // Replace duration expressions (e.g., "30 days", "2 weeks")
+    if (/^\d+$/.test(tok) && i + 1 < tokens.length) {
+      const nextTok = tokens[i + 1].toLowerCase();
+      if (/^(?:days?|weeks?|months?|years?|hours?|minutes?|seconds?)$/i.test(nextTok)) {
+        fp.push('[DURATION]');
+        i++; // Skip next token
+        continue;
+      }
+    }
+    
+    // Replace standalone numbers
     if (/^\d+/.test(tok)) {
-      fp.push('[NUM]');
-      consecutiveX = 0;
+      fp.push('[NUMBER]');
       continue;
     }
     
-    // Replace time expressions
-    if (/(?:days?|weeks?|months?|years?|hours?|minutes?)/i.test(tok)) {
-      fp.push('[TIME]');
-      consecutiveX = 0;
-      i++; // Skip next if it's part of duration
+    // Handle parentheticals (asides)
+    if (tok.startsWith('(')) {
+      while (i < tokens.length && !tokens[i].endsWith(')')) i++;
+      fp.push('[ASIDE]');
       continue;
     }
     
     // Keep structural words
     if (STRUCTURAL_WORDS.has(lower)) {
       fp.push(lower);
-      consecutiveX = 0;
       continue;
     }
     
     // Keep action verbs
     if (ACTION_VERBS.has(lower)) {
       fp.push(lower);
-      consecutiveX = 0;
       continue;
     }
     
     // Replace separators
     if (/^[—–\-:|]$/.test(tok)) {
       fp.push('—');
-      consecutiveX = 0;
       continue;
     }
     
-    // Handle parentheticals
-    if (tok.startsWith('(')) {
-      while (i < tokens.length && !tokens[i].endsWith(')')) i++;
-      fp.push('[ASIDE]');
-      consecutiveX = 0;
+    // Check if it's a proper noun (capitalized, not sentence start)
+    // For now, treat ALL mid-title capitalized words as [THING], not [PERSON]
+    // This is more conservative and produces better formulas
+    if (i > 0 && /^[A-Z]/.test(tok)) {
+      fp.push('[THING]');
       continue;
     }
     
-    // Everything else → [X], but limit consecutive [X] to 2
-    if (consecutiveX < 2) {
-      fp.push('[X]');
-      consecutiveX++;
+    // Everything else is a content word → [THING]
+    fp.push('[THING]');
+  }
+  
+  // Collapse consecutive identical placeholders
+  const collapsed = [];
+  let lastToken = null;
+  
+  for (const token of fp) {
+    if (token !== lastToken || !token.startsWith('[')) {
+      collapsed.push(token);
+      lastToken = token;
     }
   }
   
-  // Don't collapse [X] - keep them to preserve structure length
-  return fp.join(' ');
+  return collapsed.join(' ');
 }
 
 // ═══════════════════════════════════════════════════════════════════════════════
@@ -317,10 +352,39 @@ function discoverPatterns(outliers) {
       // More lenient: allow single-channel if 3+ videos
       if (channels.size === 1 && vids.length < 3) continue;
       
-      // Filter out patterns that are TOO generic (all [X])
-      const tokenCount = medium.split(' ').length;
-      const xCount = (medium.match(/\[X\]/g) || []).length;
-      if (xCount === tokenCount && tokenCount > 1) continue; // Skip all-[X] patterns
+      // SPECIFICITY FILTER: Reject if >40% placeholders
+      const tokens = medium.split(' ');
+      const placeholderCount = tokens.filter(t => t.startsWith('[')).length;
+      const placeholderRatio = placeholderCount / tokens.length;
+      
+      if (placeholderRatio > 0.4) continue;
+      
+      // Filter out trivial patterns
+      const trivialPatterns = [
+        /^how \[/i,
+        /^the \[\w+\] of \[\w+\]$/i,
+        /^i \[\w+\] \[\w+\]$/i,
+        /^\[\w+\] the \[\w+\]$/i,
+        /^not \[\w+\] this/i,
+        /^no \[\w+\]/i,
+        /^\[\w+\] you \[\w+\]/i,
+        /the \[\w+\] the \[\w+\]/i,
+        /\[\w+\] don't \[\w+\]/i,
+        /will be \[\w+\] at/i
+      ];
+      
+      let isTrivial = false;
+      for (const pattern of trivialPatterns) {
+        if (pattern.test(medium)) {
+          isTrivial = true;
+          break;
+        }
+      }
+      if (isTrivial) continue;
+      
+      // Must have at least 2 structural words
+      const structuralWords = tokens.filter(t => !t.startsWith('['));
+      if (structuralWords.length < 2) continue;
       
       const multipliers = vids.map(v => v.multiplier);
       const avgMult = multipliers.reduce((s, m) => s + m, 0) / multipliers.length;
@@ -450,24 +514,26 @@ function matchPattern(title, patterns) {
  * Generate human-readable template from pattern
  */
 function generateTemplate(pattern) {
-  // Use the most representative title (highest multiplier) + medium fingerprint
-  const bestVideo = pattern.videos.sort((a, b) => b.multiplier - a.multiplier)[0];
-  
   // Start with medium fingerprint
   let template = pattern.fingerprint || pattern.pattern;
   
-  // Capitalize first word
+  // Capitalize first word if it's structural
   const words = template.split(' ');
-  if (words.length > 0 && words[0] !== '[X]' && words[0] !== '[NUM]' && words[0] !== '[AMOUNT]') {
+  if (words.length > 0 && !words[0].startsWith('[')) {
     words[0] = words[0].charAt(0).toUpperCase() + words[0].slice(1);
   }
   
-  // Clean up placeholder names
+  // Normalize placeholder names to match formulaDetector
   template = words.join(' ')
-    .replace(/\[NUM\]/g, '[Number]')
-    .replace(/\[AMOUNT\]/g, '[Amount]')
-    .replace(/\[TIME\]/g, '[Time]')
-    .replace(/\[X\]/g, '[Topic]');
+    .replace(/\[NUM\]/gi, '[NUMBER]')
+    .replace(/\[AMOUNT\]/gi, '[AMOUNT]')
+    .replace(/\[TIME\]/gi, '[DURATION]')
+    .replace(/\[THING\]/gi, '[THING]')
+    .replace(/\[PERSON\]/gi, '[PERSON]')
+    .replace(/\[ACTION\]/gi, '[ACTION]')
+    .replace(/\[RESULT\]/gi, '[RESULT]')
+    .replace(/\[ASIDE\]/gi, '[ASIDE]')
+    .replace(/\[X\]/gi, '[THING]'); // Convert legacy [X] to [THING]
   
   return template;
 }

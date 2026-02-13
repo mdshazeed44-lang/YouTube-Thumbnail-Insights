@@ -66,11 +66,12 @@ const OutliersTitleFormulas = () => {
   const [loading, setLoading] = useState(false)
   const [selectedFormula, setSelectedFormula] = useState(null) // For detail view
   const [days, setDays] = useState(0)
-  const [sortBy, setSortBy] = useState('multiplier')
+  const [sortBy, setSortBy] = useState('best')
   const [selectedNiche, setSelectedNiche] = useState('')
   const [searchQuery, setSearchQuery] = useState('')
   const [availableNiches, setAvailableNiches] = useState([])
   const [proofSortBy, setProofSortBy] = useState('multiplier')
+  const [crossNicheOnly, setCrossNicheOnly] = useState(false)
 
   useEffect(() => {
     if (globalNiche) {
@@ -108,7 +109,9 @@ const OutliersTitleFormulas = () => {
   const sortFormulas = (formulaData, sortType, targetNiche) => {
     const sorted = [...formulaData]
     
-    if (sortType === 'best-for-my-niche' && targetNiche) {
+    if (sortType === 'best') {
+      sorted.sort((a, b) => (b.best_score || 0) - (a.best_score || 0))
+    } else if (sortType === 'best-for-my-niche' && targetNiche) {
       sorted.sort((a, b) => {
         const aInNiche = a.niches.includes(targetNiche)
         const bInNiche = b.niches.includes(targetNiche)
@@ -122,6 +125,8 @@ const OutliersTitleFormulas = () => {
       sorted.sort((a, b) => b.avg_multiplier - a.avg_multiplier)
     } else if (sortType === 'videos') {
       sorted.sort((a, b) => b.video_count - a.video_count)
+    } else if (sortType === 'niches') {
+      sorted.sort((a, b) => (b.niches?.length || 0) - (a.niches?.length || 0))
     } else {
       sorted.sort((a, b) => b.channel_count - a.channel_count)
     }
@@ -132,9 +137,13 @@ const OutliersTitleFormulas = () => {
   const filterBySearch = (formulaData, query) => {
     if (!query.trim()) return formulaData
     const lowerQuery = query.toLowerCase()
-    return formulaData.filter(f => 
-      f.formula_template.toLowerCase().includes(lowerQuery)
-    )
+    return formulaData.filter(f => {
+      if (f.formula_template?.toLowerCase().includes(lowerQuery)) return true
+      if (f.example_titles?.some(v => v.title?.toLowerCase().includes(lowerQuery))) return true
+      if (f.niches?.some(n => n.toLowerCase().includes(lowerQuery))) return true
+      if (f.example_titles?.some(v => v.channel_name?.toLowerCase().includes(lowerQuery))) return true
+      return false
+    })
   }
 
   // Filter out bad patterns (3+ consecutive identical variables)
@@ -201,6 +210,10 @@ const OutliersTitleFormulas = () => {
   formulas = filterBadPatterns(formulas)
   formulas = sortFormulas(formulas, sortBy, selectedNiche || globalNiche)
 
+  if (crossNicheOnly) {
+    formulas = formulas.filter(f => (f.niches?.length || 0) >= 3)
+  }
+
   // Main grid: 3+ videos, Emerging: 0-2 videos
   const formulasWithProof = formulas.filter(f => f.video_count >= 3)
   const emergingFormulas = formulas.filter(f => f.video_count < 3)
@@ -263,36 +276,6 @@ const OutliersTitleFormulas = () => {
     // Single-creator detection
     const uniqueChannels = new Set(allProofVideos.map(v => v.channel_id || v.channel_name))
     const isSingleCreator = uniqueChannels.size === 1 && allProofVideos.length > 1
-
-    // Generate adaptation examples from niches this pattern hasn't been used in
-    const NICHE_TOPICS = {
-      'Fitness': ['Keto', 'Cold Plunges', 'Running Every Day'],
-      'Tech': ['ChatGPT for Work', 'the Vision Pro', 'Linux'],
-      'Finance': ['Living on $1 a Day', 'Index Funds', 'Budgeting Apps'],
-      'Business': ['Cold Emailing', 'a Newsletter', 'Freelancing'],
-      'Gaming': ['Speedrunning', 'VR Gaming', 'Playing on Mobile Only'],
-      'Cooking': ['Meal Prepping', 'Air Fryer Only', 'Street Food Recipes'],
-      'Science': ['Growing Crystals', 'a DIY Telescope', 'CRISPR at Home'],
-      'Education': ['Speed Reading', 'a New Language', 'the Feynman Technique'],
-    }
-    const usedNiches = new Set(formula.niches)
-    const adaptationExamples = []
-    const templateForAdapt = formula.formula_template.replace(/\]\[/g, '] [')
-    for (const [niche, topics] of Object.entries(NICHE_TOPICS)) {
-      if (usedNiches.has(niche) || adaptationExamples.length >= 3) continue
-      const topic = topics[Math.floor(Math.random() * topics.length)]
-      // Replace first variable slot with the topic
-      let adapted = templateForAdapt
-        .replace(/\[[^\]]+\]/, topic)
-        .replace(/\[[^\]]+\]/g, (match) => {
-          if (/time|period|duration/i.test(match)) return '30 Days'
-          if (/outcome|result|claim/i.test(match)) return "Here's What Happened"
-          if (/action/i.test(match)) return 'Tried'
-          if (/number/i.test(match)) return '7'
-          return '...'
-        })
-      adaptationExamples.push({ title: adapted, niche })
-    }
 
     const SortButton = ({ sortKey, label }) => (
       <button
@@ -416,43 +399,6 @@ const OutliersTitleFormulas = () => {
           </div>
         )}
 
-        {/* How to Use This */}
-        {adaptationExamples.length > 0 && (
-          <div style={{
-            background: 'var(--bg-card)',
-            border: '1px solid var(--border-default)',
-            borderRadius: 'var(--radius-lg)',
-            padding: '18px 24px',
-            marginBottom: 16,
-          }}>
-            <h3 style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-primary)', margin: '0 0 12px 0' }}>
-              How to Use This Formula
-            </h3>
-            <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.5)', marginBottom: 12, fontFamily: 'var(--font-mono)' }}>
-              {templateForAdapt.replace(/\[([^\]]+)\]/g, '_______')}
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              {adaptationExamples.map((ex, i) => (
-                <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <span style={{ fontSize: 14, color: 'rgba(255,255,255,0.7)', fontStyle: 'italic', flex: 1 }}>
-                    "{ex.title}"
-                  </span>
-                  <span style={{
-                    ...getNicheStyle(ex.niche),
-                    fontSize: 11,
-                    flexShrink: 0,
-                  }}>
-                    {ex.niche}
-                  </span>
-                </div>
-              ))}
-            </div>
-            <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 10 }}>
-              These niches haven't used this formula yet — cross-niche opportunity.
-            </div>
-          </div>
-        )}
-
         {/* Proof videos section */}
         <div style={{
           background: 'var(--bg-card)',
@@ -539,6 +485,9 @@ const OutliersTitleFormulas = () => {
                     }}>
                       {video.multiplier}×
                     </span>
+                    {video.niche && (
+                      <span style={getNicheStyle(video.niche)}>{video.niche}</span>
+                    )}
                   </div>
                 </div>
               </div>
@@ -659,32 +608,39 @@ const OutliersTitleFormulas = () => {
                 cursor: 'pointer',
               }}
             >
+              <option value="best">Best</option>
               {(selectedNiche || globalNiche) && (
                 <option value="best-for-my-niche">Best for My Niche</option>
               )}
               <option value="channels">Most Channels</option>
               <option value="multiplier">Highest Multiplier</option>
               <option value="videos">Most Videos</option>
+              <option value="niches">Most Niches</option>
             </select>
+            <label style={{
+              display: 'flex', alignItems: 'center', gap: 5, fontSize: 12,
+              color: crossNicheOnly ? '#eab308' : 'var(--text-muted)',
+              cursor: 'pointer', userSelect: 'none', fontWeight: 600,
+              whiteSpace: 'nowrap',
+            }}>
+              <input
+                type="checkbox"
+                checked={crossNicheOnly}
+                onChange={(e) => setCrossNicheOnly(e.target.checked)}
+                style={{ accentColor: '#eab308', margin: 0 }}
+              />
+              Cross-niche only
+            </label>
           </div>
         </div>
       </div>
 
       {/* Formula Grid */}
       {formulasWithProof.length === 0 ? (
-        <div style={{
-          textAlign: 'center',
-          padding: '60px 20px',
-          background: 'var(--bg-card)',
-          border: '1px solid var(--border-default)',
-          borderRadius: 'var(--radius-lg)',
-        }}>
-          <div style={{ fontSize: 48, marginBottom: 16 }}>🧬</div>
-          <p style={{ fontSize: 16, color: 'var(--text-secondary)', marginBottom: 8 }}>
-            No formulas found
-          </p>
+        <div style={{ textAlign: 'center', padding: '48px 24px' }}>
+          <p style={{ fontSize: 16, color: 'var(--text-secondary)', marginBottom: 8 }}>No formulas found for this filter</p>
           <p style={{ fontSize: 13, color: 'var(--text-muted)' }}>
-            {searchQuery ? 'Try a different search term' : 'Try adjusting the time range'}
+            Title formulas need time to emerge. Try "All Time" or "1 Year" for the best results.
           </p>
         </div>
       ) : (
@@ -693,24 +649,15 @@ const OutliersTitleFormulas = () => {
             const badgeColor = getMultiplierBadgeColor(formula.avg_multiplier)
             const exampleVideo = formula.example_titles?.[0]
             
-            // Tier-based styling
-            const multiplier = formula.avg_multiplier
-            let tierStyle = {}
-            if (multiplier >= 25) {
-              tierStyle = {
-                borderLeft: '4px solid #fbbf24',
-                boxShadow: '0 0 12px rgba(251,191,36,0.15)',
-              }
-            } else if (multiplier >= 10) {
-              tierStyle = {
-                borderLeft: '3px solid #f59e0b',
-                background: 'rgba(234,179,8,0.03)',
-              }
-            } else if (multiplier >= 5) {
-              tierStyle = {
-                borderLeft: '2px solid #eab308',
-              }
-            }
+            // Tier-based styling by score
+            const hasConsecutiveSlots = /\[[A-Z]+\]\s*\[[A-Z]+\]\s*\[[A-Z]+\]/.test(formula.formula_template)
+            const tierStyle = formula.best_score >= 70
+              ? { borderLeft: '3px solid #eab308', background: 'rgba(234,179,8,0.03)' }
+              : formula.best_score >= 40
+              ? {}
+              : { opacity: 0.75 }
+
+            if (hasConsecutiveSlots) return null
 
             return (
               <div
@@ -732,20 +679,12 @@ const OutliersTitleFormulas = () => {
                 onMouseEnter={(e) => {
                   e.currentTarget.style.borderColor = 'var(--accent)'
                   e.currentTarget.style.transform = 'translateY(-2px)'
-                  if (multiplier >= 25) {
-                    e.currentTarget.style.boxShadow = '0 0 12px rgba(251,191,36,0.15), var(--shadow-card-hover)'
-                  } else {
-                    e.currentTarget.style.boxShadow = 'var(--shadow-card-hover)'
-                  }
+                  e.currentTarget.style.boxShadow = 'var(--shadow-card-hover)'
                 }}
                 onMouseLeave={(e) => {
                   e.currentTarget.style.borderColor = 'var(--border-default)'
                   e.currentTarget.style.transform = 'translateY(0)'
-                  if (multiplier >= 25) {
-                    e.currentTarget.style.boxShadow = '0 0 12px rgba(251,191,36,0.15)'
-                  } else {
-                    e.currentTarget.style.boxShadow = 'none'
-                  }
+                  e.currentTarget.style.boxShadow = 'none'
                 }}
               >
                 {/* Formula name */}
@@ -765,7 +704,7 @@ const OutliersTitleFormulas = () => {
                     {formula.avg_multiplier}×
                   </div>
                   <span style={{ fontSize: 12, color: 'var(--text-secondary)', fontFamily: 'var(--font-mono)' }}>
-                    · {formula.video_count} video{formula.video_count !== 1 ? 's' : ''}
+                    · {formula.video_count} video{formula.video_count !== 1 ? 's' : ''} · {formula.channel_count} channel{formula.channel_count !== 1 ? 's' : ''}
                   </span>
                 </div>
 
@@ -816,50 +755,50 @@ const OutliersTitleFormulas = () => {
                     </span>
                   )}
                 </div>
+
+                {/* Proof strength indicator */}
+                {formula.niches?.length >= 3 && formula.channel_count >= 3 ? (
+                  <span style={{ fontSize: 11, color: '#eab308', fontWeight: 700 }}>🔥 Proven cross-niche</span>
+                ) : (formula.channel_count >= 2 || formula.niches?.length >= 2) ? (
+                  <span style={{ fontSize: 11, color: 'var(--text-primary)', fontWeight: 600 }}>✓ Multi-source</span>
+                ) : (
+                  <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>📌 Single channel</span>
+                )}
+
+                {/* "Use This Formula →" button */}
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    navigate('/generator', { state: { formula: formula.formula_template } })
+                  }}
+                  style={{
+                    background: 'transparent',
+                    border: '1px solid var(--border-default)',
+                    color: 'var(--text-secondary)',
+                    padding: '6px 12px',
+                    borderRadius: 'var(--radius-md)',
+                    fontSize: 12,
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    marginTop: 'auto',
+                    alignSelf: 'flex-start',
+                    transition: 'all 0.2s',
+                  }}
+                  onMouseEnter={(e) => {
+                    e.target.style.borderColor = '#eab308'
+                    e.target.style.color = '#eab308'
+                  }}
+                  onMouseLeave={(e) => {
+                    e.target.style.borderColor = 'var(--border-default)'
+                    e.target.style.color = 'var(--text-secondary)'
+                  }}
+                >
+                  Use Formula →
+                </button>
               </div>
             )
           })}
         </div>
-      )}
-
-      {/* Emerging Patterns (collapsed section) */}
-      {emergingFormulas.length > 0 && (
-        <details style={{ marginTop: 32 }}>
-          <summary style={{
-            fontSize: 16,
-            fontWeight: 700,
-            color: 'var(--text-secondary)',
-            cursor: 'pointer',
-            padding: 16,
-            background: 'var(--bg-card)',
-            border: '1px solid var(--border-default)',
-            borderRadius: 'var(--radius-md)',
-            userSelect: 'none',
-          }}>
-            Emerging Patterns ({emergingFormulas.length}) — 0-2 videos (insufficient data)
-          </summary>
-          <div style={{ 
-            marginTop: 12, 
-            display: 'grid', 
-            gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', 
-            gap: 12 
-          }}>
-            {emergingFormulas.map((formula) => (
-              <div
-                key={formula.formula_template}
-                style={{
-                  background: 'var(--bg-card)',
-                  border: '1px solid var(--border-subtle)',
-                  borderRadius: 'var(--radius-md)',
-                  padding: 14,
-                  opacity: 0.7,
-                }}
-              >
-                <FormulaTemplate template={formula.formula_template} fontSize={14} />
-              </div>
-            ))}
-          </div>
-        </details>
       )}
     </div>
   )

@@ -789,6 +789,25 @@ const ExpandedChannelView = ({ channel }) => {
 // RECYCLED FORMULAS SUB-COMPONENT
 // ═══════════════════════════════════════════════════════════════════
 
+// Format skeleton for display: title case + styled slot placeholders
+const formatSkeleton = (skeleton) => {
+  if (!skeleton) return skeleton;
+  const slotWords = { 'noun': 'THING', 'num': 'NUMBER', 'money': 'AMOUNT', 'year': 'YEAR' };
+  const words = skeleton.split(' ');
+  return words.map((w, i) => {
+    const lower = w.toLowerCase();
+    if (slotWords[lower]) {
+      return <span key={i} style={{ 
+        background: '#334155', color: '#f59e0b', padding: '1px 6px', borderRadius: '4px', 
+        fontSize: '12px', fontWeight: 700, letterSpacing: '0.5px', marginLeft: i > 0 ? '2px' : 0, marginRight: '2px'
+      }}>{slotWords[lower]}</span>;
+    }
+    // Title case
+    const cased = w.charAt(0).toUpperCase() + w.slice(1);
+    return <span key={i}>{i > 0 ? ' ' : ''}{cased}</span>;
+  });
+};
+
 const RecycledFormulas = () => {
   const [formulas, setFormulas] = useState([])
   const [loading, setLoading] = useState(true)
@@ -894,7 +913,7 @@ const RecycledFormulas = () => {
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '8px' }}>
                 <div>
                   <div style={{ color: 'white', fontWeight: 700, fontSize: '15px', marginBottom: '4px' }}>
-                    🔁 "{f.template_skeleton}"
+                    🔁 {formatSkeleton(f.template_skeleton)}
                   </div>
                   <div style={{ color: '#94a3b8', fontSize: '13px' }}>
                     📺 <a href={`https://youtube.com/channel/${f.channel_id}`} target="_blank" rel="noopener noreferrer"
