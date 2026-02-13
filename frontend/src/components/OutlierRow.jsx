@@ -85,12 +85,12 @@ const OutlierRow = ({ outlier, channelName, avgViews }) => {
         background: hovering ? 'var(--bg-card-hover)' : 'var(--bg-card)',
         border: '1px solid var(--border-default)',
         borderRadius: 'var(--radius-card)',
-        padding: '12px 16px',
+        padding: '16px 20px',
         display: 'grid',
         gridTemplateColumns: '100px 1fr auto',
-        gap: '12px',
+        gap: '16px',
         alignItems: 'center',
-        transition: 'all 150ms ease',
+        transition: 'all 200ms ease',
         cursor: 'pointer',
       }}
       onMouseEnter={() => setHovering(true)}

@@ -115,12 +115,12 @@ const OutlierCard = ({ outlier, channelName, avgViews, userNiche }) => {
       style={{
         background: hovering ? 'var(--bg-card-hover)' : 'var(--bg-card)',
         borderRadius: 'var(--radius-card)',
-        padding: '20px',
+        padding: '24px',
         display: 'flex',
-        gap: '16px',
+        gap: '20px',
         border: `1px solid ${hovering ? 'var(--border-medium)' : 'var(--border-subtle)'}`,
         borderLeft: `3px solid ${tierBorderColors[tier]}`,
-        transition: 'all 150ms ease',
+        transition: 'all 200ms ease',
         position: 'relative',
       }}
       onMouseEnter={() => setHovering(true)}
