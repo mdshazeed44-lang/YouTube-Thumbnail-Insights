@@ -42,10 +42,10 @@ const ProvenPatterns = ({ outliers, onSwipeFileChange }) => {
   }
 
   const getSaveButtonText = (status) => ({
-    'saving': '💾 Saving...',
+    'saving': 'Saving...',
     'saved': '✅ Saved',
     'already-saved': '✅ Already Saved'
-  }[status] || '💾 Save Pattern')
+  }[status] || 'Save Pattern')
 
   return (
     <div style={{

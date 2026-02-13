@@ -135,7 +135,7 @@ const RepeatWinners = ({ outliers, userNiche }) => {
                       padding: '2px 10px', borderRadius: '10px',
                       fontSize: '12px', fontWeight: 700,
                     }}>
-                      🔥 {cluster.streak}x streak
+                      × {cluster.streak}x streak
                     </span>
                     <span style={{
                       background: multiplierColor(cluster.avgMultiplier) + '20',
@@ -324,7 +324,7 @@ const RepeatWinners = ({ outliers, userNiche }) => {
                       >
                         {saveStatus === 'saved' ? '✅ Saved to Swipe File'
                           : saveStatus === 'exists' ? '✓ Already Saved'
-                          : '💾 Save Format'}
+                          : 'Save Format'}
                       </button>
                     </div>
                   </div>

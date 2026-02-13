@@ -33,7 +33,7 @@ const WordHeatmap = ({ outliers }) => {
         <h2 style={{
           color: 'var(--text-primary)', fontSize: '22px', fontWeight: 700, margin: 0,
         }}>
-          🔥 Word Position Heatmap
+          Word Position Heatmap
         </h2>
         <span style={{ color: 'var(--text-muted)', fontSize: '13px' }}>
           Which words appear disproportionately in outlier titles by position

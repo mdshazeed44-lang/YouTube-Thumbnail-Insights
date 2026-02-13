@@ -60,7 +60,7 @@ const TitleInput = ({ title, setTitle, onSubmit, loading }) => {
             padding: '16px 32px',
           }}
         >
-          {loading ? <div className="skeleton" style={{ width: 100, height: 20, margin: '0 auto' }} /> : '✨ Score Title'}
+          {loading ? <div className="skeleton" style={{ width: 100, height: 20, margin: '0 auto' }} /> : 'Score Title'}
         </button>
       </form>
     </div>

@@ -97,7 +97,7 @@ const GeneratedTitleCard = ({ item, onUseInScorer, onCopy }) => {
           onMouseEnter={(e) => e.target.style.background = 'var(--accent-hover)'}
           onMouseLeave={(e) => e.target.style.background = 'var(--accent)'}
         >
-          📊 Use in Scorer
+          Use in Scorer
         </button>
         <button
           onClick={() => onCopy(item.title)}
