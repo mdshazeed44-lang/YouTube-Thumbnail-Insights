@@ -18,12 +18,9 @@ const PatternCard = ({ pattern, channelName, onSave, isSaved, niches = [] }) => 
 
   return (
     <div 
-      className={isCrossNiche ? 'card card-featured' : 'card'}
+      className="card"
       style={{
-        background: isCrossNiche 
-          ? 'linear-gradient(135deg, var(--accent-glow) 0%, var(--bg-card) 100%)'
-          : undefined,
-        padding: 'var(--padding-card)',
+        borderLeft: isCrossNiche ? '3px solid var(--accent)' : undefined,
         cursor: 'pointer',
       }}
       onClick={() => setShowExamples(!showExamples)}
@@ -34,15 +31,16 @@ const PatternCard = ({ pattern, channelName, onSave, isSaved, niches = [] }) => 
           display: 'inline-flex',
           alignItems: 'center',
           gap: 6,
-          background: 'var(--accent)',
-          color: '#0c1222',
+          background: 'var(--accent-primary-dim)',
+          color: 'var(--accent)',
+          border: '1px solid var(--border-accent)',
           padding: '4px 12px',
           borderRadius: 'var(--radius-pill)',
           fontSize: '12px',
           fontWeight: 700,
-          marginBottom: 12,
+          marginBottom: 16,
         }}>
-          ✨ Cross-Niche Winner
+          Cross-Niche Winner
         </div>
       )}
 
@@ -125,13 +123,13 @@ const PatternCard = ({ pattern, channelName, onSave, isSaved, niches = [] }) => 
           display: 'flex', 
           gap: 6, 
           flexWrap: 'wrap',
-          marginBottom: 12,
+          marginBottom: 16,
         }}>
           {niches.map((niche, idx) => (
             <div key={idx} className="pill" style={{
-              background: 'var(--accent-subtle)',
-              color: 'var(--accent)',
-              border: '1px solid rgba(240,165,0,0.3)',
+              background: 'var(--bg-elevated)',
+              color: 'var(--text-secondary)',
+              fontSize: '11px',
             }}>
               {niche}
             </div>
@@ -190,14 +188,15 @@ const PatternCard = ({ pattern, channelName, onSave, isSaved, niches = [] }) => 
         disabled={isSaved}
         className="btn"
         style={{
-          marginTop: 12,
-          background: isSaved ? 'var(--success)' : undefined,
-          color: isSaved ? 'var(--text-primary)' : undefined,
-          opacity: isSaved ? 0.7 : 1,
+          marginTop: 16,
+          background: isSaved ? 'var(--color-success-dim)' : undefined,
+          color: isSaved ? 'var(--color-success)' : undefined,
+          border: isSaved ? '1px solid var(--color-success)' : undefined,
+          opacity: isSaved ? 0.8 : 1,
           cursor: isSaved ? 'default' : undefined,
         }}
       >
-        {isSaved ? '✓ Saved to Swipe File' : '💾 Save Pattern'}
+        {isSaved ? 'Saved to Swipe File' : 'Save Pattern'}
       </button>
     </div>
   )
