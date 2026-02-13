@@ -115,14 +115,13 @@ const OutlierCard = ({ outlier, channelName, avgViews, userNiche }) => {
       style={{
         background: hovering ? 'var(--bg-card-hover)' : 'var(--bg-card)',
         borderRadius: 'var(--radius-card)',
-        padding: 'var(--padding-card)',
+        padding: '20px',
         display: 'flex',
-        gap: '12px',
-        border: '1px solid var(--border-default)',
-        borderLeft: `2px solid ${tierBorderColors[tier]}`,
+        gap: '16px',
+        border: `1px solid ${hovering ? 'var(--border-medium)' : 'var(--border-subtle)'}`,
+        borderLeft: `3px solid ${tierBorderColors[tier]}`,
         transition: 'all 150ms ease',
         position: 'relative',
-        transform: hovering ? 'translateY(-1px)' : 'translateY(0)',
       }}
       onMouseEnter={() => setHovering(true)}
       onMouseLeave={() => setHovering(false)}
@@ -236,11 +235,9 @@ const OutlierCard = ({ outlier, channelName, avgViews, userNiche }) => {
           padding: '6px 12px',
           borderRadius: 'var(--radius-pill)',
           fontWeight: 700,
-          fontSize: '14px',
+          fontSize: '13px',
           fontFamily: 'var(--font-mono)',
-          boxShadow: tier === 'mega' ? '0 0 16px rgba(245,158,11,0.4)' : 'none',
-          transition: 'transform 150ms ease',
-          transform: hovering ? 'scale(1.02)' : 'scale(1)',
+          boxShadow: tier === 'mega' ? '0 0 12px rgba(245,158,11,0.25)' : 'none',
         }}>
           {multiplier.toFixed(1)}× {tierLabel[tier]}
         </div>
