@@ -70,12 +70,15 @@ const Scorer = () => {
 
   return (
     <div>
-      <header style={{ marginBottom: 16, textAlign: 'center' }}>
+      <header style={{ marginBottom: 48, textAlign: 'center' }}>
         <h1 style={{
-          marginBottom: 8,
-          color: 'var(--accent)',
+          marginBottom: 12,
+          fontSize: '2.25rem',
+          fontWeight: 800,
+          color: 'var(--text-primary)',
+          letterSpacing: '-0.02em',
         }}>Score Your Title</h1>
-        <p style={{ fontSize: 16, color: 'var(--text-secondary)' }}>
+        <p style={{ fontSize: 17, color: 'var(--text-secondary)', lineHeight: 1.6 }}>
           Get detailed insights and optimization suggestions
         </p>
       </header>
@@ -88,7 +91,7 @@ const Scorer = () => {
           border: '1px solid #ef4444',
           borderRadius: 'var(--radius-card)',
           color: 'var(--danger)',
-          marginBottom: 16 
+          marginBottom: 32 
         }}>
           Error: {error}
         </div>
@@ -99,9 +102,8 @@ const Scorer = () => {
           {/* Formula Match Section */}
           {formulaMatch && (
             <div className="card" style={{ 
-              marginBottom: 16,
-              background: formulaMatch.matched ? '#22c55e20' : '#ef444420',
-              border: formulaMatch.matched ? '2px solid #22c55e' : '2px solid #eab308',
+              marginBottom: 32,
+              borderLeft: formulaMatch.matched ? '3px solid var(--color-success)' : '3px solid var(--accent-primary)',
             }}>
               {formulaMatch.matched ? (
                 <>
@@ -113,7 +115,6 @@ const Scorer = () => {
                     alignItems: 'center',
                     gap: 12,
                   }}>
-                    <span style={{ fontSize: '2rem' }}>✅</span>
                     <span>Formula Match Found!</span>
                   </div>
                   <div style={{ fontSize: '1.1rem', marginBottom: 8 }}>
@@ -145,7 +146,7 @@ const Scorer = () => {
                         fontSize: '0.95rem',
                         marginBottom: 8,
                       }}>
-                        💡 See examples of this formula in action
+                        See examples of this formula in action
                       </summary>
                       <div style={{ 
                         marginTop: 12,
@@ -193,7 +194,6 @@ const Scorer = () => {
                     alignItems: 'center',
                     gap: 12,
                   }}>
-                    <span style={{ fontSize: '2rem' }}>⚠️</span>
                     <span>No Proven Formula Match</span>
                   </div>
                   <p style={{ fontSize: '1rem', marginBottom: 16, color: 'var(--text-secondary)' }}>
@@ -248,7 +248,7 @@ const Scorer = () => {
           )}
 
           {/* Score Result */}
-          <div className="card" style={{ marginBottom: 16 }}>
+          <div className="card" style={{ marginBottom: 32 }}>
             <div style={{ 
               display: 'flex', 
               alignItems: 'center', 
