@@ -28,9 +28,9 @@ const Layout = ({ children }) => {
     { path: '/', label: 'Home' },
     { path: '/outliers', label: 'Outliers' },
     { path: '/generator', label: 'Generator' },
-    { path: '/scorer', label: 'Score Title' },
-    { path: '/collections', label: '📚 Collections' },
-    { path: '/my-channel', label: '📺 My Channel' },
+    { path: '/scorer', label: 'Scorer' },
+    { path: '/collections', label: 'Collections' },
+    { path: '/my-channel', label: 'My Channel' },
   ]
 
   useEffect(() => {
@@ -67,20 +67,12 @@ const Layout = ({ children }) => {
       <nav style={{
         background: 'var(--bg-card)',
         borderBottom: '1px solid var(--border-subtle)',
-        padding: '0 24px',
+        padding: '0 32px',
         position: 'sticky',
         top: 0,
         zIndex: 100,
+        backdropFilter: 'blur(8px)',
       }}>
-        {/* Gradient line under nav */}
-        <div style={{
-          position: 'absolute',
-          bottom: 0,
-          left: 0,
-          right: 0,
-          height: '1px',
-          background: 'linear-gradient(90deg, transparent, var(--accent-subtle), transparent)',
-        }} />
         <div style={{
           maxWidth: 1440,
           margin: '0 auto',
@@ -108,16 +100,26 @@ const Layout = ({ children }) => {
                 to={tab.path}
                 end={tab.path === '/'}
                 style={({ isActive }) => ({
-                  padding: '14px 16px', /* was 18px 20px */
+                  padding: '18px 20px',
                   textDecoration: 'none',
                   color: isActive ? 'var(--text-primary)' : 'var(--text-secondary)',
-                  fontWeight: 500,
+                  fontWeight: isActive ? 600 : 500,
                   fontSize: 14,
                   borderBottom: isActive ? '2px solid var(--accent)' : '2px solid transparent',
                   whiteSpace: 'nowrap',
                   transition: 'all 150ms ease',
                   position: 'relative',
                 })}
+                onMouseEnter={(e) => {
+                  if (!e.currentTarget.className.includes('active')) {
+                    e.currentTarget.style.color = 'var(--text-primary)'
+                  }
+                }}
+                onMouseLeave={(e) => {
+                  if (!e.currentTarget.className.includes('active')) {
+                    e.currentTarget.style.color = 'var(--text-secondary)'
+                  }
+                }}
               >
                 {tab.label}
               </NavLink>
@@ -275,7 +277,7 @@ const Layout = ({ children }) => {
           </div>
         </div>
       </nav>
-      <main style={{ flex: 1, padding: '24px 24px', /* was 32px */ maxWidth: 1440, width: '100%', margin: '0 auto' }}>
+      <main style={{ flex: 1, padding: '40px 32px', maxWidth: 1440, width: '100%', margin: '0 auto' }}>
         {children}
       </main>
     </div>
