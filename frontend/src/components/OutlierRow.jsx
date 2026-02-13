@@ -85,7 +85,7 @@ const OutlierRow = ({ outlier, channelName, avgViews }) => {
         background: hovering ? 'var(--bg-card-hover)' : 'var(--bg-card)',
         border: '1px solid var(--border-default)',
         borderRadius: 'var(--radius-card)',
-        padding: '16px 20px',
+        padding: '20px 24px',
         display: 'grid',
         gridTemplateColumns: '100px 1fr auto',
         gap: '16px',
