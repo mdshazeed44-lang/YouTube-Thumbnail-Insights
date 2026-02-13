@@ -272,7 +272,7 @@ const MyChannel = () => {
           gap: 12,
           fontFamily: 'var(--font-primary)'
         }}>
-          📺 My Channel Tests
+          My Channel Tests
         </h1>
         <p style={{ color: 'var(--text-secondary)', fontSize: 15, fontFamily: 'var(--font-primary)' }}>
           Track your title & thumbnail A/B tests, measure performance, and learn what works
@@ -301,7 +301,7 @@ const MyChannel = () => {
             fontFamily: 'var(--font-primary)',
             margin: 0 
           }}>
-            📺 Manage Tracked Channels
+            Manage Tracked Channels
           </h3>
           <button
             onClick={() => setShowChannelSection(!showChannelSection)}
@@ -850,7 +850,7 @@ const MyChannel = () => {
           border: '1px solid var(--border-default)'
         }}>
           <h3 style={{ color: 'var(--text-primary)', marginBottom: 16, fontSize: 18, fontWeight: 600, fontFamily: 'var(--font-primary)' }}>
-            📊 Formula Performance
+            Formula Performance
           </h3>
 
           <table style={{ width: '100%', borderCollapse: 'collapse' }}>

@@ -302,7 +302,7 @@ const Generator = () => {
       {!channelInfo ? (
         <div className="card" style={{ marginBottom: 16, textAlign: 'center' }}>
           <h2 style={{ fontSize: '1.5rem', marginBottom: 16 }}>
-            🎨 Connect Your Channel (Optional)
+            Connect Your Channel (Optional)
           </h2>
           <p style={{ color: 'var(--text-secondary)', marginBottom: 16 }}>
             Get personalized titles that match your unique voice and style
@@ -343,7 +343,7 @@ const Generator = () => {
                 fontWeight: 'bold',
               }}
             >
-              {connectingChannel ? '🔍 Finding channel...' : analyzingStyle ? '🧠 Analyzing style...' : '✨ Connect & Analyze'}
+              {connectingChannel ? 'Finding channel...' : analyzingStyle ? 'Analyzing style...' : 'Connect ✨ Connect & Analyze Analyze'}
             </button>
           </form>
           
@@ -468,7 +468,7 @@ const Generator = () => {
               fontWeight: 'bold',
             }}
           >
-            {generating ? '✨ Generating...' : '✨ Generate Titles'}
+            {generating ? 'Generating...' : 'Generate Titles'}
           </button>
         </form>
       </div>
@@ -503,7 +503,7 @@ const Generator = () => {
                 marginBottom: 16,
               }}>
                 <h3 style={{ fontSize: '1.3rem', marginBottom: 8 }}>
-                  🎨 Inspired By Your Channel
+                  Inspired By Your Channel
                 </h3>
                 <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
                   These match your existing voice and style
@@ -532,7 +532,7 @@ const Generator = () => {
               marginBottom: 16,
             }}>
               <h3 style={{ fontSize: '1.3rem', marginBottom: 8 }}>
-                🔥 Inspired By Top Outliers
+                Inspired By Top Outliers
               </h3>
               <p style={{ fontSize: '0.9rem', color: 'var(--text-secondary)' }}>
                 Proven viral formulas from multiple channels
@@ -566,7 +566,7 @@ const Generator = () => {
           onClick={() => setSavedExpanded(!savedExpanded)}
           >
             <h3 style={{ fontSize: '1.3rem' }}>
-              💾 Saved Titles ({savedTitles.length})
+              Saved Titles ({savedTitles.length})
             </h3>
             <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
               {savedExpanded && (
@@ -625,7 +625,7 @@ const Generator = () => {
                           borderRadius: 'var(--radius-badge)',
                           marginRight: 8,
                         }}>
-                          {saved.source === 'channel_style' ? '🎨 Your Style' : '🔥 Formula'}
+                          {saved.source === 'channel_style' ? 'Your Style' : 'Formula'}
                         </span>
                         {saved.topic && `Topic: ${saved.topic}`}
                         {saved.formula_used && ` • ${saved.formula_used}`}

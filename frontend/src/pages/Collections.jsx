@@ -386,7 +386,7 @@ const Collections = () => {
       {/* Header */}
       <div style={{ marginBottom: '24px' }}>
         <h1 style={{ margin: 0, marginBottom: '8px' }}>
-          📚 Collections
+          Collections
         </h1>
         <p style={{ fontSize: '14px', color: 'var(--text-secondary)', margin: 0 }}>
           Organize and save your favorite viral videos

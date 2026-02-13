@@ -48,7 +48,7 @@ const Trending = () => {
       <div>
         <div style={{ marginBottom: 16 /* was 24px */ }}>
           <h1 style={{ margin: 0, marginBottom: 8 }}>
-            🔥 Trending Now
+            Trending Now
           </h1>
           <p style={{ fontSize: 14, color: 'var(--text-secondary)', margin: 0 }}>
             Videos going viral right now across YouTube
@@ -69,7 +69,7 @@ const Trending = () => {
       <div>
         <div style={{ marginBottom: 24 }}>
           <h1 style={{ margin: 0, marginBottom: 8 }}>
-            🔥 Trending Now
+            Trending Now
           </h1>
           <p style={{ fontSize: 14, color: 'var(--text-secondary)', margin: 0 }}>
             Videos going viral right now across YouTube
@@ -144,7 +144,7 @@ const Trending = () => {
       {/* Header */}
       <div style={{ marginBottom: 16 /* was 24px */ }}>
         <h1 style={{ fontSize: 32, fontWeight: 800, color: 'var(--text-primary)', margin: 0, marginBottom: 8 }}>
-          🔥 Trending Now
+          Trending Now
         </h1>
         <p style={{ fontSize: 14, color: 'var(--text-muted)', margin: 0 }}>
           Videos going viral right now across YouTube
@@ -355,7 +355,7 @@ const Trending = () => {
                       whiteSpace: 'nowrap',
                       flexShrink: 0,
                     }}>
-                      🔥 {outlier.heat.toFixed(1)}
+                      × {outlier.heat.toFixed(1)}
                     </span>
                   )}
                 </div>
@@ -446,7 +446,7 @@ const Trending = () => {
                     e.target.style.color = '#94a3b8'
                   }}
                 >
-                  📊 Score This Title
+                  Score This Title
                 </button>
               </div>
             </div>
