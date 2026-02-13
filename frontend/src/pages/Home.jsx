@@ -6,9 +6,9 @@ import BreakdownBar from '../components/BreakdownBar'
 import AlertsPanel from '../components/AlertsPanel'
 
 const StatCard = ({ title, description, buttonText, onClick, disabled, borderColor }) => (
-  <div className="card" style={{ textAlign: 'center', borderTop: `3px solid ${borderColor}` }}>
-    <h3 style={{ marginBottom: 8, fontSize: '18px', fontWeight: 700 }}>{title}</h3>
-    <p style={{ color: 'var(--text-secondary)', marginBottom: 16 }}>{description}</p>
+  <div className="card" style={{ textAlign: 'center' }}>
+    <h3 style={{ marginBottom: 12, fontSize: '18px', fontWeight: 700, color: 'var(--text-primary)' }}>{title}</h3>
+    <p style={{ color: 'var(--text-secondary)', marginBottom: 20, lineHeight: 1.6 }}>{description}</p>
     <button className="btn" onClick={onClick} disabled={disabled} style={{ width: '100%' }}>
       {buttonText}
     </button>
@@ -45,16 +45,18 @@ const Home = () => {
   return (
     <div>
       {/* Header */}
-      <header style={{ marginBottom: 24, /* was 48px */ textAlign: 'center' }}>
+      <header style={{ marginBottom: 48, textAlign: 'center' }}>
         <h1 style={{
           fontFamily: 'var(--font-display)',
           fontWeight: 800,
+          fontSize: '2.5rem',
           color: 'var(--text-primary)',
-          marginBottom: 16,
+          marginBottom: 12,
+          letterSpacing: '-0.02em',
         }}>
           YouTube Title Analyzer
         </h1>
-        <p style={{ fontSize: 17, color: 'var(--text-secondary)' }}>
+        <p style={{ fontSize: 17, color: 'var(--text-secondary)', lineHeight: 1.6 }}>
           Optimize your video titles for maximum engagement
         </p>
       </header>
@@ -63,8 +65,8 @@ const Home = () => {
       <div style={{
         display: 'grid',
         gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
-        gap: 16, /* was 24px */
-        marginBottom: 24, /* was 48px */
+        gap: 20,
+        marginBottom: 48,
       }}>
         <StatCard
           title="Score a Title"
@@ -91,13 +93,13 @@ const Home = () => {
       </div>
 
       {/* Alerts Panel */}
-      <div style={{ marginBottom: 24 }}>
+      <div style={{ marginBottom: 32 }}>
         <AlertsPanel />
       </div>
 
       {/* Quick Score */}
-      <div className="card" style={{ marginBottom: 24 /* was 48px */ }}>
-        <h2 style={{ fontSize: '1.5rem', marginBottom: 24 }}>Quick Score</h2>
+      <div className="card" style={{ marginBottom: 48 }}>
+        <h2 style={{ fontSize: '1.5rem', marginBottom: 24, color: 'var(--text-primary)' }}>Quick Score</h2>
         <form onSubmit={handleScore} style={{ marginBottom: 24 }}>
           <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
             <input
