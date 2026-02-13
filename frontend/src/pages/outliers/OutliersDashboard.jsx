@@ -10,10 +10,10 @@ const TIER_COLORS = {
 }
 
 const TIER_LABELS = { 
-  'mega-viral': '🔥 20x+', 
-  viral: '⚡ 10x+', 
-  strong: '💪 5x+', 
-  notable: '📈 3x+' 
+  'mega-viral': '20x+', 
+  viral: '10x+', 
+  strong: '5x+', 
+  notable: '3x+' 
 }
 
 const formatNumber = (n) => {
@@ -91,13 +91,13 @@ const OutliersDashboard = () => {
     return (
       <div>
         {/* Skeleton stat cards */}
-        <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 32 }}>
+        <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', marginBottom: 40 }}>
           {[1, 2, 3, 4, 5, 6].map(i => (
             <div key={i} className="skeleton" style={{ height: 120, flex: 1, minWidth: 160 }} />
           ))}
         </div>
         {/* Skeleton highlights */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: 16, marginBottom: 32 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: 20, marginBottom: 40 }}>
           <div className="skeleton" style={{ height: 200 }} />
           <div className="skeleton" style={{ height: 200 }} />
         </div>
@@ -121,7 +121,7 @@ const OutliersDashboard = () => {
   return (
     <div>
       {/* Top Stats */}
-      <div className="stagger" style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 24 }}>
+      <div className="stagger" style={{ display: 'flex', gap: 16, flexWrap: 'wrap', marginBottom: 32 }}>
         <StatCard 
           title="Total Outliers" 
           value={formatNumber(stats?.total || 0)} 

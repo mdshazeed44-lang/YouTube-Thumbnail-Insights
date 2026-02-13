@@ -874,24 +874,24 @@ const OutlierScanner = () => {
   const tabCounts = filteredOutliers.length > 0 ? getTabCounts() : { videos: 0, patterns: 0, analysis: 0, words: 0 }
 
   const resultTabs = [
-    { id: 'videos', label: 'Videos', icon: '🎥', count: tabCounts.videos },
-    { id: 'patterns', label: 'Patterns', icon: '🧬', count: tabCounts.patterns },
-    { id: 'analysis', label: 'Analysis', icon: '📊', count: tabCounts.analysis },
-    { id: 'words', label: 'Words & Topics', icon: '💬', count: tabCounts.words },
+    { id: 'videos', label: 'Videos', icon: '', count: tabCounts.videos },
+    { id: 'patterns', label: 'Patterns', icon: '', count: tabCounts.patterns },
+    { id: 'analysis', label: 'Analysis', icon: '', count: tabCounts.analysis },
+    { id: 'words', label: 'Words & Topics', icon: '', count: tabCounts.words },
   ]
 
   return (
     <div>
-      <div style={{ marginBottom: '32px' }}>
+      <div style={{ marginBottom: '40px' }}>
         <h1 style={{
           fontSize: '36px',
           fontWeight: 800,
           background: 'linear-gradient(135deg, #a855f7 0%, #ec4899 100%)',
           WebkitBackgroundClip: 'text',
           WebkitTextFillColor: 'transparent',
-          marginBottom: '8px',
+          marginBottom: '12px',
         }}>
-          🔍 Outlier Scanner
+          Outlier Scanner
         </h1>
         <p style={{ color: 'var(--text-secondary)', fontSize: '16px' }}>
           Pick a niche, see outliers instantly — titles that massively outperformed
@@ -906,16 +906,16 @@ const OutlierScanner = () => {
             border: '1px solid var(--border-default)',
             borderRadius: '12px',
             padding: '32px',
-            marginBottom: '24px',
+            marginBottom: '32px',
           }}>
-            <div style={{ textAlign: 'center', marginBottom: '24px' }}>
+            <div style={{ textAlign: 'center', marginBottom: '32px' }}>
               <h2 style={{
                 fontSize: '24px',
                 fontWeight: 700,
                 color: 'var(--text-primary)',
-                marginBottom: '8px',
+                marginBottom: '12px',
               }}>
-                🎯 Preset Packs
+                Preset Packs
               </h2>
               <p style={{ color: 'var(--text-secondary)', fontSize: '15px' }}>
                 Curated channel collections for instant outlier discovery — no API calls needed!
