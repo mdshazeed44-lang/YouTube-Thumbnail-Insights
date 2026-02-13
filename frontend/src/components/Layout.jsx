@@ -100,14 +100,14 @@ const Layout = ({ children }) => {
                 to={tab.path}
                 end={tab.path === '/'}
                 style={({ isActive }) => ({
-                  padding: '18px 20px',
+                  padding: '20px 24px',
                   textDecoration: 'none',
                   color: isActive ? 'var(--text-primary)' : 'var(--text-secondary)',
                   fontWeight: isActive ? 600 : 500,
                   fontSize: 14,
                   borderBottom: isActive ? '2px solid var(--accent)' : '2px solid transparent',
                   whiteSpace: 'nowrap',
-                  transition: 'all 150ms ease',
+                  transition: 'all 200ms ease',
                   position: 'relative',
                 })}
                 onMouseEnter={(e) => {
@@ -277,7 +277,7 @@ const Layout = ({ children }) => {
           </div>
         </div>
       </nav>
-      <main style={{ flex: 1, padding: '40px 32px', maxWidth: 1440, width: '100%', margin: '0 auto' }}>
+      <main style={{ flex: 1, padding: '48px 32px', maxWidth: 1440, width: '100%', margin: '0 auto' }}>
         {children}
       </main>
     </div>
