@@ -273,8 +273,8 @@ const Scorer = () => {
 
           {/* Score Breakdown */}
           {result.scores && (
-            <div className="card" style={{ marginBottom: 16 }}>
-              <h2 style={{ fontSize: '1.5rem', marginBottom: 16 }}>Score Breakdown</h2>
+            <div className="card" style={{ marginBottom: 32 }}>
+              <h2 style={{ fontSize: '1.5rem', marginBottom: 20 }}>Score Breakdown</h2>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
                 <BreakdownBar label="Length" value={result.scores.length || 0} />
                 <BreakdownBar label="Clarity" value={result.scores.clarity || 0} />
@@ -287,8 +287,8 @@ const Scorer = () => {
 
           {/* Detailed Factors */}
           {result.breakdown && result.breakdown.length > 0 && (
-            <div className="card" style={{ marginBottom: 16 }}>
-              <h2 style={{ fontSize: '1.5rem', marginBottom: 16 }}>Detailed Analysis</h2>
+            <div className="card" style={{ marginBottom: 32 }}>
+              <h2 style={{ fontSize: '1.5rem', marginBottom: 20 }}>Detailed Analysis</h2>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: 12 }}>
                 {result.breakdown.map((item, idx) => (
                   <FactorCard 
@@ -304,8 +304,8 @@ const Scorer = () => {
 
           {/* Score Story */}
           {story && (
-            <div className="card" style={{ marginBottom: 16 }}>
-              <h2 style={{ fontSize: '1.5rem', marginBottom: 16 }}>What This Score Means</h2>
+            <div className="card" style={{ marginBottom: 32 }}>
+              <h2 style={{ fontSize: '1.5rem', marginBottom: 20 }}>What This Score Means</h2>
               <p style={{ color: '#d1d5db', fontSize: '1.05rem', lineHeight: 1.7 }}>
                 {story}
               </p>
