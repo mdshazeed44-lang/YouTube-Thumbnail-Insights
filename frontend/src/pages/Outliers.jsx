@@ -6,7 +6,7 @@ import OutliersDashboard from './outliers/OutliersDashboard'
 import OutliersScanner from './outliers/OutliersScanner'
 import OutliersRepeatWinners from './outliers/OutliersRepeatWinners'
 import OutliersNicheGaps from './outliers/OutliersNicheGaps'
-import OutliersSwipeFile from './outliers/OutliersSwipeFile'
+import OutliersTitleFormulas from './outliers/OutliersTitleFormulas'
 
 const Outliers = () => {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -89,7 +89,7 @@ const Outliers = () => {
             <Trending />
           </div>
           <div style={{ display: activeTab === 'title-formulas' ? 'block' : 'none' }}>
-            <OutliersSwipeFile />
+            <OutliersTitleFormulas />
           </div>
           <div style={{ display: activeTab === 'scanner' ? 'block' : 'none' }}>
             <OutliersScanner />
