@@ -403,7 +403,7 @@ const OutlierScanner = () => {
         setScanProgress({ 
           current: channels.length, 
           total: channels.length, 
-          channelName: 'All results from cache — no API calls needed! 🎉' 
+          channelName: 'All results from cache — no API calls needed' 
         })
         
         setScanSummary({
@@ -884,16 +884,15 @@ const OutlierScanner = () => {
     <div>
       <div style={{ marginBottom: '40px' }}>
         <h1 style={{
-          fontSize: '36px',
+          fontSize: '2.5rem',
           fontWeight: 800,
-          background: 'linear-gradient(135deg, #a855f7 0%, #ec4899 100%)',
-          WebkitBackgroundClip: 'text',
-          WebkitTextFillColor: 'transparent',
+          color: 'var(--text-primary)',
+          letterSpacing: '-0.02em',
           marginBottom: '12px',
         }}>
           Outlier Scanner
         </h1>
-        <p style={{ color: 'var(--text-secondary)', fontSize: '16px' }}>
+        <p style={{ color: 'var(--text-secondary)', fontSize: '17px' }}>
           Pick a niche, see outliers instantly — titles that massively outperformed
         </p>
       </div>
@@ -906,9 +905,9 @@ const OutlierScanner = () => {
             border: '1px solid var(--border-default)',
             borderRadius: '12px',
             padding: '32px',
-            marginBottom: '32px',
+            marginBottom: '48px',
           }}>
-            <div style={{ textAlign: 'center', marginBottom: '32px' }}>
+            <div style={{ textAlign: 'center', marginBottom: '48px' }}>
               <h2 style={{
                 fontSize: '24px',
                 fontWeight: 700,
@@ -958,7 +957,7 @@ const OutlierScanner = () => {
                   marginBottom: '4px',
                   margin: 0,
                 }}>
-                  🔍 Find New Channels
+                  Find New Channels
                 </h2>
                 <p style={{ color: 'var(--text-secondary)', fontSize: '13px', margin: 0 }}>
                   Discover outliers from today's trending videos
@@ -988,7 +987,7 @@ const OutlierScanner = () => {
                       disabled={scanning}
                       style={{ 
                         padding: '12px 32px', 
-                        fontSize: '16px',
+                        fontSize: '17px',
                         fontWeight: 600,
                         background: scanning 
                           ? 'var(--bg-elevated)' 
@@ -1084,7 +1083,7 @@ const OutlierScanner = () => {
             animation: 'spin 0.8s linear infinite',
             margin: '0 auto 16px',
           }} />
-          <div style={{ color: 'var(--text-primary)', fontSize: '16px', fontWeight: 600, marginBottom: '8px' }}>
+          <div style={{ color: 'var(--text-primary)', fontSize: '17px', fontWeight: 600, marginBottom: '8px' }}>
             {scanProgress.channelName || 'Scanning...'}
           </div>
           {scanProgress.total > 0 && (
@@ -1511,7 +1510,7 @@ const OutlierScanner = () => {
                 border: 'none',
                 padding: '12px 32px',
                 borderRadius: '12px',
-                fontSize: '16px',
+                fontSize: '17px',
                 fontWeight: 700,
                 cursor: (scanning || scanningAllNiches) ? 'not-allowed' : 'pointer',
                 transition: 'all 0.2s',
@@ -1632,7 +1631,7 @@ const OutlierScanner = () => {
                   color: 'var(--text-secondary)',
                 }}>
                   <div style={{ fontSize: '48px', marginBottom: '16px' }}>🎥</div>
-                  <h3 style={{ fontSize: '20px', fontWeight: 700, marginBottom: '8px', color: 'var(--text-primary)' }}>
+                  <h3 style={{ fontSize: '20px', fontWeight: 700, marginBottom: '12px', color: 'var(--text-primary)' }}>
                     No videos found
                   </h3>
                   <p style={{ fontSize: '14px', color: 'var(--text-muted)' }}>
@@ -1722,7 +1721,7 @@ const OutlierScanner = () => {
                               avgViews={topOutlier.avgViews}
                             />
                           )}
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', marginBottom: '32px' }}>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', marginBottom: '48px' }}>
                             {filteredOutliers.slice(1).map((outlier, i) => {
                               const uniqueKey = outlier.video_id || outlier.id || `${outlier.channelId}-${outlier.title}-${i}`
                               return (
@@ -1754,7 +1753,7 @@ const OutlierScanner = () => {
                   color: 'var(--text-secondary)',
                 }}>
                   <div style={{ fontSize: '48px', marginBottom: '16px' }}>🧬</div>
-                  <h3 style={{ fontSize: '20px', fontWeight: 700, marginBottom: '8px', color: 'var(--text-primary)' }}>
+                  <h3 style={{ fontSize: '20px', fontWeight: 700, marginBottom: '12px', color: 'var(--text-primary)' }}>
                     No patterns detected yet
                   </h3>
                   <p style={{ fontSize: '14px', color: 'var(--text-muted)' }}>
@@ -1780,7 +1779,7 @@ const OutlierScanner = () => {
                   color: 'var(--text-secondary)',
                 }}>
                   <div style={{ fontSize: '48px', marginBottom: '16px' }}>📊</div>
-                  <h3 style={{ fontSize: '20px', fontWeight: 700, marginBottom: '8px', color: 'var(--text-primary)' }}>
+                  <h3 style={{ fontSize: '20px', fontWeight: 700, marginBottom: '12px', color: 'var(--text-primary)' }}>
                     No analysis data available
                   </h3>
                   <p style={{ fontSize: '14px', color: 'var(--text-muted)' }}>
@@ -1801,7 +1800,7 @@ const OutlierScanner = () => {
                     
                     if (niches.length >= 2) {
                       return (
-                        <div style={{ marginBottom: '32px' }}>
+                        <div style={{ marginBottom: '48px' }}>
                           <h3 style={{
                             fontSize: '20px',
                             fontWeight: 700,
@@ -1841,7 +1840,7 @@ const OutlierScanner = () => {
                                   }}
                                 >
                                   <div style={{
-                                    fontSize: '16px',
+                                    fontSize: '17px',
                                     fontWeight: 700,
                                     color: 'var(--text-primary)',
                                     marginBottom: '12px',
@@ -1931,7 +1930,7 @@ const OutlierScanner = () => {
                   color: 'var(--text-secondary)',
                 }}>
                   <div style={{ fontSize: '48px', marginBottom: '16px' }}>💬</div>
-                  <h3 style={{ fontSize: '20px', fontWeight: 700, marginBottom: '8px', color: 'var(--text-primary)' }}>
+                  <h3 style={{ fontSize: '20px', fontWeight: 700, marginBottom: '12px', color: 'var(--text-primary)' }}>
                     No word analysis available
                   </h3>
                   <p style={{ fontSize: '14px', color: 'var(--text-muted)' }}>

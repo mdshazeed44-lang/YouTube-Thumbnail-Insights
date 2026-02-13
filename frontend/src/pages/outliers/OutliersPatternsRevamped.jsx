@@ -764,7 +764,7 @@ const TopPatternsTab = () => {
             borderRadius: 8,
             userSelect: 'none',
           }}>
-            📊 Emerging Patterns ({emergingPatterns.length}) — Insufficient data (&lt;3 videos)
+            Emerging Patterns ({emergingPatterns.length}) — Insufficient data (&lt;3 videos)
           </summary>
           <div style={{ 
             marginTop: 12, 

@@ -176,7 +176,7 @@ const OutliersDashboard = () => {
               <span style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)' }}>🏆 Top Formula</span>
               {topFormula.niches.length >= 5 && (
                 <span style={{ fontSize: 11, background: 'var(--accent-subtle)', color: 'var(--accent)', padding: '2px 8px', borderRadius: 'var(--radius-badge)', fontWeight: 600 }}>
-                  🔥 Cross-Niche
+                  Cross-Niche
                 </span>
               )}
             </div>
@@ -218,7 +218,7 @@ const OutliersDashboard = () => {
             padding: 16,
           }}>
             <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 12 }}>
-              🎯 Top Performer
+              Top Performer
             </div>
             <div style={{ fontSize: 20, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 8 }}>
               {topChannel.channel_name}
@@ -434,7 +434,7 @@ const OutliersDashboard = () => {
           marginBottom: 24,
         }}>
           <h2 style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 16 }}>
-            📊 Outliers by Niche
+            Outliers by Niche
           </h2>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 12 }}>
             {nicheBreakdown.map(niche => (
