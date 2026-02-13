@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { useNiche } from '../../context/NicheContext'
+import { useGlobalFilters } from '../../context/GlobalFiltersContext'
 import { getNicheColor, getNicheStyle } from '../../utils/designHelpers'
 
 const formatNumber = (num) => {
@@ -22,6 +23,7 @@ const getMultiplierColor = (multiplier) => {
 
 const OutliersNicheGaps = () => {
   const { niche: globalNiche } = useNiche()
+  const { recency, viewRange, appendToUrl } = useGlobalFilters()
   const [niches, setNiches] = useState([])
   const [selectedNiche, setSelectedNiche] = useState('')
   const [untappedFormulas, setUntappedFormulas] = useState([])
@@ -51,7 +53,7 @@ const OutliersNicheGaps = () => {
     if (selectedNiche) {
       fetchNicheGaps()
     }
-  }, [selectedNiche])
+  }, [selectedNiche, recency, viewRange])
 
   const fetchNiches = async () => {
     try {
@@ -67,7 +69,7 @@ const OutliersNicheGaps = () => {
   const fetchNicheGaps = async () => {
     setLoading(true)
     try {
-      const response = await fetch(`/api/niche-gaps?niche=${encodeURIComponent(selectedNiche)}`)
+      const response = await fetch(appendToUrl(`/api/niche-gaps?niche=${encodeURIComponent(selectedNiche)}`))
       const data = await response.json()
       
       let untapped = data.untapped || []
@@ -210,7 +212,7 @@ const OutliersNicheGaps = () => {
         {isExpanded && formula.proof_videos && formula.proof_videos.length > 0 && (
           <div style={{ marginTop: 16, paddingTop: 16, borderTop: '1px solid #1e1e2e' }}>
             <h4 style={{ fontSize: 13, fontWeight: 700, color: 'var(--accent)', margin: '0 0 12px 0', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-              ✨ Proof — Working in other niches:
+              Proof — Working in other niches:
             </h4>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
               {formula.proof_videos.map((video, idx) => (
@@ -306,7 +308,7 @@ const OutliersNicheGaps = () => {
           color: 'var(--text-primary)',
           marginBottom: 12,
         }}>
-          🎯 My Niche:
+          My Niche:
         </label>
         <select
           value={selectedNiche}
@@ -375,7 +377,7 @@ const OutliersNicheGaps = () => {
               margin: 0,
               marginBottom: 8,
             }}>
-              🏆 Untapped Formulas
+              Untapped Formulas
             </h2>
             <p style={{ fontSize: 14, color: 'var(--text-muted)', margin: 0 }}>
               Proven elsewhere, <strong style={{ color: 'var(--success)' }}>nobody in {selectedNiche} is using them</strong> — this is GOLD
@@ -397,7 +399,7 @@ const OutliersNicheGaps = () => {
               margin: 0,
               marginBottom: 8,
             }}>
-              📈 Underused in {selectedNiche}
+              Underused in {selectedNiche}
             </h2>
             <p style={{ fontSize: 14, color: 'var(--text-muted)', margin: 0 }}>
               Room for more — only 1-2 uses in your niche so far
@@ -417,7 +419,6 @@ const OutliersNicheGaps = () => {
           border: '1px solid #1e1e2e',
           borderRadius: 'var(--radius-card)',
         }}>
-          <div style={{ fontSize: 48, marginBottom: 16 }}>🔍</div>
           <h3 style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-secondary)', margin: '0 0 8px 0' }}>
             No gaps found for {selectedNiche}
           </h3>
@@ -435,7 +436,6 @@ const OutliersNicheGaps = () => {
           border: '1px solid #1e1e2e',
           borderRadius: 'var(--radius-card)',
         }}>
-          <div style={{ fontSize: 64, marginBottom: 16 }}>💎</div>
           <h3 style={{ fontSize: 20, fontWeight: 700, color: 'var(--text-primary)', margin: '0 0 12px 0' }}>
             Discover Untapped Title Formulas
           </h3>

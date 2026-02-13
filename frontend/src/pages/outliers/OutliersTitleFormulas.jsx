@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { useNiche } from '../../context/NicheContext'
+import { useGlobalFilters } from '../../context/GlobalFiltersContext'
 import { useNavigate } from 'react-router-dom'
 import { getNicheColor, getNicheStyle, getMultiplierColor } from '../../utils/designHelpers'
 
@@ -59,6 +60,7 @@ const FormulaTemplate = ({ template, fontSize = 18 }) => {
 
 const OutliersTitleFormulas = () => {
   const { niche: globalNiche } = useNiche()
+  const { recency, viewRange, appendToUrl } = useGlobalFilters()
   const navigate = useNavigate()
   const [allFormulas, setAllFormulas] = useState([])
   const [loading, setLoading] = useState(false)
@@ -78,12 +80,13 @@ const OutliersTitleFormulas = () => {
 
   useEffect(() => {
     fetchFormulas()
-  }, [days])
+  }, [days, recency, viewRange])
 
   const fetchFormulas = async () => {
     setLoading(true)
     try {
-      const response = await fetch(`/api/title-formulas?days=${days}`)
+      const effectiveDays = recency > 0 ? recency : days
+      const response = await fetch(appendToUrl(`/api/title-formulas?days=${effectiveDays}`))
       const data = await response.json()
       let formulaData = data.formulas || []
       
@@ -423,7 +426,7 @@ const OutliersTitleFormulas = () => {
             marginBottom: 16,
           }}>
             <h3 style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-primary)', margin: '0 0 12px 0' }}>
-              💡 How to Use This Formula
+              How to Use This Formula
             </h3>
             <div style={{ fontSize: 14, color: 'rgba(255,255,255,0.5)', marginBottom: 12, fontFamily: 'var(--font-mono)' }}>
               {templateForAdapt.replace(/\[([^\]]+)\]/g, '_______')}
@@ -833,7 +836,7 @@ const OutliersTitleFormulas = () => {
             borderRadius: 'var(--radius-md)',
             userSelect: 'none',
           }}>
-            📊 Emerging Patterns ({emergingFormulas.length}) — 0-2 videos (insufficient data)
+            Emerging Patterns ({emergingFormulas.length}) — 0-2 videos (insufficient data)
           </summary>
           <div style={{ 
             marginTop: 12, 

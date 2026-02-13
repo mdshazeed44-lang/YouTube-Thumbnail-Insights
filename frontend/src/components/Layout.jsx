@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { NavLink } from 'react-router-dom'
 import { useNiche } from '../context/NicheContext'
+import { useGlobalFilters } from '../context/GlobalFiltersContext'
 
 const NICHE_EMOJIS = {
   Fitness: '🏋️',
@@ -17,8 +18,30 @@ const NICHE_EMOJIS = {
   News: '📰',
 }
 
+const FilterPill = ({ label, active, onClick }) => (
+  <button
+    onClick={onClick}
+    style={{
+      background: active ? 'var(--accent-primary-dim)' : 'transparent',
+      color: active ? 'var(--accent-primary)' : 'var(--text-muted)',
+      border: `1px solid ${active ? 'var(--accent-primary)' : 'var(--border-subtle)'}`,
+      borderRadius: 'var(--radius-pill)',
+      padding: '3px 12px',
+      fontSize: 12,
+      fontWeight: 500,
+      cursor: 'pointer',
+      whiteSpace: 'nowrap',
+      transition: 'all 150ms ease',
+      fontFamily: 'var(--font-body)',
+    }}
+  >
+    {label}
+  </button>
+)
+
 const Layout = ({ children }) => {
   const { niche, setNiche } = useNiche()
+  const { recency, setRecency, viewRange, setViewRange, isDefault, RECENCY_OPTIONS, VIEW_RANGE_OPTIONS } = useGlobalFilters()
   const [niches, setNiches] = useState([])
   const [dropdownOpen, setDropdownOpen] = useState(false)
   const [channelInfo, setChannelInfo] = useState(null)
@@ -100,7 +123,7 @@ const Layout = ({ children }) => {
                 to={tab.path}
                 end={tab.path === '/'}
                 style={({ isActive }) => ({
-                  padding: '20px 24px',
+                  padding: '24px 24px',
                   textDecoration: 'none',
                   color: isActive ? 'var(--text-primary)' : 'var(--text-secondary)',
                   fontWeight: isActive ? 600 : 500,
@@ -277,6 +300,77 @@ const Layout = ({ children }) => {
           </div>
         </div>
       </nav>
+
+      {/* Global filter bar */}
+      <div style={{
+        background: 'var(--bg-base)',
+        borderBottom: '1px solid var(--border-subtle)',
+        padding: '10px 32px',
+        position: 'sticky',
+        top: 72,
+        zIndex: 99,
+      }}>
+        <div style={{
+          maxWidth: 1440,
+          margin: '0 auto',
+          display: 'flex',
+          alignItems: 'center',
+          gap: 24,
+        }}>
+          {/* Recency */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Period</span>
+            <div style={{ display: 'flex', gap: 4 }}>
+              {RECENCY_OPTIONS.map(opt => (
+                <FilterPill
+                  key={opt.value}
+                  label={opt.label}
+                  active={recency === opt.value}
+                  onClick={() => setRecency(opt.value)}
+                />
+              ))}
+            </div>
+          </div>
+
+          <div style={{ width: 1, height: 20, background: 'var(--border-subtle)' }} />
+
+          {/* View range */}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Views</span>
+            <div style={{ display: 'flex', gap: 4 }}>
+              {VIEW_RANGE_OPTIONS.map(opt => (
+                <FilterPill
+                  key={opt.value}
+                  label={opt.label}
+                  active={viewRange === opt.value}
+                  onClick={() => setViewRange(opt.value)}
+                />
+              ))}
+            </div>
+          </div>
+
+          {!isDefault && (
+            <>
+              <div style={{ width: 1, height: 20, background: 'var(--border-subtle)' }} />
+              <button
+                onClick={() => { setRecency(0); setViewRange('any') }}
+                style={{
+                  background: 'transparent',
+                  border: 'none',
+                  color: 'var(--text-muted)',
+                  fontSize: 12,
+                  cursor: 'pointer',
+                  fontFamily: 'var(--font-body)',
+                  textDecoration: 'underline',
+                }}
+              >
+                Reset filters
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+
       <main style={{ flex: 1, padding: '48px 32px', maxWidth: 1440, width: '100%', margin: '0 auto' }}>
         {children}
       </main>

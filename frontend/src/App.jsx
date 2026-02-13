@@ -1,6 +1,7 @@
 import React from 'react'
 import { BrowserRouter, Routes, Route } from 'react-router-dom'
 import { NicheProvider } from './context/NicheContext'
+import { GlobalFiltersProvider } from './context/GlobalFiltersContext'
 import Layout from './components/Layout'
 import Home from './pages/Home'
 import Scorer from './pages/Scorer'
@@ -12,6 +13,7 @@ import Collections from './pages/Collections'
 function App() {
   return (
     <NicheProvider>
+      <GlobalFiltersProvider>
       <BrowserRouter>
         <Layout>
           <Routes>
@@ -25,6 +27,7 @@ function App() {
           </Routes>
         </Layout>
       </BrowserRouter>
+      </GlobalFiltersProvider>
     </NicheProvider>
   )
 }

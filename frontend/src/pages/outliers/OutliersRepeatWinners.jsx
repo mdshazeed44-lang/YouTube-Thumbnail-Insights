@@ -153,7 +153,6 @@ const SharedPatternsSection = ({ patterns, loading, totalCount }) => {
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-          <span style={{ fontSize: 20 }}>✨</span>
           <div>
             <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, color: '#eab308', fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
               Shared Winning Patterns
@@ -314,9 +313,9 @@ const ExpandedChannelView = ({ channel }) => {
   }
 
   const tabs = [
-    { id: 'patterns', label: '🎯 Winning Formats', count: patterns.length },
-    { id: 'outliers', label: '📹 Outlier Videos', count: outliers.length },
-    { id: 'insights', label: '📊 Channel Insights', count: null },
+    { id: 'patterns', label: 'Winning Formats', count: patterns.length },
+    { id: 'outliers', label: 'Outlier Videos', count: outliers.length },
+    { id: 'insights', label: 'Channel Insights', count: null },
   ]
 
   return (
@@ -370,7 +369,6 @@ const ExpandedChannelView = ({ channel }) => {
               color: '#64748b',
               fontSize: 14,
             }}>
-              <div style={{ fontSize: 32, marginBottom: 12 }}>🔍</div>
               <div>Not enough data to detect patterns...</div>
               <div style={{ fontSize: 12, marginTop: 4 }}>Need 3+ outliers for pattern analysis</div>
             </div>
@@ -769,7 +767,7 @@ const ExpandedChannelView = ({ channel }) => {
                 borderRadius: 8,
                 padding: 14,
               }}>
-                <div style={{ fontSize: 11, color: '#eab308', marginBottom: 4, fontWeight: 700 }}>💡 CHANNEL INSIGHT</div>
+                <div style={{ fontSize: 11, color: '#eab308', marginBottom: 4, fontWeight: 700 }}>CHANNEL INSIGHT</div>
                 <div style={{ fontSize: 13, color: '#f8fafc', lineHeight: 1.5 }}>
                   {insights.sweet_spot_insight}
                 </div>
@@ -1132,8 +1130,8 @@ const OutliersRepeatWinners = () => {
       {/* Sub-tab Navigation */}
       <div style={{ display: 'flex', gap: '8px', marginBottom: '20px', padding: '0 20px' }}>
         {[
-          { id: 'leaderboard', label: '🏆 Top Channels' },
-          { id: 'recycled', label: '🔁 Recycled Formulas' }
+          { id: 'leaderboard', label: 'Top Channels' },
+          { id: 'recycled', label: 'Recycled Formulas' }
         ].map(tab => (
           <button
             key={tab.id}
@@ -1335,7 +1333,6 @@ const OutliersRepeatWinners = () => {
             border: '1px solid rgba(255,255,255,0.06)',
             borderRadius: 12,
           }}>
-            <div style={{ fontSize: 48, marginBottom: 16 }}>🔍</div>
             <p style={{ fontSize: 16, color: '#f8fafc', marginBottom: 8, fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
               No repeat winners detected yet
             </p>

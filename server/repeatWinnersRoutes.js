@@ -9,6 +9,31 @@ const { detectFormulas } = require('./formulaDetector');
 
 const router = Router();
 
+// Shared helper: apply min_views/max_views filter to an array of objects with .views
+function applyViewFilter(rows, query) {
+  const minViews = parseInt(query.min_views) || 0;
+  const maxViews = query.max_views ? parseInt(query.max_views) : null;
+  if (!minViews && !maxViews) return rows;
+  return rows.filter(r => {
+    const v = r.views || 0;
+    if (minViews > 0 && v < minViews) return false;
+    if (maxViews && v > maxViews) return false;
+    return true;
+  });
+}
+
+// Shared helper: parse days from query, return { days, isAllTime, since }
+function parseDaysQuery(query, defaultDays = 90) {
+  let days = defaultDays;
+  if (query.days !== undefined) {
+    const parsed = parseInt(query.days);
+    days = isNaN(parsed) ? defaultDays : parsed;
+  }
+  const isAllTime = days === 0 || days >= 9999;
+  const since = isAllTime ? null : new Date(Date.now() - days * 24 * 3600 * 1000).toISOString();
+  return { days, isAllTime, since };
+}
+
 // Cache for pattern analysis (channelId -> { patterns, timestamp })
 const patternCache = new Map();
 const CACHE_TTL = 3600000; // 1 hour in milliseconds
@@ -814,7 +839,18 @@ router.get('/api/title-formulas', (req, res) => {
       outliers = db.prepare(query).all(since, since);
     }
     
-    console.log(`[title-formulas] Analyzing ${outliers.length} outliers ${isAllTime ? '(all-time)' : `from last ${days} days`}`);
+    // Apply view range filter
+    const minViews = parseInt(req.query.min_views) || 0;
+    const maxViews = req.query.max_views ? parseInt(req.query.max_views) : null;
+    if (minViews > 0 || maxViews) {
+      outliers = outliers.filter(o => {
+        if (minViews > 0 && (o.views || 0) < minViews) return false;
+        if (maxViews && (o.views || 0) > maxViews) return false;
+        return true;
+      });
+    }
+
+    console.log(`[title-formulas] Analyzing ${outliers.length} outliers ${isAllTime ? '(all-time)' : `from last ${days} days`}${minViews > 0 || maxViews ? ` (views: ${minViews}-${maxViews || '∞'})` : ''}`);
 
     // Build channel data map for size breakdown
     const channelData = new Map();
@@ -942,7 +978,8 @@ router.get('/api/niche-gaps', (req, res) => {
       ORDER BY o.multiplier DESC
     `;
 
-    const outliers = db.prepare(query).all(since, since);
+    let outliers = db.prepare(query).all(since, since);
+    outliers = applyViewFilter(outliers, req.query);
 
     // Build channel data map for size breakdown
     const channelData = new Map();

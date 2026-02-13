@@ -343,7 +343,7 @@ const Generator = () => {
                 fontWeight: 'bold',
               }}
             >
-              {connectingChannel ? 'Finding channel...' : analyzingStyle ? 'Analyzing style...' : 'Connect ✨ Connect & Analyze Analyze'}
+              {connectingChannel ? 'Finding channel...' : analyzingStyle ? 'Analyzing style...' : 'Connect & Analyze'}
             </button>
           </form>
           
@@ -384,7 +384,7 @@ const Generator = () => {
                   fontSize: '0.9rem',
                 }}
               >
-                {analyzingStyle ? '⏳' : '🔄'} Refresh
+                {analyzingStyle ? 'Refreshing...' : 'Refresh'}
               </button>
               <button
                 onClick={handleDisconnect}

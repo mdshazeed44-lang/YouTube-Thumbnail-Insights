@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useGlobalFilters } from '../../context/GlobalFiltersContext'
 import { getNicheStyle, getMultiplierColor } from '../../utils/designHelpers'
 
 // ═══════════════════════════════════════════════════════════════════
@@ -87,6 +88,7 @@ const FormulaTemplate = ({ template, fontSize = 18 }) => {
 
 const TopPatternsTab = () => {
   const navigate = useNavigate()
+  const { recency, viewRange, appendToUrl } = useGlobalFilters()
   const [allFormulas, setAllFormulas] = useState([])
   const [loading, setLoading] = useState(true)
   const [expandedPattern, setExpandedPattern] = useState(null)
@@ -97,12 +99,13 @@ const TopPatternsTab = () => {
 
   useEffect(() => {
     fetchFormulas()
-  }, [])
+  }, [recency, viewRange])
 
   const fetchFormulas = async () => {
     setLoading(true)
     try {
-      const response = await fetch('/api/title-formulas?days=0')
+      const effectiveDays = recency > 0 ? recency : 0
+      const response = await fetch(appendToUrl(`/api/title-formulas?days=${effectiveDays}`))
       const data = await response.json()
       setAllFormulas(data.formulas || [])
     } catch (error) {
@@ -596,10 +599,10 @@ const TopPatternsTab = () => {
       <div style={{ marginBottom: 20 }}>
         <div style={{ display: 'flex', gap: 10, alignItems: 'center', marginBottom: 12, flexWrap: 'wrap' }}>
           {[
-            { id: 'multiplier', icon: '📈', label: 'Highest Multiplier' },
-            { id: 'videos', icon: '📊', label: 'Most Used' },
-            { id: 'trending', icon: '🔥', label: 'Trending' },
-            { id: 'newest', icon: '🆕', label: 'Newest' },
+            { id: 'multiplier', label: 'Highest Multiplier' },
+            { id: 'videos', label: 'Most Used' },
+            { id: 'trending', label: 'Trending' },
+            { id: 'newest', label: 'Newest' },
           ].map(sort => (
             <button
               key={sort.id}
@@ -616,7 +619,7 @@ const TopPatternsTab = () => {
                 transition: 'all 0.2s',
               }}
             >
-              {sort.icon} {sort.label}
+              {sort.label}
             </button>
           ))}
           <button
@@ -1136,7 +1139,7 @@ const RepeatWinnersTab = () => {
         alignItems: 'center',
       }}>
         <div style={{ fontSize: 15, color: '#fff', fontWeight: 600 }}>
-          🏆 {filteredChannels.length} repeat winners found
+          {filteredChannels.length} repeat winners found
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
           {[
@@ -1173,7 +1176,6 @@ const RepeatWinnersTab = () => {
           border: '1px solid rgba(255,255,255,0.06)',
           borderRadius: 12,
         }}>
-          <div style={{ fontSize: 48, marginBottom: 16 }}>🏆</div>
           <p style={{ fontSize: 16, color: 'rgba(255,255,255,0.5)' }}>
             No repeat winners found
           </p>
@@ -1443,7 +1445,6 @@ const DeepAnalysisTab = ({ outliers }) => {
         border: '1px solid rgba(255,255,255,0.06)',
         borderRadius: 12,
       }}>
-        <div style={{ fontSize: 48, marginBottom: 16 }}>📊</div>
         <p style={{ fontSize: 16, color: 'rgba(255,255,255,0.5)' }}>
           No outlier data available for analysis
         </p>
@@ -1864,9 +1865,9 @@ const OutliersPatternsRevamped = ({ outliers = [] }) => {
   const [activeSubTab, setActiveSubTab] = useState('top-patterns')
 
   const subTabs = [
-    { id: 'top-patterns', icon: '🔥', label: 'Top Patterns' },
-    { id: 'repeat-winners', icon: '🏆', label: 'Repeat Winners' },
-    { id: 'deep-analysis', icon: '📊', label: 'Deep Analysis' },
+    { id: 'top-patterns', label: 'Top Patterns' },
+    { id: 'repeat-winners', label: 'Repeat Winners' },
+    { id: 'deep-analysis', label: 'Deep Analysis' },
   ]
 
   return (
@@ -1908,7 +1909,6 @@ const OutliersPatternsRevamped = ({ outliers = [] }) => {
               }
             }}
           >
-            <span style={{ marginRight: 6 }}>{tab.icon}</span>
             {tab.label}
           </button>
         ))}

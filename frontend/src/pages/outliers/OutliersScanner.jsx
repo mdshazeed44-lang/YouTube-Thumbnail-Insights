@@ -999,7 +999,7 @@ const OutlierScanner = () => {
                         transition: 'all 0.2s',
                       }}
                     >
-                      🔍 Discover from Trending
+                      Discover from Trending
                     </button>
                     <p style={{ color: 'var(--text-muted)', fontSize: '13px', marginTop: '12px' }}>
                       {selectedNiches.length === 0 
@@ -1136,7 +1136,7 @@ const OutlierScanner = () => {
                   e.target.style.boxShadow = 'none'
                 }}
               >
-                🔍 Filters
+                Filters
               </button>
               <button
                 onClick={handleScanAll}
@@ -1153,7 +1153,7 @@ const OutlierScanner = () => {
                   opacity: scanning ? 0.5 : 1,
                 }}
               >
-                🔄 Scan Again
+                Scan Again
               </button>
             </div>
           </div>
@@ -1529,7 +1529,7 @@ const OutlierScanner = () => {
                 }
               }}
             >
-              {scanningAllNiches ? '🔄 Scanning All Niches...' : '🚀 Scan All Niches'}
+              {scanningAllNiches ? 'Scanning All Niches...' : 'Scan All Niches'}
             </button>
           </div>
 
@@ -1778,7 +1778,6 @@ const OutlierScanner = () => {
                   padding: '64px 24px',
                   color: 'var(--text-secondary)',
                 }}>
-                  <div style={{ fontSize: '48px', marginBottom: '16px' }}>📊</div>
                   <h3 style={{ fontSize: '20px', fontWeight: 700, marginBottom: '12px', color: 'var(--text-primary)' }}>
                     No analysis data available
                   </h3>
@@ -1845,7 +1844,7 @@ const OutlierScanner = () => {
                                     color: 'var(--text-primary)',
                                     marginBottom: '12px',
                                   }}>
-                                    {niche === 'Unknown' ? '🔍 General' : `🎯 ${niche}`}
+                                    {niche === 'Unknown' ? 'General' : niche}
                                   </div>
                                   <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', fontSize: '14px' }}>
                                     <div>

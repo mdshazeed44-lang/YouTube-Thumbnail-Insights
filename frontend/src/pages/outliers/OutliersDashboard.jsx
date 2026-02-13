@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import { useNiche } from '../../context/NicheContext'
+import { useGlobalFilters } from '../../context/GlobalFiltersContext'
 import { getNicheColor, getNicheStyle } from '../../utils/designHelpers'
 
 const TIER_COLORS = { 
@@ -50,6 +51,7 @@ const StatCard = ({ title, value, color = 'var(--text-primary)', subtitle, borde
 
 const OutliersDashboard = () => {
   const { niche: globalNiche } = useNiche()
+  const { recency, viewRange, appendToUrl } = useGlobalFilters()
   const [stats, setStats] = useState(null)
   const [repeatWinners, setRepeatWinners] = useState([])
   const [formulas, setFormulas] = useState([])
@@ -60,15 +62,16 @@ const OutliersDashboard = () => {
 
   useEffect(() => {
     loadDashboardData()
-  }, [])
+  }, [recency, viewRange])
 
   const loadDashboardData = async () => {
     setLoading(true)
     try {
+      const effectiveDays = recency > 0 ? recency : 90
       const [statsRes, winnersRes, formulasRes, apiStatsRes, nicheHealthRes, breakoutRes] = await Promise.all([
-        fetch('/api/outliers/stats').then(r => r.ok ? r.json() : null),
-        fetch('/api/repeat-winners?min=3&limit=10').then(r => r.ok ? r.json() : null),
-        fetch('/api/title-formulas?days=90').then(r => r.ok ? r.json() : null),
+        fetch(appendToUrl('/api/outliers/stats')).then(r => r.ok ? r.json() : null),
+        fetch(appendToUrl('/api/repeat-winners?min=3&limit=10')).then(r => r.ok ? r.json() : null),
+        fetch(appendToUrl(`/api/title-formulas?days=${effectiveDays}`)).then(r => r.ok ? r.json() : null),
         fetch('/api/api-stats').then(r => r.ok ? r.json() : null),
         fetch('/api/niche-health').then(r => r.ok ? r.json() : null),
         fetch('/api/breakout-channels?limit=10').then(r => r.ok ? r.json() : null),
@@ -173,7 +176,7 @@ const OutliersDashboard = () => {
             boxShadow: topFormula.niches.length >= 5 ? 'var(--shadow-glow-gold)' : undefined,
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
-              <span style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)' }}>🏆 Top Formula</span>
+              <span style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)' }}>Top Formula</span>
               {topFormula.niches.length >= 5 && (
                 <span style={{ fontSize: 11, background: 'var(--accent-subtle)', color: 'var(--accent)', padding: '2px 8px', borderRadius: 'var(--radius-badge)', fontWeight: 600 }}>
                   Cross-Niche
