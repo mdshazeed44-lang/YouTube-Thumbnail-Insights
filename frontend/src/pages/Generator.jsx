@@ -227,7 +227,7 @@ const Generator = () => {
           marginBottom: 12,
           fontWeight: 'bold',
         }}>
-          📋 Formula: {formula}
+          Formula: {formula}
         </div>
       )}
 
@@ -244,7 +244,7 @@ const Generator = () => {
             fontSize: '0.85rem',
           }}
         >
-          {copyFeedback[title] ? '✓ Copied!' : '📋 Copy'}
+          {copyFeedback[title] ? '✓ Copied!' : 'Copy'}
         </button>
         
         <button
@@ -259,7 +259,7 @@ const Generator = () => {
             fontSize: '0.85rem',
           }}
         >
-          📊 Score
+          Score
         </button>
         
         <button
@@ -274,7 +274,7 @@ const Generator = () => {
             fontSize: '0.85rem',
           }}
         >
-          {saveFeedback[title] ? '✓ Saved!' : '💾 Save'}
+          {saveFeedback[title] ? '✓ Saved!' : 'Save'}
         </button>
       </div>
     </div>
@@ -282,16 +282,16 @@ const Generator = () => {
 
   return (
     <div>
-      <header style={{ marginBottom: 16, textAlign: 'center' }}>
+      <header style={{ marginBottom: 32, textAlign: 'center' }}>
         <h1 style={{
           fontSize: '2.5rem',
           fontWeight: 'bold',
           background: 'linear-gradient(135deg, #7c3aed 0%, #a855f7 100%)',
           WebkitBackgroundClip: 'text',
           WebkitTextFillColor: 'transparent',
-          marginBottom: 8,
+          marginBottom: 12,
         }}>
-          🎬 Smart Title Generator
+          Smart Title Generator
         </h1>
         <p style={{ fontSize: '1.1rem', color: 'var(--text-secondary)' }}>
           Generate titles matching your style + proven viral formulas
