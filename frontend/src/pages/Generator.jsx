@@ -788,6 +788,7 @@ const Generator = () => {
   const [lastTranscriptExcerpt, setLastTranscriptExcerpt] = useState('')
   const [workspaceTitles, setWorkspaceTitles] = useState([])
   const [nextId, setNextId] = useState(1)
+  const [showDetails, setShowDetails] = useState(false)
 
   // Load formulas
   useEffect(() => {
@@ -1097,90 +1098,31 @@ const Generator = () => {
 
   // Analysis card view
   if (phase === 'analysis') {
-    const TRIGGER_OPTIONS = ['curiosity', 'fear', 'surprise', 'fomo', 'anger', 'excitement', 'awe', 'controversy', 'urgency', 'nostalgia', 'empathy', 'schadenfreude']
-    const VIDEO_TYPES = ['explainer', 'opinion/rant', 'personal_experiment', 'comparison', 'tutorial', 'story/narrative', 'listicle', 'reaction', 'prediction', 'investigative', 'review', 'debate']
     const TRIGGER_COLORS = {
       curiosity: '#8B5CF6', fear: '#EF4444', surprise: '#F59E0B', fomo: '#F97316',
       anger: '#DC2626', excitement: '#10B981', awe: '#6366F1', controversy: '#E11D48',
       urgency: '#EA580C', nostalgia: '#A78BFA', empathy: '#EC4899', schadenfreude: '#F43F5E',
     }
 
-    const toggleTrigger = (trigger) => {
-      const current = analysis?.emotional_triggers || []
-      const updated = current.includes(trigger) ? current.filter(t => t !== trigger) : [...current, trigger]
-      updateAnalysisField('emotional_triggers', updated)
-    }
-
-    const updateClaim = (index, value) => {
-      const claims = [...(analysis?.key_claims || [])]
-      claims[index] = value
-      updateAnalysisField('key_claims', claims)
-    }
-
-    const removeClaim = (index) => {
-      const claims = (analysis?.key_claims || []).filter((_, i) => i !== index)
-      updateAnalysisField('key_claims', claims)
-    }
-
-    const addClaim = () => {
-      updateAnalysisField('key_claims', [...(analysis?.key_claims || []), ''])
-    }
-
-    const introStrength = typeof analysis?.intro_strength === 'object'
+    const introStrengthNum = typeof analysis?.intro_strength === 'number'
       ? analysis.intro_strength
-      : typeof analysis?.intro_strength === 'number'
-        ? analysis.intro_strength
-        : typeof analysis?.intro_strength === 'string'
-          ? parseInt(analysis.intro_strength)
-          : 0
-    const introStrengthNum = typeof introStrength === 'number' ? introStrength : 0
-    const introReason = analysis?.intro_strength_reason
-      || (typeof analysis?.intro_strength === 'string' && analysis.intro_strength.includes('—')
-        ? analysis.intro_strength.split('—').slice(1).join('—').trim()
-        : '')
-
-    const fieldLabel = (text) => (
-      <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#888', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 6 }}>{text}</div>
-    )
-
-    const editableText = (value, field, opts = {}) => (
-      <textarea
-        value={value || ''}
-        onChange={e => updateAnalysisField(field, e.target.value)}
-        rows={opts.rows || 2}
-        style={{
-          width: '100%', padding: '10px 12px', fontSize: '0.88rem', lineHeight: 1.5,
-          background: '#161619', border: '1px solid #2A2A30', borderRadius: 6,
-          color: '#e0e0e0', outline: 'none', fontFamily: 'Roboto, sans-serif',
-          resize: 'vertical', boxSizing: 'border-box', transition: 'border-color 150ms',
-        }}
-        onFocus={e => e.target.style.borderColor = '#505050'}
-        onBlur={e => e.target.style.borderColor = '#2A2A30'}
-      />
-    )
+      : typeof analysis?.intro_strength === 'string'
+        ? parseInt(analysis.intro_strength)
+        : 0
+    const strengthColor = introStrengthNum >= 4 ? '#10B981' : introStrengthNum >= 3 ? '#F59E0B' : '#EF4444'
 
     return (
       <div style={{
         display: 'flex', alignItems: 'flex-start', justifyContent: 'center',
-        minHeight: 'calc(100vh - 120px)', margin: '-48px -6vw',
-        background: '#0f0f0f', fontFamily: 'Roboto, sans-serif', padding: '40px 20px',
+        height: 'calc(100vh - 120px)', margin: '-48px -6vw',
+        background: '#0f0f0f', fontFamily: 'Roboto, sans-serif',
         overflowY: 'auto',
       }}>
-        <div style={{ width: 680, maxWidth: '90vw' }}>
+        <div style={{ width: 600, maxWidth: '90vw', padding: '40px 20px 80px' }}>
           <button onClick={handleBack} style={{
             background: 'none', border: 'none', color: '#888', cursor: 'pointer',
             fontSize: '0.85rem', marginBottom: 20, padding: 0,
-          }}>← Back to transcript</button>
-
-          {/* Header */}
-          <div style={{ marginBottom: 28 }}>
-            <div style={{ fontSize: '1.4rem', fontWeight: 700, color: '#fff', marginBottom: 6 }}>
-              🧠 Script Analysis
-            </div>
-            <div style={{ fontSize: '0.85rem', color: '#888' }}>
-              Opus analyzed your intro. Review and edit before generating titles.
-            </div>
-          </div>
+          }}>← Back</button>
 
           {/* Loading state */}
           {analyzing && (
@@ -1193,12 +1135,8 @@ const Generator = () => {
               <div style={{
                 fontSize: '1rem', color: '#a855f7', fontWeight: 600,
                 animation: 'analysis-pulse 2s ease-in-out infinite',
-              }}>
-                Reading your intro...
-              </div>
-              <div style={{ fontSize: '0.8rem', color: '#666', marginTop: 8 }}>
-                Opus is analyzing the hook, claims, and emotional triggers
-              </div>
+              }}>Reading your intro...</div>
+              <div style={{ fontSize: '0.8rem', color: '#666', marginTop: 8 }}>Analyzing hook, claims, and emotional triggers</div>
             </div>
           )}
 
@@ -1216,187 +1154,137 @@ const Generator = () => {
             </div>
           )}
 
-          {/* Analysis card */}
+          {/* Analysis card — compact */}
           {analysis && !analysis.error && (
-            <div style={{
-              background: '#1B1B1F', border: '1px solid #2A2A30', borderRadius: 8,
-              overflow: 'hidden',
-            }}>
-              {/* Top row: video type + intro strength */}
+            <>
               <div style={{
-                display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                padding: '16px 20px', borderBottom: '1px solid #2A2A30',
-                background: '#161619',
+                background: '#1B1B1F', border: '1px solid #2A2A30', borderRadius: 8,
+                padding: '20px 24px',
               }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-                  {fieldLabel('Video Type')}
-                  <select
-                    value={analysis.video_type || ''}
-                    onChange={e => updateAnalysisField('video_type', e.target.value)}
-                    style={{
-                      padding: '6px 10px', fontSize: '0.85rem', fontWeight: 600,
-                      background: '#1B1B1F', border: '1px solid #2A2A30', borderRadius: 4,
-                      color: '#fff', outline: 'none', cursor: 'pointer',
-                    }}
-                  >
-                    {VIDEO_TYPES.map(vt => <option key={vt} value={vt}>{vt}</option>)}
-                  </select>
-                </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <span style={{ fontSize: '0.7rem', fontWeight: 700, color: '#888', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Intro Strength</span>
-                  <div style={{ display: 'flex', gap: 3 }}>
-                    {[1,2,3,4,5].map(n => (
-                      <div
-                        key={n}
-                        onClick={() => {
-                          // Update the numeric part
-                          const newStrength = typeof analysis.intro_strength === 'string'
-                            ? `${n}${analysis.intro_strength.replace(/^\d+/, '')}`
-                            : n
-                          updateAnalysisField('intro_strength', newStrength)
-                        }}
-                        style={{
-                          width: 28, height: 28, borderRadius: 4, display: 'flex',
-                          alignItems: 'center', justifyContent: 'center', cursor: 'pointer',
-                          fontSize: '0.8rem', fontWeight: 700,
-                          background: n <= introStrengthNum ? (introStrengthNum >= 4 ? '#10B981' : introStrengthNum >= 3 ? '#F59E0B' : '#EF4444') : '#0f0f0f',
-                          color: n <= introStrengthNum ? '#fff' : '#555',
-                          border: `1px solid ${n <= introStrengthNum ? 'transparent' : '#2A2A30'}`,
-                        }}
-                      >{n}</div>
-                    ))}
+                {/* Type + strength row */}
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 16 }}>
+                  <div style={{
+                    padding: '4px 12px', fontSize: '0.78rem', fontWeight: 700,
+                    background: '#a855f722', color: '#a855f7', borderRadius: 20,
+                    textTransform: 'uppercase', letterSpacing: '0.03em',
+                  }}>{analysis.video_type}</div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <span style={{ fontSize: '0.75rem', color: '#666' }}>Intro</span>
+                    <span style={{
+                      fontSize: '0.85rem', fontWeight: 700, color: strengthColor,
+                    }}>{introStrengthNum}/5</span>
                   </div>
                 </div>
-              </div>
 
-              {/* Intro strength reason (if present) */}
-              {introReason && (
-                <div style={{ padding: '10px 20px', borderBottom: '1px solid #2A2A30', background: '#161619' }}>
-                  <div style={{ fontSize: '0.78rem', color: '#888', fontStyle: 'italic', lineHeight: 1.5 }}>
-                    💡 {introReason}
-                  </div>
-                </div>
-              )}
-
-              <div style={{ padding: '20px' }}>
-                {/* Core Angle */}
-                <div style={{ marginBottom: 20 }}>
-                  {fieldLabel('Core Angle — What makes this video different')}
-                  {editableText(analysis.core_angle, 'core_angle', { rows: 2 })}
-                </div>
+                {/* Core angle — the main thing */}
+                <div style={{
+                  fontSize: '1.05rem', fontWeight: 600, color: '#fff', lineHeight: 1.5,
+                  marginBottom: 14,
+                }}>{analysis.core_angle}</div>
 
                 {/* Hook */}
-                <div style={{ marginBottom: 20 }}>
-                  {fieldLabel('Hook — The curiosity gap the intro creates')}
-                  {editableText(analysis.hook, 'hook', { rows: 2 })}
-                </div>
+                <div style={{
+                  fontSize: '0.88rem', color: '#aaa', lineHeight: 1.5,
+                  marginBottom: 16, fontStyle: 'italic',
+                }}>🎣 {analysis.hook}</div>
 
-                {/* Emotional Triggers */}
-                <div style={{ marginBottom: 20 }}>
-                  {fieldLabel('Emotional Triggers')}
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                    {TRIGGER_OPTIONS.map(trigger => {
-                      const active = (analysis.emotional_triggers || []).includes(trigger)
-                      const color = TRIGGER_COLORS[trigger] || '#888'
-                      return (
-                        <button
-                          key={trigger}
-                          onClick={() => toggleTrigger(trigger)}
-                          style={{
-                            padding: '5px 12px', fontSize: '0.78rem', fontWeight: 600,
-                            background: active ? color + '22' : '#0f0f0f',
-                            color: active ? color : '#555',
-                            border: `1px solid ${active ? color + '66' : '#2A2A30'}`,
-                            borderRadius: 20, cursor: 'pointer', transition: 'all 100ms',
-                          }}
-                        >{trigger}</button>
-                      )
-                    })}
-                  </div>
-                </div>
-
-                {/* Entities */}
-                <div style={{ marginBottom: 20 }}>
-                  {fieldLabel('Key Entities — People, companies, products')}
-                  <input
-                    type="text"
-                    value={(analysis.entities || []).join(', ')}
-                    onChange={e => updateAnalysisField('entities', e.target.value.split(',').map(s => s.trim()).filter(Boolean))}
-                    style={{
-                      width: '100%', padding: '10px 12px', fontSize: '0.88rem',
-                      background: '#161619', border: '1px solid #2A2A30', borderRadius: 6,
-                      color: '#e0e0e0', outline: 'none', fontFamily: 'Roboto, sans-serif', boxSizing: 'border-box',
-                    }}
-                    onFocus={e => e.target.style.borderColor = '#505050'}
-                    onBlur={e => e.target.style.borderColor = '#2A2A30'}
-                  />
-                </div>
-
-                {/* Audience */}
-                <div style={{ marginBottom: 20 }}>
-                  {fieldLabel('Target Audience')}
-                  {editableText(analysis.audience, 'audience', { rows: 2 })}
-                </div>
-
-                {/* Stakes */}
-                <div style={{ marginBottom: 20 }}>
-                  {fieldLabel('Stakes — Why should the viewer care right now?')}
-                  {editableText(analysis.stakes, 'stakes', { rows: 2 })}
-                </div>
-
-                {/* Key Claims */}
-                <div style={{ marginBottom: 8 }}>
-                  {fieldLabel('Key Claims — Specific things from the intro that could drive a title')}
-                  {(analysis.key_claims || []).map((claim, i) => (
-                    <div key={i} style={{ display: 'flex', gap: 8, marginBottom: 6 }}>
-                      <input
-                        type="text"
-                        value={claim}
-                        onChange={e => updateClaim(i, e.target.value)}
-                        style={{
-                          flex: 1, padding: '8px 12px', fontSize: '0.85rem',
-                          background: '#161619', border: '1px solid #2A2A30', borderRadius: 6,
-                          color: '#e0e0e0', outline: 'none', fontFamily: 'Roboto, sans-serif',
-                        }}
-                        onFocus={e => e.target.style.borderColor = '#505050'}
-                        onBlur={e => e.target.style.borderColor = '#2A2A30'}
-                      />
-                      <button
-                        onClick={() => removeClaim(i)}
-                        style={{
-                          padding: '0 10px', background: 'none', border: '1px solid #2A2A30',
-                          borderRadius: 6, color: '#555', cursor: 'pointer', fontSize: '0.9rem',
-                        }}
-                      >×</button>
-                    </div>
+                {/* Triggers as small pills */}
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, marginBottom: 14 }}>
+                  {(analysis.emotional_triggers || []).map(trigger => (
+                    <span key={trigger} style={{
+                      padding: '3px 10px', fontSize: '0.72rem', fontWeight: 600,
+                      background: (TRIGGER_COLORS[trigger] || '#888') + '22',
+                      color: TRIGGER_COLORS[trigger] || '#888',
+                      borderRadius: 12,
+                    }}>{trigger}</span>
                   ))}
-                  <button
-                    onClick={addClaim}
-                    style={{
-                      padding: '6px 14px', fontSize: '0.78rem', fontWeight: 600,
-                      background: '#0f0f0f', border: '1px solid #2A2A30', borderRadius: 6,
-                      color: '#888', cursor: 'pointer', marginTop: 4,
-                    }}
-                  >+ Add claim</button>
                 </div>
-              </div>
-            </div>
-          )}
 
-          {/* Generate button */}
-          {analysis && !analysis.error && !analyzing && (
-            <button
-              onClick={handleConfirmAnalysis}
-              style={{
-                marginTop: 20, padding: '14px 32px', fontSize: '1.05rem', fontWeight: 700,
-                background: '#a855f7', color: '#fff', border: 'none', borderRadius: 6,
-                cursor: 'pointer', width: '100%', transition: 'background 150ms',
-              }}
-              onMouseEnter={e => e.currentTarget.style.background = '#9333ea'}
-              onMouseLeave={e => e.currentTarget.style.background = '#a855f7'}
-            >
-              Generate Titles →
-            </button>
+                {/* Entities inline */}
+                {(analysis.entities || []).length > 0 && (
+                  <div style={{ fontSize: '0.8rem', color: '#666', marginBottom: 4 }}>
+                    {(analysis.entities || []).map((e, i) => (
+                      <span key={i}>
+                        <span style={{ color: '#999' }}>{e}</span>
+                        {i < analysis.entities.length - 1 && <span style={{ color: '#444', margin: '0 6px' }}>·</span>}
+                      </span>
+                    ))}
+                  </div>
+                )}
+
+                {/* Expandable details */}
+                <button
+                  onClick={() => setShowDetails(!showDetails)}
+                  style={{
+                    background: 'none', border: 'none', color: '#555', cursor: 'pointer',
+                    fontSize: '0.75rem', padding: '8px 0 0', display: 'block',
+                  }}
+                >{showDetails ? '▾ Hide details' : '▸ Audience, stakes, claims...'}</button>
+
+                {showDetails && (
+                  <div style={{ marginTop: 14, paddingTop: 14, borderTop: '1px solid #2A2A30' }}>
+                    <div style={{ marginBottom: 12 }}>
+                      <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#555', textTransform: 'uppercase', marginBottom: 4 }}>Audience</div>
+                      <textarea
+                        value={analysis.audience || ''}
+                        onChange={e => updateAnalysisField('audience', e.target.value)}
+                        rows={2}
+                        style={{
+                          width: '100%', padding: '8px 10px', fontSize: '0.82rem', lineHeight: 1.4,
+                          background: '#161619', border: '1px solid #2A2A30', borderRadius: 4,
+                          color: '#ccc', outline: 'none', fontFamily: 'Roboto, sans-serif',
+                          resize: 'none', boxSizing: 'border-box',
+                        }}
+                      />
+                    </div>
+                    <div style={{ marginBottom: 12 }}>
+                      <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#555', textTransform: 'uppercase', marginBottom: 4 }}>Stakes</div>
+                      <textarea
+                        value={analysis.stakes || ''}
+                        onChange={e => updateAnalysisField('stakes', e.target.value)}
+                        rows={2}
+                        style={{
+                          width: '100%', padding: '8px 10px', fontSize: '0.82rem', lineHeight: 1.4,
+                          background: '#161619', border: '1px solid #2A2A30', borderRadius: 4,
+                          color: '#ccc', outline: 'none', fontFamily: 'Roboto, sans-serif',
+                          resize: 'none', boxSizing: 'border-box',
+                        }}
+                      />
+                    </div>
+                    <div>
+                      <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#555', textTransform: 'uppercase', marginBottom: 4 }}>Key Claims</div>
+                      {(analysis.key_claims || []).map((claim, i) => (
+                        <div key={i} style={{ fontSize: '0.82rem', color: '#999', lineHeight: 1.5, marginBottom: 2 }}>
+                          • {claim}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Generate button — right below the card */}
+              <button
+                onClick={handleConfirmAnalysis}
+                style={{
+                  marginTop: 16, padding: '14px 32px', fontSize: '1.05rem', fontWeight: 700,
+                  background: '#a855f7', color: '#fff', border: 'none', borderRadius: 6,
+                  cursor: 'pointer', width: '100%', transition: 'background 150ms',
+                }}
+                onMouseEnter={e => e.currentTarget.style.background = '#9333ea'}
+                onMouseLeave={e => e.currentTarget.style.background = '#a855f7'}
+              >
+                Generate Titles →
+              </button>
+              <button
+                onClick={handleAnalyze}
+                style={{
+                  marginTop: 8, padding: '10px', fontSize: '0.8rem',
+                  background: 'none', color: '#555', border: 'none',
+                  cursor: 'pointer', width: '100%',
+                }}
+              >Re-analyze</button>
+            </>
           )}
         </div>
       </div>
