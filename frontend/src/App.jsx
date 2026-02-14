@@ -7,6 +7,7 @@ import Home from './pages/Home'
 import Scorer from './pages/Scorer'
 import Generator from './pages/Generator'
 import Outliers from './pages/Outliers'
+import Bruhancer from './pages/Bruhancer'
 import MyChannel from './pages/MyChannel'
 import Collections from './pages/Collections'
 import AmbientNoiseVisualizer from './pages/AmbientNoiseVisualizer'
@@ -22,6 +23,7 @@ function App() {
             <Route path="/" element={<Home />} />
             <Route path="/scorer" element={<Scorer />} />
             <Route path="/outliers" element={<Outliers />} />
+            <Route path="/bruhancer" element={<Bruhancer />} />
             <Route path="/generator" element={<Generator />} />
             <Route path="/my-channel" element={<MyChannel />} />
             <Route path="/collections" element={<Collections />} />
