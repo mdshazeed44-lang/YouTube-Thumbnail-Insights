@@ -402,66 +402,147 @@ const RESEARCH_FORMULAS = [
   { name: 'Double Mystery', template: 'How did [person] [achievement]? And why didn\'t anyone notice [related mystery]?', techniques: ['double curiosity gap', 'mystery'], strength: 4 },
 ]
 
-// ─── Extract keywords from a title ─────────────────────────────────────────
+// ─── Extract title components ───────────────────────────────────────────────
 
-function extractKeywords(title) {
-  const words = title.split(/\s+/)
-    .map(w => w.replace(/[^a-zA-Z0-9'-]/g, ''))
-    .filter(w => w.length > 2 && !STOP_WORDS.has(w.toLowerCase()))
-  // Build 2-3 word phrases from consecutive non-stop words
-  const phrases = []
-  for (let len = 3; len >= 1; len--) {
-    for (let i = 0; i <= words.length - len; i++) {
-      const phrase = words.slice(i, i + len).join(' ')
-      if (phrase.length > 3) phrases.push(phrase)
+const TITLE_STOP_WORDS = new Set([
+  'to','is','the','a','an','in','on','at','for','of','with','by','from','and','or','but',
+  'are','was','were','be','been','being','have','has','had','do','does','did','will','would',
+  'could','should','can','may','might','shall','must','into','through','during','before','after',
+  'between','up','down','out','off','over','under','again','then','so','than','too','very',
+  'its','it','they','them','their','we','our','you','your','my','me','him','her','us',
+])
+
+const ANGLE_WORDS = new Set([
+  'wtf','omg','why','how','what','this','that','here','stop','don\'t','dont','never',
+  'everything','nothing','actually','really','just','about','literally','seriously',
+  'nobody','everyone','secretly','always','still','yet','even','ever','anymore',
+])
+
+function extractTitleComponents(title) {
+  const words = title.split(/\s+/).map(w => w.replace(/[^a-zA-Z0-9'-]/g, '')).filter(Boolean)
+  const angleFound = []
+  const topicWords = []
+
+  for (const w of words) {
+    const lower = w.toLowerCase()
+    if (TITLE_STOP_WORDS.has(lower)) continue
+    if (ANGLE_WORDS.has(lower)) {
+      angleFound.push(w)
+    } else {
+      topicWords.push(w)
     }
   }
-  // Deduplicate, prefer longer
-  const seen = new Set()
-  const result = []
-  for (const p of phrases) {
-    const lower = p.toLowerCase()
-    if (!seen.has(lower)) {
-      seen.add(lower)
-      result.push(p)
-    }
+
+  let topic = topicWords.join(' ')
+  // Fallback: if topic is empty, use longest non-stop-word
+  if (!topic) {
+    const candidates = words.filter(w => !TITLE_STOP_WORDS.has(w.toLowerCase()))
+    topic = candidates.sort((a, b) => b.length - a.length)[0] || words[0] || 'this'
   }
-  return result.slice(0, 8)
+
+  return {
+    topic,
+    angle: angleFound.join(' '),
+    fullTitle: title,
+    keywords: [...topicWords, ...angleFound].filter(Boolean),
+  }
 }
 
-function fillResearchFormula(template, keywords) {
+// Legacy wrapper for transcript mode
+function extractKeywords(title) {
+  const { keywords } = extractTitleComponents(title)
+  return keywords.slice(0, 8)
+}
+
+function fillResearchFormula(template, keywordsOrComponents) {
   const slots = parseSlots(template)
   if (slots.length === 0) return template
+
+  // Accept either components object or keywords array
+  const components = Array.isArray(keywordsOrComponents)
+    ? { topic: keywordsOrComponents[0] || 'this', keywords: keywordsOrComponents }
+    : keywordsOrComponents
+  const topic = components.topic || 'this'
+  const topicSingular = topic.replace(/s$/, '')
+
   const values = {}
-  const topic = keywords[0] || 'this'
-  // Simple slot filling — map keywords to slots intelligently
-  for (let i = 0; i < slots.length; i++) {
-    const slot = slots[i]
-    const slotLower = slot.toLowerCase()
-    if (slotLower.includes('topic') || slotLower.includes('thing') || slotLower.includes('subject')) {
+  for (const slot of slots) {
+    const s = slot.toLowerCase()
+    // Topic/thing/subject slots
+    if (s.includes('topic') || s.includes('thing') || s.includes('subject')) {
       values[slot] = topic
-    } else if (slotLower.includes('number') || slotLower.includes('x]')) {
-      values[slot] = String(Math.floor(Math.random() * 8) + 3)
-    } else if (slotLower.includes('smaller number')) {
-      values[slot] = String(Math.floor(Math.random() * 3) + 1)
-    } else if (slotLower.includes('time') || slotLower.includes('period')) {
-      values[slot] = '30 days'
-    } else if (slotLower.includes('person') || slotLower.includes('people') || slotLower.includes('expert') || slotLower.includes('authority')) {
-      values[slot] = 'experts'
-    } else if (slotLower.includes('outcome') || slotLower.includes('result') || slotLower.includes('achievement')) {
-      values[slot] = keywords[1] || 'incredible results'
-    } else if (slotLower.includes('problem') || slotLower.includes('bad state')) {
-      values[slot] = 'struggling'
-    } else if (slotLower.includes('amazing state')) {
-      values[slot] = 'thriving'
-    } else if (slotLower.includes('related')) {
-      values[slot] = keywords[1] || keywords[0] || 'everything'
-    } else {
-      // Use next available keyword
-      values[slot] = keywords[Math.min(i, keywords.length - 1)] || topic
     }
+    // Related topic
+    else if (s.includes('related topic')) { values[slot] = topic }
+    // Numbers
+    else if (s === '[very specific number]') { values[slot] = '73' }
+    else if (s === '[smaller number]') { values[slot] = '3' }
+    else if (s.includes('number')) { values[slot] = '7' }
+    // X and Y
+    else if (s === '[x]') { values[slot] = topic }
+    else if (s === '[y]') { values[slot] = 'what experts promised' }
+    // Time slots
+    else if (s.includes('short time') || s === '[duration]') { values[slot] = '30 days' }
+    else if (s.includes('time') || s.includes('period')) { values[slot] = '6 months' }
+    else if (s === '[specific time]') { values[slot] = '30 days' }
+    else if (s === '[after doing x for y time]') { values[slot] = 'After testing every ' + topicSingular + ' for 30 days' }
+    // People/authority
+    else if (s.includes('experts') || s.includes('authority') || s.includes('platform')) { values[slot] = 'experts' }
+    else if (s.includes('successful people') || s.includes('successful things')) { values[slot] = 'top ' + topic + ' brands' }
+    else if (s.includes('type of people')) { values[slot] = 'creators' }
+    else if (s === '[people]') { values[slot] = 'people' }
+    else if (s === '[person]') { values[slot] = topic + ' CEO' }
+    else if (s.includes('he/she/specific') || s.includes('he/she/this')) { values[slot] = 'one insider' }
+    // Actions/challenges
+    else if (s.includes('did something challenging')) { values[slot] = 'tested every ' + topicSingular }
+    else if (s.includes('specific action') || s.includes('unexpected action')) { values[slot] = 'using ' + topic }
+    else if (s.includes('expected behavior')) { values[slot] = 'upgrade your ' + topicSingular }
+    else if (s.includes('thing everyone does')) { values[slot] = 'upgrading ' + topic + ' every year' }
+    // Outcomes/results
+    else if (s.includes('specific outcome')) { values[slot] = 'truth about ' + topic }
+    else if (s.includes('surprising outcome') || s.includes('surprising behavior')) { values[slot] = 'are switching away' }
+    else if (s.includes('specific result')) { values[slot] = 'changed everything' }
+    else if (s.includes('achievement')) { values[slot] = 'predict this' }
+    else if (s.includes('consequence')) { values[slot] = "don't realize this" }
+    // Revelations/surprises
+    else if (s.includes('surprising alternative')) { values[slot] = 'what actually works' }
+    else if (s.includes('unexpected element')) { values[slot] = 'a complete beginner' }
+    else if (s.includes('specific unexpected') || s.includes('the one thing')) { values[slot] = 'this one thing' }
+    else if (s.includes('contradiction') || s.includes('surprise')) { values[slot] = 'and it changes everything' }
+    else if (s.includes('revelation')) { values[slot] = "here's the real story" }
+    else if (s.includes('dramatic pause')) { values[slot] = 'and nobody is talking about it' }
+    else if (s.includes('related mystery')) { values[slot] = 'until now' }
+    else if (s.includes('surprising source')) { values[slot] = 'a leaked report' }
+    // Problems/states
+    else if (s.includes('problem nobody')) { values[slot] = 'The ' + topic + ' problem nobody talks about' }
+    else if (s.includes('problem')) { values[slot] = 'the problem worse' }
+    else if (s.includes('bad state')) { values[slot] = 'a joke' }
+    else if (s.includes('amazing state')) { values[slot] = 'industry-leading' }
+    // Misc
+    else if (s.includes('methods') || s.includes('products')) { values[slot] = topic + ' options' }
+    else if (s.includes('shocking') || s.includes('amazing')) { values[slot] = 'Shocking' }
+    else if (s.includes('concrete examples')) { values[slot] = 'examples that prove it' }
+    else if (s.includes('something surprising')) { values[slot] = 'Something incredible' }
+    // Fallback: use topic
+    else { values[slot] = topic }
   }
   return assembleTitle(template, values)
+}
+
+// ─── Post-generation filter ─────────────────────────────────────────────────
+
+function filterBadTitles(titles, topic) {
+  const topicLower = (topic || '').toLowerCase()
+  return titles.filter(t => {
+    const title = t.title || t
+    if (/\[/.test(title)) return false
+    if (title.length < 15) return false
+    // Topic repeated 3+ times
+    if (topicLower && (title.toLowerCase().split(topicLower).length - 1) >= 3) return false
+    // Broken patterns
+    if (/^How to \[/.test(title)) return false
+    return true
+  })
 }
 
 // ─── AI Titles List & Spinner (kept from original) ──────────────────────────
@@ -683,31 +764,45 @@ const Generator = () => {
   const handleGenerate = useCallback(() => {
     setGenerating(true)
 
-    // Generate research titles
-    const keywords = mode === 'title'
-      ? extractKeywords(inputTitle)
-      : (() => {
-          const analysis = analyzeTranscript(inputTranscript.slice(0, 25000))
-          return [...(analysis.topics || []), analysis.hook].filter(Boolean)
-        })()
+    if (mode === 'title') {
+      const components = extractTitleComponents(inputTitle)
+      const { topic } = components
 
-    const researchTitles = RESEARCH_FORMULAS.map(rf => {
-      const filled = fillResearchFormula(rf.template, keywords)
-      // Skip if still has unfilled brackets
-      if (/\[[^\]]+\]/.test(filled)) return null
-      return { title: filled, formulaName: rf.name, template: rf.template }
-    }).filter(Boolean)
-    setResearchResults(researchTitles)
+      // Research titles — use components for smart slot filling
+      const researchTitles = filterBadTitles(
+        RESEARCH_FORMULAS.map(rf => {
+          const filled = fillResearchFormula(rf.template, components)
+          if (/\[[^\]]+\]/.test(filled)) return null
+          return { title: filled, formulaName: rf.name, template: rf.template }
+        }).filter(Boolean),
+        topic
+      )
+      setResearchResults(researchTitles)
 
-    // Generate outlier titles
-    if (formulas?.length) {
-      if (mode === 'title') {
-        // Build synthetic hooks from title keywords
-        const hooks = keywords.map(kw => ({ text: kw, type: 'subject', context: 'from title' }))
-        const results = generateSmartTitles(hooks, formulas)
+      // Outlier titles — use extracted topic/angle as hooks
+      if (formulas?.length) {
+        const hooks = [
+          { text: topic, type: 'subject', context: 'title topic' },
+        ]
+        if (components.angle) {
+          hooks.push({ text: components.angle, type: 'revelation', context: 'title angle' })
+        }
+        const results = filterBadTitles(generateSmartTitles(hooks, formulas), topic)
         setOutlierResults(results)
-      } else {
-        const analysis = analyzeTranscript(inputTranscript.slice(0, 25000))
+      }
+    } else {
+      // Transcript mode — existing logic
+      const analysis = analyzeTranscript(inputTranscript.slice(0, 25000))
+      const keywords = [...(analysis.topics || []), analysis.hook].filter(Boolean)
+
+      const researchTitles = RESEARCH_FORMULAS.map(rf => {
+        const filled = fillResearchFormula(rf.template, keywords)
+        if (/\[[^\]]+\]/.test(filled)) return null
+        return { title: filled, formulaName: rf.name, template: rf.template }
+      }).filter(Boolean)
+      setResearchResults(researchTitles)
+
+      if (formulas?.length) {
         const results = generateFromAnalysis(analysis, formulas)
         setOutlierResults(results)
       }
