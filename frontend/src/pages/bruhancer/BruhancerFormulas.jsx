@@ -93,6 +93,131 @@ const FORMULAS = [
     strength: 3,
     explanation: 'Forbidden information intensifies the curiosity gap (Golman & Loewenstein). The forward-reference to "this specific thing" demands resolution. Use carefully — overuse triggers spam perception.',
   },
+  {
+    id: 11, name: 'The Information Gap Stack',
+    template: 'What [he/she/this person] discovered... [Contradiction/Surprise]',
+    techniques: ['Forward-reference', 'Ellipsis effect', 'Social singular (+6.4% CTR)', 'Negation'],
+    sources: ALL_THREE,
+    sourceNote: 'Stacked effect ~25-30% boost',
+    strength: 5,
+    explanation: 'Combines the 4 strongest individual techniques into one title. Forward-referencing creates an information gap, ellipsis adds suspense, social singular drives +6.4% CTR, and negation/contradiction provides the surprise element. When stacked, these effects compound for a ~25-30% engagement boost.',
+  },
+  {
+    id: 12, name: 'The Deliberation Trigger',
+    template: 'Why [specific thing] causes [surprising outcome]: [Number] [concrete examples]',
+    techniques: ['Causal question ("why")', 'Concrete language', 'Numbers', 'Certainty'],
+    sources: [PAPERS.banerjee],
+    strength: 5,
+    explanation: '"Why" triggers deliberative processing, making viewers pause and engage more deeply. Concrete language and numbers increase believability, while the causal framing promises a clear explanation the viewer can\'t resist seeking out.',
+  },
+  {
+    id: 13, name: 'The Negation Hook',
+    template: 'Don\'t [expected behavior] — [surprising alternative]',
+    techniques: ['Negation (+2.0%)', 'Surprise', 'Concrete action verbs'],
+    sources: [{ short: 'WeChat study 2023', full: 'WeChat study (2023)', detail: 'Large-scale engagement analysis' }, PAPERS.golman],
+    strength: 4,
+    explanation: 'Negation ("Don\'t") increases CTR by +2.0% by challenging the viewer\'s expected behavior. The dash creates a pause before the surprising alternative, forming a compact but powerful curiosity gap.',
+  },
+  {
+    id: 14, name: 'The Visual Promise',
+    template: 'Watch what happens when [he/she/specific person] [unexpected action]',
+    techniques: ['Visual/sight cues', 'Forward-reference', 'Social singular', 'Action verbs'],
+    sources: [PAPERS.banerjee],
+    strength: 4,
+    explanation: '"Watch" activates visual processing expectations and primes the viewer for a spectacle. Combined with a social singular subject and an unexpected action, this formula promises a visual payoff that demands clicking.',
+  },
+  {
+    id: 15, name: 'The Negative Curiosity Gap',
+    template: '[Problem nobody talks about]... [X]% of people [consequence]!',
+    techniques: ['Negative valence (+6.8%)', 'Ellipsis (+9.7%)', 'Numbers', 'Exclamation (+7.0%)'],
+    sources: [{ short: 'WeChat study 2023', full: 'WeChat study (2023)', detail: 'Large-scale engagement analysis' }],
+    sourceNote: '⚠️ High clicks but may lower satisfaction',
+    strength: 5,
+    cautionNote: '⚠️ High clicks, may lower satisfaction',
+    explanation: 'Stacks three of the strongest individual CTR boosters: ellipsis (+9.7%), exclamation (+7.0%), and negative valence (+6.8%). Extremely effective at driving clicks, but research warns this combination may lower viewer satisfaction — use with genuine, valuable content.',
+  },
+  {
+    id: 16, name: 'The Emotional Intensity Burst',
+    template: '[Shocking/Amazing] [specific outcome]!',
+    techniques: ['Emotional intensity', 'Exclamation (+7.0%)', 'Concrete outcomes'],
+    sources: [PAPERS.banerjee, { short: 'WeChat study 2023', full: 'WeChat study (2023)', detail: 'Large-scale engagement analysis' }],
+    strength: 4,
+    explanation: 'Emotional intensity (not positivity) drives clicks. The exclamation mark adds +7.0% CTR, while concrete outcomes give the emotion a specific anchor. Short and punchy — works best for genuinely surprising content.',
+  },
+  {
+    id: 17, name: 'The Topic Surprise Twist',
+    template: 'What [surprising source] reveals about [topic]',
+    techniques: ['Topic surprise (+3.6%)', 'Unconventional connections', 'Deliberation'],
+    sources: [{ short: 'WeChat study 2023', full: 'WeChat study (2023)', detail: 'Large-scale engagement analysis' }],
+    strength: 4,
+    explanation: 'Topic surprise — connecting an unexpected source to a familiar topic — boosts engagement by +3.6%. The unconventional connection triggers deliberative processing as viewers try to figure out the link before clicking.',
+  },
+  {
+    id: 18, name: 'The Expert Was Wrong',
+    template: '[Experts/Studies/Everyone] got [topic] wrong — [revelation]',
+    techniques: ['Negation (+2.0%)', 'Surprise', 'Deliberation', 'Information gap'],
+    sources: [{ short: 'WeChat study 2023', full: 'WeChat study (2023)', detail: 'Large-scale engagement analysis' }, PAPERS.golman],
+    strength: 4,
+    explanation: 'Authority figures being wrong creates a powerful double gap: what did they get wrong, and what\'s the truth? Negation adds +2.0% CTR, while the revelation after the dash promises resolution.',
+  },
+  {
+    id: 19, name: 'The Deep Dive',
+    template: '[After doing X for Y time], I discovered [the one thing] that [specific result]',
+    techniques: ['Disfluency/complexity (longer = more clicks)', 'Numbers', 'Past tense', 'Social singular'],
+    sources: [PAPERS.banerjee],
+    sourceNote: 'Surprising finding: complexity HELPS engagement',
+    strength: 4,
+    explanation: 'Counter-intuitively, longer and more complex titles can drive MORE clicks by signaling depth and substance. Combined with past-tense social singular storytelling (+6.4% CTR) and a specific discovery, this formula promises thorough, experience-based content.',
+  },
+  {
+    id: 20, name: 'The Ellipsis Tease',
+    template: 'This [specific thing]... [dramatic pause/revelation]',
+    techniques: ['Ellipsis (+9.7% — STRONGEST single technique)', 'Forward-reference'],
+    sources: [{ short: 'WeChat study 2023', full: 'WeChat study (2023)', detail: 'Large-scale engagement analysis' }],
+    strength: 5,
+    explanation: 'Ellipsis is the single strongest individual technique at +9.7% CTR boost. The "This" forward-reference creates an information gap, and the ellipsis adds dramatic tension that makes the viewer need to know what comes after the pause.',
+  },
+  {
+    id: 21, name: 'The Social Proof Reveal',
+    template: '[Number] [type of people] tried [thing] — Here\'s who actually succeeded',
+    techniques: ['Numbers', 'Social stories', 'Curiosity gap', 'Past tense'],
+    sources: [PAPERS.banerjee, PAPERS.yang],
+    strength: 4,
+    explanation: 'Numbers set concrete expectations while social stories drive engagement. The gap between who tried and who succeeded creates irresistible curiosity. Past tense signals a completed experiment with real results.',
+  },
+  {
+    id: 22, name: 'The Before/After',
+    template: '[Thing] went from [bad state] to [amazing state] in [time period]',
+    techniques: ['Contrast (r=0.52 with likes)', 'Numbers', 'Concrete specifics'],
+    sources: [PAPERS.yang, PAPERS.banerjee],
+    strength: 5,
+    explanation: 'Contrast between states correlates r=0.52 with engagement. The transformation arc from bad to amazing creates a natural narrative tension, while the specific time period adds believability and urgency.',
+  },
+  {
+    id: 23, name: 'The Counter-Intuitive Truth',
+    template: 'Why [thing everyone does] actually makes [problem] worse',
+    techniques: ['Deliberation ("why")', 'Negation', 'Surprise', 'Information gap'],
+    sources: ALL_THREE,
+    strength: 5,
+    explanation: 'Challenges a universal behavior, creating maximum cognitive dissonance. "Why" triggers deliberation, negation adds +2.0% CTR, and the information gap between current belief and revealed truth is irresistible. Works across virtually any topic.',
+  },
+  {
+    id: 24, name: 'The Specific Number Shock',
+    template: '[Very specific number]% of [people] [surprising behavior/outcome]',
+    techniques: ['Numbers (strong effect)', 'Specificity', 'Surprise', 'Concrete'],
+    sources: [PAPERS.banerjee, { short: 'WeChat study 2023', full: 'WeChat study (2023)', detail: 'Large-scale engagement analysis' }],
+    strength: 4,
+    explanation: 'Specific numbers (not round numbers) signal research and credibility. When paired with a surprising behavior or outcome, the specificity makes the claim feel more real and the surprise more impactful.',
+  },
+  {
+    id: 25, name: 'The Layered Mystery',
+    template: 'How did [person] [achievement]? And why didn\'t anyone notice [related mystery]?',
+    techniques: ['Multiple stacked info gaps', 'Social singular', 'Deliberation'],
+    sources: [PAPERS.golman],
+    sourceNote: 'Multiple gaps stack for stronger curiosity',
+    strength: 4,
+    explanation: 'Golman & Loewenstein\'s research shows that multiple information gaps stack for stronger curiosity than a single gap. This formula creates two nested mysteries — the achievement and the unnoticed related mystery — doubling the pull to click.',
+  },
 ]
 
 const USE_PRINCIPLES = [
@@ -185,6 +310,11 @@ const FormulaCard = ({ formula, onClick }) => {
       <div style={{ display: 'flex', flexWrap: 'wrap' }}>
         {formula.techniques.map((t, i) => <TechniquePill key={i} text={t} />)}
       </div>
+      {formula.cautionNote && (
+        <div style={{ fontSize: 11, color: '#f59e0b', fontWeight: 600, lineHeight: 1.3 }}>
+          {formula.cautionNote}
+        </div>
+      )}
       <div style={{ fontSize: 11, color: '#5A5A64', lineHeight: 1.3 }}>
         {formula.sources.map(s => s.short).join(' · ')}
       </div>
@@ -296,7 +426,7 @@ const BruhancerFormulas = () => {
       {/* Header */}
       <div style={{ marginBottom: 20 }}>
         <p style={{ fontSize: 14, color: '#5A5A64', margin: 0 }}>
-          10 research-backed title formulas derived from academic studies spanning 32K A/B tests and 538M impressions.
+          25 research-backed title formulas derived from academic studies spanning 32K A/B tests and 538M impressions.
         </p>
       </div>
 
