@@ -15804,6 +15804,51 @@ No explanation, no markdown, just valid JSON.`) : Promise.resolve('[]'),
   }
 });
 
+// POST /api/generate-title-variations
+// Given a title and its formula, generate more variations in the same style
+app.post('/api/generate-title-variations', express.json(), async (req, res) => {
+  const { title, formulaName, topic, transcriptExcerpt } = req.body;
+
+  if (!title) {
+    return res.status(400).json({ error: 'title is required' });
+  }
+
+  try {
+    const context = transcriptExcerpt
+      ? `Video topic: "${topic}"\nTranscript excerpt: "${transcriptExcerpt.slice(0, 800)}"`
+      : `Video topic: "${topic}"`;
+
+    const result = await llmGenerateTitles(`You are an elite YouTube title writer. You've been given a title that was generated for a video. Generate 5 more variations that:
+- Keep the SAME structural pattern / formula: "${formulaName}"
+- Keep the same topic and angle but explore DIFFERENT hooks, words, and framings
+- Each variation should feel distinct — not just word swaps
+- Some should be punchier/shorter, some more detailed
+- All should be 40-70 characters and genuinely clickable
+- Match the energy of real viral YouTube titles
+
+Original title: "${title}"
+
+${context}
+
+Return ONLY a JSON array of 5 title strings: ["title1", "title2", ...]
+No explanation, no markdown, just the JSON array.`);
+
+    const parsed = (() => {
+      try {
+        const cleaned = result.replace(/```json?\s*/g, '').replace(/```\s*/g, '').trim();
+        return JSON.parse(cleaned);
+      } catch (e) {
+        return [];
+      }
+    })();
+
+    res.json({ variations: parsed });
+  } catch (error) {
+    console.error('Title variations error:', error);
+    res.status(500).json({ error: 'Failed to generate variations' });
+  }
+});
+
 // API endpoint: Generate titles from transcript
 app.post('/api/generate-titles', express.json(), async (req, res) => {
   const { videoId, transcript, analysis, videoTitle, channelName } = req.body;

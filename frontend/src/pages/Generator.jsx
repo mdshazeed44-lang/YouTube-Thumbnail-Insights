@@ -682,20 +682,80 @@ function TitleWorkspace({ titles, onRemove, onClear }) {
 
 // ─── Title Row Component ────────────────────────────────────────────────────
 
-function TitleRow({ title, formulaName, onAdd, accent = '#F0B060' }) {
+function TitleRow({ title, formulaName, onAdd, accent = '#F0B060', topic, transcriptExcerpt, requestFn }) {
+  const [expanded, setExpanded] = useState(false)
+  const [variations, setVariations] = useState([])
+  const [loading, setLoading] = useState(false)
+
+  const handleExpand = useCallback(async () => {
+    if (expanded) { setExpanded(false); return }
+    setExpanded(true)
+    if (variations.length > 0) return // Already loaded
+
+    setLoading(true)
+    try {
+      const response = await requestFn('/api/generate-title-variations', {
+        method: 'POST',
+        body: JSON.stringify({ title, formulaName, topic, transcriptExcerpt }),
+      })
+      setVariations(response.variations || [])
+    } catch (e) {
+      console.error('Failed to generate variations:', e)
+    } finally {
+      setLoading(false)
+    }
+  }, [expanded, variations, title, formulaName, topic, transcriptExcerpt, requestFn])
+
   return (
-    <div style={{
-      display: 'flex', alignItems: 'center', gap: 12, padding: '10px 14px',
-      background: '#161619', borderRadius: 2, border: '1px solid #2A2A30', marginBottom: 4,
-    }}>
-      <div style={{ flex: 1 }}>
-        <div style={{ fontSize: '0.9rem', fontWeight: 600, color: '#fff', marginBottom: 3, lineHeight: 1.4 }}>{title}</div>
-        <div style={{ fontSize: '0.7rem', fontWeight: 600, color: accent }}>{formulaName}</div>
+    <div style={{ marginBottom: 4 }}>
+      <div
+        onClick={handleExpand}
+        style={{
+          display: 'flex', alignItems: 'center', gap: 12, padding: '10px 14px',
+          background: expanded ? '#1B1B1F' : '#161619', borderRadius: 2,
+          border: `1px solid ${expanded ? accent + '66' : '#2A2A30'}`,
+          cursor: 'pointer', transition: 'all 100ms',
+        }}
+      >
+        <div style={{ flex: 1 }}>
+          <div style={{ fontSize: '0.9rem', fontWeight: 600, color: '#fff', marginBottom: 3, lineHeight: 1.4 }}>{title}</div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <span style={{ fontSize: '0.7rem', fontWeight: 600, color: accent }}>{formulaName}</span>
+            <span style={{ fontSize: '0.65rem', color: '#666' }}>{expanded ? '▼ variations' : '▶ click for variations'}</span>
+          </div>
+        </div>
+        <button onClick={(e) => { e.stopPropagation(); onAdd(title, formulaName) }} style={{
+          padding: '6px 14px', fontSize: '0.8rem', fontWeight: 600,
+          background: '#2A2A30', color: '#fff', border: 'none', borderRadius: 2, cursor: 'pointer', whiteSpace: 'nowrap',
+        }}>Add</button>
       </div>
-      <button onClick={() => onAdd(title, formulaName)} style={{
-        padding: '6px 14px', fontSize: '0.8rem', fontWeight: 600,
-        background: '#2A2A30', color: '#fff', border: 'none', borderRadius: 2, cursor: 'pointer', whiteSpace: 'nowrap',
-      }}>Add</button>
+
+      {expanded && (
+        <div style={{
+          marginLeft: 16, borderLeft: `2px solid ${accent}44`,
+          padding: '6px 0 6px 12px', marginTop: 2,
+        }}>
+          {loading && (
+            <div style={{ padding: '8px 0', fontSize: '0.8rem', color: accent, opacity: 0.7 }}>
+              <style>{`@keyframes var-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }`}</style>
+              <span style={{ animation: 'var-pulse 1.5s ease-in-out infinite', display: 'inline-block' }}>Generating variations...</span>
+            </div>
+          )}
+          {variations.map((v, vi) => (
+            <div key={vi} style={{
+              display: 'flex', alignItems: 'center', gap: 10,
+              padding: '6px 10px', marginBottom: 3,
+              background: '#161619', borderRadius: 2,
+            }}>
+              <div style={{ flex: 1, fontSize: '0.85rem', color: '#ddd', lineHeight: 1.4 }}>{v}</div>
+              <button onClick={() => onAdd(v, formulaName)} style={{
+                padding: '4px 10px', fontSize: '0.75rem', fontWeight: 600,
+                background: '#1B1B1F', color: '#aaa', border: '1px solid #2A2A30', borderRadius: 2, cursor: 'pointer',
+              }}>Add</button>
+            </div>
+          ))}
+        </div>
+      )}
     </div>
   )
 }
@@ -717,6 +777,8 @@ const Generator = () => {
   const [outlierResults, setOutlierResults] = useState([])
   const [researchResults, setResearchResults] = useState([])
   const [generating, setGenerating] = useState(false)
+  const [lastTopic, setLastTopic] = useState('')
+  const [lastTranscriptExcerpt, setLastTranscriptExcerpt] = useState('')
   const [workspaceTitles, setWorkspaceTitles] = useState([])
   const [nextId, setNextId] = useState(1)
 
@@ -778,10 +840,12 @@ const Generator = () => {
       if (mode === 'transcript') {
         const analysis = analyzeTranscript(inputTranscript.slice(0, 25000))
         topic = (analysis.topics || []).slice(0, 3).join(', ') || 'this topic'
-        // Send actual transcript content (first ~2000 chars) so LLM gets real context
         const cleanTranscript = inputTranscript.replace(/\d+:\d+\s*/g, '').trim()
         transcriptExcerpt = cleanTranscript.slice(0, 2000)
       }
+
+      setLastTopic(topic)
+      setLastTranscriptExcerpt(transcriptExcerpt)
 
       // Build formula payloads — include real proof titles so LLM can see what actually worked
       const outlierPayload = formulas?.length
@@ -1016,7 +1080,7 @@ const Generator = () => {
             </div>
           )}
           {outlierResults.map((r, i) => (
-            <TitleRow key={i} title={r.title} formulaName={r.formulaName || r.formula} onAdd={addTitle} accent="#F0B060" />
+            <TitleRow key={i} title={r.title} formulaName={r.formulaName || r.formula} onAdd={addTitle} accent="#F0B060" topic={lastTopic} transcriptExcerpt={lastTranscriptExcerpt} requestFn={request} />
           ))}
         </div>
       </div>
@@ -1039,7 +1103,7 @@ const Generator = () => {
             </div>
           )}
           {researchResults.map((r, i) => (
-            <TitleRow key={i} title={r.title} formulaName={r.formulaName} onAdd={addTitle} accent="#eab308" />
+            <TitleRow key={i} title={r.title} formulaName={r.formulaName} onAdd={addTitle} accent="#eab308" topic={lastTopic} transcriptExcerpt={lastTranscriptExcerpt} requestFn={request} />
           ))}
         </div>
       </div>
