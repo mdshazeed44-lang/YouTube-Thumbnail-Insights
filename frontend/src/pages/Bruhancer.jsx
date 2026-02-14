@@ -2,13 +2,15 @@ import React, { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { FilterProvider } from '../context/FilterContext'
 import BruhancerFormulas from './bruhancer/BruhancerFormulas'
+import CreatorHooksFormulas from './bruhancer/CreatorHooksFormulas'
 
 const Bruhancer = () => {
   const [searchParams, setSearchParams] = useSearchParams()
-  const activeTab = searchParams.get('tab') || 'formulas'
+  const activeTab = searchParams.get('tab') || 'research'
 
   const tabs = [
-    { id: 'formulas', label: 'Formulas', icon: '📋' },
+    { id: 'research', label: 'Research Formulas', icon: '🔬' },
+    { id: 'creatorhooks', label: 'A/B Test Winners', icon: '🎯' },
   ]
 
   const setActiveTab = (tabId) => {
@@ -75,8 +77,11 @@ const Bruhancer = () => {
 
         {/* Tab Content */}
         <div>
-          <div style={{ display: activeTab === 'formulas' ? 'block' : 'none' }}>
+          <div style={{ display: activeTab === 'research' ? 'block' : 'none' }}>
             <BruhancerFormulas />
+          </div>
+          <div style={{ display: activeTab === 'creatorhooks' ? 'block' : 'none' }}>
+            <CreatorHooksFormulas />
           </div>
         </div>
       </div>

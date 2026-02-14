@@ -15759,7 +15759,7 @@ Return ONLY valid JSON. No markdown, no explanation.`;
 // Body: { topic, angle?, formulas, analysis?, originalTitle?, transcriptExcerpt? }
 // Returns: { outlierTitles: [...], researchTitles: [...] }
 app.post('/api/generate-titles-llm', express.json(), async (req, res) => {
-  const { topic, angle, outlierFormulas, researchFormulas, originalTitle, transcriptExcerpt, analysis } = req.body;
+  const { topic, angle, outlierFormulas, researchFormulas, creatorhooksFormulas, originalTitle, transcriptExcerpt, analysis } = req.body;
 
   if (!topic) {
     return res.status(400).json({ error: 'topic is required' });
@@ -15873,8 +15873,22 @@ CRITICAL RULES FOR THIS VIDEO:
 - DO NOT fabricate claims, tests, or experiences that aren't in the video.
 - Every title must be something the creator could actually deliver on in this video.` : '';
 
-    // ─── Generate both sides in parallel ──────────────────────────────
-    const [outlierResult, researchResult] = await Promise.all([
+    // ─── Filter creatorhooks formulas ──────────────────────────────────
+    const filteredCreatorhooks = (creatorhooksFormulas || []).filter(f => {
+      if (!incompatiblePatterns.length) return true;
+      const template = (f.template || '').toLowerCase();
+      for (const pattern of incompatiblePatterns) {
+        if (pattern === 'how_to' && /^how to\b/.test(template)) return false;
+        if (pattern === 'tutorial' && /tutorial|guide/i.test(template)) return false;
+        if (pattern === 'personal_experiment' && /^i (stopped|tried|quit|tested|used|spent)/i.test(template)) return false;
+        if (pattern === 'i_did' && /^i \[/i.test(template)) return false;
+        if (pattern === 'test_results' && /we tested/i.test(template)) return false;
+      }
+      return true;
+    });
+
+    // ─── Generate all 3 sources in parallel ─────────────────────────
+    const [outlierResult, researchResult, creatorhooksResult] = await Promise.all([
       filteredOutlier.length ? llmGenerateTitles(`You are an elite YouTube title writer. You've studied thousands of viral videos and know what makes people click.
 
 ${videoContext}
@@ -15915,6 +15929,28 @@ ${filteredResearch.slice(0, 15).map((f, i) => `${i + 1}. "${f.name}" — Templat
 
 Return ONLY a JSON array: [{"title": "...", "formulaName": "the formula name"}]
 No markdown, just valid JSON.`) : Promise.resolve('[]'),
+
+      // CreatorHooks A/B test formulas
+      filteredCreatorhooks.length ? llmGenerateTitles(`You are an elite YouTube title writer using A/B tested title patterns from real YouTube channels.
+
+${videoContext}
+${typeInstructions}
+
+Below are title formulas that WON real A/B tests (measured CTR lifts). For each, generate 1 title that:
+- Uses the EXACT technique that won the A/B test
+- Applies it to THIS video's specific content and claims
+- Matches the style and energy of the winning example
+- Is 40-70 characters, punchy and clickable
+- No fabricated claims — only things the video actually covers
+
+A/B tested formulas (each won its test):
+${filteredCreatorhooks.slice(0, 15).map((f, i) => `${i + 1}. "${f.name}" (${f.avgCtrLift} lift, ${f.category})
+   Pattern: ${f.template}
+   Why it works: ${f.technique}
+   Winner: "${f.winner}" beat "${f.loser}"`).join('\n\n')}
+
+Return ONLY a JSON array: [{"title": "...", "formulaName": "the formula name"}]
+No markdown, just valid JSON.`) : Promise.resolve('[]'),
     ]);
 
     const parseJSON = (raw) => {
@@ -15930,6 +15966,7 @@ No markdown, just valid JSON.`) : Promise.resolve('[]'),
     res.json({
       outlierTitles: parseJSON(outlierResult),
       researchTitles: parseJSON(researchResult),
+      creatorhooksTitles: parseJSON(creatorhooksResult),
     });
   } catch (error) {
     console.error('LLM title generation error:', error);

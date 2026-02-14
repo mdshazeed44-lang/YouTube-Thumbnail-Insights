@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { useApi } from '../hooks/useApi'
 import ScoreRing from '../components/ScoreRing'
+import { CREATORHOOKS_FORMULAS } from './bruhancer/CreatorHooksFormulas'
 
 // ─── Constants ──────────────────────────────────────────────────────────────
 
@@ -781,6 +782,7 @@ const Generator = () => {
   const [formulasLoading, setFormulasLoading] = useState(false)
   const [outlierResults, setOutlierResults] = useState([])
   const [researchResults, setResearchResults] = useState([])
+  const [creatorhooksResults, setCreatorhooksResults] = useState([])
   const [generating, setGenerating] = useState(false)
   const [analyzing, setAnalyzing] = useState(false)
   const [analysis, setAnalysis] = useState(null)
@@ -837,6 +839,7 @@ const Generator = () => {
     setPhase('analysis')
     setOutlierResults([])
     setResearchResults([])
+    setCreatorhooksResults([])
     setGenerating(false)
     try {
       const result = await request('/api/analyze-script', {
@@ -899,6 +902,16 @@ const Generator = () => {
         techniques: (rf.techniques || []).join(', '),
       }))
 
+      const creatorhooksPayload = CREATORHOOKS_FORMULAS.slice(0, 20).map(f => ({
+        name: f.name,
+        template: f.template,
+        technique: f.technique,
+        category: f.category,
+        avgCtrLift: f.avgCtrLift,
+        winner: f.winner,
+        loser: f.loser,
+      }))
+
       const response = await request('/api/generate-titles-llm', {
         method: 'POST',
         body: JSON.stringify({
@@ -907,6 +920,7 @@ const Generator = () => {
           transcriptExcerpt,
           outlierFormulas: outlierPayload,
           researchFormulas: researchPayload,
+          creatorhooksFormulas: creatorhooksPayload,
           analysis: analysisData,
         }),
       })
@@ -918,6 +932,11 @@ const Generator = () => {
       }
       if (response.researchTitles?.length) {
         setResearchResults(response.researchTitles.map(t => ({
+          title: t.title, formulaName: t.formulaName,
+        })))
+      }
+      if (response.creatorhooksTitles?.length) {
+        setCreatorhooksResults(response.creatorhooksTitles.map(t => ({
           title: t.title, formulaName: t.formulaName,
         })))
       }
@@ -1167,7 +1186,7 @@ const Generator = () => {
     )
   }
 
-  // Analysis + results view (combined)
+  // Analysis + results view (combined) — 3 columns with analysis banner
   if (phase === 'analysis') {
     const TRIGGER_COLORS = {
       curiosity: '#8B5CF6', fear: '#EF4444', surprise: '#F59E0B', fomo: '#F97316',
@@ -1181,137 +1200,109 @@ const Generator = () => {
         ? parseInt(analysis.intro_strength) : 0
     const strengthColor = introStrengthNum >= 4 ? '#10B981' : introStrengthNum >= 3 ? '#F59E0B' : '#EF4444'
 
+    const ColumnHeader = ({ icon, title, subtitle, color, showBack }) => (
+      <div style={{ padding: '14px 18px 12px', borderBottom: '1px solid #2A2A30' }}>
+        {showBack && (
+          <button onClick={handleBack} style={{
+            background: 'none', border: 'none', color: '#888', cursor: 'pointer',
+            fontSize: '0.75rem', padding: 0, marginBottom: 8, display: 'block',
+          }}>← Back</button>
+        )}
+        {!showBack && <div style={{ height: 22 }} />}
+        <div style={{ fontSize: '0.95rem', fontWeight: 700, color }}>{icon} {title}</div>
+        <div style={{ fontSize: '0.72rem', color: '#666', marginTop: 3 }}>{subtitle}</div>
+      </div>
+    )
+
+    const TitleColumn = ({ results, accent, isLoading, emptyMsg }) => (
+      <div style={{ flex: 1, overflowY: 'auto', padding: '12px 16px' }}>
+        {isLoading && <GeneratingSpinner text={analyzing ? "Analyzing..." : "Generating..."} />}
+        {results.length === 0 && !isLoading && (
+          <div style={{ padding: 20, textAlign: 'center', color: '#666', fontSize: '0.8rem' }}>{emptyMsg}</div>
+        )}
+        {results.map((r, i) => (
+          <TitleRow key={i} title={r.title} formulaName={r.formulaName || r.formula} onAdd={addTitle} accent={accent} topic={lastTopic} transcriptExcerpt={lastTranscriptExcerpt} requestFn={request} />
+        ))}
+      </div>
+    )
+
     return (
       <div style={{
-        display: 'flex', height: 'calc(100vh - 120px)', margin: '-48px -6vw',
+        display: 'flex', flexDirection: 'column', height: 'calc(100vh - 120px)', margin: '-48px -6vw',
         background: '#0f0f0f', fontFamily: 'Roboto, sans-serif', overflow: 'hidden',
       }}>
-        {/* Left: Outlier titles */}
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-          <div style={{ padding: '20px 24px 16px', borderBottom: '1px solid #2A2A30' }}>
-            <button onClick={handleBack} style={{
-              background: 'none', border: 'none', color: '#888', cursor: 'pointer',
-              fontSize: '0.8rem', padding: 0, marginBottom: 12,
-            }}>← Back</button>
-            <div style={{ fontSize: '1.1rem', fontWeight: 700, color: '#a855f7' }}>📊 From Outlier Data</div>
-            <div style={{ fontSize: '0.8rem', color: '#888', marginTop: 4 }}>Patterns mined from real viral YouTube videos</div>
+        {/* Analysis banner */}
+        {analysis && !analysis.error && (
+          <div style={{
+            display: 'flex', alignItems: 'center', gap: 16, padding: '10px 20px',
+            background: '#161619', borderBottom: '1px solid #2A2A30', flexShrink: 0,
+          }}>
+            <span style={{
+              padding: '3px 8px', fontSize: '0.65rem', fontWeight: 700,
+              background: '#a855f722', color: '#a855f7', borderRadius: 10,
+              textTransform: 'uppercase', flexShrink: 0,
+            }}>{analysis.video_type}</span>
+            <div style={{ fontSize: '0.82rem', fontWeight: 600, color: '#ddd', flex: 1, lineHeight: 1.3, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              {analysis.core_angle}
+            </div>
+            <div style={{ display: 'flex', gap: 4, flexShrink: 0 }}>
+              {(analysis.emotional_triggers || []).slice(0, 4).map(t => (
+                <span key={t} style={{
+                  padding: '2px 6px', fontSize: '0.6rem', fontWeight: 600,
+                  background: (TRIGGER_COLORS[t] || '#888') + '22',
+                  color: TRIGGER_COLORS[t] || '#888', borderRadius: 8,
+                }}>{t}</span>
+              ))}
+            </div>
+            <span style={{ fontSize: '0.72rem', fontWeight: 700, color: strengthColor, flexShrink: 0 }}>
+              Intro {introStrengthNum}/5
+            </span>
           </div>
-          <div style={{ flex: 1, overflowY: 'auto', padding: '16px 24px' }}>
-            {(analyzing || generating) && <GeneratingSpinner text={analyzing ? "Analyzing your script..." : "Generating titles..."} />}
-            {outlierResults.length === 0 && !analyzing && !generating && (
-              <div style={{ padding: 24, textAlign: 'center', color: '#888', fontSize: '0.85rem' }}>
-                No matching outlier formulas found.
-              </div>
-            )}
-            {outlierResults.map((r, i) => (
-              <TitleRow key={i} title={r.title} formulaName={r.formulaName || r.formula} onAdd={addTitle} accent="#F0B060" topic={lastTopic} transcriptExcerpt={lastTranscriptExcerpt} requestFn={request} />
-            ))}
+        )}
+        {analyzing && !analysis && (
+          <div style={{ padding: '10px 20px', background: '#161619', borderBottom: '1px solid #2A2A30', flexShrink: 0, textAlign: 'center' }}>
+            <style>{`@keyframes analysis-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }`}</style>
+            <span style={{ fontSize: '0.82rem', color: '#a855f7', fontWeight: 600, animation: 'analysis-pulse 2s ease-in-out infinite' }}>
+              🧠 Analyzing your script...
+            </span>
           </div>
-        </div>
+        )}
 
-        {/* Center: Analysis card (compact, collapsible) */}
-        <div style={{ width: 280, display: 'flex', flexDirection: 'column', overflow: 'hidden', borderLeft: '1px solid #303030', borderRight: '1px solid #303030' }}>
-          {/* Analysis summary */}
-          {analysis && !analysis.error ? (
-            <div style={{ flex: '0 0 auto', padding: '16px', borderBottom: '1px solid #2A2A30', background: '#161619' }}>
-              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
-                <span style={{
-                  padding: '3px 8px', fontSize: '0.68rem', fontWeight: 700,
-                  background: '#a855f722', color: '#a855f7', borderRadius: 12,
-                  textTransform: 'uppercase',
-                }}>{analysis.video_type}</span>
-                <span style={{ fontSize: '0.75rem', fontWeight: 700, color: strengthColor }}>{introStrengthNum}/5</span>
-              </div>
-              <div style={{ fontSize: '0.85rem', fontWeight: 600, color: '#fff', lineHeight: 1.4, marginBottom: 8 }}>
-                {analysis.core_angle}
-              </div>
-              <div style={{ fontSize: '0.78rem', color: '#888', lineHeight: 1.4, marginBottom: 10, fontStyle: 'italic' }}>
-                🎣 {analysis.hook}
-              </div>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
-                {(analysis.emotional_triggers || []).map(trigger => (
-                  <span key={trigger} style={{
-                    padding: '2px 7px', fontSize: '0.65rem', fontWeight: 600,
-                    background: (TRIGGER_COLORS[trigger] || '#888') + '22',
-                    color: TRIGGER_COLORS[trigger] || '#888',
-                    borderRadius: 10,
-                  }}>{trigger}</span>
-                ))}
-              </div>
-              {(analysis.entities || []).length > 0 && (
-                <div style={{ fontSize: '0.72rem', color: '#666', marginTop: 8 }}>
-                  {analysis.entities.join(' · ')}
-                </div>
-              )}
-              <button
-                onClick={() => setShowDetails(!showDetails)}
-                style={{
-                  background: 'none', border: 'none', color: '#444', cursor: 'pointer',
-                  fontSize: '0.68rem', padding: '6px 0 0', display: 'block',
-                }}
-              >{showDetails ? '▾ Less' : '▸ More...'}</button>
-              {showDetails && (
-                <div style={{ marginTop: 8, paddingTop: 8, borderTop: '1px solid #2A2A30', fontSize: '0.75rem', color: '#777', lineHeight: 1.5 }}>
-                  <div style={{ marginBottom: 6 }}><strong style={{ color: '#888' }}>Audience:</strong> {analysis.audience}</div>
-                  <div style={{ marginBottom: 6 }}><strong style={{ color: '#888' }}>Stakes:</strong> {analysis.stakes}</div>
-                  {(analysis.key_claims || []).map((c, i) => (
-                    <div key={i} style={{ marginBottom: 2 }}>• {c}</div>
-                  ))}
-                </div>
-              )}
-            </div>
-          ) : analyzing ? (
-            <div style={{ padding: '24px 16px', textAlign: 'center' }}>
-              <style>{`@keyframes analysis-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }`}</style>
-              <div style={{ fontSize: '1.5rem', marginBottom: 8 }}>🧠</div>
-              <div style={{ fontSize: '0.82rem', color: '#a855f7', fontWeight: 600, animation: 'analysis-pulse 2s ease-in-out infinite' }}>
-                Reading intro...
-              </div>
-            </div>
-          ) : analysis?.error ? (
-            <div style={{ padding: '16px', textAlign: 'center', color: '#EF4444', fontSize: '0.82rem' }}>
-              {analysis.error}
-              <button onClick={handleAnalyze} style={{
-                display: 'block', margin: '8px auto 0', padding: '6px 16px',
-                background: '#2A2A30', color: '#fff', border: 'none', borderRadius: 4, cursor: 'pointer', fontSize: '0.78rem',
-              }}>Retry</button>
-            </div>
-          ) : null}
+        {/* 3 columns + workspace */}
+        <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
+          {/* Column 1: Outlier Data */}
+          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+            <ColumnHeader showBack icon="📊" title="Outlier Data" subtitle="Patterns from real viral videos" color="#a855f7" />
+            <TitleColumn results={outlierResults} accent="#F0B060" isLoading={analyzing || generating} emptyMsg="No outlier matches." />
+          </div>
+          <div style={{ width: 1, background: '#2A2A30' }} />
 
-          {/* Workspace */}
+          {/* Column 2: Creator Hooks */}
+          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+            <ColumnHeader icon="🎯" title="Creator Hooks" subtitle="103 A/B tested title patterns" color="#10B981" />
+            <TitleColumn results={creatorhooksResults} accent="#10B981" isLoading={analyzing || generating} emptyMsg="No A/B test matches." />
+          </div>
+          <div style={{ width: 1, background: '#2A2A30' }} />
+
+          {/* Column 3: Research */}
+          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+            <ColumnHeader icon="🔬" title="Research" subtitle="538M impressions of A/B testing" color="#eab308" />
+            <TitleColumn results={researchResults} accent="#eab308" isLoading={analyzing || generating} emptyMsg="No research matches." />
+          </div>
+
+          {/* Workspace sidebar */}
           <TitleWorkspace titles={workspaceTitles} onRemove={removeTitle} onClear={clearTitles} />
-        </div>
-
-        {/* Right: Research titles */}
-        <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-          <div style={{ padding: '20px 24px 16px', borderBottom: '1px solid #2A2A30' }}>
-            <div style={{ height: 28 }} />
-            <div style={{ fontSize: '1.1rem', fontWeight: 700, color: '#eab308' }}>🔬 From Research</div>
-            <div style={{ fontSize: '0.8rem', color: '#888', marginTop: 4 }}>Techniques backed by 538M impressions of A/B testing</div>
-          </div>
-          <div style={{ flex: 1, overflowY: 'auto', padding: '16px 24px' }}>
-            {(analyzing || generating) && <GeneratingSpinner text={analyzing ? "Analyzing your script..." : "Generating titles..."} />}
-            {researchResults.length === 0 && !analyzing && !generating && (
-              <div style={{ padding: 24, textAlign: 'center', color: '#888', fontSize: '0.85rem' }}>
-                No research titles generated.
-              </div>
-            )}
-            {researchResults.map((r, i) => (
-              <TitleRow key={i} title={r.title} formulaName={r.formulaName} onAdd={addTitle} accent="#eab308" topic={lastTopic} transcriptExcerpt={lastTranscriptExcerpt} requestFn={request} />
-            ))}
-          </div>
         </div>
       </div>
     )
   }
 
-  // Results view
+  // Results view (title mode — no analysis)
   return (
     <div style={{
       display: 'flex', height: 'calc(100vh - 120px)', margin: '-48px -6vw',
       background: '#0f0f0f', fontFamily: 'Roboto, sans-serif', overflow: 'hidden',
     }}>
-      {/* Left: Outlier Data */}
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
         <div style={{ padding: '20px 24px 16px', borderBottom: '1px solid #2A2A30' }}>
           <button onClick={handleBack} style={{
@@ -1319,45 +1310,27 @@ const Generator = () => {
             fontSize: '0.8rem', padding: 0, marginBottom: 12,
           }}>← Back</button>
           <div style={{ fontSize: '1.1rem', fontWeight: 700, color: '#a855f7' }}>📊 From Outlier Data</div>
-          <div style={{ fontSize: '0.8rem', color: '#888', marginTop: 4 }}>Patterns mined from real viral YouTube videos</div>
         </div>
         <div style={{ flex: 1, overflowY: 'auto', padding: '16px 24px' }}>
-          {(formulasLoading || generating) && <GeneratingSpinner text={generating ? "AI is generating titles..." : "Loading formulas..."} />}
-          {outlierResults.length === 0 && !formulasLoading && !generating && (
-            <div style={{ padding: 24, textAlign: 'center', color: '#888', fontSize: '0.85rem' }}>
-              No matching outlier formulas found. Try a different input.
-            </div>
-          )}
+          {(formulasLoading || generating) && <GeneratingSpinner text={generating ? "Generating..." : "Loading..."} />}
           {outlierResults.map((r, i) => (
             <TitleRow key={i} title={r.title} formulaName={r.formulaName || r.formula} onAdd={addTitle} accent="#F0B060" topic={lastTopic} transcriptExcerpt={lastTranscriptExcerpt} requestFn={request} />
           ))}
         </div>
       </div>
-
-      {/* Divider */}
       <div style={{ width: 1, background: '#303030' }} />
-
-      {/* Right: Research */}
       <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
         <div style={{ padding: '20px 24px 16px', borderBottom: '1px solid #2A2A30' }}>
-          <div style={{ height: 28 }} /> {/* spacer to align with back button on left */}
+          <div style={{ height: 28 }} />
           <div style={{ fontSize: '1.1rem', fontWeight: 700, color: '#eab308' }}>🔬 From Research</div>
-          <div style={{ fontSize: '0.8rem', color: '#888', marginTop: 4 }}>Techniques backed by 538M impressions of A/B testing</div>
         </div>
         <div style={{ flex: 1, overflowY: 'auto', padding: '16px 24px' }}>
-          {generating && <GeneratingSpinner text="AI is generating titles..." />}
-          {researchResults.length === 0 && !generating && (
-            <div style={{ padding: 24, textAlign: 'center', color: '#888', fontSize: '0.85rem' }}>
-              No research titles generated. Try a different input.
-            </div>
-          )}
+          {generating && <GeneratingSpinner text="Generating..." />}
           {researchResults.map((r, i) => (
             <TitleRow key={i} title={r.title} formulaName={r.formulaName} onAdd={addTitle} accent="#eab308" topic={lastTopic} transcriptExcerpt={lastTranscriptExcerpt} requestFn={request} />
           ))}
         </div>
       </div>
-
-      {/* Workspace sidebar */}
       <TitleWorkspace titles={workspaceTitles} onRemove={removeTitle} onClear={clearTitles} />
     </div>
   )

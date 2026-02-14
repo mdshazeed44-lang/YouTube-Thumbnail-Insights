@@ -51,7 +51,7 @@ const FilterChip = ({ label, active, onClick }) => (
 const tabs = [
   { path: '/', label: 'Home' },
   { path: '/outliers', label: 'Outliers' },
-  { path: '/bruhancer', label: 'Bruhancer' },
+  { path: '/bruhancer', label: 'Bru-Titles' },
   { path: '/generator', label: 'Generator' },
   { path: '/scorer', label: 'Scorer' },
   { path: '/collections', label: 'Collections' },
