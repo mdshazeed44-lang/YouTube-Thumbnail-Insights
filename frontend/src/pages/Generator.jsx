@@ -761,56 +761,111 @@ const Generator = () => {
   const removeTitle = useCallback((id) => setWorkspaceTitles(prev => prev.filter(t => t.id !== id)), [])
   const clearTitles = useCallback(() => setWorkspaceTitles([]), [])
 
-  const handleGenerate = useCallback(() => {
+  const handleGenerate = useCallback(async () => {
     setGenerating(true)
+    setPhase('results')
+    setOutlierResults([])
+    setResearchResults([])
 
-    if (mode === 'title') {
-      const components = extractTitleComponents(inputTitle)
-      const { topic } = components
+    try {
+      const components = mode === 'title'
+        ? extractTitleComponents(inputTitle)
+        : { topic: '', angle: '' }
 
-      // Research titles — use components for smart slot filling
-      const researchTitles = filterBadTitles(
-        RESEARCH_FORMULAS.map(rf => {
-          const filled = fillResearchFormula(rf.template, components)
+      let topic = components.topic
+      let transcriptExcerpt = ''
+
+      if (mode === 'transcript') {
+        const analysis = analyzeTranscript(inputTranscript.slice(0, 25000))
+        topic = (analysis.topics || []).slice(0, 3).join(', ') || 'this topic'
+        transcriptExcerpt = [analysis.hook, ...(analysis.topics || [])].filter(Boolean).slice(0, 5).join(', ')
+      }
+
+      // Build formula payloads
+      const outlierPayload = formulas?.length
+        ? formulas
+            .sort((a, b) => (b.best_score || 0) - (a.best_score || 0))
+            .slice(0, 15)
+            .map(f => ({
+              template: f.formula_template,
+              name: f.formula_template,
+              videoCount: f.video_count,
+              avgMultiplier: f.avg_multiplier?.toFixed(1),
+            }))
+        : []
+
+      const researchPayload = RESEARCH_FORMULAS.slice(0, 15).map(rf => ({
+        name: rf.name,
+        template: rf.template,
+        techniques: (rf.techniques || []).join(', '),
+      }))
+
+      // Call LLM endpoint
+      const response = await request('/api/generate-titles-llm', {
+        method: 'POST',
+        body: JSON.stringify({
+          topic,
+          angle: components.angle || undefined,
+          originalTitle: mode === 'title' ? inputTitle : undefined,
+          transcriptExcerpt: mode === 'transcript' ? transcriptExcerpt : undefined,
+          outlierFormulas: outlierPayload,
+          researchFormulas: researchPayload,
+        }),
+      })
+
+      // Map results into display format
+      if (response.outlierTitles?.length) {
+        setOutlierResults(response.outlierTitles.map(t => ({
+          title: t.title,
+          formulaName: t.formulaName,
+        })))
+      }
+      if (response.researchTitles?.length) {
+        setResearchResults(response.researchTitles.map(t => ({
+          title: t.title,
+          formulaName: t.formulaName,
+        })))
+      }
+
+      // If LLM returned nothing, fall back to mechanical generation
+      if (!response.outlierTitles?.length && !response.researchTitles?.length) {
+        // Mechanical fallback for outliers
+        if (formulas?.length) {
+          const hooks = [{ text: topic, type: 'subject', context: 'title topic' }]
+          if (components.angle) hooks.push({ text: components.angle, type: 'revelation', context: 'title angle' })
+          const results = mode === 'title'
+            ? filterBadTitles(generateSmartTitles(hooks, formulas), topic)
+            : generateFromAnalysis(analyzeTranscript(inputTranscript.slice(0, 25000)), formulas)
+          setOutlierResults(results)
+        }
+        // Mechanical fallback for research
+        const keywords = mode === 'title' ? extractKeywords(inputTitle) : [topic]
+        const researchTitles = RESEARCH_FORMULAS.map(rf => {
+          const filled = fillResearchFormula(rf.template, mode === 'title' ? components : keywords)
           if (/\[[^\]]+\]/.test(filled)) return null
           return { title: filled, formulaName: rf.name, template: rf.template }
-        }).filter(Boolean),
-        topic
-      )
-      setResearchResults(researchTitles)
-
-      // Outlier titles — use extracted topic/angle as hooks
-      if (formulas?.length) {
-        const hooks = [
-          { text: topic, type: 'subject', context: 'title topic' },
-        ]
-        if (components.angle) {
-          hooks.push({ text: components.angle, type: 'revelation', context: 'title angle' })
-        }
-        const results = filterBadTitles(generateSmartTitles(hooks, formulas), topic)
-        setOutlierResults(results)
+        }).filter(Boolean)
+        setResearchResults(filterBadTitles(researchTitles, topic))
       }
-    } else {
-      // Transcript mode — existing logic
-      const analysis = analyzeTranscript(inputTranscript.slice(0, 25000))
-      const keywords = [...(analysis.topics || []), analysis.hook].filter(Boolean)
-
+    } catch (error) {
+      console.error('Generation error:', error)
+      // Full mechanical fallback on error
+      const components = extractTitleComponents(inputTitle || 'topic')
+      const topic = components.topic
+      if (formulas?.length) {
+        const hooks = [{ text: topic, type: 'subject', context: 'fallback' }]
+        setOutlierResults(filterBadTitles(generateSmartTitles(hooks, formulas), topic))
+      }
       const researchTitles = RESEARCH_FORMULAS.map(rf => {
-        const filled = fillResearchFormula(rf.template, keywords)
+        const filled = fillResearchFormula(rf.template, components)
         if (/\[[^\]]+\]/.test(filled)) return null
-        return { title: filled, formulaName: rf.name, template: rf.template }
+        return { title: filled, formulaName: rf.name }
       }).filter(Boolean)
-      setResearchResults(researchTitles)
-
-      if (formulas?.length) {
-        const results = generateFromAnalysis(analysis, formulas)
-        setOutlierResults(results)
-      }
+      setResearchResults(filterBadTitles(researchTitles, topic))
+    } finally {
+      setGenerating(false)
     }
-
-    setPhase('results')
-    setGenerating(false)
-  }, [mode, inputTitle, inputTranscript, formulas])
+  }, [mode, inputTitle, inputTranscript, formulas, request])
 
   const handleBack = () => {
     if (phase === 'results') {
@@ -942,14 +997,14 @@ const Generator = () => {
           <div style={{ fontSize: '0.8rem', color: '#888', marginTop: 4 }}>Patterns mined from real viral YouTube videos</div>
         </div>
         <div style={{ flex: 1, overflowY: 'auto', padding: '16px 24px' }}>
-          {formulasLoading && <GeneratingSpinner text="Loading formulas..." />}
-          {outlierResults.length === 0 && !formulasLoading && (
+          {(formulasLoading || generating) && <GeneratingSpinner text={generating ? "AI is generating titles..." : "Loading formulas..."} />}
+          {outlierResults.length === 0 && !formulasLoading && !generating && (
             <div style={{ padding: 24, textAlign: 'center', color: '#888', fontSize: '0.85rem' }}>
               No matching outlier formulas found. Try a different input.
             </div>
           )}
           {outlierResults.map((r, i) => (
-            <TitleRow key={i} title={r.title} formulaName={r.formula} onAdd={addTitle} accent="#F0B060" />
+            <TitleRow key={i} title={r.title} formulaName={r.formulaName || r.formula} onAdd={addTitle} accent="#F0B060" />
           ))}
         </div>
       </div>
@@ -965,7 +1020,8 @@ const Generator = () => {
           <div style={{ fontSize: '0.8rem', color: '#888', marginTop: 4 }}>Techniques backed by 538M impressions of A/B testing</div>
         </div>
         <div style={{ flex: 1, overflowY: 'auto', padding: '16px 24px' }}>
-          {researchResults.length === 0 && (
+          {generating && <GeneratingSpinner text="AI is generating titles..." />}
+          {researchResults.length === 0 && !generating && (
             <div style={{ padding: 24, textAlign: 'center', color: '#888', fontSize: '0.85rem' }}>
               No research titles generated. Try a different input.
             </div>

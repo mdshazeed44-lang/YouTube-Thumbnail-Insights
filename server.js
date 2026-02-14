@@ -15608,6 +15608,107 @@ app.get('/api/transcript/:videoId', async (req, res) => {
   }
 });
 
+// ─── LLM-Powered Title Generation via OpenClaw Gateway ────────────────────
+const OPENCLAW_GATEWAY_URL = 'http://127.0.0.1:18789/v1/chat/completions';
+const OPENCLAW_GATEWAY_TOKEN = process.env.OPENCLAW_GATEWAY_TOKEN || '186b0617cc061c54df56399dd8826d8a334a98f01e8448fa';
+
+async function llmGenerateTitles(prompt, { model = 'anthropic/claude-haiku-4-5', maxTokens = 2000 } = {}) {
+  const response = await fetch(OPENCLAW_GATEWAY_URL, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${OPENCLAW_GATEWAY_TOKEN}`,
+    },
+    body: JSON.stringify({
+      model,
+      max_tokens: maxTokens,
+      messages: [{ role: 'user', content: prompt }],
+    }),
+  });
+  if (!response.ok) {
+    const text = await response.text();
+    throw new Error(`OpenClaw gateway error ${response.status}: ${text}`);
+  }
+  const data = await response.json();
+  const content = data.choices?.[0]?.message?.content || '';
+  return content;
+}
+
+// POST /api/generate-titles-llm
+// Body: { topic, angle?, formulas: [{ name, template }], mode: 'title'|'transcript' }
+// Returns: { outlierTitles: [...], researchTitles: [...] }
+app.post('/api/generate-titles-llm', express.json(), async (req, res) => {
+  const { topic, angle, outlierFormulas, researchFormulas, originalTitle, transcriptExcerpt } = req.body;
+
+  if (!topic) {
+    return res.status(400).json({ error: 'topic is required' });
+  }
+
+  try {
+    const context = originalTitle
+      ? `The user has a video about "${topic}". Their current working title is: "${originalTitle}"${angle ? ` (angle/hook: "${angle}")` : ''}.`
+      : `The user has a video about "${topic}".${transcriptExcerpt ? ` Key themes from transcript: ${transcriptExcerpt}` : ''}`;
+
+    // Generate both sides in parallel for speed
+    const [outlierResult, researchResult] = await Promise.all([
+      // Outlier-based titles
+      outlierFormulas?.length ? llmGenerateTitles(`You are a YouTube title expert. Generate viral title suggestions.
+
+${context}
+
+Below are proven title formulas extracted from real viral YouTube videos (outlier analysis). For each formula, generate 1 compelling title that:
+- Fits the formula's structure naturally
+- Is specific to the topic "${topic}"
+- Sounds like a real YouTube title a top creator would use
+- Is 40-70 characters ideally
+
+Formulas:
+${outlierFormulas.slice(0, 15).map((f, i) => `${i + 1}. ${f.template} (${f.videoCount || '?'} viral videos, ${f.avgMultiplier || '?'}× avg performance)`).join('\n')}
+
+Return ONLY a JSON array of objects: [{"title": "...", "formulaName": "..."}]
+No explanation, no markdown, just the JSON array.`) : Promise.resolve('[]'),
+
+      // Research-based titles
+      researchFormulas?.length ? llmGenerateTitles(`You are a YouTube title expert backed by academic research on click-through behavior.
+
+${context}
+
+Below are title formulas derived from academic research (538M impressions of A/B testing, information gap theory, curiosity psychology). For each formula, generate 1 compelling title that:
+- Applies the psychological technique naturally
+- Is specific to the topic "${topic}"
+- Sounds like a real YouTube title, not academic
+- Is 40-70 characters ideally
+- Actually makes a viewer NEED to click
+
+Formulas:
+${researchFormulas.slice(0, 15).map((f, i) => `${i + 1}. "${f.name}" — Template: ${f.template}\n   Techniques: ${f.techniques || 'curiosity, information gap'}`).join('\n')}
+
+Return ONLY a JSON array of objects: [{"title": "...", "formulaName": "..."}]
+No explanation, no markdown, just the JSON array.`) : Promise.resolve('[]'),
+    ]);
+
+    // Parse results
+    const parseJSON = (raw) => {
+      try {
+        // Strip markdown code fences if present
+        const cleaned = raw.replace(/```json?\s*/g, '').replace(/```\s*/g, '').trim();
+        return JSON.parse(cleaned);
+      } catch (e) {
+        console.error('Failed to parse LLM response:', e.message, raw.slice(0, 200));
+        return [];
+      }
+    };
+
+    res.json({
+      outlierTitles: parseJSON(outlierResult),
+      researchTitles: parseJSON(researchResult),
+    });
+  } catch (error) {
+    console.error('LLM title generation error:', error);
+    res.status(500).json({ error: 'Failed to generate titles: ' + error.message });
+  }
+});
+
 // API endpoint: Generate titles from transcript
 app.post('/api/generate-titles', express.json(), async (req, res) => {
   const { videoId, transcript, analysis, videoTitle, channelName } = req.body;
