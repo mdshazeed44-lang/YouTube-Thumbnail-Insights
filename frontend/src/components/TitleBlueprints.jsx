@@ -56,9 +56,9 @@ const TitleBlueprints = ({ outliers }) => {
 
               return (
                 <div key={i} style={{
-                  background: '#111827',
-                  border: `1px solid ${isExpanded ? 'rgba(234, 179, 8, 0.3)' : 'rgba(255, 255, 255, 0.06)'}`,
-                  borderRadius: '10px',
+                  background: '#1B1B1F',
+                  border: `1px solid ${isExpanded ? 'rgba(234, 179, 8, 0.3)' : 'rgba(255,255,255,0.06)'}`,
+                  borderRadius: '2px',
                   overflow: 'hidden',
                   transition: 'border-color 0.2s',
                 }}>
@@ -77,7 +77,7 @@ const TitleBlueprints = ({ outliers }) => {
                       if (!isExpanded) e.currentTarget.parentElement.style.borderColor = 'rgba(234, 179, 8, 0.2)'
                     }}
                     onMouseLeave={(e) => {
-                      if (!isExpanded) e.currentTarget.parentElement.style.borderColor = 'rgba(255, 255, 255, 0.06)'
+                      if (!isExpanded) e.currentTarget.parentElement.style.borderColor = 'rgba(255,255,255,0.06)'
                     }}
                   >
                     <div style={{ flex: 1, minWidth: 0 }}>
@@ -94,7 +94,7 @@ const TitleBlueprints = ({ outliers }) => {
                       {/* Preview: top example */}
                       {topExample && (
                         <div style={{
-                          color: '#94a3b8',
+                          color: '#8A8A94',
                           fontSize: '12px',
                           overflow: 'hidden',
                           textOverflow: 'ellipsis',
@@ -106,14 +106,14 @@ const TitleBlueprints = ({ outliers }) => {
                     </div>
 
                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
-                      <span style={{ color: '#64748b', fontSize: '11px', fontWeight: 600 }}>
+                      <span style={{ color: '#5A5A64', fontSize: '11px', fontWeight: 600 }}>
                         {bp.count} video{bp.count !== 1 ? 's' : ''}
                       </span>
                       <span style={{
                         background: multiplierColor(bp.avgMultiplier) + '22',
                         color: multiplierColor(bp.avgMultiplier),
                         padding: '3px 8px',
-                        borderRadius: '6px',
+                        borderRadius: '2px',
                         fontSize: '12px',
                         fontWeight: 700,
                         fontFamily: 'var(--font-mono)',
@@ -136,7 +136,7 @@ const TitleBlueprints = ({ outliers }) => {
                   {/* Expanded: all examples */}
                   {isExpanded && (
                     <div style={{
-                      borderTop: '1px solid rgba(255, 255, 255, 0.06)',
+                      borderTop: '1px solid rgba(255,255,255,0.06)',
                       padding: '10px 16px',
                       background: 'rgba(0, 0, 0, 0.2)',
                     }}>
@@ -146,11 +146,11 @@ const TitleBlueprints = ({ outliers }) => {
                           alignItems: 'center',
                           justifyContent: 'space-between',
                           padding: '6px 0',
-                          borderBottom: j < bp.examples.length - 1 ? '1px solid rgba(255, 255, 255, 0.04)' : 'none',
+                          borderBottom: j < bp.examples.length - 1 ? '1px solid rgba(255,255,255,0.04)' : 'none',
                           gap: '12px',
                         }}>
                           <span style={{
-                            color: '#e2e8f0',
+                            color: '#EAEAF0',
                             fontSize: '13px',
                             fontWeight: 600,
                             overflow: 'hidden',
@@ -162,10 +162,10 @@ const TitleBlueprints = ({ outliers }) => {
                           </span>
                           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0 }}>
                             {o.channelName && (
-                              <span style={{ color: '#475569', fontSize: '11px' }}>{o.channelName}</span>
+                              <span style={{ color: '#2A2A30', fontSize: '11px' }}>{o.channelName}</span>
                             )}
                             {o.views && (
-                              <span style={{ color: '#64748b', fontSize: '11px', fontFamily: 'var(--font-mono)' }}>
+                              <span style={{ color: '#5A5A64', fontSize: '11px', fontFamily: 'var(--font-mono)' }}>
                                 {formatNumber(o.views)}
                               </span>
                             )}
@@ -193,7 +193,7 @@ const TitleBlueprints = ({ outliers }) => {
           {withoutExamples.length > 0 && (
             <div style={{ marginTop: '16px' }}>
               <h3 style={{
-                color: '#64748b',
+                color: '#5A5A64',
                 fontSize: '13px',
                 fontWeight: 600,
                 marginBottom: '8px',
@@ -208,11 +208,11 @@ const TitleBlueprints = ({ outliers }) => {
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
                 {withoutExamples.map((bp, i) => (
                   <span key={i} style={{
-                    background: '#111827',
-                    border: '1px solid rgba(255, 255, 255, 0.04)',
-                    borderRadius: '6px',
+                    background: '#1B1B1F',
+                    border: '1px solid rgba(255,255,255,0.04)',
+                    borderRadius: '2px',
                     padding: '5px 10px',
-                    color: '#64748b',
+                    color: '#5A5A64',
                     fontSize: '12px',
                     fontFamily: 'monospace',
                   }}>

@@ -7,8 +7,10 @@ import { getNicheStyle, getMultiplierTier, getMultiplierBadgeBg } from '../utils
 const NICHE_ALL = 'All'
 
 // Upgrade low-res YouTube thumbnails to hqdefault (480x360)
-const upgradeThumb = (url) => {
-  if (!url) return url
+// Falls back to constructing URL from video ID if no thumbnail stored
+const upgradeThumb = (url, videoId) => {
+  if (!url && videoId) return `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`
+  if (!url) return null
   return url.replace(/\/(default|mqdefault|sddefault)\.(jpg|webp)/, '/hqdefault.$2')
 }
 
@@ -121,7 +123,7 @@ const Trending = () => {
         shadow: '0 0 15px rgba(251,191,36,0.5)',
       },
       'viral': {
-        bg: 'linear-gradient(135deg, #a855f7 0%, #9333ea 100%)',
+        bg: 'linear-gradient(135deg, #a855f7 0%, #B58AF6 100%)',
         label: 'Viral',
         shadow: '0 4px 12px rgba(168,85,247,0.4)',
       },
@@ -153,8 +155,8 @@ const Trending = () => {
 
       {/* Filters */}
       <div style={{
-        background: '#111827',
-        border: '1px solid rgba(255, 255, 255, 0.06)',
+        background: '#1B1B1F',
+        border: '1px solid rgba(255,255,255,0.06)',
         borderRadius: 'var(--radius-card)',
         padding: 16,
         marginBottom: 16,
@@ -168,7 +170,7 @@ const Trending = () => {
         }}>
           {/* Niche Filter */}
           <div>
-            <label style={{ color: '#64748b', fontSize: 11, fontWeight: 600, display: 'block', marginBottom: 6 }}>
+            <label style={{ color: '#5A5A64', fontSize: 11, fontWeight: 600, display: 'block', marginBottom: 6 }}>
               Niche
             </label>
             <select
@@ -179,7 +181,7 @@ const Trending = () => {
                 minWidth: 120,
                 maxWidth: 200,
                 padding: '8px 12px',
-                background: '#0f0f1e',
+                background: '#1B1B1F',
                 border: '1px solid #3a3a4e',
                 borderRadius: 'var(--radius-card)',
                 color: 'var(--text-primary)',
@@ -196,7 +198,7 @@ const Trending = () => {
 
           {/* Channel Size Filter */}
           <div>
-            <label style={{ color: '#64748b', fontSize: 11, fontWeight: 600, display: 'block', marginBottom: 6 }}>
+            <label style={{ color: '#5A5A64', fontSize: 11, fontWeight: 600, display: 'block', marginBottom: 6 }}>
               Channel Size
             </label>
             <select
@@ -207,7 +209,7 @@ const Trending = () => {
                 minWidth: 120,
                 maxWidth: 200,
                 padding: '8px 12px',
-                background: '#0f0f1e',
+                background: '#1B1B1F',
                 border: '1px solid #3a3a4e',
                 borderRadius: 'var(--radius-card)',
                 color: 'var(--text-primary)',
@@ -228,7 +230,7 @@ const Trending = () => {
 
         {/* Stats & Refresh - inline */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', margin: '8px 0' }}>
-          <p style={{ fontSize: 12, color: '#64748b', margin: 0 }}>
+          <p style={{ fontSize: 12, color: '#5A5A64', margin: 0 }}>
             {filtered.length} trending video{filtered.length !== 1 ? 's' : ''}
             {lastUpdated && ` · Updated ${lastUpdated}`}
           </p>
@@ -247,7 +249,7 @@ const Trending = () => {
               transition: 'all 0.2s',
             }}
             onMouseEnter={(e) => {
-              if (!refreshing) e.target.style.background = '#9333ea'
+              if (!refreshing) e.target.style.background = '#B58AF6'
             }}
             onMouseLeave={(e) => {
               if (!refreshing) e.target.style.background = 'var(--accent)'
@@ -272,8 +274,8 @@ const Trending = () => {
             <div
               key={outlier.id || idx}
               style={{
-                background: '#111827',
-                border: '1px solid rgba(255, 255, 255, 0.06)',
+                background: '#1B1B1F',
+                border: '1px solid rgba(255,255,255,0.06)',
                 borderRadius: 'var(--radius-card)',
                 overflow: 'hidden',
                 cursor: 'pointer',
@@ -295,10 +297,9 @@ const Trending = () => {
               }}
             >
               {/* Thumbnail */}
-              {outlier.thumbnail && (
-                <div style={{ position: 'relative', paddingBottom: '56.25%', background: 'var(--bg-primary)' }}>
+              <div style={{ position: 'relative', paddingBottom: '56.25%', background: '#1B1B1F' }}>
                   <img
-                    src={upgradeThumb(outlier.thumbnail)}
+                    src={upgradeThumb(outlier.thumbnail, outlier.id)}
                     alt={outlier.title}
                     style={{
                       position: 'absolute',
@@ -317,7 +318,7 @@ const Trending = () => {
                     background: getMultiplierBadgeBg(outlier.multiplier),
                     color: 'var(--text-primary)',
                     padding: '2px 8px',
-                    borderRadius: 4,
+                    borderRadius: 2,
                     fontSize: 10,
                     fontWeight: 700,
                     textTransform: 'uppercase',
@@ -326,8 +327,7 @@ const Trending = () => {
                   }}>
                     {getMultiplierTier(outlier.multiplier)}
                   </div>
-                </div>
-              )}
+              </div>
 
               {/* Content */}
               <div style={{ padding: '8px 12px' }}>
@@ -367,7 +367,7 @@ const Trending = () => {
                       <span key={badge} style={{
                         display: 'inline-block',
                         padding: '2px 8px',
-                        borderRadius: 4,
+                        borderRadius: 2,
                         fontSize: 10,
                         fontWeight: 700,
                         textTransform: 'uppercase',
@@ -427,7 +427,7 @@ const Trending = () => {
                     marginTop: 8,
                     width: '100%',
                     background: 'transparent',
-                    color: '#94a3b8',
+                    color: '#8A8A94',
                     border: '1px solid rgba(255,255,255,0.1)',
                     borderRadius: 'var(--radius-card)',
                     padding: '4px 12px',
@@ -443,7 +443,7 @@ const Trending = () => {
                   }}
                   onMouseLeave={(e) => {
                     e.target.style.background = 'transparent'
-                    e.target.style.color = '#94a3b8'
+                    e.target.style.color = '#707070'
                   }}
                 >
                   Score This Title

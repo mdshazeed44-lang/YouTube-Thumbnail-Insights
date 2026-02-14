@@ -1126,6 +1126,48 @@ router.get('/api/niche-gaps', (req, res) => {
   }
 });
 
+// ── Local title generation fallback (no AI needed) ──
+function generateLocalTitles(formula, topic, proofExamples) {
+  const titles = [];
+  // Extract slot names from formula
+  const slots = formula.match(/\[([^\]]+)\]/g) || [];
+  
+  // Generate variations by filling the first slot with the topic
+  // and creating natural variations
+  const topicWords = topic.split(/\s+/);
+  const variations = [
+    topic,
+    topic.charAt(0).toUpperCase() + topic.slice(1),
+    topicWords.length > 1 ? topicWords.slice(0, 2).join(' ') : topic,
+  ];
+
+  for (const v of variations) {
+    let filled = formula;
+    let filledFirst = false;
+    for (const slot of slots) {
+      if (!filledFirst) {
+        filled = filled.replace(slot, v);
+        filledFirst = true;
+      }
+    }
+    // Only add if no remaining brackets (all slots filled) or at most one unfilled
+    const remaining = (filled.match(/\[[^\]]+\]/g) || []).length;
+    if (remaining <= 1 && !titles.includes(filled)) {
+      titles.push(filled);
+    }
+  }
+
+  // Also try using proof examples as inspiration — swap their topic with ours
+  if (proofExamples && proofExamples.length > 0) {
+    for (const ex of proofExamples.slice(0, 3)) {
+      const exTitle = typeof ex === 'object' ? ex.title : ex;
+      if (exTitle) titles.push(`${topic}: ${exTitle.split(':').pop()?.trim() || exTitle}`);
+    }
+  }
+
+  return titles.filter(t => t && t.length > 5).slice(0, 8);
+}
+
 // ── POST /api/generate-titles-from-formula ──
 // Use Claude AI to generate title variations based on a proven formula
 router.post('/api/generate-titles-from-formula', async (req, res) => {
@@ -1138,18 +1180,6 @@ router.post('/api/generate-titles-from-formula', async (req, res) => {
     if (!topic || typeof topic !== 'string') {
       return res.status(400).json({ error: 'topic is required' });
     }
-
-    // Check for Anthropic API key
-    const apiKey = process.env.ANTHROPIC_API_KEY;
-    if (!apiKey) {
-      return res.status(500).json({ 
-        error: 'Anthropic API key not configured. Please add ANTHROPIC_API_KEY to .env.local' 
-      });
-    }
-
-    // Import Anthropic SDK
-    const Anthropic = require('@anthropic-ai/sdk');
-    const anthropic = new Anthropic({ apiKey });
 
     // Build proof examples text
     let proofText = '';
@@ -1182,20 +1212,45 @@ Each title should:
 Return ONLY a JSON array of strings (the titles), nothing else. Example format:
 ["Title 1", "Title 2", "Title 3"]`;
 
-    // Call Claude API
-    const message = await anthropic.messages.create({
-      model: 'claude-3-5-sonnet-20241022',
-      max_tokens: 1024,
-      messages: [
-        {
-          role: 'user',
-          content: prompt,
-        },
-      ],
-    });
+    // Call Claude via OpenClaw CLI (uses Claude Max auth)
+    const { execSync } = require('child_process');
+    const openclawPath = require('path').join(require('os').homedir(), '.npm-global/bin/openclaw');
+    
+    let responseText;
+    try {
+      const cmd = `${openclawPath} agent -m ${JSON.stringify(prompt)} --json --agent fast --thinking off --timeout 30`;
+      const rawOutput = execSync(cmd, { 
+        encoding: 'utf8', 
+        timeout: 35000,
+        env: { ...process.env, PATH: `${require('os').homedir()}/.npm-global/bin:${process.env.PATH}` },
+      });
+      
+      const parsed = JSON.parse(rawOutput);
+      const payloads = parsed?.reply?.result?.payloads || parsed?.result?.payloads || [];
+      responseText = payloads[0]?.text || '';
+      
+      // Strip markdown code fences if present
+      responseText = responseText.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
+      
+      if (!responseText) {
+        throw new Error('Empty response from OpenClaw agent');
+      }
+      console.log(`[generate-titles] Got response via OpenClaw (${responseText.length} chars)`);
+    } catch (clawErr) {
+      console.error('[generate-titles] OpenClaw agent error:', clawErr.message);
+      // Fall back to local generation
+      const localTitles = generateLocalTitles(formula, topic, proofExamples);
+      return res.json({
+        titles: localTitles,
+        formula,
+        topic,
+        proof_examples: proofExamples || [],
+        count: localTitles.length,
+        source: 'local',
+      });
+    }
 
     // Parse response
-    const responseText = message.content[0].text.trim();
     let titles = [];
     
     try {
@@ -1231,6 +1286,93 @@ Return ONLY a JSON array of strings (the titles), nothing else. Example format:
       error: 'Failed to generate titles',
       details: err.message,
     });
+  }
+});
+
+// ── POST /api/generate-titles-batch ──
+// Generate titles for multiple formulas in a single AI call (much faster)
+router.post('/api/generate-titles-batch', async (req, res) => {
+  try {
+    const { formulas, topic, hook, audience } = req.body;
+
+    if (!Array.isArray(formulas) || formulas.length === 0) {
+      return res.status(400).json({ error: 'formulas array is required' });
+    }
+    if (!topic || typeof topic !== 'string') {
+      return res.status(400).json({ error: 'topic is required' });
+    }
+
+    const formulaList = formulas.slice(0, 8).map((f, i) => {
+      const examples = (f.proofExamples || []).slice(0, 2)
+        .map(ex => typeof ex === 'object' ? `"${ex.title}"` : `"${ex}"`)
+        .join(', ');
+      return `${i + 1}. "${f.formula}" (${f.category || 'General'})${examples ? `\n   Examples: ${examples}` : ''}`;
+    }).join('\n');
+
+    const prompt = `You are a YouTube title expert. Generate viral title variations for the topic below, using each of the given formula patterns.
+
+Topic: "${topic}"
+${hook ? `Key hook/angle: "${hook}"` : ''}
+${audience ? `Target audience: ${audience}` : ''}
+
+Formula patterns:
+${formulaList}
+
+For EACH formula, generate 3 title variations that:
+- Feel natural and clickable, not forced
+- Follow the formula pattern closely
+- Are engaging and viral-worthy
+- Are 40-70 characters when possible
+
+Return ONLY a JSON object mapping formula numbers to arrays of title strings:
+{"1": ["Title A", "Title B", "Title C"], "2": ["Title D", "Title E", "Title F"], ...}`;
+
+    const { execSync } = require('child_process');
+    const openclawPath = require('path').join(require('os').homedir(), '.npm-global/bin/openclaw');
+    
+    let responseText;
+    try {
+      const cmd = `${openclawPath} agent -m ${JSON.stringify(prompt)} --json --agent fast --thinking off --timeout 45`;
+      const rawOutput = execSync(cmd, { 
+        encoding: 'utf8', 
+        timeout: 50000,
+        env: { ...process.env, PATH: `${require('os').homedir()}/.npm-global/bin:${process.env.PATH}` },
+      });
+      
+      const parsed = JSON.parse(rawOutput);
+      const payloads = parsed?.reply?.result?.payloads || parsed?.result?.payloads || [];
+      responseText = payloads[0]?.text || '';
+      responseText = responseText.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
+    } catch (clawErr) {
+      console.error('[generate-titles-batch] OpenClaw error:', clawErr.message);
+      return res.status(500).json({ error: 'AI generation failed', details: clawErr.message });
+    }
+
+    // Parse the response
+    let result = {};
+    try {
+      result = JSON.parse(responseText);
+    } catch (e) {
+      console.error('[generate-titles-batch] Parse error:', e.message);
+      return res.status(500).json({ error: 'Failed to parse AI response' });
+    }
+
+    // Map back to formula templates
+    const output = formulas.slice(0, 8).map((f, i) => {
+      const key = String(i + 1);
+      const titles = (result[key] || []).filter(t => typeof t === 'string' && t.length > 5);
+      return {
+        formula: f.formula,
+        category: f.category || null,
+        titles,
+      };
+    }).filter(f => f.titles.length > 0);
+
+    console.log(`[generate-titles-batch] Generated titles for ${output.length} formulas`);
+    res.json({ results: output, topic });
+  } catch (err) {
+    console.error('[generate-titles-batch] Error:', err);
+    res.status(500).json({ error: 'Failed to generate titles', details: err.message });
   }
 });
 

@@ -12,12 +12,12 @@ const OutlierOfTheDay = ({ outlier, channelName, avgViews }) => {
 
   return (
     <div style={{
-      background: 'linear-gradient(135deg, #1a1a2e 0%, #2a1a3e 100%)',
-      borderRadius: 16,
+      background: 'linear-gradient(135deg, #1B1B1F 0%, #1B1B1F 100%)',
+      borderRadius: 2,
       padding: 24,
       marginBottom: 16,
       border: '2px solid transparent',
-      backgroundImage: 'linear-gradient(135deg, #1a1a2e 0%, #2a1a3e 100%), linear-gradient(135deg, #fbbf24, #f59e0b)',
+      backgroundImage: 'linear-gradient(135deg, #1B1B1F 0%, #1B1B1F 100%), linear-gradient(135deg, #fbbf24, #f59e0b)',
       backgroundOrigin: 'border-box',
       backgroundClip: 'padding-box, border-box',
       boxShadow: '0 8px 24px rgba(251, 191, 36, 0.2)',

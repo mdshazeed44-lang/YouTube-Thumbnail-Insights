@@ -94,7 +94,7 @@ const OptimizerVideoRow = ({ video, onOptimize }) => {
               onClick={() => onOptimize(video.title)}
               style={{
                 padding: '6px 16px',
-                background: 'linear-gradient(135deg, #7c3aed 0%, #a855f7 100%)',
+                background: 'linear-gradient(135deg, #7D5ECF 0%, #a855f7 100%)',
                 border: 'none',
                 borderRadius: 'var(--radius-badge)',
                 color: 'var(--text-primary)',
@@ -110,7 +110,7 @@ const OptimizerVideoRow = ({ video, onOptimize }) => {
                 onClick={() => setIsExpanded(!isExpanded)}
                 style={{
                   padding: '6px 16px',
-                  background: '#0f0f1e',
+                  background: '#1B1B1F',
                   border: '1px solid #374151',
                   borderRadius: 'var(--radius-badge)',
                   color: 'var(--text-secondary)',
@@ -140,7 +140,7 @@ const OptimizerVideoRow = ({ video, onOptimize }) => {
               <div
                 key={idx}
                 style={{
-                  background: '#0f0f1e',
+                  background: '#1B1B1F',
                   padding: 12,
                   borderRadius: 'var(--radius-badge)',
                   border: '1px solid #374151',

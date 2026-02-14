@@ -54,6 +54,7 @@ const Layout = ({ children }) => {
     { path: '/scorer', label: 'Scorer' },
     { path: '/collections', label: 'Collections' },
     { path: '/my-channel', label: 'My Channel' },
+    { path: '/visualizer', label: 'Visualizer' },
   ]
 
   useEffect(() => {
@@ -88,9 +89,10 @@ const Layout = ({ children }) => {
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column', background: 'var(--bg-primary)' }}>
       <nav style={{
-        background: 'var(--bg-card)',
-        borderBottom: '1px solid var(--border-subtle)',
-        padding: '0 32px',
+        background: '#141416',
+        borderBottom: 'none',
+        boxShadow: 'inset 0 -1px 0 0 #2A2A30',
+        padding: '0 6vw',
         position: 'sticky',
         top: 0,
         zIndex: 100,
@@ -106,9 +108,11 @@ const Layout = ({ children }) => {
         }}>
           {/* App name */}
           <div style={{
-            fontWeight: 700,
-            fontSize: 16,
-            color: 'var(--accent)',
+            fontWeight: 600,
+            fontSize: 11,
+            letterSpacing: '0.18em',
+            textTransform: 'uppercase',
+            color: '#EAEAF0',
             paddingRight: 24,
             whiteSpace: 'nowrap',
           }}>
@@ -125,10 +129,12 @@ const Layout = ({ children }) => {
                 style={({ isActive }) => ({
                   padding: '24px 24px',
                   textDecoration: 'none',
-                  color: isActive ? 'var(--text-primary)' : 'var(--text-secondary)',
-                  fontWeight: isActive ? 600 : 500,
-                  fontSize: 14,
-                  borderBottom: isActive ? '2px solid var(--accent)' : '2px solid transparent',
+                  color: isActive ? '#EAEAF0' : '#5A5A64',
+                  fontWeight: 600,
+                  fontSize: 11,
+                  letterSpacing: '0.18em',
+                  textTransform: 'uppercase',
+                  borderBottom: isActive ? '1px solid #B58AF6' : '1px solid transparent',
                   whiteSpace: 'nowrap',
                   transition: 'all 200ms ease',
                   position: 'relative',
@@ -186,11 +192,13 @@ const Layout = ({ children }) => {
               onClick={() => setDropdownOpen(!dropdownOpen)}
               style={{
                 background: niche ? 'var(--accent)' : 'transparent',
-                color: niche ? '#0c1222' : '#eab308',
-                border: niche ? 'none' : '1px solid #eab308',
-                borderRadius: niche ? 'var(--radius-pill)' : 6,
+                color: niche ? '#141416' : '#B58AF6',
+                border: '1px solid #B58AF6',
+                borderRadius: 2,
                 padding: '4px 12px',
-                fontSize: 12,
+                fontSize: 11,
+                letterSpacing: '0.12em',
+                textTransform: 'uppercase',
                 fontWeight: 600,
                 cursor: 'pointer',
                 display: 'flex',
@@ -202,7 +210,7 @@ const Layout = ({ children }) => {
               }}
               onMouseEnter={(e) => {
                 if (!niche) {
-                  e.target.style.background = 'rgba(234, 179, 8, 0.1)'
+                  e.target.style.background = 'rgba(181, 138, 246, 0.1)'
                 }
               }}
               onMouseLeave={(e) => {
@@ -234,7 +242,7 @@ const Layout = ({ children }) => {
                 minWidth: 200,
                 maxHeight: 300,
                 overflowY: 'auto',
-                boxShadow: '0 8px 24px rgba(0,0,0,0.5)',
+                boxShadow: '0 8px 24px #5A5A64',
                 zIndex: 200,
               }}>
                 {niche && (
@@ -268,7 +276,7 @@ const Layout = ({ children }) => {
                       width: '100%',
                       padding: '12px 16px',
                       background: niche === nicheOption ? 'var(--accent)' : 'transparent',
-                      color: niche === nicheOption ? '#0c1222' : 'var(--text-primary)',
+                      color: niche === nicheOption ? '#141416' : 'var(--text-primary)',
                       border: 'none',
                       textAlign: 'left',
                       fontSize: 13,
@@ -303,9 +311,10 @@ const Layout = ({ children }) => {
 
       {/* Global filter bar */}
       <div style={{
-        background: 'var(--bg-base)',
-        borderBottom: '1px solid var(--border-subtle)',
-        padding: '10px 32px',
+        background: '#141416',
+        borderBottom: 'none',
+        boxShadow: 'inset 0 -1px 0 0 #2A2A30',
+        padding: '10px 6vw',
         position: 'sticky',
         top: 72,
         zIndex: 99,
@@ -319,7 +328,7 @@ const Layout = ({ children }) => {
         }}>
           {/* Recency */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Period</span>
+            <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.18em' }}>Period</span>
             <div style={{ display: 'flex', gap: 4 }}>
               {RECENCY_OPTIONS.map(opt => (
                 <FilterPill
@@ -336,7 +345,7 @@ const Layout = ({ children }) => {
 
           {/* View range */}
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>Views</span>
+            <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.18em' }}>Views</span>
             <div style={{ display: 'flex', gap: 4 }}>
               {VIEW_RANGE_OPTIONS.map(opt => (
                 <FilterPill
@@ -371,7 +380,7 @@ const Layout = ({ children }) => {
         </div>
       </div>
 
-      <main style={{ flex: 1, padding: '48px 32px', maxWidth: 1440, width: '100%', margin: '0 auto' }}>
+      <main style={{ flex: 1, padding: '48px 6vw', maxWidth: 1440, width: '100%', margin: '0 auto' }}>
         {children}
       </main>
     </div>

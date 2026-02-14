@@ -33,7 +33,7 @@ const ViralRightNow = () => {
   if (loading) {
     return (
       <div style={{
-        background: 'var(--bg-card)', borderRadius: '16px', padding: '40px',
+        background: 'var(--bg-card)', borderRadius: '2px', padding: '40px',
         textAlign: 'center', marginBottom: '32px', border: '1px solid var(--border-default)',
       }}>
         <div style={{ fontSize: '32px', marginBottom: '12px' }}>🔥</div>
@@ -86,7 +86,7 @@ const ViralRightNow = () => {
         shadow: '0 0 10px rgba(251,191,36,0.4)',
       },
       'viral': {
-        bg: 'linear-gradient(135deg, #a855f7 0%, #9333ea 100%)',
+        bg: 'linear-gradient(135deg, #a855f7 0%, #B58AF6 100%)',
         label: 'Viral',
         shadow: '0 2px 8px rgba(168,85,247,0.3)',
       },
@@ -128,7 +128,7 @@ const ViralRightNow = () => {
           disabled={refreshing}
           style={{
             background: 'var(--bg-elevated)', color: 'var(--text-primary)', border: '1px solid #3a3a4e',
-            padding: '8px 14px', borderRadius: '8px', fontSize: '13px',
+            padding: '8px 14px', borderRadius: '2px', fontSize: '13px',
             fontWeight: 600, cursor: refreshing ? 'not-allowed' : 'pointer',
             opacity: refreshing ? 0.5 : 1,
           }}
@@ -148,7 +148,7 @@ const ViralRightNow = () => {
                 ? 'linear-gradient(135deg, #a855f7 0%, #ec4899 100%)'
                 : 'var(--bg-elevated)',
               color: selectedNiche === niche ? 'var(--text-primary)' : 'var(--text-secondary)',
-              border: 'none', padding: '6px 14px', borderRadius: '16px',
+              border: 'none', padding: '6px 14px', borderRadius: '2px',
               fontSize: '13px', fontWeight: 600, cursor: 'pointer',
               transition: 'all 0.15s',
             }}
@@ -177,7 +177,7 @@ const ViralRightNow = () => {
               rel="noopener noreferrer"
               style={{
                 background: 'var(--bg-card)', border: '1px solid var(--border-default)',
-                borderRadius: '10px', overflow: 'hidden', textDecoration: 'none',
+                borderRadius: '2px', overflow: 'hidden', textDecoration: 'none',
                 transition: 'border-color 0.15s, transform 0.15s',
                 display: 'flex', flexDirection: 'column',
               }}
@@ -210,7 +210,7 @@ const ViralRightNow = () => {
                 <div style={{
                   position: 'absolute', top: '8px', right: '8px',
                   background: tier.bg, color: 'var(--text-primary)',
-                  padding: '3px 10px', borderRadius: '12px',
+                  padding: '3px 10px', borderRadius: '2px',
                   fontSize: '12px', fontWeight: 700,
                   boxShadow: tier.shadow,
                 }}>
@@ -239,7 +239,7 @@ const ViralRightNow = () => {
                     </span>
                     <span style={{
                       background: 'var(--bg-elevated)', color: 'var(--text-secondary)',
-                      padding: '2px 8px', borderRadius: '8px',
+                      padding: '2px 8px', borderRadius: '2px',
                       fontSize: '11px', fontWeight: 600, flexShrink: 0,
                     }}>
                       {outlier.niche}
@@ -261,7 +261,7 @@ const ViralRightNow = () => {
 
       {filtered.length === 0 && (
         <div style={{
-          background: 'var(--bg-card)', borderRadius: '10px', padding: '32px',
+          background: 'var(--bg-card)', borderRadius: '2px', padding: '32px',
           textAlign: 'center', color: 'var(--text-muted)', fontSize: '14px',
         }}>
           No outliers found in {selectedNiche} right now

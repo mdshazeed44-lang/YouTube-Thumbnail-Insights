@@ -44,7 +44,7 @@ const Optimizer = () => {
         <h1 style={{
           fontSize: '2.5rem',
           margin: '0 0 8px 0',
-          background: 'linear-gradient(135deg, #7c3aed 0%, #a855f7 100%)',
+          background: 'linear-gradient(135deg, #7D5ECF 0%, #a855f7 100%)',
           WebkitBackgroundClip: 'text',
           WebkitTextFillColor: 'transparent',
         }}>
@@ -72,7 +72,7 @@ const Optimizer = () => {
             style={{
               flex: '1 1 300px',
               padding: '12px 16px',
-              background: '#0f0f1e',
+              background: '#1B1B1F',
               border: '1px solid #374151',
               borderRadius: 'var(--radius-card)',
               color: 'var(--text-primary)',
@@ -85,7 +85,7 @@ const Optimizer = () => {
             className="btn"
             style={{
               padding: '12px 32px',
-              background: loading ? 'var(--text-muted)' : 'linear-gradient(135deg, #7c3aed 0%, #a855f7 100%)',
+              background: loading ? 'var(--text-muted)' : 'linear-gradient(135deg, #7D5ECF 0%, #a855f7 100%)',
               border: 'none',
               borderRadius: 'var(--radius-card)',
               color: 'var(--text-primary)',

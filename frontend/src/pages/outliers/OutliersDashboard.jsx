@@ -27,15 +27,15 @@ const formatNumber = (n) => {
 
 const StatCard = ({ title, value, color = 'var(--text-primary)', subtitle, borderColor }) => (
   <div style={{
-    background: '#111827',
-    border: '1px solid rgba(255, 255, 255, 0.06)',
+    background: '#1B1B1F',
+    border: '1px solid rgba(255,255,255,0.06)',
     borderLeft: borderColor ? `3px solid ${borderColor}` : undefined,
     borderRadius: 'var(--radius-card)',
     padding: '12px 16px',
     flex: 1,
     minWidth: 160,
   }}>
-    <div style={{ fontSize: 11, color: '#64748b', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 8 }}>
+    <div style={{ fontSize: 11, color: '#5A5A64', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 8 }}>
       {title}
     </div>
     <div style={{ fontSize: 48, fontWeight: 800, color, fontFamily: 'var(--font-display)', marginBottom: 0 }}>
@@ -169,7 +169,7 @@ const OutliersDashboard = () => {
         {/* Top Formula */}
         {topFormula && (
           <div style={{
-            background: '#111827',
+            background: '#1B1B1F',
             border: '1px solid rgba(234, 179, 8, 0.2)',
             borderRadius: 'var(--radius-lg)',
             padding: 16,
@@ -215,8 +215,8 @@ const OutliersDashboard = () => {
         {/* Top Channel */}
         {topChannel && (
           <div style={{
-            background: '#111827',
-            border: '1px solid rgba(255, 255, 255, 0.06)',
+            background: '#1B1B1F',
+            border: '1px solid rgba(255,255,255,0.06)',
             borderRadius: 'var(--radius-lg)',
             padding: 16,
           }}>
@@ -279,8 +279,8 @@ const OutliersDashboard = () => {
                   <div
                     key={niche.niche_id}
                     style={{
-                      background: isUserNiche ? 'var(--accent-subtle)' : '#111827',
-                      border: isUserNiche ? '2px solid var(--accent)' : '1px solid rgba(255, 255, 255, 0.06)',
+                      background: isUserNiche ? 'var(--accent-subtle)' : '#1B1B1F',
+                      border: isUserNiche ? '2px solid var(--accent)' : '1px solid rgba(255,255,255,0.06)',
                       borderRadius: 'var(--radius-lg)',
                       padding: '12px 16px',
                       transition: 'all 0.2s ease',
@@ -333,7 +333,7 @@ const OutliersDashboard = () => {
                         padding: 10,
                         marginBottom: 8,
                       }}>
-                        <div style={{ fontSize: 11, color: '#64748b', marginBottom: 4 }}>Top Formula:</div>
+                        <div style={{ fontSize: 11, color: '#5A5A64', marginBottom: 4 }}>Top Formula:</div>
                         <div style={{
                           fontSize: 11,
                           fontWeight: 600,
@@ -364,8 +364,8 @@ const OutliersDashboard = () => {
       {/* Breakout Channels */}
       {breakoutChannels.length > 0 && (
         <div style={{
-          background: '#111827',
-          border: '1px solid rgba(255, 255, 255, 0.06)',
+          background: '#1B1B1F',
+          border: '1px solid rgba(255,255,255,0.06)',
           borderLeft: '3px solid var(--danger)',
           borderRadius: 'var(--radius-card)',
           padding: 16,
@@ -393,7 +393,7 @@ const OutliersDashboard = () => {
                 <div style={{
                   fontSize: 20,
                   fontWeight: 700,
-                  color: i === 0 ? 'var(--accent)' : i === 1 ? 'var(--text-secondary)' : i === 2 ? '#cd7f32' : '#4b5563',
+                  color: i === 0 ? 'var(--accent)' : i === 1 ? 'var(--text-secondary)' : i === 2 ? '#cd7f32' : '#AAAAAA',
                   minWidth: 32,
                 }}>
                   #{i + 1}
@@ -430,8 +430,8 @@ const OutliersDashboard = () => {
       {/* Niche Breakdown */}
       {nicheBreakdown.length > 0 && (
         <div style={{
-          background: '#111827',
-          border: '1px solid rgba(255, 255, 255, 0.06)',
+          background: '#1B1B1F',
+          border: '1px solid rgba(255,255,255,0.06)',
           borderRadius: 'var(--radius-lg)',
           padding: 16,
           marginBottom: 24,
@@ -443,7 +443,7 @@ const OutliersDashboard = () => {
             {nicheBreakdown.map(niche => (
               <div key={niche.niche} style={{
                 background: 'var(--bg-primary)',
-                border: '1px solid rgba(255, 255, 255, 0.06)',
+                border: '1px solid rgba(255,255,255,0.06)',
                 borderRadius: 'var(--radius-badge)',
                 padding: 12,
               }}>

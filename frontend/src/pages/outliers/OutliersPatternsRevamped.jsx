@@ -245,9 +245,9 @@ const TopPatternsTab = () => {
       <div
         onClick={onClick}
         style={{
-          background: '#111827',
-          border: '1px solid rgba(255, 255, 255, 0.06)',
-          borderRadius: 12,
+          background: '#1B1B1F',
+          border: '1px solid rgba(255,255,255,0.06)',
+          borderRadius: 2,
           padding: '20px 24px',
           cursor: 'pointer',
           transition: 'all 0.2s',
@@ -266,7 +266,7 @@ const TopPatternsTab = () => {
           }
         }}
         onMouseLeave={(e) => {
-          e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.06)'
+          e.currentTarget.style.borderColor = 'rgba(255,255,255,0.06)'
           e.currentTarget.style.transform = 'translateY(0)'
           if (multiplier >= 25) {
             e.currentTarget.style.boxShadow = '0 0 12px rgba(251,191,36,0.15)'
@@ -366,11 +366,11 @@ const TopPatternsTab = () => {
         <button
           onClick={() => setExpandedPattern(null)}
           style={{
-            background: '#1e293b',
+            background: '#1B1B1F',
             border: '1px solid rgba(255,255,255,0.1)',
             color: '#fff',
             padding: '10px 20px',
-            borderRadius: 8,
+            borderRadius: 2,
             fontSize: 14,
             fontWeight: 600,
             cursor: 'pointer',
@@ -382,9 +382,9 @@ const TopPatternsTab = () => {
 
         {/* Expanded header */}
         <div style={{
-          background: '#111827',
+          background: '#1B1B1F',
           border: '1px solid rgba(234, 179, 8, 0.2)',
-          borderRadius: 12,
+          borderRadius: 2,
           padding: 24,
           marginBottom: 20,
           boxShadow: '0 0 20px rgba(234,179,8,0.1)',
@@ -419,10 +419,10 @@ const TopPatternsTab = () => {
               onClick={() => navigate('/generator', { state: { formula: formula.formula_template } })}
               style={{
                 background: '#eab308',
-                color: '#0a0e1a',
+                color: '#000000',
                 border: 'none',
                 padding: '12px 24px',
-                borderRadius: 8,
+                borderRadius: 2,
                 fontSize: 14,
                 fontWeight: 700,
                 cursor: 'pointer',
@@ -436,9 +436,9 @@ const TopPatternsTab = () => {
 
         {/* Channels using this pattern */}
         <div style={{
-          background: '#111827',
+          background: '#1B1B1F',
           border: '1px solid rgba(255,255,255,0.06)',
-          borderRadius: 12,
+          borderRadius: 2,
           padding: 20,
           marginBottom: 20,
         }}>
@@ -451,7 +451,7 @@ const TopPatternsTab = () => {
                 key={channelName}
                 style={{
                   background: 'rgba(255,255,255,0.06)',
-                  color: 'rgba(255,255,255,0.7)',
+                  color: '#5A5A64',
                   padding: '6px 12px',
                   borderRadius: 999,
                   fontSize: 12,
@@ -466,9 +466,9 @@ const TopPatternsTab = () => {
 
         {/* Example videos */}
         <div style={{
-          background: '#111827',
+          background: '#1B1B1F',
           border: '1px solid rgba(255,255,255,0.06)',
-          borderRadius: 12,
+          borderRadius: 2,
           padding: 20,
         }}>
           <h3 style={{ fontSize: 16, fontWeight: 700, color: '#fff', marginBottom: 16 }}>
@@ -481,9 +481,9 @@ const TopPatternsTab = () => {
                 style={{
                   display: 'flex',
                   gap: 12,
-                  background: '#0f172a',
+                  background: '#1B1B1F',
                   border: '1px solid rgba(255,255,255,0.06)',
-                  borderRadius: 8,
+                  borderRadius: 2,
                   padding: 12,
                 }}
               >
@@ -496,7 +496,7 @@ const TopPatternsTab = () => {
                   <img
                     src={upgradeThumb(video.thumbnail_url || `https://img.youtube.com/vi/${video.video_id}/hqdefault.jpg`)}
                     alt={video.title}
-                    style={{ width: 160, height: 90, borderRadius: 6, objectFit: 'cover' }}
+                    style={{ width: 160, height: 90, borderRadius: 2, objectFit: 'cover' }}
                   />
                 </a>
                 <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
@@ -558,7 +558,7 @@ const TopPatternsTab = () => {
                 border: 'none',
                 color: '#eab308',
                 padding: '10px 20px',
-                borderRadius: 8,
+                borderRadius: 2,
                 fontSize: 13,
                 fontWeight: 600,
                 cursor: 'pointer',
@@ -578,7 +578,7 @@ const TopPatternsTab = () => {
               border: '1px solid rgba(234, 179, 8, 0.3)',
               color: '#eab308',
               padding: '10px 20px',
-              borderRadius: 8,
+              borderRadius: 2,
               fontSize: 14,
               fontWeight: 600,
               cursor: 'pointer',
@@ -609,7 +609,7 @@ const TopPatternsTab = () => {
               onClick={() => setSortBy(sort.id)}
               style={{
                 background: sortBy === sort.id ? '#eab308' : 'rgba(255,255,255,0.06)',
-                color: sortBy === sort.id ? '#0a0e1a' : 'rgba(255,255,255,0.5)',
+                color: sortBy === sort.id ? '#000000' : 'rgba(255,255,255,0.5)',
                 border: 'none',
                 padding: '8px 16px',
                 borderRadius: 999,
@@ -643,9 +643,9 @@ const TopPatternsTab = () => {
         {/* Collapsible filters */}
         {showFilters && (
           <div style={{
-            background: '#111827',
+            background: '#1B1B1F',
             border: '1px solid rgba(255,255,255,0.1)',
-            borderRadius: 12,
+            borderRadius: 2,
             padding: 16,
             display: 'flex',
             gap: 20,
@@ -660,10 +660,10 @@ const TopPatternsTab = () => {
                 value={filters.minVideos}
                 onChange={(e) => setFilters({ ...filters, minVideos: parseInt(e.target.value) })}
                 style={{
-                  background: '#0f172a',
+                  background: '#1B1B1F',
                   color: '#fff',
                   border: '1px solid rgba(255,255,255,0.1)',
-                  borderRadius: 6,
+                  borderRadius: 2,
                   padding: '6px 12px',
                   fontSize: 13,
                   cursor: 'pointer',
@@ -683,10 +683,10 @@ const TopPatternsTab = () => {
                 value={filters.minMultiplier}
                 onChange={(e) => setFilters({ ...filters, minMultiplier: parseFloat(e.target.value) })}
                 style={{
-                  background: '#0f172a',
+                  background: '#1B1B1F',
                   color: '#fff',
                   border: '1px solid rgba(255,255,255,0.1)',
-                  borderRadius: 6,
+                  borderRadius: 2,
                   padding: '6px 12px',
                   fontSize: 13,
                   cursor: 'pointer',
@@ -706,10 +706,10 @@ const TopPatternsTab = () => {
                 value={filters.minChannels}
                 onChange={(e) => setFilters({ ...filters, minChannels: parseInt(e.target.value) })}
                 style={{
-                  background: '#0f172a',
+                  background: '#1B1B1F',
                   color: '#fff',
                   border: '1px solid rgba(255,255,255,0.1)',
-                  borderRadius: 6,
+                  borderRadius: 2,
                   padding: '6px 12px',
                   fontSize: 13,
                   cursor: 'pointer',
@@ -729,9 +729,9 @@ const TopPatternsTab = () => {
         <div style={{
           textAlign: 'center',
           padding: '60px 20px',
-          background: '#111827',
+          background: '#1B1B1F',
           border: '1px solid rgba(255,255,255,0.06)',
-          borderRadius: 12,
+          borderRadius: 2,
         }}>
           <div style={{ fontSize: 48, marginBottom: 16 }}>🧬</div>
           <p style={{ fontSize: 16, color: 'rgba(255,255,255,0.5)', marginBottom: 8 }}>
@@ -762,9 +762,9 @@ const TopPatternsTab = () => {
             color: 'rgba(255,255,255,0.5)',
             cursor: 'pointer',
             padding: 16,
-            background: '#111827',
+            background: '#1B1B1F',
             border: '1px solid rgba(255,255,255,0.06)',
-            borderRadius: 8,
+            borderRadius: 2,
             userSelect: 'none',
           }}>
             Emerging Patterns ({emergingPatterns.length}) — Insufficient data (&lt;3 videos)
@@ -779,9 +779,9 @@ const TopPatternsTab = () => {
               <div
                 key={formula.formula_template}
                 style={{
-                  background: '#111827',
+                  background: '#1B1B1F',
                   border: '1px solid rgba(255,255,255,0.04)',
-                  borderRadius: 8,
+                  borderRadius: 2,
                   padding: 14,
                   opacity: 0.6,
                 }}
@@ -892,11 +892,11 @@ const RepeatWinnersTab = () => {
         <button
           onClick={() => setExpandedChannel(null)}
           style={{
-            background: '#1e293b',
+            background: '#1B1B1F',
             border: '1px solid rgba(255,255,255,0.1)',
             color: '#fff',
             padding: '10px 20px',
-            borderRadius: 8,
+            borderRadius: 2,
             fontSize: 14,
             fontWeight: 600,
             cursor: 'pointer',
@@ -908,9 +908,9 @@ const RepeatWinnersTab = () => {
 
         {/* Channel header */}
         <div style={{
-          background: '#111827',
+          background: '#1B1B1F',
           border: '1px solid rgba(234, 179, 8, 0.2)',
-          borderRadius: 12,
+          borderRadius: 2,
           padding: 24,
           marginBottom: 20,
         }}>
@@ -976,9 +976,9 @@ const RepeatWinnersTab = () => {
             {/* Section A: Winning Formats */}
             {expandedSection === 'patterns' && (
               <div style={{
-                background: '#111827',
+                background: '#1B1B1F',
                 border: '1px solid rgba(255,255,255,0.06)',
-                borderRadius: 12,
+                borderRadius: 2,
                 padding: 20,
               }}>
                 {channelPatterns.length === 0 ? (
@@ -987,7 +987,7 @@ const RepeatWinnersTab = () => {
                   </p>
                 ) : (
                   <>
-                    <p style={{ fontSize: 14, color: 'rgba(255,255,255,0.7)', marginBottom: 20, fontStyle: 'italic' }}>
+                    <p style={{ fontSize: 14, color: '#5A5A64', marginBottom: 20, fontStyle: 'italic' }}>
                       This creator keeps winning with these patterns:
                     </p>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
@@ -995,9 +995,9 @@ const RepeatWinnersTab = () => {
                         <div
                           key={i}
                           style={{
-                            background: '#0f172a',
+                            background: '#1B1B1F',
                             border: '1px solid rgba(255,255,255,0.06)',
-                            borderRadius: 8,
+                            borderRadius: 2,
                             padding: 16,
                           }}
                         >
@@ -1044,9 +1044,9 @@ const RepeatWinnersTab = () => {
             {/* Section B: Outlier Videos */}
             {expandedSection === 'outliers' && (
               <div style={{
-                background: '#111827',
+                background: '#1B1B1F',
                 border: '1px solid rgba(255,255,255,0.06)',
-                borderRadius: 12,
+                borderRadius: 2,
                 padding: 20,
               }}>
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(480px, 1fr))', gap: 14 }}>
@@ -1056,9 +1056,9 @@ const RepeatWinnersTab = () => {
                       style={{
                         display: 'flex',
                         gap: 12,
-                        background: '#0f172a',
+                        background: '#1B1B1F',
                         border: '1px solid rgba(255,255,255,0.06)',
-                        borderRadius: 8,
+                        borderRadius: 2,
                         padding: 12,
                       }}
                     >
@@ -1071,7 +1071,7 @@ const RepeatWinnersTab = () => {
                         <img
                           src={upgradeThumb(`https://img.youtube.com/vi/${video.video_id}/hqdefault.jpg`)}
                           alt={video.title}
-                          style={{ width: 160, height: 90, borderRadius: 6, objectFit: 'cover' }}
+                          style={{ width: 160, height: 90, borderRadius: 2, objectFit: 'cover' }}
                         />
                       </a>
                       <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
@@ -1129,9 +1129,9 @@ const RepeatWinnersTab = () => {
     <div>
       {/* Summary bar */}
       <div style={{
-        background: '#111827',
+        background: '#1B1B1F',
         border: '1px solid rgba(255,255,255,0.06)',
-        borderRadius: 12,
+        borderRadius: 2,
         padding: '16px 20px',
         marginBottom: 20,
         display: 'flex',
@@ -1152,7 +1152,7 @@ const RepeatWinnersTab = () => {
               onClick={() => setSortBy(sort.id)}
               style={{
                 background: sortBy === sort.id ? '#eab308' : 'rgba(255,255,255,0.06)',
-                color: sortBy === sort.id ? '#0a0e1a' : 'rgba(255,255,255,0.5)',
+                color: sortBy === sort.id ? '#000000' : 'rgba(255,255,255,0.5)',
                 border: 'none',
                 padding: '6px 12px',
                 borderRadius: 999,
@@ -1172,9 +1172,9 @@ const RepeatWinnersTab = () => {
         <div style={{
           textAlign: 'center',
           padding: '60px 20px',
-          background: '#111827',
+          background: '#1B1B1F',
           border: '1px solid rgba(255,255,255,0.06)',
-          borderRadius: 12,
+          borderRadius: 2,
         }}>
           <p style={{ fontSize: 16, color: 'rgba(255,255,255,0.5)' }}>
             No repeat winners found
@@ -1187,9 +1187,9 @@ const RepeatWinnersTab = () => {
               key={channel.channel_id}
               onClick={() => setExpandedChannel(channel)}
               style={{
-                background: '#111827',
+                background: '#1B1B1F',
                 border: '1px solid rgba(255,255,255,0.06)',
-                borderRadius: 12,
+                borderRadius: 2,
                 padding: '16px 20px',
                 cursor: 'pointer',
                 transition: 'all 0.2s',
@@ -1441,9 +1441,9 @@ const DeepAnalysisTab = ({ outliers }) => {
       <div style={{
         textAlign: 'center',
         padding: '60px 20px',
-        background: '#111827',
+        background: '#1B1B1F',
         border: '1px solid rgba(255,255,255,0.06)',
-        borderRadius: 12,
+        borderRadius: 2,
       }}>
         <p style={{ fontSize: 16, color: 'rgba(255,255,255,0.5)' }}>
           No outlier data available for analysis
@@ -1455,7 +1455,7 @@ const DeepAnalysisTab = ({ outliers }) => {
   const getMultiplierBarColor = (avgMult) => {
     if (avgMult >= 10) return '#eab308'
     if (avgMult >= 5) return '#22c55e'
-    return '#64748b'
+    return '#999999'
   }
 
   return (
@@ -1480,9 +1480,9 @@ const DeepAnalysisTab = ({ outliers }) => {
                 <div
                   key={bp.fingerprint}
                   style={{
-                    background: '#111827',
-                    border: `1px solid ${isExpanded ? 'rgba(234, 179, 8, 0.3)' : 'rgba(255, 255, 255, 0.06)'}`,
-                    borderRadius: 10,
+                    background: '#1B1B1F',
+                    border: `1px solid ${isExpanded ? 'rgba(234, 179, 8, 0.3)' : 'rgba(255,255,255,0.06)'}`,
+                    borderRadius: 2,
                     overflow: 'hidden',
                   }}
                 >
@@ -1544,7 +1544,7 @@ const DeepAnalysisTab = ({ outliers }) => {
                     <div style={{
                       borderTop: '1px solid rgba(255,255,255,0.06)',
                       padding: '12px 18px',
-                      background: 'rgba(0,0,0,0.2)',
+                      background: 'rgba(255,255,255,0.08)',
                     }}>
                       {bp.examples.map((o, idx) => (
                         <div
@@ -1559,7 +1559,7 @@ const DeepAnalysisTab = ({ outliers }) => {
                           }}
                         >
                           <span style={{
-                            color: '#e2e8f0',
+                            color: '#EAEAF0',
                             fontSize: 12,
                             overflow: 'hidden',
                             textOverflow: 'ellipsis',
@@ -1585,7 +1585,7 @@ const DeepAnalysisTab = ({ outliers }) => {
                           border: '1px solid rgba(234, 179, 8, 0.3)',
                           color: '#eab308',
                           padding: '6px 12px',
-                          borderRadius: 6,
+                          borderRadius: 2,
                           fontSize: 12,
                           fontWeight: 600,
                           cursor: 'pointer',
@@ -1617,9 +1617,9 @@ const DeepAnalysisTab = ({ outliers }) => {
               <div
                 key={w.topic}
                 style={{
-                  background: '#111827',
+                  background: '#1B1B1F',
                   border: '1px solid rgba(59, 130, 246, 0.2)',
-                  borderRadius: 10,
+                  borderRadius: 2,
                   padding: '14px 16px',
                   cursor: 'pointer',
                   transition: 'all 0.2s',
@@ -1664,9 +1664,9 @@ const DeepAnalysisTab = ({ outliers }) => {
             Most common words in outlier titles, ranked by frequency (click to filter)
           </p>
           <div style={{
-            background: '#111827',
+            background: '#1B1B1F',
             border: '1px solid rgba(255,255,255,0.06)',
-            borderRadius: 12,
+            borderRadius: 2,
             padding: 20,
           }}>
             {wordStats.map((stat, idx) => {
@@ -1704,7 +1704,7 @@ const DeepAnalysisTab = ({ outliers }) => {
                         height: '100%',
                         width: `${barWidth}%`,
                         background: barColor,
-                        borderRadius: 4,
+                        borderRadius: 2,
                         transition: 'all 0.3s ease',
                       }}
                     />
@@ -1716,7 +1716,7 @@ const DeepAnalysisTab = ({ outliers }) => {
                         transform: 'translateY(-50%)',
                         fontSize: 12,
                         fontWeight: 700,
-                        color: barWidth > 20 ? '#0a0e1a' : '#fff',
+                        color: barWidth > 20 ? '#000000' : '#fff',
                         fontFamily: "'JetBrains Mono', monospace",
                         zIndex: 1,
                       }}
@@ -1747,9 +1747,9 @@ const DeepAnalysisTab = ({ outliers }) => {
           {/* Punctuation */}
           {styleAnalysis.punctStats.length > 0 && (
             <div style={{
-              background: '#111827',
+              background: '#1B1B1F',
               border: '1px solid rgba(255,255,255,0.06)',
-              borderRadius: 12,
+              borderRadius: 2,
               padding: 20,
             }}>
               <h3 style={{ fontSize: 16, fontWeight: 700, color: '#fff', marginBottom: 14 }}>
@@ -1768,7 +1768,7 @@ const DeepAnalysisTab = ({ outliers }) => {
                         padding: '8px 12px',
                         background: isBest ? 'rgba(234, 179, 8, 0.1)' : 'transparent',
                         border: isBest ? '1px solid rgba(234, 179, 8, 0.3)' : '1px solid transparent',
-                        borderRadius: 6,
+                        borderRadius: 2,
                       }}
                     >
                       <span style={{ fontSize: 13, color: '#d1d5db' }}>
@@ -1801,9 +1801,9 @@ const DeepAnalysisTab = ({ outliers }) => {
           {/* Capitalization */}
           {styleAnalysis.capStats.length > 0 && (
             <div style={{
-              background: '#111827',
+              background: '#1B1B1F',
               border: '1px solid rgba(255,255,255,0.06)',
-              borderRadius: 12,
+              borderRadius: 2,
               padding: 20,
             }}>
               <h3 style={{ fontSize: 16, fontWeight: 700, color: '#fff', marginBottom: 14 }}>
@@ -1822,7 +1822,7 @@ const DeepAnalysisTab = ({ outliers }) => {
                         padding: '8px 12px',
                         background: isBest ? 'rgba(234, 179, 8, 0.1)' : 'transparent',
                         border: isBest ? '1px solid rgba(234, 179, 8, 0.3)' : '1px solid transparent',
-                        borderRadius: 6,
+                        borderRadius: 2,
                       }}
                     >
                       <span style={{ fontSize: 13, color: '#d1d5db' }}>

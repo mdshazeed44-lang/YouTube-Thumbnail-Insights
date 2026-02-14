@@ -60,7 +60,7 @@ const TitleInsights = ({ outliers }) => {
       display: 'flex', justifyContent: 'space-between', alignItems: 'center',
       padding: '8px 12px',
       background: best ? '#a855f715' : 'transparent',
-      borderRadius: '6px',
+      borderRadius: '2px',
     }}>
       <span style={{ color: '#d1d5db', fontSize: '13px' }}>
         {best && '🏆 '}{label}
@@ -83,7 +83,7 @@ const TitleInsights = ({ outliers }) => {
       {insights.punctStats.length > 0 && (
         <div style={{
           background: 'var(--bg-card)', border: '1px solid var(--border-default)',
-          borderRadius: '10px', padding: '16px',
+          borderRadius: '2px', padding: '16px',
         }}>
           <h3 style={{ color: 'var(--text-primary)', fontSize: '15px', fontWeight: 700, marginBottom: '10px' }}>
             ✏️ Ending Punctuation
@@ -100,7 +100,7 @@ const TitleInsights = ({ outliers }) => {
       {insights.capStats.length > 0 && (
         <div style={{
           background: 'var(--bg-card)', border: '1px solid var(--border-default)',
-          borderRadius: '10px', padding: '16px',
+          borderRadius: '2px', padding: '16px',
         }}>
           <h3 style={{ color: 'var(--text-primary)', fontSize: '15px', fontWeight: 700, marginBottom: '10px' }}>
             🔤 Capitalization Style

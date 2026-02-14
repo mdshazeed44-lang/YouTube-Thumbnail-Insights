@@ -73,7 +73,7 @@ const OutlierStats = ({ outliers, channelsScanned, medianViews, channelMap, scan
           style={{
             background: 'var(--bg-card)',
             border: '1px solid var(--border-default)',
-            borderRadius: '12px',
+            borderRadius: '2px',
             padding: '20px',
             textAlign: 'center',
           }}

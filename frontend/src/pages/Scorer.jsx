@@ -87,7 +87,7 @@ const Scorer = () => {
       {error && (
         <div style={{ 
           padding: 16, 
-          background: '#ef444420', 
+          background: 'rgba(220, 38, 38, 0.08)', 
           border: '1px solid #ef4444',
           borderRadius: 'var(--radius-card)',
           color: 'var(--danger)',
@@ -320,7 +320,7 @@ const Scorer = () => {
                 {scorecard.overallGrade && (
                   <span style={{ 
                     marginLeft: 12, fontSize: '1rem', padding: '4px 12px', borderRadius: 'var(--radius-card)',
-                    background: scorecard.overallScore >= 80 ? '#22c55e20' : scorecard.overallScore >= 70 ? '#eab30820' : '#ef444420',
+                    background: scorecard.overallScore >= 80 ? '#22c55e20' : scorecard.overallScore >= 70 ? '#eab30820' : 'rgba(220, 38, 38, 0.08)',
                     color: scorecard.overallScore >= 80 ? 'var(--success)' : scorecard.overallScore >= 70 ? 'var(--warning)' : 'var(--danger)',
                   }}>
                     {scorecard.overallGrade} ({Math.round(scorecard.overallScore)}/100)

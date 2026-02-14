@@ -10,6 +10,168 @@
 
 const { discoverPatterns, getMediumFingerprint, getArchetype } = require('./patternDiscovery');
 
+// ═══════════════════════════════════════════════════════════════════════════════
+// TITLE FORMULAS - Regex-based pattern matching for hybrid detection
+// ═══════════════════════════════════════════════════════════════════════════════
+const TITLE_FORMULAS = [
+  // === HOW-TO VARIANTS (most specific first) ===
+  { id: 'how_to_make_in', name: 'How to Make [Thing] in [Time]', pattern: /^how\s+to\s+make\s+.+?\s+in\s+\d+/i, category: 'How-To' },
+  { id: 'how_to_verb_without', name: 'How to [Verb] Without [Thing]', pattern: /^how\s+to\s+\w+.+?\s+without\s/i, category: 'How-To' },
+  { id: 'how_to_get_from', name: 'How to Get From [X] to [Y]', pattern: /^how\s+to\s+get\s+from\s/i, category: 'How-To' },
+  { id: 'how_to_get', name: 'How to Get [Result]', pattern: /^how\s+to\s+(?:get|go)\s+from\s/i, category: 'How-To' },
+  { id: 'how_to_use', name: 'How to Use [Thing]', pattern: /^how\s+to\s+use\s/i, category: 'How-To' },
+  { id: 'how_to_fix', name: 'How to Fix [Problem]', pattern: /^how\s+to\s+fix\s/i, category: 'How-To' },
+  { id: 'how_to_start', name: 'How to Start [Thing]', pattern: /^how\s+to\s+(?:start|begin|launch)\s/i, category: 'How-To' },
+  { id: 'how_to_build', name: 'How to Build [Thing]', pattern: /^how\s+to\s+(?:build|create|set\s+up)\s/i, category: 'How-To' },
+  { id: 'how_to_make', name: 'How to Make [Thing]', pattern: /^how\s+to\s+make\s/i, category: 'How-To' },
+  { id: 'how_to_verb', name: 'How to [Verb] [Thing]', pattern: /^how\s+to\s+\w/i, category: 'How-To' },
+
+  // === EDUCATIONAL (most specific first) ===
+  { id: 'learn_in_time', name: 'Learn [Topic] in [Time]', pattern: /learn\s+.+?\s+in\s+\d+/i, category: 'Educational' },
+  { id: 'beginner_to_pro', name: 'Beginner to Pro', pattern: /beginner\s+to\s+(?:pro|advanced|expert)/i, category: 'Educational' },
+  { id: 'full_course', name: '[Topic] Full Course', pattern: /full\s+course/i, category: 'Educational' },
+  { id: 'crash_course', name: '[Topic] Crash Course', pattern: /crash\s+course/i, category: 'Educational' },
+  { id: 'complete_guide', name: 'Complete Guide to [Thing]', pattern: /(?:complete|ultimate|definitive)\s+guide/i, category: 'Educational' },
+  { id: 'explained', name: '[Topic] Explained', pattern: /(?:clearly\s+)?explained/i, category: 'Educational' },
+  { id: 'for_beginners', name: '[Topic] for Beginners', pattern: /for\s+beginners/i, category: 'Educational' },
+  { id: 'as_a_beginner', name: 'As a Beginner [Thing]', pattern: /as\s+a\s+(?:beginner|newbie|noob|starter)/i, category: 'Educational' },
+  { id: 'tutorial', name: '[Topic] Tutorial', pattern: /tutorial/i, category: 'Educational' },
+  { id: 'step_by_step', name: '[Thing] Step by Step', pattern: /step[\s-]+by[\s-]+step/i, category: 'Educational' },
+
+  // === LISTICLE (most specific first) ===
+  { id: 'number_exercises', name: '[Number] Exercises [for Goal]', pattern: /^\d+\s+(?:\w+\s+)?exercises?\s/i, category: 'Listicle' },
+  { id: 'number_business_ideas', name: '[Number] Business Ideas', pattern: /^\d+\s+(?:\w+\s+)?(?:business|side\s+hustle|startup)\s+ideas?/i, category: 'Listicle' },
+  { id: 'number_mistakes', name: '[Number] Mistakes [People Make]', pattern: /^\d+\s+(?:\w+\s+)?mistakes?\s/i, category: 'Listicle' },
+  { id: 'number_signs', name: '[Number] Signs [That]', pattern: /^\d+\s+signs?\s+(?:you|that|your)/i, category: 'Listicle' },
+  { id: 'number_projects', name: '[Number] Projects That [Result]', pattern: /^\d+\s+(?:\w+\s+)?projects?\s+(?:that|to|for)/i, category: 'Listicle' },
+  { id: 'number_best', name: '[Number] Best [Things]', pattern: /^\d+\s+best\s/i, category: 'Listicle' },
+  { id: 'number_ways', name: '[Number] [Things] to [Goal]', pattern: /^\d+\s+\w+\s+(?:to|for|you|that|ways?|tips?|tricks?|hacks?|reasons?|ideas?|mistakes?|signs?|secrets?|steps?|rules?|lessons?)\s/i, category: 'Listicle' },
+  { id: 'top_number', name: 'Top [Number] [Things]', pattern: /^top\s+\d+\s/i, category: 'Listicle' },
+
+  // === PERSONAL / CHALLENGE ===
+  { id: 'i_tried_duration', name: 'I [Did Thing] for [Duration]', pattern: /^i\s+(?:tried|tested|did|ate|used|wore|lived|survived|spent)\s+.+?\s+for\s+\d+/i, category: 'Challenge' },
+  { id: 'i_make_amount', name: 'I Make [Amount] [Doing Thing]', pattern: /i\s+make\s+\$[\d,.]+/i, category: 'Personal' },
+  { id: 'amount_per_time', name: '[Amount]/Month Doing [Thing]', pattern: /\$[\d,.]+[kmb]?\s*\/\s*(?:month|day|year|week|hr|hour)/i, category: 'Personal' },
+  { id: 'this_is_how_he', name: 'This Is How [Person] Makes [Amount]', pattern: /this\s+is\s+how\s+(?:he|she|they|i)\s+(?:make|earn|built|got)/i, category: 'Personal' },
+  { id: 'day_in_life', name: 'Day in the Life of [Person]', pattern: /day\s+in\s+(?:the\s+)?(?:life|my)/i, category: 'Personal' },
+  { id: 'it_took_me', name: 'It Took Me [Time] to Realize [Thing]', pattern: /it\s+took\s+me\s/i, category: 'Personal' },
+  { id: 'how_id_learn', name: "How I'd Learn [Thing] (If I Started Over)", pattern: /how\s+i'?d?\s+(?:learn|start|study)/i, category: 'Personal' },
+  { id: 'i_verb', name: 'I [Did Thing]', pattern: /^i\s+(?:tried|tested|built|made|created|quit|spent|asked|found|discovered|learned)\s/i, category: 'Personal' },
+  { id: 'my_first', name: 'My First [Thing]', pattern: /^my\s+first\s/i, category: 'Personal' },
+  { id: 'how_i', name: "How I'd [Do Thing]", pattern: /^how\s+i(?:'d|'ll|\s+would)?\s/i, category: 'Personal' },
+
+  // === CURIOSITY GAP ===
+  { id: 'no_one_knows_recipe', name: 'No One Knows This [Recipe/Secret]', pattern: /no\s+(?:one|body)\s+knows\s+this/i, category: 'Curiosity Gap' },
+  { id: 'no_one_knows', name: 'No One Knows [This]', pattern: /(?:no\s+one|nobody)\s+(?:knows?|tells?|talks?\s+about)/i, category: 'Curiosity Gap' },
+  { id: 'you_wont_believe', name: "You Won't Believe [What]", pattern: /you\s+won'?t\s+believe/i, category: 'Curiosity Gap' },
+  { id: 'amazed_results', name: 'You Will Be Amazed', pattern: /(?:be\s+)?amazed\s+(?:at|by)?\s*(?:the\s+)?result/i, category: 'Curiosity Gap' },
+  { id: 'once_you_learn', name: 'Once You Learn This [Secret]', pattern: /once\s+you\s+(?:learn|try|see|know)/i, category: 'Curiosity Gap' },
+  { id: 'dont_throw_away', name: "Don't Throw Away [Thing]!", pattern: /don'?t\s+throw\s+away/i, category: 'Curiosity Gap' },
+  { id: 'every_x_should_know', name: 'Every [Person] Should Know', pattern: /every\s+\w+\s+should\s+know/i, category: 'Curiosity Gap' },
+  { id: 'secrets_they_dont', name: "Secrets They Don't Tell You", pattern: /secrets?\s+(?:they|nobody|no\s+one)\s+(?:don'?t|won'?t|never)/i, category: 'Curiosity Gap' },
+  { id: 'you_must_know', name: 'What You MUST Know', pattern: /(?:you\s+)?must\s+know/i, category: 'Curiosity Gap' },
+  { id: 'secret', name: 'The Secret to [Thing]', pattern: /(?:the\s+)?secret\s+(?:to|of|behind|that)/i, category: 'Curiosity Gap' },
+  { id: 'truth_about', name: 'The Truth About [Thing]', pattern: /(?:the\s+)?(?:real\s+)?truth\s+(?:about|behind)/i, category: 'Curiosity Gap' },
+  { id: 'what_was', name: 'What [Was/Is] [Thing]', pattern: /^what\s+(?:was|is|are|does|would|if)\s/i, category: 'Curiosity Gap' },
+
+  // === RECIPE / FOOD SPECIFIC ===
+  { id: 'ready_in_minutes', name: 'Ready in [Number] Minutes', pattern: /ready\s+in\s+(?:just\s+)?\d+\s+minutes/i, category: 'Recipe' },
+  { id: 'tastier_than', name: 'Tastier/Better Than [Food]', pattern: /(?:tastier|better|easier)\s+than\s+(?:pizza|bread|cake|meat)/i, category: 'Recipe' },
+  { id: 'just_pour', name: 'Just Pour [Ingredient] Over [Thing]', pattern: /^just\s+(?:pour|add|mix|put)/i, category: 'Recipe' },
+  { id: 'no_oven', name: 'No Oven [Needed]', pattern: /no\s+(?:oven|knead|yeast|oil|sugar|flour)/i, category: 'Recipe' },
+  { id: 'i_make_every', name: 'I Make This Every [Day/Weekend]', pattern: /(?:i\s+)?make\s+(?:this|it|them)\s+every/i, category: 'Recipe' },
+  { id: 'delicious_and', name: '[Easy/Simple] and Delicious', pattern: /(?:easy|simple|quick)\s+(?:and|&)\s+(?:delicious|tasty)/i, category: 'Recipe' },
+  { id: 'gone_viral', name: 'This [Recipe] Has Gone Viral', pattern: /(?:has\s+)?gone\s+viral/i, category: 'Recipe' },
+
+  // === CONTRARIAN / IMPERATIVE ===
+  { id: 'stop_doing_this', name: 'Stop [Doing This]', pattern: /^stop\s+(?:doing|using|buying|watching|eating|making)/i, category: 'Contrarian' },
+  { id: 'you_need_to_stop', name: 'You Need to Stop [Thing]', pattern: /you\s+(?:need|have)\s+to\s+stop/i, category: 'Contrarian' },
+  { id: 'why_you_should_never', name: 'Why You Should Never [Do Thing]', pattern: /why\s+you\s+should\s+never/i, category: 'Contrarian' },
+  { id: 'force_yourself', name: 'Force Yourself to [Goal]', pattern: /force\s+(?:yourself|your\s+brain)/i, category: 'Contrarian' },
+  { id: 'stop', name: 'Stop [Doing Thing]', pattern: /^stop\s+\w/i, category: 'Contrarian' },
+  { id: 'never_do', name: 'Never [Do Thing]', pattern: /^(?:never|don'?t(?:\s+ever)?)\s/i, category: 'Contrarian' },
+  { id: 'we_dont', name: "We Don't [Do Thing] Anymore", pattern: /we\s+don'?t\s+\w+.+?anymore/i, category: 'Contrarian' },
+
+  // === COMPARISON ===
+  { id: 'vs', name: '[Thing] vs [Thing]', pattern: /\svs\.?\s/i, category: 'Comparison' },
+  { id: 'better_than', name: 'Better Than [Thing]', pattern: /better\s+than\s/i, category: 'Comparison' },
+
+  // === RESULT / TRANSFORMATION ===
+  { id: 'in_just_minutes', name: '[Thing] in Just [Number] Minutes', pattern: /in\s+just\s+\d+\s+minutes/i, category: 'Result' },
+  { id: 'like_crazy', name: '[Burn/Grow] Like Crazy', pattern: /like\s+(?:crazy|a\s+boss|a\s+pro|magic)/i, category: 'Result' },
+  { id: 'in_duration', name: '[Result] in [Duration]', pattern: /in\s+(?:just\s+)?\d+\s+(?:days?|weeks?|months?|years?|hours?|minutes?)/i, category: 'Result' },
+  { id: 'from_to', name: 'From [X] to [Y]', pattern: /from\s+.+?\s+to\s+/i, category: 'Transformation' },
+  { id: 'if_i_started', name: 'If I Started [Thing] in [Year]', pattern: /if\s+i\s+(?:started|had|were|could)/i, category: 'Hypothetical' },
+
+  // === EASY / ACCESSIBLE ===
+  { id: 'the_lazy_way', name: '[Do Thing] the Lazy Way', pattern: /the\s+lazy\s+way/i, category: 'Easy/Quick' },
+  { id: 'without_experience', name: '[Do Thing] Without [Experience/Degree]', pattern: /without\s+(?:experience|a?\s*degree|any\s+knowledge|coding|money)/i, category: 'Easy/Quick' },
+  { id: 'no_experience_needed', name: 'No [Experience] Needed', pattern: /no\s+(?:experience|coding|equipment|gym|degree)\s+(?:needed|required|necessary)/i, category: 'Easy/Quick' },
+  { id: 'easy', name: 'Easy [Thing]', pattern: /^(?:easy|simple|quick)\s/i, category: 'Easy/Quick' },
+  { id: 'no_x_needed', name: 'No [Thing] Needed', pattern: /no\s+\w+\s+(?:needed|required|necessary)/i, category: 'Easy/Quick' },
+  { id: 'at_home', name: '[Thing] at Home', pattern: /at\s+home/i, category: 'Easy/Quick' },
+
+  // === QUESTION PATTERNS ===
+  { id: 'what_if', name: 'What If [Thing]?', pattern: /^what\s+if\s/i, category: 'Question' },
+  { id: 'is_it_worth', name: 'Is [Thing] Worth It?', pattern: /is\s+(?:it|this|that)\s+worth/i, category: 'Question' },
+  { id: 'why_is', name: 'Why Is [Thing] So [Adjective]?', pattern: /^why\s+(?:is|are|does|do)\s/i, category: 'Question' },
+  { id: 'can_you', name: 'Can You [Do Thing]?', pattern: /^can\s+you\s/i, category: 'Question' },
+
+  // === AUTHORITY / SOCIAL PROOF ===
+  { id: 'x_years_experience', name: '[Number] Years of Experience in [Time]', pattern: /\d+\s*(?:yrs?|years?)\s+(?:of\s+)?(?:experience|business|coding|trading)/i, category: 'Authority' },
+
+  // === URGENCY / TIMELINESS ===
+  { id: 'before_its_too_late', name: "Before It's Too Late", pattern: /before\s+(?:it'?s?\s+)?too\s+late/i, category: 'Urgency' },
+  { id: 'right_now', name: '[Do This] Right Now', pattern: /right\s+now/i, category: 'Urgency' },
+  { id: 'avoid_this', name: 'Avoid [This Mistake]', pattern: /avoid\s+(?:this|these|that)/i, category: 'Urgency' },
+
+  // === SUPERLATIVE ===
+  { id: 'the_most', name: 'The Most [Adjective] [Thing]', pattern: /(?:the\s+)?most\s+(?:\w+)\s/i, category: 'Superlative' },
+  { id: 'the_easiest', name: 'The Easiest [Thing]', pattern: /(?:the\s+)?(?:easiest|simplest)\s/i, category: 'Superlative' },
+  { id: 'the_fastest', name: 'The Fastest [Thing]', pattern: /(?:the\s+)?fastest\s/i, category: 'Superlative' },
+  { id: 'the_cheapest', name: 'The Cheapest [Thing]', pattern: /(?:the\s+)?cheapest\s/i, category: 'Superlative' },
+  { id: 'the_biggest', name: 'The Biggest [Thing]', pattern: /(?:the\s+)?(?:biggest|smallest)\s/i, category: 'Superlative' },
+
+  // === YEAR/TIMELINESS ===
+  { id: 'in_year', name: '[Thing] in [Year]', pattern: /(?:in|for)\s+20[2-3]\d/i, category: 'Timely' },
+
+  // === REVIEW / PRODUCT ===
+  { id: 'review', name: '[Thing] Review', pattern: /\breview\b/i, category: 'Review' },
+  { id: 'hands_on', name: '[Thing] Hands-On', pattern: /hands[\s-]on/i, category: 'Review' },
+  { id: 'unboxing', name: '[Thing] Unboxing', pattern: /\bunboxing\b/i, category: 'Review' },
+
+  // === NARRATIVE / STORY ===
+  { id: 'heres_what', name: "Here's What/Why/How [Result]", pattern: /here'?s?\s+(?:what|why|how)\b/i, category: 'Narrative' },
+  { id: 'why_person_verbed', name: 'Why [Person/Company] [Did Thing]', pattern: /^why\s+(?!you\b|is\b|are\b|does\b|do\b|i\b|it\b|we\b|this\b|that\b|every\b|most\b|the\b|my\b|some\b|all\b)\w/i, category: 'Narrative' },
+  { id: 'how_entity', name: 'How [Person/Company] [Result]', pattern: /^how\s+(?!to\b|i\b|much\b|many\b|long\b|can\b|do\b|does\b|are\b|is\b|we\b|you\b)\w/i, category: 'Narrative' },
+  { id: 'when_thing', name: 'When [Event Happens]', pattern: /^when\s+\w/i, category: 'Narrative' },
+
+  // === JUDGMENT / OPINION ===
+  { id: 'thing_is_adj', name: '[Thing] is [Judgment]', pattern: /\bis\s+(?:genius|insane|incredible|amazing|broken|dead|back|overrated|underrated|over|here|coming|wrong|outdated|terrible|perfect|beautiful|awful|absurd|ridiculous|inevitable|imminent)\b/i, category: 'Opinion' },
+  { id: 'just_happened', name: '[Entity] Just [Verbed/News]', pattern: /just\s+(?:changed|released|dropped|announced|launched|revealed|broke|crashed|happened|caused|killed|destroyed|shocked|confirmed|leaked|fixed|banned|bought|sold|created|made|did|became)\b/i, category: 'News' },
+
+  // === IMPERATIVE / CTA ===
+  { id: 'verb_this', name: '[Verb] This [Thing]', pattern: /(?:say|do|try|watch|eat|read|use|buy|copy|hear|see)\s+this\b/i, category: 'Imperative' },
+  { id: 'do_this_routine', name: 'Do This [Routine/Thing]', pattern: /^do\s+this\b/i, category: 'Imperative' },
+
+  // === SOCIAL / INTERVIEW ===
+  { id: 'asking_people', name: 'Asking [People] [Question]', pattern: /^asking\s+/i, category: 'Social' },
+
+  // === QUESTION EXTENDED ===
+  { id: 'is_thing_adj', name: 'Is [Thing] [Adjective]?', pattern: /^is\s+(?!it\b|this\b|that\b)\w/i, category: 'Question' },
+  { id: 'does_thing', name: 'Does [Thing] Actually [Verb]?', pattern: /^does\s+\w/i, category: 'Question' },
+  { id: 'where_did', name: 'Where Did [Thing] Come From?', pattern: /^where\s+(?:did|does|do|is|are)\s/i, category: 'Question' },
+  { id: 'will_thing', name: 'Will [Thing] [Result]?', pattern: /^will\s+(?!smith\b)\w/i, category: 'Question' },
+
+  // === KNOWLEDGE / EXPLAINER ===
+  { id: 'everything_you_need', name: 'Everything You Need to Know', pattern: /everything\s+you\s+(?:need|should)\s+(?:to\s+)?know/i, category: 'Educational' },
+  { id: 'what_is_topic', name: 'What is [Topic]?', pattern: /^what\s+is\s+(?:a\s+|an\s+|the\s+)?\w/i, category: 'Educational' },
+
+  // === AFTER / RESULT ===
+  { id: 'after_i_verbed', name: 'After I [Did Thing], [Result]', pattern: /^after\s+(?:i|we)\s+/i, category: 'Personal' },
+  { id: 'results_were', name: 'The Results Were [Adjective]', pattern: /(?:the\s+)?results?\s+(?:were|was|are|is)\s/i, category: 'Result' },
+];
+
 // Cache for discovered patterns (lazy-loaded)
 let DISCOVERED_PATTERNS = null;
 let DISCOVERED_PATTERNS_MAP = null; // Map of fingerprint -> pattern object for fast lookup
@@ -490,6 +652,94 @@ function normalizeTemplate(template) {
  * @param {Array<Object>} formulas - Array of formula objects with templates
  * @returns {Array<Object>} - Merged formulas
  */
+
+/**
+ * Hierarchical deduplication: merge child formulas into parent patterns.
+ * If formula A's structural words are a prefix of formula B's, merge B into A.
+ * Also merges formulas with >= 80% structural word overlap (Jaccard similarity).
+ */
+function deduplicateFormulas(formulas) {
+  // Sort by structural word count (shortest/most general first)
+  const sorted = [...formulas].sort((a, b) => {
+    const aWords = getStructuralWords(a.template);
+    const bWords = getStructuralWords(b.template);
+    return aWords.length - bWords.length;
+  });
+
+  const merged = [];
+  const absorbed = new Set();
+
+  for (let i = 0; i < sorted.length; i++) {
+    if (absorbed.has(i)) continue;
+
+    const parent = sorted[i];
+    const parentStructural = getStructuralWords(parent.template);
+
+    // Skip if parent has no structural words
+    if (parentStructural.length === 0) {
+      merged.push(parent);
+      continue;
+    }
+
+    // Find all children whose structural words START WITH parent's structural words
+    for (let j = i + 1; j < sorted.length; j++) {
+      if (absorbed.has(j)) continue;
+
+      const child = sorted[j];
+      const childStructural = getStructuralWords(child.template);
+
+      let shouldMerge = false;
+
+      // Prefix check: parent's structural words are a prefix of child's
+      if (childStructural.length > parentStructural.length) {
+        const isPrefix = parentStructural.every((word, idx) => childStructural[idx] === word);
+        if (isPrefix) shouldMerge = true;
+      }
+
+      // Jaccard similarity check for non-prefix overlaps (>= 80%)
+      if (!shouldMerge && parentStructural.length >= 2 && childStructural.length >= 2) {
+        const parentSet = new Set(parentStructural);
+        const childSet = new Set(childStructural);
+        let intersection = 0;
+        for (const w of parentSet) {
+          if (childSet.has(w)) intersection++;
+        }
+        const union = new Set([...parentStructural, ...childStructural]).size;
+        if (union > 0 && intersection / union >= 0.8) {
+          shouldMerge = true;
+        }
+      }
+
+      if (shouldMerge) {
+        // Merge child's videos into parent
+        parent.videos = [...(parent.videos || []), ...(child.videos || [])];
+
+        // Deduplicate videos by video_id
+        const seen = new Set();
+        parent.videos = parent.videos.filter(v => {
+          if (seen.has(v.video_id)) return false;
+          seen.add(v.video_id);
+          return true;
+        });
+
+        // Merge channels and niches
+        if (child.channels) {
+          for (const ch of child.channels) parent.channels.add(ch);
+        }
+        if (child.niches) {
+          for (const n of child.niches) parent.niches.add(n);
+        }
+
+        absorbed.add(j);
+      }
+    }
+
+    merged.push(parent);
+  }
+
+  return merged;
+}
+
 function mergeCrossChannel(formulas) {
   const merged = [];
   const used = new Set();
@@ -696,164 +946,91 @@ function extractSlotTypes(template) {
  * @returns {Array<Object>} - Final formula catalog
  */
 function detectFormulas(outliers, channelData = null) {
-  console.log(`[formula-detector] Starting detection on ${outliers.length} outliers`);
-  
-  // Initialize Tier 1 patterns if not already done
-  if (!DISCOVERED_PATTERNS) {
-    initializeTier1Patterns(outliers);
-  }
-  
-  // Track matched and unmatched
-  const tier1Matched = new Map(); // template -> videos
-  const unmatchedByChannel = new Map(); // channel_id -> videos
-  const tier1MatchedIds = new Set(); // video_id set for quick lookup
-  
-  // TIER 1: Use discovered patterns directly (they already contain matched videos)
-  for (const pattern of DISCOVERED_PATTERNS) {
-    const template = pattern.fingerprint;
-    tier1Matched.set(template, {
-      template,
-      videos: pattern.videos,
-      channels: new Set(pattern.videos.map(v => v.channel_id)),
-      niches: new Set(pattern.videos.map(v => v.niche).filter(Boolean)),
-      source: 'tier1_discovery'
-    });
-    
-    // Track matched video IDs
-    for (const video of pattern.videos) {
-      tier1MatchedIds.add(video.video_id);
-    }
-  }
-  
-  // Collect unmatched for Tier 2
-  for (const video of outliers) {
-    if (!tier1MatchedIds.has(video.video_id)) {
-      if (!unmatchedByChannel.has(video.channel_id)) {
-        unmatchedByChannel.set(video.channel_id, []);
-      }
-      unmatchedByChannel.get(video.channel_id).push(video);
-    }
-  }
-  
-  console.log(`[formula-detector] Tier 1: ${tier1Matched.size} patterns matched`);
-  console.log(`[formula-detector] Tier 1: ${unmatchedByChannel.size} channels with unmatched titles`);
-  
-  // TIER 2: Per-channel similarity clustering
-  const tier2Formulas = [];
-  
-  for (const [channelId, videos] of unmatchedByChannel.entries()) {
-    if (videos.length < 3) continue; // Need 3+ outliers to cluster
-    
-    const clusters = clusterSimilarTitles(videos);
-    
-    for (const cluster of clusters) {
-      // Get channel and niche info from first video
-      const firstVideo = cluster.videos[0];
-      
-      tier2Formulas.push({
-        template: cluster.template,
-        videos: cluster.videos,
-        channels: new Set([channelId]),
-        niches: new Set([firstVideo.niche || 'Unknown']),
-        source: 'tier2'
-      });
-    }
-  }
-  
-  console.log(`[formula-detector] Tier 2: ${tier2Formulas.length} patterns discovered via clustering`);
-  
-  // Combine Tier 1 and Tier 2
-  const allFormulas = [
-    ...Array.from(tier1Matched.values()),
-    ...tier2Formulas
-  ];
-  
-  // TIER 3: Cross-channel merging
-  const merged = mergeCrossChannel(allFormulas);
-  
-  console.log(`[formula-detector] Tier 3: ${merged.length} patterns after merging`);
-  
-  // Apply quality bar
-  console.log(`[formula-detector] PRE-FILTER: ${merged.length} candidate formulas`);
-  const filtered = merged.filter(formula => {
-    const allWords = formula.template.split(/\s+/);
-    const placeholderCount = allWords.filter(w => w.startsWith('[')).length;
-    const placeholderRatio = placeholderCount / allWords.length;
-    const reject = (reason) => {
-      console.log(`[formula-detector] REJECTED: "${formula.template}" (${formula.videos.length} vids, ${placeholderRatio.toFixed(2)} ratio, ${formula.channels.size} ch) — reason: ${reason}`);
-      return false;
-    };
+  const englishOutliers = outliers.filter(o => !o.lang || o.lang === 'en');
+  console.log(`[formula-detector] Starting hybrid regex detection on ${englishOutliers.length} English outliers`);
 
-    // HIGH PERFORMANCE OVERRIDE: If a formula has strong data, keep it regardless
-    // 3+ videos with avg multiplier above 5x earns the right to exist
-    const avgMult = formula.videos.reduce((sum, v) => sum + v.multiplier, 0) / formula.videos.length;
-    if (formula.videos.length >= 3 && avgMult >= 5) {
-      return true;
-    }
-
-    // Must have 2+ videos
-    if (formula.videos.length < 2) {
-      return reject('fewer than 2 videos');
-    }
-    
-    // Must have at least one 3x+ outlier (skip for Tier 1 discovery - already filtered)
-    if (formula.source !== 'tier1_discovery') {
-      const has3x = formula.videos.some(v => v.multiplier >= 3);
-      if (!has3x) {
-        return reject('no 3x+ outlier');
-      }
-    }
-    
-    // Must have 1+ structural elements (not just placeholders)
-    const structuralWords = getStructuralWords(formula.template);
-    if (structuralWords.length < 1) {
-      return reject('no structural words');
-    }
-    
-    // STRUCTURAL DENSITY: structural words must >= placeholders
-    if (structuralWords.length < placeholderCount) {
-      return reject(`structural density too low: ${structuralWords.length} structural < ${placeholderCount} placeholders`);
-    }
-    
-    // SPECIFICITY FILTER: Reject if >70% placeholders
-    if (placeholderRatio > 0.7) {
-      return reject(`placeholder ratio ${placeholderRatio.toFixed(2)} > 0.7`);
-    }
-    
-    // Reject formulas with too many placeholder slots (even if ratio is OK)
-    // More than 4 placeholders = the formula is too vague to be actionable
-    if (placeholderCount > 4) {
-      return reject(`${placeholderCount} placeholders > 4`);
-    }
-    
-    // Prefer cross-channel formulas but allow single-channel if 2+ videos
-    if (formula.channels.size < 2 && formula.videos.length < 2) {
-      return reject('single channel with fewer than 2 videos');
-    }
-    
-    // Trivial pattern filter: Only block pure placeholder formulas
-    if (/^\[\w+\](\s+\[\w+\])*$/i.test(formula.template)) {
-      return reject('pure placeholder formula');
-    }
-    
-    return true;
+  // Sort formulas by pattern specificity (longer/more specific patterns first)
+  const sortedFormulas = [...TITLE_FORMULAS].sort((a, b) => {
+    const aLen = a.pattern.source.replace(/[\\()[\]{}+*?.^$|]/g, '').length;
+    const bLen = b.pattern.source.replace(/[\\()[\]{}+*?.^$|]/g, '').length;
+    return bLen - aLen;
   });
-  
-  console.log(`[formula-detector] Quality filter: ${filtered.length} formulas passed`);
-  
-  // Calculate stats and format output
-  const formulas = filtered.map(formula => {
-    const totalMultiplier = formula.videos.reduce((sum, v) => sum + v.multiplier, 0);
-    const avgMultiplier = totalMultiplier / formula.videos.length;
-    
-    // Calculate average punch score
-    const videosWithPunch = formula.videos.filter(v => v.punch_score != null && v.punch_score > 0);
-    const avgPunchScore = videosWithPunch.length > 0
-      ? videosWithPunch.reduce((sum, v) => sum + v.punch_score, 0) / videosWithPunch.length
-      : null;
-    
-    // Get top examples (keep ALL examples for proof section, not just top 5)
-    const examples = formula.videos
+
+  const formulaMatches = new Map(); // formula_id -> { formula, videos: [] }
+
+  for (const outlier of englishOutliers) {
+    for (const formula of sortedFormulas) {
+      if (formula.pattern.test(outlier.title)) {
+        if (!formulaMatches.has(formula.id)) {
+          formulaMatches.set(formula.id, { formula, videos: [] });
+        }
+        formulaMatches.get(formula.id).videos.push(outlier);
+      }
+    }
+  }
+
+  const results = [];
+  for (const [id, data] of formulaMatches) {
+    if (data.videos.length < 2) continue;
+
+    const channels = new Set(data.videos.map(v => v.channel_id));
+    const niches = new Set(data.videos.map(v => v.niche).filter(Boolean));
+    const avgMultiplier = data.videos.reduce((sum, v) => sum + v.multiplier, 0) / data.videos.length;
+
+    // Score: emphasize cross-channel proof
+    const multNorm = Math.min(avgMultiplier / 50, 1) * 100;
+    const videoNorm = Math.min(data.videos.length / 20, 1) * 100;
+    const channelNorm = Math.min(channels.size / 10, 1) * 100;
+    const nicheNorm = Math.min(niches.size / 5, 1) * 100;
+    const bestScore = (multNorm * 0.3) + (videoNorm * 0.25) + (channelNorm * 0.3) + (nicheNorm * 0.15);
+
+    // Single-channel penalty
+    const channelCounts = {};
+    data.videos.forEach(v => { channelCounts[v.channel_id] = (channelCounts[v.channel_id] || 0) + 1; });
+    const maxChannelShare = Math.max(...Object.values(channelCounts)) / data.videos.length;
+    const singleChannelPenalty = channels.size === 1 ? 0.6 : (maxChannelShare >= 0.8 ? 0.75 : 1.0);
+    const finalBestScore = Math.round(bestScore * singleChannelPenalty * 10) / 10;
+
+    // Top video by views
+    const topByViews = [...data.videos].sort((a, b) => b.views - a.views)[0];
+    const topVideo = topByViews ? {
+      title: topByViews.title,
+      video_id: topByViews.video_id,
+      channel_name: topByViews.channel_name,
+      views: topByViews.views,
+      multiplier: Math.round(topByViews.multiplier * 10) / 10,
+      thumbnail_url: topByViews.thumbnail_url || `https://i.ytimg.com/vi/${topByViews.video_id}/hqdefault.jpg`
+    } : null;
+
+    // Confidence
+    const confidence = calculateConfidenceScore(niches.size, channels.size, data.videos.length, data.videos.map(v => v.multiplier));
+
+    const category = data.formula.category;
+
+    // Size breakdown
+    let sizeBreakdown = null;
+    if (channelData) {
+      const tierStats = new Map();
+      for (const video of data.videos) {
+        const channelInfo = channelData.get(video.channel_id);
+        if (!channelInfo || typeof channelInfo.subscriber_count !== 'number') continue;
+        const tier = getChannelSizeTier(channelInfo.subscriber_count);
+        if (!tierStats.has(tier)) tierStats.set(tier, { videos: [], totalMultiplier: 0 });
+        const stats = tierStats.get(tier);
+        stats.videos.push(video);
+        stats.totalMultiplier += video.multiplier;
+      }
+      const tierOrder = ['Under 10K', '10K-100K', '100K-500K', '500K-1M', '1M+'];
+      sizeBreakdown = tierOrder
+        .filter(tier => tierStats.has(tier))
+        .map(tier => {
+          const stats = tierStats.get(tier);
+          return { tier, video_count: stats.videos.length, avg_multiplier: Math.round((stats.totalMultiplier / stats.videos.length) * 100) / 100 };
+        });
+    }
+
+    // Examples sorted by multiplier
+    const examples = data.videos
       .sort((a, b) => b.multiplier - a.multiplier)
       .map(v => ({
         title: v.title,
@@ -866,117 +1043,35 @@ function detectFormulas(outliers, channelData = null) {
         subscriber_count: v.subscriber_count || null,
         punch_score: v.punch_score != null ? Math.round(v.punch_score * 10) / 10 : null
       }));
-    
-    // Calculate confidence score
-    const confidence = calculateConfidenceScore(
-      formula.niches.size,
-      formula.channels.size,
-      formula.videos.length,
-      formula.videos.map(v => v.multiplier)
-    );
-    
-    // Categorize formula by intent/structure (pass videos for archetype voting)
-    const category = categorizeFormula(formula.template, formula.videos);
-    
-    // Extract slot types used in template
-    const slotTypes = extractSlotTypes(formula.template);
-    
-    // Calculate size breakdown if channel data is available
-    let sizeBreakdown = null;
-    if (channelData) {
-      const tierStats = new Map(); // tier -> { videos: [], totalMultiplier: 0 }
-      
-      for (const video of formula.videos) {
-        const channelInfo = channelData.get(video.channel_id);
-        if (!channelInfo || typeof channelInfo.subscriber_count !== 'number') continue;
-        
-        const tier = getChannelSizeTier(channelInfo.subscriber_count);
-        
-        if (!tierStats.has(tier)) {
-          tierStats.set(tier, { videos: [], totalMultiplier: 0 });
-        }
-        
-        const stats = tierStats.get(tier);
-        stats.videos.push(video);
-        stats.totalMultiplier += video.multiplier;
-      }
-      
-      // Convert to array and sort by tier order
-      const tierOrder = ['Under 10K', '10K-100K', '100K-500K', '500K-1M', '1M+'];
-      sizeBreakdown = tierOrder
-        .filter(tier => tierStats.has(tier))
-        .map(tier => {
-          const stats = tierStats.get(tier);
-          return {
-            tier,
-            video_count: stats.videos.length,
-            avg_multiplier: Math.round((stats.totalMultiplier / stats.videos.length) * 100) / 100
-          };
-        });
-    }
-    
-    // BEST SCORE — normalized composite ranking
-    const videoCount = formula.videos.length;
-    const channelCount = formula.channels.size;
-    const nicheCount = formula.niches.size;
 
-    const multNorm = Math.min(avgMultiplier / 50, 1) * 100;
-    const videoNorm = Math.min(videoCount / 20, 1) * 100;
-    const channelNorm = Math.min(channelCount / 10, 1) * 100;
-    const nicheNorm = Math.min(nicheCount / 5, 1) * 100;
-
-    const bestScore = (multNorm * 0.4) + (videoNorm * 0.3) + (channelNorm * 0.2) + (nicheNorm * 0.1);
-
-    // Single-channel penalty
-    const channelCounts = {};
-    formula.videos.forEach(v => {
-      channelCounts[v.channel_id] = (channelCounts[v.channel_id] || 0) + 1;
-    });
-    const maxChannelShare = Math.max(...Object.values(channelCounts)) / formula.videos.length;
-    const singleChannelPenalty = maxChannelShare >= 0.8 ? 0.7 : 1.0;
-
-    let finalBestScore = Math.round(bestScore * singleChannelPenalty * 10) / 10;
-
-    // Legacy ranking score (kept for compatibility)
     let rankingScore = avgMultiplier;
-    if (maxChannelShare >= 0.8) {
-      rankingScore *= 0.5;
-    }
+    if (channels.size === 1) rankingScore *= 0.5;
 
-    // FLUKE FILTER: Flag formulas where one video is 50x+ above the rest
-    let flukeFlag = null;
-    if (formula.videos.length < 3) {
-      const mults = formula.videos.map(v => v.multiplier).sort((a, b) => b - a);
-      if (mults.length >= 2 && mults[0] >= 50 && mults[0] > mults[1] * 50) {
-        flukeFlag = '⚡ Viral fluke';
-        rankingScore *= 0.3;
-        finalBestScore = Math.round(finalBestScore * 0.3 * 10) / 10;
-      }
-    }
-
-    return {
-      formula_template: formula.template,
-      category: category,
-      slot_types: slotTypes,
-      channel_count: formula.channels.size,
-      video_count: formula.videos.length,
+    results.push({
+      formula_template: data.formula.name,
+      category,
+      top_video: topVideo,
+      slot_types: [],
+      channel_count: channels.size,
+      video_count: data.videos.length,
       avg_multiplier: Math.round(avgMultiplier * 100) / 100,
       ranking_score: Math.round(rankingScore * 100) / 100,
       best_score: finalBestScore,
-      fluke_flag: flukeFlag,
-      avg_punch_score: avgPunchScore != null ? Math.round(avgPunchScore * 100) / 100 : null,
-      niches: Array.from(formula.niches),
+      fluke_flag: null,
+      avg_punch_score: null,
+      niches: Array.from(niches),
       example_titles: examples,
       confidence_score: confidence.score,
       confidence_label: confidence.label,
-      size_breakdown: sizeBreakdown
-    };
-  });
-  
-  // Sort by ranking_score descending (incorporates single-channel penalty + fluke demotion)
-  formulas.sort((a, b) => b.ranking_score - a.ranking_score);
-  
-  return formulas;
+      size_breakdown: sizeBreakdown,
+    });
+  }
+
+  // Sort by best_score desc
+  results.sort((a, b) => b.best_score - a.best_score);
+
+  console.log(`[formula-detector] Matched ${results.length} formulas from ${englishOutliers.length} English outliers`);
+  return results;
 }
 
 /**
@@ -1121,9 +1216,11 @@ module.exports = {
   normalizeTitle,
   clusterSimilarTitles,
   mergeCrossChannel,
+  deduplicateFormulas,
   calculateConfidenceScore,
   getChannelSizeTier,
   categorizeFormula,
   extractSlotTypes,
+  getStructuralWords,
   saveFormulaSnapshot,
 };

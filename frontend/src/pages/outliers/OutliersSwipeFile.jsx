@@ -100,8 +100,8 @@ const OutliersSwipeFile = () => {
     switch (confidence) {
       case 'high': return '#22c55e'
       case 'medium': return '#f59e0b'
-      case 'low': return '#64748b'
-      default: return '#64748b'
+      case 'low': return '#999999'
+      default: return '#999999'
     }
   }
 
@@ -116,7 +116,7 @@ const OutliersSwipeFile = () => {
         backdropFilter: 'blur(8px)',
         padding: '16px 0',
         marginBottom: 24,
-        borderBottom: '1px solid #334155'
+        borderBottom: '1px solid #2A2A30'
       }}>
         {/* Sort Pills */}
         <div style={{
@@ -130,8 +130,8 @@ const OutliersSwipeFile = () => {
               key={option.id}
               onClick={() => setSortBy(option.id)}
               style={{
-                background: sortBy === option.id ? '#f59e0b' : '#334155',
-                color: sortBy === option.id ? '#000' : '#94a3b8',
+                background: sortBy === option.id ? '#f59e0b' : '#1B1B1F',
+                color: sortBy === option.id ? '#000' : '#707070',
                 border: 'none',
                 padding: '8px 16px',
                 borderRadius: 999,
@@ -159,9 +159,9 @@ const OutliersSwipeFile = () => {
             value={nicheFilter}
             onChange={(e) => setNicheFilter(e.target.value)}
             style={{
-              background: '#1e293b',
-              border: '1px solid #334155',
-              borderRadius: 8,
+              background: '#1B1B1F',
+              border: '1px solid #2A2A30',
+              borderRadius: 2,
               padding: '8px 12px',
               color: '#fff',
               fontSize: 13,
@@ -184,9 +184,9 @@ const OutliersSwipeFile = () => {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             style={{
-              background: '#1e293b',
-              border: '1px solid #334155',
-              borderRadius: 8,
+              background: '#1B1B1F',
+              border: '1px solid #2A2A30',
+              borderRadius: 2,
               padding: '8px 12px',
               color: '#fff',
               fontSize: 13,
@@ -212,7 +212,7 @@ const OutliersSwipeFile = () => {
 
       {/* Loading State */}
       {loading && (
-        <div style={{ textAlign: 'center', padding: 40, color: '#94a3b8' }}>
+        <div style={{ textAlign: 'center', padding: 40, color: '#8A8A94' }}>
           Loading patterns...
         </div>
       )}
@@ -228,9 +228,9 @@ const OutliersSwipeFile = () => {
             <div
               key={pattern.id}
               style={{
-                background: '#1e293b',
-                border: '1px solid #334155',
-                borderRadius: 12,
+                background: '#1B1B1F',
+                border: '1px solid #2A2A30',
+                borderRadius: 2,
                 padding: 20,
                 transition: 'all 200ms ease',
                 cursor: 'default'
@@ -262,7 +262,7 @@ const OutliersSwipeFile = () => {
                 gap: 12,
                 fontSize: 13,
                 marginBottom: 12,
-                color: '#94a3b8'
+                color: '#8A8A94'
               }}>
                 <span style={{ color: '#f59e0b', fontWeight: 600 }}>
                   🔥 {(pattern.avg_multiplier || 0).toFixed(1)}× avg
@@ -298,7 +298,7 @@ const OutliersSwipeFile = () => {
                   <div style={{
                     fontSize: 13,
                     fontStyle: 'italic',
-                    color: '#94a3b8',
+                    color: '#8A8A94',
                     marginBottom: 4,
                     lineHeight: 1.4
                   }}>
@@ -306,7 +306,7 @@ const OutliersSwipeFile = () => {
                   </div>
                   <div style={{
                     fontSize: 11,
-                    color: '#64748b'
+                    color: '#5A5A64'
                   }}>
                     {pattern.examples[0].channel}
                   </div>
@@ -325,10 +325,10 @@ const OutliersSwipeFile = () => {
                     <span
                       key={idx}
                       style={{
-                        background: '#334155',
-                        color: '#94a3b8',
+                        background: '#1B1B1F',
+                        color: '#8A8A94',
                         padding: '4px 8px',
-                        borderRadius: 6,
+                        borderRadius: 2,
                         fontSize: 11,
                         fontWeight: 500
                       }}
@@ -339,10 +339,10 @@ const OutliersSwipeFile = () => {
                   {pattern.niche_ids.length > 5 && (
                     <span
                       style={{
-                        background: '#334155',
-                        color: '#94a3b8',
+                        background: '#1B1B1F',
+                        color: '#8A8A94',
                         padding: '4px 8px',
-                        borderRadius: 6,
+                        borderRadius: 2,
                         fontSize: 11,
                         fontWeight: 500
                       }}
@@ -362,7 +362,7 @@ const OutliersSwipeFile = () => {
         <div style={{
           textAlign: 'center',
           padding: 60,
-          color: '#64748b'
+          color: '#5A5A64'
         }}>
           <div style={{ fontSize: 48, marginBottom: 16 }}>📋</div>
           <div style={{ fontSize: 16, fontWeight: 600, marginBottom: 8 }}>
@@ -377,7 +377,7 @@ const OutliersSwipeFile = () => {
       {/* Raw Data Toggle Section */}
       <div style={{
         marginTop: 40,
-        borderTop: '1px solid #334155',
+        borderTop: '1px solid #2A2A30',
         paddingTop: 20
       }}>
         <button
@@ -385,7 +385,7 @@ const OutliersSwipeFile = () => {
           style={{
             background: 'transparent',
             border: 'none',
-            color: '#64748b',
+            color: '#5A5A64',
             fontSize: 14,
             cursor: 'pointer',
             padding: '8px 0',

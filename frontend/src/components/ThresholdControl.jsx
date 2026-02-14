@@ -47,7 +47,7 @@ const ThresholdControl = ({ threshold, onThresholdChange }) => {
               transform: 'translateX(-50%)',
               background: 'var(--bg-elevated)',
               border: '1px solid #3a3a4e',
-              borderRadius: '8px',
+              borderRadius: '2px',
               padding: '10px 14px',
               width: '280px',
               color: 'var(--text-primary)',

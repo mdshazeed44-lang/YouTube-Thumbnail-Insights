@@ -118,7 +118,7 @@ const Home = () => {
         {error && (
           <div style={{ 
             padding: 16, 
-            background: '#ef444420', 
+            background: 'rgba(220, 38, 38, 0.08)', 
             border: '1px solid #ef4444',
             borderRadius: 'var(--radius-card)',
             color: 'var(--danger)',

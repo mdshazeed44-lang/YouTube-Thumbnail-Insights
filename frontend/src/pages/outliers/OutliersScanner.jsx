@@ -81,7 +81,7 @@ const ScannerFormulas = ({ channelIds }) => {
             background: 'var(--bg-card)',
             color: 'var(--text-primary)',
             border: '1px solid var(--border-default)',
-            borderRadius: 6,
+            borderRadius: 2,
             padding: '6px 10px',
             fontSize: 12,
           }}
@@ -101,7 +101,7 @@ const ScannerFormulas = ({ channelIds }) => {
               style={{
                 background: 'var(--bg-card)',
                 border: '1px solid var(--border-default)',
-                borderRadius: 12,
+                borderRadius: 2,
                 padding: '18px 24px',
                 display: 'flex',
                 flexDirection: 'column',
@@ -126,7 +126,7 @@ const ScannerFormulas = ({ channelIds }) => {
                 <span>{formula.video_count} videos · {formula.channel_count} channels</span>
               </div>
               {formula.example_titles?.[0] && (
-                <div style={{ fontSize: 13, color: 'rgba(255,255,255,0.7)', fontStyle: 'italic' }}>
+                <div style={{ fontSize: 13, color: '#5A5A64', fontStyle: 'italic' }}>
                   "{formula.example_titles[0].title}"
                 </div>
               )}
@@ -136,7 +136,7 @@ const ScannerFormulas = ({ channelIds }) => {
                     fontSize: 10,
                     padding: '2px 8px',
                     borderRadius: 20,
-                    background: 'rgba(255,255,255,0.08)',
+                    background: 'rgba(255,255,255,0.06)',
                     color: 'var(--text-muted)',
                     textTransform: 'uppercase',
                     fontWeight: 600,
@@ -158,7 +158,7 @@ const ScannerFormulas = ({ channelIds }) => {
                   border: '1px solid var(--border-default)',
                   color: 'var(--text-secondary)',
                   padding: '5px 10px',
-                  borderRadius: 6,
+                  borderRadius: 2,
                   fontSize: 11,
                   fontWeight: 600,
                   cursor: 'pointer',
@@ -1053,7 +1053,7 @@ const OutlierScanner = () => {
           <div style={{
             background: 'var(--bg-card)',
             border: '1px solid var(--border-default)',
-            borderRadius: '12px',
+            borderRadius: '2px',
             padding: '32px',
             marginBottom: '48px',
           }}>
@@ -1080,7 +1080,7 @@ const OutlierScanner = () => {
           <div style={{
             background: 'var(--bg-card)',
             border: '1px solid var(--border-default)',
-            borderRadius: '12px',
+            borderRadius: '2px',
             marginBottom: '24px',
           }}>
             <button
@@ -1144,7 +1144,7 @@ const OutlierScanner = () => {
                           : 'linear-gradient(135deg, #a855f7, #ec4899)',
                         color: scanning ? 'var(--text-muted)' : 'var(--text-primary)',
                         border: 'none',
-                        borderRadius: '8px',
+                        borderRadius: '2px',
                         cursor: scanning ? 'not-allowed' : 'pointer',
                         transition: 'all 0.2s',
                       }}
@@ -1167,7 +1167,7 @@ const OutlierScanner = () => {
             <div style={{
               background: 'rgba(239, 68, 68, 0.1)',
               border: '1px solid rgba(239, 68, 68, 0.3)',
-              borderRadius: '8px',
+              borderRadius: '2px',
               padding: '12px 16px',
               marginBottom: '24px',
               color: '#fca5a5',
@@ -1194,19 +1194,19 @@ const OutlierScanner = () => {
               color: 'var(--text-primary)',
               border: '1px solid #3a3a4e',
               padding: '10px 24px',
-              borderRadius: '8px',
+              borderRadius: '2px',
               fontSize: '14px',
               fontWeight: 600,
               cursor: 'pointer',
               transition: 'all 0.2s',
             }}
             onMouseEnter={(e) => {
-              e.target.style.background = '#3a3a4e'
+              e.target.style.background = '#2A2A30'
               e.target.style.borderColor = 'var(--accent)'
             }}
             onMouseLeave={(e) => {
               e.target.style.background = 'var(--bg-elevated)'
-              e.target.style.borderColor = '#3a3a4e'
+              e.target.style.borderColor = '#2A2A30'
             }}
           >
             ← New Scan
@@ -1219,7 +1219,7 @@ const OutlierScanner = () => {
         <div style={{
           background: 'var(--bg-card)',
           border: '1px solid var(--border-default)',
-          borderRadius: '12px',
+          borderRadius: '2px',
           padding: '24px',
           marginBottom: '24px',
           textAlign: 'center',
@@ -1271,7 +1271,7 @@ const OutlierScanner = () => {
                   color: 'var(--text-primary)',
                   border: 'none',
                   padding: '8px 16px',
-                  borderRadius: '8px',
+                  borderRadius: '2px',
                   fontSize: '14px',
                   fontWeight: 600,
                   cursor: 'pointer',
@@ -1296,7 +1296,7 @@ const OutlierScanner = () => {
                   color: 'var(--text-primary)',
                   border: '1px solid #3a3a4e',
                   padding: '8px 16px',
-                  borderRadius: '8px',
+                  borderRadius: '2px',
                   fontSize: '14px',
                   fontWeight: 600,
                   cursor: scanning ? 'not-allowed' : 'pointer',
@@ -1318,7 +1318,7 @@ const OutlierScanner = () => {
             marginBottom: '24px',
             background: 'var(--bg-card)',
             border: '1px solid var(--border-default)',
-            borderRadius: '12px',
+            borderRadius: '2px',
             padding: '16px',
           }}>
             <div style={{ flex: 1 }}>
@@ -1331,9 +1331,9 @@ const OutlierScanner = () => {
                 style={{
                   width: '100%',
                   padding: '10px',
-                  background: '#0f0f1e',
+                  background: '#1B1B1F',
                   border: '1px solid #3a3a4e',
-                  borderRadius: '8px',
+                  borderRadius: '2px',
                   color: 'var(--text-primary)',
                   fontSize: '14px',
                 }}
@@ -1355,9 +1355,9 @@ const OutlierScanner = () => {
                 style={{
                   width: '100%',
                   padding: '10px',
-                  background: '#0f0f1e',
+                  background: '#1B1B1F',
                   border: '1px solid #3a3a4e',
-                  borderRadius: '8px',
+                  borderRadius: '2px',
                   color: 'var(--text-primary)',
                   fontSize: '14px',
                 }}
@@ -1379,9 +1379,9 @@ const OutlierScanner = () => {
                 style={{
                   width: '100%',
                   padding: '10px',
-                  background: '#0f0f1e',
+                  background: '#1B1B1F',
                   border: '1px solid #3a3a4e',
-                  borderRadius: '8px',
+                  borderRadius: '2px',
                   color: 'var(--text-primary)',
                   fontSize: '14px',
                 }}
@@ -1400,7 +1400,7 @@ const OutlierScanner = () => {
           <div style={{
             background: 'var(--bg-card)',
             border: '1px solid var(--border-subtle)',
-            borderRadius: '8px',
+            borderRadius: '2px',
             padding: '12px 16px',
             marginBottom: '16px',
             fontSize: '13px',
@@ -1434,7 +1434,7 @@ const OutlierScanner = () => {
               <summary style={{
                 background: 'var(--bg-card)',
                 border: '1px solid var(--border-subtle)',
-                borderRadius: '8px',
+                borderRadius: '2px',
                 padding: '10px 14px',
                 fontSize: '12px',
                 fontWeight: 600,
@@ -1533,7 +1533,7 @@ const OutlierScanner = () => {
                             justifyContent: 'space-between',
                             padding: '4px 8px',
                             background: 'var(--bg-card)',
-                            borderRadius: '4px',
+                            borderRadius: '2px',
                           }}>
                             <span style={{ color: 'var(--text-secondary)' }}>{data.name}</span>
                             <span style={{ color: '#eab308', fontWeight: 600, fontFamily: 'var(--font-mono)' }}>
@@ -1659,7 +1659,7 @@ const OutlierScanner = () => {
                 color: (scanning || scanningAllNiches) ? 'var(--text-muted)' : 'var(--text-primary)',
                 border: 'none',
                 padding: '12px 32px',
-                borderRadius: '12px',
+                borderRadius: '2px',
                 fontSize: '17px',
                 fontWeight: 700,
                 cursor: (scanning || scanningAllNiches) ? 'not-allowed' : 'pointer',
@@ -1688,7 +1688,7 @@ const OutlierScanner = () => {
             <div style={{
               background: 'var(--bg-card)',
               border: '1px solid var(--border-default)',
-              borderRadius: '12px',
+              borderRadius: '2px',
               padding: '20px',
               marginBottom: '24px',
               textAlign: 'center',
@@ -1729,7 +1729,7 @@ const OutlierScanner = () => {
                   border: 'none',
                   borderBottom: activeResultTab === tab.id ? '2px solid #eab308' : '2px solid transparent',
                   padding: '10px 16px',
-                  color: activeResultTab === tab.id ? '#eab308' : '#64748b',
+                  color: activeResultTab === tab.id ? '#eab308' : '#999999',
                   fontSize: 13,
                   fontWeight: 600,
                   cursor: 'pointer',
@@ -1742,12 +1742,12 @@ const OutlierScanner = () => {
                 }}
                 onMouseEnter={(e) => {
                   if (activeResultTab !== tab.id) {
-                    e.target.style.color = '#94a3b8'
+                    e.target.style.color = '#707070'
                   }
                 }}
                 onMouseLeave={(e) => {
                   if (activeResultTab !== tab.id) {
-                    e.target.style.color = '#64748b'
+                    e.target.style.color = '#999999'
                   }
                 }}
               >
@@ -1755,8 +1755,8 @@ const OutlierScanner = () => {
                 <span>{tab.label}</span>
                 {tab.count > 0 && (
                   <span style={{
-                    background: activeResultTab === tab.id ? '#eab308' : '#3a3a4e',
-                    color: activeResultTab === tab.id ? '#0a0e1a' : '#94a3b8',
+                    background: activeResultTab === tab.id ? '#eab308' : '#2A2A30',
+                    color: activeResultTab === tab.id ? '#000000' : '#707070',
                     padding: '2px 8px',
                     borderRadius: 'var(--radius-pill)',
                     fontSize: '11px',
@@ -1806,7 +1806,7 @@ const OutlierScanner = () => {
                         onClick={() => setViewMode('expanded')}
                         style={{
                           background: (viewMode === 'expanded' || (viewMode === 'auto' && filteredOutliers.length <= 20)) ? '#eab308' : 'var(--bg-elevated)',
-                          color: (viewMode === 'expanded' || (viewMode === 'auto' && filteredOutliers.length <= 20)) ? '#0a0e1a' : 'var(--text-secondary)',
+                          color: (viewMode === 'expanded' || (viewMode === 'auto' && filteredOutliers.length <= 20)) ? '#000000' : 'var(--text-secondary)',
                           border: 'none',
                           padding: '6px 12px',
                           borderRadius: '6px 0 0 6px',
@@ -1822,7 +1822,7 @@ const OutlierScanner = () => {
                         onClick={() => setViewMode('compact')}
                         style={{
                           background: (viewMode === 'compact' || (viewMode === 'auto' && filteredOutliers.length > 20)) ? '#eab308' : 'var(--bg-elevated)',
-                          color: (viewMode === 'compact' || (viewMode === 'auto' && filteredOutliers.length > 20)) ? '#0a0e1a' : 'var(--text-secondary)',
+                          color: (viewMode === 'compact' || (viewMode === 'auto' && filteredOutliers.length > 20)) ? '#000000' : 'var(--text-secondary)',
                           border: 'none',
                           padding: '6px 12px',
                           borderRadius: '0 6px 6px 0',
@@ -1965,7 +1965,7 @@ const OutlierScanner = () => {
                                   style={{
                                     background: 'var(--bg-card)',
                                     border: '1px solid var(--border-default)',
-                                    borderRadius: '12px',
+                                    borderRadius: '2px',
                                     padding: '20px',
                                   }}
                                 >
@@ -2002,7 +2002,7 @@ const OutlierScanner = () => {
                                         <div style={{
                                           background: 'var(--bg-elevated)',
                                           padding: '6px 10px',
-                                          borderRadius: '6px',
+                                          borderRadius: '2px',
                                           fontSize: '13px',
                                           color: 'var(--text-primary)',
                                         }}>
@@ -2026,7 +2026,7 @@ const OutlierScanner = () => {
                     padding: '24px',
                     background: 'var(--bg-card)',
                     border: '1px solid var(--border-default)',
-                    borderRadius: '12px',
+                    borderRadius: '2px',
                   }}>
                     <h3 style={{ 
                       fontSize: '18px', 
@@ -2093,7 +2093,7 @@ const OutlierScanner = () => {
             left: 0,
             right: 0,
             bottom: 0,
-            background: 'rgba(0, 0, 0, 0.75)',
+            background: 'rgba(0, 0, 0, 0.4)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
@@ -2105,7 +2105,7 @@ const OutlierScanner = () => {
             style={{
               background: 'var(--bg-card)',
               border: '1px solid var(--border-default)',
-              borderRadius: '12px',
+              borderRadius: '2px',
               padding: '24px',
               maxWidth: '400px',
               width: '90%',
@@ -2143,7 +2143,7 @@ const OutlierScanner = () => {
                 padding: '12px',
                 background: 'var(--bg-primary)',
                 border: '1px solid var(--border-default)',
-                borderRadius: '8px',
+                borderRadius: '2px',
                 color: 'var(--text-primary)',
                 fontSize: '14px',
                 outline: 'none',
@@ -2160,7 +2160,7 @@ const OutlierScanner = () => {
                   color: 'var(--text-secondary)',
                   border: 'none',
                   padding: '10px 20px',
-                  borderRadius: '8px',
+                  borderRadius: '2px',
                   fontSize: '14px',
                   fontWeight: 600,
                   cursor: 'pointer',
@@ -2178,7 +2178,7 @@ const OutlierScanner = () => {
                   color: presetName.trim() ? 'var(--text-primary)' : 'var(--text-muted)',
                   border: 'none',
                   padding: '10px 20px',
-                  borderRadius: '8px',
+                  borderRadius: '2px',
                   fontSize: '14px',
                   fontWeight: 600,
                   cursor: presetName.trim() ? 'pointer' : 'not-allowed',

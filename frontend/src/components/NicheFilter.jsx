@@ -80,7 +80,7 @@ const NicheFilter = ({ selectedNiches, onNicheToggle }) => {
               }}
               onMouseEnter={(e) => {
                 if (!isSelected) {
-                  e.target.style.background = '#3a3a4e'
+                  e.target.style.background = '#2A2A30'
                   e.target.style.color = 'var(--text-primary)'
                 }
               }}

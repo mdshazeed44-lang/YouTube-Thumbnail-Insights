@@ -38,21 +38,21 @@ const PresetPacks = ({ onSelectPreset, disabled }) => {
               width: 40, 
               height: 40, 
               background: 'var(--bg-elevated)', 
-              borderRadius: 8, 
+              borderRadius: 2, 
               marginBottom: 8 
             }} />
             <div style={{ 
               width: '70%', 
               height: 16, 
               background: 'var(--bg-elevated)', 
-              borderRadius: 4, 
+              borderRadius: 2, 
               marginBottom: 6 
             }} />
             <div style={{ 
               width: '50%', 
               height: 12, 
               background: 'var(--bg-elevated)', 
-              borderRadius: 4 
+              borderRadius: 2 
             }} />
           </div>
         ))}
@@ -92,7 +92,7 @@ const PresetPacks = ({ onSelectPreset, disabled }) => {
             onClick={() => !disabled && onSelectPreset(key, preset)}
             disabled={disabled}
             style={{
-              background: disabled ? 'var(--bg-card)' : 'linear-gradient(135deg, #1e293b 0%, #0f172a 100%)',
+              background: disabled ? 'var(--bg-card)' : 'linear-gradient(135deg, #1B1B1F 0%, #1B1B1F 100%)',
               border: '1px solid #3a3a4e',
               borderRadius: 'var(--radius-card)',
               padding: 16,
@@ -111,7 +111,7 @@ const PresetPacks = ({ onSelectPreset, disabled }) => {
             onMouseLeave={(e) => {
               if (!disabled) {
                 e.currentTarget.style.transform = 'translateY(0)'
-                e.currentTarget.style.borderColor = '#3a3a4e'
+                e.currentTarget.style.borderColor = '#2A2A30'
                 e.currentTarget.style.boxShadow = 'none'
               }
             }}

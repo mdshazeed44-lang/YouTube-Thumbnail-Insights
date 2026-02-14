@@ -31,8 +31,8 @@ const UrlInput = ({ url, setUrl, onSubmit, loading, progress }) => {
             fontSize: '1.1rem',
             fontWeight: 'bold',
             background: loading 
-              ? '#4b5563' 
-              : 'linear-gradient(135deg, #7c3aed 0%, #a855f7 100%)',
+              ? '#AAAAAA' 
+              : 'linear-gradient(135deg, #7D5ECF 0%, #a855f7 100%)',
             color: 'var(--text-primary)',
             border: 'none',
             borderRadius: 'var(--radius-card)',

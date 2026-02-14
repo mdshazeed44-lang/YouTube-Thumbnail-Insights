@@ -18,7 +18,7 @@ const ChannelInput = ({
   return (
     <div style={{
       background: 'var(--bg-card)',
-      borderRadius: '12px',
+      borderRadius: '2px',
       padding: '24px',
       marginBottom: '24px',
       border: '1px solid var(--border-default)',
@@ -35,7 +35,7 @@ const ChannelInput = ({
             padding: '12px 16px',
             background: 'var(--bg-card)',
             border: '1px solid var(--border-default)',
-            borderRadius: '8px',
+            borderRadius: '2px',
             color: 'var(--text-primary)',
             fontSize: '15px',
           }}
@@ -45,10 +45,10 @@ const ChannelInput = ({
           disabled={searchLoading || !searchQuery.trim()}
           style={{
             padding: '12px 24px',
-            background: 'linear-gradient(135deg, #a855f7 0%, #9333ea 100%)',
+            background: 'linear-gradient(135deg, #a855f7 0%, #B58AF6 100%)',
             color: 'var(--text-primary)',
             border: 'none',
-            borderRadius: '8px',
+            borderRadius: '2px',
             fontWeight: 600,
             cursor: searchLoading ? 'wait' : 'pointer',
             opacity: searchLoading || !searchQuery.trim() ? 0.5 : 1,
@@ -92,7 +92,7 @@ const ChannelInput = ({
                 : 'linear-gradient(135deg, #a855f7 0%, #ec4899 100%)',
               color: 'var(--text-primary)',
               border: 'none',
-              borderRadius: '8px',
+              borderRadius: '2px',
               fontSize: '16px',
               fontWeight: 700,
               cursor: scanning ? 'wait' : 'pointer',

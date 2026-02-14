@@ -8,7 +8,7 @@ const ChannelSearchResults = ({ results, onSelect, loading }) => {
         textAlign: 'center',
         color: 'var(--text-secondary)',
         background: 'var(--bg-card)',
-        borderRadius: '8px',
+        borderRadius: '2px',
         marginTop: '8px',
       }}>
         Searching...
@@ -25,7 +25,7 @@ const ChannelSearchResults = ({ results, onSelect, loading }) => {
       marginTop: '8px',
       background: 'var(--bg-card)',
       border: '1px solid var(--border-default)',
-      borderRadius: '8px',
+      borderRadius: '2px',
       maxHeight: '300px',
       overflowY: 'auto',
     }}>

@@ -101,10 +101,10 @@ const ChannelImport = () => {
           disabled={loading || !input.trim()}
           style={{
             background: '#eab308',
-            color: '#0a0e1a',
+            color: '#EAEAF0',
             fontSize: '12px',
             padding: '6px 16px',
-            borderRadius: '6px',
+            borderRadius: '2px',
             fontWeight: 600,
             border: 'none',
             cursor: loading || !input.trim() ? 'not-allowed' : 'pointer',
@@ -125,7 +125,7 @@ const ChannelImport = () => {
             padding: '8px 12px',
             background: 'rgba(234, 179, 8, 0.1)',
             border: '1px solid rgba(234, 179, 8, 0.3)',
-            borderRadius: '6px',
+            borderRadius: '2px',
             color: 'var(--text-secondary)',
             fontSize: '12px',
             display: 'flex',
@@ -159,7 +159,7 @@ const ChannelImport = () => {
             border: `1px solid ${
               result.already_existed ? 'rgba(59, 130, 246, 0.3)' : 'rgba(34, 197, 94, 0.3)'
             }`,
-            borderRadius: '6px',
+            borderRadius: '2px',
             fontSize: '12px',
             lineHeight: '1.5',
           }}
@@ -214,7 +214,7 @@ const ChannelImport = () => {
             padding: '10px 12px',
             background: 'rgba(239, 68, 68, 0.1)',
             border: '1px solid rgba(239, 68, 68, 0.3)',
-            borderRadius: '6px',
+            borderRadius: '2px',
             color: 'var(--text-primary)',
             fontSize: '12px',
           }}

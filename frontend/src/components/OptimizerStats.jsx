@@ -54,7 +54,7 @@ const OptimizerStats = ({ channel, summary }) => {
 
 const StatCard = ({ label, value, color }) => (
   <div style={{
-    background: '#0f0f1e',
+    background: '#1B1B1F',
     padding: 16,
     borderRadius: 'var(--radius-card)',
     border: '1px solid #374151',

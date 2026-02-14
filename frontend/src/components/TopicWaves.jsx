@@ -62,7 +62,7 @@ const TopicWaves = ({ outliers }) => {
         {waves.map(w => (
           <div key={w.topic} style={{
             background: 'var(--bg-card)', border: '1px solid var(--border-default)',
-            borderRadius: '10px', padding: '12px 16px', minWidth: '140px',
+            borderRadius: '2px', padding: '12px 16px', minWidth: '140px',
           }}>
             <div style={{
               color: 'var(--info)', fontSize: '16px', fontWeight: 700, marginBottom: '4px',

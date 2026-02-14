@@ -99,7 +99,7 @@ const FilterPanel = ({ isOpen, onClose, availableNiches = [] }) => {
         style={{
           position: 'fixed',
           inset: 0,
-          background: 'rgba(0, 0, 0, 0.7)',
+          background: '#EAEAF0',
           zIndex: 999,
           animation: 'fadeIn 0.2s',
         }}
@@ -415,7 +415,7 @@ const FilterPanel = ({ isOpen, onClose, availableNiches = [] }) => {
                     disabled={localFilters.columns <= 2}
                     style={{
                       background: 'var(--bg-elevated)',
-                      color: localFilters.columns <= 2 ? '#4b5563' : 'var(--text-primary)',
+                      color: localFilters.columns <= 2 ? '#AAAAAA' : 'var(--text-primary)',
                       border: 'none',
                       padding: '8px 16px',
                       borderRadius: 'var(--radius-badge)',
@@ -443,7 +443,7 @@ const FilterPanel = ({ isOpen, onClose, availableNiches = [] }) => {
                     disabled={localFilters.columns >= 6}
                     style={{
                       background: 'var(--bg-elevated)',
-                      color: localFilters.columns >= 6 ? '#4b5563' : 'var(--text-primary)',
+                      color: localFilters.columns >= 6 ? '#AAAAAA' : 'var(--text-primary)',
                       border: 'none',
                       padding: '8px 16px',
                       borderRadius: 'var(--radius-badge)',
@@ -608,7 +608,7 @@ const FilterPanel = ({ isOpen, onClose, availableNiches = [] }) => {
                 borderRadius: 'var(--radius-card)',
                 padding: 12,
                 minWidth: 250,
-                boxShadow: '0 4px 12px rgba(0, 0, 0, 0.5)',
+                boxShadow: '0 4px 12px rgba(0, 0, 0, 0.3)',
               }}>
                 <input
                   type="text"

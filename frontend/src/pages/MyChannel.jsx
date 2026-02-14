@@ -234,7 +234,7 @@ const MyChannel = () => {
         borderRadius: 'var(--radius-pill)',
         background: badge.color === 'var(--success)' ? 'rgba(34, 197, 94, 0.12)' : 
                     badge.color === 'var(--accent)' ? 'var(--accent-subtle)' : 
-                    'rgba(255, 255, 255, 0.06)',
+                    'rgba(255,255,255,0.06)',
         color: badge.color,
         fontSize: '13px',
         fontWeight: 600,
@@ -354,7 +354,7 @@ const MyChannel = () => {
                     border: 'none',
                     background: channelSearchLoading || !channelSearchQuery.trim()
                       ? 'var(--bg-elevated)'
-                      : 'linear-gradient(135deg, #a855f7 0%, #9333ea 100%)',
+                      : 'linear-gradient(135deg, #a855f7 0%, #B58AF6 100%)',
                     color: channelSearchLoading || !channelSearchQuery.trim()
                       ? 'var(--text-muted)'
                       : 'var(--text-primary)',

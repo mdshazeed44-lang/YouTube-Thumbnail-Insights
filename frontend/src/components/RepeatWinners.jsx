@@ -111,7 +111,7 @@ const RepeatWinners = ({ outliers, userNiche }) => {
           return (
             <div key={i} style={{
               background: 'var(--bg-card)', border: '1px solid var(--border-default)',
-              borderRadius: '12px', overflow: 'hidden',
+              borderRadius: '2px', overflow: 'hidden',
             }}>
               {/* Header — always visible */}
               <div
@@ -132,7 +132,7 @@ const RepeatWinners = ({ outliers, userNiche }) => {
                     </span>
                     <span style={{
                       background: '#fbbf2420', color: '#fbbf24',
-                      padding: '2px 10px', borderRadius: '10px',
+                      padding: '2px 10px', borderRadius: '2px',
                       fontSize: '12px', fontWeight: 700,
                     }}>
                       × {cluster.streak}x streak
@@ -140,7 +140,7 @@ const RepeatWinners = ({ outliers, userNiche }) => {
                     <span style={{
                       background: multiplierColor(cluster.avgMultiplier) + '20',
                       color: multiplierColor(cluster.avgMultiplier),
-                      padding: '2px 10px', borderRadius: '10px',
+                      padding: '2px 10px', borderRadius: '2px',
                       fontSize: '12px', fontWeight: 700,
                     }}>
                       avg {cluster.avgMultiplier}x
@@ -302,7 +302,7 @@ const RepeatWinners = ({ outliers, userNiche }) => {
                         }}
                         style={{
                           background: 'var(--bg-elevated)', color: 'var(--text-primary)', border: 'none',
-                          padding: '8px 16px', borderRadius: '8px',
+                          padding: '8px 16px', borderRadius: '2px',
                           fontSize: '13px', fontWeight: 600, cursor: 'pointer',
                         }}
                       >
@@ -314,9 +314,9 @@ const RepeatWinners = ({ outliers, userNiche }) => {
                         style={{
                           background: saveStatus === 'saved' ? 'var(--success)'
                             : saveStatus === 'exists' ? 'var(--text-muted)'
-                            : 'linear-gradient(135deg, #a855f7 0%, #9333ea 100%)',
+                            : 'linear-gradient(135deg, #a855f7 0%, #B58AF6 100%)',
                           color: 'var(--text-primary)', border: 'none',
-                          padding: '8px 16px', borderRadius: '8px',
+                          padding: '8px 16px', borderRadius: '2px',
                           fontSize: '13px', fontWeight: 600,
                           cursor: saveStatus ? 'default' : 'pointer',
                           opacity: saveStatus ? 0.8 : 1,

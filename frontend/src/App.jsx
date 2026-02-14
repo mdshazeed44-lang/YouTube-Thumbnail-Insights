@@ -9,12 +9,14 @@ import Generator from './pages/Generator'
 import Outliers from './pages/Outliers'
 import MyChannel from './pages/MyChannel'
 import Collections from './pages/Collections'
+import AmbientNoiseVisualizer from './pages/AmbientNoiseVisualizer'
 
 function App() {
   return (
     <NicheProvider>
       <GlobalFiltersProvider>
       <BrowserRouter>
+        <div className="bg-noise" />
         <Layout>
           <Routes>
             <Route path="/" element={<Home />} />
@@ -24,6 +26,7 @@ function App() {
             <Route path="/my-channel" element={<MyChannel />} />
             <Route path="/collections" element={<Collections />} />
             <Route path="/collections/:collectionId" element={<Collections />} />
+            <Route path="/visualizer" element={<AmbientNoiseVisualizer />} />
           </Routes>
         </Layout>
       </BrowserRouter>

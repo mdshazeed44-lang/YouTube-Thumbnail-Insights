@@ -76,9 +76,9 @@ const PatternAnalysis = ({ outliers }) => {
 
           return (
             <div key={pattern.key} style={{
-              background: '#111827',
-              border: `1px solid ${isExpanded ? 'rgba(234, 179, 8, 0.3)' : 'rgba(255, 255, 255, 0.06)'}`,
-              borderRadius: '12px',
+              background: '#1B1B1F',
+              border: `1px solid ${isExpanded ? 'rgba(234, 179, 8, 0.3)' : 'rgba(255,255,255,0.06)'}`,
+              borderRadius: '2px',
               overflow: 'hidden',
               transition: 'border-color 0.2s',
             }}>
@@ -97,7 +97,7 @@ const PatternAnalysis = ({ outliers }) => {
                   if (!isExpanded) e.currentTarget.parentElement.style.borderColor = 'rgba(234, 179, 8, 0.2)'
                 }}
                 onMouseLeave={(e) => {
-                  if (!isExpanded) e.currentTarget.parentElement.style.borderColor = 'rgba(255, 255, 255, 0.06)'
+                  if (!isExpanded) e.currentTarget.parentElement.style.borderColor = 'rgba(255,255,255,0.06)'
                 }}
               >
                 <div style={{ flex: 1, minWidth: 0 }}>
@@ -113,7 +113,7 @@ const PatternAnalysis = ({ outliers }) => {
                       {pattern.name}
                     </span>
                     <span style={{
-                      color: '#64748b',
+                      color: '#5A5A64',
                       fontSize: '12px',
                       fontWeight: 600,
                       flexShrink: 0,
@@ -126,7 +126,7 @@ const PatternAnalysis = ({ outliers }) => {
                   </div>
                   {/* Row 2: Preview title */}
                   <div style={{
-                    color: '#94a3b8',
+                    color: '#8A8A94',
                     fontSize: '13px',
                     overflow: 'hidden',
                     textOverflow: 'ellipsis',
@@ -143,7 +143,7 @@ const PatternAnalysis = ({ outliers }) => {
                     background: multiplierColor(pattern.avgMultiplier) + '22',
                     color: multiplierColor(pattern.avgMultiplier),
                     padding: '4px 10px',
-                    borderRadius: '8px',
+                    borderRadius: '2px',
                     fontSize: '14px',
                     fontWeight: 700,
                     fontFamily: 'var(--font-mono)',
@@ -166,7 +166,7 @@ const PatternAnalysis = ({ outliers }) => {
               {/* Expanded: all proof videos */}
               {isExpanded && (
                 <div style={{
-                  borderTop: '1px solid rgba(255, 255, 255, 0.06)',
+                  borderTop: '1px solid rgba(255,255,255,0.06)',
                   padding: '14px 18px',
                   background: 'rgba(0, 0, 0, 0.2)',
                 }}>
@@ -182,13 +182,13 @@ const PatternAnalysis = ({ outliers }) => {
                           alignItems: 'center',
                           justifyContent: 'space-between',
                           padding: '8px 0',
-                          borderBottom: idx < sortedOutliers.length - 1 ? '1px solid rgba(255, 255, 255, 0.04)' : 'none',
+                          borderBottom: idx < sortedOutliers.length - 1 ? '1px solid rgba(255,255,255,0.04)' : 'none',
                           textDecoration: 'none',
                           gap: '12px',
                         }}
                       >
                         <span style={{
-                          color: '#e2e8f0',
+                          color: '#EAEAF0',
                           fontSize: '13px',
                           fontWeight: 600,
                           overflow: 'hidden',
@@ -200,12 +200,12 @@ const PatternAnalysis = ({ outliers }) => {
                         </span>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexShrink: 0 }}>
                           {outlier.channelName && (
-                            <span style={{ color: '#475569', fontSize: '11px' }}>
+                            <span style={{ color: '#2A2A30', fontSize: '11px' }}>
                               {outlier.channelName}
                             </span>
                           )}
                           {outlier.views && (
-                            <span style={{ color: '#64748b', fontSize: '11px', fontFamily: 'var(--font-mono)' }}>
+                            <span style={{ color: '#5A5A64', fontSize: '11px', fontFamily: 'var(--font-mono)' }}>
                               {formatNumber(outlier.views)}
                             </span>
                           )}
@@ -234,7 +234,7 @@ const PatternAnalysis = ({ outliers }) => {
       {emergingFormulas.length > 0 && (
         <div style={{ marginBottom: '28px' }}>
           <h3 style={{
-            color: '#64748b',
+            color: '#5A5A64',
             fontSize: '14px',
             fontWeight: 600,
             marginBottom: '10px',
@@ -249,16 +249,16 @@ const PatternAnalysis = ({ outliers }) => {
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
             {emergingFormulas.map((pattern) => (
               <div key={pattern.key} style={{
-                background: '#111827',
-                border: '1px solid rgba(255, 255, 255, 0.04)',
-                borderRadius: '8px',
+                background: '#1B1B1F',
+                border: '1px solid rgba(255,255,255,0.04)',
+                borderRadius: '2px',
                 padding: '8px 14px',
                 display: 'flex',
                 alignItems: 'center',
                 gap: '6px',
               }}>
                 <span style={{ fontSize: '14px' }}>{pattern.icon}</span>
-                <span style={{ color: '#64748b', fontSize: '13px', fontWeight: 500 }}>{pattern.name}</span>
+                <span style={{ color: '#5A5A64', fontSize: '13px', fontWeight: 500 }}>{pattern.name}</span>
               </div>
             ))}
           </div>
@@ -268,9 +268,9 @@ const PatternAnalysis = ({ outliers }) => {
       {/* Top Words */}
       {topWords.length > 0 && (
         <div style={{
-          background: '#111827',
-          border: '1px solid rgba(255, 255, 255, 0.06)',
-          borderRadius: '8px',
+          background: '#1B1B1F',
+          border: '1px solid rgba(255,255,255,0.06)',
+          borderRadius: '2px',
           padding: '20px',
         }}>
           <h3 style={{

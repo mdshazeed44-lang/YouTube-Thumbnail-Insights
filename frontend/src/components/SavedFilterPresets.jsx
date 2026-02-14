@@ -98,7 +98,7 @@ const SavedFilterPresets = () => {
             }}
             onMouseEnter={(e) => {
               e.currentTarget.style.background = 'var(--bg-card-hover)'
-              e.currentTarget.style.borderColor = '#3a3a4e'
+              e.currentTarget.style.borderColor = '#2A2A30'
             }}
             onMouseLeave={(e) => {
               e.currentTarget.style.background = 'var(--bg-elevated)'

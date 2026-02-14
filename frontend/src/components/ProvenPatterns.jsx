@@ -50,7 +50,7 @@ const ProvenPatterns = ({ outliers, onSwipeFileChange }) => {
   return (
     <div style={{
       background: 'linear-gradient(135deg, #064e3b 0%, #0d9488 100%)',
-      borderRadius: '16px',
+      borderRadius: '2px',
       padding: '24px',
       marginBottom: '32px',
       border: '2px solid #14b8a6',
@@ -71,8 +71,8 @@ const ProvenPatterns = ({ outliers, onSwipeFileChange }) => {
           
           return (
             <div key={cp.channelId} style={{
-              background: 'rgba(255, 255, 255, 0.1)',
-              borderRadius: '12px',
+              background: 'rgba(0, 0, 0, 0.08)',
+              borderRadius: '2px',
               overflow: 'hidden',
               border: '1px solid rgba(255, 255, 255, 0.2)',
             }}>
@@ -82,7 +82,7 @@ const ProvenPatterns = ({ outliers, onSwipeFileChange }) => {
                 display: 'flex',
                 justifyContent: 'space-between',
                 alignItems: 'center',
-                background: 'rgba(255, 255, 255, 0.05)',
+                background: 'rgba(0, 0, 0, 0.05)',
               }} onClick={() => toggleChannel(cp.channelId)}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                   <span style={{ fontSize: '20px' }}>{isExpanded ? '▼' : '▶'}</span>
@@ -91,7 +91,7 @@ const ProvenPatterns = ({ outliers, onSwipeFileChange }) => {
                     background: 'rgba(255, 255, 255, 0.2)',
                     color: 'var(--text-primary)',
                     padding: '4px 12px',
-                    borderRadius: '12px',
+                    borderRadius: '2px',
                     fontSize: '13px',
                     fontWeight: 600,
                   }}>
@@ -108,8 +108,8 @@ const ProvenPatterns = ({ outliers, onSwipeFileChange }) => {
                     
                     return (
                       <div key={pattern.key} style={{
-                        background: 'rgba(255, 255, 255, 0.08)',
-                        borderRadius: '8px',
+                        background: 'rgba(255,255,255,0.06)',
+                        borderRadius: '2px',
                         padding: '16px',
                         border: '1px solid rgba(255, 255, 255, 0.15)',
                       }}>
@@ -147,7 +147,7 @@ const ProvenPatterns = ({ outliers, onSwipeFileChange }) => {
                               color: 'var(--text-primary)',
                               border: 'none',
                               padding: '8px 16px',
-                              borderRadius: '8px',
+                              borderRadius: '2px',
                               cursor: saveStatus === 'idle' ? 'pointer' : 'default',
                               fontSize: '13px',
                               fontWeight: 600,

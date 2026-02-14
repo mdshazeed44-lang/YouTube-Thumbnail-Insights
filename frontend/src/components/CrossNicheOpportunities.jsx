@@ -99,7 +99,7 @@ const CrossNicheOpportunities = ({ outliers, userNiche: propUserNiche }) => {
           <div style={{
             background: 'var(--bg-card)',
             border: '1px solid var(--border-default)',
-            borderRadius: '12px',
+            borderRadius: '2px',
             padding: '24px',
             textAlign: 'center',
           }}>
@@ -132,9 +132,9 @@ const CrossNicheOpportunities = ({ outliers, userNiche: propUserNiche }) => {
       <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
         {opportunities.map((opp) => (
           <div key={opp.key} style={{
-            background: 'linear-gradient(135deg, #1a1a2e 0%, #1e1040 100%)',
+            background: 'linear-gradient(135deg, #1B1B1F 0%, #F0F0F0 100%)',
             border: '1px solid #a855f740',
-            borderRadius: '12px', padding: '18px',
+            borderRadius: '2px', padding: '18px',
           }}>
             <div style={{
               display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start',
@@ -150,7 +150,7 @@ const CrossNicheOpportunities = ({ outliers, userNiche: propUserNiche }) => {
                   </span>
                   <span style={{
                     background: '#fbbf2420', color: '#fbbf24',
-                    padding: '2px 10px', borderRadius: '10px',
+                    padding: '2px 10px', borderRadius: '2px',
                     fontSize: '12px', fontWeight: 700,
                   }}>
                     🔮 Untapped
@@ -165,7 +165,7 @@ const CrossNicheOpportunities = ({ outliers, userNiche: propUserNiche }) => {
               </div>
               <div style={{
                 background: '#a855f720', color: 'var(--accent)',
-                padding: '4px 12px', borderRadius: '8px',
+                padding: '4px 12px', borderRadius: '2px',
                 fontSize: '15px', fontWeight: 700, whiteSpace: 'nowrap',
               }}>
                 avg {opp.avgMultiplier.toFixed(1)}x

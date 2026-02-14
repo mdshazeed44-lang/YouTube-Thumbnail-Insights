@@ -33,7 +33,7 @@ const Outliers = () => {
           <h1 style={{ margin: 0, marginBottom: 4, fontSize: 24, fontWeight: 700 }}>
             Outliers
           </h1>
-          <p style={{ fontSize: 13, color: '#64748b', margin: 0, marginBottom: 16 }}>
+          <p style={{ fontSize: 13, color: '#5A5A64', margin: 0, marginBottom: 16 }}>
             Find viral breakthrough titles and patterns across YouTube
           </p>
         </div>
@@ -55,7 +55,7 @@ const Outliers = () => {
               onClick={() => setActiveTab(tab.id)}
               style={{
                 background: activeTab === tab.id ? '#eab308' : 'transparent',
-                color: activeTab === tab.id ? '#0a0e1a' : '#64748b',
+                color: activeTab === tab.id ? '#000000' : '#999999',
                 border: 'none',
                 padding: '6px 12px',
                 borderRadius: 999,
@@ -68,12 +68,12 @@ const Outliers = () => {
               }}
               onMouseEnter={(e) => {
                 if (activeTab !== tab.id) {
-                  e.target.style.color = '#94a3b8'
+                  e.target.style.color = '#707070'
                 }
               }}
               onMouseLeave={(e) => {
                 if (activeTab !== tab.id) {
-                  e.target.style.color = '#64748b'
+                  e.target.style.color = '#999999'
                 }
               }}
             >

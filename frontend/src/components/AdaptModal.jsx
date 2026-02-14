@@ -69,7 +69,7 @@ const AdaptModal = ({ title, channelName, multiplier, niche, onClose }) => {
     <>
       {/* Backdrop */}
       <div onClick={onClose} style={{
-        position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.6)',
+        position: 'fixed', inset: 0, background: '#8A8A94',
         zIndex: 1000, backdropFilter: 'blur(3px)',
       }} />
 
@@ -79,9 +79,9 @@ const AdaptModal = ({ title, channelName, multiplier, niche, onClose }) => {
         transform: 'translate(-50%, -50%)',
         width: '560px', maxWidth: '92vw', maxHeight: '90vh',
         background: 'var(--bg-card)', border: '1px solid var(--border-default)',
-        borderRadius: '16px', zIndex: 1001,
+        borderRadius: '2px', zIndex: 1001,
         display: 'flex', flexDirection: 'column',
-        boxShadow: '0 20px 60px rgba(0,0,0,0.5)',
+        boxShadow: '0 20px 60px #5A5A64',
       }}>
         {/* Header */}
         <div style={{
@@ -94,7 +94,7 @@ const AdaptModal = ({ title, channelName, multiplier, niche, onClose }) => {
           </h2>
           <button onClick={onClose} style={{
             background: 'var(--bg-elevated)', color: 'var(--text-secondary)', border: 'none',
-            width: '32px', height: '32px', borderRadius: '8px',
+            width: '32px', height: '32px', borderRadius: '2px',
             fontSize: '16px', cursor: 'pointer', display: 'flex',
             alignItems: 'center', justifyContent: 'center',
           }}>✕</button>
@@ -109,7 +109,7 @@ const AdaptModal = ({ title, channelName, multiplier, niche, onClose }) => {
             </div>
             <div style={{
               background: 'var(--bg-card)', border: '1px solid var(--border-default)',
-              borderRadius: '8px', padding: '12px 14px',
+              borderRadius: '2px', padding: '12px 14px',
               color: 'var(--text-primary)', fontSize: '15px', fontWeight: 600, lineHeight: 1.4,
             }}>
               "{title}"
@@ -128,7 +128,7 @@ const AdaptModal = ({ title, channelName, multiplier, niche, onClose }) => {
             </div>
             <div style={{
               background: 'var(--bg-card)', border: '1px solid #a855f740',
-              borderRadius: '8px', padding: '12px 14px',
+              borderRadius: '2px', padding: '12px 14px',
               color: 'var(--accent)', fontSize: '14px', fontFamily: 'monospace',
               lineHeight: 1.5,
             }}>
@@ -158,12 +158,12 @@ const AdaptModal = ({ title, channelName, multiplier, niche, onClose }) => {
                     style={{
                       width: '100%', padding: '10px 12px',
                       background: 'var(--bg-card)', border: '1px solid #3a3a4e',
-                      borderRadius: '8px', color: 'var(--text-primary)',
+                      borderRadius: '2px', color: 'var(--text-primary)',
                       fontSize: '14px', outline: 'none',
                       boxSizing: 'border-box',
                     }}
                     onFocus={(e) => e.target.style.borderColor = 'var(--accent)'}
-                    onBlur={(e) => e.target.style.borderColor = '#3a3a4e'}
+                    onBlur={(e) => e.target.style.borderColor = '#2A2A30'}
                   />
                 </div>
               ))}
@@ -177,10 +177,10 @@ const AdaptModal = ({ title, channelName, multiplier, niche, onClose }) => {
             </div>
             <div style={{
               background: hasCustomInput
-                ? 'linear-gradient(135deg, #1a1a2e 0%, #1e1040 100%)'
+                ? 'linear-gradient(135deg, #1B1B1F 0%, #F0F0F0 100%)'
                 : 'var(--bg-card)',
               border: hasCustomInput ? '1px solid #a855f7' : '1px solid var(--border-default)',
-              borderRadius: '8px', padding: '14px 16px',
+              borderRadius: '2px', padding: '14px 16px',
               color: 'var(--text-primary)', fontSize: '16px', fontWeight: 700,
               lineHeight: 1.4, transition: 'all 0.2s',
             }}>
@@ -201,7 +201,7 @@ const AdaptModal = ({ title, channelName, multiplier, niche, onClose }) => {
                     onClick={() => applySuggestion(s.title)}
                     style={{
                       background: 'var(--bg-card)', border: '1px solid var(--border-default)',
-                      borderRadius: '8px', padding: '10px 14px',
+                      borderRadius: '2px', padding: '10px 14px',
                       color: '#d1d5db', fontSize: '14px',
                       textAlign: 'left', cursor: 'pointer',
                       transition: 'border-color 0.15s',
@@ -237,7 +237,7 @@ const AdaptModal = ({ title, channelName, multiplier, niche, onClose }) => {
             style={{
               background: saved ? 'var(--success)' : 'var(--bg-elevated)',
               color: 'var(--text-primary)', border: 'none',
-              padding: '10px 18px', borderRadius: '8px',
+              padding: '10px 18px', borderRadius: '2px',
               fontSize: '14px', fontWeight: 600, cursor: 'pointer',
             }}
           >
@@ -248,9 +248,9 @@ const AdaptModal = ({ title, channelName, multiplier, niche, onClose }) => {
             style={{
               background: copied
                 ? 'var(--success)'
-                : 'linear-gradient(135deg, #a855f7 0%, #9333ea 100%)',
+                : 'linear-gradient(135deg, #a855f7 0%, #B58AF6 100%)',
               color: 'var(--text-primary)', border: 'none',
-              padding: '10px 18px', borderRadius: '8px',
+              padding: '10px 18px', borderRadius: '2px',
               fontSize: '14px', fontWeight: 600, cursor: 'pointer',
             }}
           >
