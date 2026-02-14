@@ -145,10 +145,10 @@ const Trending = () => {
     <div style={{ fontFamily: "'Inter', -apple-system, sans-serif", color: 'var(--text-primary)' }}>
       {/* Header */}
       <div style={{ marginBottom: 16 /* was 24px */ }}>
-        <h1 style={{ fontSize: 32, fontWeight: 800, color: 'var(--text-primary)', margin: 0, marginBottom: 8 }}>
+        <h1 style={{ fontSize: 26, fontWeight: 700, color: 'var(--text-primary)', margin: 0, marginBottom: 8 }}>
           Trending Now
         </h1>
-        <p style={{ fontSize: 14, color: 'var(--text-muted)', margin: 0 }}>
+        <p style={{ fontSize: 15, color: 'var(--text-muted)', margin: 0 }}>
           Videos going viral right now across YouTube
         </p>
       </div>

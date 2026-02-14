@@ -7,9 +7,9 @@ const s = {
     background: variant === 'primary' ? 'var(--accent)' : variant === 'danger' ? 'var(--danger)' : 'var(--bg-elevated)',
     color: variant === 'primary' || variant === 'danger' ? 'var(--text-primary)' : 'var(--text-secondary)',
     border: `1px solid ${variant === 'primary' ? 'var(--accent)' : variant === 'danger' ? 'var(--danger)' : 'var(--border-default)'}`,
-    padding: '8px 16px',
+    padding: '10px 20px',
     borderRadius: 'var(--radius-badge)',
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: 600,
     cursor: 'pointer',
     opacity: 1,
@@ -401,7 +401,7 @@ export default function TitleTester() {
       )}
 
       {/* Sub-tabs */}
-      <div style={{ display: 'flex', gap: 8, marginBottom: 20, borderBottom: '1px solid var(--border-default)', paddingBottom: 8 }}>
+      <div style={{ display: 'flex', gap: 10, marginBottom: 28, borderBottom: '1px solid var(--border-default)', paddingBottom: 12 }}>
         {[
           { id: 'setup', label: '⚙️ Setup' },
           { id: 'pool', label: '📋 Test Pool' },

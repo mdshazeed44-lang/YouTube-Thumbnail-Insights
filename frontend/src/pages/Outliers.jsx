@@ -29,11 +29,11 @@ const Outliers = () => {
     <FilterProvider>
       <div>
         {/* Header */}
-        <div style={{ marginBottom: 16 }}>
-          <h1 style={{ margin: 0, marginBottom: 4, fontSize: 24, fontWeight: 700 }}>
+        <div style={{ marginBottom: 28 }}>
+          <h1 style={{ margin: 0, marginBottom: 8, fontSize: 30, fontWeight: 700 }}>
             Outliers
           </h1>
-          <p style={{ fontSize: 13, color: '#5A5A64', margin: 0, marginBottom: 16 }}>
+          <p style={{ fontSize: 15, color: '#5A5A64', margin: 0 }}>
             Find viral breakthrough titles and patterns across YouTube
           </p>
         </div>
@@ -43,10 +43,10 @@ const Outliers = () => {
           background: 'var(--bg-card)',
           border: '1px solid var(--border-subtle)',
           borderRadius: 'var(--radius-pill)',
-          padding: '4px',
-          marginBottom: 24,
+          padding: '5px',
+          marginBottom: 32,
           display: 'flex',
-          gap: 4,
+          gap: 6,
           overflowX: 'auto',
         }}>
           {tabs.map(tab => (
@@ -57,10 +57,10 @@ const Outliers = () => {
                 background: activeTab === tab.id ? '#eab308' : 'transparent',
                 color: activeTab === tab.id ? '#000000' : '#999999',
                 border: 'none',
-                padding: '6px 12px',
+                padding: '10px 20px',
                 borderRadius: 999,
-                fontSize: 12,
-                fontWeight: 500,
+                fontSize: 14,
+                fontWeight: 600,
                 cursor: 'pointer',
                 whiteSpace: 'nowrap',
                 transition: 'all 150ms ease',
