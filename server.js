@@ -15634,6 +15634,80 @@ async function llmGenerateTitles(prompt, { model = 'anthropic/claude-haiku-4-5',
   return content;
 }
 
+// Helper: find topically relevant outlier titles from the database
+function findRelevantOutliers(topic, limit = 20) {
+  try {
+    const db = getScannerDb();
+    const words = topic.toLowerCase().split(/[\s,]+/).filter(w => w.length > 2);
+    if (!words.length) return [];
+    
+    // Build LIKE clauses for each keyword
+    const likeClauses = words.map(w => `o.title LIKE '%${w.replace(/'/g, "''")}%'`).join(' OR ');
+    
+    const rows = db.prepare(`
+      SELECT o.title, o.views, o.multiplier, o.tier, c.name as channel_name, o.niche_id
+      FROM outliers o LEFT JOIN channels c ON o.channel_id = c.id
+      WHERE o.lang='en' AND (${likeClauses})
+      ORDER BY o.multiplier DESC
+      LIMIT ?
+    `).all(limit);
+    
+    return rows;
+  } catch (e) {
+    console.error('findRelevantOutliers error:', e.message);
+    return [];
+  }
+}
+
+// Helper: get top outlier titles across all niches (general inspiration)
+function getTopOutliers(limit = 30) {
+  try {
+    const db = getScannerDb();
+    return db.prepare(`
+      SELECT o.title, o.views, o.multiplier, o.tier, c.name as channel_name, o.niche_id
+      FROM outliers o LEFT JOIN channels c ON o.channel_id = c.id
+      WHERE o.lang='en' AND o.tier IN ('mega-viral', 'viral')
+      ORDER BY o.multiplier DESC
+      LIMIT ?
+    `).all(limit);
+  } catch (e) {
+    console.error('getTopOutliers error:', e.message);
+    return [];
+  }
+}
+
+// Helper: get signal insights from the outlier data
+function getOutlierSignals() {
+  try {
+    const db = getScannerDb();
+    // Quick stats about what works
+    const stats = {};
+    
+    // Titles starting with "Stop" / "Why" / "How" / "I" / numbers
+    const openers = ['Stop%', 'Why%', 'How%', 'I %', 'The%'];
+    for (const opener of openers) {
+      const row = db.prepare(`
+        SELECT AVG(multiplier) as avg_mult, COUNT(*) as cnt
+        FROM outliers WHERE lang='en' AND title LIKE ?
+      `).get(opener);
+      if (row && row.cnt >= 3) {
+        stats[opener.replace('%', '...')] = { avgMult: row.avg_mult?.toFixed(1), count: row.cnt };
+      }
+    }
+    
+    // Parenthetical titles
+    const paren = db.prepare(`
+      SELECT AVG(multiplier) as avg_mult, COUNT(*) as cnt
+      FROM outliers WHERE lang='en' AND title LIKE '%(%)%'
+    `).get();
+    if (paren) stats['parentheticals'] = { avgMult: paren.avg_mult?.toFixed(1), count: paren.cnt };
+    
+    return stats;
+  } catch (e) {
+    return {};
+  }
+}
+
 // POST /api/generate-titles-llm
 // Body: { topic, angle?, formulas: [{ name, template }], mode: 'title'|'transcript' }
 // Returns: { outlierTitles: [...], researchTitles: [...] }
@@ -15649,28 +15723,45 @@ app.post('/api/generate-titles-llm', express.json(), async (req, res) => {
       ? `The user has a video about "${topic}". Their current working title is: "${originalTitle}"${angle ? ` (angle/hook: "${angle}")` : ''}.`
       : `The user has a video about "${topic}".${transcriptExcerpt ? `\n\nHere is the beginning of the transcript — use it to understand the specific angles, claims, and hooks in the video:\n\n"${transcriptExcerpt}"` : ''}`;
 
+    // Gather outlier intelligence from the database
+    const relevantOutliers = findRelevantOutliers(topic, 15);
+    const topOutliers = relevantOutliers.length < 5 ? getTopOutliers(20) : [];
+    const signals = getOutlierSignals();
+
+    const outlierInspiration = relevantOutliers.length > 0
+      ? `\n\nREAL VIRAL TITLES ON SIMILAR TOPICS (these actually went viral on YouTube — study their style, structure, and hooks):\n${relevantOutliers.slice(0, 10).map(o => `• "${o.title}" — ${o.views ? Math.round(o.views/1000) + 'K views' : '?'}, ${o.multiplier?.toFixed(1)}× above channel avg (${o.channel_name})`).join('\n')}`
+      : topOutliers.length > 0
+        ? `\n\nTOP VIRAL TITLES FROM OUR DATABASE (study what makes these work):\n${topOutliers.slice(0, 10).map(o => `• "${o.title}" — ${o.views ? Math.round(o.views/1000) + 'K views' : '?'}, ${o.multiplier?.toFixed(1)}× (${o.channel_name})`).join('\n')}`
+        : '';
+
+    const signalInfo = Object.keys(signals).length > 0
+      ? `\n\nDATA-DRIVEN TITLE SIGNALS (from analyzing ${relevantOutliers.length + topOutliers.length}+ viral videos):\n${Object.entries(signals).map(([k, v]) => `• Titles starting with "${k}": ${v.avgMult}× avg multiplier (${v.count} videos)`).join('\n')}`
+      : '';
+
     // Generate both sides in parallel for speed
     const [outlierResult, researchResult] = await Promise.all([
       // Outlier-based titles
-      outlierFormulas?.length ? llmGenerateTitles(`You are an elite YouTube title writer who creates titles that get millions of views. You deeply understand what makes people click.
+      outlierFormulas?.length ? llmGenerateTitles(`You are an elite YouTube title writer. You've studied thousands of viral videos and know exactly what makes people click.
 
 ${context}
+${outlierInspiration}
+${signalInfo}
 
-Below are proven title formulas extracted from REAL viral YouTube videos that massively outperformed their channel average. For each formula, generate 1 title that:
-- Captures the SPECIFIC angle and key claims from the video (not generic)
-- Uses the formula's structure but sounds completely natural
-- Creates genuine curiosity — the viewer NEEDS to know the answer
-- Is 40-70 characters
-- Would make YOU click if you saw it in your feed
+Below are proven title FORMULAS with real proof videos. Generate 1 title per formula that:
+- Captures the SPECIFIC angle and claims from this video (not generic)
+- Matches the ENERGY and STYLE of the real viral proof titles shown above
+- Creates genuine curiosity — an information gap the viewer MUST resolve
+- Is 40-70 characters, front-loads the hook
+- Would make YOU stop scrolling and click
 
-Formulas with REAL proof (these titles actually went viral):
+Formulas with REAL proof:
 ${outlierFormulas.slice(0, 12).map((f, i) => {
-      const proofs = (f.proofTitles || []).map(p => `     "${p.title}" (${p.views ? Math.round(p.views/1000) + 'K views' : '?'}, ${p.multiplier || '?'}× above channel avg, by ${p.channel || '?'})`).join('\n');
-      return `${i + 1}. Formula: ${f.template} (${f.videoCount || '?'} videos, ${f.channelCount || '?'} channels, ${f.avgMultiplier || '?'}× avg)\n${proofs || '     (no examples available)'}`;
+      const proofs = (f.proofTitles || []).map(p => `     "${p.title}" (${p.views ? Math.round(p.views/1000) + 'K views' : '?'}, ${p.multiplier || '?'}×, ${p.channel || '?'})`).join('\n');
+      return `${i + 1}. ${f.template} (${f.videoCount || '?'} videos, ${f.channelCount || '?'} ch, ${f.avgMultiplier || '?'}× avg)\n${proofs || '     (no examples)'}`;
     }).join('\n\n')}
 
-Return ONLY a JSON array of objects: [{"title": "...", "formulaName": "the formula template used"}]
-No explanation, no markdown, just valid JSON.`) : Promise.resolve('[]'),
+Return ONLY a JSON array: [{"title": "...", "formulaName": "the formula template"}]
+No markdown, just valid JSON.`) : Promise.resolve('[]'),
 
       // Research-based titles
       researchFormulas?.length ? llmGenerateTitles(`You are an elite YouTube title writer who uses psychology research to craft irresistible titles. You know what makes humans click at a deep level.
