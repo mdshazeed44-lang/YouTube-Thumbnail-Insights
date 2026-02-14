@@ -15647,44 +15647,45 @@ app.post('/api/generate-titles-llm', express.json(), async (req, res) => {
   try {
     const context = originalTitle
       ? `The user has a video about "${topic}". Their current working title is: "${originalTitle}"${angle ? ` (angle/hook: "${angle}")` : ''}.`
-      : `The user has a video about "${topic}".${transcriptExcerpt ? ` Key themes from transcript: ${transcriptExcerpt}` : ''}`;
+      : `The user has a video about "${topic}".${transcriptExcerpt ? `\n\nHere is the beginning of the transcript — use it to understand the specific angles, claims, and hooks in the video:\n\n"${transcriptExcerpt}"` : ''}`;
 
     // Generate both sides in parallel for speed
     const [outlierResult, researchResult] = await Promise.all([
       // Outlier-based titles
-      outlierFormulas?.length ? llmGenerateTitles(`You are a YouTube title expert. Generate viral title suggestions.
+      outlierFormulas?.length ? llmGenerateTitles(`You are an elite YouTube title writer who creates titles that get millions of views. You deeply understand what makes people click.
 
 ${context}
 
-Below are proven title formulas extracted from real viral YouTube videos (outlier analysis). For each formula, generate 1 compelling title that:
-- Fits the formula's structure naturally
-- Is specific to the topic "${topic}"
-- Sounds like a real YouTube title a top creator would use
-- Is 40-70 characters ideally
+Below are proven title formulas extracted from REAL viral YouTube videos that massively outperformed their channel average. For each formula, generate 1 title that:
+- Captures the SPECIFIC angle and key claims from the video (not generic)
+- Uses the formula's structure but sounds completely natural
+- Creates genuine curiosity — the viewer NEEDS to know the answer
+- Is 40-70 characters
+- Would make YOU click if you saw it in your feed
 
-Formulas:
+Formulas (each proven across multiple viral videos):
 ${outlierFormulas.slice(0, 15).map((f, i) => `${i + 1}. ${f.template} (${f.videoCount || '?'} viral videos, ${f.avgMultiplier || '?'}× avg performance)`).join('\n')}
 
-Return ONLY a JSON array of objects: [{"title": "...", "formulaName": "..."}]
-No explanation, no markdown, just the JSON array.`) : Promise.resolve('[]'),
+Return ONLY a JSON array of objects: [{"title": "...", "formulaName": "the formula template used"}]
+No explanation, no markdown, just valid JSON.`) : Promise.resolve('[]'),
 
       // Research-based titles
-      researchFormulas?.length ? llmGenerateTitles(`You are a YouTube title expert backed by academic research on click-through behavior.
+      researchFormulas?.length ? llmGenerateTitles(`You are an elite YouTube title writer who uses psychology research to craft irresistible titles. You know what makes humans click at a deep level.
 
 ${context}
 
-Below are title formulas derived from academic research (538M impressions of A/B testing, information gap theory, curiosity psychology). For each formula, generate 1 compelling title that:
-- Applies the psychological technique naturally
-- Is specific to the topic "${topic}"
-- Sounds like a real YouTube title, not academic
-- Is 40-70 characters ideally
-- Actually makes a viewer NEED to click
+Below are title formulas derived from academic research (538M impressions of A/B testing, information gap theory, curiosity psychology). For each formula, generate 1 title that:
+- Applies the psychological technique to THIS SPECIFIC video's content and angles
+- Sounds like a top creator wrote it — natural, punchy, not academic
+- Creates a genuine information gap the viewer can't resist
+- Is 40-70 characters
+- Would get YOU to click
 
-Formulas:
-${researchFormulas.slice(0, 15).map((f, i) => `${i + 1}. "${f.name}" — Template: ${f.template}\n   Techniques: ${f.techniques || 'curiosity, information gap'}`).join('\n')}
+Research-backed formulas:
+${researchFormulas.slice(0, 15).map((f, i) => `${i + 1}. "${f.name}" — Template: ${f.template}\n   Psychology: ${f.techniques || 'curiosity, information gap'}`).join('\n')}
 
-Return ONLY a JSON array of objects: [{"title": "...", "formulaName": "..."}]
-No explanation, no markdown, just the JSON array.`) : Promise.resolve('[]'),
+Return ONLY a JSON array of objects: [{"title": "...", "formulaName": "the formula name"}]
+No explanation, no markdown, just valid JSON.`) : Promise.resolve('[]'),
     ]);
 
     // Parse results

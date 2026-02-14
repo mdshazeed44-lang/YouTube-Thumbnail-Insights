@@ -778,7 +778,9 @@ const Generator = () => {
       if (mode === 'transcript') {
         const analysis = analyzeTranscript(inputTranscript.slice(0, 25000))
         topic = (analysis.topics || []).slice(0, 3).join(', ') || 'this topic'
-        transcriptExcerpt = [analysis.hook, ...(analysis.topics || [])].filter(Boolean).slice(0, 5).join(', ')
+        // Send actual transcript content (first ~2000 chars) so LLM gets real context
+        const cleanTranscript = inputTranscript.replace(/\d+:\d+\s*/g, '').trim()
+        transcriptExcerpt = cleanTranscript.slice(0, 2000)
       }
 
       // Build formula payloads
