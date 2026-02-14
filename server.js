@@ -15663,8 +15663,11 @@ Below are proven title formulas extracted from REAL viral YouTube videos that ma
 - Is 40-70 characters
 - Would make YOU click if you saw it in your feed
 
-Formulas (each proven across multiple viral videos):
-${outlierFormulas.slice(0, 15).map((f, i) => `${i + 1}. ${f.template} (${f.videoCount || '?'} viral videos, ${f.avgMultiplier || '?'}× avg performance)`).join('\n')}
+Formulas with REAL proof (these titles actually went viral):
+${outlierFormulas.slice(0, 12).map((f, i) => {
+      const proofs = (f.proofTitles || []).map(p => `     "${p.title}" (${p.views ? Math.round(p.views/1000) + 'K views' : '?'}, ${p.multiplier || '?'}× above channel avg, by ${p.channel || '?'})`).join('\n');
+      return `${i + 1}. Formula: ${f.template} (${f.videoCount || '?'} videos, ${f.channelCount || '?'} channels, ${f.avgMultiplier || '?'}× avg)\n${proofs || '     (no examples available)'}`;
+    }).join('\n\n')}
 
 Return ONLY a JSON array of objects: [{"title": "...", "formulaName": "the formula template used"}]
 No explanation, no markdown, just valid JSON.`) : Promise.resolve('[]'),

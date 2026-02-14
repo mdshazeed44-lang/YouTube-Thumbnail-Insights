@@ -783,16 +783,26 @@ const Generator = () => {
         transcriptExcerpt = cleanTranscript.slice(0, 2000)
       }
 
-      // Build formula payloads
+      // Build formula payloads — include real proof titles so LLM can see what actually worked
       const outlierPayload = formulas?.length
         ? formulas
             .sort((a, b) => (b.best_score || 0) - (a.best_score || 0))
-            .slice(0, 15)
+            .slice(0, 12)
             .map(f => ({
               template: f.formula_template,
               name: f.formula_template,
               videoCount: f.video_count,
+              channelCount: f.channel_count,
               avgMultiplier: f.avg_multiplier?.toFixed(1),
+              proofTitles: (f.example_titles || [])
+                .sort((a, b) => (b.multiplier || 0) - (a.multiplier || 0))
+                .slice(0, 3)
+                .map(ex => ({
+                  title: ex.title,
+                  views: ex.views,
+                  multiplier: ex.multiplier?.toFixed(1),
+                  channel: ex.channel_name,
+                })),
             }))
         : []
 
