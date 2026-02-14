@@ -32,10 +32,10 @@ const TITLE_FORMULAS = [
   { id: 'full_course', name: '[Topic] Full Course', pattern: /full\s+course/i, category: 'Educational' },
   { id: 'crash_course', name: '[Topic] Crash Course', pattern: /crash\s+course/i, category: 'Educational' },
   { id: 'complete_guide', name: 'Complete Guide to [Thing]', pattern: /(?:complete|ultimate|definitive)\s+guide/i, category: 'Educational' },
-  { id: 'explained', name: '[Topic] Explained', pattern: /(?:clearly\s+)?explained/i, category: 'Educational' },
+  { id: 'explained', name: '[Topic] Explained', pattern: /(?:clearly\s+)?explained/i, category: 'Educational', broad: true },
   { id: 'for_beginners', name: '[Topic] for Beginners', pattern: /for\s+beginners/i, category: 'Educational' },
   { id: 'as_a_beginner', name: 'As a Beginner [Thing]', pattern: /as\s+a\s+(?:beginner|newbie|noob|starter)/i, category: 'Educational' },
-  { id: 'tutorial', name: '[Topic] Tutorial', pattern: /tutorial/i, category: 'Educational' },
+  { id: 'tutorial', name: '[Topic] Tutorial', pattern: /tutorial/i, category: 'Educational', broad: true },
   { id: 'step_by_step', name: '[Thing] Step by Step', pattern: /step[\s-]+by[\s-]+step/i, category: 'Educational' },
 
   // === LISTICLE (most specific first) ===
@@ -136,9 +136,9 @@ const TITLE_FORMULAS = [
   { id: 'in_year', name: '[Thing] in [Year]', pattern: /(?:in|for)\s+20[2-3]\d/i, category: 'Timely' },
 
   // === REVIEW / PRODUCT ===
-  { id: 'review', name: '[Thing] Review', pattern: /\breview\b/i, category: 'Review' },
+  { id: 'review', name: '[Thing] Review', pattern: /\breview\b/i, category: 'Review', broad: true },
   { id: 'hands_on', name: '[Thing] Hands-On', pattern: /hands[\s-]on/i, category: 'Review' },
-  { id: 'unboxing', name: '[Thing] Unboxing', pattern: /\bunboxing\b/i, category: 'Review' },
+  { id: 'unboxing', name: '[Thing] Unboxing', pattern: /\bunboxing\b/i, category: 'Review', broad: true },
 
   // === NARRATIVE / STORY ===
   { id: 'heres_what', name: "Here's What/Why/How [Result]", pattern: /here'?s?\s+(?:what|why|how)\b/i, category: 'Narrative' },
@@ -965,6 +965,7 @@ function detectFormulas(outliers, channelData = null) {
           formulaMatches.set(formula.id, { formula, videos: [] });
         }
         formulaMatches.get(formula.id).videos.push(outlier);
+        break; // First match wins — don't count under catch-alls too
       }
     }
   }
@@ -982,14 +983,23 @@ function detectFormulas(outliers, channelData = null) {
     const videoNorm = Math.min(data.videos.length / 20, 1) * 100;
     const channelNorm = Math.min(channels.size / 10, 1) * 100;
     const nicheNorm = Math.min(niches.size / 5, 1) * 100;
-    const bestScore = (multNorm * 0.3) + (videoNorm * 0.25) + (channelNorm * 0.3) + (nicheNorm * 0.15);
+    const bestScore = (multNorm * 0.15) + (videoNorm * 0.2) + (channelNorm * 0.35) + (nicheNorm * 0.3);
 
     // Single-channel penalty
     const channelCounts = {};
     data.videos.forEach(v => { channelCounts[v.channel_id] = (channelCounts[v.channel_id] || 0) + 1; });
     const maxChannelShare = Math.max(...Object.values(channelCounts)) / data.videos.length;
     const singleChannelPenalty = channels.size === 1 ? 0.6 : (maxChannelShare >= 0.8 ? 0.75 : 1.0);
-    const finalBestScore = Math.round(bestScore * singleChannelPenalty * 10) / 10;
+
+    // Dominant-creator penalty: penalize when one creator dominates >40% of matches
+    const maxChannelVideos = Math.max(...Object.values(channelCounts));
+    const dominanceRatio = maxChannelVideos / data.videos.length;
+    const dominancePenalty = dominanceRatio > 0.4 ? (1 - (dominanceRatio - 0.4)) : 1.0;
+
+    let finalBestScore = Math.round(bestScore * singleChannelPenalty * dominancePenalty * 10) / 10;
+
+    // Broad pattern demotion: generic single-keyword patterns get 0.5× score
+    if (data.formula.broad) finalBestScore *= 0.5;
 
     // Top video by views
     const topByViews = [...data.videos].sort((a, b) => b.views - a.views)[0];
