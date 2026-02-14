@@ -15612,7 +15612,7 @@ app.get('/api/transcript/:videoId', async (req, res) => {
 const OPENCLAW_GATEWAY_URL = 'http://127.0.0.1:18789/v1/chat/completions';
 const OPENCLAW_GATEWAY_TOKEN = process.env.OPENCLAW_GATEWAY_TOKEN || '186b0617cc061c54df56399dd8826d8a334a98f01e8448fa';
 
-async function llmGenerateTitles(prompt, { model = 'anthropic/claude-haiku-4-5', maxTokens = 2000 } = {}) {
+async function llmGenerateTitles(prompt, { model = 'anthropic/claude-opus-4-6', maxTokens = 2000 } = {}) {
   const response = await fetch(OPENCLAW_GATEWAY_URL, {
     method: 'POST',
     headers: {
@@ -15708,54 +15708,189 @@ function getOutlierSignals() {
   }
 }
 
+// POST /api/analyze-script
+// Takes transcript text, analyzes the first ~3000 chars (the intro) via Opus
+// Returns structured understanding of the video
+app.post('/api/analyze-script', express.json(), async (req, res) => {
+  const { transcript, title } = req.body;
+  if (!transcript || transcript.trim().length < 50) {
+    return res.status(400).json({ error: 'Transcript must be at least 50 characters' });
+  }
+
+  try {
+    const intro = transcript.slice(0, 3000);
+    const titleContext = title ? `\nThe creator's working title is: "${title}"` : '';
+
+    const prompt = `You are an expert YouTube content strategist. You're reading the INTRO of a YouTube video — the first 2-3 minutes. This is where the hook lives. Your job is to deeply understand what this video is doing and why someone would click on it.
+${titleContext}
+
+TRANSCRIPT (intro):
+"""
+${intro}
+"""
+
+Analyze this intro and return a JSON object with exactly these fields:
+
+{
+  "video_type": "one of: explainer, opinion/rant, personal_experiment, comparison, tutorial, story/narrative, listicle, reaction, prediction, investigative, review, debate",
+  "core_angle": "The single most compelling thing about this video — the contrarian take, the surprising claim, the unique perspective. One sentence that captures WHY this video exists and why it's different from every other video on this topic.",
+  "hook": "The specific promise or curiosity gap the intro sets up. What question does the viewer now NEED answered? What did the intro make them curious about?",
+  "key_claims": ["3-5 specific claims, revelations, or arguments made in the intro that could drive a title"],
+  "emotional_triggers": ["2-4 from: curiosity, fear, surprise, fomo, anger, excitement, awe, controversy, urgency, nostalgia, empathy, schadenfreude"],
+  "entities": ["Important people, companies, products, or concepts mentioned — only the ones that matter for the title"],
+  "audience": "Who specifically would click on this video? Be specific — not 'tech enthusiasts' but 'people who use smartphones daily and wonder if AI will change how they work'",
+  "stakes": "What's at stake? Why should the viewer care RIGHT NOW? What happens if they ignore this?",
+  "intro_strength": "rate 1-5 how strong this intro is at setting up a clickable title — and briefly say why"
+}
+
+Return ONLY valid JSON. No markdown, no explanation.`;
+
+    const raw = await llmGenerateTitles(prompt, { model: 'anthropic/claude-opus-4-6', maxTokens: 1500 });
+    const cleaned = raw.replace(/```json?\s*/g, '').replace(/```\s*/g, '').trim();
+    const analysis = JSON.parse(cleaned);
+    res.json({ analysis, introLength: intro.length });
+  } catch (error) {
+    console.error('Script analysis error:', error);
+    res.status(500).json({ error: 'Failed to analyze script: ' + error.message });
+  }
+});
+
 // POST /api/generate-titles-llm
-// Body: { topic, angle?, formulas: [{ name, template }], mode: 'title'|'transcript' }
+// Body: { topic, angle?, formulas, analysis?, originalTitle?, transcriptExcerpt? }
 // Returns: { outlierTitles: [...], researchTitles: [...] }
 app.post('/api/generate-titles-llm', express.json(), async (req, res) => {
-  const { topic, angle, outlierFormulas, researchFormulas, originalTitle, transcriptExcerpt } = req.body;
+  const { topic, angle, outlierFormulas, researchFormulas, originalTitle, transcriptExcerpt, analysis } = req.body;
 
   if (!topic) {
     return res.status(400).json({ error: 'topic is required' });
   }
 
   try {
-    const context = originalTitle
-      ? `The user has a video about "${topic}". Their current working title is: "${originalTitle}"${angle ? ` (angle/hook: "${angle}")` : ''}.`
-      : `The user has a video about "${topic}".${transcriptExcerpt ? `\n\nHere is the beginning of the transcript — use it to understand the specific angles, claims, and hooks in the video:\n\n"${transcriptExcerpt}"` : ''}`;
+    // ─── Build context from analysis (if available) or raw inputs ─────
+    let videoContext;
+    if (analysis) {
+      videoContext = `VIDEO ANALYSIS (confirmed by the creator):
+• Type: ${analysis.video_type || 'unknown'}
+• Core Angle: ${analysis.core_angle || 'N/A'}
+• Hook: ${analysis.hook || 'N/A'}
+• Emotional Triggers: ${(analysis.emotional_triggers || []).join(', ') || 'N/A'}
+• Key Entities: ${(analysis.entities || []).join(', ') || 'N/A'}
+• Target Audience: ${analysis.audience || 'N/A'}
+• Stakes: ${analysis.stakes || 'N/A'}
+• Key Claims:
+${(analysis.key_claims || []).map(c => `  - ${c}`).join('\n')}`;
+    } else if (originalTitle) {
+      videoContext = `The user has a video about "${topic}". Their current working title is: "${originalTitle}"${angle ? ` (angle/hook: "${angle}")` : ''}.`;
+    } else {
+      videoContext = `The user has a video about "${topic}".`;
+    }
 
-    // Gather outlier intelligence from the database
+    if (transcriptExcerpt && !analysis) {
+      videoContext += `\n\nTranscript excerpt:\n"${transcriptExcerpt}"`;
+    }
+
+    // ─── Video type → formula compatibility rules ─────────────────────
+    const videoType = (analysis?.video_type || '').toLowerCase();
+
+    // Map video types to formula styles that DON'T fit
+    const INCOMPATIBLE = {
+      'prediction':        ['how_to', 'tutorial', 'for_beginners', 'personal_experiment', 'i_did', 'test_results'],
+      'explainer':         ['personal_experiment', 'i_did', 'personal_challenge', 'test_results'],
+      'opinion/rant':      ['how_to', 'tutorial', 'for_beginners', 'test_results', 'listicle'],
+      'personal_experiment': ['tutorial', 'for_beginners'],
+      'comparison':        ['personal_experiment', 'i_did', 'tutorial'],
+      'tutorial':          ['personal_experiment', 'i_did', 'prediction'],
+      'review':            ['tutorial', 'personal_experiment', 'i_did'],
+      'story/narrative':   ['tutorial', 'for_beginners', 'how_to', 'listicle'],
+      'investigative':     ['tutorial', 'for_beginners', 'personal_experiment'],
+      'reaction':          ['tutorial', 'how_to', 'for_beginners'],
+      'listicle':          ['personal_experiment', 'i_did'],
+      'debate':            ['tutorial', 'how_to', 'for_beginners', 'personal_experiment'],
+    };
+
+    const incompatiblePatterns = INCOMPATIBLE[videoType] || [];
+
+    // Filter outlier formulas by compatibility
+    const filterFormula = (template) => {
+      if (!incompatiblePatterns.length) return true;
+      const lower = (template || '').toLowerCase();
+      for (const pattern of incompatiblePatterns) {
+        if (pattern === 'how_to' && /^how to\b/.test(lower)) return false;
+        if (pattern === 'tutorial' && /tutorial|explained|guide/i.test(lower)) return false;
+        if (pattern === 'for_beginners' && /for beginners|beginner/i.test(lower)) return false;
+        if (pattern === 'personal_experiment' && /^i (stopped|tried|quit|tested|used|lived|ate|spent)/i.test(lower)) return false;
+        if (pattern === 'i_did' && /^i \[/i.test(lower)) return false;
+        if (pattern === 'personal_challenge' && /personal.?challenge/i.test(lower)) return false;
+        if (pattern === 'test_results' && /we tested|we tried/i.test(lower)) return false;
+        if (pattern === 'listicle' && /^\d+ (reasons|ways|things|tips)/i.test(lower)) return false;
+        if (pattern === 'prediction' && /prediction|will happen/i.test(lower)) return false;
+      }
+      return true;
+    };
+
+    // Filter research formulas by name/technique compatibility
+    const filterResearchFormula = (formula) => {
+      if (!incompatiblePatterns.length) return true;
+      const name = (formula.name || '').toLowerCase();
+      const template = (formula.template || '').toLowerCase();
+      for (const pattern of incompatiblePatterns) {
+        if (pattern === 'personal_experiment' && /^i (stopped|tried|quit|did|used)/i.test(template)) return false;
+        if (pattern === 'personal_challenge' && name.includes('personal challenge')) return false;
+        if (pattern === 'test_results' && (name.includes('test results') || /we tested/i.test(template))) return false;
+        if (pattern === 'how_to' && /^how to\b/i.test(template)) return false;
+        if (pattern === 'tutorial' && /tutorial|guide|explained/i.test(template)) return false;
+      }
+      return true;
+    };
+
+    const filteredOutlier = (outlierFormulas || []).filter(f => filterFormula(f.template || f.name));
+    const filteredResearch = (researchFormulas || []).filter(f => filterResearchFormula(f));
+
+    // ─── Gather outlier intelligence ──────────────────────────────────
     const relevantOutliers = findRelevantOutliers(topic, 15);
     const topOutliers = relevantOutliers.length < 5 ? getTopOutliers(20) : [];
     const signals = getOutlierSignals();
 
     const outlierInspiration = relevantOutliers.length > 0
-      ? `\n\nREAL VIRAL TITLES ON SIMILAR TOPICS (these actually went viral on YouTube — study their style, structure, and hooks):\n${relevantOutliers.slice(0, 10).map(o => `• "${o.title}" — ${o.views ? Math.round(o.views/1000) + 'K views' : '?'}, ${o.multiplier?.toFixed(1)}× above channel avg (${o.channel_name})`).join('\n')}`
+      ? `\n\nREAL VIRAL TITLES ON SIMILAR TOPICS:\n${relevantOutliers.slice(0, 10).map(o => `• "${o.title}" — ${o.views ? Math.round(o.views/1000) + 'K views' : '?'}, ${o.multiplier?.toFixed(1)}× (${o.channel_name})`).join('\n')}`
       : topOutliers.length > 0
-        ? `\n\nTOP VIRAL TITLES FROM OUR DATABASE (study what makes these work):\n${topOutliers.slice(0, 10).map(o => `• "${o.title}" — ${o.views ? Math.round(o.views/1000) + 'K views' : '?'}, ${o.multiplier?.toFixed(1)}× (${o.channel_name})`).join('\n')}`
+        ? `\n\nTOP VIRAL TITLES FROM OUR DATABASE:\n${topOutliers.slice(0, 10).map(o => `• "${o.title}" — ${o.views ? Math.round(o.views/1000) + 'K views' : '?'}, ${o.multiplier?.toFixed(1)}× (${o.channel_name})`).join('\n')}`
         : '';
 
     const signalInfo = Object.keys(signals).length > 0
-      ? `\n\nDATA-DRIVEN TITLE SIGNALS (from analyzing ${relevantOutliers.length + topOutliers.length}+ viral videos):\n${Object.entries(signals).map(([k, v]) => `• Titles starting with "${k}": ${v.avgMult}× avg multiplier (${v.count} videos)`).join('\n')}`
+      ? `\n\nDATA-DRIVEN SIGNALS:\n${Object.entries(signals).map(([k, v]) => `• "${k}" opener: ${v.avgMult}× avg (${v.count} videos)`).join('\n')}`
       : '';
 
-    // Generate both sides in parallel for speed
-    const [outlierResult, researchResult] = await Promise.all([
-      // Outlier-based titles
-      outlierFormulas?.length ? llmGenerateTitles(`You are an elite YouTube title writer. You've studied thousands of viral videos and know exactly what makes people click.
+    // ─── Type-aware instructions ──────────────────────────────────────
+    const typeInstructions = analysis ? `
+CRITICAL RULES FOR THIS VIDEO:
+- This is a ${analysis.video_type?.toUpperCase()} video. Every title must fit this format.
+- The core angle is: "${analysis.core_angle}" — titles must sell THIS specific angle.
+- The hook is: "${analysis.hook}" — the title should create this curiosity gap.
+- Emotional triggers to hit: ${(analysis.emotional_triggers || []).join(', ')}
+- DO NOT generate titles that imply the creator did a personal experiment (unless the video IS one).
+- DO NOT generate tutorial/how-to titles (unless the video IS a tutorial).
+- DO NOT fabricate claims, tests, or experiences that aren't in the video.
+- Every title must be something the creator could actually deliver on in this video.` : '';
 
-${context}
+    // ─── Generate both sides in parallel ──────────────────────────────
+    const [outlierResult, researchResult] = await Promise.all([
+      filteredOutlier.length ? llmGenerateTitles(`You are an elite YouTube title writer. You've studied thousands of viral videos and know what makes people click.
+
+${videoContext}
+${typeInstructions}
 ${outlierInspiration}
 ${signalInfo}
 
-Below are proven title FORMULAS with real proof videos. Generate 1 title per formula that:
-- Captures the SPECIFIC angle and claims from this video (not generic)
-- Matches the ENERGY and STYLE of the real viral proof titles shown above
-- Creates genuine curiosity — an information gap the viewer MUST resolve
+Below are proven title FORMULAS (pre-filtered to match this video type). Generate 1 title per formula that:
+- Sells the SPECIFIC angle and claims from this video — not generic
+- Matches the energy of the proof titles shown
+- Creates a genuine curiosity gap the viewer MUST resolve
 - Is 40-70 characters, front-loads the hook
-- Would make YOU stop scrolling and click
+- Would make YOU stop scrolling
 
-Formulas with REAL proof:
-${outlierFormulas.slice(0, 12).map((f, i) => {
+Formulas:
+${filteredOutlier.slice(0, 12).map((f, i) => {
       const proofs = (f.proofTitles || []).map(p => `     "${p.title}" (${p.views ? Math.round(p.views/1000) + 'K views' : '?'}, ${p.multiplier || '?'}×, ${p.channel || '?'})`).join('\n');
       return `${i + 1}. ${f.template} (${f.videoCount || '?'} videos, ${f.channelCount || '?'} ch, ${f.avgMultiplier || '?'}× avg)\n${proofs || '     (no examples)'}`;
     }).join('\n\n')}
@@ -15763,29 +15898,27 @@ ${outlierFormulas.slice(0, 12).map((f, i) => {
 Return ONLY a JSON array: [{"title": "...", "formulaName": "the formula template"}]
 No markdown, just valid JSON.`) : Promise.resolve('[]'),
 
-      // Research-based titles
-      researchFormulas?.length ? llmGenerateTitles(`You are an elite YouTube title writer who uses psychology research to craft irresistible titles. You know what makes humans click at a deep level.
+      filteredResearch.length ? llmGenerateTitles(`You are an elite YouTube title writer who uses psychology research to craft irresistible titles.
 
-${context}
+${videoContext}
+${typeInstructions}
 
-Below are title formulas derived from academic research (538M impressions of A/B testing, information gap theory, curiosity psychology). For each formula, generate 1 title that:
-- Applies the psychological technique to THIS SPECIFIC video's content and angles
+Below are research-backed formulas (pre-filtered to match this video type). For each, generate 1 title that:
+- Applies the psychological technique to THIS video's specific angle and claims
 - Sounds like a top creator wrote it — natural, punchy, not academic
-- Creates a genuine information gap the viewer can't resist
+- Creates a genuine information gap
 - Is 40-70 characters
-- Would get YOU to click
+- Every title must be deliverable — no fabricated experiments or tests
 
-Research-backed formulas:
-${researchFormulas.slice(0, 15).map((f, i) => `${i + 1}. "${f.name}" — Template: ${f.template}\n   Psychology: ${f.techniques || 'curiosity, information gap'}`).join('\n')}
+Formulas:
+${filteredResearch.slice(0, 15).map((f, i) => `${i + 1}. "${f.name}" — Template: ${f.template}\n   Psychology: ${f.techniques || 'curiosity, information gap'}`).join('\n')}
 
-Return ONLY a JSON array of objects: [{"title": "...", "formulaName": "the formula name"}]
-No explanation, no markdown, just valid JSON.`) : Promise.resolve('[]'),
+Return ONLY a JSON array: [{"title": "...", "formulaName": "the formula name"}]
+No markdown, just valid JSON.`) : Promise.resolve('[]'),
     ]);
 
-    // Parse results
     const parseJSON = (raw) => {
       try {
-        // Strip markdown code fences if present
         const cleaned = raw.replace(/```json?\s*/g, '').replace(/```\s*/g, '').trim();
         return JSON.parse(cleaned);
       } catch (e) {
