@@ -1,7 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react'
-import { NavLink } from 'react-router-dom'
+import { NavLink, useLocation } from 'react-router-dom'
 import { useNiche } from '../context/NicheContext'
 import { useGlobalFilters } from '../context/GlobalFiltersContext'
+
+// Pages that display YouTube data and need the date/views filter bar
+const YOUTUBE_DATA_ROUTES = ['/', '/outliers', '/my-channel', '/collections']
 
 const NICHE_EMOJIS = {
   Fitness: '🏋️',
@@ -57,6 +60,8 @@ const tabs = [
 ]
 
 const Layout = ({ children }) => {
+  const location = useLocation()
+  const showFilters = YOUTUBE_DATA_ROUTES.some(r => r === '/' ? location.pathname === '/' : location.pathname.startsWith(r))
   const { niche, setNiche } = useNiche()
   const { recency, setRecency, viewRange, setViewRange, isDefault, RECENCY_OPTIONS, VIEW_RANGE_OPTIONS } = useGlobalFilters()
   const [niches, setNiches] = useState([])
@@ -285,8 +290,8 @@ const Layout = ({ children }) => {
         </div>
       </nav>
 
-      {/* === FILTER CHIPS BAR === */}
-      <div style={{
+      {/* === FILTER CHIPS BAR === (only on YouTube data pages) */}
+      {showFilters && <div style={{
         background: '#0f0f0f',
         borderBottom: '1px solid #303030',
         padding: '10px 24px',
@@ -342,7 +347,7 @@ const Layout = ({ children }) => {
             </>
           )}
         </div>
-      </div>
+      </div>}
 
       {/* === MAIN CONTENT === */}
       <main style={{
