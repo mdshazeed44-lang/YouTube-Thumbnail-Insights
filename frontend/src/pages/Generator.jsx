@@ -1634,6 +1634,69 @@ function FormulaGrid({ formulas, onSelect }) {
   )
 }
 
+// ─── Method Selector Card ───────────────────────────────────────────────────
+
+const METHODS = [
+  { id: 'transcript', icon: '📝', title: 'From Transcript', desc: 'Generate titles from a video transcript or topic' },
+  { id: 'formulas',   icon: '🔬', title: 'From Outlier Formulas', desc: 'Generate titles using proven viral formulas' },
+  { id: 'strategy',   icon: '📚', title: 'From Strategy Guide', desc: 'Generate titles using expert strategies', soon: true },
+  { id: 'best',       icon: '⭐', title: 'Best Match', desc: 'Combines all methods for the best results', soon: true },
+]
+
+function MethodCard({ method, selected, onClick }) {
+  const [hovered, setHovered] = useState(false)
+  return (
+    <div
+      onClick={onClick}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      style={{
+        flex: '1 1 200px',
+        maxWidth: 240,
+        padding: '22px 20px',
+        background: selected ? '#212121' : hovered ? '#1e1e1e' : '#181818',
+        border: `1.5px solid ${selected ? '#fff' : hovered ? '#505050' : '#303030'}`,
+        borderRadius: 12,
+        cursor: method.soon ? 'default' : 'pointer',
+        transition: 'all 150ms ease',
+        position: 'relative',
+        opacity: method.soon ? 0.55 : 1,
+      }}
+    >
+      {method.soon && (
+        <span style={{
+          position: 'absolute', top: 10, right: 10,
+          padding: '2px 8px', fontSize: '0.6rem', fontWeight: 700,
+          background: '#303030', color: '#888', borderRadius: 6,
+          textTransform: 'uppercase', letterSpacing: '0.05em',
+        }}>Soon</span>
+      )}
+      <div style={{ fontSize: '1.6rem', marginBottom: 10 }}>{method.icon}</div>
+      <div style={{ fontSize: '0.95rem', fontWeight: 600, color: '#fff', marginBottom: 6, lineHeight: 1.3 }}>
+        {method.title}
+      </div>
+      <div style={{ fontSize: '0.8rem', color: '#AAAAAA', lineHeight: 1.4 }}>
+        {method.desc}
+      </div>
+    </div>
+  )
+}
+
+function ComingSoon({ method }) {
+  return (
+    <div style={{
+      display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+      padding: '80px 24px', textAlign: 'center',
+    }}>
+      <div style={{ fontSize: '3rem', marginBottom: 16 }}>{method.icon}</div>
+      <div style={{ fontSize: '1.2rem', fontWeight: 600, color: '#fff', marginBottom: 8 }}>{method.title}</div>
+      <div style={{ fontSize: '0.9rem', color: '#AAAAAA', maxWidth: 400 }}>
+        This method is coming soon. We're building something special — stay tuned.
+      </div>
+    </div>
+  )
+}
+
 // ─── Main Component ─────────────────────────────────────────────────────────
 
 const Generator = () => {
@@ -1641,6 +1704,7 @@ const Generator = () => {
   const location = useLocation()
   const { request } = useApi()
 
+  const [activeMethod, setActiveMethod] = useState('transcript')
   const [formulas, setFormulas] = useState(null)
   const [formulasLoading, setFormulasLoading] = useState(true)
   const [selectedFormula, setSelectedFormula] = useState(null)
@@ -1667,18 +1731,18 @@ const Generator = () => {
   useEffect(() => {
     if (location.state?.title) {
       setTopic(location.state.title)
+      setActiveMethod('formulas')
       navigate(location.pathname, { replace: true })
     }
   }, [location.state])
 
   const addTitle = useCallback(async (title, formula) => {
-    if (!title || title.includes('[')) return // don't add unfilled templates
+    if (!title || title.includes('[')) return
     const id = nextId
     setNextId(n => n + 1)
     const item = { id, title, formula, score: null, grade: null }
     setWorkspaceTitles(prev => [item, ...prev])
 
-    // Auto-score
     try {
       const result = await request('/api/score', {
         method: 'POST',
@@ -1700,6 +1764,8 @@ const Generator = () => {
     setWorkspaceTitles([])
   }, [])
 
+  const currentMethod = METHODS.find(m => m.id === activeMethod)
+
   return (
     <div style={{
       display: 'flex',
@@ -1707,21 +1773,70 @@ const Generator = () => {
       margin: '-48px -6vw',
       overflow: 'hidden',
     }}>
-      <FormulaPicker
-        formulas={formulas}
-        selectedFormula={selectedFormula}
-        onSelect={setSelectedFormula}
-        loading={formulasLoading}
-      />
-      <GeneratorWorkspace
-        formulas={formulas}
-        selectedFormula={selectedFormula}
-        onSelectFormula={setSelectedFormula}
-        topic={topic}
-        setTopic={setTopic}
-        onAddTitle={addTitle}
-        requestFn={request}
-      />
+      {/* Main content area */}
+      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+        {/* Method selector cards */}
+        <div style={{
+          padding: '24px 32px 20px',
+          borderBottom: '1px solid var(--border-default)',
+          background: '#0f0f0f',
+        }}>
+          <div style={{
+            display: 'flex', gap: 14, flexWrap: 'wrap', justifyContent: 'center',
+          }}>
+            {METHODS.map(m => (
+              <MethodCard
+                key={m.id}
+                method={m}
+                selected={activeMethod === m.id}
+                onClick={() => !m.soon && setActiveMethod(m.id)}
+              />
+            ))}
+          </div>
+        </div>
+
+        {/* Method content */}
+        <div style={{ flex: 1, overflow: 'hidden', display: 'flex' }}>
+          {activeMethod === 'transcript' && (
+            <div style={{ flex: 1, overflowY: 'auto', padding: 24, background: 'var(--bg-card)' }}>
+              <TranscriptAnalyzer
+                onTopicSelect={(t) => { setTopic(t); setActiveMethod('formulas') }}
+                onAddTitle={addTitle}
+                formulas={formulas}
+                requestFn={request}
+              />
+            </div>
+          )}
+
+          {activeMethod === 'formulas' && (
+            <>
+              <FormulaPicker
+                formulas={formulas}
+                selectedFormula={selectedFormula}
+                onSelect={setSelectedFormula}
+                loading={formulasLoading}
+              />
+              <GeneratorWorkspace
+                formulas={formulas}
+                selectedFormula={selectedFormula}
+                onSelectFormula={setSelectedFormula}
+                topic={topic}
+                setTopic={setTopic}
+                onAddTitle={addTitle}
+                requestFn={request}
+              />
+            </>
+          )}
+
+          {(activeMethod === 'strategy' || activeMethod === 'best') && (
+            <div style={{ flex: 1, background: 'var(--bg-card)' }}>
+              <ComingSoon method={currentMethod} />
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Title workspace sidebar */}
       <TitleWorkspace
         titles={workspaceTitles}
         onRemove={removeTitle}
