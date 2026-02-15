@@ -58,6 +58,7 @@ const tabs = [
   { path: '/my-channel', label: 'My Channel' },
   { path: '/visualizer', label: 'Visualizer' },
   { path: '/workflow', label: 'Workflow' },
+  { path: '/workflow-lab', label: '🧪 Lab' },
 ]
 
 const Layout = ({ children }) => {

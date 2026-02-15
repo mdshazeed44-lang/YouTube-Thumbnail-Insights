@@ -16111,9 +16111,32 @@ Score calibration: your 5 titles should AVERAGE 7.2-7.8. At most ONE title can b
     // Sort by overall_score
     allTitles.sort((a, b) => (b.overall_score || 0) - (a.overall_score || 0));
 
+    // ─── Cross-column dedup: flag near-duplicate titles across hooks ──
+    const cuts = [];
+    const normalizeForDedup = (t) => t.toLowerCase().replace(/[^a-z0-9 ]/g, '').replace(/\s+/g, ' ').trim();
+    const kept = [];
+    for (const title of allTitles) {
+      const norm = normalizeForDedup(title.title);
+      const words = new Set(norm.split(' ').filter(w => w.length > 3));
+      let isDup = false;
+      for (const k of kept) {
+        const kNorm = normalizeForDedup(k.title);
+        const kWords = new Set(kNorm.split(' ').filter(w => w.length > 3));
+        // Check word overlap
+        const overlap = [...words].filter(w => kWords.has(w)).length;
+        const minSize = Math.min(words.size, kWords.size);
+        if (minSize > 0 && overlap / minSize > 0.6) {
+          isDup = true;
+          cuts.push({ ...title, cut_reason: `Too similar to "${k.title}"` });
+          break;
+        }
+      }
+      if (!isDup) kept.push(title);
+    }
+
     res.json({
-      titles: allTitles,
-      cuts: [],
+      titles: kept,
+      cuts,
       hooks: hooks.slice(0, 4).map((h, i) => ({
         index: i,
         hook: h.hook,
@@ -16124,13 +16147,225 @@ Score calibration: your 5 titles should AVERAGE 7.2-7.8. At most ONE title can b
       meta: {
         anglesUsed: hooks.slice(0, 4).length,
         generated: allTitles.length,
-        kept: allTitles.length,
-        cut: 0,
+        kept: kept.length,
+        cut: cuts.length,
       },
     });
   } catch (error) {
     console.error('LLM title generation error:', error);
     res.status(500).json({ error: 'Failed to generate titles: ' + error.message });
+  }
+});
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// POST /api/lab/generate-titles — Workflow Lab: experimental title generation
+// Iteration 1: Calibration Anchoring — show LLM what each BEN score level LOOKS like
+// ═══════════════════════════════════════════════════════════════════════════════
+app.post('/api/lab/generate-titles', express.json(), async (req, res) => {
+  const { topic, analysis, originalTitle, transcriptExcerpt } = req.body;
+  if (!topic) return res.status(400).json({ error: 'topic is required' });
+  // First ~2000 chars of transcript = the creator's opening (used for specificity)
+  const opening = (transcriptExcerpt || '').slice(0, 2000);
+
+  try {
+    // ─── Hook selection (same diversity algorithm as main) ─────────────
+    let hooks;
+    if (analysis?.title_hooks?.length) {
+      const sorted = [...analysis.title_hooks].sort((a, b) => (b.strength || 0) - (a.strength || 0));
+      hooks = [sorted[0]];
+      const remaining = sorted.slice(1);
+      while (hooks.length < 4 && remaining.length > 0) {
+        let bestIdx = 0, bestDiversity = -1;
+        for (let i = 0; i < remaining.length; i++) {
+          const candidate = remaining[i];
+          let diversity = 0;
+          for (const selected of hooks) {
+            if (candidate.type !== selected.type) diversity += 3;
+            if (candidate.source !== selected.source) diversity += 2;
+            const cWords = new Set((candidate.hook || '').toLowerCase().split(/\s+/));
+            const sWords = new Set((selected.hook || '').toLowerCase().split(/\s+/));
+            const overlap = [...cWords].filter(w => w.length > 4 && sWords.has(w)).length;
+            if (overlap <= 2) diversity += 2;
+            else if (overlap <= 4) diversity += 1;
+          }
+          diversity += (candidate.strength || 0) / 10;
+          if (diversity > bestDiversity) { bestDiversity = diversity; bestIdx = i; }
+        }
+        hooks.push(remaining[bestIdx]);
+        remaining.splice(bestIdx, 1);
+      }
+    } else {
+      hooks = [
+        { hook: originalTitle || topic, type: 'claim', strength: 7 },
+        { hook: originalTitle || topic, type: 'claim', strength: 7 },
+      ];
+    }
+    while (hooks.length < 2) hooks.push({ hook: topic, type: 'claim', strength: 6 });
+
+    // ─── Shared data sources ──────────────────────────────────────────
+    const relevantOutliers = findRelevantOutliers(topic, 15);
+    const topOutliers = relevantOutliers.length < 5 ? getTopOutliers(20) : [];
+    const outlierInspiration = (relevantOutliers.length > 0 ? relevantOutliers : topOutliers)
+      .slice(0, 10).map(o => `"${o.title}" — ${o.views ? Math.round(o.views/1000) + 'K views' : '?'}, ${o.multiplier?.toFixed(1)}× (${o.channel_name})`).join('\n');
+
+    let creatorFormulas = [];
+    try { creatorFormulas = JSON.parse(fs.readFileSync(path.join(__dirname, 'server/creatorHooksFormulas.json'), 'utf8')); } catch(e) {}
+
+    function getFormulasForHook(hookType) {
+      const typeMap = {
+        stat: ['Extreme', 'Lists > How-To', 'Curiosity'],
+        quote: ['Broad vs Narrow', 'Simplify', 'Statements > Questions'],
+        claim: ['Negativity', 'Statements > Questions', 'Extreme', 'Curiosity'],
+        analogy: ['Simplify', 'Broad vs Narrow', 'Curiosity'],
+        revelation: ['Curiosity', 'Negativity', 'Extreme'],
+        contrast: ['Negativity', 'Broad vs Narrow', 'Statements > Questions'],
+        prediction: ['Extreme', 'Curiosity', 'Negativity'],
+      };
+      const cats = typeMap[hookType] || ['Curiosity', 'Extreme', 'Negativity'];
+      return creatorFormulas
+        .map(f => ({ ...f, _s: (cats.includes(f.c) ? 3 : 0) + Math.min(parseInt((f.ctr||'').replace(/[^0-9-]/g,''))||0, 30) / 10 }))
+        .filter(f => f._s > 0).sort((a,b) => b._s - a._s).slice(0, 6);
+    }
+
+    // ═══════════════════════════════════════════════════════════════════
+    // ITERATION 1 CHANGE: BEN Calibration Anchoring
+    // Show the LLM concrete scored examples at each level so it knows
+    // what a 9.0 actually LOOKS like vs a 7.0
+    // ═══════════════════════════════════════════════════════════════════
+    const BEN_CALIBRATED = `
+BEN SCORING — CALIBRATED
+
+B = BIG (stakes, scale, importance)  E = EASY (instant comprehension)  N = NEW (fresh angle/info)
+
+9.0+ EXAMPLES (viral without promotion — the target):
+• "I Asked AI to Run My Company for a Week. It Replaced Me." B:9.3 E:9.5 N:9.1
+  WHY 9: Personal experiment + shocking outcome + could ONLY be this video
+• "Google's Top Engineer Just Quit. His Exit Letter Changes Everything." B:9.1 E:9.0 N:9.2
+  WHY 9: Breaking news feel + authority + mystery in second sentence
+• "Stop Using Apps. Your Phone Is About to Do It For You." B:9.0 E:9.4 N:8.8
+  WHY 9: Commands behavior change + addresses YOU + specific prediction
+
+8.0-8.9 EXAMPLES:
+• "Apple Promised You This in 2011. It Just Arrived." B:8.2 E:8.5 N:7.8
+  WHY NOT 9: History angle is familiar. Lacks the gut-punch specificity of a 9.
+
+7.0 AND BELOW — NEVER PRODUCE THESE:
+• "The Future of Smartphones Is Not What You Think" — vague, cliché framing
+• "How AI Will Change Your Phone" — generic, could be any video
+
+THE 8.9→9.0 GAP (this is what you're trying to cross):
+An 8.9 is a great title about this topic. A 9.0 is a title that ONLY works for THIS video — it contains a detail, claim, or framing so specific that it couldn't have been written without watching it. The specificity IS the virality.
+
+Score against these examples. If it reads like the 8.0 tier, score it 8. Don't round up.`;
+
+    const provenSignals = `PROVEN SIGNALS:
+• "Stop" opener = 120.8× avg performance
+• Parentheticals boost CTR +38%
+• "you/your" direct address +37%
+• Ellipsis +9.7% CTR
+• Negative framing > positive
+• Statements > questions
+• 40-70 chars optimal, front-load the hook`;
+
+    const researchFormulas = [
+      { n: 'Bold Claim', d: 'State it as a shocking fact. Front-load the striking element.' },
+      { n: 'Curiosity Gap', d: 'Reveal just enough to create an information gap they MUST resolve.' },
+      { n: 'Reframe', d: 'Present through an unexpected lens or comparison.' },
+      { n: 'Quote / Direct Address', d: 'Use creator\'s words or address the viewer directly.' },
+      { n: 'Specific + Timeline', d: 'Lead with number/stat, add urgency with timeframe.' },
+      { n: 'Contrast / Versus', d: 'Set up tension between two things.' },
+      { n: 'Emotional Trigger', d: 'Lead with the emotion rather than the information.' },
+    ];
+
+    // ─── 4 parallel calls — one per hook ──────────────────────────────
+    const hookCalls = hooks.slice(0, 4).map((hookData, hookIndex) => {
+      const hookContext = analysis ? `
+VIDEO CONTEXT:
+Type: ${analysis.video_type || 'unknown'}
+Core angle: ${analysis.core_angle || 'N/A'}
+Audience: ${typeof analysis.audience === 'string' ? analysis.audience : analysis.audience?.who_clicks || 'General audience'}
+Key entities: ${(analysis.entities || []).map(e => `${e.name} (${e.fame}${e.label ? ', use "' + e.label + '"' : ''})`).join(', ') || 'none'}` : `Topic: "${topic}"${originalTitle ? `\nCurrent title: "${originalTitle}"` : ''}`;
+
+      const matchedFormulas = getFormulasForHook(hookData.type || 'claim');
+      const formulaSection = matchedFormulas.length > 0
+        ? `\nA/B-TESTED FORMULAS (use as packaging inspiration, not templates):
+${matchedFormulas.map(f => `• "${f.n}" — ${f.t} (${f.ctr} CTR lift)\n  Winner: "${f.w}" beat "${f.l}"`).join('\n')}`
+        : '';
+
+      const outlierSection = outlierInspiration
+        ? `\nVIRAL TITLES FROM OUR DATABASE:\n${outlierInspiration}`
+        : '';
+
+      // Build negative examples specific to this hook type
+      const negativeExamples = {
+        analogy: '"Your Phone Is Like a Stone Age Tool" — vague, no specific comparison. BETTER: name the exact thing it\'s being compared to.',
+        prediction: '"AI Will Change Your Phone Soon" — no timeline, no specifics. BETTER: "By 2027" or "in 18 months."',
+        claim: '"AI Knows Everything About You" — generic fear. BETTER: name WHAT it knows (texts, photos, calendar).',
+        contrast: '"Phones Haven\'t Changed" — lazy. BETTER: "unchanged since Steve Jobs\' 2007 keynote" — the specificity IS the punch.',
+        quote: '"We\'re Living in the Stone Age" — paraphrase loses power. Use the EXACT words.',
+        revelation: '"Apple Has Your Data" — everyone knows. BETTER: "Apple has every text you\'ve sent since 2011" — specific = scary.',
+        stat: '"Billions of Users" — round numbers feel fake. BETTER: exact or near-exact figures.',
+      };
+      const negExample = negativeExamples[hookData.type] || negativeExamples.claim;
+
+      return llmGenerateTitles(`Elite YouTube title writer. Generate 5 scroll-stopping titles for one hook.
+
+Date: ${new Date().toISOString().split('T')[0]}
+${hookContext}
+
+${BEN_CALIBRATED}
+
+HOOK #${hookIndex + 1}: "${hookData.hook}"
+Type: ${hookData.type || 'claim'}
+${hookData.raw_source ? `Transcript: "${hookData.raw_source}"` : ''}
+${hookData.why_clickable ? `Why clickable: ${hookData.why_clickable}` : ''}
+
+BEFORE WRITING: Sharpen this hook mentally. Use the creator's OPENING framing as your angle. Pull specific details (stats, timelines, entity names) from the transcript to make it concrete and visceral. Vague hooks produce 7s. Specific hooks produce 9s.
+${opening ? `\nCREATOR'S OPENING (first ~20% — their editorial choice for what's most clickable):\n"${opening.slice(0, 1500)}"\nMine this for exact phrases, specific images, and visceral language to put IN your titles.` : ''}
+
+❌ BAD VERSION OF THIS HOOK'S TITLE: ${negExample}
+The bad version is generic. YOUR titles must contain details that could ONLY come from watching this video.
+${formulaSection}
+${outlierSection}
+${provenSignals}
+Techniques: ${researchFormulas.map(f => f.n).join(' | ')}
+
+RULES:
+- 5 titles, each DIFFERENT packaging, 40-70 chars, front-load hook
+- At least 1 "Stop" opener, 1 parenthetical
+- If hook has a stat, 2+ titles use the specific number
+- Each title must contain at least 1 detail from the transcript that makes it VIDEO-SPECIFIC
+- Title #1 must be YOUR BOLDEST ATTEMPT — the title that makes you slightly uncomfortable, that you're not 100% sure won't get the creator in trouble. The one that's almost too provocative. That discomfort is the signal you've crossed from 8.9 to 9.0.
+- Score on BEN against calibration examples. A title at the 8.0 tier ≠ 9.0. Be honest.
+
+Return ONLY valid JSON array (no markdown):
+[{"title":"...","hook_index":${hookIndex},"hook_summary":"${hookData.hook.slice(0,80).replace(/"/g,'\\"')}","packaging":"technique","inspired_by":"formula or original","ben":{"b":8.3,"e":9.1,"n":7.5},"ben_reasoning":{"b":"why","e":"why","n":"why"},"overall_score":8.3,"confidence":0.85}]`, { maxTokens: 3000 });
+    });
+
+    const hookResults = await Promise.all(hookCalls);
+
+    const parseJSON = (raw) => {
+      try {
+        return JSON.parse(raw.replace(/```json?\s*/g, '').replace(/```\s*/g, '').trim());
+      } catch (e) { console.error('Lab: Failed to parse:', e.message); return []; }
+    };
+
+    const allTitles = hookResults.flatMap((raw, i) => {
+      const titles = parseJSON(raw);
+      return titles.map(t => ({ ...t, hook_index: i, hook_summary: hooks[i]?.hook?.slice(0, 80) || '', source: `hook${i}` }));
+    });
+
+    allTitles.sort((a, b) => (b.overall_score || 0) - (a.overall_score || 0));
+
+    res.json({
+      titles: allTitles,
+      cuts: [],
+      hooks: hooks.slice(0, 4).map((h, i) => ({ index: i, hook: h.hook, type: h.type, strength: h.strength, why_clickable: h.why_clickable })),
+      meta: { anglesUsed: hooks.slice(0, 4).length, generated: allTitles.length, kept: allTitles.length, cut: 0, lab_version: 'v7-bold-first' },
+    });
+  } catch (error) {
+    console.error('Lab generation error:', error);
+    res.status(500).json({ error: 'Lab generation failed: ' + error.message });
   }
 });
 

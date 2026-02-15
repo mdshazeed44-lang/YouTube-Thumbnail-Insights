@@ -12,6 +12,7 @@ import MyChannel from './pages/MyChannel'
 import Collections from './pages/Collections'
 import AmbientNoiseVisualizer from './pages/AmbientNoiseVisualizer'
 import Workflow from './pages/Workflow'
+import WorkflowLab from './pages/WorkflowLab'
 
 function App() {
   return (
@@ -31,6 +32,7 @@ function App() {
             <Route path="/collections/:collectionId" element={<Collections />} />
             <Route path="/visualizer" element={<AmbientNoiseVisualizer />} />
             <Route path="/workflow" element={<Workflow />} />
+            <Route path="/workflow-lab" element={<WorkflowLab />} />
           </Routes>
         </Layout>
       </BrowserRouter>
