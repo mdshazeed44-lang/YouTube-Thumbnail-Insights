@@ -913,34 +913,111 @@ const Generator = () => {
 
   // Landing state
   if (phase === 'landing') {
+    const cards = [
+      {
+        title: 'Improve a Title',
+        desc: "Already have a title? We'll enhance it using proven formulas",
+        target: 'title',
+        icon: (
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#B58AF6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/>
+          </svg>
+        ),
+      },
+      {
+        title: 'Generate from Transcript',
+        desc: "Paste your transcript and we'll extract the best titles",
+        target: 'transcript',
+        icon: (
+          <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#B58AF6" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+            <line x1="16" y1="13" x2="8" y2="13"/>
+            <line x1="16" y1="17" x2="8" y2="17"/>
+            <polyline points="10 9 9 9 8 9"/>
+          </svg>
+        ),
+      },
+    ]
+
     return (
       <div style={{
         display: 'flex', alignItems: 'center', justifyContent: 'center',
         height: 'calc(100vh - 120px)', margin: '-48px -6vw',
-        background: '#0f0f0f', fontFamily: 'Roboto, sans-serif',
+        background: 'radial-gradient(ellipse at center, rgba(181,138,246,0.03) 0%, #0f0f0f 70%)',
+        fontFamily: 'Roboto, sans-serif',
       }}>
-        <div style={{ display: 'flex', gap: 24 }}>
-          {[
-            { icon: '✏️', title: 'Improve a Title', desc: "Already have a title? We'll enhance it using proven formulas", target: 'title' },
-            { icon: '📝', title: 'Generate from Transcript', desc: "Paste your transcript and we'll extract the best titles", target: 'transcript' },
-          ].map(card => (
-            <div
-              key={card.target}
-              onClick={() => { setMode(card.target); setPhase(`input-${card.target}`) }}
-              style={{
-                width: 300, padding: '40px 32px', background: '#1B1B1F',
-                border: '1px solid #2A2A30', borderRadius: 2, cursor: 'pointer',
-                transition: 'border-color 150ms, background 150ms',
-                textAlign: 'center',
-              }}
-              onMouseEnter={e => { e.currentTarget.style.borderColor = '#505050'; e.currentTarget.style.background = '#212125' }}
-              onMouseLeave={e => { e.currentTarget.style.borderColor = '#2A2A30'; e.currentTarget.style.background = '#1B1B1F' }}
-            >
-              <div style={{ fontSize: '2.5rem', marginBottom: 16 }}>{card.icon}</div>
-              <div style={{ fontSize: '1.1rem', fontWeight: 600, color: '#fff', marginBottom: 10 }}>{card.title}</div>
-              <div style={{ fontSize: '0.85rem', color: '#aaa', lineHeight: 1.5 }}>{card.desc}</div>
-            </div>
-          ))}
+        <div style={{ maxWidth: 800, textAlign: 'center' }}>
+          {/* Header */}
+          <div style={{ marginBottom: 48 }}>
+            <h1 style={{
+              fontSize: '2.8rem', fontWeight: 700, color: '#fff',
+              margin: '0 0 12px 0', letterSpacing: '-0.02em',
+              fontFamily: '"Bebas Neue", Roboto, sans-serif',
+            }}>
+              Title Generator
+            </h1>
+            <p style={{
+              fontSize: '0.95rem', color: '#888', margin: 0,
+              fontWeight: 400,
+            }}>
+              Create data-backed titles that get clicks
+            </p>
+          </div>
+
+          {/* Cards */}
+          <div style={{ display: 'flex', gap: 24, justifyContent: 'center' }}>
+            {cards.map(card => (
+              <div
+                key={card.target}
+                onClick={() => { setMode(card.target); setPhase(`input-${card.target}`) }}
+                style={{
+                  width: 340, padding: '48px 40px', background: '#1B1B1F',
+                  border: '1px solid #2A2A30', borderLeft: '3px solid #B58AF6',
+                  borderRadius: 2, cursor: 'pointer',
+                  transition: 'all 150ms cubic-bezier(0.4, 0, 0.2, 1)',
+                  textAlign: 'center',
+                  boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
+                }}
+                onMouseEnter={e => {
+                  e.currentTarget.style.transform = 'translateY(-4px)'
+                  e.currentTarget.style.boxShadow = '0 8px 24px rgba(181,138,246,0.2)'
+                  e.currentTarget.style.background = '#212125'
+                }}
+                onMouseLeave={e => {
+                  e.currentTarget.style.transform = 'translateY(0)'
+                  e.currentTarget.style.boxShadow = '0 2px 8px rgba(0,0,0,0.15)'
+                  e.currentTarget.style.background = '#1B1B1F'
+                }}
+              >
+                {/* Icon */}
+                <div style={{ marginBottom: 24, display: 'flex', justifyContent: 'center' }}>
+                  {card.icon}
+                </div>
+                
+                {/* Title */}
+                <div style={{
+                  fontSize: '1.25rem', fontWeight: 700, color: '#fff',
+                  marginBottom: 12, letterSpacing: '-0.01em',
+                }}>
+                  {card.title}
+                </div>
+                
+                {/* Description */}
+                <div style={{
+                  fontSize: '0.9rem', color: '#999', lineHeight: 1.6,
+                  marginBottom: 20,
+                }}>
+                  {card.desc}
+                </div>
+                
+                {/* Arrow */}
+                <div style={{ fontSize: '1.4rem', color: '#B58AF6', fontWeight: 300 }}>
+                  →
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     )
@@ -949,64 +1026,111 @@ const Generator = () => {
   // Input states
   if (phase === 'input-title' || phase === 'input-transcript') {
     const isTitle = phase === 'input-title'
+    const [inputFocused, setInputFocused] = useState(false)
+    
     return (
       <div style={{
         display: 'flex', alignItems: 'center', justifyContent: 'center',
         height: 'calc(100vh - 120px)', margin: '-48px -6vw',
-        background: '#0f0f0f', fontFamily: 'Roboto, sans-serif',
+        background: 'radial-gradient(ellipse at center, rgba(181,138,246,0.03) 0%, #0f0f0f 70%)',
+        fontFamily: 'Roboto, sans-serif',
       }}>
-        <div style={{ width: 500, maxWidth: '90vw' }}>
+        <div style={{ width: 560, maxWidth: '90vw' }}>
           <button onClick={handleBack} style={{
             background: 'none', border: 'none', color: '#888', cursor: 'pointer',
-            fontSize: '0.85rem', marginBottom: 24, padding: 0,
-          }}>← Back</button>
+            fontSize: '0.85rem', marginBottom: 32, padding: 0,
+            transition: 'color 150ms',
+          }}
+          onMouseEnter={e => e.currentTarget.style.color = '#B58AF6'}
+          onMouseLeave={e => e.currentTarget.style.color = '#888'}
+          >← Back</button>
 
-          <div style={{ fontSize: '1.3rem', fontWeight: 600, color: '#fff', marginBottom: 8 }}>
-            {isTitle ? '✏️ Improve a Title' : '📝 Generate from Transcript'}
-          </div>
-          <div style={{ fontSize: '0.85rem', color: '#aaa', marginBottom: 24 }}>
-            {isTitle ? 'Enter your current title and we\'ll generate better alternatives' : 'Paste your transcript and we\'ll extract the best title ideas'}
+          {/* Header */}
+          <div style={{ marginBottom: 32 }}>
+            <h1 style={{
+              fontSize: '2.2rem', fontWeight: 700, color: '#fff',
+              margin: '0 0 8px 0', letterSpacing: '-0.02em',
+              fontFamily: '"Bebas Neue", Roboto, sans-serif',
+            }}>
+              {isTitle ? 'Improve a Title' : 'Generate from Transcript'}
+            </h1>
+            <p style={{ fontSize: '0.9rem', color: '#888', margin: 0 }}>
+              {isTitle ? 'Enter your current title and we\'ll generate better alternatives' : 'Paste your transcript and we\'ll extract the best title ideas'}
+            </p>
           </div>
 
+          {/* Input field */}
           {isTitle ? (
             <input
               type="text"
               value={inputTitle}
               onChange={e => setInputTitle(e.target.value)}
+              onFocus={() => setInputFocused(true)}
+              onBlur={() => setInputFocused(false)}
               placeholder="Enter your current title..."
               autoFocus
               onKeyDown={e => e.key === 'Enter' && inputTitle.trim() && handleGenerate()}
               style={{
-                width: '100%', padding: '14px 18px', fontSize: '1.1rem',
-                background: '#1B1B1F', border: '1px solid #2A2A30', borderRadius: 2,
-                color: '#fff', outline: 'none', fontFamily: 'Roboto, sans-serif', boxSizing: 'border-box',
+                width: '100%', padding: '16px 20px', fontSize: '1.05rem',
+                background: '#1B1B1F',
+                border: inputFocused ? '1px solid #B58AF6' : '1px solid #2A2A30',
+                borderRadius: 2,
+                color: '#fff', outline: 'none', fontFamily: 'Roboto, sans-serif',
+                boxSizing: 'border-box',
+                transition: 'border-color 200ms, box-shadow 200ms',
+                boxShadow: inputFocused ? '0 0 0 3px rgba(181,138,246,0.1)' : 'none',
               }}
             />
           ) : (
             <textarea
               value={inputTranscript}
               onChange={e => setInputTranscript(e.target.value)}
+              onFocus={() => setInputFocused(true)}
+              onBlur={() => setInputFocused(false)}
               placeholder="Paste your transcript here..."
               autoFocus
               style={{
-                width: '100%', minHeight: 200, padding: '14px 18px', fontSize: '0.95rem',
-                background: '#1B1B1F', border: '1px solid #2A2A30', borderRadius: 2,
+                width: '100%', minHeight: 240, padding: '16px 20px', fontSize: '0.95rem',
+                background: '#1B1B1F',
+                border: inputFocused ? '1px solid #B58AF6' : '1px solid #2A2A30',
+                borderRadius: 2,
                 color: '#fff', outline: 'none', fontFamily: 'Roboto, sans-serif',
-                resize: 'vertical', boxSizing: 'border-box',
+                resize: 'vertical', boxSizing: 'border-box', lineHeight: 1.6,
+                transition: 'border-color 200ms, box-shadow 200ms',
+                boxShadow: inputFocused ? '0 0 0 3px rgba(181,138,246,0.1)' : 'none',
               }}
             />
           )}
 
+          {/* Submit button */}
           <button
             onClick={isTitle ? handleGenerate : handleAnalyze}
             disabled={isTitle ? !inputTitle.trim() : !inputTranscript.trim()}
             style={{
-              marginTop: 16, padding: '12px 32px', fontSize: '1rem', fontWeight: 600,
-              background: (isTitle ? inputTitle.trim() : inputTranscript.trim()) ? '#a855f7' : '#2A2A30',
-              color: '#fff', border: 'none', borderRadius: 2, cursor: 'pointer', width: '100%',
+              marginTop: 20, padding: '14px 32px', fontSize: '1.05rem', fontWeight: 600,
+              background: (isTitle ? inputTitle.trim() : inputTranscript.trim()) ? '#B58AF6' : '#2A2A30',
+              color: '#fff', border: 'none', borderRadius: 2,
+              cursor: (isTitle ? inputTitle.trim() : inputTranscript.trim()) ? 'pointer' : 'not-allowed',
+              width: '100%',
+              transition: 'all 150ms',
+              opacity: (isTitle ? inputTitle.trim() : inputTranscript.trim()) ? 1 : 0.5,
+            }}
+            onMouseEnter={e => {
+              if ((isTitle ? inputTitle.trim() : inputTranscript.trim())) {
+                e.currentTarget.style.background = '#9F6FE8'
+                e.currentTarget.style.transform = 'translateY(-1px)'
+                e.currentTarget.style.boxShadow = '0 4px 12px rgba(181,138,246,0.3)'
+              }
+            }}
+            onMouseLeave={e => {
+              if ((isTitle ? inputTitle.trim() : inputTranscript.trim())) {
+                e.currentTarget.style.background = '#B58AF6'
+                e.currentTarget.style.transform = 'translateY(0)'
+                e.currentTarget.style.boxShadow = 'none'
+              }
             }}
           >
-            {isTitle ? 'Generate →' : 'Analyze Script →'}
+            {isTitle ? 'Generate Titles →' : 'Analyze Script →'}
           </button>
         </div>
       </div>
