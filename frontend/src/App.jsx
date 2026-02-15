@@ -11,6 +11,7 @@ import Bruhancer from './pages/Bruhancer'
 import MyChannel from './pages/MyChannel'
 import Collections from './pages/Collections'
 import AmbientNoiseVisualizer from './pages/AmbientNoiseVisualizer'
+import Workflow from './pages/Workflow'
 
 function App() {
   return (
@@ -29,6 +30,7 @@ function App() {
             <Route path="/collections" element={<Collections />} />
             <Route path="/collections/:collectionId" element={<Collections />} />
             <Route path="/visualizer" element={<AmbientNoiseVisualizer />} />
+            <Route path="/workflow" element={<Workflow />} />
           </Routes>
         </Layout>
       </BrowserRouter>

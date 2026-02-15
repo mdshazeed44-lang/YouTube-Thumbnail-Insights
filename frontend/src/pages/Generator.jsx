@@ -191,93 +191,7 @@ function extractHooks(text) {
   return hooks.slice(0, 15)
 }
 
-// ─── Smart Title Generation ─────────────────────────────────────────────────
-
-const HOOK_CATEGORY_AFFINITY = {
-  subject:     ['How-To', 'Educational', 'Easy/Quick', 'Recipe'],
-  number:      ['Listicle', 'Result', 'Timely'],
-  revelation:  ['Curiosity Gap', 'Personal'],
-  contrarian:  ['Contrarian', 'Comparison'],
-  stakes:      ['Challenge', 'Superlative'],
-}
-
-const SLOT_HOOK_PREFERENCE = {
-  '[Thing]': 'subject', '[Topic]': 'subject', '[Subject]': 'subject',
-  '[Number]': 'number', '[Count]': 'number',
-  '[Duration]': 'number', '[Time]': 'number',
-  '[Result]': 'stakes', '[Goal]': 'stakes', '[Outcome]': 'stakes',
-  '[Problem]': 'contrarian', '[Mistake]': 'contrarian',
-  '[Secret]': 'revelation', '[Truth]': 'revelation', '[Reason]': 'revelation',
-}
-
-function findBestHookForSlot(slotName, hooks, category) {
-  const slotKey = Object.keys(SLOT_HOOK_PREFERENCE).find(k =>
-    slotName.toLowerCase().includes(k.slice(1, -1).toLowerCase())
-  )
-  const preferredType = slotKey ? SLOT_HOOK_PREFERENCE[slotKey] : null
-  if (preferredType) {
-    const match = hooks.find(h => h.type === preferredType)
-    if (match) return match
-  }
-  for (const [type, categories] of Object.entries(HOOK_CATEGORY_AFFINITY)) {
-    if (categories.includes(category)) {
-      const match = hooks.find(h => h.type === type)
-      if (match) return match
-    }
-  }
-  return hooks.find(h => h.type === 'subject') || hooks[0]
-}
-
-function smartFillFormula(formula, hooks) {
-  const slots = parseSlots(formula.formula_template)
-  if (slots.length === 0) return null
-  const slotValues = {}
-  const usedHooks = []
-  for (const slot of slots) {
-    const hook = findBestHookForSlot(slot, hooks, formula.category)
-    if (hook) {
-      slotValues[slot] = hook.text
-      usedHooks.push(hook)
-    }
-  }
-  const title = assembleTitle(formula.formula_template, slotValues)
-  if (/\[[^\]]+\]/.test(title)) return null
-  if (title.length < 10) return null
-  return { title, hookUsed: usedHooks[0]?.text || '', slotValues }
-}
-
-function generateSmartTitles(hooks, formulas) {
-  if (!hooks.length || !formulas?.length) return []
-  const topFormulas = [...formulas].sort((a, b) => (b.best_score || 0) - (a.best_score || 0)).slice(0, 30)
-  const results = []
-  for (const formula of topFormulas) {
-    const primary = smartFillFormula(formula, hooks)
-    if (!primary) continue
-    const slots = parseSlots(formula.formula_template)
-    const variations = []
-    for (const hook of hooks) {
-      const filled = assembleTitle(formula.formula_template, { [slots[0]]: hook.text })
-      if (!/\[[^\]]+\]/.test(filled) && filled.length >= 10) {
-        variations.push({ title: filled, topic: hook.text, hookType: hook.type })
-      }
-    }
-    results.push({
-      title: primary.title,
-      formula: formula.formula_template,
-      category: formula.category,
-      hookUsed: primary.hookUsed,
-      videoCount: formula.video_count,
-      channelCount: formula.channel_count,
-      avgMultiplier: formula.avg_multiplier,
-      bestScore: formula.best_score || 0,
-      variations,
-    })
-  }
-  results.sort((a, b) => b.bestScore - a.bestScore)
-  return results.slice(0, 20)
-}
-
-// ─── Transcript Analysis ────────────────────────────────────────────────────
+// ─── Transcript Analysis (for title mode fallback) ──────────────────────────
 
 const AUDIENCE_KEYWORDS = [
   { keywords: ['finance','money','investing','stocks','investment','portfolio','dividend','trading','crypto','bitcoin','wealth'], audience: 'Investors, finance enthusiasts' },
@@ -363,46 +277,6 @@ function analyzeTranscript(text) {
   return { hook: bestHook, topics, audience, angles: Object.values(anglesByType).slice(0, 4) }
 }
 
-function generateFromAnalysis(analysis, formulas) {
-  if (!formulas?.length) return []
-  const syntheticHooks = []
-  if (analysis.hook) syntheticHooks.push({ text: analysis.hook, type: 'revelation', context: 'main hook' })
-  for (const t of (analysis.topics || [])) syntheticHooks.push({ text: t, type: 'subject', context: 'topic' })
-  for (const a of (analysis.angles || [])) syntheticHooks.push({ text: a.text, type: a.type, context: 'angle' })
-  if (syntheticHooks.length === 0) return []
-  return generateSmartTitles(syntheticHooks, formulas)
-}
-
-// ─── Research Formulas ──────────────────────────────────────────────────────
-
-const RESEARCH_FORMULAS = [
-  { name: 'Perspective Shift', template: 'This [specific thing] about [topic] will change how you see [related topic]', techniques: ['curiosity gap', 'reframe'], strength: 4 },
-  { name: 'Personal Challenge', template: 'I [did something challenging] for [specific time] - Here\'s what happened', techniques: ['personal story', 'curiosity gap'], strength: 5 },
-  { name: 'Hidden Differences', template: '[Number] differences between [X] and [Y] that nobody talks about', techniques: ['listicle', 'exclusivity'], strength: 4 },
-  { name: 'Unexpected Pattern', template: 'Why [successful people/things] all do [specific unexpected thing]', techniques: ['authority', 'curiosity gap'], strength: 4 },
-  { name: 'Test Results', template: 'We tested [number] [methods/products] - Only [smaller number] actually worked', techniques: ['social proof', 'scarcity'], strength: 5 },
-  { name: 'Collision', template: 'Watch what happens when [specific action] meets [unexpected element]', techniques: ['curiosity gap', 'tension'], strength: 3 },
-  { name: 'Myth Buster', template: 'Everything you think you know about [topic] is wrong - Here\'s why', techniques: ['contrarian', 'authority'], strength: 4 },
-  { name: 'Speed Result', template: '[Something surprising] happened in just [short time period]', techniques: ['urgency', 'curiosity gap'], strength: 3 },
-  { name: 'Expert Errors', template: '[Number] things [experts/authority] got completely wrong about [topic]', techniques: ['contrarian', 'authority'], strength: 4 },
-  { name: 'Suppressed Info', template: '[Authority/Platform] doesn\'t want you to know about [this specific thing]', techniques: ['conspiracy', 'exclusivity'], strength: 3 },
-  { name: 'Discovery', template: 'What [he/she/this person] discovered... [Contradiction/Surprise]', techniques: ['curiosity gap', 'story'], strength: 3 },
-  { name: 'Causal Surprise', template: 'Why [specific thing] causes [surprising outcome]: [Number] [concrete examples]', techniques: ['explanation', 'proof'], strength: 4 },
-  { name: 'Counter-Advice', template: 'Don\'t [expected behavior] — [surprising alternative]', techniques: ['contrarian', 'direct address'], strength: 4 },
-  { name: 'Reaction Bait', template: 'Watch what happens when [he/she/specific person] [unexpected action]', techniques: ['curiosity gap', 'voyeurism'], strength: 3 },
-  { name: 'Hidden Problem', template: '[Problem nobody talks about]... [X]% of people [consequence]!', techniques: ['fear', 'statistics'], strength: 4 },
-  { name: 'Shock Value', template: '[Shocking/Amazing] [specific outcome]!', techniques: ['emotion', 'brevity'], strength: 3 },
-  { name: 'Unlikely Source', template: 'What [surprising source] reveals about [topic]', techniques: ['curiosity gap', 'authority'], strength: 3 },
-  { name: 'Consensus Wrong', template: '[Experts/Studies/Everyone] got [topic] wrong — [revelation]', techniques: ['contrarian', 'authority'], strength: 4 },
-  { name: 'Journey Insight', template: '[After doing X for Y time], I discovered [the one thing] that [specific result]', techniques: ['personal story', 'specificity'], strength: 5 },
-  { name: 'Dramatic Reveal', template: 'This [specific thing]... [dramatic pause/revelation]', techniques: ['curiosity gap', 'tension'], strength: 3 },
-  { name: 'Survival Rate', template: '[Number] [type of people] tried [thing] — Here\'s who actually succeeded', techniques: ['social proof', 'curiosity gap'], strength: 4 },
-  { name: 'Transformation', template: '[Thing] went from [bad state] to [amazing state] in [time period]', techniques: ['transformation', 'specificity'], strength: 4 },
-  { name: 'Backfire Effect', template: 'Why [thing everyone does] actually makes [problem] worse', techniques: ['contrarian', 'fear'], strength: 5 },
-  { name: 'Precise Stat', template: '[Very specific number]% of [people] [surprising behavior/outcome]', techniques: ['statistics', 'specificity'], strength: 4 },
-  { name: 'Double Mystery', template: 'How did [person] [achievement]? And why didn\'t anyone notice [related mystery]?', techniques: ['double curiosity gap', 'mystery'], strength: 4 },
-]
-
 // ─── Extract title components ───────────────────────────────────────────────
 
 const TITLE_STOP_WORDS = new Set([
@@ -435,7 +309,6 @@ function extractTitleComponents(title) {
   }
 
   let topic = topicWords.join(' ')
-  // Fallback: if topic is empty, use longest non-stop-word
   if (!topic) {
     const candidates = words.filter(w => !TITLE_STOP_WORDS.has(w.toLowerCase()))
     topic = candidates.sort((a, b) => b.length - a.length)[0] || words[0] || 'this'
@@ -449,173 +322,37 @@ function extractTitleComponents(title) {
   }
 }
 
-// Legacy wrapper for transcript mode
-function extractKeywords(title) {
-  const { keywords } = extractTitleComponents(title)
-  return keywords.slice(0, 8)
-}
+// ─── Research Formulas ──────────────────────────────────────────────────────
 
-function fillResearchFormula(template, keywordsOrComponents) {
-  const slots = parseSlots(template)
-  if (slots.length === 0) return template
+const RESEARCH_FORMULAS = [
+  { name: 'Perspective Shift', template: 'This [specific thing] about [topic] will change how you see [related topic]', techniques: ['curiosity gap', 'reframe'], strength: 4 },
+  { name: 'Personal Challenge', template: 'I [did something challenging] for [specific time] - Here\'s what happened', techniques: ['personal story', 'curiosity gap'], strength: 5 },
+  { name: 'Hidden Differences', template: '[Number] differences between [X] and [Y] that nobody talks about', techniques: ['listicle', 'exclusivity'], strength: 4 },
+  { name: 'Unexpected Pattern', template: 'Why [successful people/things] all do [specific unexpected thing]', techniques: ['authority', 'curiosity gap'], strength: 4 },
+  { name: 'Test Results', template: 'We tested [number] [methods/products] - Only [smaller number] actually worked', techniques: ['social proof', 'scarcity'], strength: 5 },
+  { name: 'Collision', template: 'Watch what happens when [specific action] meets [unexpected element]', techniques: ['curiosity gap', 'tension'], strength: 3 },
+  { name: 'Myth Buster', template: 'Everything you think you know about [topic] is wrong - Here\'s why', techniques: ['contrarian', 'authority'], strength: 4 },
+  { name: 'Speed Result', template: '[Something surprising] happened in just [short time period]', techniques: ['urgency', 'curiosity gap'], strength: 3 },
+  { name: 'Expert Errors', template: '[Number] things [experts/authority] got completely wrong about [topic]', techniques: ['contrarian', 'authority'], strength: 4 },
+  { name: 'Suppressed Info', template: '[Authority/Platform] doesn\'t want you to know about [this specific thing]', techniques: ['conspiracy', 'exclusivity'], strength: 3 },
+  { name: 'Discovery', template: 'What [he/she/this person] discovered... [Contradiction/Surprise]', techniques: ['curiosity gap', 'story'], strength: 3 },
+  { name: 'Causal Surprise', template: 'Why [specific thing] causes [surprising outcome]: [Number] [concrete examples]', techniques: ['explanation', 'proof'], strength: 4 },
+  { name: 'Counter-Advice', template: 'Don\'t [expected behavior] — [surprising alternative]', techniques: ['contrarian', 'direct address'], strength: 4 },
+  { name: 'Reaction Bait', template: 'Watch what happens when [he/she/specific person] [unexpected action]', techniques: ['curiosity gap', 'voyeurism'], strength: 3 },
+  { name: 'Hidden Problem', template: '[Problem nobody talks about]... [X]% of people [consequence]!', techniques: ['fear', 'statistics'], strength: 4 },
+  { name: 'Shock Value', template: '[Shocking/Amazing] [specific outcome]!', techniques: ['emotion', 'brevity'], strength: 3 },
+  { name: 'Unlikely Source', template: 'What [surprising source] reveals about [topic]', techniques: ['curiosity gap', 'authority'], strength: 3 },
+  { name: 'Consensus Wrong', template: '[Experts/Studies/Everyone] got [topic] wrong — [revelation]', techniques: ['contrarian', 'authority'], strength: 4 },
+  { name: 'Journey Insight', template: '[After doing X for Y time], I discovered [the one thing] that [specific result]', techniques: ['personal story', 'specificity'], strength: 5 },
+  { name: 'Dramatic Reveal', template: 'This [specific thing]... [dramatic pause/revelation]', techniques: ['curiosity gap', 'tension'], strength: 3 },
+  { name: 'Survival Rate', template: '[Number] [type of people] tried [thing] — Here\'s who actually succeeded', techniques: ['social proof', 'curiosity gap'], strength: 4 },
+  { name: 'Transformation', template: '[Thing] went from [bad state] to [amazing state] in [time period]', techniques: ['transformation', 'specificity'], strength: 4 },
+  { name: 'Backfire Effect', template: 'Why [thing everyone does] actually makes [problem] worse', techniques: ['contrarian', 'fear'], strength: 5 },
+  { name: 'Precise Stat', template: '[Very specific number]% of [people] [surprising behavior/outcome]', techniques: ['statistics', 'specificity'], strength: 4 },
+  { name: 'Double Mystery', template: 'How did [person] [achievement]? And why didn\'t anyone notice [related mystery]?', techniques: ['double curiosity gap', 'mystery'], strength: 4 },
+]
 
-  // Accept either components object or keywords array
-  const components = Array.isArray(keywordsOrComponents)
-    ? { topic: keywordsOrComponents[0] || 'this', keywords: keywordsOrComponents }
-    : keywordsOrComponents
-  const topic = components.topic || 'this'
-  const topicSingular = topic.replace(/s$/, '')
-
-  const values = {}
-  for (const slot of slots) {
-    const s = slot.toLowerCase()
-    // Topic/thing/subject slots
-    if (s.includes('topic') || s.includes('thing') || s.includes('subject')) {
-      values[slot] = topic
-    }
-    // Related topic
-    else if (s.includes('related topic')) { values[slot] = topic }
-    // Numbers
-    else if (s === '[very specific number]') { values[slot] = '73' }
-    else if (s === '[smaller number]') { values[slot] = '3' }
-    else if (s.includes('number')) { values[slot] = '7' }
-    // X and Y
-    else if (s === '[x]') { values[slot] = topic }
-    else if (s === '[y]') { values[slot] = 'what experts promised' }
-    // Time slots
-    else if (s.includes('short time') || s === '[duration]') { values[slot] = '30 days' }
-    else if (s.includes('time') || s.includes('period')) { values[slot] = '6 months' }
-    else if (s === '[specific time]') { values[slot] = '30 days' }
-    else if (s === '[after doing x for y time]') { values[slot] = 'After testing every ' + topicSingular + ' for 30 days' }
-    // People/authority
-    else if (s.includes('experts') || s.includes('authority') || s.includes('platform')) { values[slot] = 'experts' }
-    else if (s.includes('successful people') || s.includes('successful things')) { values[slot] = 'top ' + topic + ' brands' }
-    else if (s.includes('type of people')) { values[slot] = 'creators' }
-    else if (s === '[people]') { values[slot] = 'people' }
-    else if (s === '[person]') { values[slot] = topic + ' CEO' }
-    else if (s.includes('he/she/specific') || s.includes('he/she/this')) { values[slot] = 'one insider' }
-    // Actions/challenges
-    else if (s.includes('did something challenging')) { values[slot] = 'tested every ' + topicSingular }
-    else if (s.includes('specific action') || s.includes('unexpected action')) { values[slot] = 'using ' + topic }
-    else if (s.includes('expected behavior')) { values[slot] = 'upgrade your ' + topicSingular }
-    else if (s.includes('thing everyone does')) { values[slot] = 'upgrading ' + topic + ' every year' }
-    // Outcomes/results
-    else if (s.includes('specific outcome')) { values[slot] = 'truth about ' + topic }
-    else if (s.includes('surprising outcome') || s.includes('surprising behavior')) { values[slot] = 'are switching away' }
-    else if (s.includes('specific result')) { values[slot] = 'changed everything' }
-    else if (s.includes('achievement')) { values[slot] = 'predict this' }
-    else if (s.includes('consequence')) { values[slot] = "don't realize this" }
-    // Revelations/surprises
-    else if (s.includes('surprising alternative')) { values[slot] = 'what actually works' }
-    else if (s.includes('unexpected element')) { values[slot] = 'a complete beginner' }
-    else if (s.includes('specific unexpected') || s.includes('the one thing')) { values[slot] = 'this one thing' }
-    else if (s.includes('contradiction') || s.includes('surprise')) { values[slot] = 'and it changes everything' }
-    else if (s.includes('revelation')) { values[slot] = "here's the real story" }
-    else if (s.includes('dramatic pause')) { values[slot] = 'and nobody is talking about it' }
-    else if (s.includes('related mystery')) { values[slot] = 'until now' }
-    else if (s.includes('surprising source')) { values[slot] = 'a leaked report' }
-    // Problems/states
-    else if (s.includes('problem nobody')) { values[slot] = 'The ' + topic + ' problem nobody talks about' }
-    else if (s.includes('problem')) { values[slot] = 'the problem worse' }
-    else if (s.includes('bad state')) { values[slot] = 'a joke' }
-    else if (s.includes('amazing state')) { values[slot] = 'industry-leading' }
-    // Misc
-    else if (s.includes('methods') || s.includes('products')) { values[slot] = topic + ' options' }
-    else if (s.includes('shocking') || s.includes('amazing')) { values[slot] = 'Shocking' }
-    else if (s.includes('concrete examples')) { values[slot] = 'examples that prove it' }
-    else if (s.includes('something surprising')) { values[slot] = 'Something incredible' }
-    // Fallback: use topic
-    else { values[slot] = topic }
-  }
-  return assembleTitle(template, values)
-}
-
-// ─── Post-generation filter ─────────────────────────────────────────────────
-
-function filterBadTitles(titles, topic) {
-  const topicLower = (topic || '').toLowerCase()
-  return titles.filter(t => {
-    const title = t.title || t
-    if (/\[/.test(title)) return false
-    if (title.length < 15) return false
-    // Topic repeated 3+ times
-    if (topicLower && (title.toLowerCase().split(topicLower).length - 1) >= 3) return false
-    // Broken patterns
-    if (/^How to \[/.test(title)) return false
-    return true
-  })
-}
-
-// ─── AI Titles List & Spinner (kept from original) ──────────────────────────
-
-function AITitlesList({ titles, onAddTitle }) {
-  const [expandedFormula, setExpandedFormula] = useState(null)
-  const grouped = useMemo(() => {
-    const map = {}
-    for (const t of titles) {
-      const key = t.formula || 'Other'
-      if (!map[key]) map[key] = { formula: t.formula, category: t.category, titles: [] }
-      map[key].titles.push(t)
-    }
-    return Object.values(map)
-  }, [titles])
-
-  return (
-    <div>
-      {grouped.map((group, gi) => {
-        const isExpanded = expandedFormula === group.formula
-        const firstTitle = group.titles[0]
-        const restTitles = group.titles.slice(1)
-        return (
-          <div key={gi} style={{ marginBottom: 4 }}>
-            <div onClick={() => setExpandedFormula(isExpanded ? null : group.formula)} style={{
-              display: 'flex', alignItems: 'center', gap: 12, padding: '10px 14px',
-              background: isExpanded ? '#1B1B1F' : '#161619', borderRadius: 2,
-              border: `1px solid ${isExpanded ? '#a855f7' : '#2A2A30'}`, cursor: 'pointer',
-            }}>
-              <div style={{ flex: 1 }}>
-                <div style={{ fontSize: '0.95rem', fontWeight: 600, color: '#fff', marginBottom: 3 }}>{firstTitle.title}</div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <span style={{ fontSize: '0.7rem', fontWeight: 600, color: '#F0B060' }}>{group.formula}</span>
-                  {restTitles.length > 0 && <span style={{ fontSize: '0.65rem', color: '#888' }}>+{restTitles.length} more</span>}
-                </div>
-              </div>
-              <button onClick={(e) => { e.stopPropagation(); onAddTitle(firstTitle.title, firstTitle.formula) }} style={{
-                padding: '6px 14px', fontSize: '0.8rem', fontWeight: 600,
-                background: '#a855f7', color: '#fff', border: 'none', borderRadius: 2, cursor: 'pointer',
-              }}>Add</button>
-            </div>
-            {isExpanded && restTitles.map((t, ti) => (
-              <div key={ti} style={{
-                display: 'flex', alignItems: 'center', gap: 10, padding: '6px 10px 6px 32px',
-                marginTop: 2, background: '#161619', borderRadius: 2,
-              }}>
-                <div style={{ flex: 1, fontSize: '0.9rem', color: '#fff' }}>{t.title}</div>
-                <button onClick={() => onAddTitle(t.title, t.formula)} style={{
-                  padding: '4px 10px', fontSize: '0.75rem', fontWeight: 600,
-                  background: '#1B1B1F', color: '#aaa', border: '1px solid #2A2A30', borderRadius: 2, cursor: 'pointer',
-                }}>Add</button>
-              </div>
-            ))}
-          </div>
-        )
-      })}
-    </div>
-  )
-}
-
-function GeneratingSpinner({ text }) {
-  return (
-    <div style={{ padding: 24, textAlign: 'center' }}>
-      <style>{`@keyframes aititle-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }`}</style>
-      <div style={{ fontSize: '0.9rem', color: '#a855f7', animation: 'aititle-pulse 1.5s ease-in-out infinite' }}>
-        {text || 'Generating titles...'}
-      </div>
-    </div>
-  )
-}
-
-// ─── Workspace Components (kept from original) ─────────────────────────────
+// ─── Workspace Components ──────────────────────────────────────────────────
 
 function WorkspaceTitle({ item, onRemove, onScore }) {
   const [copied, setCopied] = useState(false)
@@ -665,7 +402,7 @@ function TitleWorkspace({ titles, onRemove, onClear }) {
         {titles.length === 0 && (
           <div style={{ padding: 24, textAlign: 'center', color: '#888', fontSize: '0.85rem' }}>
             <div style={{ fontSize: '2rem', marginBottom: 8 }}>📝</div>
-            Add titles from either column to build your workspace
+            Add titles to build your workspace
           </div>
         )}
         {titles.map(item => <WorkspaceTitle key={item.id} item={item} onRemove={onRemove} onScore={(title) => navigate('/scorer', { state: { title } })} />)}
@@ -681,87 +418,186 @@ function TitleWorkspace({ titles, onRemove, onClear }) {
   )
 }
 
-// ─── Title Row Component ────────────────────────────────────────────────────
+// ─── BEN Score Badge ────────────────────────────────────────────────────────
 
-function TitleRow({ title, formulaName, onAdd, accent = '#F0B060', topic, transcriptExcerpt, requestFn }) {
-  const [expanded, setExpanded] = useState(false)
-  const [variations, setVariations] = useState([])
-  const [loading, setLoading] = useState(false)
+function BensBadge({ label, value }) {
+  const color = value >= 8 ? '#22c55e' : value >= 6 ? '#eab308' : '#ef4444'
+  return (
+    <span style={{
+      fontSize: '0.65rem', fontWeight: 700, color, padding: '1px 4px',
+      background: color + '15', borderRadius: 3, letterSpacing: '0.02em',
+    }}>
+      {label}:{value?.toFixed(1)}
+    </span>
+  )
+}
 
-  const handleExpand = useCallback(async () => {
-    if (expanded) { setExpanded(false); return }
-    setExpanded(true)
-    if (variations.length > 0) return // Already loaded
+// ─── New Title Row (BEN-first) ──────────────────────────────────────────────
 
-    setLoading(true)
-    try {
-      const response = await requestFn('/api/generate-title-variations', {
-        method: 'POST',
-        body: JSON.stringify({ title, formulaName, topic, transcriptExcerpt }),
-      })
-      setVariations(response.variations || [])
-    } catch (e) {
-      console.error('Failed to generate variations:', e)
-    } finally {
-      setLoading(false)
-    }
-  }, [expanded, variations, title, formulaName, topic, transcriptExcerpt, requestFn])
+function BensTitleRow({ item, onSelect }) {
+  const { ben, overall_score, title, packaging, inspired_by, rewritten, fabricated, verdict } = item
+  const isCut = verdict === 'cut'
+
+  const scoreColor = overall_score >= 8 ? '#22c55e' : overall_score >= 6 ? '#eab308' : '#ef4444'
 
   return (
-    <div style={{ marginBottom: expanded ? 16 : 6 }}>
-      <div
-        onClick={handleExpand}
-        style={{
-          display: 'flex', alignItems: 'center', gap: 12, padding: '12px 16px',
-          background: expanded ? '#1B1B1F' : '#161619', borderRadius: 6,
-          border: `1px solid ${expanded ? accent + '88' : '#2A2A30'}`,
-          borderBottom: expanded ? `2px solid ${accent}66` : undefined,
-          borderBottomLeftRadius: expanded ? 0 : 6,
-          borderBottomRightRadius: expanded ? 0 : 6,
-          cursor: 'pointer', transition: 'all 100ms',
-        }}
-      >
-        <div style={{ flex: 1 }}>
-          <div style={{ fontSize: '0.9rem', fontWeight: 600, color: '#fff', marginBottom: 4, lineHeight: 1.4 }}>{title}</div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span style={{ fontSize: '0.7rem', fontWeight: 600, color: accent, background: accent + '18', padding: '2px 8px', borderRadius: 3 }}>{formulaName}</span>
-            <span style={{ fontSize: '0.65rem', color: '#666' }}>{expanded ? '▼ variations' : '▶ click for variations'}</span>
-          </div>
-        </div>
-        <button onClick={(e) => { e.stopPropagation(); onAdd(title, formulaName) }} style={{
-          padding: '6px 14px', fontSize: '0.8rem', fontWeight: 600,
-          background: '#2A2A30', color: '#fff', border: 'none', borderRadius: 4, cursor: 'pointer', whiteSpace: 'nowrap',
-        }}>Add</button>
+    <div
+      onClick={() => onSelect(item)}
+      style={{
+        display: 'flex', alignItems: 'center', gap: 12, padding: '14px 16px',
+        background: '#161619', borderRadius: 6, border: '1px solid #2A2A30',
+        cursor: 'pointer', transition: 'all 100ms', marginBottom: 8,
+        opacity: isCut ? 0.5 : 1,
+      }}
+      onMouseEnter={e => { e.currentTarget.style.borderColor = '#505050'; e.currentTarget.style.background = '#1B1B1F' }}
+      onMouseLeave={e => { e.currentTarget.style.borderColor = '#2A2A30'; e.currentTarget.style.background = '#161619' }}
+    >
+      {/* Score badge */}
+      <div style={{
+        width: 44, height: 44, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center',
+        background: scoreColor + '18', border: `2px solid ${scoreColor}`, flexShrink: 0,
+      }}>
+        <span style={{ fontSize: '0.85rem', fontWeight: 800, color: scoreColor }}>{overall_score?.toFixed(1)}</span>
       </div>
 
-      {expanded && (
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#fff', lineHeight: 1.4, marginBottom: 3 }}>{title}</div>
+        {(packaging || inspired_by) && (
+          <div style={{ fontSize: '0.7rem', fontWeight: 600, color: '#F0B060', marginBottom: 4 }}>
+            {packaging?.replace(/_/g, ' ')}{inspired_by && inspired_by !== 'original' ? <span style={{ color: '#10B981' }}> · {inspired_by}</span> : ''}
+          </div>
+        )}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+          {ben && <>
+            <BensBadge label="B" value={ben.b} />
+            <BensBadge label="E" value={ben.e} />
+            <BensBadge label="N" value={ben.n} />
+          </>}
+          {rewritten && <span style={{ fontSize: '0.6rem', fontWeight: 600, color: '#a855f7', background: '#a855f722', padding: '1px 6px', borderRadius: 3 }}>✏️</span>}
+          {fabricated && <span style={{ fontSize: '0.6rem', fontWeight: 600, color: '#ef4444', background: '#ef444422', padding: '1px 6px', borderRadius: 3 }}>⚠</span>}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// ─── Title Detail View ──────────────────────────────────────────────────────
+
+function TitleDetailView({ item, onBack, variations, loadingVariations }) {
+  const navigate = useNavigate()
+  const [copied, setCopied] = useState(false)
+  const { ben, ben_reasoning, overall_score, title, hook_summary, packaging, rewritten, rewrite_note } = item
+
+  const scoreColor = overall_score >= 8 ? '#22c55e' : overall_score >= 6 ? '#eab308' : '#ef4444'
+
+  const handleCopy = (text) => {
+    navigator.clipboard.writeText(text)
+    setCopied(true)
+    setTimeout(() => setCopied(false), 1500)
+  }
+
+  const borderColor = (score) => score >= 8 ? '#22c55e' : score >= 6 ? '#eab308' : '#ef4444'
+
+  return (
+    <div style={{ maxWidth: 800, margin: '0 auto', padding: '24px 20px' }}>
+      {/* Back + actions */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 24 }}>
+        <button onClick={onBack} style={{ background: 'none', border: 'none', color: '#888', cursor: 'pointer', fontSize: '0.85rem', padding: 0 }}>← Back to results</button>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button onClick={() => handleCopy(title)} style={{ padding: '6px 14px', fontSize: '0.8rem', fontWeight: 600, background: copied ? '#22c55e' : '#2A2A30', color: '#fff', border: 'none', borderRadius: 4, cursor: 'pointer' }}>
+            {copied ? '✓ Copied' : '📋 Copy'}
+          </button>
+          <button onClick={() => navigate('/scorer', { state: { title } })} style={{ padding: '6px 14px', fontSize: '0.8rem', fontWeight: 600, background: '#a855f7', color: '#fff', border: 'none', borderRadius: 4, cursor: 'pointer' }}>
+            Score this title
+          </button>
+        </div>
+      </div>
+
+      {/* Title + score */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 20, marginBottom: 24 }}>
         <div style={{
-          background: '#111114', borderRadius: '0 0 6px 6px',
-          border: `1px solid ${accent}44`, borderTop: 'none',
-          padding: '8px 12px 8px 20px',
+          width: 64, height: 64, borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center',
+          background: scoreColor + '18', border: `3px solid ${scoreColor}`, flexShrink: 0,
         }}>
-          {loading && (
-            <div style={{ padding: '8px 0', fontSize: '0.8rem', color: accent, opacity: 0.7 }}>
-              <style>{`@keyframes var-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }`}</style>
-              <span style={{ animation: 'var-pulse 1.5s ease-in-out infinite', display: 'inline-block' }}>Generating variations...</span>
-            </div>
-          )}
-          {variations.map((v, vi) => (
-            <div key={vi} style={{
-              display: 'flex', alignItems: 'center', gap: 10,
-              padding: '7px 10px', marginBottom: 4,
-              background: '#1A1A1E', borderRadius: 4,
-              borderLeft: `3px solid ${accent}44`,
+          <span style={{ fontSize: '1.1rem', fontWeight: 800, color: scoreColor }}>{overall_score?.toFixed(1)}</span>
+        </div>
+        <div style={{ fontSize: '1.3rem', fontWeight: 700, color: '#fff', lineHeight: 1.4 }}>"{title}"</div>
+      </div>
+
+      {/* BEN cards */}
+      {ben && (
+        <div style={{ display: 'flex', gap: 12, marginBottom: 24, flexWrap: 'wrap' }}>
+          {[
+            { key: 'b', label: 'Big', icon: '💥' },
+            { key: 'e', label: 'Easy', icon: '🎯' },
+            { key: 'n', label: 'New', icon: '✨' },
+          ].map(({ key, label, icon }) => (
+            <div key={key} style={{
+              flex: '1 1 200px', padding: '12px 14px', background: '#1A1A1E', borderRadius: 6,
+              borderTop: `3px solid ${borderColor(ben[key])}`,
             }}>
-              <div style={{ flex: 1, fontSize: '0.85rem', color: '#ccc', lineHeight: 1.4 }}>{v}</div>
-              <button onClick={() => onAdd(v, formulaName)} style={{
-                padding: '4px 10px', fontSize: '0.75rem', fontWeight: 600,
-                background: '#1B1B1F', color: '#aaa', border: '1px solid #2A2A30', borderRadius: 3, cursor: 'pointer',
-              }}>Add</button>
+              <div style={{ fontSize: '0.8rem', fontWeight: 700, color: borderColor(ben[key]), marginBottom: 6 }}>
+                {icon} {label}: {ben[key]?.toFixed(1)}
+              </div>
+              <div style={{ fontSize: '0.75rem', color: '#aaa', lineHeight: 1.5 }}>
+                {ben_reasoning?.[key] || '—'}
+              </div>
             </div>
           ))}
         </div>
       )}
+
+      {/* Metadata */}
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginBottom: 24 }}>
+        {hook_summary && <div style={{ fontSize: '0.82rem', color: '#888' }}><strong style={{ color: '#aaa' }}>Hook:</strong> {hook_summary}</div>}
+        {packaging && <div style={{ fontSize: '0.82rem', color: '#a855f7' }}><strong style={{ color: '#c084fc' }}>Packaging:</strong> {packaging.replace(/_/g, ' ')}</div>}
+        {item.inspired_by && item.inspired_by !== 'original' && <div style={{ fontSize: '0.82rem', color: '#10B981' }}><strong style={{ color: '#34D399' }}>Formula:</strong> {item.inspired_by} (A/B tested)</div>}
+        {rewritten && rewrite_note && <div style={{ fontSize: '0.82rem', color: '#a855f7' }}>✏️ Rewritten: {rewrite_note}</div>}
+      </div>
+
+      {/* Divider */}
+      <div style={{ borderTop: '1px solid #2A2A30', margin: '24px 0' }} />
+
+      {/* Variations */}
+      <div>
+        <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#fff', marginBottom: 16 }}>
+          {loadingVariations ? (
+            <>
+              <style>{`@keyframes var-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }`}</style>
+              <span style={{ animation: 'var-pulse 1.5s ease-in-out infinite' }}>Generating variations...</span>
+            </>
+          ) : (
+            `Variations (${variations.length})`
+          )}
+        </div>
+        {variations.map((v, i) => (
+          <VariationRow key={i} index={i + 1} title={typeof v === 'string' ? v : v.title} />
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function VariationRow({ index, title }) {
+  const navigate = useNavigate()
+  const [copied, setCopied] = useState(false)
+  return (
+    <div
+      style={{
+        display: 'flex', alignItems: 'center', gap: 10, padding: '10px 14px',
+        background: '#161619', borderRadius: 4, marginBottom: 6, transition: 'background 100ms',
+      }}
+      onMouseEnter={e => e.currentTarget.style.background = '#1B1B1F'}
+      onMouseLeave={e => e.currentTarget.style.background = '#161619'}
+    >
+      <span style={{ fontSize: '0.75rem', color: '#555', fontWeight: 700, width: 20, flexShrink: 0 }}>{index}.</span>
+      <span style={{ fontSize: '0.9rem', color: '#fff', flex: 1 }}>{title}</span>
+      <button onClick={() => { navigator.clipboard.writeText(title); setCopied(true); setTimeout(() => setCopied(false), 1200) }} style={{ padding: '3px 8px', fontSize: '0.7rem', background: copied ? '#22c55e' : '#2A2A30', color: '#fff', border: 'none', borderRadius: 3, cursor: 'pointer' }}>
+        {copied ? '✓' : 'Copy'}
+      </button>
+      <button onClick={() => navigate('/scorer', { state: { title } })} style={{ padding: '3px 8px', fontSize: '0.7rem', background: '#2A2A30', color: '#fff', border: 'none', borderRadius: 3, cursor: 'pointer' }}>
+        Score
+      </button>
     </div>
   )
 }
@@ -780,17 +616,21 @@ const Generator = () => {
   const [inputTranscript, setInputTranscript] = useState('')
   const [formulas, setFormulas] = useState(null)
   const [formulasLoading, setFormulasLoading] = useState(false)
-  const [outlierResults, setOutlierResults] = useState([])
-  const [researchResults, setResearchResults] = useState([])
-  const [creatorhooksResults, setCreatorhooksResults] = useState([])
+  const [results, setResults] = useState([])
+  const [cuts, setCuts] = useState([])
+  const [meta, setMeta] = useState(null)
   const [generating, setGenerating] = useState(false)
+  const [scoringPhase, setScoringPhase] = useState(false)
   const [analyzing, setAnalyzing] = useState(false)
   const [analysis, setAnalysis] = useState(null)
-  const [lastTopic, setLastTopic] = useState('')
-  const [lastTranscriptExcerpt, setLastTranscriptExcerpt] = useState('')
+  // cuts are merged into columns with lower scores
+  const [columnData, setColumnData] = useState({ hook0: [], hook1: [], hook2: [], hook3: [] })
+  const [hooks, setHooks] = useState([])
   const [workspaceTitles, setWorkspaceTitles] = useState([])
   const [nextId, setNextId] = useState(1)
-  const [showDetails, setShowDetails] = useState(false)
+  const [selectedTitle, setSelectedTitle] = useState(null)
+  const [variations, setVariations] = useState([])
+  const [loadingVariations, setLoadingVariations] = useState(false)
 
   // Load formulas
   useEffect(() => {
@@ -833,13 +673,61 @@ const Generator = () => {
   const removeTitle = useCallback((id) => setWorkspaceTitles(prev => prev.filter(t => t.id !== id)), [])
   const clearTitles = useCallback(() => setWorkspaceTitles([]), [])
 
+  // ─── Route titles into 4 columns ─────────────────────────────────────────
+
+  useEffect(() => {
+    const allTitles = [...results, ...cuts.map(c => ({ ...c, verdict: 'cut' }))]
+    if (allTitles.length > 0) {
+      const columns = { hook0: [], hook1: [], hook2: [], hook3: [] }
+      for (const t of allTitles) {
+        const key = `hook${t.hook_index ?? 0}`
+        if (columns[key]) columns[key].push(t)
+        else columns.hook3.push(t) // overflow to last column
+      }
+      for (const key of Object.keys(columns)) {
+        columns[key].sort((a, b) => (b.overall_score || 0) - (a.overall_score || 0))
+      }
+      setColumnData(columns)
+    } else {
+      setColumnData({ hook0: [], hook1: [], hook2: [], hook3: [] })
+    }
+  }, [results, cuts])
+
+  // ─── Auto-generate variations when detail view opens ────────────────────
+  useEffect(() => {
+    if (!selectedTitle) return
+    setVariations([])
+    setLoadingVariations(true)
+
+    const topic = analysis?.entities_flat?.[0] || extractTitleComponents(inputTitle || selectedTitle.title).topic || ''
+    const transcriptExcerpt = inputTranscript ? inputTranscript.slice(0, 2000) : ''
+
+    request('/api/generate-title-variations', {
+      method: 'POST',
+      body: JSON.stringify({
+        title: selectedTitle.title,
+        formulaName: selectedTitle.inspired_by,
+        topic,
+        transcriptExcerpt,
+      }),
+    }).then(res => {
+      setVariations(res.variations || [])
+    }).catch(err => {
+      console.error('Failed to generate variations:', err)
+    }).finally(() => {
+      setLoadingVariations(false)
+    })
+  }, [selectedTitle])
+
+  // ─── Transcript mode: Analyze → Generate+Score → Critique ────────────────
+
   const handleAnalyze = useCallback(async () => {
     setAnalyzing(true)
     setAnalysis(null)
     setPhase('analysis')
-    setOutlierResults([])
-    setResearchResults([])
-    setCreatorhooksResults([])
+    setResults([])
+    setCuts([])
+    setMeta(null)
     setGenerating(false)
     try {
       const result = await request('/api/analyze-script', {
@@ -850,7 +738,6 @@ const Generator = () => {
         }),
       })
       setAnalysis(result.analysis)
-      // Immediately start generating titles with the analysis
       generateFromAnalysis(result.analysis)
     } catch (e) {
       console.error('Analysis failed:', e)
@@ -860,19 +747,16 @@ const Generator = () => {
     }
   }, [inputTranscript, inputTitle, request])
 
-  const generateFromAnalysisRef = useRef(null)
-
   const generateFromAnalysis = useCallback(async (analysisData) => {
     if (!analysisData || analysisData.error) return
     setGenerating(true)
+    setScoringPhase(false)
     try {
-      const topic = (analysisData.entities || []).concat(
+      const topic = (analysisData.entities_flat || analysisData.entities || []).concat(
         analysisData.core_angle?.split(/\s+/).filter(w => w.length > 4).slice(0, 3) || []
       ).slice(0, 5).join(', ') || 'this topic'
 
       const transcriptExcerpt = inputTranscript.slice(0, 2000)
-      setLastTopic(topic)
-      setLastTranscriptExcerpt(transcriptExcerpt)
 
       const outlierPayload = formulas?.length
         ? formulas
@@ -912,70 +796,45 @@ const Generator = () => {
         loser: f.loser,
       }))
 
+      setScoringPhase(true)
+
       const response = await request('/api/generate-titles-llm', {
         method: 'POST',
         body: JSON.stringify({
           topic,
-          angle: analysisData.core_angle || undefined,
+          analysis: analysisData,
           transcriptExcerpt,
           outlierFormulas: outlierPayload,
           researchFormulas: researchPayload,
           creatorhooksFormulas: creatorhooksPayload,
-          analysis: analysisData,
         }),
       })
 
-      if (response.outlierTitles?.length) {
-        setOutlierResults(response.outlierTitles.map(t => ({
-          title: t.title, formulaName: t.formulaName,
-        })))
-      }
-      if (response.researchTitles?.length) {
-        setResearchResults(response.researchTitles.map(t => ({
-          title: t.title, formulaName: t.formulaName,
-        })))
-      }
-      if (response.creatorhooksTitles?.length) {
-        setCreatorhooksResults(response.creatorhooksTitles.map(t => ({
-          title: t.title, formulaName: t.formulaName,
-        })))
-      }
+      setHooks(response.hooks || [])
+      setResults(response.titles || [])
+      setCuts(response.cuts || [])
+      setMeta(response.meta || null)
     } catch (error) {
       console.error('Generation error:', error)
     } finally {
       setGenerating(false)
+      setScoringPhase(false)
     }
   }, [inputTranscript, formulas, request])
 
-  const updateAnalysisField = useCallback((field, value) => {
-    setAnalysis(prev => ({ ...prev, [field]: value }))
-  }, [])
+  // ─── Title mode: Generate from existing title ────────────────────────────
 
   const handleGenerate = useCallback(async () => {
     setGenerating(true)
     setPhase('results')
-    setOutlierResults([])
-    setResearchResults([])
+    setResults([])
+    setCuts([])
+    setMeta(null)
 
     try {
-      const components = mode === 'title'
-        ? extractTitleComponents(inputTitle)
-        : { topic: '', angle: '' }
+      const components = extractTitleComponents(inputTitle)
+      const topic = components.topic
 
-      let topic = components.topic
-      let transcriptExcerpt = ''
-
-      if (mode === 'transcript') {
-        const analysis = analyzeTranscript(inputTranscript.slice(0, 25000))
-        topic = (analysis.topics || []).slice(0, 3).join(', ') || 'this topic'
-        const cleanTranscript = inputTranscript.replace(/\d+:\d+\s*/g, '').trim()
-        transcriptExcerpt = cleanTranscript.slice(0, 2000)
-      }
-
-      setLastTopic(topic)
-      setLastTranscriptExcerpt(transcriptExcerpt)
-
-      // Build formula payloads — include real proof titles so LLM can see what actually worked
       const outlierPayload = formulas?.length
         ? formulas
             .sort((a, b) => (b.best_score || 0) - (a.best_score || 0))
@@ -1004,78 +863,46 @@ const Generator = () => {
         techniques: (rf.techniques || []).join(', '),
       }))
 
-      // Call LLM endpoint
+      const creatorhooksPayload = CREATORHOOKS_FORMULAS.slice(0, 20).map(f => ({
+        name: f.name,
+        template: f.template,
+        technique: f.technique,
+        category: f.category,
+        avgCtrLift: f.avgCtrLift,
+        winner: f.winner,
+        loser: f.loser,
+      }))
+
+      setScoringPhase(true)
+
       const response = await request('/api/generate-titles-llm', {
         method: 'POST',
         body: JSON.stringify({
           topic,
-          angle: components.angle || undefined,
-          originalTitle: mode === 'title' ? inputTitle : undefined,
-          transcriptExcerpt: mode === 'transcript' ? transcriptExcerpt : undefined,
+          originalTitle: inputTitle,
           outlierFormulas: outlierPayload,
           researchFormulas: researchPayload,
+          creatorhooksFormulas: creatorhooksPayload,
         }),
       })
 
-      // Map results into display format
-      if (response.outlierTitles?.length) {
-        setOutlierResults(response.outlierTitles.map(t => ({
-          title: t.title,
-          formulaName: t.formulaName,
-        })))
-      }
-      if (response.researchTitles?.length) {
-        setResearchResults(response.researchTitles.map(t => ({
-          title: t.title,
-          formulaName: t.formulaName,
-        })))
-      }
-
-      // If LLM returned nothing, fall back to mechanical generation
-      if (!response.outlierTitles?.length && !response.researchTitles?.length) {
-        // Mechanical fallback for outliers
-        if (formulas?.length) {
-          const hooks = [{ text: topic, type: 'subject', context: 'title topic' }]
-          if (components.angle) hooks.push({ text: components.angle, type: 'revelation', context: 'title angle' })
-          const results = mode === 'title'
-            ? filterBadTitles(generateSmartTitles(hooks, formulas), topic)
-            : generateFromAnalysis(analyzeTranscript(inputTranscript.slice(0, 25000)), formulas)
-          setOutlierResults(results)
-        }
-        // Mechanical fallback for research
-        const keywords = mode === 'title' ? extractKeywords(inputTitle) : [topic]
-        const researchTitles = RESEARCH_FORMULAS.map(rf => {
-          const filled = fillResearchFormula(rf.template, mode === 'title' ? components : keywords)
-          if (/\[[^\]]+\]/.test(filled)) return null
-          return { title: filled, formulaName: rf.name, template: rf.template }
-        }).filter(Boolean)
-        setResearchResults(filterBadTitles(researchTitles, topic))
-      }
+      setHooks(response.hooks || [])
+      setResults(response.titles || [])
+      setCuts(response.cuts || [])
+      setMeta(response.meta || null)
     } catch (error) {
       console.error('Generation error:', error)
-      // Full mechanical fallback on error
-      const components = extractTitleComponents(inputTitle || 'topic')
-      const topic = components.topic
-      if (formulas?.length) {
-        const hooks = [{ text: topic, type: 'subject', context: 'fallback' }]
-        setOutlierResults(filterBadTitles(generateSmartTitles(hooks, formulas), topic))
-      }
-      const researchTitles = RESEARCH_FORMULAS.map(rf => {
-        const filled = fillResearchFormula(rf.template, components)
-        if (/\[[^\]]+\]/.test(filled)) return null
-        return { title: filled, formulaName: rf.name }
-      }).filter(Boolean)
-      setResearchResults(filterBadTitles(researchTitles, topic))
     } finally {
       setGenerating(false)
+      setScoringPhase(false)
     }
-  }, [mode, inputTitle, inputTranscript, formulas, request])
+  }, [inputTitle, formulas, request])
 
   const handleBack = () => {
     if (phase === 'results') {
-      setPhase('analysis')
-    } else if (phase === 'analysis') {
       setPhase(mode === 'title' ? 'input-title' : 'input-transcript')
+    } else if (phase === 'analysis') {
+      setPhase('input-transcript')
     } else {
       setPhase('landing')
       setMode(null)
@@ -1186,7 +1013,127 @@ const Generator = () => {
     )
   }
 
-  // Analysis + results view (combined) — 3 columns with analysis banner
+  // ─── Column definitions ────────────────────────────────────────────────────
+
+  const getColumnDefs = () => {
+    if (hooks.length > 0) {
+      return hooks.map((h, i) => ({
+        key: `hook${i}`,
+        icon: ['💡', '🎯', '🔬', '🏆'][i] || '📌',
+        title: h.hook?.length > 50 ? h.hook.slice(0, 47) + '...' : h.hook || `Hook ${i + 1}`,
+        subtitle: `${h.type || 'hook'} • ${h.source === 'opening' ? '📍 opening' : h.source === 'deep' ? '💎 deep cut' : 'hook'} • strength ${h.strength?.toFixed(1) || '?'}/10`,
+        hookType: h.type || 'hook',
+      }))
+    }
+    return [
+      { key: 'hook0', icon: '💡', title: 'Hook 1', subtitle: 'Loading...', hookType: 'hook' },
+      { key: 'hook1', icon: '🎯', title: 'Hook 2', subtitle: 'Loading...', hookType: 'hook' },
+      { key: 'hook2', icon: '🔬', title: 'Hook 3', subtitle: 'Loading...', hookType: 'hook' },
+      { key: 'hook3', icon: '🏆', title: 'Hook 4', subtitle: 'Loading...', hookType: 'hook' },
+    ]
+  }
+
+  const renderFourColumns = () => {
+    const COLUMNS = getColumnDefs()
+    return (
+    <div style={{ display: 'flex', flexDirection: 'column', flex: 1, overflow: 'hidden' }}>
+      {/* Meta stats bar */}
+      {meta && !generating && (
+        <div style={{ display: 'flex', gap: 12, padding: '8px 16px', background: '#161619', borderBottom: '1px solid #2A2A30', flexShrink: 0 }}>
+          <span style={{ fontSize: '0.72rem', color: '#888' }}>Generated: {meta.generated}</span>
+          <span style={{ fontSize: '0.72rem', color: '#22c55e' }}>Kept: {meta.kept}</span>
+          <span style={{ fontSize: '0.72rem', color: '#ef4444' }}>Cut: {meta.cut}</span>
+          {meta.anglesUsed > 0 && <span style={{ fontSize: '0.72rem', color: '#a855f7' }}>Hooks: {meta.anglesUsed}</span>}
+        </div>
+      )}
+
+      {/* 4 columns */}
+      <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
+        {COLUMNS.map((col, ci) => (
+          <div key={col.key} style={{
+            flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden',
+            borderRight: ci < COLUMNS.length - 1 ? '1px solid #2A2A30' : 'none',
+          }}>
+            {/* Column header */}
+            <div style={{ padding: '12px 14px 10px', borderBottom: '1px solid #2A2A30', flexShrink: 0 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}>
+                <span style={{ fontSize: '1rem' }}>{col.icon}</span>
+                <span style={{
+                  fontSize: '0.6rem', fontWeight: 700, padding: '2px 6px', borderRadius: 8,
+                  background: '#a855f722', color: '#a855f7', textTransform: 'uppercase',
+                }}>{col.hookType}</span>
+              </div>
+              <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#fff', lineHeight: 1.3, marginBottom: 3 }}>
+                {col.title}
+              </div>
+              <div style={{ fontSize: '0.6rem', color: '#666' }}>{col.subtitle}</div>
+            </div>
+
+            {/* Column content */}
+            <div style={{ flex: 1, overflowY: 'auto', padding: '10px 10px' }}>
+              {generating ? (
+                <div style={{ padding: '8px 0' }}>
+                  <style>{`
+                    @keyframes shimmer {
+                      0% { background-position: -200px 0; }
+                      100% { background-position: 200px 0; }
+                    }
+                  `}</style>
+                  {[0, 1, 2, 3].map(i => (
+                    <div key={i} style={{
+                      display: 'flex', alignItems: 'center', gap: 12, padding: '14px 16px',
+                      background: '#161619', borderRadius: 6, border: '1px solid #2A2A30',
+                      marginBottom: 8, opacity: 1 - i * 0.15,
+                    }}>
+                      <div style={{
+                        width: 44, height: 44, borderRadius: '50%', flexShrink: 0,
+                        background: 'linear-gradient(90deg, #1B1B1F 25%, #252529 50%, #1B1B1F 75%)',
+                        backgroundSize: '400px 100%', animation: `shimmer 1.5s ease-in-out infinite`,
+                        animationDelay: `${i * 0.15}s`,
+                      }} />
+                      <div style={{ flex: 1 }}>
+                        <div style={{
+                          height: 14, borderRadius: 3, marginBottom: 8, width: `${75 - i * 8}%`,
+                          background: 'linear-gradient(90deg, #1B1B1F 25%, #252529 50%, #1B1B1F 75%)',
+                          backgroundSize: '400px 100%', animation: `shimmer 1.5s ease-in-out infinite`,
+                          animationDelay: `${i * 0.15 + 0.1}s`,
+                        }} />
+                        <div style={{
+                          height: 10, borderRadius: 3, width: `${50 - i * 5}%`,
+                          background: 'linear-gradient(90deg, #1B1B1F 25%, #252529 50%, #1B1B1F 75%)',
+                          backgroundSize: '400px 100%', animation: `shimmer 1.5s ease-in-out infinite`,
+                          animationDelay: `${i * 0.15 + 0.2}s`,
+                        }} />
+                      </div>
+                    </div>
+                  ))}
+                  <div style={{ textAlign: 'center', marginTop: 8 }}>
+                    <span style={{ fontSize: '0.7rem', color: '#666' }}>
+                      {scoringPhase ? 'Scoring...' : analyzing ? 'Analyzing...' : 'Generating...'}
+                    </span>
+                  </div>
+                </div>
+              ) : columnData[col.key].length > 0 ? (
+                columnData[col.key].map((item, i) => (
+                  <BensTitleRow key={i} item={item} onSelect={setSelectedTitle} />
+                ))
+              ) : results.length > 0 ? (
+                <div style={{ padding: 16, textAlign: 'center', color: '#444', fontSize: '0.75rem' }}>No titles from this source</div>
+              ) : !analyzing ? (
+                <div style={{ padding: 16, textAlign: 'center', color: '#444', fontSize: '0.75rem' }}>Waiting...</div>
+              ) : null}
+            </div>
+          </div>
+        ))}
+      </div>
+
+      {/* Cuts are now merged into columns with lower scores — no separate section */}
+    </div>
+  )
+  }
+
+  // ─── Analysis phase (transcript mode) ─────────────────────────────────────
+
   if (phase === 'analysis') {
     const TRIGGER_COLORS = {
       curiosity: '#8B5CF6', fear: '#EF4444', surprise: '#F59E0B', fomo: '#F97316',
@@ -1194,37 +1141,10 @@ const Generator = () => {
       urgency: '#EA580C', nostalgia: '#A78BFA', empathy: '#EC4899', schadenfreude: '#F43F5E',
     }
 
-    const introStrengthNum = typeof analysis?.intro_strength === 'number'
-      ? analysis.intro_strength
-      : typeof analysis?.intro_strength === 'string'
-        ? parseInt(analysis.intro_strength) : 0
-    const strengthColor = introStrengthNum >= 4 ? '#10B981' : introStrengthNum >= 3 ? '#F59E0B' : '#EF4444'
-
-    const ColumnHeader = ({ icon, title, subtitle, color, showBack }) => (
-      <div style={{ padding: '14px 18px 12px', borderBottom: '1px solid #2A2A30' }}>
-        {showBack && (
-          <button onClick={handleBack} style={{
-            background: 'none', border: 'none', color: '#888', cursor: 'pointer',
-            fontSize: '0.75rem', padding: 0, marginBottom: 8, display: 'block',
-          }}>← Back</button>
-        )}
-        {!showBack && <div style={{ height: 22 }} />}
-        <div style={{ fontSize: '0.95rem', fontWeight: 700, color }}>{icon} {title}</div>
-        <div style={{ fontSize: '0.72rem', color: '#666', marginTop: 3 }}>{subtitle}</div>
-      </div>
-    )
-
-    const TitleColumn = ({ results, accent, isLoading, emptyMsg }) => (
-      <div style={{ flex: 1, overflowY: 'auto', padding: '12px 16px' }}>
-        {isLoading && <GeneratingSpinner text={analyzing ? "Analyzing..." : "Generating..."} />}
-        {results.length === 0 && !isLoading && (
-          <div style={{ padding: 20, textAlign: 'center', color: '#666', fontSize: '0.8rem' }}>{emptyMsg}</div>
-        )}
-        {results.map((r, i) => (
-          <TitleRow key={i} title={r.title} formulaName={r.formulaName || r.formula} onAdd={addTitle} accent={accent} topic={lastTopic} transcriptExcerpt={lastTranscriptExcerpt} requestFn={request} />
-        ))}
-      </div>
-    )
+    // Hook strength: average of top 4 hook strengths from title_hooks
+    const topHookStrengths = (analysis?.title_hooks || []).sort((a, b) => (b.strength || 0) - (a.strength || 0)).slice(0, 4).map(h => h.strength || 0)
+    const hookStrength = topHookStrengths.length ? Math.round(topHookStrengths.reduce((a, b) => a + b, 0) / topHookStrengths.length * 10) / 10 : 0
+    const strengthColor = hookStrength >= 8 ? '#10B981' : hookStrength >= 6 ? '#F59E0B' : '#EF4444'
 
     return (
       <div style={{
@@ -1246,92 +1166,84 @@ const Generator = () => {
               {analysis.core_angle}
             </div>
             <div style={{ display: 'flex', gap: 4, flexShrink: 0 }}>
-              {(analysis.emotional_triggers || []).slice(0, 4).map(t => (
-                <span key={t} style={{
+              {(analysis.title_hooks || []).slice(0, 4).map((h, i) => (
+                <span key={i} style={{
                   padding: '2px 6px', fontSize: '0.6rem', fontWeight: 600,
-                  background: (TRIGGER_COLORS[t] || '#888') + '22',
-                  color: TRIGGER_COLORS[t] || '#888', borderRadius: 8,
-                }}>{t}</span>
+                  background: h.source === 'opening' ? '#10B98122' : '#a855f722',
+                  color: h.source === 'opening' ? '#10B981' : '#a855f7', borderRadius: 8,
+                }}>{h.type}</span>
               ))}
             </div>
             <span style={{ fontSize: '0.72rem', fontWeight: 700, color: strengthColor, flexShrink: 0 }}>
-              Intro {introStrengthNum}/5
+              Hook {hookStrength}/10
             </span>
           </div>
         )}
         {analyzing && !analysis && (
-          <div style={{ padding: '10px 20px', background: '#161619', borderBottom: '1px solid #2A2A30', flexShrink: 0, textAlign: 'center' }}>
-            <style>{`@keyframes analysis-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }`}</style>
-            <span style={{ fontSize: '0.82rem', color: '#a855f7', fontWeight: 600, animation: 'analysis-pulse 2s ease-in-out infinite' }}>
-              🧠 Analyzing your script...
-            </span>
+          <div style={{ padding: '14px 20px', background: '#161619', borderBottom: '1px solid #2A2A30', flexShrink: 0 }}>
+            <style>{`
+              @keyframes analysis-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+              @keyframes progress-slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(300%); } }
+            `}</style>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
+              <span style={{ fontSize: '0.85rem', color: '#a855f7', fontWeight: 700, animation: 'analysis-pulse 2s ease-in-out infinite' }}>
+                🧠 Analyzing your script...
+              </span>
+              <span style={{ fontSize: '0.7rem', color: '#555' }}>
+                {generating ? 'Generating titles across 4 sources' : scoringPhase ? 'Critiquing & scoring' : 'Deep 6-stage specialist analysis'}
+              </span>
+            </div>
+            <div style={{ marginTop: 8, height: 3, background: '#1B1B1F', borderRadius: 2, overflow: 'hidden' }}>
+              <div style={{
+                width: '30%', height: '100%', background: 'linear-gradient(90deg, transparent, #a855f7, transparent)',
+                animation: 'progress-slide 2s ease-in-out infinite',
+              }} />
+            </div>
           </div>
         )}
 
-        {/* 3 columns + workspace */}
+        {/* Back button bar */}
+        <div style={{ padding: '8px 16px', borderBottom: '1px solid #2A2A30', flexShrink: 0 }}>
+          <button onClick={handleBack} style={{
+            background: 'none', border: 'none', color: '#888', cursor: 'pointer',
+            fontSize: '0.75rem', padding: 0,
+          }}>← Back</button>
+        </div>
+
+        {/* 4 columns or detail view */}
         <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
-          {/* Column 1: Outlier Data */}
-          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-            <ColumnHeader showBack icon="📊" title="Outlier Data" subtitle="Patterns from real viral videos" color="#a855f7" />
-            <TitleColumn results={outlierResults} accent="#F0B060" isLoading={analyzing || generating} emptyMsg="No outlier matches." />
-          </div>
-          <div style={{ width: 1, background: '#2A2A30' }} />
-
-          {/* Column 2: Creator Hooks */}
-          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-            <ColumnHeader icon="🎯" title="Creator Hooks" subtitle="103 A/B tested title patterns" color="#10B981" />
-            <TitleColumn results={creatorhooksResults} accent="#10B981" isLoading={analyzing || generating} emptyMsg="No A/B test matches." />
-          </div>
-          <div style={{ width: 1, background: '#2A2A30' }} />
-
-          {/* Column 3: Research */}
-          <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-            <ColumnHeader icon="🔬" title="Research" subtitle="538M impressions of A/B testing" color="#eab308" />
-            <TitleColumn results={researchResults} accent="#eab308" isLoading={analyzing || generating} emptyMsg="No research matches." />
-          </div>
-
-          {/* Workspace sidebar */}
-          <TitleWorkspace titles={workspaceTitles} onRemove={removeTitle} onClear={clearTitles} />
+          {selectedTitle ? (
+            <div style={{ flex: 1, overflowY: 'auto' }}>
+              <TitleDetailView item={selectedTitle} onBack={() => setSelectedTitle(null)} variations={variations} loadingVariations={loadingVariations} />
+            </div>
+          ) : renderFourColumns()}
         </div>
       </div>
     )
   }
 
-  // Results view (title mode — no analysis)
+  // ─── Results view (title mode) ────────────────────────────────────────────
+
   return (
     <div style={{
-      display: 'flex', height: 'calc(100vh - 120px)', margin: '-48px -6vw',
+      display: 'flex', flexDirection: 'column', height: 'calc(100vh - 120px)', margin: '-48px -6vw',
       background: '#0f0f0f', fontFamily: 'Roboto, sans-serif', overflow: 'hidden',
     }}>
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-        <div style={{ padding: '20px 24px 16px', borderBottom: '1px solid #2A2A30' }}>
-          <button onClick={handleBack} style={{
-            background: 'none', border: 'none', color: '#888', cursor: 'pointer',
-            fontSize: '0.8rem', padding: 0, marginBottom: 12,
-          }}>← Back</button>
-          <div style={{ fontSize: '1.1rem', fontWeight: 700, color: '#a855f7' }}>📊 From Outlier Data</div>
-        </div>
-        <div style={{ flex: 1, overflowY: 'auto', padding: '16px 24px' }}>
-          {(formulasLoading || generating) && <GeneratingSpinner text={generating ? "Generating..." : "Loading..."} />}
-          {outlierResults.map((r, i) => (
-            <TitleRow key={i} title={r.title} formulaName={r.formulaName || r.formula} onAdd={addTitle} accent="#F0B060" topic={lastTopic} transcriptExcerpt={lastTranscriptExcerpt} requestFn={request} />
-          ))}
-        </div>
+      <div style={{ padding: '12px 20px', borderBottom: '1px solid #2A2A30', flexShrink: 0 }}>
+        <button onClick={handleBack} style={{
+          background: 'none', border: 'none', color: '#888', cursor: 'pointer',
+          fontSize: '0.8rem', padding: 0, marginBottom: 6,
+        }}>← Back</button>
+        <div style={{ fontSize: '1rem', fontWeight: 700, color: '#a855f7' }}>🏆 Title Improvements</div>
+        <div style={{ fontSize: '0.72rem', color: '#666', marginTop: 2 }}>BEN-scored alternatives for "{inputTitle}"</div>
       </div>
-      <div style={{ width: 1, background: '#303030' }} />
-      <div style={{ flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-        <div style={{ padding: '20px 24px 16px', borderBottom: '1px solid #2A2A30' }}>
-          <div style={{ height: 28 }} />
-          <div style={{ fontSize: '1.1rem', fontWeight: 700, color: '#eab308' }}>🔬 From Research</div>
-        </div>
-        <div style={{ flex: 1, overflowY: 'auto', padding: '16px 24px' }}>
-          {generating && <GeneratingSpinner text="Generating..." />}
-          {researchResults.map((r, i) => (
-            <TitleRow key={i} title={r.title} formulaName={r.formulaName} onAdd={addTitle} accent="#eab308" topic={lastTopic} transcriptExcerpt={lastTranscriptExcerpt} requestFn={request} />
-          ))}
-        </div>
+      <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
+        {selectedTitle ? (
+          <div style={{ flex: 1, overflowY: 'auto' }}>
+            <TitleDetailView item={selectedTitle} onBack={() => setSelectedTitle(null)} variations={variations} loadingVariations={loadingVariations} />
+          </div>
+        ) : renderFourColumns()}
       </div>
-      <TitleWorkspace titles={workspaceTitles} onRemove={removeTitle} onClear={clearTitles} />
     </div>
   )
 }
