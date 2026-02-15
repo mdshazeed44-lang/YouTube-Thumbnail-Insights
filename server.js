@@ -15989,13 +15989,13 @@ B = BIG: Striking statement, big results, big promises, exciting. The title shou
 E = EASY: Easy to digest, not hard, not mind-stretching, digestible. A 12-year-old should understand it instantly.
 N = NEW: New information, breaking, or same info presented in a new way. The viewer should feel "I haven't seen this take before."
 
-SCORE CALIBRATION:
-- 9.0+ = Would go viral with zero promotion. Extremely rare.
-- 8.0-8.9 = Would make someone with NO interest in this topic stop scrolling.
-- 7.0-7.9 = Strong title, would perform well with the target audience.
-- 6.0-6.9 = Decent but missing something. Needs work.
-- Below 6.0 = Weak. Cut it.
-Most genuinely good titles are 7.0-8.0. Score honestly — inflation helps nobody.`;
+SCORE CALIBRATION (be brutally honest — score inflation is the #1 problem):
+- 9.0+ = "Mr Beast would steal this title." Maybe 1 in 100 titles. Almost never.
+- 8.0-8.9 = Someone scrolling past cat videos would stop for this. Top 10%.
+- 7.0-7.9 = Good title that would perform well. This is where MOST of your titles should land.
+- 6.0-6.9 = Acceptable but unremarkable. Missing punch.
+- Below 6.0 = Weak. Rewrite it.
+Your 5 titles should average around 7.2-7.8. If your average is above 8.0, you are inflating.`;
 
     // ─── 4 parallel calls — one per hook ──────────────────────────────
     const hookCalls = hooks.slice(0, 4).map((hookData, hookIndex) => {
@@ -16041,7 +16041,7 @@ ${researchFormulas.map(f => `• ${f.n}: ${f.desc}`).join('\n')}
 YOUR TASK:
 Generate exactly 5 title variations for this hook. Each variation must:
 1. Be grounded in THIS SPECIFIC hook — not a generic take on the topic
-2. Use a DIFFERENT packaging approach for each — draw from the A/B-tested formulas above, the general techniques, or invent your own. The formulas are INSPIRATION, not templates — adapt, blend, or ignore them based on what serves the hook best.
+2. Use a DIFFERENT packaging approach — each title should feel like it belongs on a DIFFERENT channel. One could be provocative, one analytical, one personal, one emotional, one contrarian. Vary: sentence structure, tone, word choice, what element leads. The formulas are INSPIRATION, not templates.
 3. Be 40-70 characters, front-load the hook
 4. Self-score on BEN to 1 decimal place
 5. If the hook contains a specific number/stat, at least 2 titles MUST use it
@@ -16053,6 +16053,15 @@ IMPORTANT:
 - If the hook is a stat, lead with the number in at least 2 titles.
 - Every title must be something the creator could deliver on — no fabrication beyond what the hook states.
 - Note which formula or technique inspired each title (or "original" if none).
+- DO NOT use generic "clickbait wrapper" titles like "The Quiet Part Out Loud" or vague teasers. Every title must contain a SPECIFIC claim, number, or fact from the hook.
+
+WITHIN-COLUMN DIVERSITY CHECK (do this before returning):
+Read your 5 titles as a list. If ANY two titles:
+- Start with the same word or phrase → rewrite one
+- Use the same sentence structure (e.g., both "X Did Y" or both "Why X") → rewrite one  
+- Would appeal to the exact same person for the exact same reason → rewrite one
+- Share 3+ non-trivial words → rewrite one
+You should be able to cover each title and not predict it from the others.
 
 Return ONLY valid JSON array:
 [{
@@ -16067,7 +16076,7 @@ Return ONLY valid JSON array:
   "confidence": 0.85
 }]
 
-Score calibration reminder: most good titles are 7.0-8.0. An 8.5+ is exceptional. A 9.0+ is once-in-a-hundred.`, { maxTokens: 3000 });
+Score calibration: your 5 titles should AVERAGE 7.2-7.8. At most ONE title can be 8.0+. If you scored everything 8+, you are inflating — recalibrate.`, { maxTokens: 3000 });
     });
 
     const hookResults = await Promise.all(hookCalls);
@@ -16075,7 +16084,13 @@ Score calibration reminder: most good titles are 7.0-8.0. An 8.5+ is exceptional
     // Parse results
     const parseJSON = (raw) => {
       try {
-        const cleaned = raw.replace(/```json?\s*/g, '').replace(/```\s*/g, '').trim();
+        let cleaned = raw.replace(/```json?\s*/g, '').replace(/```\s*/g, '').trim();
+        // Extract just the JSON array if there's surrounding text
+        const arrayStart = cleaned.indexOf('[');
+        const arrayEnd = cleaned.lastIndexOf(']');
+        if (arrayStart !== -1 && arrayEnd !== -1 && arrayEnd > arrayStart) {
+          cleaned = cleaned.slice(arrayStart, arrayEnd + 1);
+        }
         return JSON.parse(cleaned);
       } catch (e) {
         console.error('Failed to parse LLM response:', e.message, raw.slice(0, 200));
