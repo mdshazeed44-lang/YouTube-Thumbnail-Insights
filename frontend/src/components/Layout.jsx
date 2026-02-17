@@ -59,6 +59,7 @@ const tabs = [
   // { path: '/visualizer', label: 'Visualizer' }, // removed
   { path: '/workflow', label: 'Workflow' },
   { path: '/workflow-lab', label: '🧪 Lab' },
+  { path: '/strategy-lab', label: '📚 Strategy' },
 ]
 
 const Layout = ({ children }) => {

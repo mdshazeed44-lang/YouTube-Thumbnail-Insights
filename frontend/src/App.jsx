@@ -13,6 +13,7 @@ import Collections from './pages/Collections'
 // import AmbientNoiseVisualizer from './pages/AmbientNoiseVisualizer' // removed
 import Workflow from './pages/Workflow'
 import WorkflowLab from './pages/WorkflowLab'
+import StrategyLab from './pages/StrategyLab'
 
 function App() {
   return (
@@ -33,6 +34,7 @@ function App() {
             {/* <Route path="/visualizer" element={<AmbientNoiseVisualizer />} /> removed */}
             <Route path="/workflow" element={<Workflow />} />
             <Route path="/workflow-lab" element={<WorkflowLab />} />
+            <Route path="/strategy-lab" element={<StrategyLab />} />
           </Routes>
         </Layout>
       </BrowserRouter>
