@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react'
 import { useNiche } from '../../context/NicheContext'
 import { useGlobalFilters } from '../../context/GlobalFiltersContext'
 import { getNicheColor, getNicheStyle } from '../../utils/designHelpers'
+import { useFilters, NICHE_LABELS } from '../../context/FilterContext'
 
 const TIER_COLORS = { 
   'mega-viral': '#ff2d55', 
@@ -52,6 +53,7 @@ const StatCard = ({ title, value, color = 'var(--text-primary)', subtitle, borde
 const OutliersDashboard = () => {
   const { niche: globalNiche } = useNiche()
   const { recency, viewRange, appendToUrl } = useGlobalFilters()
+  const { filters: globalFilters } = useFilters()
   const [stats, setStats] = useState(null)
   const [repeatWinners, setRepeatWinners] = useState([])
   const [formulas, setFormulas] = useState([])
@@ -109,13 +111,69 @@ const OutliersDashboard = () => {
     )
   }
 
+  // Apply global filters: niche filter on niche health cards
+  const filteredNicheHealth = (() => {
+    if (globalFilters.niche && globalFilters.niche !== 'all') {
+      const nicheLabel = NICHE_LABELS[globalFilters.niche] || globalFilters.niche
+      return nicheHealth.filter(n => 
+        n.niche_id === globalFilters.niche || 
+        n.label === nicheLabel ||
+        n.label?.toLowerCase() === nicheLabel?.toLowerCase()
+      )
+    }
+    return nicheHealth
+  })()
+
+  // Apply global filters: search + niche on breakout channels
+  const filteredBreakoutChannels = (() => {
+    let result = [...breakoutChannels]
+    if (globalFilters.niche && globalFilters.niche !== 'all') {
+      const nicheLabel = NICHE_LABELS[globalFilters.niche] || globalFilters.niche
+      result = result.filter(c => 
+        c.niche_id === globalFilters.niche || 
+        c.niche === nicheLabel ||
+        c.niche?.toLowerCase() === nicheLabel?.toLowerCase()
+      )
+    }
+    if (globalFilters.searchQuery && globalFilters.searchQuery.trim()) {
+      const q = globalFilters.searchQuery.toLowerCase().trim()
+      result = result.filter(c => c.channel_name?.toLowerCase().includes(q))
+    }
+    if (globalFilters.channelSize && globalFilters.channelSize !== 'all') {
+      const bounds = { 'under-100k': [0, 100000], '100k-500k': [100000, 500000], '500k-1m': [500000, 1000000], '1m-5m': [1000000, 5000000], '5m+': [5000000, Infinity] }
+      const [min, max] = bounds[globalFilters.channelSize] || [0, Infinity]
+      result = result.filter(c => {
+        const subs = c.subscriber_count || 0
+        return subs >= min && subs < max
+      })
+    }
+    return result
+  })()
+
+  // Apply global filters: search on repeat winners
+  const filteredRepeatWinners = (() => {
+    let result = [...repeatWinners]
+    if (globalFilters.searchQuery && globalFilters.searchQuery.trim()) {
+      const q = globalFilters.searchQuery.toLowerCase().trim()
+      result = result.filter(c => c.channel_name?.toLowerCase().includes(q))
+    }
+    if (globalFilters.niche && globalFilters.niche !== 'all') {
+      const nicheLabel = NICHE_LABELS[globalFilters.niche] || globalFilters.niche
+      result = result.filter(c => 
+        c.niche === nicheLabel || c.niche === globalFilters.niche ||
+        c.niche?.toLowerCase() === nicheLabel?.toLowerCase()
+      )
+    }
+    return result
+  })()
+
   // Find top formula and channel
   const topFormula = formulas.length > 0 
     ? formulas.reduce((max, f) => f.niches.length > max.niches.length ? f : max, formulas[0])
     : null
   
-  const topChannel = repeatWinners.length > 0
-    ? repeatWinners.reduce((max, c) => c.avg_multiplier > max.avg_multiplier ? c : max, repeatWinners[0])
+  const topChannel = filteredRepeatWinners.length > 0
+    ? filteredRepeatWinners.reduce((max, c) => c.avg_multiplier > max.avg_multiplier ? c : max, filteredRepeatWinners[0])
     : null
 
   // Calculate niche breakdown
@@ -246,7 +304,7 @@ const OutliersDashboard = () => {
       </div>
 
       {/* Niche Health Overview */}
-      {nicheHealth.length > 0 && (
+      {filteredNicheHealth.length > 0 && (
         <div style={{ marginBottom: 24 /* was 32px */ }}>
           <h2 style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-primary)', marginBottom: 16 }}>
             🌐 Niche Health Overview
@@ -254,7 +312,7 @@ const OutliersDashboard = () => {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', /* was 280px */ gap: 12 /* was 16px */ }}>
             {(() => {
               // Sort: user's niche first, then by outlier count desc
-              const sorted = [...nicheHealth].sort((a, b) => {
+              const sorted = [...filteredNicheHealth].sort((a, b) => {
                 const aIsUser = globalNiche && a.label.toLowerCase() === globalNiche.toLowerCase();
                 const bIsUser = globalNiche && b.label.toLowerCase() === globalNiche.toLowerCase();
                 if (aIsUser && !bIsUser) return -1;
@@ -362,7 +420,7 @@ const OutliersDashboard = () => {
       )}
 
       {/* Breakout Channels */}
-      {breakoutChannels.length > 0 && (
+      {filteredBreakoutChannels.length > 0 && (
         <div style={{
           background: '#1B1B1F',
           border: '1px solid rgba(255,255,255,0.06)',
@@ -380,7 +438,7 @@ const OutliersDashboard = () => {
             </p>
           </div>
           <div style={{ display: 'grid', gap: 12 }}>
-            {breakoutChannels.map((channel, i) => (
+            {filteredBreakoutChannels.map((channel, i) => (
               <div key={channel.channel_id} style={{
                 background: 'var(--bg-primary)',
                 border: '1px solid var(--border-subtle)',

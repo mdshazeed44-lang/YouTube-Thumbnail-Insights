@@ -1441,6 +1441,39 @@ app.get('/api/pipeline/status', (req, res) => {
   }
 });
 
+// Backfill endpoints
+app.post('/api/pipeline/backfill', (req, res) => {
+  try {
+    const { channelId, maxPages, cutoffDate } = req.body || {};
+    const options = { maxPages: maxPages || 10, cutoffDate: cutoffDate || '2024-02-16' };
+
+    if (channelId) {
+      // Single channel backfill
+      channelPipeline.backfillChannelVideos(channelId, options)
+        .then(result => console.log('[backfill] Single channel result:', result))
+        .catch(err => console.error('[backfill] Error:', err));
+      res.json({ status: 'started', channelId, options });
+    } else {
+      // All channels backfill
+      channelPipeline.backfillAllChannels(options)
+        .then(result => console.log('[backfill] All channels result:', JSON.stringify(result, null, 2)))
+        .catch(err => console.error('[backfill] Error:', err));
+      res.json({ status: 'started', mode: 'all', options });
+    }
+  } catch (err) {
+    console.error('[backfill] Endpoint error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+app.get('/api/pipeline/backfill-status', (req, res) => {
+  try {
+    res.json(channelPipeline.getBackfillStatus());
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // Title Tester — A/B testing for video titles
 app.use('/api/tester', require('./server/testerRoutes'));
 

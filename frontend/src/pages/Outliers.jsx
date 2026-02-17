@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { FilterProvider } from '../context/FilterContext'
+import GlobalFilterBar from '../components/GlobalFilterBar'
 import Trending from './Trending'
 import OutliersDashboard from './outliers/OutliersDashboard'
 import OutliersScanner from './outliers/OutliersScanner'

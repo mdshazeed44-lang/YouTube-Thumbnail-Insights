@@ -10,7 +10,7 @@ import Outliers from './pages/Outliers'
 import Bruhancer from './pages/Bruhancer'
 import MyChannel from './pages/MyChannel'
 import Collections from './pages/Collections'
-import AmbientNoiseVisualizer from './pages/AmbientNoiseVisualizer'
+// import AmbientNoiseVisualizer from './pages/AmbientNoiseVisualizer' // removed
 import Workflow from './pages/Workflow'
 import WorkflowLab from './pages/WorkflowLab'
 
@@ -30,7 +30,7 @@ function App() {
             <Route path="/my-channel" element={<MyChannel />} />
             <Route path="/collections" element={<Collections />} />
             <Route path="/collections/:collectionId" element={<Collections />} />
-            <Route path="/visualizer" element={<AmbientNoiseVisualizer />} />
+            {/* <Route path="/visualizer" element={<AmbientNoiseVisualizer />} /> removed */}
             <Route path="/workflow" element={<Workflow />} />
             <Route path="/workflow-lab" element={<WorkflowLab />} />
           </Routes>

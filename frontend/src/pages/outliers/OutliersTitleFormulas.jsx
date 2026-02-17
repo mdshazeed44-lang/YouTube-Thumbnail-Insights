@@ -3,6 +3,7 @@ import { useNiche } from '../../context/NicheContext'
 import { useGlobalFilters } from '../../context/GlobalFiltersContext'
 import { useNavigate } from 'react-router-dom'
 import { getNicheColor, getNicheStyle, getMultiplierColor } from '../../utils/designHelpers'
+import { useFilters, applyGlobalFilters, NICHE_LABELS } from '../../context/FilterContext'
 
 const formatNumber = (num) => {
   if (num >= 1000000) return `${(num / 1000000).toFixed(1)}M`
@@ -61,6 +62,7 @@ const FormulaTemplate = ({ template, fontSize = 18 }) => {
 const OutliersTitleFormulas = () => {
   const { niche: globalNiche } = useNiche()
   const { recency, viewRange, appendToUrl } = useGlobalFilters()
+  const { filters: globalFilters } = useFilters()
   const navigate = useNavigate()
   const [allFormulas, setAllFormulas] = useState([])
   const [loading, setLoading] = useState(false)
@@ -71,7 +73,12 @@ const OutliersTitleFormulas = () => {
   const [searchQuery, setSearchQuery] = useState('')
   const [availableNiches, setAvailableNiches] = useState([])
   const [proofSortBy, setProofSortBy] = useState('multiplier')
+  const [proofTimeRange, setProofTimeRange] = useState('all')
+  const [proofViewRange, setProofViewRange] = useState('all')
   const [crossNicheOnly, setCrossNicheOnly] = useState(false)
+  const [localTimeRange, setLocalTimeRange] = useState('all')
+  const [localMultiplierTiers, setLocalMultiplierTiers] = useState([])
+  const [localNiche, setLocalNiche] = useState('')
 
   useEffect(() => {
     if (globalNiche) {
@@ -215,13 +222,95 @@ const OutliersTitleFormulas = () => {
     })
   }
 
-  let formulas = selectedNiche
-    ? allFormulas.filter(formula => formula.niches.includes(selectedNiche))
+  // Local niche takes priority over global
+  const effectiveNiche = localNiche
+    ? localNiche
+    : globalFilters.niche !== 'all'
+      ? (NICHE_LABELS[globalFilters.niche] || globalFilters.niche)
+      : selectedNiche
+
+  let formulas = effectiveNiche
+    ? allFormulas.filter(formula => formula.niches.includes(effectiveNiche))
     : allFormulas
   
-  formulas = filterBySearch(formulas, searchQuery)
+  // Apply global search on top of local search
+  const effectiveSearch = globalFilters.searchQuery || searchQuery
+  formulas = filterBySearch(formulas, effectiveSearch)
   formulas = filterBadPatterns(formulas)
-  formulas = sortFormulas(formulas, sortBy, selectedNiche || globalNiche)
+  formulas = sortFormulas(formulas, sortBy, effectiveNiche || globalNiche)
+
+  // Apply global multiplier filter to formulas
+  if (globalFilters.multiplierRange && globalFilters.multiplierRange.length > 0) {
+    const tierBounds = { notable: [3, 5], strong: [5, 10], viral: [10, 20], mega: [20, Infinity] }
+    formulas = formulas.filter(f => {
+      const m = f.avg_multiplier || 0
+      return globalFilters.multiplierRange.some(tier => {
+        const [min, max] = tierBounds[tier] || [0, Infinity]
+        return m >= min && m < max
+      })
+    })
+  }
+
+  // Apply global view range filter — filter formulas by their top video views
+  if (globalFilters.viewRange && globalFilters.viewRange !== 'all') {
+    const viewBounds = {
+      'under-100k': [0, 100000],
+      '100k-500k': [100000, 500000],
+      '500k-1m': [500000, 1000000],
+      '1m+': [1000000, Infinity],
+    }
+    const [minV, maxV] = viewBounds[globalFilters.viewRange] || [0, Infinity]
+    formulas = formulas.filter(f => {
+      // Check if any proof video falls in this view range
+      const topViews = f.example_titles?.some(ex => (ex.views || 0) >= minV && (ex.views || 0) < maxV)
+      // Also check formula-level stats
+      const avgViews = f.avg_views || f.top_views || 0
+      return topViews || (avgViews >= minV && avgViews < maxV)
+    })
+  }
+
+  // Apply global time range filter — filter formulas that have proof videos in the time window
+  if (globalFilters.timeRange && globalFilters.timeRange !== 'all') {
+    const daysMap = { '1d': 1, '7d': 7, '30d': 30, '90d': 90, '1y': 365 }
+    const maxDays = daysMap[globalFilters.timeRange]
+    if (maxDays) {
+      const cutoff = new Date(Date.now() - maxDays * 86400000)
+      formulas = formulas.filter(f => {
+        // Check if any proof video was published within the time range
+        return f.example_titles?.some(ex => {
+          const d = ex.published_at ? new Date(ex.published_at) : null
+          return d && d >= cutoff
+        })
+      })
+    }
+  }
+
+  // Apply LOCAL multiplier filter (takes priority over global)
+  if (localMultiplierTiers.length > 0) {
+    const tierBounds = { '3-5': [3, 5], '5-10': [5, 10], '10-20': [10, 20], '20+': [20, Infinity] }
+    formulas = formulas.filter(f => {
+      const m = f.avg_multiplier || 0
+      return localMultiplierTiers.some(tier => {
+        const [min, max] = tierBounds[tier] || [0, Infinity]
+        return m >= min && m < max
+      })
+    })
+  }
+
+  // Apply LOCAL time range filter (takes priority over global)
+  if (localTimeRange && localTimeRange !== 'all') {
+    const daysMap = { '30d': 30, '90d': 90, '1y': 365 }
+    const maxDays = daysMap[localTimeRange]
+    if (maxDays) {
+      const cutoff = new Date(Date.now() - maxDays * 86400000)
+      formulas = formulas.filter(f => {
+        return f.example_titles?.some(ex => {
+          const d = ex.published_at ? new Date(ex.published_at) : null
+          return d && d >= cutoff
+        })
+      })
+    }
+  }
 
   if (crossNicheOnly) {
     formulas = formulas.filter(f => (f.niches?.length || 0) >= 3)
@@ -283,7 +372,21 @@ const OutliersTitleFormulas = () => {
     }
 
     const allProofVideos = formula.example_titles || []
-    const sortedProofVideos = sortProofVideos(allProofVideos)
+    const timeFilteredProofVideos = (() => {
+      if (proofTimeRange === 'all') return allProofVideos
+      const daysMap = { '30d': 30, '90d': 90, '1y': 365, '2y': 730 }
+      const days = daysMap[proofTimeRange]
+      if (!days) return allProofVideos
+      const cutoff = Date.now() - days * 86400000
+      return allProofVideos.filter(v => v.published_at && new Date(v.published_at).getTime() >= cutoff)
+    })()
+    const viewFilteredProofVideos = (() => {
+      if (proofViewRange === 'all') return timeFilteredProofVideos
+      const bounds = { 'under-100k': [0, 100000], '100k-500k': [100000, 500000], '500k-1m': [500000, 1000000], '1m+': [1000000, Infinity] }
+      const [min, max] = bounds[proofViewRange] || [0, Infinity]
+      return timeFilteredProofVideos.filter(v => (v.views || 0) >= min && (v.views || 0) < max)
+    })()
+    const sortedProofVideos = sortProofVideos(viewFilteredProofVideos)
     const badgeColor = getMultiplierBadgeColor(formula.avg_multiplier)
 
     // Single-creator detection
@@ -419,11 +522,48 @@ const OutliersTitleFormulas = () => {
           borderRadius: 'var(--radius-lg)',
           padding: 24,
         }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20 }}>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 20, flexWrap: 'wrap', gap: 10 }}>
             <h3 style={{ fontSize: 16, fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
-              Proof Videos ({sortedProofVideos.length})
+              Proof Videos
+              <span style={{ fontSize: 12, fontWeight: 600, color: '#8A8A94', marginLeft: 8 }}>
+                Showing {sortedProofVideos.length} of {allProofVideos.length}
+              </span>
             </h3>
-            <div style={{ display: 'flex', gap: 8 }}>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+              <span style={{ fontSize: 10, color: '#5A5A64', fontWeight: 600, marginRight: 2 }}>TIME</span>
+              {[
+                { key: 'all', label: 'All' },
+                { key: '30d', label: '30d' },
+                { key: '90d', label: '90d' },
+                { key: '1y', label: '1y' },
+                { key: '2y', label: '2y' },
+              ].map(t => (
+                <button key={t.key} onClick={() => setProofTimeRange(t.key)} style={{
+                  padding: '4px 10px', fontSize: 11, fontWeight: 600,
+                  border: '1px solid ' + (proofTimeRange === t.key ? '#B58AF6' : '#2A2A30'),
+                  borderRadius: 5, background: proofTimeRange === t.key ? '#B58AF6' : 'transparent',
+                  color: proofTimeRange === t.key ? '#fff' : '#8A8A94', cursor: 'pointer',
+                  transition: 'all 0.15s', whiteSpace: 'nowrap',
+                }}>{t.label}</button>
+              ))}
+              <span style={{ width: 1, height: 18, background: '#2A2A30', margin: '0 4px' }} />
+              <span style={{ fontSize: 10, color: '#5A5A64', fontWeight: 600, marginRight: 2 }}>VIEWS</span>
+              {[
+                { key: 'all', label: 'All' },
+                { key: 'under-100k', label: '<100K' },
+                { key: '100k-500k', label: '100K-500K' },
+                { key: '500k-1m', label: '500K-1M' },
+                { key: '1m+', label: '1M+' },
+              ].map(v => (
+                <button key={v.key} onClick={() => setProofViewRange(v.key)} style={{
+                  padding: '4px 10px', fontSize: 11, fontWeight: 600,
+                  border: '1px solid ' + (proofViewRange === v.key ? '#B58AF6' : '#2A2A30'),
+                  borderRadius: 5, background: proofViewRange === v.key ? '#B58AF6' : 'transparent',
+                  color: proofViewRange === v.key ? '#fff' : '#8A8A94', cursor: 'pointer',
+                  transition: 'all 0.15s', whiteSpace: 'nowrap',
+                }}>{v.label}</button>
+              ))}
+              <span style={{ width: 1, height: 18, background: '#2A2A30', margin: '0 4px' }} />
               <SortButton sortKey="multiplier" label="Multiplier" />
               <SortButton sortKey="views" label="Views" />
               <SortButton sortKey="date" label="Date" />
@@ -556,54 +696,73 @@ const OutliersTitleFormulas = () => {
           )}
         </div>
 
-        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-            <label style={{ fontSize: 12, color: '#5A5A64', fontWeight: 600 }}>Niche:</label>
+        {/* Inline Filters */}
+        <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', alignItems: 'center', marginBottom: 12 }}>
+          {/* Time Range */}
+          <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
+            <span style={{ fontSize: 11, color: '#5A5A64', fontWeight: 600, marginRight: 4 }}>Time:</span>
+            {[['all', 'All'], ['30d', '30d'], ['90d', '90d'], ['1y', '1y']].map(([val, label]) => (
+              <button
+                key={val}
+                onClick={() => setLocalTimeRange(val)}
+                style={{
+                  padding: '4px 10px', fontSize: 11, fontWeight: 600,
+                  border: '1px solid ' + (localTimeRange === val ? '#B58AF6' : '#2A2A30'),
+                  borderRadius: 5, cursor: 'pointer',
+                  background: localTimeRange === val ? '#B58AF6' : 'transparent',
+                  color: localTimeRange === val ? '#fff' : '#8A8A94',
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          {/* Multiplier Range */}
+          <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
+            <span style={{ fontSize: 11, color: '#5A5A64', fontWeight: 600, marginRight: 4 }}>Multiplier:</span>
+            {[['3-5', '3-5×'], ['5-10', '5-10×'], ['10-20', '10-20×'], ['20+', '20×+']].map(([val, label]) => (
+              <button
+                key={val}
+                onClick={() => setLocalMultiplierTiers(prev =>
+                  prev.includes(val) ? prev.filter(t => t !== val) : [...prev, val]
+                )}
+                style={{
+                  padding: '4px 10px', fontSize: 11, fontWeight: 600,
+                  border: '1px solid ' + (localMultiplierTiers.includes(val) ? '#B58AF6' : '#2A2A30'),
+                  borderRadius: 5, cursor: 'pointer',
+                  background: localMultiplierTiers.includes(val) ? '#B58AF6' : 'transparent',
+                  color: localMultiplierTiers.includes(val) ? '#fff' : '#8A8A94',
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+
+          {/* Niche Dropdown */}
+          <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
+            <span style={{ fontSize: 11, color: '#5A5A64', fontWeight: 600, marginRight: 4 }}>Niche:</span>
             <select
-              value={selectedNiche}
-              onChange={(e) => setSelectedNiche(e.target.value)}
+              value={localNiche}
+              onChange={(e) => setLocalNiche(e.target.value)}
               style={{
-                minWidth: 140,
-                background: 'var(--bg-card)',
-                color: 'var(--text-primary)',
-                border: '1px solid var(--border-default)',
-                borderRadius: 'var(--radius-md)',
-                padding: '8px 12px',
-                fontSize: 13,
-                fontWeight: 600,
-                cursor: 'pointer',
+                padding: '4px 8px', fontSize: 11, fontWeight: 600,
+                border: '1px solid ' + (localNiche ? '#B58AF6' : '#2A2A30'),
+                borderRadius: 5, cursor: 'pointer',
+                background: localNiche ? '#B58AF6' : 'transparent',
+                color: localNiche ? '#fff' : '#8A8A94',
               }}
             >
-              <option value="">All Niches</option>
-              {availableNiches.map(niche => (
-                <option key={niche} value={niche}>{niche}</option>
+              <option value="" style={{ background: '#1A1A24', color: '#8A8A94' }}>All Niches</option>
+              {availableNiches.map(n => (
+                <option key={n} value={n} style={{ background: '#1A1A24', color: '#fff' }}>{n}</option>
               ))}
             </select>
           </div>
-          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-            <label style={{ fontSize: 12, color: '#5A5A64', fontWeight: 600 }}>Time Range:</label>
-            <select
-              value={days}
-              onChange={(e) => setDays(parseInt(e.target.value))}
-              style={{
-                minWidth: 140,
-                background: 'var(--bg-card)',
-                color: 'var(--text-primary)',
-                border: '1px solid var(--border-default)',
-                borderRadius: 'var(--radius-md)',
-                padding: '8px 12px',
-                fontSize: 13,
-                fontWeight: 600,
-                cursor: 'pointer',
-              }}
-            >
-              <option value="0">All Time</option>
-              <option value="30">Last 30 days</option>
-              <option value="90">Last 90 days</option>
-              <option value="180">Last 180 days</option>
-              <option value="365">Last year</option>
-            </select>
-          </div>
+        </div>
+
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             <label style={{ fontSize: 12, color: '#5A5A64', fontWeight: 600 }}>Sort By:</label>
             <select

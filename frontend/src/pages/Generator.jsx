@@ -631,6 +631,7 @@ const Generator = () => {
   const [selectedTitle, setSelectedTitle] = useState(null)
   const [variations, setVariations] = useState([])
   const [loadingVariations, setLoadingVariations] = useState(false)
+  const [inputFocused, setInputFocused] = useState(false)
 
   // Load formulas
   useEffect(() => {
@@ -1026,7 +1027,6 @@ const Generator = () => {
   // Input states
   if (phase === 'input-title' || phase === 'input-transcript') {
     const isTitle = phase === 'input-title'
-    const [inputFocused, setInputFocused] = useState(false)
     
     return (
       <div style={{
@@ -1157,10 +1157,126 @@ const Generator = () => {
     ]
   }
 
+  // ─── Method column classification ──────────────────────────────────────────
+
+  const getMethodColumnData = () => {
+    const allTitles = [...results, ...cuts.map(c => ({ ...c, verdict: 'cut' }))]
+    const researchNamesList = RESEARCH_FORMULAS.map(f => f.name.toLowerCase())
+    const creatorhooksNamesList = CREATORHOOKS_FORMULAS.map(f => f.name.toLowerCase())
+
+    // Fuzzy match: check if inspired_by or packaging contains any known formula name
+    const fuzzyMatch = (value, namesList) => {
+      if (!value) return false
+      const lower = value.toLowerCase()
+      return namesList.some(name => lower.includes(name) || name.includes(lower))
+    }
+
+    const outlier = []
+    const research = []
+    const creatorhooks = []
+
+    for (const t of allTitles) {
+      const inspiredBy = t.inspired_by || ''
+      const packaging = t.packaging || ''
+      const combined = inspiredBy + ' ' + packaging
+
+      if (fuzzyMatch(combined, creatorhooksNamesList)) {
+        creatorhooks.push(t)
+      } else if (fuzzyMatch(combined, researchNamesList)) {
+        research.push(t)
+      } else if (inspiredBy && inspiredBy !== 'original' && !inspiredBy.startsWith('original')) {
+        // Has a named inspiration that doesn't match known formulas — likely outlier-derived
+        outlier.push(t)
+      } else {
+        // "original" titles — classify by packaging technique into research if it matches
+        if (fuzzyMatch(packaging, researchNamesList)) {
+          research.push(t)
+        } else if (fuzzyMatch(packaging, creatorhooksNamesList)) {
+          creatorhooks.push(t)
+        } else {
+          outlier.push(t) // default bucket
+        }
+      }
+    }
+
+    const sortDesc = arr => [...arr].sort((a, b) => (b.overall_score || 0) - (a.overall_score || 0))
+    const topPicks = sortDesc(allTitles).slice(0, 3)
+
+    return {
+      outlier: sortDesc(outlier).slice(0, 3),
+      research: sortDesc(research).slice(0, 3),
+      creatorhooks: sortDesc(creatorhooks).slice(0, 3),
+      topPicks,
+    }
+  }
+
+  const METHOD_COLUMNS = [
+    { key: 'outlier', icon: '📊', title: 'Outlier Formulas', subtitle: 'Data-driven patterns from top performers', tag: 'outlier' },
+    { key: 'research', icon: '🔬', title: 'Research Formulas', subtitle: 'Proven psychological techniques', tag: 'research' },
+    { key: 'creatorhooks', icon: '🎣', title: 'Creator Hooks', subtitle: 'A/B tested creator patterns', tag: 'hooks' },
+    { key: 'topPicks', icon: '🏆', title: 'Top Picks', subtitle: 'Highest scoring overall', tag: 'best' },
+  ]
+
+  const renderShimmerColumn = (colIndex) => (
+    <div style={{ padding: '8px 0' }}>
+      <style>{`
+        @keyframes shimmer {
+          0% { background-position: -200px 0; }
+          100% { background-position: 200px 0; }
+        }
+      `}</style>
+      {[0, 1, 2].map(i => (
+        <div key={i} style={{
+          display: 'flex', alignItems: 'center', gap: 12, padding: '14px 16px',
+          background: '#161619', borderRadius: 6, border: '1px solid #2A2A30',
+          marginBottom: 8, opacity: 1 - i * 0.15,
+        }}>
+          <div style={{
+            width: 44, height: 44, borderRadius: '50%', flexShrink: 0,
+            background: 'linear-gradient(90deg, #1B1B1F 25%, #252529 50%, #1B1B1F 75%)',
+            backgroundSize: '400px 100%', animation: `shimmer 1.5s ease-in-out infinite`,
+            animationDelay: `${i * 0.15}s`,
+          }} />
+          <div style={{ flex: 1 }}>
+            <div style={{
+              height: 14, borderRadius: 3, marginBottom: 8, width: `${75 - i * 8}%`,
+              background: 'linear-gradient(90deg, #1B1B1F 25%, #252529 50%, #1B1B1F 75%)',
+              backgroundSize: '400px 100%', animation: `shimmer 1.5s ease-in-out infinite`,
+              animationDelay: `${i * 0.15 + 0.1}s`,
+            }} />
+            <div style={{
+              height: 10, borderRadius: 3, width: `${50 - i * 5}%`,
+              background: 'linear-gradient(90deg, #1B1B1F 25%, #252529 50%, #1B1B1F 75%)',
+              backgroundSize: '400px 100%', animation: `shimmer 1.5s ease-in-out infinite`,
+              animationDelay: `${i * 0.15 + 0.2}s`,
+            }} />
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+
+  const renderColumnHeader = (col) => (
+    <div style={{ padding: '12px 14px 10px', borderBottom: '1px solid #2A2A30', flexShrink: 0 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}>
+        <span style={{ fontSize: '1rem' }}>{col.icon}</span>
+        <span style={{
+          fontSize: '0.6rem', fontWeight: 700, padding: '2px 6px', borderRadius: 8,
+          background: '#a855f722', color: '#a855f7', textTransform: 'uppercase',
+        }}>{col.tag || col.hookType}</span>
+      </div>
+      <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#fff', lineHeight: 1.3, marginBottom: 3 }}>
+        {col.title}
+      </div>
+      <div style={{ fontSize: '0.6rem', color: '#666' }}>{col.subtitle}</div>
+    </div>
+  )
+
   const renderFourColumns = () => {
     const COLUMNS = getColumnDefs()
+    const methodData = getMethodColumnData()
     return (
-    <div style={{ display: 'flex', flexDirection: 'column', flex: 1, overflow: 'hidden' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', flex: 1, overflow: 'auto' }}>
       {/* Meta stats bar */}
       {meta && !generating && (
         <div style={{ display: 'flex', gap: 12, padding: '8px 16px', background: '#161619', borderBottom: '1px solid #2A2A30', flexShrink: 0 }}>
@@ -1171,74 +1287,17 @@ const Generator = () => {
         </div>
       )}
 
-      {/* 4 columns */}
-      <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
-        {COLUMNS.map((col, ci) => (
+      {/* 4 method columns (packaging) — shown first */}
+      <div style={{ display: 'flex', flexShrink: 0, minHeight: 0 }}>
+        {METHOD_COLUMNS.map((col, ci) => (
           <div key={col.key} style={{
-            flex: 1, display: 'flex', flexDirection: 'column', overflow: 'hidden',
-            borderRight: ci < COLUMNS.length - 1 ? '1px solid #2A2A30' : 'none',
+            flex: 1, display: 'flex', flexDirection: 'column',
+            borderRight: ci < METHOD_COLUMNS.length - 1 ? '1px solid #2A2A30' : 'none',
           }}>
-            {/* Column header */}
-            <div style={{ padding: '12px 14px 10px', borderBottom: '1px solid #2A2A30', flexShrink: 0 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}>
-                <span style={{ fontSize: '1rem' }}>{col.icon}</span>
-                <span style={{
-                  fontSize: '0.6rem', fontWeight: 700, padding: '2px 6px', borderRadius: 8,
-                  background: '#a855f722', color: '#a855f7', textTransform: 'uppercase',
-                }}>{col.hookType}</span>
-              </div>
-              <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#fff', lineHeight: 1.3, marginBottom: 3 }}>
-                {col.title}
-              </div>
-              <div style={{ fontSize: '0.6rem', color: '#666' }}>{col.subtitle}</div>
-            </div>
-
-            {/* Column content */}
-            <div style={{ flex: 1, overflowY: 'auto', padding: '10px 10px' }}>
-              {generating ? (
-                <div style={{ padding: '8px 0' }}>
-                  <style>{`
-                    @keyframes shimmer {
-                      0% { background-position: -200px 0; }
-                      100% { background-position: 200px 0; }
-                    }
-                  `}</style>
-                  {[0, 1, 2, 3].map(i => (
-                    <div key={i} style={{
-                      display: 'flex', alignItems: 'center', gap: 12, padding: '14px 16px',
-                      background: '#161619', borderRadius: 6, border: '1px solid #2A2A30',
-                      marginBottom: 8, opacity: 1 - i * 0.15,
-                    }}>
-                      <div style={{
-                        width: 44, height: 44, borderRadius: '50%', flexShrink: 0,
-                        background: 'linear-gradient(90deg, #1B1B1F 25%, #252529 50%, #1B1B1F 75%)',
-                        backgroundSize: '400px 100%', animation: `shimmer 1.5s ease-in-out infinite`,
-                        animationDelay: `${i * 0.15}s`,
-                      }} />
-                      <div style={{ flex: 1 }}>
-                        <div style={{
-                          height: 14, borderRadius: 3, marginBottom: 8, width: `${75 - i * 8}%`,
-                          background: 'linear-gradient(90deg, #1B1B1F 25%, #252529 50%, #1B1B1F 75%)',
-                          backgroundSize: '400px 100%', animation: `shimmer 1.5s ease-in-out infinite`,
-                          animationDelay: `${i * 0.15 + 0.1}s`,
-                        }} />
-                        <div style={{
-                          height: 10, borderRadius: 3, width: `${50 - i * 5}%`,
-                          background: 'linear-gradient(90deg, #1B1B1F 25%, #252529 50%, #1B1B1F 75%)',
-                          backgroundSize: '400px 100%', animation: `shimmer 1.5s ease-in-out infinite`,
-                          animationDelay: `${i * 0.15 + 0.2}s`,
-                        }} />
-                      </div>
-                    </div>
-                  ))}
-                  <div style={{ textAlign: 'center', marginTop: 8 }}>
-                    <span style={{ fontSize: '0.7rem', color: '#666' }}>
-                      {scoringPhase ? 'Scoring...' : analyzing ? 'Analyzing...' : 'Generating...'}
-                    </span>
-                  </div>
-                </div>
-              ) : columnData[col.key].length > 0 ? (
-                columnData[col.key].map((item, i) => (
+            {renderColumnHeader(col)}
+            <div style={{ padding: '10px 10px' }}>
+              {generating ? renderShimmerColumn(ci) : methodData[col.key].length > 0 ? (
+                methodData[col.key].map((item, i) => (
                   <BensTitleRow key={i} item={item} onSelect={setSelectedTitle} />
                 ))
               ) : results.length > 0 ? (
@@ -1251,7 +1310,83 @@ const Generator = () => {
         ))}
       </div>
 
-      {/* Cuts are now merged into columns with lower scores — no separate section */}
+      {/* Divider + Hook section */}
+      <div style={{ flexShrink: 0 }}>
+        <div style={{
+          display: 'flex', alignItems: 'center', gap: 16, padding: '20px 20px 12px',
+          borderTop: '2px solid #2A2A30',
+        }}>
+          <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#fff', letterSpacing: '-0.01em' }}>
+            By Hook Source
+          </div>
+          <div style={{ flex: 1, height: 1, background: '#2A2A30' }} />
+        </div>
+
+        {/* 4 hook columns */}
+        <div style={{ display: 'flex' }}>
+          {COLUMNS.map((col, ci) => (
+            <div key={col.key} style={{
+              flex: 1, display: 'flex', flexDirection: 'column',
+              borderRight: ci < COLUMNS.length - 1 ? '1px solid #2A2A30' : 'none',
+            }}>
+              {renderColumnHeader(col)}
+              <div style={{ padding: '10px 10px' }}>
+                {generating ? (
+                  <div style={{ padding: '8px 0' }}>
+                    <style>{`
+                      @keyframes shimmer {
+                        0% { background-position: -200px 0; }
+                        100% { background-position: 200px 0; }
+                      }
+                    `}</style>
+                    {[0, 1, 2, 3].map(i => (
+                      <div key={i} style={{
+                        display: 'flex', alignItems: 'center', gap: 12, padding: '14px 16px',
+                        background: '#161619', borderRadius: 6, border: '1px solid #2A2A30',
+                        marginBottom: 8, opacity: 1 - i * 0.15,
+                      }}>
+                        <div style={{
+                          width: 44, height: 44, borderRadius: '50%', flexShrink: 0,
+                          background: 'linear-gradient(90deg, #1B1B1F 25%, #252529 50%, #1B1B1F 75%)',
+                          backgroundSize: '400px 100%', animation: `shimmer 1.5s ease-in-out infinite`,
+                          animationDelay: `${i * 0.15}s`,
+                        }} />
+                        <div style={{ flex: 1 }}>
+                          <div style={{
+                            height: 14, borderRadius: 3, marginBottom: 8, width: `${75 - i * 8}%`,
+                            background: 'linear-gradient(90deg, #1B1B1F 25%, #252529 50%, #1B1B1F 75%)',
+                            backgroundSize: '400px 100%', animation: `shimmer 1.5s ease-in-out infinite`,
+                            animationDelay: `${i * 0.15 + 0.1}s`,
+                          }} />
+                          <div style={{
+                            height: 10, borderRadius: 3, width: `${50 - i * 5}%`,
+                            background: 'linear-gradient(90deg, #1B1B1F 25%, #252529 50%, #1B1B1F 75%)',
+                            backgroundSize: '400px 100%', animation: `shimmer 1.5s ease-in-out infinite`,
+                            animationDelay: `${i * 0.15 + 0.2}s`,
+                          }} />
+                        </div>
+                      </div>
+                    ))}
+                    <div style={{ textAlign: 'center', marginTop: 8 }}>
+                      <span style={{ fontSize: '0.7rem', color: '#666' }}>
+                        {scoringPhase ? 'Scoring...' : analyzing ? 'Analyzing...' : 'Generating...'}
+                      </span>
+                    </div>
+                  </div>
+                ) : columnData[col.key].length > 0 ? (
+                  columnData[col.key].map((item, i) => (
+                    <BensTitleRow key={i} item={item} onSelect={setSelectedTitle} />
+                  ))
+                ) : results.length > 0 ? (
+                  <div style={{ padding: 16, textAlign: 'center', color: '#444', fontSize: '0.75rem' }}>No titles from this source</div>
+                ) : !analyzing ? (
+                  <div style={{ padding: 16, textAlign: 'center', color: '#444', fontSize: '0.75rem' }}>Waiting...</div>
+                ) : null}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
     </div>
   )
   }

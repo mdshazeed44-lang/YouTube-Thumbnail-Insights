@@ -1,6 +1,6 @@
 import React, { useState, useCallback, useEffect } from 'react'
 import { useNiche } from '../../context/NicheContext'
-import { useFilters } from '../../context/FilterContext'
+// Global filters removed — using local inline filters only
 import OutlierCard from '../../components/OutlierCard'
 import OutlierRow from '../../components/OutlierRow'
 import OutlierStats from '../../components/OutlierStats'
@@ -176,9 +176,23 @@ const ScannerFormulas = ({ channelIds }) => {
   )
 }
 
+const SC_MULTIPLIER_PILLS = [
+  { key: 'notable', label: '3-5×', min: 3, max: 5, color: '#22c55e' },
+  { key: 'strong', label: '5-10×', min: 5, max: 10, color: '#3b82f6' },
+  { key: 'viral', label: '10-20×', min: 10, max: 20, color: '#a855f7' },
+  { key: 'mega', label: '20×+', min: 20, max: Infinity, color: '#eab308' },
+]
+const scToggleBtnStyle = (active, activeColor) => ({
+  padding: '4px 10px', fontSize: 11, fontWeight: 600,
+  border: '1px solid ' + (active ? (activeColor || '#B58AF6') : '#2A2A30'),
+  borderRadius: 5, background: active ? (activeColor || '#B58AF6') : 'transparent',
+  color: active ? '#fff' : '#8A8A94', cursor: 'pointer',
+  transition: 'all 0.15s', whiteSpace: 'nowrap',
+})
+const scGroupLabelStyle = { fontSize: 10, color: '#5A5A64', fontWeight: 600, marginRight: 2 }
+
 const OutlierScanner = () => {
   const { niche: globalNiche } = useNiche()
-  const { filters } = useFilters()
   const [selectedChannels, setSelectedChannels] = useState([])
   const [scanning, setScanning] = useState(false)
   const [scanProgress, setScanProgress] = useState({ current: 0, total: 0, channelName: '' })
@@ -212,6 +226,9 @@ const OutlierScanner = () => {
   const [scannedChannelIds, setScannedChannelIds] = useState([])
   // UI Enhancement: Compact/Expanded view for Videos tab
   const [viewMode, setViewMode] = useState('auto') // 'auto', 'compact', 'expanded'
+  // Local inline filters (replacing global)
+  const [localMultiplierRange, setLocalMultiplierRange] = useState([])
+  const [localNicheFilter, setLocalNicheFilter] = useState('all')
   // Scan All Niches state
   const [scanningAllNiches, setScanningAllNiches] = useState(false)
   const [allNicheProgress, setAllNicheProgress] = useState({ current: 0, total: 0, nicheName: '' })
@@ -973,13 +990,34 @@ const OutlierScanner = () => {
     return Array.from(titleMap.values());
   })();
   
-  const filteredOutliers = sortOutliers(
-    filterByChannelSize(
-      filterOutliersByTime(deduplicatedOutliers, timeFilter),
-      channelSizeFilter
-    ),
-    sortBy
-  )
+  // Apply local scanner filters only (no global filters)
+  const filteredOutliers = (() => {
+    let result = sortOutliers(
+      filterByChannelSize(
+        filterOutliersByTime(deduplicatedOutliers, timeFilter),
+        channelSizeFilter
+      ),
+      sortBy
+    )
+
+    // Local multiplier filter
+    if (localMultiplierRange.length > 0) {
+      result = result.filter(o => {
+        const m = o.multiplier || 0
+        return localMultiplierRange.some(key => {
+          const pill = SC_MULTIPLIER_PILLS.find(p => p.key === key)
+          return pill && m >= pill.min && m < pill.max
+        })
+      })
+    }
+
+    // Local niche filter
+    if (localNicheFilter !== 'all') {
+      result = result.filter(o => (o.niche_id || o.niche) === localNicheFilter)
+    }
+
+    return result
+  })()
 
   const topOutlier = filteredOutliers.length > 0 ? filteredOutliers[0] : null
 
@@ -1394,6 +1432,22 @@ const OutlierScanner = () => {
                 <option value="1m-plus">1M+</option>
               </select>
             </div>
+          </div>
+
+          {/* Inline Multiplier + Niche Filters */}
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', marginBottom: 16, padding: '10px 14px', background: '#1B1B1F', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 8 }}>
+            <span style={scGroupLabelStyle}>MULTIPLIER</span>
+            {SC_MULTIPLIER_PILLS.map(p => (
+              <button key={p.key} onClick={() => setLocalMultiplierRange(prev => prev.includes(p.key) ? prev.filter(k => k !== p.key) : [...prev, p.key])}
+                style={scToggleBtnStyle(localMultiplierRange.includes(p.key), p.color)}>{p.label}</button>
+            ))}
+            <span style={{ width: 1, height: 18, background: '#2A2A30', margin: '0 4px' }} />
+            <span style={scGroupLabelStyle}>NICHE</span>
+            <select value={localNicheFilter} onChange={e => setLocalNicheFilter(e.target.value)}
+              style={{ padding: '4px 8px', fontSize: 11, fontWeight: 600, background: '#111114', color: '#8A8A94', border: '1px solid #2A2A30', borderRadius: 5, cursor: 'pointer' }}>
+              <option value="all">All</option>
+              {availableNiches.map(n => <option key={n} value={n}>{n}</option>)}
+            </select>
           </div>
 
           {/* Summary Bar (A2: improved scan coverage) */}

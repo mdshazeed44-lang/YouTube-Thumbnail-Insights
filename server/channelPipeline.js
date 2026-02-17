@@ -887,6 +887,221 @@ async function backfillPublishDates() {
   }
 }
 
+// ─── BACKFILL ───────────────────────────────────────────────────────────────
+
+// Backfill processing state (for status endpoint)
+let backfillState = {
+  running: false,
+  startedAt: null,
+  channelsTotal: 0,
+  channelsDone: 0,
+  currentChannel: null,
+  results: [],
+  stoppedReason: null,
+};
+
+/**
+ * Backfill more videos for a single channel that currently only has ~50.
+ * Uses INSERT OR IGNORE so existing videos are untouched.
+ */
+async function backfillChannelVideos(channelId, options = {}) {
+  const maxPages = options.maxPages || 10;
+  const cutoffDate = options.cutoffDate || '2024-02-16';
+  const cutoff = new Date(cutoffDate);
+
+  if (!db) throw new Error('Database not initialized');
+  if (!YOUTUBE_API_KEY) throw new Error('YouTube API key not configured');
+
+  console.log(`[backfill] Starting backfill for ${channelId} (maxPages=${maxPages}, cutoff=${cutoffDate})`);
+
+  // Get existing video IDs so we can count genuinely new ones
+  const existingIds = new Set(
+    db.prepare('SELECT video_id FROM pipeline_videos WHERE channel_id = ?').all(channelId).map(r => r.video_id)
+  );
+
+  let newVideosAdded = 0;
+  let totalPages = 0;
+  let stoppedReason = 'complete';
+
+  try {
+    // Step 1: Get uploads playlist ID (1 unit)
+    if (!canSpend(1)) return { channelId, newVideosAdded: 0, totalPages: 0, stoppedReason: 'quota_exhausted' };
+
+    const chUrl = `${YOUTUBE_API_BASE}/channels?part=contentDetails&id=${channelId}&key=${YOUTUBE_API_KEY}`;
+    const chResp = await fetch(chUrl);
+    const chData = await chResp.json();
+    trackUsage(1, 'backfill');
+
+    const uploadsPlaylistId = chData.items?.[0]?.contentDetails?.relatedPlaylists?.uploads;
+    if (!uploadsPlaylistId) return { channelId, newVideosAdded: 0, totalPages: 0, stoppedReason: 'no_uploads_playlist' };
+
+    // Step 2: Paginate through playlistItems
+    let nextPageToken = null;
+
+    do {
+      if (!canSpend(2)) { stoppedReason = 'quota_exhausted'; break; } // 1 for playlist + 1 for details
+
+      let plUrl = `${YOUTUBE_API_BASE}/playlistItems?part=snippet&playlistId=${uploadsPlaylistId}&maxResults=50&key=${YOUTUBE_API_KEY}`;
+      if (nextPageToken) plUrl += `&pageToken=${nextPageToken}`;
+
+      const plResp = await fetch(plUrl);
+      const plData = await plResp.json();
+      trackUsage(1, 'backfill');
+      totalPages++;
+
+      if (!plData.items || plData.items.length === 0) { stoppedReason = 'no_more_items'; break; }
+
+      // Check if oldest item on this page is before cutoff
+      let oldestOnPage = null;
+      const videoIds = [];
+      for (const item of plData.items) {
+        const vid = item.snippet?.resourceId?.videoId;
+        if (!vid) continue;
+        videoIds.push(vid);
+        const pub = item.snippet?.publishedAt;
+        if (pub) {
+          const d = new Date(pub);
+          if (!oldestOnPage || d < oldestOnPage) oldestOnPage = d;
+        }
+      }
+
+      if (videoIds.length === 0) { stoppedReason = 'no_more_items'; break; }
+
+      // Fetch video details (1 unit)
+      if (!canSpend(1)) { stoppedReason = 'quota_exhausted'; break; }
+
+      const vUrl = `${YOUTUBE_API_BASE}/videos?part=snippet,statistics,contentDetails&id=${videoIds.join(',')}&key=${YOUTUBE_API_KEY}`;
+      const vResp = await fetch(vUrl);
+      const vData = await vResp.json();
+      trackUsage(1, 'backfill');
+
+      // Process and insert
+      const insertStmt = db.prepare(`
+        INSERT OR IGNORE INTO pipeline_videos (video_id, channel_id, title, views, published_at, duration_seconds, thumbnail_url, is_english, is_short)
+        VALUES (?, ?, ?, ?, ?, ?, ?, 1, 0)
+      `);
+
+      for (const item of vData.items || []) {
+        const videoId = item.id;
+        const title = item.snippet?.title || '';
+        const views = parseInt(item.statistics?.viewCount || 0);
+        const publishedAt = item.snippet?.publishedAt;
+        const thumbnailUrl = item.snippet?.thumbnails?.high?.url || item.snippet?.thumbnails?.medium?.url || item.snippet?.thumbnails?.default?.url;
+        const durationSeconds = parseDuration(item.contentDetails?.duration || 'PT0S');
+
+        // Skip shorts
+        if (durationSeconds < 180) continue;
+        // Skip non-English
+        if (detectLanguageSync(title) !== 'en') continue;
+
+        insertStmt.run(videoId, channelId, title, views, publishedAt, durationSeconds, thumbnailUrl);
+        if (!existingIds.has(videoId)) newVideosAdded++;
+      }
+
+      // Check cutoff
+      if (oldestOnPage && oldestOnPage < cutoff) { stoppedReason = 'reached_cutoff'; break; }
+
+      // Check max pages
+      if (totalPages >= maxPages) { stoppedReason = 'max_pages'; break; }
+
+      nextPageToken = plData.nextPageToken || null;
+      if (!nextPageToken) stoppedReason = 'complete';
+
+      // Small delay between pages
+      await new Promise(r => setTimeout(r, 200));
+
+    } while (nextPageToken);
+
+    console.log(`[backfill] ${channelId}: Added ${newVideosAdded} new videos over ${totalPages} pages (${stoppedReason})`);
+
+    // Re-analyze if we added videos
+    if (newVideosAdded > 0) {
+      analyzeChannel(channelId);
+      indexOutliers(channelId);
+      console.log(`[backfill] ${channelId}: Re-analyzed with expanded dataset`);
+    }
+
+    return { channelId, newVideosAdded, totalPages, stoppedReason };
+
+  } catch (err) {
+    console.error(`[backfill] Error for ${channelId}:`, err.message);
+    return { channelId, newVideosAdded, totalPages, stoppedReason: 'error: ' + err.message };
+  }
+}
+
+/**
+ * Backfill all channels that have exactly 50 pipeline_videos.
+ */
+async function backfillAllChannels(options = {}) {
+  const maxPages = options.maxPages || 10;
+  const cutoffDate = options.cutoffDate || '2024-02-16';
+  const minQuota = 500;
+
+  if (!db) throw new Error('Database not initialized');
+
+  // Find channels with exactly 50 videos
+  const channels = db.prepare(`
+    SELECT c.id, c.name, COUNT(pv.video_id) as video_count
+    FROM channels c
+    JOIN pipeline_videos pv ON pv.channel_id = c.id
+    WHERE c.pipeline_status = 'ready'
+    GROUP BY c.id
+    HAVING video_count = 50
+    ORDER BY c.name
+  `).all();
+
+  console.log(`[backfill] Found ${channels.length} channels with exactly 50 videos to backfill`);
+
+  backfillState = {
+    running: true,
+    startedAt: new Date().toISOString(),
+    channelsTotal: channels.length,
+    channelsDone: 0,
+    currentChannel: null,
+    results: [],
+    stoppedReason: null,
+  };
+
+  let totalNewVideos = 0;
+
+  for (const channel of channels) {
+    if (getRemainingBudget() < minQuota) {
+      console.log(`[backfill] Quota below ${minQuota}, stopping`);
+      backfillState.stoppedReason = 'quota_low';
+      break;
+    }
+
+    backfillState.currentChannel = channel.name || channel.id;
+    console.log(`[backfill] Processing ${channel.name} (${backfillState.channelsDone + 1}/${channels.length})`);
+
+    const result = await backfillChannelVideos(channel.id, { maxPages, cutoffDate });
+    backfillState.results.push(result);
+    backfillState.channelsDone++;
+    totalNewVideos += result.newVideosAdded;
+
+    // Delay between channels
+    await new Promise(r => setTimeout(r, 1000));
+  }
+
+  backfillState.running = false;
+  backfillState.currentChannel = null;
+  if (!backfillState.stoppedReason) backfillState.stoppedReason = 'complete';
+
+  console.log(`[backfill] Done. ${backfillState.channelsDone}/${channels.length} channels, ${totalNewVideos} new videos total`);
+
+  return {
+    channelsProcessed: backfillState.channelsDone,
+    channelsTotal: channels.length,
+    totalNewVideos,
+    stoppedReason: backfillState.stoppedReason,
+    results: backfillState.results,
+  };
+}
+
+function getBackfillStatus() {
+  return { ...backfillState };
+}
+
 /**
  * Get API quota status (wrapper for backward compatibility)
  */
@@ -924,4 +1139,7 @@ module.exports = {
   reprocessExistingChannels,
   getApiQuotaStatus,
   backfillPublishDates,
+  backfillChannelVideos,
+  backfillAllChannels,
+  getBackfillStatus,
 };

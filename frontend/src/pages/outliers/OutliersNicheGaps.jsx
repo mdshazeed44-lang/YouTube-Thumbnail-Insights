@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react'
 import { useNiche } from '../../context/NicheContext'
 import { useGlobalFilters } from '../../context/GlobalFiltersContext'
 import { getNicheColor, getNicheStyle } from '../../utils/designHelpers'
+// Global filters removed — using local inline filters only
 
 const formatNumber = (num) => {
   if (num >= 1000000) return `${(num / 1000000).toFixed(1)}M`
@@ -21,29 +22,46 @@ const getMultiplierColor = (multiplier) => {
   return 'var(--text-muted)' // gray
 }
 
+const NG_MULTIPLIER_PILLS = [
+  { key: 'notable', label: '3-5×', min: 3, max: 5, color: '#22c55e' },
+  { key: 'strong', label: '5-10×', min: 5, max: 10, color: '#3b82f6' },
+  { key: 'viral', label: '10-20×', min: 10, max: 20, color: '#a855f7' },
+  { key: 'mega', label: '20×+', min: 20, max: Infinity, color: '#eab308' },
+]
+const ngToggleBtnStyle = (active, activeColor) => ({
+  padding: '4px 10px', fontSize: 11, fontWeight: 600,
+  border: '1px solid ' + (active ? (activeColor || '#B58AF6') : '#2A2A30'),
+  borderRadius: 5, background: active ? (activeColor || '#B58AF6') : 'transparent',
+  color: active ? '#fff' : '#8A8A94', cursor: 'pointer',
+  transition: 'all 0.15s', whiteSpace: 'nowrap',
+})
+const ngGroupLabelStyle = { fontSize: 10, color: '#5A5A64', fontWeight: 600, marginRight: 2 }
+
 const OutliersNicheGaps = () => {
   const { niche: globalNiche } = useNiche()
   const { recency, viewRange, appendToUrl } = useGlobalFilters()
   const [niches, setNiches] = useState([])
   const [selectedNiche, setSelectedNiche] = useState('')
-  const [untappedFormulas, setUntappedFormulas] = useState([])
-  const [underusedFormulas, setUnderusedFormulas] = useState([])
+  const [rawUntappedFormulas, setRawUntappedFormulas] = useState([])
+  const [rawUnderusedFormulas, setRawUnderusedFormulas] = useState([])
   const [loading, setLoading] = useState(false)
   const [expandedFormula, setExpandedFormula] = useState(null)
   const [sortBy, setSortBy] = useState('niches') // 'niches', 'multiplier', 'videos'
+  // Local inline filters
+  const [localMultiplierRange, setLocalMultiplierRange] = useState([])
+  const [localSearchQuery, setLocalSearchQuery] = useState('')
 
   // Fetch available niches on mount
   useEffect(() => {
     fetchNiches()
   }, [])
 
-  // Auto-select niche: prefer global niche, then first available niche
+  // Auto-select niche from global niche or first available
   useEffect(() => {
-    if (selectedNiche) return // already selected, don't override
+    if (selectedNiche) return
     if (globalNiche) {
       setSelectedNiche(globalNiche)
     } else if (niches.length > 0) {
-      // Pick first niche so the page never appears empty
       setSelectedNiche(niches[0].label)
     }
   }, [globalNiche, niches])
@@ -66,25 +84,42 @@ const OutliersNicheGaps = () => {
     }
   }
 
+  const applyLocalFiltersToFormulas = (formulas) => {
+    let result = [...formulas]
+
+    // Local multiplier filter on avg_multiplier
+    if (localMultiplierRange.length > 0) {
+      result = result.filter(f => {
+        const m = f.avg_multiplier
+        if (m == null) return true
+        return localMultiplierRange.some(key => {
+          const pill = NG_MULTIPLIER_PILLS.find(p => p.key === key)
+          return pill && m >= pill.min && m < pill.max
+        })
+      })
+    }
+
+    // Local search filter on formula_template
+    if (localSearchQuery.trim()) {
+      const q = localSearchQuery.toLowerCase().trim()
+      result = result.filter(f => f.formula_template?.toLowerCase().includes(q))
+    }
+
+    return result
+  }
+
   const fetchNicheGaps = async () => {
     setLoading(true)
     try {
       const response = await fetch(appendToUrl(`/api/niche-gaps?niche=${encodeURIComponent(selectedNiche)}`))
       const data = await response.json()
       
-      let untapped = data.untapped || []
-      let underused = data.underused || []
-      
-      // Apply sorting
-      untapped = sortFormulas(untapped, sortBy)
-      underused = sortFormulas(underused, sortBy)
-      
-      setUntappedFormulas(untapped)
-      setUnderusedFormulas(underused)
+      setRawUntappedFormulas(data.untapped || [])
+      setRawUnderusedFormulas(data.underused || [])
     } catch (error) {
       console.error('Failed to fetch niche gaps:', error)
-      setUntappedFormulas([])
-      setUnderusedFormulas([])
+      setRawUntappedFormulas([])
+      setRawUnderusedFormulas([])
     } finally {
       setLoading(false)
     }
@@ -103,12 +138,9 @@ const OutliersNicheGaps = () => {
     return sorted
   }
 
-  useEffect(() => {
-    if (untappedFormulas.length > 0 || underusedFormulas.length > 0) {
-      setUntappedFormulas(sortFormulas(untappedFormulas, sortBy))
-      setUnderusedFormulas(sortFormulas(underusedFormulas, sortBy))
-    }
-  }, [sortBy])
+  // Derive filtered + sorted formulas reactively
+  const untappedFormulas = sortFormulas(applyLocalFiltersToFormulas(rawUntappedFormulas), sortBy)
+  const underusedFormulas = sortFormulas(applyLocalFiltersToFormulas(rawUnderusedFormulas), sortBy)
 
   const toggleFormula = (formula) => {
     setExpandedFormula(expandedFormula === formula ? null : formula)
@@ -341,28 +373,30 @@ const OutliersNicheGaps = () => {
         )}
       </div>
 
-      {/* Sort Controls */}
+      {/* Inline Filters */}
       {selectedNiche && (untappedFormulas.length > 0 || underusedFormulas.length > 0) && (
-        <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 20 }}>
-          <label style={{ fontSize: 13, color: 'var(--text-muted)', fontWeight: 600 }}>Sort By:</label>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', marginBottom: 20, padding: '10px 14px', background: '#1B1B1F', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 8 }}>
+          <span style={ngGroupLabelStyle}>SORT</span>
           <select
             value={sortBy}
             onChange={(e) => setSortBy(e.target.value)}
-            style={{
-              background: 'var(--bg-card)',
-              color: 'var(--text-primary)',
-              border: '1px solid var(--border-default)',
-              borderRadius: 'var(--radius-badge)',
-              padding: '8px 12px',
-              fontSize: 13,
-              fontWeight: 600,
-              cursor: 'pointer',
-            }}
+            style={{ padding: '4px 8px', fontSize: 11, fontWeight: 600, background: '#111114', color: '#8A8A94', border: '1px solid #2A2A30', borderRadius: 5, cursor: 'pointer' }}
           >
-            <option value="niches">Niches (most cross-niche first)</option>
-            <option value="multiplier">Avg Multiplier (highest first)</option>
-            <option value="videos">Total Videos (most popular)</option>
+            <option value="niches">Cross-niche first</option>
+            <option value="multiplier">Multiplier ↓</option>
+            <option value="videos">Most popular</option>
           </select>
+
+          <span style={{ width: 1, height: 18, background: '#2A2A30', margin: '0 4px' }} />
+          <span style={ngGroupLabelStyle}>MULTIPLIER</span>
+          {NG_MULTIPLIER_PILLS.map(p => (
+            <button key={p.key} onClick={() => { setLocalMultiplierRange(prev => prev.includes(p.key) ? prev.filter(k => k !== p.key) : [...prev, p.key]) }}
+              style={ngToggleBtnStyle(localMultiplierRange.includes(p.key), p.color)}>{p.label}</button>
+          ))}
+
+          <span style={{ width: 1, height: 18, background: '#2A2A30', margin: '0 4px' }} />
+          <input value={localSearchQuery} onChange={e => setLocalSearchQuery(e.target.value)} placeholder="Search formulas..."
+            style={{ padding: '4px 10px', fontSize: 11, fontWeight: 600, background: '#111114', color: '#ccc', border: '1px solid #2A2A30', borderRadius: 5, width: 140, outline: 'none' }} />
         </div>
       )}
 

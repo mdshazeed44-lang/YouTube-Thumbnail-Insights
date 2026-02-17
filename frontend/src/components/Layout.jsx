@@ -4,7 +4,7 @@ import { useNiche } from '../context/NicheContext'
 import { useGlobalFilters } from '../context/GlobalFiltersContext'
 
 // Pages that display YouTube data and need the date/views filter bar
-const YOUTUBE_DATA_ROUTES = ['/', '/outliers', '/my-channel', '/collections']
+const YOUTUBE_DATA_ROUTES = ['/', '/my-channel', '/collections']
 
 const NICHE_EMOJIS = {
   Fitness: '🏋️',
@@ -56,7 +56,7 @@ const tabs = [
   { path: '/scorer', label: 'Scorer' },
   { path: '/collections', label: 'Collections' },
   { path: '/my-channel', label: 'My Channel' },
-  { path: '/visualizer', label: 'Visualizer' },
+  // { path: '/visualizer', label: 'Visualizer' }, // removed
   { path: '/workflow', label: 'Workflow' },
   { path: '/workflow-lab', label: '🧪 Lab' },
 ]
