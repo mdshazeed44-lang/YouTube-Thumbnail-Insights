@@ -30,6 +30,131 @@ const HOOK_PATTERNS = [
   { id: 18, pattern: 'How to Become a...', views: '22M', category: 'Comparison', color: '#a78bfa', icon: '🎯', example: 'How to become a YouTube strategist in 90 days...', whenToUse: 'Transformation content, skill development, identity shift' }
 ]
 
+const THUMBNAIL_PSYCHOLOGY = {
+  colors: [
+    { 
+      name: 'Red & Orange', 
+      hex: ['#FF0000', '#FF6B00'], 
+      psychology: 'Urgency, excitement, attention-grabbing', 
+      whenToUse: 'Action content, challenges, high-energy videos',
+      example: 'MrBeast uses red/orange for high-stakes challenges',
+      effectiveness: '95%'
+    },
+    { 
+      name: 'Yellow & Gold', 
+      hex: ['#FFD700', '#FFC107'], 
+      psychology: 'Optimism, curiosity, value', 
+      whenToUse: 'Educational content, tutorials, "golden" insights',
+      example: 'vidIQ uses yellow for educational thumbnails',
+      effectiveness: '88%'
+    },
+    { 
+      name: 'Blue & Cyan', 
+      hex: ['#00A8FF', '#00E5FF'], 
+      psychology: 'Trust, professionalism, calm', 
+      whenToUse: 'Tech reviews, analysis, professional content',
+      example: 'Linus Tech Tips blue branding',
+      effectiveness: '82%'
+    },
+    { 
+      name: 'Purple & Magenta', 
+      hex: ['#B58AF6', '#FF00FF'], 
+      psychology: 'Mystery, creativity, premium', 
+      whenToUse: 'Creative content, storytelling, premium offerings',
+      example: 'Film Booth purple for cinematic content',
+      effectiveness: '79%'
+    },
+    { 
+      name: 'Green & Lime', 
+      hex: ['#00FF00', '#10B981'], 
+      psychology: 'Growth, success, money', 
+      whenToUse: 'Finance, success stories, growth content',
+      example: 'Finance creators use green for money topics',
+      effectiveness: '85%'
+    }
+  ],
+  faces: [
+    {
+      emotion: 'Surprise/Shock',
+      description: 'Wide eyes, open mouth, raised eyebrows',
+      retention: '70-90%',
+      icon: '😲',
+      whenToUse: 'Reveals, unexpected results, shocking discoveries',
+      warning: 'Must match actual content - fake emotions damage trust',
+      example: 'Paddy Galloway data: highest retention trigger'
+    },
+    {
+      emotion: 'Excitement',
+      description: 'Bright smile, energetic pose, animated expression',
+      retention: '65-80%',
+      icon: '🤩',
+      whenToUse: 'Success stories, wins, positive transformations',
+      warning: 'Ensure energy matches video tone',
+      example: 'Tech unboxing, achievement reveals'
+    },
+    {
+      emotion: 'Curiosity',
+      description: 'Questioning look, raised eyebrow, thoughtful gaze',
+      retention: '60-75%',
+      icon: '🤔',
+      whenToUse: 'Mystery content, problem-solving, investigations',
+      warning: 'Works best with complementary title curiosity gap',
+      example: 'Documentary-style content, analysis videos'
+    },
+    {
+      emotion: 'Determination',
+      description: 'Focused eyes, strong jawline, confident pose',
+      retention: '55-70%',
+      icon: '😤',
+      whenToUse: 'Challenges, grit content, motivational videos',
+      warning: 'Can appear intimidating - balance with approachable elements',
+      example: 'Fitness challenges, business journeys'
+    }
+  ],
+  composition: [
+    {
+      rule: 'Rule of Thirds',
+      description: 'Place focal point at intersection of imaginary grid lines',
+      impact: 'Creates visual balance and draws eye naturally',
+      icon: '📐',
+      example: 'Face positioned 1/3 from left, text in opposite third',
+      difficulty: 'Easy'
+    },
+    {
+      rule: 'Single Focal Point',
+      description: 'One dominant element that captures attention first',
+      impact: 'Prevents overwhelming viewer - clarity wins clicks',
+      icon: '🎯',
+      example: 'Large face OR large text OR large object - not all three',
+      difficulty: 'Medium'
+    },
+    {
+      rule: 'High Contrast',
+      description: 'Dark background + light text (or vice versa)',
+      impact: 'Ensures readability on mobile (50%+ of traffic)',
+      icon: '⚫⚪',
+      example: 'Black background with white/yellow text, or white bg with black text',
+      difficulty: 'Easy'
+    },
+    {
+      rule: 'Text: 3-7 Words Max',
+      description: 'Large, bold font - readable on phone screens',
+      impact: 'Mobile users can read instantly, adds context beyond title',
+      icon: '📝',
+      example: '"INSANE RESULT" or "This Changed Everything"',
+      difficulty: 'Easy'
+    },
+    {
+      rule: 'Brand Consistency',
+      description: 'Recurring color schemes, text placement, logo position',
+      impact: 'Viewers recognize your content at a glance in feeds',
+      icon: '🎨',
+      example: 'Film Booth yellow/black, vidIQ bold colors, consistent style',
+      difficulty: 'Hard'
+    }
+  ]
+}
+
 const TITLE_FORMULAS = [
   {
     id: 1,
@@ -116,6 +241,280 @@ const TITLE_FORMULAS = [
     whenItWorks: 'Advice, insider tips, contrarian views, expert knowledge'
   }
 ]
+
+const ColorPaletteCard = ({ colorInfo }) => {
+  return (
+    <div style={{
+      background: '#181818',
+      border: '1px solid #303030',
+      borderRadius: 8,
+      padding: 16,
+      transition: 'all 0.2s ease',
+    }}
+      onMouseEnter={(e) => {
+        e.currentTarget.style.background = '#212121'
+        e.currentTarget.style.borderColor = colorInfo.hex[0]
+      }}
+      onMouseLeave={(e) => {
+        e.currentTarget.style.background = '#181818'
+        e.currentTarget.style.borderColor = '#303030'
+      }}
+    >
+      {/* Color swatches */}
+      <div style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
+        {colorInfo.hex.map(hex => (
+          <div
+            key={hex}
+            style={{
+              width: 50,
+              height: 50,
+              background: hex,
+              borderRadius: 6,
+              border: '2px solid #303030',
+            }}
+          />
+        ))}
+        <div style={{
+          flex: 1,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'flex-end',
+          fontSize: 24,
+          fontWeight: 700,
+          color: colorInfo.hex[0],
+        }}>
+          {colorInfo.effectiveness}
+        </div>
+      </div>
+
+      {/* Title */}
+      <h4 style={{
+        fontSize: 14,
+        fontWeight: 700,
+        color: '#ffffff',
+        marginBottom: 6,
+      }}>
+        {colorInfo.name}
+      </h4>
+
+      {/* Psychology */}
+      <div style={{
+        fontSize: 12,
+        color: '#AAAAAA',
+        marginBottom: 10,
+        lineHeight: 1.4,
+      }}>
+        {colorInfo.psychology}
+      </div>
+
+      {/* When to use */}
+      <div style={{
+        background: '#121212',
+        border: `1px solid ${colorInfo.hex[0]}33`,
+        borderRadius: 6,
+        padding: 8,
+        marginBottom: 8,
+      }}>
+        <div style={{ fontSize: 11, color: colorInfo.hex[0], fontWeight: 700, marginBottom: 4 }}>
+          Best For:
+        </div>
+        <div style={{ fontSize: 12, color: '#ffffff' }}>
+          {colorInfo.whenToUse}
+        </div>
+      </div>
+
+      {/* Example */}
+      <div style={{ fontSize: 11, color: '#888' }}>
+        Example: {colorInfo.example}
+      </div>
+    </div>
+  )
+}
+
+const FaceEmotionCard = ({ face }) => {
+  const [expanded, setExpanded] = useState(false)
+  
+  return (
+    <div
+      onClick={() => setExpanded(!expanded)}
+      style={{
+        background: '#181818',
+        border: '1px solid #303030',
+        borderRadius: 8,
+        padding: 16,
+        cursor: 'pointer',
+        transition: 'all 0.2s ease',
+      }}
+      onMouseEnter={(e) => {
+        e.currentTarget.style.background = '#212121'
+        e.currentTarget.style.borderColor = '#B58AF6'
+      }}
+      onMouseLeave={(e) => {
+        e.currentTarget.style.background = '#181818'
+        e.currentTarget.style.borderColor = '#303030'
+      }}
+    >
+      {/* Header */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 10 }}>
+        <span style={{ fontSize: 32, lineHeight: 1 }}>{face.icon}</span>
+        <div style={{ flex: 1 }}>
+          <h4 style={{
+            fontSize: 14,
+            fontWeight: 700,
+            color: '#ffffff',
+            marginBottom: 4,
+          }}>
+            {face.emotion}
+          </h4>
+          <div style={{
+            fontSize: 12,
+            color: '#B58AF6',
+            fontWeight: 700,
+          }}>
+            {face.retention} retention
+          </div>
+        </div>
+        <span style={{
+          fontSize: 12,
+          color: '#888',
+          transition: 'transform 0.2s ease',
+          transform: expanded ? 'rotate(180deg)' : 'rotate(0deg)',
+        }}>
+          ▼
+        </span>
+      </div>
+
+      {/* Description */}
+      <div style={{
+        fontSize: 12,
+        color: '#AAAAAA',
+        marginBottom: 10,
+        lineHeight: 1.4,
+      }}>
+        {face.description}
+      </div>
+
+      {/* When to use */}
+      <div style={{
+        background: '#121212',
+        border: '1px solid #B58AF633',
+        borderRadius: 6,
+        padding: 8,
+        fontSize: 12,
+        color: '#ffffff',
+      }}>
+        <strong>Use for:</strong> {face.whenToUse}
+      </div>
+
+      {/* Expanded details */}
+      {expanded && (
+        <div style={{
+          marginTop: 12,
+          paddingTop: 12,
+          borderTop: '1px solid #303030',
+        }}>
+          <div style={{
+            background: '#FF000022',
+            border: '1px solid #FF0000',
+            borderRadius: 6,
+            padding: 8,
+            marginBottom: 8,
+          }}>
+            <div style={{ fontSize: 11, color: '#FF0000', fontWeight: 700, marginBottom: 4 }}>
+              ⚠️ Warning:
+            </div>
+            <div style={{ fontSize: 12, color: '#FFAAAA' }}>
+              {face.warning}
+            </div>
+          </div>
+          <div style={{ fontSize: 11, color: '#888' }}>
+            <strong>Example:</strong> {face.example}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+const CompositionRuleCard = ({ rule }) => {
+  const difficultyColors = {
+    Easy: '#10B981',
+    Medium: '#f59e0b',
+    Hard: '#f87171'
+  }
+  
+  return (
+    <div style={{
+      background: '#181818',
+      border: '1px solid #303030',
+      borderRadius: 8,
+      padding: 16,
+      transition: 'all 0.2s ease',
+    }}
+      onMouseEnter={(e) => {
+        e.currentTarget.style.background = '#212121'
+        e.currentTarget.style.borderColor = '#B58AF6'
+      }}
+      onMouseLeave={(e) => {
+        e.currentTarget.style.background = '#181818'
+        e.currentTarget.style.borderColor = '#303030'
+      }}
+    >
+      {/* Header */}
+      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, marginBottom: 10 }}>
+        <span style={{ fontSize: 24, lineHeight: 1 }}>{rule.icon}</span>
+        <div style={{ flex: 1 }}>
+          <h4 style={{
+            fontSize: 14,
+            fontWeight: 700,
+            color: '#ffffff',
+            marginBottom: 4,
+          }}>
+            {rule.rule}
+          </h4>
+          <span style={{
+            fontSize: 11,
+            color: difficultyColors[rule.difficulty],
+            fontWeight: 700,
+          }}>
+            {rule.difficulty}
+          </span>
+        </div>
+      </div>
+
+      {/* Description */}
+      <div style={{
+        fontSize: 12,
+        color: '#AAAAAA',
+        marginBottom: 10,
+        lineHeight: 1.4,
+      }}>
+        {rule.description}
+      </div>
+
+      {/* Impact */}
+      <div style={{
+        background: '#121212',
+        border: '1px solid #B58AF633',
+        borderRadius: 6,
+        padding: 8,
+        marginBottom: 8,
+      }}>
+        <div style={{ fontSize: 11, color: '#B58AF6', fontWeight: 700, marginBottom: 4 }}>
+          Impact:
+        </div>
+        <div style={{ fontSize: 12, color: '#ffffff' }}>
+          {rule.impact}
+        </div>
+      </div>
+
+      {/* Example */}
+      <div style={{ fontSize: 11, color: '#888', fontStyle: 'italic' }}>
+        {rule.example}
+      </div>
+    </div>
+  )
+}
 
 const HookPatternCard = ({ hook }) => {
   return (
@@ -553,6 +952,241 @@ const StrategyLab = () => {
         </div>
       </div>
 
+      {/* Thumbnail Psychology Guide */}
+      <div style={{ marginBottom: 40 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 }}>
+          <h2 style={{
+            fontSize: 20,
+            fontWeight: 700,
+            color: '#ffffff',
+            margin: 0,
+          }}>
+            🎨 Thumbnail Psychology Guide
+          </h2>
+          <span style={{
+            fontSize: 12,
+            color: '#888',
+            fontWeight: 500,
+          }}>
+            From ThumbnailTest, Derral Eves & Paddy Galloway research
+          </span>
+        </div>
+        <p style={{
+          fontSize: 13,
+          color: '#AAAAAA',
+          marginBottom: 20,
+          lineHeight: 1.6,
+        }}>
+          Viewers decide whether to click in <strong style={{ color: '#FF0000' }}>3 seconds or less</strong>. 
+          Your thumbnail must grab attention, raise curiosity, and communicate clearly. 50%+ of YouTube traffic 
+          is mobile - optimize for small screens.
+        </p>
+
+        {/* The 3-Second Test */}
+        <div style={{
+          background: 'linear-gradient(135deg, #181818 0%, #212121 100%)',
+          border: '2px solid #FF0000',
+          borderRadius: 12,
+          padding: 20,
+          marginBottom: 32,
+        }}>
+          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, marginBottom: 12 }}>
+            <span style={{ fontSize: 32, lineHeight: 1 }}>⏱️</span>
+            <div>
+              <h3 style={{
+                fontSize: 16,
+                fontWeight: 700,
+                color: '#FF0000',
+                marginBottom: 6,
+              }}>
+                The 3-Second Test (Derral Eves)
+              </h3>
+              <p style={{
+                fontSize: 13,
+                color: '#AAAAAA',
+                lineHeight: 1.6,
+                marginBottom: 12,
+              }}>
+                Show your thumbnail to a stranger for 3 seconds. Can they tell you what the video is about? 
+                If not, redesign. This is THE test every thumbnail must pass.
+              </p>
+              <div style={{
+                background: '#121212',
+                border: '1px solid #FF000033',
+                borderRadius: 6,
+                padding: 10,
+              }}>
+                <div style={{ fontSize: 12, color: '#FF0000', fontWeight: 700, marginBottom: 4 }}>
+                  Rule:
+                </div>
+                <div style={{ fontSize: 13, color: '#ffffff' }}>
+                  <strong>ONE focal point</strong> + <strong>readable text</strong> + <strong>clear emotion</strong> = instant clarity
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Color Psychology */}
+        <div style={{ marginBottom: 32 }}>
+          <h3 style={{
+            fontSize: 16,
+            fontWeight: 700,
+            color: '#B58AF6',
+            marginBottom: 12,
+          }}>
+            Color Theory That Converts
+          </h3>
+          <p style={{
+            fontSize: 13,
+            color: '#AAAAAA',
+            marginBottom: 16,
+            lineHeight: 1.6,
+          }}>
+            Different colors trigger different psychological responses. Choose colors that match your content 
+            type and stand out from YouTube's red/black/white UI.
+          </p>
+          <div style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))',
+            gap: 12,
+          }}>
+            {THUMBNAIL_PSYCHOLOGY.colors.map(color => (
+              <ColorPaletteCard key={color.name} colorInfo={color} />
+            ))}
+          </div>
+        </div>
+
+        {/* Face Emotions */}
+        <div style={{ marginBottom: 32 }}>
+          <h3 style={{
+            fontSize: 16,
+            fontWeight: 700,
+            color: '#B58AF6',
+            marginBottom: 12,
+          }}>
+            The Power of Human Faces
+          </h3>
+          <p style={{
+            fontSize: 13,
+            color: '#AAAAAA',
+            marginBottom: 16,
+            lineHeight: 1.6,
+          }}>
+            Humans are hardwired to look at faces first. Emotional expressions trigger mirror neurons and 
+            create instant connection. <strong style={{ color: '#FF0000' }}>Warning:</strong> Misleading emotions damage trust - match content.
+          </p>
+          <div style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
+            gap: 12,
+          }}>
+            {THUMBNAIL_PSYCHOLOGY.faces.map(face => (
+              <FaceEmotionCard key={face.emotion} face={face} />
+            ))}
+          </div>
+        </div>
+
+        {/* Composition Rules */}
+        <div style={{ marginBottom: 32 }}>
+          <h3 style={{
+            fontSize: 16,
+            fontWeight: 700,
+            color: '#B58AF6',
+            marginBottom: 12,
+          }}>
+            Composition Rules for Clicks
+          </h3>
+          <p style={{
+            fontSize: 13,
+            color: '#AAAAAA',
+            marginBottom: 16,
+            lineHeight: 1.6,
+          }}>
+            Professional thumbnails follow design principles that make them scannable, memorable, and 
+            clickable even at small sizes. Mobile-first is non-negotiable.
+          </p>
+          <div style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
+            gap: 12,
+          }}>
+            {THUMBNAIL_PSYCHOLOGY.composition.map(rule => (
+              <CompositionRuleCard key={rule.rule} rule={rule} />
+            ))}
+          </div>
+        </div>
+
+        {/* Title + Thumbnail Synergy */}
+        <div style={{
+          background: '#181818',
+          border: '1px solid #B58AF6',
+          borderRadius: 12,
+          padding: 20,
+        }}>
+          <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12 }}>
+            <span style={{ fontSize: 32, lineHeight: 1 }}>🧈</span>
+            <div>
+              <h3 style={{
+                fontSize: 16,
+                fontWeight: 700,
+                color: '#B58AF6',
+                marginBottom: 8,
+              }}>
+                The "Butter on Toast" Principle (vidIQ)
+              </h3>
+              <p style={{
+                fontSize: 13,
+                color: '#AAAAAA',
+                lineHeight: 1.6,
+                marginBottom: 12,
+              }}>
+                Title and thumbnail should <strong>complement each other</strong>, not repeat. Together they 
+                create a curiosity gap that demands a click.
+              </p>
+              <div style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))',
+                gap: 12,
+              }}>
+                <div style={{
+                  background: '#121212',
+                  border: '1px solid #10B98133',
+                  borderRadius: 6,
+                  padding: 12,
+                }}>
+                  <div style={{ fontSize: 12, color: '#10B981', fontWeight: 700, marginBottom: 6 }}>
+                    ✅ Strategy 1: Outcome + Question
+                  </div>
+                  <div style={{ fontSize: 12, color: '#AAAAAA', marginBottom: 6 }}>
+                    <strong>Thumbnail:</strong> Broken sourdough loaf
+                  </div>
+                  <div style={{ fontSize: 12, color: '#ffffff' }}>
+                    <strong>Title:</strong> "This Mistake Ruined My Bread… Don't Make It"
+                  </div>
+                </div>
+                <div style={{
+                  background: '#121212',
+                  border: '1px solid #10B98133',
+                  borderRadius: 6,
+                  padding: 12,
+                }}>
+                  <div style={{ fontSize: 12, color: '#10B981', fontWeight: 700, marginBottom: 6 }}>
+                    ✅ Strategy 2: Vague Image + Clear Title
+                  </div>
+                  <div style={{ fontSize: 12, color: '#AAAAAA', marginBottom: 6 }}>
+                    <strong>Thumbnail:</strong> Surprised face + loaf
+                  </div>
+                  <div style={{ fontSize: 12, color: '#ffffff' }}>
+                    <strong>Title:</strong> "The One Ingredient That Changed Everything"
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
       {/* Quick Reference Guide */}
       <div style={{
         background: '#181818',
@@ -600,6 +1234,458 @@ const StrategyLab = () => {
         </div>
       </div>
 
+      {/* Thumbnail Psychology Guide */}
+      <div style={{ marginTop: 40, marginBottom: 40 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 }}>
+          <h2 style={{
+            fontSize: 20,
+            fontWeight: 700,
+            color: '#ffffff',
+            margin: 0,
+          }}>
+            🎨 Thumbnail Psychology Guide
+          </h2>
+          <span style={{
+            fontSize: 12,
+            color: '#888',
+            fontWeight: 500,
+          }}>
+            From ThumbnailTest, Derral Eves, vidIQ research
+          </span>
+        </div>
+        <p style={{
+          fontSize: 13,
+          color: '#AAAAAA',
+          marginBottom: 24,
+          lineHeight: 1.6,
+        }}>
+          Viewers decide whether to watch within <strong style={{ color: '#FF0000' }}>3 seconds</strong>. 
+          Your thumbnail must grab attention, raise curiosity, and communicate clearly. Here's the science.
+        </p>
+
+        {/* Color Theory Section */}
+        <div style={{ marginBottom: 32 }}>
+          <h3 style={{
+            fontSize: 18,
+            fontWeight: 700,
+            color: '#ffffff',
+            marginBottom: 12,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 8,
+          }}>
+            <span>🌈</span> Color Theory That Converts
+            <span style={{
+              fontSize: 11,
+              color: '#888',
+              fontWeight: 500,
+              marginLeft: 4,
+            }}>
+              Attention-grabbing palettes
+            </span>
+          </h3>
+          
+          <div style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))',
+            gap: 16,
+          }}>
+            {THUMBNAIL_PSYCHOLOGY.colors.map((color, idx) => (
+              <div
+                key={idx}
+                style={{
+                  background: '#181818',
+                  border: '1px solid #303030',
+                  borderRadius: 10,
+                  padding: 16,
+                  transition: 'all 0.2s ease',
+                  position: 'relative',
+                  overflow: 'hidden',
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.background = '#212121'
+                  e.currentTarget.style.borderColor = color.hex[0]
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.background = '#181818'
+                  e.currentTarget.style.borderColor = '#303030'
+                }}
+              >
+                {/* Color swatches */}
+                <div style={{ 
+                  display: 'flex', 
+                  gap: 8, 
+                  marginBottom: 12,
+                }}>
+                  {color.hex.map((hexCode, i) => (
+                    <div key={i} style={{ flex: 1 }}>
+                      <div
+                        style={{
+                          background: hexCode,
+                          height: 48,
+                          borderRadius: 6,
+                          border: '2px solid #303030',
+                          boxShadow: `0 0 20px ${hexCode}44`,
+                        }}
+                      />
+                      <div style={{
+                        fontSize: 10,
+                        color: '#888',
+                        marginTop: 4,
+                        textAlign: 'center',
+                        fontFamily: 'monospace',
+                      }}>
+                        {hexCode}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <h4 style={{
+                  fontSize: 15,
+                  fontWeight: 700,
+                  color: '#ffffff',
+                  marginBottom: 8,
+                }}>
+                  {color.name}
+                </h4>
+
+                <div style={{
+                  fontSize: 12,
+                  color: '#AAAAAA',
+                  marginBottom: 10,
+                  lineHeight: 1.5,
+                }}>
+                  <strong style={{ color: color.hex[0] }}>Psychology:</strong> {color.psychology}
+                </div>
+
+                <div style={{
+                  fontSize: 12,
+                  color: '#AAAAAA',
+                  marginBottom: 10,
+                  lineHeight: 1.5,
+                }}>
+                  <strong style={{ color: '#ffffff' }}>When to Use:</strong> {color.whenToUse}
+                </div>
+
+                <div style={{
+                  background: '#12121266',
+                  borderRadius: 6,
+                  padding: 8,
+                  fontSize: 11,
+                  color: '#888',
+                  marginBottom: 10,
+                  fontStyle: 'italic',
+                }}>
+                  💡 {color.example}
+                </div>
+
+                {/* Effectiveness bar */}
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                  <div style={{ fontSize: 11, color: '#888' }}>Effectiveness:</div>
+                  <div style={{
+                    flex: 1,
+                    height: 6,
+                    background: '#303030',
+                    borderRadius: 3,
+                    overflow: 'hidden',
+                  }}>
+                    <div style={{
+                      width: color.effectiveness,
+                      height: '100%',
+                      background: `linear-gradient(90deg, ${color.hex[0]}, ${color.hex[1]})`,
+                    }} />
+                  </div>
+                  <div style={{ fontSize: 11, fontWeight: 700, color: color.hex[0] }}>
+                    {color.effectiveness}
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Face Psychology Section */}
+        <div style={{ marginBottom: 32 }}>
+          <h3 style={{
+            fontSize: 18,
+            fontWeight: 700,
+            color: '#ffffff',
+            marginBottom: 12,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 8,
+          }}>
+            <span>😲</span> The Power of Human Faces
+            <span style={{
+              fontSize: 11,
+              color: '#888',
+              fontWeight: 500,
+              marginLeft: 4,
+            }}>
+              Emotions that trigger clicks
+            </span>
+          </h3>
+          
+          <div style={{
+            background: '#FF000011',
+            border: '1px solid #FF000033',
+            borderRadius: 8,
+            padding: 12,
+            marginBottom: 16,
+            fontSize: 13,
+            color: '#AAAAAA',
+            lineHeight: 1.5,
+          }}>
+            <strong style={{ color: '#FF0000' }}>⚠️ Critical Warning:</strong> Misleading viewers with fake emotions 
+            damages trust and long-term CTR. The emotion must match your video content.
+          </div>
+
+          <div style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
+            gap: 16,
+          }}>
+            {THUMBNAIL_PSYCHOLOGY.faces.map((face, idx) => (
+              <div
+                key={idx}
+                style={{
+                  background: '#181818',
+                  border: '1px solid #303030',
+                  borderRadius: 10,
+                  padding: 16,
+                  transition: 'all 0.2s ease',
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.background = '#212121'
+                  e.currentTarget.style.borderColor = '#B58AF6'
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.background = '#181818'
+                  e.currentTarget.style.borderColor = '#303030'
+                }}
+              >
+                <div style={{
+                  fontSize: 48,
+                  textAlign: 'center',
+                  marginBottom: 12,
+                }}>
+                  {face.icon}
+                </div>
+
+                <h4 style={{
+                  fontSize: 15,
+                  fontWeight: 700,
+                  color: '#ffffff',
+                  marginBottom: 8,
+                  textAlign: 'center',
+                }}>
+                  {face.emotion}
+                </h4>
+
+                <div style={{
+                  fontSize: 12,
+                  color: '#888',
+                  marginBottom: 12,
+                  textAlign: 'center',
+                  fontStyle: 'italic',
+                }}>
+                  {face.description}
+                </div>
+
+                {/* Retention meter */}
+                <div style={{
+                  background: '#10B98122',
+                  border: '1px solid #10B98144',
+                  borderRadius: 6,
+                  padding: 10,
+                  marginBottom: 10,
+                  textAlign: 'center',
+                }}>
+                  <div style={{ fontSize: 11, color: '#888', marginBottom: 4 }}>
+                    Retention Rate
+                  </div>
+                  <div style={{ fontSize: 18, fontWeight: 700, color: '#10B981' }}>
+                    {face.retention}
+                  </div>
+                </div>
+
+                <div style={{
+                  fontSize: 12,
+                  color: '#AAAAAA',
+                  marginBottom: 8,
+                  lineHeight: 1.5,
+                }}>
+                  <strong style={{ color: '#B58AF6' }}>When to Use:</strong><br />
+                  {face.whenToUse}
+                </div>
+
+                <div style={{
+                  fontSize: 11,
+                  color: '#888',
+                  lineHeight: 1.4,
+                  borderTop: '1px solid #303030',
+                  paddingTop: 8,
+                }}>
+                  💡 {face.example}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Composition Rules Section */}
+        <div style={{ marginBottom: 32 }}>
+          <h3 style={{
+            fontSize: 18,
+            fontWeight: 700,
+            color: '#ffffff',
+            marginBottom: 12,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 8,
+          }}>
+            <span>📐</span> Composition Rules
+            <span style={{
+              fontSize: 11,
+              color: '#888',
+              fontWeight: 500,
+              marginLeft: 4,
+            }}>
+              Design principles for maximum impact
+            </span>
+          </h3>
+
+          <div style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))',
+            gap: 16,
+          }}>
+            {THUMBNAIL_PSYCHOLOGY.composition.map((rule, idx) => {
+              const difficultyColors = {
+                'Easy': '#10B981',
+                'Medium': '#f59e0b',
+                'Hard': '#f87171'
+              }
+              
+              return (
+                <div
+                  key={idx}
+                  style={{
+                    background: '#181818',
+                    border: '1px solid #303030',
+                    borderRadius: 10,
+                    padding: 18,
+                    transition: 'all 0.2s ease',
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.background = '#212121'
+                    e.currentTarget.style.borderColor = difficultyColors[rule.difficulty]
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.background = '#181818'
+                    e.currentTarget.style.borderColor = '#303030'
+                  }}
+                >
+                  <div style={{ display: 'flex', alignItems: 'flex-start', gap: 12, marginBottom: 12 }}>
+                    <span style={{ fontSize: 28, lineHeight: 1 }}>{rule.icon}</span>
+                    <div style={{ flex: 1 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
+                        <h4 style={{
+                          fontSize: 15,
+                          fontWeight: 700,
+                          color: '#ffffff',
+                          margin: 0,
+                        }}>
+                          {rule.rule}
+                        </h4>
+                        <span style={{
+                          fontSize: 10,
+                          fontWeight: 700,
+                          color: difficultyColors[rule.difficulty],
+                          background: `${difficultyColors[rule.difficulty]}22`,
+                          padding: '2px 6px',
+                          borderRadius: 4,
+                        }}>
+                          {rule.difficulty}
+                        </span>
+                      </div>
+                      <p style={{
+                        fontSize: 12,
+                        color: '#AAAAAA',
+                        lineHeight: 1.5,
+                        marginBottom: 10,
+                      }}>
+                        {rule.description}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div style={{
+                    background: '#3ea6ff11',
+                    border: '1px solid #3ea6ff33',
+                    borderRadius: 6,
+                    padding: 10,
+                    marginBottom: 10,
+                  }}>
+                    <div style={{ fontSize: 11, color: '#3ea6ff', fontWeight: 700, marginBottom: 4 }}>
+                      Impact:
+                    </div>
+                    <div style={{ fontSize: 12, color: '#AAAAAA', lineHeight: 1.4 }}>
+                      {rule.impact}
+                    </div>
+                  </div>
+
+                  <div style={{
+                    fontSize: 11,
+                    color: '#888',
+                    lineHeight: 1.4,
+                    fontStyle: 'italic',
+                  }}>
+                    💡 Example: {rule.example}
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+
+        {/* The 3-Second Test */}
+        <div style={{
+          background: 'linear-gradient(135deg, #FF0000 0%, #FF006644 100%)',
+          border: '1px solid #FF0000',
+          borderRadius: 12,
+          padding: 24,
+          textAlign: 'center',
+        }}>
+          <div style={{ fontSize: 36, marginBottom: 12 }}>⏱️</div>
+          <h3 style={{
+            fontSize: 20,
+            fontWeight: 700,
+            color: '#ffffff',
+            marginBottom: 12,
+          }}>
+            The 3-Second Test
+          </h3>
+          <p style={{
+            fontSize: 14,
+            color: '#ffffff',
+            lineHeight: 1.6,
+            maxWidth: 600,
+            margin: '0 auto 16px',
+          }}>
+            Show your thumbnail to a stranger for 3 seconds. Can they tell you what the video is about?
+          </p>
+          <div style={{
+            fontSize: 13,
+            color: '#ffffff',
+            fontWeight: 600,
+          }}>
+            If not → redesign. This is the universal test from Derral Eves, Paddy Galloway, and Colin & Samir.
+          </div>
+        </div>
+      </div>
+
       {/* Coming Soon */}
       <div style={{
         marginTop: 32,
@@ -614,7 +1700,7 @@ const StrategyLab = () => {
           More Strategies Coming Soon
         </h3>
         <p style={{ fontSize: 13, color: '#AAAAAA' }}>
-          Thumbnail Psychology Guide • CTR Optimization Checklist • The Title Flip Framework • Retention Benchmarks
+          CTR Optimization Checklist • The Title Flip Framework • Retention Benchmarks • Advanced A/B Testing Guide
         </p>
       </div>
     </div>
