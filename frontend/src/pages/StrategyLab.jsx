@@ -1451,6 +1451,707 @@ const StrategyLab = () => {
         </div>
       </div>
 
+      {/* Packaging Strategy Workflow */}
+      <div style={{ marginTop: 40, marginBottom: 40 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 }}>
+          <h2 style={{
+            fontSize: 20,
+            fontWeight: 700,
+            color: '#ffffff',
+            margin: 0,
+          }}>
+            🎬 Packaging Strategy Workflow
+          </h2>
+          <span style={{
+            background: '#10B98122',
+            color: '#10B981',
+            padding: '4px 10px',
+            borderRadius: 6,
+            fontSize: 12,
+            fontWeight: 700,
+          }}>
+            NEW
+          </span>
+          <span style={{
+            fontSize: 12,
+            color: '#888',
+            fontWeight: 500,
+          }}>
+            From vidIQ, Paddy Galloway, Derral Eves research
+          </span>
+        </div>
+        <p style={{
+          fontSize: 13,
+          color: '#AAAAAA',
+          marginBottom: 24,
+          lineHeight: 1.6,
+        }}>
+          The complete workflow from pre-production to optimization. Use these frameworks to maximize CTR, 
+          diagnose problems, and know exactly when to make changes.
+        </p>
+
+        {/* Title Flip Framework */}
+        <div style={{
+          background: 'linear-gradient(135deg, #181818 0%, #212121 100%)',
+          border: '1px solid #3ea6ff',
+          borderRadius: 12,
+          padding: 24,
+          marginBottom: 24,
+        }}>
+          <h3 style={{
+            fontSize: 18,
+            fontWeight: 700,
+            color: '#ffffff',
+            marginBottom: 8,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 8,
+          }}>
+            <span>🔄</span> The Title Flip Framework
+            <span style={{
+              fontSize: 11,
+              background: '#3ea6ff22',
+              color: '#3ea6ff',
+              padding: '2px 8px',
+              borderRadius: 4,
+              fontWeight: 600,
+            }}>
+              vidIQ Breakthrough Strategy
+            </span>
+          </h3>
+          <p style={{
+            fontSize: 13,
+            color: '#AAAAAA',
+            marginBottom: 20,
+            lineHeight: 1.6,
+          }}>
+            <strong style={{ color: '#3ea6ff' }}>Why it works:</strong> 70% of YouTube views come from Browse/Suggested 
+            feeds. Launch with curiosity to capture that early traffic, then flip to SEO for long-term search discoverability.
+          </p>
+
+          {/* Timeline visualization */}
+          <div style={{
+            display: 'grid',
+            gridTemplateColumns: '1fr auto 1fr',
+            gap: 16,
+            alignItems: 'center',
+            marginBottom: 20,
+          }}>
+            {/* Phase 1 */}
+            <div style={{
+              background: '#f472b622',
+              border: '2px solid #f472b6',
+              borderRadius: 10,
+              padding: 16,
+            }}>
+              <div style={{
+                fontSize: 11,
+                color: '#f472b6',
+                fontWeight: 700,
+                marginBottom: 8,
+              }}>
+                PHASE 1: Launch (0-72 hours)
+              </div>
+              <div style={{
+                fontSize: 14,
+                fontWeight: 700,
+                color: '#ffffff',
+                marginBottom: 8,
+              }}>
+                Curiosity-Driven Title
+              </div>
+              <div style={{
+                fontSize: 12,
+                color: '#AAAAAA',
+                marginBottom: 10,
+                lineHeight: 1.5,
+              }}>
+                Goal: Maximize clicks from Browse/Suggested
+              </div>
+              <div style={{
+                background: '#12121288',
+                borderRadius: 6,
+                padding: 8,
+                fontSize: 12,
+                color: '#ffffff',
+                fontStyle: 'italic',
+              }}>
+                "Is This The World's Fastest Sourdough Recipe?"
+              </div>
+            </div>
+
+            {/* Arrow */}
+            <div style={{
+              fontSize: 24,
+              color: '#3ea6ff',
+              fontWeight: 700,
+            }}>
+              →
+            </div>
+
+            {/* Phase 2 */}
+            <div style={{
+              background: '#10B98122',
+              border: '2px solid #10B981',
+              borderRadius: 10,
+              padding: 16,
+            }}>
+              <div style={{
+                fontSize: 11,
+                color: '#10B981',
+                fontWeight: 700,
+                marginBottom: 8,
+              }}>
+                PHASE 2: Flip (After 48-72 hours)
+              </div>
+              <div style={{
+                fontSize: 14,
+                fontWeight: 700,
+                color: '#ffffff',
+                marginBottom: 8,
+              }}>
+                SEO-Optimized Title
+              </div>
+              <div style={{
+                fontSize: 12,
+                color: '#AAAAAA',
+                marginBottom: 10,
+                lineHeight: 1.5,
+              }}>
+                Goal: Capture Search traffic long-term
+              </div>
+              <div style={{
+                background: '#12121288',
+                borderRadius: 6,
+                padding: 8,
+                fontSize: 12,
+                color: '#ffffff',
+                fontStyle: 'italic',
+              }}>
+                "15 Minute Sourdough Recipe (Easy & Fast)"
+              </div>
+            </div>
+          </div>
+
+          {/* Key stats */}
+          <div style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+            gap: 12,
+          }}>
+            <div style={{
+              background: '#12121288',
+              border: '1px solid #303030',
+              borderRadius: 8,
+              padding: 12,
+              textAlign: 'center',
+            }}>
+              <div style={{ fontSize: 24, fontWeight: 700, color: '#f472b6', marginBottom: 4 }}>
+                70%
+              </div>
+              <div style={{ fontSize: 11, color: '#888' }}>
+                Views from Browse/Suggested
+              </div>
+            </div>
+            <div style={{
+              background: '#12121288',
+              border: '1px solid #303030',
+              borderRadius: 8,
+              padding: 12,
+              textAlign: 'center',
+            }}>
+              <div style={{ fontSize: 24, fontWeight: 700, color: '#3ea6ff', marginBottom: 4 }}>
+                48-72h
+              </div>
+              <div style={{ fontSize: 11, color: '#888' }}>
+                Optimal flip timing
+              </div>
+            </div>
+            <div style={{
+              background: '#12121288',
+              border: '1px solid #303030',
+              borderRadius: 8,
+              padding: 12,
+              textAlign: 'center',
+            }}>
+              <div style={{ fontSize: 24, fontWeight: 700, color: '#10B981', marginBottom: 4 }}>
+                2x
+              </div>
+              <div style={{ fontSize: 11, color: '#888' }}>
+                Traffic sources captured
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* CTR Decision Matrix */}
+        <div style={{
+          background: '#181818',
+          border: '1px solid #303030',
+          borderRadius: 12,
+          padding: 24,
+          marginBottom: 24,
+        }}>
+          <h3 style={{
+            fontSize: 18,
+            fontWeight: 700,
+            color: '#ffffff',
+            marginBottom: 8,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 8,
+          }}>
+            <span>🎯</span> CTR Decision Matrix
+            <span style={{
+              fontSize: 11,
+              background: '#f59e0b22',
+              color: '#f59e0b',
+              padding: '2px 8px',
+              borderRadius: 4,
+              fontWeight: 600,
+            }}>
+              Diagnostic Tool
+            </span>
+          </h3>
+          <p style={{
+            fontSize: 13,
+            color: '#AAAAAA',
+            marginBottom: 20,
+            lineHeight: 1.6,
+          }}>
+            Not sure what's wrong? Use this matrix to diagnose the problem and know exactly what to fix.
+          </p>
+
+          {/* Decision grid */}
+          <div style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+            gap: 16,
+          }}>
+            {/* Scenario 1 */}
+            <div style={{
+              background: '#FF000011',
+              border: '2px solid #FF0000',
+              borderRadius: 10,
+              padding: 16,
+            }}>
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 8,
+                marginBottom: 12,
+              }}>
+                <div style={{
+                  width: 8,
+                  height: 8,
+                  borderRadius: '50%',
+                  background: '#FF0000',
+                }} />
+                <div style={{
+                  fontSize: 14,
+                  fontWeight: 700,
+                  color: '#ffffff',
+                }}>
+                  High Impressions + Low CTR
+                </div>
+              </div>
+              <div style={{
+                fontSize: 12,
+                color: '#AAAAAA',
+                marginBottom: 10,
+                lineHeight: 1.5,
+              }}>
+                <strong style={{ color: '#FF0000' }}>Problem:</strong> People see your video but don't click
+              </div>
+              <div style={{
+                background: '#12121288',
+                borderRadius: 6,
+                padding: 10,
+              }}>
+                <div style={{ fontSize: 11, color: '#FF0000', fontWeight: 700, marginBottom: 6 }}>
+                  FIX: Packaging (Title + Thumbnail)
+                </div>
+                <ul style={{
+                  fontSize: 12,
+                  color: '#AAAAAA',
+                  margin: 0,
+                  paddingLeft: 16,
+                  lineHeight: 1.6,
+                }}>
+                  <li>Test new thumbnail with emotional face</li>
+                  <li>Try curiosity-driven title formula</li>
+                  <li>Add specific numbers to title</li>
+                  <li>Ensure mobile readability</li>
+                </ul>
+              </div>
+            </div>
+
+            {/* Scenario 2 */}
+            <div style={{
+              background: '#f59e0b11',
+              border: '2px solid #f59e0b',
+              borderRadius: 10,
+              padding: 16,
+            }}>
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 8,
+                marginBottom: 12,
+              }}>
+                <div style={{
+                  width: 8,
+                  height: 8,
+                  borderRadius: '50%',
+                  background: '#f59e0b',
+                }} />
+                <div style={{
+                  fontSize: 14,
+                  fontWeight: 700,
+                  color: '#ffffff',
+                }}>
+                  Low Impressions + High CTR
+                </div>
+              </div>
+              <div style={{
+                fontSize: 12,
+                color: '#AAAAAA',
+                marginBottom: 10,
+                lineHeight: 1.5,
+              }}>
+                <strong style={{ color: '#f59e0b' }}>Problem:</strong> Great packaging, but YouTube isn't showing it
+              </div>
+              <div style={{
+                background: '#12121288',
+                borderRadius: 6,
+                padding: 10,
+              }}>
+                <div style={{ fontSize: 11, color: '#f59e0b', fontWeight: 700, marginBottom: 6 }}>
+                  FIX: SEO (Keywords + Description)
+                </div>
+                <ul style={{
+                  fontSize: 12,
+                  color: '#AAAAAA',
+                  margin: 0,
+                  paddingLeft: 16,
+                  lineHeight: 1.6,
+                }}>
+                  <li>Add search keywords to title</li>
+                  <li>Optimize description with keywords</li>
+                  <li>Use relevant tags</li>
+                  <li>Consider title flip strategy</li>
+                </ul>
+              </div>
+            </div>
+
+            {/* Scenario 3 */}
+            <div style={{
+              background: '#a78bfa11',
+              border: '2px solid #a78bfa',
+              borderRadius: 10,
+              padding: 16,
+            }}>
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 8,
+                marginBottom: 12,
+              }}>
+                <div style={{
+                  width: 8,
+                  height: 8,
+                  borderRadius: '50%',
+                  background: '#a78bfa',
+                }} />
+                <div style={{
+                  fontSize: 14,
+                  fontWeight: 700,
+                  color: '#ffffff',
+                }}>
+                  High CTR + Low AVD
+                </div>
+              </div>
+              <div style={{
+                fontSize: 12,
+                color: '#AAAAAA',
+                marginBottom: 10,
+                lineHeight: 1.5,
+              }}>
+                <strong style={{ color: '#a78bfa' }}>Problem:</strong> Misleading packaging - people click but bounce
+              </div>
+              <div style={{
+                background: '#12121288',
+                borderRadius: 6,
+                padding: 10,
+              }}>
+                <div style={{ fontSize: 11, color: '#a78bfa', fontWeight: 700, marginBottom: 6 }}>
+                  FIX: Accuracy (Match Promise)
+                </div>
+                <ul style={{
+                  fontSize: 12,
+                  color: '#AAAAAA',
+                  margin: 0,
+                  paddingLeft: 16,
+                  lineHeight: 1.6,
+                }}>
+                  <li>Ensure title matches content</li>
+                  <li>Deliver on thumbnail promise</li>
+                  <li>Improve hook (first 30 seconds)</li>
+                  <li>Don't over-promise</li>
+                </ul>
+              </div>
+            </div>
+
+            {/* Scenario 4 */}
+            <div style={{
+              background: '#10B98111',
+              border: '2px solid #10B981',
+              borderRadius: 10,
+              padding: 16,
+            }}>
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 8,
+                marginBottom: 12,
+              }}>
+                <div style={{
+                  width: 8,
+                  height: 8,
+                  borderRadius: '50%',
+                  background: '#10B981',
+                }} />
+                <div style={{
+                  fontSize: 14,
+                  fontWeight: 700,
+                  color: '#ffffff',
+                }}>
+                  Good CTR + Good AVD
+                </div>
+              </div>
+              <div style={{
+                fontSize: 12,
+                color: '#AAAAAA',
+                marginBottom: 10,
+                lineHeight: 1.5,
+              }}>
+                <strong style={{ color: '#10B981' }}>Status:</strong> Video is performing well
+              </div>
+              <div style={{
+                background: '#12121288',
+                borderRadius: 6,
+                padding: 10,
+              }}>
+                <div style={{ fontSize: 11, color: '#10B981', fontWeight: 700, marginBottom: 6 }}>
+                  STRATEGY: Document & Replicate
+                </div>
+                <ul style={{
+                  fontSize: 12,
+                  color: '#AAAAAA',
+                  margin: 0,
+                  paddingLeft: 16,
+                  lineHeight: 1.6,
+                }}>
+                  <li>Save title/thumbnail formula</li>
+                  <li>Note what worked (pattern library)</li>
+                  <li>Replicate framework in future videos</li>
+                  <li>Test minor variations</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+
+          {/* Benchmark reference */}
+          <div style={{
+            marginTop: 16,
+            background: '#12121288',
+            border: '1px solid #303030',
+            borderRadius: 8,
+            padding: 12,
+          }}>
+            <div style={{ fontSize: 12, color: '#888', marginBottom: 8 }}>
+              <strong>CTR Benchmarks:</strong>
+            </div>
+            <div style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
+              gap: 12,
+              fontSize: 12,
+            }}>
+              <div>
+                <span style={{ color: '#FF0000', fontWeight: 700 }}>Below 5%:</span>{' '}
+                <span style={{ color: '#AAAAAA' }}>Weak packaging</span>
+              </div>
+              <div>
+                <span style={{ color: '#f59e0b', fontWeight: 700 }}>5-8%:</span>{' '}
+                <span style={{ color: '#AAAAAA' }}>Average</span>
+              </div>
+              <div>
+                <span style={{ color: '#3ea6ff', fontWeight: 700 }}>8-12%:</span>{' '}
+                <span style={{ color: '#AAAAAA' }}>Good</span>
+              </div>
+              <div>
+                <span style={{ color: '#10B981', fontWeight: 700 }}>Above 12%:</span>{' '}
+                <span style={{ color: '#AAAAAA' }}>Excellent</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Pre-Production Checklist (Big Idea Filter) */}
+        <div style={{
+          background: 'linear-gradient(135deg, #181818 0%, #212121 100%)',
+          border: '1px solid #B58AF6',
+          borderRadius: 12,
+          padding: 24,
+        }}>
+          <h3 style={{
+            fontSize: 18,
+            fontWeight: 700,
+            color: '#ffffff',
+            marginBottom: 8,
+            display: 'flex',
+            alignItems: 'center',
+            gap: 8,
+          }}>
+            <span>✅</span> Pre-Production Checklist: The Big Idea Filter
+            <span style={{
+              fontSize: 11,
+              background: '#B58AF622',
+              color: '#B58AF6',
+              padding: '2px 8px',
+              borderRadius: 4,
+              fontWeight: 600,
+            }}>
+              Paddy Galloway Framework
+            </span>
+          </h3>
+          <p style={{
+            fontSize: 13,
+            color: '#AAAAAA',
+            marginBottom: 20,
+            lineHeight: 1.6,
+          }}>
+            <strong style={{ color: '#B58AF6' }}>Before you film:</strong> Run your idea through this filter. 
+            If any answer is "no," rethink the concept or packaging.
+          </p>
+
+          {/* Checklist items */}
+          <div style={{
+            display: 'grid',
+            gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+            gap: 16,
+          }}>
+            {[
+              {
+                question: 'Can you explain it in one sentence?',
+                why: 'If you can\'t, viewers won\'t understand from title/thumbnail',
+                icon: '💬',
+                color: '#f472b6'
+              },
+              {
+                question: 'Would a stranger care about it?',
+                why: 'Your core audience will watch anything - new viewers need compelling hooks',
+                icon: '👥',
+                color: '#3ea6ff'
+              },
+              {
+                question: 'Does it create curiosity or solve a painful problem?',
+                why: 'Neutral topics don\'t drive clicks - need emotional pull',
+                icon: '🎯',
+                color: '#10B981'
+              },
+              {
+                question: 'Is the packaging clear and compelling?',
+                why: 'Great content with weak packaging = no views',
+                icon: '🎨',
+                color: '#f59e0b'
+              },
+              {
+                question: 'Can you deliver on the promise?',
+                why: 'Misleading packaging damages trust and long-term performance',
+                icon: '⚖️',
+                color: '#a78bfa'
+              },
+              {
+                question: 'Does it fit Browse, Casual, AND New viewers?',
+                why: 'Core fans are 20% of your potential - don\'t leave 80% on the table',
+                icon: '🎪',
+                color: '#FF0000'
+              }
+            ].map((item, idx) => (
+              <div
+                key={idx}
+                style={{
+                  background: '#181818',
+                  border: `1px solid ${item.color}33`,
+                  borderRadius: 10,
+                  padding: 16,
+                  transition: 'all 0.2s ease',
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.background = '#212121'
+                  e.currentTarget.style.borderColor = item.color
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.background = '#181818'
+                  e.currentTarget.style.borderColor = `${item.color}33`
+                }}
+              >
+                <div style={{
+                  display: 'flex',
+                  alignItems: 'flex-start',
+                  gap: 10,
+                  marginBottom: 10,
+                }}>
+                  <span style={{ fontSize: 24, lineHeight: 1 }}>{item.icon}</span>
+                  <div style={{ flex: 1 }}>
+                    <div style={{
+                      fontSize: 14,
+                      fontWeight: 700,
+                      color: item.color,
+                      marginBottom: 6,
+                      lineHeight: 1.4,
+                    }}>
+                      {item.question}
+                    </div>
+                    <div style={{
+                      fontSize: 12,
+                      color: '#AAAAAA',
+                      lineHeight: 1.5,
+                    }}>
+                      <strong>Why:</strong> {item.why}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Bottom CTA */}
+          <div style={{
+            marginTop: 20,
+            background: '#B58AF611',
+            border: '1px solid #B58AF633',
+            borderRadius: 8,
+            padding: 16,
+            textAlign: 'center',
+          }}>
+            <div style={{
+              fontSize: 14,
+              fontWeight: 700,
+              color: '#B58AF6',
+              marginBottom: 6,
+            }}>
+              Pass all 6? You're ready to film.
+            </div>
+            <div style={{ fontSize: 12, color: '#AAAAAA' }}>
+              Fail any? Rework the idea or adjust packaging before investing production time.
+            </div>
+          </div>
+        </div>
+      </div>
+
       {/* Coming Soon */}
       <div style={{
         marginTop: 32,
@@ -1462,10 +2163,10 @@ const StrategyLab = () => {
       }}>
         <div style={{ fontSize: 32, marginBottom: 12 }}>🚀</div>
         <h3 style={{ fontSize: 18, fontWeight: 700, color: '#ffffff', marginBottom: 8 }}>
-          More Strategies Coming Soon
+          More Tools Coming Soon
         </h3>
         <p style={{ fontSize: 13, color: '#AAAAAA' }}>
-          CTR Optimization Checklist • The Title Flip Framework • Retention Benchmarks • Advanced A/B Testing Guide
+          Retention Benchmarks • Advanced A/B Testing Guide • Cross-Niche Pattern Analyzer • BEN Score Calculator
         </p>
       </div>
     </div>
