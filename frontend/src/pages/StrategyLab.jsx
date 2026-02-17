@@ -1,5 +1,35 @@
 import React, { useState } from 'react'
 
+const HOOK_PATTERNS = [
+  // FOMO & Curiosity
+  { id: 1, pattern: 'Have You Heard About..?', views: '16M', category: 'FOMO & Curiosity', color: '#f472b6', icon: '👂', example: 'Have you heard about the new AI that writes entire scripts?', whenToUse: 'Trending topics, new discoveries, viral moments' },
+  { id: 2, pattern: 'They Don\'t Want You to Know...', views: '21M', category: 'FOMO & Curiosity', color: '#f472b6', icon: '🤫', example: 'They don\'t want you to know this simple editing trick...', whenToUse: 'Insider secrets, contrarian advice, exclusive knowledge' },
+  { id: 3, pattern: 'You\'ve Never Seen...', views: '4M+', category: 'FOMO & Curiosity', color: '#f472b6', icon: '👀', example: 'You\'ve never seen a thumbnail designed like this before...', whenToUse: 'Unique content, first-time reveals, novel approaches' },
+  { id: 4, pattern: 'Did You Know That..?', views: '31M', category: 'FOMO & Curiosity', color: '#f472b6', icon: '🤔', example: 'Did you know that your first 3 seconds determine everything?', whenToUse: 'Surprising facts, counter-intuitive insights, educational content' },
+  
+  // Personal Journey
+  { id: 5, pattern: 'I Never Do THIS...', views: '33M', category: 'Personal Journey', color: '#3ea6ff', icon: '🚫', example: 'I never start a video without doing this one thing...', whenToUse: 'Personal rules, unconventional methods, contrarian practices' },
+  { id: 6, pattern: 'I Was Today Years Old...', views: '6.6M', category: 'Personal Journey', color: '#3ea6ff', icon: '💡', example: 'I was today years old when I learned this title hack...', whenToUse: 'Recent discoveries, aha moments, humble learning' },
+  { id: 7, pattern: 'I Asked Google...', views: '478K', category: 'Personal Journey', color: '#3ea6ff', icon: '🔍', example: 'I asked Google how to fix my CTR and this appeared...', whenToUse: 'Research journeys, problem-solving, relatable searches' },
+  { id: 8, pattern: 'I\'m Trying This So You Don\'t Have To...', views: '6.9M', category: 'Personal Journey', color: '#3ea6ff', icon: '🧪', example: 'I\'m trying every thumbnail tool so you don\'t have to...', whenToUse: 'Product reviews, testing content, sacrifice for audience' },
+  
+  // Value Delivery
+  { id: 9, pattern: 'Three Things I Do Before...', views: '8.8M', category: 'Value Delivery', color: '#10B981', icon: '✅', example: 'Three things I do before publishing any video...', whenToUse: 'Checklists, routines, proven processes' },
+  { id: 10, pattern: 'Try This to [Goal]...', views: '8M', category: 'Value Delivery', color: '#10B981', icon: '⚡', example: 'Try this to double your CTR in 48 hours...', whenToUse: 'Quick wins, actionable tactics, immediate results' },
+  { id: 11, pattern: 'How to Create...', views: '1.3M+', category: 'Value Delivery', color: '#10B981', icon: '🛠️', example: 'How to create thumbnails that actually get clicks...', whenToUse: 'Tutorials, skill-building, step-by-step guides' },
+  { id: 12, pattern: 'How to Have the Best...', views: '620K+', category: 'Value Delivery', color: '#10B981', icon: '🏆', example: 'How to have the best hook in your entire niche...', whenToUse: 'Optimization, competitive edge, aspirational content' },
+  
+  // Authority & Recommendations
+  { id: 13, pattern: 'This Is the Best Product...', views: '3.4M', category: 'Authority', color: '#f59e0b', icon: '⭐', example: 'This is the best title analyzer I\'ve ever used...', whenToUse: 'Reviews, endorsements, top recommendations' },
+  { id: 14, pattern: 'Questions I Get Asked a Lot...', views: '8.8M', category: 'Authority', color: '#f59e0b', icon: '❓', example: 'Questions I get asked a lot about YouTube growth...', whenToUse: 'FAQ content, expert positioning, audience engagement' },
+  { id: 15, pattern: 'A Simple Hack to...', views: 'Varies', category: 'Authority', color: '#f59e0b', icon: '🔧', example: 'A simple hack to find viral title patterns fast...', whenToUse: 'Shortcuts, clever solutions, life hacks' },
+  
+  // Comparison & Lists
+  { id: 16, pattern: 'X vs. Y...', views: '28M', category: 'Comparison', color: '#a78bfa', icon: '⚔️', example: 'Curiosity titles vs. SEO titles: which wins?', whenToUse: 'Product comparisons, strategy debates, versus content' },
+  { id: 17, pattern: 'The Top 3 [Items]...', views: 'Varies', category: 'Comparison', color: '#a78bfa', icon: '📊', example: 'The top 3 title mistakes killing your views...', whenToUse: 'Listicles, rankings, curated selections' },
+  { id: 18, pattern: 'How to Become a...', views: '22M', category: 'Comparison', color: '#a78bfa', icon: '🎯', example: 'How to become a YouTube strategist in 90 days...', whenToUse: 'Transformation content, skill development, identity shift' }
+]
+
 const TITLE_FORMULAS = [
   {
     id: 1,
@@ -86,6 +116,94 @@ const TITLE_FORMULAS = [
     whenItWorks: 'Advice, insider tips, contrarian views, expert knowledge'
   }
 ]
+
+const HookPatternCard = ({ hook }) => {
+  return (
+    <div
+      style={{
+        background: '#181818',
+        border: '1px solid #303030',
+        borderRadius: 8,
+        padding: 16,
+        transition: 'all 0.2s ease',
+        position: 'relative',
+        overflow: 'hidden',
+      }}
+      onMouseEnter={(e) => {
+        e.currentTarget.style.background = '#212121'
+        e.currentTarget.style.borderColor = hook.color
+      }}
+      onMouseLeave={(e) => {
+        e.currentTarget.style.background = '#181818'
+        e.currentTarget.style.borderColor = '#303030'
+      }}
+    >
+      {/* Accent bar */}
+      <div
+        style={{
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          right: 0,
+          height: 2,
+          background: hook.color,
+        }}
+      />
+
+      {/* Header */}
+      <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, marginBottom: 10 }}>
+        <span style={{ fontSize: 24, lineHeight: 1 }}>{hook.icon}</span>
+        <div style={{ flex: 1 }}>
+          <h4 style={{
+            fontSize: 14,
+            fontWeight: 700,
+            color: '#ffffff',
+            marginBottom: 4,
+            fontFamily: "'Roboto', sans-serif",
+          }}>
+            {hook.pattern}
+          </h4>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 11 }}>
+            <span style={{ color: hook.color, fontWeight: 700 }}>
+              {hook.views} views
+            </span>
+            <span style={{ color: '#666' }}>•</span>
+            <span style={{ color: '#888' }}>{hook.category}</span>
+          </div>
+        </div>
+      </div>
+
+      {/* Example */}
+      <div style={{
+        background: '#121212',
+        border: `1px solid ${hook.color}33`,
+        borderRadius: 6,
+        padding: 10,
+        marginBottom: 8,
+      }}>
+        <div style={{ fontSize: 11, color: '#888', marginBottom: 4 }}>Example:</div>
+        <div style={{
+          fontSize: 12,
+          color: '#ffffff',
+          lineHeight: 1.4,
+          fontStyle: 'italic',
+        }}>
+          "{hook.example}"
+        </div>
+      </div>
+
+      {/* When to use */}
+      <div>
+        <div style={{ fontSize: 11, color: hook.color, fontWeight: 700, marginBottom: 4 }}>
+          When to Use:
+        </div>
+        <div style={{ fontSize: 12, color: '#AAAAAA', lineHeight: 1.4 }}>
+          {hook.whenToUse}
+        </div>
+      </div>
+    </div>
+  )
+}
 
 const FormulaCard = ({ formula }) => {
   const [expanded, setExpanded] = useState(false)
@@ -270,19 +388,129 @@ const StrategyLab = () => {
         </div>
         <div style={{ width: 1, background: '#303030' }} />
         <div>
-          <div style={{ fontSize: 12, color: '#888', marginBottom: 4 }}>Proven Formulas</div>
+          <div style={{ fontSize: 12, color: '#888', marginBottom: 4 }}>Hook Patterns</div>
+          <div style={{ fontSize: 20, fontWeight: 700, color: '#f472b6' }}>18 Viral Openers</div>
+        </div>
+        <div style={{ width: 1, background: '#303030' }} />
+        <div>
+          <div style={{ fontSize: 12, color: '#888', marginBottom: 4 }}>Title Formulas</div>
           <div style={{ fontSize: 20, fontWeight: 700, color: '#FF0000' }}>7 Battle-Tested</div>
         </div>
         <div style={{ width: 1, background: '#303030' }} />
         <div>
           <div style={{ fontSize: 12, color: '#888', marginBottom: 4 }}>Combined Views</div>
-          <div style={{ fontSize: 20, fontWeight: 700, color: '#3ea6ff' }}>8M+ Analyzed</div>
+          <div style={{ fontSize: 20, fontWeight: 700, color: '#3ea6ff' }}>200M+ Analyzed</div>
         </div>
         <div style={{ width: 1, background: '#303030' }} />
         <div>
           <div style={{ fontSize: 12, color: '#888', marginBottom: 4 }}>Avg CTR Increase</div>
           <div style={{ fontSize: 20, fontWeight: 700, color: '#10B981' }}>+40%</div>
         </div>
+      </div>
+
+      {/* Hook Pattern Library */}
+      <div style={{ marginBottom: 40 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 }}>
+          <h2 style={{
+            fontSize: 20,
+            fontWeight: 700,
+            color: '#ffffff',
+            margin: 0,
+          }}>
+            🎣 Viral Hook Pattern Library
+          </h2>
+          <span style={{
+            fontSize: 12,
+            color: '#888',
+            fontWeight: 500,
+          }}>
+            From vidIQ research - 18 proven opening lines
+          </span>
+        </div>
+        <p style={{
+          fontSize: 13,
+          color: '#AAAAAA',
+          marginBottom: 20,
+          lineHeight: 1.6,
+        }}>
+          The first 3-8 seconds of your video determine retention. These 18 hook patterns have generated 
+          over 200M views combined. Use them to grab attention instantly.
+        </p>
+
+        {/* Category filters */}
+        <div style={{ marginBottom: 20 }}>
+          {['All', 'FOMO & Curiosity', 'Personal Journey', 'Value Delivery', 'Authority', 'Comparison'].map(cat => (
+            <button
+              key={cat}
+              onClick={() => {
+                const section = document.getElementById(`hooks-${cat.toLowerCase().replace(/\s+/g, '-')}`)
+                if (section) section.scrollIntoView({ behavior: 'smooth', block: 'start' })
+              }}
+              style={{
+                background: '#181818',
+                border: '1px solid #303030',
+                borderRadius: 6,
+                padding: '8px 14px',
+                marginRight: 8,
+                marginBottom: 8,
+                fontSize: 12,
+                color: '#AAAAAA',
+                cursor: 'pointer',
+                transition: 'all 0.2s ease',
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.background = '#212121'
+                e.currentTarget.style.borderColor = '#B58AF6'
+                e.currentTarget.style.color = '#ffffff'
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.background = '#181818'
+                e.currentTarget.style.borderColor = '#303030'
+                e.currentTarget.style.color = '#AAAAAA'
+              }}
+            >
+              {cat}
+            </button>
+          ))}
+        </div>
+
+        {/* Hook patterns by category */}
+        {['FOMO & Curiosity', 'Personal Journey', 'Value Delivery', 'Authority', 'Comparison'].map(category => {
+          const categoryHooks = HOOK_PATTERNS.filter(h => h.category === category)
+          const categoryColor = categoryHooks[0]?.color || '#B58AF6'
+          
+          return (
+            <div 
+              key={category} 
+              id={`hooks-${category.toLowerCase().replace(/\s+/g, '-')}`}
+              style={{ marginBottom: 24 }}
+            >
+              <h3 style={{
+                fontSize: 16,
+                fontWeight: 700,
+                color: categoryColor,
+                marginBottom: 12,
+                display: 'flex',
+                alignItems: 'center',
+                gap: 8,
+              }}>
+                {category}
+                <span style={{ fontSize: 11, color: '#888', fontWeight: 500 }}>
+                  ({categoryHooks.length} patterns)
+                </span>
+              </h3>
+              <div style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))',
+                gap: 12,
+              }}>
+                {categoryHooks.map(hook => (
+                  <HookPatternCard key={hook.id} hook={hook} />
+                ))}
+              </div>
+            </div>
+          )
+        })}
       </div>
 
       {/* Title Formula Reference */}
@@ -383,10 +611,10 @@ const StrategyLab = () => {
       }}>
         <div style={{ fontSize: 32, marginBottom: 12 }}>🚀</div>
         <h3 style={{ fontSize: 18, fontWeight: 700, color: '#ffffff', marginBottom: 8 }}>
-          More Tools Coming Soon
+          More Strategies Coming Soon
         </h3>
         <p style={{ fontSize: 13, color: '#AAAAAA' }}>
-          Hook Pattern Library • Thumbnail Psychology Guide • CTR Optimization Checklist
+          Thumbnail Psychology Guide • CTR Optimization Checklist • The Title Flip Framework • Retention Benchmarks
         </p>
       </div>
     </div>
