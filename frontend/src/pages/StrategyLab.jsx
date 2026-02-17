@@ -6,6 +6,7 @@ import QuickTips from '../components/strategy-lab/QuickTips'
 import ThumbnailGuide from '../components/strategy-lab/ThumbnailGuide'
 import PackagingWorkflow from '../components/strategy-lab/PackagingWorkflow'
 import BENScoreCalculator from '../components/strategy-lab/BENScoreCalculator'
+import TitleFlipTimer from '../components/strategy-lab/TitleFlipTimer'
 
 const StrategyLab = () => {
   return (
@@ -18,6 +19,7 @@ const StrategyLab = () => {
       <HookPatterns />
       <TitleFormulas />
       <BENScoreCalculator />
+      <TitleFlipTimer />
       <QuickTips />
       <ThumbnailGuide />
       <PackagingWorkflow />
