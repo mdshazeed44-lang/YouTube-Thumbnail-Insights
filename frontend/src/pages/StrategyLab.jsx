@@ -13,6 +13,7 @@ import BENScoreCalculator from '../components/strategy-lab/BENScoreCalculator'
 import TitleFlipTimer from '../components/strategy-lab/TitleFlipTimer'
 import TitleIterationTracker from '../components/strategy-lab/TitleIterationTracker'
 import ThreesecondTest from '../components/strategy-lab/ThreesecondTest'
+import ThumbnailABPreview from '../components/strategy-lab/ThumbnailABPreview'
 import FormulaWorksheet from '../components/strategy-lab/FormulaWorksheet'
 import RetentionBenchmarks from '../components/strategy-lab/RetentionBenchmarks'
 import RetentionAnalyzer from '../components/strategy-lab/RetentionAnalyzer'
@@ -121,6 +122,7 @@ const StrategyLab = () => {
             <TitleFlipTimer />
             <TitleIterationTracker />
             <ThreesecondTest />
+            <ThumbnailABPreview />
             <FormulaWorksheet />
             <PatternToTitleGenerator />
             <RetentionAnalyzer />

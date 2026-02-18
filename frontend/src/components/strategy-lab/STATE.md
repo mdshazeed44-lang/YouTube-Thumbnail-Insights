@@ -2,12 +2,13 @@
 
 ## Built Components ✅
 
-### Interactive Tools (9)
+### Interactive Tools (10)
 - **BENScoreCalculator.jsx** — Client-side title scoring on Big/Easy/New framework with improvement suggestions
 - **TitleFlipTimer.jsx** — Set title reminders to flip from curiosity→SEO after 48-72hrs (localStorage persistence)
 - **TitleIterationTracker.jsx** — Track title evolution over time with performance metrics (views, CTR), diff highlighting, pattern detection, localStorage persistence
 - **ThreesecondTest.jsx** — Upload/paste thumbnail, view at mobile size for 3 seconds, rate it, get actionable feedback
 - **FormulaWorksheet.jsx** — Pick a formula, fill in blanks, generate 5 variations with different packaging techniques (client-side)
+- **PatternToTitleGenerator.jsx** — Select proven cross-niche patterns from scanner database, input topic, generate 5 title variations using different packaging techniques (live API integration)
 - **RetentionAnalyzer.jsx** — Input retention % at 6 checkpoints, get benchmark comparison, problem detection, and tactical improvement suggestions
 - **TitlePsychologyAnalyzer.jsx** — Paste any title to detect psychological triggers, formulas, and hook patterns with overall psychology score and improvement suggestions
 - **PackagingScorecard.jsx** — Rate title+thumbnail combos on 6 dimensions (CTR Potential, Message Clarity, Curiosity Gap, Brand Fit, Retention Promise, Mobile Readability) with overall score, visual preview, and specific improvement suggestions
@@ -43,32 +44,31 @@ Three horizontal tabs organize content by use case:
 - Hook Patterns → Viral Hook Library → Title Formulas → Power Words Library → Thumbnail Guide → Quick Tips
 
 **Tools Tab:**
-- Title Psychology Analyzer → BEN Score Calculator → Title Flip Timer → Title Iteration Tracker (NEW) → 3-Second Test → Formula Worksheet → Retention Analyzer → Cross-Niche Analyzer
+- Title Psychology Analyzer → BEN Score Calculator → Title Flip Timer → Title Iteration Tracker → 3-Second Test → Formula Worksheet → Pattern-to-Title Generator → Retention Analyzer → Cross-Niche Analyzer
 
 **Workflows Tab:**
 - Packaging Scorecard → Packaging Workflow → Pre-Production Checklist → CTR Matrix → Retention Benchmarks → A/B Testing Guide
 
 ## Next Priority (in order)
-1. Pattern-to-Title Generator (select a cross-niche pattern, input your topic, generate title variations using that proven formula)
-2. Thumbnail A/B Preview (upload 2 thumbnails, view side-by-side at mobile size, rate and compare)
-3. Title Performance Dashboard (aggregate stats across all tracked titles in Iteration Tracker - what patterns work best for you)
+1. Thumbnail A/B Preview (upload 2 thumbnails, view side-by-side at mobile size, rate and compare)
+2. Title Performance Dashboard (aggregate stats across all tracked titles in Iteration Tracker - what patterns work best for you)
+3. Hook Performance Tracker (track which hook patterns from library perform best in your titles - connects Viral Hook Library data with Iteration Tracker metrics)
 
 ## Known Issues
 - None
 
 ## Last Cycle Summary
-**Built:** Title Iteration Tracker with timeline, metrics tracking, and pattern detection  
+**Built:** Pattern-to-Title Generator — database-backed title generation using proven cross-niche patterns  
 **Details:**
-- Track unlimited videos with version history (localStorage)
-- Add title iterations with views, CTR, and notes
-- Automatic diff detection (added/removed words with color coding)
-- Performance improvement calculations (+/- percentages for views and CTR)
-- Pattern detection across iterations (correlates changes with performance)
-- Timeline view with version numbers, dates, metrics badges
-- Modal forms for adding videos and iterations
-- Empty state onboarding
-- Delete videos/iterations with confirmation  
-**Commit:** 79ec00e  
-**Date:** 2026-02-18 13:21 GMT  
-**Build:** ✅ Zero errors, 132 modules transformed, 619ms build time  
+- Fetches top 30 cross-channel patterns from scanner API (sorted by bestScore)
+- Pattern selection dropdown with metadata (score, channels, niches, multiplier)
+- Pattern info card shows examples from database
+- User inputs topic + optional context
+- Generates 5 variations using different packaging techniques (direct, curiosity, specific, emotional, authority)
+- Smart slot substitution for [THING], [NUMBER], [DURATION], [AMOUNT], [YEAR], etc.
+- Click-to-copy generated titles
+- Added to Tools tab after FormulaWorksheet  
+**Commit:** 07619eb  
+**Date:** 2026-02-18 13:26 GMT  
+**Build:** ✅ Zero errors, 133 modules transformed, 626ms build time  
 **Visual:** Browser control unavailable (build verification only)

@@ -4,6 +4,23 @@ Most recent entries at the top.
 
 ---
 
+## Cycle 17 — 2026-02-18 13:26
+**Built:** Pattern-to-Title Generator — select proven cross-niche patterns and generate title variations  
+**Details:**
+- **Pattern selection** — Fetches top 30 cross-channel patterns from scanner API, sorted by bestScore. Dropdown shows formula + metadata (score, channels, niches). Shows pattern info card with score badges, example titles from database
+- **Topic input** — User enters their video topic/subject + optional context (e.g., "according to experts", "leaked documents")
+- **5 packaging techniques** — Generates variations using different approaches: direct (clean substitution), curiosity (mystery elements), specific (concrete numbers/dates), emotional (intensity), authority (social proof + context)
+- **Smart slot substitution** — Replaces typed slots ([THING], [TOPIC], [NUMBER], [DURATION], [AMOUNT], [YEAR], etc.) with user content or sensible defaults based on packaging technique
+- **Click-to-copy** — Generated titles are clickable cards that copy to clipboard on click
+- **Positioned in Tools tab** — After FormulaWorksheet (thematic grouping: both generate titles, but this uses proven scanner patterns)
+- **Database-backed** — Uses real patterns discovered across multiple channels/niches, not hypothetical formulas
+
+**Visual:** Browser control unavailable (build verification only)  
+**Build:** ✅ Zero errors, 133 modules transformed, 626ms build time  
+**Commit:** 07619eb
+
+---
+
 ## Cycle 16 — 2026-02-18 13:21
 **Built:** Title Iteration Tracker — track title changes, performance metrics, and patterns over time  
 **Details:**
