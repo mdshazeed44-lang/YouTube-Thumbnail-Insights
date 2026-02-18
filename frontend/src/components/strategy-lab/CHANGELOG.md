@@ -4,6 +4,49 @@ Most recent entries at the top.
 
 ---
 
+## Cycle 30 — 2026-02-18 14:36
+**Built:** Batch export all videos feature for Title Iteration Tracker  
+**Details:**
+- **New export functions** — exportAllToCSV() and exportAllToJSON() export complete iteration history across all tracked videos in single files
+- **Multi-video CSV format** — Includes Video ID, Video URL, and Created columns in addition to version-level fields (Version, Title, Date, Views, CTR %, changes, notes). Each row represents one iteration across all videos
+- **JSON summary metadata** — Export includes exportedAt timestamp, totalVideos count, totalIterations count at top level. Videos array contains full per-video breakdown matching single-video export structure
+- **UI integration** — New "📥 Export All Videos" dropdown button added to sidebar, positioned below "+ Add Video" button. Dropdown includes two options: 📊 Export All as CSV and 📄 Export All as JSON
+- **Filename timestamps** — Files named with ISO date format: `all-title-iterations-2026-02-18.csv` and `all-title-iterations-2026-02-18.json` for easy version tracking
+- **Use cases** — Complete dataset backups before making changes, analyzing patterns across all videos in Excel/Google Sheets, sharing full iteration history with team members, migrating data between systems
+- **CSV escaping** — Reuses same escaping logic as single-video export. Handles commas, quotes, newlines correctly in title/notes fields
+- **State management** — Added showBatchExportMenu state toggle. Menu closes automatically after export selection (file download triggers)
+- **Menu positioning** — Export dropdown anchored to right edge of container for consistent alignment with single-video export menus
+- **Hover states** — Menu items highlight (#333 background) on hover for clear interactivity
+- **Data validation** — Export functions check for videos.length > 0 before proceeding. No-op if dataset is empty
+- **Completes priority item** — Fulfills "Consider batch export for all videos" from previous cycle's next priority list
+
+**Visual:** Browser control unavailable (dev server started successfully, build clean)  
+**Build:** ✅ Zero errors, 143 modules transformed, 664ms build time  
+**Commit:** 2a28670
+
+---
+
+## Cycle 29 — 2026-02-18 14:32
+**Built:** CSV and JSON export functionality for Title Iteration Tracker  
+**Details:**
+- **Export dropdown** — New "📥 Export" button added next to "Add Version" in Version History section header. Toggles dropdown menu with CSV and JSON options
+- **CSV export** — Generates spreadsheet-friendly format with columns: Version, Title, Date, Views, CTR %, Views Change %, CTR Change %, Notes. Includes proper escaping for commas/quotes/newlines in text fields. Downloads as `title-iterations-{videoId}.csv`
+- **JSON export** — Structured data export with video metadata (id, url, createdAt, totalIterations) + full iterations array. Each iteration includes calculated improvements (ctrChange, viewsChange percentages). Downloads as `title-iterations-{videoId}.json`
+- **Change calculations** — Both formats include percentage improvements from previous version. First version shows empty change values (no baseline)
+- **Format labels** — Emoji icons for clarity: 📊 Export CSV, 📄 Export JSON
+- **State management** — Added `showExportMenu` state toggle. Menu closes after export selection (file download triggers)
+- **UI positioning** — Export button styled in secondary gray (#333) to differentiate from primary purple "Add Version". Dropdown anchored to right edge for proper alignment
+- **Hover states** — Export menu items highlight (#333 background) on hover for clear interactivity
+- **Data validation** — Export functions check for selectedVideo before proceeding. No-op if somehow triggered without selection
+- **Download naming** — Files named by video ID for easy identification when managing multiple video iterations
+- **Lightweight implementation** — ~80 lines added. Uses native Blob API and window.URL.createObjectURL (no external dependencies)
+
+**Visual:** Browser tool unavailable (dev server started successfully, manual verification needed)  
+**Build:** ✅ Zero errors, 143 modules transformed, 662ms build time  
+**Commit:** bb1f064
+
+---
+
 ## Cycle 28 — 2026-02-18 14:24
 **Built:** Performance trend charts for Title Iteration Tracker — visualize CTR and views over iterations  
 **Details:**

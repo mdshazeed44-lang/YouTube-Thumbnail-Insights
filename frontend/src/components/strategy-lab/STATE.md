@@ -60,26 +60,25 @@ Three horizontal tabs organize content by use case:
 
 ## Next Priority (in order)
 1. Polish existing tools based on user feedback
-2. Export functionality for Iteration Tracker data (CSV/JSON)
-3. Add more interactive worksheet-style tools
+2. Add more interactive worksheet-style tools
+3. Consider import functionality for Title Iteration Tracker (restore from exported JSON)
 
 ## Known Issues
 - None
 
 ## Last Cycle Summary
-**Built:** Performance trend charts for Title Iteration Tracker — visualize CTR and views over iterations  
+**Built:** Batch export all videos feature for Title Iteration Tracker  
 **Details:**
-- Created PerformanceTrendChart.jsx component: SVG-based dual-axis line chart
-- CTR trend line (purple, left Y-axis) shows click-through rate changes across versions
-- Views trend line (blue, right Y-axis) shows view count changes across versions
-- Auto-scaled axes based on actual data range with 20% padding for clean visualization
-- Interactive legend at top, grid lines for reference, labeled data points on each version
-- Chart appears when 2+ versions exist with performance data (CTR or views)
-- Positioned above detailed version history in Iteration Tracker
-- Helps users spot performance momentum and trends visually instead of parsing individual +/- percentages
-- Lightweight implementation (pure SVG, no external dependencies, ~200 lines)
-- Responsive design with formatted labels (e.g., "12.5%", "1.2M views")
-**Commit:** 6d08b1d  
-**Date:** 2026-02-18 14:24 GMT  
-**Build:** ✅ Zero errors, 143 modules transformed, 660ms build time  
-**Visual:** Dev server 200 OK (browser control unavailable)
+- New exportAllToCSV() and exportAllToJSON() functions export complete dataset (all videos + iterations)
+- CSV format includes Video ID, URL, Created date columns for multi-video tracking
+- JSON format includes summary metadata: exportedAt timestamp, totalVideos, totalIterations
+- New "📥 Export All Videos" dropdown button added to sidebar (below "+ Add Video")
+- Filenames include ISO date timestamp for version tracking (e.g., all-title-iterations-2026-02-18.csv)
+- Use cases: complete backups, external analysis in Excel/Sheets, team sharing, data migration
+- Maintains same CSV escaping logic as single-video export (handles commas, quotes, newlines)
+- Export menu auto-closes after selection, state persists until user clicks outside
+- Lightweight implementation (~100 lines added) using native Blob API
+**Commit:** 2a28670  
+**Date:** 2026-02-18 14:36 GMT  
+**Build:** ✅ Zero errors, 143 modules transformed, 664ms build time  
+**Visual:** Browser control unavailable (dev server started successfully)
