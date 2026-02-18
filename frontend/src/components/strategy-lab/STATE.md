@@ -2,7 +2,7 @@
 
 ## Built Components ✅
 
-### Interactive Tools (7)
+### Interactive Tools (8)
 - **BENScoreCalculator.jsx** — Client-side title scoring on Big/Easy/New framework with improvement suggestions
 - **TitleFlipTimer.jsx** — Set title reminders to flip from curiosity→SEO after 48-72hrs (localStorage persistence)
 - **ThreesecondTest.jsx** — Upload/paste thumbnail, view at mobile size for 3 seconds, rate it, get actionable feedback
@@ -10,6 +10,7 @@
 - **RetentionAnalyzer.jsx** — Input retention % at 6 checkpoints, get benchmark comparison, problem detection, and tactical improvement suggestions
 - **TitlePsychologyAnalyzer.jsx** — Paste any title to detect psychological triggers, formulas, and hook patterns with overall psychology score and improvement suggestions
 - **PackagingScorecard.jsx** — Rate title+thumbnail combos on 6 dimensions (CTR Potential, Message Clarity, Curiosity Gap, Brand Fit, Retention Promise, Mobile Readability) with overall score, visual preview, and specific improvement suggestions
+- **CrossNicheAnalyzer.jsx** — Live API integration displaying discovered patterns from scanner database, sortable by score/multiplier/title count, filterable by confidence level (cross-channel vs single), modal drill-down with niche coverage and example titles
 
 ### Reference & Search Tools (11)
 - **Header.jsx** — Strategy Lab intro/overview
@@ -46,26 +47,26 @@ Three horizontal tabs organize content by use case:
 - Packaging Scorecard (NEW) → Packaging Workflow → Pre-Production Checklist → CTR Matrix → Retention Benchmarks → A/B Testing Guide
 
 ## Next Priority (in order)
-1. Cross-niche pattern analyzer (requires backend data integration — pulls from outliers/formulas database)
-2. Viral Hook Library (expanding on HookPatterns with more examples + categorization + filtering)
-3. Title Iteration Tracker (track title changes over time, see what worked, pattern detection)
+1. Viral Hook Library (expanding on HookPatterns with more examples + categorization + filtering)
+2. Title Iteration Tracker (track title changes over time, see what worked, pattern detection)
+3. Pattern-to-Title Generator (select a cross-niche pattern, input your topic, generate title variations using that proven formula)
 
 ## Known Issues
 - None
 
 ## Last Cycle Summary
-**Built:** Packaging Scorecard interactive tool  
+**Built:** Cross-Niche Pattern Analyzer with live API integration  
 **Details:**
-- New component evaluates title+thumbnail combos on 6 key dimensions
-- CTR Potential (title/thumbnail synergy), Message Clarity, Curiosity Gap, Brand Fit, Retention Promise, Mobile Readability
-- Each dimension scored 1-10 with color-coded visual indicators (green/yellow/red)
-- Overall composite score displayed prominently
-- Supports image upload or URL paste for thumbnail input
-- Live preview shows thumbnail + title as users would see it
-- Generates specific, actionable improvement suggestions based on dimension scores
-- Client-side only, no API calls
-- Added to Workflows tab (fits pre-production packaging assessment flow)  
-**Commit:** 549c29c  
-**Date:** 2026-02-18 12:37 GMT  
-**Build:** ✅ Zero errors  
+- Live API connection to `/api/patterns/discovered` endpoint (scanner database)
+- Displays all discovered patterns with metrics: score, avg multiplier, title count, channel count, niche count, confidence
+- Grid layout with sortable columns (score, multiplier, title count, punch score)
+- Filter by confidence level (all/cross-channel/single-channel)
+- Stats bar shows total patterns, cross-niche count, single-niche count, match rate
+- Click-to-expand modal showing full pattern details, niche coverage, and up to 10 example titles
+- Color-coded scoring (green 80+, orange 60-79, red <60), confidence badges
+- Emphasizes cross-niche patterns as "universal click truths" vs single-niche flukes
+- Added to Tools tab after RetentionAnalyzer  
+**Commit:** fe81082  
+**Date:** 2026-02-18 13:09 GMT  
+**Build:** ✅ Zero errors (fixed duplicate key warning)  
 **Visual:** Verified server running (200 OK) — browser control unavailable for screenshot

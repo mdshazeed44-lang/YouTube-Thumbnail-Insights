@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import Header from '../components/strategy-lab/Header'
 import HookPatterns from '../components/strategy-lab/HookPatterns'
+import ViralHookLibrary from '../components/strategy-lab/ViralHookLibrary'
 import TitleFormulas from '../components/strategy-lab/TitleFormulas'
 import PowerWordsLibrary from '../components/strategy-lab/PowerWordsLibrary'
 import TitlePsychologyAnalyzer from '../components/strategy-lab/TitlePsychologyAnalyzer'
@@ -102,6 +103,7 @@ const StrategyLab = () => {
         {activeTab === 'reference' && (
           <div>
             <HookPatterns />
+            <ViralHookLibrary />
             <TitleFormulas />
             <PowerWordsLibrary />
             <ThumbnailGuide />
@@ -119,25 +121,6 @@ const StrategyLab = () => {
             <FormulaWorksheet />
             <RetentionAnalyzer />
             <CrossNicheAnalyzer />
-            
-            {/* Coming Soon */}
-            <div style={{
-              marginTop: 32,
-              marginBottom: 32,
-              padding: 24,
-              background: '#12121288',
-              border: '1px dashed #303030',
-              borderRadius: 12,
-              textAlign: 'center',
-            }}>
-              <div style={{ fontSize: 32, marginBottom: 12 }}>🚀</div>
-              <h3 style={{ fontSize: 18, fontWeight: 700, color: '#ffffff', marginBottom: 8 }}>
-                More Tools Coming Soon
-              </h3>
-              <p style={{ fontSize: 13, color: '#AAAAAA' }}>
-                Viral Hook Library • Title Iteration Tracker • More coming soon
-              </p>
-            </div>
           </div>
         )}
 
