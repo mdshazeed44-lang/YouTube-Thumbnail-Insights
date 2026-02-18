@@ -4,6 +4,24 @@ Most recent entries at the top.
 
 ---
 
+## Cycle 18 — 2026-02-18 13:31
+**Built:** Thumbnail A/B Preview — side-by-side thumbnail comparison tool  
+**Details:**
+- **Input options** — Upload file, paste from clipboard, or enter URL for each thumbnail (A and B sides)
+- **Mobile preview** — Displays both thumbnails at 375px width (realistic feed view on mobile devices)
+- **Rating system** — 1-10 scale for each thumbnail, automatic comparison triggers when both rated
+- **Context-aware verdict** — Four tiers based on rating difference: 🤝 Dead Heat (0 diff), edges ahead (1 diff), wins clearly (2 diff), dominates (3+ diff)
+- **Tactical insights** — Specific recommendations based on outcome (run live test for ties, study what makes winner stronger, redesign weaker option for large gaps)
+- **Winner detection** — Visual comparison card shows ratings side-by-side, declares winner, provides 3 contextual insights per result tier
+- **Clear/reset UX** — Individual clear buttons per side, comparison auto-hides when thumbnails change
+- **Positioned in Tools tab** — After 3-Second Test (thematic grouping: both are thumbnail-related interactive tools)
+
+**Visual:** Browser control unavailable (build verification only)  
+**Build:** ✅ Zero errors, 134 modules transformed, 621ms build time  
+**Commit:** 0ec13a4
+
+---
+
 ## Cycle 17 — 2026-02-18 13:26
 **Built:** Pattern-to-Title Generator — select proven cross-niche patterns and generate title variations  
 **Details:**

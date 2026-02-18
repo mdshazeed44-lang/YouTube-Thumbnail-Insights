@@ -2,11 +2,12 @@
 
 ## Built Components ✅
 
-### Interactive Tools (10)
+### Interactive Tools (11)
 - **BENScoreCalculator.jsx** — Client-side title scoring on Big/Easy/New framework with improvement suggestions
 - **TitleFlipTimer.jsx** — Set title reminders to flip from curiosity→SEO after 48-72hrs (localStorage persistence)
 - **TitleIterationTracker.jsx** — Track title evolution over time with performance metrics (views, CTR), diff highlighting, pattern detection, localStorage persistence
 - **ThreesecondTest.jsx** — Upload/paste thumbnail, view at mobile size for 3 seconds, rate it, get actionable feedback
+- **ThumbnailABPreview.jsx** — Upload/paste/URL two thumbnail options, view side-by-side at mobile size (375px), rate each 1-10, get comparison verdict with context-aware insights (dead heat / edges ahead / wins clearly / dominates)
 - **FormulaWorksheet.jsx** — Pick a formula, fill in blanks, generate 5 variations with different packaging techniques (client-side)
 - **PatternToTitleGenerator.jsx** — Select proven cross-niche patterns from scanner database, input topic, generate 5 title variations using different packaging techniques (live API integration)
 - **RetentionAnalyzer.jsx** — Input retention % at 6 checkpoints, get benchmark comparison, problem detection, and tactical improvement suggestions
@@ -44,31 +45,30 @@ Three horizontal tabs organize content by use case:
 - Hook Patterns → Viral Hook Library → Title Formulas → Power Words Library → Thumbnail Guide → Quick Tips
 
 **Tools Tab:**
-- Title Psychology Analyzer → BEN Score Calculator → Title Flip Timer → Title Iteration Tracker → 3-Second Test → Formula Worksheet → Pattern-to-Title Generator → Retention Analyzer → Cross-Niche Analyzer
+- Title Psychology Analyzer → BEN Score Calculator → Title Flip Timer → Title Iteration Tracker → 3-Second Test → Thumbnail A/B Preview → Formula Worksheet → Pattern-to-Title Generator → Retention Analyzer → Cross-Niche Analyzer
 
 **Workflows Tab:**
 - Packaging Scorecard → Packaging Workflow → Pre-Production Checklist → CTR Matrix → Retention Benchmarks → A/B Testing Guide
 
 ## Next Priority (in order)
-1. Thumbnail A/B Preview (upload 2 thumbnails, view side-by-side at mobile size, rate and compare)
-2. Title Performance Dashboard (aggregate stats across all tracked titles in Iteration Tracker - what patterns work best for you)
-3. Hook Performance Tracker (track which hook patterns from library perform best in your titles - connects Viral Hook Library data with Iteration Tracker metrics)
+1. Title Performance Dashboard (aggregate stats across all tracked titles in Iteration Tracker - what patterns work best for you)
+2. Hook Performance Tracker (track which hook patterns from library perform best in your titles - connects Viral Hook Library data with Iteration Tracker metrics)
+3. Niche-Specific Formula Finder (input your niche, get top-performing formulas filtered from scanner database with proven results in your vertical)
 
 ## Known Issues
 - None
 
 ## Last Cycle Summary
-**Built:** Pattern-to-Title Generator — database-backed title generation using proven cross-niche patterns  
+**Built:** Thumbnail A/B Preview — side-by-side thumbnail comparison tool with contextual recommendations  
 **Details:**
-- Fetches top 30 cross-channel patterns from scanner API (sorted by bestScore)
-- Pattern selection dropdown with metadata (score, channels, niches, multiplier)
-- Pattern info card shows examples from database
-- User inputs topic + optional context
-- Generates 5 variations using different packaging techniques (direct, curiosity, specific, emotional, authority)
-- Smart slot substitution for [THING], [NUMBER], [DURATION], [AMOUNT], [YEAR], etc.
-- Click-to-copy generated titles
-- Added to Tools tab after FormulaWorksheet  
-**Commit:** 07619eb  
-**Date:** 2026-02-18 13:26 GMT  
-**Build:** ✅ Zero errors, 133 modules transformed, 626ms build time  
+- Upload/paste/URL support for two thumbnail variations
+- Mobile preview at 375px width (realistic feed view)
+- 1-10 rating scale for each thumbnail
+- Automatic comparison when both rated
+- Context-aware insights based on rating difference (dead heat / edges ahead / wins clearly / dominates)
+- Tactical guidance for next steps (test the winner, study the gap, redesign loser, etc.)
+- Added to Tools tab after 3-Second Test  
+**Commit:** 0ec13a4  
+**Date:** 2026-02-18 13:31 GMT  
+**Build:** ✅ Zero errors, 134 modules transformed, 621ms build time  
 **Visual:** Browser control unavailable (build verification only)
