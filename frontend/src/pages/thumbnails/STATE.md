@@ -10,17 +10,19 @@
 7. ✅ ColorAnalyzer — Proven combos, color psychology, text strategies, contrast checker
 8. ✅ FeedTestSimulator — Upload thumbnail, see at real YouTube feed size, shuffle position
 9. ✅ BeforeAfterComparison — Slider, side-by-side, feed-size views, iteration notes, expert tips
+10. ✅ BriefGenerator — Topic+hook input → 5 concepts, color suggestions, validation checklist
 
 ## Phase 1 COMPLETE ✅
-## Phase 2 IN PROGRESS (5/6)
+## Phase 2 COMPLETE ✅ (6/6)
+## Phase 3 IN PROGRESS (0/10)
 
 ## Next Up
-10. Thumbnail Brief Generator — input topic + hook, get expert-based brief
+11. Expert Frameworks Hub — 3 C's, CCN, 3-element rule, explained with examples
 
 ## Known Issues
-- No browser available for visual verification (no Chrome tab attached)
+- No browser available for visual verification (no Chrome/Brave/Edge installed)
 
 ## Last Cycle
-- Cycle 9: Built BeforeAfterComparison — interactive slider comparison, side-by-side view, feed-size (320×180) view, iteration notes textarea, 5 expert tips with citations
-- Commit: f973c6e
+- Cycle 10: Built BriefGenerator — 5 expert-grounded thumbnail concepts from topic/hook/niche/emotion input, color suggestions, validation checklist
+- Commit: 39ae2e6
 - Branch: thumbnail-tab
