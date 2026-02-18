@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState } from 'react'
 import Header from '../components/strategy-lab/Header'
 import HookPatterns from '../components/strategy-lab/HookPatterns'
 import TitleFormulas from '../components/strategy-lab/TitleFormulas'
@@ -18,72 +18,13 @@ import ABTestingGuide from '../components/strategy-lab/ABTestingGuide'
 import PreProductionChecklist from '../components/strategy-lab/PreProductionChecklist'
 
 const StrategyLab = () => {
-  const [activeSection, setActiveSection] = useState('')
+  const [activeTab, setActiveTab] = useState('reference')
 
-  const sectionGroups = [
-    {
-      title: 'Reference',
-      sections: [
-        { id: 'hook-patterns', label: 'Hook Patterns' },
-        { id: 'title-formulas', label: 'Title Formulas' },
-        { id: 'power-words', label: 'Power Words' },
-        { id: 'thumbnail-guide', label: 'Thumbnail Guide' },
-      ]
-    },
-    {
-      title: 'Interactive Tools',
-      sections: [
-        { id: 'psychology-analyzer', label: 'Psychology Analyzer' },
-        { id: 'ben-calculator', label: 'BEN Score Calculator' },
-        { id: 'title-flip', label: 'Title Flip Timer' },
-        { id: 'thumbnail-test', label: '3-Second Thumbnail Test' },
-        { id: 'formula-worksheet', label: 'Formula Worksheet' },
-        { id: 'retention-analyzer', label: 'Retention Analyzer' },
-      ]
-    },
-    {
-      title: 'Workflows',
-      sections: [
-        { id: 'packaging-workflow', label: 'Packaging Workflow' },
-        { id: 'pre-production', label: 'Pre-Production Checklist' },
-        { id: 'ctr-matrix', label: 'CTR Matrix' },
-        { id: 'retention-benchmarks', label: 'Retention Benchmarks' },
-        { id: 'ab-testing', label: 'A/B Testing Guide' },
-      ]
-    }
+  const tabs = [
+    { id: 'reference', label: '📚 Reference', emoji: '📚', name: 'Reference' },
+    { id: 'tools', label: '🛠️ Tools', emoji: '🛠️', name: 'Tools' },
+    { id: 'workflows', label: '📋 Workflows', emoji: '📋', name: 'Workflows' },
   ]
-
-  const allSections = sectionGroups.flatMap(group => group.sections)
-
-  useEffect(() => {
-    const handleScroll = () => {
-      const scrollPosition = window.scrollY + 200
-      
-      for (const section of allSections) {
-        const element = document.getElementById(section.id)
-        if (element) {
-          const { offsetTop, offsetHeight } = element
-          if (scrollPosition >= offsetTop && scrollPosition < offsetTop + offsetHeight) {
-            setActiveSection(section.id)
-            break
-          }
-        }
-      }
-    }
-
-    window.addEventListener('scroll', handleScroll)
-    handleScroll() // Initial check
-    return () => window.removeEventListener('scroll', handleScroll)
-  }, [])
-
-  const scrollToSection = (sectionId) => {
-    const element = document.getElementById(sectionId)
-    if (element) {
-      const yOffset = -20
-      const y = element.getBoundingClientRect().top + window.pageYOffset + yOffset
-      window.scrollTo({ top: y, behavior: 'smooth' })
-    }
-  }
 
   return (
     <div style={{
@@ -97,126 +38,116 @@ const StrategyLab = () => {
         <Header />
       </div>
 
-      {/* Sidebar + Content Layout */}
+      {/* Sub-Tab Navigation */}
       <div style={{
-        display: 'flex',
-        maxWidth: 1400,
-        margin: '0 auto',
-        position: 'relative',
+        position: 'sticky',
+        top: 0,
+        zIndex: 40,
+        background: '#1B1B1F',
+        borderBottom: '1px solid #303030',
       }}>
-        {/* Left Sidebar */}
         <div style={{
-          position: 'fixed',
-          left: 'max(0px, calc((100vw - 1400px) / 2))',
-          top: 0,
-          width: 220,
-          height: '100vh',
-          background: '#141416',
-          borderRight: '1px solid #303030',
-          overflowY: 'auto',
-          paddingTop: 24,
-          paddingBottom: 24,
-          zIndex: 50,
+          maxWidth: 1400,
+          margin: '0 auto',
+          display: 'flex',
+          gap: 0,
         }}>
-          {sectionGroups.map((group, groupIndex) => (
-            <div key={groupIndex} style={{ marginBottom: 24 }}>
-              {/* Group Title */}
-              <div style={{
-                fontSize: 11,
-                fontWeight: 700,
-                color: '#666666',
-                textTransform: 'uppercase',
-                letterSpacing: '0.5px',
-                padding: '0 16px',
-                marginBottom: 8,
-              }}>
-                {group.title}
-              </div>
-              
-              {/* Group Sections */}
-              {group.sections.map((section) => (
-                <button
-                  key={section.id}
-                  onClick={() => scrollToSection(section.id)}
-                  style={{
-                    width: '100%',
-                    padding: '8px 16px',
-                    background: 'transparent',
-                    color: activeSection === section.id ? '#B58AF6' : '#AAAAAA',
-                    border: 'none',
-                    borderLeft: activeSection === section.id ? '3px solid #B58AF6' : '3px solid transparent',
-                    fontSize: 13,
-                    fontWeight: activeSection === section.id ? 600 : 400,
-                    cursor: 'pointer',
-                    textAlign: 'left',
-                    transition: 'all 0.15s ease',
-                    display: 'block',
-                  }}
-                  onMouseEnter={(e) => {
-                    if (activeSection !== section.id) {
-                      e.currentTarget.style.color = '#FFFFFF'
-                      e.currentTarget.style.background = '#1B1B1F'
-                    }
-                  }}
-                  onMouseLeave={(e) => {
-                    if (activeSection !== section.id) {
-                      e.currentTarget.style.color = '#AAAAAA'
-                      e.currentTarget.style.background = 'transparent'
-                    }
-                  }}
-                >
-                  {section.label}
-                </button>
-              ))}
-            </div>
+          {tabs.map((tab) => (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              style={{
+                flex: 1,
+                padding: '16px 24px',
+                background: 'transparent',
+                border: 'none',
+                borderBottom: activeTab === tab.id ? '3px solid #B58AF6' : '3px solid transparent',
+                color: activeTab === tab.id ? '#FFFFFF' : '#AAAAAA',
+                fontSize: 15,
+                fontWeight: activeTab === tab.id ? 600 : 400,
+                cursor: 'pointer',
+                transition: 'all 0.2s ease',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 8,
+              }}
+              onMouseEnter={(e) => {
+                if (activeTab !== tab.id) {
+                  e.currentTarget.style.color = '#FFFFFF'
+                }
+              }}
+              onMouseLeave={(e) => {
+                if (activeTab !== tab.id) {
+                  e.currentTarget.style.color = '#AAAAAA'
+                }
+              }}
+            >
+              <span style={{ fontSize: 18 }}>{tab.emoji}</span>
+              <span>{tab.name}</span>
+            </button>
           ))}
         </div>
+      </div>
 
-        {/* Main Content Area */}
-        <div style={{
-          marginLeft: 220,
-          flex: 1,
-          padding: '0 24px',
-        }}>
-          <div id="hook-patterns"><HookPatterns /></div>
-          <div id="title-formulas"><TitleFormulas /></div>
-          <div id="power-words"><PowerWordsLibrary /></div>
-          <div id="thumbnail-guide"><ThumbnailGuide /></div>
-          
-          <div id="psychology-analyzer"><TitlePsychologyAnalyzer /></div>
-          <div id="ben-calculator"><BENScoreCalculator /></div>
-          <div id="title-flip"><TitleFlipTimer /></div>
-          <div id="thumbnail-test"><ThreesecondTest /></div>
-          <div id="formula-worksheet"><FormulaWorksheet /></div>
-          <div id="retention-analyzer"><RetentionAnalyzer /></div>
-          
-          <div id="packaging-workflow"><PackagingWorkflow /></div>
-          <div id="pre-production"><PreProductionChecklist /></div>
-          <div id="ctr-matrix"><CTRMatrix /></div>
-          <div id="retention-benchmarks"><RetentionBenchmarks /></div>
-          <div id="ab-testing"><ABTestingGuide /></div>
-
-          <QuickTips />
-
-          {/* Coming Soon */}
-          <div style={{
-            marginTop: 32,
-            marginBottom: 32,
-            padding: 24,
-            background: '#12121288',
-            border: '1px dashed #303030',
-            borderRadius: 12,
-            textAlign: 'center',
-          }}>
-            <div style={{ fontSize: 32, marginBottom: 12 }}>🚀</div>
-            <h3 style={{ fontSize: 18, fontWeight: 700, color: '#ffffff', marginBottom: 8 }}>
-              More Tools Coming Soon
-            </h3>
-            <p style={{ fontSize: 13, color: '#AAAAAA' }}>
-              Cross-Niche Pattern Analyzer • Viral Hook Library • More coming soon
-            </p>
+      {/* Main Content Area */}
+      <div style={{
+        maxWidth: 1400,
+        margin: '0 auto',
+        padding: '24px',
+      }}>
+        {/* Reference Tab */}
+        {activeTab === 'reference' && (
+          <div>
+            <HookPatterns />
+            <TitleFormulas />
+            <PowerWordsLibrary />
+            <ThumbnailGuide />
+            <QuickTips />
           </div>
-        </div>
+        )}
+
+        {/* Tools Tab */}
+        {activeTab === 'tools' && (
+          <div>
+            <TitlePsychologyAnalyzer />
+            <BENScoreCalculator />
+            <TitleFlipTimer />
+            <ThreesecondTest />
+            <FormulaWorksheet />
+            <RetentionAnalyzer />
+            
+            {/* Coming Soon */}
+            <div style={{
+              marginTop: 32,
+              marginBottom: 32,
+              padding: 24,
+              background: '#12121288',
+              border: '1px dashed #303030',
+              borderRadius: 12,
+              textAlign: 'center',
+            }}>
+              <div style={{ fontSize: 32, marginBottom: 12 }}>🚀</div>
+              <h3 style={{ fontSize: 18, fontWeight: 700, color: '#ffffff', marginBottom: 8 }}>
+                More Tools Coming Soon
+              </h3>
+              <p style={{ fontSize: 13, color: '#AAAAAA' }}>
+                Cross-Niche Pattern Analyzer • Viral Hook Library • More coming soon
+              </p>
+            </div>
+          </div>
+        )}
+
+        {/* Workflows Tab */}
+        {activeTab === 'workflows' && (
+          <div>
+            <PackagingWorkflow />
+            <PreProductionChecklist />
+            <CTRMatrix />
+            <RetentionBenchmarks />
+            <ABTestingGuide />
+          </div>
+        )}
       </div>
     </div>
   )
