@@ -5,6 +5,8 @@
 ### Interactive Tools
 - **BENScoreCalculator.jsx** — Client-side title scoring on Big/Easy/New framework with improvement suggestions
 - **TitleFlipTimer.jsx** — Set title reminders to flip from curiosity→SEO after 48-72hrs (localStorage persistence)
+- **ThreesecondTest.jsx** — Upload/paste thumbnail, view at mobile size for 3 seconds, rate it, get actionable feedback
+- **FormulaWorksheet.jsx** — Pick a formula, fill in blanks, generate 5 variations with different packaging techniques (client-side)
 
 ### Reference Cards
 - **Header.jsx** — Strategy Lab intro/overview
@@ -21,19 +23,20 @@
 - **constants.js** — Hook patterns, formulas, thumbnail psychology data
 
 ## Architecture
-- Main page: `/Users/deavidcarbutt/clawd/youtube-title-analyzer/frontend/src/pages/StrategyLab.jsx` (thin shell, ~50 lines)
+- Main page: `/Users/deavidcarbutt/clawd/youtube-title-analyzer/frontend/src/pages/StrategyLab.jsx` (thin shell, ~55 lines)
 - Components: `frontend/src/components/strategy-lab/`
 - All components match dark theme (#141416 bg, #1B1B1F surfaces, #B58AF6 purple accents)
 
 ## Next Priority (in order)
-1. **3-Second Thumbnail Test** — Upload/paste image, shrink to mobile, 3-second countdown, rate it
-2. **Formula Worksheet** — Pick formula template, fill in blanks, generate variations
-3. Polish existing tools based on user feedback
+1. Polish existing tools based on user feedback
+2. Retention Benchmarks reference card
+3. Advanced A/B Testing Guide
 
 ## Known Issues
 - None currently
 
 ## Last Cycle Summary
-**Built:** Title Flip Timer  
-**Commit:** be39114  
-**Date:** 2026-02-17 23:37 GMT
+**Built:** Formula Worksheet  
+**Details:** Interactive tool to apply 7 proven formulas — select formula, fill in template slots, generate 5 variations using different packaging techniques (emphasis, specificity, intensity, curiosity). Simple BEN-based scoring ranks variations best-first.  
+**Commit:** (pending)  
+**Date:** 2026-02-18 01:37 GMT
