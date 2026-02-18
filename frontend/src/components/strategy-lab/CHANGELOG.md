@@ -4,6 +4,22 @@ Most recent entries at the top.
 
 ---
 
+## Cycle 12 — 2026-02-18 09:58
+**Navigation Redesign:** Left sidebar replaces horizontal pills  
+**Details:**
+- **Replaced horizontal pill navigation with fixed left sidebar** — 220px wide fixed position sidebar starting below main app nav
+- **Three navigation groups** — Reference (Hook Patterns, Title Formulas, Power Words, Thumbnail Guide), Interactive Tools (Psychology Analyzer, BEN Calculator, Title Flip Timer, 3-Second Test, Formula Worksheet, Retention Analyzer), Workflows (Packaging Workflow, Pre-Production Checklist, CTR Matrix, Retention Benchmarks, A/B Testing Guide)
+- **Active section highlighting** — Purple (#B58AF6) text and 3px left border for active section, smooth scroll on click
+- **Visual design** — Dark background (#141416), compact 13px font, subtle category grouping with uppercase labels, hover states on links
+- **Layout adjustment** — Main content area shifted right to accommodate sidebar, header remains full-width above layout
+- **UX fix** — Eliminates horizontal scrolling issue where pills were getting cut off on narrow screens
+- **Added missing nav item** — Pre-Production Checklist now visible in navigation (was missing from horizontal pills)
+
+**Build:** ✅ Zero errors (`npm run build` succeeded)  
+**Commit:** 0f27ad8
+
+---
+
 ## Cycle 11 — 2026-02-18 09:51
 **Fixes:** Strategy Lab UX improvements (visual review fixes)  
 **Details:**
