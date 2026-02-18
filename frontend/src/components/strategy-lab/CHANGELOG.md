@@ -4,6 +4,45 @@ Most recent entries at the top.
 
 ---
 
+## Cycle 16 — 2026-02-18 13:21
+**Built:** Title Iteration Tracker — track title changes, performance metrics, and patterns over time  
+**Details:**
+- **Video management** — Add unlimited videos with initial title, URL (optional), views, and CTR. Two-column layout: sidebar with video list (shows iteration count), main content shows selected video's history
+- **Version tracking** — Add new title iterations with: new title (required), views, CTR, notes (why you changed it, what you were testing). Each version shows date, metrics with improvement badges (+/- percentages)
+- **Diff highlighting** — Automatic word-level comparison between consecutive versions. Green badges for added words, red strikethrough for removed words. Shows in "Changes from previous version" section
+- **Performance metrics** — Tracks views and CTR % for each version. Calculates improvement percentages vs previous version (e.g., "+12.3% CTR", "-5.1% views"). Color-coded green (positive) / red (negative)
+- **Pattern detection** — Dedicated "Patterns Detected" section analyzes all iterations and identifies correlations: which word changes correlated with performance improvements, shows added/removed words alongside metric changes
+- **localStorage persistence** — All data saved locally, survives page refreshes
+- **UI polish** — Empty state with onboarding, delete confirmations, modal forms (not inline), purple accent theme matching Strategy Lab
+- **Positioned in Tools tab** — After Title Flip Timer (thematic grouping: both track over time)
+
+**Visual:** Browser control unavailable (build verification only)  
+**Build:** ✅ Zero errors, 132 modules transformed, 619ms build time  
+**Commit:** 79ec00e
+
+---
+
+## Cycle 15 — 2026-02-18 13:14
+**Built:** Viral Hook Library — 50 patterns with search, filtering, favorites  
+**Details:**
+- **Expanded dataset** — 50 viral opening line patterns (up from 18 in HookPatterns) across 5 categories (FOMO & Curiosity: 15, Personal Journey: 12, Value Delivery: 10, Authority: 8, Comparison: 5)
+- **Advanced search** — Text search filters by pattern name and example content
+- **Multi-select category filter** — Toggle categories with color-coded tags matching hook colors
+- **View threshold slider** — Filter by minimum views (0 to 30M+), shows formatted view counts (e.g., 16M, 8.8K)
+- **Dual sort modes** — Sort by views (high to low) or alphabetically
+- **Click-to-expand cards** — Each hook card shows: primary example + "when to use" guidance. Click to expand and see: additional examples, variations to try (3 per hook), copy-to-clipboard button
+- **Favorites system** — Star icon toggles favorite status, persisted to localStorage, shows favorite count in stats
+- **Copy to clipboard** — Copy pattern or variation with one click (pattern text or variation phrases)
+- **Smart filtering UI** — Results count shows "Showing X of Y hooks • Z favorited", empty state when no results
+- **Color coding** — Each category has a distinct color (pink, blue, green, orange, purple) used for accents, borders, and tags
+- **Added to Reference tab** — Positioned after HookPatterns (simple reference → expanded searchable library flow)
+
+**Visual:** Browser control unavailable (build verification only)  
+**Build:** ✅ Zero errors, 131 modules transformed, 619ms build time  
+**Commit:** 6dac8a9
+
+---
+
 ## Cycle 14 — 2026-02-18 13:09
 **Built:** Cross-Niche Pattern Analyzer — live database integration  
 **Details:**

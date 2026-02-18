@@ -20,6 +20,7 @@ import ABTestingGuide from '../components/strategy-lab/ABTestingGuide'
 import PreProductionChecklist from '../components/strategy-lab/PreProductionChecklist'
 import PackagingScorecard from '../components/strategy-lab/PackagingScorecard'
 import CrossNicheAnalyzer from '../components/strategy-lab/CrossNicheAnalyzer'
+import PatternToTitleGenerator from '../components/strategy-lab/PatternToTitleGenerator'
 
 const StrategyLab = () => {
   const [activeTab, setActiveTab] = useState('reference')
@@ -121,6 +122,7 @@ const StrategyLab = () => {
             <TitleIterationTracker />
             <ThreesecondTest />
             <FormulaWorksheet />
+            <PatternToTitleGenerator />
             <RetentionAnalyzer />
             <CrossNicheAnalyzer />
           </div>
