@@ -99,7 +99,21 @@ const ViralHookLibrary = () => {
   // Copy to clipboard
   const copyPattern = (pattern) => {
     navigator.clipboard.writeText(pattern)
-    // Could add a toast notification here
+  }
+
+  // Export all hooks as JSON
+  const exportAll = () => {
+    const data = VIRAL_HOOKS.map(({ id, pattern, views, category, icon, examples, whenToUse, variations }) => ({
+      id, pattern, views, category, icon, examples, whenToUse, variations,
+      favorited: favorites.includes(id),
+    }))
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `viral-hooks-library-${new Date().toISOString().slice(0, 10)}.json`
+    a.click()
+    URL.revokeObjectURL(url)
   }
 
   // Filter and sort hooks
@@ -155,6 +169,28 @@ const ViralHookLibrary = () => {
           }}>
             50 Patterns
           </span>
+          <button
+            onClick={exportAll}
+            style={{
+              marginLeft: 'auto',
+              background: '#10B98122',
+              border: '1px solid #10B981',
+              borderRadius: 6,
+              padding: '6px 14px',
+              fontSize: 12,
+              color: '#10B981',
+              fontWeight: 600,
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 6,
+              transition: 'all 0.2s ease',
+            }}
+            onMouseEnter={(e) => { e.currentTarget.style.background = '#10B98144' }}
+            onMouseLeave={(e) => { e.currentTarget.style.background = '#10B98122' }}
+          >
+            📥 Export All
+          </button>
         </div>
         <p style={{ fontSize: 13, color: '#AAAAAA', margin: 0, lineHeight: 1.6 }}>
           Expanded library of viral opening lines with multiple examples, variations, and copy-to-clipboard functionality.
