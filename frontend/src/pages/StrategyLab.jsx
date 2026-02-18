@@ -5,6 +5,8 @@ import TitleFormulas from '../components/strategy-lab/TitleFormulas'
 import QuickTips from '../components/strategy-lab/QuickTips'
 import ThumbnailGuide from '../components/strategy-lab/ThumbnailGuide'
 import PackagingWorkflow from '../components/strategy-lab/PackagingWorkflow'
+import PreProductionChecklist from '../components/strategy-lab/PreProductionChecklist'
+import CTRMatrix from '../components/strategy-lab/CTRMatrix'
 import BENScoreCalculator from '../components/strategy-lab/BENScoreCalculator'
 import TitleFlipTimer from '../components/strategy-lab/TitleFlipTimer'
 import ThreesecondTest from '../components/strategy-lab/ThreesecondTest'
@@ -28,6 +30,8 @@ const StrategyLab = () => {
       <QuickTips />
       <ThumbnailGuide />
       <PackagingWorkflow />
+      <PreProductionChecklist />
+      <CTRMatrix />
       <RetentionBenchmarks />
 
       {/* Coming Soon */}
