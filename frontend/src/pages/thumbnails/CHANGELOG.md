@@ -1,5 +1,24 @@
 # Thumbnail Tab — Changelog
 
+## Cycle 5 — 2026-02-18 22:25
+**Built:** Thumbnail Audit Tool — interactive 10-criteria scoring system
+**Details:**
+- 10 expert criteria across 5 categories (3 C's, Visual Clarity, Psychology, Text Strategy, Feed Strategy)
+- Weighted scoring with color-coded results, priority improvement recommendations
+- Expandable tips with expert sources (vidIQ, Paddy Galloway, Chucky Appleby)
+**Visual:** No browser available (known issue), build verified clean
+**Commit:** ea4235a
+
+## Cycle 4 — 2026-02-18 22:10
+**Built:** Rewrote MistakesTab with 12 expert-grounded mistakes, severity grouping, expandable details
+**Details:**
+- 12 mistakes sourced from vidIQ, Paddy Galloway, Chucky Appleby, Todd Sherman
+- Grouped by severity: critical (3), major (5), moderate (4) with color-coded badges
+- Each has expandable "go deeper" section with additional context and examples
+- Expert quotes with purple left-border accent
+**Visual:** No browser available — build succeeds clean
+**Commit:** 2921cfb
+
 ## Cycle 3 — 2026-02-18 21:52
 **Built:** Rewrote ChecklistTab with expert-grounded sectioned checklist + MrBeast workflow tracker
 **Details:**
