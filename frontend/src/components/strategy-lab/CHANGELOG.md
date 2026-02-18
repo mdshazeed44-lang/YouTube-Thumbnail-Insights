@@ -15,7 +15,7 @@ Most recent entries at the top.
 - Positioned after 3-Second Test, before Quick Tips
 
 **Visual:** Build succeeds (zero errors), dev server 200 OK (browser control unavailable)  
-**Commit:** (pending)
+**Commit:** 5157d03
 
 ---
 
