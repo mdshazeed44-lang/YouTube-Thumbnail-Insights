@@ -1,5 +1,15 @@
 # Thumbnail Tab — Changelog
 
+## Cycle 3 — 2026-02-18 21:52
+**Built:** Rewrote ChecklistTab with expert-grounded sectioned checklist + MrBeast workflow tracker
+**Details:**
+- 5 collapsible sections (Glance Test, Mobile, 3 C's, Synergy, Red Flags) with 16 total checks, each with info tooltip
+- MrBeast's 8-step thumbnail workflow tracker (from Chucky Appleby) with progress circles
+- A/B Testing insight card (watch time > CTR) + Paddy Galloway quote card on packaging ROI
+- All content grounded in INSIGHTS.md with source citations
+**Visual:** Build clean, no browser available for screenshot verification
+**Commit:** 553937b
+
 ## Cycle 2 — 2026-02-18 21:49
 **Built:** Rewrote SynergyTab with expert-grounded title+thumbnail synergy content
 **Details:**
