@@ -17,6 +17,7 @@ import RetentionAnalyzer from '../components/strategy-lab/RetentionAnalyzer'
 import ABTestingGuide from '../components/strategy-lab/ABTestingGuide'
 import PreProductionChecklist from '../components/strategy-lab/PreProductionChecklist'
 import PackagingScorecard from '../components/strategy-lab/PackagingScorecard'
+import CrossNicheAnalyzer from '../components/strategy-lab/CrossNicheAnalyzer'
 
 const StrategyLab = () => {
   const [activeTab, setActiveTab] = useState('reference')
@@ -117,6 +118,7 @@ const StrategyLab = () => {
             <ThreesecondTest />
             <FormulaWorksheet />
             <RetentionAnalyzer />
+            <CrossNicheAnalyzer />
             
             {/* Coming Soon */}
             <div style={{
@@ -133,7 +135,7 @@ const StrategyLab = () => {
                 More Tools Coming Soon
               </h3>
               <p style={{ fontSize: 13, color: '#AAAAAA' }}>
-                Cross-Niche Pattern Analyzer • Viral Hook Library • More coming soon
+                Viral Hook Library • Title Iteration Tracker • More coming soon
               </p>
             </div>
           </div>
