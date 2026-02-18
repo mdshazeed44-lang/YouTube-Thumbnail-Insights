@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import PerformanceTrendChart from './PerformanceTrendChart';
 
 const TitleIterationTracker = () => {
   const [videos, setVideos] = useState([]);
@@ -565,6 +566,14 @@ const TitleIterationTracker = () => {
                       + Add Version
                     </button>
                   </div>
+
+                  {/* Performance Trend Chart */}
+                  {selectedVideo.iterations.length >= 2 && (
+                    <div style={{ marginBottom: '24px' }}>
+                      <PerformanceTrendChart iterations={selectedVideo.iterations} />
+                    </div>
+                  )}
+
                   <div style={styles.iterationList}>
                     {selectedVideo.iterations.map((iteration, index) => {
                       const prevIteration = index > 0 ? selectedVideo.iterations[index - 1] : null;
