@@ -1,5 +1,14 @@
 # Thumbnail Tab — Changelog
 
+## Cycle 11 — 2026-02-18 23:55
+**Built:** Expert Frameworks Hub — 6 core thumbnail frameworks with deep breakdowns
+**Details:**
+- 6 frameworks: 3 C's, CCN Fit, 3-Element Rule, Promise-Payoff, Simplicity+Exaggeration, Familiarity+Unexpected
+- Each has step-by-step application, "How to Use This" box, pro tips, and expert quotes
+- Expand/collapse individual cards + "Expand All" toggle, plus Framework Connections panel showing how frameworks interrelate
+**Visual:** No browser available — build verified clean (0 errors)
+**Commit:** c03f553
+
 ## Cycle 10 — 2026-02-18 23:40
 **Built:** Thumbnail Brief Generator — completes Phase 2 (6/6 interactive tools)
 **Details:**

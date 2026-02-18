@@ -11,18 +11,19 @@
 8. ✅ FeedTestSimulator — Upload thumbnail, see at real YouTube feed size, shuffle position
 9. ✅ BeforeAfterComparison — Slider, side-by-side, feed-size views, iteration notes, expert tips
 10. ✅ BriefGenerator — Topic+hook input → 5 concepts, color suggestions, validation checklist
+11. ✅ FrameworksHub — 6 expert frameworks (3 C's, CCN, 3-Element, Promise-Payoff, Simplicity+Exaggeration, Familiarity+Unexpected), expandable cards, pro tips, cross-connections
 
 ## Phase 1 COMPLETE ✅
 ## Phase 2 COMPLETE ✅ (6/6)
-## Phase 3 IN PROGRESS (0/10)
+## Phase 3 IN PROGRESS (1/10)
 
 ## Next Up
-11. Expert Frameworks Hub — 3 C's, CCN, 3-element rule, explained with examples
+12. Color Combinations Guide — proven palettes from knowledge base
 
 ## Known Issues
 - No browser available for visual verification (no Chrome/Brave/Edge installed)
 
 ## Last Cycle
-- Cycle 10: Built BriefGenerator — 5 expert-grounded thumbnail concepts from topic/hook/niche/emotion input, color suggestions, validation checklist
-- Commit: 39ae2e6
+- Cycle 11: Built FrameworksHub — 6 expert frameworks with step-by-step application, expand/collapse, pro tips, expert quotes, and framework cross-connections panel
+- Commit: c03f553
 - Branch: thumbnail-tab
