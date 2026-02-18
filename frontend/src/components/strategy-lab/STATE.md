@@ -15,28 +15,28 @@
 - **QuickTips.jsx** — Quick reference tips
 - **ThumbnailGuide.jsx** — Thumbnail design guide
 - **PackagingWorkflow.jsx** — Pre-production packaging workflow
-- **CTRMatrix.jsx** — CTR optimization matrix
-- **PreProductionChecklist.jsx** — Pre-production checklist cards
-- **ThumbnailCards.jsx** — Thumbnail psychology cards
+- **PreProductionChecklist.jsx** — Pre-production checklist cards (NOW INTEGRATED)
+- **CTRMatrix.jsx** — CTR optimization matrix (NOW INTEGRATED)
+- **RetentionBenchmarks.jsx** — Retention targets by timeframe (0-30s through 10+ min) with tactics and warning signals decoder
 
-### Shared
-- **constants.js** — Hook patterns, formulas, thumbnail psychology data
+### Support Components
+- **ThumbnailCards.jsx** — Sub-components library (ColorPaletteCard, FaceEmotionCard, CompositionRuleCard) — no default export, used by other components
 
 ## Architecture
-- Main page: `/Users/deavidcarbutt/clawd/youtube-title-analyzer/frontend/src/pages/StrategyLab.jsx` (thin shell, ~55 lines)
+- Main page: `/Users/deavidcarbutt/clawd/youtube-title-analyzer/frontend/src/pages/StrategyLab.jsx` (thin shell, ~70 lines)
 - Components: `frontend/src/components/strategy-lab/`
 - All components match dark theme (#141416 bg, #1B1B1F surfaces, #B58AF6 purple accents)
 
 ## Next Priority (in order)
-1. Polish existing tools based on user feedback
-2. Retention Benchmarks reference card
-3. Advanced A/B Testing Guide
+1. Advanced A/B Testing Guide reference card
+2. Polish existing tools based on user feedback (if any)
+3. Consider interactive retention analyzer tool
 
 ## Known Issues
 - None currently
 
 ## Last Cycle Summary
-**Built:** Formula Worksheet  
-**Details:** Interactive tool to apply 7 proven formulas — select formula, fill in template slots, generate 5 variations using different packaging techniques (emphasis, specificity, intensity, curiosity). Simple BEN-based scoring ranks variations best-first.  
-**Commit:** 5157d03  
-**Date:** 2026-02-18 01:37 GMT
+**Built:** Integrated PreProductionChecklist and CTRMatrix  
+**Details:** Two reference card components existed but weren't imported in main StrategyLab.jsx shell — added them in logical positions (after PackagingWorkflow and before RetentionBenchmarks)  
+**Commit:** 8ad7609  
+**Date:** 2026-02-19 03:37 GMT
