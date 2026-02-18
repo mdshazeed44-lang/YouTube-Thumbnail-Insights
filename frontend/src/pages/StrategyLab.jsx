@@ -2,6 +2,7 @@ import React from 'react'
 import Header from '../components/strategy-lab/Header'
 import HookPatterns from '../components/strategy-lab/HookPatterns'
 import TitleFormulas from '../components/strategy-lab/TitleFormulas'
+import PowerWordsLibrary from '../components/strategy-lab/PowerWordsLibrary'
 import QuickTips from '../components/strategy-lab/QuickTips'
 import ThumbnailGuide from '../components/strategy-lab/ThumbnailGuide'
 import PackagingWorkflow from '../components/strategy-lab/PackagingWorkflow'
@@ -25,6 +26,7 @@ const StrategyLab = () => {
       <Header />
       <HookPatterns />
       <TitleFormulas />
+      <PowerWordsLibrary />
       <BENScoreCalculator />
       <TitleFlipTimer />
       <ThreesecondTest />
