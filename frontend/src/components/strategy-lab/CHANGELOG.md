@@ -4,6 +4,28 @@ Most recent entries at the top.
 
 ---
 
+## Cycle 22 — 2026-02-18 13:51
+**Built:** A/B Test Planner — plan, track, and analyze A/B tests with statistical rigor  
+**Details:**
+- **Sample size calculator** — Uses power analysis to calculate required impressions per variant based on baseline CTR (1-20%), minimum detectable difference (5-100%), and confidence level (90/95/99%)
+- **Power analysis formula** — 80% statistical power, proper z-scores (1.645 for 90%, 1.96 for 95%, 2.576 for 99%), pooled proportion variance, 10% buffer for edge cases
+- **Test types** — Title Only, Thumbnail Only, or Title + Thumbnail combined tests
+- **Test lifecycle** — Planning → Running → Completed with status badges and localStorage persistence
+- **Statistical significance testing** — Two-proportion z-test calculates CTR comparison, improvement percentage, z-score, and determines winner with confidence level
+- **Smart result interpretation** — Green border + winner declaration when significant. Orange border + warning + next steps when not significant (run longer, test bigger change, or keep current)
+- **Results input form** — Enter impressions and clicks for both variants (A and B), auto-calculates CTR, improvement %, and statistical significance
+- **Visual stats dashboard** — Shows sample size needed, min detectable diff, confidence level, expected CTR during planning. Shows actual CTRs, improvement, and sample size after completion
+- **Context-aware insights** — Explains what the results mean (can confidently roll out variant B at 99% confidence vs. could be random noise, need more data)
+- **Delete protection** — Confirmation dialog before deleting tests
+- **Empty state** — Onboarding message when no tests exist yet
+- **Positioned in Tools tab** — After Thumbnail A/B Preview, before Formula Worksheet (thematic grouping: all A/B testing tools together)
+
+**Visual:** Dev server started successfully (browser control unavailable)  
+**Build:** ✅ Zero errors, 138 modules transformed, 636ms build time  
+**Commit:** 644a065
+
+---
+
 ## Cycle 21 — 2026-02-18 13:47
 **Built:** Niche-Specific Formula Finder — discover proven title formulas filtered by your niche  
 **Details:**

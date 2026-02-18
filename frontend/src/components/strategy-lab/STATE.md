@@ -2,7 +2,7 @@
 
 ## Built Components ✅
 
-### Interactive Tools (14)
+### Interactive Tools (15)
 - **BENScoreCalculator.jsx** — Client-side title scoring on Big/Easy/New framework with improvement suggestions
 - **TitleFlipTimer.jsx** — Set title reminders to flip from curiosity→SEO after 48-72hrs (localStorage persistence)
 - **TitleIterationTracker.jsx** — Track title evolution over time with performance metrics (views, CTR), diff highlighting, pattern detection, localStorage persistence
@@ -10,6 +10,7 @@
 - **HookPerformanceTracker.jsx** — Analyzes which hook patterns from Viral Hook Library correlate with best performance in user's actual title iterations. Shows success rates, avg CTR changes, top performers, strugglers, pattern recommendations based on real data
 - **ThreesecondTest.jsx** — Upload/paste thumbnail, view at mobile size for 3 seconds, rate it, get actionable feedback
 - **ThumbnailABPreview.jsx** — Upload/paste/URL two thumbnail options, view side-by-side at mobile size (375px), rate each 1-10, get comparison verdict with context-aware insights (dead heat / edges ahead / wins clearly / dominates)
+- **ABTestPlanner.jsx** — Plan and track A/B tests with sample size calculator (power analysis), statistical significance testing (z-score, confidence levels 90/95/99%), winner declaration, localStorage persistence
 - **FormulaWorksheet.jsx** — Pick a formula, fill in blanks, generate 5 variations with different packaging techniques (client-side)
 - **PatternToTitleGenerator.jsx** — Select proven cross-niche patterns from scanner database, input topic, generate 5 title variations using different packaging techniques (live API integration)
 - **NicheFormulaFinder.jsx** — Select your niche from 14 options, discover proven title formulas filtered from scanner database with score/multiplier metrics, cross-channel confidence tags, example titles, copy-to-clipboard, sortable by score/multiplier/title count
@@ -48,33 +49,32 @@ Three horizontal tabs organize content by use case:
 - Hook Patterns → Viral Hook Library → Title Formulas → Power Words Library → Thumbnail Guide → Quick Tips
 
 **Tools Tab:**
-- Title Psychology Analyzer → BEN Score Calculator → Title Flip Timer → Title Iteration Tracker → Title Performance Dashboard → Hook Performance Tracker → 3-Second Test → Thumbnail A/B Preview → Formula Worksheet → Pattern-to-Title Generator → Niche Formula Finder → Retention Analyzer → Cross-Niche Analyzer
+- Title Psychology Analyzer → BEN Score Calculator → Title Flip Timer → Title Iteration Tracker → Title Performance Dashboard → Hook Performance Tracker → 3-Second Test → Thumbnail A/B Preview → A/B Test Planner → Formula Worksheet → Pattern-to-Title Generator → Niche Formula Finder → Retention Analyzer → Cross-Niche Analyzer
 
 **Workflows Tab:**
 - Packaging Scorecard → Packaging Workflow → Pre-Production Checklist → CTR Matrix → Retention Benchmarks → A/B Testing Guide
 
 ## Next Priority (in order)
-1. Title A/B Split Test Planner (plan and track A/B tests with sample size calculator, statistical significance checker, winner declaration)
-2. Thumbnail Psychology Decoder (upload thumbnail, get psychological analysis of facial expressions, color psychology, composition, emotional triggers)
-3. Niche Gap Explorer (combines Niche Formula Finder + Cross-Niche patterns to surface "formulas proven elsewhere but untapped in YOUR niche")
+1. Thumbnail Psychology Decoder (upload thumbnail, get psychological analysis of facial expressions, color psychology, composition, emotional triggers)
+2. Niche Gap Explorer (combines Niche Formula Finder + Cross-Niche patterns to surface "formulas proven elsewhere but untapped in YOUR niche")
+3. Topic Idea Generator (input broad category, get proven topic angles based on scanner database)
 
 ## Known Issues
 - None
 
 ## Last Cycle Summary
-**Built:** Niche-Specific Formula Finder — discover proven title formulas filtered by niche  
+**Built:** A/B Test Planner — plan, track, and analyze A/B tests with statistical rigor  
 **Details:**
-- 14 niche options (AI & Programming, Business & Finance, Cars, Cooking, Entertainment, Finance & Investing, Fitness, Gaming, Marketing & Creator Economy, Motivation, Science, Self-Improvement, Tech & AI, Travel)
-- Fetches patterns from scanner database via `/api/patterns/discovered?niche={nicheId}` API endpoint
-- Sort by score, avg multiplier, or title count
-- Stats dashboard: formulas found, cross-channel count, avg score, top multiplier
-- Color-coded scores (green 80+, orange 60-79, red <60)
-- Confidence tags distinguish cross-channel proven (green ✓) vs single channel (orange) patterns
-- Click to expand cards and see up to 5 example titles from the selected niche
-- Copy-to-clipboard for formulas
-- Empty states for no niche selected and no formulas found
-- Positioned in Tools tab after Pattern-to-Title Generator (thematic grouping: both use scanner patterns)
-**Commit:** a2cd8e7  
-**Date:** 2026-02-18 13:47 GMT  
-**Build:** ✅ Zero errors, 137 modules transformed, 663ms build time  
-**Visual:** Dev server 200 OK (browser control unavailable)
+- Power analysis-based sample size calculator (accounts for baseline CTR, minimum detectable difference, confidence level)
+- Three test types: Title Only, Thumbnail Only, or Title + Thumbnail combined
+- Configurable confidence levels (90%, 95%, 99%) with proper z-score calculations
+- Statistical significance testing using two-proportion z-test
+- Real-time results analysis: CTR comparison, improvement percentage, winner declaration, confidence level
+- Test lifecycle management: Planning → Running → Completed with localStorage persistence
+- Smart result interpretation: warns when results aren't statistically significant, explains next steps
+- Color-coded significance indicators (green = significant, orange = not significant)
+- Positioned in Tools tab after Thumbnail A/B Preview (thematic grouping: both A/B testing related)
+**Commit:** 644a065  
+**Date:** 2026-02-18 13:51 GMT  
+**Build:** ✅ Zero errors, 138 modules transformed, 636ms build time  
+**Visual:** Dev server started successfully (browser control unavailable)
