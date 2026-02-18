@@ -1,35 +1,76 @@
-import React, { useState } from 'react'
+import React, { useState, Suspense, lazy } from 'react'
 import Header from '../components/strategy-lab/Header'
-import HookPatterns from '../components/strategy-lab/HookPatterns'
-import ViralHookLibrary from '../components/strategy-lab/ViralHookLibrary'
-import TitleFormulas from '../components/strategy-lab/TitleFormulas'
-import PowerWordsLibrary from '../components/strategy-lab/PowerWordsLibrary'
-import TitlePsychologyAnalyzer from '../components/strategy-lab/TitlePsychologyAnalyzer'
-import QuickTips from '../components/strategy-lab/QuickTips'
-import ThumbnailGuide from '../components/strategy-lab/ThumbnailGuide'
-import PackagingWorkflow from '../components/strategy-lab/PackagingWorkflow'
-import CTRMatrix from '../components/strategy-lab/CTRMatrix'
-import BENScoreCalculator from '../components/strategy-lab/BENScoreCalculator'
-import TitleFlipTimer from '../components/strategy-lab/TitleFlipTimer'
-import TitleIterationTracker from '../components/strategy-lab/TitleIterationTracker'
-import TitlePerformanceDashboard from '../components/strategy-lab/TitlePerformanceDashboard'
-import HookPerformanceTracker from '../components/strategy-lab/HookPerformanceTracker'
-import ThreesecondTest from '../components/strategy-lab/ThreesecondTest'
-import ThumbnailABPreview from '../components/strategy-lab/ThumbnailABPreview'
-import ABTestPlanner from '../components/strategy-lab/ABTestPlanner'
-import FormulaWorksheet from '../components/strategy-lab/FormulaWorksheet'
-import RetentionBenchmarks from '../components/strategy-lab/RetentionBenchmarks'
-import RetentionAnalyzer from '../components/strategy-lab/RetentionAnalyzer'
-import ABTestingGuide from '../components/strategy-lab/ABTestingGuide'
-import PreProductionChecklist from '../components/strategy-lab/PreProductionChecklist'
-import PackagingScorecard from '../components/strategy-lab/PackagingScorecard'
-import CrossNicheAnalyzer from '../components/strategy-lab/CrossNicheAnalyzer'
-import PatternToTitleGenerator from '../components/strategy-lab/PatternToTitleGenerator'
-import NicheFormulaFinder from '../components/strategy-lab/NicheFormulaFinder'
-import ThumbnailPsychologyDecoder from '../components/strategy-lab/ThumbnailPsychologyDecoder'
-import NicheGapExplorer from '../components/strategy-lab/NicheGapExplorer'
-import TopicIdeaGenerator from '../components/strategy-lab/TopicIdeaGenerator'
-import TitleSplitTestingTracker from '../components/strategy-lab/TitleSplitTestingTracker'
+
+// Lazy load all tab-specific components for code-splitting
+// Reference Tab Components
+const HookPatterns = lazy(() => import('../components/strategy-lab/HookPatterns'))
+const ViralHookLibrary = lazy(() => import('../components/strategy-lab/ViralHookLibrary'))
+const TitleFormulas = lazy(() => import('../components/strategy-lab/TitleFormulas'))
+const PowerWordsLibrary = lazy(() => import('../components/strategy-lab/PowerWordsLibrary'))
+const ThumbnailGuide = lazy(() => import('../components/strategy-lab/ThumbnailGuide'))
+const QuickTips = lazy(() => import('../components/strategy-lab/QuickTips'))
+
+// Tools Tab Components
+const TitlePsychologyAnalyzer = lazy(() => import('../components/strategy-lab/TitlePsychologyAnalyzer'))
+const BENScoreCalculator = lazy(() => import('../components/strategy-lab/BENScoreCalculator'))
+const TitleFlipTimer = lazy(() => import('../components/strategy-lab/TitleFlipTimer'))
+const TitleIterationTracker = lazy(() => import('../components/strategy-lab/TitleIterationTracker'))
+const TitlePerformanceDashboard = lazy(() => import('../components/strategy-lab/TitlePerformanceDashboard'))
+const HookPerformanceTracker = lazy(() => import('../components/strategy-lab/HookPerformanceTracker'))
+const ThreesecondTest = lazy(() => import('../components/strategy-lab/ThreesecondTest'))
+const ThumbnailABPreview = lazy(() => import('../components/strategy-lab/ThumbnailABPreview'))
+const ThumbnailPsychologyDecoder = lazy(() => import('../components/strategy-lab/ThumbnailPsychologyDecoder'))
+const ABTestPlanner = lazy(() => import('../components/strategy-lab/ABTestPlanner'))
+const TitleSplitTestingTracker = lazy(() => import('../components/strategy-lab/TitleSplitTestingTracker'))
+const FormulaWorksheet = lazy(() => import('../components/strategy-lab/FormulaWorksheet'))
+const PatternToTitleGenerator = lazy(() => import('../components/strategy-lab/PatternToTitleGenerator'))
+const NicheFormulaFinder = lazy(() => import('../components/strategy-lab/NicheFormulaFinder'))
+const NicheGapExplorer = lazy(() => import('../components/strategy-lab/NicheGapExplorer'))
+const TopicIdeaGenerator = lazy(() => import('../components/strategy-lab/TopicIdeaGenerator'))
+const RetentionAnalyzer = lazy(() => import('../components/strategy-lab/RetentionAnalyzer'))
+const CrossNicheAnalyzer = lazy(() => import('../components/strategy-lab/CrossNicheAnalyzer'))
+
+// Workflows Tab Components
+const PackagingScorecard = lazy(() => import('../components/strategy-lab/PackagingScorecard'))
+const PackagingWorkflow = lazy(() => import('../components/strategy-lab/PackagingWorkflow'))
+const PreProductionChecklist = lazy(() => import('../components/strategy-lab/PreProductionChecklist'))
+const CTRMatrix = lazy(() => import('../components/strategy-lab/CTRMatrix'))
+const RetentionBenchmarks = lazy(() => import('../components/strategy-lab/RetentionBenchmarks'))
+const ABTestingGuide = lazy(() => import('../components/strategy-lab/ABTestingGuide'))
+
+// Loading component for Suspense fallback
+const LoadingFallback = () => (
+  <div style={{
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 300,
+    color: '#888',
+    fontSize: 14,
+  }}>
+    <div style={{
+      display: 'flex',
+      flexDirection: 'column',
+      alignItems: 'center',
+      gap: 12,
+    }}>
+      <div style={{
+        width: 40,
+        height: 40,
+        border: '3px solid #333',
+        borderTopColor: '#B58AF6',
+        borderRadius: '50%',
+        animation: 'spin 0.8s linear infinite',
+      }} />
+      <div>Loading component...</div>
+    </div>
+    <style>{`
+      @keyframes spin {
+        to { transform: rotate(360deg); }
+      }
+    `}</style>
+  </div>
+)
 
 const StrategyLab = () => {
   const [activeTab, setActiveTab] = useState('reference')
@@ -112,50 +153,56 @@ const StrategyLab = () => {
       }}>
         {/* Reference Tab */}
         {activeTab === 'reference' && (
-          <div>
-            <HookPatterns />
-            <ViralHookLibrary />
-            <TitleFormulas />
-            <PowerWordsLibrary />
-            <ThumbnailGuide />
-            <QuickTips />
-          </div>
+          <Suspense fallback={<LoadingFallback />}>
+            <div>
+              <HookPatterns />
+              <ViralHookLibrary />
+              <TitleFormulas />
+              <PowerWordsLibrary />
+              <ThumbnailGuide />
+              <QuickTips />
+            </div>
+          </Suspense>
         )}
 
         {/* Tools Tab */}
         {activeTab === 'tools' && (
-          <div>
-            <TitlePsychologyAnalyzer />
-            <BENScoreCalculator />
-            <TitleFlipTimer />
-            <TitleIterationTracker />
-            <TitlePerformanceDashboard />
-            <HookPerformanceTracker />
-            <ThreesecondTest />
-            <ThumbnailABPreview />
-            <ThumbnailPsychologyDecoder />
-            <ABTestPlanner />
-            <TitleSplitTestingTracker />
-            <FormulaWorksheet />
-            <PatternToTitleGenerator />
-            <NicheFormulaFinder />
-            <NicheGapExplorer />
-            <TopicIdeaGenerator />
-            <RetentionAnalyzer />
-            <CrossNicheAnalyzer />
-          </div>
+          <Suspense fallback={<LoadingFallback />}>
+            <div>
+              <TitlePsychologyAnalyzer />
+              <BENScoreCalculator />
+              <TitleFlipTimer />
+              <TitleIterationTracker />
+              <TitlePerformanceDashboard />
+              <HookPerformanceTracker />
+              <ThreesecondTest />
+              <ThumbnailABPreview />
+              <ThumbnailPsychologyDecoder />
+              <ABTestPlanner />
+              <TitleSplitTestingTracker />
+              <FormulaWorksheet />
+              <PatternToTitleGenerator />
+              <NicheFormulaFinder />
+              <NicheGapExplorer />
+              <TopicIdeaGenerator />
+              <RetentionAnalyzer />
+              <CrossNicheAnalyzer />
+            </div>
+          </Suspense>
         )}
 
         {/* Workflows Tab */}
         {activeTab === 'workflows' && (
-          <div>
-            <PackagingScorecard />
-            <PackagingWorkflow />
-            <PreProductionChecklist />
-            <CTRMatrix />
-            <RetentionBenchmarks />
-            <ABTestingGuide />
-          </div>
+          <Suspense fallback={<LoadingFallback />}>
+            <div>
+              <PackagingScorecard />
+              <PackagingWorkflow />
+              <PreProductionChecklist />
+              <CTRMatrix />
+              <RetentionBenchmarks />
+              <ABTestingGuide />
+            </div>
+          </Suspense>
         )}
       </div>
     </div>

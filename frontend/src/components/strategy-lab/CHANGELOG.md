@@ -4,6 +4,28 @@ Most recent entries at the top.
 
 ---
 
+## Cycle 31 — 2026-02-18 14:41
+**Built:** JSON import functionality for Title Iteration Tracker — complete data portability  
+**Details:**
+- **Import button** — New "📤 Import from JSON" button added to sidebar with green accent (#2A5A2A), positioned below "Export All Videos" button for logical grouping (export → import)
+- **File picker integration** — handleImportClick() creates hidden file input accepting .json files, reads file via FileReader API (client-side, no server upload)
+- **Format validation** — Automatically detects and normalizes both export formats: single-video (videoId + iterations array) and batch (videos array with metadata). Validates required fields, generates fallback IDs/timestamps if missing
+- **Import preview modal** — Shows summary stats before import: total videos and total iterations in the selected file. Two-column card layout with purple accent numbers (#B58AF6)
+- **Two import modes** — Toggle between 🔀 Merge (safe, adds imported videos to existing data, skips duplicates by ID) and 🔄 Replace (dangerous, wipes all existing data and restores from file)
+- **Smart mode descriptions** — Contextual help text updates based on selected mode: "Add imported videos to your existing data (safe, recommended)" vs "Delete all existing data and replace with imported data"
+- **Replace mode warning** — Red warning box appears when Replace selected with existing data. Shows exact count: "⚠️ Warning: This will permanently delete your X existing videos and Y iterations"
+- **executeImport() logic** — Replace mode: setVideos(importData.videos), auto-selects first imported video. Merge mode: filters out duplicate IDs using Set, appends new videos to existing array, preserves current selection
+- **Error handling** — try/catch around JSON parsing with user-friendly alert messages on invalid file format
+- **Data integrity** — Reuses same iteration structure as localStorage (id, title, date, views, ctr, notes). Strips out improvements object from exports (calculated on-the-fly, not persisted)
+- **Use cases** — Backup restoration after system wipe, cross-device workflow (export on laptop → import on desktop), team collaboration (share proven iteration patterns with colleagues), data recovery from periodic exports
+- **Completes portability loop** — Cycle 29 added CSV export, Cycle 30 added batch JSON export, Cycle 31 adds import → full backup/restore capability now available
+
+**Visual:** Browser control unavailable (dev server started successfully)  
+**Build:** ✅ Zero errors, 143 modules transformed, 681ms build time  
+**Commit:** c0a2a2f
+
+---
+
 ## Cycle 30 — 2026-02-18 14:36
 **Built:** Batch export all videos feature for Title Iteration Tracker  
 **Details:**

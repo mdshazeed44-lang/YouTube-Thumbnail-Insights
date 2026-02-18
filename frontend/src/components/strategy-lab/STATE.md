@@ -5,7 +5,7 @@
 ### Interactive Tools (19)
 - **BENScoreCalculator.jsx** — Client-side title scoring on Big/Easy/New framework with improvement suggestions
 - **TitleFlipTimer.jsx** — Set title reminders to flip from curiosity→SEO after 48-72hrs (localStorage persistence)
-- **TitleIterationTracker.jsx** — Track title evolution over time with performance metrics (views, CTR), diff highlighting, pattern detection, localStorage persistence
+- **TitleIterationTracker.jsx** — Track title evolution over time with performance metrics (views, CTR), diff highlighting, pattern detection, localStorage persistence, CSV/JSON export (single + batch), JSON import with merge/replace modes
 - **TitlePerformanceDashboard.jsx** — Aggregate analytics from Iteration Tracker: success rates, top performers, pattern detection (questions/numbers/power words/parentheses), actionable insights
 - **HookPerformanceTracker.jsx** — Analyzes which hook patterns from Viral Hook Library correlate with best performance in user's actual title iterations. Shows success rates, avg CTR changes, top performers, strugglers, pattern recommendations based on real data
 - **ThreesecondTest.jsx** — Upload/paste thumbnail, view at mobile size for 3 seconds, rate it, get actionable feedback
@@ -59,26 +59,29 @@ Three horizontal tabs organize content by use case:
 - Packaging Scorecard → Packaging Workflow → Pre-Production Checklist → CTR Matrix → Retention Benchmarks → A/B Testing Guide
 
 ## Next Priority (in order)
-1. Polish existing tools based on user feedback
-2. Add more interactive worksheet-style tools
-3. Consider import functionality for Title Iteration Tracker (restore from exported JSON)
+1. Polish existing tools based on user feedback (none pending currently)
+2. Add more interactive worksheet-style tools (brainstorm new angles)
+3. Consider performance optimizations (143 modules, ~970KB bundle could benefit from code-splitting)
 
 ## Known Issues
 - None
 
 ## Last Cycle Summary
-**Built:** Batch export all videos feature for Title Iteration Tracker  
+**Built:** JSON import functionality for Title Iteration Tracker — complete data portability loop  
 **Details:**
-- New exportAllToCSV() and exportAllToJSON() functions export complete dataset (all videos + iterations)
-- CSV format includes Video ID, URL, Created date columns for multi-video tracking
-- JSON format includes summary metadata: exportedAt timestamp, totalVideos, totalIterations
-- New "📥 Export All Videos" dropdown button added to sidebar (below "+ Add Video")
-- Filenames include ISO date timestamp for version tracking (e.g., all-title-iterations-2026-02-18.csv)
-- Use cases: complete backups, external analysis in Excel/Sheets, team sharing, data migration
-- Maintains same CSV escaping logic as single-video export (handles commas, quotes, newlines)
-- Export menu auto-closes after selection, state persists until user clicks outside
-- Lightweight implementation (~100 lines added) using native Blob API
-**Commit:** 2a28670  
-**Date:** 2026-02-18 14:36 GMT  
-**Build:** ✅ Zero errors, 143 modules transformed, 664ms build time  
+- New import button in sidebar (green accent #2A5A2A, positioned below "Export All Videos")
+- handleImportClick() opens file picker accepting .json files
+- Validates and normalizes both single-video export format (videoId + iterations) and batch export format (videos array)
+- Import modal shows preview stats: total videos, total iterations in the selected file
+- Two import modes with toggle UI: 🔀 Merge (safe, adds to existing) vs 🔄 Replace (wipes all data)
+- Warning message when Replace mode selected with existing data (shows exact count of videos/iterations that will be deleted)
+- executeImport() handles both modes: merge filters duplicates by video ID, replace clears and restores
+- Completes the data portability story: users can now backup (export) → restore (import), migrate between browsers/devices, share iteration history with team members
+- Use cases: Complete backups before major changes, cross-device workflow (track on desktop, analyze on laptop), team collaboration (share proven iteration patterns), data recovery from exports
+- FileReader API for client-side JSON parsing (no server upload needed)
+- Maintains same localStorage persistence structure as existing code
+- Error handling for invalid JSON files with user-friendly alert messages
+**Commit:** c0a2a2f  
+**Date:** 2026-02-18 14:41 GMT  
+**Build:** ✅ Zero errors, 143 modules transformed, 681ms build time  
 **Visual:** Browser control unavailable (dev server started successfully)
