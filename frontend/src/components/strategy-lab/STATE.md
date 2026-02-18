@@ -2,7 +2,7 @@
 
 ## Built Components ✅
 
-### Interactive Tools (18)
+### Interactive Tools (19)
 - **BENScoreCalculator.jsx** — Client-side title scoring on Big/Easy/New framework with improvement suggestions
 - **TitleFlipTimer.jsx** — Set title reminders to flip from curiosity→SEO after 48-72hrs (localStorage persistence)
 - **TitleIterationTracker.jsx** — Track title evolution over time with performance metrics (views, CTR), diff highlighting, pattern detection, localStorage persistence
@@ -12,6 +12,7 @@
 - **ThumbnailABPreview.jsx** — Upload/paste/URL two thumbnail options, view side-by-side at mobile size (375px), rate each 1-10, get comparison verdict with context-aware insights (dead heat / edges ahead / wins clearly / dominates)
 - **ThumbnailPsychologyDecoder.jsx** — Upload/paste/URL thumbnail, analyze color psychology (warm/cool palette), composition (aspect ratio), contrast (visual pop), human element detection, emotional triggers, overall psychology score 0-10, actionable improvement suggestions
 - **ABTestPlanner.jsx** — Plan and track A/B tests with sample size calculator (power analysis), statistical significance testing (z-score, confidence levels 90/95/99%), winner declaration, localStorage persistence
+- **TitleSplitTestingTracker.jsx** — Track multiple title variations for the same video. Compare CTR performance across variants, auto-detect winning variant, pattern analysis (numbers, questions, power words, optimal length), localStorage persistence, sidebar navigation between tests
 - **FormulaWorksheet.jsx** — Pick a formula, fill in blanks, generate 5 variations with different packaging techniques (client-side)
 - **PatternToTitleGenerator.jsx** — Select proven cross-niche patterns from scanner database, input topic, generate 5 title variations using different packaging techniques (live API integration)
 - **NicheFormulaFinder.jsx** — Select your niche from 14 options, discover proven title formulas filtered from scanner database with score/multiplier metrics, cross-channel confidence tags, example titles, copy-to-clipboard, sortable by score/multiplier/title count
@@ -58,30 +59,29 @@ Three horizontal tabs organize content by use case:
 - Packaging Scorecard → Packaging Workflow → Pre-Production Checklist → CTR Matrix → Retention Benchmarks → A/B Testing Guide
 
 ## Next Priority (in order)
-1. Title Split Testing Tracker (track multiple title variations for same video, compare performance, identify winning patterns)
-2. Polish existing tools based on user feedback
-3. Topic detail drill-down for Topic Idea Generator (click topic → see all matching titles with filters)
+1. Polish existing tools based on user feedback
+2. Topic detail drill-down for Topic Idea Generator (click topic → see all matching titles with filters)
+3. Title performance trend charts (visualize CTR/view changes over time in Iteration Tracker)
 
 ## Known Issues
 - None
 
 ## Last Cycle Summary
-**Built:** Topic Idea Generator — discover proven topic angles by niche  
+**Built:** Title Split Testing Tracker — track and compare multiple title variations for same video  
 **Details:**
-- Select your niche from 14 options (AI, Investing, Business, Fitness, etc.)
-- Analyzes top 500 viral outliers per niche from scanner database
-- Extracts 2-3 word topic phrases using stop-word filtering
-- Filters topics appearing in ≥3 titles (proven patterns only)
-- Scoring formula: frequency (30%) + avg multiplier (50%) + max multiplier (20%)
-- Top 20 topics displayed with occurrence count, avg/max multipliers, score
-- Each topic shows 3 example titles from the database
-- Click-to-copy topics for use in Pattern-to-Title Generator or Formula Worksheet
-- Stats dashboard: topics found + viral videos analyzed
-- Color-coded scores: green (15+), yellow (10-14), red (<10)
-- Usage tip links to other tools for next steps
-- New API route: /api/scanner/topic-ideas?niche=<name>
-- Positioned in Tools tab after Niche Gap Explorer (logical grouping: both discover angles)
-**Commit:** eeffc2c  
-**Date:** 2026-02-18 14:07 GMT  
-**Build:** ✅ Zero errors, 141 modules transformed, 645ms build time  
-**Visual:** Browser control unavailable (dev server runs clean)
+- Two-column layout: sidebar lists all tests, main area shows selected test details
+- Create tests with video name + optional URL
+- Add unlimited title variants per test with editable metrics (impressions, clicks, views)
+- Real-time CTR calculation and color-coded scoring (green ≥8%, yellow 5-8%, orange 2-5%, red <2%)
+- Auto-detects winning variant (highest CTR with valid data) with trophy badge
+- Inline metric editing: update impressions/clicks/views directly in variant cards
+- Pattern analysis: identifies winning patterns (numbers, questions, power words, parentheses, optimal length 50-70 chars)
+- Test lifecycle: active → completed status with action buttons
+- localStorage persistence: all data survives page refreshes
+- Empty states: helpful onboarding when no tests or variants exist
+- Delete protection: confirmation dialogs for test/variant deletion
+- Positioned in Tools tab after A/B Test Planner (thematic grouping: both track A/B testing)
+**Commit:** 056872c  
+**Date:** 2026-02-18 14:14 GMT  
+**Build:** ✅ Zero errors, 142 modules transformed, 666ms build time  
+**Visual:** Server 200 OK (browser control unavailable)

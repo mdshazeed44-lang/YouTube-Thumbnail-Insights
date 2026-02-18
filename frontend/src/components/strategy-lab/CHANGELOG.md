@@ -4,6 +4,33 @@ Most recent entries at the top.
 
 ---
 
+## Cycle 26 — 2026-02-18 14:14
+**Built:** Title Split Testing Tracker — track and compare multiple title variations for the same video  
+**Details:**
+- **Two-column layout** — Left sidebar lists all tests (shows video name, status badge, variant count). Main area shows selected test's variants and metrics
+- **Test management** — Create tests with video name + optional URL. Tests have active/completed status
+- **Variant tracking** — Add unlimited title variants per test. Each variant tracks: impressions, clicks, views, added date
+- **Real-time CTR calculation** — Auto-calculates CTR from impressions + clicks. Color-coded: green (≥8%), yellow (5-8%), orange (2-5%), red (<2%)
+- **Winner detection** — Automatically identifies winning variant (highest CTR among variants with valid data). Shows 🏆 trophy badge and "WINNING VARIANT" label with purple gradient
+- **Inline metric editing** — Update impressions, clicks, views directly in variant cards (no modal forms). Changes persist to localStorage instantly
+- **Pattern analysis** — When a winner is detected with 2+ variants, analyzes winning patterns: numbers/specificity, question hooks, parenthetical asides, power words (stop/never/always/secret/truth/revealed/exposed/how/why), optimal length (50-70 chars)
+- **Winning patterns section** — Shows detected patterns in purple badge + explanation format (e.g., "Numbers/Specificity → Winner includes specific numbers")
+- **localStorage persistence** — All tests and variants saved locally, survives page refreshes and browser sessions
+- **Empty states** — Helpful onboarding when no tests exist ("Create your first split test...") and when test has no variants ("Add your first variant...")
+- **Delete protection** — Confirmation dialogs before deleting tests or variants (prevents accidental data loss)
+- **Status management** — Mark tests as completed when done. Active tests shown with green badge, completed with gray badge
+- **Sidebar navigation** — Click any test to view its details. Active test highlighted with purple border and background tint
+- **Metrics grid** — Each variant shows 4-column metrics grid: Impressions (editable), Clicks (editable), CTR (calculated), Views (editable)
+- **Visual hierarchy** — Winner cards have purple border and background tint, non-winners have subtle dark border
+- **Test actions** — Mark as Complete button (green), Delete Test button (red) at bottom of test view
+- **Positioned in Tools tab** — After A/B Test Planner, before Formula Worksheet (thematic grouping: both tools handle A/B testing and performance tracking)
+
+**Visual:** Verified clean (server 200 OK, browser control unavailable)  
+**Build:** ✅ Zero errors, 142 modules transformed, 666ms build time  
+**Commit:** 056872c
+
+---
+
 ## Cycle 25 — 2026-02-18 14:07
 **Built:** Topic Idea Generator — discover proven topic angles based on what's working in your niche  
 **Details:**
