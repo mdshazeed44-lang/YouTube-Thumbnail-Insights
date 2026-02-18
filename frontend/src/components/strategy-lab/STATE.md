@@ -2,7 +2,7 @@
 
 ## Built Components ✅
 
-### Interactive Tools (16)
+### Interactive Tools (17)
 - **BENScoreCalculator.jsx** — Client-side title scoring on Big/Easy/New framework with improvement suggestions
 - **TitleFlipTimer.jsx** — Set title reminders to flip from curiosity→SEO after 48-72hrs (localStorage persistence)
 - **TitleIterationTracker.jsx** — Track title evolution over time with performance metrics (views, CTR), diff highlighting, pattern detection, localStorage persistence
@@ -15,6 +15,7 @@
 - **FormulaWorksheet.jsx** — Pick a formula, fill in blanks, generate 5 variations with different packaging techniques (client-side)
 - **PatternToTitleGenerator.jsx** — Select proven cross-niche patterns from scanner database, input topic, generate 5 title variations using different packaging techniques (live API integration)
 - **NicheFormulaFinder.jsx** — Select your niche from 14 options, discover proven title formulas filtered from scanner database with score/multiplier metrics, cross-channel confidence tags, example titles, copy-to-clipboard, sortable by score/multiplier/title count
+- **NicheGapExplorer.jsx** — Select your niche, discover proven formulas from OTHER niches with zero/minimal usage in yours — untapped differentiation opportunities with cross-channel validation, example titles, and opportunity explanations (live API integration via /api/scanner/niche-gaps)
 - **RetentionAnalyzer.jsx** — Input retention % at 6 checkpoints, get benchmark comparison, problem detection, and tactical improvement suggestions
 - **TitlePsychologyAnalyzer.jsx** — Paste any title to detect psychological triggers, formulas, and hook patterns with overall psychology score and improvement suggestions
 - **PackagingScorecard.jsx** — Rate title+thumbnail combos on 6 dimensions (CTR Potential, Message Clarity, Curiosity Gap, Brand Fit, Retention Promise, Mobile Readability) with overall score, visual preview, and specific improvement suggestions
@@ -56,26 +57,25 @@ Three horizontal tabs organize content by use case:
 - Packaging Scorecard → Packaging Workflow → Pre-Production Checklist → CTR Matrix → Retention Benchmarks → A/B Testing Guide
 
 ## Next Priority (in order)
-1. Niche Gap Explorer (combines Niche Formula Finder + Cross-Niche patterns to surface "formulas proven elsewhere but untapped in YOUR niche")
-2. Topic Idea Generator (input broad category, get proven topic angles based on scanner database)
-3. Title Split Testing Tracker (track multiple title variations for same video, compare performance, identify winning patterns)
+1. Topic Idea Generator (input broad category, get proven topic angles based on scanner database)
+2. Title Split Testing Tracker (track multiple title variations for same video, compare performance, identify winning patterns)
+3. Polish existing tools based on user feedback
 
 ## Known Issues
 - None
 
 ## Last Cycle Summary
-**Built:** Thumbnail Psychology Decoder — client-side psychological analysis of thumbnails  
+**Built:** Niche Gap Explorer — discover proven formulas untapped in your niche  
 **Details:**
-- Color psychology analysis (warm/cool/neutral palette detection with percentages)
-- Composition analysis (aspect ratio validation, rule of thirds guidance)
-- Contrast analysis (luminance-based visual pop detection with ratios)
-- Human element detection (proxy face detection via skin tone heuristics)
-- Emotional trigger detection (layered: color + contrast + faces + saturation)
-- Overall psychology score 0-10 (composite of all dimensions)
-- Three input methods: upload, paste from clipboard, or URL
-- Actionable improvement suggestions (context-aware based on weak dimensions)
-- Positioned in Tools tab after Thumbnail A/B Preview (logical grouping: all thumbnail tools together)
-**Commit:** 63b8e8f  
-**Date:** 2026-02-18 13:56 GMT  
-**Build:** ✅ Zero errors, 139 modules transformed, 636ms build time  
+- Select your niche from 14 options (AI & Tech, Investing, Business, etc.)
+- Queries discovered_patterns table for cross-niche winners (≥2 niches, score ≥40)
+- Filters for patterns with zero/minimal usage in selected niche
+- Displays: formula, score, avg multiplier, proven-in niches, usage in your niche
+- Gap types: ZERO USAGE / MINIMAL USAGE / LOW USAGE
+- Expandable cards with example titles and opportunity explanations
+- New API route: /api/scanner/niche-gaps (niche name → nicheId mapping)
+- Positioned in Tools tab after Niche Formula Finder (logical grouping)
+**Commit:** 4d1427f  
+**Date:** 2026-02-18 14:01 GMT  
+**Build:** ✅ Zero errors, 140 modules transformed, 647ms build time  
 **Visual:** Browser control unavailable (dev server runs clean)

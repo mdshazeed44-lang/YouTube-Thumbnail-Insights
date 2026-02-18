@@ -4,6 +4,29 @@ Most recent entries at the top.
 
 ---
 
+## Cycle 24 — 2026-02-18 14:01
+**Built:** Niche Gap Explorer — discover proven formulas untapped in your niche  
+**Details:**
+- **Niche selector** — Choose from 14 niches (AI & Tech, Investing & Finance, Business & Entrepreneurship, Health & Fitness, Personal Development, Education & Learning, Entertainment, Gaming, News & Politics, Science & Technology, Travel & Adventure, Food & Cooking, DIY & Crafts, Sports)
+- **Gap discovery query** — Hits new `/api/scanner/niche-gaps` endpoint. Queries `discovered_patterns` table for cross-niche winners (≥2 niches, score ≥40, title count ≥5) that DON'T appear in selected niche's pattern usage
+- **Niche mapping** — API maps human-readable niche names to database IDs (e.g., "AI & Tech" → "tech_ai", "Investing & Finance" → "finance_investing")
+- **Gap types** — Three levels based on usage in your niche: ZERO USAGE (never used), MINIMAL USAGE (≤2 titles), LOW USAGE (3-5 titles). Color-coded badges for visual scanning
+- **Confidence indicators** — Cross-channel (proven across ≥3 channels, green badge) vs. Single-channel (single source, blue badge)
+- **Summary metrics** — Each gap shows: formula pattern, composite score, avg multiplier, proven-in niche count, usage count in your niche
+- **Expandable cards** — Click to expand for detailed view: list of proven niches, 3 example titles from other niches, opportunity explanation (why it's a gap + potential for differentiation)
+- **Opportunity explanations** — Context-aware narratives based on gap type. Zero usage = "major differentiation opportunity, you'd be the first". Minimal usage = "battle-tested elsewhere but barely explored, low-hanging fruit"
+- **Copy-to-clipboard** — One-click copy of formula pattern for use in other tools (Formula Worksheet, Pattern-to-Title Generator)
+- **Empty state handling** — Informative message when no gaps found (either database needs more channels or niche already uses most proven formulas)
+- **Visual feedback** — Purple hover states on cards, smooth transitions, monospace font for formulas, color-coded stats (green for multiplier, red for low usage)
+- **API route** — New server.js route at line ~45152: `/api/scanner/niche-gaps?niche=<name>`. Returns formatted gaps array with all UI-ready fields
+- **Positioned in Tools tab** — After Niche Formula Finder, before Retention Analyzer (logical grouping: both tools help discover formulas based on niche, one shows what's working IN your niche, other shows what's working OUTSIDE it)
+
+**Visual:** Browser control unavailable (dev server runs clean)  
+**Build:** ✅ Zero errors, 140 modules transformed, 647ms build time  
+**Commit:** 4d1427f
+
+---
+
 ## Cycle 23 — 2026-02-18 13:56
 **Built:** Thumbnail Psychology Decoder — client-side psychological analysis of thumbnails  
 **Details:**
