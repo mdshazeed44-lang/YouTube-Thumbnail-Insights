@@ -26,6 +26,7 @@ import PackagingScorecard from '../components/strategy-lab/PackagingScorecard'
 import CrossNicheAnalyzer from '../components/strategy-lab/CrossNicheAnalyzer'
 import PatternToTitleGenerator from '../components/strategy-lab/PatternToTitleGenerator'
 import NicheFormulaFinder from '../components/strategy-lab/NicheFormulaFinder'
+import ThumbnailPsychologyDecoder from '../components/strategy-lab/ThumbnailPsychologyDecoder'
 
 const StrategyLab = () => {
   const [activeTab, setActiveTab] = useState('reference')
@@ -129,6 +130,7 @@ const StrategyLab = () => {
             <HookPerformanceTracker />
             <ThreesecondTest />
             <ThumbnailABPreview />
+            <ThumbnailPsychologyDecoder />
             <ABTestPlanner />
             <FormulaWorksheet />
             <PatternToTitleGenerator />
