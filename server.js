@@ -45393,6 +45393,66 @@ app.get('/api/scanner/topic-ideas', (req, res) => {
   }
 });
 
+// GET /api/scanner/topic-details - Get all titles for a specific topic
+app.get('/api/scanner/topic-details', (req, res) => {
+  try {
+    const db = getScannerDb();
+    const nicheParam = req.query.niche;
+    const topicParam = req.query.topic;
+    
+    if (!nicheParam || !topicParam) {
+      return res.status(400).json({ error: 'niche and topic parameters required' });
+    }
+    
+    // Map common niche names to IDs (same as topic-ideas)
+    const nicheMap = {
+      'AI & Tech': 'tech_ai',
+      'Investing & Finance': 'finance_investing',
+      'Business & Entrepreneurship': 'business_finance',
+      'Health & Fitness': 'fitness',
+      'Personal Development': 'self_improvement',
+      'Education & Learning': 'science',
+      'Entertainment': 'entertainment',
+      'Gaming': 'gaming',
+      'Marketing & Creator Economy': 'marketing_creator',
+      'Motivation & Inspiration': 'motivation',
+      'Science & Technology': 'science',
+      'Travel & Adventure': 'travel',
+      'Food & Cooking': 'cooking',
+      'Automotive': 'cars'
+    };
+    
+    const nicheId = nicheMap[nicheParam] || nicheParam.toLowerCase().replace(/[^a-z]+/g, '_');
+    
+    // Search for titles containing the topic phrase (case-insensitive)
+    const titlesStmt = db.prepare(`
+      SELECT 
+        title,
+        channel_name,
+        views,
+        multiplier,
+        published_at
+      FROM outliers
+      WHERE niche_id = ?
+        AND LOWER(title) LIKE ?
+      ORDER BY weighted_multiplier DESC
+    `);
+    
+    const searchPattern = `%${topicParam.toLowerCase()}%`;
+    const titles = titlesStmt.all(nicheId, searchPattern);
+    
+    res.json({
+      niche: nicheParam,
+      topic: topicParam,
+      totalTitles: titles.length,
+      titles
+    });
+  } catch (err) {
+    console.error('Topic details error:', err);
+    res.status(500).json({ error: 'Failed to fetch topic details: ' + err.message });
+  }
+});
+
 // ═══════════════════════════════════════════════════════════════
 // DISCOVERED PATTERNS API (bottom-up pattern discovery)
 // ═══════════════════════════════════════════════════════════════
