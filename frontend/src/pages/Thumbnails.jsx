@@ -1,0 +1,92 @@
+import React from 'react'
+import { useSearchParams } from 'react-router-dom'
+import PsychologyTab from './thumbnails/PsychologyTab'
+import SynergyTab from './thumbnails/SynergyTab'
+import ChecklistTab from './thumbnails/ChecklistTab'
+import MistakesTab from './thumbnails/MistakesTab'
+
+const Thumbnails = () => {
+  const [searchParams, setSearchParams] = useSearchParams()
+  const activeTab = searchParams.get('tab') || 'psychology'
+
+  const tabs = [
+    { id: 'psychology', label: 'Psychology', icon: '🎨' },
+    { id: 'synergy', label: 'Title + Thumbnail', icon: '🤝' },
+    { id: 'checklist', label: 'Checklist', icon: '✅' },
+    { id: 'mistakes', label: 'Common Mistakes', icon: '❌' },
+  ]
+
+  const setActiveTab = (tabId) => {
+    setSearchParams({ tab: tabId })
+  }
+
+  return (
+    <div>
+      <div style={{ marginBottom: 28 }}>
+        <h1 style={{ margin: 0, marginBottom: 8, fontSize: 30, fontWeight: 700 }}>
+          Thumbnails
+        </h1>
+        <p style={{ fontSize: 15, color: '#5A5A64', margin: 0 }}>
+          Data-driven thumbnail knowledge from top YouTube experts
+        </p>
+      </div>
+
+      <div style={{
+        background: 'var(--bg-card)',
+        border: '1px solid var(--border-subtle)',
+        borderRadius: 'var(--radius-pill)',
+        padding: '5px',
+        marginBottom: 32,
+        display: 'flex',
+        gap: 6,
+        overflowX: 'auto',
+      }}>
+        {tabs.map(tab => (
+          <button
+            key={tab.id}
+            onClick={() => setActiveTab(tab.id)}
+            style={{
+              background: activeTab === tab.id ? '#eab308' : 'transparent',
+              color: activeTab === tab.id ? '#000000' : '#999999',
+              border: 'none',
+              padding: '10px 20px',
+              borderRadius: 999,
+              fontSize: 14,
+              fontWeight: 600,
+              cursor: 'pointer',
+              whiteSpace: 'nowrap',
+              transition: 'all 150ms ease',
+              fontFamily: 'var(--font-primary)',
+            }}
+            onMouseEnter={(e) => {
+              if (activeTab !== tab.id) e.target.style.color = '#707070'
+            }}
+            onMouseLeave={(e) => {
+              if (activeTab !== tab.id) e.target.style.color = '#999999'
+            }}
+          >
+            <span style={{ marginRight: 6 }}>{tab.icon}</span>
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
+      <div>
+        <div style={{ display: activeTab === 'psychology' ? 'block' : 'none' }}>
+          <PsychologyTab />
+        </div>
+        <div style={{ display: activeTab === 'synergy' ? 'block' : 'none' }}>
+          <SynergyTab />
+        </div>
+        <div style={{ display: activeTab === 'checklist' ? 'block' : 'none' }}>
+          <ChecklistTab />
+        </div>
+        <div style={{ display: activeTab === 'mistakes' ? 'block' : 'none' }}>
+          <MistakesTab />
+        </div>
+      </div>
+    </div>
+  )
+}
+
+export default Thumbnails

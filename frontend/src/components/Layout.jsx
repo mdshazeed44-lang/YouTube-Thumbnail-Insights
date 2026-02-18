@@ -52,6 +52,7 @@ const tabs = [
   { path: '/', label: 'Home' },
   { path: '/outliers', label: 'Outliers' },
   { path: '/bruhancer', label: 'Bru-Titles' },
+  { path: '/thumbnails', label: 'Thumbnails' },
   { path: '/generator', label: 'Generator' },
   { path: '/scorer', label: 'Scorer' },
   { path: '/collections', label: 'Collections' },
