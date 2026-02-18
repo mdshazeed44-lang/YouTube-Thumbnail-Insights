@@ -1,0 +1,354 @@
+import React, { useState, useCallback } from 'react'
+
+const CRITERIA = [
+  {
+    id: 'catch',
+    category: '3 C\'s Framework',
+    label: 'Catch the Eye',
+    question: 'Does your thumbnail stand out in a feed of competing videos?',
+    tips: [
+      'Use contrasting colors that pop against YouTube\'s white/dark backgrounds',
+      'Leverage negative space — busy thumbnails blend together (vidIQ)',
+      'Bold, simple shapes win over intricate details at small sizes (Chucky Appleby)',
+    ],
+    source: 'vidIQ 2025 Masterclass',
+    weight: 1.2,
+  },
+  {
+    id: 'convey',
+    category: '3 C\'s Framework',
+    label: 'Convey the Idea',
+    question: 'Can a viewer understand what this video is about in under 1 second?',
+    tips: [
+      'The thumbnail should communicate the concept without needing the title',
+      'Use visual metaphors — show the outcome or transformation',
+      'If someone can\'t describe your thumbnail from memory, it\'s not clear enough',
+    ],
+    source: 'vidIQ 2025 Masterclass',
+    weight: 1.2,
+  },
+  {
+    id: 'curiosity',
+    category: '3 C\'s Framework',
+    label: 'Create Curiosity',
+    question: 'Does the thumbnail make the viewer NEED to click to resolve a question?',
+    tips: [
+      'Show an unexpected scenario — "Why is that happening?"',
+      'Create information gaps the viewer must click to close',
+      'Pair with title to build curiosity — thumbnail shows, title tells (Paddy Galloway)',
+    ],
+    source: 'vidIQ 2025 Masterclass',
+    weight: 1.2,
+  },
+  {
+    id: 'elements',
+    category: 'Visual Clarity',
+    label: '3-Element Rule',
+    question: 'Does your thumbnail have 3 or fewer focal points?',
+    tips: [
+      'Elements include: text, faces, objects, graphics, focused backgrounds',
+      'More than 3 things = cognitive overload = scroll past (Paddy Galloway)',
+      'Multiple items grouped together can count as ONE element if they form a single focus',
+    ],
+    source: 'Paddy Galloway',
+    weight: 1.0,
+  },
+  {
+    id: 'glance',
+    category: 'Visual Clarity',
+    label: 'Glance Test',
+    question: 'Can you process the entire thumbnail in a split-second glance?',
+    tips: [
+      'Flash the thumbnail for 0.5 seconds — could you describe it from memory?',
+      'If not, it\'s too cluttered. Remove elements until it passes (Paddy Galloway)',
+      'Design for mobile first — that\'s where most viewers see it',
+    ],
+    source: 'Paddy Galloway',
+    weight: 1.0,
+  },
+  {
+    id: 'contrast',
+    category: 'Visual Clarity',
+    label: 'Color Contrast',
+    question: 'Do your colors create strong contrast and visual hierarchy?',
+    tips: [
+      'Complementary colors (opposite on wheel) create strongest contrast',
+      'Avoid dominant red if your niche is saturated with red thumbnails',
+      'Check how it looks in both light and dark YouTube themes',
+    ],
+    source: 'vidIQ / Paddy Galloway',
+    weight: 0.8,
+  },
+  {
+    id: 'face',
+    category: 'Psychology',
+    label: 'Face & Emotion',
+    question: 'If using a face, is the expression genuine and emotionally compelling?',
+    tips: [
+      'Real emotions outperform exaggerated "YouTube face" — audiences are smarter now (Chucky Appleby)',
+      'Direct eye contact creates connection and triggers pattern recognition',
+      'The emotion should match the video\'s actual content and tone',
+    ],
+    source: 'Chucky Appleby / MrBeast',
+    weight: 0.8,
+  },
+  {
+    id: 'text',
+    category: 'Text Strategy',
+    label: 'Text Usage',
+    question: 'Is text minimal (0-4 words), large, and readable at mobile size?',
+    tips: [
+      'Best thumbnails use 0-3 words. If you need more, your image isn\'t doing enough',
+      'Text should ADD information the image can\'t convey alone',
+      'Never duplicate the title in the thumbnail — that wastes real estate (All sources)',
+    ],
+    source: 'All experts',
+    weight: 0.8,
+  },
+  {
+    id: 'promise',
+    category: 'Trust',
+    label: 'Promise Delivery',
+    question: 'Does the first 30 seconds of your video deliver on what this thumbnail promises?',
+    tips: [
+      '"Make your viewer feel like they made the right decision" — Chucky/Paddy',
+      'Viewers hover and see autoplay — deliver immediately',
+      'Misleading thumbnails destroy long-term channel trust and hurt retention',
+    ],
+    source: 'Chucky Appleby / Paddy Galloway',
+    weight: 1.0,
+  },
+  {
+    id: 'differentiation',
+    category: 'Feed Strategy',
+    label: 'Feed Differentiation',
+    question: 'Does this thumbnail look different from what competitors are posting?',
+    tips: [
+      'Search your topic on YouTube — if your thumbnail blends in, it fails',
+      'Deliberately choose the opposite color palette of your niche (Paddy Galloway)',
+      'The goal is pattern interrupt — break the visual monotony of the feed',
+    ],
+    source: 'Paddy Galloway',
+    weight: 0.8,
+  },
+]
+
+const SCORE_LABELS = [
+  { min: 0, max: 3, label: 'Needs Major Work', color: '#ef4444', emoji: '🔴' },
+  { min: 3, max: 5, label: 'Below Average', color: '#f97316', emoji: '🟠' },
+  { min: 5, max: 7, label: 'Decent — Room to Improve', color: '#eab308', emoji: '🟡' },
+  { min: 7, max: 8.5, label: 'Strong Thumbnail', color: '#22c55e', emoji: '🟢' },
+  { min: 8.5, max: 10, label: 'Expert Level', color: '#B58AF6', emoji: '🟣' },
+]
+
+const getScoreInfo = (score) => SCORE_LABELS.find(s => score >= s.min && score < s.max) || SCORE_LABELS[4]
+
+const cardStyle = {
+  background: 'var(--bg-card)',
+  border: '1px solid var(--border-subtle)',
+  borderRadius: 12,
+  padding: 24,
+  marginBottom: 16,
+}
+
+const AuditTool = () => {
+  const [ratings, setRatings] = useState({})
+  const [expandedTip, setExpandedTip] = useState(null)
+  const [showResults, setShowResults] = useState(false)
+
+  const handleRate = useCallback((id, value) => {
+    setRatings(prev => ({ ...prev, [id]: value }))
+  }, [])
+
+  const allRated = Object.keys(ratings).length === CRITERIA.length
+  const totalWeight = CRITERIA.reduce((sum, c) => sum + c.weight, 0)
+  const weightedScore = allRated
+    ? CRITERIA.reduce((sum, c) => sum + (ratings[c.id] * c.weight), 0) / totalWeight
+    : 0
+  const scoreInfo = getScoreInfo(weightedScore)
+
+  const weakest = allRated
+    ? [...CRITERIA].sort((a, b) => ratings[a.id] - ratings[b.id]).slice(0, 3)
+    : []
+
+  const reset = () => {
+    setRatings({})
+    setShowResults(false)
+    setExpandedTip(null)
+  }
+
+  const categories = [...new Set(CRITERIA.map(c => c.category))]
+
+  return (
+    <div>
+      <div style={{ ...cardStyle, background: 'linear-gradient(135deg, rgba(181,138,246,0.08), rgba(234,179,8,0.05))', borderColor: 'rgba(181,138,246,0.2)' }}>
+        <h2 style={{ margin: '0 0 8px', fontSize: 22, fontWeight: 700 }}>🔍 Thumbnail Audit Tool</h2>
+        <p style={{ margin: 0, color: '#888', fontSize: 14, lineHeight: 1.6 }}>
+          Rate your thumbnail against 10 expert criteria from vidIQ, Paddy Galloway, Chucky Appleby (MrBeast), and Todd Sherman (YouTube).
+          Be honest — this tool works best when you're critical.
+        </p>
+      </div>
+
+      {categories.map(cat => (
+        <div key={cat} style={{ marginBottom: 24 }}>
+          <h3 style={{ fontSize: 14, fontWeight: 700, color: '#B58AF6', textTransform: 'uppercase', letterSpacing: 1, margin: '0 0 12px' }}>
+            {cat}
+          </h3>
+          {CRITERIA.filter(c => c.category === cat).map(criterion => (
+            <div key={criterion.id} style={{ ...cardStyle, marginBottom: 12 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 16, flexWrap: 'wrap' }}>
+                <div style={{ flex: 1, minWidth: 200 }}>
+                  <div style={{ fontWeight: 600, fontSize: 15, marginBottom: 4 }}>{criterion.label}</div>
+                  <div style={{ color: '#888', fontSize: 13, lineHeight: 1.5 }}>{criterion.question}</div>
+                  <button
+                    onClick={() => setExpandedTip(expandedTip === criterion.id ? null : criterion.id)}
+                    style={{
+                      background: 'none', border: 'none', color: '#B58AF6', fontSize: 12,
+                      cursor: 'pointer', padding: '4px 0', fontFamily: 'var(--font-primary)',
+                    }}
+                  >
+                    {expandedTip === criterion.id ? '▾ Hide tips' : '▸ Show tips'}
+                  </button>
+                  {expandedTip === criterion.id && (
+                    <div style={{ marginTop: 8, padding: '12px 16px', background: 'rgba(181,138,246,0.06)', borderRadius: 8, borderLeft: '3px solid #B58AF6' }}>
+                      {criterion.tips.map((tip, i) => (
+                        <div key={i} style={{ fontSize: 13, color: '#aaa', lineHeight: 1.6, marginBottom: i < criterion.tips.length - 1 ? 6 : 0 }}>
+                          • {tip}
+                        </div>
+                      ))}
+                      <div style={{ fontSize: 11, color: '#666', marginTop: 8, fontStyle: 'italic' }}>
+                        Source: {criterion.source}
+                      </div>
+                    </div>
+                  )}
+                </div>
+                <div style={{ display: 'flex', gap: 4, flexShrink: 0, alignItems: 'center' }}>
+                  {[1,2,3,4,5,6,7,8,9,10].map(n => {
+                    const isSelected = ratings[criterion.id] === n
+                    const isLow = n <= 3
+                    const isMid = n >= 4 && n <= 6
+                    const selectedBg = isLow ? '#ef4444' : isMid ? '#eab308' : '#22c55e'
+                    return (
+                      <button
+                        key={n}
+                        onClick={() => handleRate(criterion.id, n)}
+                        style={{
+                          width: 32, height: 32, borderRadius: 6,
+                          border: isSelected ? 'none' : '1px solid var(--border-subtle)',
+                          background: isSelected ? selectedBg : 'transparent',
+                          color: isSelected ? (isMid ? '#000' : '#fff') : '#666',
+                          fontSize: 12, fontWeight: isSelected ? 700 : 400,
+                          cursor: 'pointer', transition: 'all 100ms ease',
+                          fontFamily: 'var(--font-primary)',
+                        }}
+                      >
+                        {n}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      ))}
+
+      <div style={{ display: 'flex', gap: 12, marginTop: 24 }}>
+        <button
+          onClick={() => setShowResults(true)}
+          disabled={!allRated}
+          style={{
+            background: allRated ? '#B58AF6' : '#333',
+            color: allRated ? '#000' : '#666',
+            border: 'none', padding: '12px 32px', borderRadius: 8,
+            fontSize: 15, fontWeight: 700, cursor: allRated ? 'pointer' : 'not-allowed',
+            fontFamily: 'var(--font-primary)', transition: 'all 150ms ease',
+          }}
+        >
+          {allRated ? 'Get Audit Results' : `Rate all ${CRITERIA.length} criteria (${Object.keys(ratings).length}/${CRITERIA.length})`}
+        </button>
+        {Object.keys(ratings).length > 0 && (
+          <button
+            onClick={reset}
+            style={{
+              background: 'transparent', color: '#888', border: '1px solid var(--border-subtle)',
+              padding: '12px 24px', borderRadius: 8, fontSize: 14, cursor: 'pointer',
+              fontFamily: 'var(--font-primary)',
+            }}
+          >
+            Reset
+          </button>
+        )}
+      </div>
+
+      {showResults && allRated && (
+        <div style={{ marginTop: 32 }}>
+          <div style={{
+            ...cardStyle,
+            textAlign: 'center',
+            padding: 32,
+            background: `linear-gradient(135deg, ${scoreInfo.color}11, transparent)`,
+            borderColor: `${scoreInfo.color}44`,
+          }}>
+            <div style={{ fontSize: 48, fontWeight: 800, color: scoreInfo.color, fontFamily: 'var(--font-primary)' }}>
+              {weightedScore.toFixed(1)}/10
+            </div>
+            <div style={{ fontSize: 18, fontWeight: 600, marginTop: 4 }}>
+              {scoreInfo.emoji} {scoreInfo.label}
+            </div>
+          </div>
+
+          {weakest.length > 0 && (
+            <div style={cardStyle}>
+              <h3 style={{ margin: '0 0 16px', fontSize: 16, fontWeight: 700 }}>🎯 Priority Improvements</h3>
+              <p style={{ color: '#888', fontSize: 13, margin: '0 0 16px' }}>
+                Focus here first — these are your weakest areas:
+              </p>
+              {weakest.map((c, i) => (
+                <div key={c.id} style={{
+                  padding: '12px 16px', borderRadius: 8, marginBottom: 8,
+                  background: i === 0 ? 'rgba(239,68,68,0.08)' : 'rgba(255,255,255,0.03)',
+                  border: i === 0 ? '1px solid rgba(239,68,68,0.2)' : '1px solid var(--border-subtle)',
+                }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span style={{ fontWeight: 600, fontSize: 14 }}>
+                      {i === 0 ? '🔴' : '🟡'} {c.label}
+                    </span>
+                    <span style={{ fontSize: 13, color: '#888' }}>
+                      Scored {ratings[c.id]}/10
+                    </span>
+                  </div>
+                  <div style={{ fontSize: 13, color: '#999', marginTop: 6 }}>
+                    {c.tips[0]}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div style={cardStyle}>
+            <h3 style={{ margin: '0 0 16px', fontSize: 16, fontWeight: 700 }}>📊 All Scores</h3>
+            {CRITERIA.map(c => {
+              const val = ratings[c.id]
+              const pct = (val / 10) * 100
+              const barColor = val <= 3 ? '#ef4444' : val <= 6 ? '#eab308' : '#22c55e'
+              return (
+                <div key={c.id} style={{ marginBottom: 12 }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, marginBottom: 4 }}>
+                    <span style={{ color: '#ccc' }}>{c.label}</span>
+                    <span style={{ color: barColor, fontWeight: 600 }}>{val}/10</span>
+                  </div>
+                  <div style={{ height: 6, borderRadius: 3, background: 'rgba(255,255,255,0.06)' }}>
+                    <div style={{ height: '100%', borderRadius: 3, width: `${pct}%`, background: barColor, transition: 'width 300ms ease' }} />
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      )}
+    </div>
+  )
+}
+
+export default AuditTool

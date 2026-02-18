@@ -4,6 +4,7 @@ import PsychologyTab from './thumbnails/PsychologyTab'
 import SynergyTab from './thumbnails/SynergyTab'
 import ChecklistTab from './thumbnails/ChecklistTab'
 import MistakesTab from './thumbnails/MistakesTab'
+import AuditTool from './thumbnails/AuditTool'
 
 const Thumbnails = () => {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -14,6 +15,7 @@ const Thumbnails = () => {
     { id: 'synergy', label: 'Title + Thumbnail', icon: '🤝' },
     { id: 'checklist', label: 'Checklist', icon: '✅' },
     { id: 'mistakes', label: 'Common Mistakes', icon: '❌' },
+    { id: 'audit', label: 'Audit Tool', icon: '🔍' },
   ]
 
   const setActiveTab = (tabId) => {
@@ -83,6 +85,9 @@ const Thumbnails = () => {
         </div>
         <div style={{ display: activeTab === 'mistakes' ? 'block' : 'none' }}>
           <MistakesTab />
+        </div>
+        <div style={{ display: activeTab === 'audit' ? 'block' : 'none' }}>
+          <AuditTool />
         </div>
       </div>
     </div>
