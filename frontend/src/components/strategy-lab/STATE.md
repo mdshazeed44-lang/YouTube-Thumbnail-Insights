@@ -2,7 +2,7 @@
 
 ## Built Components ✅
 
-### Interactive Tools (13)
+### Interactive Tools (14)
 - **BENScoreCalculator.jsx** — Client-side title scoring on Big/Easy/New framework with improvement suggestions
 - **TitleFlipTimer.jsx** — Set title reminders to flip from curiosity→SEO after 48-72hrs (localStorage persistence)
 - **TitleIterationTracker.jsx** — Track title evolution over time with performance metrics (views, CTR), diff highlighting, pattern detection, localStorage persistence
@@ -12,6 +12,7 @@
 - **ThumbnailABPreview.jsx** — Upload/paste/URL two thumbnail options, view side-by-side at mobile size (375px), rate each 1-10, get comparison verdict with context-aware insights (dead heat / edges ahead / wins clearly / dominates)
 - **FormulaWorksheet.jsx** — Pick a formula, fill in blanks, generate 5 variations with different packaging techniques (client-side)
 - **PatternToTitleGenerator.jsx** — Select proven cross-niche patterns from scanner database, input topic, generate 5 title variations using different packaging techniques (live API integration)
+- **NicheFormulaFinder.jsx** — Select your niche from 14 options, discover proven title formulas filtered from scanner database with score/multiplier metrics, cross-channel confidence tags, example titles, copy-to-clipboard, sortable by score/multiplier/title count
 - **RetentionAnalyzer.jsx** — Input retention % at 6 checkpoints, get benchmark comparison, problem detection, and tactical improvement suggestions
 - **TitlePsychologyAnalyzer.jsx** — Paste any title to detect psychological triggers, formulas, and hook patterns with overall psychology score and improvement suggestions
 - **PackagingScorecard.jsx** — Rate title+thumbnail combos on 6 dimensions (CTR Potential, Message Clarity, Curiosity Gap, Brand Fit, Retention Promise, Mobile Readability) with overall score, visual preview, and specific improvement suggestions
@@ -35,7 +36,7 @@
 - **ThumbnailCards.jsx** — Sub-components library (ColorPaletteCard, FaceEmotionCard, CompositionRuleCard) — no default export, used by other components
 
 ## Architecture
-- Main page: `/Users/deavidcarbutt/clawd/youtube-title-analyzer/frontend/src/pages/StrategyLab.jsx` (thin shell, ~90 lines)
+- Main page: `/Users/deavidcarbutt/clawd/youtube-title-analyzer/frontend/src/pages/StrategyLab.jsx` (thin shell, ~100 lines)
 - Components: `frontend/src/components/strategy-lab/`
 - All components match dark theme (#141416 bg, #1B1B1F surfaces, #B58AF6 purple accents)
 - Inline styles only (no CSS files)
@@ -47,31 +48,33 @@ Three horizontal tabs organize content by use case:
 - Hook Patterns → Viral Hook Library → Title Formulas → Power Words Library → Thumbnail Guide → Quick Tips
 
 **Tools Tab:**
-- Title Psychology Analyzer → BEN Score Calculator → Title Flip Timer → Title Iteration Tracker → Title Performance Dashboard → Hook Performance Tracker → 3-Second Test → Thumbnail A/B Preview → Formula Worksheet → Pattern-to-Title Generator → Retention Analyzer → Cross-Niche Analyzer
+- Title Psychology Analyzer → BEN Score Calculator → Title Flip Timer → Title Iteration Tracker → Title Performance Dashboard → Hook Performance Tracker → 3-Second Test → Thumbnail A/B Preview → Formula Worksheet → Pattern-to-Title Generator → Niche Formula Finder → Retention Analyzer → Cross-Niche Analyzer
 
 **Workflows Tab:**
 - Packaging Scorecard → Packaging Workflow → Pre-Production Checklist → CTR Matrix → Retention Benchmarks → A/B Testing Guide
 
 ## Next Priority (in order)
-1. Niche-Specific Formula Finder (input your niche, get top-performing formulas filtered from scanner database with proven results in your vertical)
-2. Title A/B Split Test Planner (plan and track A/B tests with sample size calculator, statistical significance checker, winner declaration)
-3. Thumbnail Psychology Decoder (upload thumbnail, get psychological analysis of facial expressions, color psychology, composition, emotional triggers)
+1. Title A/B Split Test Planner (plan and track A/B tests with sample size calculator, statistical significance checker, winner declaration)
+2. Thumbnail Psychology Decoder (upload thumbnail, get psychological analysis of facial expressions, color psychology, composition, emotional triggers)
+3. Niche Gap Explorer (combines Niche Formula Finder + Cross-Niche patterns to surface "formulas proven elsewhere but untapped in YOUR niche")
 
 ## Known Issues
 - None
 
 ## Last Cycle Summary
-**Built:** Hook Performance Tracker — analyzes which hook patterns from Viral Hook Library perform best in your titles  
+**Built:** Niche-Specific Formula Finder — discover proven title formulas filtered by niche  
 **Details:**
-- Analyzes 50 hook patterns against all title iterations from Title Iteration Tracker
-- Tracks usage count, success rate, avg CTR change, avg view change per hook
-- Top performers section (top 5 hooks with examples from user's titles)
-- Strugglers section (hooks with <40% success rate - avoid these)
-- Full performance table (all hooks sorted by success rate)
-- Recommendations based on actual data (double-down, test carefully, sample size feedback)
-- Category color-coding matching Viral Hook Library (FOMO pink, Journey blue, Value green, Authority orange, Comparison purple)
-- Positioned in Tools tab after Title Performance Dashboard (natural flow: aggregate stats → hook-specific insights)  
-**Commit:** 01a5215  
-**Date:** 2026-02-18 13:42 GMT  
-**Build:** ✅ Zero errors, 136 modules transformed, 658ms build time  
-**Visual:** Browser control unavailable (build verification only)
+- 14 niche options (AI & Programming, Business & Finance, Cars, Cooking, Entertainment, Finance & Investing, Fitness, Gaming, Marketing & Creator Economy, Motivation, Science, Self-Improvement, Tech & AI, Travel)
+- Fetches patterns from scanner database via `/api/patterns/discovered?niche={nicheId}` API endpoint
+- Sort by score, avg multiplier, or title count
+- Stats dashboard: formulas found, cross-channel count, avg score, top multiplier
+- Color-coded scores (green 80+, orange 60-79, red <60)
+- Confidence tags distinguish cross-channel proven (green ✓) vs single channel (orange) patterns
+- Click to expand cards and see up to 5 example titles from the selected niche
+- Copy-to-clipboard for formulas
+- Empty states for no niche selected and no formulas found
+- Positioned in Tools tab after Pattern-to-Title Generator (thematic grouping: both use scanner patterns)
+**Commit:** a2cd8e7  
+**Date:** 2026-02-18 13:47 GMT  
+**Build:** ✅ Zero errors, 137 modules transformed, 663ms build time  
+**Visual:** Dev server 200 OK (browser control unavailable)

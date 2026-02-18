@@ -16,6 +16,7 @@ import TitlePerformanceDashboard from '../components/strategy-lab/TitlePerforman
 import HookPerformanceTracker from '../components/strategy-lab/HookPerformanceTracker'
 import ThreesecondTest from '../components/strategy-lab/ThreesecondTest'
 import ThumbnailABPreview from '../components/strategy-lab/ThumbnailABPreview'
+import ABTestPlanner from '../components/strategy-lab/ABTestPlanner'
 import FormulaWorksheet from '../components/strategy-lab/FormulaWorksheet'
 import RetentionBenchmarks from '../components/strategy-lab/RetentionBenchmarks'
 import RetentionAnalyzer from '../components/strategy-lab/RetentionAnalyzer'
@@ -128,6 +129,7 @@ const StrategyLab = () => {
             <HookPerformanceTracker />
             <ThreesecondTest />
             <ThumbnailABPreview />
+            <ABTestPlanner />
             <FormulaWorksheet />
             <PatternToTitleGenerator />
             <NicheFormulaFinder />

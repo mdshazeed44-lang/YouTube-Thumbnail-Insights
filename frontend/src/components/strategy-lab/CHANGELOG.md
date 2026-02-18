@@ -4,6 +4,27 @@ Most recent entries at the top.
 
 ---
 
+## Cycle 21 — 2026-02-18 13:47
+**Built:** Niche-Specific Formula Finder — discover proven title formulas filtered by your niche  
+**Details:**
+- **14 niche options** — AI & Programming, Business & Finance, Cars, Cooking, Entertainment, Finance & Investing, Fitness, Gaming, Marketing & Creator Economy, Motivation, Science, Self-Improvement, Tech & AI, Travel
+- **Live API integration** — Fetches patterns from scanner database via `/api/patterns/discovered?niche={nicheId}` endpoint
+- **Flexible sorting** — Sort by best score (default), avg multiplier, or title count
+- **Stats dashboard** — Shows formulas found, cross-channel proven count, avg score across all results, and top multiplier
+- **Color-coded scoring** — Green (80+ = excellent), orange (60-79 = good), red (<60 = weak)
+- **Confidence indicators** — Cross-channel patterns tagged with green ✓ (proven across multiple channels), single-channel tagged orange
+- **Click-to-expand cards** — Shows up to 5 example titles from the selected niche when expanded
+- **Copy-to-clipboard** — One-click copy for formulas to adapt to your own content
+- **Empty states** — Clear messaging when no niche selected or no formulas found for a niche
+- **Responsive grid layout** — Auto-fills with min 320px cards, responsive to screen size
+- **Positioned in Tools tab** — After Pattern-to-Title Generator (thematic grouping: both tools use proven scanner patterns from database)
+
+**Visual:** Dev server 200 OK (browser control unavailable)  
+**Build:** ✅ Zero errors, 137 modules transformed, 663ms build time  
+**Commit:** a2cd8e7
+
+---
+
 ## Cycle 20 — 2026-02-18 13:42
 **Built:** Hook Performance Tracker — analyzes which hook patterns from Viral Hook Library correlate with best performance  
 **Details:**
