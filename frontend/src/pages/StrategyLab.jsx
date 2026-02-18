@@ -16,6 +16,7 @@ import RetentionBenchmarks from '../components/strategy-lab/RetentionBenchmarks'
 import RetentionAnalyzer from '../components/strategy-lab/RetentionAnalyzer'
 import ABTestingGuide from '../components/strategy-lab/ABTestingGuide'
 import PreProductionChecklist from '../components/strategy-lab/PreProductionChecklist'
+import PackagingScorecard from '../components/strategy-lab/PackagingScorecard'
 
 const StrategyLab = () => {
   const [activeTab, setActiveTab] = useState('reference')
@@ -141,6 +142,7 @@ const StrategyLab = () => {
         {/* Workflows Tab */}
         {activeTab === 'workflows' && (
           <div>
+            <PackagingScorecard />
             <PackagingWorkflow />
             <PreProductionChecklist />
             <CTRMatrix />
