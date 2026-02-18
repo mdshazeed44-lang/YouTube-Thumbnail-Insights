@@ -4,6 +4,7 @@ import { FilterProvider } from '../context/FilterContext'
 import BruhancerFormulas from './bruhancer/BruhancerFormulas'
 import CreatorHooksFormulas from './bruhancer/CreatorHooksFormulas'
 import PowerWordsTab from './bruhancer/PowerWordsTab'
+import ProvenFormulasTab from './bruhancer/ProvenFormulasTab'
 
 const Bruhancer = () => {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -12,6 +13,7 @@ const Bruhancer = () => {
   const tabs = [
     { id: 'research', label: 'Research Formulas', icon: '🔬' },
     { id: 'creatorhooks', label: 'A/B Test Winners', icon: '🎯' },
+    { id: 'proven', label: 'Proven Formulas', icon: '🏆' },
     { id: 'powerwords', label: 'Power Words', icon: '⚡' },
   ]
 
@@ -84,6 +86,9 @@ const Bruhancer = () => {
           </div>
           <div style={{ display: activeTab === 'creatorhooks' ? 'block' : 'none' }}>
             <CreatorHooksFormulas />
+          </div>
+          <div style={{ display: activeTab === 'proven' ? 'block' : 'none' }}>
+            <ProvenFormulasTab />
           </div>
           <div style={{ display: activeTab === 'powerwords' ? 'block' : 'none' }}>
             <PowerWordsTab />
