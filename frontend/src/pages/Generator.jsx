@@ -462,9 +462,9 @@ function BensTitleRow({ item, onSelect }) {
 
       <div style={{ flex: 1, minWidth: 0 }}>
         <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#fff', lineHeight: 1.4, marginBottom: 3 }}>{title}</div>
-        {(packaging || inspired_by) && (
-          <div style={{ fontSize: '0.7rem', fontWeight: 600, color: '#F0B060', marginBottom: 4 }}>
-            {packaging?.replace(/_/g, ' ')}{inspired_by && inspired_by !== 'original' ? <span style={{ color: '#10B981' }}> · {inspired_by}</span> : ''}
+        {item.formula && (
+          <div style={{ fontSize: '0.7rem', fontWeight: 600, color: '#F0B060', marginBottom: 4, fontFamily: 'monospace' }}>
+            {item.formula}
           </div>
         )}
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
@@ -626,6 +626,9 @@ const Generator = () => {
   // cuts are merged into columns with lower scores
   const [columnData, setColumnData] = useState({ hook0: [], hook1: [], hook2: [], hook3: [] })
   const [hooks, setHooks] = useState([])
+  const [angleTitles, setAngleTitles] = useState([])
+  const [angleColumns, setAngleColumns] = useState([])
+  const [anglesGenerating, setAnglesGenerating] = useState(false)
   const [workspaceTitles, setWorkspaceTitles] = useState([])
   const [nextId, setNextId] = useState(1)
   const [selectedTitle, setSelectedTitle] = useState(null)
@@ -799,7 +802,8 @@ const Generator = () => {
 
       setScoringPhase(true)
 
-      const response = await request('/api/generate-titles-llm', {
+      // Fire both generation calls in parallel
+      const mainGenPromise = request('/api/generate-titles-llm', {
         method: 'POST',
         body: JSON.stringify({
           topic,
@@ -811,15 +815,35 @@ const Generator = () => {
         }),
       })
 
+      setAnglesGenerating(true)
+      const angleGenPromise = request('/api/generate-titles-by-angle', {
+        method: 'POST',
+        body: JSON.stringify({
+          topic,
+          analysis: analysisData,
+          transcriptExcerpt: inputTranscript.slice(0, 4000),
+        }),
+      }).catch(e => {
+        console.error('Angle generation error:', e)
+        return { angles: [], titles: [] }
+      })
+
+      const [response, angleResponse] = await Promise.all([mainGenPromise, angleGenPromise])
+
       setHooks(response.hooks || [])
       setResults(response.titles || [])
       setCuts(response.cuts || [])
       setMeta(response.meta || null)
+
+      setAngleColumns(angleResponse.angles || [])
+      setAngleTitles(angleResponse.titles || [])
+      setAnglesGenerating(false)
     } catch (error) {
       console.error('Generation error:', error)
     } finally {
       setGenerating(false)
       setScoringPhase(false)
+      setAnglesGenerating(false)
     }
   }, [inputTranscript, formulas, request])
 
@@ -1161,51 +1185,56 @@ const Generator = () => {
 
   const getMethodColumnData = () => {
     const allTitles = [...results, ...cuts.map(c => ({ ...c, verdict: 'cut' }))]
+
+    const outlier = []
+    const research = []
+    const creatorhooks = []
+
+    // Use server-side method_column classification (primary), fallback to fuzzy match
     const researchNamesList = RESEARCH_FORMULAS.map(f => f.name.toLowerCase())
     const creatorhooksNamesList = CREATORHOOKS_FORMULAS.map(f => f.name.toLowerCase())
-
-    // Fuzzy match: check if inspired_by or packaging contains any known formula name
+    const serverResearchNames = [
+      'bold claim', 'curiosity gap', 'reframe', 'quote', 'direct address',
+      'specific + timeline', 'contrast', 'versus', 'emotional trigger',
+      'quote / direct address',
+    ]
+    const allResearchNames = [...researchNamesList, ...serverResearchNames]
     const fuzzyMatch = (value, namesList) => {
       if (!value) return false
       const lower = value.toLowerCase()
       return namesList.some(name => lower.includes(name) || name.includes(lower))
     }
 
-    const outlier = []
-    const research = []
-    const creatorhooks = []
-
     for (const t of allTitles) {
-      const inspiredBy = t.inspired_by || ''
-      const packaging = t.packaging || ''
-      const combined = inspiredBy + ' ' + packaging
-
-      if (fuzzyMatch(combined, creatorhooksNamesList)) {
-        creatorhooks.push(t)
-      } else if (fuzzyMatch(combined, researchNamesList)) {
-        research.push(t)
-      } else if (inspiredBy && inspiredBy !== 'original' && !inspiredBy.startsWith('original')) {
-        // Has a named inspiration that doesn't match known formulas — likely outlier-derived
-        outlier.push(t)
+      // Primary: use server-side classification
+      if (t.method_column) {
+        if (t.method_column === 'creatorhooks') creatorhooks.push(t)
+        else if (t.method_column === 'research') research.push(t)
+        else outlier.push(t)
       } else {
-        // "original" titles — classify by packaging technique into research if it matches
-        if (fuzzyMatch(packaging, researchNamesList)) {
-          research.push(t)
-        } else if (fuzzyMatch(packaging, creatorhooksNamesList)) {
-          creatorhooks.push(t)
-        } else {
-          outlier.push(t) // default bucket
-        }
+        // Fallback: fuzzy match
+        const combined = (t.inspired_by || '') + ' ' + (t.packaging || '')
+        if (fuzzyMatch(combined, creatorhooksNamesList)) creatorhooks.push(t)
+        else if (fuzzyMatch(combined, allResearchNames)) research.push(t)
+        else outlier.push(t)
       }
     }
 
     const sortDesc = arr => [...arr].sort((a, b) => (b.overall_score || 0) - (a.overall_score || 0))
-    const topPicks = sortDesc(allTitles).slice(0, 3)
+
+    const placedTitles = new Set()
+    const outlierTop = sortDesc(outlier).slice(0, 5)
+    const researchTop = sortDesc(research).slice(0, 5)
+    const creatorhooksTop = sortDesc(creatorhooks).slice(0, 5)
+    for (const t of [...outlierTop, ...researchTop, ...creatorhooksTop]) {
+      placedTitles.add(t.title)
+    }
+    const topPicks = sortDesc(allTitles).filter(t => !placedTitles.has(t.title)).slice(0, 3)
 
     return {
-      outlier: sortDesc(outlier).slice(0, 3),
-      research: sortDesc(research).slice(0, 3),
-      creatorhooks: sortDesc(creatorhooks).slice(0, 3),
+      outlier: outlierTop,
+      research: researchTop,
+      creatorhooks: creatorhooksTop,
       topPicks,
     }
   }
@@ -1387,6 +1416,76 @@ const Generator = () => {
           ))}
         </div>
       </div>
+
+      {/* Divider + Angle section */}
+      {(anglesGenerating || angleTitles.length > 0) && (
+        <div style={{ flexShrink: 0 }}>
+          <div style={{
+            display: 'flex', alignItems: 'center', gap: 16, padding: '20px 20px 12px',
+            borderTop: '2px solid #2A2A30',
+          }}>
+            <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#fff', letterSpacing: '-0.01em' }}>
+              By Angle
+            </div>
+            <div style={{ fontSize: '0.7rem', color: '#666' }}>Different reasons to click</div>
+            <div style={{ flex: 1, height: 1, background: '#2A2A30' }} />
+          </div>
+
+          <div style={{ display: 'flex', overflowX: angleColumns.length > 4 ? 'auto' : 'visible' }}>
+            {anglesGenerating && angleColumns.length === 0 ? (
+              // Shimmer placeholder while loading
+              [0, 1, 2, 3].map(ci => (
+                <div key={ci} style={{
+                  flex: 1, minWidth: 220, display: 'flex', flexDirection: 'column',
+                  borderRight: ci < 3 ? '1px solid #2A2A30' : 'none',
+                }}>
+                  <div style={{ padding: '12px 14px 10px', borderBottom: '1px solid #2A2A30' }}>
+                    <div style={{ height: 12, width: '60%', borderRadius: 3, background: '#1B1B1F', marginBottom: 6 }} />
+                    <div style={{ height: 10, width: '40%', borderRadius: 3, background: '#1B1B1F' }} />
+                  </div>
+                  {renderShimmerColumn(ci)}
+                </div>
+              ))
+            ) : angleColumns.map((angle, ci) => {
+              const EMOTION_COLORS = {
+                surprise: '#F59E0B', fear: '#EF4444', curiosity: '#8B5CF6', outrage: '#DC2626',
+                wonder: '#6366F1', trust: '#10B981', urgency: '#EA580C', cynicism: '#F97316',
+                admiration: '#EC4899',
+              }
+              const emotionColor = EMOTION_COLORS[angle.emotion] || '#a855f7'
+              const colTitles = angleTitles.filter(t => t.angle_index === ci)
+                .sort((a, b) => (b.overall_score || 0) - (a.overall_score || 0))
+
+              return (
+                <div key={ci} style={{
+                  flex: 1, minWidth: 220, display: 'flex', flexDirection: 'column',
+                  borderRight: ci < angleColumns.length - 1 ? '1px solid #2A2A30' : 'none',
+                }}>
+                  <div style={{ padding: '12px 14px 10px', borderBottom: '1px solid #2A2A30', flexShrink: 0 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}>
+                      <span style={{
+                        fontSize: '0.6rem', fontWeight: 700, padding: '2px 6px', borderRadius: 8,
+                        background: emotionColor + '22', color: emotionColor, textTransform: 'uppercase',
+                      }}>{angle.emotion || 'angle'}</span>
+                    </div>
+                    <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#fff', lineHeight: 1.3, marginBottom: 3 }}>
+                      {angle.name}
+                    </div>
+                    <div style={{ fontSize: '0.6rem', color: '#666' }}>{angle.descriptor || ''}</div>
+                  </div>
+                  <div style={{ padding: '10px 10px' }}>
+                    {colTitles.length > 0 ? colTitles.map((item, i) => (
+                      <BensTitleRow key={i} item={item} onSelect={setSelectedTitle} />
+                    )) : (
+                      <div style={{ padding: 16, textAlign: 'center', color: '#444', fontSize: '0.75rem' }}>No titles</div>
+                    )}
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      )}
     </div>
   )
   }

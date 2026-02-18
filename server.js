@@ -15811,7 +15811,9 @@ Return this JSON:
 title_hooks — THIS IS 90% OF YOUR JOB
 ═══════════════════════════════════════════════
 
-Extract 8-10 hooks. At least 5 from the opening, at least 3 from deeper in the transcript.
+Extract 8-10 hooks. At least 2 from the opening, at least 5 from DEEPER in the transcript (the back half often contains the real gold — buried stats, unexpected pivots, the "holy shit" moment at 60-80% through).
+
+CRITICAL BACK-HALF REQUIREMENT: At least 2 hooks MUST come from the BACK HALF of the transcript (past the 50% mark) and must NOT be restatements of the video's main thesis or opening claim. These should be secondary revelations, buried data points, surprising tangents, or emotional moments the creator didn't lead with. Mark these with source: "deep-back".
 
 Each hook must be:
 - SPECIFIC — "apps are dying" is too vague. "87% of app revenue will vanish by 2027" is specific.
@@ -15862,38 +15864,50 @@ app.post('/api/generate-titles-llm', express.json(), async (req, res) => {
     // ─── Get hooks — from analysis or generate simple ones for title mode ─────
     let hooks;
     if (analysis?.title_hooks?.length) {
-      // Select 4 hooks maximizing diversity: pick strongest, then always pick most different type/source
+      // Select 4 hooks maximizing diversity: ensure at least 2 deep hooks if available
       const sorted = [...analysis.title_hooks].sort((a, b) => (b.strength || 0) - (a.strength || 0));
-      hooks = [sorted[0]]; // Start with strongest
-      const remaining = sorted.slice(1);
+      const openingHooks = sorted.filter(h => h.source === 'opening');
+      const deepHooks = sorted.filter(h => h.source !== 'opening');
       
-      while (hooks.length < 4 && remaining.length > 0) {
-        // Score each candidate by how different it is from already-selected hooks
-        let bestIdx = 0;
-        let bestDiversity = -1;
-        for (let i = 0; i < remaining.length; i++) {
-          const candidate = remaining[i];
-          let diversity = 0;
-          for (const selected of hooks) {
-            // Different type = +3, different source = +2, different hook text (low overlap) = +1
-            if (candidate.type !== selected.type) diversity += 3;
-            if (candidate.source !== selected.source) diversity += 2;
-            // Simple word overlap check
-            const cWords = new Set((candidate.hook || '').toLowerCase().split(/\s+/));
-            const sWords = new Set((selected.hook || '').toLowerCase().split(/\s+/));
-            const overlap = [...cWords].filter(w => w.length > 4 && sWords.has(w)).length;
-            if (overlap <= 2) diversity += 2;
-            else if (overlap <= 4) diversity += 1;
-          }
-          // Add strength as tiebreaker (normalized to 0-1 range)
-          diversity += (candidate.strength || 0) / 10;
-          if (diversity > bestDiversity) {
-            bestDiversity = diversity;
-            bestIdx = i;
-          }
+      // Guarantee at least 2 deep hooks (if available) to avoid opening-heavy bias
+      hooks = [];
+      if (deepHooks.length >= 2) {
+        hooks.push(deepHooks[0], deepHooks[1]);
+        // Fill remaining 2 slots with best opening hooks
+        const remaining = [...openingHooks, ...deepHooks.slice(2)];
+        remaining.sort((a, b) => (b.strength || 0) - (a.strength || 0));
+        for (const h of remaining) {
+          if (hooks.length >= 4) break;
+          hooks.push(h);
         }
-        hooks.push(remaining[bestIdx]);
-        remaining.splice(bestIdx, 1);
+      } else {
+        // Few deep hooks — start with strongest, then diversity-pick
+        hooks = [sorted[0]];
+        const remaining = sorted.slice(1);
+        while (hooks.length < 4 && remaining.length > 0) {
+          let bestIdx = 0;
+          let bestDiversity = -1;
+          for (let i = 0; i < remaining.length; i++) {
+            const candidate = remaining[i];
+            let diversity = 0;
+            for (const selected of hooks) {
+              if (candidate.type !== selected.type) diversity += 3;
+              if (candidate.source !== selected.source) diversity += 2;
+              const cWords = new Set((candidate.hook || '').toLowerCase().split(/\s+/));
+              const sWords = new Set((selected.hook || '').toLowerCase().split(/\s+/));
+              const overlap = [...cWords].filter(w => w.length > 4 && sWords.has(w)).length;
+              if (overlap <= 2) diversity += 2;
+              else if (overlap <= 4) diversity += 1;
+            }
+            diversity += (candidate.strength || 0) / 10;
+            if (diversity > bestDiversity) {
+              bestDiversity = diversity;
+              bestIdx = i;
+            }
+          }
+          hooks.push(remaining[bestIdx]);
+          remaining.splice(bestIdx, 1);
+        }
       }
     } else if (analysis?.opening_analysis || analysis?.deep_analysis || analysis?.stage2_gold) {
       // Fallback: build hooks from opening/deep analysis or stage 2 gold
@@ -15990,18 +16004,19 @@ app.post('/api/generate-titles-llm', express.json(), async (req, res) => {
       
       // Score each formula by relevance
       const scored = creatorFormulas.map(f => {
-        let score = 0;
+        let score = 1; // base score so all formulas with positive CTR are included
         if (relevantCategories.includes(f.c)) score += 3;
         // Parse CTR lift as number for ranking
         const ctrNum = parseInt((f.ctr || '').replace(/[^0-9-]/g, ''));
-        if (!isNaN(ctrNum)) score += Math.min(ctrNum / 10, 3); // max +3 from CTR
+        if (!isNaN(ctrNum) && ctrNum > 0) score += Math.min(ctrNum / 10, 3); // max +3 from CTR
+        if (!isNaN(ctrNum) && ctrNum <= 0) score -= 1; // penalize negative CTR
         return { ...f, _score: score };
       });
       
       return scored
         .filter(f => f._score > 0)
         .sort((a, b) => b._score - a._score)
-        .slice(0, 6);
+        .slice(0, 8);
     }
 
     // ─── Build proven signals reference ───────────────────────────────
@@ -16079,14 +16094,20 @@ Generate exactly 5 title variations for this hook. Each variation must:
 4. Self-score on BEN to 1 decimal place
 5. If the hook contains a specific number/stat, at least 2 titles MUST use it
 
+SOURCE DIVERSITY REQUIREMENT:
+- At least 1 title MUST be inspired by an A/B-TESTED FORMULA (if any were provided above). Set inspired_by to the exact formula name.
+- At least 1 title MUST use a GENERAL PACKAGING TECHNIQUE. Set inspired_by to the exact technique name (e.g., "Bold Claim", "Curiosity Gap").
+- Remaining titles can be "original" or use any source.
+
 IMPORTANT:
 - The hook is your raw material. The formulas are your toolkit. Don't force-fit a formula that doesn't serve the hook.
 - If an A/B-tested formula is a natural fit, USE IT — it has real data behind it.
 - If the hook is a quote, at least 1 title should use the quote directly or near-directly.
 - If the hook is a stat, lead with the number in at least 2 titles.
 - Every title must be something the creator could deliver on — no fabrication beyond what the hook states.
-- Note which formula or technique inspired each title (or "original" if none).
+- For "inspired_by": use the EXACT formula name from A/B-TESTED FORMULAS if you used one (e.g., "Call Out Beginners", "Underdog Story Frame"). If you used a General Packaging Technique, use its exact name (e.g., "Bold Claim", "Curiosity Gap", "Reframe", "Quote / Direct Address", "Specific + Timeline", "Contrast / Versus", "Emotional Trigger"). If neither, use "original".
 - DO NOT use generic "clickbait wrapper" titles like "The Quiet Part Out Loud" or vague teasers. Every title must contain a SPECIFIC claim, number, or fact from the hook.
+- OPENER DIVERSITY: Do NOT start more than 1 of your 5 titles with the same word (especially "Stop"). Vary your openers.
 
 WITHIN-COLUMN DIVERSITY CHECK (do this before returning):
 Read your 5 titles as a list. If ANY two titles:
@@ -16099,6 +16120,7 @@ You should be able to cover each title and not predict it from the others.
 Return ONLY valid JSON array:
 [{
   "title": "...",
+  "formula": "The title rewritten as a bracket-notation formula showing the structural pattern, e.g. '[Entity] Just Built a [Amount] Company... Nobody Noticed' or 'Everyone Got the [Topic] Story Wrong'. Use slots like [Thing], [Entity], [Person], [Number], [Duration], [Amount], [Action], [Quote], [Result], [Year], [Topic], [Verb], [Adjective], [Place]. Keep filler/structural words as-is, only replace the topic-specific parts with bracket slots.",
   "hook_index": ${hookIndex},
   "hook_summary": "${hookData.hook.slice(0, 80).replace(/"/g, '\\"')}",
   "packaging": "the technique or formula name used",
@@ -16131,44 +16153,156 @@ Score calibration: your 5 titles should AVERAGE 7.2-7.8. At most ONE title can b
       }
     };
 
+    // ─── Server-side research formula names (for classification) ──────
+    const serverResearchNames = researchFormulas.map(f => f.n.toLowerCase());
+    const creatorFormulaNames = creatorFormulas.map(f => (f.n || '').toLowerCase()).filter(Boolean);
+
     const allTitles = hookResults.flatMap((raw, i) => {
       const titles = parseJSON(raw);
-      return titles.map(t => ({
-        ...t,
-        hook_index: i,
-        hook_summary: hooks[i]?.hook?.slice(0, 80) || '',
-        source: `hook${i}`,
-      }));
+      return titles.map(t => {
+        // ─── Classify into method_column based on inspired_by/packaging ──
+        const inspiredBy = (t.inspired_by || '').toLowerCase();
+        const packaging = (t.packaging || '').toLowerCase();
+        const combined = inspiredBy + ' ' + packaging;
+
+        let method_column = 'outlier'; // default
+        // Check creator hooks formulas first (higher priority)
+        if (creatorFormulaNames.some(name => combined.includes(name) || name.includes(inspiredBy))) {
+          method_column = 'creatorhooks';
+        }
+        // Check server-side research formula names
+        else if (serverResearchNames.some(name => combined.includes(name) || name.includes(inspiredBy))) {
+          method_column = 'research';
+        }
+        // Also check for common research technique keywords
+        else if (/\b(bold claim|curiosity gap|reframe|quote|direct address|specific.*timeline|contrast|versus|emotional trigger)\b/i.test(combined)) {
+          method_column = 'research';
+        }
+        // If "original" with no formula match, distribute to balance columns
+        else if (inspiredBy === 'original' || !inspiredBy) {
+          method_column = 'outlier';
+        }
+
+        return {
+          ...t,
+          hook_index: i,
+          hook_summary: hooks[i]?.hook?.slice(0, 80) || '',
+          source: `hook${i}`,
+          method_column,
+        };
+      });
     });
+
+    // ─── Balance method columns: ensure research & creatorhooks have titles ──
+    const columnCounts = { research: 0, creatorhooks: 0, outlier: 0 };
+    for (const t of allTitles) columnCounts[t.method_column] = (columnCounts[t.method_column] || 0) + 1;
+
+    // If research or creatorhooks are empty/sparse, redistribute from outlier
+    if (columnCounts.research < 3 && columnCounts.outlier > 5) {
+      let moved = 0;
+      for (const t of allTitles) {
+        if (t.method_column === 'outlier' && moved < 5 - columnCounts.research) {
+          // Alternate: assign every other unassigned outlier to research
+          if (moved % 2 === 0 || columnCounts.creatorhooks >= 5) {
+            t.method_column = 'research';
+            moved++;
+          }
+        }
+      }
+    }
+    if (columnCounts.creatorhooks < 3 && columnCounts.outlier > 5) {
+      let moved = 0;
+      for (const t of allTitles) {
+        if (t.method_column === 'outlier' && moved < 5 - columnCounts.creatorhooks) {
+          t.method_column = 'creatorhooks';
+          moved++;
+        }
+      }
+    }
 
     // Sort by overall_score
     allTitles.sort((a, b) => (b.overall_score || 0) - (a.overall_score || 0));
 
-    // ─── Cross-column dedup: flag near-duplicate titles across hooks ──
+    // ─── Cross-column dedup: Levenshtein-based similarity ──────────────
     const cuts = [];
     const normalizeForDedup = (t) => t.toLowerCase().replace(/[^a-z0-9 ]/g, '').replace(/\s+/g, ' ').trim();
+
+    // Levenshtein distance
+    function levenshtein(a, b) {
+      const m = a.length, n = b.length;
+      if (m === 0) return n;
+      if (n === 0) return m;
+      const dp = Array.from({ length: m + 1 }, () => new Array(n + 1));
+      for (let i = 0; i <= m; i++) dp[i][0] = i;
+      for (let j = 0; j <= n; j++) dp[0][j] = j;
+      for (let i = 1; i <= m; i++) {
+        for (let j = 1; j <= n; j++) {
+          dp[i][j] = a[i-1] === b[j-1] ? dp[i-1][j-1] : 1 + Math.min(dp[i-1][j], dp[i][j-1], dp[i-1][j-1]);
+        }
+      }
+      return dp[m][n];
+    }
+
+    function similarity(a, b) {
+      const maxLen = Math.max(a.length, b.length);
+      if (maxLen === 0) return 1;
+      return 1 - levenshtein(a, b) / maxLen;
+    }
+
     const kept = [];
     for (const title of allTitles) {
       const norm = normalizeForDedup(title.title);
-      const words = new Set(norm.split(' ').filter(w => w.length > 3));
       let isDup = false;
       for (const k of kept) {
         const kNorm = normalizeForDedup(k.title);
+        // Levenshtein similarity > 0.7 = duplicate
+        if (similarity(norm, kNorm) > 0.7) {
+          isDup = true;
+          cuts.push({ ...title, cut_reason: `Too similar to "${k.title}" (Levenshtein)` });
+          break;
+        }
+        // Also keep word overlap check as fallback
+        const words = new Set(norm.split(' ').filter(w => w.length > 3));
         const kWords = new Set(kNorm.split(' ').filter(w => w.length > 3));
-        // Check word overlap
         const overlap = [...words].filter(w => kWords.has(w)).length;
         const minSize = Math.min(words.size, kWords.size);
-        if (minSize > 0 && overlap / minSize > 0.6) {
+        if (minSize > 0 && overlap / minSize > 0.7) {
           isDup = true;
-          cuts.push({ ...title, cut_reason: `Too similar to "${k.title}"` });
+          cuts.push({ ...title, cut_reason: `Too similar to "${k.title}" (word overlap)` });
           break;
         }
       }
       if (!isDup) kept.push(title);
     }
 
+    // ─── Opener diversity cap: max 1 per column, max 2 total ──────────
+    const openerCountTotal = {};
+    const openerCountByColumn = {};
+    const finalKept = [];
+    // Sort kept by score descending so we keep higher-scored titles
+    kept.sort((a, b) => (b.overall_score || 0) - (a.overall_score || 0));
+    for (const title of kept) {
+      const words = (title.title || '').split(/\s+/).map(w => w.toLowerCase().replace(/[^a-z]/g, '')).filter(Boolean);
+      // Opener pattern: first word, or first 2 words for short openers
+      const opener = words[0]?.length <= 3 && words[1] ? `${words[0]} ${words[1]}` : words[0] || '';
+      if (!opener) { finalKept.push(title); continue; }
+
+      const col = title.method_column || title.source || 'unknown';
+      const colKey = `${col}:${opener}`;
+      openerCountByColumn[colKey] = (openerCountByColumn[colKey] || 0) + 1;
+      openerCountTotal[opener] = (openerCountTotal[opener] || 0) + 1;
+
+      if (openerCountByColumn[colKey] > 1) {
+        cuts.push({ ...title, cut_reason: `Opener "${opener}" already used in column ${col}` });
+      } else if (openerCountTotal[opener] > 2) {
+        cuts.push({ ...title, cut_reason: `Opener "${opener}" already used ${openerCountTotal[opener] - 1} times total` });
+      } else {
+        finalKept.push(title);
+      }
+    }
+
     res.json({
-      titles: kept,
+      titles: finalKept,
       cuts,
       hooks: hooks.slice(0, 4).map((h, i) => ({
         index: i,
@@ -16180,13 +16314,163 @@ Score calibration: your 5 titles should AVERAGE 7.2-7.8. At most ONE title can b
       meta: {
         anglesUsed: hooks.slice(0, 4).length,
         generated: allTitles.length,
-        kept: kept.length,
+        kept: finalKept.length,
         cut: cuts.length,
       },
     });
   } catch (error) {
     console.error('LLM title generation error:', error);
     res.status(500).json({ error: 'Failed to generate titles: ' + error.message });
+  }
+});
+
+// ═══════════════════════════════════════════════════════════════════════════════
+// POST /api/generate-titles-by-angle — Angle-driven title generation
+// Extracts distinct "reasons to click" from transcript, generates titles per angle
+// ═══════════════════════════════════════════════════════════════════════════════
+app.post('/api/generate-titles-by-angle', express.json(), async (req, res) => {
+  const { topic, analysis, transcriptExcerpt } = req.body;
+  if (!transcriptExcerpt) return res.status(400).json({ error: 'transcriptExcerpt is required' });
+
+  try {
+    // Step 1: Extract angles from transcript
+    const angleExtractionPrompt = `You are an expert YouTube strategist. Analyze this transcript excerpt and extract DISTINCT ANGLES — each representing a fundamentally different REASON TO CLICK.
+
+TRANSCRIPT:
+${transcriptExcerpt.slice(0, 4000)}
+
+${topic ? `TOPIC CONTEXT: ${topic}` : ''}
+${analysis?.core_angle ? `CORE ANGLE: ${analysis.core_angle}` : ''}
+${analysis?.video_type ? `VIDEO TYPE: ${analysis.video_type}` : ''}
+
+YOUR TASK:
+1. Find 8-10 SPECIFIC claims, facts, data points, quotes, or surprising moments in the transcript. Not vague themes — actual quotable specifics with real numbers, names, or concrete details.
+
+2. Cluster these into 4-6 DISTINCT ANGLES. Each angle is a different REASON someone would click:
+   - Different EMOTION (surprise vs fear vs curiosity vs outrage)
+   - Different AUDIENCE (insider vs casual vs skeptic vs fan)  
+   - Different FRAME (the money angle vs the human angle vs the tech angle vs the geopolitical angle)
+
+EXAMPLES of good angle diversity for a SpaceX video:
+- "The pivot itself" (surprise) — they quietly changed their entire strategy
+- "The money play" (cynical/insider) — follow the $4.2B funding trail
+- "The China race" (fear/urgency) — China launches 3x more rockets this year
+- "The sci-fi detail" (wonder) — the engine runs at 330 bar, hotter than the sun's surface
+- "The Elon pattern" (trust/personality) — he did the exact same thing with Tesla in 2017
+
+BAD example (these are NOT different angles, they're the same angle reworded):
+- "SpaceX changed plans" / "SpaceX's new direction" / "SpaceX surprised everyone" ← all the same
+
+Return ONLY valid JSON:
+{
+  "specific_moments": [
+    {"fact": "exact quote or data point from transcript", "why_interesting": "brief reason"}
+  ],
+  "angles": [
+    {
+      "name": "Short punchy name (2-4 words)",
+      "descriptor": "The emotion or frame in parentheses, e.g. (surprise), (insider/cynical), (fear)",
+      "emotion": "primary emotion: surprise|fear|curiosity|outrage|wonder|trust|urgency|cynicism|admiration",
+      "key_fact": "The specific fact/quote this angle is built around",
+      "why_different": "How this angle differs from the others — what DIFFERENT person clicks on this?"
+    }
+  ]
+}
+
+DIVERSITY CHECK: Before returning, verify that no two angles would appeal to the same person for the same reason. If they do, merge them and find a genuinely different angle.`;
+
+    const angleRaw = await llmGenerateTitles(angleExtractionPrompt, { maxTokens: 2000 });
+    
+    let angleData;
+    try {
+      let cleaned = angleRaw.replace(/```json?\s*/g, '').replace(/```\s*/g, '').trim();
+      const objStart = cleaned.indexOf('{');
+      const objEnd = cleaned.lastIndexOf('}');
+      if (objStart !== -1 && objEnd !== -1) cleaned = cleaned.slice(objStart, objEnd + 1);
+      angleData = JSON.parse(cleaned);
+    } catch (e) {
+      console.error('Failed to parse angle extraction:', e.message);
+      return res.status(500).json({ error: 'Failed to parse angle extraction' });
+    }
+
+    const angles = (angleData.angles || []).slice(0, 6);
+    if (angles.length === 0) return res.status(500).json({ error: 'No angles extracted' });
+
+    // Step 2: Generate 3 titles per angle in parallel
+    const BEN_FRAMEWORK = `BEN SCORING (be brutally honest):
+B = BIG: Striking, important, exciting. Big promises or big stakes.
+E = EASY: Instantly digestible. A 12-year-old gets it.
+N = NEW: Fresh take. Viewer thinks "I haven't seen this angle before."
+Score calibration: Average ~7.2-7.8. At most 1 title per angle can be 8.0+.`;
+
+    const angleCalls = angles.map((angle, i) => {
+      return llmGenerateTitles(`You are an elite YouTube title writer. Generate exactly 3 titles for ONE specific angle.
+
+${topic ? `TOPIC: ${topic}` : ''}
+${analysis?.core_angle ? `VIDEO ABOUT: ${analysis.core_angle}` : ''}
+
+THE ANGLE: "${angle.name}" ${angle.descriptor || ''}
+Key fact: ${angle.key_fact}
+Emotion: ${angle.emotion || 'curiosity'}
+
+${BEN_FRAMEWORK}
+
+RULES:
+- Each title MUST be grounded in this angle's specific fact — no generic takes
+- Each title uses a DIFFERENT packaging technique (e.g., one bold claim, one curiosity gap, one reframe)
+- 40-70 characters, front-load the hook
+- If the angle has a specific number/stat, at least 1 title MUST use it
+- DO NOT use vague teasers like "The Quiet Part Out Loud" — every title needs a SPECIFIC claim
+
+Return ONLY valid JSON array:
+[{
+  "title": "...",
+  "formula": "The title as a bracket-notation formula showing the structural pattern, e.g. '[Entity] Just Built a [Amount] Company... Nobody Noticed'. Use slots: [Thing], [Entity], [Person], [Number], [Duration], [Amount], [Action], [Quote], [Result], [Year], [Topic], [Verb], [Adjective], [Place]. Keep filler words as-is, only replace topic-specific parts.",
+  "angle_index": ${i},
+  "angle_name": "${angle.name.replace(/"/g, '\\"')}",
+  "packaging": "technique used",
+  "ben": {"b": 7.5, "e": 8.0, "n": 7.2},
+  "overall_score": 7.6
+}]`, { maxTokens: 1500 });
+    });
+
+    const angleResults = await Promise.all(angleCalls);
+
+    // Parse results
+    const parseJSON = (raw) => {
+      try {
+        let cleaned = raw.replace(/```json?\s*/g, '').replace(/```\s*/g, '').trim();
+        const arrayStart = cleaned.indexOf('[');
+        const arrayEnd = cleaned.lastIndexOf(']');
+        if (arrayStart !== -1 && arrayEnd !== -1 && arrayEnd > arrayStart) {
+          cleaned = cleaned.slice(arrayStart, arrayEnd + 1);
+        }
+        return JSON.parse(cleaned);
+      } catch (e) {
+        console.error('Failed to parse angle titles:', e.message);
+        return [];
+      }
+    };
+
+    const allTitles = angleResults.flatMap((raw, i) => {
+      const titles = parseJSON(raw);
+      return titles.map(t => ({
+        ...t,
+        angle_index: i,
+        angle_name: angles[i]?.name || `Angle ${i + 1}`,
+        angle_descriptor: angles[i]?.descriptor || '',
+        angle_emotion: angles[i]?.emotion || '',
+      }));
+    });
+
+    res.json({
+      angles: angles.map((a, i) => ({ ...a, index: i })),
+      titles: allTitles,
+      meta: { anglesUsed: angles.length, generated: allTitles.length },
+    });
+  } catch (error) {
+    console.error('Angle title generation error:', error);
+    res.status(500).json({ error: 'Failed to generate angle titles: ' + error.message });
   }
 });
 
@@ -16372,7 +16656,7 @@ RULES:
 - Score on BEN against calibration examples. A title at the 8.0 tier ≠ 9.0. Be honest.
 
 Return ONLY valid JSON array (no markdown):
-[{"title":"...","hook_index":${hookIndex},"hook_summary":"${hookData.hook.slice(0,80).replace(/"/g,'\\"')}","packaging":"technique","inspired_by":"formula or original","ben":{"b":8.3,"e":9.1,"n":7.5},"ben_reasoning":{"b":"why","e":"why","n":"why"},"overall_score":8.3,"confidence":0.85}]`, { maxTokens: 3000 });
+[{"title":"...","formula":"Bracket-notation formula of the title pattern, e.g. [Entity] Just Built a [Amount] Company... Nobody Noticed. Slots: [Thing],[Entity],[Person],[Number],[Duration],[Amount],[Action],[Quote],[Result],[Year],[Topic],[Verb],[Adjective],[Place]","hook_index":${hookIndex},"hook_summary":"${hookData.hook.slice(0,80).replace(/"/g,'\\"')}","packaging":"technique","inspired_by":"formula or original","ben":{"b":8.3,"e":9.1,"n":7.5},"ben_reasoning":{"b":"why","e":"why","n":"why"},"overall_score":8.3,"confidence":0.85}]`, { maxTokens: 3000 });
     });
 
     const hookResults = await Promise.all(hookCalls);
