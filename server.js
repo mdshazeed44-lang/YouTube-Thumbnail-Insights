@@ -45263,6 +45263,136 @@ app.get('/api/scanner/niche-gaps', (req, res) => {
   }
 });
 
+// GET /api/scanner/topic-ideas - Discover proven topic angles for a niche
+app.get('/api/scanner/topic-ideas', (req, res) => {
+  try {
+    const db = getScannerDb();
+    const nicheParam = req.query.niche;
+    
+    if (!nicheParam) {
+      return res.status(400).json({ error: 'niche parameter required' });
+    }
+    
+    // Map common niche names to IDs
+    const nicheMap = {
+      'AI & Tech': 'tech_ai',
+      'Investing & Finance': 'finance_investing',
+      'Business & Entrepreneurship': 'business_finance',
+      'Health & Fitness': 'fitness',
+      'Personal Development': 'self_improvement',
+      'Education & Learning': 'science',
+      'Entertainment': 'entertainment',
+      'Gaming': 'gaming',
+      'Marketing & Creator Economy': 'marketing_creator',
+      'Motivation & Inspiration': 'motivation',
+      'Science & Technology': 'science',
+      'Travel & Adventure': 'travel',
+      'Food & Cooking': 'cooking',
+      'Automotive': 'cars'
+    };
+    
+    const nicheId = nicheMap[nicheParam] || nicheParam.toLowerCase().replace(/[^a-z]+/g, '_');
+    
+    // Get all outliers for this niche
+    const outliersStmt = db.prepare(`
+      SELECT title, multiplier, views, tier
+      FROM outliers
+      WHERE niche_id = ?
+      ORDER BY weighted_multiplier DESC
+      LIMIT 500
+    `);
+    
+    const outliers = outliersStmt.all(nicheId);
+    
+    if (outliers.length === 0) {
+      return res.json({ niche: nicheParam, nicheId, topics: [] });
+    }
+    
+    // Extract topic keywords from titles
+    const stopWords = new Set([
+      'the', 'a', 'an', 'and', 'or', 'but', 'in', 'on', 'at', 'to', 'for',
+      'of', 'with', 'by', 'from', 'up', 'about', 'into', 'through', 'during',
+      'is', 'are', 'was', 'were', 'be', 'been', 'being', 'have', 'has', 'had',
+      'do', 'does', 'did', 'will', 'would', 'should', 'could', 'can', 'may',
+      'might', 'must', 'this', 'that', 'these', 'those', 'i', 'you', 'he',
+      'she', 'it', 'we', 'they', 'what', 'which', 'who', 'when', 'where',
+      'why', 'how', 'all', 'each', 'every', 'both', 'few', 'more', 'most',
+      'other', 'some', 'such', 'no', 'nor', 'not', 'only', 'own', 'same',
+      'so', 'than', 'too', 'very', 'just', 'now', 'if', 'my', 'your',
+      'his', 'her', 'its', 'our', 'their', 'vs', 'here', 'there', 'new'
+    ]);
+    
+    // Extract key phrases (2-3 word combinations)
+    const topicCounts = new Map();
+    
+    outliers.forEach(outlier => {
+      const title = outlier.title.toLowerCase();
+      const words = title.split(/[^a-z0-9]+/).filter(w => 
+        w.length >= 3 && !stopWords.has(w)
+      );
+      
+      // Extract 2-word and 3-word phrases
+      for (let i = 0; i < words.length - 1; i++) {
+        const twoWord = `${words[i]} ${words[i + 1]}`;
+        if (!topicCounts.has(twoWord)) {
+          topicCounts.set(twoWord, { count: 0, multipliers: [], titles: [] });
+        }
+        const data = topicCounts.get(twoWord);
+        data.count++;
+        data.multipliers.push(outlier.multiplier);
+        if (data.titles.length < 5) {
+          data.titles.push(outlier.title);
+        }
+        
+        if (i < words.length - 2) {
+          const threeWord = `${words[i]} ${words[i + 1]} ${words[i + 2]}`;
+          if (!topicCounts.has(threeWord)) {
+            topicCounts.set(threeWord, { count: 0, multipliers: [], titles: [] });
+          }
+          const data3 = topicCounts.get(threeWord);
+          data3.count++;
+          data3.multipliers.push(outlier.multiplier);
+          if (data3.titles.length < 5) {
+            data3.titles.push(outlier.title);
+          }
+        }
+      }
+    });
+    
+    // Filter and rank topics
+    const topics = Array.from(topicCounts.entries())
+      .filter(([phrase, data]) => data.count >= 3) // Must appear in at least 3 titles
+      .map(([phrase, data]) => {
+        const avgMultiplier = data.multipliers.reduce((a, b) => a + b, 0) / data.multipliers.length;
+        const maxMultiplier = Math.max(...data.multipliers);
+        
+        // Score: combination of frequency and performance
+        const score = (data.count * 0.3) + (avgMultiplier * 0.5) + (maxMultiplier * 0.2);
+        
+        return {
+          topic: phrase.split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' '),
+          occurrences: data.count,
+          avgMultiplier: parseFloat(avgMultiplier.toFixed(1)),
+          maxMultiplier: parseFloat(maxMultiplier.toFixed(1)),
+          score: parseFloat(score.toFixed(1)),
+          exampleTitles: data.titles.slice(0, 3)
+        };
+      })
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 20); // Top 20 topics
+    
+    res.json({
+      niche: nicheParam,
+      nicheId,
+      totalOutliers: outliers.length,
+      topics
+    });
+  } catch (err) {
+    console.error('Topic ideas error:', err);
+    res.status(500).json({ error: 'Failed to fetch topic ideas: ' + err.message });
+  }
+});
+
 // ═══════════════════════════════════════════════════════════════
 // DISCOVERED PATTERNS API (bottom-up pattern discovery)
 // ═══════════════════════════════════════════════════════════════
