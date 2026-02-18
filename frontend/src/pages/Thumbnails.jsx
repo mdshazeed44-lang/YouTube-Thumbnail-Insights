@@ -10,6 +10,7 @@ import ColorAnalyzer from './thumbnails/ColorAnalyzer'
 import FeedTestSimulator from './thumbnails/FeedTestSimulator'
 import BeforeAfterComparison from './thumbnails/BeforeAfterComparison'
 import BriefGenerator from './thumbnails/BriefGenerator'
+import FrameworksHub from './thumbnails/FrameworksHub'
 
 const Thumbnails = () => {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -26,6 +27,7 @@ const Thumbnails = () => {
     { id: 'feedtest', label: 'Feed Test', icon: '📺' },
     { id: 'beforeafter', label: 'Before/After', icon: '🔄' },
     { id: 'brief', label: 'Brief Generator', icon: '📋' },
+    { id: 'frameworks', label: 'Frameworks', icon: '📚' },
   ]
 
   const setActiveTab = (tabId) => {
@@ -113,6 +115,9 @@ const Thumbnails = () => {
         </div>
         <div style={{ display: activeTab === 'brief' ? 'block' : 'none' }}>
           <BriefGenerator />
+        </div>
+        <div style={{ display: activeTab === 'frameworks' ? 'block' : 'none' }}>
+          <FrameworksHub />
         </div>
       </div>
     </div>
