@@ -7,6 +7,7 @@ import ThumbnailGuide from '../components/strategy-lab/ThumbnailGuide'
 import PackagingWorkflow from '../components/strategy-lab/PackagingWorkflow'
 import BENScoreCalculator from '../components/strategy-lab/BENScoreCalculator'
 import TitleFlipTimer from '../components/strategy-lab/TitleFlipTimer'
+import ThreesecondTest from '../components/strategy-lab/ThreesecondTest'
 
 const StrategyLab = () => {
   return (
@@ -20,6 +21,7 @@ const StrategyLab = () => {
       <TitleFormulas />
       <BENScoreCalculator />
       <TitleFlipTimer />
+      <ThreesecondTest />
       <QuickTips />
       <ThumbnailGuide />
       <PackagingWorkflow />
@@ -38,7 +40,7 @@ const StrategyLab = () => {
           More Tools Coming Soon
         </h3>
         <p style={{ fontSize: 13, color: '#AAAAAA' }}>
-          Retention Benchmarks • Advanced A/B Testing Guide • Cross-Niche Pattern Analyzer • 3-Second Thumbnail Test
+          Formula Worksheet • Retention Benchmarks • Advanced A/B Testing Guide • Cross-Niche Pattern Analyzer
         </p>
       </div>
     </div>
