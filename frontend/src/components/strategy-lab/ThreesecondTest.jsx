@@ -38,6 +38,21 @@ export default function ThreesecondTest() {
     }
   };
 
+  const handleDragOver = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+  };
+
+  const handleDrop = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const file = e.dataTransfer.files[0];
+    if (file && file.type.startsWith('image/')) {
+      setImageFile(file);
+      setImageUrl('');
+    }
+  };
+
   const handleUrlChange = (e) => {
     setImageUrl(e.target.value);
     setImageFile(null);
@@ -133,19 +148,58 @@ export default function ThreesecondTest() {
             }}>
               Upload Image
             </label>
+            <div
+              onDragOver={handleDragOver}
+              onDrop={handleDrop}
+              onClick={() => fileInputRef.current?.click()}
+              style={{
+                width: '100%',
+                padding: '40px 20px',
+                background: '#141416',
+                border: '2px dashed #B58AF633',
+                borderRadius: '8px',
+                textAlign: 'center',
+                cursor: 'pointer',
+                transition: 'all 0.2s ease',
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.borderColor = '#B58AF6'
+                e.currentTarget.style.background = '#1B1B1F'
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.borderColor = '#B58AF633'
+                e.currentTarget.style.background = '#141416'
+              }}
+            >
+              <div style={{
+                fontSize: '48px',
+                marginBottom: '12px',
+                opacity: 0.6,
+              }}>
+                📤
+              </div>
+              <div style={{
+                color: '#B58AF6',
+                fontSize: '15px',
+                fontWeight: '600',
+                marginBottom: '8px',
+              }}>
+                Drop thumbnail here or click to upload
+              </div>
+              <div style={{
+                color: '#888',
+                fontSize: '13px',
+              }}>
+                Supports JPG, PNG, WebP
+              </div>
+            </div>
             <input
               ref={fileInputRef}
               type="file"
               accept="image/*"
               onChange={handleFileUpload}
               style={{
-                width: '100%',
-                padding: '10px',
-                background: '#141416',
-                border: '1px solid #333',
-                borderRadius: '4px',
-                color: '#fff',
-                fontSize: '14px'
+                display: 'none'
               }}
             />
           </div>
