@@ -4,6 +4,30 @@ Most recent entries at the top.
 
 ---
 
+## Cycle 25 — 2026-02-18 14:07
+**Built:** Topic Idea Generator — discover proven topic angles based on what's working in your niche  
+**Details:**
+- **Niche selector** — Choose from 14 niches (AI & Tech, Investing & Finance, Business & Entrepreneurship, Health & Fitness, Personal Development, Education & Learning, Gaming, Marketing & Creator Economy, Motivation & Inspiration, Science & Technology, Travel & Adventure, Food & Cooking, Automotive)
+- **Topic extraction engine** — Analyzes top 500 viral outliers per niche from scanner database. Extracts 2-word and 3-word topic phrases using natural language processing with stop-word filtering (removes common words like 'the', 'a', 'is', etc.)
+- **Filtering logic** — Topics must appear in ≥3 different titles to qualify (proven pattern threshold). Single-occurrence topics filtered out as noise
+- **Scoring algorithm** — Composite score formula: frequency weight (30%) + average multiplier (50%) + max multiplier (20%). Rewards both consistency and peak performance
+- **Top 20 topics** — Displays highest-scoring topics with full metrics: occurrence count, average multiplier, max multiplier, composite score, and 3 example titles from the database
+- **Performance metrics** — Each topic card shows: how many times it appeared, average performance boost (avg multiplier), best-case performance (max multiplier)
+- **Color-coded scores** — Green (15+ = excellent), yellow (10-14 = good), red (<10 = weak) for quick visual scanning
+- **Example titles** — Up to 3 real titles from the database that contain each topic phrase, showing how creators packaged the idea
+- **Click-to-copy functionality** — One-click copy of topic phrase for pasting into Pattern-to-Title Generator or Formula Worksheet
+- **Stats dashboard** — Shows total topics found and total viral videos analyzed from the selected niche
+- **Usage tip integration** — In-app guidance linking to Pattern-to-Title Generator and Formula Worksheet as next steps after finding a topic
+- **New API route** — `/api/scanner/topic-ideas?niche=<name>` — Maps niche names to IDs, queries outliers table, processes titles, returns formatted topic clusters with metrics
+- **Positioned strategically** — In Tools tab after Niche Gap Explorer (logical grouping: Niche Formula Finder shows what formulas work IN your niche, Niche Gap Explorer shows what formulas work OUTSIDE your niche, Topic Idea Generator shows what topics work IN your niche)
+- **Data flow** — User selects niche → API queries outliers table → extracts phrases → filters by frequency → scores by performance → returns top 20 → UI displays with metrics + examples
+
+**Visual:** Browser control unavailable (dev server runs clean)  
+**Build:** ✅ Zero errors, 141 modules transformed, 645ms build time  
+**Commit:** eeffc2c
+
+---
+
 ## Cycle 24 — 2026-02-18 14:01
 **Built:** Niche Gap Explorer — discover proven formulas untapped in your niche  
 **Details:**

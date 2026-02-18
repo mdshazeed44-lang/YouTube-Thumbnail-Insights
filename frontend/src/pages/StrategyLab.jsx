@@ -29,6 +29,7 @@ import NicheFormulaFinder from '../components/strategy-lab/NicheFormulaFinder'
 import ThumbnailPsychologyDecoder from '../components/strategy-lab/ThumbnailPsychologyDecoder'
 import NicheGapExplorer from '../components/strategy-lab/NicheGapExplorer'
 import TopicIdeaGenerator from '../components/strategy-lab/TopicIdeaGenerator'
+import TitleSplitTestingTracker from '../components/strategy-lab/TitleSplitTestingTracker'
 
 const StrategyLab = () => {
   const [activeTab, setActiveTab] = useState('reference')
@@ -134,6 +135,7 @@ const StrategyLab = () => {
             <ThumbnailABPreview />
             <ThumbnailPsychologyDecoder />
             <ABTestPlanner />
+            <TitleSplitTestingTracker />
             <FormulaWorksheet />
             <PatternToTitleGenerator />
             <NicheFormulaFinder />

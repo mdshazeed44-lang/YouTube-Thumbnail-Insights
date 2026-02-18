@@ -2,7 +2,7 @@
 
 ## Built Components ✅
 
-### Interactive Tools (17)
+### Interactive Tools (18)
 - **BENScoreCalculator.jsx** — Client-side title scoring on Big/Easy/New framework with improvement suggestions
 - **TitleFlipTimer.jsx** — Set title reminders to flip from curiosity→SEO after 48-72hrs (localStorage persistence)
 - **TitleIterationTracker.jsx** — Track title evolution over time with performance metrics (views, CTR), diff highlighting, pattern detection, localStorage persistence
@@ -16,6 +16,7 @@
 - **PatternToTitleGenerator.jsx** — Select proven cross-niche patterns from scanner database, input topic, generate 5 title variations using different packaging techniques (live API integration)
 - **NicheFormulaFinder.jsx** — Select your niche from 14 options, discover proven title formulas filtered from scanner database with score/multiplier metrics, cross-channel confidence tags, example titles, copy-to-clipboard, sortable by score/multiplier/title count
 - **NicheGapExplorer.jsx** — Select your niche, discover proven formulas from OTHER niches with zero/minimal usage in yours — untapped differentiation opportunities with cross-channel validation, example titles, and opportunity explanations (live API integration via /api/scanner/niche-gaps)
+- **TopicIdeaGenerator.jsx** — Select your niche, discover proven topic angles based on what's already working in the scanner database (analyzes 500 top viral titles per niche, extracts 2-3 word topic phrases appearing ≥3 times, scores by frequency + avg/max multipliers, top 20 results with example titles, click-to-copy topics)
 - **RetentionAnalyzer.jsx** — Input retention % at 6 checkpoints, get benchmark comparison, problem detection, and tactical improvement suggestions
 - **TitlePsychologyAnalyzer.jsx** — Paste any title to detect psychological triggers, formulas, and hook patterns with overall psychology score and improvement suggestions
 - **PackagingScorecard.jsx** — Rate title+thumbnail combos on 6 dimensions (CTR Potential, Message Clarity, Curiosity Gap, Brand Fit, Retention Promise, Mobile Readability) with overall score, visual preview, and specific improvement suggestions
@@ -51,31 +52,36 @@ Three horizontal tabs organize content by use case:
 - Hook Patterns → Viral Hook Library → Title Formulas → Power Words Library → Thumbnail Guide → Quick Tips
 
 **Tools Tab:**
-- Title Psychology Analyzer → BEN Score Calculator → Title Flip Timer → Title Iteration Tracker → Title Performance Dashboard → Hook Performance Tracker → 3-Second Test → Thumbnail A/B Preview → Thumbnail Psychology Decoder → A/B Test Planner → Formula Worksheet → Pattern-to-Title Generator → Niche Formula Finder → Retention Analyzer → Cross-Niche Analyzer
+- Title Psychology Analyzer → BEN Score Calculator → Title Flip Timer → Title Iteration Tracker → Title Performance Dashboard → Hook Performance Tracker → 3-Second Test → Thumbnail A/B Preview → Thumbnail Psychology Decoder → A/B Test Planner → Formula Worksheet → Pattern-to-Title Generator → Niche Formula Finder → Niche Gap Explorer → Topic Idea Generator → Retention Analyzer → Cross-Niche Analyzer
 
 **Workflows Tab:**
 - Packaging Scorecard → Packaging Workflow → Pre-Production Checklist → CTR Matrix → Retention Benchmarks → A/B Testing Guide
 
 ## Next Priority (in order)
-1. Topic Idea Generator (input broad category, get proven topic angles based on scanner database)
-2. Title Split Testing Tracker (track multiple title variations for same video, compare performance, identify winning patterns)
-3. Polish existing tools based on user feedback
+1. Title Split Testing Tracker (track multiple title variations for same video, compare performance, identify winning patterns)
+2. Polish existing tools based on user feedback
+3. Topic detail drill-down for Topic Idea Generator (click topic → see all matching titles with filters)
 
 ## Known Issues
 - None
 
 ## Last Cycle Summary
-**Built:** Niche Gap Explorer — discover proven formulas untapped in your niche  
+**Built:** Topic Idea Generator — discover proven topic angles by niche  
 **Details:**
-- Select your niche from 14 options (AI & Tech, Investing, Business, etc.)
-- Queries discovered_patterns table for cross-niche winners (≥2 niches, score ≥40)
-- Filters for patterns with zero/minimal usage in selected niche
-- Displays: formula, score, avg multiplier, proven-in niches, usage in your niche
-- Gap types: ZERO USAGE / MINIMAL USAGE / LOW USAGE
-- Expandable cards with example titles and opportunity explanations
-- New API route: /api/scanner/niche-gaps (niche name → nicheId mapping)
-- Positioned in Tools tab after Niche Formula Finder (logical grouping)
-**Commit:** 4d1427f  
-**Date:** 2026-02-18 14:01 GMT  
-**Build:** ✅ Zero errors, 140 modules transformed, 647ms build time  
+- Select your niche from 14 options (AI, Investing, Business, Fitness, etc.)
+- Analyzes top 500 viral outliers per niche from scanner database
+- Extracts 2-3 word topic phrases using stop-word filtering
+- Filters topics appearing in ≥3 titles (proven patterns only)
+- Scoring formula: frequency (30%) + avg multiplier (50%) + max multiplier (20%)
+- Top 20 topics displayed with occurrence count, avg/max multipliers, score
+- Each topic shows 3 example titles from the database
+- Click-to-copy topics for use in Pattern-to-Title Generator or Formula Worksheet
+- Stats dashboard: topics found + viral videos analyzed
+- Color-coded scores: green (15+), yellow (10-14), red (<10)
+- Usage tip links to other tools for next steps
+- New API route: /api/scanner/topic-ideas?niche=<name>
+- Positioned in Tools tab after Niche Gap Explorer (logical grouping: both discover angles)
+**Commit:** eeffc2c  
+**Date:** 2026-02-18 14:07 GMT  
+**Build:** ✅ Zero errors, 141 modules transformed, 645ms build time  
 **Visual:** Browser control unavailable (dev server runs clean)
