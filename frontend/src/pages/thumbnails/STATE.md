@@ -8,19 +8,19 @@
 5. ✅ AuditTool — 10 expert criteria, 1-10 rating, weighted scoring, priority improvements
 6. ✅ ThreeElementChecker — Guided 3-element rule check with clarity ratings
 7. ✅ ColorAnalyzer — Proven combos, color psychology, text strategies, contrast checker
+8. ✅ FeedTestSimulator — Upload thumbnail, see at real YouTube feed size (home/mobile/sidebar), shuffle position, expert tips
 
 ## Phase 1 COMPLETE ✅
-## Phase 2 IN PROGRESS (3/6)
+## Phase 2 IN PROGRESS (4/6)
 
 ## Next Up
-8. Feed Test Simulator
-9. Before/After Comparison
-10. Thumbnail Brief Generator
+9. Before/After Comparison — side-by-side thumbnail iteration comparison
+10. Thumbnail Brief Generator — input topic + hook, get expert-based brief
 
 ## Known Issues
 - No browser available for visual verification (no Chrome tab attached)
 
 ## Last Cycle
-- Cycle 7: Built ColorAnalyzer — 4 sub-sections (proven combos, psychology, text strategies, contrast checker), all grounded in vidIQ 2025 + Paddy Galloway
-- Commit: eddd36b
+- Cycle 8: Built FeedTestSimulator — 3 layouts (home 4-col, mobile 1-col, sidebar), drag/drop upload, random positioning, shuffle, expert tips from vidIQ + Paddy Galloway
+- Commit: 2766c5d
 - Branch: thumbnail-tab

@@ -1,5 +1,14 @@
 # Thumbnail Tab — Changelog
 
+## Cycle 8 — 2026-02-18 23:10
+**Built:** Feed Test Simulator — see your thumbnail at real YouTube feed size
+**Details:**
+- 3 layouts: Home (4-col grid), Mobile (1-col dark bg), Sidebar (compact)
+- Drag/drop or click upload, random placement among 12 placeholder competitors
+- Shuffle position button, expert tips from vidIQ Feed Test + Paddy Galloway glance test
+**Visual:** No browser available (known issue — no Chrome tab attached)
+**Commit:** 2766c5d
+
 ## Cycle 7 — 2026-02-18 22:55
 **Built:** Color Psychology Analyzer — 4-section interactive color reference tool
 **Details:**
