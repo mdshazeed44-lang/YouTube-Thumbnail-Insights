@@ -1,5 +1,14 @@
 # Thumbnail Tab — Changelog
 
+## Cycle 6 — 2026-02-18 22:40
+**Built:** 3-Element Checker — guided focal point analysis with clarity rating
+**Details:**
+- Select from 8 element types + custom entries, rate each for mobile clarity (3 levels)
+- Color-coded verdict: clean (≤3 clear), borderline (4), cluttered (5+)
+- Contextual tips triggered by element types (face, text, logo, background, etc.)
+**Visual:** No browser available — build verified clean
+**Commit:** f386028
+
 ## Cycle 5 — 2026-02-18 22:25
 **Built:** Thumbnail Audit Tool — interactive 10-criteria scoring system
 **Details:**
