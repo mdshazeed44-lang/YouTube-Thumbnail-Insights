@@ -4,6 +4,39 @@ Most recent entries at the top.
 
 ---
 
+## Cycle 10 — 2026-02-18 09:37
+**Built:** Title Psychology Analyzer — instant title analysis tool  
+**Details:**
+- Paste any title to see all psychological triggers it uses (curiosity, urgency, authority, fear, hope, specificity, controversy, personal)
+- Detects proven formulas ("Stop Doing X", "X Ways", "I Tried", etc.) with multiplier data
+- Identifies hook patterns (question hooks, parenthetical asides, numbers/stats, direct address, contrarian)
+- Overall psychology score (0-10) based on trigger density, formula usage, optimal length, specificity
+- Strengths and weaknesses analysis with actionable improvement suggestions
+- Positioned after PowerWordsLibrary (natural flow: learn triggers → analyze titles for triggers)
+- Color-coded scoring (green 7.5+, orange 5.5-7.4, red <5.5), impact levels (high/medium)
+
+**Visual:** Build verified (zero errors), dev server 200 OK (browser control unavailable)  
+**Commit:** db6f997
+
+---
+
+## Cycle 9 — 2026-02-18 08:40
+**Built:** Power Words & Triggers Library  
+**Details:**
+- Searchable database of 40+ psychological triggers from expert knowledge base sources
+- 8 psychological categories: Curiosity, Urgency, Authority, Fear, Hope, Specificity, Controversy, Personal
+- Filter by category and impact intensity (high/medium)
+- Each trigger shows: word/phrase, psychology explanation, example title
+- Category emoji indicators, color-coded impact levels (red=high, orange=medium)
+- Hover effects with intensity-based border colors
+- Quick stats footer (total triggers, high impact count, category count)
+- Positioned after TitleFormulas component (formulas → triggers → calculator flow)
+
+**Visual:** Build verified (zero errors), browser control unavailable  
+**Commit:** 1dad9d9
+
+---
+
 ## Cycle 8 — 2026-02-18 06:37
 **Built:** Retention Analyzer interactive tool  
 **Details:**
