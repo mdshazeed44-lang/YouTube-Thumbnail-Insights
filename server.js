@@ -45148,6 +45148,121 @@ app.get('/', (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
+// GET /api/scanner/niche-gaps - Find proven formulas untapped in a specific niche
+app.get('/api/scanner/niche-gaps', (req, res) => {
+  try {
+    const db = getScannerDb();
+    const nicheParam = req.query.niche;
+    
+    if (!nicheParam) {
+      return res.status(400).json({ error: 'niche parameter required' });
+    }
+    
+    // Map common niche names to IDs
+    const nicheMap = {
+      'AI & Tech': 'tech_ai',
+      'Investing & Finance': 'finance_investing',
+      'Business & Entrepreneurship': 'business_finance',
+      'Health & Fitness': 'fitness',
+      'Personal Development': 'self_improvement',
+      'Education & Learning': 'science',
+      'Entertainment': 'entertainment',
+      'Gaming': 'gaming',
+      'News & Politics': 'business_finance',
+      'Science & Technology': 'science',
+      'Travel & Adventure': 'travel',
+      'Food & Cooking': 'cooking',
+      'DIY & Crafts': 'self_improvement',
+      'Sports': 'fitness'
+    };
+    
+    const nicheId = nicheMap[nicheParam] || nicheParam.toLowerCase().replace(/[^a-z]+/g, '_');
+    
+    // Find cross-niche patterns (niche_count >= 3) that have low usage in target niche
+    const sql = `
+      SELECT 
+        dp.label as formula,
+        dp.score,
+        dp.avg_multiplier,
+        dp.title_count,
+        dp.niche_count,
+        dp.channel_count,
+        dp.niche_ids,
+        dp.example_titles,
+        COALESCE(
+          (SELECT COUNT(*) FROM outliers WHERE formula_id = dp.id AND niche = ?),
+          0
+        ) as usage_in_niche
+      FROM discovered_patterns dp
+      WHERE dp.niche_count >= 2
+        AND dp.title_count >= 5
+        AND dp.score >= 40
+        AND json_extract(dp.niche_ids, '$') NOT LIKE ?
+      ORDER BY dp.score DESC, dp.avg_multiplier DESC
+      LIMIT 20
+    `;
+    
+    const stmt = db.prepare(sql);
+    const rows = stmt.all(nicheId, `%"${nicheId}"%`);
+    
+    // Format gaps for UI
+    const gaps = rows.map(row => {
+      const nicheIds = JSON.parse(row.niche_ids || '[]');
+      const exampleTitles = JSON.parse(row.example_titles || '[]');
+      
+      // Get niche labels
+      const nicheLabels = nicheIds.map(nid => {
+        const nicheRow = db.prepare('SELECT label FROM niches WHERE id = ?').get(nid);
+        return nicheRow ? nicheRow.label : nid;
+      });
+      
+      // Determine gap type
+      let gapType;
+      if (row.usage_in_niche === 0) {
+        gapType = 'ZERO USAGE';
+      } else if (row.usage_in_niche <= 2) {
+        gapType = 'MINIMAL USAGE';
+      } else {
+        gapType = 'LOW USAGE';
+      }
+      
+      // Determine confidence
+      const confidence = row.channel_count >= 3 ? 'cross-channel' : 'single-channel';
+      
+      // Generate opportunity explanation
+      let opportunity;
+      if (row.usage_in_niche === 0) {
+        opportunity = `This formula has proven successful across ${row.niche_count} different niches with an average ${row.avg_multiplier}× performance multiplier, but has NEVER been used in ${nicheParam}. This represents a major differentiation opportunity — you'd be the first in your niche to use this proven pattern.`;
+      } else if (row.usage_in_niche <= 2) {
+        opportunity = `This formula has generated ${row.title_count} successful titles across ${row.niche_count} niches (avg ${row.avg_multiplier}× multiplier), but only ${row.usage_in_niche} titles in ${nicheParam}. It's battle-tested elsewhere but barely explored in your niche — low-hanging fruit for standing out.`;
+      } else {
+        opportunity = `This cross-niche proven formula (${row.title_count} titles, ${row.avg_multiplier}× avg multiplier) is under-utilized in ${nicheParam} with only ${row.usage_in_niche} uses. Most creators in your niche haven't caught on yet.`;
+      }
+      
+      return {
+        formula: row.formula,
+        score: Math.round(row.score),
+        avgMultiplier: row.avg_multiplier.toFixed(1),
+        confidence,
+        gapType,
+        provenNiches: nicheLabels,
+        usageInYourNiche: row.usage_in_niche,
+        exampleTitles: exampleTitles.slice(0, 5),
+        opportunity
+      };
+    });
+    
+    res.json({
+      niche: nicheParam,
+      nicheId,
+      gaps
+    });
+  } catch (err) {
+    console.error('Niche gaps error:', err);
+    res.status(500).json({ error: 'Failed to fetch niche gaps: ' + err.message });
+  }
+});
+
 // ═══════════════════════════════════════════════════════════════
 // DISCOVERED PATTERNS API (bottom-up pattern discovery)
 // ═══════════════════════════════════════════════════════════════
