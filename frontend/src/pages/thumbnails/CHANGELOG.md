@@ -1,5 +1,16 @@
 # Thumbnail Tab — Changelog
 
+## Cycle 2 — 2026-02-18 21:49
+**Built:** Rewrote SynergyTab with expert-grounded title+thumbnail synergy content
+**Details:**
+- 3 core rules (Never Repeat, Fill the Gap, 1+1=3) with good/bad comparison cards
+- 5 interactive synergy strategies with real case studies (MrBeast, Paddy Galloway, Red Bull, vidIQ)
+- 4 anti-pattern cards (synergy killers) with actionable fixes
+- Packaging mindset quotes section (5 expert quotes)
+- Quick synergy test checklist (6 questions)
+**Visual:** Build clean, no browser available for screenshot verification
+**Commit:** 4812250
+
 ## Cycle 1 — 2026-02-18 21:46
 **Built:** Rewrote PsychologyTab with real expert insights from knowledge base
 **Details:**

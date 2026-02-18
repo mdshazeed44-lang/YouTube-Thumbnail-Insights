@@ -2,9 +2,9 @@
 
 ## Completed
 1. ✅ PsychologyTab — Full rewrite with real expert insights (9 sections, all cited)
+2. ✅ SynergyTab — Full rewrite with title+thumbnail complementary packaging (5 strategies, 3 core rules, anti-patterns, quotes)
 
 ## Next Up
-2. SynergyTab — Rewrite with title+thumbnail complementary packaging from Paddy Galloway
 3. ChecklistTab — Rewrite with MrBeast's actual process (50+ concepts, glance test)
 4. MistakesTab — Rewrite with real mistakes cited by experts
 
@@ -19,9 +19,9 @@
 
 ## Known Issues
 - Visual verification not possible (no browser attached) — build succeeds clean
-- Tab accent color is yellow (#eab308), not purple (#B58AF6) — matching existing pattern
+- Tab accent color is yellow (#eab308) — matching existing pattern
 
 ## Last Cycle
-- Cycle 1: Rewrote PsychologyTab from scratch
-- Commit: ce3044f
+- Cycle 2: Rewrote SynergyTab with expert-grounded content
+- Commit: 4812250
 - Branch: thumbnail-tab
