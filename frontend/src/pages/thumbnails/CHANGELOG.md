@@ -1,5 +1,14 @@
 # Thumbnail Tab — Changelog
 
+## Cycle 9 — 2026-02-18 23:25
+**Built:** Before/After Comparison tool — compare thumbnail iterations
+**Details:**
+- Interactive slider overlay (drag to reveal before/after), side-by-side view, and feed-size (320×180px) view
+- Iteration notes textarea for tracking what changed and why
+- 5 expert tips on iterating thumbnails, cited from Chucky Appleby, Paddy Galloway, and vidIQ
+**Visual:** No browser available (known issue — no Chrome tab attached)
+**Commit:** f973c6e
+
 ## Cycle 8 — 2026-02-18 23:10
 **Built:** Feed Test Simulator — see your thumbnail at real YouTube feed size
 **Details:**
