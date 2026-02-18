@@ -2,11 +2,12 @@
 
 ## Built Components ✅
 
-### Interactive Tools (12)
+### Interactive Tools (13)
 - **BENScoreCalculator.jsx** — Client-side title scoring on Big/Easy/New framework with improvement suggestions
 - **TitleFlipTimer.jsx** — Set title reminders to flip from curiosity→SEO after 48-72hrs (localStorage persistence)
 - **TitleIterationTracker.jsx** — Track title evolution over time with performance metrics (views, CTR), diff highlighting, pattern detection, localStorage persistence
 - **TitlePerformanceDashboard.jsx** — Aggregate analytics from Iteration Tracker: success rates, top performers, pattern detection (questions/numbers/power words/parentheses), actionable insights
+- **HookPerformanceTracker.jsx** — Analyzes which hook patterns from Viral Hook Library correlate with best performance in user's actual title iterations. Shows success rates, avg CTR changes, top performers, strugglers, pattern recommendations based on real data
 - **ThreesecondTest.jsx** — Upload/paste thumbnail, view at mobile size for 3 seconds, rate it, get actionable feedback
 - **ThumbnailABPreview.jsx** — Upload/paste/URL two thumbnail options, view side-by-side at mobile size (375px), rate each 1-10, get comparison verdict with context-aware insights (dead heat / edges ahead / wins clearly / dominates)
 - **FormulaWorksheet.jsx** — Pick a formula, fill in blanks, generate 5 variations with different packaging techniques (client-side)
@@ -46,31 +47,31 @@ Three horizontal tabs organize content by use case:
 - Hook Patterns → Viral Hook Library → Title Formulas → Power Words Library → Thumbnail Guide → Quick Tips
 
 **Tools Tab:**
-- Title Psychology Analyzer → BEN Score Calculator → Title Flip Timer → Title Iteration Tracker → Title Performance Dashboard → 3-Second Test → Thumbnail A/B Preview → Formula Worksheet → Pattern-to-Title Generator → Retention Analyzer → Cross-Niche Analyzer
+- Title Psychology Analyzer → BEN Score Calculator → Title Flip Timer → Title Iteration Tracker → Title Performance Dashboard → Hook Performance Tracker → 3-Second Test → Thumbnail A/B Preview → Formula Worksheet → Pattern-to-Title Generator → Retention Analyzer → Cross-Niche Analyzer
 
 **Workflows Tab:**
 - Packaging Scorecard → Packaging Workflow → Pre-Production Checklist → CTR Matrix → Retention Benchmarks → A/B Testing Guide
 
 ## Next Priority (in order)
-1. Hook Performance Tracker (track which hook patterns from library perform best in your titles - connects Viral Hook Library data with Iteration Tracker metrics)
-2. Niche-Specific Formula Finder (input your niche, get top-performing formulas filtered from scanner database with proven results in your vertical)
-3. Title A/B Split Test Planner (plan and track A/B tests with sample size calculator, statistical significance checker, winner declaration)
+1. Niche-Specific Formula Finder (input your niche, get top-performing formulas filtered from scanner database with proven results in your vertical)
+2. Title A/B Split Test Planner (plan and track A/B tests with sample size calculator, statistical significance checker, winner declaration)
+3. Thumbnail Psychology Decoder (upload thumbnail, get psychological analysis of facial expressions, color psychology, composition, emotional triggers)
 
 ## Known Issues
 - None
 
 ## Last Cycle Summary
-**Built:** Title Performance Dashboard — aggregate analytics from all tracked title iterations  
+**Built:** Hook Performance Tracker — analyzes which hook patterns from Viral Hook Library perform best in your titles  
 **Details:**
-- Pulls data from Title Iteration Tracker localStorage
-- Shows total videos tracked, iterations, avg iterations per video
-- CTR success rate (% of changes that improved) and view success rate
-- Top 5 performers (biggest CTR improvements, minimum 5%)
-- Pattern detection: questions, numbers, power words, parenthetical asides
-- Actionable insights: strong/mixed/weak strategy feedback, double-down suggestions
-- Color-coded success rates (green ≥60%, orange 40-59%, red <40%)
-- Added to Tools tab after Title Iteration Tracker  
-**Commit:** a0ae909  
-**Date:** 2026-02-18 13:38 GMT  
-**Build:** ✅ Zero errors, 135 modules transformed, 624ms build time  
+- Analyzes 50 hook patterns against all title iterations from Title Iteration Tracker
+- Tracks usage count, success rate, avg CTR change, avg view change per hook
+- Top performers section (top 5 hooks with examples from user's titles)
+- Strugglers section (hooks with <40% success rate - avoid these)
+- Full performance table (all hooks sorted by success rate)
+- Recommendations based on actual data (double-down, test carefully, sample size feedback)
+- Category color-coding matching Viral Hook Library (FOMO pink, Journey blue, Value green, Authority orange, Comparison purple)
+- Positioned in Tools tab after Title Performance Dashboard (natural flow: aggregate stats → hook-specific insights)  
+**Commit:** 01a5215  
+**Date:** 2026-02-18 13:42 GMT  
+**Build:** ✅ Zero errors, 136 modules transformed, 658ms build time  
 **Visual:** Browser control unavailable (build verification only)

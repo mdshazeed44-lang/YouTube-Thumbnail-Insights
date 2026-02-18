@@ -24,6 +24,7 @@ import PreProductionChecklist from '../components/strategy-lab/PreProductionChec
 import PackagingScorecard from '../components/strategy-lab/PackagingScorecard'
 import CrossNicheAnalyzer from '../components/strategy-lab/CrossNicheAnalyzer'
 import PatternToTitleGenerator from '../components/strategy-lab/PatternToTitleGenerator'
+import NicheFormulaFinder from '../components/strategy-lab/NicheFormulaFinder'
 
 const StrategyLab = () => {
   const [activeTab, setActiveTab] = useState('reference')
@@ -129,6 +130,7 @@ const StrategyLab = () => {
             <ThumbnailABPreview />
             <FormulaWorksheet />
             <PatternToTitleGenerator />
+            <NicheFormulaFinder />
             <RetentionAnalyzer />
             <CrossNicheAnalyzer />
           </div>

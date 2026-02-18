@@ -4,6 +4,26 @@ Most recent entries at the top.
 
 ---
 
+## Cycle 20 — 2026-02-18 13:42
+**Built:** Hook Performance Tracker — analyzes which hook patterns from Viral Hook Library correlate with best performance  
+**Details:**
+- **50 hook patterns analyzed** — Matches all 50 patterns from Viral Hook Library (FOMO & Curiosity, Personal Journey, Value Delivery, Authority, Comparison) against user's title iteration history from Title Iteration Tracker
+- **Performance metrics per hook** — Usage count, success rate (% of times hook improved performance), avg CTR change, avg view change, successful vs unsuccessful iterations
+- **Top performers section** — Shows top 5 hooks with highest success rates. Displays usage stats, metrics, real examples from user's own titles with CTR improvements. Medal emoji for top 3 (🥇🥈🥉)
+- **Strugglers alert** — Identifies hooks with <40% success rate and 2+ uses. Warns user to avoid or test differently
+- **Full performance table** — Sortable table showing all hooks used, with category tags, usage counts, success rates, avg CTR changes. Color-coded success rates (green ≥70%, orange 50-69%, red <50%)
+- **Data-driven recommendations** — Dynamic insights based on actual data: which hooks to double-down on, which to avoid, sample size feedback (need 10+ hooks tested for reliable data)
+- **Category color matching** — Uses same 5-color scheme as Viral Hook Library (pink/blue/green/orange/purple) for visual consistency
+- **Empty state** — Explains what the tool does and how to populate it (track iterations in Title Iteration Tracker first)
+- **localStorage integration** — Pulls from same data source as Title Performance Dashboard, zero API calls
+- **Positioned in Tools tab** — After Title Performance Dashboard, before 3-Second Test (natural flow: aggregate performance → hook-specific insights → thumbnail testing)
+
+**Visual:** Browser control unavailable (build verification only)  
+**Build:** ✅ Zero errors, 136 modules transformed, 658ms build time  
+**Commit:** 01a5215
+
+---
+
 ## Cycle 19 — 2026-02-18 13:38
 **Built:** Title Performance Dashboard — aggregate analytics from Title Iteration Tracker data  
 **Details:**
