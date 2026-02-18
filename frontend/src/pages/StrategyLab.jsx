@@ -11,6 +11,7 @@ import PackagingWorkflow from '../components/strategy-lab/PackagingWorkflow'
 import CTRMatrix from '../components/strategy-lab/CTRMatrix'
 import BENScoreCalculator from '../components/strategy-lab/BENScoreCalculator'
 import TitleFlipTimer from '../components/strategy-lab/TitleFlipTimer'
+import TitleIterationTracker from '../components/strategy-lab/TitleIterationTracker'
 import ThreesecondTest from '../components/strategy-lab/ThreesecondTest'
 import FormulaWorksheet from '../components/strategy-lab/FormulaWorksheet'
 import RetentionBenchmarks from '../components/strategy-lab/RetentionBenchmarks'
@@ -117,6 +118,7 @@ const StrategyLab = () => {
             <TitlePsychologyAnalyzer />
             <BENScoreCalculator />
             <TitleFlipTimer />
+            <TitleIterationTracker />
             <ThreesecondTest />
             <FormulaWorksheet />
             <RetentionAnalyzer />
