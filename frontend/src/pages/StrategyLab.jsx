@@ -12,6 +12,7 @@ import CTRMatrix from '../components/strategy-lab/CTRMatrix'
 import BENScoreCalculator from '../components/strategy-lab/BENScoreCalculator'
 import TitleFlipTimer from '../components/strategy-lab/TitleFlipTimer'
 import TitleIterationTracker from '../components/strategy-lab/TitleIterationTracker'
+import TitlePerformanceDashboard from '../components/strategy-lab/TitlePerformanceDashboard'
 import ThreesecondTest from '../components/strategy-lab/ThreesecondTest'
 import ThumbnailABPreview from '../components/strategy-lab/ThumbnailABPreview'
 import FormulaWorksheet from '../components/strategy-lab/FormulaWorksheet'
@@ -121,6 +122,7 @@ const StrategyLab = () => {
             <BENScoreCalculator />
             <TitleFlipTimer />
             <TitleIterationTracker />
+            <TitlePerformanceDashboard />
             <ThreesecondTest />
             <ThumbnailABPreview />
             <FormulaWorksheet />
