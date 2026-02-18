@@ -6,6 +6,7 @@ const TitleIterationTracker = () => {
   const [selectedVideoId, setSelectedVideoId] = useState(null);
   const [showAddVideo, setShowAddVideo] = useState(false);
   const [showAddIteration, setShowAddIteration] = useState(false);
+  const [showExportMenu, setShowExportMenu] = useState(false);
 
   // New video form state
   const [newVideoTitle, setNewVideoTitle] = useState('');
@@ -182,6 +183,84 @@ const TitleIterationTracker = () => {
     if (num >= 1000000) return (num / 1000000).toFixed(1) + 'M';
     if (num >= 1000) return (num / 1000).toFixed(1) + 'K';
     return num.toString();
+  };
+
+  const exportToCSV = () => {
+    if (!selectedVideo) return;
+
+    let csv = 'Version,Title,Date,Views,CTR %,Views Change %,CTR Change %,Notes\n';
+
+    selectedVideo.iterations.forEach((iteration, index) => {
+      const prevIteration = index > 0 ? selectedVideo.iterations[index - 1] : null;
+      const ctrChange = prevIteration ? calculateImprovement(prevIteration.ctr, iteration.ctr) : null;
+      const viewsChange = prevIteration ? calculateImprovement(prevIteration.views, iteration.views) : null;
+
+      // Escape commas and quotes in text fields
+      const escapeCSV = (str) => {
+        if (!str) return '';
+        str = str.toString();
+        if (str.includes(',') || str.includes('"') || str.includes('\n')) {
+          return `"${str.replace(/"/g, '""')}"`;
+        }
+        return str;
+      };
+
+      csv += `${index + 1},`;
+      csv += `${escapeCSV(iteration.title)},`;
+      csv += `${formatDate(iteration.date)},`;
+      csv += `${iteration.views || ''},`;
+      csv += `${iteration.ctr || ''},`;
+      csv += `${viewsChange !== null ? viewsChange.toFixed(1) : ''},`;
+      csv += `${ctrChange !== null ? ctrChange.toFixed(1) : ''},`;
+      csv += `${escapeCSV(iteration.notes || '')}\n`;
+    });
+
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `title-iterations-${selectedVideo.id}.csv`;
+    a.click();
+    window.URL.revokeObjectURL(url);
+    setShowExportMenu(false);
+  };
+
+  const exportToJSON = () => {
+    if (!selectedVideo) return;
+
+    const exportData = {
+      videoId: selectedVideo.id,
+      videoUrl: selectedVideo.url,
+      createdAt: selectedVideo.createdAt,
+      totalIterations: selectedVideo.iterations.length,
+      iterations: selectedVideo.iterations.map((iteration, index) => {
+        const prevIteration = index > 0 ? selectedVideo.iterations[index - 1] : null;
+        const ctrChange = prevIteration ? calculateImprovement(prevIteration.ctr, iteration.ctr) : null;
+        const viewsChange = prevIteration ? calculateImprovement(prevIteration.views, iteration.views) : null;
+
+        return {
+          version: index + 1,
+          title: iteration.title,
+          date: iteration.date,
+          views: iteration.views,
+          ctr: iteration.ctr,
+          notes: iteration.notes,
+          improvements: {
+            ctrChange: ctrChange !== null ? parseFloat(ctrChange.toFixed(1)) : null,
+            viewsChange: viewsChange !== null ? parseFloat(viewsChange.toFixed(1)) : null
+          }
+        };
+      })
+    };
+
+    const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `title-iterations-${selectedVideo.id}.json`;
+    a.click();
+    window.URL.revokeObjectURL(url);
+    setShowExportMenu(false);
   };
 
   const patterns = selectedVideo ? detectPatterns() : [];
@@ -496,6 +575,41 @@ const TitleIterationTracker = () => {
       marginBottom: '12px',
       fontSize: '13px',
     },
+    exportContainer: {
+      position: 'relative',
+      display: 'inline-block',
+    },
+    exportButton: {
+      padding: '8px 16px',
+      fontSize: '13px',
+      background: '#333',
+      color: '#E5E5E5',
+      border: 'none',
+      borderRadius: '6px',
+      fontWeight: '600',
+      cursor: 'pointer',
+      transition: 'all 0.2s',
+    },
+    exportMenu: {
+      position: 'absolute',
+      top: '100%',
+      right: 0,
+      marginTop: '4px',
+      background: '#1B1B1F',
+      border: '1px solid #333',
+      borderRadius: '6px',
+      boxShadow: '0 4px 12px rgba(0, 0, 0, 0.3)',
+      zIndex: 100,
+      minWidth: '150px',
+    },
+    exportMenuItem: {
+      padding: '10px 16px',
+      fontSize: '13px',
+      color: '#E5E5E5',
+      cursor: 'pointer',
+      transition: 'background 0.2s',
+      borderBottom: '1px solid #333',
+    },
   };
 
   return (
@@ -559,12 +673,42 @@ const TitleIterationTracker = () => {
                 <div style={styles.section}>
                   <div style={styles.sectionHeader}>
                     <h3 style={styles.sectionTitle}>Version History</h3>
-                    <button
-                      style={{ ...styles.addButton, padding: '8px 16px', fontSize: '13px' }}
-                      onClick={() => setShowAddIteration(true)}
-                    >
-                      + Add Version
-                    </button>
+                    <div style={{ display: 'flex', gap: '8px' }}>
+                      <div style={styles.exportContainer}>
+                        <button
+                          style={styles.exportButton}
+                          onClick={() => setShowExportMenu(!showExportMenu)}
+                        >
+                          📥 Export
+                        </button>
+                        {showExportMenu && (
+                          <div style={styles.exportMenu}>
+                            <div
+                              style={styles.exportMenuItem}
+                              onClick={exportToCSV}
+                              onMouseEnter={(e) => e.target.style.background = '#333'}
+                              onMouseLeave={(e) => e.target.style.background = 'transparent'}
+                            >
+                              📊 Export CSV
+                            </div>
+                            <div
+                              style={{ ...styles.exportMenuItem, borderBottom: 'none' }}
+                              onClick={exportToJSON}
+                              onMouseEnter={(e) => e.target.style.background = '#333'}
+                              onMouseLeave={(e) => e.target.style.background = 'transparent'}
+                            >
+                              📄 Export JSON
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                      <button
+                        style={{ ...styles.addButton, padding: '8px 16px', fontSize: '13px' }}
+                        onClick={() => setShowAddIteration(true)}
+                      >
+                        + Add Version
+                      </button>
+                    </div>
                   </div>
 
                   {/* Performance Trend Chart */}
