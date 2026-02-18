@@ -15,9 +15,10 @@
 - **QuickTips.jsx** — Quick reference tips
 - **ThumbnailGuide.jsx** — Thumbnail design guide
 - **PackagingWorkflow.jsx** — Pre-production packaging workflow
-- **PreProductionChecklist.jsx** — Pre-production checklist cards (NOW INTEGRATED)
-- **CTRMatrix.jsx** — CTR optimization matrix (NOW INTEGRATED)
+- **PreProductionChecklist.jsx** — Pre-production checklist cards
+- **CTRMatrix.jsx** — CTR optimization matrix
 - **RetentionBenchmarks.jsx** — Retention targets by timeframe (0-30s through 10+ min) with tactics and warning signals decoder
+- **ABTestingGuide.jsx** — Advanced A/B testing guide (when/what/how to test, timing strategies, results interpretation, common mistakes, decision tree)
 
 ### Support Components
 - **ThumbnailCards.jsx** — Sub-components library (ColorPaletteCard, FaceEmotionCard, CompositionRuleCard) — no default export, used by other components
@@ -28,15 +29,15 @@
 - All components match dark theme (#141416 bg, #1B1B1F surfaces, #B58AF6 purple accents)
 
 ## Next Priority (in order)
-1. Advanced A/B Testing Guide reference card
-2. Polish existing tools based on user feedback (if any)
-3. Consider interactive retention analyzer tool
+1. Polish existing tools based on user feedback (if any)
+2. Consider interactive retention analyzer tool
+3. Cross-niche pattern analyzer (if data available)
 
 ## Known Issues
 - None currently
 
 ## Last Cycle Summary
-**Built:** Integrated PreProductionChecklist and CTRMatrix  
-**Details:** Two reference card components existed but weren't imported in main StrategyLab.jsx shell — added them in logical positions (after PackagingWorkflow and before RetentionBenchmarks)  
-**Commit:** 8ad7609  
-**Date:** 2026-02-19 03:37 GMT
+**Built:** Advanced A/B Testing Guide reference card  
+**Details:** Comprehensive guide covering when/what/how to A/B test, timing strategies by channel size, sample size requirements (min 1K impressions/variant), metrics interpretation (CTR primary, retention secondary), common mistakes with fixes, and quick decision tree. Positioned after RetentionBenchmarks.  
+**Commit:** 638d17d  
+**Date:** 2026-02-18 04:37 GMT

@@ -12,6 +12,7 @@ import TitleFlipTimer from '../components/strategy-lab/TitleFlipTimer'
 import ThreesecondTest from '../components/strategy-lab/ThreesecondTest'
 import FormulaWorksheet from '../components/strategy-lab/FormulaWorksheet'
 import RetentionBenchmarks from '../components/strategy-lab/RetentionBenchmarks'
+import RetentionAnalyzer from '../components/strategy-lab/RetentionAnalyzer'
 import ABTestingGuide from '../components/strategy-lab/ABTestingGuide'
 
 const StrategyLab = () => {
@@ -34,6 +35,7 @@ const StrategyLab = () => {
       <PreProductionChecklist />
       <CTRMatrix />
       <RetentionBenchmarks />
+      <RetentionAnalyzer />
       <ABTestingGuide />
 
       {/* Coming Soon */}
@@ -50,7 +52,7 @@ const StrategyLab = () => {
           More Tools Coming Soon
         </h3>
         <p style={{ fontSize: 13, color: '#AAAAAA' }}>
-          Cross-Niche Pattern Analyzer • Interactive Retention Analyzer • More coming soon
+          Cross-Niche Pattern Analyzer • Viral Hook Library • More coming soon
         </p>
       </div>
     </div>

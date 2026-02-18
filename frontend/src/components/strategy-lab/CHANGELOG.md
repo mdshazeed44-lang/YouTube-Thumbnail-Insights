@@ -4,6 +4,21 @@ Most recent entries at the top.
 
 ---
 
+## Cycle 7 — 2026-02-18 04:37
+**Built:** Advanced A/B Testing Guide reference card  
+**Details:**
+- When to test vs. skip (evergreen/high-value only, need 2K+ impressions, clear hypothesis)
+- What to test (title only, thumbnail only, or both — with pros/cons of each)
+- Timing strategy by channel size (48-72h for <10K subs down to 12-24h for 100K+)
+- Results interpretation (CTR primary, retention secondary check, significance thresholds)
+- Common mistakes section (6 pitfalls with fixes)
+- Quick decision tree (3-step go/no-go flowchart)
+
+**Visual:** Build succeeds (zero errors), dev server loads clean  
+**Commit:** 638d17d
+
+---
+
 ## Cycle 6 — 2026-02-19 03:37
 **Built:** Integrated PreProductionChecklist and CTRMatrix components  
 **Details:**
