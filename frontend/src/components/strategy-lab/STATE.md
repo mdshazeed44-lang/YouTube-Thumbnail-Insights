@@ -17,7 +17,7 @@
 - **PatternToTitleGenerator.jsx** — Select proven cross-niche patterns from scanner database, input topic, generate 5 title variations using different packaging techniques (live API integration)
 - **NicheFormulaFinder.jsx** — Select your niche from 14 options, discover proven title formulas filtered from scanner database with score/multiplier metrics, cross-channel confidence tags, example titles, copy-to-clipboard, sortable by score/multiplier/title count
 - **NicheGapExplorer.jsx** — Select your niche, discover proven formulas from OTHER niches with zero/minimal usage in yours — untapped differentiation opportunities with cross-channel validation, example titles, and opportunity explanations (live API integration via /api/scanner/niche-gaps)
-- **TopicIdeaGenerator.jsx** — Select your niche, discover proven topic angles based on what's already working in the scanner database (analyzes 500 top viral titles per niche, extracts 2-3 word topic phrases appearing ≥3 times, scores by frequency + avg/max multipliers, top 20 results with example titles, click-to-copy topics)
+- **TopicIdeaGenerator.jsx** — Select your niche, discover proven topic angles based on what's already working in the scanner database. NOW WITH DRILL-DOWN: click any topic to view ALL matching titles in a filterable modal (sort by multiplier/views/date, filter by min multiplier threshold 3×/5×/10×/20×, click-to-copy individual titles). Analyzes 500 top viral titles per niche, extracts 2-3 word topic phrases appearing ≥3 times, scores by frequency + avg/max multipliers, top 20 results with example titles, separate "Copy Topic" and "View All Titles" buttons
 - **RetentionAnalyzer.jsx** — Input retention % at 6 checkpoints, get benchmark comparison, problem detection, and tactical improvement suggestions
 - **TitlePsychologyAnalyzer.jsx** — Paste any title to detect psychological triggers, formulas, and hook patterns with overall psychology score and improvement suggestions
 - **PackagingScorecard.jsx** — Rate title+thumbnail combos on 6 dimensions (CTR Potential, Message Clarity, Curiosity Gap, Brand Fit, Retention Promise, Mobile Readability) with overall score, visual preview, and specific improvement suggestions
@@ -53,35 +53,33 @@ Three horizontal tabs organize content by use case:
 - Hook Patterns → Viral Hook Library → Title Formulas → Power Words Library → Thumbnail Guide → Quick Tips
 
 **Tools Tab:**
-- Title Psychology Analyzer → BEN Score Calculator → Title Flip Timer → Title Iteration Tracker → Title Performance Dashboard → Hook Performance Tracker → 3-Second Test → Thumbnail A/B Preview → Thumbnail Psychology Decoder → A/B Test Planner → Formula Worksheet → Pattern-to-Title Generator → Niche Formula Finder → Niche Gap Explorer → Topic Idea Generator → Retention Analyzer → Cross-Niche Analyzer
+- Title Psychology Analyzer → BEN Score Calculator → Title Flip Timer → Title Iteration Tracker → Title Performance Dashboard → Hook Performance Tracker → 3-Second Test → Thumbnail A/B Preview → Thumbnail Psychology Decoder → A/B Test Planner → Title Split Testing Tracker → Formula Worksheet → Pattern-to-Title Generator → Niche Formula Finder → Niche Gap Explorer → Topic Idea Generator → Retention Analyzer → Cross-Niche Analyzer
 
 **Workflows Tab:**
 - Packaging Scorecard → Packaging Workflow → Pre-Production Checklist → CTR Matrix → Retention Benchmarks → A/B Testing Guide
 
 ## Next Priority (in order)
 1. Polish existing tools based on user feedback
-2. Topic detail drill-down for Topic Idea Generator (click topic → see all matching titles with filters)
-3. Title performance trend charts (visualize CTR/view changes over time in Iteration Tracker)
+2. Export functionality for Iteration Tracker data (CSV/JSON)
+3. Add more interactive worksheet-style tools
 
 ## Known Issues
 - None
 
 ## Last Cycle Summary
-**Built:** Title Split Testing Tracker — track and compare multiple title variations for same video  
+**Built:** Performance trend charts for Title Iteration Tracker — visualize CTR and views over iterations  
 **Details:**
-- Two-column layout: sidebar lists all tests, main area shows selected test details
-- Create tests with video name + optional URL
-- Add unlimited title variants per test with editable metrics (impressions, clicks, views)
-- Real-time CTR calculation and color-coded scoring (green ≥8%, yellow 5-8%, orange 2-5%, red <2%)
-- Auto-detects winning variant (highest CTR with valid data) with trophy badge
-- Inline metric editing: update impressions/clicks/views directly in variant cards
-- Pattern analysis: identifies winning patterns (numbers, questions, power words, parentheses, optimal length 50-70 chars)
-- Test lifecycle: active → completed status with action buttons
-- localStorage persistence: all data survives page refreshes
-- Empty states: helpful onboarding when no tests or variants exist
-- Delete protection: confirmation dialogs for test/variant deletion
-- Positioned in Tools tab after A/B Test Planner (thematic grouping: both track A/B testing)
-**Commit:** 056872c  
-**Date:** 2026-02-18 14:14 GMT  
-**Build:** ✅ Zero errors, 142 modules transformed, 666ms build time  
-**Visual:** Server 200 OK (browser control unavailable)
+- Created PerformanceTrendChart.jsx component: SVG-based dual-axis line chart
+- CTR trend line (purple, left Y-axis) shows click-through rate changes across versions
+- Views trend line (blue, right Y-axis) shows view count changes across versions
+- Auto-scaled axes based on actual data range with 20% padding for clean visualization
+- Interactive legend at top, grid lines for reference, labeled data points on each version
+- Chart appears when 2+ versions exist with performance data (CTR or views)
+- Positioned above detailed version history in Iteration Tracker
+- Helps users spot performance momentum and trends visually instead of parsing individual +/- percentages
+- Lightweight implementation (pure SVG, no external dependencies, ~200 lines)
+- Responsive design with formatted labels (e.g., "12.5%", "1.2M views")
+**Commit:** 6d08b1d  
+**Date:** 2026-02-18 14:24 GMT  
+**Build:** ✅ Zero errors, 143 modules transformed, 660ms build time  
+**Visual:** Dev server 200 OK (browser control unavailable)

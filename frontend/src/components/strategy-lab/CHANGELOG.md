@@ -4,6 +4,51 @@ Most recent entries at the top.
 
 ---
 
+## Cycle 28 — 2026-02-18 14:24
+**Built:** Performance trend charts for Title Iteration Tracker — visualize CTR and views over iterations  
+**Details:**
+- **New component: PerformanceTrendChart.jsx** — Lightweight SVG-based line chart (pure SVG, no external dependencies, ~200 lines)
+- **Dual-axis visualization** — CTR % on left Y-axis (purple line), Views on right Y-axis (blue line). Both metrics plotted against version number (X-axis: V1, V2, V3...)
+- **Auto-scaled axes** — Calculates min/max for each metric, adds 20% padding for clean visual boundaries. Y-axis labels formatted appropriately (CTR as %, views as 1.2M/500K/etc.)
+- **Data points highlighted** — Each version shows as a circle on the line with value label above/below. CTR points are larger (r=5) with purple accent, views are smaller (r=4) with blue
+- **Grid lines and legend** — Subtle grid lines at 0%, 25%, 50%, 75%, 100% of chart height. Legend at top identifies purple=CTR, blue=Views
+- **Smart display logic** — Chart only appears when 2+ versions exist with performance data (CTR or views). Shows friendly "add at least 2 versions" message otherwise
+- **Positioning** — Integrated into Title Iteration Tracker between section header ("Version History") and detailed iteration cards. Provides visual overview before diving into version-by-version details
+- **Value proposition** — Helps users spot performance momentum visually. Upward CTR trend = strategy working. Downward = rethink approach. More intuitive than parsing individual +5.2%, -1.8%, +8.7% improvement badges
+- **Responsive formatting** — View counts formatted with K/M suffixes (1.2M, 850K). Text positioning adjusts based on point location (first point labels on right, last on left, middle centered)
+- **Import and integration** — Added import to TitleIterationTracker.jsx, conditional render with margin-bottom spacing. No breaking changes to existing functionality
+
+**Visual:** Dev server 200 OK (browser control unavailable for screenshot)  
+**Build:** ✅ Zero errors, 143 modules transformed, 660ms build time  
+**Commit:** 6d08b1d
+
+---
+
+## Cycle 27 — 2026-02-18 14:19
+**Built:** Topic detail drill-down for TopicIdeaGenerator — click any topic to view ALL matching titles with filters & sorting  
+**Details:**
+- **Full-screen modal** — Opens when clicking "View All Titles" button on topic cards. Shows complete list of all titles containing the topic phrase (not just 3 examples)
+- **Title display** — Each row shows: full title text, channel name, views (formatted as M), multiplier (color-coded green/yellow/red), publish date (relative format: days/months/years ago)
+- **Filter controls** — Minimum multiplier threshold dropdown: All, 3× (Notable), 5× (Strong), 10× (Viral), 20× (Mega). Lets users focus on specific performance tiers
+- **Sort controls** — Sort by multiplier/views/date with ascending/descending toggle button (↓/↑)
+- **Result counter** — Real-time "Showing X of Y" display updates as filters change. Shows filtered count vs total matches
+- **Click-to-copy** — Click any title row to copy the title text to clipboard. Hover effect shows interactivity
+- **Modal header** — Displays topic name (with 🔍 emoji) + aggregate stats: total titles found, average multiplier, max multiplier
+- **Action buttons refactor** — Topic cards now have separate "📋 Copy Topic" (purple) and "🔍 View All Titles" (green) buttons. Prevents accidental modal opens when user just wants to copy
+- **New API endpoint** — `/api/scanner/topic-details?niche=<name>&topic=<phrase>` added to server.js. Queries outliers table with case-insensitive LIKE search on title field. Returns: title, channel_name, views, multiplier, published_at
+- **Responsive layout** — Modal uses flexbox with overflow scrolling. Works on screens as small as 320px wide. Max-width 900px, max-height 90vh
+- **Color consistency** — Multiplier colors match existing system: green (≥10× viral), yellow (5-10× strong), red (<5× notable)
+- **Empty states** — Handles: no titles found for topic, no titles match current filters (with helpful messaging)
+- **Loading states** — Spinner animation while fetching topic details from API
+- **Updated usage tip** — Revised to explain new drill-down feature: "Click 'View All Titles' to see every example and analyze patterns"
+- **Positioned in Tools tab** — After Niche Gap Explorer (logical grouping with other niche-focused discovery tools)
+
+**Visual:** Browser control unavailable (unable to verify visually, but build succeeded with zero errors)  
+**Build:** ✅ Zero errors, 142 modules transformed, 666ms build time  
+**Commit:** aed07cc
+
+---
+
 ## Cycle 26 — 2026-02-18 14:14
 **Built:** Title Split Testing Tracker — track and compare multiple title variations for the same video  
 **Details:**
