@@ -8,6 +8,9 @@ const TitleIterationTracker = () => {
   const [showAddIteration, setShowAddIteration] = useState(false);
   const [showExportMenu, setShowExportMenu] = useState(false);
   const [showBatchExportMenu, setShowBatchExportMenu] = useState(false);
+  const [showImportModal, setShowImportModal] = useState(false);
+  const [importData, setImportData] = useState(null);
+  const [importMode, setImportMode] = useState('merge'); // 'merge' or 'replace'
 
   // New video form state
   const [newVideoTitle, setNewVideoTitle] = useState('');
@@ -352,6 +355,104 @@ const TitleIterationTracker = () => {
     a.click();
     window.URL.revokeObjectURL(url);
     setShowBatchExportMenu(false);
+  };
+
+  const handleImportClick = () => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.json';
+    input.onchange = (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        try {
+          const jsonData = JSON.parse(event.target.result);
+          
+          // Validate and normalize the data
+          let parsedData;
+          
+          // Check if it's batch export format (has videos array)
+          if (jsonData.videos && Array.isArray(jsonData.videos)) {
+            parsedData = {
+              type: 'batch',
+              totalVideos: jsonData.totalVideos || jsonData.videos.length,
+              totalIterations: jsonData.totalIterations || jsonData.videos.reduce((sum, v) => sum + (v.iterations?.length || 0), 0),
+              videos: jsonData.videos.map(v => ({
+                id: v.videoId || Date.now().toString() + Math.random(),
+                url: v.videoUrl || '',
+                createdAt: v.createdAt || new Date().toISOString(),
+                iterations: v.iterations.map(it => ({
+                  id: Date.now().toString() + Math.random(),
+                  title: it.title,
+                  date: it.date,
+                  views: it.views || null,
+                  ctr: it.ctr || null,
+                  notes: it.notes || ''
+                }))
+              }))
+            };
+          } 
+          // Check if it's single-video export format (has videoId and iterations)
+          else if (jsonData.videoId && jsonData.iterations && Array.isArray(jsonData.iterations)) {
+            parsedData = {
+              type: 'single',
+              totalVideos: 1,
+              totalIterations: jsonData.iterations.length,
+              videos: [{
+                id: jsonData.videoId || Date.now().toString(),
+                url: jsonData.videoUrl || '',
+                createdAt: jsonData.createdAt || new Date().toISOString(),
+                iterations: jsonData.iterations.map(it => ({
+                  id: Date.now().toString() + Math.random(),
+                  title: it.title,
+                  date: it.date,
+                  views: it.views || null,
+                  ctr: it.ctr || null,
+                  notes: it.notes || ''
+                }))
+              }]
+            };
+          } else {
+            throw new Error('Invalid file format. Please select a valid Title Iteration Tracker export file.');
+          }
+
+          setImportData(parsedData);
+          setShowImportModal(true);
+        } catch (err) {
+          alert('Error reading file: ' + err.message);
+        }
+      };
+      reader.readAsText(file);
+    };
+    input.click();
+  };
+
+  const executeImport = () => {
+    if (!importData) return;
+
+    if (importMode === 'replace') {
+      // Replace all existing data
+      setVideos(importData.videos);
+      if (importData.videos.length > 0) {
+        setSelectedVideoId(importData.videos[0].id);
+      }
+    } else {
+      // Merge: add new videos, keep existing ones
+      const existingIds = new Set(videos.map(v => v.id));
+      const newVideos = importData.videos.filter(v => !existingIds.has(v.id));
+      const merged = [...videos, ...newVideos];
+      setVideos(merged);
+      
+      // If no video was selected, select first imported video
+      if (!selectedVideoId && newVideos.length > 0) {
+        setSelectedVideoId(newVideos[0].id);
+      }
+    }
+
+    setShowImportModal(false);
+    setImportData(null);
   };
 
   const patterns = selectedVideo ? detectPatterns() : [];
@@ -763,6 +864,19 @@ const TitleIterationTracker = () => {
                 </div>
               )}
             </div>
+            <button
+              style={{
+                ...styles.exportButton,
+                width: '100%',
+                padding: '10px 16px',
+                fontSize: '14px',
+                marginTop: '12px',
+                background: '#2A5A2A',
+              }}
+              onClick={handleImportClick}
+            >
+              📤 Import from JSON
+            </button>
             {videos.map(video => (
               <div
                 key={video.id}
@@ -1080,6 +1194,110 @@ const TitleIterationTracker = () => {
               </button>
               <button style={styles.primaryButton} onClick={addIteration}>
                 Add Version
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Import Modal */}
+      {showImportModal && importData && (
+        <div style={styles.modal} onClick={() => setShowImportModal(false)}>
+          <div style={{ ...styles.modalContent, maxWidth: '600px' }} onClick={(e) => e.stopPropagation()}>
+            <h3 style={styles.modalTitle}>Import Title Iterations</h3>
+            
+            <div style={{ marginBottom: '24px', padding: '16px', background: '#1B1B1F', borderRadius: '6px', border: '1px solid #333' }}>
+              <div style={{ fontSize: '14px', color: '#888', marginBottom: '12px' }}>
+                File contains:
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '12px' }}>
+                <div style={{ padding: '12px', background: '#141416', borderRadius: '4px' }}>
+                  <div style={{ fontSize: '24px', fontWeight: '700', color: '#B58AF6' }}>
+                    {importData.totalVideos}
+                  </div>
+                  <div style={{ fontSize: '13px', color: '#888' }}>
+                    Video{importData.totalVideos !== 1 ? 's' : ''}
+                  </div>
+                </div>
+                <div style={{ padding: '12px', background: '#141416', borderRadius: '4px' }}>
+                  <div style={{ fontSize: '24px', fontWeight: '700', color: '#B58AF6' }}>
+                    {importData.totalIterations}
+                  </div>
+                  <div style={{ fontSize: '13px', color: '#888' }}>
+                    Total Iteration{importData.totalIterations !== 1 ? 's' : ''}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div style={{ marginBottom: '24px' }}>
+              <div style={{ fontSize: '14px', fontWeight: '600', color: '#E5E5E5', marginBottom: '12px' }}>
+                Import Mode
+              </div>
+              <div style={{ display: 'flex', gap: '12px' }}>
+                <button
+                  style={{
+                    flex: 1,
+                    padding: '12px',
+                    background: importMode === 'merge' ? '#B58AF6' : '#333',
+                    color: importMode === 'merge' ? '#000' : '#E5E5E5',
+                    border: 'none',
+                    borderRadius: '6px',
+                    fontSize: '14px',
+                    fontWeight: '600',
+                    cursor: 'pointer',
+                    transition: 'all 0.2s',
+                  }}
+                  onClick={() => setImportMode('merge')}
+                >
+                  🔀 Merge
+                </button>
+                <button
+                  style={{
+                    flex: 1,
+                    padding: '12px',
+                    background: importMode === 'replace' ? '#B58AF6' : '#333',
+                    color: importMode === 'replace' ? '#000' : '#E5E5E5',
+                    border: 'none',
+                    borderRadius: '6px',
+                    fontSize: '14px',
+                    fontWeight: '600',
+                    cursor: 'pointer',
+                    transition: 'all 0.2s',
+                  }}
+                  onClick={() => setImportMode('replace')}
+                >
+                  🔄 Replace
+                </button>
+              </div>
+              <div style={{ fontSize: '13px', color: '#888', marginTop: '8px' }}>
+                {importMode === 'merge' 
+                  ? '✓ Add imported videos to your existing data (safe, recommended)'
+                  : '⚠️ Delete all existing data and replace with imported data'
+                }
+              </div>
+            </div>
+
+            {importMode === 'replace' && videos.length > 0 && (
+              <div style={{ 
+                padding: '12px', 
+                background: '#3A2020', 
+                border: '1px solid #FF6B6B', 
+                borderRadius: '6px', 
+                marginBottom: '24px',
+                fontSize: '13px',
+                color: '#FFB8B8'
+              }}>
+                ⚠️ Warning: This will permanently delete your {videos.length} existing video{videos.length !== 1 ? 's' : ''} and {videos.reduce((sum, v) => sum + v.iterations.length, 0)} iteration{videos.reduce((sum, v) => sum + v.iterations.length, 0) !== 1 ? 's' : ''}
+              </div>
+            )}
+
+            <div style={styles.buttonGroup}>
+              <button style={styles.secondaryButton} onClick={() => setShowImportModal(false)}>
+                Cancel
+              </button>
+              <button style={styles.primaryButton} onClick={executeImport}>
+                {importMode === 'merge' ? 'Import & Merge' : 'Replace All Data'}
               </button>
             </div>
           </div>
