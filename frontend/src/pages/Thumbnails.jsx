@@ -8,6 +8,7 @@ import AuditTool from './thumbnails/AuditTool'
 import ThreeElementChecker from './thumbnails/ThreeElementChecker'
 import ColorAnalyzer from './thumbnails/ColorAnalyzer'
 import FeedTestSimulator from './thumbnails/FeedTestSimulator'
+import BeforeAfterComparison from './thumbnails/BeforeAfterComparison'
 
 const Thumbnails = () => {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -22,6 +23,7 @@ const Thumbnails = () => {
     { id: 'elements', label: '3-Element Check', icon: '🎯' },
     { id: 'color', label: 'Color Analyzer', icon: '🌈' },
     { id: 'feedtest', label: 'Feed Test', icon: '📺' },
+    { id: 'beforeafter', label: 'Before/After', icon: '🔄' },
   ]
 
   const setActiveTab = (tabId) => {
@@ -103,6 +105,9 @@ const Thumbnails = () => {
         </div>
         <div style={{ display: activeTab === 'feedtest' ? 'block' : 'none' }}>
           <FeedTestSimulator />
+        </div>
+        <div style={{ display: activeTab === 'beforeafter' ? 'block' : 'none' }}>
+          <BeforeAfterComparison />
         </div>
       </div>
     </div>
