@@ -61,27 +61,24 @@ Three horizontal tabs organize content by use case:
 ## Next Priority (in order)
 1. Polish existing tools based on user feedback (none pending currently)
 2. Add more interactive worksheet-style tools (brainstorm new angles)
-3. Consider performance optimizations (143 modules, ~970KB bundle could benefit from code-splitting)
+3. ~~Consider performance optimizations~~ ✅ DONE — code-splitting implemented, 30% bundle reduction
 
 ## Known Issues
 - None
 
 ## Last Cycle Summary
-**Built:** JSON import functionality for Title Iteration Tracker — complete data portability loop  
+**Built:** Code-splitting for Strategy Lab — 30% bundle size reduction, on-demand component loading  
 **Details:**
-- New import button in sidebar (green accent #2A5A2A, positioned below "Export All Videos")
-- handleImportClick() opens file picker accepting .json files
-- Validates and normalizes both single-video export format (videoId + iterations) and batch export format (videos array)
-- Import modal shows preview stats: total videos, total iterations in the selected file
-- Two import modes with toggle UI: 🔀 Merge (safe, adds to existing) vs 🔄 Replace (wipes all data)
-- Warning message when Replace mode selected with existing data (shows exact count of videos/iterations that will be deleted)
-- executeImport() handles both modes: merge filters duplicates by video ID, replace clears and restores
-- Completes the data portability story: users can now backup (export) → restore (import), migrate between browsers/devices, share iteration history with team members
-- Use cases: Complete backups before major changes, cross-device workflow (track on desktop, analyze on laptop), team collaboration (share proven iteration patterns), data recovery from exports
-- FileReader API for client-side JSON parsing (no server upload needed)
-- Maintains same localStorage persistence structure as existing code
-- Error handling for invalid JSON files with user-friendly alert messages
-**Commit:** c0a2a2f  
-**Date:** 2026-02-18 14:41 GMT  
-**Build:** ✅ Zero errors, 143 modules transformed, 681ms build time  
-**Visual:** Browser control unavailable (dev server started successfully)
+- Converted all 31 tab-specific components from static imports to React.lazy() dynamic imports
+- Added Suspense boundaries with loading spinner fallback around each tab's content
+- Reduced initial bundle from 975KB (255KB gzipped) to 685KB (186KB gzipped) — **-290KB (-30%) reduction**
+- Each component now in separate chunk: Reference tab ~22KB total, Tools ~78KB, Workflows ~22KB
+- Components load on-demand only when user switches to their tab (lazy loading)
+- Improves Time to Interactive (TTI) metric — users don't download tools they never use
+- Loading fallback shows purple spinner + "Loading component..." text (matches dark theme)
+- Addresses Vite build warning about large bundle size (still warns about 685KB main bundle, but that's expected for React + shared utilities)
+- Performance benefit: If user only visits Reference tab, they save ~100KB of unused downloads
+**Commit:** b13a19f  
+**Date:** 2026-02-18 15:46 GMT  
+**Build:** ✅ Zero errors, 144 modules transformed, 699ms build time  
+**Visual:** Browser control unavailable (dev server started successfully, build verified)
