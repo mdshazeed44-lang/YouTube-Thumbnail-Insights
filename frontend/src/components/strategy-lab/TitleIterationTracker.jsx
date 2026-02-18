@@ -7,6 +7,7 @@ const TitleIterationTracker = () => {
   const [showAddVideo, setShowAddVideo] = useState(false);
   const [showAddIteration, setShowAddIteration] = useState(false);
   const [showExportMenu, setShowExportMenu] = useState(false);
+  const [showBatchExportMenu, setShowBatchExportMenu] = useState(false);
 
   // New video form state
   const [newVideoTitle, setNewVideoTitle] = useState('');
@@ -261,6 +262,96 @@ const TitleIterationTracker = () => {
     a.click();
     window.URL.revokeObjectURL(url);
     setShowExportMenu(false);
+  };
+
+  const exportAllToCSV = () => {
+    if (videos.length === 0) return;
+
+    let csv = 'Video ID,Video URL,Created,Version,Title,Date,Views,CTR %,Views Change %,CTR Change %,Notes\n';
+
+    videos.forEach(video => {
+      video.iterations.forEach((iteration, index) => {
+        const prevIteration = index > 0 ? video.iterations[index - 1] : null;
+        const ctrChange = prevIteration ? calculateImprovement(prevIteration.ctr, iteration.ctr) : null;
+        const viewsChange = prevIteration ? calculateImprovement(prevIteration.views, iteration.views) : null;
+
+        // Escape commas and quotes in text fields
+        const escapeCSV = (str) => {
+          if (!str) return '';
+          str = str.toString();
+          if (str.includes(',') || str.includes('"') || str.includes('\n')) {
+            return `"${str.replace(/"/g, '""')}"`;
+          }
+          return str;
+        };
+
+        csv += `${escapeCSV(video.id)},`;
+        csv += `${escapeCSV(video.url)},`;
+        csv += `${formatDate(video.createdAt)},`;
+        csv += `${index + 1},`;
+        csv += `${escapeCSV(iteration.title)},`;
+        csv += `${formatDate(iteration.date)},`;
+        csv += `${iteration.views || ''},`;
+        csv += `${iteration.ctr || ''},`;
+        csv += `${viewsChange !== null ? viewsChange.toFixed(1) : ''},`;
+        csv += `${ctrChange !== null ? ctrChange.toFixed(1) : ''},`;
+        csv += `${escapeCSV(iteration.notes || '')}\n`;
+      });
+    });
+
+    const blob = new Blob([csv], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    const timestamp = new Date().toISOString().split('T')[0];
+    a.download = `all-title-iterations-${timestamp}.csv`;
+    a.click();
+    window.URL.revokeObjectURL(url);
+    setShowBatchExportMenu(false);
+  };
+
+  const exportAllToJSON = () => {
+    if (videos.length === 0) return;
+
+    const exportData = {
+      exportedAt: new Date().toISOString(),
+      totalVideos: videos.length,
+      totalIterations: videos.reduce((sum, v) => sum + v.iterations.length, 0),
+      videos: videos.map(video => ({
+        videoId: video.id,
+        videoUrl: video.url,
+        createdAt: video.createdAt,
+        totalIterations: video.iterations.length,
+        iterations: video.iterations.map((iteration, index) => {
+          const prevIteration = index > 0 ? video.iterations[index - 1] : null;
+          const ctrChange = prevIteration ? calculateImprovement(prevIteration.ctr, iteration.ctr) : null;
+          const viewsChange = prevIteration ? calculateImprovement(prevIteration.views, iteration.views) : null;
+
+          return {
+            version: index + 1,
+            title: iteration.title,
+            date: iteration.date,
+            views: iteration.views,
+            ctr: iteration.ctr,
+            notes: iteration.notes,
+            improvements: {
+              ctrChange: ctrChange !== null ? parseFloat(ctrChange.toFixed(1)) : null,
+              viewsChange: viewsChange !== null ? parseFloat(viewsChange.toFixed(1)) : null
+            }
+          };
+        })
+      }))
+    };
+
+    const blob = new Blob([JSON.stringify(exportData, null, 2)], { type: 'application/json' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    const timestamp = new Date().toISOString().split('T')[0];
+    a.download = `all-title-iterations-${timestamp}.json`;
+    a.click();
+    window.URL.revokeObjectURL(url);
+    setShowBatchExportMenu(false);
   };
 
   const patterns = selectedVideo ? detectPatterns() : [];
@@ -639,6 +730,39 @@ const TitleIterationTracker = () => {
             <button style={styles.addButton} onClick={() => setShowAddVideo(true)}>
               + Add Video
             </button>
+            <div style={styles.exportContainer}>
+              <button
+                style={{
+                  ...styles.exportButton,
+                  width: '100%',
+                  padding: '10px 16px',
+                  fontSize: '14px',
+                }}
+                onClick={() => setShowBatchExportMenu(!showBatchExportMenu)}
+              >
+                📥 Export All Videos
+              </button>
+              {showBatchExportMenu && (
+                <div style={styles.exportMenu}>
+                  <div
+                    style={styles.exportMenuItem}
+                    onClick={exportAllToCSV}
+                    onMouseEnter={(e) => e.target.style.background = '#333'}
+                    onMouseLeave={(e) => e.target.style.background = 'transparent'}
+                  >
+                    📊 Export All as CSV
+                  </div>
+                  <div
+                    style={{ ...styles.exportMenuItem, borderBottom: 'none' }}
+                    onClick={exportAllToJSON}
+                    onMouseEnter={(e) => e.target.style.background = '#333'}
+                    onMouseLeave={(e) => e.target.style.background = 'transparent'}
+                  >
+                    📄 Export All as JSON
+                  </div>
+                </div>
+              )}
+            </div>
             {videos.map(video => (
               <div
                 key={video.id}
