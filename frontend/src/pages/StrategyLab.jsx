@@ -3,6 +3,7 @@ import Header from '../components/strategy-lab/Header'
 import HookPatterns from '../components/strategy-lab/HookPatterns'
 import TitleFormulas from '../components/strategy-lab/TitleFormulas'
 import PowerWordsLibrary from '../components/strategy-lab/PowerWordsLibrary'
+import TitlePsychologyAnalyzer from '../components/strategy-lab/TitlePsychologyAnalyzer'
 import QuickTips from '../components/strategy-lab/QuickTips'
 import ThumbnailGuide from '../components/strategy-lab/ThumbnailGuide'
 import PackagingWorkflow from '../components/strategy-lab/PackagingWorkflow'
@@ -27,6 +28,7 @@ const StrategyLab = () => {
       <HookPatterns />
       <TitleFormulas />
       <PowerWordsLibrary />
+      <TitlePsychologyAnalyzer />
       <BENScoreCalculator />
       <TitleFlipTimer />
       <ThreesecondTest />
