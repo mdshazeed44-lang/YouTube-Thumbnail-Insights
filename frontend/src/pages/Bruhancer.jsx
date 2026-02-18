@@ -3,6 +3,9 @@ import { useSearchParams } from 'react-router-dom'
 import { FilterProvider } from '../context/FilterContext'
 import BruhancerFormulas from './bruhancer/BruhancerFormulas'
 import CreatorHooksFormulas from './bruhancer/CreatorHooksFormulas'
+import PowerWordsTab from './bruhancer/PowerWordsTab'
+import HookPatternsTab from './bruhancer/HookPatternsTab'
+import TitleAnalyzerTab from './bruhancer/TitleAnalyzerTab'
 
 const Bruhancer = () => {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -11,6 +14,9 @@ const Bruhancer = () => {
   const tabs = [
     { id: 'research', label: 'Research Formulas', icon: '🔬' },
     { id: 'creatorhooks', label: 'A/B Test Winners', icon: '🎯' },
+    { id: 'powerwords', label: 'Power Words', icon: '⚡' },
+    { id: 'hookpatterns', label: 'Hook Patterns', icon: '🎣' },
+    { id: 'analyzer', label: 'Title Analyzer', icon: '🧠' },
   ]
 
   const setActiveTab = (tabId) => {
@@ -82,6 +88,15 @@ const Bruhancer = () => {
           </div>
           <div style={{ display: activeTab === 'creatorhooks' ? 'block' : 'none' }}>
             <CreatorHooksFormulas />
+          </div>
+          <div style={{ display: activeTab === 'powerwords' ? 'block' : 'none' }}>
+            <PowerWordsTab />
+          </div>
+          <div style={{ display: activeTab === 'hookpatterns' ? 'block' : 'none' }}>
+            <HookPatternsTab />
+          </div>
+          <div style={{ display: activeTab === 'analyzer' ? 'block' : 'none' }}>
+            <TitleAnalyzerTab />
           </div>
         </div>
       </div>
