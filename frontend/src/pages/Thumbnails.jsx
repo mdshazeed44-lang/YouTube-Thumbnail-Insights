@@ -5,6 +5,7 @@ import SynergyTab from './thumbnails/SynergyTab'
 import ChecklistTab from './thumbnails/ChecklistTab'
 import MistakesTab from './thumbnails/MistakesTab'
 import AuditTool from './thumbnails/AuditTool'
+import ThreeElementChecker from './thumbnails/ThreeElementChecker'
 
 const Thumbnails = () => {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -16,6 +17,7 @@ const Thumbnails = () => {
     { id: 'checklist', label: 'Checklist', icon: '✅' },
     { id: 'mistakes', label: 'Common Mistakes', icon: '❌' },
     { id: 'audit', label: 'Audit Tool', icon: '🔍' },
+    { id: 'elements', label: '3-Element Check', icon: '🎯' },
   ]
 
   const setActiveTab = (tabId) => {
@@ -88,6 +90,9 @@ const Thumbnails = () => {
         </div>
         <div style={{ display: activeTab === 'audit' ? 'block' : 'none' }}>
           <AuditTool />
+        </div>
+        <div style={{ display: activeTab === 'elements' ? 'block' : 'none' }}>
+          <ThreeElementChecker />
         </div>
       </div>
     </div>
