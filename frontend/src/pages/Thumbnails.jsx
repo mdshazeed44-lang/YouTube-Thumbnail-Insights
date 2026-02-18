@@ -7,6 +7,7 @@ import MistakesTab from './thumbnails/MistakesTab'
 import AuditTool from './thumbnails/AuditTool'
 import ThreeElementChecker from './thumbnails/ThreeElementChecker'
 import ColorAnalyzer from './thumbnails/ColorAnalyzer'
+import FeedTestSimulator from './thumbnails/FeedTestSimulator'
 
 const Thumbnails = () => {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -20,6 +21,7 @@ const Thumbnails = () => {
     { id: 'audit', label: 'Audit Tool', icon: '🔍' },
     { id: 'elements', label: '3-Element Check', icon: '🎯' },
     { id: 'color', label: 'Color Analyzer', icon: '🌈' },
+    { id: 'feedtest', label: 'Feed Test', icon: '📺' },
   ]
 
   const setActiveTab = (tabId) => {
@@ -98,6 +100,9 @@ const Thumbnails = () => {
         </div>
         <div style={{ display: activeTab === 'color' ? 'block' : 'none' }}>
           <ColorAnalyzer />
+        </div>
+        <div style={{ display: activeTab === 'feedtest' ? 'block' : 'none' }}>
+          <FeedTestSimulator />
         </div>
       </div>
     </div>
