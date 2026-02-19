@@ -1,5 +1,14 @@
 # Thumbnail Tab — Changelog
 
+## Cycle 33 — 2026-02-19 05:25
+**Built:** Split ThumbnailTrends, ColorCombosGuide, BrandingGuide into component + data files
+**Details:**
+- ThumbnailTrends: 407→247 lines (thumbnailTrendsData.js: 160 lines)
+- ColorCombosGuide: 406→287 lines (colorCombosData.js: 96 lines)
+- BrandingGuide: 380→264 lines (brandingData.js: 73 lines)
+**Visual:** No browser available — build verified clean
+**Commit:** bfb561c
+
 ## Cycle 32 — 2026-02-19 05:10
 **Built:** Split SwipeFile (418→188+230) + fixed RelatedTools bug
 **Details:**

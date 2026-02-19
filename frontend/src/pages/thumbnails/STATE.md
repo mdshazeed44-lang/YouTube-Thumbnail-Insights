@@ -1,17 +1,17 @@
 # Thumbnail Tab — Build State
 
 ## Completed
-1-31. ✅ All Phase 1-4 COMPLETE + lazy loading + transitions + RelatedTools + splits (BriefGenerator, ProcessGuide, PlatformGuide, NichePatterns, TextGuide)
-32. ✅ Split SwipeFile (418→188+230 lines) into component + data file, fixed RelatedTools bug
+1-32. ✅ All Phase 1-4 COMPLETE + lazy loading + transitions + RelatedTools + splits (BriefGenerator, ProcessGuide, PlatformGuide, NichePatterns, TextGuide, SwipeFile)
+33. ✅ Split ThumbnailTrends (407→247), ColorCombosGuide (406→287), BrandingGuide (380→264) into component + data files
 
 ## Next priorities
-- Split ThumbnailTrends (407), ColorCombosGuide (406), BrandingGuide (380), ABTestingGuide (376)
+- Split ABTestingGuide (376 lines) — last oversized file
 - Then: search/filter for reference sections, mobile responsiveness, tooltips
 
 ## Known Issues
 - No browser available for visual verification (Chrome extension not attached)
 
 ## Last Cycle
-- Cycle 32: Split SwipeFile into SwipeFile.jsx (188) + swipeFileData.js (230). Fixed bug where RelatedTools was nested inside Section component (rendered in every section). Build clean.
-- Commit: 9316982
+- Cycle 33: Extracted data arrays from ThumbnailTrends, ColorCombosGuide, BrandingGuide into separate data files. All 3 now under 300 lines.
+- Commit: bfb561c
 - Branch: thumbnail-tab
