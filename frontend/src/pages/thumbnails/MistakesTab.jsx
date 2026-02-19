@@ -132,13 +132,22 @@ const mistakes = [
 
 const MistakesTab = () => {
   const [expanded, setExpanded] = useState({})
+  const [search, setSearch] = useState('')
+  const [severityFilter, setSeverityFilter] = useState('all')
 
   const toggle = (i) => setExpanded(prev => ({ ...prev, [i]: !prev[i] }))
 
+  const filtered = mistakes.filter(m => {
+    if (severityFilter !== 'all' && m.severity !== severityFilter) return false
+    if (!search.trim()) return true
+    const q = search.toLowerCase()
+    return [m.name, m.bad, m.fix, m.deeper, m.source, m.quote || ''].some(s => s.toLowerCase().includes(q))
+  })
+
   const grouped = {
-    critical: mistakes.filter(m => m.severity === 'critical'),
-    major: mistakes.filter(m => m.severity === 'major'),
-    moderate: mistakes.filter(m => m.severity === 'moderate'),
+    critical: filtered.filter(m => m.severity === 'critical'),
+    major: filtered.filter(m => m.severity === 'major'),
+    moderate: filtered.filter(m => m.severity === 'moderate'),
   }
 
   return (
@@ -156,6 +165,57 @@ const MistakesTab = () => {
           Sorted by severity — fix the critical ones first.
         </p>
       </div>
+
+      {/* Search & Filter */}
+      <div style={{ display: 'flex', gap: 10, marginBottom: 20, flexWrap: 'wrap' }}>
+        <input
+          type="text"
+          placeholder="Search mistakes... (e.g. logo, text, mobile, branding)"
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+          style={{
+            flex: 1, minWidth: 200, background: 'var(--bg-card, #1B1B1F)',
+            border: '1px solid var(--border-subtle, #2A2A30)', borderRadius: 2,
+            padding: '10px 14px', color: '#EAEAF0', fontSize: 13,
+            outline: 'none',
+          }}
+        />
+        <div style={{ display: 'flex', gap: 6 }}>
+          {['all', 'critical', 'major', 'moderate'].map(s => (
+            <button
+              key={s}
+              onClick={() => setSeverityFilter(s)}
+              style={{
+                background: severityFilter === s
+                  ? (s === 'all' ? 'rgba(181,138,246,0.15)' : severityColors[s]?.bg || 'transparent')
+                  : 'transparent',
+                border: `1px solid ${severityFilter === s
+                  ? (s === 'all' ? 'rgba(181,138,246,0.4)' : severityColors[s]?.border || '#2A2A30')
+                  : '#2A2A30'}`,
+                color: severityFilter === s
+                  ? (s === 'all' ? '#B58AF6' : severityColors[s]?.text || '#A0A0B0')
+                  : '#707080',
+                borderRadius: 2, padding: '8px 14px', fontSize: 12, fontWeight: 600,
+                cursor: 'pointer', textTransform: 'uppercase', letterSpacing: 0.5,
+              }}
+            >
+              {s === 'all' ? 'All' : s}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {filtered.length === 0 && (
+        <div style={{
+          background: 'var(--bg-card, #1B1B1F)', border: '1px solid var(--border-subtle, #2A2A30)',
+          borderRadius: 2, padding: 40, textAlign: 'center',
+        }}>
+          <div style={{ fontSize: 28, marginBottom: 10 }}>🔍</div>
+          <p style={{ color: '#707080', fontSize: 13, margin: 0 }}>
+            No mistakes match "{search}"{severityFilter !== 'all' ? ` in ${severityFilter}` : ''}. Try a different search or filter.
+          </p>
+        </div>
+      )}
 
       {Object.entries(grouped).map(([severity, items]) => {
         const s = severityColors[severity]
