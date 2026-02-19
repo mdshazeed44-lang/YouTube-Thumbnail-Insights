@@ -1,20 +1,20 @@
 # Thumbnail Tab — Build State
 
 ## Completed
-1-38. ✅ All Phase 1-4 COMPLETE + lazy loading + transitions + RelatedTools + all file splits + search for FrameworksHub, CheatSheet, MistakesTab, ProcessGuide
-39. ✅ Search/filter for TextGuide (7 sections: word count, fonts, readability, color strategies, placement, branding, mobile test)
+1-39. ✅ All Phase 1-4 COMPLETE + lazy loading + transitions + RelatedTools + all file splits + search for FrameworksHub, CheatSheet, MistakesTab, ProcessGuide, TextGuide
+40. ✅ Search/filter for FaceGuide (6 sections: when to use face, eye direction, mouth test, emotions, face as element, quick decision)
 
 ## Next priorities
-- Search/filter for FaceGuide, ColorCombosGuide, BrandingGuide, ABTestingGuide
+- Search/filter for ColorCombosGuide, BrandingGuide, ABTestingGuide
 - Mobile responsiveness audit and fixes
 - Tooltips, help text, onboarding hints
 - Cross-link improvements between related tools
 - Micro-interactions and polish
 
 ## Known Issues
-- No browser available for visual verification (no supported browser found)
+- No browser available for visual verification (Chrome extension relay not attached)
 
 ## Last Cycle
-- Cycle 39: Added search input to TextGuide that filters across all 7 sections by content keywords (examples, font names, strategies, zone names, brand channels). Shows match count. Empty state for no results. Follows same pattern as MistakesTab/ProcessGuide.
-- Commit: 6215c81
+- Cycle 40: Added search input to FaceGuide filtering across 6 sections by content keywords (trust, recognition, eye gaze, MrBeast mouth test, emotions, cutout, contrast, mobile). Shows match count and empty state. Same pattern as other guides.
+- Commit: 3ae4e01
 - Branch: thumbnail-tab

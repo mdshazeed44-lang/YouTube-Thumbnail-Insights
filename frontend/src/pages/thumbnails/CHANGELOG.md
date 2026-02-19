@@ -1,5 +1,14 @@
 # Thumbnail Tab — Changelog
 
+## Cycle 40 — 2026-02-19 07:10
+**Built:** Search/filter for FaceGuide
+**Details:**
+- Added search input filtering across 6 sections (when to use face, eye direction, mouth test, emotions, face as element, quick decision)
+- Keywords include trust, recognition, gaze, MrBeast, Chucky Appleby, emotions, cutout, contrast, mobile
+- Match count display and empty state for no results
+**Visual:** No browser available (Chrome relay not attached), build passes clean
+**Commit:** 3ae4e01
+
 ## Cycle 39 — 2026-02-19 06:55
 **Built:** Search/filter for TextGuide
 **Details:**
