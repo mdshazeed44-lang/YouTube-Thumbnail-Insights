@@ -48,16 +48,67 @@ const StepItem = ({ step, text }) => (
   </div>
 );
 
+const searchInput = {
+  width: '100%',
+  padding: '10px 14px 10px 36px',
+  background: '#141416',
+  border: '1px solid var(--border-subtle)',
+  borderRadius: 2,
+  color: '#EAEAF0',
+  fontSize: 14,
+  outline: 'none',
+  marginBottom: 20,
+  fontFamily: 'inherit',
+};
+
+const tabKeywords = {
+  why: ['why', 'test', 'ctr', 'watch time', 'clickbait', 'retention', 'algorithm', 'reindex', 'boost', 'todd sherman'],
+  how: ['how', 'steps', 'variable', 'variation', 'impression', 'built-in', 'one variable', 'mrbeast', '50000', 'statistical'],
+  interpret: ['interpret', 'results', 'audience', 'shift', 'swap', 'ctr', 'drop', 'expected', 'browse', 'subscriber', 'paddy'],
+  strategy: ['strategy', 'multi-round', 'autoplay', 'expected outcome', 'framework', 'dont test', 'mrbeast', 'iteration'],
+};
+
 const ABTestingGuide = () => {
   const [activeTab, setActiveTab] = useState('why');
+  const [search, setSearch] = useState('');
+
+  const filtered = search.trim()
+    ? tabs.filter(t => {
+        const q = search.toLowerCase();
+        const kw = tabKeywords[t.id] || [];
+        return t.label.toLowerCase().includes(q) || kw.some(k => k.includes(q));
+      })
+    : tabs;
+
+  const show = (id) => filtered.some(t => t.id === id);
+
   return (
     <div style={{ maxWidth: '900px', margin: '0 auto' }}>
       <div style={{ marginBottom: '24px' }}>
         <h2 style={{ fontSize: '22px', fontWeight: 700, color: '#fff', margin: '0 0 6px' }}>A/B Testing Guide</h2>
         <p style={{ color: 'var(--text-muted)', fontSize: '13px', margin: 0 }}>Test smarter, not more. Watch time beats CTR every time.</p>
       </div>
+      <div style={{ position: 'relative', marginBottom: 4 }}>
+        <span style={{ position: 'absolute', left: 12, top: 10, color: '#5A5A64', fontSize: 14, pointerEvents: 'none' }}>🔍</span>
+        <input
+          style={searchInput}
+          placeholder="Search A/B testing guide..."
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+        />
+      </div>
+      {search.trim() && (
+        <p style={{ color: '#5A5A64', fontSize: '13px', margin: '0 0 16px 0' }}>
+          Showing {filtered.length} of {tabs.length} sections
+        </p>
+      )}
+      {filtered.length === 0 && (
+        <div style={{ background: 'var(--bg-card)', border: '1px solid var(--border-subtle)', borderRadius: 2, textAlign: 'center', padding: 40, marginBottom: 20 }}>
+          <p style={{ color: '#5A5A64', fontSize: 16, margin: 0 }}>No sections match "{search}"</p>
+        </div>
+      )}
       <div style={{ display: 'flex', gap: '4px', marginBottom: '20px', flexWrap: 'wrap' }}>
-        {tabs.map(t => (
+        {filtered.map(t => (
           <button key={t.id} onClick={() => setActiveTab(t.id)} style={{
             padding: '8px 16px', borderRadius: '6px', cursor: 'pointer', fontSize: '13px', fontWeight: 500, display: 'flex', alignItems: 'center', gap: '6px',
             border: activeTab === t.id ? '1px solid #B58AF6' : '1px solid var(--border-subtle)',
@@ -66,10 +117,10 @@ const ABTestingGuide = () => {
           }}><span>{t.icon}</span> {t.label}</button>
         ))}
       </div>
-      {activeTab === 'why' && <WhyTestSection />}
-      {activeTab === 'how' && <HowToSection />}
-      {activeTab === 'interpret' && <InterpretSection />}
-      {activeTab === 'strategy' && <StrategySection />}
+      {show('why') && activeTab === 'why' && <WhyTestSection />}
+      {show('how') && activeTab === 'how' && <HowToSection />}
+      {show('interpret') && activeTab === 'interpret' && <InterpretSection />}
+      {show('strategy') && activeTab === 'strategy' && <StrategySection />}
     </div>
   );
 };

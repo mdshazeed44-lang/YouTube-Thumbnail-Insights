@@ -63,15 +63,38 @@ const methodCard = {
   marginBottom: 12,
 }
 
+const searchInput = {
+  width: '100%',
+  padding: '10px 14px 10px 36px',
+  background: '#141416',
+  border: '1px solid #2A2A30',
+  borderRadius: 2,
+  color: '#EAEAF0',
+  fontSize: 14,
+  outline: 'none',
+  marginBottom: 20,
+  fontFamily: 'inherit',
+}
+
 const sections = [
-  { id: 'good-vs-bad', label: '✅ Good vs Bad' },
-  { id: 'methods', label: '🛠️ Methods' },
-  { id: 'examples', label: '📸 Examples' },
-  { id: 'stages', label: '📈 Growth Stages' },
+  { id: 'good-vs-bad', label: '✅ Good vs Bad', keywords: ['logo', 'watermark', 'avoid', 'font', 'color', 'composition', 'face', 'style', 'repetition', 'clutter', 'bad', 'good'] },
+  { id: 'methods', label: '🛠️ Methods', keywords: ['method', 'technique', 'strategy', 'earned', 'advanced', 'tier', 'approach'] },
+  { id: 'examples', label: '📸 Examples', keywords: ['example', 'case study', 'channel', 'mrbeast', 'real', 'reference'] },
+  { id: 'stages', label: '📈 Growth Stages', keywords: ['growth', 'stage', 'small', 'new', 'established', 'subscriber', 'evolve', 'beginner', 'authority', 'trust'] },
 ]
 
 const BrandingGuide = () => {
   const [activeSection, setActiveSection] = useState('good-vs-bad')
+  const [search, setSearch] = useState('')
+
+  const filtered = search.trim()
+    ? sections.filter(s => {
+        const q = search.toLowerCase()
+        return s.label.toLowerCase().includes(q) || s.keywords.some(k => k.toLowerCase().includes(q))
+      })
+    : sections
+
+  const show = (id) => filtered.some(s => s.id === id)
 
   return (
     <div>
@@ -88,8 +111,28 @@ const BrandingGuide = () => {
         </div>
       </div>
 
+      <div style={{ position: 'relative', marginBottom: 4 }}>
+        <span style={{ position: 'absolute', left: 12, top: 10, color: '#5A5A64', fontSize: 14, pointerEvents: 'none' }}>🔍</span>
+        <input
+          style={searchInput}
+          placeholder="Search branding guide..."
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+        />
+      </div>
+      {search.trim() && (
+        <p style={{ color: '#5A5A64', fontSize: 13, margin: '0 0 16px 0' }}>
+          Showing {filtered.length} of {sections.length} sections
+        </p>
+      )}
+      {filtered.length === 0 && (
+        <div style={{ ...card, textAlign: 'center', padding: 40 }}>
+          <p style={{ color: '#5A5A64', fontSize: 16, margin: 0 }}>No sections match "{search}"</p>
+        </div>
+      )}
+
       <div style={{ display: 'flex', gap: 8, marginBottom: 24, flexWrap: 'wrap' }}>
-        {sections.map(s => (
+        {filtered.map(s => (
           <button
             key={s.id}
             onClick={() => setActiveSection(s.id)}
@@ -110,10 +153,10 @@ const BrandingGuide = () => {
         ))}
       </div>
 
-      {activeSection === 'good-vs-bad' && <GoodVsBad />}
-      {activeSection === 'methods' && <Methods />}
-      {activeSection === 'examples' && <Examples />}
-      {activeSection === 'stages' && <Stages />}
+      {show('good-vs-bad') && activeSection === 'good-vs-bad' && <GoodVsBad />}
+      {show('methods') && activeSection === 'methods' && <Methods />}
+      {show('examples') && activeSection === 'examples' && <Examples />}
+      {show('stages') && activeSection === 'stages' && <Stages />}
     </div>
   )
 }
