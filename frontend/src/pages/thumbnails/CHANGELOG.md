@@ -1,5 +1,24 @@
 # Thumbnail Tab — Changelog
 
+## Cycle 46 — 2026-02-19 08:25
+**Built:** Mobile responsiveness for ThreeElementChecker, ColorAnalyzer, BriefGenerator, ChecklistTab
+**Details:**
+- ThreeElementChecker: clarity buttons stack vertically, element grid uses smaller minmax on mobile
+- ColorAnalyzer: combo/psychology grids go single-column, text strategy cards stack, feed contrast thumbnails shrink
+- BriefGenerator: 2-col form grids collapse to 1-col; ChecklistTab: score header stacks vertically
+**Visual:** No browser available — build verified clean
+**Commit:** 969e0a4
+
+## Cycle 45 — 2026-02-19 08:10
+**Built:** Mobile responsiveness for AuditTool, BeforeAfterComparison, FeedTestSimulator
+**Details:**
+- Created shared `useIsMobile()` hook with matchMedia listener (640px breakpoint)
+- AuditTool: rating buttons stack below question on mobile, taller touch targets (28×36px)
+- BeforeAfterComparison: upload/side-by-side grids stack vertically, feed images scale to 100% width, view mode toggle wraps
+- FeedTestSimulator: home feed caps at 2 columns on mobile, defaults to mobile layout on small screens, layout pills wrap
+**Visual:** No browser available — build verified clean
+**Commit:** e3e414a
+
 ## Cycle 44 — 2026-02-19 07:55
 **Built:** Mobile responsive CSS for Thumbnails.jsx shell
 **Details:**

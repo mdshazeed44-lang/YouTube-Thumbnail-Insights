@@ -1,11 +1,10 @@
 # Thumbnail Tab — Build State
 
 ## Completed
-1-43. ✅ All Phase 1-4 COMPLETE + lazy loading + transitions + RelatedTools + all file splits + search for all guides
-44. ✅ Mobile responsive CSS for Thumbnails.jsx shell (stacked categories, compact tabs, hidden scrollbar on ≤640px)
+1-45. ✅ All Phase 1-4 COMPLETE + lazy loading + transitions + RelatedTools + all file splits + search for all guides + shell mobile CSS + AuditTool/BeforeAfter/FeedTest mobile
+46. ✅ Mobile responsiveness for ThreeElementChecker, ColorAnalyzer, BriefGenerator, ChecklistTab
 
 ## Next priorities
-- Mobile responsiveness for individual components (AuditTool, ChecklistTab, etc.)
 - Tooltips, help text, onboarding hints
 - Cross-link improvements between related tools
 - Micro-interactions and polish
@@ -15,6 +14,6 @@
 - No browser available for visual verification (Chrome extension relay not attached)
 
 ## Last Cycle
-- Cycle 44: Added @media (max-width: 640px) responsive rules to Thumbnails.jsx — category rows stack vertically, tab buttons get smaller padding/font, scrollbar hidden on mobile for cleaner swipe UX
-- Commit: 4a24b8d
+- Cycle 46: Added useIsMobile() to 4 more components — stacking grids/forms/headers on mobile
+- Commit: 969e0a4
 - Branch: thumbnail-tab
