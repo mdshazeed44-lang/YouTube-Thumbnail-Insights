@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useState, useEffect } from 'react'
+import React, { Suspense, lazy, useState, useEffect, useRef } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
 const PsychologyTab = lazy(() => import('./thumbnails/PsychologyTab'))
@@ -156,12 +156,21 @@ const Thumbnails = () => {
 
   const ActiveComponent = tabComponents[activeTab] || tabComponents.psychology
 
-  const [fadeIn, setFadeIn] = useState(true)
+  const activeIndex = allTabs.findIndex(t => t.id === activeTab)
+  const prevIndexRef = useRef(activeIndex)
+  const [slideDir, setSlideDir] = useState('none') // 'left' | 'right' | 'none'
+  const [animating, setAnimating] = useState(false)
+
   useEffect(() => {
-    setFadeIn(false)
-    const t = requestAnimationFrame(() => setFadeIn(true))
+    const prevIdx = prevIndexRef.current
+    const newIdx = activeIndex
+    if (prevIdx === newIdx) return
+    setSlideDir(newIdx > prevIdx ? 'left' : 'right')
+    setAnimating(false)
+    const t = requestAnimationFrame(() => setAnimating(true))
+    prevIndexRef.current = newIdx
     return () => cancelAnimationFrame(t)
-  }, [activeTab])
+  }, [activeIndex])
 
   const filterLower = filterText.toLowerCase().trim()
   const filteredCategories = filterLower
@@ -181,6 +190,14 @@ const Thumbnails = () => {
   return (
     <div>
       <style>{`
+        @keyframes thumbSlideLeft {
+          from { opacity: 0; transform: translateX(24px); }
+          to { opacity: 1; transform: translateX(0); }
+        }
+        @keyframes thumbSlideRight {
+          from { opacity: 0; transform: translateX(-24px); }
+          to { opacity: 1; transform: translateX(0); }
+        }
         @keyframes thumbFadeIn {
           from { opacity: 0; transform: translateY(6px); }
           to { opacity: 1; transform: translateY(0); }
@@ -354,7 +371,9 @@ const Thumbnails = () => {
       <div
         key={activeTab}
         style={{
-          animation: fadeIn ? 'thumbFadeIn 0.25s ease-out forwards' : 'none',
+          animation: animating
+            ? `${slideDir === 'left' ? 'thumbSlideLeft' : slideDir === 'right' ? 'thumbSlideRight' : 'thumbFadeIn'} 0.25s ease-out forwards`
+            : 'thumbFadeIn 0.25s ease-out forwards',
         }}
       >
         <Suspense fallback={<LoadingFallback />}>
