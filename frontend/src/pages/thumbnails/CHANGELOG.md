@@ -1,5 +1,14 @@
 # Thumbnail Tab — Changelog
 
+## Cycle 17 — 2026-02-19 01:25
+**Built:** Platform-Specific Thumbnail Guide — 6 sub-tabs covering all YouTube surfaces
+**Details:**
+- Mobile (70% views stat, size demos, phone test), Desktop (the desktop trap, autoplay optimization), TV (distance rule, color accuracy)
+- Shorts (99.9% feed stat, priority assessment), Dark Mode (edge visibility, color demos), Surfaces (7 placements with priority ratings)
+- All content sourced from vidIQ Masterclass, MrBeast/Chucky, Paddy Galloway insights
+**Visual:** No browser available; build clean, Vite serving confirmed via curl
+**Commit:** 53d2be7
+
 ## Cycle 16 — 2026-02-19 01:10
 **Built:** A/B Testing Guide — comprehensive testing methodology with 4 sub-tabs
 **Details:**

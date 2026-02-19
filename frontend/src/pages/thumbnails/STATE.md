@@ -17,19 +17,20 @@
 14. ✅ FaceGuide — Eye direction, MrBeast mouth test, emotion tiers
 15. ✅ ProcessGuide — MrBeast 10-step, Paddy idea funnel, time allocation
 16. ✅ ABTestingGuide — 4 sub-tabs, watch time > CTR, multi-round testing
+17. ✅ PlatformGuide — 6 sub-tabs: mobile, desktop, TV, Shorts, dark mode, surfaces
 
 ## Phase 1 COMPLETE ✅
 ## Phase 2 COMPLETE ✅ (6/6)
-## Phase 3 IN PROGRESS (6/10)
+## Phase 3 IN PROGRESS (7/10)
 
 ## Next Up
-17. Platform-Specific Guide — mobile vs desktop, dark mode, TV, Shorts thumbnails
+18. Branding Guide — good vs bad branding approaches
 
 ## Known Issues
 - No browser available for visual verification
 - ProcessGuide is 406 lines (slightly over 300 guideline)
 
 ## Last Cycle
-- Cycle 16: Built ABTestingGuide — 4 sub-tabs (Why Test, How To, Reading Results, Advanced Strategy). Covers watch time > CTR, YouTube's built-in test, 50K impression rule, audience shift problem, multi-round MrBeast testing, autoplay optimization, Expected Outcome Framework. All sourced from INSIGHTS.md.
-- Commit: bf09b3e
+- Cycle 17: Built PlatformGuide with 6 sub-tabs covering mobile (70% stat, size demos, phone test), desktop (trap + autoplay), TV (distance rule), Shorts (99.9% feed stat), dark mode (color demos), and surfaces (7 placement locations with priority ratings). All sourced from INSIGHTS.md.
+- Commit: 53d2be7
 - Branch: thumbnail-tab
