@@ -1,5 +1,14 @@
 # Thumbnail Tab — Changelog
 
+## Cycle 30 — 2026-02-19 04:40
+**Built:** Split NichePatterns (423 lines) into 3 files
+**Details:**
+- nichePatternsData.js (193 lines) — all 7 niche data objects + accent color
+- NicheDetail.jsx (142 lines) — niche detail rendering with expandable formats
+- NichePatterns.jsx (122 lines) — shell with selector, universal principles, RelatedTools
+**Visual:** No browser available (known issue)
+**Commit:** 6b3d9b7
+
 ## Cycle 29 — 2026-02-19 04:25
 **Built:** Split PlatformGuide (456 lines) into 4 sub-files
 **Details:**

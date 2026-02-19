@@ -8,28 +8,18 @@
 27. ✅ Split BriefGenerator (479→164+142+179 lines) into 3 files
 28. ✅ Split ProcessGuide (413→18+151+73+178 lines) into 4 files
 29. ✅ Split PlatformGuide (456→33+128+153+150 lines) into 4 files
+30. ✅ Split NichePatterns (423→122+142+193 lines) into 3 files
 
-## Phase 5: Keep Going — Polish & Expand
-Completed:
-- ✅ Lazy loading (React.lazy + Suspense)
-- ✅ Categorized tab bar (Foundations / Tools / Guides)
-- ✅ Fade-in animation on tab switch
-- ✅ RelatedTools cross-link component (reusable)
-- ✅ Cross-links on ALL 23 tabs (complete)
-- ✅ BriefGenerator split: briefGeneratorData.js + BriefOutput.jsx + BriefGenerator.jsx
-- ✅ ProcessGuide split: processGuideData.js + ProcessWorkflow.jsx + ProcessTools.jsx + ProcessGuide.jsx
-- ✅ PlatformGuide split: platformGuideStyles.js + PlatformMobileTabs.jsx + PlatformAdvancedTabs.jsx + PlatformGuide.jsx
-
-Next priorities:
-- Split NichePatterns (423 lines) into sub-components
+## Next priorities
 - Add search/filter to reference sections (Frameworks, Guides)
 - Mobile responsiveness pass across all components
 - Add tooltips and onboarding hints for new users
+- Check remaining files for >300 line splits
 
 ## Known Issues
-- No browser available for visual verification (Chrome extension not attached)
+- No browser available for visual verification (Chrome not installed)
 
 ## Last Cycle
-- Cycle 29: Split PlatformGuide (456 lines) into 4 files — platformGuideStyles.js (128), PlatformMobileTabs.jsx (153), PlatformAdvancedTabs.jsx (150), PlatformGuide.jsx (33 shell). All under 200 lines. Build clean.
-- Commit: 322e266
+- Cycle 30: Split NichePatterns into nichePatternsData.js (193), NicheDetail.jsx (142), NichePatterns.jsx (122 shell). All under 200 lines. Build clean.
+- Commit: 6b3d9b7
 - Branch: thumbnail-tab
