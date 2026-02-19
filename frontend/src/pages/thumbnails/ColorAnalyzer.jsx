@@ -1,5 +1,6 @@
 import RelatedTools from './RelatedTools'
 import React, { useState } from 'react';
+import { HelpBanner } from './Tooltip';
 import { useIsMobile } from './useMediaQuery';
 
 const PROVEN_COMBOS = [
@@ -102,6 +103,12 @@ export default function ColorAnalyzer() {
 
   return (
     <div>
+      <HelpBanner
+        storageKey="color-intro"
+        text="Color is the #1 factor in catching attention in the feed. Pick colors that contrast with YouTube's white (light mode) and dark grey (dark mode) backgrounds. Complementary colors (opposite on the color wheel) create the strongest pop."
+        icon="🎨"
+      />
+
       <div style={{ display: 'flex', gap: 8, marginBottom: 20, flexWrap: 'wrap' }}>
         {sections.map(s => (
           <button key={s.id} style={tabStyle(activeSection === s.id)} onClick={() => setActiveSection(s.id)}>

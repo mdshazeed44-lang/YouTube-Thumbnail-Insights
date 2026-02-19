@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { useIsMobile } from './useMediaQuery'
+import { HelpBanner } from './Tooltip'
 import RelatedTools from './RelatedTools'
 import BriefOutput from './BriefOutput'
 import { STYLES, NICHES, EMOTION_OPTIONS, generateBrief } from './briefGeneratorData'
@@ -37,6 +38,12 @@ const BriefGenerator = () => {
           and vidIQ.
         </p>
       </div>
+
+      <HelpBanner
+        storageKey="brief-intro"
+        text="Paddy Galloway's team creates 50+ thumbnail concepts before filming. This generator gives you 5 expert-grounded starting points — use them as springboards, not final answers. The best thumbnails come from iterating on concepts."
+        icon="📋"
+      />
 
       {/* Input Form */}
       <div style={STYLES.card}>

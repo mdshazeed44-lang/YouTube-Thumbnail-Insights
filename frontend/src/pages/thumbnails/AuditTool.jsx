@@ -1,5 +1,6 @@
 import React, { useState, useCallback } from 'react'
 import RelatedTools from './RelatedTools'
+import { HelpBanner } from './Tooltip'
 import { useIsMobile } from './useMediaQuery'
 
 const CRITERIA = [
@@ -191,6 +192,12 @@ const AuditTool = () => {
           Be honest — this tool works best when you're critical.
         </p>
       </div>
+
+      <HelpBanner
+        storageKey="audit-intro"
+        text="Rate each criterion honestly from 1-5. Focus on how your thumbnail looks at mobile size — that's where 70%+ of viewers see it. Scores below 3 need attention."
+        icon="🎯"
+      />
 
       {categories.map(cat => (
         <div key={cat} style={{ marginBottom: 24 }}>

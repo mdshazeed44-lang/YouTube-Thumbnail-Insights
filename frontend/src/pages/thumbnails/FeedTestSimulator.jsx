@@ -1,5 +1,6 @@
 import RelatedTools from './RelatedTools'
 import React, { useState, useRef } from 'react'
+import { HelpBanner } from './Tooltip'
 import { useIsMobile } from './useMediaQuery'
 
 const FEED_LAYOUTS = [
@@ -184,6 +185,12 @@ const FeedTestSimulator = () => {
         See your thumbnail as viewers see it — at actual YouTube size, surrounded by competitors.
         Based on vidIQ's Feed Test: "Open YouTube and note the FIRST thumbnail you see. Ask yourself why."
       </div>
+
+      <HelpBanner
+        storageKey="feedtest-intro"
+        text="vidIQ's feed test: open YouTube, note the FIRST thumbnail your eye goes to, then ask WHY. This simulator lets you do that with your own thumbnail. If it doesn't catch your eye within 1 second, iterate."
+        icon="📺"
+      />
 
       {/* Upload */}
       <div style={styles.card}>

@@ -1,5 +1,6 @@
 import RelatedTools from './RelatedTools'
 import React, { useState } from 'react'
+import { HelpBanner } from './Tooltip'
 import { useIsMobile } from './useMediaQuery'
 
 const ELEMENT_TYPES = [
@@ -194,6 +195,12 @@ function ThreeElementChecker() {
         </div>
         <div style={styles.source}>Source: Paddy Galloway — "Keep visual focus points to 3 or fewer"</div>
       </div>
+
+      <HelpBanner
+        storageKey="3element-intro"
+        text="MrBeast's team tests every thumbnail with a 'glance test' — can you identify all elements in under a second? If not, simplify. Select your elements below, then rate each for how clear they are at phone size."
+        icon="👁️"
+      />
 
       {/* Step 1: Select elements */}
       <div style={styles.section}>
