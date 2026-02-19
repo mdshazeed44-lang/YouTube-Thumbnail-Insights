@@ -1,5 +1,14 @@
 # Thumbnail Tab — Changelog
 
+## Cycle 37 — 2026-02-19 06:25
+**Built:** Search/filter for MistakesTab — text search + severity filter
+**Details:**
+- Text search across mistake names, bad/fix/deeper descriptions, sources, and quotes
+- Severity filter buttons (all/critical/major/moderate) with color-coded active states matching existing severity colors
+- Empty state with contextual message showing active search/filter terms
+**Visual:** No browser available (Chrome extension not attached)
+**Commit:** 652f99a
+
 ## Cycle 36 — 2026-02-19 06:10
 **Built:** Search/filter for CheatSheet — all sections filterable
 **Details:**
