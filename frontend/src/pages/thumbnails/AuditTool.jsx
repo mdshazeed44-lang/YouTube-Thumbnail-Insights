@@ -1,6 +1,6 @@
 import React, { useState, useCallback } from 'react'
 import RelatedTools from './RelatedTools'
-import { HelpBanner } from './Tooltip'
+import Tooltip, { HelpBanner } from './Tooltip'
 import { useIsMobile } from './useMediaQuery'
 
 const CRITERIA = [
@@ -16,6 +16,7 @@ const CRITERIA = [
     ],
     source: 'vidIQ 2025 Masterclass',
     weight: 1.2,
+    tooltip: { text: 'Viewers scroll past 20+ thumbnails per minute. Your thumbnail competes with every other video on screen — not just in your niche, but everything YouTube shows. Bright contrasting colors, bold shapes, and negative space are your weapons.', source: 'vidIQ 2025 Masterclass' },
   },
   {
     id: 'convey',
@@ -29,6 +30,7 @@ const CRITERIA = [
     ],
     source: 'vidIQ 2025 Masterclass',
     weight: 1.2,
+    tooltip: { text: 'The "1-second rule": if someone can\'t describe your thumbnail from memory after a 1-second flash, it\'s not conveying the idea. The thumbnail should work WITHOUT the title — title adds context, thumbnail communicates the concept visually.', source: 'vidIQ / Paddy Galloway' },
   },
   {
     id: 'curiosity',
@@ -42,6 +44,7 @@ const CRITERIA = [
     ],
     source: 'vidIQ 2025 Masterclass',
     weight: 1.2,
+    tooltip: { text: 'Curiosity is the #1 click driver. Create an "information gap" — the viewer sees something unexplained and MUST click to resolve it. Paddy Galloway: "Thumbnail shows the situation, title explains why it matters." Together they build irresistible curiosity.', source: 'vidIQ / Paddy Galloway' },
   },
   {
     id: 'elements',
@@ -55,6 +58,7 @@ const CRITERIA = [
     ],
     source: 'Paddy Galloway',
     weight: 1.0,
+    tooltip: { text: 'Paddy Galloway\'s rule: maximum 3 focal elements. A face, an object, and text = 3. Multiple small items grouped together count as ONE element if they form a single visual unit. More than 3 = cognitive overload = viewers scroll past.', source: 'Paddy Galloway' },
   },
   {
     id: 'glance',
@@ -68,6 +72,7 @@ const CRITERIA = [
     ],
     source: 'Paddy Galloway',
     weight: 1.0,
+    tooltip: { text: 'MrBeast\'s team tests by flashing thumbnails for half a second. If you can\'t describe it from memory, it fails. Design for the smallest screen first — phone thumbnails are roughly the size of a postage stamp. That\'s where most of your audience sees it.', source: 'Paddy Galloway / MrBeast' },
   },
   {
     id: 'contrast',
@@ -81,6 +86,7 @@ const CRITERIA = [
     ],
     source: 'vidIQ / Paddy Galloway',
     weight: 0.8,
+    tooltip: { text: 'Complementary colors (opposite on the color wheel) create maximum visual tension. But also consider your niche — if every tech thumbnail is blue+red, going yellow+black makes you the pattern interrupt. Check both YouTube light AND dark themes.', source: 'vidIQ / Paddy Galloway' },
   },
   {
     id: 'face',
@@ -94,6 +100,7 @@ const CRITERIA = [
     ],
     source: 'Chucky Appleby / MrBeast',
     weight: 0.8,
+    tooltip: { text: 'Chucky Appleby (MrBeast\'s designer): "Audiences are getting smarter — exaggerated \'YouTube face\' is losing effectiveness." Real, genuine emotion outperforms fake shock. Direct eye contact triggers an evolutionary pattern-recognition response — humans are wired to look at faces looking at them.', source: 'Chucky Appleby' },
   },
   {
     id: 'text',
@@ -107,6 +114,7 @@ const CRITERIA = [
     ],
     source: 'All experts',
     weight: 0.8,
+    tooltip: { text: 'Every expert agrees: 0-3 words maximum. Text should add information the image CANNOT convey alone — a number, a name, a punchline. Never repeat the title. If you need a sentence on your thumbnail, your image isn\'t telling the story. Sans-serif, high contrast, large enough to read on mobile.', source: 'All experts' },
   },
   {
     id: 'promise',
@@ -120,6 +128,7 @@ const CRITERIA = [
     ],
     source: 'Chucky Appleby / Paddy Galloway',
     weight: 1.0,
+    tooltip: { text: 'Todd Sherman (YouTube): viewers who hover see the first few seconds via autoplay preview. If those seconds don\'t match the thumbnail\'s promise, they leave. Misleading thumbnails tank retention AND erode algorithmic trust. Short-term clicks, long-term damage.', source: 'Todd Sherman / Chucky Appleby' },
   },
   {
     id: 'differentiation',
@@ -133,6 +142,7 @@ const CRITERIA = [
     ],
     source: 'Paddy Galloway',
     weight: 0.8,
+    tooltip: { text: 'Paddy Galloway: "Search your topic on YouTube. If your thumbnail blends in with the results, it fails." The goal is pattern interrupt — deliberately break the visual monotony. If your niche is all dark and dramatic, go bright and minimal. Be the one that looks "wrong" in the feed.', source: 'Paddy Galloway' },
   },
 ]
 
@@ -208,7 +218,10 @@ const AuditTool = () => {
             <div key={criterion.id} style={{ ...cardStyle, marginBottom: 12 }}>
               <div style={{ display: 'flex', flexDirection: isMobile ? 'column' : 'row', justifyContent: 'space-between', alignItems: isMobile ? 'stretch' : 'flex-start', gap: isMobile ? 12 : 16, flexWrap: 'wrap' }}>
                 <div style={{ flex: 1, minWidth: isMobile ? 'auto' : 200 }}>
-                  <div style={{ fontWeight: 600, fontSize: 15, marginBottom: 4 }}>{criterion.label}</div>
+                  <div style={{ fontWeight: 600, fontSize: 15, marginBottom: 4, display: 'flex', alignItems: 'center' }}>
+                    {criterion.label}
+                    {criterion.tooltip && <Tooltip text={criterion.tooltip.text} source={criterion.tooltip.source} inline />}
+                  </div>
                   <div style={{ color: '#888', fontSize: 13, lineHeight: 1.5 }}>{criterion.question}</div>
                   <button
                     onClick={() => setExpandedTip(expandedTip === criterion.id ? null : criterion.id)}
