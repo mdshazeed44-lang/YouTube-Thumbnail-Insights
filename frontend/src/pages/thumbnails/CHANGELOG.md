@@ -1,5 +1,14 @@
 # Thumbnail Tab — Changelog
 
+## Cycle 21 — 2026-02-19 02:25
+**Built:** Niche-Specific Thumbnail Patterns (Phase 4, item 21)
+**Details:**
+- 7 niches (Tech & AI, Finance, Education, Lifestyle, Gaming, Food, Fitness) each with dominant style, contrast opportunity, 4 expandable winning formats, face/text strategy, CCN fit, common mistakes, expert quote
+- Interactive color-coded niche selector, expandable format cards with examples
+- Universal principles reminder section at bottom (3 C's, mobile-first, 3 elements, testing)
+**Visual:** No browser available (known issue) — build verified clean
+**Commit:** 1f4e12c
+
 ## Cycle 20 — 2026-02-19 02:10
 **Built:** Quick Reference Cheat Sheet — one-page summary of all key principles
 **Details:**
