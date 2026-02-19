@@ -1,5 +1,14 @@
 # Thumbnail Tab — Changelog
 
+## Cycle 48 — 2026-02-19 08:55
+**Built:** Inline Tooltip (?) icons on all 10 Audit Tool criteria
+**Details:**
+- Added `tooltip` field to each CRITERIA entry with deep expert context (vidIQ, Paddy, Chucky, Todd Sherman)
+- Rendered `<Tooltip>` inline next to each criterion label — hover/click reveals expert insight + source attribution
+- Covers: feed competition, 1-second rule, information gaps, 3-element grouping, glance test, niche color strategy, YouTube face evolution, text rules, autoplay trust, pattern interrupt
+**Visual:** No browser available — build verified clean
+**Commit:** 7c3ac0f
+
 ## Cycle 47 — 2026-02-19 08:40
 **Built:** Reusable Tooltip + HelpBanner components, onboarding hints on all 5 interactive tools
 **Details:**
