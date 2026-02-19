@@ -1,5 +1,14 @@
 # Thumbnail Tab — Changelog
 
+## Cycle 51 — 2026-02-19 09:40
+**Built:** Inline Tooltips on BriefGenerator — 7 tooltips on all input fields
+**Details:**
+- Added expert-sourced tooltips to: Video Topic, Title, Main Hook, Niche, Face toggle, Target Emotion
+- Sources: Paddy Galloway (topic/title complementarity), Chucky Appleby (curiosity gaps), Todd Sherman (faces), vidIQ 2025 (3 C's, niche patterns)
+- Each tooltip explains WHY the field matters for thumbnail design, not just what to enter
+**Visual:** No browser available (known issue)
+**Commit:** 1f39a7f
+
 ## Cycle 50 — 2026-02-19 09:25
 **Built:** Inline Tooltips on ColorAnalyzer — 21 tooltips across all 3 sections
 **Details:**
