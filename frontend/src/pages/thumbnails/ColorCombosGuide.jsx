@@ -1,5 +1,6 @@
 import RelatedTools from './RelatedTools'
 import React, { useState } from 'react'
+import { combos, textStrategies, contrastPrinciple, colorQuickTips } from './colorCombosData'
 
 const accent = '#eab308'
 
@@ -51,94 +52,6 @@ const pill = {
   marginBottom: 8,
 }
 
-const combos = [
-  {
-    name: 'Black + White + Yellow',
-    colors: ['#000000', '#FFFFFF', '#FFD700'],
-    why: 'Maximum contrast with a warm attention-grabbing accent. The most reliable combo on YouTube.',
-    use: 'Universal — works for any niche. Great for bold text overlays.',
-    tier: 'S-Tier',
-  },
-  {
-    name: 'Black + White + Red',
-    colors: ['#000000', '#FFFFFF', '#E53935'],
-    why: 'Red triggers urgency and importance. High emotional response.',
-    use: 'Drama, news, warnings, reaction content, competitive topics.',
-    tier: 'S-Tier',
-  },
-  {
-    name: 'Black + White + Green',
-    colors: ['#000000', '#FFFFFF', '#43A047'],
-    why: 'Green signals money, growth, and positivity. Clean contrast.',
-    use: 'Finance, investing, business, success stories, eco/health content.',
-    tier: 'S-Tier',
-  },
-  {
-    name: 'Blue + Orange',
-    colors: ['#1565C0', '#FF8F00'],
-    why: 'Complementary colors — maximum visual tension. Used in Hollywood movie posters for decades.',
-    use: 'Tech, travel, adventure, anything that needs cinematic energy.',
-    tier: 'A-Tier',
-  },
-  {
-    name: 'Black + Orange',
-    colors: ['#1A1A1A', '#FF6D00'],
-    why: 'Dark background makes orange pop aggressively. High energy feel.',
-    use: 'Gaming, sports, action content, product launches.',
-    tier: 'A-Tier',
-  },
-  {
-    name: 'Blue + Yellow',
-    colors: ['#1565C0', '#FFD600'],
-    why: 'Warm/cool contrast that feels inviting and trustworthy.',
-    use: 'Education, tutorials, explainers, family content.',
-    tier: 'A-Tier',
-  },
-  {
-    name: 'Green + Purple',
-    colors: ['#2E7D32', '#7B1FA2'],
-    why: 'Emerging trend — stands out because few creators use it. Novel pairing.',
-    use: 'Unique positioning, creative content, standing out in saturated niches.',
-    tier: 'B-Tier (Emerging)',
-  },
-  {
-    name: 'Green Grass + Blue Sky + Accent',
-    colors: ['#4CAF50', '#42A5F5', '#FF5722'],
-    why: 'Natural outdoor palette with a pop of color. Feels real and inviting.',
-    use: 'Outdoor, travel, sports, lifestyle, vlog content.',
-    tier: 'A-Tier',
-  },
-]
-
-const textStrategies = [
-  {
-    label: 'White text + Black stroke',
-    preview: { bg: 'linear-gradient(135deg, #2196F3, #E91E63)', text: '#FFFFFF', stroke: true },
-    note: 'Works on ANY background. The safest option.',
-  },
-  {
-    label: 'Black text + Yellow box',
-    preview: { bg: '#FFD600', text: '#000000', stroke: false },
-    note: 'Currently performing well. High contrast, easy to read at small sizes.',
-  },
-  {
-    label: 'White text + Black box',
-    preview: { bg: '#1A1A1A', text: '#FFFFFF', stroke: false },
-    note: 'Clean, professional. Works when you need text on busy backgrounds.',
-  },
-  {
-    label: 'White text + Outer glow',
-    preview: { bg: 'linear-gradient(135deg, #333, #555)', text: '#FFFFFF', glow: true },
-    note: 'Fuzzy drop shadow all around. Softer than hard stroke.',
-  },
-]
-
-const contrastPrinciple = {
-  title: 'The Contrast Principle',
-  insight: 'Would your thumbnail stand out if the entire feed was filled with the opposite style? A bright thumbnail in a sea of dark ones wins. A dark, moody thumbnail among bright ones wins.',
-  source: 'vidIQ',
-}
-
 const Swatch = ({ colors, size = 40 }) => (
   <div style={{ display: 'flex', gap: 4, marginBottom: 8 }}>
     {colors.map((c, i) => (
@@ -160,9 +73,7 @@ const TierBadge = ({ tier }) => {
     'B-Tier (Emerging)': { bg: 'rgba(171,71,188,0.15)', color: '#CE93D8' },
   }
   const c = colors[tier] || colors['A-Tier']
-  return (
-    <span style={{ ...pill, background: c.bg, color: c.color }}>{tier}</span>
-  )
+  return <span style={{ ...pill, background: c.bg, color: c.color }}>{tier}</span>
 }
 
 const TextPreview = ({ strategy }) => {
@@ -193,7 +104,6 @@ const TextPreview = ({ strategy }) => {
             : preview.glow ? '0 0 8px rgba(0,0,0,0.8), 0 0 16px rgba(0,0,0,0.4)' : 'none',
           padding: '4px 12px',
           borderRadius: 3,
-          ...(preview.bg.startsWith('#') ? {} : {}),
         }}>
           SAMPLE TEXT
         </span>
@@ -254,7 +164,6 @@ const ColorCombosGuide = () => {
                     <div style={{ color: accent, fontSize: 12, fontWeight: 600, marginBottom: 4, textTransform: 'uppercase', letterSpacing: 1 }}>Best for</div>
                     <div style={{ color: '#CDCDD4', fontSize: 14, lineHeight: 1.6 }}>{combo.use}</div>
                   </div>
-                  {/* Simulated thumbnail preview */}
                   <div style={{ marginTop: 16 }}>
                     <div style={{ color: '#5A5A64', fontSize: 12, marginBottom: 6 }}>Preview</div>
                     <div style={{
@@ -289,23 +198,11 @@ const ColorCombosGuide = () => {
       {/* Contrast Principle */}
       <div style={card}>
         <h2 style={sectionTitle}>⚡ {contrastPrinciple.title}</h2>
-        <div style={quoteBox}>
-          "{contrastPrinciple.insight}"
-        </div>
+        <div style={quoteBox}>"{contrastPrinciple.insight}"</div>
         <p style={sourceTag}>— {contrastPrinciple.source}</p>
 
-        <div style={{
-          marginTop: 20,
-          display: 'grid',
-          gridTemplateColumns: '1fr 1fr',
-          gap: 12,
-        }}>
-          <div style={{
-            background: '#141416',
-            border: '1px solid #2A2A30',
-            borderRadius: 2,
-            padding: 16,
-          }}>
+        <div style={{ marginTop: 20, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+          <div style={{ background: '#141416', border: '1px solid #2A2A30', borderRadius: 2, padding: 16 }}>
             <div style={{ color: accent, fontSize: 13, fontWeight: 600, marginBottom: 8 }}>In a dark feed...</div>
             <div style={{ display: 'flex', gap: 6 }}>
               {['#2A2A30', '#2A2A30', '#FFD600', '#2A2A30'].map((c, i) => (
@@ -320,12 +217,7 @@ const ColorCombosGuide = () => {
             </div>
             <div style={{ color: '#8A8A94', fontSize: 12, marginTop: 8 }}>→ Go bright. Stand out.</div>
           </div>
-          <div style={{
-            background: '#141416',
-            border: '1px solid #2A2A30',
-            borderRadius: 2,
-            padding: 16,
-          }}>
+          <div style={{ background: '#141416', border: '1px solid #2A2A30', borderRadius: 2, padding: 16 }}>
             <div style={{ color: accent, fontSize: 13, fontWeight: 600, marginBottom: 8 }}>In a bright feed...</div>
             <div style={{ display: 'flex', gap: 6 }}>
               {['#E0E0E0', '#1A1A2E', '#E0E0E0', '#E0E0E0'].map((c, i) => (
@@ -350,13 +242,9 @@ const ColorCombosGuide = () => {
           Most reliable text color: <strong style={{ color: '#EAEAF0' }}>White</strong>. Problem: won't show on white backgrounds. Solutions below.
         </p>
         <p style={{ ...sourceTag, marginBottom: 20 }}>Source: vidIQ 2025 Thumbnail Masterclass</p>
-
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-          {textStrategies.map((s, i) => (
-            <TextPreview key={i} strategy={s} />
-          ))}
+          {textStrategies.map((s, i) => <TextPreview key={i} strategy={s} />)}
         </div>
-
         <div style={{ ...quoteBox, marginTop: 16 }}>
           "Safe fallback: White text with black stroke/outline works on any background."
         </div>
@@ -367,14 +255,7 @@ const ColorCombosGuide = () => {
       <div style={card}>
         <h2 style={sectionTitle}>💡 Color Quick Tips</h2>
         <div style={{ display: 'grid', gap: 10 }}>
-          {[
-            { tip: 'Limit your palette to 2-3 colors max', why: 'More colors = visual noise = scroll past' },
-            { tip: 'Use one bold accent color for your focal point', why: 'Draws the eye to the most important element' },
-            { tip: 'Check your thumbnail in dark mode AND light mode', why: 'YouTube users split between both' },
-            { tip: 'Complementary colors (opposite on color wheel) create maximum tension', why: 'Blue+Orange, Red+Green, Purple+Yellow' },
-            { tip: 'Desaturated backgrounds make saturated subjects pop', why: 'The eye goes to the most vivid element' },
-            { tip: "Study your niche's feed — then do the opposite", why: "If everyone uses blue, you use orange" },
-          ].map((item, i) => (
+          {colorQuickTips.map((item, i) => (
             <div key={i} style={{
               background: '#141416',
               border: '1px solid #2A2A30',

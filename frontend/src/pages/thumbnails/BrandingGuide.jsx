@@ -1,5 +1,6 @@
 import RelatedTools from './RelatedTools'
 import React, { useState } from 'react'
+import { examples, brandMethods, stages } from './brandingData'
 
 const accent = '#eab308'
 
@@ -51,17 +52,8 @@ const pill = {
   marginBottom: 8,
 }
 
-const badPill = {
-  ...pill,
-  background: 'rgba(239,68,68,0.12)',
-  color: '#ef4444',
-}
-
-const goodPill = {
-  ...pill,
-  background: 'rgba(34,197,94,0.12)',
-  color: '#22c55e',
-}
+const badPill = { ...pill, background: 'rgba(239,68,68,0.12)', color: '#ef4444' }
+const goodPill = { ...pill, background: 'rgba(34,197,94,0.12)', color: '#22c55e' }
 
 const methodCard = {
   background: '#141416',
@@ -71,89 +63,15 @@ const methodCard = {
   marginBottom: 12,
 }
 
-const examples = [
-  {
-    channel: 'Colin & Samir',
-    method: 'Yellow text box + consistent guest format',
-    why: 'Instantly recognizable in feed without a logo in sight. The yellow box IS the brand.',
-  },
-  {
-    channel: 'Corridor Crew',
-    method: 'Big yellow text at top of every thumbnail',
-    why: 'Same placement, same color, same font. You know it\'s Corridor before reading a word.',
-  },
-  {
-    channel: 'Dark Net Diaries',
-    method: 'Specific noir aesthetic across all thumbnails',
-    why: 'Mood and atmosphere become the brand. Dark, moody, consistent.',
-  },
-  {
-    channel: 'Nathan Barry Show',
-    method: 'Consistent guest-quote layout',
-    why: 'Same composition every time. Guest + quote = Nathan Barry.',
-  },
-]
-
-const brandMethods = [
-  {
-    name: 'Consistent Font',
-    icon: '🔤',
-    desc: 'Use the same typeface across all your videos. Viewers learn to spot your font in the feed.',
-    tier: 'Essential',
-  },
-  {
-    name: 'Consistent Colors',
-    icon: '🎨',
-    desc: 'Own a color palette. When someone sees that specific shade, they think of you.',
-    tier: 'Essential',
-  },
-  {
-    name: 'Consistent Composition',
-    icon: '📐',
-    desc: 'Same layout pattern — where text goes, where faces go, where objects go. Podcast channels nail this.',
-    tier: 'Essential',
-  },
-  {
-    name: 'Recognizable Face',
-    icon: '👤',
-    desc: 'Once you build authority, your face becomes the brand. But only after viewers know who you are.',
-    tier: 'Earned',
-  },
-  {
-    name: 'Visual Signature',
-    icon: '✨',
-    desc: 'A unique visual element that\'s yours. Corridor Crew\'s yellow top text. Colin & Samir\'s yellow box.',
-    tier: 'Advanced',
-  },
-]
-
-const stages = [
-  {
-    label: 'New Creator (0–10K)',
-    advice: 'Focus on topic/value in the thumbnail. Your face doesn\'t help yet because nobody knows you. Lead with curiosity and content.',
-    color: '#3b82f6',
-  },
-  {
-    label: 'Growing (10K–100K)',
-    advice: 'Start testing your face vs no face. Build visual consistency. Pick your font, colors, and composition — then stick with them.',
-    color: '#8b5cf6',
-  },
-  {
-    label: 'Established (100K+)',
-    advice: 'Your face now carries trust. Lean into it. Your visual style should be instantly recognizable. Viewers click because they trust YOU.',
-    color: accent,
-  },
+const sections = [
+  { id: 'good-vs-bad', label: '✅ Good vs Bad' },
+  { id: 'methods', label: '🛠️ Methods' },
+  { id: 'examples', label: '📸 Examples' },
+  { id: 'stages', label: '📈 Growth Stages' },
 ]
 
 const BrandingGuide = () => {
   const [activeSection, setActiveSection] = useState('good-vs-bad')
-
-  const sections = [
-    { id: 'good-vs-bad', label: '✅ Good vs Bad' },
-    { id: 'methods', label: '🛠️ Methods' },
-    { id: 'examples', label: '📸 Examples' },
-    { id: 'stages', label: '📈 Growth Stages' },
-  ]
 
   return (
     <div>
@@ -170,13 +88,7 @@ const BrandingGuide = () => {
         </div>
       </div>
 
-      {/* Sub-tabs */}
-      <div style={{
-        display: 'flex',
-        gap: 8,
-        marginBottom: 24,
-        flexWrap: 'wrap',
-      }}>
+      <div style={{ display: 'flex', gap: 8, marginBottom: 24, flexWrap: 'wrap' }}>
         {sections.map(s => (
           <button
             key={s.id}
@@ -213,45 +125,21 @@ const GoodVsBad = () => (
       <p style={{ color: '#9A9AA8', fontSize: 14, lineHeight: 1.7, margin: '0 0 16px 0' }}>
         These approaches waste precious thumbnail real estate on self-promotion instead of value.
       </p>
-      <div style={methodCard}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8 }}>
-          <span style={badPill}>Avoid</span>
-          <span style={{ color: '#EAEAF0', fontWeight: 600, fontSize: 15 }}>
-            Logo plastered on thumbnail
-          </span>
+      {[
+        { title: 'Logo plastered on thumbnail', desc: '"Lindsay\'s Travel Channel" logo prominently displayed with Bali background. Attention is too fleeting to waste on self-promotion. Show the value, not the brand.', source: '— vidIQ Thumbnail Masterclass' },
+        { title: 'Channel name as text overlay', desc: 'Viewers can already see your channel name next to the thumbnail. Repeating it wastes one of your 3 precious elements on zero new information.' },
+        { title: 'Watermarks or branding borders', desc: 'Consistent borders or watermarks add visual clutter without adding click motivation. They reduce the space available for your actual message.' },
+      ].map((item, i) => (
+        <div key={i} style={methodCard}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8 }}>
+            <span style={badPill}>Avoid</span>
+            <span style={{ color: '#EAEAF0', fontWeight: 600, fontSize: 15 }}>{item.title}</span>
+          </div>
+          <p style={{ color: '#9A9AA8', fontSize: 13, lineHeight: 1.6, margin: 0 }}>{item.desc}</p>
+          {item.source && <div style={{ ...sourceTag, marginTop: 8 }}>{item.source}</div>}
         </div>
-        <p style={{ color: '#9A9AA8', fontSize: 13, lineHeight: 1.6, margin: 0 }}>
-          "Lindsay's Travel Channel" logo prominently displayed with Bali background.
-          Attention is too fleeting to waste on self-promotion. Show the value, not the brand.
-        </p>
-        <div style={{ ...sourceTag, marginTop: 8 }}>— vidIQ Thumbnail Masterclass</div>
-      </div>
-      <div style={methodCard}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8 }}>
-          <span style={badPill}>Avoid</span>
-          <span style={{ color: '#EAEAF0', fontWeight: 600, fontSize: 15 }}>
-            Channel name as text overlay
-          </span>
-        </div>
-        <p style={{ color: '#9A9AA8', fontSize: 13, lineHeight: 1.6, margin: 0 }}>
-          Viewers can already see your channel name next to the thumbnail. Repeating it
-          wastes one of your 3 precious elements on zero new information.
-        </p>
-      </div>
-      <div style={methodCard}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8 }}>
-          <span style={badPill}>Avoid</span>
-          <span style={{ color: '#EAEAF0', fontWeight: 600, fontSize: 15 }}>
-            Watermarks or branding borders
-          </span>
-        </div>
-        <p style={{ color: '#9A9AA8', fontSize: 13, lineHeight: 1.6, margin: 0 }}>
-          Consistent borders or watermarks add visual clutter without adding click motivation.
-          They reduce the space available for your actual message.
-        </p>
-      </div>
+      ))}
     </div>
-
     <div style={card}>
       <h3 style={{ ...sectionTitle, fontSize: 18 }}>✅ Good Branding</h3>
       <p style={{ color: '#9A9AA8', fontSize: 14, lineHeight: 1.7, margin: '0 0 16px 0' }}>
@@ -335,10 +223,7 @@ const Stages = () => (
       <div style={{ ...sourceTag, marginTop: 8 }}>— Todd Sherman (YouTube Sr Director of Growth & Discovery) + Chucky Appleby (MrBeast)</div>
     </div>
     {stages.map((s, i) => (
-      <div key={i} style={{
-        ...card,
-        borderLeft: `3px solid ${s.color}`,
-      }}>
+      <div key={i} style={{ ...card, borderLeft: `3px solid ${s.color}` }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 10 }}>
           <span style={{
             background: s.color + '20',
@@ -359,7 +244,6 @@ const Stages = () => (
         <p style={{ color: '#9A9AA8', fontSize: 14, lineHeight: 1.7, margin: 0 }}>{s.advice}</p>
       </div>
     ))}
-
     <div style={card}>
       <h3 style={{ ...sectionTitle, fontSize: 16 }}>🔑 The Key Takeaway</h3>
       <div style={quoteBox}>
@@ -369,11 +253,11 @@ const Stages = () => (
       </div>
     </div>
 
-      <RelatedTools links={[
-        { tab: 'colorcombos', label: 'Color Combos', icon: '🎨', reason: 'Build a brand-consistent palette' },
-        { tab: 'textguide', label: 'Text Guide', icon: '✏️', reason: 'Typography for brand consistency' },
-        { tab: 'niches', label: 'Niche Patterns', icon: '🎯', reason: 'See branding norms in your niche' },
-      ]} />
+    <RelatedTools links={[
+      { tab: 'colorcombos', label: 'Color Combos', icon: '🎨', reason: 'Build a brand-consistent palette' },
+      { tab: 'textguide', label: 'Text Guide', icon: '✏️', reason: 'Typography for brand consistency' },
+      { tab: 'niches', label: 'Niche Patterns', icon: '🎯', reason: 'See branding norms in your niche' },
+    ]} />
   </div>
 )
 
