@@ -1,5 +1,14 @@
 # Thumbnail Tab — Changelog
 
+## Cycle 47 — 2026-02-19 08:40
+**Built:** Reusable Tooltip + HelpBanner components, onboarding hints on all 5 interactive tools
+**Details:**
+- Created `Tooltip.jsx` with two exports: `Tooltip` (hover/click ? icon with positioned bubble) and `HelpBanner` (dismissible hint with localStorage persistence)
+- Added expert-grounded HelpBanners to AuditTool, ThreeElementChecker, ColorAnalyzer, BriefGenerator, FeedTestSimulator
+- Each banner cites real expert advice (MrBeast glance test, vidIQ feed test, Paddy Galloway 50-concept process)
+**Visual:** No browser available — build verified clean
+**Commit:** 7b11a75
+
 ## Cycle 46 — 2026-02-19 08:25
 **Built:** Mobile responsiveness for ThreeElementChecker, ColorAnalyzer, BriefGenerator, ChecklistTab
 **Details:**
