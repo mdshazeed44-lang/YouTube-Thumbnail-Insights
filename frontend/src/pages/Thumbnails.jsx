@@ -140,12 +140,41 @@ const Thumbnails = () => {
           from { opacity: 0; transform: translateY(6px); }
           to { opacity: 1; transform: translateY(0); }
         }
+        @media (max-width: 640px) {
+          .thumb-cat-row {
+            flex-direction: column !important;
+            align-items: stretch !important;
+            gap: 4px !important;
+          }
+          .thumb-cat-label {
+            min-width: unset !important;
+            font-size: 10px !important;
+            margin-bottom: 2px;
+          }
+          .thumb-tab-btn {
+            padding: 6px 10px !important;
+            font-size: 12px !important;
+          }
+          .thumb-tab-strip {
+            -webkit-overflow-scrolling: touch;
+            scrollbar-width: none;
+          }
+          .thumb-tab-strip::-webkit-scrollbar {
+            display: none;
+          }
+          .thumb-title {
+            font-size: 24px !important;
+          }
+          .thumb-subtitle {
+            font-size: 13px !important;
+          }
+        }
       `}</style>
       <div style={{ marginBottom: 28 }}>
-        <h1 style={{ margin: 0, marginBottom: 8, fontSize: 30, fontWeight: 700 }}>
+        <h1 className="thumb-title" style={{ margin: 0, marginBottom: 8, fontSize: 30, fontWeight: 700 }}>
           Thumbnails
         </h1>
-        <p style={{ fontSize: 15, color: '#5A5A64', margin: 0 }}>
+        <p className="thumb-subtitle" style={{ fontSize: 15, color: '#5A5A64', margin: 0 }}>
           Data-driven thumbnail knowledge from top YouTube experts
         </p>
       </div>
@@ -157,8 +186,8 @@ const Thumbnails = () => {
         gap: 8,
       }}>
         {tabCategories.map(cat => (
-          <div key={cat.label} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <span style={{
+          <div key={cat.label} className="thumb-cat-row" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <span className="thumb-cat-label" style={{
               fontSize: 11,
               fontWeight: 700,
               color: '#5A5A64',
@@ -169,7 +198,7 @@ const Thumbnails = () => {
             }}>
               {cat.label}
             </span>
-            <div style={{
+            <div className="thumb-tab-strip" style={{
               background: 'var(--bg-card)',
               border: '1px solid var(--border-subtle)',
               borderRadius: 'var(--radius-pill)',
@@ -183,6 +212,7 @@ const Thumbnails = () => {
                 <button
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id)}
+                  className="thumb-tab-btn"
                   style={{
                     background: activeTab === tab.id ? '#eab308' : 'transparent',
                     color: activeTab === tab.id ? '#000000' : '#999999',
