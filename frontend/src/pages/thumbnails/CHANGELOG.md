@@ -1,5 +1,14 @@
 # Thumbnail Tab — Changelog
 
+## Cycle 52 — 2026-02-19 09:55
+**Built:** Inline Tooltips on FeedTestSimulator — 7 tooltips covering all interactive elements
+**Details:**
+- Added tooltips to Upload section (use actual 1280×720), Feed Layout header (70% mobile stat), all 3 layout pills (home/mobile/sidebar contexts), and Shuffle Position button
+- Each tooltip cites expert sources: vidIQ 2025, Paddy Galloway, Chucky Appleby
+- Layout pill tooltips explain WHY each view matters (desktop competition, mobile text readability, sidebar 3-element rule)
+**Visual:** No browser available — build verified clean
+**Commit:** 93c129e
+
 ## Cycle 51 — 2026-02-19 09:40
 **Built:** Inline Tooltips on BriefGenerator — 7 tooltips on all input fields
 **Details:**
