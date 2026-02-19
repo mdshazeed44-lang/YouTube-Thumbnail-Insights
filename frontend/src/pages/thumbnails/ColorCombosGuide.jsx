@@ -114,12 +114,61 @@ const TextPreview = ({ strategy }) => {
   )
 }
 
+const searchInput = {
+  width: '100%',
+  padding: '10px 14px 10px 36px',
+  background: '#141416',
+  border: '1px solid #2A2A30',
+  borderRadius: 2,
+  color: '#EAEAF0',
+  fontSize: 14,
+  outline: 'none',
+  marginBottom: 20,
+  fontFamily: 'inherit',
+}
+
+const sections = [
+  { id: 'combos', title: 'Proven Color Combinations', keywords: ['palette', 'red', 'blue', 'yellow', 'green', 'black', 'white', 'neon', 'warm', 'cool', 'tier', 'S-tier', 'A-tier', 'complement', 'duo', 'trio', 'vidIQ'] },
+  { id: 'contrast', title: 'Contrast Principle', keywords: ['contrast', 'dark', 'bright', 'feed', 'stand out', 'opposite', 'light', 'background', 'pop'] },
+  { id: 'text', title: 'Text Color Strategies', keywords: ['text', 'font', 'stroke', 'outline', 'glow', 'shadow', 'white', 'readability', 'readable'] },
+  { id: 'tips', title: 'Color Quick Tips', keywords: ['tip', 'quick', 'saturation', 'brand', 'consistency', 'mood', 'emotion', 'temperature'] },
+]
+
 const ColorCombosGuide = () => {
   const [expanded, setExpanded] = useState(null)
+  const [search, setSearch] = useState('')
+
+  const filtered = search.trim()
+    ? sections.filter(s => {
+        const q = search.toLowerCase()
+        return s.title.toLowerCase().includes(q) || s.keywords.some(k => k.toLowerCase().includes(q))
+      })
+    : sections
+
+  const show = (id) => filtered.some(s => s.id === id)
 
   return (
     <div>
-      <div style={card}>
+      <div style={{ position: 'relative', marginBottom: 4 }}>
+        <span style={{ position: 'absolute', left: 12, top: 10, color: '#5A5A64', fontSize: 14, pointerEvents: 'none' }}>🔍</span>
+        <input
+          style={searchInput}
+          placeholder="Search color combinations guide..."
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+        />
+      </div>
+      {search.trim() && (
+        <p style={{ color: '#5A5A64', fontSize: 13, margin: '0 0 16px 0' }}>
+          Showing {filtered.length} of {sections.length} sections
+        </p>
+      )}
+      {filtered.length === 0 && (
+        <div style={{ ...card, textAlign: 'center', padding: 40 }}>
+          <p style={{ color: '#5A5A64', fontSize: 16, margin: 0 }}>No sections match "{search}"</p>
+        </div>
+      )}
+      {show('combos') && <div style={card}>
         <h2 style={sectionTitle}>🎨 Proven Color Combinations</h2>
         <p style={{ color: '#8A8A94', fontSize: 14, margin: '0 0 8px 0' }}>
           These palettes are backed by performance data from top-performing YouTube thumbnails.
@@ -193,10 +242,10 @@ const ColorCombosGuide = () => {
             </div>
           ))}
         </div>
-      </div>
+      </div>}
 
       {/* Contrast Principle */}
-      <div style={card}>
+      {show('contrast') && <div style={card}>
         <h2 style={sectionTitle}>⚡ {contrastPrinciple.title}</h2>
         <div style={quoteBox}>"{contrastPrinciple.insight}"</div>
         <p style={sourceTag}>— {contrastPrinciple.source}</p>
@@ -233,10 +282,10 @@ const ColorCombosGuide = () => {
             <div style={{ color: '#8A8A94', fontSize: 12, marginTop: 8 }}>→ Go dark. Stand out.</div>
           </div>
         </div>
-      </div>
+      </div>}
 
       {/* Text Color Strategies */}
-      <div style={card}>
+      {show('text') && <div style={card}>
         <h2 style={sectionTitle}>🔤 Text Color Strategies</h2>
         <p style={{ color: '#8A8A94', fontSize: 14, margin: '0 0 4px 0' }}>
           Most reliable text color: <strong style={{ color: '#EAEAF0' }}>White</strong>. Problem: won't show on white backgrounds. Solutions below.
@@ -249,10 +298,10 @@ const ColorCombosGuide = () => {
           "Safe fallback: White text with black stroke/outline works on any background."
         </div>
         <p style={sourceTag}>— vidIQ</p>
-      </div>
+      </div>}
 
       {/* Quick Tips */}
-      <div style={card}>
+      {show('tips') && <div style={card}>
         <h2 style={sectionTitle}>💡 Color Quick Tips</h2>
         <div style={{ display: 'grid', gap: 10 }}>
           {colorQuickTips.map((item, i) => (
@@ -273,7 +322,7 @@ const ColorCombosGuide = () => {
             </div>
           ))}
         </div>
-      </div>
+      </div>}
 
       <RelatedTools links={[
         { tab: 'color', label: 'Color Analyzer', icon: '🔬', reason: 'Analyze your thumbnail\'s palette' },
