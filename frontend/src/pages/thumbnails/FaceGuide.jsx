@@ -85,11 +85,62 @@ const ExpandSection = ({ title, emoji, children }) => {
   )
 }
 
+const searchInput = {
+  width: '100%',
+  padding: '10px 14px 10px 36px',
+  background: '#141416',
+  border: '1px solid #2A2A30',
+  borderRadius: 2,
+  color: '#EAEAF0',
+  fontSize: 14,
+  outline: 'none',
+  marginBottom: 20,
+  fontFamily: 'inherit',
+}
+
+const sections = [
+  { id: 'when', title: '👤 When to Use Your Face', keywords: ['trust', 'recognition', 'familiar', 'new creator', 'small creator', 'brand', 'niche', 'growth', 'Todd Sherman', 'Paddy Galloway', 'skip', 'face'] },
+  { id: 'eyes', title: '👁️ Eye Direction & Gaze Psychology', keywords: ['eye', 'gaze', 'looking', 'viewer', 'attention', 'curiosity', 'off-frame', 'connection', 'direction', 'subject'] },
+  { id: 'mouth', title: '🧪 MrBeast\'s Mouth Test', keywords: ['mouth', 'open', 'closed', 'MrBeast', 'Chucky Appleby', 'watch time', 'CTR', 'exaggerated', 'shock', 'clean', 'aesthetic', 'retention'] },
+  { id: 'emotions', title: '🎭 Emotions That Create Curiosity', keywords: ['emotion', 'concern', 'surprise', 'thought', 'determination', 'satisfaction', 'deadpan', 'reaction', 'worry', 'S-tier', 'A-tier'] },
+  { id: 'element', title: '🖼️ Face as a Design Element', keywords: ['size', 'placement', 'cutout', 'contrast', 'visibility', 'multiple', 'crop', 'rule of thirds', '3-element', 'glow', 'outline', 'mobile'] },
+  { id: 'decision', title: '⚡ Quick Decision', keywords: ['decision', 'should', 'recognize', 'reaction', 'readable', 'mobile', '4 elements'] },
+]
+
 export default function FaceGuide() {
+  const [search, setSearch] = useState('')
+
+  const filtered = search.trim()
+    ? sections.filter(s => {
+        const q = search.toLowerCase()
+        return s.title.toLowerCase().includes(q) || s.keywords.some(k => k.toLowerCase().includes(q))
+      })
+    : sections
+
+  const show = (id) => filtered.some(s => s.id === id)
+
   return (
     <div>
-      {/* Section 1: When Faces Work */}
-      <div style={card}>
+      <div style={{ position: 'relative', marginBottom: 4 }}>
+        <span style={{ position: 'absolute', left: 12, top: 10, color: '#5A5A64', fontSize: 14, pointerEvents: 'none' }}>🔍</span>
+        <input
+          style={searchInput}
+          placeholder="Search face & expression guide..."
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+        />
+      </div>
+      {search.trim() && (
+        <p style={{ color: '#5A5A64', fontSize: 13, margin: '0 0 16px 0' }}>
+          Showing {filtered.length} of {sections.length} sections
+        </p>
+      )}
+      {filtered.length === 0 && (
+        <div style={{ ...card, textAlign: 'center', padding: 40 }}>
+          <p style={{ color: '#5A5A64', fontSize: 16, margin: 0 }}>No sections match "{search}"</p>
+        </div>
+      )}
+      {show('when') && <div style={card}>
         <h3 style={sectionTitle}>👤 When to Use Your Face</h3>
         <p style={{ color: '#A0A0A8', fontSize: 14, lineHeight: 1.7, margin: '0 0 16px 0' }}>
           Faces are powerful — but only when recognition and trust are established. Using your face too early can actually hurt performance.
@@ -136,8 +187,8 @@ export default function FaceGuide() {
         </div>
       </div>
 
-      {/* Section 2: Eye Direction */}
-      <div style={card}>
+}
+      {show('eyes') && <div style={card}>
         <h3 style={sectionTitle}>👁️ Eye Direction & Gaze Psychology</h3>
         <p style={{ color: '#A0A0A8', fontSize: 14, lineHeight: 1.7, margin: '0 0 16px 0' }}>
           Where your eyes look in the thumbnail directs viewer attention and creates different psychological effects.
@@ -170,8 +221,8 @@ export default function FaceGuide() {
         <div style={sourceTag}>Source: MrBeast team / Todd Sherman (YouTube)</div>
       </div>
 
-      {/* Section 3: MrBeast's Mouth Test */}
-      <div style={card}>
+}
+      {show('mouth') && <div style={card}>
         <h3 style={sectionTitle}>🧪 MrBeast's Mouth Test</h3>
         <div style={{ background: 'rgba(239,68,68,0.06)', border: '1px solid rgba(239,68,68,0.15)', borderRadius: 2, padding: '16px', marginBottom: 16 }}>
           <p style={{ color: '#ef4444', fontSize: 14, fontWeight: 600, margin: '0 0 8px 0' }}>⚠️ Conventional Wisdom: WRONG</p>
@@ -215,8 +266,8 @@ export default function FaceGuide() {
         </div>
       </div>
 
-      {/* Section 4: Emotions That Work */}
-      <div style={card}>
+}
+      {show('emotions') && <div style={card}>
         <h3 style={sectionTitle}>🎭 Emotions That Create Curiosity</h3>
         <p style={{ color: '#A0A0A8', fontSize: 14, lineHeight: 1.7, margin: '0 0 16px 0' }}>
           Emotions in faces create curiosity — viewers want to know what caused that reaction. But the emotion must match the content.
@@ -248,8 +299,8 @@ export default function FaceGuide() {
         </div>
       </div>
 
-      {/* Section 5: Face as Element */}
-      <div style={card}>
+}
+      {show('element') && <div style={card}>
         <h3 style={sectionTitle}>🖼️ Face as a Design Element</h3>
         <p style={{ color: '#A0A0A8', fontSize: 14, lineHeight: 1.7, margin: '0 0 16px 0' }}>
           Your face is one of your 3 allowed elements (Paddy Galloway's rule). Use it deliberately — it should earn its place.
@@ -296,8 +347,8 @@ export default function FaceGuide() {
         </div>
       </div>
 
-      {/* Section 6: Quick Decision */}
-      <div style={card}>
+}
+      {show('decision') && <div style={card}>
         <h3 style={sectionTitle}>⚡ Quick Decision: Should You Use Your Face?</h3>
         <div style={{ background: '#141416', border: '1px solid #2A2A30', borderRadius: 2, padding: '20px' }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -315,7 +366,7 @@ export default function FaceGuide() {
             ))}
           </div>
         </div>
-      </div>
+      </div>}
     </div>
   )
 }
