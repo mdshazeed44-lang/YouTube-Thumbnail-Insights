@@ -1,12 +1,12 @@
 import RelatedTools from './RelatedTools'
 import React, { useState, useRef } from 'react'
-import { HelpBanner } from './Tooltip'
+import Tooltip, { HelpBanner } from './Tooltip'
 import { useIsMobile } from './useMediaQuery'
 
 const FEED_LAYOUTS = [
-  { id: 'home', label: 'Home Feed', cols: 4, thumbW: 336, thumbH: 189 },
-  { id: 'mobile', label: 'Mobile', cols: 1, thumbW: 360, thumbH: 202 },
-  { id: 'sidebar', label: 'Sidebar', cols: 1, thumbW: 168, thumbH: 94 },
+  { id: 'home', label: 'Home Feed', cols: 4, thumbW: 336, thumbH: 189, tip: 'Desktop home feed shows 4 thumbnails per row. Your thumbnail competes with 3 others at ~336px wide. This is where contrast and color pop matter most. — vidIQ 2025' },
+  { id: 'mobile', label: 'Mobile', cols: 1, thumbW: 360, thumbH: 202, tip: '70% of views come from mobile. Full-width display but smaller text. If you can\'t read your thumbnail text on mobile, remove it. — Paddy Galloway' },
+  { id: 'sidebar', label: 'Sidebar', cols: 1, thumbW: 168, thumbH: 94, tip: 'Sidebar suggested videos render at just 168px wide — half the size of home feed. Only the simplest thumbnails survive here. The 3-element rule is critical. — Chucky Appleby' },
 ]
 
 const PLACEHOLDER_TITLES = [
@@ -195,7 +195,7 @@ const FeedTestSimulator = () => {
       {/* Upload */}
       <div style={styles.card}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-          <div style={styles.sectionTitle}>Upload Your Thumbnail</div>
+          <div style={styles.sectionTitle}>Upload Your Thumbnail<Tooltip text="Use your actual exported thumbnail at 1280×720. Compressed or cropped versions won't give you an accurate feed test — you need to see exactly what viewers will see. — vidIQ 2025" source="vidIQ 2025" /></div>
           {userThumb && (
             <button style={styles.clearBtn} onClick={() => { setUserThumb(null); setUserPosition(null) }}>
               Clear
@@ -231,23 +231,29 @@ const FeedTestSimulator = () => {
 
       {/* Layout selector */}
       <div style={styles.card}>
-        <div style={styles.sectionTitle}>Feed Layout</div>
+        <div style={styles.sectionTitle}>Feed Layout<Tooltip text="70% of YouTube is watched on mobile where thumbnails render at ~160px wide. Details that look great on desktop become invisible on mobile. Always check BOTH views. — Paddy Galloway" source="Paddy Galloway" /></div>
         <div style={styles.layoutPills}>
           {FEED_LAYOUTS.map(l => (
-            <button key={l.id} style={styles.pill(layout === l.id)} onClick={() => {
-              setLayout(l.id)
-              if (userThumb) {
-                const slots = l.id === 'home' ? 12 : l.id === 'mobile' ? 6 : 8
-                setUserPosition(Math.floor(Math.random() * slots))
-              }
-            }}>
-              {l.id === 'home' ? '🖥️' : l.id === 'mobile' ? '📱' : '📎'} {l.label}
-            </button>
+            <span key={l.id} style={{ display: 'inline-flex', alignItems: 'center' }}>
+              <button style={styles.pill(layout === l.id)} onClick={() => {
+                setLayout(l.id)
+                if (userThumb) {
+                  const slots = l.id === 'home' ? 12 : l.id === 'mobile' ? 6 : 8
+                  setUserPosition(Math.floor(Math.random() * slots))
+                }
+              }}>
+                {l.id === 'home' ? '🖥️' : l.id === 'mobile' ? '📱' : '📎'} {l.label}
+              </button>
+              <Tooltip text={l.tip} source={l.id === 'sidebar' ? 'Chucky Appleby' : l.id === 'mobile' ? 'Paddy Galloway' : 'vidIQ 2025'} />
+            </span>
           ))}
           {userThumb && (
-            <button style={{ ...styles.pill(false), marginLeft: 'auto' }} onClick={shufflePosition}>
-              🔀 Shuffle Position
-            </button>
+            <span style={{ display: 'inline-flex', alignItems: 'center', marginLeft: 'auto' }}>
+              <button style={styles.pill(false)} onClick={shufflePosition}>
+                🔀 Shuffle Position
+              </button>
+              <Tooltip text="Your thumbnail's position in the feed changes how it performs. Test multiple positions — being sandwiched between bright thumbnails vs muted ones affects perceived contrast. — vidIQ 2025" source="vidIQ 2025" />
+            </span>
           )}
         </div>
 
