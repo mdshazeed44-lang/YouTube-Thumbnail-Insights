@@ -1,5 +1,14 @@
 # Thumbnail Tab — Changelog
 
+## Cycle 38 — 2026-02-19 06:40
+**Built:** Search/filter for ProcessGuide tab
+**Details:**
+- Added search input to ProcessGuide shell, passed as prop to ProcessWorkflow and ProcessTools
+- Filters MrBeast's 10 steps (preserving original step numbers), software list, and A/B test items
+- Narrative sections (time allocation, idea funnel, thumbnail-first) always visible
+**Visual:** No browser available (Chrome extension not attached)
+**Commit:** 0026324
+
 ## Cycle 37 — 2026-02-19 06:25
 **Built:** Search/filter for MistakesTab — text search + severity filter
 **Details:**
