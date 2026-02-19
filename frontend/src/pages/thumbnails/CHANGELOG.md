@@ -1,5 +1,14 @@
 # Thumbnail Tab — Changelog
 
+## Cycle 32 — 2026-02-19 05:10
+**Built:** Split SwipeFile (418→188+230) + fixed RelatedTools bug
+**Details:**
+- Extracted CATEGORIES + ARCHETYPES arrays into swipeFileData.js (230 lines)
+- SwipeFile.jsx reduced to 188 lines (component logic only)
+- Fixed bug: RelatedTools was inside Section component, rendering in every expandable section instead of once at bottom
+**Visual:** No browser available for visual verification
+**Commit:** 9316982
+
 ## Cycle 31 — 2026-02-19 04:55
 **Built:** Split TextGuide (421 lines) into component + data file
 **Details:**
