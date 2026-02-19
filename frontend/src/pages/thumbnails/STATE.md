@@ -1,20 +1,20 @@
 # Thumbnail Tab — Build State
 
 ## Completed
-1-40. ✅ All Phase 1-4 COMPLETE + lazy loading + transitions + RelatedTools + all file splits + search for FrameworksHub, CheatSheet, MistakesTab, ProcessGuide, TextGuide, FaceGuide
-41. ✅ Search/filter for ColorCombosGuide (4 sections: combos, contrast, text strategies, quick tips)
+1-43. ✅ All Phase 1-4 COMPLETE + lazy loading + transitions + RelatedTools + all file splits + search for all guides
+44. ✅ Mobile responsive CSS for Thumbnails.jsx shell (stacked categories, compact tabs, hidden scrollbar on ≤640px)
 
 ## Next priorities
-- Search/filter for BrandingGuide, ABTestingGuide
-- Mobile responsiveness audit and fixes
+- Mobile responsiveness for individual components (AuditTool, ChecklistTab, etc.)
 - Tooltips, help text, onboarding hints
 - Cross-link improvements between related tools
 - Micro-interactions and polish
+- Search/filter for remaining guides without it (PlatformGuide, ThumbnailTrends, NichePatterns, SynergyTab)
 
 ## Known Issues
 - No browser available for visual verification (Chrome extension relay not attached)
 
 ## Last Cycle
-- Cycle 41: Added search input to ColorCombosGuide filtering across 4 sections (Proven Color Combinations, Contrast Principle, Text Color Strategies, Color Quick Tips) by content keywords. Same pattern as other guides.
-- Commit: 6d907ea
+- Cycle 44: Added @media (max-width: 640px) responsive rules to Thumbnails.jsx — category rows stack vertically, tab buttons get smaller padding/font, scrollbar hidden on mobile for cleaner swipe UX
+- Commit: 4a24b8d
 - Branch: thumbnail-tab

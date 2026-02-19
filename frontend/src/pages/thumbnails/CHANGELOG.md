@@ -1,5 +1,23 @@
 # Thumbnail Tab — Changelog
 
+## Cycle 44 — 2026-02-19 07:55
+**Built:** Mobile responsive CSS for Thumbnails.jsx shell
+**Details:**
+- Added @media (max-width: 640px) breakpoint: category rows stack vertically, tab buttons shrink (12px/10px padding), category labels lose fixed width
+- Hidden scrollbar on tab strips for clean mobile swipe with -webkit-overflow-scrolling: touch
+- Title and subtitle scale down on mobile (24px / 13px)
+**Visual:** No browser available — build verified clean
+**Commit:** 4a24b8d
+
+## Cycle 42 — 2026-02-19 07:40
+**Built:** Search/filter for BrandingGuide and ABTestingGuide
+**Details:**
+- BrandingGuide: search across 4 sections (Good vs Bad, Methods, Examples, Growth Stages) with keyword matching
+- ABTestingGuide: search across 4 tabs (Why Test, How To, Interpret, Strategy) with keyword matching
+- Both use same pattern as ColorCombosGuide — search icon, filtered count, empty state
+**Visual:** No browser available (Chrome relay not attached), build verified clean
+**Commit:** 11c1bce
+
 ## Cycle 41 — 2026-02-19 07:25
 **Built:** Search/filter for ColorCombosGuide
 **Details:**
