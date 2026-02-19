@@ -18,19 +18,20 @@
 15. ✅ ProcessGuide — MrBeast 10-step, Paddy idea funnel, time allocation
 16. ✅ ABTestingGuide — 4 sub-tabs, watch time > CTR, multi-round testing
 17. ✅ PlatformGuide — 6 sub-tabs: mobile, desktop, TV, Shorts, dark mode, surfaces
+18. ✅ BrandingGuide — 4 sub-tabs: good vs bad, 5 methods, 4 case studies, 3 growth stages
 
 ## Phase 1 COMPLETE ✅
 ## Phase 2 COMPLETE ✅ (6/6)
-## Phase 3 IN PROGRESS (7/10)
+## Phase 3 IN PROGRESS (8/10)
 
 ## Next Up
-18. Branding Guide — good vs bad branding approaches
+19. Thumbnail Trends Guide — current vs timeless approaches
 
 ## Known Issues
 - No browser available for visual verification
 - ProcessGuide is 406 lines (slightly over 300 guideline)
 
 ## Last Cycle
-- Cycle 17: Built PlatformGuide with 6 sub-tabs covering mobile (70% stat, size demos, phone test), desktop (trap + autoplay), TV (distance rule), Shorts (99.9% feed stat), dark mode (color demos), and surfaces (7 placement locations with priority ratings). All sourced from INSIGHTS.md.
-- Commit: 53d2be7
+- Cycle 18: Built BrandingGuide with 4 sub-tabs. Good vs Bad branding (logo trap, 3 bad examples with explanations), 5 branding methods (font/color/composition/face/signature with tier ratings), 4 real channel case studies (Colin & Samir, Corridor Crew, etc), and 3 growth stages with stage-appropriate advice. All sourced from INSIGHTS.md (vidIQ, Paddy Galloway, Todd Sherman, Chucky Appleby).
+- Commit: 2363891
 - Branch: thumbnail-tab
