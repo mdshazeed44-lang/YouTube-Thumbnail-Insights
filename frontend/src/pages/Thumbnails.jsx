@@ -15,6 +15,7 @@ import ColorCombosGuide from './thumbnails/ColorCombosGuide'
 import TextGuide from './thumbnails/TextGuide'
 import FaceGuide from './thumbnails/FaceGuide'
 import ProcessGuide from './thumbnails/ProcessGuide'
+import ABTestingGuide from './thumbnails/ABTestingGuide'
 
 const Thumbnails = () => {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -36,6 +37,7 @@ const Thumbnails = () => {
     { id: 'textguide', label: 'Text Guide', icon: '🔤' },
     { id: 'faceguide', label: 'Face Guide', icon: '👤' },
     { id: 'process', label: 'Process', icon: '🏭' },
+    { id: 'abtesting', label: 'A/B Testing', icon: '🧪' },
   ]
 
   const setActiveTab = (tabId) => {
@@ -138,6 +140,9 @@ const Thumbnails = () => {
         </div>
         <div style={{ display: activeTab === 'process' ? 'block' : 'none' }}>
           <ProcessGuide />
+        </div>
+        <div style={{ display: activeTab === 'abtesting' ? 'block' : 'none' }}>
+          <ABTestingGuide />
         </div>
       </div>
     </div>
