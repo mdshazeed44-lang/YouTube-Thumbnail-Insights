@@ -1,5 +1,14 @@
 # Thumbnail Tab — Changelog
 
+## Cycle 27 — 2026-02-19 03:55
+**Built:** Split BriefGenerator (479 lines) into 3 clean files
+**Details:**
+- Extracted constants + logic → briefGeneratorData.js (179 lines)
+- Extracted output rendering → BriefOutput.jsx (142 lines)
+- BriefGenerator.jsx now form shell only (164 lines)
+**Visual:** No browser available (Chrome extension not attached), build verified clean
+**Commit:** 6eb4b96
+
 ## Cycle 26 — 2026-02-19 03:40
 **Built:** Complete RelatedTools cross-linking across all 23 thumbnail tabs
 **Details:**
