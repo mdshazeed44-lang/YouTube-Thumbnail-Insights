@@ -17,6 +17,7 @@ import FaceGuide from './thumbnails/FaceGuide'
 import ProcessGuide from './thumbnails/ProcessGuide'
 import ABTestingGuide from './thumbnails/ABTestingGuide'
 import PlatformGuide from './thumbnails/PlatformGuide'
+import BrandingGuide from './thumbnails/BrandingGuide'
 
 const Thumbnails = () => {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -40,6 +41,7 @@ const Thumbnails = () => {
     { id: 'process', label: 'Process', icon: '🏭' },
     { id: 'abtesting', label: 'A/B Testing', icon: '🧪' },
     { id: 'platform', label: 'Platforms', icon: '📱' },
+    { id: 'branding', label: 'Branding', icon: '🏷️' },
   ]
 
   const setActiveTab = (tabId) => {
@@ -148,6 +150,9 @@ const Thumbnails = () => {
         </div>
         <div style={{ display: activeTab === 'platform' ? 'block' : 'none' }}>
           <PlatformGuide />
+        </div>
+        <div style={{ display: activeTab === 'branding' ? 'block' : 'none' }}>
+          <BrandingGuide />
         </div>
       </div>
     </div>
