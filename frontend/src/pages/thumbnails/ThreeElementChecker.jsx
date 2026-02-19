@@ -1,23 +1,23 @@
 import RelatedTools from './RelatedTools'
 import React, { useState } from 'react'
-import { HelpBanner } from './Tooltip'
+import Tooltip, { HelpBanner } from './Tooltip'
 import { useIsMobile } from './useMediaQuery'
 
 const ELEMENT_TYPES = [
-  { id: 'face', label: 'Face / Person', icon: '👤', desc: 'A person, face, or human figure' },
-  { id: 'text', label: 'Text / Words', icon: '🔤', desc: 'Any text overlay on the thumbnail' },
-  { id: 'object', label: 'Object / Prop', icon: '📦', desc: 'A product, device, food, or physical item' },
-  { id: 'graphic', label: 'Graphic / Icon', icon: '✨', desc: 'Arrows, circles, emojis, icons, effects' },
-  { id: 'background', label: 'Background (in focus)', icon: '🏔️', desc: 'A detailed or attention-grabbing background' },
-  { id: 'logo', label: 'Logo / Brand', icon: '🏷️', desc: 'Channel logo or brand mark' },
-  { id: 'number', label: 'Number / Stat', icon: '🔢', desc: 'A large number, price, or statistic' },
-  { id: 'other', label: 'Other Element', icon: '➕', desc: 'Something else that draws attention' },
+  { id: 'face', label: 'Face / Person', icon: '👤', desc: 'A person, face, or human figure', tooltip: { text: 'Faces are the single most powerful thumbnail element. The human brain processes faces before anything else. Ensure the expression is exaggerated and eyes are clearly visible — even at phone size.', source: 'Chucky Appleby (MrBeast\'s thumbnail designer)' } },
+  { id: 'text', label: 'Text / Words', icon: '🔤', desc: 'Any text overlay on the thumbnail', tooltip: { text: '3 words maximum. Text should complement the title, never repeat it. If it\'s not instantly readable at mobile size, remove it entirely. Text competes with YouTube\'s own title below.', source: 'Paddy Galloway' } },
+  { id: 'object', label: 'Object / Prop', icon: '📦', desc: 'A product, device, food, or physical item', tooltip: { text: 'Props add context and curiosity. Make sure the object is large enough to be recognizable at small size. Isolate it from busy backgrounds so it reads as a clear focal point.', source: 'vidIQ Thumbnail Masterclass' } },
+  { id: 'graphic', label: 'Graphic / Icon', icon: '✨', desc: 'Arrows, circles, emojis, icons, effects', tooltip: { text: 'Graphics like arrows and circles direct the eye and add energy. But they count as an element — don\'t use them AND text AND a face AND an object. Every addition competes for attention.', source: 'Paddy Galloway' } },
+  { id: 'background', label: 'Background (in focus)', icon: '🏔️', desc: 'A detailed or attention-grabbing background', tooltip: { text: 'Backgrounds should support, not compete. If your background is a focal point, it\'s using one of your 3 element slots. Consider blurring or desaturating to push focus to your subject.', source: 'vidIQ Thumbnail Masterclass' } },
+  { id: 'logo', label: 'Logo / Brand', icon: '🏷️', desc: 'Channel logo or brand mark', tooltip: { text: 'Logos almost never add value in thumbnails — YouTube already shows your channel name. They waste one of your 3 element slots. Only use if your brand mark is universally recognizable.', source: 'vidIQ Thumbnail Masterclass' } },
+  { id: 'number', label: 'Number / Stat', icon: '🔢', desc: 'A large number, price, or statistic', tooltip: { text: 'Large numbers create instant curiosity ("$10M", "365 Days"). Make them BIG — they should be the first thing the eye hits. Use contrasting colors so they pop at any size.', source: 'Paddy Galloway' } },
+  { id: 'other', label: 'Other Element', icon: '➕', desc: 'Something else that draws attention', tooltip: { text: 'Any distinct visual that draws the eye counts as an element. If you need this category, ask: does this really add to the story? Every element beyond 3 creates cognitive overload.', source: 'Paddy Galloway' } },
 ]
 
 const CLARITY_LEVELS = [
-  { value: 3, label: 'Crystal clear', color: '#4ade80', desc: 'Instantly readable at mobile size' },
-  { value: 2, label: 'Visible', color: '#facc15', desc: 'Can see it but takes a moment' },
-  { value: 1, label: 'Unclear', color: '#f87171', desc: 'Hard to make out at small size' },
+  { value: 3, label: 'Crystal clear', color: '#4ade80', desc: 'Instantly readable at mobile size', tooltip: { text: 'The viewer can identify this element in under half a second at phone size. This is the standard — if it doesn\'t hit "crystal clear", it needs work.', source: 'Chucky Appleby' } },
+  { value: 2, label: 'Visible', color: '#facc15', desc: 'Can see it but takes a moment', tooltip: { text: 'You can make it out, but it requires a conscious effort. In a feed of 20+ thumbnails, "visible" usually means "ignored". Enlarge it, increase contrast, or simplify.', source: 'Paddy Galloway' } },
+  { value: 1, label: 'Unclear', color: '#f87171', desc: 'Hard to make out at small size', tooltip: { text: 'If an element is unclear at mobile size, it\'s not just wasted — it\'s actively hurting you by adding visual noise without communicating anything. Remove or completely redesign it.', source: 'vidIQ Thumbnail Masterclass' } },
 ]
 
 const styles = {
@@ -212,6 +212,7 @@ function ThreeElementChecker() {
             <button key={el.id} style={styles.elementBtn(selected.includes(el.id))} onClick={() => toggleElement(el.id)} title={el.desc}>
               <span style={styles.elementIcon}>{el.icon}</span>
               <span>{el.label}</span>
+              {el.tooltip && <Tooltip text={el.tooltip.text} source={el.tooltip.source} inline />}
             </button>
           ))}
         </div>
@@ -244,9 +245,12 @@ function ThreeElementChecker() {
                 </div>
                 <div style={{ ...styles.clarityBtns, flexWrap: 'wrap' }}>
                   {CLARITY_LEVELS.map(cl => (
-                    <button key={cl.value} style={styles.clarityBtn(clarity[id] === cl.value, cl.color)} onClick={() => setClarity(prev => ({ ...prev, [id]: cl.value }))}>
-                      {cl.label}
-                    </button>
+                    <span key={cl.value} style={{ display: 'inline-flex', alignItems: 'center' }}>
+                      <button style={styles.clarityBtn(clarity[id] === cl.value, cl.color)} onClick={() => setClarity(prev => ({ ...prev, [id]: cl.value }))}>
+                        {cl.label}
+                      </button>
+                      {cl.tooltip && <Tooltip text={cl.tooltip.text} source={cl.tooltip.source} inline />}
+                    </span>
                   ))}
                 </div>
               </div>
