@@ -192,6 +192,22 @@ const Thumbnails = () => {
           border-color: #B58AF6 !important;
           outline: none;
         }
+        @keyframes tabPulseGlow {
+          0%, 100% { box-shadow: 0 0 0 0 rgba(234, 179, 8, 0); }
+          50% { box-shadow: 0 0 8px 2px rgba(234, 179, 8, 0.25); }
+        }
+        .thumb-tab-btn {
+          transition: all 150ms ease !important;
+        }
+        .thumb-tab-btn:hover {
+          transform: translateY(-1px);
+        }
+        .thumb-tab-btn:active {
+          transform: translateY(0) scale(0.97);
+        }
+        .thumb-tab-btn-active {
+          animation: tabPulseGlow 2s ease-in-out 1 !important;
+        }
         @media (max-width: 640px) {
           .thumb-cat-row {
             flex-direction: column !important;
@@ -292,10 +308,11 @@ const Thumbnails = () => {
                 <button
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id)}
-                  className="thumb-tab-btn"
+                  className={`thumb-tab-btn${activeTab === tab.id ? ' thumb-tab-btn-active' : ''}`}
                   style={{
                     background: activeTab === tab.id ? '#eab308' : 'transparent',
                     color: activeTab === tab.id ? '#000000' : '#999999',
+                    boxShadow: activeTab === tab.id ? '0 2px 8px rgba(234, 179, 8, 0.3)' : 'none',
                     border: 'none',
                     padding: '8px 14px',
                     borderRadius: 999,
