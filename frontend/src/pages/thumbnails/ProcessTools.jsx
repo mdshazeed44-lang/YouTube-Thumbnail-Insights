@@ -5,7 +5,11 @@ import {
   checkItem, softwareCard, badge, software, abTestItems,
 } from './processGuideData'
 
-export default function ProcessTools() {
+export default function ProcessTools({ search = '' }) {
+  const q = search.toLowerCase().trim()
+  const filteredSoftware = software.filter(sw => !q || sw.name.toLowerCase().includes(q) || sw.desc.toLowerCase().includes(q) || sw.best.toLowerCase().includes(q))
+  const filteredAbTest = abTestItems.filter(item => !q || item.toLowerCase().includes(q))
+
   return (
     <>
       {/* Software */}
@@ -14,7 +18,7 @@ export default function ProcessTools() {
         <p style={{ fontSize: 13, color: '#9898A0', lineHeight: 1.6, margin: '0 0 16px 0' }}>
           Tools recommended by vidIQ and used by top creators.
         </p>
-        {software.map((sw, i) => (
+        {filteredSoftware.map((sw, i) => (
           <div key={i} style={softwareCard}>
             <div style={{ display: 'flex', alignItems: 'center', marginBottom: 6 }}>
               <span style={{ fontSize: 14, fontWeight: 700, color: '#EAEAF0' }}>{sw.name}</span>
@@ -54,7 +58,7 @@ export default function ProcessTools() {
         </div>
         <div style={{ marginTop: 16 }}>
           <div style={{ fontSize: 14, fontWeight: 700, color: '#EAEAF0', marginBottom: 12 }}>What to A/B test:</div>
-          {abTestItems.map((item, i) => (
+          {filteredAbTest.map((item, i) => (
             <div key={i} style={{ ...checkItem, padding: '5px 0' }}>
               <span style={{ color: accent }}>→</span>
               <span>{item}</span>

@@ -6,8 +6,9 @@ import {
   softwareCard, mrBeastSteps, ideaSources, filterQuestions,
 } from './processGuideData'
 
-export default function ProcessWorkflow() {
+export default function ProcessWorkflow({ search = '' }) {
   const [expandedStep, setExpandedStep] = useState(null)
+  const q = search.toLowerCase().trim()
 
   return (
     <>
@@ -60,16 +61,16 @@ export default function ProcessWorkflow() {
           From Chucky Appleby, MrBeast's thumbnail designer. This is the actual production pipeline
           used by the biggest creator on YouTube.
         </p>
-        {mrBeastSteps.map((step, i) => (
+        {mrBeastSteps.map((step, origIdx) => ({ step, origIdx })).filter(({ step }) => !q || step.title.toLowerCase().includes(q) || step.desc.toLowerCase().includes(q)).map(({ step, origIdx }) => (
           <div
-            key={i}
-            style={{ ...stepCard, cursor: 'pointer', borderColor: expandedStep === i ? accent : '#2A2A30' }}
-            onClick={() => setExpandedStep(expandedStep === i ? null : i)}
+            key={origIdx}
+            style={{ ...stepCard, cursor: 'pointer', borderColor: expandedStep === origIdx ? accent : '#2A2A30' }}
+            onClick={() => setExpandedStep(expandedStep === origIdx ? null : origIdx)}
           >
-            <div style={stepNumber}>{i + 1}</div>
+            <div style={stepNumber}>{origIdx + 1}</div>
             <div style={{ flex: 1 }}>
               <div style={stepTitle}>{step.title}</div>
-              {expandedStep === i && <div style={{ ...stepDesc, marginTop: 8 }}>{step.desc}</div>}
+              {expandedStep === origIdx && <div style={{ ...stepDesc, marginTop: 8 }}>{step.desc}</div>}
             </div>
           </div>
         ))}
