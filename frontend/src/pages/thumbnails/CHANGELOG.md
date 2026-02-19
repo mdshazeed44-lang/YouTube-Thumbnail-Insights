@@ -1,5 +1,15 @@
 # Thumbnail Tab — Changelog
 
+## Cycle 29 — 2026-02-19 04:25
+**Built:** Split PlatformGuide (456 lines) into 4 sub-files
+**Details:**
+- Extracted shared styles to platformGuideStyles.js (128 lines)
+- Mobile/Desktop/TV tabs → PlatformMobileTabs.jsx (153 lines)
+- Shorts/DarkMode/Surfaces tabs → PlatformAdvancedTabs.jsx (150 lines)
+- PlatformGuide.jsx reduced to 33-line shell
+**Visual:** No browser available (Chrome extension not attached)
+**Commit:** 322e266
+
 ## Cycle 28 — 2026-02-19 04:10
 **Built:** Split ProcessGuide (413 lines) into 4 files
 **Details:**
