@@ -1,5 +1,15 @@
 # Thumbnail Tab — Changelog
 
+## Cycle 12 — 2026-02-19 00:10
+**Built:** Color Combinations Guide — proven palettes, text strategies, contrast principle
+**Details:**
+- 8 proven color combos from vidIQ with S/A/B tier ratings, expand/collapse with "why it works" + "best for" + gradient preview
+- Text color strategies section with 4 live previews (white+stroke, black+yellow box, white+black box, white+glow)
+- Contrast principle visualization showing dark vs bright feed positioning
+- Quick tips grid with 6 actionable color tips
+**Visual:** No browser available (known issue)
+**Commit:** c32ce2e
+
 ## Cycle 11 — 2026-02-18 23:55
 **Built:** Expert Frameworks Hub — 6 core thumbnail frameworks with deep breakdowns
 **Details:**
