@@ -1,5 +1,6 @@
 import React, { useState, useCallback } from 'react'
 import RelatedTools from './RelatedTools'
+import { useIsMobile } from './useMediaQuery'
 
 const CRITERIA = [
   {
@@ -153,6 +154,7 @@ const cardStyle = {
 }
 
 const AuditTool = () => {
+  const isMobile = useIsMobile()
   const [ratings, setRatings] = useState({})
   const [expandedTip, setExpandedTip] = useState(null)
   const [showResults, setShowResults] = useState(false)
@@ -197,8 +199,8 @@ const AuditTool = () => {
           </h3>
           {CRITERIA.filter(c => c.category === cat).map(criterion => (
             <div key={criterion.id} style={{ ...cardStyle, marginBottom: 12 }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 16, flexWrap: 'wrap' }}>
-                <div style={{ flex: 1, minWidth: 200 }}>
+              <div style={{ display: 'flex', flexDirection: isMobile ? 'column' : 'row', justifyContent: 'space-between', alignItems: isMobile ? 'stretch' : 'flex-start', gap: isMobile ? 12 : 16, flexWrap: 'wrap' }}>
+                <div style={{ flex: 1, minWidth: isMobile ? 'auto' : 200 }}>
                   <div style={{ fontWeight: 600, fontSize: 15, marginBottom: 4 }}>{criterion.label}</div>
                   <div style={{ color: '#888', fontSize: 13, lineHeight: 1.5 }}>{criterion.question}</div>
                   <button
@@ -223,7 +225,7 @@ const AuditTool = () => {
                     </div>
                   )}
                 </div>
-                <div style={{ display: 'flex', gap: 4, flexShrink: 0, alignItems: 'center' }}>
+                <div style={{ display: 'flex', gap: isMobile ? 6 : 4, flexShrink: 0, alignItems: 'center', flexWrap: isMobile ? 'wrap' : 'nowrap' }}>
                   {[1,2,3,4,5,6,7,8,9,10].map(n => {
                     const isSelected = ratings[criterion.id] === n
                     const isLow = n <= 3
@@ -234,11 +236,11 @@ const AuditTool = () => {
                         key={n}
                         onClick={() => handleRate(criterion.id, n)}
                         style={{
-                          width: 32, height: 32, borderRadius: 6,
+                          width: isMobile ? 28 : 32, height: isMobile ? 36 : 32, borderRadius: 6,
                           border: isSelected ? 'none' : '1px solid var(--border-subtle)',
                           background: isSelected ? selectedBg : 'transparent',
                           color: isSelected ? (isMid ? '#000' : '#fff') : '#666',
-                          fontSize: 12, fontWeight: isSelected ? 700 : 400,
+                          fontSize: isMobile ? 13 : 12, fontWeight: isSelected ? 700 : 400,
                           cursor: 'pointer', transition: 'all 100ms ease',
                           fontFamily: 'var(--font-primary)',
                         }}

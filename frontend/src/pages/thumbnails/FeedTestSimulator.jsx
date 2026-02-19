@@ -1,5 +1,6 @@
 import RelatedTools from './RelatedTools'
 import React, { useState, useRef } from 'react'
+import { useIsMobile } from './useMediaQuery'
 
 const FEED_LAYOUTS = [
   { id: 'home', label: 'Home Feed', cols: 4, thumbW: 336, thumbH: 189 },
@@ -52,15 +53,15 @@ const styles = {
     background: 'rgba(181,138,246,0.05)',
   },
   uploadText: { fontSize: 14, color: 'rgba(255,255,255,0.5)', marginTop: 8 },
-  layoutPills: { display: 'flex', gap: 8, marginBottom: 20 },
+  layoutPills: { display: 'flex', gap: 8, marginBottom: 20, flexWrap: 'wrap' },
   pill: (active) => ({
     padding: '8px 16px', borderRadius: 999, fontSize: 13, fontWeight: 600,
     border: 'none', cursor: 'pointer', fontFamily: 'var(--font-primary)',
     background: active ? '#B58AF6' : 'rgba(255,255,255,0.06)',
     color: active ? '#000' : '#999', transition: 'all 150ms',
   }),
-  feedGrid: (cols) => ({
-    display: 'grid', gridTemplateColumns: `repeat(${cols}, 1fr)`,
+  feedGrid: (cols, isMob) => ({
+    display: 'grid', gridTemplateColumns: `repeat(${isMob && cols > 2 ? 2 : cols}, 1fr)`,
     gap: cols === 1 ? 16 : 12,
     maxWidth: cols === 1 ? 380 : '100%',
   }),
@@ -109,8 +110,9 @@ const styles = {
 }
 
 const FeedTestSimulator = () => {
+  const isMobile = useIsMobile()
   const [userThumb, setUserThumb] = useState(null)
-  const [layout, setLayout] = useState('home')
+  const [layout, setLayout] = useState(isMobile ? 'mobile' : 'home')
   const [userPosition, setUserPosition] = useState(null)
   const fileRef = useRef(null)
 
@@ -249,7 +251,7 @@ const FeedTestSimulator = () => {
           borderRadius: 12,
           maxWidth: layout === 'sidebar' ? 320 : '100%',
         }}>
-          <div style={styles.feedGrid(currentLayout.cols)}>
+          <div style={styles.feedGrid(currentLayout.cols, isMobile)}>
             {Array.from({ length: totalSlots }, (_, i) => renderSlot(i))}
           </div>
         </div>

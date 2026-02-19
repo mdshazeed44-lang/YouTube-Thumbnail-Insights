@@ -1,5 +1,6 @@
 import RelatedTools from './RelatedTools'
 import React, { useState, useRef, useCallback } from 'react'
+import { useIsMobile } from './useMediaQuery'
 
 const cardStyle = {
   background: 'var(--bg-card)',
@@ -181,6 +182,7 @@ const ITERATION_TIPS = [
 ]
 
 const BeforeAfterComparison = () => {
+  const isMobile = useIsMobile()
   const [before, setBefore] = useState(null)
   const [after, setAfter] = useState(null)
   const [viewMode, setViewMode] = useState('slider')
@@ -198,7 +200,7 @@ const BeforeAfterComparison = () => {
           <span style={{ color: '#666', fontSize: 12, marginLeft: 6 }}>— Chucky Appleby</span>
         </p>
 
-        <div style={{ display: 'grid', gridTemplateColumns: bothUploaded ? '1fr' : '1fr 1fr', gap: 20 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: bothUploaded ? '1fr' : (isMobile ? '1fr' : '1fr 1fr'), gap: isMobile ? 16 : 20 }}>
           {!bothUploaded && (
             <>
               <ImageUploader label="Before" emoji="📸" image={before} onImageSet={setBefore} />
@@ -211,7 +213,7 @@ const BeforeAfterComparison = () => {
       {bothUploaded && (
         <>
           {/* View mode toggle */}
-          <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
+          <div style={{ display: 'flex', gap: 8, marginBottom: 16, flexWrap: isMobile ? 'wrap' : 'nowrap' }}>
             {VIEWS.map(v => (
               <button
                 key={v.id}
@@ -220,12 +222,13 @@ const BeforeAfterComparison = () => {
                   background: viewMode === v.id ? '#B58AF6' : 'var(--bg-card)',
                   color: viewMode === v.id ? '#fff' : '#999',
                   border: viewMode === v.id ? 'none' : '1px solid var(--border-subtle)',
-                  padding: '8px 18px', borderRadius: 8, fontSize: 13,
+                  padding: isMobile ? '6px 12px' : '8px 18px', borderRadius: 8, fontSize: isMobile ? 12 : 13,
                   fontWeight: 600, cursor: 'pointer', fontFamily: 'var(--font-primary)',
+                  flex: isMobile ? '1 1 auto' : 'none',
                 }}
-              >{v.icon} {v.label}</button>
+              >{v.icon} {isMobile ? '' : ` ${v.label}`}</button>
             ))}
-            <div style={{ flex: 1 }} />
+            {!isMobile && <div style={{ flex: 1 }} />}
             <button
               onClick={() => { setBefore(null); setAfter(null); setNotes('') }}
               style={{
@@ -241,7 +244,7 @@ const BeforeAfterComparison = () => {
             {viewMode === 'slider' && <SliderComparison before={before} after={after} />}
 
             {viewMode === 'side' && (
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: 16 }}>
                 <div>
                   <div style={labelStyle}>📸 Before</div>
                   <img src={before} alt="Before" style={{ width: '100%', aspectRatio: '16/9', objectFit: 'cover', borderRadius: 10, border: '1px solid var(--border-subtle)' }} />
@@ -263,11 +266,11 @@ const BeforeAfterComparison = () => {
                 <div style={{ display: 'flex', gap: 24, justifyContent: 'center', flexWrap: 'wrap' }}>
                   <div style={{ textAlign: 'center' }}>
                     <div style={{ fontSize: 11, color: '#666', marginBottom: 6, fontWeight: 600 }}>BEFORE</div>
-                    <img src={before} alt="Before" style={{ width: 320, height: 180, objectFit: 'cover', borderRadius: 8, border: '1px solid var(--border-subtle)' }} />
+                    <img src={before} alt="Before" style={{ width: isMobile ? '100%' : 320, height: isMobile ? 'auto' : 180, aspectRatio: '16/9', objectFit: 'cover', borderRadius: 8, border: '1px solid var(--border-subtle)' }} />
                   </div>
                   <div style={{ textAlign: 'center' }}>
                     <div style={{ fontSize: 11, color: '#B58AF6', marginBottom: 6, fontWeight: 600 }}>AFTER</div>
-                    <img src={after} alt="After" style={{ width: 320, height: 180, objectFit: 'cover', borderRadius: 8, border: '1px solid #B58AF6' }} />
+                    <img src={after} alt="After" style={{ width: isMobile ? '100%' : 320, height: isMobile ? 'auto' : 180, aspectRatio: '16/9', objectFit: 'cover', borderRadius: 8, border: '1px solid #B58AF6' }} />
                   </div>
                 </div>
               </div>
