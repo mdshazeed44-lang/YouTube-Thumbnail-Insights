@@ -13,6 +13,7 @@ import BriefGenerator from './thumbnails/BriefGenerator'
 import FrameworksHub from './thumbnails/FrameworksHub'
 import ColorCombosGuide from './thumbnails/ColorCombosGuide'
 import TextGuide from './thumbnails/TextGuide'
+import FaceGuide from './thumbnails/FaceGuide'
 
 const Thumbnails = () => {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -32,6 +33,7 @@ const Thumbnails = () => {
     { id: 'frameworks', label: 'Frameworks', icon: '📚' },
     { id: 'colorcombos', label: 'Color Combos', icon: '🎨' },
     { id: 'textguide', label: 'Text Guide', icon: '🔤' },
+    { id: 'faceguide', label: 'Face Guide', icon: '👤' },
   ]
 
   const setActiveTab = (tabId) => {
@@ -128,6 +130,9 @@ const Thumbnails = () => {
         </div>
         <div style={{ display: activeTab === 'textguide' ? 'block' : 'none' }}>
           <TextGuide />
+        </div>
+        <div style={{ display: activeTab === 'faceguide' ? 'block' : 'none' }}>
+          <FaceGuide />
         </div>
       </div>
     </div>
