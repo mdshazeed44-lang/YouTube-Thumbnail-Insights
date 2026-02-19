@@ -1,5 +1,14 @@
 # Thumbnail Tab — Changelog
 
+## Cycle 31 — 2026-02-19 04:55
+**Built:** Split TextGuide (421 lines) into component + data file
+**Details:**
+- Extracted all data arrays (wordCountExamples, fonts, readabilityHierarchy, textStrategies, dangerZones, brandExamples) and shared styles into textGuideData.js (107 lines)
+- TextGuide.jsx reduced from 421 → 227 lines
+- Both files well under 300-line limit
+**Visual:** No browser available (Chrome extension not attached)
+**Commit:** 37a5bc6
+
 ## Cycle 30 — 2026-02-19 04:40
 **Built:** Split NichePatterns (423 lines) into 3 files
 **Details:**

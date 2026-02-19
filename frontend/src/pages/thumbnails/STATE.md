@@ -9,17 +9,16 @@
 28. ✅ Split ProcessGuide (413→18+151+73+178 lines) into 4 files
 29. ✅ Split PlatformGuide (456→33+128+153+150 lines) into 4 files
 30. ✅ Split NichePatterns (423→122+142+193 lines) into 3 files
+31. ✅ Split TextGuide (421→227+107 lines) into component + data file
 
 ## Next priorities
-- Add search/filter to reference sections (Frameworks, Guides)
-- Mobile responsiveness pass across all components
-- Add tooltips and onboarding hints for new users
-- Check remaining files for >300 line splits
+- Split SwipeFile (418 lines), ThumbnailTrends (407), ColorCombosGuide (406), BrandingGuide (380), ABTestingGuide (376)
+- Then: search/filter for reference sections, mobile responsiveness, tooltips
 
 ## Known Issues
-- No browser available for visual verification (Chrome not installed)
+- No browser available for visual verification (Chrome extension not attached)
 
 ## Last Cycle
-- Cycle 30: Split NichePatterns into nichePatternsData.js (193), NicheDetail.jsx (142), NichePatterns.jsx (122 shell). All under 200 lines. Build clean.
-- Commit: 6b3d9b7
+- Cycle 31: Split TextGuide into TextGuide.jsx (227) + textGuideData.js (107). Build clean.
+- Commit: 37a5bc6
 - Branch: thumbnail-tab
