@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { useIsMobile } from './useMediaQuery'
-import { HelpBanner } from './Tooltip'
+import Tooltip, { HelpBanner } from './Tooltip'
 import RelatedTools from './RelatedTools'
 import BriefOutput from './BriefOutput'
 import { STYLES, NICHES, EMOTION_OPTIONS, generateBrief } from './briefGeneratorData'
@@ -51,7 +51,7 @@ const BriefGenerator = () => {
 
         <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: 16, marginBottom: 16 }}>
           <div>
-            <label style={STYLES.label}>Video Topic *</label>
+            <label style={STYLES.label}>Video Topic *<Tooltip text="The topic determines which thumbnail patterns work best. Tech topics benefit from product shots + reaction faces, while lifestyle works better with aspirational scenes. — Paddy Galloway" source="Paddy Galloway" /></label>
             <input
               style={STYLES.input}
               placeholder="e.g., Tesla's new $25K car"
@@ -60,7 +60,7 @@ const BriefGenerator = () => {
             />
           </div>
           <div>
-            <label style={STYLES.label}>Title (if decided)</label>
+            <label style={STYLES.label}>Title (if decided)<Tooltip text="Title and thumbnail should COMPLEMENT, not repeat. If the title says 'I Quit My Job', the thumbnail should show WHY (the emotion, the moment) — never just text the title again. — Paddy Galloway" source="Paddy Galloway" /></label>
             <input
               style={STYLES.input}
               placeholder="e.g., This Changes Everything for Tesla"
@@ -71,7 +71,7 @@ const BriefGenerator = () => {
         </div>
 
         <div style={{ marginBottom: 16 }}>
-          <label style={STYLES.label}>Main Hook / Angle</label>
+          <label style={STYLES.label}>Main Hook / Angle<Tooltip text="The hook is the 'curiosity gap' your thumbnail must create. Chucky Appleby (MrBeast) says the thumbnail should make viewers ask a question that only clicking can answer. Your hook defines what that question is." source="Chucky Appleby" /></label>
           <textarea
             style={STYLES.textarea}
             placeholder="What's the most interesting/surprising thing about this video? e.g., 'Tesla quietly released specs that beat every competitor by 2x'"
@@ -82,7 +82,7 @@ const BriefGenerator = () => {
 
         <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: 16, marginBottom: 16 }}>
           <div>
-            <label style={STYLES.label}>Niche</label>
+            <label style={STYLES.label}>Niche<Tooltip text="Different niches have different thumbnail 'languages'. Finance viewers expect clean, data-heavy layouts. Gaming viewers expect bright, chaotic energy. Matching niche expectations while standing out is the key balance. — vidIQ 2025" source="vidIQ 2025" /></label>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
               {NICHES.map(n => (
                 <button
@@ -102,7 +102,7 @@ const BriefGenerator = () => {
             </div>
           </div>
           <div>
-            <label style={STYLES.label}>Will there be a face?</label>
+            <label style={STYLES.label}>Will there be a face?<Tooltip text="Faces with genuine emotion are the #1 click driver. Todd Sherman (YouTube Sr Director) confirmed faces trigger automatic emotional response. MrBeast tests show exaggerated expressions outperform neutral by 30%+. No face = you need a stronger visual hook." source="Todd Sherman / MrBeast" /></label>
             <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
               {[true, false].map(v => (
                 <button
@@ -126,7 +126,7 @@ const BriefGenerator = () => {
         </div>
 
         <div style={{ marginBottom: 20 }}>
-          <label style={STYLES.label}>Target Emotion</label>
+          <label style={STYLES.label}>Target Emotion<Tooltip text="vidIQ's 3 C's framework: Curiosity, Contrast, Comprehension. Every thumbnail needs an emotional trigger. Pick the ONE emotion you want viewers to feel — trying to convey multiple emotions creates confusion and kills CTR." source="vidIQ 2025" /></label>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
             {EMOTION_OPTIONS.map(e => (
               <button
