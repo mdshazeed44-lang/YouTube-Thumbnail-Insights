@@ -1,5 +1,6 @@
 import RelatedTools from './RelatedTools'
 import React, { useState } from 'react'
+import { useIsMobile } from './useMediaQuery'
 
 const ELEMENT_TYPES = [
   { id: 'face', label: 'Face / Person', icon: '👤', desc: 'A person, face, or human figure' },
@@ -148,6 +149,7 @@ const styles = {
 }
 
 function ThreeElementChecker() {
+  const isMobile = useIsMobile()
   const [selected, setSelected] = useState([])
   const [clarity, setClarity] = useState({})
   const [customLabel, setCustomLabel] = useState('')
@@ -198,7 +200,7 @@ function ThreeElementChecker() {
         <div style={styles.sectionTitle}>
           Step 1: What's in your thumbnail? <span style={{ color: count <= 3 ? '#4ade80' : count === 4 ? '#facc15' : '#f87171', marginLeft: 8 }}>({count} selected)</span>
         </div>
-        <div style={styles.grid}>
+        <div style={{ ...styles.grid, gridTemplateColumns: isMobile ? 'repeat(auto-fill, minmax(140px, 1fr))' : 'repeat(auto-fill, minmax(170px, 1fr))' }}>
           {ELEMENT_TYPES.map(el => (
             <button key={el.id} style={styles.elementBtn(selected.includes(el.id))} onClick={() => toggleElement(el.id)} title={el.desc}>
               <span style={styles.elementIcon}>{el.icon}</span>
@@ -228,12 +230,12 @@ function ThreeElementChecker() {
           {selected.map(id => {
             const el = ELEMENT_TYPES.find(e => e.id === id) || { icon: '🔹', label: id }
             return (
-              <div key={id} style={styles.clarityRow}>
+              <div key={id} style={{ ...styles.clarityRow, flexDirection: isMobile ? 'column' : 'row', alignItems: isMobile ? 'flex-start' : 'center', gap: isMobile ? 8 : 0 }}>
                 <div style={styles.clarityLabel}>
                   <span>{el.icon}</span>
                   <span>{el.label}</span>
                 </div>
-                <div style={styles.clarityBtns}>
+                <div style={{ ...styles.clarityBtns, flexWrap: 'wrap' }}>
                   {CLARITY_LEVELS.map(cl => (
                     <button key={cl.value} style={styles.clarityBtn(clarity[id] === cl.value, cl.color)} onClick={() => setClarity(prev => ({ ...prev, [id]: cl.value }))}>
                       {cl.label}

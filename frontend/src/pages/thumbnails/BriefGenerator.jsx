@@ -1,9 +1,11 @@
 import React, { useState } from 'react'
+import { useIsMobile } from './useMediaQuery'
 import RelatedTools from './RelatedTools'
 import BriefOutput from './BriefOutput'
 import { STYLES, NICHES, EMOTION_OPTIONS, generateBrief } from './briefGeneratorData'
 
 const BriefGenerator = () => {
+  const isMobile = useIsMobile()
   const [topic, setTopic] = useState('')
   const [hook, setHook] = useState('')
   const [title, setTitle] = useState('')
@@ -40,7 +42,7 @@ const BriefGenerator = () => {
       <div style={STYLES.card}>
         <h3 style={STYLES.sectionTitle}>📝 Video Details</h3>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 16 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: 16, marginBottom: 16 }}>
           <div>
             <label style={STYLES.label}>Video Topic *</label>
             <input
@@ -71,7 +73,7 @@ const BriefGenerator = () => {
           />
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 16, marginBottom: 16 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : '1fr 1fr', gap: 16, marginBottom: 16 }}>
           <div>
             <label style={STYLES.label}>Niche</label>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>

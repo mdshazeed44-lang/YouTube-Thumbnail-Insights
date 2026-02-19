@@ -1,5 +1,6 @@
 import RelatedTools from './RelatedTools'
 import React, { useState } from 'react';
+import { useIsMobile } from './useMediaQuery';
 
 const PROVEN_COMBOS = [
   { name: 'Black + White + Yellow', colors: ['#000000', '#FFFFFF', '#FFD700'], note: 'Currently top-performing. Black text on yellow box is trending.', source: 'vidIQ 2025' },
@@ -77,6 +78,7 @@ const tag = (bg) => ({
 export default function ColorAnalyzer() {
   const [activeSection, setActiveSection] = useState('combos');
   const [selectedCombo, setSelectedCombo] = useState(null);
+  const isMobile = useIsMobile();
   const [nicheColor, setNicheColor] = useState('#1565C0');
 
   const sections = [
@@ -114,7 +116,7 @@ export default function ColorAnalyzer() {
             These color combinations are proven performers on YouTube thumbnails.
             <span style={tag()}> Source: vidIQ 2025 Masterclass</span>
           </p>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: 12 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(auto-fill, minmax(280px, 1fr))', gap: 12 }}>
             {PROVEN_COMBOS.map((combo, i) => (
               <div
                 key={i}
@@ -159,7 +161,7 @@ export default function ColorAnalyzer() {
       {activeSection === 'psychology' && (
         <div>
           <p style={subHeading}>What each color communicates to viewers — use this to match your thumbnail's emotional intent.</p>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(320px, 1fr))', gap: 12 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: isMobile ? '1fr' : 'repeat(auto-fill, minmax(320px, 1fr))', gap: 12 }}>
             {COLOR_PSYCHOLOGY.map((cp, i) => (
               <div key={i} style={card}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 10 }}>
@@ -196,7 +198,7 @@ export default function ColorAnalyzer() {
             <span style={tag()}> Source: vidIQ 2025</span>
           </p>
           {TEXT_STRATEGIES.map((ts, i) => (
-            <div key={i} style={{ ...card, display: 'flex', gap: 16, alignItems: 'center' }}>
+            <div key={i} style={{ ...card, display: 'flex', gap: 16, alignItems: 'center', flexDirection: isMobile ? 'column' : 'row' }}>
               {/* Preview */}
               <div style={{
                 width: 180, height: 64, borderRadius: 6, background: ts.bg,
@@ -255,10 +257,10 @@ export default function ColorAnalyzer() {
             {/* Simulated feed */}
             <div style={{ display: 'flex', gap: 8, marginBottom: 16, flexWrap: 'wrap' }}>
               {[...Array(4)].map((_, i) => (
-                <div key={i} style={{ width: 120, height: 68, borderRadius: 4, background: nicheColor, opacity: 0.7 + (i * 0.05) }} />
+                <div key={i} style={{ width: isMobile ? 64 : 120, height: isMobile ? 36 : 68, borderRadius: 4, background: nicheColor, opacity: 0.7 + (i * 0.05) }} />
               ))}
               <div style={{
-                width: 120, height: 68, borderRadius: 4,
+                width: isMobile ? 64 : 120, height: isMobile ? 36 : 68, borderRadius: 4,
                 background: invertColor(nicheColor),
                 border: '2px solid #B58AF6',
                 display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -266,7 +268,7 @@ export default function ColorAnalyzer() {
                 <span style={{ color: nicheColor, fontSize: 11, fontWeight: 800 }}>YOU</span>
               </div>
               {[...Array(3)].map((_, i) => (
-                <div key={i + 4} style={{ width: 120, height: 68, borderRadius: 4, background: nicheColor, opacity: 0.7 + (i * 0.05) }} />
+                <div key={i + 4} style={{ width: isMobile ? 64 : 120, height: isMobile ? 36 : 68, borderRadius: 4, background: nicheColor, opacity: 0.7 + (i * 0.05) }} />
               ))}
             </div>
             <div style={{ fontSize: 13, color: '#aaa', lineHeight: 1.6 }}>

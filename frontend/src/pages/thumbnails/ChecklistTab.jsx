@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react'
 import RelatedTools from './RelatedTools'
+import { useIsMobile } from './useMediaQuery'
 
 const STORAGE_KEY = 'thumbnail-checklist-state'
 const WORKFLOW_KEY = 'thumbnail-workflow-state'
@@ -70,6 +71,7 @@ const workflowSteps = [
 
 /* ─── Component ─── */
 const ChecklistTab = () => {
+  const isMobile = useIsMobile()
   const [checked, setChecked] = useState(() => {
     try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {} } catch { return {} }
   })
@@ -99,7 +101,7 @@ const ChecklistTab = () => {
   return (
     <div>
       {/* Score Header */}
-      <div style={{ ...box, display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24 }}>
+      <div style={{ ...box, display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 24, flexDirection: isMobile ? 'column' : 'row', gap: isMobile ? 16 : 0 }}>
         <div>
           <h3 style={{ fontSize: 18, fontWeight: 700, color: '#EAEAF0', margin: '0 0 6px 0' }}>
             Pre-Publish Thumbnail Checklist
