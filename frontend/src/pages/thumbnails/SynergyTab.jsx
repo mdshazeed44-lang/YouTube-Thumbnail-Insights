@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import RelatedTools from './RelatedTools'
 
 const card = {
   background: 'var(--bg-card, #1B1B1F)',
@@ -329,6 +330,12 @@ const SynergyTab = () => {
           Compiled from Paddy Galloway, MrBeast/Chucky, vidIQ, Todd Sherman
         </p>
       </div>
+      <RelatedTools links={[
+        { tab: 'brief', label: 'Brief Generator', icon: '📋', reason: 'Generate a title-aligned thumbnail brief' },
+        { tab: 'psychology', label: 'Psychology', icon: '🧠', reason: 'Understand why viewers click' },
+        { tab: 'textguide', label: 'Text Guide', icon: '🔤', reason: 'When and how to use text on thumbnails' },
+        { tab: 'ideagen', label: 'Idea Generator', icon: '💡', reason: 'Get thumbnail concepts for your topic' },
+      ]} />
     </div>
   )
 }

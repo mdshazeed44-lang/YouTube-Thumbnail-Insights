@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import RelatedTools from './RelatedTools'
 
 const NICHES = [
   'Tech / AI', 'Finance / Investing', 'Business / Entrepreneurship',
@@ -336,6 +337,12 @@ const IdeaGenerator = () => {
           </div>
         </>
       )}
+      <RelatedTools links={[
+        { tab: 'brief', label: 'Brief Generator', icon: '📋', reason: 'Turn your idea into a full thumbnail brief' },
+        { tab: 'swipefile', label: 'Swipe File', icon: '📂', reason: 'See great thumbnail examples for inspiration' },
+        { tab: 'niches', label: 'Niche Patterns', icon: '🎯', reason: 'What works specifically in your niche' },
+        { tab: 'synergy', label: 'Title + Thumbnail', icon: '🤝', reason: 'Make your title and thumbnail work together' },
+      ]} />
     </div>
   )
 }

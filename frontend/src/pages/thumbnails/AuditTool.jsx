@@ -1,4 +1,5 @@
 import React, { useState, useCallback } from 'react'
+import RelatedTools from './RelatedTools'
 
 const CRITERIA = [
   {
@@ -347,6 +348,12 @@ const AuditTool = () => {
           </div>
         </div>
       )}
+      <RelatedTools links={[
+        { tab: 'checklist', label: 'Checklist', icon: '✅', reason: 'Step-by-step thumbnail creation checklist' },
+        { tab: 'beforeafter', label: 'Before/After', icon: '🔄', reason: 'Compare your iterations side by side' },
+        { tab: 'colorcombos', label: 'Color Guide', icon: '🎨', reason: 'Proven color combinations from top creators' },
+        { tab: 'mistakes', label: 'Common Mistakes', icon: '❌', reason: 'Avoid the pitfalls experts warn about' },
+      ]} />
     </div>
   )
 }

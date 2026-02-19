@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import RelatedTools from './RelatedTools'
 
 const card = {
   background: '#1B1B1F',
@@ -285,6 +286,12 @@ const PsychologyTab = () => {
           {section.render()}
         </div>
       ))}
+      <RelatedTools links={[
+        { tab: 'frameworks', label: 'Expert Frameworks', icon: '📚', reason: '3 C\'s, CCN, and 3-element rule explained in depth' },
+        { tab: 'faceguide', label: 'Face & Expression Guide', icon: '👤', reason: 'Psychology of faces, eye contact, and emotions' },
+        { tab: 'audit', label: 'Audit Tool', icon: '🔍', reason: 'Rate your thumbnail against these psychology principles' },
+        { tab: 'checklist', label: 'Checklist', icon: '✅', reason: 'MrBeast\'s actual thumbnail process' },
+      ]} />
     </div>
   )
 }

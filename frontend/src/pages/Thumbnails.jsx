@@ -1,4 +1,4 @@
-import React, { Suspense, lazy } from 'react'
+import React, { Suspense, lazy, useState, useEffect } from 'react'
 import { useSearchParams } from 'react-router-dom'
 
 const PsychologyTab = lazy(() => import('./thumbnails/PsychologyTab'))
@@ -126,8 +126,21 @@ const Thumbnails = () => {
 
   const ActiveComponent = tabComponents[activeTab] || tabComponents.psychology
 
+  const [fadeIn, setFadeIn] = useState(true)
+  useEffect(() => {
+    setFadeIn(false)
+    const t = requestAnimationFrame(() => setFadeIn(true))
+    return () => cancelAnimationFrame(t)
+  }, [activeTab])
+
   return (
     <div>
+      <style>{`
+        @keyframes thumbFadeIn {
+          from { opacity: 0; transform: translateY(6px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+      `}</style>
       <div style={{ marginBottom: 28 }}>
         <h1 style={{ margin: 0, marginBottom: 8, fontSize: 30, fontWeight: 700 }}>
           Thumbnails
@@ -199,9 +212,16 @@ const Thumbnails = () => {
         ))}
       </div>
 
-      <Suspense fallback={<LoadingFallback />}>
-        <ActiveComponent />
-      </Suspense>
+      <div
+        key={activeTab}
+        style={{
+          animation: fadeIn ? 'thumbFadeIn 0.25s ease-out forwards' : 'none',
+        }}
+      >
+        <Suspense fallback={<LoadingFallback />}>
+          <ActiveComponent />
+        </Suspense>
+      </div>
     </div>
   )
 }

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react'
+import RelatedTools from './RelatedTools'
 
 const STORAGE_KEY = 'thumbnail-checklist-state'
 const WORKFLOW_KEY = 'thumbnail-workflow-state'
@@ -300,6 +301,12 @@ const ChecklistTab = () => {
           Reset Everything
         </button>
       </div>
+      <RelatedTools links={[
+        { tab: 'audit', label: 'Audit Tool', icon: '🔍', reason: 'Score your thumbnail against expert criteria' },
+        { tab: 'process', label: 'Process Guide', icon: '🏭', reason: 'MrBeast\'s 50-concept funnel in detail' },
+        { tab: 'elements', label: '3-Element Checker', icon: '🎯', reason: 'Verify your 3 elements are clear at mobile size' },
+        { tab: 'feedtest', label: 'Feed Test', icon: '📺', reason: 'See your thumbnail at actual YouTube feed size' },
+      ]} />
     </div>
   )
 }
