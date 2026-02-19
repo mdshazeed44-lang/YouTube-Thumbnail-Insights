@@ -21,6 +21,7 @@ import BrandingGuide from './thumbnails/BrandingGuide'
 import ThumbnailTrends from './thumbnails/ThumbnailTrends'
 import CheatSheet from './thumbnails/CheatSheet'
 import NichePatterns from './thumbnails/NichePatterns'
+import SwipeFile from './thumbnails/SwipeFile'
 
 const Thumbnails = () => {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -48,6 +49,7 @@ const Thumbnails = () => {
     { id: 'trends', label: 'Trends', icon: '📈' },
     { id: 'cheatsheet', label: 'Cheat Sheet', icon: '📋' },
     { id: 'niches', label: 'Niche Patterns', icon: '🎯' },
+    { id: 'swipefile', label: 'Swipe File', icon: '📂' },
   ]
 
   const setActiveTab = (tabId) => {
@@ -168,6 +170,9 @@ const Thumbnails = () => {
         </div>
         <div style={{ display: activeTab === 'niches' ? 'block' : 'none' }}>
           <NichePatterns />
+        </div>
+        <div style={{ display: activeTab === 'swipefile' ? 'block' : 'none' }}>
+          <SwipeFile />
         </div>
       </div>
     </div>
