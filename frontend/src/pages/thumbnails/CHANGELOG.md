@@ -1,5 +1,15 @@
 # Thumbnail Tab — Changelog
 
+## Cycle 28 — 2026-02-19 04:10
+**Built:** Split ProcessGuide (413 lines) into 4 files
+**Details:**
+- Extracted shared styles/data → processGuideData.js (178 lines)
+- Workflow sections (hero, time allocation, MrBeast steps, idea funnel, thumbnail-first) → ProcessWorkflow.jsx (151 lines)
+- Software + A/B testing sections → ProcessTools.jsx (73 lines)
+- ProcessGuide.jsx now a thin shell (18 lines) composing the two + RelatedTools
+**Visual:** No browser available (Chrome extension not attached)
+**Commit:** eca77c2
+
 ## Cycle 27 — 2026-02-19 03:55
 **Built:** Split BriefGenerator (479 lines) into 3 clean files
 **Details:**

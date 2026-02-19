@@ -6,6 +6,7 @@
 25. ✅ Tab fade transitions + RelatedTools cross-linking (6 tabs)
 26. ✅ RelatedTools cross-links added to ALL 23 tabs (complete coverage)
 27. ✅ Split BriefGenerator (479→164+142+179 lines) into 3 files
+28. ✅ Split ProcessGuide (413→18+151+73+178 lines) into 4 files
 
 ## Phase 5: Keep Going — Polish & Expand
 Completed:
@@ -15,9 +16,9 @@ Completed:
 - ✅ RelatedTools cross-link component (reusable)
 - ✅ Cross-links on ALL 23 tabs (complete)
 - ✅ BriefGenerator split: briefGeneratorData.js + BriefOutput.jsx + BriefGenerator.jsx
+- ✅ ProcessGuide split: processGuideData.js + ProcessWorkflow.jsx + ProcessTools.jsx + ProcessGuide.jsx
 
 Next priorities:
-- Split ProcessGuide (406 lines) into sub-components
 - Split PlatformGuide (449 lines) into sub-components
 - Split NichePatterns (416 lines) into sub-components
 - Add search/filter to reference sections (Frameworks, Guides)
@@ -28,6 +29,6 @@ Next priorities:
 - No browser available for visual verification (Chrome extension not attached)
 
 ## Last Cycle
-- Cycle 27: Split BriefGenerator (479 lines) into 3 files — briefGeneratorData.js (constants+logic, 179 lines), BriefOutput.jsx (render output, 142 lines), BriefGenerator.jsx (form shell, 164 lines). All under 200 lines. Build clean.
-- Commit: 6eb4b96
+- Cycle 28: Split ProcessGuide (413 lines) into 4 files — processGuideData.js (178), ProcessWorkflow.jsx (151), ProcessTools.jsx (73), ProcessGuide.jsx (18 shell). All under 200 lines. Build clean.
+- Commit: eca77c2
 - Branch: thumbnail-tab
