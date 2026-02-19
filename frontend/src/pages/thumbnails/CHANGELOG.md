@@ -1,5 +1,23 @@
 # Thumbnail Tab — Changelog
 
+## Cycle 35 — 2026-02-19 05:55
+**Built:** Search/filter for Frameworks Hub reference section
+**Details:**
+- Added search input that filters frameworks by name, summary, steps, tips, source, and quotes
+- Shows match count when filtering, empty state when no results
+- Moved Expand All button inline with status text for cleaner layout
+**Visual:** No browser available (known issue)
+**Commit:** 5a84299
+
+## Cycle 34 — 2026-02-19 05:40
+**Built:** Split ABTestingGuide — last oversized file resolved
+**Details:**
+- Extracted 9 data arrays into abTestingData.js (stats, testSteps, testVariables, audiencePhases, multiRoundSteps, dontTest, expectedOutcomes, tabs, resultRows)
+- ABTestingGuide.jsx reduced from 376 to 213 lines; also extracted StepItem sub-component
+- ALL thumbnail components now under 300-line limit
+**Visual:** Browser unavailable (Chrome extension not attached); build verified clean
+**Commit:** 98afb35
+
 ## Cycle 33 — 2026-02-19 05:25
 **Built:** Split ThumbnailTrends, ColorCombosGuide, BrandingGuide into component + data files
 **Details:**
