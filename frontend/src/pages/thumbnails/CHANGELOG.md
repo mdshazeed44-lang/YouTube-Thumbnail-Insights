@@ -1,5 +1,14 @@
 # Thumbnail Tab — Changelog
 
+## Cycle 50 — 2026-02-19 09:25
+**Built:** Inline Tooltips on ColorAnalyzer — 21 tooltips across all 3 sections
+**Details:**
+- Added tooltips to all 8 Proven Combos explaining why each color combination works
+- Added tooltips to all 8 Color Psychology entries with practical usage context
+- Added tooltips to all 5 Text Strategies with readability/performance reasoning
+**Visual:** No browser available — build verified clean
+**Commit:** b9ae16d
+
 ## Cycle 49 — 2026-02-19 09:10
 **Built:** Inline Tooltips on ThreeElementChecker — 8 element types + 3 clarity levels
 **Details:**
