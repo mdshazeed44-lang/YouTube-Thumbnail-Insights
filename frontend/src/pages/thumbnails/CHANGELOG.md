@@ -1,5 +1,14 @@
 # Thumbnail Tab — Changelog
 
+## Cycle 13 — 2026-02-19 00:25
+**Built:** Text on Thumbnails Guide — comprehensive text rules grounded in vidIQ 2025 insights
+**Details:**
+- 6 sections: word count rules (color-coded 0-7+ scale), font selection (8 fonts in starter/squeezy tiers), readability hierarchy (ranked 1-5), text color strategies (S/A tiered), placement danger zones (visual thumbnail mockup), text-as-branding examples
+- All content cited from vidIQ 2025 Thumbnail Masterclass
+- Includes interactive thumbnail zone visualizer showing safe areas vs UI overlay danger zones
+**Visual:** No browser available (known issue) — build verified clean
+**Commit:** d0b13ce
+
 ## Cycle 12 — 2026-02-19 00:10
 **Built:** Color Combinations Guide — proven palettes, text strategies, contrast principle
 **Details:**

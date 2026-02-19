@@ -12,19 +12,20 @@
 9. ✅ BeforeAfterComparison — Slider, side-by-side, feed-size views, iteration notes, expert tips
 10. ✅ BriefGenerator — Topic+hook input → 5 concepts, color suggestions, validation checklist
 11. ✅ FrameworksHub — 6 expert frameworks, expandable cards, pro tips, cross-connections
-12. ✅ ColorCombosGuide — 8 proven palettes with tiers, text strategies, contrast principle, quick tips
+12. ✅ ColorCombosGuide — 8 proven palettes with tiers, text strategies, contrast principle
+13. ✅ TextGuide — Word count rules, font selection, readability hierarchy, text color strategies, placement danger zones, branding with text
 
 ## Phase 1 COMPLETE ✅
 ## Phase 2 COMPLETE ✅ (6/6)
-## Phase 3 IN PROGRESS (2/10)
+## Phase 3 IN PROGRESS (3/10)
 
 ## Next Up
-13. Text on Thumbnails Guide — word count rules, font advice, readability
+14. Face & Expression Guide — eye contact, emotions, psychology of faces
 
 ## Known Issues
 - No browser available for visual verification (no Chrome/Brave/Edge installed)
 
 ## Last Cycle
-- Cycle 12: Built ColorCombosGuide — 8 proven color combos (tiered S/A/B), text color strategies with live previews, contrast principle visualization, quick tips
-- Commit: c32ce2e
+- Cycle 13: Built TextGuide — 6 sections: word count rules with color-coded examples, font selection grid (starter + squeezy tiers), readability hierarchy (ranked 1-5), text color strategies (tiered S/A), thumbnail placement danger zone visualizer, text-as-branding examples, mobile test reminder
+- Commit: d0b13ce
 - Branch: thumbnail-tab
