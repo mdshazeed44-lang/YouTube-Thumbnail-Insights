@@ -1,11 +1,11 @@
 # Thumbnail Tab — Build State
 
 ## Completed
-1-34. ✅ All Phase 1-4 COMPLETE + lazy loading + transitions + RelatedTools + all file splits
-35. ✅ Search/filter for Frameworks Hub (search across names, summaries, steps, tips, sources)
+1-35. ✅ All Phase 1-4 COMPLETE + lazy loading + transitions + RelatedTools + all file splits + FrameworksHub search
+36. ✅ Search/filter for CheatSheet (all sections, rules, numbers, mistakes, process, golden rules)
 
 ## Next priorities
-- Search/filter for CheatSheet, MistakesTab, and other reference sections
+- Search/filter for MistakesTab and other reference sections
 - Mobile responsiveness audit and fixes
 - Tooltips, help text, onboarding hints
 - Cross-link improvements between related tools
@@ -15,6 +15,6 @@
 - No browser available for visual verification (Chrome extension not attached)
 
 ## Last Cycle
-- Cycle 35: Added search/filter bar to FrameworksHub — searches across framework names, summaries, steps, tips, sources, and quotes. Shows match count and empty state.
-- Commit: 5a84299
+- Cycle 36: Added search/filter to CheatSheet — data-driven filtering across all 9 sections including key numbers, core frameworks, design rules, color rules, text rules, face & expression, testing, mistakes grid, process steps, and golden rules. Empty state with suggestions shown when no matches.
+- Commit: c558a70
 - Branch: thumbnail-tab

@@ -1,5 +1,14 @@
 # Thumbnail Tab — Changelog
 
+## Cycle 36 — 2026-02-19 06:10
+**Built:** Search/filter for CheatSheet — all sections filterable
+**Details:**
+- Converted all 9 sections to data-driven rendering with `matchText()` filtering
+- Sections include: key numbers, core frameworks, design, color, text, face, testing, mistakes, process, golden rules
+- Empty state with search suggestions when no results match
+**Visual:** No browser available (Chrome extension not attached), build verified clean
+**Commit:** c558a70
+
 ## Cycle 35 — 2026-02-19 05:55
 **Built:** Search/filter for Frameworks Hub reference section
 **Details:**
