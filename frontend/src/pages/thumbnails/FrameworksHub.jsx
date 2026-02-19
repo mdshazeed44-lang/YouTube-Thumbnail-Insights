@@ -221,8 +221,32 @@ const FrameworkCard = ({ fw }) => {
   )
 }
 
+const searchInput = {
+  width: '100%',
+  background: '#141416',
+  border: '1px solid #2A2A30',
+  borderRadius: 2,
+  padding: '10px 14px 10px 36px',
+  color: '#EAEAF0',
+  fontSize: 14,
+  fontFamily: 'var(--font-primary)',
+  outline: 'none',
+  boxSizing: 'border-box',
+}
+
+const filterFrameworks = (list, query) => {
+  if (!query.trim()) return list
+  const q = query.toLowerCase()
+  return list.filter(fw => {
+    const haystack = [fw.name, fw.summary, fw.source, fw.howToUse, fw.proTip, ...(fw.steps || []).map(s => s.label + ' ' + s.desc), fw.quote?.text || ''].join(' ').toLowerCase()
+    return haystack.includes(q)
+  })
+}
+
 const FrameworksHub = () => {
   const [expandAll, setExpandAll] = useState(false)
+  const [search, setSearch] = useState('')
+  const filtered = filterFrameworks(frameworks, search)
 
   return (
     <div>
@@ -236,29 +260,50 @@ const FrameworksHub = () => {
           Chucky Appleby (MrBeast's thumbnail designer), Todd Sherman (YouTube's Sr Director of Growth),
           and vidIQ's research team.
         </p>
-        <p style={{ color: '#5A5A64', fontSize: 13, margin: 0 }}>
-          Click any framework to expand. Each includes step-by-step application and expert tips.
-        </p>
-        <button
-          onClick={() => setExpandAll(!expandAll)}
-          style={{
-            marginTop: 12,
-            background: 'transparent',
-            border: `1px solid ${accent}`,
-            color: accent,
-            padding: '6px 14px',
-            borderRadius: 999,
-            fontSize: 13,
-            fontWeight: 600,
-            cursor: 'pointer',
-            fontFamily: 'var(--font-primary)',
-          }}
-        >
-          {expandAll ? 'Collapse All' : 'Expand All'}
-        </button>
+        <div style={{ position: 'relative', margin: '12px 0' }}>
+          <span style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: '#5A5A64', fontSize: 14, pointerEvents: 'none' }}>🔍</span>
+          <input
+            type="text"
+            placeholder="Search frameworks — try 'curiosity', 'simplify', 'MrBeast'…"
+            value={search}
+            onChange={e => setSearch(e.target.value)}
+            style={searchInput}
+          />
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <p style={{ color: '#5A5A64', fontSize: 13, margin: 0, flex: 1 }}>
+            {search && filtered.length !== frameworks.length
+              ? `${filtered.length} of ${frameworks.length} frameworks`
+              : 'Click any framework to expand. Each includes step-by-step application and expert tips.'}
+          </p>
+          <button
+            onClick={() => setExpandAll(!expandAll)}
+            style={{
+              background: 'transparent',
+              border: `1px solid ${accent}`,
+              color: accent,
+              padding: '6px 14px',
+              borderRadius: 999,
+              fontSize: 13,
+              fontWeight: 600,
+              cursor: 'pointer',
+              fontFamily: 'var(--font-primary)',
+              flexShrink: 0,
+            }}
+          >
+            {expandAll ? 'Collapse All' : 'Expand All'}
+          </button>
+        </div>
       </div>
 
-      {frameworks.map(fw => (
+      {filtered.length === 0 && (
+        <div style={{ ...card, textAlign: 'center', padding: 40 }}>
+          <div style={{ fontSize: 32, marginBottom: 12 }}>🔍</div>
+          <div style={{ color: '#5A5A64', fontSize: 14 }}>No frameworks match "{search}"</div>
+        </div>
+      )}
+
+      {filtered.map(fw => (
         expandAll
           ? <ExpandedFrameworkCard key={fw.id} fw={fw} />
           : <FrameworkCard key={fw.id} fw={fw} />
