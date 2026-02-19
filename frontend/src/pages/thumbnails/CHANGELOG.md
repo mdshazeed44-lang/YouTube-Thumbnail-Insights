@@ -1,5 +1,14 @@
 # Thumbnail Tab — Changelog
 
+## Cycle 25 — 2026-02-19 03:25
+**Built:** Tab fade transitions + RelatedTools cross-linking component
+**Details:**
+- Added 0.25s fade-in animation (opacity + translateY) on tab switch via key-based remount
+- Created reusable RelatedTools.jsx component — grid of clickable cards linking to related tabs with icon, label, and contextual reason
+- Added cross-links to 6 tabs: Psychology, Checklist, Audit, IdeaGenerator, Synergy, (BriefGen import ready)
+**Visual:** No browser available — build verified clean, zero errors
+**Commit:** 3c0ecab
+
 ## Cycle 24 — 2026-02-19 03:10
 **Built:** Lazy loading + categorized tab navigation (Phase 5 performance)
 **Details:**
