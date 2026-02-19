@@ -5,9 +5,30 @@ import {
   textStrategies, dangerZones, brandExamples, styles as S,
 } from './textGuideData'
 
+const sections = [
+  { id: 'wordcount', label: '📊 Word Count Rules', keys: () => wordCountExamples.flatMap(e => [e.example, e.verdict]) },
+  { id: 'fonts', label: '🅰️ Font Selection', keys: () => fonts.flatMap(f => [f.name, f.type, f.note, f.tier]) },
+  { id: 'readability', label: '📐 Readability Hierarchy', keys: () => readabilityHierarchy.flatMap(r => [r.factor, r.rule]) },
+  { id: 'colorstrat', label: '🎨 Text Color Strategies', keys: () => textStrategies.flatMap(s => [s.name, s.desc, s.reliability]) },
+  { id: 'placement', label: '📍 Placement & Danger Zones', keys: () => dangerZones.flatMap(d => [d.zone, d.why]) },
+  { id: 'branding', label: '🏷️ Text as Branding', keys: () => brandExamples.flatMap(b => [b.channel, b.style]) },
+  { id: 'mobile', label: '📱 The Mobile Test', keys: () => ['mobile', 'phone', '70%', '120px', '160px', 'readability'] },
+]
+
 const TextGuide = () => {
   const [activeSection, setActiveSection] = useState(null)
+  const [search, setSearch] = useState('')
   const toggle = (id) => setActiveSection(activeSection === id ? null : id)
+
+  const q = search.toLowerCase().trim()
+  const visible = (id) => {
+    if (!q) return true
+    const sec = sections.find(s => s.id === id)
+    if (!sec) return true
+    return sec.label.toLowerCase().includes(q) || sec.keys().some(k => k.toLowerCase().includes(q))
+  }
+
+  const matchCount = q ? sections.filter(s => visible(s.id)).length : null
 
   return (
     <div>
@@ -18,8 +39,28 @@ const TextGuide = () => {
         </p>
       </div>
 
+      {/* Search */}
+      <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 20 }}>
+        <input
+          type="text"
+          placeholder="Search text guide… (fonts, colors, placement, branding)"
+          value={search}
+          onChange={e => setSearch(e.target.value)}
+          style={{
+            flex: 1, background: 'var(--bg-card, #1B1B1F)',
+            border: '1px solid var(--border-subtle, #2A2A30)', borderRadius: 2,
+            padding: '10px 14px', color: '#EAEAF0', fontSize: 13, outline: 'none',
+          }}
+        />
+        {matchCount !== null && (
+          <span style={{ color: '#8B8B96', fontSize: 12, whiteSpace: 'nowrap' }}>
+            {matchCount}/{sections.length} sections
+          </span>
+        )}
+      </div>
+
       {/* Word Count Rules */}
-      <div style={S.card}>
+      {visible('wordcount') && <div style={S.card}>
         <h3 style={S.sectionTitle}>📊 Word Count Rules</h3>
         <div style={S.quoteBox}>
           "Viewers give you under 1 second. More words = must be very readable. Sometimes 0 words works if the image tells the full story."
@@ -44,8 +85,10 @@ const TextGuide = () => {
         </div>
       </div>
 
+      }
+
       {/* Font Selection */}
-      <div style={S.card}>
+      {visible('fonts') && <div style={S.card}>
         <h3 style={S.sectionTitle}>🅰️ Font Selection</h3>
         <div style={S.quoteBox}>
           "Sans-serif fonts — no decorative tails. Maximum readability at small sizes."
@@ -71,8 +114,10 @@ const TextGuide = () => {
         </div>
       </div>
 
+      }
+
       {/* Readability Hierarchy */}
-      <div style={S.card}>
+      {visible('readability') && <div style={S.card}>
         <h3 style={S.sectionTitle}>📐 Readability Hierarchy</h3>
         <p style={{ color: '#8B8B96', fontSize: 14, margin: '0 0 16px 0' }}>
           When text isn't readable, check these factors in order of importance:
@@ -98,8 +143,10 @@ const TextGuide = () => {
         </div>
       </div>
 
+      }
+
       {/* Text Color Strategies */}
-      <div style={S.card}>
+      {visible('colorstrat') && <div style={S.card}>
         <h3 style={S.sectionTitle}>🎨 Text Color Strategies</h3>
         <div style={S.quoteBox}>
           "White text with black stroke/outline works on any background — it's the safe fallback."
@@ -139,8 +186,10 @@ const TextGuide = () => {
         </div>
       </div>
 
+      }
+
       {/* Text Placement & Danger Zones */}
-      <div style={S.card}>
+      {visible('placement') && <div style={S.card}>
         <h3 style={S.sectionTitle}>📍 Placement & Danger Zones</h3>
         <div style={{
           position: 'relative', width: '100%', maxWidth: 480, aspectRatio: '16/9',
@@ -182,8 +231,10 @@ const TextGuide = () => {
         </div>
       </div>
 
+      }
+
       {/* Branding with Text */}
-      <div style={S.card}>
+      {visible('branding') && <div style={S.card}>
         <h3 style={S.sectionTitle}>🏷️ Text as Branding</h3>
         <p style={{ color: '#8B8B96', fontSize: 14, margin: '0 0 16px 0', lineHeight: 1.6 }}>
           Consistent text styling IS your brand. Not logos — recognizable visual patterns.
@@ -203,8 +254,10 @@ const TextGuide = () => {
         </div>
       </div>
 
+      }
+
       {/* Mobile Test Reminder */}
-      <div style={{ ...S.card, background: 'rgba(239,68,68,0.05)', border: '1px solid rgba(239,68,68,0.2)' }}>
+      {visible('mobile') && <div style={{ ...S.card, background: 'rgba(239,68,68,0.05)', border: '1px solid rgba(239,68,68,0.2)' }}>
         <h3 style={{ ...S.sectionTitle, color: '#ef4444' }}>📱 The Mobile Test</h3>
         <div style={S.quoteBox}>
           "70% of YouTube is watched on mobile. What looks great on your 27" monitor might be unreadable on a phone."
@@ -214,6 +267,14 @@ const TextGuide = () => {
           <strong>Always test at 120–160px wide</strong> — that's the actual thumbnail size on mobile. If your text isn't readable at that size, it doesn't exist.
         </p>
       </div>
+
+      }
+
+      {q && matchCount === 0 && (
+        <div style={{ textAlign: 'center', padding: '40px 0', color: '#8B8B96', fontSize: 14 }}>
+          No sections match "<strong style={{ color: '#EAEAF0' }}>{search}</strong>"
+        </div>
+      )}
 
       <RelatedTools links={[
         { tab: 'synergy', label: 'Title+Thumbnail Synergy', icon: '🔗', reason: 'Don\'t repeat your title in the thumbnail' },
