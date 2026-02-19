@@ -1,5 +1,14 @@
 # Thumbnail Tab — Changelog
 
+## Cycle 55 — 2026-02-19 10:40
+**Built:** Directional slide transitions for tab content
+**Details:**
+- Content slides left when navigating to a higher-index tab, right when going backward
+- Tracks previous tab index via useRef, determines direction on each change
+- Falls back to vertical fade-in on initial page load; 0.25s ease-out CSS animations
+**Visual:** No browser available (known issue) — build verified clean
+**Commit:** e3a043f
+
 ## Cycle 54 — 2026-02-19 10:25
 **Built:** Micro-interactions on tab buttons
 **Details:**
