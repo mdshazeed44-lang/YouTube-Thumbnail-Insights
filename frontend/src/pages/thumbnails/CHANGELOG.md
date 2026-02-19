@@ -1,5 +1,14 @@
 # Thumbnail Tab — Changelog
 
+## Cycle 22 — 2026-02-19 02:40
+**Built:** Thumbnail Swipe File — 12 expert-annotated archetypes (Phase 4, item 22)
+**Details:**
+- 12 archetypes: Before/After Split, Negative Space, Expressive Face, $1vs$1M Progression, Versus Battle, Curiosity Object, Text-Heavy Statement, Exclusive Access, Familiar+Unexpected, Branded Template, Superlative Showcase, Niche-Contrast Rebel
+- Each archetype: description, 3 psychology reasons, expert source citation, key elements, title pairing, best-for niches, color tip, difficulty/effectiveness ratings, tags, optional warnings
+- Category filter (6 categories + All), expandable cards, "How to Use" footer
+**Visual:** No browser available for verification
+**Commit:** 2871df0
+
 ## Cycle 21 — 2026-02-19 02:25
 **Built:** Niche-Specific Thumbnail Patterns (Phase 4, item 21)
 **Details:**
