@@ -1,11 +1,10 @@
 # Thumbnail Tab — Build State
 
 ## Completed
-1-47. ✅ All Phase 1-4 COMPLETE + lazy loading + transitions + RelatedTools + all file splits + search for all guides + shell mobile CSS + full mobile responsiveness + Tooltip/HelpBanner components + onboarding hints on 5 tools
-48. ✅ Inline Tooltip (?) icons on all 10 AuditTool criteria with deep expert context
+1-48. ✅ All Phase 1-4 COMPLETE + lazy loading + transitions + RelatedTools + all file splits + search for all guides + shell mobile CSS + full mobile responsiveness + Tooltip/HelpBanner components + onboarding hints on 5 tools + AuditTool inline tooltips
+49. ✅ Inline Tooltips on ThreeElementChecker — 8 element types + 3 clarity levels with expert context
 
 ## Next priorities
-- Add inline Tooltips to ThreeElementChecker fields
 - Add inline Tooltips to ColorAnalyzer criteria
 - Add inline Tooltips to BriefGenerator fields
 - Cross-link improvements between related tools
@@ -15,6 +14,6 @@
 - No browser available for visual verification (Chrome extension relay not attached)
 
 ## Last Cycle
-- Cycle 48: Added Tooltip import + tooltip data to all 10 CRITERIA entries in AuditTool. Each (?) shows expert-grounded context (vidIQ, Paddy Galloway, Chucky Appleby, Todd Sherman). Rendered inline next to criterion labels.
-- Commit: 7c3ac0f
+- Cycle 49: Added Tooltip import + tooltip data to all 8 ELEMENT_TYPES and all 3 CLARITY_LEVELS in ThreeElementChecker. Each (?) shows expert-grounded context from Chucky Appleby, Paddy Galloway, vidIQ. Element tooltips explain when/how to use each type. Clarity tooltips explain what each rating means practically.
+- Commit: 8dd3421
 - Branch: thumbnail-tab

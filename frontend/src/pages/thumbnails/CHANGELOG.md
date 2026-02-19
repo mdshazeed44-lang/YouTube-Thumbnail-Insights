@@ -1,5 +1,14 @@
 # Thumbnail Tab — Changelog
 
+## Cycle 49 — 2026-02-19 09:10
+**Built:** Inline Tooltips on ThreeElementChecker — 8 element types + 3 clarity levels
+**Details:**
+- Each element type (Face, Text, Object, Graphic, Background, Logo, Number, Other) now has a (?) tooltip with expert advice on usage
+- All 3 clarity levels (Crystal clear, Visible, Unclear) have tooltips explaining practical meaning and next steps
+- Sources: Chucky Appleby, Paddy Galloway, vidIQ Thumbnail Masterclass
+**Visual:** No browser available (known issue) — build verified clean
+**Commit:** 8dd3421
+
 ## Cycle 48 — 2026-02-19 08:55
 **Built:** Inline Tooltip (?) icons on all 10 Audit Tool criteria
 **Details:**
