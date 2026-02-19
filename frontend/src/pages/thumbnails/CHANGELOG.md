@@ -1,5 +1,14 @@
 # Thumbnail Tab — Changelog
 
+## Cycle 14 — 2026-02-19 00:40
+**Built:** Face & Expression Guide — comprehensive face psychology for thumbnails
+**Details:**
+- 6 sections: when to use face (with Todd Sherman quote), eye direction psychology (3 gaze types), MrBeast's 30/30 mouth test (closed wins), emotion tier list (S/A/B), face as design element (4 expandable subsections), quick decision helper
+- All content sourced from MrBeast/Chucky Appleby, Todd Sherman, Paddy Galloway
+- Expandable sections for placement, cutouts, contrast, multiple faces
+**Visual:** No browser available (Chrome tab not attached)
+**Commit:** 2062bb5
+
 ## Cycle 13 — 2026-02-19 00:25
 **Built:** Text on Thumbnails Guide — comprehensive text rules grounded in vidIQ 2025 insights
 **Details:**
