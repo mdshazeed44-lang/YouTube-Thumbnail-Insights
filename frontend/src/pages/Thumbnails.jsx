@@ -19,6 +19,7 @@ import ABTestingGuide from './thumbnails/ABTestingGuide'
 import PlatformGuide from './thumbnails/PlatformGuide'
 import BrandingGuide from './thumbnails/BrandingGuide'
 import ThumbnailTrends from './thumbnails/ThumbnailTrends'
+import CheatSheet from './thumbnails/CheatSheet'
 
 const Thumbnails = () => {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -44,6 +45,7 @@ const Thumbnails = () => {
     { id: 'platform', label: 'Platforms', icon: '📱' },
     { id: 'branding', label: 'Branding', icon: '🏷️' },
     { id: 'trends', label: 'Trends', icon: '📈' },
+    { id: 'cheatsheet', label: 'Cheat Sheet', icon: '📋' },
   ]
 
   const setActiveTab = (tabId) => {
@@ -158,6 +160,9 @@ const Thumbnails = () => {
         </div>
         <div style={{ display: activeTab === 'trends' ? 'block' : 'none' }}>
           <ThumbnailTrends />
+        </div>
+        <div style={{ display: activeTab === 'cheatsheet' ? 'block' : 'none' }}>
+          <CheatSheet />
         </div>
       </div>
     </div>
