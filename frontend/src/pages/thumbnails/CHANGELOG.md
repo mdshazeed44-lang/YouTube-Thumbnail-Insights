@@ -1,5 +1,14 @@
 # Thumbnail Tab — Changelog
 
+## Cycle 39 — 2026-02-19 06:55
+**Built:** Search/filter for TextGuide
+**Details:**
+- Added search input filtering across 7 sections (word count, fonts, readability, color strategies, placement, branding, mobile test)
+- Each section indexed by its content data (font names, strategies, zone names, brand channels, examples)
+- Match count indicator + empty state message
+**Visual:** No browser available — build verified clean
+**Commit:** 6215c81
+
 ## Cycle 38 — 2026-02-19 06:40
 **Built:** Search/filter for ProcessGuide tab
 **Details:**

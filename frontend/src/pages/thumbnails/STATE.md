@@ -1,20 +1,20 @@
 # Thumbnail Tab — Build State
 
 ## Completed
-1-37. ✅ All Phase 1-4 COMPLETE + lazy loading + transitions + RelatedTools + all file splits + FrameworksHub search + CheatSheet search + MistakesTab search/filter
-38. ✅ Search/filter for ProcessGuide (text search across MrBeast steps, software, A/B test items)
+1-38. ✅ All Phase 1-4 COMPLETE + lazy loading + transitions + RelatedTools + all file splits + search for FrameworksHub, CheatSheet, MistakesTab, ProcessGuide
+39. ✅ Search/filter for TextGuide (7 sections: word count, fonts, readability, color strategies, placement, branding, mobile test)
 
 ## Next priorities
-- Search/filter for TextGuide, FaceGuide, ColorCombosGuide, BrandingGuide, PlatformGuide, ABTestingGuide
+- Search/filter for FaceGuide, ColorCombosGuide, BrandingGuide, ABTestingGuide
 - Mobile responsiveness audit and fixes
 - Tooltips, help text, onboarding hints
 - Cross-link improvements between related tools
 - Micro-interactions and polish
 
 ## Known Issues
-- No browser available for visual verification (Chrome extension not attached)
+- No browser available for visual verification (no supported browser found)
 
 ## Last Cycle
-- Cycle 38: Added search input to ProcessGuide shell that filters down into ProcessWorkflow (MrBeast 10-step list preserving original step numbers) and ProcessTools (software list + A/B test items). Matching existing search pattern from MistakesTab.
-- Commit: 0026324
+- Cycle 39: Added search input to TextGuide that filters across all 7 sections by content keywords (examples, font names, strategies, zone names, brand channels). Shows match count. Empty state for no results. Follows same pattern as MistakesTab/ProcessGuide.
+- Commit: 6215c81
 - Branch: thumbnail-tab
