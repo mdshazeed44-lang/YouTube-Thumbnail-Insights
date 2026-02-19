@@ -1,3 +1,4 @@
+import RelatedTools from './RelatedTools'
 import React, { useState } from 'react'
 
 const accent = '#B58AF6'
@@ -414,6 +415,12 @@ function SurfacesTab() {
         "Open YouTube homepage and note the FIRST thumbnail you see. What makes it grab you? 
         That's your competition."
         <div style={sourceTag}>— Paddy Galloway (Feed Test)</div>
+
+      <RelatedTools links={[
+        { tab: 'feedtest', label: 'Feed Test Simulator', icon: '📱', reason: 'Test your thumbnail at real sizes' },
+        { tab: 'textguide', label: 'Text Guide', icon: '✏️', reason: 'Readability across platforms' },
+        { tab: 'elements', label: '3-Element Checker', icon: '🔢', reason: 'Verify clarity at mobile size' },
+      ]} />
       </div>
     </>
   )

@@ -1,3 +1,4 @@
+import RelatedTools from './RelatedTools'
 import React, { useState } from 'react'
 
 const accent = '#eab308'
@@ -392,6 +393,12 @@ const ColorCombosGuide = () => {
           ))}
         </div>
       </div>
+
+      <RelatedTools links={[
+        { tab: 'color', label: 'Color Analyzer', icon: '🔬', reason: 'Analyze your thumbnail\'s palette' },
+        { tab: 'psychology', label: 'Color Psychology', icon: '🧠', reason: 'Why these combos work' },
+        { tab: 'branding', label: 'Branding Guide', icon: '🏷️', reason: 'Integrate colors into your brand' },
+      ]} />
     </div>
   )
 }

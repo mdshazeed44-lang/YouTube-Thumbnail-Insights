@@ -1,3 +1,4 @@
+import RelatedTools from './RelatedTools'
 import React, { useState } from 'react';
 
 const Section = ({ title, icon, children, defaultOpen = false }) => {
@@ -363,6 +364,12 @@ const StrategySection = () => (
         This prevents emotional overreaction. If you expected a video to be a 5/10 experiment and it performs at 5/10, that's not failure — it's data.
       </Tip>
     </Section>
+
+      <RelatedTools links={[
+        { tab: 'beforeafter', label: 'Before/After Tool', icon: '↔️', reason: 'Compare your A/B variants side by side' },
+        { tab: 'audit', label: 'Audit Tool', icon: '🔍', reason: 'Score variants before testing' },
+        { tab: 'trends', label: 'Thumbnail Trends', icon: '📈', reason: 'Know what to test next' },
+      ]} />
   </div>
 );
 

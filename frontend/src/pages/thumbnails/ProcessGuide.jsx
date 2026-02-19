@@ -1,3 +1,4 @@
+import RelatedTools from './RelatedTools'
 import React, { useState } from 'react'
 
 const accent = '#B58AF6'
@@ -401,6 +402,12 @@ export default function ProcessGuide() {
         </div>
         <span style={sourceTag}>— Todd Sherman (YouTube Sr Director of Growth & Discovery), Chucky Appleby</span>
       </div>
+
+      <RelatedTools links={[
+        { tab: 'checklist', label: 'Pre-Publish Checklist', icon: '✅', reason: 'Streamline your process' },
+        { tab: 'brief', label: 'Brief Generator', icon: '📋', reason: 'Start your process with a brief' },
+        { tab: 'abtesting', label: 'A/B Testing Guide', icon: '🧪', reason: 'Test like MrBeast does' },
+      ]} />
     </div>
   )
 }

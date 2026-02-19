@@ -1,3 +1,4 @@
+import RelatedTools from './RelatedTools'
 import React, { useState } from 'react';
 
 const PROVEN_COMBOS = [
@@ -290,6 +291,11 @@ export default function ColorAnalyzer() {
           </div>
         </div>
       )}
+      <RelatedTools links={[
+        { tab: 'colorcombos', label: 'Color Combos Guide', icon: '🎨', reason: 'Proven color palettes that pop' },
+        { tab: 'feedtest', label: 'Feed Test Simulator', icon: '📱', reason: 'See if your colors stand out in feed' },
+        { tab: 'psychology', label: 'Color Psychology', icon: '🧠', reason: 'Why certain colors trigger clicks' },
+      ]} />
     </div>
   );
 }

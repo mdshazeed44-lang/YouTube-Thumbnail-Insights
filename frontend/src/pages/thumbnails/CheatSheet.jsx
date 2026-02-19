@@ -1,3 +1,4 @@
+import RelatedTools from './RelatedTools'
 import React, { useState } from 'react'
 
 const cardStyle = {
@@ -272,6 +273,12 @@ const CheatSheet = () => {
       <div style={{ textAlign: 'center', padding: '16px 0', fontSize: 12, color: '#555' }}>
         Sourced from vidIQ, Paddy Galloway, Chucky Appleby (MrBeast), Todd Sherman (YouTube), Colin & Samir
       </div>
+
+      <RelatedTools links={[
+        { tab: 'frameworks', label: 'Frameworks Hub', icon: '📐', reason: 'Deep dive into each framework' },
+        { tab: 'checklist', label: 'Pre-Publish Checklist', icon: '✅', reason: 'Use before every upload' },
+        { tab: 'audit', label: 'Audit Tool', icon: '🔍', reason: 'Score your thumbnail' },
+      ]} />
     </div>
   )
 }

@@ -1,3 +1,4 @@
+import RelatedTools from './RelatedTools'
 import React, { useState } from 'react'
 
 const accent = '#eab308'
@@ -405,6 +406,12 @@ const Section = ({ title, children }) => (
   <div style={{ marginBottom: 16 }}>
     <div style={{ fontSize: 14, fontWeight: 600, color: '#EAEAF0', marginBottom: 8 }}>{title}</div>
     {children}
+
+      <RelatedTools links={[
+        { tab: 'niches', label: 'Niche Patterns', icon: '🎯', reason: 'See what works in your niche' },
+        { tab: 'ideagen', label: 'Idea Generator', icon: '💡', reason: 'Generate concepts from these examples' },
+        { tab: 'brief', label: 'Brief Generator', icon: '📋', reason: 'Turn inspiration into an actionable brief' },
+      ]} />
   </div>
 )
 

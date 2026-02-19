@@ -1,3 +1,4 @@
+import RelatedTools from './RelatedTools'
 import React, { useState } from 'react'
 
 const accent = '#eab308'
@@ -395,6 +396,12 @@ function FutureProofTab() {
           </div>
         ))}
       </div>
+
+      <RelatedTools links={[
+        { tab: 'niches', label: 'Niche Patterns', icon: '🎯', reason: 'Trends within specific niches' },
+        { tab: 'swipefile', label: 'Swipe File', icon: '📸', reason: 'See trending styles in action' },
+        { tab: 'branding', label: 'Branding Guide', icon: '🏷️', reason: 'Balance trends with brand identity' },
+      ]} />
     </div>
   )
 }

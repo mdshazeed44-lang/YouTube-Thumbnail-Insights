@@ -1,3 +1,4 @@
+import RelatedTools from './RelatedTools'
 import React, { useState } from 'react'
 
 const accent = '#eab308'
@@ -74,6 +75,12 @@ const ExpandSection = ({ title, emoji, children }) => {
         <span style={{ color: '#5A5A64', fontSize: 18, transform: open ? 'rotate(180deg)' : 'none', transition: 'transform 0.2s' }}>▼</span>
       </div>
       {open && <div style={{ marginTop: 12, color: '#A0A0A8', fontSize: 14, lineHeight: 1.7 }} onClick={e => e.stopPropagation()}>{children}</div>}
+
+      <RelatedTools links={[
+        { tab: 'psychology', label: 'Psychology Deep Dive', icon: '🧠', reason: 'Why faces capture attention' },
+        { tab: 'elements', label: '3-Element Checker', icon: '🔢', reason: 'Face as one of your 3 elements' },
+        { tab: 'process', label: 'MrBeast\'s Process', icon: '🏭', reason: 'How MrBeast shoots thumbnail faces' },
+      ]} />
     </div>
   )
 }

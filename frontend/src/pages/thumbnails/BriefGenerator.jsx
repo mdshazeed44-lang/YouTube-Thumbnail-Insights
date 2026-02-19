@@ -1,3 +1,4 @@
+import RelatedTools from './RelatedTools'
 import React, { useState } from 'react'
 
 const STYLES = {
@@ -465,6 +466,12 @@ const BriefGenerator = () => {
           </div>
         </div>
       )}
+
+      <RelatedTools links={[
+        { tab: 'synergy', label: 'Title+Thumbnail Synergy', icon: '🔗', reason: 'Ensure brief aligns with your title' },
+        { tab: 'frameworks', label: 'Expert Frameworks', icon: '📐', reason: 'Ground your brief in proven systems' },
+        { tab: 'colorcombos', label: 'Color Combos Guide', icon: '🎨', reason: 'Pick colors for your brief' },
+      ]} />
     </div>
   )
 }

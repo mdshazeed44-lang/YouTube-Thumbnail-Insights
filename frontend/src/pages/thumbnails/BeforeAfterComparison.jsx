@@ -1,3 +1,4 @@
+import RelatedTools from './RelatedTools'
 import React, { useState, useRef, useCallback } from 'react'
 
 const cardStyle = {
@@ -303,6 +304,12 @@ const BeforeAfterComparison = () => {
           ))}
         </div>
       </div>
+
+      <RelatedTools links={[
+        { tab: 'abtesting', label: 'A/B Testing Guide', icon: '🧪', reason: 'How to properly test thumbnail changes' },
+        { tab: 'audit', label: 'Audit Tool', icon: '🔍', reason: 'Score each version objectively' },
+        { tab: 'mistakes', label: 'Common Mistakes', icon: '⚠️', reason: 'Make sure your "after" fixes real issues' },
+      ]} />
     </div>
   )
 }

@@ -1,3 +1,4 @@
+import RelatedTools from './RelatedTools'
 import React, { useState } from 'react'
 
 const severityColors = {
@@ -258,6 +259,12 @@ const MistakesTab = () => {
           </div>
         )
       })}
+
+      <RelatedTools links={[
+        { tab: 'checklist', label: 'Pre-Publish Checklist', icon: '✅', reason: 'Avoid mistakes before uploading' },
+        { tab: 'audit', label: 'Audit Tool', icon: '🔍', reason: 'Score your thumbnail against expert criteria' },
+        { tab: 'psychology', label: 'Psychology Deep Dive', icon: '🧠', reason: 'Understand why these mistakes hurt CTR' },
+      ]} />
     </div>
   )
 }

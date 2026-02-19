@@ -1,3 +1,4 @@
+import RelatedTools from './RelatedTools'
 import React, { useState } from 'react'
 
 const accent = '#eab308'
@@ -409,6 +410,12 @@ const NichePatterns = () => {
           ))}
         </div>
       </div>
+
+      <RelatedTools links={[
+        { tab: 'swipefile', label: 'Swipe File', icon: '📸', reason: 'See real examples from top creators' },
+        { tab: 'trends', label: 'Thumbnail Trends', icon: '📈', reason: 'Current vs timeless approaches' },
+        { tab: 'ideagen', label: 'Idea Generator', icon: '💡', reason: 'Generate niche-specific concepts' },
+      ]} />
     </div>
   )
 }

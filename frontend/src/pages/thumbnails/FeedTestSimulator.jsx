@@ -1,3 +1,4 @@
+import RelatedTools from './RelatedTools'
 import React, { useState, useRef } from 'react'
 
 const FEED_LAYOUTS = [
@@ -272,6 +273,12 @@ const FeedTestSimulator = () => {
           Can you tell what the video is about in under 1 second?
         </div>
       </div>
+
+      <RelatedTools links={[
+        { tab: 'audit', label: 'Audit Tool', icon: '🔍', reason: 'Get a full score breakdown' },
+        { tab: 'elements', label: '3-Element Checker', icon: '🔢', reason: 'Verify your elements are clear at small size' },
+        { tab: 'platform', label: 'Platform Guide', icon: '📱', reason: 'How thumbnails render on different devices' },
+      ]} />
     </div>
   )
 }

@@ -1,3 +1,4 @@
+import RelatedTools from './RelatedTools'
 import React, { useState } from 'react'
 
 const accent = '#eab308'
@@ -367,6 +368,12 @@ const Stages = () => (
         <div style={{ ...sourceTag, marginTop: 8 }}>— Todd Sherman & Chucky Appleby</div>
       </div>
     </div>
+
+      <RelatedTools links={[
+        { tab: 'colorcombos', label: 'Color Combos', icon: '🎨', reason: 'Build a brand-consistent palette' },
+        { tab: 'textguide', label: 'Text Guide', icon: '✏️', reason: 'Typography for brand consistency' },
+        { tab: 'niches', label: 'Niche Patterns', icon: '🎯', reason: 'See branding norms in your niche' },
+      ]} />
   </div>
 )
 

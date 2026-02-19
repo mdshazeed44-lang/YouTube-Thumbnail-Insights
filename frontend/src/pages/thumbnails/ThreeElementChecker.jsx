@@ -1,3 +1,4 @@
+import RelatedTools from './RelatedTools'
 import React, { useState } from 'react'
 
 const ELEMENT_TYPES = [
@@ -288,6 +289,12 @@ function ThreeElementChecker() {
       {selected.length > 0 && (
         <button style={styles.resetBtn} onClick={reset}>Reset Checker</button>
       )}
+
+      <RelatedTools links={[
+        { tab: 'frameworks', label: 'Expert Frameworks', icon: '📐', reason: 'Learn the 3-element rule in depth' },
+        { tab: 'feedtest', label: 'Feed Test', icon: '📱', reason: 'Test if elements read at feed size' },
+        { tab: 'faceguide', label: 'Face & Expression Guide', icon: '😮', reason: 'Optimize your face element' },
+      ]} />
     </div>
   )
 }

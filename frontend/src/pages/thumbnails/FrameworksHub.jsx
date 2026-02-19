@@ -1,3 +1,4 @@
+import RelatedTools from './RelatedTools'
 import React, { useState } from 'react'
 
 const accent = '#eab308'
@@ -321,6 +322,12 @@ const ExpandedFrameworkCard = ({ fw }) => (
       <div style={{ color: accent, fontWeight: 700, fontSize: 13, marginBottom: 6 }}>💡 Pro Tip</div>
       <div style={{ color: '#B0B0BA', fontSize: 14, lineHeight: 1.7 }}>{fw.proTip}</div>
     </div>
+
+      <RelatedTools links={[
+        { tab: 'psychology', label: 'Psychology Tab', icon: '🧠', reason: 'Why these frameworks work psychologically' },
+        { tab: 'audit', label: 'Audit Tool', icon: '🔍', reason: 'Test your thumbnail against these frameworks' },
+        { tab: 'process', label: 'MrBeast\'s Process', icon: '🏭', reason: 'How the best apply these frameworks' },
+      ]} />
   </div>
 )
 

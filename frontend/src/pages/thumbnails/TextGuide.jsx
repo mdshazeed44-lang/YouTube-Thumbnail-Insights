@@ -1,3 +1,4 @@
+import RelatedTools from './RelatedTools'
 import React, { useState } from 'react'
 
 const accent = '#eab308'
@@ -407,6 +408,12 @@ const TextGuide = () => {
           <strong>Always test at 120–160px wide</strong> — that's the actual thumbnail size on mobile. If your text isn't readable at that size, it doesn't exist.
         </p>
       </div>
+
+      <RelatedTools links={[
+        { tab: 'synergy', label: 'Title+Thumbnail Synergy', icon: '🔗', reason: 'Don\'t repeat your title in the thumbnail' },
+        { tab: 'colorcombos', label: 'Color Combos', icon: '🎨', reason: 'Text color contrast matters' },
+        { tab: 'platform', label: 'Platform Guide', icon: '📱', reason: 'Text readability by device' },
+      ]} />
     </div>
   )
 }
