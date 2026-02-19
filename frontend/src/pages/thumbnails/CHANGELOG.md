@@ -1,5 +1,14 @@
 # Thumbnail Tab — Changelog
 
+## Cycle 16 — 2026-02-19 01:10
+**Built:** A/B Testing Guide — comprehensive testing methodology with 4 sub-tabs
+**Details:**
+- Why Test (watch time > CTR, myth-busting), How To (YouTube's built-in test, one-variable-at-a-time, 50K rule)
+- Reading Results (interpretation table, audience shift problem, when to swap), Advanced Strategy (multi-round MrBeast process, autoplay, Expected Outcome Framework)
+- All content grounded in Todd Sherman, Chucky Appleby, Paddy Galloway, and MrBeast insights from INSIGHTS.md
+**Visual:** No browser available — build verified clean
+**Commit:** bf09b3e
+
 ## Cycle 15 — 2026-02-19 00:55
 **Built:** Thumbnail Process Guide — full production workflow from ideation to A/B testing
 **Details:**

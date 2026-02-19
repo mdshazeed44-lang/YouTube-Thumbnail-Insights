@@ -15,20 +15,21 @@
 12. ✅ ColorCombosGuide — 8 proven palettes, text strategies
 13. ✅ TextGuide — Word count, fonts, readability, placement
 14. ✅ FaceGuide — Eye direction, MrBeast mouth test, emotion tiers
-15. ✅ ProcessGuide — MrBeast 10-step, Paddy idea funnel, time allocation, A/B testing, software
+15. ✅ ProcessGuide — MrBeast 10-step, Paddy idea funnel, time allocation
+16. ✅ ABTestingGuide — 4 sub-tabs, watch time > CTR, multi-round testing
 
 ## Phase 1 COMPLETE ✅
 ## Phase 2 COMPLETE ✅ (6/6)
-## Phase 3 IN PROGRESS (5/10)
+## Phase 3 IN PROGRESS (6/10)
 
 ## Next Up
-16. A/B Testing Guide — deeper dive on testing methodology, interpretation, watch time vs CTR
+17. Platform-Specific Guide — mobile vs desktop, dark mode, TV, Shorts thumbnails
 
 ## Known Issues
 - No browser available for visual verification
 - ProcessGuide is 406 lines (slightly over 300 guideline)
 
 ## Last Cycle
-- Cycle 15: Built ProcessGuide — 6 sections: time allocation bar chart, MrBeast's 10-step expandable workflow, Paddy's idea funnel with filter checklist, thumbnail-first mindset comparison, software recommendations, A/B testing guidance. All content grounded in INSIGHTS.md.
-- Commit: 5c3c8a3
+- Cycle 16: Built ABTestingGuide — 4 sub-tabs (Why Test, How To, Reading Results, Advanced Strategy). Covers watch time > CTR, YouTube's built-in test, 50K impression rule, audience shift problem, multi-round MrBeast testing, autoplay optimization, Expected Outcome Framework. All sourced from INSIGHTS.md.
+- Commit: bf09b3e
 - Branch: thumbnail-tab
