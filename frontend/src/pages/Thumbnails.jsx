@@ -1,62 +1,130 @@
-import React from 'react'
+import React, { Suspense, lazy } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import PsychologyTab from './thumbnails/PsychologyTab'
-import SynergyTab from './thumbnails/SynergyTab'
-import ChecklistTab from './thumbnails/ChecklistTab'
-import MistakesTab from './thumbnails/MistakesTab'
-import AuditTool from './thumbnails/AuditTool'
-import ThreeElementChecker from './thumbnails/ThreeElementChecker'
-import ColorAnalyzer from './thumbnails/ColorAnalyzer'
-import FeedTestSimulator from './thumbnails/FeedTestSimulator'
-import BeforeAfterComparison from './thumbnails/BeforeAfterComparison'
-import BriefGenerator from './thumbnails/BriefGenerator'
-import FrameworksHub from './thumbnails/FrameworksHub'
-import ColorCombosGuide from './thumbnails/ColorCombosGuide'
-import TextGuide from './thumbnails/TextGuide'
-import FaceGuide from './thumbnails/FaceGuide'
-import ProcessGuide from './thumbnails/ProcessGuide'
-import ABTestingGuide from './thumbnails/ABTestingGuide'
-import PlatformGuide from './thumbnails/PlatformGuide'
-import BrandingGuide from './thumbnails/BrandingGuide'
-import ThumbnailTrends from './thumbnails/ThumbnailTrends'
-import CheatSheet from './thumbnails/CheatSheet'
-import NichePatterns from './thumbnails/NichePatterns'
-import SwipeFile from './thumbnails/SwipeFile'
-import IdeaGenerator from './thumbnails/IdeaGenerator'
+
+const PsychologyTab = lazy(() => import('./thumbnails/PsychologyTab'))
+const SynergyTab = lazy(() => import('./thumbnails/SynergyTab'))
+const ChecklistTab = lazy(() => import('./thumbnails/ChecklistTab'))
+const MistakesTab = lazy(() => import('./thumbnails/MistakesTab'))
+const AuditTool = lazy(() => import('./thumbnails/AuditTool'))
+const ThreeElementChecker = lazy(() => import('./thumbnails/ThreeElementChecker'))
+const ColorAnalyzer = lazy(() => import('./thumbnails/ColorAnalyzer'))
+const FeedTestSimulator = lazy(() => import('./thumbnails/FeedTestSimulator'))
+const BeforeAfterComparison = lazy(() => import('./thumbnails/BeforeAfterComparison'))
+const BriefGenerator = lazy(() => import('./thumbnails/BriefGenerator'))
+const FrameworksHub = lazy(() => import('./thumbnails/FrameworksHub'))
+const ColorCombosGuide = lazy(() => import('./thumbnails/ColorCombosGuide'))
+const TextGuide = lazy(() => import('./thumbnails/TextGuide'))
+const FaceGuide = lazy(() => import('./thumbnails/FaceGuide'))
+const ProcessGuide = lazy(() => import('./thumbnails/ProcessGuide'))
+const ABTestingGuide = lazy(() => import('./thumbnails/ABTestingGuide'))
+const PlatformGuide = lazy(() => import('./thumbnails/PlatformGuide'))
+const BrandingGuide = lazy(() => import('./thumbnails/BrandingGuide'))
+const ThumbnailTrends = lazy(() => import('./thumbnails/ThumbnailTrends'))
+const CheatSheet = lazy(() => import('./thumbnails/CheatSheet'))
+const NichePatterns = lazy(() => import('./thumbnails/NichePatterns'))
+const SwipeFile = lazy(() => import('./thumbnails/SwipeFile'))
+const IdeaGenerator = lazy(() => import('./thumbnails/IdeaGenerator'))
+
+const tabComponents = {
+  psychology: PsychologyTab,
+  synergy: SynergyTab,
+  checklist: ChecklistTab,
+  mistakes: MistakesTab,
+  audit: AuditTool,
+  elements: ThreeElementChecker,
+  color: ColorAnalyzer,
+  feedtest: FeedTestSimulator,
+  beforeafter: BeforeAfterComparison,
+  brief: BriefGenerator,
+  frameworks: FrameworksHub,
+  colorcombos: ColorCombosGuide,
+  textguide: TextGuide,
+  faceguide: FaceGuide,
+  process: ProcessGuide,
+  abtesting: ABTestingGuide,
+  platform: PlatformGuide,
+  branding: BrandingGuide,
+  trends: ThumbnailTrends,
+  cheatsheet: CheatSheet,
+  niches: NichePatterns,
+  swipefile: SwipeFile,
+  ideagen: IdeaGenerator,
+}
+
+const tabCategories = [
+  {
+    label: 'Foundations',
+    tabs: [
+      { id: 'psychology', label: 'Psychology', icon: '🧠' },
+      { id: 'synergy', label: 'Title + Thumb', icon: '🤝' },
+      { id: 'checklist', label: 'Checklist', icon: '✅' },
+      { id: 'mistakes', label: 'Mistakes', icon: '❌' },
+    ],
+  },
+  {
+    label: 'Tools',
+    tabs: [
+      { id: 'audit', label: 'Audit', icon: '🔍' },
+      { id: 'elements', label: '3-Element', icon: '🎯' },
+      { id: 'color', label: 'Color', icon: '🌈' },
+      { id: 'feedtest', label: 'Feed Test', icon: '📺' },
+      { id: 'beforeafter', label: 'Before/After', icon: '🔄' },
+      { id: 'brief', label: 'Brief Gen', icon: '📋' },
+      { id: 'ideagen', label: 'Idea Gen', icon: '💡' },
+    ],
+  },
+  {
+    label: 'Guides',
+    tabs: [
+      { id: 'frameworks', label: 'Frameworks', icon: '📚' },
+      { id: 'colorcombos', label: 'Colors', icon: '🎨' },
+      { id: 'textguide', label: 'Text', icon: '🔤' },
+      { id: 'faceguide', label: 'Faces', icon: '👤' },
+      { id: 'process', label: 'Process', icon: '🏭' },
+      { id: 'abtesting', label: 'A/B Testing', icon: '🧪' },
+      { id: 'platform', label: 'Platforms', icon: '📱' },
+      { id: 'branding', label: 'Branding', icon: '🏷️' },
+      { id: 'trends', label: 'Trends', icon: '📈' },
+      { id: 'niches', label: 'Niches', icon: '🎯' },
+      { id: 'swipefile', label: 'Swipe File', icon: '📂' },
+      { id: 'cheatsheet', label: 'Cheat Sheet', icon: '📝' },
+    ],
+  },
+]
+
+const LoadingFallback = () => (
+  <div style={{
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 200,
+    color: '#5A5A64',
+    fontSize: 14,
+    fontFamily: 'var(--font-primary)',
+  }}>
+    <div style={{
+      width: 20,
+      height: 20,
+      border: '2px solid var(--border-subtle)',
+      borderTopColor: '#B58AF6',
+      borderRadius: '50%',
+      animation: 'spin 0.6s linear infinite',
+      marginRight: 10,
+    }} />
+    Loading…
+    <style>{`@keyframes spin { to { transform: rotate(360deg) } }`}</style>
+  </div>
+)
 
 const Thumbnails = () => {
   const [searchParams, setSearchParams] = useSearchParams()
   const activeTab = searchParams.get('tab') || 'psychology'
 
-  const tabs = [
-    { id: 'psychology', label: 'Psychology', icon: '🎨' },
-    { id: 'synergy', label: 'Title + Thumbnail', icon: '🤝' },
-    { id: 'checklist', label: 'Checklist', icon: '✅' },
-    { id: 'mistakes', label: 'Common Mistakes', icon: '❌' },
-    { id: 'audit', label: 'Audit Tool', icon: '🔍' },
-    { id: 'elements', label: '3-Element Check', icon: '🎯' },
-    { id: 'color', label: 'Color Analyzer', icon: '🌈' },
-    { id: 'feedtest', label: 'Feed Test', icon: '📺' },
-    { id: 'beforeafter', label: 'Before/After', icon: '🔄' },
-    { id: 'brief', label: 'Brief Generator', icon: '📋' },
-    { id: 'frameworks', label: 'Frameworks', icon: '📚' },
-    { id: 'colorcombos', label: 'Color Combos', icon: '🎨' },
-    { id: 'textguide', label: 'Text Guide', icon: '🔤' },
-    { id: 'faceguide', label: 'Face Guide', icon: '👤' },
-    { id: 'process', label: 'Process', icon: '🏭' },
-    { id: 'abtesting', label: 'A/B Testing', icon: '🧪' },
-    { id: 'platform', label: 'Platforms', icon: '📱' },
-    { id: 'branding', label: 'Branding', icon: '🏷️' },
-    { id: 'trends', label: 'Trends', icon: '📈' },
-    { id: 'cheatsheet', label: 'Cheat Sheet', icon: '📋' },
-    { id: 'niches', label: 'Niche Patterns', icon: '🎯' },
-    { id: 'swipefile', label: 'Swipe File', icon: '📂' },
-    { id: 'ideagen', label: 'Idea Generator', icon: '💡' },
-  ]
-
   const setActiveTab = (tabId) => {
     setSearchParams({ tab: tabId })
   }
+
+  const ActiveComponent = tabComponents[activeTab] || tabComponents.psychology
 
   return (
     <div>
@@ -70,116 +138,70 @@ const Thumbnails = () => {
       </div>
 
       <div style={{
-        background: 'var(--bg-card)',
-        border: '1px solid var(--border-subtle)',
-        borderRadius: 'var(--radius-pill)',
-        padding: '5px',
         marginBottom: 32,
         display: 'flex',
-        gap: 6,
-        overflowX: 'auto',
+        flexDirection: 'column',
+        gap: 8,
       }}>
-        {tabs.map(tab => (
-          <button
-            key={tab.id}
-            onClick={() => setActiveTab(tab.id)}
-            style={{
-              background: activeTab === tab.id ? '#eab308' : 'transparent',
-              color: activeTab === tab.id ? '#000000' : '#999999',
-              border: 'none',
-              padding: '10px 20px',
-              borderRadius: 999,
-              fontSize: 14,
-              fontWeight: 600,
-              cursor: 'pointer',
-              whiteSpace: 'nowrap',
-              transition: 'all 150ms ease',
+        {tabCategories.map(cat => (
+          <div key={cat.label} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <span style={{
+              fontSize: 11,
+              fontWeight: 700,
+              color: '#5A5A64',
+              textTransform: 'uppercase',
+              letterSpacing: '0.05em',
+              minWidth: 80,
               fontFamily: 'var(--font-primary)',
-            }}
-            onMouseEnter={(e) => {
-              if (activeTab !== tab.id) e.target.style.color = '#707070'
-            }}
-            onMouseLeave={(e) => {
-              if (activeTab !== tab.id) e.target.style.color = '#999999'
-            }}
-          >
-            <span style={{ marginRight: 6 }}>{tab.icon}</span>
-            {tab.label}
-          </button>
+            }}>
+              {cat.label}
+            </span>
+            <div style={{
+              background: 'var(--bg-card)',
+              border: '1px solid var(--border-subtle)',
+              borderRadius: 'var(--radius-pill)',
+              padding: '4px',
+              display: 'flex',
+              gap: 4,
+              overflowX: 'auto',
+              flex: 1,
+            }}>
+              {cat.tabs.map(tab => (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id)}
+                  style={{
+                    background: activeTab === tab.id ? '#eab308' : 'transparent',
+                    color: activeTab === tab.id ? '#000000' : '#999999',
+                    border: 'none',
+                    padding: '8px 14px',
+                    borderRadius: 999,
+                    fontSize: 13,
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                    whiteSpace: 'nowrap',
+                    transition: 'all 150ms ease',
+                    fontFamily: 'var(--font-primary)',
+                  }}
+                  onMouseEnter={(e) => {
+                    if (activeTab !== tab.id) e.target.style.color = '#cccccc'
+                  }}
+                  onMouseLeave={(e) => {
+                    if (activeTab !== tab.id) e.target.style.color = '#999999'
+                  }}
+                >
+                  <span style={{ marginRight: 5 }}>{tab.icon}</span>
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+          </div>
         ))}
       </div>
 
-      <div>
-        <div style={{ display: activeTab === 'psychology' ? 'block' : 'none' }}>
-          <PsychologyTab />
-        </div>
-        <div style={{ display: activeTab === 'synergy' ? 'block' : 'none' }}>
-          <SynergyTab />
-        </div>
-        <div style={{ display: activeTab === 'checklist' ? 'block' : 'none' }}>
-          <ChecklistTab />
-        </div>
-        <div style={{ display: activeTab === 'mistakes' ? 'block' : 'none' }}>
-          <MistakesTab />
-        </div>
-        <div style={{ display: activeTab === 'audit' ? 'block' : 'none' }}>
-          <AuditTool />
-        </div>
-        <div style={{ display: activeTab === 'elements' ? 'block' : 'none' }}>
-          <ThreeElementChecker />
-        </div>
-        <div style={{ display: activeTab === 'color' ? 'block' : 'none' }}>
-          <ColorAnalyzer />
-        </div>
-        <div style={{ display: activeTab === 'feedtest' ? 'block' : 'none' }}>
-          <FeedTestSimulator />
-        </div>
-        <div style={{ display: activeTab === 'beforeafter' ? 'block' : 'none' }}>
-          <BeforeAfterComparison />
-        </div>
-        <div style={{ display: activeTab === 'brief' ? 'block' : 'none' }}>
-          <BriefGenerator />
-        </div>
-        <div style={{ display: activeTab === 'frameworks' ? 'block' : 'none' }}>
-          <FrameworksHub />
-        </div>
-        <div style={{ display: activeTab === 'colorcombos' ? 'block' : 'none' }}>
-          <ColorCombosGuide />
-        </div>
-        <div style={{ display: activeTab === 'textguide' ? 'block' : 'none' }}>
-          <TextGuide />
-        </div>
-        <div style={{ display: activeTab === 'faceguide' ? 'block' : 'none' }}>
-          <FaceGuide />
-        </div>
-        <div style={{ display: activeTab === 'process' ? 'block' : 'none' }}>
-          <ProcessGuide />
-        </div>
-        <div style={{ display: activeTab === 'abtesting' ? 'block' : 'none' }}>
-          <ABTestingGuide />
-        </div>
-        <div style={{ display: activeTab === 'platform' ? 'block' : 'none' }}>
-          <PlatformGuide />
-        </div>
-        <div style={{ display: activeTab === 'branding' ? 'block' : 'none' }}>
-          <BrandingGuide />
-        </div>
-        <div style={{ display: activeTab === 'trends' ? 'block' : 'none' }}>
-          <ThumbnailTrends />
-        </div>
-        <div style={{ display: activeTab === 'cheatsheet' ? 'block' : 'none' }}>
-          <CheatSheet />
-        </div>
-        <div style={{ display: activeTab === 'niches' ? 'block' : 'none' }}>
-          <NichePatterns />
-        </div>
-        <div style={{ display: activeTab === 'swipefile' ? 'block' : 'none' }}>
-          <SwipeFile />
-        </div>
-        <div style={{ display: activeTab === 'ideagen' ? 'block' : 'none' }}>
-          <IdeaGenerator />
-        </div>
-      </div>
+      <Suspense fallback={<LoadingFallback />}>
+        <ActiveComponent />
+      </Suspense>
     </div>
   )
 }
