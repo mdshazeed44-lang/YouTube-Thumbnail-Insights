@@ -11,6 +11,7 @@ import FeedTestSimulator from './thumbnails/FeedTestSimulator'
 import BeforeAfterComparison from './thumbnails/BeforeAfterComparison'
 import BriefGenerator from './thumbnails/BriefGenerator'
 import FrameworksHub from './thumbnails/FrameworksHub'
+import ColorCombosGuide from './thumbnails/ColorCombosGuide'
 
 const Thumbnails = () => {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -28,6 +29,7 @@ const Thumbnails = () => {
     { id: 'beforeafter', label: 'Before/After', icon: '🔄' },
     { id: 'brief', label: 'Brief Generator', icon: '📋' },
     { id: 'frameworks', label: 'Frameworks', icon: '📚' },
+    { id: 'colorcombos', label: 'Color Combos', icon: '🎨' },
   ]
 
   const setActiveTab = (tabId) => {
@@ -118,6 +120,9 @@ const Thumbnails = () => {
         </div>
         <div style={{ display: activeTab === 'frameworks' ? 'block' : 'none' }}>
           <FrameworksHub />
+        </div>
+        <div style={{ display: activeTab === 'colorcombos' ? 'block' : 'none' }}>
+          <ColorCombosGuide />
         </div>
       </div>
     </div>
