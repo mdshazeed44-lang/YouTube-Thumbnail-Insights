@@ -1,5 +1,14 @@
 # Thumbnail Tab — Changelog
 
+## Cycle 15 — 2026-02-19 00:55
+**Built:** Thumbnail Process Guide — full production workflow from ideation to A/B testing
+**Details:**
+- MrBeast's 10-step process (expandable steps) from Chucky Appleby, Paddy's idea funnel with 3 sources + 4 filter questions
+- Time allocation bar chart (5% vs 25% packaging), thumbnail-first mindset comparison (amateur vs pro), software recommendations with free/paid badges
+- A/B testing section: watch time > CTR principle, what to test, expert quotes from Todd Sherman and Chucky
+**Visual:** No browser available — build verified clean
+**Commit:** 5c3c8a3
+
 ## Cycle 14 — 2026-02-19 00:40
 **Built:** Face & Expression Guide — comprehensive face psychology for thumbnails
 **Details:**

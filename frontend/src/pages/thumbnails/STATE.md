@@ -14,19 +14,21 @@
 11. ✅ FrameworksHub — 6 expert frameworks, expandable
 12. ✅ ColorCombosGuide — 8 proven palettes, text strategies
 13. ✅ TextGuide — Word count, fonts, readability, placement
-14. ✅ FaceGuide — Eye direction, MrBeast mouth test, emotion tiers, decision framework
+14. ✅ FaceGuide — Eye direction, MrBeast mouth test, emotion tiers
+15. ✅ ProcessGuide — MrBeast 10-step, Paddy idea funnel, time allocation, A/B testing, software
 
 ## Phase 1 COMPLETE ✅
 ## Phase 2 COMPLETE ✅ (6/6)
-## Phase 3 IN PROGRESS (4/10)
+## Phase 3 IN PROGRESS (5/10)
 
 ## Next Up
-15. Thumbnail Process Guide — MrBeast's 50-concept funnel, pre-production workflow
+16. A/B Testing Guide — deeper dive on testing methodology, interpretation, watch time vs CTR
 
 ## Known Issues
-- No browser available for visual verification (no Chrome tab attached)
+- No browser available for visual verification
+- ProcessGuide is 406 lines (slightly over 300 guideline)
 
 ## Last Cycle
-- Cycle 14: Built FaceGuide — 6 sections covering when to use faces, eye gaze psychology, MrBeast's closed-mouth-wins data, emotion tier list (S/A/B), face as design element (expandable), quick decision helper
-- Commit: 2062bb5
+- Cycle 15: Built ProcessGuide — 6 sections: time allocation bar chart, MrBeast's 10-step expandable workflow, Paddy's idea funnel with filter checklist, thumbnail-first mindset comparison, software recommendations, A/B testing guidance. All content grounded in INSIGHTS.md.
+- Commit: 5c3c8a3
 - Branch: thumbnail-tab
