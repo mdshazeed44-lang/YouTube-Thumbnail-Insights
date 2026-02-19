@@ -1,5 +1,14 @@
 # Thumbnail Tab — Changelog
 
+## Cycle 41 — 2026-02-19 07:25
+**Built:** Search/filter for ColorCombosGuide
+**Details:**
+- Added search input filtering across 4 sections: Proven Color Combinations, Contrast Principle, Text Color Strategies, Color Quick Tips
+- Keywords include palette colors, contrast, readability, stroke, glow, saturation, mood, brand
+- Same UX pattern as FaceGuide and other searchable guides
+**Visual:** No browser available for visual verification
+**Commit:** 6d907ea
+
 ## Cycle 40 — 2026-02-19 07:10
 **Built:** Search/filter for FaceGuide
 **Details:**
