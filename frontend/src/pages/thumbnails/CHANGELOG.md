@@ -1,5 +1,14 @@
 # Thumbnail Tab — Changelog
 
+## Cycle 54 — 2026-02-19 10:25
+**Built:** Micro-interactions on tab buttons
+**Details:**
+- Hover lift effect (translateY -1px) on all tab buttons
+- Active tab gets gold glow pulse animation (2s ease-in-out, single play) + persistent gold box-shadow
+- Press/active scale (0.97) for tactile click feedback
+**Visual:** No browser available — build verified clean
+**Commit:** 042f659
+
 ## Cycle 53 — 2026-02-19 10:10
 **Built:** Tab search/filter in Thumbnails shell header
 **Details:**
