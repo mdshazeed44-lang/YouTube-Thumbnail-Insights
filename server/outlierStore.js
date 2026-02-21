@@ -622,9 +622,6 @@ function close() {
 }
 
 module.exports = {
-  // DB access
-  getDb: () => db,
-  
   // Niche/channel seeding
   seedNiche,
   seedChannel,

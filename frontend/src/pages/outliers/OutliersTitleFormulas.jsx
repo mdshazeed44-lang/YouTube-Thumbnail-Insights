@@ -83,9 +83,6 @@ const OutliersTitleFormulas = () => {
   const [localChannelSize, setLocalChannelSize] = useState('')
   const [minVideos, setMinVideos] = useState(0)
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false)
-  const [strategies, setStrategies] = useState([])
-  const [selectedStrategy, setSelectedStrategy] = useState(null)
-  const [viewMode, setViewMode] = useState('strategies') // 'strategies' | 'formulas'
 
   useEffect(() => {
     if (globalNiche) {
@@ -95,18 +92,7 @@ const OutliersTitleFormulas = () => {
 
   useEffect(() => {
     fetchFormulas()
-    fetchStrategies()
   }, [days, recency, viewRange])
-
-  const fetchStrategies = async () => {
-    try {
-      const response = await fetch('/api/title-strategies')
-      const data = await response.json()
-      setStrategies(data.strategies || [])
-    } catch (err) {
-      console.error('Failed to fetch strategies:', err)
-    }
-  }
 
   const fetchFormulas = async () => {
     setLoading(true)
@@ -334,25 +320,8 @@ const OutliersTitleFormulas = () => {
     formulas = formulas.filter(f => (f.niches?.length || 0) >= 3)
   }
 
-  // Strategy filter — when a strategy is selected, filter to its categories
-  if (selectedStrategy) {
-    const cats = new Set(selectedStrategy.regexCategories || [])
-    // Also include unmapped defaults that map to this strategy
-    const UNMAPPED_DEFAULTS = {
-      'Question': 'curiosity_gap', 'Superlative': 'curiosity_gap', 'Superlative Extreme': 'curiosity_gap',
-      'Aspiration': 'transformation', 'Trust Signal': 'authority_proof',
-      'Conditional Targeting': 'urgency_fomo', 'Universal Imperative': 'urgency_fomo',
-      'Imperative': 'contrarian', 'Opinion': 'contrarian', 'Hypothetical': 'curiosity_gap',
-      'Easy/Quick': 'how_to', 'Recipe': 'how_to', 'General': null,
-    }
-    Object.entries(UNMAPPED_DEFAULTS).forEach(([cat, strat]) => {
-      if (strat === selectedStrategy.id) cats.add(cat)
-    })
-    formulas = formulas.filter(f => cats.has(f.category))
-  }
-
   // Category filter
-  if (localCategory && !selectedStrategy) {
+  if (localCategory) {
     formulas = formulas.filter(f => f.category === localCategory)
   }
 
@@ -773,8 +742,8 @@ const OutliersTitleFormulas = () => {
           )}
         </div>
 
-        {/* Inline Filters — hidden in strategy overview mode */}
-        <div style={{ display: viewMode === 'strategies' ? 'none' : 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', marginBottom: 12 }}>
+        {/* Inline Filters */}
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', marginBottom: 12 }}>
           {/* Time Range */}
           {[['all', 'All time'], ['7d', '7d'], ['30d', '30d'], ['90d', '90d'], ['1y', '1y'], ['2y', '2y']].map(([val, label]) => (
             <button
@@ -980,157 +949,8 @@ const OutliersTitleFormulas = () => {
         </div>
       </div>
 
-      {/* Strategy Overview Cards */}
-      {viewMode === 'strategies' && strategies.length > 0 && (
-        <div style={{ marginBottom: 32 }}>
-          <div style={{
-            display: 'flex', justifyContent: 'space-between', alignItems: 'baseline',
-            marginBottom: 16,
-          }}>
-            <div>
-              <h2 style={{ fontSize: 18, fontWeight: 600, color: 'var(--text-primary)', margin: 0 }}>
-                Why do people click?
-              </h2>
-              <p style={{ fontSize: 13, color: 'var(--text-muted)', margin: '4px 0 0' }}>
-                Every viral title uses a psychological strategy. Pick one to see proven formulas.
-              </p>
-            </div>
-            <button
-              onClick={() => { setViewMode('formulas'); setSelectedStrategy(null) }}
-              style={{
-                padding: '6px 14px', fontSize: 13, fontWeight: 500,
-                background: 'var(--bg-surface-hover)', color: 'var(--text-secondary)',
-                border: 'none', borderRadius: 'var(--radius-pill)', cursor: 'pointer',
-              }}
-            >
-              View all formulas →
-            </button>
-          </div>
-          
-          <div style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(2, 1fr)',
-            gap: 12,
-          }}>
-            <style>{`
-              @media (max-width: 800px) { .strategy-grid { grid-template-columns: 1fr !important; } }
-            `}</style>
-            {strategies.sort((a, b) => b.stats.count - a.stats.count).map(strategy => {
-              const topThumb = strategy.topExamples?.[0]?.thumbnail_url
-                ? upgradeThumb(strategy.topExamples[0].thumbnail_url)
-                : strategy.topExamples?.[0]?.video_id
-                  ? `https://img.youtube.com/vi/${strategy.topExamples[0].video_id}/hqdefault.jpg`
-                  : null
-
-              return (
-                <div
-                  key={strategy.id}
-                  onClick={() => {
-                    setSelectedStrategy(strategy)
-                    setViewMode('formulas')
-                    // Filter formulas to this strategy's categories
-                    const cats = strategy.regexCategories || []
-                    if (cats.length > 0) {
-                      setLocalCategory(cats[0])
-                    }
-                  }}
-                  style={{
-                    display: 'flex',
-                    gap: 14,
-                    padding: 14,
-                    background: 'var(--bg-elevated)',
-                    borderRadius: 'var(--radius-lg)',
-                    cursor: 'pointer',
-                    transition: 'all var(--transition-base)',
-                    overflow: 'hidden',
-                  }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.boxShadow = 'var(--shadow-card-hover)'
-                    e.currentTarget.style.transform = 'translateY(-1px)'
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.boxShadow = 'none'
-                    e.currentTarget.style.transform = 'none'
-                  }}
-                >
-                  {/* Thumbnail stack */}
-                  {topThumb && (
-                    <div style={{
-                      width: 120, height: 68, flexShrink: 0,
-                      borderRadius: 'var(--radius-sm)', overflow: 'hidden',
-                      background: 'var(--bg-base)',
-                    }}>
-                      <img src={topThumb} alt="" style={{
-                        width: '100%', height: '100%', objectFit: 'cover',
-                      }} />
-                    </div>
-                  )}
-                  
-                  {/* Text content */}
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-                      <span style={{ fontSize: 20 }}>{strategy.emoji}</span>
-                      <span style={{ fontSize: 15, fontWeight: 600, color: 'var(--text-primary)' }}>
-                        {strategy.name}
-                      </span>
-                    </div>
-                    <p style={{
-                      fontSize: 12, color: 'var(--text-secondary)', margin: '0 0 6px',
-                      lineHeight: 1.4,
-                      display: '-webkit-box', WebkitLineClamp: 2,
-                      WebkitBoxOrient: 'vertical', overflow: 'hidden',
-                    }}>
-                      {strategy.hook}
-                    </p>
-                    <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                      <span style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>
-                        {formatNumber(strategy.stats.count)}
-                      </span> outliers · {strategy.stats.channels} channels · {strategy.stats.niches} niches
-                      {strategy.stats.avg_mult > 0 && (
-                        <span> · <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--multiplier-great)' }}>
-                          {strategy.stats.avg_mult}×
-                        </span> avg</span>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              )
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* Formulas view header with back button when filtering by strategy */}
-      {viewMode === 'formulas' && selectedStrategy && (
-        <div style={{
-          display: 'flex', alignItems: 'center', gap: 12,
-          marginBottom: 16, paddingBottom: 12,
-          borderBottom: '1px solid var(--border-default)',
-        }}>
-          <button
-            onClick={() => { setViewMode('strategies'); setSelectedStrategy(null); setLocalCategory('') }}
-            style={{
-              padding: '6px 12px', fontSize: 13, fontWeight: 500,
-              background: 'var(--bg-surface-hover)', color: 'var(--text-secondary)',
-              border: 'none', borderRadius: 'var(--radius-pill)', cursor: 'pointer',
-            }}
-          >
-            ← Strategies
-          </button>
-          <span style={{ fontSize: 20 }}>{selectedStrategy.emoji}</span>
-          <div>
-            <h2 style={{ fontSize: 16, fontWeight: 600, color: 'var(--text-primary)', margin: 0 }}>
-              {selectedStrategy.name}
-            </h2>
-            <p style={{ fontSize: 12, color: 'var(--text-muted)', margin: 0 }}>
-              {selectedStrategy.description} · <strong>{selectedStrategy.bestFor}</strong>
-            </p>
-          </div>
-        </div>
-      )}
-
       {/* Formula Grid — with tier breaks (#2), tooltip (#4), better stats (#6) */}
-      {viewMode === 'strategies' && strategies.length > 0 ? null : formulasWithProof.length === 0 ? (
+      {formulasWithProof.length === 0 ? (
         <div style={{ textAlign: 'center', padding: '48px 24px' }}>
           <p style={{ fontSize: 16, color: 'var(--text-secondary)', marginBottom: 8 }}>No formulas found for this filter</p>
           <p style={{ fontSize: 13, color: 'var(--text-muted)' }}>
