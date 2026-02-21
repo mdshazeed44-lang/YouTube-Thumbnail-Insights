@@ -78,6 +78,19 @@ const TITLE_FORMULAS = [
   // --- Verb Like Expert ---
   { id: 'verb_like_expert', name: '[Verb] Like a [Expert/Pro]', pattern: /(?:eat|train|think|work|live|code|invest|cook|drive|shoot|edit|write|speak|negotiate|dress)\s+like\s+(?:a|an|the)\s+(?:pro|expert|master|chef|millionaire|genius|athlete|CEO)/i, category: 'Aspiration' },
 
+  // --- Sub-Pattern Combos (specific formula variants) ---
+  { id: 'i_built_thing_with', name: 'I Built [Thing] with [Tool/Method]', pattern: /I\s+(?:built|made|created)\s+.+?\s+(?:with|using|in)\s+/i, category: 'Personal Build' },
+  { id: 'how_to_verb_in_time', name: 'How to [Verb Thing] in [Duration]', pattern: /how\s+to\s+\w+.+?\s+in\s+(?:just\s+)?\d+\s*(?:min|hour|day|week|month)/i, category: 'How-To Speed' },
+  { id: 'how_to_verb_without', name: 'How to [Verb] Without [Thing]', pattern: /how\s+to\s+\w+.+?\s+without\s/i, category: 'How-To Shortcut' },
+  { id: 'why_i_quit', name: 'Why I [Quit/Left/Stopped] [Thing]', pattern: /why\s+I\s+(?:quit|left|stopped|sold|deleted|hate|switched|dropped|gave up)/i, category: 'Personal Story' },
+  { id: 'i_spent_amount_on', name: 'I Spent [Amount] on [Thing]', pattern: /I\s+(?:spent|paid|invested|wasted)\s+\$[\d,.]+/i, category: 'Money Experiment' },
+  { id: 'thing_changed_my_life', name: '[Thing] That Changed My Life', pattern: /(?:that|which)\s+(?:changed|transformed|saved|ruined|fixed)\s+my\s+(?:life|career|body|health|business|finances)/i, category: 'Transformation' },
+  { id: 'number_reasons_why', name: '[Number] Reasons Why [Thing]', pattern: /\d+\s+(?:\w+\s+)?reasons?\s+(?:why|you|to)\s/i, category: 'Listicle Explanation' },
+  { id: 'cheap_vs_expensive', name: '[Cheap/Budget] vs [Expensive/Premium] [Thing]', pattern: /(?:cheap|cheapest|budget|\$\d+)\s+vs\.?\s+(?:expensive|luxury|premium|\$[\d,]+)/i, category: 'Value Comparison' },
+  { id: 'what_i_wish_i_knew', name: 'What I Wish I Knew [Before/When Starting]', pattern: /what\s+I\s+wish\s+I\s+(?:knew|had|learned|started)/i, category: 'Hindsight Wisdom' },
+  { id: 'number_nobody_tells', name: '[Number] Things Nobody Tells You About [Thing]', pattern: /\d+\s+(?:\w+\s+)?(?:nobody|no one|no\s+one)\s+(?:tells?|talks?)/i, category: 'Hidden Knowledge List' },
+  { id: 'thing_is_a_scam', name: '[Thing] is a Scam/Lie/Myth', pattern: /(?:is|are)\s+(?:a\s+)?(?:scam|lie|fraud|hoax|fake|myth|waste\s+of)/i, category: 'Exposé' },
+
   // ═══════════════════════════════════════════════════════════════════
   // STRUCTURAL FORMULAS — Surface patterns (catch-all, match SECOND)
   // ═══════════════════════════════════════════════════════════════════
@@ -1017,12 +1030,9 @@ function detectFormulas(outliers, channelData = null) {
   const englishOutliers = outliers.filter(o => !o.lang || o.lang === 'en');
   console.log(`[formula-detector] Starting hybrid detection on ${englishOutliers.length} English outliers`);
 
-  // Sort formulas by pattern specificity (longer/more specific patterns first)
-  const sortedFormulas = [...TITLE_FORMULAS].sort((a, b) => {
-    const aLen = a.pattern.source.replace(/[\\()[\]{}+*?.^$|]/g, '').length;
-    const bLen = b.pattern.source.replace(/[\\()[\]{}+*?.^$|]/g, '').length;
-    return bLen - aLen;
-  });
+  // Use array order directly — granular patterns are listed first in TITLE_FORMULAS,
+  // structural catch-alls come after. No sorting needed (it was reordering specifics after catch-alls).
+  const sortedFormulas = TITLE_FORMULAS;
 
   const formulaMatches = new Map(); // formula_id -> { formula, videos: [] }
   const unmatchedOutliers = [];
