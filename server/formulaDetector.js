@@ -1474,4 +1474,5 @@ module.exports = {
   getStructuralWords,
   saveFormulaSnapshot,
   persistFormulasToDb,
+  TITLE_FORMULAS,
 };

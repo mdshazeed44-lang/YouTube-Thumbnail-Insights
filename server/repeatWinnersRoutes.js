@@ -917,6 +917,69 @@ router.get('/api/title-formulas', (req, res) => {
   }
 });
 
+// ── GET /api/title-strategies ──
+// Returns strategies with their formulas and stats
+router.get('/api/title-strategies', (req, res) => {
+  try {
+    const { STRATEGIES } = require('./titleStrategies');
+    const db = require('./outlierStore').getDb();
+    
+    // Get strategy distribution
+    const strategyStats = db.prepare(`
+      SELECT strategy, count(*) as count, 
+             round(avg(multiplier), 1) as avg_mult,
+             max(multiplier) as max_mult,
+             count(DISTINCT channel_id) as channels,
+             count(DISTINCT niche_id) as niches
+      FROM outliers 
+      WHERE lang = 'en' AND strategy IS NOT NULL AND strategy != 'uncategorized'
+      GROUP BY strategy ORDER BY count DESC
+    `).all();
+    
+    const statsMap = {};
+    for (const s of strategyStats) statsMap[s.strategy] = s;
+    
+    // Get top example videos per strategy
+    const topExamples = db.prepare(`
+      SELECT strategy, video_id, title, multiplier, niche_id, channel_id, views, thumbnail_url
+      FROM outliers 
+      WHERE lang = 'en' AND strategy IS NOT NULL AND strategy != 'uncategorized'
+      AND multiplier > 5
+      ORDER BY strategy, multiplier DESC
+    `).all();
+    
+    const examplesByStrategy = {};
+    for (const ex of topExamples) {
+      if (!examplesByStrategy[ex.strategy]) examplesByStrategy[ex.strategy] = [];
+      if (examplesByStrategy[ex.strategy].length < 6) {
+        examplesByStrategy[ex.strategy].push(ex);
+      }
+    }
+    
+    // Merge with strategy definitions
+    const result = STRATEGIES.map(s => ({
+      ...s,
+      stats: statsMap[s.id] || { count: 0, avg_mult: 0, max_mult: 0, channels: 0, niches: 0 },
+      topExamples: examplesByStrategy[s.id] || [],
+    })).filter(s => (statsMap[s.id]?.count || 0) > 0);
+    
+    // Also get total classified / unclassified
+    const totals = db.prepare(`
+      SELECT 
+        count(*) as total,
+        count(CASE WHEN strategy IS NOT NULL THEN 1 END) as classified,
+        count(CASE WHEN strategy IS NULL THEN 1 END) as unclassified
+      FROM outliers WHERE lang = 'en'
+    `).get();
+    
+    res.json({ strategies: result, totals });
+    
+  } catch (err) {
+    console.error('[title-strategies] Error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // ── GET /api/niches ──
 // Returns list of all niches in the database
 router.get('/api/niches', (req, res) => {
