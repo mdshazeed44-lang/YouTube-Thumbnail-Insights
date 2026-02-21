@@ -1068,12 +1068,33 @@ function detectFormulas(outliers, channelData = null) {
       }
       
       if (matchedPattern) {
-        const patternKey = `discovery_${matchedPattern.fingerprint}`;
+        // Quality gate: reject over-abstracted [THING] soup patterns
+        const fp = matchedPattern.fingerprint || '';
+        const tokens = fp.split(' ');
+        const thingCount = tokens.filter(t => t === '[THING]').length;
+        const structuralCount = tokens.filter(t => !t.startsWith('[')).length;
+        const thingRatio = thingCount / Math.max(tokens.length, 1);
+        
+        // Skip if >40% [THING] placeholders or fewer than 4 structural words
+        // Also skip very short patterns (< 5 tokens) — too generic
+        if (thingRatio > 0.4 || structuralCount < 4 || tokens.length < 5) continue;
+        
+        const patternKey = `discovery_${fp}`;
+        // Normalize casing: [THING] → [Thing], [NUMBER] → [Number], etc.
+        const displayName = fp
+          .replace(/\[THING\]/g, '[Thing]')
+          .replace(/\[NUMBER\]/g, '[Number]')
+          .replace(/\[DURATION\]/g, '[Duration]')
+          .replace(/\[AMOUNT\]/g, '[Amount]')
+          .replace(/\[ASIDE\]/g, '[Aside]')
+          .replace(/\[RESULT\]/g, '[Result]')
+          .replace(/^(.)/, m => m.toUpperCase()); // Capitalize first letter
+        
         if (!formulaMatches.has(patternKey)) {
           formulaMatches.set(patternKey, {
             formula: {
               id: patternKey,
-              name: matchedPattern.fingerprint,
+              name: displayName,
               category: 'Discovered',
               source: 'tier1_discovery'
             },
@@ -1089,9 +1110,12 @@ function detectFormulas(outliers, channelData = null) {
 
   const results = [];
   for (const [id, data] of formulaMatches) {
-    if (data.videos.length < 2) continue;
-
+    // Minimum thresholds: need enough data to be a real formula
+    if (data.videos.length < 5) continue;
+    
     const channels = new Set(data.videos.map(v => v.channel_id));
+    if (channels.size < 3) continue; // Must appear across 3+ channels
+    
     const niches = new Set(data.videos.map(v => v.niche).filter(Boolean));
     const avgMultiplier = data.videos.reduce((sum, v) => sum + v.multiplier, 0) / data.videos.length;
 
