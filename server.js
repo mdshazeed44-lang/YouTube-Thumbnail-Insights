@@ -15849,6 +15849,83 @@ Return ONLY valid JSON. No markdown, no code blocks, no explanation.`;
   }
 });
 
+// POST /api/analyze-script-blueprint
+// Breaks a transcript into 8 video segments and extracts the formula/pattern used in each
+app.post('/api/analyze-script-blueprint', express.json(), async (req, res) => {
+  const { transcript, title } = req.body;
+  if (!transcript || transcript.trim().length < 100) {
+    return res.status(400).json({ error: 'Transcript must be at least 100 characters' });
+  }
+
+  try {
+    const fullScript = transcript.slice(0, 25000);
+    const titleContext = title ? `\nThe video title is: "${title}"` : '';
+
+    const prompt = `You are an expert YouTube script analyst. Your job: break this transcript into 8 structural segments and extract the exact formula/pattern the creator used in each one.
+${titleContext}
+
+TRANSCRIPT:
+"""
+${fullScript}
+"""
+
+Break this into these 8 segments and analyze each one. Find where each segment starts and ends based on CONTENT, not equal time splits. Some segments may be short or merged — that's fine, note it.
+
+THE 8 SEGMENTS:
+1. Cold Open / Hook (first moments — the attention grab)
+2. Setup / Context (establishing what this video is about)
+3. First Value Beat (the first real payoff or insight)
+4. Deepening / Escalation (building on the foundation, adding layers)
+5. The Twist / Revelation (the "holy shit" moment or paradigm shift)
+6. Practical Application (actionable takeaways, how-to)
+7. Climax / Final Payoff (the ultimate insight or conclusion)
+8. Outro / Next Video Bridge (wrap-up, CTA, next video tease)
+
+For EACH segment, return:
+
+{
+  "segments": [
+    {
+      "id": 1,
+      "name": "Cold Open / Hook",
+      "found": true,
+      "quote": "The exact opening line(s) from the transcript — copy-paste verbatim, max 2 sentences",
+      "duration_estimate": "0:00–0:15",
+      "formula": "The structural formula they used, in bracket notation. e.g. [Bold Claim] → [Proof Tease] → [Stakes]",
+      "moves": [
+        "What they did first — e.g. 'Led with a shocking stat ($4B lost overnight)'",
+        "What they did second — e.g. 'Immediately personalized it (this affects YOUR portfolio)'",
+        "What they did third — e.g. 'Teased the payoff (I'll show you exactly what to do)'"
+      ],
+      "re_hook": null,
+      "effectiveness": "good|great|weak",
+      "effectiveness_reason": "1 sentence on why this worked or didn't",
+      "improvement": "1 sentence on what would make this segment stronger"
+    }
+  ]
+}
+
+CRITICAL RULES:
+- "formula" must use bracket notation: [Bold Claim], [Stat], [Proof], [Story], [Callback], [Re-Hook], [Tease], [CTA], [Stakes], [Personal Anecdote], [Contrast], [Question], [Authority], [Demonstration], etc.
+- "formula" shows the STRUCTURE they used, connected by → arrows. This is the replicable pattern.
+- "moves" lists the 2-4 specific things they did in this segment, with concrete examples from the transcript in parentheses.
+- "quote" is the EXACT text from the transcript that starts this segment (verbatim copy-paste).
+- "re_hook" should note any re-hook or transition hook used between segments. Include the exact quote. null if none.
+- If a segment is missing or merged with another, set found: false and explain in effectiveness_reason.
+- Be brutally honest about effectiveness. Most creators are weak in segments 5-7.
+
+Return ONLY valid JSON. No markdown, no code blocks.`;
+
+    const raw = await llmGenerateTitles(prompt, { model: 'anthropic/claude-opus-4-6', maxTokens: 4000 });
+    const cleaned = raw.replace(/```json?\s*/g, '').replace(/```\s*/g, '').trim();
+    const result = JSON.parse(cleaned);
+    res.json({ blueprint: result, scriptLength: fullScript.length });
+  } catch (error) {
+    console.error('Script blueprint error:', error);
+    res.status(500).json({ error: 'Failed to analyze script blueprint: ' + error.message });
+  }
+});
+
 // POST /api/generate-titles-llm
 // Hook-first pipeline: Extract hooks → 4 parallel calls (one per hook) → Self-scored BEN
 // Body: { topic, analysis?, transcriptExcerpt?, outlierFormulas?, researchFormulas?, creatorhooksFormulas?, originalTitle? }
@@ -45784,6 +45861,22 @@ if (require.main === module) {
     }
     console.log('[apiCache] Cache cleanup scheduled (every 24h)');
     console.log('[pipeline] Pipeline processor started (5 minute interval)');
+    
+    // Initialize formula detector Tier 1 patterns from outlier data
+    try {
+      const { initializeTier1Patterns } = require('./server/formulaDetector');
+      const Database = require('better-sqlite3');
+      const dbPath = require('path').join(__dirname, 'data', 'outlier-scanner.db');
+      if (require('fs').existsSync(dbPath)) {
+        const db = new Database(dbPath, { readonly: true });
+        const outliers = db.prepare("SELECT * FROM outliers WHERE lang = 'en'").all();
+        db.close();
+        const patterns = initializeTier1Patterns(outliers);
+        console.log(`[startup] Formula detector initialized: ${patterns.length} Tier 1 patterns from ${outliers.length} outliers`);
+      }
+    } catch (err) {
+      console.error('[startup] Formula detector init failed:', err.message);
+    }
   });
 }
 

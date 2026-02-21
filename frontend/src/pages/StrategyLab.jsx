@@ -36,6 +36,7 @@ const PackagingWorkflow = lazy(() => import('../components/strategy-lab/Packagin
 const PreProductionChecklist = lazy(() => import('../components/strategy-lab/PreProductionChecklist'))
 const CTRMatrix = lazy(() => import('../components/strategy-lab/CTRMatrix'))
 const RetentionBenchmarks = lazy(() => import('../components/strategy-lab/RetentionBenchmarks'))
+const ScriptBlueprint = lazy(() => import('../components/strategy-lab/ScriptBlueprint'))
 const ABTestingGuide = lazy(() => import('../components/strategy-lab/ABTestingGuide'))
 
 // Loading component for Suspense fallback
@@ -195,6 +196,7 @@ const StrategyLab = () => {
         {activeTab === 'workflows' && (
           <Suspense fallback={<LoadingFallback />}>
             <div>
+              <ScriptBlueprint />
               <PackagingScorecard />
               <PackagingWorkflow />
               <PreProductionChecklist />

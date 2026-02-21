@@ -1,22 +1,29 @@
 #!/usr/bin/env node
 /**
  * Nightly Pipeline — runs overnight to:
- * 1. Refresh existing channels (re-scan stale ones for new outliers)
- * 2. Import a small batch of new channels (by ID, not handle)
+ * 0. Ensure server is running
+ * 1. Auto-queue channels from gap analysis reports → pending-channels.json
+ * 2. Refresh existing channels (re-scan stale ones for new outliers)
+ * 3. Import new channels from pending queue
  * 
  * Budget-aware: stops when approaching daily quota limit.
  * Designed to run via cron every night.
  * 
- * Usage: node scripts/nightly-pipeline.js [--dry-run] [--max-new=10] [--max-refresh=100]
+ * Usage: node scripts/nightly-pipeline.js [--dry-run] [--max-new=500] [--max-refresh=100]
  */
 
 const fs = require('fs');
 const path = require('path');
+const { execSync } = require('child_process');
+const Database = require('better-sqlite3');
 
 const SERVER = 'http://localhost:3847';
-const QUOTA_FILE = path.join(__dirname, '..', 'data', 'api-quota.json');
-const PENDING_FILE = path.join(__dirname, '..', 'data', 'pending-channels.json');
-const LOG_DIR = path.join(__dirname, '..', 'data', 'nightly-logs');
+const PROJECT_DIR = path.join(__dirname, '..');
+const QUOTA_FILE = path.join(PROJECT_DIR, 'data', 'api-quota.json');
+const PENDING_FILE = path.join(PROJECT_DIR, 'data', 'pending-channels.json');
+const LOG_DIR = path.join(PROJECT_DIR, 'data', 'nightly-logs');
+const REPORTS_DIR = path.join(PROJECT_DIR, 'reports');
+const DB_PATH = path.join(PROJECT_DIR, 'data', 'outlier-scanner.db');
 
 // Cost per operation
 const COST_REFRESH = 2;  // playlistItems.list + videos.list (channel already known)
@@ -27,7 +34,7 @@ const QUOTA_RESERVE = 500; // keep 500 units in reserve for daytime use
 // Parse CLI args
 const args = process.argv.slice(2);
 const DRY_RUN = args.includes('--dry-run');
-const MAX_NEW = parseInt(args.find(a => a.startsWith('--max-new='))?.split('=')[1]) || 10;
+const MAX_NEW = parseInt(args.find(a => a.startsWith('--max-new='))?.split('=')[1]) || 500;
 const MAX_REFRESH = parseInt(args.find(a => a.startsWith('--max-refresh='))?.split('=')[1]) || 100;
 
 // ── Helpers ──
@@ -75,10 +82,9 @@ async function resolveHandle(handle) {
     });
     const html = await res.text();
     
-    // Look for channel ID in meta tags or page content
-    const match = html.match(/\"channelId\":\"(UC[\w-]{22})\"/) 
+    const match = html.match(/"channelId":"(UC[\w-]{22})"/) 
                || html.match(/channel\/(UC[\w-]{22})/)
-               || html.match(/\"externalId\":\"(UC[\w-]{22})\"/);
+               || html.match(/"externalId":"(UC[\w-]{22})"/);
     
     if (match) return match[1];
     return null;
@@ -88,106 +94,231 @@ async function resolveHandle(handle) {
   }
 }
 
-// ── Phase 1: Refresh existing channels ──
+// ── Phase 0: Ensure server is running ──
 
-async function refreshExistingChannels() {
-  log('═══ Phase 1: Refresh Existing Channels ═══');
+async function ensureServerRunning() {
+  log('═══ Phase 0: Ensure Server is Running ═══');
   
-  // Get channels ordered by staleness (oldest scan first)
-  const data = await fetchJson(`${SERVER}/api/outliers/stats`).catch(() => null);
-  if (!data) {
-    log('  ❌ Could not reach server');
-    return { refreshed: 0, newOutliers: 0 };
-  }
-
-  // Fetch all channels sorted by last_scanned_at
-  const channels = await fetchJson(`${SERVER}/api/repeat-winners?min=0&limit=500`).catch(() => ({ channels: [] }));
+  try {
+    const res = await fetch(`${SERVER}/api/outliers/stats`, { signal: AbortSignal.timeout(5000) });
+    if (res.ok) {
+      log('  ✅ Server is running');
+      return true;
+    }
+  } catch {}
   
-  let refreshed = 0;
-  let newOutliers = 0;
-  let budget = quotaRemaining();
-  
-  // Use the scanner's scan endpoint for each channel
-  const toRefresh = Math.min(MAX_REFRESH, Math.floor(budget / COST_REFRESH));
-  log(`  Budget: ${budget} units → can refresh up to ${toRefresh} channels`);
-  
-  if (DRY_RUN) {
-    log(`  [DRY RUN] Would refresh up to ${toRefresh} channels`);
-    return { refreshed: 0, newOutliers: 0 };
-  }
-
-  // Get stale channels via direct DB query through an API
-  const staleRes = await fetchJson(`${SERVER}/api/channels/stale?limit=${toRefresh}`).catch(() => null);
-  
-  if (!staleRes || !staleRes.channels) {
-    log('  ℹ️  No stale channels endpoint — falling back to scan-all approach');
-    // Use the existing scan mechanism: hit the scanner for each niche
-    const niches = await fetchJson(`${SERVER}/api/niches`).catch(() => ({ niches: [] }));
+  log('  ⚠️  Server not running — starting it...');
+  try {
+    execSync(`cd "${PROJECT_DIR}" && node server.js &`, { 
+      stdio: 'ignore',
+      detached: true,
+      shell: true
+    });
     
-    for (const niche of (niches.niches || [])) {
-      if (quotaRemaining() < COST_REFRESH * 5) {
-        log(`  ⚠️  Low quota (${quotaRemaining()} remaining) — stopping refresh`);
-        break;
-      }
-      
-      // Trigger a preset scan for this niche (uses cached data, refreshes stale channels)
-      const presets = await fetchJson(`${SERVER}/api/scanner/presets`).catch(() => []);
-      const nichePreset = (Array.isArray(presets) ? presets : []).find(p => 
-        p.label?.toLowerCase().includes(niche.toLowerCase())
-      );
-      
-      if (nichePreset) {
-        log(`  🔄 Scanning preset: ${nichePreset.label}...`);
-        const result = await fetchJson(
-          `${SERVER}/api/presets/${nichePreset.key || nichePreset.id}/outliers?threshold=3&days=90`
-        ).catch(() => null);
-        
-        if (result) {
-          refreshed += result.channels_queried || 0;
-          newOutliers += result.outliers_found || 0;
-          log(`    → ${result.channels_queried || 0} channels, ${result.outliers_found || 0} outliers`);
+    // Wait for it to come up
+    for (let i = 0; i < 10; i++) {
+      await sleep(3000);
+      try {
+        const res = await fetch(`${SERVER}/api/outliers/stats`, { signal: AbortSignal.timeout(3000) });
+        if (res.ok) {
+          log('  ✅ Server started successfully');
+          return true;
         }
-        
-        await sleep(2000); // 2s between niche scans
+      } catch {}
+      log(`  ⏳ Waiting for server... (attempt ${i + 1}/10)`);
+    }
+    
+    log('  ❌ Server failed to start after 30 seconds');
+    return false;
+  } catch (err) {
+    log(`  ❌ Failed to start server: ${err.message}`);
+    return false;
+  }
+}
+
+// ── Phase 1: Auto-queue channels from gap analysis reports ──
+
+function autoQueueFromGapReports() {
+  log('═══ Phase 1: Auto-Queue Channels from Gap Reports ═══');
+  
+  if (!fs.existsSync(REPORTS_DIR)) {
+    log('  ℹ️  No reports directory — skipping auto-queue');
+    return 0;
+  }
+  
+  // Find the latest gap report
+  const reports = fs.readdirSync(REPORTS_DIR)
+    .filter(f => f.startsWith('channel-gaps-') && f.endsWith('.md'))
+    .sort()
+    .reverse();
+  
+  if (reports.length === 0) {
+    log('  ℹ️  No gap reports found — skipping auto-queue');
+    return 0;
+  }
+  
+  const latestReport = reports[0];
+  log(`  📄 Reading: ${latestReport}`);
+  
+  const content = fs.readFileSync(path.join(REPORTS_DIR, latestReport), 'utf8');
+  
+  // Parse channels from the report
+  // Format: sections with niche headers, then bullet points with @handles
+  const newChannels = [];
+  let currentNiche = null;
+  
+  for (const line of content.split('\n')) {
+    // Match section headers like "### 1. Entertainment (1 channel, 0 outliers)"
+    // or "### Entertainment" or "## Entertainment"
+    const nicheMatch = line.match(/^#{2,4}\s*\d*\.?\s*(.+?)\s*(?:\(|$)/);
+    if (nicheMatch) {
+      const label = nicheMatch[1].trim();
+      // Skip non-niche headers
+      if (!label.match(/Recommended|Summary|Overview|Priority|Strategic|Report|Analysis|Coverage|Channel Count/i)) {
+        currentNiche = label;
       }
     }
     
-    return { refreshed, newOutliers };
+    // Match channel handles: "- **@Channel Name** (274M) - description" or "- @ChannelName"
+    const handleMatch = line.match(/[-*]\s+\*?\*?@([^*\n(]+?)\*?\*?\s*(?:\(|$|-)/);
+    if (handleMatch) handleMatch[1] = handleMatch[1].trim();
+    if (handleMatch && currentNiche) {
+      newChannels.push({
+        handle: `@${handleMatch[1]}`,
+        niche: currentNiche,
+        source: latestReport
+      });
+    }
   }
   
-  // If stale endpoint exists, use it
-  for (const channel of staleRes.channels) {
+  if (newChannels.length === 0) {
+    log('  ℹ️  No channels parsed from report');
+    return 0;
+  }
+  
+  // Load existing pending channels
+  let existing = [];
+  try {
+    existing = JSON.parse(fs.readFileSync(PENDING_FILE, 'utf8'));
+    if (!Array.isArray(existing)) existing = [];
+  } catch { existing = []; }
+  
+  // Also check what's already in the database to avoid duplicates
+  let knownHandles = new Set();
+  try {
+    const db = new Database(DB_PATH, { readonly: true });
+    const rows = db.prepare('SELECT name FROM channels').all();
+    knownHandles = new Set(rows.map(r => r.name?.toLowerCase()));
+    db.close();
+  } catch {}
+  
+  const existingHandles = new Set(existing.map(e => (e.handle || e).toLowerCase()));
+  
+  // Deduplicate: skip channels already pending or already in DB
+  let added = 0;
+  for (const ch of newChannels) {
+    const handleLower = ch.handle.toLowerCase();
+    const nameLower = ch.handle.replace(/^@/, '').toLowerCase();
+    
+    if (existingHandles.has(handleLower)) continue;
+    if (knownHandles.has(nameLower) || knownHandles.has(ch.handle)) continue;
+    
+    existing.push(ch);
+    existingHandles.add(handleLower);
+    added++;
+  }
+  
+  // Save updated pending list
+  fs.writeFileSync(PENDING_FILE, JSON.stringify(existing, null, 2));
+  log(`  📝 Parsed ${newChannels.length} channels from report, ${added} new (${existing.length} total pending)`);
+  
+  return added;
+}
+
+// ── Phase 2: Refresh existing channels (query DB directly for stale ones) ──
+
+async function refreshExistingChannels() {
+  log('═══ Phase 2: Refresh Existing Channels ═══');
+  
+  let db;
+  try {
+    db = new Database(DB_PATH, { readonly: true });
+  } catch (err) {
+    log(`  ❌ Cannot open database: ${err.message}`);
+    return { refreshed: 0, newOutliers: 0 };
+  }
+  
+  // Get stale channels: active channels not scanned in 7+ days, oldest first
+  const staleChannels = db.prepare(`
+    SELECT id, name 
+    FROM channels 
+    WHERE is_active = 1 
+      AND (last_scanned IS NULL OR last_scanned < datetime('now', '-7 days'))
+      AND (last_scanned_at IS NULL OR last_scanned_at < datetime('now', '-7 days'))
+    ORDER BY COALESCE(last_scanned, last_scanned_at, '2000-01-01') ASC
+    LIMIT ?
+  `).all(MAX_REFRESH);
+  
+  db.close();
+  
+  if (staleChannels.length === 0) {
+    log('  ✅ All channels are fresh (scanned within 7 days)');
+    return { refreshed: 0, newOutliers: 0 };
+  }
+  
+  let budget = quotaRemaining();
+  const canRefresh = Math.min(staleChannels.length, Math.floor(budget / COST_REFRESH));
+  log(`  Found ${staleChannels.length} stale channels, budget for ${canRefresh} refreshes (${budget} units available)`);
+  
+  if (DRY_RUN) {
+    log(`  [DRY RUN] Would refresh ${canRefresh} channels`);
+    return { refreshed: 0, newOutliers: 0 };
+  }
+  
+  let refreshed = 0;
+  let newOutliers = 0;
+  
+  for (let i = 0; i < canRefresh; i++) {
+    const channel = staleChannels[i];
+    
     if (quotaRemaining() < COST_REFRESH) {
       log(`  ⚠️  Quota limit reached — stopping refresh`);
       break;
     }
     
-    const result = await fetchJson(`${SERVER}/api/channels/import`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ input: channel.id }),
-    }).catch(() => ({ success: false }));
-    
-    if (result.success) {
-      refreshed++;
-      newOutliers += result.outliers_found || 0;
+    try {
+      const result = await fetchJson(`${SERVER}/api/channels/import`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ input: channel.id }),
+      });
+      
+      if (result.success) {
+        refreshed++;
+        newOutliers += result.outliers_found || 0;
+        if (result.outliers_found > 0) {
+          log(`  🔄 ${channel.name || channel.id} → ${result.outliers_found} new outliers`);
+        }
+      } else {
+        log(`  ⚠️  ${channel.name || channel.id} → ${result.error || 'unknown error'}`);
+      }
+    } catch (err) {
+      log(`  ❌ ${channel.name || channel.id} → ${err.message}`);
     }
     
-    await sleep(2000);
+    await sleep(2000); // 2s between refreshes
   }
   
   return { refreshed, newOutliers };
 }
 
-// ── Phase 2: Import new channels ──
+// ── Phase 3: Import new channels ──
 
 async function importNewChannels() {
-  log('═══ Phase 2: Import New Channels ═══');
+  log('═══ Phase 3: Import New Channels ═══');
   
-  // Load pending channels list
   if (!fs.existsSync(PENDING_FILE)) {
     log('  ℹ️  No pending-channels.json found — skipping new imports');
-    log('  💡 Add channels to data/pending-channels.json as: [{"handle":"@example","niche":"Tech & AI"}, ...]');
     return { imported: 0, skipped: 0, failed: 0 };
   }
   
@@ -206,7 +337,7 @@ async function importNewChannels() {
   
   const budget = quotaRemaining();
   const canImport = Math.min(MAX_NEW, pending.length, Math.floor(budget / COST_IMPORT));
-  log(`  ${pending.length} pending channels, budget for ${canImport} imports`);
+  log(`  ${pending.length} pending channels, budget for ${canImport} imports (${budget} units available)`);
   
   if (DRY_RUN) {
     log(`  [DRY RUN] Would import ${canImport} channels`);
@@ -223,7 +354,7 @@ async function importNewChannels() {
     
     if (quotaRemaining() < COST_IMPORT) {
       log(`  ⚠️  Quota limit reached — stopping imports`);
-      remaining.unshift(entry); // put it back
+      remaining.unshift(entry);
       break;
     }
     
@@ -242,25 +373,31 @@ async function importNewChannels() {
     log(`  📥 Importing ${handle} (${channelId})...`);
     
     // Step 2: Import by channel ID (3 API units, no search.list!)
-    const result = await fetchJson(`${SERVER}/api/channels/import`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ input: channelId }),
-    }).catch(err => ({ success: false, error: err.message }));
-    
-    if (result.success) {
-      if (result.already_existed) {
-        log(`  ⏭️  ${handle} → already exists`);
-        skipped++;
+    try {
+      const result = await fetchJson(`${SERVER}/api/channels/import`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ input: channelId }),
+      });
+      
+      if (result.success) {
+        if (result.already_existed) {
+          log(`  ⏭️  ${handle} → already exists`);
+          skipped++;
+        } else {
+          log(`  ✅ ${handle} → ${result.channel?.name} (${result.channel?.subscribers} subs, ${result.outliers_found} outliers)`);
+          imported++;
+        }
+        processed.push({ ...entry, status: result.already_existed ? 'exists' : 'imported', channelId });
       } else {
-        log(`  ✅ ${handle} → ${result.channel?.name} (${result.channel?.subscribers} subs, ${result.outliers_found} outliers)`);
-        imported++;
+        log(`  ❌ ${handle} → ${result.error}`);
+        failed++;
+        processed.push({ ...entry, status: 'import_failed', error: result.error });
       }
-      processed.push({ ...entry, status: result.already_existed ? 'exists' : 'imported', channelId });
-    } else {
-      log(`  ❌ ${handle} → ${result.error}`);
+    } catch (err) {
+      log(`  ❌ ${handle} → ${err.message}`);
       failed++;
-      processed.push({ ...entry, status: 'import_failed', error: result.error });
+      processed.push({ ...entry, status: 'import_failed', error: err.message });
     }
     
     await sleep(3000); // 3s between imports — gentle
@@ -284,11 +421,24 @@ async function main() {
   log(`   Quota used: ${getQuotaUsed()} / ${QUOTA_LIMIT} (${quotaRemaining()} available after reserve)`);
   log(`   Max refresh: ${MAX_REFRESH} | Max new: ${MAX_NEW} | Dry run: ${DRY_RUN}\n`);
   
-  // Phase 1: Refresh existing
+  // Phase 0: Ensure server is running
+  const serverOk = await ensureServerRunning();
+  if (!serverOk) {
+    log('\n❌ Cannot proceed without server. Exiting.');
+    const summary = { date: dateStr, elapsed_seconds: 0, error: 'server_unreachable', quota_used: 0, autoQueue: { added: 0 }, refresh: { refreshed: 0, newOutliers: 0 }, imports: { imported: 0, skipped: 0, failed: 0 } };
+    fs.writeFileSync(path.join(LOG_DIR, `${dateStr}.json`), JSON.stringify(summary, null, 2));
+    process.exit(1);
+  }
+  
+  // Phase 1: Auto-queue channels from gap analysis reports
+  const queued = autoQueueFromGapReports();
+  log(`\n  📊 Auto-queue complete: ${queued} new channels added to pending\n`);
+  
+  // Phase 2: Refresh existing stale channels
   const refresh = await refreshExistingChannels();
   log(`\n  📊 Refresh complete: ${refresh.refreshed} channels refreshed, ${refresh.newOutliers} new outliers\n`);
   
-  // Phase 2: Import new
+  // Phase 3: Import new channels from pending queue
   const imports = await importNewChannels();
   log(`\n  📊 Import complete: ${imports.imported} imported, ${imports.skipped} skipped, ${imports.failed} failed\n`);
   
@@ -300,6 +450,7 @@ async function main() {
     date: dateStr,
     elapsed_seconds: elapsed,
     quota_used: quotaUsed,
+    autoQueue: { added: queued },
     refresh: refresh,
     imports: imports,
   };
@@ -311,6 +462,7 @@ async function main() {
   log('═══════════════════════════════════════════');
   log(`✅ Pipeline complete in ${elapsed}s`);
   log(`   Quota: ${quotaUsed} / ${QUOTA_LIMIT} used`);
+  log(`   Auto-queued: ${queued} new channels from gap reports`);
   log(`   Refreshed: ${refresh.refreshed} channels (${refresh.newOutliers} new outliers)`);
   log(`   Imported: ${imports.imported} new, ${imports.skipped} existing, ${imports.failed} failed`);
   log('═══════════════════════════════════════════\n');
