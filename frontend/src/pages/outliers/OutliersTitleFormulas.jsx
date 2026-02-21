@@ -415,7 +415,7 @@ const OutliersTitleFormulas = () => {
     const allProofVideos = formula.example_titles || []
     const timeFilteredProofVideos = (() => {
       if (proofTimeRange === 'all') return allProofVideos
-      const daysMap = { '30d': 30, '90d': 90, '1y': 365, '2y': 730 }
+      const daysMap = { '7d': 7, '30d': 30, '90d': 90, '1y': 365, '2y': 730 }
       const days = daysMap[proofTimeRange]
       if (!days) return allProofVideos
       const cutoff = Date.now() - days * 86400000
@@ -577,6 +577,7 @@ const OutliersTitleFormulas = () => {
             <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
               {[
                 { key: 'all', label: 'All' },
+                { key: '7d', label: '7d' },
                 { key: '30d', label: '30d' },
                 { key: '90d', label: '90d' },
                 { key: '1y', label: '1y' },
