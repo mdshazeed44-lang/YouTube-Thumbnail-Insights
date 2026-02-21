@@ -947,7 +947,7 @@ function extractSlotTypes(template) {
  */
 function detectFormulas(outliers, channelData = null) {
   const englishOutliers = outliers.filter(o => !o.lang || o.lang === 'en');
-  console.log(`[formula-detector] Starting hybrid regex detection on ${englishOutliers.length} English outliers`);
+  console.log(`[formula-detector] Starting hybrid detection on ${englishOutliers.length} English outliers`);
 
   // Sort formulas by pattern specificity (longer/more specific patterns first)
   const sortedFormulas = [...TITLE_FORMULAS].sort((a, b) => {
@@ -957,17 +957,66 @@ function detectFormulas(outliers, channelData = null) {
   });
 
   const formulaMatches = new Map(); // formula_id -> { formula, videos: [] }
+  const unmatchedOutliers = [];
 
+  // Pass 1: Regex-based matching (TITLE_FORMULAS)
   for (const outlier of englishOutliers) {
+    let matched = false;
     for (const formula of sortedFormulas) {
       if (formula.pattern.test(outlier.title)) {
         if (!formulaMatches.has(formula.id)) {
           formulaMatches.set(formula.id, { formula, videos: [] });
         }
         formulaMatches.get(formula.id).videos.push(outlier);
-        break; // First match wins — don't count under catch-alls too
+        matched = true;
+        break;
       }
     }
+    if (!matched) unmatchedOutliers.push(outlier);
+  }
+
+  console.log(`[formula-detector] Regex pass: ${englishOutliers.length - unmatchedOutliers.length} matched, ${unmatchedOutliers.length} unmatched`);
+
+  // Pass 2: Tier 1 discovery patterns for unmatched titles
+  if (DISCOVERED_PATTERNS && DISCOVERED_PATTERNS.length > 0 && unmatchedOutliers.length > 0) {
+    let tier1Matched = 0;
+    for (const outlier of unmatchedOutliers) {
+      const fp = getMediumFingerprint(outlier.title);
+      
+      // Try exact fingerprint match
+      let matchedPattern = null;
+      if (DISCOVERED_PATTERNS_MAP && DISCOVERED_PATTERNS_MAP.has(fp)) {
+        matchedPattern = DISCOVERED_PATTERNS_MAP.get(fp);
+      } else {
+        // Try fuzzy match against top discovered patterns
+        const { calculateSimilarity } = require('./patternDiscovery');
+        for (const pattern of DISCOVERED_PATTERNS.slice(0, 100)) {
+          const sim = calculateSimilarity(fp, pattern.fingerprint);
+          if (sim >= 0.75) {
+            matchedPattern = pattern;
+            break;
+          }
+        }
+      }
+      
+      if (matchedPattern) {
+        const patternKey = `discovery_${matchedPattern.fingerprint}`;
+        if (!formulaMatches.has(patternKey)) {
+          formulaMatches.set(patternKey, {
+            formula: {
+              id: patternKey,
+              name: matchedPattern.fingerprint,
+              category: 'Discovered',
+              source: 'tier1_discovery'
+            },
+            videos: []
+          });
+        }
+        formulaMatches.get(patternKey).videos.push(outlier);
+        tier1Matched++;
+      }
+    }
+    console.log(`[formula-detector] Tier 1 pass: ${tier1Matched} additional matches from ${DISCOVERED_PATTERNS.length} discovered patterns`);
   }
 
   const results = [];
@@ -1219,6 +1268,95 @@ function saveFormulaSnapshot(formulas) {
   }
 }
 
+/**
+ * Persist formula results to patterns + cross_niche_patterns tables.
+ * Call after detectFormulas() to keep the DB in sync.
+ * @param {Array} formulas - Array of formula objects from detectFormulas
+ */
+function persistFormulasToDb(formulas) {
+  const Database = require('better-sqlite3');
+  const path = require('path');
+  const dbPath = path.join(__dirname, '..', 'data', 'outlier-scanner.db');
+  
+  let db;
+  try {
+    db = new Database(dbPath);
+  } catch (err) {
+    console.error('[formulaDetector] Cannot open DB for persist:', err.message);
+    return { patterns: 0, crossNiche: 0 };
+  }
+  
+  let patternsCount = 0;
+  let crossNicheCount = 0;
+  
+  const upsertPattern = db.prepare(`
+    INSERT INTO patterns (pattern_type, pattern_value, total_occurrences, avg_multiplier, niches_seen_in, is_cross_niche, velocity_30d, status)
+    VALUES (@type, @value, @occurrences, @avg_mult, @niches_json, @is_cross, @velocity, 'active')
+    ON CONFLICT(pattern_type, pattern_value) DO UPDATE SET
+      total_occurrences = @occurrences,
+      avg_multiplier = @avg_mult,
+      niches_seen_in = @niches_json,
+      is_cross_niche = @is_cross,
+      velocity_30d = @velocity,
+      last_seen_at = datetime('now')
+  `);
+  
+  const insertCrossNiche = db.prepare(`
+    INSERT INTO cross_niche_patterns (pattern_id, outlier_ids, niches, niche_count, avg_multiplier)
+    VALUES (@pattern_id, @outlier_ids, @niches, @niche_count, @avg_mult)
+  `);
+  
+  const persist = db.transaction((items) => {
+    // Clear old cross_niche entries (we rebuild each time)
+    db.prepare('DELETE FROM cross_niche_patterns').run();
+    
+    for (const formula of items) {
+      const niches = formula.niches || [];
+      const isCrossNiche = niches.length >= 2 ? 1 : 0;
+      const category = formula.category || 'General';
+      
+      const info = upsertPattern.run({
+        type: category,
+        value: formula.formula_template || formula.template || '',
+        occurrences: formula.video_count || 0,
+        avg_mult: formula.avg_multiplier || 0,
+        niches_json: JSON.stringify(niches),
+        is_cross: isCrossNiche,
+        velocity: formula.video_count || 0, // approximate
+      });
+      patternsCount++;
+      
+      // If cross-niche, also write to cross_niche_patterns
+      if (isCrossNiche && info.lastInsertRowid) {
+        const patternId = db.prepare('SELECT id FROM patterns WHERE pattern_type = ? AND pattern_value = ?')
+          .get(category, formula.formula_template || formula.template || '');
+        
+        if (patternId) {
+          const outlierIds = (formula.example_titles || []).slice(0, 50).map(e => e.video_id).filter(Boolean);
+          insertCrossNiche.run({
+            pattern_id: patternId.id,
+            outlier_ids: JSON.stringify(outlierIds),
+            niches: JSON.stringify(niches),
+            niche_count: niches.length,
+            avg_mult: formula.avg_multiplier || 0,
+          });
+          crossNicheCount++;
+        }
+      }
+    }
+  });
+  
+  try {
+    persist(formulas);
+    console.log(`[formulaDetector] Persisted ${patternsCount} patterns, ${crossNicheCount} cross-niche to DB`);
+  } catch (err) {
+    console.error('[formulaDetector] Persist error:', err.message);
+  }
+  
+  try { db.close(); } catch {}
+  return { patterns: patternsCount, crossNiche: crossNicheCount };
+}
+
 module.exports = {
   detectFormulas,
   initializeTier1Patterns,
@@ -1233,4 +1371,5 @@ module.exports = {
   extractSlotTypes,
   getStructuralWords,
   saveFormulaSnapshot,
+  persistFormulasToDb,
 };

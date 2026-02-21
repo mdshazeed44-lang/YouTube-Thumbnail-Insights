@@ -782,10 +782,10 @@ router.get('/api/title-formulas', (req, res) => {
     const startTime = Date.now();
     
     // Fetch all outliers (use first_seen_at if published_at is NULL)
-    let days = 90;
+    let days = 9999; // Default: all-time (was 90 — too narrow, missed most data)
     if (req.query.days !== undefined) {
       const parsed = parseInt(req.query.days);
-      days = isNaN(parsed) ? 90 : parsed;
+      days = isNaN(parsed) ? 9999 : parsed;
     }
     const isAllTime = days === 0 || days >= 9999;
     
@@ -879,9 +879,10 @@ router.get('/api/title-formulas', (req, res) => {
       formulas.sort((a, b) => b.channel_count - a.channel_count);
     }
 
-    // Save formula snapshot for trend tracking
-    const { saveFormulaSnapshot } = require('./formulaDetector');
+    // Save formula snapshot for trend tracking + persist to patterns tables
+    const { saveFormulaSnapshot, persistFormulasToDb } = require('./formulaDetector');
     saveFormulaSnapshot(formulas);
+    persistFormulasToDb(formulas);
     
     const elapsedMs = Date.now() - startTime;
     
