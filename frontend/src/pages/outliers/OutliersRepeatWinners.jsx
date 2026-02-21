@@ -822,13 +822,15 @@ const RF_TIME_OPTIONS = [
   { key: '1y', label: '1y', days: 365 },
 ]
 const rfToggleBtnStyle = (active, activeColor) => ({
-  padding: '4px 10px', fontSize: 11, fontWeight: 600,
-  border: '1px solid ' + (active ? (activeColor || '#B58AF6') : '#2A2A30'),
-  borderRadius: 5, background: active ? (activeColor || '#B58AF6') : 'transparent',
-  color: active ? '#fff' : '#8A8A94', cursor: 'pointer',
-  transition: 'all 0.15s', whiteSpace: 'nowrap',
+  padding: '6px 14px', fontSize: 13, fontWeight: 500,
+  border: 'none',
+  borderRadius: 'var(--radius-pill)',
+  background: active ? (activeColor || 'var(--text-primary)') : 'var(--bg-surface-hover)',
+  color: active ? (activeColor ? '#fff' : 'var(--bg-base)') : 'var(--text-secondary)',
+  cursor: 'pointer',
+  transition: 'all var(--transition-fast)', whiteSpace: 'nowrap',
 })
-const rfGroupLabelStyle = { fontSize: 10, color: '#5A5A64', fontWeight: 600, marginRight: 2 }
+const rfGroupLabelStyle = { display: 'none' } /* Labels removed — pills are self-explanatory */
 
 const RecycledFormulas = () => {
   const [allFormulas, setAllFormulas] = useState([])
@@ -1055,26 +1057,27 @@ const RecycledFormulas = () => {
             key={s.id}
             onClick={() => setSortBy(s.id)}
             style={{
-              padding: '6px 14px', borderRadius: '2px', border: 'none', cursor: 'pointer',
-              fontWeight: 600, fontSize: '13px',
-              background: sortBy === s.id ? '#f59e0b' : 'transparent',
-              color: sortBy === s.id ? '#000' : '#707070'
+              padding: '6px 14px', borderRadius: 'var(--radius-pill)', border: 'none', cursor: 'pointer',
+              fontWeight: 500, fontSize: 13,
+              background: sortBy === s.id ? 'var(--text-primary)' : 'var(--bg-surface-hover)',
+              color: sortBy === s.id ? 'var(--bg-base)' : 'var(--text-secondary)',
+              transition: 'all var(--transition-fast)'
             }}
           >{s.label}</button>
         ))}
         <select value={minReps} onChange={e => setMinReps(parseInt(e.target.value))}
-          style={{ padding: '4px 8px', borderRadius: 5, border: '1px solid #2A2A30', background: '#111114', color: '#8A8A94', fontSize: 11, fontWeight: 600, cursor: 'pointer' }}>
+          style={{ padding: '6px 28px 6px 12px', borderRadius: 'var(--radius-pill)', border: 'none', background: 'var(--bg-surface-hover)', color: 'var(--text-secondary)', fontSize: 13, fontWeight: 500, cursor: 'pointer', appearance: 'none', backgroundImage: `url("data:image/svg+xml,%3Csvg width='10' height='6' viewBox='0 0 10 6' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23717171' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E")`, backgroundRepeat: 'no-repeat', backgroundPosition: 'right 10px center' }}>
           <option value={3}>3+ uses</option>
           <option value={5}>5+ uses</option>
           <option value={10}>10+ uses</option>
         </select>
         <select value={nicheFilter} onChange={e => setNicheFilter(e.target.value)}
-          style={{ padding: '4px 8px', borderRadius: 5, border: '1px solid #2A2A30', background: '#111114', color: '#8A8A94', fontSize: 11, fontWeight: 600, cursor: 'pointer' }}>
-          <option value="all">All Niches</option>
+          style={{ padding: '6px 28px 6px 12px', borderRadius: 'var(--radius-pill)', border: 'none', background: nicheFilter !== 'all' ? 'var(--text-primary)' : 'var(--bg-surface-hover)', color: nicheFilter !== 'all' ? 'var(--bg-base)' : 'var(--text-secondary)', fontSize: 13, fontWeight: 500, cursor: 'pointer', appearance: 'none', backgroundImage: `url("data:image/svg+xml,%3Csvg width='10' height='6' viewBox='0 0 10 6' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1l4 4 4-4' stroke='${nicheFilter !== 'all' ? '%230f0f0f' : '%23717171'}' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E")`, backgroundRepeat: 'no-repeat', backgroundPosition: 'right 10px center' }}>
+          <option value="all">All niches</option>
           {niches.map(n => <option key={n} value={n}>{n}</option>)}
         </select>
 
-        <span style={{ width: 1, height: 18, background: '#2A2A30', margin: '0 4px' }} />
+        <div style={{ width: 1, height: 20, background: 'var(--border-default)', flexShrink: 0 }} />
         <span style={rfGroupLabelStyle}>TIME</span>
         {RF_TIME_OPTIONS.map(t => (
           <button key={t.key} onClick={() => setLocalTimeRange(t.key)} style={rfToggleBtnStyle(localTimeRange === t.key)}>{t.label}</button>

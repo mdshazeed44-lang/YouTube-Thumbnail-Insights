@@ -112,64 +112,63 @@ const OutliersSwipeFile = () => {
         position: 'sticky',
         top: 0,
         zIndex: 10,
-        background: 'rgba(15, 23, 42, 0.95)',
+        background: 'rgba(15, 15, 15, 0.95)',
         backdropFilter: 'blur(8px)',
-        padding: '16px 0',
+        padding: '12px 0',
         marginBottom: 24,
-        borderBottom: '1px solid #2A2A30'
+        borderBottom: '1px solid var(--border-default)'
       }}>
-        {/* Sort Pills */}
+        {/* Sort + Filters — single row */}
         <div style={{
           display: 'flex',
           flexWrap: 'wrap',
           gap: 8,
-          marginBottom: 16
+          alignItems: 'center',
         }}>
           {sortOptions.map(option => (
             <button
               key={option.id}
               onClick={() => setSortBy(option.id)}
               style={{
-                background: sortBy === option.id ? '#f59e0b' : '#1B1B1F',
-                color: sortBy === option.id ? '#000' : '#707070',
+                background: sortBy === option.id ? 'var(--text-primary)' : 'var(--bg-surface-hover)',
+                color: sortBy === option.id ? 'var(--bg-base)' : 'var(--text-secondary)',
                 border: 'none',
-                padding: '8px 16px',
-                borderRadius: 999,
+                padding: '6px 14px',
+                borderRadius: 'var(--radius-pill)',
                 fontSize: 13,
                 fontWeight: 500,
                 cursor: 'pointer',
-                transition: 'all 150ms ease',
+                transition: 'all var(--transition-fast)',
                 fontFamily: 'inherit'
               }}
             >
               {option.label}
             </button>
           ))}
-        </div>
 
-        {/* Filters Row */}
-        <div style={{
-          display: 'flex',
-          gap: 12,
-          flexWrap: 'wrap',
-          alignItems: 'center'
-        }}>
+          <div style={{ width: 1, height: 20, background: 'var(--border-default)', flexShrink: 0 }} />
+
           {/* Niche Filter */}
           <select
             value={nicheFilter}
             onChange={(e) => setNicheFilter(e.target.value)}
             style={{
-              background: '#1B1B1F',
-              border: '1px solid #2A2A30',
-              borderRadius: 2,
-              padding: '8px 12px',
-              color: '#fff',
+              background: nicheFilter !== 'all' ? 'var(--text-primary)' : 'var(--bg-surface-hover)',
+              color: nicheFilter !== 'all' ? 'var(--bg-base)' : 'var(--text-secondary)',
+              border: 'none',
+              borderRadius: 'var(--radius-pill)',
+              padding: '6px 28px 6px 12px',
               fontSize: 13,
+              fontWeight: 500,
               fontFamily: 'inherit',
-              cursor: 'pointer'
+              cursor: 'pointer',
+              appearance: 'none',
+              backgroundImage: `url("data:image/svg+xml,%3Csvg width='10' height='6' viewBox='0 0 10 6' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1l4 4 4-4' stroke='${nicheFilter !== 'all' ? '%230f0f0f' : '%23717171'}' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E")`,
+              backgroundRepeat: 'no-repeat',
+              backgroundPosition: 'right 10px center',
             }}
           >
-            <option value="all">All Niches</option>
+            <option value="all">All niches</option>
             {allNiches.map(niche => (
               <option key={niche} value={niche}>
                 {formatNiche(niche)}
@@ -184,15 +183,16 @@ const OutliersSwipeFile = () => {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             style={{
-              background: '#1B1B1F',
-              border: '1px solid #2A2A30',
-              borderRadius: 2,
+              background: 'var(--bg-surface-hover)',
+              border: '1px solid var(--border-default)',
+              borderRadius: 'var(--radius-pill)',
               padding: '8px 12px',
-              color: '#fff',
+              color: 'var(--text-primary)',
               fontSize: 13,
               fontFamily: 'inherit',
               flex: '1',
-              minWidth: 200
+              minWidth: 200,
+              padding: '6px 14px',
             }}
           />
         </div>

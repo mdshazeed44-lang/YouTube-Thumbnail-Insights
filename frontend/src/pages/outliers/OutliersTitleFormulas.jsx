@@ -574,8 +574,7 @@ const OutliersTitleFormulas = () => {
                 Showing {sortedProofVideos.length} of {allProofVideos.length}
               </span>
             </h3>
-            <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
-              <span style={{ fontSize: 10, color: '#5A5A64', fontWeight: 600, marginRight: 2 }}>TIME</span>
+            <div style={{ display: 'flex', gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
               {[
                 { key: 'all', label: 'All' },
                 { key: '30d', label: '30d' },
@@ -584,31 +583,32 @@ const OutliersTitleFormulas = () => {
                 { key: '2y', label: '2y' },
               ].map(t => (
                 <button key={t.key} onClick={() => setProofTimeRange(t.key)} style={{
-                  padding: '4px 10px', fontSize: 11, fontWeight: 600,
-                  border: '1px solid ' + (proofTimeRange === t.key ? '#B58AF6' : '#2A2A30'),
-                  borderRadius: 5, background: proofTimeRange === t.key ? '#B58AF6' : 'transparent',
-                  color: proofTimeRange === t.key ? '#fff' : '#8A8A94', cursor: 'pointer',
-                  transition: 'all 0.15s', whiteSpace: 'nowrap',
+                  padding: '6px 14px', fontSize: 13, fontWeight: 500,
+                  border: 'none',
+                  borderRadius: 'var(--radius-pill)',
+                  background: proofTimeRange === t.key ? 'var(--text-primary)' : 'var(--bg-surface-hover)',
+                  color: proofTimeRange === t.key ? 'var(--bg-base)' : 'var(--text-secondary)',
+                  cursor: 'pointer', transition: 'all var(--transition-fast)', whiteSpace: 'nowrap',
                 }}>{t.label}</button>
               ))}
-              <span style={{ width: 1, height: 18, background: '#2A2A30', margin: '0 4px' }} />
-              <span style={{ fontSize: 10, color: '#5A5A64', fontWeight: 600, marginRight: 2 }}>VIEWS</span>
+              <div style={{ width: 1, height: 20, background: 'var(--border-default)', flexShrink: 0, margin: '0 4px' }} />
               {[
-                { key: 'all', label: 'All' },
+                { key: 'all', label: 'All views' },
                 { key: 'under-100k', label: '<100K' },
-                { key: '100k-500k', label: '100K-500K' },
-                { key: '500k-1m', label: '500K-1M' },
+                { key: '100k-500k', label: '100K–500K' },
+                { key: '500k-1m', label: '500K–1M' },
                 { key: '1m+', label: '1M+' },
               ].map(v => (
                 <button key={v.key} onClick={() => setProofViewRange(v.key)} style={{
-                  padding: '4px 10px', fontSize: 11, fontWeight: 600,
-                  border: '1px solid ' + (proofViewRange === v.key ? '#B58AF6' : '#2A2A30'),
-                  borderRadius: 5, background: proofViewRange === v.key ? '#B58AF6' : 'transparent',
-                  color: proofViewRange === v.key ? '#fff' : '#8A8A94', cursor: 'pointer',
-                  transition: 'all 0.15s', whiteSpace: 'nowrap',
+                  padding: '6px 14px', fontSize: 13, fontWeight: 500,
+                  border: 'none',
+                  borderRadius: 'var(--radius-pill)',
+                  background: proofViewRange === v.key ? 'var(--text-primary)' : 'var(--bg-surface-hover)',
+                  color: proofViewRange === v.key ? 'var(--bg-base)' : 'var(--text-secondary)',
+                  cursor: 'pointer', transition: 'all var(--transition-fast)', whiteSpace: 'nowrap',
                 }}>{v.label}</button>
               ))}
-              <span style={{ width: 1, height: 18, background: '#2A2A30', margin: '0 4px' }} />
+              <div style={{ width: 1, height: 20, background: 'var(--border-default)', flexShrink: 0, margin: '0 4px' }} />
               <SortButton sortKey="multiplier" label="Multiplier" />
               <SortButton sortKey="views" label="Views" />
               <SortButton sortKey="date" label="Date" />
@@ -742,110 +742,103 @@ const OutliersTitleFormulas = () => {
         </div>
 
         {/* Inline Filters */}
-        <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', alignItems: 'center', marginBottom: 12 }}>
-          {/* Time Range — expanded options */}
-          <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
-            <span style={{ fontSize: 11, color: '#5A5A64', fontWeight: 600, marginRight: 4 }}>Time:</span>
-            {[['all', 'All'], ['7d', '7d'], ['30d', '30d'], ['90d', '90d'], ['1y', '1y'], ['2y', '2y']].map(([val, label]) => (
-              <button
-                key={val}
-                onClick={() => setLocalTimeRange(val)}
-                style={{
-                  padding: '4px 10px', fontSize: 11, fontWeight: 600,
-                  border: '1px solid ' + (localTimeRange === val ? '#B58AF6' : '#2A2A30'),
-                  borderRadius: 5, cursor: 'pointer',
-                  background: localTimeRange === val ? '#B58AF6' : 'transparent',
-                  color: localTimeRange === val ? '#fff' : '#8A8A94',
-                }}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', marginBottom: 12 }}>
+          {/* Time Range */}
+          {[['all', 'All time'], ['7d', '7d'], ['30d', '30d'], ['90d', '90d'], ['1y', '1y'], ['2y', '2y']].map(([val, label]) => (
+            <button
+              key={val}
+              onClick={() => setLocalTimeRange(val)}
+              style={{
+                padding: '6px 14px', fontSize: 13, fontWeight: 500,
+                border: 'none', borderRadius: 'var(--radius-pill)',
+                background: localTimeRange === val ? 'var(--text-primary)' : 'var(--bg-surface-hover)',
+                color: localTimeRange === val ? 'var(--bg-base)' : 'var(--text-secondary)',
+                cursor: 'pointer', transition: 'all var(--transition-fast)',
+              }}
+            >
+              {label}
+            </button>
+          ))}
+
+          <div style={{ width: 1, height: 20, background: 'var(--border-default)', flexShrink: 0 }} />
 
           {/* Multiplier Range */}
-          <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
-            <span style={{ fontSize: 11, color: '#5A5A64', fontWeight: 600, marginRight: 4 }}>Multiplier:</span>
-            {[['3-5', '3-5×'], ['5-10', '5-10×'], ['10-20', '10-20×'], ['20+', '20×+']].map(([val, label]) => (
-              <button
-                key={val}
-                onClick={() => setLocalMultiplierTiers(prev =>
-                  prev.includes(val) ? prev.filter(t => t !== val) : [...prev, val]
-                )}
-                style={{
-                  padding: '4px 10px', fontSize: 11, fontWeight: 600,
-                  border: '1px solid ' + (localMultiplierTiers.includes(val) ? '#B58AF6' : '#2A2A30'),
-                  borderRadius: 5, cursor: 'pointer',
-                  background: localMultiplierTiers.includes(val) ? '#B58AF6' : 'transparent',
-                  color: localMultiplierTiers.includes(val) ? '#fff' : '#8A8A94',
-                }}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          {[['3-5', '3–5×'], ['5-10', '5–10×'], ['10-20', '10–20×'], ['20+', '20×+']].map(([val, label]) => (
+            <button
+              key={val}
+              onClick={() => setLocalMultiplierTiers(prev =>
+                prev.includes(val) ? prev.filter(t => t !== val) : [...prev, val]
+              )}
+              style={{
+                padding: '6px 14px', fontSize: 13, fontWeight: 500,
+                border: 'none', borderRadius: 'var(--radius-pill)',
+                background: localMultiplierTiers.includes(val) ? 'var(--text-primary)' : 'var(--bg-surface-hover)',
+                color: localMultiplierTiers.includes(val) ? 'var(--bg-base)' : 'var(--text-secondary)',
+                cursor: 'pointer', transition: 'all var(--transition-fast)',
+              }}
+            >
+              {label}
+            </button>
+          ))}
+
+          <div style={{ width: 1, height: 20, background: 'var(--border-default)', flexShrink: 0 }} />
 
           {/* Niche Dropdown */}
-          <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
-            <span style={{ fontSize: 11, color: '#5A5A64', fontWeight: 600, marginRight: 4 }}>Niche:</span>
-            <select
-              value={localNiche}
-              onChange={(e) => setLocalNiche(e.target.value)}
-              style={{
-                padding: '4px 8px', fontSize: 11, fontWeight: 600,
-                border: '1px solid ' + (localNiche ? '#B58AF6' : '#2A2A30'),
-                borderRadius: 5, cursor: 'pointer',
-                background: localNiche ? '#B58AF6' : 'transparent',
-                color: localNiche ? '#fff' : '#8A8A94',
-              }}
-            >
-              <option value="" style={{ background: '#1A1A24', color: '#8A8A94' }}>All Niches</option>
-              {availableNiches.map(n => (
-                <option key={n} value={n} style={{ background: '#1A1A24', color: '#fff' }}>{n}</option>
-              ))}
-            </select>
-          </div>
+          <select
+            value={localNiche}
+            onChange={(e) => setLocalNiche(e.target.value)}
+            style={{
+              padding: '6px 28px 6px 12px', fontSize: 13, fontWeight: 500,
+              border: 'none', borderRadius: 'var(--radius-pill)',
+              background: localNiche ? 'var(--text-primary)' : 'var(--bg-surface-hover)',
+              color: localNiche ? 'var(--bg-base)' : 'var(--text-secondary)',
+              cursor: 'pointer', appearance: 'none',
+              backgroundImage: `url("data:image/svg+xml,%3Csvg width='10' height='6' viewBox='0 0 10 6' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1l4 4 4-4' stroke='${localNiche ? '%230f0f0f' : '%23717171'}' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E")`,
+              backgroundRepeat: 'no-repeat', backgroundPosition: 'right 10px center',
+            }}
+          >
+            <option value="">All niches</option>
+            {availableNiches.map(n => (
+              <option key={n} value={n}>{n}</option>
+            ))}
+          </select>
 
           {/* Category Filter */}
-          <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
-            <span style={{ fontSize: 11, color: '#5A5A64', fontWeight: 600, marginRight: 4 }}>Category:</span>
-            <select
-              value={localCategory}
-              onChange={(e) => setLocalCategory(e.target.value)}
-              style={{
-                padding: '4px 8px', fontSize: 11, fontWeight: 600,
-                border: '1px solid ' + (localCategory ? '#B58AF6' : '#2A2A30'),
-                borderRadius: 5, cursor: 'pointer',
-                background: localCategory ? '#B58AF6' : 'transparent',
-                color: localCategory ? '#fff' : '#8A8A94',
-              }}
-            >
-              <option value="" style={{ background: '#1A1A24', color: '#8A8A94' }}>All Categories</option>
-              {availableCategories.map(c => (
-                <option key={c} value={c} style={{ background: '#1A1A24', color: '#fff' }}>{c}</option>
-              ))}
-            </select>
-          </div>
+          <select
+            value={localCategory}
+            onChange={(e) => setLocalCategory(e.target.value)}
+            style={{
+              padding: '6px 28px 6px 12px', fontSize: 13, fontWeight: 500,
+              border: 'none', borderRadius: 'var(--radius-pill)',
+              background: localCategory ? 'var(--text-primary)' : 'var(--bg-surface-hover)',
+              color: localCategory ? 'var(--bg-base)' : 'var(--text-secondary)',
+              cursor: 'pointer', appearance: 'none',
+              backgroundImage: `url("data:image/svg+xml,%3Csvg width='10' height='6' viewBox='0 0 10 6' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1l4 4 4-4' stroke='${localCategory ? '%230f0f0f' : '%23717171'}' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E")`,
+              backgroundRepeat: 'no-repeat', backgroundPosition: 'right 10px center',
+            }}
+          >
+            <option value="">All categories</option>
+            {availableCategories.map(c => (
+              <option key={c} value={c}>{c}</option>
+            ))}
+          </select>
 
           {/* Channel Size Filter */}
-          <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
-            <span style={{ fontSize: 11, color: '#5A5A64', fontWeight: 600, marginRight: 4 }}>Channel Size:</span>
-            {[['', 'All'], ['under-10k', '<10K'], ['10k-100k', '10-100K'], ['100k-500k', '100-500K'], ['500k-1m', '500K-1M'], ['1m+', '1M+']].map(([val, label]) => (
-              <button
-                key={val}
-                onClick={() => setLocalChannelSize(val)}
-                style={{
-                  padding: '4px 10px', fontSize: 11, fontWeight: 600,
-                  border: '1px solid ' + (localChannelSize === val ? '#B58AF6' : '#2A2A30'),
-                  borderRadius: 5, cursor: 'pointer',
-                  background: localChannelSize === val ? '#B58AF6' : 'transparent',
-                  color: localChannelSize === val ? '#fff' : '#8A8A94',
-                }}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          {[['', 'Any size'], ['under-10k', '<10K'], ['10k-100k', '10–100K'], ['100k-500k', '100–500K'], ['500k-1m', '500K–1M'], ['1m+', '1M+']].map(([val, label]) => (
+            <button
+              key={val}
+              onClick={() => setLocalChannelSize(val)}
+              style={{
+                padding: '6px 14px', fontSize: 13, fontWeight: 500,
+                border: 'none', borderRadius: 'var(--radius-pill)',
+                background: localChannelSize === val ? 'var(--text-primary)' : 'var(--bg-surface-hover)',
+                color: localChannelSize === val ? 'var(--bg-base)' : 'var(--text-secondary)',
+                cursor: 'pointer', transition: 'all var(--transition-fast)',
+              }}
+            >
+              {label}
+            </button>
+          ))}
         </div>
 
         {/* Advanced Filters Toggle */}
@@ -861,26 +854,25 @@ const OutliersTitleFormulas = () => {
             {showAdvancedFilters ? '▾' : '▸'} Advanced Filters
           </button>
           {showAdvancedFilters && (
-            <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', alignItems: 'center', marginTop: 8, paddingLeft: 8 }}>
+            <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', marginTop: 8 }}>
               {/* Min Videos */}
-              <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
-                <span style={{ fontSize: 11, color: '#5A5A64', fontWeight: 600, marginRight: 4 }}>Min Videos:</span>
-                {[[0, 'Any'], [5, '5+'], [10, '10+'], [20, '20+'], [50, '50+']].map(([val, label]) => (
-                  <button
-                    key={val}
-                    onClick={() => setMinVideos(val)}
-                    style={{
-                      padding: '4px 10px', fontSize: 11, fontWeight: 600,
-                      border: '1px solid ' + (minVideos === val ? '#B58AF6' : '#2A2A30'),
-                      borderRadius: 5, cursor: 'pointer',
-                      background: minVideos === val ? '#B58AF6' : 'transparent',
-                      color: minVideos === val ? '#fff' : '#8A8A94',
-                    }}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
+              {[[0, 'Any'], [5, '5+'], [10, '10+'], [20, '20+'], [50, '50+']].map(([val, label]) => (
+                <button
+                  key={val}
+                  onClick={() => setMinVideos(val)}
+                  style={{
+                    padding: '6px 14px', fontSize: 13, fontWeight: 500,
+                    border: 'none', borderRadius: 'var(--radius-pill)',
+                    background: minVideos === val ? 'var(--text-primary)' : 'var(--bg-surface-hover)',
+                    color: minVideos === val ? 'var(--bg-base)' : 'var(--text-secondary)',
+                    cursor: 'pointer', transition: 'all var(--transition-fast)',
+                  }}
+                >
+                  {label} videos
+                </button>
+              ))}
+
+              <div style={{ width: 1, height: 20, background: 'var(--border-default)', flexShrink: 0 }} />
 
               {/* Clear All Filters */}
               <button
@@ -894,13 +886,10 @@ const OutliersTitleFormulas = () => {
                   setCrossNicheOnly(false)
                   setSearchQuery('')
                 }}
-                style={{
-                  padding: '4px 12px', fontSize: 11, fontWeight: 600,
-                  border: '1px solid #ef4444', borderRadius: 5, cursor: 'pointer',
-                  background: 'transparent', color: '#ef4444',
-                }}
+                className="cta-outline"
+                style={{ color: 'var(--color-danger)', borderColor: 'var(--color-danger)' }}
               >
-                ✕ Clear All
+                ✕ Clear all
               </button>
             </div>
           )}

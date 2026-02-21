@@ -177,19 +177,52 @@ const ScannerFormulas = ({ channelIds }) => {
 }
 
 const SC_MULTIPLIER_PILLS = [
-  { key: 'notable', label: '3-5×', min: 3, max: 5, color: '#22c55e' },
-  { key: 'strong', label: '5-10×', min: 5, max: 10, color: '#3b82f6' },
-  { key: 'viral', label: '10-20×', min: 10, max: 20, color: '#a855f7' },
-  { key: 'mega', label: '20×+', min: 20, max: Infinity, color: '#eab308' },
+  { key: 'notable', label: '3–5×', min: 3, max: 5, color: 'var(--multiplier-good)' },
+  { key: 'strong', label: '5–10×', min: 5, max: 10, color: 'var(--multiplier-great)' },
+  { key: 'viral', label: '10–20×', min: 10, max: 20, color: 'var(--multiplier-viral)' },
+  { key: 'mega', label: '20×+', min: 20, max: Infinity, color: 'var(--multiplier-mega)' },
 ]
-const scToggleBtnStyle = (active, activeColor) => ({
-  padding: '4px 10px', fontSize: 11, fontWeight: 600,
-  border: '1px solid ' + (active ? (activeColor || '#B58AF6') : '#2A2A30'),
-  borderRadius: 5, background: active ? (activeColor || '#B58AF6') : 'transparent',
-  color: active ? '#fff' : '#8A8A94', cursor: 'pointer',
-  transition: 'all 0.15s', whiteSpace: 'nowrap',
+
+// Shared filter chip style (YouTube-style pill toggles)
+const filterChipStyle = (active, activeColor) => ({
+  padding: '6px 14px',
+  fontSize: 13,
+  fontWeight: 500,
+  border: 'none',
+  borderRadius: 'var(--radius-pill)',
+  background: active ? (activeColor || 'var(--text-primary)') : 'var(--bg-surface-hover)',
+  color: active ? (activeColor ? '#fff' : 'var(--bg-base)') : 'var(--text-secondary)',
+  cursor: 'pointer',
+  transition: 'all var(--transition-fast)',
+  whiteSpace: 'nowrap',
+  lineHeight: 1.4,
 })
-const scGroupLabelStyle = { fontSize: 10, color: '#5A5A64', fontWeight: 600, marginRight: 2 }
+
+// Shared select dropdown style
+const filterSelectStyle = {
+  padding: '6px 28px 6px 12px',
+  fontSize: 13,
+  fontWeight: 500,
+  background: 'var(--bg-surface-hover)',
+  color: 'var(--text-secondary)',
+  border: 'none',
+  borderRadius: 'var(--radius-pill)',
+  cursor: 'pointer',
+  appearance: 'none',
+  backgroundImage: `url("data:image/svg+xml,%3Csvg width='10' height='6' viewBox='0 0 10 6' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23717171' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E")`,
+  backgroundRepeat: 'no-repeat',
+  backgroundPosition: 'right 10px center',
+  minWidth: 100,
+}
+
+const filterSelectActiveStyle = {
+  ...filterSelectStyle,
+  background: 'var(--text-primary)',
+  color: 'var(--bg-base)',
+  backgroundImage: `url("data:image/svg+xml,%3Csvg width='10' height='6' viewBox='0 0 10 6' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%230f0f0f' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E")`,
+}
+
+const filterDivider = { width: 1, height: 20, background: 'var(--border-default)', flexShrink: 0 }
 
 const OutlierScanner = () => {
   const { niche: globalNiche } = useNiche()
@@ -1292,162 +1325,81 @@ const OutlierScanner = () => {
 
       {filteredOutliers.length > 0 && (
         <>
+          {/* Unified Filter Bar */}
           <div id="outlier-results" style={{
             display: 'flex',
-            justifyContent: 'space-between',
             alignItems: 'center',
-            marginBottom: '16px',
+            gap: 10,
+            flexWrap: 'wrap',
+            padding: '12px 0',
+            marginBottom: 4,
+            borderBottom: '1px solid var(--border-default)',
           }}>
-            <div style={{ color: 'var(--text-secondary)', fontSize: '14px' }}>
-              Found {filteredOutliers.length} outlier{filteredOutliers.length !== 1 ? 's' : ''} across {selectedChannels.length} channels
-            </div>
-            <div style={{ display: 'flex', gap: '12px' }}>
-              <button
-                onClick={() => setFilterPanelOpen(true)}
-                style={{
-                  background: 'linear-gradient(135deg, #3b82f6 0%, #a855f7 100%)',
-                  color: 'var(--text-primary)',
-                  border: 'none',
-                  padding: '8px 16px',
-                  borderRadius: '2px',
-                  fontSize: '14px',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  transition: 'all 0.2s',
-                }}
-                onMouseEnter={(e) => {
-                  e.target.style.transform = 'translateY(-2px)'
-                  e.target.style.boxShadow = '0 4px 12px rgba(168, 85, 247, 0.4)'
-                }}
-                onMouseLeave={(e) => {
-                  e.target.style.transform = 'translateY(0)'
-                  e.target.style.boxShadow = 'none'
-                }}
-              >
-                Filters
-              </button>
-              <button
-                onClick={handleScanAll}
-                disabled={scanning}
-                style={{
-                  background: 'var(--bg-elevated)',
-                  color: 'var(--text-primary)',
-                  border: '1px solid #3a3a4e',
-                  padding: '8px 16px',
-                  borderRadius: '2px',
-                  fontSize: '14px',
-                  fontWeight: 600,
-                  cursor: scanning ? 'not-allowed' : 'pointer',
-                  opacity: scanning ? 0.5 : 1,
-                }}
-              >
-                Scan Again
-              </button>
-            </div>
-          </div>
-
-          <SavedFilterPresets />
-          <ActiveFilterPills />
-          <AdvancedFilterPanel />
-
-          <div style={{
-            display: 'flex',
-            gap: '16px',
-            marginBottom: '24px',
-            background: 'var(--bg-card)',
-            border: '1px solid var(--border-default)',
-            borderRadius: '2px',
-            padding: '16px',
-          }}>
-            <div style={{ flex: 1 }}>
-              <label style={{ color: 'var(--text-secondary)', fontSize: '14px', fontWeight: 600, display: 'block', marginBottom: '8px' }}>
-                Time Filter
-              </label>
-              <select
-                value={timeFilter}
-                onChange={(e) => setTimeFilter(e.target.value)}
-                style={{
-                  width: '100%',
-                  padding: '10px',
-                  background: '#1B1B1F',
-                  border: '1px solid #3a3a4e',
-                  borderRadius: '2px',
-                  color: 'var(--text-primary)',
-                  fontSize: '14px',
-                }}
-              >
-                <option value="all">All Time</option>
-                <option value="week">Last Week</option>
-                <option value="month">Last Month</option>
-                <option value="3months">Last 3 Months</option>
-                <option value="year">Last Year</option>
-              </select>
-            </div>
-            <div style={{ flex: 1 }}>
-              <label style={{ color: 'var(--text-secondary)', fontSize: '14px', fontWeight: 600, display: 'block', marginBottom: '8px' }}>
-                Sort By
-              </label>
-              <select
-                value={sortBy}
-                onChange={(e) => setSortBy(e.target.value)}
-                style={{
-                  width: '100%',
-                  padding: '10px',
-                  background: '#1B1B1F',
-                  border: '1px solid #3a3a4e',
-                  borderRadius: '2px',
-                  color: 'var(--text-primary)',
-                  fontSize: '14px',
-                }}
-              >
-                <option value="multiplier">Multiplier (highest first)</option>
-                <option value="punch">🥊 Punch Score (highest first)</option>
-                <option value="views">Views (highest first)</option>
-                <option value="recent">Date (newest first)</option>
-                <option value="channelName">Channel Name (A-Z)</option>
-              </select>
-            </div>
-            <div style={{ flex: 1 }}>
-              <label style={{ color: 'var(--text-secondary)', fontSize: '14px', fontWeight: 600, display: 'block', marginBottom: '8px' }}>
-                Channel Size
-              </label>
-              <select
-                value={channelSizeFilter}
-                onChange={(e) => setChannelSizeFilter(e.target.value)}
-                style={{
-                  width: '100%',
-                  padding: '10px',
-                  background: '#1B1B1F',
-                  border: '1px solid #3a3a4e',
-                  borderRadius: '2px',
-                  color: 'var(--text-primary)',
-                  fontSize: '14px',
-                }}
-              >
-                <option value="all">All Sizes</option>
-                <option value="under-10k">Under 10K</option>
-                <option value="10k-100k">10K-100K</option>
-                <option value="100k-500k">100K-500K</option>
-                <option value="500k-1m">500K-1M</option>
-                <option value="1m-plus">1M+</option>
-              </select>
-            </div>
-          </div>
-
-          {/* Inline Multiplier + Niche Filters */}
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', marginBottom: 16, padding: '10px 14px', background: '#1B1B1F', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 8 }}>
-            <span style={scGroupLabelStyle}>MULTIPLIER</span>
+            {/* Multiplier chips */}
             {SC_MULTIPLIER_PILLS.map(p => (
-              <button key={p.key} onClick={() => setLocalMultiplierRange(prev => prev.includes(p.key) ? prev.filter(k => k !== p.key) : [...prev, p.key])}
-                style={scToggleBtnStyle(localMultiplierRange.includes(p.key), p.color)}>{p.label}</button>
+              <button key={p.key}
+                onClick={() => setLocalMultiplierRange(prev => prev.includes(p.key) ? prev.filter(k => k !== p.key) : [...prev, p.key])}
+                style={filterChipStyle(localMultiplierRange.includes(p.key), p.color)}
+              >
+                {p.label}
+              </button>
             ))}
-            <span style={{ width: 1, height: 18, background: '#2A2A30', margin: '0 4px' }} />
-            <span style={scGroupLabelStyle}>NICHE</span>
+
+            <div style={filterDivider} />
+
+            {/* Time */}
+            <select value={timeFilter} onChange={(e) => setTimeFilter(e.target.value)}
+              style={timeFilter !== 'all' ? filterSelectActiveStyle : filterSelectStyle}>
+              <option value="all">All time</option>
+              <option value="week">Last week</option>
+              <option value="month">Last month</option>
+              <option value="3months">Last 3 months</option>
+              <option value="year">Last year</option>
+            </select>
+
+            {/* Channel Size */}
+            <select value={channelSizeFilter} onChange={(e) => setChannelSizeFilter(e.target.value)}
+              style={channelSizeFilter !== 'all' ? filterSelectActiveStyle : filterSelectStyle}>
+              <option value="all">Any size</option>
+              <option value="under-10k">Under 10K</option>
+              <option value="10k-100k">10K – 100K</option>
+              <option value="100k-500k">100K – 500K</option>
+              <option value="500k-1m">500K – 1M</option>
+              <option value="1m-plus">1M+</option>
+            </select>
+
+            {/* Niche */}
             <select value={localNicheFilter} onChange={e => setLocalNicheFilter(e.target.value)}
-              style={{ padding: '4px 8px', fontSize: 11, fontWeight: 600, background: '#111114', color: '#8A8A94', border: '1px solid #2A2A30', borderRadius: 5, cursor: 'pointer' }}>
-              <option value="all">All</option>
+              style={localNicheFilter !== 'all' ? filterSelectActiveStyle : filterSelectStyle}>
+              <option value="all">All niches</option>
               {availableNiches.map(n => <option key={n} value={n}>{n}</option>)}
             </select>
+
+            {/* Sort */}
+            <select value={sortBy} onChange={(e) => setSortBy(e.target.value)}
+              style={filterSelectStyle}>
+              <option value="multiplier">Sort: Multiplier</option>
+              <option value="punch">Sort: Punch Score</option>
+              <option value="views">Sort: Views</option>
+              <option value="recent">Sort: Newest</option>
+              <option value="channelName">Sort: Channel A–Z</option>
+            </select>
+
+            {/* Spacer */}
+            <div style={{ flex: 1 }} />
+
+            {/* Result count + Scan Again */}
+            <span style={{ fontSize: 13, color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
+              {filteredOutliers.length} outlier{filteredOutliers.length !== 1 ? 's' : ''}
+            </span>
+            <button
+              onClick={handleScanAll}
+              disabled={scanning}
+              className="cta-outline"
+              style={{ opacity: scanning ? 0.5 : 1, cursor: scanning ? 'not-allowed' : 'pointer' }}
+            >
+              ↻ Rescan
+            </button>
           </div>
 
           {/* Summary Bar (A2: improved scan coverage) */}
@@ -2245,11 +2197,7 @@ const OutlierScanner = () => {
         </div>
       )}
 
-      <FilterPanel 
-        isOpen={filterPanelOpen}
-        onClose={() => setFilterPanelOpen(false)}
-        availableNiches={availableNiches}
-      />
+      {/* FilterPanel removed — unified inline filter bar above */}
 
       {/* Tab transition animations */}
       <style>
