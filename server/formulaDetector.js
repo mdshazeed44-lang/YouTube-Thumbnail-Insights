@@ -14,6 +14,74 @@ const { discoverPatterns, getMediumFingerprint, getArchetype } = require('./patt
 // TITLE FORMULAS - Regex-based pattern matching for hybrid detection
 // ═══════════════════════════════════════════════════════════════════════════════
 const TITLE_FORMULAS = [
+  // ═══════════════════════════════════════════════════════════════════
+  // GRANULAR FORMULAS — Specific rhetorical strategies (match FIRST)
+  // These capture WHY a title works, not just surface structure
+  // ═══════════════════════════════════════════════════════════════════
+
+  // --- Personal Experiment (with outcome) ---
+  { id: 'i_tried_for_duration_result', name: "I [Tried Thing] for [Duration]... Here's What Happened", pattern: /(?:I|we)\s+(?:tried|tested|spent|did|ate|used|lived|quit)\s+.+?\s+for\s+\d+\s*(?:days?|weeks?|months?|years?|hours?).+?(?:here|result|happened|learned|changed|worth|honest)/i, category: 'Challenge/Experiment' },
+  { id: 'i_tried_for_duration', name: 'I [Tried Thing] for [Duration]', pattern: /(?:I|we)\s+(?:tried|tested|spent|did|ate|used|lived|quit)\s+.+?\s+for\s+\d+\s*(?:days?|weeks?|months?|years?|hours?)/i, category: 'Challenge/Experiment' },
+  { id: 'i_tried_thing_so_you_dont', name: "I [Did Thing] So You Don't Have To", pattern: /(?:I|we)\s+(?:tried|tested|did|watched|read|bought)\s+.+?\s+so\s+you\s+don'?t\s+have\s+to/i, category: 'Challenge/Experiment' },
+
+  // --- Reframe / Hidden Truth ---
+  { id: 'thing_is_actually_adj', name: '[Thing] is Actually [Surprising Truth]', pattern: /(?:is|are|was|were)\s+(?:actually|secretly|really|literally)\s+/i, category: 'Reframe' },
+  { id: 'the_real_reason_why', name: 'The Real Reason [Why Thing]', pattern: /(?:the\s+)?(?:real|actual|true|ugly)\s+(?:reason|story|cost|problem|truth)\s+(?:why|behind|about|is|that|nobody)/i, category: 'Hidden Truth' },
+  { id: 'nobody_tells_you_about', name: "Nobody Tells You About [Thing]", pattern: /(?:nobody|no one|they)\s+(?:don'?t|won'?t|never)\s+(?:tell|want|show|talk)\s+(?:you|about)/i, category: 'Hidden Knowledge' },
+  { id: 'what_they_dont_want', name: "What [They] Don't Want You to Know", pattern: /what\s+(?:they|banks|doctors|schools|companies|brands)\s+don'?t\s+(?:want|tell)/i, category: 'Hidden Knowledge' },
+
+  // --- Outcome Reveal ---
+  { id: 'what_happens_when', name: 'What Happens When [You Do Thing]', pattern: /(?:what|here'?s?\s+what)\s+(?:happens?|happened)\s+(?:when|if|after)\s+/i, category: 'Outcome Reveal' },
+  { id: 'noun_just_changed_everything', name: '[Thing] Just Changed Everything', pattern: /(?:just|finally)\s+(?:changed|broke|fixed|solved|cracked|revealed)\s+(?:everything|the game|the internet|the industry)/i, category: 'Outcome Reveal' },
+  { id: 'until_now_revelation', name: "I Never Understood [Thing]... Until Now", pattern: /(?:never\s+(?:understood|knew|realized|thought).+?)?(?:until\s+now|\.\.\.until|till\s+now)/i, category: 'Revelation' },
+
+  // --- Urgency / Scarcity ---
+  { id: 'before_too_late', name: "[Do This] Before It's Too Late", pattern: /(?:before|until)\s+(?:it'?s?\s+)?too\s+late/i, category: 'Urgency' },
+  { id: 'while_you_still_can', name: '[Do This] While You Still Can', pattern: /while\s+you\s+(?:still\s+)?can/i, category: 'Urgency' },
+
+  // --- Superlative Extreme ---
+  { id: 'i_tested_worlds', name: "I Tested the World's [Most/Best] [Thing]", pattern: /I\s+(?:tested|tried|visited|found|bought|reviewed)\s+(?:the\s+)?(?:world'?s|most|best|worst|cheapest|most\s+expensive)/i, category: 'Superlative Challenge' },
+  { id: 'worlds_most_thing', name: "The World's [Most Extreme] [Thing]", pattern: /(?:world'?s|earth'?s|history'?s)\s+(?:most|biggest|smallest|fastest|first|largest|oldest|youngest|richest|poorest|deadliest|dangerous)/i, category: 'Superlative Extreme' },
+
+  // --- Authority / React ---
+  { id: 'expert_reacts_to', name: '[Expert] Reacts to [Thing]', pattern: /(?:reacts?\s+to|responds?\s+to|breaks?\s+down|reviews?)\s+/i, category: 'Authority React', broad: true },
+
+  // --- Money Proof ---
+  { id: 'i_made_amount_doing', name: 'I Made [Amount] [Doing Thing]', pattern: /(?:I|we)\s+(?:made|earned|built|grew|generated)\s+\$[\d,.]+/i, category: 'Money Proof' },
+  { id: 'from_amount_to_amount', name: 'From [Small Amount] to [Big Amount]', pattern: /from\s+\$[\d,.]+[KkMmBb]?\s+to\s+\$[\d,.]+/i, category: 'Money Proof' },
+
+  // --- Transformation with Duration ---
+  { id: 'from_x_to_y_in_duration', name: 'From [X] to [Y] in [Duration]', pattern: /from\s+.+?\s+to\s+.+?\s+in\s+(?:just\s+)?\d+\s*(?:days?|weeks?|months?|years?|hours?)/i, category: 'Transformation' },
+
+  // --- Contrarian with Alternative ---
+  { id: 'stop_doing_do_this', name: 'Stop [Doing This], Do [This] Instead', pattern: /(?:stop|quit|never)\s+(?:doing|using|buying|watching|eating|making)\s+.+?(?:do\s+this|try\s+this|instead|use\s+this)/i, category: 'Contrarian' },
+  { id: 'youre_doing_wrong', name: "You're [Doing Thing] Wrong", pattern: /you'?r?e?\s+(?:doing|making|using|eating|cooking|learning)\s+.+?\s+(?:wrong|incorrectly|backwards|all wrong)/i, category: 'Contrarian' },
+
+  // --- Number + Result in Time ---
+  { id: 'number_thing_in_minutes', name: '[Number] [Things] in [Minutes]', pattern: /\d+\s+\w+\s+in\s+(?:just\s+)?\d+\s+(?:minutes?|hours?|seconds?)/i, category: 'Speed/Efficiency' },
+
+  // --- Conditional Targeting ---
+  { id: 'if_you_verb_watch', name: 'If You [Verb], Watch This', pattern: /if\s+you\s+(?:want|like|love|own|drive|use|have|are|struggle|think|hate)\s+.+?(?:watch|see|try|read|listen|need)\s+this/i, category: 'Conditional Targeting' },
+  { id: 'every_noun_needs_this', name: 'Every [Person] Needs This', pattern: /every\s+\w+\s+(?:needs?|should\s+(?:know|have|try|watch|see))\s+this/i, category: 'Universal Imperative' },
+
+  // --- Breaking News ---
+  { id: 'entity_just_announced', name: '[Entity] Just Announced [Thing]', pattern: /(?:just|finally|officially)\s+(?:announced|revealed|confirmed|released|dropped|launched|shipped)\s+/i, category: 'Breaking News' },
+
+  // --- Curiosity Escalation ---
+  { id: 'i_asked_person_question', name: 'I Asked [Person/Expert] [Question]', pattern: /I\s+(?:asked|interviewed|called|texted|DM'?d?|emailed)\s+.+?\s+(?:to|about|what|why|how|if|and|their)/i, category: 'Social Experiment' },
+  { id: 'put_thing_in_thing', name: 'Put [Thing] in [Thing]! [Shocking Result]', pattern: /(?:put|pour|add|mix|drop)\s+.+?\s+(?:in|on|into|over)\s+.+?!/i, category: 'Curiosity Bait' },
+
+  // --- Parenthetical Strategies ---
+  { id: 'title_not_clickbait', name: '[Bold Claim] (Not Clickbait)', pattern: /\((?:not?\s+clickbait|no\s+clickbait|seriously|I'?m\s+not\s+joking|trust me|real|proof)\)/i, category: 'Trust Signal' },
+  { id: 'title_warning', name: '[Thing] (Warning/Watch Before)', pattern: /\((?:warning|must\s+(?:see|watch)|watch\s+before|don'?t\s+skip)\)/i, category: 'Urgency' },
+
+  // --- Verb Like Expert ---
+  { id: 'verb_like_expert', name: '[Verb] Like a [Expert/Pro]', pattern: /(?:eat|train|think|work|live|code|invest|cook|drive|shoot|edit|write|speak|negotiate|dress)\s+like\s+(?:a|an|the)\s+(?:pro|expert|master|chef|millionaire|genius|athlete|CEO)/i, category: 'Aspiration' },
+
+  // ═══════════════════════════════════════════════════════════════════
+  // STRUCTURAL FORMULAS — Surface patterns (catch-all, match SECOND)
+  // ═══════════════════════════════════════════════════════════════════
+
   // === HOW-TO VARIANTS (most specific first) ===
   { id: 'how_to_make_in', name: 'How to Make [Thing] in [Time]', pattern: /^how\s+to\s+make\s+.+?\s+in\s+\d+/i, category: 'How-To' },
   { id: 'how_to_verb_without', name: 'How to [Verb] Without [Thing]', pattern: /^how\s+to\s+\w+.+?\s+without\s/i, category: 'How-To' },
