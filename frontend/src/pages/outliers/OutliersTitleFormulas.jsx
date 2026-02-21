@@ -978,10 +978,24 @@ const OutliersTitleFormulas = () => {
         formulasWithProof.forEach(f => {
           if (/\[[A-Z]+\]\s*\[[A-Z]+\]\s*\[[A-Z]+\]/.test(f.formula_template)) return
           const mult = f.avg_multiplier || 0
-          if (mult >= 20) tiers[0].formulas.push(f)
+          const channels = f.channel_count || 0
+          const niches = f.niches?.length || 0
+          // Mega-Viral requires both high multiplier AND cross-channel proof (10+ channels, 3+ niches)
+          // to avoid small-sample flukes and single-niche recipes dominating
+          if (mult >= 20 && channels >= 10 && niches >= 3) tiers[0].formulas.push(f)
           else if (mult >= 10) tiers[1].formulas.push(f)
           else if (mult >= 5) tiers[2].formulas.push(f)
           else tiers[3].formulas.push(f)
+        })
+        // Sort within each tier by the selected sort (re-sort since tier split breaks global order)
+        tiers.forEach(t => {
+          if (sortBy === 'multiplier' || sortBy === 'best') {
+            t.formulas.sort((a, b) => (b.avg_multiplier || 0) - (a.avg_multiplier || 0))
+          } else if (sortBy === 'videos') {
+            t.formulas.sort((a, b) => (b.video_count || 0) - (a.video_count || 0))
+          } else if (sortBy === 'niches') {
+            t.formulas.sort((a, b) => (b.niches?.length || 0) - (a.niches?.length || 0))
+          }
         })
         
         return tiers.filter(t => t.formulas.length > 0).map(tier => (

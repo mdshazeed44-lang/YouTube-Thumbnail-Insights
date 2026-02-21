@@ -105,8 +105,8 @@ const TITLE_FORMULAS = [
   { id: 'how_to_use', name: 'How to Use [Thing]', pattern: /^how\s+to\s+use\s/i, category: 'How-To' },
   { id: 'how_to_fix', name: 'How to Fix [Problem]', pattern: /^how\s+to\s+fix\s/i, category: 'How-To' },
   { id: 'how_to_start', name: 'How to Start [Thing]', pattern: /^how\s+to\s+(?:start|begin|launch)\s/i, category: 'How-To' },
-  { id: 'how_to_build', name: 'How to Build [Thing]', pattern: /^how\s+to\s+(?:build|create|set\s+up)\s/i, category: 'How-To' },
-  { id: 'how_to_make', name: 'How to Make [Thing]', pattern: /^how\s+to\s+make\s/i, category: 'How-To' },
+  { id: 'how_to_build', name: 'How to Build [Thing]', pattern: /^how\s+to\s+(?:build|create|set\s+up)\s/i, category: 'How-To', broad: true },
+  { id: 'how_to_make', name: 'How to Make [Thing]', pattern: /^how\s+to\s+make\s/i, category: 'How-To', broad: true },
   // --- How-To sub-patterns (before broad catch-all) ---
   { id: 'how_to_on_platform', name: 'How to [Verb] [Thing] on [Platform]', pattern: /^how\s+to\s+.+\s+on\s+(?:iphone|android|windows|mac|pc|linux|youtube|instagram|tiktok|shopify|notion|vs\s*code|excel|canva)/i, category: 'How-To' },
   { id: 'how_to_with_tool', name: 'How to [Verb] [Thing] with [Tool/Method]', pattern: /^how\s+to\s+.+\s+(?:with|using)\s+/i, category: 'How-To' },
@@ -126,11 +126,11 @@ const TITLE_FORMULAS = [
   { id: 'complete_guide', name: 'Complete Guide to [Thing]', pattern: /(?:complete|ultimate|definitive)\s+guide/i, category: 'Educational' },
   { id: 'explained_simple', name: '[Topic] Explained Simply/in [Duration]', pattern: /explained\s+(?:simply|in\s+\d+|in\s+under)/i, category: 'Educational' },
   { id: 'explained', name: '[Topic] Explained', pattern: /(?:clearly\s+)?explained/i, category: 'Educational', broad: true },
-  { id: 'for_beginners', name: '[Topic] for Beginners', pattern: /for\s+beginners/i, category: 'Educational' },
+  { id: 'tutorial_for_beginners', name: '[Topic] Tutorial for Beginners', pattern: /tutorial.+(?:for beginners?|from scratch|from zero)/i, category: 'Educational' },
+  { id: 'for_beginners', name: '[Topic] for Beginners', pattern: /for\s+beginners/i, category: 'Educational', broad: true },
   { id: 'as_a_beginner', name: 'As a Beginner [Thing]', pattern: /as\s+a\s+(?:beginner|newbie|noob|starter)/i, category: 'Educational' },
   // --- Tutorial sub-patterns ---
   { id: 'full_tutorial', name: 'Full/Complete [Topic] Tutorial', pattern: /(?:full|complete|ultimate|entire|comprehensive)\s+.+tutorial/i, category: 'Educational' },
-  { id: 'tutorial_for_beginners', name: '[Topic] Tutorial for Beginners', pattern: /tutorial.+(?:for beginners?|from scratch|from zero)/i, category: 'Educational' },
   { id: 'duration_tutorial', name: '[Duration] [Topic] Tutorial', pattern: /\d+\s*(?:min|hour|hr).+tutorial|tutorial.+\d+\s*(?:min|hour|hr)/i, category: 'Educational' },
   { id: 'tutorial', name: '[Topic] Tutorial', pattern: /tutorial/i, category: 'Educational', broad: true },
   { id: 'step_by_step', name: '[Thing] Step by Step', pattern: /step[\s-]+by[\s-]+step/i, category: 'Educational' },
@@ -153,7 +153,7 @@ const TITLE_FORMULAS = [
   { id: 'day_in_life', name: 'Day in the Life of [Person]', pattern: /day\s+in\s+(?:the\s+)?(?:life|my)/i, category: 'Personal' },
   { id: 'it_took_me', name: 'It Took Me [Time] to Realize [Thing]', pattern: /it\s+took\s+me\s/i, category: 'Personal' },
   { id: 'how_id_learn', name: "How I'd Learn [Thing] (If I Started Over)", pattern: /how\s+i'?d?\s+(?:learn|start|study)/i, category: 'Personal' },
-  { id: 'i_verb', name: 'I [Did Thing]', pattern: /^i\s+(?:tried|tested|built|made|created|quit|spent|asked|found|discovered|learned)\s/i, category: 'Personal' },
+  { id: 'i_verb', name: 'I [Did Thing]', pattern: /^i\s+(?:tried|tested|built|made|created|quit|spent|asked|found|discovered|learned)\s/i, category: 'Personal', broad: true },
   { id: 'my_first', name: 'My First [Thing]', pattern: /^my\s+first\s/i, category: 'Personal' },
   { id: 'how_i', name: "How I'd [Do Thing]", pattern: /^how\s+i(?:'d|'ll|\s+would)?\s/i, category: 'Personal' },
 
@@ -181,7 +181,7 @@ const TITLE_FORMULAS = [
   { id: 'gone_viral', name: 'This [Recipe] Has Gone Viral', pattern: /(?:has\s+)?gone\s+viral/i, category: 'Recipe' },
 
   // === CONTRARIAN / IMPERATIVE ===
-  { id: 'stop_doing_this', name: 'Stop [Doing This]', pattern: /^stop\s+(?:doing|using|buying|watching|eating|making)/i, category: 'Contrarian' },
+  // REMOVED: 'Stop [Doing This]' — duplicate of 'Stop [Doing Thing]' below
   { id: 'you_need_to_stop', name: 'You Need to Stop [Thing]', pattern: /you\s+(?:need|have)\s+to\s+stop/i, category: 'Contrarian' },
   { id: 'why_you_should_never', name: 'Why You Should Never [Do Thing]', pattern: /why\s+you\s+should\s+never/i, category: 'Contrarian' },
   { id: 'force_yourself', name: 'Force Yourself to [Goal]', pattern: /force\s+(?:yourself|your\s+brain)/i, category: 'Contrarian' },
