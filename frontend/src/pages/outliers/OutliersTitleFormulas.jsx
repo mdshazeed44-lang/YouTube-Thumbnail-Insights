@@ -782,8 +782,8 @@ const OutliersTitleFormulas = () => {
           ))}
         </div>
 
-        {/* Inline Filters — only on Formulas tab */}
-        <div style={{ display: activeFormulaTab === 'formulas' ? 'flex' : 'none', gap: 6, flexWrap: 'wrap', alignItems: 'center', marginBottom: 12 }}>
+        {/* Inline Filters — shown on both tabs */}
+        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', marginBottom: 12 }}>
           {/* Time Range */}
           {[['all', 'All time'], ['7d', '7d'], ['30d', '30d'], ['90d', '90d'], ['1y', '1y'], ['2y', '2y']].map(([val, label]) => (
             <button
@@ -1025,15 +1025,7 @@ const OutliersTitleFormulas = () => {
               ))}
             </select>
             <span style={{ fontSize: 13, color: 'var(--text-muted)', marginLeft: 'auto' }}>
-              {(() => {
-                let filtered = subFormulasData
-                if (subFormulaParent) filtered = filtered.filter(sf => sf.parent_formula_name === subFormulaParent)
-                if (searchQuery) {
-                  const q = searchQuery.toLowerCase()
-                  filtered = filtered.filter(sf => sf.template.toLowerCase().includes(q) || sf.example_titles?.some(t => t.toLowerCase().includes(q)))
-                }
-                return `${filtered.length} sub-formulas`
-              })()}
+              {subFormulasData.length} sub-formulas
             </span>
           </div>
           
@@ -1044,6 +1036,27 @@ const OutliersTitleFormulas = () => {
             if (searchQuery) {
               const q = searchQuery.toLowerCase()
               filtered = filtered.filter(sf => sf.template.toLowerCase().includes(q) || sf.example_titles?.some(t => t.toLowerCase().includes(q)))
+            }
+            // Apply multiplier tier filter
+            if (localMultiplierTiers.length > 0) {
+              filtered = filtered.filter(sf => {
+                const m = sf.avg_multiplier || 0
+                return localMultiplierTiers.some(tier => {
+                  if (tier === '3-5') return m >= 3 && m < 5
+                  if (tier === '5-10') return m >= 5 && m < 10
+                  if (tier === '10-20') return m >= 10 && m < 20
+                  if (tier === '20+') return m >= 20
+                  return false
+                })
+              })
+            }
+            // Apply niche filter
+            if (localNiche) {
+              filtered = filtered.filter(sf => sf.niches?.includes(localNiche))
+            }
+            // Apply cross-niche only
+            if (crossNicheOnly) {
+              filtered = filtered.filter(sf => (sf.niche_count || 0) >= 3)
             }
             
             // Group into tiers like Formulas tab
@@ -1091,10 +1104,32 @@ const OutliersTitleFormulas = () => {
                       <div
                         key={idx}
                         title={sf.example_titles?.[0] ? `Example: "${sf.example_titles[0]}"` : ''}
+                        onClick={async () => {
+                          // Fetch full video data for this sub-formula
+                          try {
+                            const res = await fetch(`/api/sub-formula-videos?id=${sf.id}`)
+                            const data = await res.json()
+                            const videos = data.videos || []
+                            // Create a formula-shaped object for the detail view
+                            setSelectedFormula({
+                              formula_template: sf.template,
+                              avg_multiplier: sf.avg_multiplier,
+                              video_count: sf.video_count,
+                              channel_count: sf.channel_count,
+                              niches: sf.niches || [],
+                              category: sf.parent_formula_name,
+                              example_titles: videos,
+                              top_video: videos[0] || null,
+                            })
+                            if (localTimeRange && localTimeRange !== 'all') setProofTimeRange(localTimeRange)
+                          } catch (err) {
+                            console.error('Failed to fetch sub-formula videos:', err)
+                          }
+                        }}
                         style={{
                           background: 'var(--bg-elevated)',
                           borderRadius: 'var(--radius-lg)',
-                          cursor: 'default',
+                          cursor: 'pointer',
                           transition: 'all var(--transition-base)',
                           display: 'flex',
                           flexDirection: 'column',

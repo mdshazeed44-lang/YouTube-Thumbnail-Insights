@@ -917,6 +917,57 @@ router.get('/api/title-formulas', (req, res) => {
   }
 });
 
+// ── GET /api/sub-formula-videos ──
+// Returns full video data for a sub-formula's parent + qualifier pattern
+router.get('/api/sub-formula-videos', (req, res) => {
+  try {
+    const db = require('./outlierStore').getDb();
+    const { id } = req.query;
+    if (!id) return res.status(400).json({ error: 'id required' });
+    
+    const sf = db.prepare('SELECT * FROM sub_formulas WHERE id = ?').get(id);
+    if (!sf) return res.status(404).json({ error: 'not found' });
+    
+    const videoIds = JSON.parse(sf.example_video_ids || '[]');
+    if (videoIds.length === 0) return res.json({ videos: [] });
+    
+    // Fetch in batches if needed (SQLite has variable limit)
+    let videos = [];
+    const batchSize = 500;
+    for (let i = 0; i < videoIds.length; i += batchSize) {
+      const batch = videoIds.slice(i, i + batchSize);
+      const placeholders = batch.map(() => '?').join(',');
+      const rows = db.prepare(`
+        SELECT video_id, title, views, multiplier, channel_id, niche_id, 
+               thumbnail_url, published_at
+        FROM outliers WHERE video_id IN (${placeholders})
+        ORDER BY multiplier DESC
+      `).all(...batch);
+      videos.push(...rows);
+    }
+    videos.sort((a, b) => b.multiplier - a.multiplier);
+    
+    // Also get channel names
+    const channelIds = [...new Set(videos.map(v => v.channel_id))];
+    const channelMap = {};
+    if (channelIds.length > 0) {
+      const chPlaceholders = channelIds.map(() => '?').join(',');
+      const channels = db.prepare(`SELECT id, name FROM channels WHERE id IN (${chPlaceholders})`).all(...channelIds);
+      channels.forEach(c => channelMap[c.id] = c.name);
+    }
+    
+    const enriched = videos.map(v => ({
+      ...v,
+      channel_name: channelMap[v.channel_id] || v.channel_id,
+    }));
+    
+    res.json({ videos: enriched, subFormula: sf });
+  } catch (err) {
+    console.error('[sub-formula-videos] Error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // ── GET /api/sub-formulas ──
 router.get('/api/sub-formulas', (req, res) => {
   try {

@@ -167,7 +167,7 @@ function mineSubFormulas() {
         avgMultiplier: avgMult,
         maxMultiplier: maxMult,
         exampleTitles: hits.sort((a, b) => b.multiplier - a.multiplier).slice(0, 5).map(h => h.title),
-        exampleVideoIds: hits.slice(0, 5).map(h => h.video_id),
+        exampleVideoIds: hits.map(h => h.video_id),  // Store ALL video IDs for detail view
       });
     }
 
@@ -197,7 +197,7 @@ function mineSubFormulas() {
           avgMultiplier: avgMult,
           maxMultiplier: Math.max(...hits.map(h => h.multiplier)),
           exampleTitles: hits.sort((a, b) => b.multiplier - a.multiplier).slice(0, 5).map(h => h.title),
-          exampleVideoIds: hits.slice(0, 5).map(h => h.video_id),
+          exampleVideoIds: hits.map(h => h.video_id),  // Store ALL video IDs
         });
       }
     }
