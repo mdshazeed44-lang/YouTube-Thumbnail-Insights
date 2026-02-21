@@ -79,6 +79,10 @@ const OutliersTitleFormulas = () => {
   const [localTimeRange, setLocalTimeRange] = useState('all')
   const [localMultiplierTiers, setLocalMultiplierTiers] = useState([])
   const [localNiche, setLocalNiche] = useState('')
+  const [localCategory, setLocalCategory] = useState('')
+  const [localChannelSize, setLocalChannelSize] = useState('')
+  const [minVideos, setMinVideos] = useState(0)
+  const [showAdvancedFilters, setShowAdvancedFilters] = useState(false)
 
   useEffect(() => {
     if (globalNiche) {
@@ -299,7 +303,7 @@ const OutliersTitleFormulas = () => {
 
   // Apply LOCAL time range filter (takes priority over global)
   if (localTimeRange && localTimeRange !== 'all') {
-    const daysMap = { '30d': 30, '90d': 90, '1y': 365 }
+    const daysMap = { '7d': 7, '30d': 30, '90d': 90, '1y': 365, '2y': 730 }
     const maxDays = daysMap[localTimeRange]
     if (maxDays) {
       const cutoff = new Date(Date.now() - maxDays * 86400000)
@@ -315,6 +319,43 @@ const OutliersTitleFormulas = () => {
   if (crossNicheOnly) {
     formulas = formulas.filter(f => (f.niches?.length || 0) >= 3)
   }
+
+  // Category filter
+  if (localCategory) {
+    formulas = formulas.filter(f => f.category === localCategory)
+  }
+
+  // Min videos filter
+  if (minVideos > 0) {
+    formulas = formulas.filter(f => f.video_count >= minVideos)
+  }
+
+  // Channel size filter — only show formulas where proof videos include channels of the selected size
+  if (localChannelSize) {
+    const sizeBounds = {
+      'under-10k': [0, 10000],
+      '10k-100k': [10000, 100000],
+      '100k-500k': [100000, 500000],
+      '500k-1m': [500000, 1000000],
+      '1m+': [1000000, Infinity],
+    }
+    const [minSubs, maxSubs] = sizeBounds[localChannelSize] || [0, Infinity]
+    formulas = formulas.filter(f => {
+      // Check size_breakdown if available
+      if (f.size_breakdown && f.size_breakdown.length > 0) {
+        const tierMap = { 'under-10k': 'Under 10K', '10k-100k': '10K-100K', '100k-500k': '100K-500K', '500k-1m': '500K-1M', '1m+': '1M+' }
+        return f.size_breakdown.some(b => b.tier === tierMap[localChannelSize])
+      }
+      // Fallback: check proof video subscriber counts
+      return f.example_titles?.some(v => {
+        const subs = v.subscriber_count || 0
+        return subs >= minSubs && subs < maxSubs
+      })
+    })
+  }
+
+  // Extract available categories for the filter dropdown
+  const availableCategories = [...new Set(allFormulas.map(f => f.category).filter(Boolean))].sort()
 
   // Main grid: 3+ videos, Emerging: 0-2 videos
   const formulasWithProof = formulas.filter(f => f.video_count >= 3)
@@ -698,10 +739,10 @@ const OutliersTitleFormulas = () => {
 
         {/* Inline Filters */}
         <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', alignItems: 'center', marginBottom: 12 }}>
-          {/* Time Range */}
+          {/* Time Range — expanded options */}
           <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
             <span style={{ fontSize: 11, color: '#5A5A64', fontWeight: 600, marginRight: 4 }}>Time:</span>
-            {[['all', 'All'], ['30d', '30d'], ['90d', '90d'], ['1y', '1y']].map(([val, label]) => (
+            {[['all', 'All'], ['7d', '7d'], ['30d', '30d'], ['90d', '90d'], ['1y', '1y'], ['2y', '2y']].map(([val, label]) => (
               <button
                 key={val}
                 onClick={() => setLocalTimeRange(val)}
@@ -760,6 +801,105 @@ const OutliersTitleFormulas = () => {
               ))}
             </select>
           </div>
+
+          {/* Category Filter */}
+          <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
+            <span style={{ fontSize: 11, color: '#5A5A64', fontWeight: 600, marginRight: 4 }}>Category:</span>
+            <select
+              value={localCategory}
+              onChange={(e) => setLocalCategory(e.target.value)}
+              style={{
+                padding: '4px 8px', fontSize: 11, fontWeight: 600,
+                border: '1px solid ' + (localCategory ? '#B58AF6' : '#2A2A30'),
+                borderRadius: 5, cursor: 'pointer',
+                background: localCategory ? '#B58AF6' : 'transparent',
+                color: localCategory ? '#fff' : '#8A8A94',
+              }}
+            >
+              <option value="" style={{ background: '#1A1A24', color: '#8A8A94' }}>All Categories</option>
+              {availableCategories.map(c => (
+                <option key={c} value={c} style={{ background: '#1A1A24', color: '#fff' }}>{c}</option>
+              ))}
+            </select>
+          </div>
+
+          {/* Channel Size Filter */}
+          <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
+            <span style={{ fontSize: 11, color: '#5A5A64', fontWeight: 600, marginRight: 4 }}>Channel Size:</span>
+            {[['', 'All'], ['under-10k', '<10K'], ['10k-100k', '10-100K'], ['100k-500k', '100-500K'], ['500k-1m', '500K-1M'], ['1m+', '1M+']].map(([val, label]) => (
+              <button
+                key={val}
+                onClick={() => setLocalChannelSize(val)}
+                style={{
+                  padding: '4px 10px', fontSize: 11, fontWeight: 600,
+                  border: '1px solid ' + (localChannelSize === val ? '#B58AF6' : '#2A2A30'),
+                  borderRadius: 5, cursor: 'pointer',
+                  background: localChannelSize === val ? '#B58AF6' : 'transparent',
+                  color: localChannelSize === val ? '#fff' : '#8A8A94',
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Advanced Filters Toggle */}
+        <div style={{ marginBottom: 12 }}>
+          <button
+            onClick={() => setShowAdvancedFilters(!showAdvancedFilters)}
+            style={{
+              background: 'none', border: 'none', color: '#5A5A64', fontSize: 11,
+              fontWeight: 600, cursor: 'pointer', padding: '4px 0',
+              display: 'flex', alignItems: 'center', gap: 4,
+            }}
+          >
+            {showAdvancedFilters ? '▾' : '▸'} Advanced Filters
+          </button>
+          {showAdvancedFilters && (
+            <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', alignItems: 'center', marginTop: 8, paddingLeft: 8 }}>
+              {/* Min Videos */}
+              <div style={{ display: 'flex', gap: 4, alignItems: 'center' }}>
+                <span style={{ fontSize: 11, color: '#5A5A64', fontWeight: 600, marginRight: 4 }}>Min Videos:</span>
+                {[[0, 'Any'], [5, '5+'], [10, '10+'], [20, '20+'], [50, '50+']].map(([val, label]) => (
+                  <button
+                    key={val}
+                    onClick={() => setMinVideos(val)}
+                    style={{
+                      padding: '4px 10px', fontSize: 11, fontWeight: 600,
+                      border: '1px solid ' + (minVideos === val ? '#B58AF6' : '#2A2A30'),
+                      borderRadius: 5, cursor: 'pointer',
+                      background: minVideos === val ? '#B58AF6' : 'transparent',
+                      color: minVideos === val ? '#fff' : '#8A8A94',
+                    }}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+
+              {/* Clear All Filters */}
+              <button
+                onClick={() => {
+                  setLocalTimeRange('all')
+                  setLocalMultiplierTiers([])
+                  setLocalNiche('')
+                  setLocalCategory('')
+                  setLocalChannelSize('')
+                  setMinVideos(0)
+                  setCrossNicheOnly(false)
+                  setSearchQuery('')
+                }}
+                style={{
+                  padding: '4px 12px', fontSize: 11, fontWeight: 600,
+                  border: '1px solid #ef4444', borderRadius: 5, cursor: 'pointer',
+                  background: 'transparent', color: '#ef4444',
+                }}
+              >
+                ✕ Clear All
+              </button>
+            </div>
+          )}
         </div>
 
         <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
