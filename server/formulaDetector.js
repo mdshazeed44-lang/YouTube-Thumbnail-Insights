@@ -1429,7 +1429,7 @@ function persistFormulasToDb(formulas) {
       patternsCount++;
       
       // If cross-niche, also write to cross_niche_patterns
-      if (isCrossNiche && info.lastInsertRowid) {
+      if (isCrossNiche) {
         const patternId = db.prepare('SELECT id FROM patterns WHERE pattern_type = ? AND pattern_value = ?')
           .get(category, formula.formula_template || formula.template || '');
         
