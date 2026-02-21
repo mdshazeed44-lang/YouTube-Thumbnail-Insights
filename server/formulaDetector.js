@@ -1037,20 +1037,20 @@ function detectFormulas(outliers, channelData = null) {
   const formulaMatches = new Map(); // formula_id -> { formula, videos: [] }
   const unmatchedOutliers = [];
 
-  // Pass 1: Regex-based matching (TITLE_FORMULAS)
+  // Pass 1: Regex-based matching (TITLE_FORMULAS) — multi-match enabled
+  // A title can prove multiple formulas (e.g. "10 Things Nobody Tells You" = listicle + hidden knowledge)
   for (const outlier of englishOutliers) {
-    let matched = false;
+    let matchCount = 0;
     for (const formula of sortedFormulas) {
       if (formula.pattern.test(outlier.title)) {
         if (!formulaMatches.has(formula.id)) {
           formulaMatches.set(formula.id, { formula, videos: [] });
         }
         formulaMatches.get(formula.id).videos.push(outlier);
-        matched = true;
-        break;
+        matchCount++;
       }
     }
-    if (!matched) unmatchedOutliers.push(outlier);
+    if (matchCount === 0) unmatchedOutliers.push(outlier);
   }
 
   console.log(`[formula-detector] Regex pass: ${englishOutliers.length - unmatchedOutliers.length} matched, ${unmatchedOutliers.length} unmatched`);
