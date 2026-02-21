@@ -917,6 +917,45 @@ router.get('/api/title-formulas', (req, res) => {
   }
 });
 
+// ── GET /api/sub-formulas ──
+router.get('/api/sub-formulas', (req, res) => {
+  try {
+    const db = require('./outlierStore').getDb();
+    const { parent, sort } = req.query;
+    
+    let query = 'SELECT * FROM sub_formulas';
+    const params = [];
+    
+    if (parent) {
+      query += ' WHERE parent_formula_id = ?';
+      params.push(parent);
+    }
+    
+    if (sort === 'multiplier') {
+      query += ' ORDER BY avg_multiplier DESC';
+    } else if (sort === 'niches') {
+      query += ' ORDER BY niche_count DESC';
+    } else {
+      query += ' ORDER BY video_count DESC';
+    }
+    
+    const rows = db.prepare(query).all(...params);
+    
+    // Parse JSON fields
+    const subFormulas = rows.map(r => ({
+      ...r,
+      niches: JSON.parse(r.niches || '[]'),
+      example_titles: JSON.parse(r.example_titles || '[]'),
+      example_video_ids: JSON.parse(r.example_video_ids || '[]'),
+    }));
+    
+    res.json({ subFormulas, total: subFormulas.length });
+  } catch (err) {
+    console.error('[sub-formulas] Error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
 // ── GET /api/niches ──
 // Returns list of all niches in the database
 router.get('/api/niches', (req, res) => {

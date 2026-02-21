@@ -83,6 +83,9 @@ const OutliersTitleFormulas = () => {
   const [localChannelSize, setLocalChannelSize] = useState('')
   const [minVideos, setMinVideos] = useState(0)
   const [showAdvancedFilters, setShowAdvancedFilters] = useState(false)
+  const [activeFormulaTab, setActiveFormulaTab] = useState('formulas')
+  const [subFormulasData, setSubFormulasData] = useState([])
+  const [subFormulaParent, setSubFormulaParent] = useState('')
 
   useEffect(() => {
     if (globalNiche) {
@@ -92,7 +95,18 @@ const OutliersTitleFormulas = () => {
 
   useEffect(() => {
     fetchFormulas()
+    fetchSubFormulas()
   }, [days, recency, viewRange])
+
+  const fetchSubFormulas = async () => {
+    try {
+      const res = await fetch('/api/sub-formulas')
+      const data = await res.json()
+      setSubFormulasData(data.subFormulas || [])
+    } catch (err) {
+      console.error('Failed to fetch sub-formulas:', err)
+    }
+  }
 
   const fetchFormulas = async () => {
     setLoading(true)
@@ -742,8 +756,34 @@ const OutliersTitleFormulas = () => {
           )}
         </div>
 
-        {/* Inline Filters */}
-        <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', marginBottom: 12 }}>
+        {/* Formulas / Sub-Formulas Tab Toggle */}
+        <div style={{ display: 'flex', gap: 0, marginBottom: 16, borderBottom: '1px solid var(--border-default)' }}>
+          {[
+            { key: 'formulas', label: 'Formulas', count: formulasWithProof.length },
+            { key: 'sub-formulas', label: 'Sub-Formulas', count: subFormulasData.length },
+          ].map(tab => (
+            <button
+              key={tab.key}
+              onClick={() => setActiveFormulaTab(tab.key)}
+              style={{
+                padding: '8px 20px',
+                fontSize: 14,
+                fontWeight: 500,
+                border: 'none',
+                borderBottom: activeFormulaTab === tab.key ? '2px solid var(--text-primary)' : '2px solid transparent',
+                background: 'none',
+                color: activeFormulaTab === tab.key ? 'var(--text-primary)' : 'var(--text-muted)',
+                cursor: 'pointer',
+                marginBottom: -1,
+              }}
+            >
+              {tab.label} <span style={{ fontSize: 12, opacity: 0.6 }}>({tab.count})</span>
+            </button>
+          ))}
+        </div>
+
+        {/* Inline Filters — only on Formulas tab */}
+        <div style={{ display: activeFormulaTab === 'formulas' ? 'flex' : 'none', gap: 6, flexWrap: 'wrap', alignItems: 'center', marginBottom: 12 }}>
           {/* Time Range */}
           {[['all', 'All time'], ['7d', '7d'], ['30d', '30d'], ['90d', '90d'], ['1y', '1y'], ['2y', '2y']].map(([val, label]) => (
             <button
@@ -949,8 +989,134 @@ const OutliersTitleFormulas = () => {
         </div>
       </div>
 
+      {/* Sub-Formulas Tab */}
+      {activeFormulaTab === 'sub-formulas' && (
+        <div>
+          {/* Sub-formula filters */}
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginBottom: 16, flexWrap: 'wrap' }}>
+            <input
+              type="text"
+              placeholder="Search sub-formulas..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              style={{
+                padding: '6px 14px', fontSize: 13,
+                background: 'var(--bg-surface-hover)', color: 'var(--text-primary)',
+                border: '1px solid var(--border-default)', borderRadius: 'var(--radius-pill)',
+                minWidth: 200,
+              }}
+            />
+            <select
+              value={subFormulaParent}
+              onChange={(e) => setSubFormulaParent(e.target.value)}
+              style={{
+                padding: '6px 28px 6px 12px', fontSize: 13, fontWeight: 500,
+                background: subFormulaParent ? 'var(--text-primary)' : 'var(--bg-surface-hover)',
+                color: subFormulaParent ? 'var(--bg-base)' : 'var(--text-secondary)',
+                border: 'none', borderRadius: 'var(--radius-pill)',
+                cursor: 'pointer', appearance: 'none',
+                backgroundImage: `url("data:image/svg+xml,%3Csvg width='10' height='6' viewBox='0 0 10 6' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1l4 4 4-4' stroke='${subFormulaParent ? '%230f0f0f' : '%23717171'}' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E")`,
+                backgroundRepeat: 'no-repeat', backgroundPosition: 'right 10px center',
+              }}
+            >
+              <option value="">All parent formulas</option>
+              {[...new Set(subFormulasData.map(sf => sf.parent_formula_name))].sort().map(name => (
+                <option key={name} value={name}>{name}</option>
+              ))}
+            </select>
+            <span style={{ fontSize: 13, color: 'var(--text-muted)', marginLeft: 'auto' }}>
+              {(() => {
+                let filtered = subFormulasData
+                if (subFormulaParent) filtered = filtered.filter(sf => sf.parent_formula_name === subFormulaParent)
+                if (searchQuery) {
+                  const q = searchQuery.toLowerCase()
+                  filtered = filtered.filter(sf => sf.template.toLowerCase().includes(q) || sf.example_titles?.some(t => t.toLowerCase().includes(q)))
+                }
+                return `${filtered.length} sub-formulas`
+              })()}
+            </span>
+          </div>
+          
+          {/* Sub-formula list */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {(() => {
+              let filtered = subFormulasData
+              if (subFormulaParent) filtered = filtered.filter(sf => sf.parent_formula_name === subFormulaParent)
+              if (searchQuery) {
+                const q = searchQuery.toLowerCase()
+                filtered = filtered.filter(sf => sf.template.toLowerCase().includes(q) || sf.example_titles?.some(t => t.toLowerCase().includes(q)))
+              }
+              
+              return filtered.map((sf, idx) => (
+                <div
+                  key={idx}
+                  style={{
+                    background: 'var(--bg-elevated)',
+                    borderRadius: 'var(--radius-lg)',
+                    padding: '14px 16px',
+                    transition: 'all var(--transition-fast)',
+                  }}
+                >
+                  {/* Header row */}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
+                    <span style={{
+                      fontFamily: 'var(--font-mono)', fontSize: 13, fontWeight: 700,
+                      color: sf.avg_multiplier >= 20 ? 'var(--multiplier-mega)'
+                        : sf.avg_multiplier >= 10 ? 'var(--multiplier-viral)'
+                        : sf.avg_multiplier >= 5 ? 'var(--multiplier-great)'
+                        : 'var(--multiplier-good)',
+                    }}>
+                      {sf.avg_multiplier.toFixed(1)}×
+                    </span>
+                    <span style={{ fontSize: 14, fontWeight: 500, color: 'var(--text-primary)', flex: 1 }}>
+                      {sf.template}
+                    </span>
+                    <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                      {sf.video_count} videos · {sf.channel_count} channels · {sf.niche_count} niches
+                    </span>
+                  </div>
+                  
+                  {/* Parent badge */}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+                    <span style={{
+                      fontSize: 11, fontWeight: 500, color: 'var(--text-muted)',
+                      background: 'var(--bg-surface-hover)', padding: '2px 8px',
+                      borderRadius: 'var(--radius-pill)',
+                    }}>
+                      ← {sf.parent_formula_name}
+                    </span>
+                    {sf.niches?.map(n => (
+                      <span key={n} style={{
+                        fontSize: 10, fontWeight: 600, color: 'var(--text-muted)',
+                        textTransform: 'uppercase', letterSpacing: '0.02em',
+                      }}>
+                        {n}
+                      </span>
+                    ))}
+                  </div>
+                  
+                  {/* Example titles */}
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                    {sf.example_titles?.slice(0, 3).map((title, i) => (
+                      <div key={i} style={{
+                        fontSize: 12, color: 'var(--text-secondary)',
+                        fontStyle: 'italic', lineHeight: 1.4,
+                        paddingLeft: 12,
+                        borderLeft: '2px solid var(--border-default)',
+                      }}>
+                        "{title}"
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))
+            })()}
+          </div>
+        </div>
+      )}
+
       {/* Formula Grid — with tier breaks (#2), tooltip (#4), better stats (#6) */}
-      {formulasWithProof.length === 0 ? (
+      {activeFormulaTab === 'formulas' && (formulasWithProof.length === 0 ? (
         <div style={{ textAlign: 'center', padding: '48px 24px' }}>
           <p style={{ fontSize: 16, color: 'var(--text-secondary)', marginBottom: 8 }}>No formulas found for this filter</p>
           <p style={{ fontSize: 13, color: 'var(--text-muted)' }}>
@@ -1144,7 +1310,7 @@ const OutliersTitleFormulas = () => {
             </div>
           </div>
         ))
-      })()}
+      })())}
     </div>
   )
 }
