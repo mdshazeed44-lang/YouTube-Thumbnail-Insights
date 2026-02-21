@@ -456,7 +456,11 @@ const OutliersTitleFormulas = () => {
       <div>
         {/* Back button */}
         <button
-          onClick={() => setSelectedFormula(null)}
+          onClick={() => {
+            setSelectedFormula(null)
+            // Reset detail-level filters but keep listing-level ones
+            setProofSortBy('multiplier')
+          }}
           style={{
             background: 'var(--bg-card)',
             border: '1px solid var(--border-default)',
@@ -982,7 +986,11 @@ const OutliersTitleFormulas = () => {
             return (
               <div
                 key={formula.formula_template}
-                onClick={() => setSelectedFormula(formula)}
+                onClick={() => {
+                  // Carry listing filters into detail view
+                  if (localTimeRange && localTimeRange !== 'all') setProofTimeRange(localTimeRange)
+                  setSelectedFormula(formula)
+                }}
                 style={{
                   background: '#1B1B1F',
                   border: '1px solid #2A2A30',
