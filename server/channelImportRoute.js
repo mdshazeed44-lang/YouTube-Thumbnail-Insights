@@ -1,16 +1,21 @@
 /**
- * Channel Import Route — Manual single-channel import for Outlier Scanner
+ * Channel Import Route — Single-channel import for Outlier Scanner
  * POST /api/channels/import
+ * 
+ * v2 improvements:
+ * 1. Paginates up to 200 videos (was 50)
+ * 2. Scrapes handles first (free) before falling back to search.list (100 units)
+ * 3. Full niche keyword coverage for all 14 niches
+ * 4. Language detection at import time
+ * 5. Consistent re-scan: fetches all pages, recalculates median from full dataset
  */
 
 const { Router } = require('express');
 const router = Router();
 
-// Import dependencies from server.js (shared utilities)
 const YOUTUBE_API_KEY = process.env.YOUTUBE_API_KEY;
 const YOUTUBE_API_BASE = 'https://www.googleapis.com/youtube/v3';
 
-// Import outlierStore functions
 const {
   seedChannel,
   updateChannelScan,
@@ -18,7 +23,6 @@ const {
   db,
 } = require('./outlierStore');
 
-// Unified quota system
 const { canSpend, trackUsage } = require('./apiQuota');
 
 const QUOTA_COSTS = {
@@ -28,148 +32,188 @@ const QUOTA_COSTS = {
   'videos.list': 1,
 };
 
+// Max pages to fetch (50 videos per page)
+const MAX_PAGES = 4;  // 200 videos max
+const VIDEOS_PER_PAGE = 50;
+
 // ============================================
 // Helper Functions
 // ============================================
 
-/**
- * Parse ISO 8601 duration to seconds (e.g., PT4M13S -> 253)
- */
 function parseIsoDuration(duration) {
   if (!duration || typeof duration !== 'string') return 0;
-  
   const match = duration.match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);
   if (!match) return 0;
-  
-  const hours = parseInt(match[1]) || 0;
-  const minutes = parseInt(match[2]) || 0;
-  const seconds = parseInt(match[3]) || 0;
-  
-  return hours * 3600 + minutes * 60 + seconds;
+  return (parseInt(match[1]) || 0) * 3600 + (parseInt(match[2]) || 0) * 60 + (parseInt(match[3]) || 0);
+}
+
+function isVideoShort(video) {
+  const duration = video.durationSeconds || 0;
+  if (duration > 0 && duration < 180) return true;
+  if (/#shorts?/i.test(video.title || '')) return true;
+  return false;
+}
+
+function calculateMedian(numbers) {
+  if (numbers.length === 0) return 0;
+  const sorted = [...numbers].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 0
+    ? Math.round((sorted[mid - 1] + sorted[mid]) / 2)
+    : sorted[mid];
+}
+
+function classifyTier(multiplier) {
+  if (multiplier >= 10) return 'viral';
+  if (multiplier >= 5) return 'strong';
+  if (multiplier >= 3) return 'notable';
+  return null;
 }
 
 /**
- * Check if video is a Short (< 180 seconds or has #shorts in title)
+ * Detect language from title using simple heuristics.
+ * Returns 'en' for English, 'other' for non-English.
  */
-function isVideoShort(video) {
-  const title = video.title || '';
-  const duration = video.durationSeconds || 0;
+function detectLanguage(title) {
+  if (!title) return 'other';
   
-  // Hard filters
-  if (duration > 0 && duration < 180) return true;
-  if (/#shorts?/i.test(title)) return true;
+  // Count characters in different scripts
+  const latin = title.match(/[a-zA-Z]/g)?.length || 0;
+  const total = title.replace(/[\s\d\p{P}\p{S}]/gu, '').length || 1;
   
-  return false;
+  // If less than 60% Latin characters, likely non-English
+  if (latin / total < 0.6) return 'other';
+  
+  // Common non-English Latin indicators
+  const nonEnglishPatterns = [
+    /[àáâãäåæçèéêëìíîïðñòóôõöùúûüýÿ]{2,}/i,  // clusters of accented chars
+    /\b(como|porque|cuando|donde|pero|para|este|esta|esto|qué|más|también)\b/i, // Spanish
+    /\b(comment|pourquoi|quand|cette|avec|dans|mais|très|aussi|vous)\b/i, // French
+    /\b(como|porque|quando|onde|para|este|esta|isto|mais|também)\b/i, // Portuguese
+    /\b(wie|warum|wann|diese|dieser|aber|auch|nicht|sind|haben)\b/i, // German
+  ];
+  
+  let nonEnglishHits = 0;
+  for (const pattern of nonEnglishPatterns) {
+    if (pattern.test(title)) nonEnglishHits++;
+  }
+  
+  return nonEnglishHits >= 2 ? 'other' : 'en';
 }
 
 /**
  * Parse channel input to extract type and value
- * Handles: UC..., @handle, youtube.com/@handle, youtube.com/channel/UC..., etc.
  */
 function parseChannelInput(input) {
   input = input.trim();
   
-  // Direct channel ID (starts with UC)
-  if (/^UC[\w-]{22}$/.test(input)) {
-    return { type: 'id', value: input };
-  }
+  if (/^UC[\w-]{22}$/.test(input)) return { type: 'id', value: input };
   
-  // @handle format
-  const handleMatch = input.match(/@([a-zA-Z0-9_-]+)/);
-  if (handleMatch) {
-    return { type: 'handle', value: handleMatch[1] };
-  }
-  
-  // Full URL with channel ID
   const channelIdMatch = input.match(/youtube\.com\/channel\/(UC[a-zA-Z0-9_-]{22})/);
-  if (channelIdMatch) {
-    return { type: 'id', value: channelIdMatch[1] };
-  }
+  if (channelIdMatch) return { type: 'id', value: channelIdMatch[1] };
   
-  // URL with handle
+  const handleMatch = input.match(/@([a-zA-Z0-9_.-]+)/);
+  if (handleMatch) return { type: 'handle', value: handleMatch[1] };
+  
   const urlHandleMatch = input.match(/youtube\.com\/@([a-zA-Z0-9_-]+)/);
-  if (urlHandleMatch) {
-    return { type: 'handle', value: urlHandleMatch[1] };
-  }
+  if (urlHandleMatch) return { type: 'handle', value: urlHandleMatch[1] };
   
-  // URL with custom username
   const customMatch = input.match(/youtube\.com\/c\/([a-zA-Z0-9_-]+)/);
-  if (customMatch) {
-    return { type: 'custom', value: customMatch[1] };
-  }
+  if (customMatch) return { type: 'custom', value: customMatch[1] };
   
-  // URL with user
   const userMatch = input.match(/youtube\.com\/user\/([a-zA-Z0-9_-]+)/);
-  if (userMatch) {
-    return { type: 'user', value: userMatch[1] };
-  }
+  if (userMatch) return { type: 'user', value: userMatch[1] };
   
-  // Assume it's a search term
   return { type: 'search', value: input };
 }
 
 /**
- * Resolve handle/username/search to channel ID
+ * Scrape YouTube page to resolve @handle → channel ID (FREE, no API cost)
+ */
+async function scrapeChannelId(handle) {
+  const cleanHandle = handle.replace(/^@/, '');
+  const url = `https://www.youtube.com/@${cleanHandle}`;
+  try {
+    const res = await fetch(url, {
+      headers: { 'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36' },
+      redirect: 'follow',
+      signal: AbortSignal.timeout(10000),
+    });
+    const html = await res.text();
+    const match = html.match(/"channelId":"(UC[\w-]{22})"/)
+                || html.match(/channel\/(UC[\w-]{22})/)
+                || html.match(/"externalId":"(UC[\w-]{22})"/);
+    return match ? match[1] : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Resolve input to channel ID.
+ * For handles: try scraping first (free), fall back to search.list (100 units).
  */
 async function resolveToChannelId(parsed) {
-  if (parsed.type === 'id') {
-    return parsed.value;
+  if (parsed.type === 'id') return parsed.value;
+  
+  // For handles, try scraping first (FREE)
+  if (parsed.type === 'handle') {
+    const scraped = await scrapeChannelId(parsed.value);
+    if (scraped) {
+      console.log(`[channel-import] Resolved @${parsed.value} via scrape (free)`);
+      return scraped;
+    }
+    console.log(`[channel-import] Scrape failed for @${parsed.value}, falling back to search.list`);
   }
   
-  // For handle, custom, user, or search - use YouTube search API
+  // Fallback: YouTube search API (100 units!)
   let searchQuery = parsed.value;
-  if (parsed.type === 'handle') {
-    searchQuery = '@' + parsed.value;
-  }
+  if (parsed.type === 'handle') searchQuery = '@' + parsed.value;
   
   if (!canSpend(QUOTA_COSTS['search.list'])) {
-    throw new Error('Daily YouTube API quota limit reached');
+    throw new Error('Daily YouTube API quota limit reached (search.list costs 100 units)');
   }
   
   const searchUrl = `${YOUTUBE_API_BASE}/search?part=snippet&type=channel&q=${encodeURIComponent(searchQuery)}&maxResults=1&key=${YOUTUBE_API_KEY}`;
-  
   const res = await fetch(searchUrl);
   const data = await res.json();
   
-  if (!data.error) {
-    trackUsage(QUOTA_COSTS['search.list'], 'channel_import_search');
-  }
-  
-  if (data.error) {
-    throw new Error(data.error.message || 'YouTube API error');
-  }
-  
-  if (!data.items || data.items.length === 0) {
-    return null;
-  }
+  if (!data.error) trackUsage(QUOTA_COSTS['search.list'], 'channel_import_search');
+  if (data.error) throw new Error(data.error.message || 'YouTube API error');
+  if (!data.items || data.items.length === 0) return null;
   
   return data.items[0].id?.channelId || data.items[0].snippet?.channelId || null;
 }
 
 /**
- * Auto-detect niche from channel info
- * Matches against existing niches in the database based on category and description
+ * Auto-detect niche — covers all 14 niches with keyword matching
  */
 function autoDetectNiche(channelInfo) {
   const description = (channelInfo.snippet?.description || '').toLowerCase();
-  const categoryId = channelInfo.snippet?.categoryId || '';
+  const title = (channelInfo.snippet?.title || '').toLowerCase();
+  const text = `${title} ${description}`;
   
   // Get all niches from database
   const niches = db.prepare('SELECT id, label FROM niches').all();
   
-  // Simple keyword matching (can be improved with ML later)
+  // Comprehensive keyword mapping for ALL niches
   const nicheKeywords = {
-    'tech_ai': ['tech', 'ai', 'artificial intelligence', 'machine learning', 'programming', 'coding', 'software', 'developer'],
-    'business_finance': ['business', 'entrepreneur', 'startup', 'finance', 'money', 'investing'],
-    'self_improvement': ['self improvement', 'productivity', 'habits', 'mindset', 'motivation', 'personal development'],
-    'gaming': ['gaming', 'gameplay', 'gamer', 'esports', 'game'],
-    'fitness': ['fitness', 'workout', 'exercise', 'gym', 'training', 'health', 'bodybuilding'],
-    'finance_investing': ['investing', 'stocks', 'trading', 'crypto', 'finance', 'wealth', 'passive income'],
-    'marketing_creator': ['marketing', 'youtube', 'content creator', 'social media', 'growth', 'monetize'],
-    'ai_programming': ['ai', 'programming', 'coding', 'developer', 'software engineering', 'python', 'javascript'],
+    'tech_ai': ['tech', 'technology', 'ai', 'artificial intelligence', 'machine learning', 'gadget', 'smartphone', 'apple', 'google', 'microsoft', 'silicon valley', 'chip', 'semiconductor'],
+    'ai_programming': ['programming', 'coding', 'developer', 'software engineering', 'python', 'javascript', 'typescript', 'react', 'tutorial code', 'web dev', 'full stack', 'backend', 'frontend', 'algorithm', 'data structure', 'leetcode', 'github'],
+    'business_finance': ['business', 'entrepreneur', 'startup', 'company', 'ceo', 'corporate', 'revenue', 'profit', 'market', 'economy', 'economic'],
+    'finance_investing': ['investing', 'stocks', 'stock market', 'trading', 'crypto', 'bitcoin', 'portfolio', 'dividend', 'etf', 'wealth', 'passive income', 'financial freedom', 'wall street', 'options', 'real estate invest'],
+    'marketing_creator': ['marketing', 'youtube', 'content creator', 'social media', 'growth', 'monetize', 'brand', 'audience', 'thumbnail', 'viral', 'views', 'subscribers', 'creator economy', 'influencer', 'tiktok strategy'],
+    'self_improvement': ['self improvement', 'productivity', 'habits', 'mindset', 'personal development', 'discipline', 'stoic', 'morning routine', 'journaling', 'goal setting', 'life advice', 'better life'],
+    'motivation': ['motivation', 'motivational', 'inspirational', 'inspire', 'success story', 'never give up', 'grind', 'hustle', 'dream', 'believe', 'overcome', 'transformation story'],
+    'fitness': ['fitness', 'workout', 'exercise', 'gym', 'training', 'health', 'bodybuilding', 'muscle', 'weight loss', 'diet', 'nutrition', 'crossfit', 'yoga', 'running', 'strength', 'physique', 'calories'],
+    'gaming': ['gaming', 'gameplay', 'gamer', 'esports', 'game', 'playthrough', 'let\'s play', 'minecraft', 'fortnite', 'valorant', 'call of duty', 'speedrun', 'stream', 'twitch'],
+    'cooking': ['cooking', 'recipe', 'food', 'kitchen', 'chef', 'baking', 'meal', 'cook', 'cuisine', 'restaurant', 'delicious', 'homemade', 'dinner', 'breakfast', 'lunch', 'ingredient'],
+    'travel': ['travel', 'adventure', 'explore', 'destination', 'backpack', 'trip', 'country', 'flight', 'hotel', 'nomad', 'digital nomad', 'world tour', 'living abroad', 'van life'],
+    'science': ['science', 'physics', 'chemistry', 'biology', 'experiment', 'research', 'scientific', 'discovery', 'space', 'nasa', 'quantum', 'evolution', 'lab', 'engineering', 'math'],
+    'cars': ['car', 'cars', 'automotive', 'vehicle', 'driving', 'engine', 'horsepower', 'suv', 'sedan', 'truck', 'electric vehicle', 'ev', 'tesla', 'bmw', 'mercedes', 'toyota', 'supercar', 'motorsport', 'race', 'mechanic', 'repair', 'mod', 'tuning'],
+    'entertainment': ['entertainment', 'comedy', 'funny', 'sketch', 'reaction', 'challenge', 'prank', 'vlog', 'storytelling', 'commentary', 'drama', 'movie', 'film', 'review movie', 'pop culture', 'celebrity', 'tier list'],
   };
   
-  // Score each niche based on keyword matches
   let bestNiche = null;
   let bestScore = 0;
   
@@ -178,8 +222,9 @@ function autoDetectNiche(channelInfo) {
     let score = 0;
     
     for (const keyword of keywords) {
-      if (description.includes(keyword)) {
-        score += 1;
+      if (text.includes(keyword)) {
+        // Multi-word keywords score higher (more specific)
+        score += keyword.includes(' ') ? 2 : 1;
       }
     }
     
@@ -189,34 +234,79 @@ function autoDetectNiche(channelInfo) {
     }
   }
   
-  // Default to 'tech_ai' if no match found (most common category)
-  return bestNiche || 'tech_ai';
+  // Only default to tech_ai if absolutely nothing matched
+  const result = bestNiche || 'tech_ai';
+  const confidence = bestScore >= 4 ? 'high' : bestScore >= 2 ? 'medium' : 'low';
+  
+  return { nicheId: result, confidence };
 }
 
 /**
- * Calculate median from array of numbers
+ * Fetch videos from uploads playlist with pagination (up to MAX_PAGES)
  */
-function calculateMedian(numbers) {
-  if (numbers.length === 0) return 0;
+async function fetchAllVideos(uploadsPlaylistId) {
+  const allItems = [];
+  let nextPageToken = null;
   
-  const sorted = [...numbers].sort((a, b) => a - b);
-  const mid = Math.floor(sorted.length / 2);
-  
-  if (sorted.length % 2 === 0) {
-    return Math.round((sorted[mid - 1] + sorted[mid]) / 2);
-  } else {
-    return sorted[mid];
+  for (let page = 0; page < MAX_PAGES; page++) {
+    if (!canSpend(QUOTA_COSTS['playlistItems.list'])) {
+      console.log(`[channel-import] Quota limit reached at page ${page + 1}`);
+      break;
+    }
+    
+    let url = `${YOUTUBE_API_BASE}/playlistItems?part=snippet&playlistId=${uploadsPlaylistId}&maxResults=${VIDEOS_PER_PAGE}&key=${YOUTUBE_API_KEY}`;
+    if (nextPageToken) url += `&pageToken=${nextPageToken}`;
+    
+    const res = await fetch(url);
+    const data = await res.json();
+    
+    if (!data.error) trackUsage(QUOTA_COSTS['playlistItems.list'], 'channel_import_playlist');
+    
+    if (data.error) {
+      console.error(`[channel-import] playlistItems error: ${data.error.message}`);
+      break;
+    }
+    
+    if (data.items) allItems.push(...data.items);
+    
+    // Stop if no more pages
+    if (!data.nextPageToken) break;
+    nextPageToken = data.nextPageToken;
   }
+  
+  return allItems;
 }
 
 /**
- * Classify outlier tier based on multiplier
+ * Fetch video statistics in batches of 50
  */
-function classifyTier(multiplier) {
-  if (multiplier >= 10) return 'viral';
-  if (multiplier >= 5) return 'strong';
-  if (multiplier >= 3) return 'notable';
-  return null; // Below threshold
+async function fetchVideoStats(videoIds) {
+  const allStats = [];
+  
+  // Process in chunks of 50 (API limit)
+  for (let i = 0; i < videoIds.length; i += 50) {
+    const batch = videoIds.slice(i, i + 50);
+    
+    if (!canSpend(QUOTA_COSTS['videos.list'])) {
+      console.log(`[channel-import] Quota limit reached during stats fetch`);
+      break;
+    }
+    
+    const url = `${YOUTUBE_API_BASE}/videos?part=statistics,contentDetails&id=${batch.join(',')}&key=${YOUTUBE_API_KEY}`;
+    const res = await fetch(url);
+    const data = await res.json();
+    
+    if (!data.error) trackUsage(QUOTA_COSTS['videos.list'], 'channel_import_stats');
+    
+    if (data.error) {
+      console.error(`[channel-import] videos.list error: ${data.error.message}`);
+      break;
+    }
+    
+    if (data.items) allStats.push(...data.items);
+  }
+  
+  return allStats;
 }
 
 // ============================================
@@ -226,19 +316,13 @@ function classifyTier(multiplier) {
 router.post('/api/channels/import', async (req, res) => {
   try {
     if (!YOUTUBE_API_KEY) {
-      return res.status(500).json({
-        success: false,
-        error: 'YouTube API key not configured',
-      });
+      return res.status(500).json({ success: false, error: 'YouTube API key not configured' });
     }
     
     const { input } = req.body;
     
     if (!input || typeof input !== 'string' || input.trim().length === 0) {
-      return res.status(400).json({
-        success: false,
-        error: 'Channel ID, URL, or @handle is required',
-      });
+      return res.status(400).json({ success: false, error: 'Channel ID, URL, or @handle is required' });
     }
     
     // Step 1: Parse input and resolve to channel ID
@@ -246,47 +330,25 @@ router.post('/api/channels/import', async (req, res) => {
     const channelId = await resolveToChannelId(parsed);
     
     if (!channelId) {
-      return res.status(404).json({
-        success: false,
-        error: 'Channel not found. Please check the input and try again.',
-      });
+      return res.status(404).json({ success: false, error: 'Channel not found. Please check the input and try again.' });
     }
     
-    // Step 2: Check if channel already exists in database
+    // Step 2: Check if channel already exists (for re-scan we continue, just note it)
     const existing = db.prepare('SELECT * FROM channels WHERE id = ?').get(channelId);
-    
-    if (existing) {
-      // Channel already exists - return existing data
-      const outlierCount = db.prepare('SELECT COUNT(*) as count FROM outliers WHERE channel_id = ?').get(channelId);
-      
-      return res.json({
-        success: true,
-        already_existed: true,
-        channel: {
-          id: existing.id,
-          name: existing.name,
-          subscribers: existing.subscriber_count,
-          niche: existing.niche_id,
-        },
-        outliers_found: outlierCount?.count || 0,
-      });
-    }
+    const isRescan = !!existing;
     
     // Step 3: Fetch channel info from YouTube API
     if (!canSpend(QUOTA_COSTS['channels.list'])) {
-      return res.status(429).json({ success: false, error: 'Daily YouTube API quota limit reached. Try again tomorrow.' });
+      return res.status(429).json({ success: false, error: 'Daily YouTube API quota limit reached.' });
     }
-    const channelUrl = `${YOUTUBE_API_BASE}/channels?part=snippet,statistics,contentDetails&id=${channelId}&key=${YOUTUBE_API_KEY}`;
     
+    const channelUrl = `${YOUTUBE_API_BASE}/channels?part=snippet,statistics,contentDetails&id=${channelId}&key=${YOUTUBE_API_KEY}`;
     const channelRes = await fetch(channelUrl);
     const channelData = await channelRes.json();
     if (!channelData.error) trackUsage(QUOTA_COSTS['channels.list'], 'channel_import_info');
     
     if (!channelData.items || channelData.items.length === 0) {
-      return res.status(404).json({
-        success: false,
-        error: 'Channel not found',
-      });
+      return res.status(404).json({ success: false, error: 'Channel not found' });
     }
     
     const channelInfo = channelData.items[0];
@@ -294,71 +356,52 @@ router.post('/api/channels/import', async (req, res) => {
     const channelName = channelInfo.snippet?.title || 'Unknown';
     const uploadsPlaylistId = channelInfo.contentDetails?.relatedPlaylists?.uploads;
     
-    // Step 4: Check subscriber threshold (must have at least 1K subscribers)
+    // Step 4: Subscriber threshold (1K minimum)
     if (subscriberCount < 1000) {
       return res.status(400).json({
         success: false,
         error: 'Channel doesn\'t meet criteria (less than 1K subscribers)',
-        details: {
-          channel_name: channelName,
-          subscribers: subscriberCount,
-        },
+        details: { channel_name: channelName, subscribers: subscriberCount },
       });
     }
     
-    // Step 5: Auto-detect niche
-    const nicheId = autoDetectNiche(channelInfo);
-    
-    // Step 6: Fetch last 50 videos from uploads playlist
     if (!uploadsPlaylistId) {
-      return res.status(400).json({
-        success: false,
-        error: 'Unable to access channel videos',
-      });
+      return res.status(400).json({ success: false, error: 'Unable to access channel videos' });
     }
     
-    if (!canSpend(QUOTA_COSTS['playlistItems.list'])) {
-      return res.status(429).json({ success: false, error: 'Daily YouTube API quota limit reached. Try again tomorrow.' });
-    }
-    const videosUrl = `${YOUTUBE_API_BASE}/playlistItems?part=snippet&playlistId=${uploadsPlaylistId}&maxResults=50&key=${YOUTUBE_API_KEY}`;
+    // Step 5: Auto-detect niche (use existing niche for re-scans)
+    const { nicheId, confidence } = isRescan
+      ? { nicheId: existing.niche_id, confidence: existing.niche_confidence || 'low' }
+      : autoDetectNiche(channelInfo);
     
-    const videosRes = await fetch(videosUrl);
-    const videosData = await videosRes.json();
-    if (!videosData.error) trackUsage(QUOTA_COSTS['playlistItems.list'], 'channel_import_playlist');
+    // Step 6: Fetch up to 200 videos with pagination
+    const playlistItems = await fetchAllVideos(uploadsPlaylistId);
     
-    if (!videosData.items || videosData.items.length === 0) {
-      return res.status(400).json({
-        success: false,
-        error: 'No videos found on channel',
-      });
+    if (!playlistItems || playlistItems.length === 0) {
+      return res.status(400).json({ success: false, error: 'No videos found on channel' });
     }
     
-    // Build title map for later use
+    // Build title map and published_at map
     const titleMap = {};
-    videosData.items.forEach(v => {
-      titleMap[v.snippet.resourceId.videoId] = v.snippet.title;
-    });
-    
-    // Step 7: Get video statistics and durations
-    if (!canSpend(QUOTA_COSTS['videos.list'])) {
-      return res.status(429).json({ success: false, error: 'Daily YouTube API quota limit reached. Try again tomorrow.' });
-    }
-    const videoIds = videosData.items.map(v => v.snippet.resourceId.videoId).join(',');
-    const statsUrl = `${YOUTUBE_API_BASE}/videos?part=statistics,contentDetails&id=${videoIds}&key=${YOUTUBE_API_KEY}`;
-    
-    const statsRes = await fetch(statsUrl);
-    const statsData = await statsRes.json();
-    if (!statsData.error) trackUsage(QUOTA_COSTS['videos.list'], 'channel_import_stats');
-    
-    if (!statsData.items || statsData.items.length === 0) {
-      return res.status(400).json({
-        success: false,
-        error: 'Unable to fetch video statistics',
-      });
+    const publishedMap = {};
+    for (const item of playlistItems) {
+      const vid = item.snippet?.resourceId?.videoId;
+      if (vid) {
+        titleMap[vid] = item.snippet.title;
+        publishedMap[vid] = item.snippet.publishedAt;
+      }
     }
     
-    // Step 8: Filter out Shorts (< 180 seconds or #shorts in title)
-    const videos = statsData.items
+    // Step 7: Fetch video statistics in batches
+    const videoIds = Object.keys(titleMap);
+    const statsItems = await fetchVideoStats(videoIds);
+    
+    if (!statsItems || statsItems.length === 0) {
+      return res.status(400).json({ success: false, error: 'Unable to fetch video statistics' });
+    }
+    
+    // Step 8: Build video list, filter shorts, detect language
+    const videos = statsItems
       .map(v => {
         const title = titleMap[v.id] || '';
         const duration = parseIsoDuration(v.contentDetails?.duration);
@@ -369,9 +412,10 @@ router.post('/api/channels/import', async (req, res) => {
           title,
           views,
           durationSeconds: duration,
-          published_at: videosData.items.find(item => item.snippet.resourceId.videoId === v.id)?.snippet?.publishedAt || null,
+          published_at: publishedMap[v.id] || null,
           like_count: parseInt(v.statistics?.likeCount) || 0,
           comment_count: parseInt(v.statistics?.commentCount) || 0,
+          lang: detectLanguage(title),
         };
       })
       .filter(v => !isVideoShort(v) && v.views > 0);
@@ -379,11 +423,11 @@ router.post('/api/channels/import', async (req, res) => {
     if (videos.length < 5) {
       return res.status(400).json({
         success: false,
-        error: 'Not enough long-form videos found (need at least 5)',
+        error: `Not enough long-form videos found (${videos.length}/5 minimum)`,
       });
     }
     
-    // Step 9: Calculate median views
+    // Step 9: Calculate median views from ALL fetched videos (more stable)
     const viewCounts = videos.map(v => v.views);
     const medianViews = calculateMedian(viewCounts);
     
@@ -394,18 +438,31 @@ router.post('/api/channels/import', async (req, res) => {
         multiplier: v.views / medianViews,
         tier: classifyTier(v.views / medianViews),
       }))
-      .filter(v => v.tier !== null) // Only keep videos with 3x+ multiplier
+      .filter(v => v.tier !== null)
       .sort((a, b) => b.multiplier - a.multiplier);
     
-    // Step 11: Store channel in database
-    seedChannel(channelId, channelName, nicheId, subscriberCount, `Imported via manual import on ${new Date().toISOString()}`);
+    // Step 11: Store/update channel
+    seedChannel(channelId, channelName, nicheId, subscriberCount,
+      isRescan ? existing.notes : `Imported on ${new Date().toISOString()}`
+    );
     
-    // Update scan timestamp and median
+    // Update niche confidence if new
+    if (!isRescan) {
+      db.prepare('UPDATE channels SET niche_confidence = ?, detected_niche = ? WHERE id = ?')
+        .run(confidence, nicheId, channelId);
+    }
+    
+    // Update scan timestamp and median (from ALL videos, not just 50)
     updateChannelScan(channelId, medianViews, videos.length);
     
-    // Step 12: Store outliers in database
+    // Also update last_scanned for nightly pipeline staleness tracking
+    db.prepare('UPDATE channels SET last_scanned = datetime(?) WHERE id = ?')
+      .run(new Date().toISOString(), channelId);
+    
+    // Step 12: Store outliers
+    let newOutliers = 0;
     for (const outlier of outliers) {
-      storeOutlier({
+      const isNew = storeOutlier({
         video_id: outlier.video_id,
         channel_id: channelId,
         niche_id: nicheId,
@@ -420,26 +477,39 @@ router.post('/api/channels/import', async (req, res) => {
         recency_weight: 1.0,
         weighted_multiplier: outlier.multiplier,
       });
+      if (isNew) newOutliers++;
     }
     
-    // Step 13: Get niche label for response
-    const nicheInfo = db.prepare('SELECT label FROM niches WHERE id = ?').get(nicheId);
-    const nicheLabel = nicheInfo?.label || nicheId;
+    // Update lang on outliers
+    for (const outlier of outliers) {
+      db.prepare('UPDATE outliers SET lang = ? WHERE video_id = ?')
+        .run(outlier.lang, outlier.video_id);
+    }
     
-    // Step 14: Return success response
-    const topOutlier = outliers.length > 0 ? outliers[0] : null;
+    // Step 13: Response
+    const nicheInfo = db.prepare('SELECT label FROM niches WHERE id = ?').get(nicheId);
+    const topOutlier = outliers[0] || null;
+    
+    const totalOutliers = db.prepare('SELECT COUNT(*) as count FROM outliers WHERE channel_id = ?').get(channelId);
     
     return res.json({
       success: true,
-      already_existed: false,
+      already_existed: isRescan,
       channel: {
         id: channelId,
         name: channelName,
         subscribers: subscriberCount,
-        niche: nicheLabel,
+        niche: nicheInfo?.label || nicheId,
+        niche_confidence: confidence,
       },
-      outliers_found: outliers.length,
+      videos_scanned: videos.length,
+      outliers_found: totalOutliers?.count || outliers.length,
+      new_outliers: newOutliers,
       median_views: medianViews,
+      language_breakdown: {
+        en: outliers.filter(o => o.lang === 'en').length,
+        other: outliers.filter(o => o.lang === 'other').length,
+      },
       top_outlier: topOutlier ? {
         title: topOutlier.title,
         multiplier: Math.round(topOutlier.multiplier * 10) / 10,
@@ -451,12 +521,8 @@ router.post('/api/channels/import', async (req, res) => {
   } catch (error) {
     console.error('[channel-import] Error:', error);
     
-    // Return user-friendly error messages
-    if (error.message.includes('API')) {
-      return res.status(500).json({
-        success: false,
-        error: 'YouTube API error. Please try again in a moment.',
-      });
+    if (error.message.includes('quota')) {
+      return res.status(429).json({ success: false, error: error.message });
     }
     
     return res.status(500).json({
