@@ -404,6 +404,15 @@ function storeOutlier(outlier) {
   if (outlier.duration_seconds && outlier.duration_seconds > 0 && outlier.duration_seconds < 180) return false;
   if (/#shorts?/i.test(outlier.title || '')) return false;
 
+  // Music/compilation noise filter
+  const title = (outlier.title || '').toLowerCase();
+  const musicNoise = /music\s+mix|workout\s+music|motivation\s+music|gym\s+motivation|music\s+release|best\s+songs|\bedm\b|bass\s+remix|\bncs\b|copyright\s+free|royalty\s+free|\blo-?fi\b|hour\s+mix|trap\s+music|playlist\s+20\d\d|motivation\s+20\d\d|fitness\s+motivation\s+#|remix\s+20\d\d|workout\s+20\d\d|who\s+win\?|music\s+20\d\d/i;
+  if (musicNoise.test(outlier.title || '')) return false;
+  // Too-short titles (song names, not content)
+  if ((outlier.title || '').replace(/[^\w\s]/g, '').trim().length <= 20) {
+    if (!/^(how|why|what|the |i |top |best |stop |no |my |this|every|from)/i.test(outlier.title || '')) return false;
+  }
+
   // Check if it already exists
   const existing = db.prepare('SELECT video_id FROM outliers WHERE video_id = ?').get(outlier.video_id);
   const isNew = !existing;

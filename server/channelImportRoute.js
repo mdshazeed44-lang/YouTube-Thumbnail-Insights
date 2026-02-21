@@ -54,6 +54,54 @@ function isVideoShort(video) {
   return false;
 }
 
+/**
+ * Check if a video title is music/compilation noise (not a real content title).
+ * These inflate multipliers and pollute formula detection.
+ */
+function isMusicNoise(title) {
+  if (!title) return false;
+  const t = title.toLowerCase();
+  
+  // Music compilations and playlists
+  const noisePatterns = [
+    /music\s+mix/i,
+    /workout\s+music/i,
+    /motivation\s+music/i,
+    /gym\s+motivation/i,
+    /music\s+release/i,
+    /best\s+songs/i,
+    /\bedm\b/i,
+    /bass\s+remix/i,
+    /\bncs\b/i,
+    /copyright\s+free/i,
+    /royalty\s+free/i,
+    /\blo-?fi\b/i,
+    /hour\s+mix/i,
+    /trap\s+music/i,
+    /playlist\s+20\d\d/i,
+    /motivation\s+20\d\d/i,
+    /fitness\s+motivation\s+#/i,
+    /remix\s+20\d\d/i,
+    /workout\s+20\d\d/i,
+    /\bbeat\s*boxing\s*fitness/i,
+    /who\s+win\?/i,
+    /music\s+20\d\d/i,
+  ];
+  
+  for (const p of noisePatterns) {
+    if (p.test(title)) return true;
+  }
+  
+  // Too-short titles (likely song names, not content)
+  if (title.replace(/[^\w\s]/g, '').trim().length <= 20) {
+    // Allow short titles that have content patterns
+    if (/^(how|why|what|the |i |top |best |stop |no |my |this|every|from)/i.test(title)) return false;
+    return true;
+  }
+  
+  return false;
+}
+
 function calculateMedian(numbers) {
   if (numbers.length === 0) return 0;
   const sorted = [...numbers].sort((a, b) => a - b);
@@ -418,7 +466,7 @@ router.post('/api/channels/import', async (req, res) => {
           lang: detectLanguage(title),
         };
       })
-      .filter(v => !isVideoShort(v) && v.views > 0);
+      .filter(v => !isVideoShort(v) && !isMusicNoise(v.title) && v.views > 0);
     
     if (videos.length < 5) {
       return res.status(400).json({
