@@ -1037,81 +1037,148 @@ const OutliersTitleFormulas = () => {
             </span>
           </div>
           
-          {/* Sub-formula list */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {(() => {
-              let filtered = subFormulasData
-              if (subFormulaParent) filtered = filtered.filter(sf => sf.parent_formula_name === subFormulaParent)
-              if (searchQuery) {
-                const q = searchQuery.toLowerCase()
-                filtered = filtered.filter(sf => sf.template.toLowerCase().includes(q) || sf.example_titles?.some(t => t.toLowerCase().includes(q)))
-              }
-              
-              return filtered.map((sf, idx) => (
-                <div
-                  key={idx}
-                  style={{
-                    background: 'var(--bg-elevated)',
-                    borderRadius: 'var(--radius-lg)',
-                    padding: '14px 16px',
-                    transition: 'all var(--transition-fast)',
-                  }}
-                >
-                  {/* Header row */}
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 8 }}>
-                    <span style={{
-                      fontFamily: 'var(--font-mono)', fontSize: 13, fontWeight: 700,
-                      color: sf.avg_multiplier >= 20 ? 'var(--multiplier-mega)'
-                        : sf.avg_multiplier >= 10 ? 'var(--multiplier-viral)'
-                        : sf.avg_multiplier >= 5 ? 'var(--multiplier-great)'
-                        : 'var(--multiplier-good)',
-                    }}>
-                      {sf.avg_multiplier.toFixed(1)}×
-                    </span>
-                    <span style={{ fontSize: 14, fontWeight: 500, color: 'var(--text-primary)', flex: 1 }}>
-                      {sf.template}
-                    </span>
-                    <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                      {sf.video_count} videos · {sf.channel_count} channels · {sf.niche_count} niches
-                    </span>
-                  </div>
-                  
-                  {/* Parent badge */}
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-                    <span style={{
-                      fontSize: 11, fontWeight: 500, color: 'var(--text-muted)',
-                      background: 'var(--bg-surface-hover)', padding: '2px 8px',
-                      borderRadius: 'var(--radius-pill)',
-                    }}>
-                      ← {sf.parent_formula_name}
-                    </span>
-                    {sf.niches?.map(n => (
-                      <span key={n} style={{
-                        fontSize: 10, fontWeight: 600, color: 'var(--text-muted)',
-                        textTransform: 'uppercase', letterSpacing: '0.02em',
-                      }}>
-                        {n}
-                      </span>
-                    ))}
-                  </div>
-                  
-                  {/* Example titles */}
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                    {sf.example_titles?.slice(0, 3).map((title, i) => (
-                      <div key={i} style={{
-                        fontSize: 12, color: 'var(--text-secondary)',
-                        fontStyle: 'italic', lineHeight: 1.4,
-                        paddingLeft: 12,
-                        borderLeft: '2px solid var(--border-default)',
-                      }}>
-                        "{title}"
-                      </div>
-                    ))}
-                  </div>
+          {/* Sub-formula card grid — same visual as Formulas tab */}
+          {(() => {
+            let filtered = subFormulasData
+            if (subFormulaParent) filtered = filtered.filter(sf => sf.parent_formula_name === subFormulaParent)
+            if (searchQuery) {
+              const q = searchQuery.toLowerCase()
+              filtered = filtered.filter(sf => sf.template.toLowerCase().includes(q) || sf.example_titles?.some(t => t.toLowerCase().includes(q)))
+            }
+            
+            // Group into tiers like Formulas tab
+            const tiers = [
+              { label: '🔥 Mega-Viral', sublabel: '20×+ average multiplier', min: 20, formulas: [] },
+              { label: '⚡ Strong Performers', sublabel: '10–20× average multiplier', min: 10, formulas: [] },
+              { label: '📊 Solid Patterns', sublabel: '5–10× average multiplier', min: 5, formulas: [] },
+              { label: '📌 Emerging', sublabel: '3–5× average multiplier', min: 0, formulas: [] },
+            ]
+            
+            filtered.forEach(sf => {
+              const mult = sf.avg_multiplier || 0
+              if (mult >= 20) tiers[0].formulas.push(sf)
+              else if (mult >= 10) tiers[1].formulas.push(sf)
+              else if (mult >= 5) tiers[2].formulas.push(sf)
+              else tiers[3].formulas.push(sf)
+            })
+            tiers.forEach(t => t.formulas.sort((a, b) => (b.avg_multiplier || 0) - (a.avg_multiplier || 0)))
+            
+            return tiers.filter(t => t.formulas.length > 0).map(tier => (
+              <div key={tier.label} style={{ marginBottom: 32 }}>
+                <div style={{
+                  display: 'flex', alignItems: 'baseline', gap: 12,
+                  marginBottom: 14, paddingBottom: 8,
+                  borderBottom: '1px solid var(--border-default)',
+                }}>
+                  <h3 style={{ fontSize: 16, fontWeight: 600, color: 'var(--text-primary)', margin: 0 }}>
+                    {tier.label}
+                  </h3>
+                  <span style={{ fontSize: 13, color: 'var(--text-muted)' }}>
+                    {tier.sublabel} · {tier.formulas.length} sub-formula{tier.formulas.length !== 1 ? 's' : ''}
+                  </span>
                 </div>
-              ))
-            })()}
-          </div>
+                
+                <div className="formula-grid-v2" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 14 }}>
+                  {tier.formulas.map((sf, idx) => {
+                    const videoId = sf.example_video_ids?.[0]
+                    const thumbUrl = videoId ? `https://img.youtube.com/vi/${videoId}/hqdefault.jpg` : null
+                    const multColor = sf.avg_multiplier >= 20 ? 'var(--multiplier-mega)'
+                      : sf.avg_multiplier >= 10 ? 'var(--multiplier-viral)'
+                      : sf.avg_multiplier >= 5 ? 'var(--multiplier-great)'
+                      : 'var(--multiplier-good)'
+
+                    return (
+                      <div
+                        key={idx}
+                        title={sf.example_titles?.[0] ? `Example: "${sf.example_titles[0]}"` : ''}
+                        style={{
+                          background: 'var(--bg-elevated)',
+                          borderRadius: 'var(--radius-lg)',
+                          cursor: 'default',
+                          transition: 'all var(--transition-base)',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          overflow: 'hidden',
+                        }}
+                        onMouseEnter={(e) => {
+                          e.currentTarget.style.boxShadow = 'var(--shadow-card-hover)'
+                          e.currentTarget.style.transform = 'translateY(-2px)'
+                        }}
+                        onMouseLeave={(e) => {
+                          e.currentTarget.style.boxShadow = 'none'
+                          e.currentTarget.style.transform = 'translateY(0)'
+                        }}
+                      >
+                        {/* Thumbnail */}
+                        <div style={{
+                          position: 'relative', paddingTop: '56.25%',
+                          background: 'var(--bg-base)', overflow: 'hidden',
+                          borderRadius: 'var(--radius-lg) var(--radius-lg) 0 0',
+                        }}>
+                          {thumbUrl ? (
+                            <img src={thumbUrl} alt="" loading="lazy" style={{
+                              position: 'absolute', inset: 0,
+                              width: '100%', height: '100%',
+                              objectFit: 'cover', display: 'block',
+                            }} />
+                          ) : (
+                            <div style={{
+                              position: 'absolute', inset: 0,
+                              display: 'flex', alignItems: 'center', justifyContent: 'center',
+                              color: 'var(--text-muted)', fontSize: 28,
+                            }}>▶</div>
+                          )}
+                          {/* Multiplier badge */}
+                          <div style={{
+                            position: 'absolute', bottom: 6, right: 6,
+                            background: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(4px)',
+                            color: multColor, fontSize: 13, fontWeight: 700,
+                            padding: '2px 6px', borderRadius: 'var(--radius-sm)',
+                            fontFamily: 'var(--font-mono)',
+                          }}>
+                            {sf.avg_multiplier.toFixed(1)}×
+                          </div>
+                        </div>
+
+                        {/* Content */}
+                        <div style={{
+                          padding: '10px 12px 12px',
+                          display: 'flex', flexDirection: 'column', gap: 4,
+                          minWidth: 0, flex: 1,
+                        }}>
+                          {/* Sub-formula name */}
+                          <div style={{ fontSize: 14, fontWeight: 500, color: 'var(--text-primary)', lineHeight: 1.3 }}>
+                            {sf.template}
+                          </div>
+
+                          {/* Parent badge */}
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                            <span style={{
+                              fontSize: 11, fontWeight: 500, color: 'var(--text-muted)',
+                              background: 'var(--bg-surface-hover)', padding: '1px 6px',
+                              borderRadius: 'var(--radius-pill)',
+                            }}>
+                              ← {sf.parent_formula_name}
+                            </span>
+                            {sf.niche_count >= 3 && (
+                              <span style={{ fontSize: 11, color: 'var(--text-muted)' }}>
+                                · {sf.niche_count} niches
+                              </span>
+                            )}
+                          </div>
+
+                          {/* Stats */}
+                          <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 'auto' }}>
+                            {sf.video_count} videos · {sf.channel_count} channels
+                          </div>
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+            ))
+          })()}
         </div>
       )}
 
