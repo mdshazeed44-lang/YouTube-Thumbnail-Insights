@@ -1,1 +1,0 @@
-import{r as s}from"./index-Bctb8-ML.js";const d=(e=640)=>{const[o,i]=s.useState(typeof window<"u"?window.innerWidth<=e:!1);return s.useEffect(()=>{const t=window.matchMedia(`(max-width: ${e}px)`),n=r=>i(r.matches);return t.addEventListener("change",n),()=>t.removeEventListener("change",n)},[e]),o};export{d as u};

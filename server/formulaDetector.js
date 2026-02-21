@@ -44,6 +44,8 @@ const TITLE_FORMULAS = [
   { id: 'worlds_most_thing', name: "The World's [Most Extreme] [Thing]", pattern: /(?:world'?s|earth'?s|history'?s)\s+(?:most|biggest|smallest|fastest|first|largest|oldest|youngest|richest|poorest|deadliest|dangerous)/i, category: 'Superlative Extreme' },
 
   // --- Authority / React ---
+  // --- [Expert] Reacts sub-patterns (before broad catch-all) ---
+  { id: 'expert_reacts_first_time', name: '[Person] Reacts for the First Time', pattern: /(?:reacts?|responds?).+(?:for the )?first time/i, category: 'Authority React' },
   { id: 'expert_reacts_to', name: '[Expert] Reacts to [Thing]', pattern: /(?:reacts?\s+to|responds?\s+to|breaks?\s+down|reviews?)\s+/i, category: 'Authority React', broad: true },
 
   // --- Money Proof ---
@@ -105,7 +107,16 @@ const TITLE_FORMULAS = [
   { id: 'how_to_start', name: 'How to Start [Thing]', pattern: /^how\s+to\s+(?:start|begin|launch)\s/i, category: 'How-To' },
   { id: 'how_to_build', name: 'How to Build [Thing]', pattern: /^how\s+to\s+(?:build|create|set\s+up)\s/i, category: 'How-To' },
   { id: 'how_to_make', name: 'How to Make [Thing]', pattern: /^how\s+to\s+make\s/i, category: 'How-To' },
-  { id: 'how_to_verb', name: 'How to [Verb] [Thing]', pattern: /^how\s+to\s+\w/i, category: 'How-To' },
+  // --- How-To sub-patterns (before broad catch-all) ---
+  { id: 'how_to_on_platform', name: 'How to [Verb] [Thing] on [Platform]', pattern: /^how\s+to\s+.+\s+on\s+(?:iphone|android|windows|mac|pc|linux|youtube|instagram|tiktok|shopify|notion|vs\s*code|excel|canva)/i, category: 'How-To' },
+  { id: 'how_to_with_tool', name: 'How to [Verb] [Thing] with [Tool/Method]', pattern: /^how\s+to\s+.+\s+(?:with|using)\s+/i, category: 'How-To' },
+  { id: 'how_to_in_year', name: 'How to [Verb] [Thing] in [Year]', pattern: /^how\s+to\s+.+\s+(?:in|for)\s+20[2-3]\d/i, category: 'How-To' },
+  { id: 'how_to_without', name: 'How to [Verb] [Thing] Without [Limitation]', pattern: /^how\s+to\s+.+\s+without\s+/i, category: 'How-To' },
+  { id: 'how_to_easy', name: 'How to [Verb] [Thing] (Easy/Simple/Fast)', pattern: /^how\s+to\s+.+(?:easy|simple|fast|quick|instantly|effortless)/i, category: 'Easy/Quick' },
+  { id: 'how_to_for_free', name: 'How to [Verb] [Thing] for Free', pattern: /^how\s+to\s+.+\s+for\s+free/i, category: 'How-To' },
+  { id: 'how_to_at_home', name: 'How to [Verb] [Thing] at Home', pattern: /^how\s+to\s+.+\s+at\s+home/i, category: 'How-To' },
+  { id: 'how_to_step_by_step', name: 'How to [Verb] [Thing] (Step-by-Step)', pattern: /^how\s+to\s+.+(?:step[- ]by[- ]step|step \d)/i, category: 'How-To' },
+  { id: 'how_to_verb', name: 'How to [Verb] [Thing]', pattern: /^how\s+to\s+\w/i, category: 'How-To', broad: true },
 
   // === EDUCATIONAL (most specific first) ===
   { id: 'learn_in_time', name: 'Learn [Topic] in [Time]', pattern: /learn\s+.+?\s+in\s+\d+/i, category: 'Educational' },
@@ -113,9 +124,14 @@ const TITLE_FORMULAS = [
   { id: 'full_course', name: '[Topic] Full Course', pattern: /full\s+course/i, category: 'Educational' },
   { id: 'crash_course', name: '[Topic] Crash Course', pattern: /crash\s+course/i, category: 'Educational' },
   { id: 'complete_guide', name: 'Complete Guide to [Thing]', pattern: /(?:complete|ultimate|definitive)\s+guide/i, category: 'Educational' },
+  { id: 'explained_simple', name: '[Topic] Explained Simply/in [Duration]', pattern: /explained\s+(?:simply|in\s+\d+|in\s+under)/i, category: 'Educational' },
   { id: 'explained', name: '[Topic] Explained', pattern: /(?:clearly\s+)?explained/i, category: 'Educational', broad: true },
   { id: 'for_beginners', name: '[Topic] for Beginners', pattern: /for\s+beginners/i, category: 'Educational' },
   { id: 'as_a_beginner', name: 'As a Beginner [Thing]', pattern: /as\s+a\s+(?:beginner|newbie|noob|starter)/i, category: 'Educational' },
+  // --- Tutorial sub-patterns ---
+  { id: 'full_tutorial', name: 'Full/Complete [Topic] Tutorial', pattern: /(?:full|complete|ultimate|entire|comprehensive)\s+.+tutorial/i, category: 'Educational' },
+  { id: 'tutorial_for_beginners', name: '[Topic] Tutorial for Beginners', pattern: /tutorial.+(?:for beginners?|from scratch|from zero)/i, category: 'Educational' },
+  { id: 'duration_tutorial', name: '[Duration] [Topic] Tutorial', pattern: /\d+\s*(?:min|hour|hr).+tutorial|tutorial.+\d+\s*(?:min|hour|hr)/i, category: 'Educational' },
   { id: 'tutorial', name: '[Topic] Tutorial', pattern: /tutorial/i, category: 'Educational', broad: true },
   { id: 'step_by_step', name: '[Thing] Step by Step', pattern: /step[\s-]+by[\s-]+step/i, category: 'Educational' },
 
@@ -174,13 +190,21 @@ const TITLE_FORMULAS = [
   { id: 'we_dont', name: "We Don't [Do Thing] Anymore", pattern: /we\s+don'?t\s+\w+.+?anymore/i, category: 'Contrarian' },
 
   // === COMPARISON ===
-  { id: 'vs', name: '[Thing] vs [Thing]', pattern: /\svs\.?\s/i, category: 'Comparison' },
+  // --- Comparison sub-patterns ---
+  { id: 'brand_vs_brand', name: '[Brand] vs [Brand]', pattern: /(?:apple|samsung|google|nvidia|amd|intel|tesla|bmw|toyota|sony|xbox|playstation|ps\d|iphone|galaxy|pixel|ford|chevy|honda|mazda|subaru|meta|openai|microsoft|aws|azure).+\bvs\.?\b/i, category: 'Comparison' },
+  { id: 'price_vs_price', name: '$[Amount] vs $[Amount] [Thing]', pattern: /\$\s*[\d,.]+.*\bvs\.?\b.*\$\s*[\d,.]+/i, category: 'Value Comparison' },
+  { id: 'vs', name: '[Thing] vs [Thing]', pattern: /\svs\.?\s/i, category: 'Comparison', broad: true },
   { id: 'better_than', name: 'Better Than [Thing]', pattern: /better\s+than\s/i, category: 'Comparison' },
 
   // === RESULT / TRANSFORMATION ===
   { id: 'in_just_minutes', name: '[Thing] in Just [Number] Minutes', pattern: /in\s+just\s+\d+\s+minutes/i, category: 'Result' },
   { id: 'like_crazy', name: '[Burn/Grow] Like Crazy', pattern: /like\s+(?:crazy|a\s+boss|a\s+pro|magic)/i, category: 'Result' },
-  { id: 'in_duration', name: '[Result] in [Duration]', pattern: /in\s+(?:just\s+)?\d+\s+(?:days?|weeks?|months?|years?|hours?|minutes?)/i, category: 'Result' },
+  // --- [Result] in [Duration] sub-patterns ---
+  { id: 'lose_in_duration', name: 'Lose [Amount] in [Duration]', pattern: /(?:lose|lost|burn|shed|melt|reduce).+(?:fat|weight|lbs?|kg|pounds?|inches?|belly).+in\s+(?:just\s+)?\d+\s*(?:days?|weeks?|months?)/i, category: 'Transformation' },
+  { id: 'learn_in_duration', name: 'Learn/Master [Thing] in [Duration]', pattern: /(?:learn|master|understand|speak)\s+.+\s+in\s+(?:just\s+)?\d+\s*(?:days?|weeks?|months?|hours?|minutes?)/i, category: 'Educational' },
+  { id: 'make_money_in_duration', name: 'Make $[Amount] in [Duration]', pattern: /(?:make|earn|made|earned|generate).+(?:\$|money|income|revenue|profit).+in\s+(?:just\s+)?\d+/i, category: 'Money Proof' },
+  { id: 'build_in_duration', name: 'I [Built/Made Thing] in [Duration]', pattern: /(?:I|we)\s+(?:built|made|created|coded|designed|cooked|wrote|launched).+in\s+(?:just\s+)?\d+\s*(?:days?|weeks?|months?|hours?|minutes?)/i, category: 'Challenge/Experiment' },
+  { id: 'in_duration', name: '[Result] in [Duration]', pattern: /in\s+(?:just\s+)?\d+\s+(?:days?|weeks?|months?|years?|hours?|minutes?)/i, category: 'Result', broad: true },
   { id: 'from_to', name: 'From [X] to [Y]', pattern: /from\s+.+?\s+to\s+/i, category: 'Transformation' },
   { id: 'if_i_started', name: 'If I Started [Thing] in [Year]', pattern: /if\s+i\s+(?:started|had|were|could)/i, category: 'Hypothetical' },
 
@@ -207,16 +231,27 @@ const TITLE_FORMULAS = [
   { id: 'avoid_this', name: 'Avoid [This Mistake]', pattern: /avoid\s+(?:this|these|that)/i, category: 'Urgency' },
 
   // === SUPERLATIVE ===
-  { id: 'the_most', name: 'The Most [Adjective] [Thing]', pattern: /(?:the\s+)?most\s+(?:\w+)\s/i, category: 'Superlative' },
+  // --- Superlative sub-patterns ---
+  { id: 'most_in_world', name: 'The Most [Adjective] [Thing] in the World', pattern: /most\s+\w+.+in\s+the\s+(?:world|universe|country|history|planet|us|uk|america|europe|asia)/i, category: 'Superlative' },
+  { id: 'most_ever', name: "The Most [Adjective] [Thing] Ever", pattern: /most\s+\w+.+\bever\b/i, category: 'Superlative' },
+  { id: 'most_ive_verb', name: "The Most [Adjective] [Thing] I've Ever [Verb]", pattern: /most\s+\w+.+(?:I'?ve|I|we)\s+(?:ever\s+)?(?:seen|made|tried|eaten|built|used|tested|had|found|done|tasted|visited)/i, category: 'Superlative' },
+  { id: 'the_most', name: 'The Most [Adjective] [Thing]', pattern: /(?:the\s+)?most\s+(?:\w+)\s/i, category: 'Superlative', broad: true },
   { id: 'the_easiest', name: 'The Easiest [Thing]', pattern: /(?:the\s+)?(?:easiest|simplest)\s/i, category: 'Superlative' },
   { id: 'the_fastest', name: 'The Fastest [Thing]', pattern: /(?:the\s+)?fastest\s/i, category: 'Superlative' },
   { id: 'the_cheapest', name: 'The Cheapest [Thing]', pattern: /(?:the\s+)?cheapest\s/i, category: 'Superlative' },
   { id: 'the_biggest', name: 'The Biggest [Thing]', pattern: /(?:the\s+)?(?:biggest|smallest)\s/i, category: 'Superlative' },
 
   // === YEAR/TIMELINESS ===
-  { id: 'in_year', name: '[Thing] in [Year]', pattern: /(?:in|for)\s+20[2-3]\d/i, category: 'Timely' },
+  // --- [Year] sub-patterns ---
+  { id: 'best_in_year', name: 'Best [Thing] in [Year]', pattern: /best\s+.+(?:in|for)\s+20[2-3]\d/i, category: 'Timely' },
+  { id: 'still_worth_in_year', name: '[Thing] in [Year] — Still Worth It?', pattern: /20[2-3]\d.+(?:worth|still|dead|alive|over|relevant)|(?:worth|still|dead|alive|over|relevant).+20[2-3]\d/i, category: 'Timely' },
+  { id: 'in_year', name: '[Thing] in [Year]', pattern: /(?:in|for)\s+20[2-3]\d/i, category: 'Timely', broad: true },
 
   // === REVIEW / PRODUCT ===
+  // --- Review sub-patterns ---
+  { id: 'honest_review', name: 'Honest/Real Review of [Thing]', pattern: /(?:honest|real|brutally\s+honest|unbiased|unsponsored|no\s+bs)\s+.*\breview\b/i, category: 'Review' },
+  { id: 'after_duration_review', name: '[Thing] Review After [Duration]', pattern: /(?:after\s+\d+|(?:\d+\s+(?:month|year|week|day)s?\s+(?:later|review|update))|long\s+term\s+review)/i, category: 'Review' },
+  { id: 'year_review', name: '[Thing] [Year] Review', pattern: /20[2-3]\d.+\breview\b|\breview\b.+20[2-3]\d/i, category: 'Review' },
   { id: 'review', name: '[Thing] Review', pattern: /\breview\b/i, category: 'Review', broad: true },
   { id: 'hands_on', name: '[Thing] Hands-On', pattern: /hands[\s-]on/i, category: 'Review' },
   { id: 'unboxing', name: '[Thing] Unboxing', pattern: /\bunboxing\b/i, category: 'Review', broad: true },
@@ -224,7 +259,10 @@ const TITLE_FORMULAS = [
   // === NARRATIVE / STORY ===
   { id: 'heres_what', name: "Here's What/Why/How [Result]", pattern: /here'?s?\s+(?:what|why|how)\b/i, category: 'Narrative' },
   { id: 'why_person_verbed', name: 'Why [Person/Company] [Did Thing]', pattern: /^why\s+(?!you\b|is\b|are\b|does\b|do\b|i\b|it\b|we\b|this\b|that\b|every\b|most\b|the\b|my\b|some\b|all\b)\w/i, category: 'Narrative' },
-  { id: 'how_entity', name: 'How [Person/Company] [Result]', pattern: /^how\s+(?!to\b|i\b|much\b|many\b|long\b|can\b|do\b|does\b|are\b|is\b|we\b|you\b)\w/i, category: 'Narrative' },
+  // --- How [Entity] sub-patterns ---
+  { id: 'how_entity_makes_money', name: 'How [Person/Company] Makes $[Amount]', pattern: /^how\s+(?!to\b|i\b|much\b|many\b).+(?:makes?|earns?|built|grew|generates?).+(?:\$|million|billion|money|income|revenue)/i, category: 'Money Proof' },
+  { id: 'how_entity_became', name: 'How [Person/Company] Became [Result]', pattern: /^how\s+(?!to\b|i\b|much\b|many\b).+(?:became|become|went\s+from|turned\s+into|transformed)/i, category: 'Narrative' },
+  { id: 'how_entity', name: 'How [Person/Company] [Result]', pattern: /^how\s+(?!to\b|i\b|much\b|many\b|long\b|can\b|do\b|does\b|are\b|is\b|we\b|you\b)\w/i, category: 'Narrative', broad: true },
   { id: 'when_thing', name: 'When [Event Happens]', pattern: /^when\s+\w/i, category: 'Narrative' },
 
   // === JUDGMENT / OPINION ===
@@ -1037,17 +1075,30 @@ function detectFormulas(outliers, channelData = null) {
   const formulaMatches = new Map(); // formula_id -> { formula, videos: [] }
   const unmatchedOutliers = [];
 
-  // Pass 1: Regex-based matching (TITLE_FORMULAS) — multi-match enabled
-  // A title can prove multiple formulas (e.g. "10 Things Nobody Tells You" = listicle + hidden knowledge)
+  // Build set of broad formula IDs (these have sub-patterns above them)
+  const broadIds = new Set(sortedFormulas.filter(f => f.broad).map(f => f.id));
+
+  // Pass 1: Regex-based matching (TITLE_FORMULAS)
+  // Multi-match enabled EXCEPT: if a title matches a specific sub-pattern,
+  // skip the broad parent catch-all to prevent double-counting
   for (const outlier of englishOutliers) {
     let matchCount = 0;
+    const matchedSpecific = new Set(); // categories where we matched a specific pattern
+    
     for (const formula of sortedFormulas) {
       if (formula.pattern.test(outlier.title)) {
+        // If this is a broad catch-all AND we already matched a specific pattern
+        // in the same general family, skip it
+        if (formula.broad && matchCount > 0) {
+          continue;
+        }
+        
         if (!formulaMatches.has(formula.id)) {
           formulaMatches.set(formula.id, { formula, videos: [] });
         }
         formulaMatches.get(formula.id).videos.push(outlier);
         matchCount++;
+        if (!formula.broad) matchedSpecific.add(formula.category);
       }
     }
     if (matchCount === 0) unmatchedOutliers.push(outlier);
@@ -1474,4 +1525,5 @@ module.exports = {
   getStructuralWords,
   saveFormulaSnapshot,
   persistFormulasToDb,
+  TITLE_FORMULAS,
 };
