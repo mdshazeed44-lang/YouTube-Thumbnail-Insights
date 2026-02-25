@@ -1651,4 +1651,144 @@ router.get('/api/match-formula', (req, res) => {
   }
 });
 
+// ── GET /api/total-analysis/formulas ──
+// Run formula detection against ALL pipeline_videos, score by outlier lift
+router.get('/api/total-analysis/formulas', (req, res) => {
+  try {
+    const startTime = Date.now();
+    const { TITLE_FORMULAS } = require('./formulaDetector');
+
+    // Get all English, non-short videos from ready channels
+    const allVideos = db.prepare(`
+      SELECT 
+        pv.video_id, pv.title, pv.views, pv.channel_id,
+        c.name as channel_name, c.niche_id, c.subscriber_count,
+        n.label as niche
+      FROM pipeline_videos pv
+      JOIN channels c ON pv.channel_id = c.id
+      LEFT JOIN niches n ON c.niche_id = n.id
+      WHERE pv.is_english = 1 AND pv.is_short = 0
+      AND c.pipeline_status = 'ready'
+    `).all();
+
+    // Build outlier lookup set
+    const outlierMap = new Map();
+    const outlierRows = db.prepare(`
+      SELECT video_id, multiplier, views, tier FROM outliers
+    `).all();
+    for (const o of outlierRows) {
+      outlierMap.set(o.video_id, o);
+    }
+
+    const totalVideos = allVideos.length;
+    const totalOutliers = outlierRows.length;
+    const baseRate = totalOutliers / totalVideos;
+
+    // Match each video against TITLE_FORMULAS (first match wins)
+    const formulaStats = new Map(); // formula id -> stats
+
+    for (const video of allVideos) {
+      let matched = false;
+      for (const formula of TITLE_FORMULAS) {
+        if (formula.pattern.test(video.title)) {
+          if (!formulaStats.has(formula.id)) {
+            formulaStats.set(formula.id, {
+              id: formula.id,
+              name: formula.name,
+              category: formula.category,
+              broad: formula.broad || false,
+              total_matches: 0,
+              outlier_matches: 0,
+              multiplier_sum: 0,
+              channels: new Set(),
+              niches: new Set(),
+              examples: [],
+            });
+          }
+          const stats = formulaStats.get(formula.id);
+          stats.total_matches++;
+          stats.channels.add(video.channel_id);
+          if (video.niche) stats.niches.add(video.niche);
+
+          const outlier = outlierMap.get(video.video_id);
+          if (outlier) {
+            stats.outlier_matches++;
+            stats.multiplier_sum += outlier.multiplier;
+            if (stats.examples.length < 10) {
+              stats.examples.push({
+                title: video.title,
+                video_id: video.video_id,
+                views: video.views,
+                multiplier: outlier.multiplier,
+                channel_name: video.channel_name,
+                niche: video.niche,
+              });
+            }
+          }
+          matched = true;
+          break; // first match wins
+        }
+      }
+    }
+
+    // Build results
+    const minMatches = parseInt(req.query.min_matches) || 5;
+    let formulas = [];
+    for (const [id, stats] of formulaStats) {
+      if (stats.total_matches < minMatches) continue;
+      const outlierRate = stats.outlier_matches / stats.total_matches;
+      const lift = outlierRate / baseRate;
+      const avgMultiplier = stats.outlier_matches > 0
+        ? stats.multiplier_sum / stats.outlier_matches
+        : 0;
+
+      // Sort examples by multiplier desc
+      stats.examples.sort((a, b) => b.multiplier - a.multiplier);
+
+      formulas.push({
+        id: stats.id,
+        name: stats.name,
+        category: stats.category,
+        broad: stats.broad,
+        total_matches: stats.total_matches,
+        outlier_matches: stats.outlier_matches,
+        outlier_rate: Math.round(outlierRate * 1000) / 1000,
+        base_rate: Math.round(baseRate * 1000) / 1000,
+        lift: Math.round(lift * 100) / 100,
+        avg_multiplier: Math.round(avgMultiplier * 100) / 100,
+        channel_count: stats.channels.size,
+        niche_count: stats.niches.size,
+        niches: [...stats.niches],
+        example_titles: stats.examples.slice(0, 5),
+      });
+    }
+
+    // Sort
+    const sortBy = req.query.sort || 'lift';
+    const sortFns = {
+      lift: (a, b) => b.lift - a.lift,
+      total_matches: (a, b) => b.total_matches - a.total_matches,
+      outlier_rate: (a, b) => b.outlier_rate - a.outlier_rate,
+      avg_multiplier: (a, b) => b.avg_multiplier - a.avg_multiplier,
+      outlier_matches: (a, b) => b.outlier_matches - a.outlier_matches,
+    };
+    formulas.sort(sortFns[sortBy] || sortFns.lift);
+
+    const elapsedMs = Date.now() - startTime;
+    console.log(`[total-analysis] ${formulas.length} formulas from ${totalVideos} videos in ${elapsedMs}ms (base rate: ${(baseRate * 100).toFixed(1)}%)`);
+
+    res.json({
+      formulas,
+      total_videos: totalVideos,
+      total_outliers: totalOutliers,
+      base_rate: Math.round(baseRate * 1000) / 1000,
+      formulas_found: formulas.length,
+      detection_time_ms: elapsedMs,
+    });
+  } catch (err) {
+    console.error('[total-analysis] Error:', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
 module.exports = router;
